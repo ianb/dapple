@@ -111,6 +111,8 @@ export interface Folk {
   readonly plain?: boolean;
   /** Eyes: open dots, or happy closed arcs. */
   readonly eyes?: "open" | "happy" | "wide";
+  /** A knitted scarf, for the evening. */
+  readonly scarf?: string;
 }
 
 export const FOLK_W = 64;
@@ -404,12 +406,116 @@ export function paintFolk(v: View, f: Folk): Drawing {
   }
   out.push(arm(v, f, SHOULDER_L, f.arms.l));
   out.push(arm(v, f, SHOULDER_R, f.arms.r));
+  if (f.scarf !== undefined) out.push(scarf(v, f.scarf));
   out.push(ears(v, f));
   const head = ellipsePts(HEAD[0], HEAD[1], HEAD_R, HEAD_R - 1, 12);
   out.push(v.curve(head, true, inked(f.fur)));
   out.push(shadeInside(v, head, "rgba(60,30,20,0.16)", [5, 5]));
   out.push(face(v, f));
   out.push(hat(v, f));
+  return out;
+}
+
+function scarf(v: View, color: string): Drawing {
+  return [
+    v.path(
+      v.tube(
+        [
+          [37, 60],
+          [40, 70],
+          [38, 80],
+        ],
+        { width: 7 },
+      ),
+      inked(color, 1.4),
+    ),
+    v.path(
+      v.tube(
+        [
+          [18, 57],
+          [32, 61],
+          [46, 57],
+        ],
+        { width: 8 },
+      ),
+      inked(color, 1.6),
+    ),
+    v.line(36, 76, 41, 76, { stroke: "rgba(255,255,255,0.7)", weight: 1.4 }),
+  ];
+}
+
+/** What a child on the bus wears on its head. */
+export type Topper = "bow" | "tuft" | "beanie" | "glasses" | "none";
+
+/**
+ * A child seen from the chest up, in the townsfolk's coordinates (head at
+ * (32, 42)), for the bus windows: shoulders, ears, a head a little larger
+ * than a grown-up's, a face and something on top.
+ */
+export function paintBust(v: View, f: Folk, top: Topper): Drawing {
+  const out: Drawing[] = [];
+  const shoulders: Vec2[] = [
+    [12, 78],
+    [14, 64],
+    [24, 57],
+    [40, 57],
+    [50, 64],
+    [52, 78],
+  ];
+  out.push(v.curve(shoulders, true, inked(f.shirt, 1.8)));
+  out.push(v.line(18, 66, 46, 66, { stroke: f.trim, weight: 4 }));
+  out.push(ears(v, f));
+  const head = ellipsePts(HEAD[0], HEAD[1], HEAD_R + 1, HEAD_R, 12);
+  out.push(v.curve(head, true, inked(f.fur, 2)));
+  out.push(shadeInside(v, head, "rgba(60,30,20,0.14)", [5, 5]));
+  out.push(face(v, f));
+  const [hx, hy] = HEAD;
+  switch (top) {
+    case "bow":
+      out.push(v.triangle(hx + 6, hy - 13, hx + 16, hy - 20, hx + 16, hy - 8, inked("#e84a6a", 1.4)));
+      out.push(v.triangle(hx + 6, hy - 13, hx - 4, hy - 20, hx - 4, hy - 8, inked("#e84a6a", 1.4)));
+      out.push(v.circle(hx + 6, hy - 14, 2.5, inked("#ff8aa0", 1.2)));
+      break;
+    case "tuft":
+      out.push(v.curve(
+        [
+          [hx - 4, hy - 13],
+          [hx - 2, hy - 22],
+          [hx + 3, hy - 19],
+          [hx + 1, hy - 14],
+        ],
+        false,
+        { ...ink(2), stroke: f.fur },
+      ));
+      out.push(v.curve(
+        [
+          [hx - 4, hy - 13],
+          [hx - 2, hy - 22],
+          [hx + 3, hy - 19],
+        ],
+        false,
+        ink(1.4),
+      ));
+      break;
+    case "beanie":
+      out.push(v.path(
+        [
+          ["move", hx - 14, hy - 10],
+          ["quad", hx, hy - 33, hx + 14, hy - 10],
+          ["close"],
+        ],
+        inked(f.trim, 1.8),
+      ));
+      out.push(v.rect(hx - 14, hy - 13, 28, 5, inked("#fff6e0", 1.4)));
+      out.push(v.circle(hx, hy - 24, 3.5, inked("#fff6e0", 1.2)));
+      break;
+    case "glasses":
+      for (const dx of [-5.5, 5.5]) out.push(v.circle(hx + dx, hy - 3, 4.5, ink(1.4)));
+      out.push(v.line(hx - 1, hy - 3, hx + 1, hy - 3, ink(1.2)));
+      break;
+    case "none":
+      break;
+  }
   return out;
 }
 
@@ -603,9 +709,36 @@ export function paintOwlWindow(v: View, awake: boolean): Drawing {
   return out;
 }
 
-/** One pigeon, 26×22, facing right. */
-export function paintPigeon(v: View, flap: boolean): Drawing {
+/** One pigeon, 26×22, facing right: standing, flapping, or asleep with its head sunk in. */
+export function paintPigeon(v: View, mode: "stand" | "flap" | "sleep"): Drawing {
   const out: Drawing[] = [];
+  if (mode === "sleep") {
+    const puffed: Vec2[] = [
+      [3, 15],
+      [10, 8],
+      [20, 9],
+      [23, 15],
+      [18, 20],
+      [8, 20],
+    ];
+    out.push(v.curve(puffed, true, inked("#9aa3b5", 1.4)));
+    out.push(v.circle(18, 10, 4.5, inked("#9aa3b5", 1.4)));
+    out.push(v.ellipse(16, 14, 3.5, 2, { fill: "#7c5fa8" }));
+    out.push(v.line(18, 9.5, 21, 9.5, ink(1)));
+    out.push(v.triangle(22, 10, 24.5, 11, 22, 12, { fill: "#f29a2e" }));
+    out.push(v.curve(
+      [
+        [6, 14],
+        [13, 12],
+        [15, 16],
+        [7, 17],
+      ],
+      true,
+      inked("#c3c9d6", 1.2),
+    ));
+    return out;
+  }
+  const flap = mode === "flap";
   const body: Vec2[] = [
     [4, 14],
     [12, 9],

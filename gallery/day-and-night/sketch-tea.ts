@@ -1,19 +1,16 @@
 // Acorn Lane: a busy picture-book street. Every townsperson idles; click one
 // and it performs its little act, sometimes setting off a neighbor.
 import type { DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
-import type { Id } from "./things-tea.js";
-import { CHAIN, H, IDS, W, act, boxOf, hit } from "./things-tea.js";
-import { paintNightSky, paintTown } from "./town-tea.js";
+import type { Id, Time } from "./things-tea.js";
+import { CHAIN, H, IDS, TIMES, W, act, boxOf, hit } from "./things-tea.js";
+import { paintTown } from "./town-tea.js";
+import { field } from "./night-tea.js";
 import * as A from "./actors-tea.js";
 import * as S from "./folk-tea.js";
 
 export const params = {
   reset: { type: "trigger" },
 } as const satisfies ParamsDecl;
-
-/** The time of day, chosen with the buttons over the drawing. */
-const TIMES = ["morning", "dusk", "night"] as const;
-type Time = (typeof TIMES)[number];
 
 export const canvas = { width: W, height: H };
 
@@ -135,55 +132,53 @@ export function update(
   }
 }
 
-const SHADE: Readonly<Record<Time, string>> = {
-  morning: "",
-  dusk: "#f2b48c",
-  night: "#6670b0",
-};
-
 export function draw(
   v: View,
   model: DeepReadonly<Model>,
   _p: ParamValues<typeof params>,
 ): RootDrawing {
   const out: Drawing[] = [];
-  const night = model.time === "night";
-  const s: A.Scene = { ...model, night, evening: model.time !== "morning" };
-  out.push(v.place(v.picture({ key: "town", width: v.width, height: v.height }, () => paintTown(v)), 0, 0));
+  const { time } = model;
+  const night = time === "night";
+  const s: A.Scene = { ...model, night, evening: time !== "morning" };
+  out.push(v.place(v.picture({ key: `town-${time}`, width: v.width, height: v.height }, () => paintTown(v, time)), 0, 0));
   S.warm(v);
   // back to front
-  out.push(A.chimney(v, s));
-  out.push(A.flag(v, s));
-  out.push(A.clockHands(v, s));
-  out.push(A.windowAndGoat(v, s));
-  out.push(A.owl(v, s));
-  out.push(A.cat(v, s));
-  out.push(A.painter(v, s));
-  out.push(A.baker(v, s));
-  out.push(A.mailCarrier(v, s));
-  out.push(A.mailbox(v, s));
-  out.push(A.hydrant(v, s));
-  out.push(A.lamp(v, s));
-  out.push(A.bucket(v, s));
-  out.push(A.dog(v, s));
-  out.push(A.grocer(v, s));
-  out.push(A.duck(v, s));
-  out.push(A.pigeons(v, s));
-  out.push(A.snail(v, s));
-  out.push(A.manhole(v, s));
-  out.push(A.bus(v, s));
-  if (model.rain) {
-    out.push(v.rect(0, 0, W, H, { fill: "rgba(90,100,130,0.25)" }));
+  const folk: Drawing[] = [
+    A.chimney(v, s),
+    A.flag(v, s),
+    A.clockHands(v, s),
+    A.windowAndGoat(v, s),
+    A.owl(v, s),
+    A.cat(v, s),
+    A.painter(v, s),
+    A.baker(v, s),
+    A.mailCarrier(v, s),
+    A.mailbox(v, s),
+    A.hydrant(v, s),
+    A.lamp(v, s),
+    A.bucket(v, s),
+    A.dog(v, s),
+    A.grocer(v, s),
+    A.duck(v, s),
+    A.pigeons(v, s),
+    A.snail(v, s),
+    A.manhole(v, s),
+    A.bus(v, s),
+  ];
+  // rain dims the street, under the lights
+  const wet = model.rain ? v.rect(0, 0, W, H, { fill: "rgba(90,100,130,0.25)" }) : null;
+  if (time === "morning") out.push(folk, wet);
+  else {
+    // the folk take the same light as the street around them, then the lights go on over them
+    const lt = act(model, "lamp");
+    const lamp = lt !== null && lt < 0.15 && Math.floor(lt * 60) % 2 === 1 ? 0.25 : 1;
+    const w = act(model, "window");
+    const goat = w !== null && w > 0.04 && w < 0.94 ? 1 : 0;
+    out.push(v.group({ effects: field(time, lamp, goat) }, folk), wet);
+    out.push(A.lightsOver(v, s));
   }
-  const shade = SHADE[model.time];
-  if (shade !== "") {
-    out.push(v.rect(0, 0, W, H, { fill: shade, blend: "multiply" }));
-    // lights go on after the shade, with a screen blend, so they glow through it
-    if (night)
-      out.push(v.place(v.picture({ key: "night-sky", width: v.width, height: v.height }, () => paintNightSky(v)), 0, 0, { blend: "screen" }));
-    out.push(A.lights(v, s));
-  }
-  if (model.rain) out.push(A.rain(v, model.frame));
+  if (model.rain) out.push(A.rain(v, model.frame, time));
   const label = (t: Time): string => t[0]?.toUpperCase() + t.slice(1);
   out.push(v.buttons("controls", { x: W - 12, y: 12, corner: "top-right" }, [
     ...TIMES.map((t) => ({ key: `time-${t}`, label: label(t), pressed: model.time === t })),

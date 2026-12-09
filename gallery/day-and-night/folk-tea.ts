@@ -1,6 +1,6 @@
 // Sprites: every character, pose and prop, painted once and placed every frame.
 import type { Drawing, Picture, View } from "@ianb/dapple";
-import type { Folk } from "./paint-tea.js";
+import type { Folk, Topper } from "./paint-tea.js";
 import {
   FOLK_H,
   FOLK_W,
@@ -9,6 +9,7 @@ import {
   ink,
   inked,
   label,
+  paintBust,
   paintCat,
   paintDog,
   paintFolk,
@@ -83,6 +84,11 @@ const DRIVER: Folk = {
 };
 
 export type Pose =
+  | "baker-lantern"
+  | "mail-night"
+  | "mail-night-up"
+  | "grocer-crate"
+  | "duck-sleep"
   | "baker-idle"
   | "baker-reach"
   | "baker-up"
@@ -133,9 +139,28 @@ function newspaper(v: View): Drawing {
   return out;
 }
 
+/** The mail carrier off duty: cap off, a scarf on. */
+const MAIL_HOME: Folk = { ...MAIL, hat: "none", shirt: "#8a6ab0", trim: "#6a4a90", scarf: "#e8a03a" };
+
 function poseBody(v: View, pose: Pose): Drawing {
   const out: Drawing[] = [];
   switch (pose) {
+    case "baker-lantern":
+      out.push(paintFolk(v, { ...BAKER, arms: { l: [14, 84], r: [54, 74] }, scarf: "#d8443a" }));
+      return out;
+    case "mail-night":
+      out.push(paintFolk(v, { ...MAIL_HOME, arms: { l: [16, 84], r: [54, 74] } }));
+      return out;
+    case "mail-night-up":
+      out.push(paintFolk(v, { ...MAIL_HOME, arms: { l: [8, 44], r: [56, 40] }, eyes: "happy" }));
+      return out;
+    case "grocer-crate":
+      out.push(paintFolk(v, { ...GROCER, arms: { l: [18, 76], r: [46, 76] } }));
+      return out;
+    case "duck-sleep":
+      out.push(paintFolk(v, { ...DUCK, arms: { l: [22, 80], r: [42, 80] }, eyes: "happy" }));
+      out.push(v.at({ translate: [4, 22] }, newspaper(v)));
+      return out;
     case "baker-idle":
       out.push(paintFolk(v, BAKER));
       return out;
@@ -319,10 +344,11 @@ export function mailbox(v: View, open: boolean): Picture {
   );
 }
 
-/** Ladder with the fox on it, 80×240; foot pivot at (16, 236). */
-export function ladder(v: View, hang: boolean): Picture {
+/** Ladder with the fox on it (painting, or hanging on), or left for the night; 80×240, foot pivot at (16, 236). */
+export function ladder(v: View, mode: "paint" | "hang" | "empty"): Picture {
+  const hang = mode === "hang";
   return v.picture(
-    { key: hang ? "ladder-hang" : "ladder-paint", width: 80, height: 240 },
+    { key: `ladder-${mode}`, width: 80, height: 240 },
     () => {
       const out: Drawing[] = [];
       const rail = { ...ink(3), stroke: "#8a5a3a" };
@@ -332,6 +358,7 @@ export function ladder(v: View, hang: boolean): Picture {
         const k = i / 12;
         out.push(v.line(10 + k * 30, 238 - k * 232, 34 + k * 30, 238 - k * 232, rail));
       }
+      if (mode === "empty") return out;
       out.push(v.at({ translate: [14, hang ? 18 : 56] }, poseBody(v, hang ? "painter-hang" : "painter-paint"),
       ));
       if (!hang) {
@@ -435,11 +462,46 @@ export function apple(v: View): Picture {
   });
 }
 
-export function pigeon(v: View, flap: boolean): Picture {
+export function pigeon(v: View, mode: "stand" | "flap" | "sleep"): Picture {
   return v.picture(
-    { key: flap ? "pigeon-flap" : "pigeon", width: 26, height: 22 },
-    () => paintPigeon(v, flap),
+    { key: `pigeon-${mode}`, width: 26, height: 22 },
+    () => paintPigeon(v, mode),
   );
+}
+
+/** A hand lantern, 16×26; the handle (the pivot) at (8, 0), the flame at (8, 15). */
+export function lantern(v: View): Picture {
+  return v.picture({ key: "lantern", width: 16, height: 26 }, () => [
+    v.path(
+      [
+        ["move", 3, 6],
+        ["quad", 8, -4, 13, 6],
+      ],
+      ink(1.4),
+    ),
+    v.rect(3, 7, 10, 15, inked("#ffe3a0", 1.4)),
+    v.polygon(
+      [
+        [1, 7],
+        [15, 7],
+        [8, 3],
+      ],
+      inked("#3a3a44", 1.2),
+    ),
+    v.rect(1, 21, 14, 3, inked("#3a3a44", 1.2)),
+    v.line(8, 7, 8, 22, ink(0.9)),
+  ]);
+}
+
+/** A crate of apples, 34×22, carried in front. */
+export function crate(v: View): Picture {
+  return v.picture({ key: "crate", width: 34, height: 24 }, () => {
+    const out: Drawing[] = [];
+    for (let i = 0; i < 4; i += 1) out.push(v.circle(6 + i * 7, 8, 4.5, inked(i % 2 === 0 ? "#d8443a" : "#f29a2e", 1)));
+    out.push(v.rect(1, 9, 32, 13, inked("#c9a06a", 1.6)));
+    out.push(v.line(2, 15, 32, 15, ink(1)));
+    return out;
+  });
 }
 
 export function snail(v: View, tucked: boolean): Picture {
@@ -484,30 +546,88 @@ export function wheel(v: View): Picture {
   });
 }
 
+/** The children on the bus, one to a window: who, what they wear on top, where. */
+const KIDS: readonly { readonly f: Folk; readonly top: Topper; readonly x: number; readonly lift: number }[] = [
+  {
+    f: { species: "rabbit", fur: "#f3eee6", muzzle: "#ffffff", shirt: "#f2a7c0", trim: "#d86a8a", hat: "none", arms: { l: [0, 0], r: [0, 0] }, eyes: "happy" },
+    top: "bow",
+    x: 34,
+    lift: 0,
+  },
+  {
+    f: { species: "bear", fur: "#a8784e", muzzle: "#ecd3ad", shirt: "#d8443a", trim: "#f6efe0", hat: "none", arms: { l: [0, 0], r: [0, 0] } },
+    top: "tuft",
+    x: 76,
+    lift: 2,
+  },
+  {
+    f: { species: "pig", fur: "#f4b6b4", muzzle: "#f4b6b4", shirt: "#f2c84b", trim: "#3a6fc0", hat: "none", arms: { l: [0, 0], r: [0, 0] }, eyes: "wide" },
+    top: "beanie",
+    x: 115,
+    lift: 1,
+  },
+  {
+    f: { species: "fox", fur: "#e07a3a", muzzle: "#fff4e6", shirt: "#4aa0a0", trim: "#2f6a6a", hat: "none", arms: { l: [0, 0], r: [0, 0] } },
+    top: "glasses",
+    x: 151,
+    lift: 3,
+  },
+];
+
+/** The bus windows, left edges and right edges, between the posts. */
+const PANES: readonly (readonly [number, number])[] = [
+  [12, 56],
+  [56, 96],
+  [96, 134],
+  [134, 168],
+  [168, 208],
+];
+
+/** The glass, the children and the driver, cut to the windows; lit is the bus at night, its lights on inside. */
+function busWindows(v: View, lit: boolean): Drawing {
+  const out: Drawing[] = [];
+  const glass = lit
+    ? v.linearGradient(0, 14, 0, 48, [
+        [0, "#fff0c0"],
+        [1, "#ffc874"],
+      ])
+    : v.linearGradient(0, 14, 0, 48, [
+        [0, "#d8eff6"],
+        [1, "#bfe2ee"],
+      ]);
+  const people: Drawing[] = [v.rect(12, 14, 196, 34, { fill: glass })];
+  if (lit)
+    for (const [a, b] of PANES) people.push(v.rect(a + (b - a) / 2 - 3, 15, 6, 3, { fill: "#fffbe8" }));
+  for (const k of KIDS)
+    people.push(v.at({ translate: [k.x - 32 * 0.56, 33 - k.lift - 42 * 0.56], scale: 0.56 }, paintBust(v, k.f, k.top)));
+  people.push(v.at({ translate: [176, 8], scale: 0.55 }, paintFolk(v, { ...DRIVER, plain: true })));
+  if (!lit)
+    for (const [a] of PANES)
+      people.push(v.line(a + 6, 44, a + 16, 18, { stroke: "rgba(255,255,255,0.55)", weight: 2 }));
+  out.push(v.clip(
+    [
+      [12, 14],
+      [208, 14],
+      [208, 48],
+      [12, 48],
+    ],
+    people,
+  ));
+  for (const [, b] of PANES.slice(0, -1)) out.push(v.line(b, 14, b, 48, ink(1.6)));
+  out.push(v.rect(12, 14, 196, 34, ink(2)));
+  return out;
+}
+
 /** The number 5 bus, 220×100 body (wheels drawn separately), facing right. */
 export function bus(v: View): Picture {
   return v.picture({ key: "bus", width: 220, height: 100 }, () => {
     const out: Drawing[] = [];
-    // passengers behind the glass
-    out.push(v.rect(12, 14, 196, 34, inked("#bfe2ee", 2)));
-    const heads = [
-      ["#f4b6b4", 34],
-      ["#a8784e", 74],
-      ["#f3eee6", 112],
-      ["#8e8a9a", 148],
-    ] as const;
-    for (const [c, x] of heads) {
-      out.push(v.circle(x, 40, 11, inked(c, 1.4)));
-      out.push(v.circle(x - 4, 38, 1.25, { fill: INK }));
-      out.push(v.circle(x + 4, 38, 1.25, { fill: INK }));
-    }
-    out.push(v.at({ translate: [176, 8], scale: 0.55 }, paintFolk(v, { ...DRIVER, plain: true }),
-    ));
     // body with window cut-outs: paint the body as four bands around the glass
     out.push(v.rect(2, 2, 216, 12, { fill: "#f2b134" }));
     out.push(v.rect(2, 48, 216, 46, { fill: "#f2b134" }));
     out.push(v.rect(2, 2, 10, 92, { fill: "#f2b134" }));
     out.push(v.rect(208, 2, 10, 92, { fill: "#f2b134" }));
+    out.push(busWindows(v, false));
     out.push(v.path(
       [
         ["move", 8, 2],
@@ -520,13 +640,17 @@ export function bus(v: View): Picture {
       ],
       ink(2.6),
     ));
-    for (const x of [56, 96, 134, 168]) out.push(v.line(x, 14, x, 48, ink(1.6)));
     out.push(v.rect(2, 60, 216, 8, inked("#3a5a9a", 1.4)));
     out.push(label(v, "5  ACORN LANE", 92, 80, 11, "#7a3b1a"));
     out.push(v.circle(212, 78, 5, inked("#fff3b0", 1.4)));
     out.push(v.rect(2, 72, 6, 10, inked("#d8443a", 1.2)));
     return out;
   });
+}
+
+/** The bus's windows lit from inside, placed over the bus at dusk and night. */
+export function busLit(v: View): Picture {
+  return v.picture({ key: "bus-lit", width: 220, height: 100 }, () => busWindows(v, true));
 }
 
 /** The bench's seat plank, 96×10, drawn over a sitting duck. */
@@ -577,6 +701,11 @@ export function glow(v: View): Picture {
 }
 
 const POSES: readonly Pose[] = [
+  "baker-lantern",
+  "mail-night",
+  "mail-night-up",
+  "grocer-crate",
+  "duck-sleep",
   "baker-idle",
   "baker-reach",
   "baker-up",
@@ -601,12 +730,12 @@ export function warm(v: View): void {
   for (const b of [false, true]) {
     windowSprite(v, b);
     mailbox(v, b);
-    ladder(v, b);
     owl(v, b);
     lamp(v, b);
-    pigeon(v, b);
     snail(v, b);
   }
+  for (const m of ["paint", "hang", "empty"] as const) ladder(v, m);
+  for (const m of ["stand", "flap", "sleep"] as const) pigeon(v, m);
   cat(v, "sit");
   cat(v, "arch");
   dog(v, "stand");
@@ -623,6 +752,9 @@ export function warm(v: View): void {
     letter,
     wheel,
     bus,
+    busLit,
+    lantern,
+    crate,
     benchSeat,
     glint,
     glow,

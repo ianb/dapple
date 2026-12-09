@@ -1,16 +1,23 @@
 // Every moving thing, drawn each frame from sprites and a few cheap marks.
 import type { BlendMode, Drawing, Picture, View } from "@ianb/dapple";
-import type { Clock, Id } from "./things-tea.js";
+import type { Clock, Id, Time } from "./things-tea.js";
 import { BUS_Y, FEET, IDS, W, act, boxOf, busX, snailX } from "./things-tea.js";
 import * as S from "./folk-tea.js";
-import { LIT_WINDOWS } from "./town-tea.js";
+import { BAKER_LANTERN, LAMP_AT, MAIL_LANTERN, halo } from "./night-tea.js";
 
 export interface Scene extends Clock {
   readonly hover: Id | "";
   readonly bloom: number;
+  readonly time: Time;
   readonly night: boolean;
   /** Dusk or night: the street lamp is lit. */
   readonly evening: boolean;
+}
+
+/** A soft shadow cast by the moon, falling toward us and to the right of someone standing at x. */
+function moonShadow(v: View, s: Scene, x: number, w = 22): Drawing {
+  if (!s.night) return null;
+  return v.at({ translate: [x + w * 0.7, FEET + 4], rotate: 0.22 }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
 }
 
 interface Place {
@@ -232,6 +239,15 @@ export function baker(v: View, s: Scene): Drawing {
         ? "baker-reach"
         : "baker-up";
   const bob = Math.sin(s.frame * 0.07) * 1.2 + hop(s, "baker");
+  out.push(moonShadow(v, s, x));
+  const idle = t === null || t > 0.82;
+  if (s.night && idle) {
+    // the night baker, off to bake tomorrow's bread, lantern in hand
+    out.push(put(v, S.folk(v, "baker-lantern"), { x, y: FEET + bob, px: 32, py: 96 }));
+    out.push(put(v, S.lantern(v), { x: BAKER_LANTERN[0], y: BAKER_LANTERN[1] - 15 + bob, px: 8, py: 0, rot: Math.sin(s.frame * 0.05) * 0.06 }));
+    return out;
+  }
+  if (s.night) out.push(put(v, S.lantern(v), { x: 154, y: FEET - 26, px: 8, py: 0 }));
   out.push(put(v, S.folk(v, pose), { x, y: FEET + bob, px: 32, py: 96 }));
   if (t === null || t > 0.82) return out;
   let lx: number;
@@ -270,6 +286,15 @@ export function mailCarrier(v: View, s: Scene): Drawing {
     t === null
       ? Math.abs(Math.sin(s.frame * 0.05)) * -2
       : Math.sin(t * Math.PI * 4) * -4;
+  out.push(moonShadow(v, s, x));
+  if (s.night) {
+    // off duty: no cap, a scarf, out for an evening stroll with a lantern; a click raises it
+    const up = t !== null && t < 0.7;
+    out.push(put(v, S.folk(v, up ? "mail-night-up" : "mail-night"), { x, y: FEET + bob, px: 32, py: 96 }));
+    const [lx, ly] = mailLantern(s);
+    out.push(put(v, S.lantern(v), { x: lx, y: ly - 15, px: 8, py: 0, rot: Math.sin(s.frame * 0.06) * 0.08 }));
+    return out;
+  }
   out.push(put(v, S.folk(v, pose), { x, y: FEET + bob, px: 32, py: 96 }));
   if (t === null || t > 0.62) return out;
   for (let i = 0; i < 3; i += 1) {
@@ -280,6 +305,21 @@ export function mailCarrier(v: View, s: Scene): Drawing {
     out.push(put(v, S.letter(v), { x: lx, y: ly, px: 9, py: 6, rot: k * 6 }));
   }
   return out;
+}
+
+/** Where the mail carrier's lantern flame is: at her side, or held up high while she says goodnight. */
+function mailLantern(s: Scene): readonly [number, number] {
+  const t = act(s, "mail");
+  const bob = t === null ? Math.abs(Math.sin(s.frame * 0.05)) * -2 : Math.sin(t * Math.PI * 4) * -4;
+  if (t !== null && t < 0.7) return [318, FEET - 96 + 40 + 15 + bob];
+  return [MAIL_LANTERN[0], MAIL_LANTERN[1] + bob];
+}
+
+/** Where the baker's lantern flame is: in his hand, or set down while he works. */
+function bakerLantern(s: Scene): readonly [number, number] {
+  const t = act(s, "baker");
+  if (t !== null && t <= 0.82) return [154, FEET - 11];
+  return [BAKER_LANTERN[0], BAKER_LANTERN[1] + Math.sin(s.frame * 0.07) * 1.2 + hop(s, "baker")];
 }
 
 export function mailbox(v: View, s: Scene): Drawing {
@@ -319,22 +359,27 @@ export function owl(v: View, s: Scene): Drawing {
   const roused = t !== null && t > 0.05 && t < 0.85;
   const awake = s.night ? !roused || Math.floor(s.frame / 6) % 2 === 0 : roused;
   out.push(put(v, S.owl(v, awake), { x: 441, y: 237 + hop(s, "owl"), px: 0, py: 0 }));
-  if (!awake && t === null) {
-    for (let i = 0; i < 3; i += 1) {
-      const k = ((s.frame + i * 40) % 120) / 120;
-      out.push(v.text(
-        "z",
-        { x: 490 + k * 22 + Math.sin(k * 8) * 4, y: 240 - k * 34 },
-        {
-          size: 9 + k * 8,
-          font: BUBBLE_FONT,
-          style: "bold",
-          fill: `rgba(60,70,110,${(1 - k).toFixed(3)})`,
-          align: "center",
-          valign: "middle",
-        },
-      ));
-    }
+  if (!awake && t === null) out.push(snore(v, s.frame, 490, 240));
+  return out;
+}
+
+/** Rising z's from someone asleep at (x, y). */
+function snore(v: View, frame: number, x: number, y: number): Drawing {
+  const out: Drawing[] = [];
+  for (let i = 0; i < 3; i += 1) {
+    const k = ((frame + i * 40) % 120) / 120;
+    out.push(v.text(
+      "z",
+      { x: x + k * 22 + Math.sin(k * 8) * 4, y: y - k * 34 },
+      {
+        size: 9 + k * 8,
+        font: BUBBLE_FONT,
+        style: "bold",
+        fill: `rgba(70,80,130,${(1 - k).toFixed(3)})`,
+        align: "center",
+        valign: "middle",
+      },
+    ));
   }
   return out;
 }
@@ -347,7 +392,24 @@ export function painter(v: View, s: Scene): Drawing {
       ? wiggle(s, "painter")
       : Math.sin(t * Math.PI * 9) * 0.2 * (1 - t) * Math.min(1, t * 8);
   const hang = t !== null && t < 0.8;
-  out.push(put(v, S.ladder(v, hang), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
+  if (s.night) {
+    // gone home: the ladder waits against the wall; a click wobbles it and she leans out upstairs
+    out.push(put(v, S.ladder(v, "empty"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
+    if (t !== null && t < 0.9) {
+      const lean = Math.min(1, t / 0.1) * Math.min(1, (0.9 - t) / 0.1);
+      out.push(v.clip(
+        [
+          [550, 244],
+          [592, 244],
+          [592, 296],
+          [550, 296],
+        ],
+        put(v, S.folk(v, "painter-hang"), { x: 571, y: 336 - lean * 40, px: 32, py: 96 }),
+      ));
+    }
+    return out;
+  }
+  out.push(put(v, S.ladder(v, hang ? "hang" : "paint"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
   if (!hang) {
     // idle: the brush arm dabs, leaving a dab of yellow on the wall
     const dab = Math.sin(s.frame * 0.12);
@@ -502,6 +564,14 @@ export function grocer(v: View, s: Scene): Drawing {
   const t = act(s, "grocer");
   const x = 762;
   const juggling = t !== null && t < 0.9;
+  out.push(moonShadow(v, s, x));
+  if (!juggling && s.evening) {
+    // closing time: packing the fruit away, crate by crate
+    const step = Math.sin(s.frame * 0.08);
+    out.push(put(v, S.folk(v, "grocer-crate"), { x, y: FEET + Math.abs(step) * -2 + hop(s, "grocer"), px: 32, py: 96 }));
+    out.push(put(v, S.crate(v), { x, y: FEET - 18 + Math.abs(step) * -2 + hop(s, "grocer"), px: 17, py: 12 }));
+    return out;
+  }
   if (!juggling) {
     // sweeping: the broom swings about the hands
     const sw = Math.sin(s.frame * 0.1) * 0.35;
@@ -580,26 +650,29 @@ export function clockHands(v: View, s: Scene): Drawing {
   return out;
 }
 
-const PIGEON_HOME: readonly (readonly [number, number])[] = [
-  [818, 336],
-  [842, 336],
-  [954, 336],
-  [978, 336],
+/** Where each pigeon sits on the ledge and whether it faces left; pairs sit back to back, so no beaks cross. */
+const PIGEON_HOME: readonly (readonly [number, number, boolean])[] = [
+  [812, 336, true],
+  [840, 336, false],
+  [954, 336, true],
+  [982, 336, false],
 ];
 
 export function pigeons(v: View, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "pigeons");
-  for (const [i, [hx, hy]] of PIGEON_HOME.entries()) {
+  for (const [i, [hx, hy, left]] of PIGEON_HOME.entries()) {
     if (t === null || t > 0.95) {
-      const peck = Math.max(0, Math.sin(s.frame * 0.06 + i * 1.7)) ** 6 * 0.6;
-      out.push(put(v, S.pigeon(v, false), {
+      // pecking by day; at night, asleep, breathing
+      const peck = s.night ? 0 : Math.max(0, Math.sin(s.frame * 0.06 + i * 1.7)) ** 6 * 0.6;
+      out.push(put(v, S.pigeon(v, s.night ? "sleep" : "stand"), {
         x: hx,
         y: hy + hop(s, "pigeons"),
         px: 13,
         py: 20,
-        rot: peck,
-        flip: i % 2 === 1,
+        rot: left ? -peck : peck,
+        flip: left,
+        ...(s.night ? { scale: 1 + Math.sin(s.frame * 0.05 + i) * 0.025 } : {}),
       }));
       continue;
     }
@@ -610,7 +683,7 @@ export function pigeons(v: View, s: Scene): Drawing {
     const fx = hx + (900 - hx) * r + Math.cos(a) * 90 * r;
     const fy = hy - r * 170 + Math.sin(a) * 40 * r;
     const flapping = Math.floor(s.frame / 5 + i) % 2 === 0;
-    out.push(put(v, S.pigeon(v, flapping), {
+    out.push(put(v, S.pigeon(v, flapping ? "flap" : "stand"), {
       x: fx,
       y: fy,
       px: 13,
@@ -651,6 +724,7 @@ export function duck(v: View, s: Scene): Drawing {
   const t = act(s, "duck");
   const quack = t !== null && t < 0.85;
   const x = 928;
+  const asleep = s.night && !quack;
   const rustle = quack ? 0 : Math.sin(s.frame * 0.05) * 0.03;
   const jump = quack ? -bell(t, 0, 0.3) * 22 : hop(s, "duck");
   // sitting: the legs are hidden behind the seat plank; only the feet dangle below it
@@ -663,7 +737,7 @@ export function duck(v: View, s: Scene): Drawing {
       [x - 40, 544 + Math.min(0, jump)],
     ],
     [
-      put(v, S.folk(v, quack ? "duck-quack" : "duck-read"), {
+      put(v, S.folk(v, quack ? "duck-quack" : asleep ? "duck-sleep" : "duck-read"), {
         x,
         y,
         px: 32,
@@ -673,7 +747,8 @@ export function duck(v: View, s: Scene): Drawing {
     ],
   ));
   out.push(put(v, S.benchSeat(v), { x: 880, y: 538, px: 0, py: 0 }));
-  const kick = Math.sin(s.frame * (quack ? 0.5 : 0.08)) * 3;
+  if (asleep) out.push(snore(v, s.frame, 950, 470));
+  const kick = asleep ? 0 : Math.sin(s.frame * (quack ? 0.5 : 0.08)) * 3;
   out.push(v.ellipse(x - 8 + kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
   out.push(v.ellipse(x + 8 - kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
   return out;
@@ -763,10 +838,20 @@ export function bus(v: View, s: Scene): Drawing {
   for (const wx of [48, 172])
     drawn.push(put(v, S.wheel(v), { x: x + wx, y: y + 98, px: 15, py: 15, rot: turn }));
   if (t !== null && t > 0.6) {
-    // a passenger waves out of the window on the way back
-    drawn.push(v.circle(x + 34 + Math.sin(s.frame * 0.4) * 4, y + 8, 4, {
-      fill: "#f4b6b4",
-    }));
+    // the bunny in the front window waves on the way back
+    const wave = Math.sin(s.frame * 0.4) * 5;
+    drawn.push(v.path(
+      v.tube(
+        [
+          [x + 44, y + 40],
+          [x + 48, y + 26],
+          [x + 46 + wave, y + 8],
+        ],
+        { width: 5 },
+      ),
+      { fill: "#f2a7c0", stroke: "#3b2a24", weight: 1.4 },
+    ));
+    drawn.push(v.circle(x + 46 + wave, y + 6, 3.5, { fill: "#f3eee6", stroke: "#3b2a24", weight: 1.2 }));
   }
   return drawn;
 }
@@ -805,6 +890,15 @@ const BUBBLES: Readonly<Partial<Record<Id, Bubble>>> = {
   snail: { text: "eek", from: 0.05, to: 0.6, dx: 34, dy: -12 },
 };
 
+/** What some folk say instead after dark, and from where. */
+const NIGHT_BUBBLES: Readonly<Partial<Record<Id, Bubble>>> = {
+  baker: { text: "Last loaf, still warm!", from: 0.3, to: 0.8, dx: 60, dy: -12 },
+  mail: { text: "Goodnight, Acorn Lane!", from: 0.05, to: 0.65, dx: 10, dy: -10 },
+  painter: { text: "Who's at my ladder?", from: 0.1, to: 0.8, dx: 40, dy: -100 },
+  grocer: { text: "One last juggle!", from: 0.05, to: 0.6, dx: 40, dy: 10 },
+  duck: { text: "QUACK! Did I miss the bus?", from: 0.05, to: 0.85, dx: -90, dy: -8 },
+};
+
 /** Some lines depend on what the neighbors are doing. */
 function say(s: Scene, id: Id, line: string): string {
   const away = act(s, "bus");
@@ -835,7 +929,7 @@ export function bubbles(v: View, s: Scene): Drawing {
   const out: Drawing[] = [];
   const placed: Placed[] = [];
   for (const id of IDS) {
-    const b = BUBBLES[id];
+    const b = (s.night ? NIGHT_BUBBLES[id] : undefined) ?? BUBBLES[id];
     const t = act(s, id);
     if (b === undefined || t === null || t < b.from || t > b.to) continue;
     const box = boxOf(s, id);
@@ -873,6 +967,8 @@ export function bubbles(v: View, s: Scene): Drawing {
         fill: "#3b2a24",
         align: "center",
         valign: "middle",
+        // a speech bubble floats over the street on purpose
+        overlay: true,
       },
     ));
   }
@@ -896,40 +992,153 @@ export function hoverGlint(v: View, s: Scene): Drawing {
   return out;
 }
 
-/** Lit windows and the lamp, after the night shade, with the screen blend already set. */
-export function lights(v: View, s: Scene): Drawing {
+/**
+ * What gives off light, drawn after the shaded street and folk so the shade
+ * does not dim it: the street lamp's glass, halo, beam and pool, the
+ * lanterns, the goat's lit room, the cat's eyes, and the bus's lit windows
+ * and headlamp.
+ */
+/** A bright, flat-topped glow for a strong light: it stays bright further out than a halo before it fades. */
+function bloom(v: View, x: number, y: number, r: number, rgb: string, a: number): Drawing {
+  return v.circle(x, y, r, {
+    fill: v.radialGradient(x, y, r, [
+      [0, `rgba(${rgb},${a.toFixed(3)})`],
+      [0.25, `rgba(${rgb},${(a * 0.75).toFixed(3)})`],
+      [0.55, `rgba(${rgb},${(a * 0.25).toFixed(3)})`],
+      [1, `rgba(${rgb},0)`],
+    ]),
+    blend: "screen",
+  });
+}
+
+export function lightsOver(v: View, s: Scene): Drawing {
   const out: Drawing[] = [];
-  const g = S.glow(v);
-  const k = s.night ? 0.75 : 0.45;
-  for (const [x, y] of LIT_WINDOWS)
-    out.push(put(v, g, { x, y, px: 80, py: 80, scale: 0.6, alpha: k, blend: "screen" }));
+  const night = s.night;
+  // the street lamp
+  const lt = act(s, "lamp");
+  const flicker = lt !== null && lt < 0.15 && Math.floor(lt * 60) % 2 === 1 ? 0.25 : 1;
+  const [lx, ly] = LAMP_AT;
+  const k = (night ? 1 : 0.65) * flicker;
+  out.push(v.polygon(
+    [
+      [lx - 7, ly + 10],
+      [lx + 7, ly + 10],
+      [lx + 76, 578],
+      [lx - 76, 578],
+    ],
+    {
+      fill: v.linearGradient(0, ly, 0, 578, [
+        [0, `rgba(255,230,170,${(0.6 * k).toFixed(3)})`],
+        [1, `rgba(255,230,170,${(0.16 * k).toFixed(3)})`],
+      ]),
+      blend: "screen",
+      effects: { blur: 4 },
+    },
+  ));
+  out.push(v.ellipse(lx, 577, 96, 17, {
+    fill: v.ellipseGradient(lx, 577, 96, 17, [
+      [0, `rgba(255,226,160,${(0.75 * k).toFixed(3)})`],
+      [1, "rgba(255,226,160,0)"],
+    ]),
+    blend: "screen",
+  }));
+  out.push(halo(v, lx, ly, 260, "255,190,110", 0.34 * k));
+  out.push(bloom(v, lx, ly, 110, "255,214,150", 0.75 * k));
+  out.push(bloom(v, lx, ly, 44, "255,246,215", 1 * k));
+  out.push(v.circle(lx, ly, 22, {
+    fill: v.radialGradient(lx, ly, 22, [
+      [0, `rgba(255,250,230,${(0.7 * k).toFixed(3)})`],
+      [1, "rgba(255,250,230,0)"],
+    ]),
+    blend: "add",
+  }));
+  // the glass, then its cap and frame over the light
+  out.push(v.polygon(
+    [
+      [600, 392],
+      [618, 392],
+      [615, 412],
+      [603, 412],
+    ],
+    { fill: flicker < 1 ? "#d8cfa8" : "#fffbe8" },
+  ));
+  out.push(v.circle(lx, ly, 4, { fill: "#ffffff" }));
+  out.push(v.polygon(
+    [
+      [600, 392],
+      [618, 392],
+      [615, 412],
+      [603, 412],
+    ],
+    { stroke: "#2f3a4a", weight: 2 },
+  ));
+  out.push(v.polygon(
+    [
+      [597, 392],
+      [621, 392],
+      [609, 385],
+    ],
+    { fill: "#2f3a4a", stroke: "#2f3a4a", weight: 1.6 },
+  ));
+  // lanterns carried after dark
+  if (night) {
+    for (const [x, y] of [bakerLantern(s), mailLantern(s)]) {
+      out.push(halo(v, x, y, 46, "255,190,100", 0.6));
+      out.push(halo(v, x, y, 12, "255,240,190", 0.9));
+      out.push(v.ellipse(x, y + 1, 2, 3.5, { fill: "#fff6d0" }));
+    }
+  }
+  // the goat's room, lit while the shutters are open
   const w = act(s, "window");
-  if (w !== null && w > 0.04 && w < 0.94)
-    out.push(put(v, g, {
-      x: 90,
-      y: 318,
-      px: 80,
-      py: 80,
-      scale: 0.6,
-      alpha: k,
+  if (w !== null && w > 0.04 && w < 0.94) out.push(halo(v, 90, 318, 70, "255,196,120", night ? 0.5 : 0.3));
+  // the cat's eyes catch the light
+  if (night && act(s, "cat") === null) {
+    for (const ex of [72.5, 81.5]) {
+      out.push(halo(v, ex, 377, 6, "220,255,120", 0.8));
+      out.push(v.ellipse(ex, 377, 2, 1.6, { fill: "#e8ff8a" }));
+    }
+  }
+  // the bus: its windows lit inside, its headlamp on
+  const bx = busX(s);
+  const t = act(s, "bus");
+  const by = BUS_Y + (t === null ? Math.sin(s.frame * 1.7) * 0.6 : Math.sin(s.frame * 0.9) * 1.2) + hop(s, "bus");
+  out.push(v.place(S.busLit(v), bx, by, { opacity: night ? 1 : 0.75 }));
+  out.push(v.polygon(
+    [
+      [bx + 214, by + 74],
+      [bx + 214, by + 82],
+      [bx + 340, by + 108],
+      [bx + 340, by + 50],
+    ],
+    {
+      fill: v.linearGradient(bx + 214, 0, bx + 340, 0, [
+        [0, `rgba(255,240,190,${night ? "0.4" : "0.25"})`],
+        [1, "rgba(255,240,190,0)"],
+      ]),
       blend: "screen",
-    }));
-  if (s.evening || act(s, "lamp") !== null)
-    out.push(v.place(g, 609 - 80, 400 - 80, {
-      opacity: s.night ? 1 : 0.8,
-      blend: "screen",
-    }));
+      effects: { blur: 5 },
+    },
+  ));
+  out.push(halo(v, bx + 212, by + 78, 22, "255,246,210", 0.9));
   return out;
 }
 
-export function rain(v: View, frame: number): Drawing {
+/** Rain: streaks, dimmer after dark except where the lamp catches them, and splashes. */
+export function rain(v: View, frame: number, time: Time): Drawing {
   const out: Drawing[] = [];
+  const [lx, ly] = LAMP_AT;
+  const dim = time === "night" ? 0.4 : time === "dusk" ? 0.55 : 0.7;
   for (let i = 0; i < 110; i += 1) {
     const x = ((i * 97.3 + frame * 3) % 1040) - 20;
     const y = (i * 53.7 + frame * 14) % 760;
+    // inside the lamp's beam, a streak shines warm
+    const inBeam = time !== "morning" && y > ly && y < 590 && Math.abs(x - lx) < 10 + ((y - ly) / (578 - ly)) * 76;
+    const near = time === "morning" ? 0 : Math.max(0, 1 - Math.hypot(x - lx, (y - ly) * 0.8) / 180);
     out.push(v.line(x, y, x - 4, y + 14, {
-      stroke: "rgba(210,225,250,0.7)",
-      weight: 1.5,
+      stroke: inBeam
+        ? "rgba(255,236,180,0.95)"
+        : `rgba(210,225,250,${(dim + near * 0.4).toFixed(3)})`,
+      weight: inBeam ? 1.8 : 1.5,
     }));
   }
   for (let i = 0; i < 8; i += 1) {

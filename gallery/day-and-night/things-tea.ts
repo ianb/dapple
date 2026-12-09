@@ -2,6 +2,10 @@
 // Positions are pure functions of the model, so update (hit-testing) and draw
 // (painting) agree without sharing state.
 
+/** The time of day, chosen with the buttons over the drawing. */
+export const TIMES = ["morning", "dusk", "night"] as const;
+export type Time = (typeof TIMES)[number];
+
 export const IDS = [
   "baker",
   "chimney",

@@ -1,7 +1,9 @@
 // The still town: sky, buildings, sidewalk, road. Painted once into a cache.
-import type { Drawing, Style, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Style, View } from "@ianb/dapple";
 import { INK, ellipsePts, hash, ink, inked, label } from "./paint-tea.js";
+import type { Time } from "./things-tea.js";
 import { CURB, H, ROAD_END, STREET, W } from "./things-tea.js";
+import { field, nightProps, paintLights, paintSky, shopWindow } from "./night-tea.js";
 
 function sky(v: View): Drawing {
   const out: Drawing[] = [];
@@ -259,16 +261,7 @@ function bakery(v: View): Drawing {
   ));
   out.push(win(v, 150, 290, 56, 60));
   out.push(signBoard(v, 162, 380, 104, "BAKERY", "#8a4b2e"));
-  // shop window with loaves
-  out.push(v.rect(30, 455, 106, 74, inked("#fff1d6", 2.4)));
-  for (let i = 0; i < 5; i += 1) {
-    out.push(v.curve(
-      ellipsePts(46 + i * 19, 515 - (i % 2) * 22, 9, 6, 8),
-      true,
-      inked("#d58b42", 1.4),
-    ));
-  }
-  out.push(label(v, "fresh!", 83, 470, 11, "#b54a3a"));
+  out.push(shopWindow(v, false));
   out.push(door(v, 152, 452, 50, "#8a4b2e"));
   out.push(awning(v, 22, 412, 208, "#d8443a", "#fff6ea"));
   return out;
@@ -450,10 +443,10 @@ function street(v: View): Drawing {
       622 + i * 9,
       chalk,
     ));
-  for (let x = 10; x < W; x += 70) out.push(v.rect(x, 654, 36, 5, { fill: "#f6efe0" }));
-  // crosswalk
-  for (let i = 0; i < 5; i += 1)
-    out.push(v.rect(436 + i * 22, 610, 13, 96, { fill: "#f6efe0" }));
+  // the center line stops either side of the crosswalk
+  for (let x = 10; x < W; x += 70)
+    if (x + 36 < CROSS_L - 30 || x > CROSS_R + 10) out.push(v.rect(x, 654, 36, 5, { fill: "#f6efe0" }));
+  out.push(crosswalk(v));
   // verge
   out.push(v.rect(0, ROAD_END, W, H - ROAD_END, { fill: "#8fc278" }));
   const grass: Style = {
@@ -495,6 +488,59 @@ function street(v: View): Drawing {
   ));
   out.push(label(v, "SNAIL", 26, 546, 6.5));
   out.push(label(v, "X-ING", 26, 555, 6.5));
+  return out;
+}
+
+const CROSS_L = 452;
+const CROSS_R = 548;
+
+/**
+ * A zebra crossing seen from a little above: bars run along the road, the way
+ * the cars go, and grow deeper toward us; the crossing's sides slant like the
+ * sidewalk's joints. Worn paint, with stop lines either side.
+ */
+function crosswalk(v: View): Drawing {
+  const out: Drawing[] = [];
+  const top = CURB + 6;
+  const bottom = ROAD_END - 4;
+  const lean = 0.2; // x shift per pixel down, matching the sidewalk joints
+  const n = 7;
+  // bar depths grow toward the viewer; gaps are three-quarters of a bar
+  const sizes = Array.from({ length: n }, (_, i) => 1 + i * 0.09);
+  const unit = (bottom - top) / sizes.reduce((a, b) => a + b * 1.75, -sizes[n - 1]! * 0.75);
+  let y = top;
+  const paint = "#f2ecdc";
+  for (const [i, s] of sizes.entries()) {
+    const d = unit * s;
+    const x0 = (yy: number): number => CROSS_L - (yy - top) * lean - i * 0.6;
+    const x1 = (yy: number): number => CROSS_R - (yy - top) * lean + i * 0.6;
+    out.push(v.polygon(
+      [
+        [x0(y), y],
+        [x1(y), y],
+        [x1(y + d), y + d],
+        [x0(y + d), y + d],
+      ],
+      { fill: paint },
+    ));
+    y += d * 1.75;
+  }
+  // wear: road color dabbed over the paint
+  const wear: Style = {
+    stroke: "rgba(109,108,120,0.55)",
+    weight: 3,
+    brush: { preset: "chalk", opacity: 0.7 },
+    gesture: { pressure: "taper", wobble: 1 },
+  };
+  for (let i = 0; i < 9; i += 1) {
+    const wy = top + 4 + hash(i + 900) * (bottom - top - 8);
+    const wx = CROSS_L + hash(i + 910) * 80 - (wy - top) * lean;
+    out.push(v.line(wx, wy, wx + 8 + hash(i + 920) * 14, wy + 1, wear));
+  }
+  // stop lines
+  const stop = { stroke: "rgba(242,236,220,0.85)", weight: 3 };
+  out.push(v.line(CROSS_L - 26, top, CROSS_L - 26 - (bottom - top) * lean, bottom, stop));
+  out.push(v.line(CROSS_R + 26, top, CROSS_R + 26 - (bottom - top) * lean, bottom, stop));
   return out;
 }
 
@@ -558,12 +604,8 @@ function jokes(v: View): Drawing {
   ];
 }
 
-/** The whole still town, for `v.cache`. */
-export function paintTown(v: View): Drawing {
-  // Port: `v.paperTexture(0.35)` at the end becomes what was drawn before it, in a group with
-  // `effects.paper` (draft section 2).
-  return v.group({ effects: { paper: 0.35 } }, [
-    sky(v),
+function buildings(v: View): Drawing {
+  return [
     bakery(v),
     postOffice(v),
     paintersHouse(v),
@@ -572,38 +614,20 @@ export function paintTown(v: View): Drawing {
     street(v),
     fruitStand(v),
     jokes(v),
-  ]);
+  ];
 }
 
-/** Window centers that light up after dark (the goat's window lights only when its shutters are open). */
-export const LIT_WINDOWS: readonly Vec2[] = [
-  [178, 320],
-  [83, 492],
-  [288, 352],
-  [366, 352],
-  [285, 475],
-  [516, 270],
-  [571, 270],
-  [467, 350],
-  [516, 350],
-  [571, 430],
-  [663, 350],
-  [745, 350],
-  [664, 498],
-  [835, 418],
-  [965, 418],
-  [900, 200],
-];
-
-/** Moon and stars, for a screen-blended cache at night. */
-export function paintNightSky(v: View): Drawing {
-  const out: Drawing[] = [];
-  // screen-blended inside the cache too, so stars overlapping the moon add up as they did
-  for (let i = 0; i < 40; i += 1)
-    out.push(v.circle(hash(i + 300) * W, hash(i + 400) * 180, (1.5 + hash(i + 500) * 2) / 2, {
-      fill: "rgba(255,255,230,0.9)",
-      blend: "screen",
-    }));
-  out.push(v.circle(120, 70, 25, { fill: "#fff6d0", blend: "screen" }));
-  return out;
+/**
+ * The whole still town at a time of day, for one picture. By morning it is
+ * as painted. At dusk and night the sky is painted for the hour, the street
+ * is shaded by the light field, and the lit glass goes on last, over the
+ * shade, so the window bars stand in front of the light.
+ */
+export function paintTown(v: View, time: Time): Drawing {
+  if (time === "morning") return v.group({ effects: { paper: 0.35 } }, [sky(v), buildings(v)]);
+  return [
+    paintSky(v, time),
+    v.group({ effects: { paper: 0.35, ...field(time, 1, 0) } }, [buildings(v), nightProps(v, time)]),
+    paintLights(v, time),
+  ];
 }
