@@ -24,6 +24,14 @@ Some parts are estimated. Road widths are set by street class, and Lake Street i
 - **Meshes.** A PixiJS redraw for comparison answered a zoom press in 2-7 ms, against dapple's 210-390 ms. dapple then drew flat pictures from triangle meshes kept on the GPU: the `+` press fell from 277 to 28 ms, and GPU memory to about 236 MB.
 - **Memory.** Freed upload copies and view-sized caches cut the browser's footprint from 1,740 to 1,481 MB. A later hosted copy of the map (not this gallery version) also moved the backdrop into stills, prerendered images cut into a tile pyramid, cutting image memory from about 270 to 70 MB. These numbers were measured on the development copy in headless Chrome.
 
+### Still at the high end
+
+The work brought the costs down, but this is the heaviest piece here by a wide margin:
+
+- **In the browser** the page and the browser's GPU process together still hold about 1.5 GB after a session of panning and zooming (1,481 MB, down from 1,740 MB). Most pieces in this gallery need a small fraction of that.
+- **Headless**, one render of the map peaks around 1 GB of memory.
+- **Building the tile cache is expensive.** The hosted copy's backdrop is prerendered into a tile pyramid, one per season. On a Mac with a GPU a season builds in about 50 seconds. On a server with no GPU, where Mesa's lavapipe (a software Vulkan driver) does the drawing in ordinary memory, a season takes 6 to 7 minutes and peaks at 1.35 to 1.7 GB; the first attempts were killed by the system at 2.6 GB. About 420 MB of that peak is driver memory that stays allocated after the textures are freed.
+
 ### What the agent got right on its own
 
 - Found the tree inventory and lidar, and kept owner fields out.
