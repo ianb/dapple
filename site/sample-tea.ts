@@ -25,7 +25,9 @@ export function draw(v: View, model: Model): RootDrawing {
       const lift = 18 * Math.sin(model.t * 1.5 + k + i);
       return [40 + k * 100, y + lift];
     });
-    const brush = { brush: "bristle", weight: 16, stroke } as const;
+    // A seed keeps each stroke's bristles the same as its points move.
+    const gesture = { seed: i + 1 };
+    const brush = { brush: "bristle", gesture, weight: 16, stroke } as const;
     return v.curve(points, false, brush);
   });
   const paper = { effects: { paper: 0.25 } };

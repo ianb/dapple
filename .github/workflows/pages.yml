@@ -1,8 +1,9 @@
 name: Pages
+# Only a push to main builds and deploys; no manual runs, so no other branch
+# can take a place in the deploy queue.
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -10,8 +11,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    # A manual run from another branch builds nothing and deploys nothing.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1

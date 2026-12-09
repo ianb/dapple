@@ -24,13 +24,23 @@ export interface StillRequest {
   to: string;
 }
 
-/** The PNG file the transcript links for `frame`, or undefined when it captured none. */
+/**
+ * The PNG file the transcript links for `frame`, or undefined when it captured
+ * none. A frame's heading may carry a label (`### frame 320 — mandala`) or
+ * `(unchanged)`, and log lines may come before its image.
+ */
 export function framePng(transcript: string, frame: number): string | undefined {
-  const heading = `### frame ${String(frame)}\n`;
-  const at = transcript.indexOf(heading);
+  const lines = transcript.split("\n");
+  const heading = `### frame ${String(frame)}`;
+  const at = lines.findIndex((line) => line === heading || line.startsWith(`${heading} `));
   if (at === -1) return undefined;
-  const link = /^!\[[^\]]*\]\(([^)]+\.png)\)/u.exec(transcript.slice(at + heading.length));
-  return link?.[1];
+  for (const line of lines.slice(at + 1)) {
+    if (line.startsWith("### ")) return undefined;
+    // The alt text may hold a snapshot label with brackets: `![frame 8 view [night]](…)`.
+    const link = /^!\[.*\]\(([^()]+\.png)\)$/u.exec(line);
+    if (link !== null) return link[1];
+  }
+  return undefined;
 }
 
 /** The adapter line of a transcript (`- adapter: …`), for the build log. */
@@ -40,14 +50,16 @@ export function adapterLine(transcript: string): string {
 
 /** Render `req.sketch` and copy frame `req.frame` to `req.to`; returns the adapter it rendered with. */
 export async function renderStill(req: StillRequest): Promise<string> {
-  if (!Number.isInteger(req.frame) || req.frame < 1) throw new StillError({ sketch: req.sketch, reason: `frame must be a whole number from 1, got ${String(req.frame)}` });
+  if (!Number.isInteger(req.frame) || req.frame < 0) throw new StillError({ sketch: req.sketch, reason: `frame must be a whole number from 0, got ${String(req.frame)}` });
   const dir = mkdtempSync(join(tmpdir(), "dapple-still-"));
   try {
     const events = req.events === undefined ? [] : ["--events", req.events];
-    const args = ["src/headless/with-gpu.sh", "node", "--import", "tsx", "src/headless/cli/main.ts", "run", req.sketch, "--frames", String(req.frame + 1), "--every", String(req.frame), "--out", dir, ...events];
+    const args = ["src/headless/with-gpu.sh", "node", "--import", "tsx", "src/headless/cli/main.ts", "run", req.sketch, "--frames", String(req.frame + 1), "--every", String(Math.max(req.frame, 1)), "--out", dir, ...events];
     try {
       // stdout carries the run's errors and warnings; a failure names them above.
-      execFileSync("sh", args, { cwd: PACKAGE_ROOT, stdio: ["ignore", "inherit", "inherit"] });
+      // Without DAPPLE_CHECKPOINTS: a checkpoint would copy each render outside the scratch directory.
+      const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "DAPPLE_CHECKPOINTS"));
+      execFileSync("sh", args, { cwd: PACKAGE_ROOT, env, stdio: ["ignore", "inherit", "inherit"] });
     } catch (_e) {
       throw new StillError({ sketch: req.sketch, reason: "cli run failed (its report is above)" });
     }

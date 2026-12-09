@@ -47,6 +47,7 @@ or transcripts.
 
 ## The site and its gallery
 
+In an upstream checkout (the beebox copy leaves `site/` and `gallery/` out),
 `pnpm site --out <dir>` builds the public site (ianb.github.io/dapple): the
 front page, the gallery and the examples playground; a push to `main`
 publishes it. A gallery piece is a finished sketch in `gallery/<slug>/`:

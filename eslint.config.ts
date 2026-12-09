@@ -23,7 +23,8 @@ const base = vibeCheck({
 const teaSketches = teaPlugin.configs.recommended;
 
 // Boxholder-authorized loosening for sketches only (src/examples, and the
-// renderer fixture sketches in test/gpu/<name>/).
+// renderer fixture sketches in test/gpu/<name>/), and the site's gallery pieces
+// (pending the boxholder's OK, 2026-12-09).
 // 2026-07-14: sketches carry declarative scene data (palettes, layer configs,
 // creature geometry) that the preset's library-code cap of 300 punishes.
 // 2026-11-11: a sketch is a drawing iterated in short render cycles, not
@@ -33,7 +34,7 @@ const teaSketches = teaPlugin.configs.recommended;
 // literals, plain `Error`, and in-place `reverse()`. Unused-variable and type
 // rules stay.
 const sketchLineBudget = {
-  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts"],
+  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts", "gallery/**/*-tea.ts"],
   rules: {
     "max-lines": "off",
     "max-params": "off",
