@@ -20,13 +20,12 @@ the date: the viewer's local date when a figure mounts, fixed for its life (no
 change at midnight), and `--date` (default `2026-01-01`) headless
 ([docs/contract.md](./docs/contract.md)). Two runs give byte-identical frames within one
 runtime on one machine (`--timing` lines measure the clock and vary). Between a browser and a headless run, or two machines, pixels can
-differ slightly; `beebox/docs/plans/dapple-scene/parity-criteria.md`
-sets how much.
+differ slightly.
 
 ## Run
 
 ```sh
-pnpm --dir dapple run cli run <sketch.ts> \
+pnpm cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
   [--date 2026-01-01] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] \
@@ -57,7 +56,7 @@ picture redrawn every frame) warns on stderr and in the transcript
 captured frame (`frame-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
 lists it under the frame in the transcript. Use it to judge brush texture and
 edges, which a whole frame at 1× hides. To crop a frame you already have:
-`pnpm --dir dapple run cli zoom out/frame-0000.png 90,80,160,120@4`
+`pnpm cli zoom out/frame-0000.png 90,80,160,120@4`
 writes `out/frame-0000-crop-90,80,160,120.png`.
 
 **Checkpoints.** With `DAPPLE_CHECKPOINTS=<dir>` in the environment,
@@ -106,8 +105,8 @@ directly in tools that display markdown images (including Claude Code's `Read`).
 
 Run one heavy GPU process at a time on a machine: several large renders at
 once have crashed the GPU driver. `cli`, `examples:check` and the GPU tests
-take a machine-wide lock (`bin/with-gpu` at the repo root); wrap other GPU
-work in it.
+run under the lock that `DAPPLE_GPU_WRAPPER` names, if set; wrap other GPU
+work in the same lock.
 
 ## Events file
 
@@ -198,7 +197,7 @@ you press on, carry and throw; `r` resets it. A press on the ball (named
 move carries it; the release throws it with the last move's velocity:
 
 ```sh
-pnpm --dir dapple run cli run src/examples/bounce-tea.ts \
+pnpm cli run src/examples/bounce-tea.ts \
   --events src/examples/bounce-tea-events.json --out out
 ```
 
@@ -220,11 +219,11 @@ The transcript gives each scripted input its verdict:
 Each example in `src/examples/` is one sketch, `<name>-tea.ts`, and one
 events file, `<name>-tea-events.json`, that drives it. Its header comment
 states the one thing it shows and the doc section that links it.
-`pnpm --dir dapple run examples:check` runs every example from its
+`pnpm run examples:check` runs every example from its
 events file, twice: it fails on a type or lint error, a transcript warning,
 a scripted input that reads `(unhandled)`, or two runs that differ. The
-playground page, `dev/dapple-examples.html`, shows them all; rebuild it
-after changing an example with `pnpm --dir dapple run build:playground`.
+[examples page](https://ianb.github.io/dapple/examples.html) shows them all;
+`pnpm run build:playground <file.html>` builds it.
 
 | Example | Shows |
 | --- | --- |
@@ -367,17 +366,18 @@ recorder + an `onEvent` readout) and brushes (controlled, wired to `localStorage
 with a "clear saved state" link). Build the self-contained page with:
 
 ```sh
-pnpm --dir dapple run build:dev-demo   # writes dev/dapple.html
+pnpm run build:dev-demo <file.html>
 ```
 
-Served from disk at `/<worktree>/dev/dapple.html`. A host imports the
+A host imports the
 stylesheet once: `import "@ianb/dapple/browser/figure.css"`.
 
 ## Development
 
 ```sh
-pnpm --dir dapple test        # node --test; *.gpu.test.ts files run one at a time
-pnpm --dir dapple typecheck
-pnpm --dir dapple lint         # @ianbicking/personal-vibe-check preset
-pnpm --dir dapple run cli page <sketch.ts>… [--name n] [--out f.html]   # live page at /<worktree>/dev/dapple-pages/<n>.html
+pnpm test        # node --test; *.gpu.test.ts files run one at a time
+pnpm run test:cpu
+pnpm typecheck
+pnpm lint
+pnpm cli page <sketch.ts>… [--name n] --out page.html   # a live page with controls
 ```

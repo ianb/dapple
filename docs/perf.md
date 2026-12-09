@@ -57,7 +57,7 @@ JavaScript time by function (self and total).
 `--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`).
 
 ```
-pnpm --dir dapple run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
 ```
 
 `--script steps.json` is `{ "steps": [...] }`, in canvas pixels, each

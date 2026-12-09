@@ -4,7 +4,7 @@
 // every example) to an ES module and wraps it in a dark, minimal HTML shell
 // with this file's inline CSS. The output is the TRACKED dev/dapple-examples.html,
 // served at /<worktree>/dev/dapple-examples.html. Regenerate after
-// changing an example with `pnpm --dir dapple run build:playground`.
+// changing an example with `pnpm run build:playground`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { bundleEntry, htmlPage } from "./bundle.js";

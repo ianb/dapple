@@ -151,8 +151,7 @@ use it from another project. Be honest: not on npm yet. Tested by a fresh
 agent following only this README (2026-12-09).
 -->
 
-dapple is not published to npm yet. Clone it and install with
-[pnpm](https://pnpm.io) (Node 24):
+### Run it
 
 ```sh
 git clone https://github.com/ianb/dapple.git
@@ -161,13 +160,34 @@ pnpm install
 pnpm cli run src/examples/bounce-tea.ts --events src/examples/bounce-tea-events.json --out out
 ```
 
-Then read `out/transcript.md`. Headless runs need a GPU adapter: a GPU with
-its driver, or on Linux Mesa's lavapipe (`mesa-vulkan-drivers`), a software
-driver that the site's own build uses.
+Then read `out/transcript.md`: the run's log with its frames inline. You need
+Node 24 and [pnpm](https://pnpm.io). Headless runs need a GPU adapter: a Mac's
+built-in GPU works as is; on Linux without a GPU, install Mesa's lavapipe
+(`mesa-vulkan-drivers`), a software driver, which is what this site's own
+build uses.
 
-**For an agent:** point it at [AGENTS.md](./AGENTS.md). It sends the agent to
-[docs/start.md](./docs/start.md), the sketch reference, which is written for
-agents to read whole before their first sketch.
+### Write a sketch
+
+Read [AGENTS.md](./AGENTS.md), then [docs/start.md](./docs/start.md) whole:
+it is the sketch reference, written for an agent to read before its first
+sketch, and its index names the topic file for each feature. A sketch can
+live anywhere. The commands run from the clone, so give them absolute paths:
+
+```sh
+pnpm --dir ~/dapple run cli run "$PWD/leaves-tea.ts" --out "$PWD/out"
+pnpm --dir ~/dapple run cli page "$PWD/leaves-tea.ts" --out "$PWD/leaves.html"
+```
+
+The second command builds a self-contained page that runs the sketch live,
+with its controls, in a browser with WebGPU (it opens from `file://`).
+
+### From your own project
+
+dapple is not on npm, and its package ships TypeScript source, so adding it
+as a dependency does not give you a working command line. Use the clone as a
+tool, as above: keep sketches in your project and render them with the
+clone's CLI. Embedding sketches in your own app's build (below) is untested
+outside this repository and Bee Box.
 
 ## Putting a sketch on a page
 
@@ -177,10 +197,11 @@ LEAVE THEM KNOWING: the same sketch runs in a browser; two ways in (a React
 component, or mountSketch for anything else); one line each, then USING.md.
 -->
 
-The same sketch runs in the browser: `<SketchFigure module={sketch} />` from
+The simplest page is the one `cli page` builds. Inside an app with its own
+build, a sketch mounts with `<SketchFigure module={sketch} />` from
 `@ianb/dapple/react`, or `mountSketch(element, { module })` from
-`@ianb/dapple/browser` without React. `pnpm cli page <sketch.ts> --out page.html`
-builds a self-contained page. Details: [USING.md](./USING.md#react-figure-react).
+`@ianb/dapple/browser` without React. Details:
+[USING.md](./USING.md#react-figure-react).
 
 ## How it is made
 

@@ -4,7 +4,7 @@
 // src/dev-demo/main.tsx (React + the component + two sketches) to an ES module with the
 // automatic JSX runtime; this script wraps it in a light HTML shell with inline
 // CSS. The output HTML is TRACKED — regenerate after touching the demo or the
-// component with:  pnpm --dir dapple run build:dev-demo
+// component with:  pnpm run build:dev-demo
 import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ function renderHtml(js: string): string {
 <div id="app"></div>
 <footer class="demo-footer">
   Generated file — do not edit by hand. Rebuild with
-  <code>pnpm --dir dapple run build:dev-demo</code> (source: dapple/dev-demo/).
+  <code>pnpm run build:dev-demo</code> (source: dapple/dev-demo/).
 </footer>
 <script type="module">${safe}</script>
 </body>
