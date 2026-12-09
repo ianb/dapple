@@ -1,0 +1,9 @@
+# Standalone install settings. The beebox monorepo's pinned copy leaves this
+# file out (its root workspace has its own), so keep it to install policy.
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+ignoredBuiltDependencies:
+  # Its postinstall only removes the macOS quarantine attribute from the Dawn
+  # binary; pnpm installs from the registry do not set it.
+  - webgpu
