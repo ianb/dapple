@@ -235,7 +235,7 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
-| [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | the `gestures` export: the wheel pans and a pinch zooms about its point, clamped at the map's edges; a click that skips a cancelled release |
+| [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (the `gestures` export), clamped at the map's edges; a click that skips a cancelled release |
 | [`map-cards`](./src/examples/map-cards-tea.ts) | HTML over the drawing: `v.popup` Markdown cards that follow a pan, a `#msg:` link back into `update`, `v.buttons` with a toggle |
 | [`backdrop`](./src/examples/backdrop-tea.ts) | a `stills` backdrop placed `under: true`: the frame shape (background, the still alone in the camera's `v.at`, one plain group), with a moving boat and a bridge on the canvas |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |

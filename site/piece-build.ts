@@ -44,7 +44,8 @@ async function sketchScript(sketch: string): Promise<string> {
 /** A piece's about.md as HTML, or an empty string without one. */
 function aboutHtml(file: string | undefined): string {
   if (file === undefined || !existsSync(file)) return "";
-  return marked.parse(readFileSync(file, "utf8"), { async: false });
+  // Links open in a new window: the page may be inside the gallery's viewer, and a reader keeps their place.
+  return marked.parse(readFileSync(file, "utf8"), { async: false }).replaceAll("<a href=", '<a target="_blank" rel="noopener" href=');
 }
 
 export interface PieceToWrite {

@@ -5,8 +5,8 @@
 // with this file's inline CSS. The output is the TRACKED dev/dapple-examples.html,
 // served at /<worktree>/dev/dapple-examples.html. Regenerate after
 // changing an example with `pnpm run build:playground`.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { exitWithHelp } from "../headless/cli/help.js";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
@@ -71,13 +71,19 @@ select { background: #10141f; color: #e2e8f0; border: 1px solid #35406a; border-
 .muted { color: #64748b; font-style: italic; margin: 0; }
 .events-area { width: 100%; background: #05070d; color: #cbd5e1; border: 1px solid #26304a; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; margin-top: 8px; resize: vertical; }
 summary { cursor: pointer; color: #93c5fd; }
+.about-point { margin: 0 0 8px; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+.about-code { background: #05070d; border: 1px solid #202a44; border-radius: 6px; padding: 8px; margin: 8px 0 0; max-height: 360px; overflow: auto; font: 12px/1.45 ui-monospace, monospace; color: #cbd5e1; white-space: pre; }
 .log { background: #05070d; border: 1px solid #202a44; border-radius: 6px; padding: 8px; margin: 0; max-height: 160px; overflow: auto; font: 12px/1.45 ui-monospace, monospace; color: #9fb3c8; white-space: pre-wrap; }
 `;
 
 async function main(): Promise<void> {
   // The figure stylesheet carries the key states (ring, chip) the playground's canvas shows.
   const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}`;
-  const html = htmlPage({ title: "dapple examples", css, js: await bundleEntry(ENTRY) });
+  // Each example's source, for the page's "What it shows" panel (app/about-example.ts).
+  const examples = resolve(HERE, "../examples");
+  const sources = Object.fromEntries(readdirSync(examples).filter((f) => f.endsWith("-tea.ts")).map((f) => [f.replace(/-tea\.ts$/u, ""), readFileSync(join(examples, f), "utf8")]));
+  const embedded = `<script type="application/json" id="example-sources">${JSON.stringify(sources).replaceAll("<", "\\u003c")}</script>`;
+  const html = htmlPage({ title: "Dapple examples", css, js: await bundleEntry(ENTRY) }).replace("</body>", `${embedded}\n</body>`);
   mkdirSync(dirname(OUT_FILE), { recursive: true });
   writeFileSync(OUT_FILE, html);
   const kib = (Buffer.byteLength(html) / 1024).toFixed(1);
