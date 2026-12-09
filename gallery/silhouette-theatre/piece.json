@@ -1,6 +1,5 @@
 {
   "title": "Silhouette theatre",
   "description": "A paper shadow-puppet stage at dusk, where a girl meets a stag under the moon; drag the puppets to walk them, drag the moon on its wire, and click the stage to draw the curtains.",
-  "how": "The request in the chat was an interactive paper-theater piece with a distinctive style, and the result follows Lotte Reiniger's cut-paper films. The puppets are image-model art: the model drew the girl and the stag as black silhouettes with color-coded part maps, and a script cut each silhouette into pieces along its map and placed each joint at the middle of the edge a piece shares with its parent. Everything else, from the proscenium, curtains, dusk sky and filigree trees to the walking, the swinging braid and the stag's bow, is drawn and animated in dapple code. It was built in one pass from the brief.",
   "frame": 120
 }

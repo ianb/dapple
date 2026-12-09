@@ -1,0 +1,69 @@
+// Build a gallery piece's page (site/piece.ts): type-check its sketch,
+// bundle it with the page's browser side (site/piece-page.ts), render its
+// about.md, and write gallery/<slug>.html with the license notice.
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { marked } from "marked";
+import { bundleEntry } from "../src/browser/bundle.js";
+import { checkSketchTypes, formatSketchTypeError } from "../src/headless/sketch-types.js";
+import { piecePageHtml, type PieceLink } from "./piece.js";
+import { finishPage } from "./stamp.js";
+
+const HERE = import.meta.dirname;
+const FIGURE_CSS = readFileSync(join(HERE, "../src/browser/figure.css"), "utf8");
+
+export class PieceBuildError extends Error {
+  constructor(readonly detail: { what: string; reason: string }) {
+    super(`${detail.what}: ${detail.reason}`);
+    this.name = "PieceBuildError";
+  }
+}
+
+/** Type-check the sketches as the browser runs them (DOM types allowed); throws listing every error. */
+export async function checkSketches(sketches: readonly string[]): Promise<void> {
+  const errors = await checkSketchTypes(sketches, { dom: true });
+  if (errors.length > 0) {
+    throw new PieceBuildError({ what: "gallery sketches", reason: `type errors:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
+  }
+}
+
+/** The page's module script: the sketch and the page's mount code, bundled. */
+async function sketchScript(sketch: string): Promise<string> {
+  const temp = mkdtempSync(join(tmpdir(), "dapple-piece-"));
+  try {
+    const entry = join(temp, "entry.ts");
+    const imports = [`import * as sketch from ${JSON.stringify(sketch)};`, `import { piecePage } from ${JSON.stringify(join(HERE, "piece-page.ts"))};`];
+    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch);\n`);
+    return await bundleEntry(entry);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+/** A piece's about.md as HTML, or an empty string without one. */
+function aboutHtml(file: string | undefined): string {
+  if (file === undefined || !existsSync(file)) return "";
+  return marked.parse(readFileSync(file, "utf8"), { async: false });
+}
+
+export interface PieceToWrite {
+  slug: string;
+  title: string;
+  description: string;
+  /** The sketch to run live, or undefined for a page piece (its still and a link to `fullPage`). */
+  sketch: string | undefined;
+  fullPage: string | undefined;
+  about: string | undefined;
+  prev: PieceLink | undefined;
+  next: PieceLink | undefined;
+}
+
+/** Write gallery/<slug>.html into the site's gallery directory. */
+export async function writePiecePage(piece: PieceToWrite, galleryDir: string): Promise<void> {
+  const js = piece.sketch === undefined ? undefined : await sketchScript(piece.sketch);
+  const html = piecePageHtml({ ...piece, aboutHtml: aboutHtml(piece.about), js, figureCss: FIGURE_CSS });
+  const file = join(galleryDir, `${piece.slug}.html`);
+  writeFileSync(file, html);
+  finishPage(file);
+}

@@ -1,6 +1,5 @@
 {
   "title": "Thimble Quay",
   "description": "A canal town in thick painted strokes, with shops, a tram, boats and a clock tower. Click people, lamps, windows and the balloon to set them off; the panel sets the hour and the weather and lights fireworks.",
-  "how": "The request in the chat was open: an animated scene in a busy-town style that shows off the brushes, sound and other features. The agent invented a canal town painted with ink, wash, bristle, chalk and pencil brushes under a watercolor wash and paper, with street lamps that become real point lights at dusk and a sound for nearly every click. One review round followed, which made the rain visible, kept the balloon from passing behind windows, made every person clickable and fixed a night window that lit an awning badly. Each pose of each character is its own kept picture, so animating means placing pictures, not repainting them.",
   "frame": 300
 }

@@ -1,6 +1,5 @@
 {
   "title": "Pixel walker",
   "description": "A pixel-art man walks across a desert sunset, with the eight frames of his walk cycle laid out below; it loops on its own.",
-  "how": "A test of hand-drawn pixel art in code: the request was a person walking, seen from the side, in pixelated hand-drawn frames. Every pixel of the 16-by-33 sprite is typed by hand as a grid of letters, one letter per color, across an 8-frame walk cycle shown enlarged on a desert sunset and laid out frame by frame below. It took one round, in which the agent fixed a nose that stuck out like a beak and faint seams between the enlarged pixels.",
   "frame": 119
 }

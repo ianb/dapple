@@ -1,6 +1,5 @@
 {
   "title": "The Cavern Saucer",
   "description": "A one-button cave flyer: hold the mouse, a finger or Space to lift the saucer through a painted cavern, skim the rock without crashing, and scoop glowing fungus to repair the hull.",
-  "how": "The request was a one-button flyer like Flappy Bird, set in a random underground cavern with a classic flying saucer and drawn in dapple's painted styles. It went through six rounds of feedback from playing it: the climb became faster than the fall, grazing rock now slides instead of crashing, one hull meter takes damage by severity, glowing fungus repairs it, and the last round fixed fungus that floated or sank on sloping rock. The cavern is a pure function of the seed and horizontal position, so what you see is exactly what you hit. The rock is painted in chunks with acrylic and gouache marks kept as pictures, and an autopilot flies the same terrain and physics to make the scripted run.",
   "frame": 60
 }

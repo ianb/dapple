@@ -6,12 +6,6 @@ export interface GalleryCard {
   slug: string;
   title: string;
   description: string;
-  /** How it was made, shown in the viewer. */
-  how: string;
-  /** The live page, relative to the site root. */
-  href: string;
-  /** Opens in the viewer over the gallery; false for a full-page piece, which the link navigates to. */
-  inViewer: boolean;
 }
 
 export interface FrontPage {
@@ -25,11 +19,15 @@ export function escapeHtml(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-const CSS = `
+/** The site's colors, light and dark; the front page and the piece pages share them. */
+export const TOKENS_CSS = `
 :root { --paper: #f4efe2; --ink: #1d2a44; --muted: #5b6170; --rule: #ddd3bf; --card: #fbf8f1; --accent: #b0563a; }
 @media (prefers-color-scheme: dark) {
   :root { --paper: #1b1a17; --ink: #ece6d8; --muted: #a39d90; --rule: #3a362e; --card: #24221e; --accent: #e08a6a; }
 }
+`;
+
+const CSS = `
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 main, header, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
@@ -51,13 +49,8 @@ footer { margin-top: 64px; padding-top: 16px; padding-bottom: 40px; border-top: 
 @media (max-width: 720px) { h1 { font-size: 44px; } .sample { grid-template-columns: 1fr; } }
 `;
 
-/** The data the viewer shows for a link, as attributes. */
-function viewData(card: Pick<GalleryCard, "slug" | "title" | "description" | "how">): string {
-  return `data-view data-slug="${card.slug}" data-title="${escapeHtml(card.title)}" data-description="${escapeHtml(card.description)}" data-how="${escapeHtml(card.how)}"`;
-}
-
 function cardHtml(card: GalleryCard): string {
-  return `<a class="card" href="${card.href}"${card.inViewer ? ` ${viewData(card)}` : ""}>
+  return `<a class="card" href="gallery/${card.slug}.html" data-view>
   <img src="gallery/${card.slug}.png" alt="${escapeHtml(card.title)}" loading="lazy">
   <h3>${escapeHtml(card.title)}</h3>
   <p>${escapeHtml(card.description)}</p>
@@ -78,7 +71,7 @@ ${page.cards.map((c) => cardHtml(c)).join("\n")}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>dapple</title>
 <meta name="description" content="A deterministic drawing library for programs written with agents: brushes, paper, light and motion on WebGPU.">
-<style>${CSS}${VIEWER_CSS}</style>
+<style>${TOKENS_CSS}${CSS}${VIEWER_CSS}</style>
 </head>
 <body>
 <header>
@@ -91,7 +84,7 @@ ${page.cards.map((c) => cardHtml(c)).join("\n")}
 <p>A sketch is three functions: <code>init</code> builds a model, <code>update</code> folds each message into it, and <code>draw</code> returns the picture. Time and randomness are passed in, so every run gives the same frames.</p>
 <div class="sample">
 <pre><code>${escapeHtml(page.sampleSource)}</code></pre>
-<a href="gallery/sample.html" ${viewData({ slug: "sample", title: "The sketch above", description: "Three bristle-brush strokes waving on grainy paper.", how: "" })}><img src="gallery/sample.png" alt="Three painted brush strokes waving"></a>
+<a href="gallery/sample.html" data-view><img src="gallery/sample.png" alt="Three painted brush strokes waving"></a>
 </div>
 ${gallery}
 </main>

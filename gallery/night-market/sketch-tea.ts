@@ -5,12 +5,17 @@
 // houses stacked up the hill with lit windows, a bell tower, and in front a woman in a bell skirt with a
 // basket of fruit on her head beside a llama in a striped blanket. Every shape is built from points and
 // given a slight hand-cut wobble; flat gouache colors under a paper texture.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Vec2, View } from "@ianb/dapple";
 import { ring, wobble } from "@ianb/dapple/geometry";
 import { rng } from "@ianb/dapple/random";
 import { FIG } from "./fig-data-tea.js";
 
 export const canvas = { width: 1000, height: 1000 };
+
+/** Which half to gray out, to see what the image model made and what was drawn in code. */
+export const params = {
+  show: { type: "select", options: ["Everything in color", "Image-model figures in gray", "Code-drawn scene in gray"], default: "Everything in color", label: "Show" },
+} as const satisfies ParamsDecl;
 export interface Model { readonly f: number }
 export function init(): Model { return { f: 0 }; }
 export function update(m: DeepReadonly<Model>, msg: Msg): Model { void msg; return m; }
@@ -141,10 +146,16 @@ function plaza(v: View, cut: Cut): Drawing {
 }
 
 
-export function draw(v: View): RootDrawing {
+export function draw(v: View, _m: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const cut = cutter();
+  const gray = { effects: { grayscale: 1 } };
+  const scene = [v.rect(0, 0, canvas.width, canvas.height, { fill: C.night }), sky(v, cut), hills(v, cut), village(v, cut), plaza(v, cut)];
+  const figures = FIG.map(([fill, cmds]) => v.path(cmds, { fill }));
   return [
     v.background(C.night),
-    v.group({ effects: { shader: { code: GOUACHE } } }, [sky(v, cut), hills(v, cut), village(v, cut), plaza(v, cut), FIG.map(([fill, cmds]) => v.path(cmds, { fill }))]),
+    v.group({ effects: { shader: { code: GOUACHE } } }, [
+      p.show === "Code-drawn scene in gray" ? v.group(gray, scene) : scene,
+      p.show === "Image-model figures in gray" ? v.group(gray, figures) : figures,
+    ]),
   ];
 }

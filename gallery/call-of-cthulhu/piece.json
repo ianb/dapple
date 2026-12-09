@@ -1,7 +1,6 @@
 {
   "title": "The Call of Cthulhu, read",
   "description": "Chapter one of Lovecraft's story as a reading page: the desk behind the paper, the stains and the notes in the margin change the further you read.",
-  "how": "This is a whole reading page for chapter one of H. P. Lovecraft's story, and it came from a question in the chat: what would reading feel like if the page were made of the story's own material? It tests dapple figures sitting behind and inside an ordinary HTML text page. How far you have read becomes a dread value that drives two dapple desks behind and in front of the pages, a clay bas-relief tablet whose feelers move only when you are not looking at it, more paper stains the further in you are, Web Audio sound placed in space, and a synthesized voice that reads back what you have read. Two rounds of reading notes followed: the stains looked like ovals, the tentacles' pauses read as a loading glitch, the paper edges looked computer-made, and the voice started before the lamp was lit. The rework made the tentacles move slowly without stopping and bend toward where the pointer rests, and keeps the voice silent until the lamp is lit.",
   "sketch": "backdrop-tea.ts",
   "frame": 121,
   "events": "events.json",

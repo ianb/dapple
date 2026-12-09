@@ -1,6 +1,5 @@
 {
   "title": "Powderhorn atlas plate",
   "description": "Powderhorn Park in Minneapolis, its lake and the blocks around it, drawn from map data as an engraved, hand-colored atlas plate.",
-  "how": "The request in the chat was a map of a real Minneapolis neighborhood in the manner of an old engraved atlas. It is drawn from data: OpenStreetMap streets, buildings and water, the park board's count of 1,114 park trees drawn by species and trunk width, and USGS lidar elevation, which sets the direction and weight of the hill hatching. The first draft scattered stand-in trees and had no relief; a follow-up request swapped in the real tree count and lidar shading. The plate is one kept picture on paper: ink first, then a watercolor wash slightly off register, then lettering, cartouche and compass rose.",
   "frame": 0
 }

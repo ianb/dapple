@@ -1,6 +1,5 @@
 {
   "title": "Periodic trends",
   "description": "The main-group periodic table shaded by atomic radius, electronegativity or ionization energy, with the trend across a period or down a group. Hover to read an element, click or use the arrow keys to select one.",
-  "how": "Built twice as dapple's side of a head-to-head with d3 on the same educational brief. The first run used 7 of 8 render cycles and showed text alignment leaking from one helper into the next; the second run, on a library that by then had per-call text options, controls and keyboard input, used 5 of 16 cycles and stopped satisfied, with label collisions and 28 type errors found only at the end. The chart beside the table plots the chosen property across the selected element's period or down its group. The agent wrote the element values from memory; checked later against the cited tables, all radii and ionization energies matched, and two electronegativities (lead and radon) were corrected.",
   "frame": 0
 }

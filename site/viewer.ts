@@ -1,95 +1,55 @@
-// The gallery's viewer: a piece opens over the gallery in a modal dialog
-// holding its live page in an iframe, with its title and how it was made.
-// Escape (in the page or the piece), a click outside the box, or the close
-// button returns to the gallery; the back button does too, since opening a
-// piece pushes its #slug. Previous and next step through the pieces. A link
-// with data-view opens here; others (a full-page piece) navigate as usual.
+// The gallery's viewer: a piece's page (site/piece.ts) opens over the
+// gallery in a modal dialog, and the address bar shows that page's own URL,
+// so a reload or a shared link opens the same page alone. The page's bar and
+// Escape post messages here (go to another piece, or close); a click outside
+// the box or the browser's back button closes it too.
 
 export const VIEWER_CSS = `
 body.viewing { overflow: hidden; }
 #viewer { border: none; padding: 0; margin: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; background: transparent; }
 #viewer::backdrop { background: rgba(20, 18, 14, 0.72); }
-.viewer-box { position: absolute; inset: 3vh 3vw; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); background: var(--paper); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
-.viewer-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--rule); }
-.viewer-bar h2 { font-size: 20px; margin: 0; flex: 1; }
-.viewer-bar button, .viewer-bar a { font: inherit; font-size: 15px; background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 10px; color: var(--ink); cursor: pointer; text-decoration: none; }
-.viewer-bar button:hover, .viewer-bar a:hover { border-color: var(--accent); }
-#viewer-frame { border: none; width: 100%; height: 100%; background: var(--paper); }
-.viewer-how { padding: 16px 18px; border-left: 1px solid var(--rule); overflow-y: auto; font-size: 15px; line-height: 1.55; }
-.viewer-how h3 { font-size: 16px; margin: 0 0 8px; }
-.viewer-how p { margin: 0 0 12px; }
-@media (max-width: 900px) {
-  .viewer-box { inset: 0; border-radius: 0; grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
-  .viewer-how { border-left: none; border-top: 1px solid var(--rule); max-height: 30vh; }
-}
+#viewer-frame { position: absolute; inset: 3vh 3vw; width: 94vw; height: 94vh; border: none; border-radius: 12px; background: var(--paper); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+@media (max-width: 900px) { #viewer-frame { inset: 0; width: 100vw; height: 100vh; border-radius: 0; } }
 `;
 
-export const VIEWER_HTML = `<dialog id="viewer" aria-labelledby="viewer-title">
-<div class="viewer-box">
-<div class="viewer-bar">
-<h2 id="viewer-title"></h2>
-<button type="button" data-step="-1" aria-label="Previous piece">‹ Previous</button>
-<button type="button" data-step="1" aria-label="Next piece">Next ›</button>
-<a id="viewer-alone" href="">Open alone</a>
-<button type="button" data-close aria-label="Back to the gallery">✕</button>
-</div>
-<iframe id="viewer-frame" title=""></iframe>
-<section class="viewer-how"><p id="viewer-description"></p><h3>How it's made</h3><p id="viewer-how"></p></section>
-</div>
-</dialog>`;
+export const VIEWER_HTML = "<dialog id=\"viewer\" aria-label=\"Gallery piece\"><iframe id=\"viewer-frame\" title=\"Gallery piece\"></iframe></dialog>";
 
 export const VIEWER_JS = `(() => {
-  const links = [...document.querySelectorAll("a[data-view]")];
+  // Opening a piece changes this page's URL, and relative links would then
+  // resolve against the piece's; fix every link and image to its absolute URL first.
+  for (const a of document.querySelectorAll("a[href]")) a.href = a.href;
+  for (const img of document.querySelectorAll("img[src]")) img.src = img.src;
   const dialog = document.getElementById("viewer");
   const frame = document.getElementById("viewer-frame");
-  const byId = (id) => document.getElementById(id);
-  let current = -1;
-  let pushed = false;
-  function show(i, history_) {
-    current = (i + links.length) % links.length;
-    const a = links[current];
-    byId("viewer-title").textContent = a.dataset.title;
-    byId("viewer-description").textContent = a.dataset.description || "";
-    byId("viewer-how").textContent = a.dataset.how || "";
-    byId("viewer-how").previousElementSibling.hidden = !a.dataset.how;
-    byId("viewer-alone").href = a.getAttribute("href");
-    frame.title = a.dataset.title;
-    frame.src = a.getAttribute("href");
+  // The frame navigates with location.replace: setting its src would add a
+  // history entry, and the back button (and closing) would step the frame
+  // back instead of closing the viewer.
+  const load = (href) => frame.contentWindow.location.replace(href);
+  function show(href) {
+    if (frame.contentWindow.location.href !== href) load(href);
     if (!dialog.open) { dialog.showModal(); document.body.classList.add("viewing"); }
-    const url = "#" + a.dataset.slug;
-    if (history_ === "push") { history.pushState({ view: a.dataset.slug }, "", url); pushed = true; }
-    else if (history_ === "replace") history.replaceState({ view: a.dataset.slug }, "", url);
   }
   function hide() {
     if (dialog.open) dialog.close();
     document.body.classList.remove("viewing");
-    frame.src = "about:blank";
-    current = -1;
+    load("about:blank");
   }
-  function close() {
-    if (pushed) { pushed = false; history.back(); return; }
-    history.replaceState(null, "", location.pathname + location.search);
-    hide();
-  }
-  for (const [i, a] of links.entries()) {
+  for (const a of document.querySelectorAll("a[data-view]")) {
     a.addEventListener("click", (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      show(i, "push");
+      history.pushState({ viewer: true }, "", a.href);
+      show(a.href);
     });
   }
-  for (const b of dialog.querySelectorAll("[data-step]")) b.addEventListener("click", () => show(current + Number(b.dataset.step), "replace"));
-  dialog.querySelector("[data-close]").addEventListener("click", close);
-  dialog.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
-  dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); });
-  // The page in the frame posts this on Escape (site/stamp.ts).
-  addEventListener("message", (e) => { if (e.source === frame.contentWindow && e.data === "dapple-viewer-close" && dialog.open) close(); });
-  frame.addEventListener("load", () => frame.contentWindow?.focus());
-  addEventListener("popstate", () => {
-    const i = links.findIndex((a) => "#" + a.dataset.slug === location.hash);
-    if (i >= 0) show(i, "none");
-    else { pushed = false; hide(); }
+  addEventListener("message", (e) => {
+    if (e.source !== frame.contentWindow || !dialog.open) return;
+    const m = e.data;
+    if (m && m.dappleViewer === "close") history.back();
+    else if (m && m.dappleViewer === "go" && typeof m.href === "string") { history.replaceState({ viewer: true }, "", m.href); show(m.href); }
   });
-  const start = links.findIndex((a) => "#" + a.dataset.slug === location.hash);
-  if (start >= 0) show(start, "none");
+  dialog.addEventListener("cancel", (e) => { e.preventDefault(); history.back(); });
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) history.back(); });
+  frame.addEventListener("load", () => { if (frame.contentDocument) frame.title = frame.contentDocument.title; frame.contentWindow?.focus(); });
+  addEventListener("popstate", () => { if (history.state && history.state.viewer) show(location.href); else hide(); });
 })();`;

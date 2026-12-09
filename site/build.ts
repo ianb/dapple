@@ -2,16 +2,19 @@
 // pieces' stills and live pages, the teaching-example playground) into <dir>.
 // Built output is never committed; .github/workflows/pages.yml publishes it.
 // A gallery piece is gallery/<slug>/ with piece.json ({ "title",
-// "description", "how"?, "frame", "events"?, "sketch"?, "page"? }). The still is
-// `frame` of `sketch` (default sketch-tea.ts). The live page is `cli page` of
-// the sketch, or, with "page", a script run as `page.ts <out-dir>` that
-// writes its own index.html there. Any failure fails the build.
+// "description", "frame", "events"?, "sketch"?, "page"? }) and an optional
+// about.md. The still is `frame` of `sketch` (default sketch-tea.ts). Its
+// page, gallery/<slug>.html (site/piece.ts), runs the sketch live beside the
+// about text. With "page", the piece is a whole page of its own, built by a
+// script run as `page.ts <out-dir>` into gallery/<slug>/, and its
+// gallery/<slug>.html shows the still, the about text and a link to it. Any
+// failure fails the build.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { buildLivePage } from "../src/browser/page-build.js";
 import { frontPage, type GalleryCard } from "./html.js";
+import { checkSketches, writePiecePage } from "./piece-build.js";
 import { finishPage, finishScript } from "./stamp.js";
 import { renderStill } from "./stills.js";
 
@@ -31,6 +34,7 @@ export class PieceError extends Error {
 
 interface Piece extends GalleryCard {
   sketch: string;
+  about: string | undefined;
   frame: number;
   events: string | undefined;
   page: string | undefined;
@@ -50,16 +54,16 @@ function readPiece(slug: string): Piece {
   const raw: unknown = JSON.parse(readFileSync(join(dir, "piece.json"), "utf8"));
   if (typeof raw !== "object" || raw === null) throw new PieceError({ slug, reason: "piece.json is not an object" });
   const fields = new Map(Object.entries(raw));
-  const [title, description, how, frame] = ["title", "description", "how", "frame"].map((k) => fields.get(k));
+  const [title, description, frame] = ["title", "description", "frame"].map((k) => fields.get(k));
   if (typeof title !== "string" || typeof description !== "string" || typeof frame !== "number") {
     throw new PieceError({ slug, reason: 'piece.json needs "title" and "description" strings and a "frame" number' });
   }
-  if (how !== undefined && typeof how !== "string") throw new PieceError({ slug, reason: '"how" must be a string' });
+  if (fields.has("how")) throw new PieceError({ slug, reason: '"how" moved to about.md' });
   const sketch = pieceFile(slug, { name: "sketch", value: fields.get("sketch") ?? "sketch-tea.ts" });
   if (sketch === undefined) throw new PieceError({ slug, reason: "no sketch" });
   const page = pieceFile(slug, { name: "page", value: fields.get("page") });
-  const href = page === undefined ? `gallery/${slug}.html` : `gallery/${slug}/index.html`;
-  return { slug, title, description, how: how ?? "", href, inViewer: page === undefined, sketch, frame, events: pieceFile(slug, { name: "events", value: fields.get("events") }), page };
+  const about = existsSync(join(dir, "about.md")) ? join(dir, "about.md") : undefined;
+  return { slug, title, description, about, sketch, frame, events: pieceFile(slug, { name: "events", value: fields.get("events") }), page };
 }
 
 function pieces(): Piece[] {
@@ -88,22 +92,42 @@ function clearOut(out: string): void {
   writeFileSync(join(out, MARKER), "");
 }
 
-type Buildable = Pick<Piece, "slug" | "sketch" | "frame" | "events" | "page">;
+/** The front page's sample, as a piece of its own (no neighbors). */
+const SAMPLE_PIECE: Piece = {
+  slug: "sample",
+  title: "The sketch on the front page",
+  description: "Three bristle-brush strokes waving on grainy paper.",
+  about: join(import.meta.dirname, "sample.md"),
+  sketch: SAMPLE,
+  frame: SAMPLE_FRAME,
+  events: undefined,
+  page: undefined,
+};
 
-async function buildOne(entry: Buildable, out: string): Promise<void> {
-  const adapter = await renderStill({ sketch: entry.sketch, frame: entry.frame, events: entry.events, to: join(out, "gallery", `${entry.slug}.png`) });
-  if (entry.page === undefined) {
-    const page = join(out, "gallery", `${entry.slug}.html`);
-    await buildLivePage({ sketches: [entry.sketch], name: entry.slug, out: page });
-    finishPage(page);
-  } else {
-    const dir = join(out, "gallery", entry.slug);
-    execFileSync("node", ["--import", "tsx", entry.page, dir], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
-    if (!existsSync(join(dir, "index.html"))) throw new PieceError({ slug: entry.slug, reason: "its page script wrote no index.html" });
-    finishPage(join(dir, "index.html"));
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) finishScript(join(dir, file));
-  }
-  console.log(`${entry.slug}: still at frame ${String(entry.frame)} (${adapter}), live page`);
+/** A page piece's own page, built by its script into gallery/<slug>/. */
+function buildFullPage(piece: Piece, out: string): void {
+  if (piece.page === undefined) return;
+  const dir = join(out, "gallery", piece.slug);
+  execFileSync("node", ["--import", "tsx", piece.page, dir], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
+  if (!existsSync(join(dir, "index.html"))) throw new PieceError({ slug: piece.slug, reason: "its page script wrote no index.html" });
+  finishPage(join(dir, "index.html"));
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) finishScript(join(dir, file));
+}
+
+async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[] }): Promise<void> {
+  const { out, all } = site;
+  const adapter = await renderStill({ sketch: piece.sketch, frame: piece.frame, events: piece.events, to: join(out, "gallery", `${piece.slug}.png`) });
+  buildFullPage(piece, out);
+  const at = all.indexOf(piece);
+  const link = (p: Piece | undefined): { slug: string; title: string } | undefined => (p === undefined ? undefined : { slug: p.slug, title: p.title });
+  await writePiecePage({
+    ...piece,
+    sketch: piece.page === undefined ? piece.sketch : undefined,
+    fullPage: piece.page === undefined ? undefined : `${piece.slug}/index.html`,
+    prev: at === -1 ? undefined : link(all[at - 1]),
+    next: at < 0 ? undefined : link(all[at + 1]),
+  }, join(out, "gallery"));
+  console.log(`${piece.slug}: still at frame ${String(piece.frame)} (${adapter}), page`);
 }
 
 async function main(): Promise<void> {
@@ -111,9 +135,10 @@ async function main(): Promise<void> {
   if (values.out === undefined) throw new PieceError({ slug: "-", reason: "usage: pnpm site --out <dir>" });
   const out = resolve(values.out);
   const all = pieces();
+  await checkSketches([SAMPLE, ...all.filter((p) => p.page === undefined).map((p) => p.sketch)]);
   clearOut(out);
-  await buildOne({ slug: "sample", sketch: SAMPLE, frame: SAMPLE_FRAME, events: undefined, page: undefined }, out);
-  for (const piece of all) await buildOne(piece, out);
+  await buildOne(SAMPLE_PIECE, { out, all });
+  for (const piece of all) await buildOne(piece, { out, all });
   execFileSync("node", ["--import", "tsx", "src/browser/build.ts", join(out, "examples.html")], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
   finishPage(join(out, "examples.html"));
   writeFileSync(join(out, "index.html"), frontPage({ sampleSource: sampleSource(), cards: all }));
