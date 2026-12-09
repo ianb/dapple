@@ -1,7 +1,7 @@
 // A paper silhouette theatre in the manner of Lotte Reiniger's films: black cut-paper puppets jointed with
 // brass pins, in front of a tinted dusk sky with lacy filigree trees, framed by a red-and-gilt proscenium
 // with curtains. The puppets were drawn by the image model as silhouettes, mapped into parts, and cut into
-// pieces whose joints were measured from where the parts meet (rig.py); everything else is drawn in code.
+// pieces whose joints were measured from where the parts meet (rig.py, the prototype of `cli partmap`); everything else is drawn in code.
 // Drag the girl or the stag along the stage and they walk; the girl's braid swings behind her; the stag
 // turns its head toward her and bows when she is near. Drag the moon on its wire. Click a curtain to draw it.
 import type { DeepReadonly, Drawing, Msg, PointerMsg, RootDrawing, Vec2, View } from "@ianb/dapple";

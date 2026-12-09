@@ -1,7 +1,7 @@
 A paper shadow-puppet stage in the manner of Lotte Reiniger's silhouette films. Drag the girl or the stag and they walk, drag the moon on its wire, click the stage to draw the curtains.
 
 ## How it was made
-The request was an interactive paper-theater piece with a distinctive style. The agent had the image model draw the girl and the stag as black cut-paper silhouettes, then a color-coded map of each figure's parts. A script (`rig.py`, not shipped here) cut each silhouette into pieces along its map and measured each joint as the middle of the edge a piece shares with its parent. Each piece gets a round tab at its joint so turning it never opens a gap. Everything else is drawn in code. It was built in one pass in the chat.
+The request was an interactive paper-theater piece with a distinctive style. The agent had the image model draw the girl and the stag as black cut-paper silhouettes, then a color-coded map of each figure's parts. A script (`rig.py`, a Python prototype) cut each silhouette into pieces along its map and measured each joint as the middle of the edge a piece shares with its parent, and the limb's width there. Dapple now ships that step, in TypeScript, as `cli partmap`: it writes the pieces, and a rig with each joint's pivot and width. Each piece gets a round tab at its joint so turning it never opens a gap. Everything else is drawn in code. It was built in one pass in the chat.
 
 ### What the agent got right on its own
 - Using generated art for the puppets at all: fine lace edges and pin holes are hard to draw from points.

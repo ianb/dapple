@@ -118,6 +118,11 @@ export class Sound {
     for (const f of [98, 98.6, 146.8, 73.4]) { const o = this.osc({ type: "sawtooth", freq: f }, undefined); for (const bp of this.vowels) o.connect(bp); }
   }
 
+  /** Silence everything and release the audio device (the page is going away). */
+  close(): void {
+    void this.ctx.close();
+  }
+
   private osc(wave: { type: OscillatorType; freq: number }, to: AudioNode | undefined): OscillatorNode {
     const o = this.ctx.createOscillator();
     o.type = wave.type;

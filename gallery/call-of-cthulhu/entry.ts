@@ -70,6 +70,16 @@ lamp?.addEventListener("click", () => {
   speakSoon(20000);
 });
 
+// Leaving the page stops the sound and the voice: a browser may keep a page it
+// left in its back/forward cache. Coming back from that cache starts afresh.
+addEventListener("pagehide", () => {
+  sound?.close();
+  speechSynthesis.cancel();
+});
+addEventListener("pageshow", (e) => {
+  if (e.persisted) location.reload();
+});
+
 // ---- the voice: reads back what you have read, out of order; at the end, what you have not read yet ----
 const readParas: HTMLElement[] = [];
 let voice: SpeechSynthesisVoice | undefined;

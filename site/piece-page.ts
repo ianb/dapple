@@ -19,7 +19,7 @@ export function piecePage(module: unknown): void {
     return;
   }
   try {
-    mountSketch(host, {
+    const mounted = mountSketch(host, {
       module,
       // The piece is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
@@ -34,6 +34,13 @@ export function piecePage(module: unknown): void {
       },
     });
     document.body.classList.add("live");
+    // Leaving the page stops the figure, its loop and its sound: a browser may
+    // keep a page it left in its back/forward cache, where the figure would
+    // otherwise run on. Coming back from that cache starts the page afresh.
+    addEventListener("pagehide", () => mounted.dispose());
+    addEventListener("pageshow", (e) => {
+      if (e.persisted) location.reload();
+    });
   } catch (e) {
     console.error(e);
     fallBack("The live piece could not start, so this is a still of it.");

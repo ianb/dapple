@@ -3,6 +3,18 @@
 `@ianb/dapple` is EXPERIMENTAL: the API moves as agent exercises teach
 us more. Every change lands here — hand-written and terse.
 
+## Unreleased
+
+- **Help everywhere.** `cli --help`, `cli help <command>` and
+  `cli <command> --help` (or `-h`) print each command's usage, what it does
+  and its options, from one table the CLI dispatches through; the build
+  scripts answer `--help` too. A test runs `--help` on every command and
+  every package script.
+- **`cli partmap` rigs record joint widths.** Each `RIG` piece has `width`:
+  the limb's width where it meets its parent (0 for the root), to size a
+  round tab drawn at the pivot. This was the last step of the silhouette
+  puppet prototype (`rig.py`) that `cli partmap` did not cover.
+
 ## 0.2.0
 
 - **American spelling.** Docs, facts, examples and messages say color,

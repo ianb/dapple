@@ -96,7 +96,7 @@ function stepLink(link: PieceLink | undefined, rel: "prev" | "next"): string {
 export function piecePageHtml(p: PiecePageParts): string {
   const title = escapeHtml(p.title);
   const stage = p.js === undefined
-    ? `<figure class="still"><img src="${p.slug}.png" alt="${title}"></figure>${p.fullPage === undefined ? "" : `<a class="read" href="${p.fullPage}">Open the page →</a>`}`
+    ? `<figure class="still"><img src="${p.slug}.png" alt="${title}"></figure>${p.fullPage === undefined ? "" : `<a class="read" href="${p.fullPage}" target="_top">Open the page →</a>`}`
     : `<div id="figure"></div><figure class="still"><img src="${p.slug}.png" alt="${title}"><figcaption id="still-note"></figcaption></figure>`;
   return `<!doctype html>
 <html lang="en">
