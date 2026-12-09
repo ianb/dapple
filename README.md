@@ -10,49 +10,65 @@ this repository. Keep it short: every section earns the next one, and detail
 lives behind a link.
 -->
 
-# dapple
+# Dapple
 
 <!--
 KNOWS: only that this is a library (the repo page says so).
-LEAVE THEM KNOWING: it draws pictures and animations; it is made by agents
-and for agents; there is a site to look at right now. One screen, no jargon.
+LEAVE THEM KNOWING: it is a drawing library for AI agents, for interactive
+pieces (educational interactives, toys, maps) as much as for pictures; it is
+made by agents too; there is a gallery to look at right now. One screen, no
+jargon. Name: "Dapple" in prose, `dapple` in code and paths.
 -->
 
-A drawing library for programs written by AI agents: brushes, paper, light,
-motion and sound, on WebGPU.
+A drawing library for AI agents: interactive figures, explainers, toys and
+maps, and pictures that look painted, with brushes, paper, light, motion and
+sound, on WebGPU.
 
-dapple was written by AI coding agents and is meant to be used by them. A
-person directed the work and judged the results, but the code, the docs and
-the tests are the agents' work. Whether it suits people writing code by hand
-is untested.
+Dapple was written by AI coding agents and is meant to be used by them. A
+person directed the work and judged the results; the code, the docs and the
+tests are the agents' work. (Whether it suits people writing code by hand is
+untested.)
 
-**See it: [ianb.github.io/dapple](https://ianb.github.io/dapple/)**, a gallery
-of pieces agents made with it, each with notes on how.
+**See a gallery of examples: [ianb.github.io/dapple](https://ianb.github.io/dapple/)**
 
 <p>
 <a href="https://ianb.github.io/dapple/gallery/thimble-quay.html"><img src="https://ianb.github.io/dapple/gallery/thimble-quay.png" alt="Thimble Quay: a canal town in thick painted strokes" width="32%"></a>
+<a href="https://ianb.github.io/dapple/gallery/pendulum-lab.html"><img src="https://ianb.github.io/dapple/gallery/pendulum-lab.png" alt="Pendulum lab: time a pendulum's swings and plot period against length" width="32%"></a>
 <a href="https://ianb.github.io/dapple/gallery/night-market.html"><img src="https://ianb.github.io/dapple/gallery/night-market.png" alt="Night market: a girl and a llama before a hillside village" width="32%"></a>
-<a href="https://ianb.github.io/dapple/gallery/silhouette-theatre.html"><img src="https://ianb.github.io/dapple/gallery/silhouette-theatre.png" alt="Silhouette theatre: a paper puppet stage at dusk" width="32%"></a>
 </p>
 
 ## Why it exists
 
 <!--
-KNOWS: it draws; agents made it, for agents.
-LEAVE THEM KNOWING: the problem it solves. An agent writing drawing code
-cannot watch a browser, so it cannot see what it drew. dapple renders the same
-pictures headless, frame by frame, and writes a transcript the agent can read,
-with the images inline. Same inputs, same pixels, every run. Lead with the
-problem, not with TEA or WebGPU.
+KNOWS: what it is; agents made it, for agents.
+LEAVE THEM KNOWING: two goals. (1) An agent can check what it drew, but it is
+hard; Dapple makes it easy and deterministic and gives it the tools of an
+effective authoring loop. (2) Agents' drawings tend to look digital; Dapple
+gives them brushes, techniques and helpers to draw in other styles. Name the
+Elm Architecture here, with a link, as the reason runs are reproducible.
 -->
 
-An agent that writes drawing code usually cannot see what it drew. dapple
-gives it eyes: one command runs a sketch headless and writes a transcript,
-frame-tagged log lines with the rendered frames inline as images, which the
-agent reads like any other file. Scripted clicks, drags and keys go in, and
-the transcript says what each one did. Runs are deterministic (fixed time
-steps, seeded randomness), so a re-run reproduces the exact pixels, and a
-script of inputs serves as a test, a bug report and a demo at once.
+An agent writing drawing code can check what it drew, but it is hard: it
+has to drive a browser, wait for frames and take screenshots, and two tries
+rarely show the same moment. Dapple makes that loop easy:
+
+- **One command, a readable result.** A run renders a sketch headless and
+  writes a transcript: frame-tagged log lines with the rendered frames
+  inline as images, which the agent reads like any other file.
+- **Deterministic.** Sketches follow [the Elm Architecture](https://guide.elm-lang.org/architecture/):
+  a model, an `update` that folds in each message, and a `draw` that turns
+  the model into a picture. Time steps are fixed and randomness is seeded,
+  so a re-run reproduces the exact pixels.
+- **Tools for the loop.** Scripted clicks, drags and keys, with the
+  transcript saying what each one hit and did; contact sheets of chosen
+  frames; enlarged crops; before-and-after diffs; checkpoints that record
+  how a drawing developed; and warnings that name the fix when a frame costs
+  too much. A script of inputs is a test, a bug report and a demo at once.
+
+The second goal is a look that is less digital. Agents' drawings tend toward
+flat vector shapes; Dapple gives them brushes, paper, paint effects, lighting
+and helpers for motion and figures, so they can draw in very different
+styles.
 
 The same sketch then runs live in a browser, with its controls, as a page or
 embedded in an app.
@@ -189,7 +205,7 @@ controls, in a browser with WebGPU (it opens from `file://`).
 
 ### From your own project
 
-dapple is not on npm, and its package ships TypeScript source, so adding it
+Dapple is not on npm, and its package ships TypeScript source, so adding it
 as a dependency does not give you a working command line. Use the clone as a
 tool, as above: keep sketches in your project and render them with the
 clone's CLI. Embedding sketches in your own app's build (below) is untested
@@ -228,7 +244,7 @@ piece's notes describe one such round: what the agent got right on its own,
 and what took pushback.
 
 The sketch docs are produced from a base of facts ([facts/](./facts/PRODUCE.md))
-and checked by testing what agents learn from them. dapple began inside
+and checked by testing what agents learn from them. Dapple began inside
 [Bee Box](https://github.com/ianb/beebox), which keeps a pinned copy.
 
 **Experimental.** The API changes as agents' work teaches us more; every
@@ -245,7 +261,7 @@ LEAVE THEM KNOWING: where each kind of detail lives. A plain map.
 - [USING.md](./USING.md): the CLI, events files, captures, and the React figure.
 - [Examples](https://ianb.github.io/dapple/examples.html): one small sketch per
   feature, in [src/examples/](./src/examples/).
-- [RENDERER.md](./RENDERER.md): the renderer's contract, for work on dapple itself.
+- [RENDERER.md](./RENDERER.md): the renderer's contract, for work on Dapple itself.
 - [AGENTS.md](./AGENTS.md): how agents work in this repository.
 
 ## License
