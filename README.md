@@ -284,9 +284,12 @@ the code, Dapple's helpers (input, clock, sound, gait, paint) made three of
 the five pieces the easiest to build well. The full write-up is
 [in the Bee Box repository](https://github.com/ianb/beebox/blob/f80467fce387fdfcf4577b0397dea491c36d149e/research/canvas-loop-head-to-head/README.md).
 
-So Dapple is an experiment as much as a library. **If you want something
-like it that is mature and that models already know from their training,
-PixiJS is the best option** from our analysis.
+So Dapple is an experiment as much as a library. **If you want canvas
+drawing like it, mature and already known to models from their training,
+PixiJS is the best option** from our rough analysis. Where the output is a
+chart, a diagram or a document (SVG or HTML) rather than a canvas, D3 or
+plain HTML has distinct advantages of its own: accessibility, text that can
+be selected and searched, and the browser's own layout.
 
 ## Where to go next
 
