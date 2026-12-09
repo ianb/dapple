@@ -144,10 +144,11 @@ the detail. CHECK each link target before publishing.
 
 <!--
 KNOWS: what it is, why, what a sketch is, what it can do.
-LEAVE THEM KNOWING: how to run it. Two readers: an agent (point it at
-AGENTS.md and docs/start.md) and a person setting up the agent's
-environment (clone, install, needs a GPU or lavapipe). Be honest: not
-published to npm yet. Smallest command that renders something.
+LEAVE THEM KNOWING: exactly how to get it running, written so any coding
+agent (Claude Code, Codex, others) can follow it with no other context:
+get the code, check the GPU, read the docs in order, render something, and
+use it from another project. Be honest: not on npm yet. Tested by a fresh
+agent following only this README (2026-12-09).
 -->
 
 dapple is not published to npm yet. Clone it and install with
@@ -192,9 +193,10 @@ It began inside the Bee Box project (where a copy is still pinned). Expect
 the API to change. CHECK: name the agents/models accurately.
 -->
 
-Agents (mostly Claude, in Claude Code) write the code, the tests and the docs.
-A person sets the goals and reviews what the agents draw, and changes get a
-second review from a model of another family (OpenAI's Codex). Each gallery
+Coding agents write the code, the tests and the docs; Claude Code and
+OpenAI's Codex have both done the work. A person sets the goals and reviews
+what the agents draw, and each change gets a review from a model of the other
+family. Each gallery
 piece's notes describe one such round: what the agent got right on its own,
 and what took pushback.
 
