@@ -6,7 +6,7 @@
 //     (the set that also gives the noble gases a value; C is the sp3 value).
 //   - en: Pauling electronegativity, CRC Handbook of Chemistry and Physics
 //     (as listed on Wikipedia's "Electronegativities of the elements" data page).
-//     He, Ne and Ar have no value: they form no stable compounds.
+//     He, Ne, Ar and Rn have no value there.
 //   - ie: first ionization energy in kJ/mol, CRC Handbook / NIST Atomic
 //     Spectra Database, rounded to 0.1 kJ/mol.
 
@@ -46,7 +46,7 @@ export const ELEMENTS: readonly ElementData[] = [
   el(10, "Ne", "Neon", [18, 2], [58, null, 2080.7]),
   el(11, "Na", "Sodium", [1, 3], [166, 0.93, 495.8]),
   el(12, "Mg", "Magnesium", [2, 3], [141, 1.31, 737.7]),
-  el(13, "Al", "Aluminium", [13, 3], [121, 1.61, 577.5]),
+  el(13, "Al", "Aluminum", [13, 3], [121, 1.61, 577.5]),
   el(14, "Si", "Silicon", [14, 3], [111, 1.9, 786.5]),
   el(15, "P", "Phosphorus", [15, 3], [107, 2.19, 1011.8]),
   el(16, "S", "Sulfur", [16, 3], [105, 2.58, 999.6]),
@@ -68,14 +68,14 @@ export const ELEMENTS: readonly ElementData[] = [
   el(52, "Te", "Tellurium", [16, 5], [138, 2.1, 869.3]),
   el(53, "I", "Iodine", [17, 5], [139, 2.66, 1008.4]),
   el(54, "Xe", "Xenon", [18, 5], [140, 2.6, 1170.4]),
-  el(55, "Cs", "Caesium", [1, 6], [244, 0.79, 375.7]),
+  el(55, "Cs", "Cesium", [1, 6], [244, 0.79, 375.7]),
   el(56, "Ba", "Barium", [2, 6], [215, 0.89, 502.9]),
   el(81, "Tl", "Thallium", [13, 6], [145, 1.62, 589.4]),
-  el(82, "Pb", "Lead", [14, 6], [146, 1.87, 715.6]),
+  el(82, "Pb", "Lead", [14, 6], [146, 2.33, 715.6]),
   el(83, "Bi", "Bismuth", [15, 6], [148, 2.02, 703.0]),
   el(84, "Po", "Polonium", [16, 6], [140, 2.0, 812.1]),
   el(85, "At", "Astatine", [17, 6], [150, 2.2, 899.0]),
-  el(86, "Rn", "Radon", [18, 6], [150, 2.2, 1037.0]),
+  el(86, "Rn", "Radon", [18, 6], [150, null, 1037.0]),
 ];
 
 /** The element at an index into ELEMENTS; an out-of-range index is a bug. */
@@ -133,6 +133,8 @@ export const NOTES: Readonly<Record<PropKey, Readonly<Record<string, string>>>> 
     Ga: D_PULL,
     Kr: "Krypton and xenon form a few compounds with fluorine, so they have values.",
     Xe: "Krypton and xenon form a few compounds with fluorine, so they have values.",
+    Rn: "No Pauling value in the cited table: radon is radioactive, and its few compounds are hard to study.",
+    Pb: "Higher than tin: this Pauling value is for lead in its +4 state; lead(II) compounds give about 1.87.",
   },
   ie: {
     B: P_DROP,
