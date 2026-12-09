@@ -1,9 +1,9 @@
 // Night canal under a gas lamp, in a post-impressionist digital-oil manner.
-// Order: flat underpainting, sky, stars, houses, bridge, water, quay, lamp glow, tree, outlines.
+// Order: flat underpainting, sky, stars, houses, bridge, water, quay, lamp glow, outlines, tree, bench, then the lamp itself.
 import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianb/dapple";
 import { inPolygon } from "@ianb/dapple/geometry";
 import { hash, noise1, rng } from "@ianb/dapple/random";
-import { field, paintLayered, pick, type Mark } from "./brushwork-tea.js";
+import { brokenLine, field, paintLayered, pick, smooth, type Mark } from "./brushwork-tea.js";
 
 export const canvas = { width: 1080, height: 864 };
 type Model = Record<string, never>;
@@ -22,6 +22,8 @@ const quayTop = (x: number): number => 648 + ((x - 560) / 560) ** 2 * 46;
 const lampDist = (x: number, y: number): number => Math.hypot(x - LAMP[0], (y - LAMP[1]) * 0.9);
 /** 1 at the lamp, 0 far away: chance a stroke takes a warm color. */
 const warmth = (x: number, y: number, reach: number): number => Math.max(0, 1 - lampDist(x, y) / reach);
+/** The lamp's direct light on a surface: 1 beside the lantern, 0 at 320 px. */
+const lampLight = (x: number, y: number): number => Math.max(0, 1 - lampDist(x, y) / 320);
 
 // Palettes.
 const SKY = ["#1b2a8a", "#23339e", "#2c2f8f", "#3b2f8c", "#1c3fa6", "#2a4cc0", "#152070", "#4a3a9e", "#2d5fc0", "#11185a"];
@@ -32,6 +34,9 @@ const GLOW_MID = ["#ffe46a", "#f6d24a", "#e8e070", "#cfe48a", "#ffd04a", "#ffc23
 const GLOW_OUT = ["#f0a830", "#e8a040", "#c7d06a", "#9fc07a", "#f2c24a", "#8aa0e0", "#b0a0e0", "#e8c060", "#7a8ae0", "#a0b8e8"];
 const WALL = ["#8a84c8", "#7a74b8", "#9a8ed0", "#6a6aa8", "#a09ad8", "#5e5a9c", "#8c7cc0", "#b4a8e0"];
 const WALL_WARM = ["#e0a070", "#d8b080", "#f0c890", "#c89080", "#e8b8a0"];
+// Wall paint in the lamp's direct light.
+const WALL_LIT = ["#f6c27a", "#ffd890", "#f0a868", "#e8b070", "#ffe0a8", "#f8b880", "#ffcc80"];
+const ROOF_LIT = ["#e8905a", "#f0a868", "#d8785a", "#f6b070"];
 const ROOF = ["#4a2a6a", "#5a3070", "#3a2458", "#6a3a78", "#2c4a7a", "#7a3a5a"];
 const ROOF_WARM = ["#c06a4a", "#a0506a", "#d8885a"];
 const WINDOW = ["#ffe070", "#ffd040", "#fff0b0", "#f0a030", "#ffc860", "#e87a28"];
@@ -41,7 +46,8 @@ const REFLECT = ["#ffe070", "#fff0b0", "#f6c040", "#f0a030", "#ffd860"];
 const QUAY = ["#6a4aa8", "#8a5ac0", "#5a3a90", "#e0782a", "#c8442a", "#f0a040", "#3a2a70", "#a04a8a", "#d88a5a", "#4a3a8a"];
 const QUAY_LIT = ["#ffd060", "#f6b040", "#ffe090", "#f08a30", "#e8c070", "#c0a0e0"];
 const LEAF = ["#f2a81e", "#f6c42e", "#e8841a", "#ffd45a", "#d9661a", "#c98a1e", "#ffe070", "#b8501a"];
-const INK = "#0d1030";
+// Warm paint where the lamp's light catches an edge.
+const LIT_EDGE = ["#ffc070", "#f6b060", "#ffd890", "#f0a050"];
 
 // Houses on the far bank: x, width, eave and peak heights.
 interface House { readonly x: number; readonly w: number; readonly eave: number; readonly peak: number; readonly rows: number }
@@ -106,8 +112,10 @@ const LIFT: readonly (readonly [number, number])[] = [
   [0.75, 0.95],
   [1, 0.55],
 ];
-const BODY: Style = { brush: { preset: "wet", color: 0.9 }, gesture: { pressure: LIFT } };
-const LEAF_BODY: Style = { brush: { preset: "wet", color: 0.95 }, gesture: { pressure: "taper-out" } };
+// The opaque body of each mark. An ink body under the bristle texture reads as
+// the earlier "wet" body did, without wet paint's read of the canvas per mark.
+const BODY: Style = { brush: { preset: "ink", thinning: 0.3 }, gesture: { pressure: LIFT } };
+const LEAF_BODY: Style = { brush: { preset: "ink", thinning: 0.3 }, gesture: { pressure: "taper-out" } };
 
 const skyAngle = (x: number, y: number): number => 0.4 * noise1(x / 110 + y / 70, 3) + 0.3 * Math.sin(y / 28 + x / 80);
 const SKY_MARKS = field({
@@ -170,7 +178,7 @@ const WALL_MARKS = HOUSES.flatMap((h, i) =>
     len: [20, 34],
     width: [8, 11],
     bend: 0.1,
-    color: (x, y, r) => (r() < warmth(x, y, 520) * 0.9 ? pick(r, WALL_WARM) : pick(r, WALL)),
+    color: (x, y, r) => (r() < lampLight(x, y) ** 0.8 * 1.3 ? pick(r, WALL_LIT) : r() < warmth(x, y, 520) * 0.9 ? pick(r, WALL_WARM) : pick(r, WALL)),
   }),
 );
 const ROOF_MARKS = HOUSES.flatMap((h, i) =>
@@ -183,7 +191,8 @@ const ROOF_MARKS = HOUSES.flatMap((h, i) =>
     len: [18, 30],
     width: [7, 10],
     bend: 0.1,
-    color: (x, y, r) => (r() < warmth(x, y, 480) ? pick(r, ROOF_WARM) : pick(r, ROOF)),
+    // The slope that faces the lamp takes its light.
+    color: (x, y, r) => (x < h.x + h.w / 2 && r() < lampLight(x, y) * 1.3 ? pick(r, ROOF_LIT) : r() < warmth(x, y, 480) ? pick(r, ROOF_WARM) : pick(r, ROOF)),
   }),
 );
 const WINDOW_MARKS = WINDOWS.flatMap((w, i) =>
@@ -241,7 +250,8 @@ const WATER_MARKS = field({
     if (r() < glow * 0.9) return pick(r, REFLECT);
     const win = WINDOWS.some((w) => w.lit && Math.abs(x - (w.x + w.w / 2)) < 12);
     if (win && r() < 0.35) return pick(r, ["#f0a030", "#ffc860", "#e87a28"]);
-    if (x > 392 && y < BANK + 50 && r() < 0.5 - (y - BANK) / 100) return pick(r, ["#5e5a9c", "#6a6aa8", "#7a74b8", "#4a4a8a"]);
+    // The houses' reflections: the lamp-lit one warm.
+    if (x > 392 && y < BANK + 50 && r() < 0.5 - (y - BANK) / 100) return r() < lampLight(x, 2 * BANK - y) * 1.6 ? pick(r, WALL_LIT) : pick(r, ["#5e5a9c", "#6a6aa8", "#7a74b8", "#4a4a8a"]);
     return pick(r, WATER);
   },
 });
@@ -348,8 +358,9 @@ const FALLEN: Mark[] = (() => {
 
 const GLASS = field({
   seed: 82,
-  box: [LAMP[0] - 26, LAMP[1] - 26, 52, 48],
-  inside: (x, y) => Math.abs(x - LAMP[0]) < 14 + (y - LAMP[1] + 26) * 0.16 && y > LAMP[1] - 22 && y < LAMP[1] + 18,
+  box: [LAMP[0] - 24, LAMP[1] - 20, 48, 38],
+  // The lantern's glass narrows from 21 px either side at the top to 14 at the bottom.
+  inside: (x, y) => Math.abs(x - LAMP[0]) < 19 - ((y - LAMP[1] + 18) / 34) * 7 && y > LAMP[1] - 16 && y < LAMP[1] + 14,
   step: 5,
   angle: (x, y, r) => Math.atan2(y - LAMP[1], x - LAMP[0]) + (r() - 0.5) * 0.3,
   len: [9, 14],
@@ -358,9 +369,15 @@ const GLASS = field({
 });
 
 // ---- Outlines and structure ----
-const OUTLINE: Style = { stroke: INK, weight: 4, brush: "ink", gesture: { pressure: "taper", wobble: 1.8 } };
-const OUTLINE_THIN: Style = { ...OUTLINE, weight: 3.2 };
-
+// Painted outlines: deep indigo and plum away from the lamp, burnt umber in its light.
+const INK_COOL = ["#1a1e5a", "#241c66", "#321e62", "#161a48", "#3c1e52", "#142460", "#261848"];
+const INK_WARM = ["#6a2e1c", "#5a2420", "#7e3a20", "#4e2030", "#8a4420"];
+const inkAt = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 1.5 ? pick(r, INK_WARM) : pick(r, INK_COOL));
+const closed = (pts: readonly Vec2[]): Vec2[] => {
+  const first = pts[0];
+  return first === undefined ? [] : [...pts, first];
+};
+const RAIL_BODY: Style = { brush: { preset: "ink", thinning: 0.3 }, gesture: { pressure: "even" } };
 const LIMBS: readonly { readonly pts: readonly Vec2[]; readonly w: number }[] = [
   { pts: [[1004, 704], [990, 540], [998, 380], [992, 220], [1012, 70]], w: 34 },
   { pts: [[994, 340], [936, 250], [884, 160], [846, 70]], w: 16 },
@@ -398,10 +415,13 @@ const BARK: Mark[] = LIMBS.flatMap((limb, li) => {
 function trunkLines(v: View): Drawing {
   return LIMBS.map((limb, i) =>
     [-1, 1].map((sgn) =>
-      v.curve(
-        limb.pts.map(([x, y], j): Vec2 => [x + sgn * (limb.w / 2) * (1 - (j / limb.pts.length) * 0.6) + 1, y]),
-        false,
-        { ...OUTLINE, weight: i === 0 ? 3.6 : 2.6, gesture: { pressure: "taper-out", wobble: 1.5, seed: 320 + i * 2 + sgn } },
+      brokenLine(
+        v,
+        smooth(
+          limb.pts.map(([x, y], j): Vec2 => [x + sgn * (limb.w / 2) * (1 - (j / limb.pts.length) * 0.6) + 1, y]),
+          6,
+        ),
+        { seed: 320 + i * 2 + sgn, weight: i === 0 ? 3.4 : 2.4, color: inkAt, piece: [40, 110], gap: [-10, 14] },
       ),
     ),
   );
@@ -409,12 +429,30 @@ function trunkLines(v: View): Drawing {
 
 function houseLines(v: View): Drawing {
   return [
-    HOUSES.map((h) => v.polygon([...roofPoly(h), [h.x + h.w, h.eave], [h.x + h.w, BANK], [h.x, BANK], [h.x, h.eave]], { ...OUTLINE_THIN, gesture: { ...OUTLINE.gesture, pressure: "even", seed: h.x } })),
-    WINDOWS.map((w) => [
-      v.rect(w.x, w.y, w.w, w.h, { ...OUTLINE_THIN, weight: 3.2, gesture: { pressure: "even", wobble: 0.8, seed: w.x * 3 + w.y } }),
-      v.line(w.x + w.w / 2, w.y + 2, w.x + w.w / 2, w.y + w.h - 2, { ...OUTLINE_THIN, weight: 2.2, gesture: { pressure: "even", wobble: 0.6, seed: w.x + w.y } }),
-      v.line(w.x + 2, w.y + w.h * 0.45, w.x + w.w - 2, w.y + w.h * 0.45, { ...OUTLINE_THIN, weight: 2.2, gesture: { pressure: "even", wobble: 0.6, seed: w.x - w.y } }),
-    ]),
+    HOUSES.map((h, i) => brokenLine(v, closed([...roofPoly(h), [h.x + h.w, h.eave], [h.x + h.w, BANK], [h.x, BANK], [h.x, h.eave]]), { seed: 400 + i, weight: 4.2, color: inkAt })),
+    // The corner and roof slope facing the lamp catch its light, brightest nearest it.
+    HOUSES.map((h, i) => {
+      const lit = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 2.2 ? pick(r, LIT_EDGE) : pick(r, WALL_WARM));
+      return (
+        lampLight(h.x, h.eave) > 0.2 && [
+          brokenLine(v, [[h.x + 4, h.eave + 4], [h.x + 4, BANK - 30]], { seed: 450 + i, weight: 3.6, color: lit, piece: [30, 70], gap: [-4, 20], opacity: 0.85 }),
+          brokenLine(v, [[h.x - 2, h.eave - 3], [h.x + h.w / 2, h.peak - 3]], { seed: 460 + i, weight: 3.2, color: lit, piece: [30, 60], gap: [-4, 14], opacity: 0.8 }),
+        ]
+      );
+    }),
+    WINDOWS.map((w, i) => {
+      const lit = lampLight(w.x, w.y + w.h / 2);
+      return [
+        brokenLine(v, closed([[w.x, w.y], [w.x + w.w, w.y], [w.x + w.w, w.y + w.h], [w.x, w.y + w.h]]), { seed: 430 + i, weight: 3, color: inkAt, piece: [18, 46], gap: [-6, 3] }),
+        brokenLine(v, [[w.x + w.w / 2, w.y + 2], [w.x + w.w / 2, w.y + w.h - 2]], { seed: 480 + i, weight: 2, color: inkAt, piece: [16, 40], gap: [-4, 4], opacity: 0.8 }),
+        brokenLine(v, [[w.x + 2, w.y + w.h * 0.45], [w.x + w.w - 2, w.y + w.h * 0.45]], { seed: 530 + i, weight: 2, color: inkAt, piece: [30, 30], gap: [0, 0], opacity: 0.8 }),
+        // The frame's lamp side and sill catch the light.
+        lit > 0.12 && [
+          v.line(w.x - 3, w.y + 1, w.x - 3, w.y + w.h, { stroke: pick(rng(580 + i), LIT_EDGE), weight: 3, brush: { preset: "ink", opacity: Math.min(0.95, lit * 1.8) }, gesture: { pressure: "taper", wobble: 1, seed: 580 + i } }),
+          v.line(w.x - 4, w.y + w.h + 3, w.x + w.w - 2, w.y + w.h + 3, { stroke: pick(rng(620 + i), LIT_EDGE), weight: 3, brush: { preset: "ink", opacity: Math.min(0.9, lit * 1.6) }, gesture: { pressure: "taper-out", wobble: 1, seed: 620 + i } }),
+        ],
+      ];
+    }),
   ];
 }
 
@@ -424,27 +462,28 @@ function bridgeLines(v: View): Drawing {
     return [ARCH.cx + Math.cos(a) * ARCH.rx, ARCH.cy + Math.sin(a) * ARCH.ry];
   });
   const posts = Array.from({ length: 12 }, (_, i) => 10 + i * 31);
+  const railColor = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 1.6 + 0.15 ? pick(r, ["#e8b070", "#c8a070", "#f0c080", "#d89a60"]) : pick(r, ["#8a80b8", "#7a70a8", "#9a8ac0"]));
   return [
-    v.curve(arch, false, { ...OUTLINE, weight: 4.5, gesture: { pressure: "even", wobble: 1.2, seed: 501 } }),
-    v.line(-10, BRIDGE_TOP, 374, BRIDGE_TOP - 2, { ...OUTLINE, gesture: { pressure: "even", wobble: 1, seed: 502 } }),
-    v.line(372, BRIDGE_TOP - 2, 372, BANK + 6, { ...OUTLINE_THIN, gesture: { pressure: "even", wobble: 1, seed: 503 } }),
+    brokenLine(v, arch, { seed: 501, weight: 4.2, color: inkAt, piece: [30, 70] }),
+    brokenLine(v, [[-10, BRIDGE_TOP], [374, BRIDGE_TOP - 2]], { seed: 502, weight: 3.6, color: inkAt }),
+    brokenLine(v, [[372, BRIDGE_TOP - 2], [372, BANK + 6]], { seed: 503, weight: 3, color: inkAt }),
     // Railing: a lamp-lit top rail over dark posts.
-    v.line(-10, BRIDGE_TOP - 36, 372, BRIDGE_TOP - 38, { brush: { preset: "wet", color: 1 }, stroke: "#c8a070", weight: 7, gesture: { pressure: "even", seed: 505 } }),
-    v.line(-10, BRIDGE_TOP - 34, 372, BRIDGE_TOP - 36, { ...OUTLINE, weight: 3.4, gesture: { pressure: "even", wobble: 1, seed: 504 } }),
-    posts.map((x) => v.line(x, BRIDGE_TOP - 35, x + 1, BRIDGE_TOP, { ...OUTLINE, weight: 5, gesture: { pressure: "press", wobble: 0.6, seed: 510 + x } })),
+    brokenLine(v, [[-10, BRIDGE_TOP - 37], [372, BRIDGE_TOP - 39]], { seed: 505, weight: 7.5, color: railColor, piece: [50, 110], gap: [-14, -4], opacity: 1 }),
+    brokenLine(v, [[-10, BRIDGE_TOP - 33], [372, BRIDGE_TOP - 35]], { seed: 504, weight: 3, color: inkAt }),
+    posts.map((x, i) => brokenLine(v, [[x, BRIDGE_TOP - 35], [x + 1, BRIDGE_TOP]], { seed: 510 + i, weight: 4.6, color: inkAt, piece: [40, 40], gap: [0, 0] })),
   ];
 }
 
 function quayLines(v: View): Drawing {
-  const edge = Array.from({ length: 28 }, (_, i): Vec2 => {
-    const x = -20 + i * 42;
+  const edge = Array.from({ length: 82 }, (_, i): Vec2 => {
+    const x = -20 + i * 14;
     return [x, quayTop(x)];
   });
   const edge2 = edge.map(([x, y]): Vec2 => [x, y + 18]);
   return [
-    v.curve(edge, false, { ...OUTLINE, weight: 4.5, gesture: { pressure: "even", wobble: 1.4, seed: 601 } }),
-    v.curve(edge2, false, { ...OUTLINE_THIN, gesture: { pressure: "even", wobble: 1.6, seed: 602 } }),
-    v.line(-10, BANK, 1090, BANK, { ...OUTLINE_THIN, gesture: { pressure: "even", wobble: 1.6, seed: 603 } }),
+    brokenLine(v, edge, { seed: 601, weight: 4.2, color: inkAt, piece: [50, 120] }),
+    brokenLine(v, edge2, { seed: 602, weight: 2.8, color: inkAt, piece: [40, 100], gap: [-8, 18], opacity: 0.8 }),
+    brokenLine(v, [[-10, BANK], [1090, BANK]], { seed: 603, weight: 3, color: inkAt, piece: [40, 110], gap: [-8, 16], opacity: 0.85 }),
   ];
 }
 
@@ -454,63 +493,185 @@ function bench(v: View): Drawing {
   const x1 = 660;
   const seat = 760;
   return [
-    [0, 1, 2].map((k) =>
-      [
-        v.line(x0, seat - 54 + k * 16, x1, seat - 56 + k * 16, { brush: { preset: "wet", color: 1 }, stroke: k === 1 ? "#e09040" : "#b85a30", weight: 12, gesture: { pressure: "even", seed: 700 + k } }),
-        v.line(x0 + 6, seat - 56 + k * 16, x1 - 6, seat - 58 + k * 16, { ...WOOD, stroke: "#f0b060", weight: 7, gesture: { pressure: "taper", seed: 705 + k } }),
-      ],
-    ),
-    v.line(x0 - 8, seat - 4, x1 + 8, seat - 6, { brush: { preset: "wet", color: 1 }, stroke: "#d88038", weight: 12, gesture: { pressure: "even", seed: 710 } }),
-    v.line(x0, seat - 6, x1, seat - 8, { ...WOOD, stroke: "#f6c070", weight: 6, gesture: { pressure: "taper", seed: 712 } }),
-    v.line(x0 - 8, seat, x1 + 8, seat - 2, { ...OUTLINE, weight: 3.5, gesture: { pressure: "even", wobble: 1, seed: 711 } }),
-    [x0, x1].map((x, i) => [
-      v.line(x, seat - 66, x - 4, seat + 44, { ...OUTLINE, weight: 5, gesture: { pressure: "even", wobble: 1, seed: 720 + i } }),
-      v.line(x + 10, seat, x + 18, seat + 40, { ...OUTLINE, weight: 4, gesture: { pressure: "even", wobble: 1, seed: 730 + i } }),
+    [0, 1, 2].map((k) => [
+      v.line(x0, seat - 54 + k * 16, x1, seat - 56 + k * 16, { ...RAIL_BODY, stroke: k === 1 ? "#e09040" : "#b85a30", weight: 12, gesture: { pressure: "even", seed: 700 + k } }),
+      v.line(x0 + 6, seat - 56 + k * 16, x1 - 6, seat - 58 + k * 16, { ...WOOD, stroke: "#f0b060", weight: 7, gesture: { pressure: "taper", seed: 705 + k } }),
     ]),
-    [0, 1, 2].map((k) => v.line(x0, seat - 60 + k * 16, x1, seat - 62 + k * 16, { ...OUTLINE_THIN, weight: 2, gesture: { pressure: "even", wobble: 0.8, seed: 740 + k } })),
+    v.line(x0 - 8, seat - 4, x1 + 8, seat - 6, { ...RAIL_BODY, stroke: "#d88038", weight: 12, gesture: { pressure: "even", seed: 710 } }),
+    v.line(x0, seat - 6, x1, seat - 8, { ...WOOD, stroke: "#f6c070", weight: 6, gesture: { pressure: "taper", seed: 712 } }),
+    brokenLine(v, [[x0 - 8, seat], [x1 + 8, seat - 2]], { seed: 711, weight: 3.4, color: inkAt }),
+    [x0, x1].map((x, i) => [
+      brokenLine(v, [[x, seat - 66], [x - 4, seat + 44]], { seed: 720 + i, weight: 5, color: inkAt, piece: [50, 70], gap: [-10, -4] }),
+      brokenLine(v, [[x + 10, seat], [x + 18, seat + 40]], { seed: 730 + i, weight: 4, color: inkAt, piece: [44, 44], gap: [0, 0] }),
+    ]),
+    [0, 1, 2].map((k) => brokenLine(v, [[x0, seat - 60 + k * 16], [x1, seat - 62 + k * 16]], { seed: 740 + k, weight: 2, color: inkAt, gap: [-4, 14], opacity: 0.75 })),
   ];
 }
 
+// ---- The lamp: a built, painted object lit by its own lantern ----
+const [LX, LY] = LAMP;
+const LAMP_DARK = ["#2a1e3e", "#241a38", "#32224a", "#1e1a3a", "#3a2440", "#2c2034"];
+const LAMP_COOL = ["#3a3a78", "#4a4a8a", "#34306a", "#46407a"];
+const LAMP_WARM = ["#c0703a", "#a85a3a", "#d8884a", "#8a4a3a", "#b0603a"];
+const LAMP_HOT = ["#ffd27a", "#ffc860", "#f6b04a", "#ffe09a"];
+const LAMP_BODY: Style = { brush: { preset: "ink", thinning: 0.3 }, gesture: { pressure: LIFT, wobble: 0.7 } };
+
+/** Horizontal marks filling a part of the lamp, row by row, between LX ± hw(y). */
+function rows(seed: number, y0: number, y1: number, hw: (y: number) => number, step: number, color: (x: number, y: number, r: () => number) => string): Mark[] {
+  const r = rng(seed);
+  const out: Mark[] = [];
+  const w = step * 1.4;
+  for (let y = y0 + step / 2; y < y1; y += step) {
+    const h = Math.max(1, hw(y) - w * 0.4);
+    const pieces = Math.max(1, Math.round(h / 8));
+    for (let k = 0; k < pieces; k++) {
+      const xa = LX - h + (2 * h * k) / pieces - 2 + r() * 2;
+      const xb = LX - h + (2 * h * (k + 1)) / pieces + 2 - r() * 2;
+      const yy = y + (r() - 0.5) * 1.2;
+      out.push({ pts: [[xa, yy + (r() - 0.5)], [(xa + xb) / 2, yy + (r() - 0.5) * 1.5], [xb, yy + (r() - 0.5)]], w, c: color((xa + xb) / 2, yy, r), seed: Math.floor(r() * 1e6) });
+    }
+  }
+  return out;
+}
+
+/** Long vertical marks down the post, in lanes; `side` is -1 at the left edge, 1 at the right. */
+function postMarks(seed: number, y0: number, y1: number, hw: (y: number) => number, lanes: number, color: (y: number, side: number, r: () => number) => string): Mark[] {
+  const r = rng(seed);
+  const out: Mark[] = [];
+  for (let k = 0; k < lanes; k++) {
+    const side = ((k + 0.5) / lanes) * 2 - 1;
+    let y = y0 - r() * 20;
+    while (y < y1) {
+      const l = 36 + r() * 44;
+      const ya = Math.max(y0, y);
+      const yb = Math.min(y1, y + l);
+      const x = (yy: number): number => LX + side * hw(yy) * (1 - 1 / lanes) + (r() - 0.5) * 0.8;
+      if (yb - ya > 6) out.push({ pts: [[x(ya), ya], [x((ya + yb) / 2) + (r() - 0.5), (ya + yb) / 2], [x(yb), yb]], w: (2 * hw((ya + yb) / 2)) / lanes + 2.2, c: color((ya + yb) / 2, side, r), seed: Math.floor(r() * 1e6) });
+      y += l * 0.7;
+    }
+  }
+  return out;
+}
+
+// The lamp's parts, top to bottom: finial, cap and brim, glass, bowl, collar, post, ladder arm, foot.
+const CAP_TOP = LY - 46;
+const BRIM = LY - 22;
+const GLASS_TOP = LY - 18;
+const GLASS_BOT = LY + 16;
+const BOWL_BOT = LY + 32;
+const COLLAR_BOT = LY + 42;
+const FOOT_TOP = 756;
+const GROUND = 812;
+const postHw = (y: number): number => 6.5 + ((y - COLLAR_BOT) / (FOOT_TOP - COLLAR_BOT)) * 2;
+const GLASS_POLY: Vec2[] = [
+  [LX - 21, GLASS_TOP],
+  [LX + 21, GLASS_TOP],
+  [LX + 14, GLASS_BOT],
+  [LX - 14, GLASS_BOT],
+];
+/** How much the lantern lights a point of its own frame: 1 at the glass, 0 two hundred px down. */
+const selfLight = (y: number): number => Math.max(0, 1 - Math.abs(y - LY) / 200);
+/** Light from the pool on the ground, rising toward the foot. */
+const poolLight = (y: number): number => Math.max(0, Math.min(1, (y - 660) / 150));
+
+const CAP_MARKS = rows(810, CAP_TOP, BRIM, (y) => 4 + ((y - CAP_TOP) / (BRIM - CAP_TOP)) * 27, 4.5, (x, y, r) => {
+  // Top slope: dark, with the night sky caught on the left; the underside of the brim takes the glass's light.
+  if (y > BRIM - 5) return r() < 0.6 ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK);
+  return x < LX - 4 && r() < 0.45 ? pick(r, LAMP_COOL) : pick(r, LAMP_DARK);
+});
+const BRIM_MARKS = rows(811, BRIM - 3, GLASS_TOP + 1, () => 29, 3.5, (_x, _y, r) => (r() < 0.3 ? pick(r, LAMP_HOT) : r() < 0.6 ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK)));
+/** The bowl under the glass narrows into the collar; only its top rim faces the flame. */
+const bowlHw = (y: number): number => 16 - ((y - GLASS_BOT) / (BOWL_BOT - GLASS_BOT)) * 8;
+const BOWL_MARKS = rows(812, GLASS_BOT - 1, BOWL_BOT, bowlHw, 4, (x, y, r) => {
+  if (y < GLASS_BOT + 3) return pick(r, LAMP_HOT);
+  return x > LX + 3 && r() < 0.5 ? pick(r, LAMP_WARM) : x < LX - 5 && r() < 0.3 ? pick(r, LAMP_COOL) : pick(r, LAMP_DARK);
+});
+const COLLAR_MARKS = rows(813, BOWL_BOT - 1, COLLAR_BOT, () => 8, 3.5, (x, _y, r) => (x > LX + 2 && r() < 0.5 ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK)));
+const ARM_Y = LY + 62;
+const ARM_MARKS = rows(814, ARM_Y - 4, ARM_Y + 4, () => 33, 3.5, (_x, y, r) => (y < ARM_Y ? (r() < 0.7 ? pick(r, LAMP_HOT) : pick(r, LAMP_WARM)) : pick(r, LAMP_DARK)));
+const POST_MARKS = postMarks(815, COLLAR_BOT - 2, FOOT_TOP + 2, postHw, 3, (y, side, r) => {
+  const lit = Math.max(selfLight(y) * 1.1, poolLight(y) * 0.8);
+  if (side > 0.3) return r() < lit ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK);
+  if (side < -0.3) return r() < lit * 0.8 ? pick(r, LAMP_WARM) : r() < 0.45 ? pick(r, LAMP_COOL) : pick(r, LAMP_DARK);
+  return r() < lit * 0.25 ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK);
+});
+// The foot stands in the pool of light: lit on its top ledge and right side, cool on the left.
+const footHw = (y: number): number => 11 + ((y - FOOT_TOP) / (GROUND - FOOT_TOP)) * 10;
+const FOOT_MARKS = [
+  ...postMarks(816, FOOT_TOP + 3, GROUND - 5, footHw, 4, (_y, side, r) => (side > 0.2 ? (r() < 0.65 ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK)) : side < -0.5 && r() < 0.5 ? pick(r, LAMP_COOL) : pick(r, LAMP_DARK))),
+  ...rows(817, FOOT_TOP - 2, FOOT_TOP + 5, () => 12, 3.5, (_x, _y, r) => (r() < 0.6 ? pick(r, LAMP_HOT) : pick(r, LAMP_WARM))),
+  ...rows(818, GROUND - 8, GROUND, () => 21, 4, (x, _y, r) => (x > LX + 6 && r() < 0.5 ? pick(r, LAMP_WARM) : pick(r, LAMP_DARK))),
+];
+// The lamp's short shadow on the lit ground, falling toward the viewer.
+const FOOT_SHADOW: Mark[] = (() => {
+  const r = rng(819);
+  return Array.from({ length: 6 }, (_, i): Mark => {
+    const y = GROUND - 2 + i * 4;
+    const hw = 30 - i * 3;
+    return { pts: [[LX - hw, y], [LX, y + 1], [LX + hw, y]], w: 6, c: pick(r, ["#3a2a6a", "#4a2a5a", "#2e2458", "#5a3a70"]), seed: Math.floor(r() * 1e6) };
+  });
+})();
+
 function lamp(v: View): Drawing {
-  const [lx, ly] = LAMP;
-  const POST: Style = { ...OUTLINE, weight: 10, gesture: { pressure: "even", wobble: 0.8, seed: 801 } };
-  const head: Vec2[] = [
-    [lx - 18, ly - 26],
-    [lx + 18, ly - 26],
-    [lx + 26, ly + 22],
-    [lx - 26, ly + 22],
+  const rim = (seed: number, pts: readonly Vec2[], colors: readonly string[], weight: number, opacity: number): Drawing =>
+    brokenLine(v, pts, { seed, weight, color: (_x, _y, r) => pick(r, colors), piece: [30, 70], gap: [-6, 10], opacity });
+  const FRAME = ["#2e1a22", "#3a1c18", "#24162a", "#42201a"];
+  const capLine: Vec2[] = [
+    [LX - 31, BRIM],
+    [LX - 4, CAP_TOP],
+    [LX + 4, CAP_TOP],
+    [LX + 31, BRIM],
   ];
+  const side: Vec2[] = [
+    [LX - 16, GLASS_BOT],
+    [LX - 8, BOWL_BOT],
+    [LX - 8, COLLAR_BOT],
+    [LX - postHw(COLLAR_BOT), COLLAR_BOT + 2],
+    [LX - postHw(FOOT_TOP), FOOT_TOP],
+    [LX - 10, FOOT_TOP],
+    [LX - 23, GROUND],
+  ];
+  const mirror = (pts: readonly Vec2[]): Vec2[] => pts.map(([x, y]): Vec2 => [2 * LX - x, y]);
   return [
-    // Post, base and crossbar.
-    v.rect(lx - 7, ly + 34, 14, 800 - ly - 34, { fill: "#1a1840" }),
-    v.line(lx - 2, ly + 40, lx - 2, 780, { brush: { preset: "wet", color: 1 }, stroke: "#b08a6a", weight: 4, gesture: { pressure: "taper-out", seed: 802 } }),
-    v.line(lx + 7, ly + 34, lx + 7, 800, { ...POST, weight: 2.4 }),
-    v.line(lx - 7, ly + 34, lx - 7, 800, { ...POST, weight: 2.4, gesture: { pressure: "even", wobble: 0.8, seed: 799 } }),
+    // Flat dark base under the paint, inset so the brushed marks make the edges.
     v.polygon(
       [
-        [lx - 22, 812],
-        [lx - 10, 760],
-        [lx + 10, 760],
-        [lx + 22, 812],
+        [LX - 3, CAP_TOP + 3],
+        [LX + 3, CAP_TOP + 3],
+        [LX + 27, BRIM - 1],
+        [LX - 27, BRIM - 1],
       ],
-      { fill: INK, ...OUTLINE, gesture: { pressure: "even", wobble: 1, seed: 803 } },
+      { fill: "#241a38" },
     ),
-    v.line(lx - 34, ly + 60, lx + 34, ly + 60, { ...OUTLINE, weight: 5, gesture: { pressure: "even", wobble: 1, seed: 804 } }),
-    // Lantern: bright glass, dark frame and cap.
-    v.polygon(head, { fill: "#fff6c8", effects: { glow: { blur: 30, color: "#ffe9a0", strength: 2.5 } } }),
+    v.rect(LX - 4.5, COLLAR_BOT, 9, FOOT_TOP - COLLAR_BOT, { fill: "#241a38" }),
+    // Lantern glass: bright paint with a glow, inside its frame.
+    v.polygon(GLASS_POLY, { fill: "#fff6c8", effects: { glow: { blur: 30, color: "#ffe9a0", strength: 2.5 } } }),
     paintLayered(v, GLASS, BODY, 0.4),
-    v.polygon(head, { ...OUTLINE, weight: 4.5, gesture: { pressure: "even", wobble: 0.8, seed: 805 } }),
-    v.line(lx, ly - 26, lx, ly + 22, { ...OUTLINE_THIN, gesture: { pressure: "even", seed: 806 } }),
-    v.polygon(
-      [
-        [lx - 28, ly - 26],
-        [lx, ly - 48],
-        [lx + 28, ly - 26],
-      ],
-      { fill: INK, ...OUTLINE, gesture: { pressure: "even", wobble: 1, seed: 807 } },
-    ),
-    v.line(lx - 12, ly + 22, lx, ly + 36, { ...OUTLINE, gesture: { pressure: "even", seed: 808 } }),
-    v.line(lx + 12, ly + 22, lx, ly + 36, { ...OUTLINE, gesture: { pressure: "even", seed: 809 } }),
+    paintLayered(v, POST_MARKS, LAMP_BODY, 0.18),
+    paintLayered(v, ARM_MARKS, LAMP_BODY, 0.2),
+    paintLayered(v, FOOT_SHADOW, BODY, 0.1),
+    paintLayered(v, FOOT_MARKS, LAMP_BODY, 0.18),
+    paintLayered(v, COLLAR_MARKS, LAMP_BODY, 0.2),
+    paintLayered(v, BOWL_MARKS, LAMP_BODY, 0.2),
+    paintLayered(v, CAP_MARKS, LAMP_BODY, 0.18),
+    paintLayered(v, BRIM_MARKS, LAMP_BODY, 0.2),
+    // Finial.
+    v.circle(LX, CAP_TOP - 3, 4, { fill: "#2a1e3e" }),
+    v.circle(LX + 1.2, CAP_TOP - 4.2, 1.6, { fill: "#e8a860" }),
+    // Glass frame: dark bars, backlit by the flame.
+    rim(820, [[LX - 21, GLASS_TOP], [LX - 14, GLASS_BOT]], FRAME, 4.4, 0.95),
+    rim(821, [[LX + 21, GLASS_TOP], [LX + 14, GLASS_BOT]], FRAME, 4.4, 0.95),
+    rim(822, [[LX, GLASS_TOP + 1], [LX, GLASS_BOT - 1]], FRAME, 2.6, 0.85),
+    rim(826, [[LX - 21, GLASS_TOP + 1], [LX + 21, GLASS_TOP + 1]], FRAME, 3.6, 0.9),
+    rim(827, [[LX - 15, GLASS_BOT], [LX + 15, GLASS_BOT]], FRAME, 3.6, 0.9),
+    // Light on the frame from its own lamp: the post's edges near the top, and near the lit ground.
+    rim(823, [[LX + postHw(COLLAR_BOT) - 1.5, COLLAR_BOT + 2], [LX + postHw(LY + 190) - 1.5, LY + 190]], LAMP_HOT, 2.2, 0.75),
+    rim(824, [[LX - postHw(COLLAR_BOT) + 1.5, COLLAR_BOT + 2], [LX - postHw(LY + 140) + 1.5, LY + 140]], ["#e8a060", "#d8884a"], 1.8, 0.6),
+    rim(825, [[LX + postHw(690) - 1.5, 690], [LX + postHw(FOOT_TOP) - 1.5, FOOT_TOP]], ["#e8a060", "#f0b868"], 2, 0.6),
+    // A broken painted outline: the cap, then each side from the glass to the ground.
+    brokenLine(v, capLine, { seed: 830, weight: 3, color: inkAt, piece: [24, 50], gap: [-6, 8], opacity: 0.85 }),
+    brokenLine(v, side, { seed: 831, weight: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
+    brokenLine(v, mirror(side), { seed: 832, weight: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
   ];
 }
 

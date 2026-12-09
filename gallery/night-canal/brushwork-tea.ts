@@ -95,3 +95,84 @@ export function paintLayered(v: View, ms: readonly Mark[], body: Style, lift: nu
     m.w >= 6 && chord(m) >= m.w * 1.5 && v.curve(m.pts, false, { ...TEXTURE, stroke: tone(m.c, lift), weight: m.w * 0.85, gesture: { ...TEXTURE.gesture, seed: m.seed + 1 } }),
   ]);
 }
+
+export interface LineSpec {
+  readonly seed: number;
+  /** Mean stroke width; each piece varies around it. */
+  readonly weight: number;
+  /** Ink color at a piece's middle. */
+  readonly color: (x: number, y: number, r: () => number) => string;
+  /** Length of one piece, px. */
+  readonly piece?: readonly [number, number];
+  /** Space before the next piece, px; negative overlaps. */
+  readonly gap?: readonly [number, number];
+  readonly opacity?: number;
+}
+
+/** A painted outline: the polyline redrawn as overlapping, tapered ink pieces of varied width and color, with an occasional break. */
+export function brokenLine(v: View, pts: readonly Vec2[], s: LineSpec): Drawing {
+  const r = rng(s.seed);
+  const cum: number[] = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    cum.push((cum[i - 1] ?? 0) + (a === undefined || b === undefined ? 0 : Math.hypot(b[0] - a[0], b[1] - a[1])));
+  }
+  const total = cum[cum.length - 1] ?? 0;
+  const at = (d: number): Vec2 => {
+    let i = 1;
+    while (i < pts.length - 1 && (cum[i] ?? 0) < d) i++;
+    const a = pts[i - 1] ?? [0, 0];
+    const b = pts[i] ?? a;
+    const d0 = cum[i - 1] ?? 0;
+    const span = (cum[i] ?? d0) - d0;
+    const u = span > 0 ? Math.min(1, Math.max(0, (d - d0) / span)) : 0;
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  };
+  const [p0, p1] = s.piece ?? [34, 80];
+  const [g0, g1] = s.gap ?? [-8, 12];
+  const out: Drawing[] = [];
+  let t = -r() * 8;
+  for (let k = 0; t < total && k < 400; k++) {
+    const len = p0 + r() * (p1 - p0);
+    const a = Math.max(0, t);
+    const b = Math.min(total, t + len);
+    if (b - a > 4) {
+      const n = Math.max(2, Math.ceil((b - a) / 14));
+      const samples = Array.from({ length: n + 1 }, (_, i) => at(a + ((b - a) * i) / n));
+      const mid = at((a + b) / 2);
+      out.push(
+        v.curve(samples, false, {
+          stroke: s.color(mid[0], mid[1], r),
+          weight: s.weight * (0.65 + r() * 0.7),
+          brush: { preset: "ink", thinning: 0.6, opacity: (s.opacity ?? 0.9) * (0.75 + r() * 0.25) },
+          gesture: { pressure: r() < 0.5 ? "taper" : "taper-out", wobble: 1.2, seed: s.seed * 1000 + k },
+        }),
+      );
+    }
+    t += len + g0 + r() * (g1 - g0);
+  }
+  return out;
+}
+
+/** Catmull-Rom points through `pts`, `per` samples a span: a smooth path for `brokenLine`. */
+export function smooth(pts: readonly Vec2[], per: number): Vec2[] {
+  const out: Vec2[] = [];
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    if (p1 === undefined || p2 === undefined) continue;
+    const p0 = pts[i - 1] ?? p1;
+    const p3 = pts[i + 2] ?? p2;
+    for (let k = 0; k < per; k++) {
+      const t = k / per;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const c = (a: number, b: number, cc: number, d: number): number => 0.5 * (2 * b + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t2 + (-a + 3 * b - 3 * cc + d) * t3);
+      out.push([c(p0[0], p1[0], p2[0], p3[0]), c(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  const last = pts[pts.length - 1];
+  if (last !== undefined) out.push(last);
+  return out;
+}
