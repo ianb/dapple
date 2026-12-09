@@ -57,7 +57,7 @@ function cardHtml(card: GalleryCard): string {
 </a>`;
 }
 
-export const FOOTER = `dapple is MIT licensed, © Ian Bicking. Source: <a href="${REPO}">github.com/ianb/dapple</a>.`;
+export const FOOTER = `Dapple is MIT licensed, © Ian Bicking. Source: <a href="${REPO}">github.com/ianb/dapple</a>.`;
 
 export function frontPage(page: FrontPage): string {
   const gallery = page.cards.length === 0 ? "" : `<h2 id="gallery">Gallery</h2>
@@ -69,24 +69,28 @@ ${page.cards.map((c) => cardHtml(c)).join("\n")}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dapple</title>
-<meta name="description" content="A deterministic drawing library for programs written with agents: brushes, paper, light and motion on WebGPU.">
+<title>Dapple</title>
+<meta name="description" content="A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted.">
 <style>${TOKENS_CSS}${CSS}${VIEWER_CSS}</style>
 </head>
 <body>
 <header>
-<h1>dapple</h1>
-<p class="lede">A drawing library for programs written with agents. Brushes, paper, light and motion on WebGPU, rendered the same way in a browser and headless, so an agent can see what it drew and check it frame by frame.</p>
-<nav><a href="#gallery">Gallery</a><a href="examples.html">Examples</a><a href="${REPO}/blob/main/docs/start.md">Docs</a><a href="${REPO}">Source</a></nav>
+<h1>Dapple</h1>
+<p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
+<p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each piece below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
+<nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#sketch">A sketch</a><a href="examples.html">Examples</a><a href="${REPO}#getting-started">Get started</a><a href="${REPO}">Source</a></nav>
 </header>
 <main>
-<h2>A sketch</h2>
+${gallery}
+<h2 id="why">Why it exists</h2>
+<p>An agent writing drawing code can check what it drew, but it is hard: it has to drive a browser, wait for frames and take screenshots. Dapple makes that loop easy. One command renders a sketch headless and writes a transcript with the frames inline, which the agent reads like any other file. Sketches follow <a href="https://guide.elm-lang.org/architecture/">the Elm Architecture</a>, with fixed time steps and seeded randomness, so a re-run reproduces the exact pixels. Scripted clicks and keys, contact sheets, enlarged crops, diffs and cost warnings round out the loop.</p>
+<p>The second goal is a look that is less digital. Agents' drawings tend toward flat vector shapes; Dapple gives them brushes, paper, paint effects, lighting and helpers for motion and figures, so they can draw in very different styles.</p>
+<h2 id="sketch">A sketch</h2>
 <p>A sketch is three functions: <code>init</code> builds a model, <code>update</code> folds each message into it, and <code>draw</code> returns the picture. Time and randomness are passed in, so every run gives the same frames.</p>
 <div class="sample">
 <pre><code>${escapeHtml(page.sampleSource)}</code></pre>
 <a href="gallery/sample.html" data-view><img src="gallery/sample.png" alt="Three painted brush strokes waving"></a>
 </div>
-${gallery}
 </main>
 <footer>${FOOTER}</footer>
 ${VIEWER_HTML}

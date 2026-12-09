@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bundleEntry } from "../../src/browser/bundle.js";
+import { exitWithHelp } from "../../src/headless/cli/help.js";
 import { renderStill } from "../../site/stills.js";
 
 class PageBuildError extends Error {
@@ -12,6 +13,7 @@ class PageBuildError extends Error {
   }
 }
 
+exitWithHelp("usage: node --import tsx gallery/call-of-cthulhu/page.ts <out-dir>\n\nBuild the Call of Cthulhu reading page into <out-dir>: index.html, app.js and the paper stains. The site build runs this.");
 const HERE = import.meta.dirname;
 const outArg = process.argv[2];
 if (outArg === undefined) throw new PageBuildError({ reason: "usage: page.ts <out-dir>" });

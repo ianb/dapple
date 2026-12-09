@@ -1,0 +1,6 @@
+{
+  "title": "Day, dusk and night",
+  "description": "One picture-book street in the Busy Town style, shown at morning, dusk and night. The buttons change the time and turn rain on; click anyone to set them off.",
+  "frame": 9,
+  "events": "events.json"
+}

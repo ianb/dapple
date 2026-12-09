@@ -1,15 +1,5 @@
 A picture-book map of Powderhorn Park in Minneapolis and the blocks around it, from the Midtown Greenway to 38th Street. The author lives here, and their corrections shaped what the map shows.
 
-## What it uses
-
-- `v.picture` with `key` and `deps`: the ground, the top layer and 128-pixel tiles of buildings and trees are recorded once and placed each frame; only tiles in view are placed.
-- `v.pixels`: hill shading and 1,800 tree-canopy outlines, filled once into images.
-- `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
-- `gestures` (wheel and pinch) and `v.buttons`: pan, zoom, Night, the MayDay Parade, the Art Fair.
-- `v.popup`: a Markdown card in the HTML layer, anchored to the clicked place.
-- `params` with `panel: false`: the page's key sets the highlight.
-- `images`: mural photos from public sources.
-
 ## How it was made
 
 It began as an engraved atlas plate of the same area; the author asked for a brighter, children's-TV street look and more real data. Sources: OpenStreetMap (OSM) footprints, streets and bus routes; Hennepin County parcel data for year built and address (no owner fields); the park board's tree inventory; lidar heights; city traffic counts and signals. Hand-written cards cover shops, birds, murals, the parade, the fair and George Floyd Square, each naming its source.
@@ -46,6 +36,16 @@ The work brought the costs down, but this is the heaviest piece here by a wide m
 - The agent first measured smooth panning and blamed other causes; the author insisted it stuttered when zoomed in over the park.
 - A wheel shim faked a mouse press, so two-finger scrolling flipped between cards.
 - Too many birds, gravel-looking alleys, bikes that did not turn with the path, and no way to show all murals.
+
+## What it uses
+
+- `v.picture` with `key` and `deps`: the ground, the top layer and 128-pixel tiles of buildings and trees are recorded once and placed each frame; only tiles in view are placed.
+- `v.pixels`: hill shading and 1,800 tree-canopy outlines, filled once into images.
+- `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
+- `gestures` (wheel and pinch) and `v.buttons`: pan, zoom, Night, the MayDay Parade, the Art Fair.
+- `v.popup`: a Markdown card in the HTML layer, anchored to the clicked place.
+- `params` with `panel: false`: the page's key sets the highlight.
+- `images`: mural photos from public sources.
 
 ## Terms
 

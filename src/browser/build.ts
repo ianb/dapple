@@ -7,11 +7,13 @@
 // changing an example with `pnpm run build:playground`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { exitWithHelp } from "../headless/cli/help.js";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "app/playground.ts");
 // An output file argument overrides the monorepo default (a standalone checkout has no ../dev).
+exitWithHelp("usage: pnpm run build:playground [file.html]\n\nBuild the examples playground: every example in src/examples/ on one self-contained page. Inside the Bee Box monorepo the default file is its dev/dapple-examples.html.");
 const OUT_FILE = process.argv[2] === undefined ? resolve(HERE, "../../../dev/dapple-examples.html") : resolve(process.argv[2]);
 
 const CSS = `

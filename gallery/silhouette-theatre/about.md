@@ -1,14 +1,5 @@
 A paper shadow-puppet stage in the manner of Lotte Reiniger's silhouette films. Drag the girl or the stag and they walk, drag the moon on its wire, click the stage to draw the curtains.
 
-## What it uses
-- `v.image` and `v.place`: the girl and the stag are 14 PNG pieces (body, braid, upper and lower arms, legs, neck, forelegs and hind legs), placed by a rig table.
-- `v.at` transforms: each piece turns about its joint, so legs and arms swing on their pins.
-- `v.picture`: the hills, filigree trees, grass fringe and proscenium (the red frame) are each recorded once and placed every frame, so only the puppets are redrawn.
-- Pointer messages (`onPointer` handling in `update`): dragging picks a puppet or the moon; the pointer position also shifts the scenery layers by different amounts (parallax).
-- `@ianb/dapple/random` (`rng`): seeded randomness for the trees and grass, so the render is identical each run.
-- Gradients, `v.clip`, `v.curve`, `v.polygon`: the dusk sky, curtains, scalloped arch and tree branches ending in curls.
-- A hand-written spring on the girl's braid, which hangs back against her motion.
-
 ## How it was made
 The request was an interactive paper-theater piece with a distinctive style. The agent had the image model draw the girl and the stag as black cut-paper silhouettes, then a color-coded map of each figure's parts. A script (`rig.py`, not shipped here) cut each silhouette into pieces along its map and measured each joint as the middle of the edge a piece shares with its parent. Each piece gets a round tab at its joint so turning it never opens a gap. Everything else is drawn in code. It was built in one pass in the chat.
 
@@ -18,6 +9,15 @@ The request was an interactive paper-theater piece with a distinctive style. The
 - Keeping the scenery a deep plum so only the puppets and foreground grass are pure black.
 
 The chat asked for no changes to this piece.
+
+## What it uses
+- `v.image` and `v.place`: the girl and the stag are 14 PNG pieces (body, braid, upper and lower arms, legs, neck, forelegs and hind legs), placed by a rig table.
+- `v.at` transforms: each piece turns about its joint, so legs and arms swing on their pins.
+- `v.picture`: the hills, filigree trees, grass fringe and proscenium (the red frame) are each recorded once and placed every frame, so only the puppets are redrawn.
+- Pointer messages (`onPointer` handling in `update`): dragging picks a puppet or the moon; the pointer position also shifts the scenery layers by different amounts (parallax).
+- `@ianb/dapple/random` (`rng`): seeded randomness for the trees and grass, so the render is identical each run.
+- Gradients, `v.clip`, `v.curve`, `v.polygon`: the dusk sky, curtains, scalloped arch and tree branches ending in curls.
+- A hand-written spring on the girl's braid, which hangs back against her motion.
 
 ## Terms
 - **Rig**: a table saying where each puppet piece sits, which piece is its parent, and where its joint is.

@@ -8,14 +8,12 @@ import * as A from "./actors-tea.js";
 import * as S from "./folk-tea.js";
 
 export const params = {
-  time: {
-    type: "select",
-    options: ["morning", "dusk", "night"] as const,
-    default: "morning",
-  },
-  rain: { type: "boolean", default: false },
   reset: { type: "trigger" },
 } as const satisfies ParamsDecl;
+
+/** The time of day, chosen with the buttons over the drawing. */
+const TIMES = ["morning", "dusk", "night"] as const;
+type Time = (typeof TIMES)[number];
 
 export const canvas = { width: W, height: H };
 
@@ -30,6 +28,8 @@ export interface Model {
   readonly start: Readonly<Record<Id, number>>;
   readonly queue: readonly Cue[];
   readonly bloom: number;
+  readonly time: Time;
+  readonly rain: boolean;
 }
 
 function fresh(frame: number, u: Util<typeof params>): Model {
@@ -40,6 +40,8 @@ function fresh(frame: number, u: Util<typeof params>): Model {
     start: u.record(IDS, () => -100_000),
     queue: [],
     bloom: 0,
+    time: "morning",
+    rain: false,
   };
 }
 
@@ -96,6 +98,18 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
   }
 }
 
+/** A press on one of the buttons over the drawing: a time of day, or rain on and off. */
+function onButton(model: DeepReadonly<Model>, key: string, u: Util<typeof params>): Model {
+  const time = TIMES.find((t) => key === `time-${t}`);
+  if (time !== undefined) {
+    u.handled(time);
+    return { ...model, time };
+  }
+  if (key !== "rain") return model;
+  u.handled(model.rain ? "rain off" : "rain on");
+  return { ...model, rain: !model.rain };
+}
+
 export function update(
   model: DeepReadonly<Model>,
   msg: Msg,
@@ -110,16 +124,18 @@ export function update(
     case "wheel":
     case "pinch":
     case "param":
-    case "html":
       return model;
+    case "html":
+      return onButton(model, msg.event === "press" ? msg.key : "", u);
     case "trigger":
       if (msg.name !== "reset") return model;
       u.handled("reset");
-      return fresh(model.frame, u);
+      // Reset sets everyone back; the time and the rain stay as chosen.
+      return { ...fresh(model.frame, u), time: model.time, rain: model.rain };
   }
 }
 
-const SHADE: Readonly<Record<ParamValues<typeof params>["time"], string>> = {
+const SHADE: Readonly<Record<Time, string>> = {
   morning: "",
   dusk: "#f2b48c",
   night: "#6670b0",
@@ -128,11 +144,11 @@ const SHADE: Readonly<Record<ParamValues<typeof params>["time"], string>> = {
 export function draw(
   v: View,
   model: DeepReadonly<Model>,
-  p: ParamValues<typeof params>,
+  _p: ParamValues<typeof params>,
 ): RootDrawing {
   const out: Drawing[] = [];
-  const night = p.time === "night";
-  const s: A.Scene = { ...model, night, evening: p.time !== "morning" };
+  const night = model.time === "night";
+  const s: A.Scene = { ...model, night, evening: model.time !== "morning" };
   out.push(v.place(v.picture({ key: "town", width: v.width, height: v.height }, () => paintTown(v)), 0, 0));
   S.warm(v);
   // back to front
@@ -156,10 +172,10 @@ export function draw(
   out.push(A.snail(v, s));
   out.push(A.manhole(v, s));
   out.push(A.bus(v, s));
-  if (p.rain) {
+  if (model.rain) {
     out.push(v.rect(0, 0, W, H, { fill: "rgba(90,100,130,0.25)" }));
   }
-  const shade = SHADE[p.time];
+  const shade = SHADE[model.time];
   if (shade !== "") {
     out.push(v.rect(0, 0, W, H, { fill: shade, blend: "multiply" }));
     // lights go on after the shade, with a screen blend, so they glow through it
@@ -167,7 +183,12 @@ export function draw(
       out.push(v.place(v.picture({ key: "night-sky", width: v.width, height: v.height }, () => paintNightSky(v)), 0, 0, { blend: "screen" }));
     out.push(A.lights(v, s));
   }
-  if (p.rain) out.push(A.rain(v, model.frame));
+  if (model.rain) out.push(A.rain(v, model.frame));
+  const label = (t: Time): string => t[0]?.toUpperCase() + t.slice(1);
+  out.push(v.buttons("controls", { x: W - 12, y: 12, corner: "top-right" }, [
+    ...TIMES.map((t) => ({ key: `time-${t}`, label: label(t), pressed: model.time === t })),
+    { key: "rain", label: "Rain", pressed: model.rain },
+  ]));
   out.push(A.bubbles(v, s));
   out.push(A.hoverGlint(v, s));
   v.cursor(model.hover === "" ? "default" : "pointer");

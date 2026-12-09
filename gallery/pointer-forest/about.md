@@ -1,16 +1,5 @@
 A spring wood of oaks, birches, firs, beeches and blossom. Trees near the pointer drop their leaves and shrink back into grass, then grow again after it leaves.
 
-## What it uses
-
-- `v.picture` (a drawing recorded once and placed each frame): each tree is three kept pictures (wood, shaded crown, lit crown) at 16 ages. Growth fades between neighboring ages, so a frame mostly places pictures.
-- `v.path`, `v.tube`, `v.curve` with `gesture` for limbs and twigs, and `v.ellipseGradient`, `v.radialGradient` and `v.linearGradient` for leaf clumps and sky.
-- `effects: { wash }` and `v.paper` for the soft painted land.
-- `tint` on placed pictures for distance haze.
-- Sound `Voice` values: rustles when trees move, and a note from `u.scaleNote` when one reaches full size. At most three rustles start within a quarter second.
-- `u.random` (seeded, so runs repeat exactly), the `pointer` message, and `params`.
-- Colors are OKLCH (a color space where equal numeric steps look like equal changes in lightness and hue).
-- The land is recursive: clouds with smaller puffs on each crown, ridges made by midpoint displacement (split a line, shift the midpoint at random, repeat on each half), and ferns made of fronds of fronds.
-
 ## How it was made
 
 The request was for a forest that avoids the pointer: trees die back when it arrives and grow back when it leaves. It started as a stretch piece for finding gaps in the library, and the agent kept a friction log. Fixes that came out of it include a `mouseleave` message, faster headless renders and `oklch()` colors.
@@ -27,3 +16,14 @@ The request was for a forest that avoids the pointer: trees die back when it arr
 - Growth looked choppy because each tree showed one of 16 stages at a time. The fix fades each stage in over the last.
 - The crowns looked sparse and a cherry mixed flowers with leaves. It became an all-blossom tree, and the count rose from 60 to 70 trees.
 - A gold tint near the pointer was removed.
+
+## What it uses
+
+- `v.picture` (a drawing recorded once and placed each frame): each tree is three kept pictures (wood, shaded crown, lit crown) at 16 ages. Growth fades between neighboring ages, so a frame mostly places pictures.
+- `v.path`, `v.tube`, `v.curve` with `gesture` for limbs and twigs, and `v.ellipseGradient`, `v.radialGradient` and `v.linearGradient` for leaf clumps and sky.
+- `effects: { wash }` and `v.paper` for the soft painted land.
+- `tint` on placed pictures for distance haze.
+- Sound `Voice` values: rustles when trees move, and a note from `u.scaleNote` when one reaches full size. At most three rustles start within a quarter second.
+- `u.random` (seeded, so runs repeat exactly), the `pointer` message, and `params`.
+- Colors are OKLCH (a color space where equal numeric steps look like equal changes in lightness and hue).
+- The land is recursive: clouds with smaller puffs on each crown, ridges made by midpoint displacement (split a line, shift the midpoint at random, repeat on each half), and ferns made of fronds of fronds.

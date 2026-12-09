@@ -100,13 +100,13 @@ export function piecePageHtml(p: PiecePageParts): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · dapple</title>
+<title>${title} · Dapple</title>
 <meta name="description" content="${escapeHtml(p.description)}">
 <style>${TOKENS_CSS}${CSS}${p.figureCss}</style>
 </head>
 <body class="${p.js === undefined ? "static" : ""}">
 <header class="bar">
-<a class="home" href="../" data-nav="close">dapple</a>
+<a class="home" href="../" data-nav="close">Dapple</a>
 <h1>${title}</h1>
 ${stepLink(p.prev, "prev")}
 ${stepLink(p.next, "next")}

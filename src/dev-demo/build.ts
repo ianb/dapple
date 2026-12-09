@@ -9,11 +9,13 @@ import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { exitWithHelp } from "../headless/cli/help.js";
 import { imageBytesPlugin } from "../headless/image-file.js";
 
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "main.tsx");
 // An output file argument overrides the monorepo default (a standalone checkout has no ../dev).
+exitWithHelp("usage: pnpm run build:dev-demo [file.html]\n\nBuild the <SketchFigure> demo page: two figures in a React app, on one self-contained page. Inside the Bee Box monorepo the default file is its dev/dapple.html.");
 const OUT_FILE = process.argv[2] === undefined ? resolve(HERE, "../../../dev/dapple.html") : resolve(process.argv[2]);
 // The figure styles the component no longer injects at runtime (CSP) — a real
 // consumer imports @ianb/dapple/browser/figure.css through its

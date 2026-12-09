@@ -1,0 +1,5 @@
+[
+ { "frame": 1, "type": "html", "event": "press", "key": "time-night" },
+ { "frame": 1, "type": "html", "event": "press", "key": "rain" },
+ { "frame": 3, "type": "mousedown", "x": 468, "y": 265 }
+]

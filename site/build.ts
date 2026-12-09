@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { exitWithHelp } from "../src/headless/cli/help.js";
 import { frontPage, type GalleryCard } from "./html.js";
 import { checkSketches, writePiecePage } from "./piece-build.js";
 import { finishPage, finishScript } from "./stamp.js";
@@ -131,6 +132,7 @@ async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[]
 }
 
 async function main(): Promise<void> {
+  exitWithHelp("usage: pnpm site --out <dir>\n\nBuild the public site into <dir>: the front page, each gallery piece's still and page, and the examples playground. <dir> must be new or a previous site build. Renders stills, so it needs a GPU adapter (or lavapipe).");
   const { values } = parseArgs({ options: { out: { type: "string" } } });
   if (values.out === undefined) throw new PieceError({ slug: "-", reason: "usage: pnpm site --out <dir>" });
   const out = resolve(values.out);
