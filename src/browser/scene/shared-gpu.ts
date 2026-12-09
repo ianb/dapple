@@ -68,7 +68,7 @@ function open(): Shared {
       if (ours) return;
       // Before the figures hear it, so the page turns shaders off even when no figure is listening.
       shaderLoss();
-      console.warn(`canvas-loop: the GPU device was lost (${info.reason}: ${info.message}); scene figures redraw when they next come into view`);
+      console.warn(`dapple: the GPU device was lost (${info.reason}: ${info.message}); scene figures redraw when they next come into view`);
       const listeners = [...entry.listeners];
       entry.listeners.clear();
       for (const listener of listeners) listener(info);

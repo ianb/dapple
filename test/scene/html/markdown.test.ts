@@ -1,5 +1,5 @@
 // A popup's Markdown, read with the pinned lexer into safe blocks
-// (plan:canvas-loop-html-layer, track C): raw HTML and other link schemes stay
+// (plan:dapple-html-layer, track C): raw HTML and other link schemes stay
 // text, `#msg:` links name the sketch's message, undeclared images become their
 // alt text, and each such change is a problem a headless run warns.
 import assert from "node:assert/strict";

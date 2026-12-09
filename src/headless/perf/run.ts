@@ -68,7 +68,7 @@ async function heapOf(page: Page): Promise<{ used: number; afterGc: number }> {
 }
 
 async function canvasBox(page: Page): Promise<CanvasBox> {
-  const c: unknown = await page.evaluate("__canvasLoopPerf.canvas()");
+  const c: unknown = await page.evaluate("__dapplePerf.canvas()");
   if (typeof c !== "object" || c === null) throw new CdpError({ detail: "the page has no canvas to aim at" });
   const n = (k: string): number => Number(Reflect.get(c, k));
   return { left: n("left"), top: n("top"), width: n("width"), height: n("height"), logicalWidth: n("logicalWidth"), logicalHeight: n("logicalHeight") };
@@ -82,7 +82,7 @@ async function load(page: Page, a: { url: string; options: PerfOptions }): Promi
   for (let i = 0; i < 600; i++) {
     await sleep(100);
     // A page still loading has no harness yet; undefined means poll again.
-    const state: unknown = await page.evaluate("(() => { const h = globalThis.__canvasLoopPerf; return h === undefined || h.errors === undefined ? undefined : { ready: h.ready, errors: h.errors, canvas: h.ready ? h.canvas() : undefined }; })()").catch(() => {});
+    const state: unknown = await page.evaluate("(() => { const h = globalThis.__dapplePerf; return h === undefined || h.errors === undefined ? undefined : { ready: h.ready, errors: h.errors, canvas: h.ready ? h.canvas() : undefined }; })()").catch(() => {});
     if (typeof state !== "object" || state === null) continue;
     const errors: unknown = Reflect.get(state, "errors");
     if (Array.isArray(errors) && errors.length > 0) throw new CdpError({ detail: `the figure failed to start: ${errors.join("; ")}` });
@@ -123,12 +123,12 @@ export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
       const measured = await traceRun(page, {
         on: options.trace,
         run: async () => {
-          await page.evaluate("__canvasLoopPerf.begin()");
+          await page.evaluate("__dapplePerf.begin()");
           await playScript({ page, box, steps });
           // Let the last inputs fold and their frame reach the GPU before the snapshot, as a step of its own so the last step's window ends with it.
-          await page.evaluate("__canvasLoopPerf.phase(\"(drain)\")");
+          await page.evaluate("__dapplePerf.phase(\"(drain)\")");
           await sleep(DRAIN_MS);
-          return page.evaluate("__canvasLoopPerf.end()");
+          return page.evaluate("__dapplePerf.end()");
         },
       });
       if (!isRun(measured.value)) throw new CdpError({ detail: "the page returned no run" });

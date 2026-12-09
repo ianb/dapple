@@ -4,7 +4,7 @@
 // they are: params are the runtime's store, the model is the sketch's. Click a
 // moving planet by its name to select it; ArrowUp and ArrowDown change its
 // speed. Linked from docs/contract.md and docs/input-params.md.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianb/dapple";
 
 export const params = {
   "speed-scale": { type: "number", min: 0, max: 3, default: 1, step: 0.1 },

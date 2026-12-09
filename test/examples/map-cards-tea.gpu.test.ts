@@ -1,5 +1,5 @@
 // The map-cards example's events file, run headless and read back from the
-// transcript (plan:canvas-loop-html-layer, track H): `examples:check` only
+// transcript (plan:dapple-html-layer, track H): `examples:check` only
 // compares two runs to each other, so this names what the run must show. The
 // library's card opens on a press; its `#msg:park` link moves to the park and
 // opens the park's card instead; "+" zooms; "Labels" turns the toggle off; a

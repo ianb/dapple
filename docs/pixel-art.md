@@ -1,11 +1,11 @@
 # Pixel art
-<!-- Produced from canvas-loop/facts/pixel-art.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/pixel-art.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate`.
 
 ## The method
 
-Pixel art in canvas-loop is ordinary drawing at the final pixel size, then
+Pixel art in dapple is ordinary drawing at the final pixel size, then
 enlarged. Set `canvas` to the art's size (say 360 × 270), draw with the usual
 shapes, and let things move at fractional positions: a moving shape lands on
 the grid a little differently each frame, as hand-animated pixel art does.
@@ -24,7 +24,7 @@ overlaps included, to the nearest palette color.
 ## A worked recipe
 
 ```ts
-import { gray, ramp, rampShader, snapShader } from "@ianbicking/canvas-loop/pixel";
+import { gray, ramp, rampShader, snapShader } from "@ianb/dapple/pixel";
 const STONE = ramp({ dark: 0.36, light: 0.84, chroma: 0.025, hue: 290 });
 const WATER = ramp({ dark: 0.4, light: 0.76, chroma: 0.035, hue: 195 });
 const SUN = "0.09 - 0.2 * clamp(dot(p / vec2f(360.0, 270.0), vec2f(0.55, 0.45)), 0.0, 1.0)";

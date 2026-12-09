@@ -1,7 +1,7 @@
 // Hand-drawn marks for the file room: ink lines that overshoot their corners,
 // wobble and thin out; rectangles whose corners are a little off; pencil
 // hatching clipped to a shape. Every mark has a fixed seed, so it never boils.
-import type { BrushPreset, Drawing, Style, Vec2, View } from "@ianbicking/canvas-loop";
+import type { BrushPreset, Drawing, Style, Vec2, View } from "@ianb/dapple";
 import { hash } from "./file-room-layout-tea.js";
 
 export const INK = "#17110d";

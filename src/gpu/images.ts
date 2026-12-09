@@ -5,7 +5,7 @@
 // Either goes once unsampled for `IDLE_FRAMES` rendered frames or `IDLE_MS`
 // (headless renders only captured frames), a reused still layer not counting
 // as a sample, and is uploaded again from the pixels its version holds when
-// next drawn (plan:canvas-loop-memory, Track 7).
+// next drawn (plan:dapple-memory, Track 7).
 import type { PixelsVersion } from "../scene/nodes.js";
 
 const IDLE_FRAMES = 120;
@@ -55,7 +55,7 @@ export class ImageCache {
     const { width, height, data } = version;
     const tex = this.#device.createTexture({ size: [width, height], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC });
     // In bands of about 1 MB, premultiplied per band: one whole-image write leaves a transfer chunk its size
-    // mapped in the page and the GPU process (28.7 MB for the map's photo; plan:canvas-loop-memory, Track 11).
+    // mapped in the page and the GPU process (28.7 MB for the map's photo; plan:dapple-memory, Track 11).
     // COPY_SRC: the upload test reads it back.
     const row = width * 4;
     const rows = Math.max(1, Math.floor(BAND_BYTES / row));

@@ -1,4 +1,4 @@
-// Brushed strokes expanded on the GPU (canvas-loop-gpu-brushes.subplan.md):
+// Brushed strokes expanded on the GPU (dapple-gpu-brushes.subplan.md):
 // the prepared strokes' contours are packed into a records buffer (a header,
 // one record per contour, pressure keyframes, and one record per stamp or ink
 // stroke) and a geometry buffer (every prepared point with its arc length),

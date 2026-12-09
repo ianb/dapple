@@ -64,7 +64,7 @@ class Playground {
   #build(): void {
     const header = el("header", "topbar");
     const title = el("h1", "title");
-    title.textContent = "canvas-loop playground";
+    title.textContent = "dapple playground";
     for (const entry of REGISTRY) {
       const tab = button(entry.label, "tab");
       tab.dataset["id"] = entry.id;
@@ -143,7 +143,7 @@ class Playground {
     sizeCanvas(canvas, size);
     canvas.className = "sketch-canvas";
     // The stage is as wide as the canvas, so the inputs `v.control` places position against it.
-    const stage = el("div", "cl-stage");
+    const stage = el("div", "dapple-stage");
     stage.append(canvas);
     this.#canvasWrap.replaceChildren(stage);
     // The last sketch's controls go at once; this one's appear when its device is ready.

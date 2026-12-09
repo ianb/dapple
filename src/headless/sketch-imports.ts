@@ -1,6 +1,6 @@
 // Where the package names a sketch may import live, for sketches outside this
-// package (canvas-loop-pieces and other exhibits), which cannot find
-// `@ianbicking/canvas-loop` by walking up to a node_modules. Types-only
+// package (dapple-pieces and other exhibits), which cannot find
+// `@ianb/dapple` by walking up to a node_modules. Types-only
 // imports never needed this at run time; the pure `/motion` helpers do. The
 // type check (sketch-types.ts), the CLI's loader (`registerSketchImports`)
 // and the page bundler (browser/bundle.ts) all map the names here. The

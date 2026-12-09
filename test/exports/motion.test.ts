@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 // Self-reference by the published subpath, as a sketch imports it: that this
 // file typechecks and runs proves the "./motion" export resolves.
-import * as color from "@ianbicking/canvas-loop/color";
-import * as creature from "@ianbicking/canvas-loop/creature";
-import * as geometry from "@ianbicking/canvas-loop/geometry";
-import * as motion from "@ianbicking/canvas-loop/motion";
-import * as pixel from "@ianbicking/canvas-loop/pixel";
-import * as random from "@ianbicking/canvas-loop/random";
+import * as color from "@ianb/dapple/color";
+import * as creature from "@ianb/dapple/creature";
+import * as geometry from "@ianb/dapple/geometry";
+import * as motion from "@ianb/dapple/motion";
+import * as pixel from "@ianb/dapple/pixel";
+import * as random from "@ianb/dapple/random";
 
 // The reviewed export list. Everything here is a pure function or a constant;
 // a new export must be added here deliberately, after checking it keeps no

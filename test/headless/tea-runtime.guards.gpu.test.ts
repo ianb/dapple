@@ -74,7 +74,7 @@ test("scheduling from a sketch call is refused at the call: a microtask, a promi
     const dir = tmpDir();
     const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 2 }));
     assert.equal(result.errors.length, 1, api);
-    const message = `error in init: DeterminismError: ${api}() is unavailable inside canvas-loop sketches: sketch code runs synchronously; it cannot schedule work.`;
+    const message = `error in init: DeterminismError: ${api}() is unavailable inside dapple sketches: sketch code runs synchronously; it cannot schedule work.`;
     assert.ok(result.errors[0]?.startsWith(message), `${api}: ${result.errors[0] ?? ""}`);
     assert.match(result.errors[0] ?? "", /\(at test\/headless\/tea-runtime\.guards\.gpu\.test\.ts:\d+:\d+\)$/u, `${api} names the sketch's line`);
     assert.ok(readTranscript(dir).includes(message), api);

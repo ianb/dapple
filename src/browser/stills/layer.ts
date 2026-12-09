@@ -1,20 +1,20 @@
-// The under layer (plan:canvas-loop-tiles, Track 4; tiles,
-// plan:canvas-loop-tiles-phase2.subplan, Track 2): a still the host has built tiles
+// The under layer (plan:dapple-tiles, Track 4; tiles,
+// plan:dapple-tiles-phase2.subplan, Track 2): a still the host has built tiles
 // for is shown as `<img>` tiles beneath a transparent canvas, moved as each
-// canvas frame is submitted (stills/tiles.ts). `.cl-under` is the stage's
+// canvas frame is submitted (stills/tiles.ts). `.dapple-under` is the stage's
 // first child, over the canvas's box at `z-index: -1` inside the stage's
 // isolated stacking context, so the canvas, placed inputs, the keyboard pill
 // and the HTML layer keep their stacking. Its background is the canvas's own
 // color with the frame's background color painted over it, so a tile not yet
 // loaded shows the coarser level or that color. While it shows, the stage's
-// `cl-stage-under` class makes the canvas's background transparent; hiding it
+// `dapple-stage-under` class makes the canvas's background transparent; hiding it
 // (a lost device, a failed figure, a frame with no under still) restores it.
 // figure.css styles it.
 import type { StillsDecl } from "../../core/tea.js";
 import type { SubmittedUnder } from "../../scene/stills/under-frame.js";
 import { StillTiles, TileLoads, css } from "./tiles.js";
 
-const SHOWN = "cl-stage-under";
+const SHOWN = "dapple-stage-under";
 
 /** What a host passes per still: the URL of the still's tile directory, ending in `/`. */
 export interface StillImage {
@@ -52,8 +52,8 @@ export class UnderLayer {
     if (a.images === undefined || a.stills === undefined) return undefined;
     const stills = a.stills;
     const known = Object.entries(a.images).filter(([name, image]) => {
-      if (!Object.hasOwn(stills, name)) console.warn(`canvas-loop: stillImages names "${name}", which the sketch's stills do not declare; it is not shown`);
-      else if (!image.tiles.endsWith("/")) console.warn(`canvas-loop: stillImages["${name}"].tiles must be the still's tile directory, ending in "/"; got "${image.tiles}"; it is not shown`);
+      if (!Object.hasOwn(stills, name)) console.warn(`dapple: stillImages names "${name}", which the sketch's stills do not declare; it is not shown`);
+      else if (!image.tiles.endsWith("/")) console.warn(`dapple: stillImages["${name}"].tiles must be the still's tile directory, ending in "/"; got "${image.tiles}"; it is not shown`);
       else return true;
       return false;
     });
@@ -65,7 +65,7 @@ export class UnderLayer {
     this.#stills = a.stills;
     this.#images = a.images;
     this.element = document.createElement("div");
-    this.element.className = "cl-under";
+    this.element.className = "dapple-under";
     this.element.hidden = true;
     this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#reshow());
     this.#resized?.observe(canvas);
@@ -84,7 +84,7 @@ export class UnderLayer {
       if (under === undefined) this.hide();
       else this.#show(under);
     } catch (error) {
-      console.error("canvas-loop: the under layer failed to place a frame's still", error);
+      console.error("dapple: the under layer failed to place a frame's still", error);
     }
   }
 
@@ -92,7 +92,7 @@ export class UnderLayer {
     try {
       if (this.#last !== undefined && !this.element.hidden) this.#show(this.#last);
     } catch (error) {
-      console.error("canvas-loop: the under layer failed to follow a resize", error);
+      console.error("dapple: the under layer failed to follow a resize", error);
     }
   }
 
@@ -132,7 +132,7 @@ export class UnderLayer {
     }
     if (this.#multiply === undefined) {
       this.#multiply = document.createElement("div");
-      this.#multiply.className = "cl-under-multiply";
+      this.#multiply.className = "dapple-under-multiply";
       this.element.append(this.#multiply);
     }
     const m = this.#multiply;

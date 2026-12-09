@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hash, noise1, rng } from "../../src/core/random.js";
 
-// These values come from the canvas-loop pieces' own copies (busy-square
+// These values come from the dapple pieces' own copies (busy-square
 // paint-tea.ts and color-tea.ts), which the module replaces: a piece that
 // switches must draw the same pixels. Checked equal over 2,000 inputs on 2026-11-21.
 test("hash, noise1 and rng give the pieces' values", () => {

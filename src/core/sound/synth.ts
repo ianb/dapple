@@ -15,7 +15,7 @@ export const SAMPLE_RATE = 44_100;
 export class MissingLibraryError extends Error {
   name = "MissingLibraryError";
   constructor() {
-    super("canvas-loop: a sample voice was rendered without the sample library");
+    super("dapple: a sample voice was rendered without the sample library");
   }
 }
 const DEFAULT_GAIN = 0.5;

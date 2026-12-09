@@ -1,4 +1,4 @@
-// A stills build (plan:canvas-loop-tiles, Track 2; tiles, plan:canvas-loop-tiles-phase2.subplan,
+// A stills build (plan:dapple-tiles, Track 2; tiles, plan:dapple-tiles-phase2.subplan,
 // Track 1): each declared still drawn by its own `draw` into a pyramid of
 // opaque 512-texel WebP tiles. Each level is drawn from the still's drawing at
 // its own scale, not scaled down from another level. The still is placed once

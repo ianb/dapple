@@ -1,4 +1,4 @@
-// The hit walk's cost on a large scene (plan:canvas-loop-layout-text-hits.subplan,
+// The hit walk's cost on a large scene (plan:dapple-layout-text-hits.subplan,
 // chunk B2): a `mousemove` hit-tests every time, so a 2,000-node scene must
 // take under 1 ms. The worst case is a point that misses every named node, so
 // the walk tests them all. The time is the median of 21 walks, after 5 to warm

@@ -1,4 +1,4 @@
-// Brush expansion on the GPU (canvas-loop-gpu-brushes.subplan.md). The
+// Brush expansion on the GPU (dapple-gpu-brushes.subplan.md). The
 // `samples` entry places one sample per thread by the contour contract: the
 // CPU fixed every contour's sample count and offsets (brush-pass.ts), so a
 // thread finds its contour by a binary search over the offsets, places sample

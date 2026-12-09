@@ -18,7 +18,7 @@
   source: TEA.md#drawing
   text: |
     ```ts
-    import type { DeepReadonly, Drawing, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+    import type { DeepReadonly, Drawing, RootDrawing, Style, View } from "@ianb/dapple";
 
     const RING: Style = { stroke: "#f8fafc", weight: 2 };
 

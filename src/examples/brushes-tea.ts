@@ -1,6 +1,6 @@
 // Every brush preset under every pressure, chosen with params, on three
 // strokes and a ring. Linked from docs/brush-strokes.md.
-import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, Util, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, Util, View } from "@ianb/dapple";
 
 export const params = {
   brush: { type: "select", options: ["ink", "marker", "pencil", "chalk", "airbrush", "wash", "bristle", "oil", "acrylic", "gouache"] as const, default: "bristle" },

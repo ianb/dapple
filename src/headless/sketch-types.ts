@@ -7,7 +7,7 @@
 // It uses the TypeScript 7 compiler through its API, in the compiler's Go
 // process, loaded on first use. The config and the boundary files are virtual:
 // the API's file system callbacks serve them, and every other read falls back
-// to the disk. The program holds only the sketches, their imports, canvas-loop's
+// to the disk. The program holds only the sketches, their imports, dapple's
 // root export and the ES2023 library files.
 import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
 
@@ -25,13 +25,13 @@ export { imageBytesPlugin, ImageImportError } from "./image-file.js";
 /** Where the image module declarations live, relative to the package root (shipped beside the other declarations). */
 const IMAGE_DECLARATIONS = "src/exports/images.d.ts";
 
-/** canvas-loop's package directory, found from this module's place in it. */
+/** dapple's package directory, found from this module's place in it. */
 const PACKAGE_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /** Options for {@link checkSketchTypes}. */
 export interface SketchTypeOptions {
   /**
-   * canvas-loop's package directory, which holds its `tsconfig.json` and
+   * dapple's package directory, which holds its `tsconfig.json` and
    * `src/`. Needed when this module runs bundled into another program, where
    * its own URL no longer points into the package. Default: found from that URL.
    */
@@ -42,7 +42,7 @@ export interface SketchTypeOptions {
    */
   dom?: boolean;
   /**
-   * More module path mappings, beside `@ianbicking/canvas-loop`'s: a box maps
+   * More module path mappings, beside `@ianb/dapple`'s: a box maps
    * `@/*` to its root, as its bundler resolves it. Default: none.
    */
   paths?: Readonly<Record<string, readonly string[]>>;
@@ -54,13 +54,13 @@ export interface SketchTypeOptions {
   helpers?: readonly string[];
   /**
    * The migration note an error naming a removed message type points to.
-   * Default: its path in the canvas-loop checkout; a box names its box-docs copy.
+   * Default: its path in the dapple checkout; a box names its box-docs copy.
    */
   migrationDoc?: string;
 }
 
-/** Where the note for the `Msg` regrouping lives in the canvas-loop checkout. */
-export const MSG_MIGRATION_DOC = "canvas-loop/migrations/msg-categories.md";
+/** Where the note for the `Msg` regrouping lives in the dapple checkout. */
+export const MSG_MIGRATION_DOC = "dapple/migrations/msg-categories.md";
 
 /** The message types the regrouping removed, as a TypeScript message quotes them (`Type '"mousedown"' is not comparable …`, or `'mousedown'`). */
 const OLD_MSG_TYPE = /["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
@@ -100,7 +100,7 @@ function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: 
   });
 }
 
-// `Msg` gained `html` (plan:canvas-loop-html-layer): an exhaustive `update` switch that does not name it no longer
+// `Msg` gained `html` (plan:dapple-html-layer): an exhaustive `update` switch that does not name it no longer
 // returns on every path (TS2366 with a return annotation, TS7030 without, and then the contract check's error).
 const NO_ENDING_RETURN: ReadonlySet<number> = new Set([2366, 7030]);
 
@@ -162,7 +162,7 @@ const CHECKED_EXPORTS = [
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
+    'import type { CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianb/dapple";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
@@ -186,7 +186,7 @@ function importPathFor(sketch: string, virtualDir: string): string {
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 
-/** The config: canvas-loop's own compiler options, the bundler resolution that `tsx` and esbuild use, no ambient types. */
+/** The config: dapple's own compiler options, the bundler resolution that `tsx` and esbuild use, no ambient types. */
 function configSource(files: readonly string[], options: { root: string; dom: boolean; paths: Readonly<Record<string, readonly string[]>> }): string {
   const { root, dom, paths } = options;
   return JSON.stringify({

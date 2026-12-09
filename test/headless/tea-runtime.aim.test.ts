@@ -1,4 +1,4 @@
-// Scripted aim (plan:canvas-loop-layout-text-hits.subplan, chunk B3) on
+// Scripted aim (plan:dapple-layout-text-hits.subplan, chunk B3) on
 // recorded scenes: the center of the layout box of the topmost drawing with
 // the name, on the canvas and rounded, at any depth and inside placements; an
 // error naming the frame, the name and what the center hit otherwise.

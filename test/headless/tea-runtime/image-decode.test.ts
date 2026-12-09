@@ -30,7 +30,7 @@ function near(...[got, want, a]: [readonly number[], readonly number[], { tolera
 }
 
 test("the committed Display P3 PNG is what png-write makes", () => {
-  const made = writePng({ ...DISPLAY_P3_FIXTURE, icc: matrixProfile(P3_COLORANTS, "canvas-loop fixture: Display P3 primaries, gamma 2.2") });
+  const made = writePng({ ...DISPLAY_P3_FIXTURE, icc: matrixProfile(P3_COLORANTS, "dapple fixture: Display P3 primaries, gamma 2.2") });
   assert.deepEqual(fixture("display-p3.png"), new Uint8Array(made));
 });
 
@@ -120,7 +120,7 @@ for (const [file, label] of [["quad.jpg", "baseline"], ["quad-progressive.jpg", 
 }
 
 // An ICC profile converts to sRGB; turned by its orientation too.
-for (const [label, icc, expected] of [["sRGB", srgbProfile(), [[200, 100, 50], [100, 170, 140], [128, 128, 128], [255, 255, 255]]], ["Display P3", matrixProfile(P3_COLORANTS, "canvas-loop fixture: Display P3 primaries, gamma 2.2"), DISPLAY_P3_AS_SRGB]] as const) {
+for (const [label, icc, expected] of [["sRGB", srgbProfile(), [[200, 100, 50], [100, 170, 140], [128, 128, 128], [255, 255, 255]]], ["Display P3", matrixProfile(P3_COLORANTS, "dapple fixture: Display P3 primaries, gamma 2.2"), DISPLAY_P3_AS_SRGB]] as const) {
   test(`headless: a JPEG with a ${label} ICC profile decodes to its sRGB values`, async () => {
     const flat = await decoded(withSegments(fixture("blocks.jpg"), [iccSegment(icc)]));
     for (const [i, srgb] of expected.entries()) near(flat.at(4 + i * 8, 4), srgb, { tolerance: 2, what: `block ${i}` });

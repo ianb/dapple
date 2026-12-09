@@ -5,7 +5,7 @@
 // real decode is checked in a browser (decode-contract gate).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianbicking/canvas-loop/browser";
+import { attachSketch } from "@ianb/dapple/browser";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { View } from "../../src/core/tea.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";

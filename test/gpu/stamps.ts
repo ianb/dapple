@@ -1,4 +1,4 @@
-// Stamp strokes for the GPU `dabs` entry (canvas-loop-gpu-brushes.subplan.md,
+// Stamp strokes for the GPU `dabs` entry (dapple-gpu-brushes.subplan.md,
 // chunk 3): hue and light jitter on every tip and on colors where the HSL
 // conversion has edge cases (gray, a hue near 0°/360°, near white and black),
 // under a rotation and a non-uniform scale; dabs the stamp rule skips (alpha 0 at

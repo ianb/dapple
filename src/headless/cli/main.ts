@@ -243,7 +243,7 @@ async function main(): Promise<void> {
   }
   if (command === "page") {
     const { buildLivePage } = await import("../../browser/page-build.js");
-    const built = await buildLivePage({ sketches: parsed.positionals.slice(1), name: parsed.values.name });
+    const built = await buildLivePage({ sketches: parsed.positionals.slice(1), name: parsed.values.name, out: parsed.values.out });
     console.log(built.url === undefined ? built.file : `${built.file}\n${built.url}`);
     return;
   }
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png] | cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png] | cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] [--out file.html] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
     });
   }
   if (sketchArg === undefined) {
@@ -288,7 +288,7 @@ async function main(): Promise<void> {
   finishRun(await teaRun({ module, events, today, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
 }
 
-/** Report the run, and save a checkpoint when CANVAS_LOOP_CHECKPOINTS names a directory. */
+/** Report the run, and save a checkpoint when DAPPLE_CHECKPOINTS names a directory. */
 function finishRun(result: RunResult, made: { sketchPath: string; eventsPath: string | undefined; outDir: string; note: string | undefined }): void {
   if (reportRun(result, { out: (line) => console.log(line), err: (line) => console.error(line) }) === 1) process.exitCode = 1;
   const dir = process.env[CHECKPOINT_ENV];

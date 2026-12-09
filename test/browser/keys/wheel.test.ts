@@ -1,11 +1,11 @@
-// Wheel and pinch on a figure (plan:canvas-loop-wheel-and-pinch, C1 and C2):
+// Wheel and pinch on a figure (plan:dapple-wheel-and-pinch, C1 and C2):
 // the pure classifier, and on a real attach (fake DOM) which wheel events the
 // figure claims, per declaration and engagement, and what it records. Focus
 // is not real here: a test fires "focus" itself where the browser would.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianbicking/canvas-loop/browser";
-import type { GesturesDecl, KeysDecl } from "@ianbicking/canvas-loop";
+import { attachSketch } from "@ianb/dapple/browser";
+import type { GesturesDecl, KeysDecl } from "@ianb/dapple";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { LINE_PX, wheelGesture } from "../../../src/browser/keys/wheel.js";
 import { cue, initialKeyState, nextKeyState, shownState } from "../../../src/browser/keys/state.js";
@@ -107,16 +107,16 @@ test("no gestures declared: the page keeps the wheel and Ctrl-wheel", async () =
 
 test("wheel and pinch: unengaged, the wheel scrolls the page and a pinch goes to the figure; engaged, both go to it; Esc gives the wheel back", async () => {
   const { canvas, types, teardown } = await attach({ gestures: { use: ["wheel", "pinch"], hint: "Scroll to move" } });
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   assert.equal(canvas.getAttribute("tabindex"), "-1", "focusable by a press, not a tab stop");
   const before = wheel({});
   canvas.fire("wheel", before);
   const pinch = wheel({ dy: -5, ctrl: true });
   canvas.fire("wheel", pinch);
   assert.deepEqual([before.prevented, pinch.prevented], [false, true]);
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants", "a pinch does not engage");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants", "a pinch does not engage");
   canvas.fire("focus", {});
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged");
   const engaged = wheel({ dy: 40 });
   canvas.fire("wheel", engaged);
   // A wheel over the pill lands on the overlay.

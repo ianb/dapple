@@ -1,7 +1,7 @@
 - id: references-index
   kind: api
   tier: index
-  why: "canvas-brushes session 2026-12-06: across a mallard, a fox, a walking figure, a night-market scene and a silhouette theater, familiar figures an agent drew by hand stayed naive, and the ones made from image-model drawings read well; the developer asked for the tooling and instructions to be kept (research/canvas-loop-anime-figure/)."
+  why: "canvas-brushes session 2026-12-06: across a mallard, a fox, a walking figure, a night-market scene and a silhouette theater, familiar figures an agent drew by hand stayed naive, and the ones made from image-model drawings read well; the developer asked for the tooling and instructions to be kept (research/dapple-anime-figure/)."
   source: new
   text: |
     `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model
@@ -9,7 +9,7 @@
 - id: references-when
   kind: taste
   tier: topic
-  why: "research/canvas-loop-anime-figure/drawing-from-references.md and static-illustration-from-a-diagram.md: hand-drawn figures and faces stayed naive; image-model figures, cut and rigged in code, were judged far better; for a static picture the developer judged one guided image-model request better than a hand-drawn diagram with traced figures."
+  why: "research/dapple-anime-figure/drawing-from-references.md and static-illustration-from-a-diagram.md: hand-drawn figures and faces stayed naive; image-model figures, cut and rigged in code, were judged far better; for a static picture the developer judged one guided image-model request better than a hand-drawn diagram with traced figures."
   source: new
   text: |
     Draw by hand what has rules you can measure: layout, diagrams, data,
@@ -123,7 +123,7 @@
   kind: api
   tier: topic
   needs: [references-method]
-  why: "the reading code the experiments rewrote in throwaway Python, now one tested command (beebox/docs/implemented-plans/canvas-loop-reference-pipeline.md, track C)."
+  why: "the reading code the experiments rewrote in throwaway Python, now one tested command (beebox/docs/implemented-plans/dapple-reference-pipeline.md, track C)."
   source: new
   text: |
     `cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`

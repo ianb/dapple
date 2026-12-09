@@ -1,4 +1,4 @@
-// Pickup's index (plan:canvas-loop-oil-paint-effects, track 2): the latest source added so far
+// Pickup's index (plan:dapple-oil-paint-effects, track 2): the latest source added so far
 // wins, whether it sits in the grid or is too big for it; a closed shape's closing edge counts.
 import assert from "node:assert/strict";
 import { test } from "node:test";

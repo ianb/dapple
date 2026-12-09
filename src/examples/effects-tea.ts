@@ -9,7 +9,7 @@
 //
 // Linked from docs/effects.md, docs/effect-glow.md and
 // docs/draw-layout.md (`mask`).
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 320 };
 

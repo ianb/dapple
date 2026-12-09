@@ -14,10 +14,10 @@ import { checkExamples } from "../../src/headless/examples-check.js";
 import { checkSketchTypes } from "../../src/headless/sketch-types.js";
 import type { SketchTypeError } from "../../src/headless/sketch-types.js";
 
-const dir = mkdtempSync(join(tmpdir(), "canvas-loop-sketch-types-"));
+const dir = mkdtempSync(join(tmpdir(), "dapple-sketch-types-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = 'import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianbicking/canvas-loop";\n';
+const HEAD = 'import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";\n';
 const PARAMS = 'export const params = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const satisfies ParamsDecl;\n';
 const INIT_UPDATE = [
   "export function init(_u: Util<typeof params>): { n: number } { return { n: 0 }; }",
@@ -56,7 +56,7 @@ test("one check over several sketches: each case fails where it should, and the 
   const inHelper = errorsIn(errors, join(dir, "helper.ts"));
   assert.deepEqual(inHelper.map((e) => [e.line, e.column, e.code]), [[2, 9, 2322]]);
   assert.deepEqual(errorsIn(errors, cases.helper), []);
-  // Every error is in a fixture, so none is in canvas-loop or a boundary file.
+  // Every error is in a fixture, so none is in dapple or a boundary file.
   assert.deepEqual(errors.filter((e) => e.file === undefined || !e.file.startsWith(dir)), []);
 });
 
@@ -77,12 +77,12 @@ test("a removed View member gets what replaces it, as the recorder's RemovedCall
   const path = sketch("cache-tea.ts", { draw: "export function draw(v: View): RootDrawing {\n  return v.cache(\"k\", 10, 10, () => null);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => [e.line, e.code, e.message]), [
-    [6, 2339, "Property 'cache' does not exist on type 'View'.\n  v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)"],
+    [6, 2339, "Property 'cache' does not exist on type 'View'.\n  v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (dapple docs, draw-pictures)"],
   ]);
 });
 
 test("a draw that returns a component's Drawing is told to wrap it in a list", async () => {
-  const path = sketch("component-tea.ts", { imports: 'import type { Drawing } from "@ianbicking/canvas-loop";\n', draw: "function tree(v: View): Drawing {\n  return v.circle(5, 5, 4, { fill: \"#000\" });\n}\nexport function draw(v: View): RootDrawing {\n  return tree(v);\n}" });
+  const path = sketch("component-tea.ts", { imports: 'import type { Drawing } from "@ianb/dapple";\n', draw: "function tree(v: View): Drawing {\n  return v.circle(5, 5, 4, { fill: \"#000\" });\n}\nexport function draw(v: View): RootDrawing {\n  return tree(v);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.equal(errors.length, 1, JSON.stringify(errors));
   assert.ok(errors[0]?.message.endsWith("\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(v, model)]"), errors[0]?.message);
@@ -166,8 +166,8 @@ test("examples check fails an example with no events file, or one that does not 
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   const detail = new Map(result.entries.map((e) => [e.name, e.detail]));
   assert.deepEqual(result.entries.map((e) => e.ok), [false, false, false, false]);
-  assert.equal(detail.get("none"), "canvas-loop: no events file: add none-tea-events.json beside the sketch");
-  for (const name of ["empty", "late", "unsorted"]) assert.equal(detail.get(name), "canvas-loop: end the events file with a snapshot at its last frame", name);
+  assert.equal(detail.get("none"), "dapple: no events file: add none-tea-events.json beside the sketch");
+  for (const name of ["empty", "late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the events file with a snapshot at its last frame", name);
 });
 
 test("examples check fails an example whose events file sends a key the sketch does not declare", async () => {

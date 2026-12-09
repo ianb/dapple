@@ -1,4 +1,4 @@
-// What a figure that takes keys shows over its canvas (plan:canvas-loop-figure-keys):
+// What a figure that takes keys shows over its canvas (plan:dapple-figure-keys):
 // four corner brackets, like a viewfinder, and a small pill with a keyboard
 // icon, the cue or the hint, and an Esc keycap. It lies over the canvas and
 // takes no pointer input, except the pill: a press on it while the figure
@@ -7,13 +7,13 @@ import type { KeysCorner } from "../../core/tea.js";
 import type { Shown } from "./state.js";
 
 const SVG = "http://www.w3.org/2000/svg";
-export const PILL_ID = "cl-keys-pill-";
+export const PILL_ID = "dapple-keys-pill-";
 let pillCount = 0;
 
 /** A small keyboard: a rounded body, two rows of keys and a space bar. */
 function keyboardIcon(): Element {
   const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", "cl-keys-icon");
+  svg.setAttribute("class", "dapple-keys-icon");
   svg.setAttribute("viewBox", "0 0 16 12");
   svg.setAttribute("aria-hidden", "true");
   const shapes: [string, Record<string, string>][] = [
@@ -44,27 +44,27 @@ export interface KeysOverlay {
 /** Build the overlay right after `canvas`, as its sibling; `onPillPress` runs on a press of the pill, with what the figure showed. */
 export function buildOverlay(canvas: HTMLCanvasElement, opts: { corner: KeysCorner; onPillPress: (shown: "wants" | "engaged") => void }): KeysOverlay {
   const overlay = document.createElement("div");
-  overlay.className = "cl-keys";
+  overlay.className = "dapple-keys";
   overlay.setAttribute("data-corner", opts.corner);
   for (const at of ["tl", "tr", "bl", "br"]) {
     const corner = document.createElement("span");
-    corner.className = "cl-keys-corner";
+    corner.className = "dapple-keys-corner";
     corner.setAttribute("data-at", at);
     overlay.append(corner);
   }
   const pill = document.createElement("div");
-  pill.className = "cl-keys-pill";
+  pill.className = "dapple-keys-pill";
   const pillId = `${PILL_ID}${String(++pillCount)}`;
   pill.setAttribute("id", pillId);
   const text = document.createElement("span");
-  text.className = "cl-keys-text";
+  text.className = "dapple-keys-text";
   const cap = document.createElement("kbd");
-  cap.className = "cl-keys-cap";
+  cap.className = "dapple-keys-cap";
   cap.textContent = "Esc";
   pill.append(keyboardIcon(), text, cap);
   overlay.append(pill);
   const onPill = (e: PointerEvent): void => {
-    const shown = overlay.getAttribute("data-cl-keys");
+    const shown = overlay.getAttribute("data-dapple-keys");
     if ((shown !== "wants" && shown !== "engaged") || !e.isPrimary) return;
     // Keep the press from moving focus to the page: the figure decides where focus goes.
     e.preventDefault();
@@ -84,9 +84,9 @@ export function buildOverlay(canvas: HTMLCanvasElement, opts: { corner: KeysCorn
     pillId,
     element: overlay,
     render: ({ shown, all, text: words }) => {
-      overlay.setAttribute("data-cl-keys", shown);
-      if (all && shown === "engaged") overlay.setAttribute("data-cl-keys-all", "");
-      else overlay.removeAttribute("data-cl-keys-all");
+      overlay.setAttribute("data-dapple-keys", shown);
+      if (all && shown === "engaged") overlay.setAttribute("data-dapple-keys-all", "");
+      else overlay.removeAttribute("data-dapple-keys-all");
       text.textContent = words;
       place();
     },

@@ -3,7 +3,7 @@
 // `update`, the model freeze, `draw` and its resolve, hit-scene re-records,
 // the GPU renderer's lowering and encoding, the HTML layer), which picture
 // keys were recorded or lowered afresh, and when each batch of input reached
-// the GPU. Off unless the page set `globalThis.__canvasLoopPerf` before this
+// the GPU. Off unless the page set `globalThis.__dapplePerf` before this
 // module loaded. Off, `probe` is undefined: a per-input call site (update,
 // freeze, hit test) is one undefined check; a per-frame one (`timed`, `looped`)
 // also makes the closure it calls (five a frame); callbacks wrapped once at
@@ -192,7 +192,7 @@ export class PerfProbe {
 }
 
 function startProbe(): PerfProbe | undefined {
-  const config: unknown = Reflect.get(globalThis, "__canvasLoopPerf");
+  const config: unknown = Reflect.get(globalThis, "__dapplePerf");
   if (typeof config !== "object" || config === null) return undefined;
   const made = new PerfProbe({ marks: Reflect.get(config, "marks") === true });
   Reflect.set(config, "probe", made);

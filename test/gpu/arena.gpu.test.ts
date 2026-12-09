@@ -1,4 +1,4 @@
-// The frame's buffer arena (plan:canvas-loop-memory, Track 10): once a scene
+// The frame's buffer arena (plan:dapple-memory, Track 10): once a scene
 // is warm, a frame of shapes, gradients, a clip, an effect, a mesh picture and
 // text makes no GPU buffers but its readback; a frame needing more than a page
 // grows the arena once; and its pixels match a renderer that keeps nothing. A

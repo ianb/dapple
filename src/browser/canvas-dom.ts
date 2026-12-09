@@ -109,22 +109,22 @@ export interface Shell {
 
 export function buildShell(size: { width: number; height: number }): Shell {
   const container = document.createElement("div");
-  container.className = "cl-figure";
+  container.className = "dapple-figure";
   // The stage is exactly as wide as the canvas, so over-canvas inputs (`v.control`) position against it.
   // It fills the host's width, but no wider than keeps the canvas within 90% of the viewport's height.
   const stage = document.createElement("div");
-  stage.className = "cl-stage";
+  stage.className = "dapple-stage";
   stage.style.position = "relative";
   stage.style.width = fillWidth(size);
   const canvas = document.createElement("canvas");
-  canvas.className = "cl-canvas";
+  canvas.className = "dapple-canvas";
   // The layout keeps the declared shape whatever the backing store's rounding.
   canvas.style.aspectRatio = `${size.width} / ${size.height}`;
   setDensity(canvas, size);
   stage.append(canvas);
   container.append(stage);
   const frameLabel = document.createElement("span");
-  frameLabel.className = "cl-frame";
+  frameLabel.className = "dapple-frame";
   frameLabel.textContent = "frame 0";
   return { container, stage, canvas, frameLabel };
 }
@@ -133,7 +133,7 @@ export function buildShell(size: { width: number; height: number }): Shell {
 export function buildNotice(stage: HTMLElement, onRetry: () => void): (message: string | undefined) => void {
   const notice = document.createElement("button");
   notice.type = "button";
-  notice.className = "cl-error";
+  notice.className = "dapple-error";
   Object.assign(notice.style, { position: "absolute", left: "8px", right: "8px", top: "8px", display: "none", cursor: "pointer", textAlign: "left", font: "inherit" });
   notice.addEventListener("click", onRetry);
   stage.append(notice);
@@ -151,10 +151,10 @@ export function buildNotice(stage: HTMLElement, onRetry: () => void): (message: 
 export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
   const { runtime } = deps;
   const toolbar = document.createElement("div");
-  toolbar.className = "cl-toolbar";
+  toolbar.className = "dapple-toolbar";
   const playPause = document.createElement("button");
   playPause.type = "button";
-  playPause.className = "cl-btn";
+  playPause.className = "dapple-btn";
   playPause.textContent = runtime.paused ? "Play" : "Pause";
   playPause.addEventListener("click", () => {
     runtime.setPaused(!runtime.paused);
@@ -162,7 +162,7 @@ export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement
   });
   const restart = document.createElement("button");
   restart.type = "button";
-  restart.className = "cl-btn";
+  restart.className = "dapple-btn";
   restart.textContent = "Restart";
   restart.addEventListener("click", () => {
     runtime.restart(runtime.seed);

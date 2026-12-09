@@ -1,4 +1,4 @@
-// Smudge and wet strokes for the GPU `smears` entry (canvas-loop-gpu-brushes.subplan.md,
+// Smudge and wet strokes for the GPU `smears` entry (dapple-gpu-brushes.subplan.md,
 // chunk 8): the smear sheet with a rotated, scaled, wobbled smudge and a wet
 // stroke of two contours (one a single sample) added.
 import type { Drawing, View } from "../../src/core/tea.js";

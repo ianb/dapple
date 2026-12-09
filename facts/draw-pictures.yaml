@@ -69,7 +69,7 @@
 - id: place-tint-or-multiply
   kind: rule
   tier: topic
-  why: "track B of plan:canvas-loop-small-api-additions: tint flattens contrast; the PixiJS survey's dusk build wanted the lights recolored and the darks kept."
+  why: "track B of plan:dapple-small-api-additions: tint flattens contrast; the PixiJS survey's dusk build wanted the lights recolored and the darks kept."
   evidence: ["audit: src/gpu/shader-draw.ts, case 1u, 2u and 6u: the multiply, then the tint"]
   source: new
   text: |

@@ -1,5 +1,5 @@
 # Gestures, paper and determinism
-<!-- Produced from canvas-loop/facts/brush-gestures.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/brush-gestures.yaml at threshold topic; edit the base, not this file. -->
 
 `gesture: { pressure, wobble, seed }`, `v.paper`.
 

@@ -1,5 +1,5 @@
 # Performance, cost warnings and seeing what you made
-<!-- Produced from canvas-loop/facts/perf.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/perf.yaml at threshold topic; edit the base, not this file. -->
 
 Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
 
@@ -33,7 +33,7 @@ art in a picture) are in [start.md](start.md#performance).
 ## Measuring in a browser
 
 `cli perf <sketch.ts>` measures a sketch in a real browser. It starts
-a Chrome of its own (`CANVAS_LOOP_CHROME` names another binary) at a
+a Chrome of its own (`DAPPLE_CHROME` names another binary) at a
 fixed viewport and pixel ratio (`--viewport 1512x945 --dpr 2` by
 default), loads the sketch fresh for each of `--repeat` runs (3),
 waits `--warmup` ms (2000), then plays an input script as real mouse
@@ -57,7 +57,7 @@ JavaScript time by function (self and total).
 `--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`).
 
 ```
-pnpm --dir canvas-loop run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+pnpm --dir dapple run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
 ```
 
 `--script steps.json` is `{ "steps": [...] }`, in canvas pixels, each

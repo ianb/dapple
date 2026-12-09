@@ -1,4 +1,4 @@
-// The ink gate's union check (canvas-loop-gpu-brushes.subplan.md, chunk 1;
+// The ink gate's union check (dapple-gpu-brushes.subplan.md, chunk 1;
 // prototype in scratch/stage5/brushes/gate/union.ts), for
 // mark-atlas.ink.gpu.test.ts: the gate's synthetic cases as capsules, a 16×16
 // supersampled reference of their union, and the error of a coverage against

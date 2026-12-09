@@ -1,5 +1,5 @@
 # Styles, colors and gradients
-<!-- Produced from canvas-loop/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
 

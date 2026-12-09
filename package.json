@@ -1,5 +1,5 @@
 {
-  "name": "@ianbicking/canvas-loop",
+  "name": "@ianb/dapple",
   "version": "0.2.0",
   "description": "Deterministic, frame-stepped drawing sandbox for agent programming: a scene API drawn with WebGPU in the browser and Dawn headless",
   "type": "module",
@@ -67,13 +67,13 @@
     }
   },
   "scripts": {
-    "cli": "../bin/with-gpu node --import tsx src/headless/cli/main.ts",
+    "cli": "node --import tsx src/headless/with-gpu.ts node --import tsx src/headless/cli/main.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/browser/tsconfig.json && tsc --noEmit -p src/react/tsconfig.json && tsc --noEmit -p src/dev-demo/tsconfig.json && tsc --noEmit -p src/exports/tsconfig.json && tsc --noEmit -p src/lint/tsconfig.json",
     "lint": "eslint .",
-    "test": "TSX_TSCONFIG_PATH=src/react/tsconfig.json node --import tsx --test --test-timeout=120000 \"test/**/!(*.gpu).test.ts\" \"test/**/*.test.tsx\" && TSX_TSCONFIG_PATH=src/react/tsconfig.json ../bin/with-gpu node --import tsx --test --test-timeout=120000 --test-concurrency=1 \"test/**/*.gpu.test.ts\"",
+    "test": "TSX_TSCONFIG_PATH=src/react/tsconfig.json node --import tsx --test --test-timeout=120000 \"test/**/!(*.gpu).test.ts\" \"test/**/*.test.tsx\" && TSX_TSCONFIG_PATH=src/react/tsconfig.json node --import tsx src/headless/with-gpu.ts node --import tsx --test --test-timeout=120000 --test-concurrency=1 \"test/**/*.gpu.test.ts\"",
     "build:playground": "node --import tsx src/browser/build.ts",
     "build:dev-demo": "node --import tsx src/dev-demo/build.ts",
-    "examples:check": "../bin/with-gpu node --import tsx src/headless/cli/main.ts examples check",
+    "examples:check": "node --import tsx src/headless/with-gpu.ts node --import tsx src/headless/cli/main.ts examples check",
     "sounds:build": "node --import tsx src/headless/sound-library-build.ts"
   },
   "dependencies": {

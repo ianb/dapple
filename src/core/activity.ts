@@ -1,7 +1,7 @@
 // A sketch's optional `activity(model)` export: a second `draw` that turns the
 // state into a small data object instead of pixels. After an input the sketch
 // handled (or a param change), the runtime calls it on the new model and puts
-// the result on the event it streams to the host (`onEvent`). canvas-loop does
+// the result on the event it streams to the host (`onEvent`). dapple does
 // not know where it goes; a host may log it.
 //
 // It is best effort: a throwing or non-object result is left off the event and
@@ -57,7 +57,7 @@ export class ActivityReporter {
   #once(message: string): void {
     if (this.#warned) return;
     this.#warned = true;
-    this.#warn(`canvas-loop: ${message}`);
+    this.#warn(`dapple: ${message}`);
   }
 }
 

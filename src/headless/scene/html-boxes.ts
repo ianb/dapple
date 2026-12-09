@@ -1,4 +1,4 @@
-// What a headless run shows of the frame's HTML nodes (plan:canvas-loop-html-layer,
+// What a headless run shows of the frame's HTML nodes (plan:dapple-html-layer,
 // track E): a labelled box per node at an estimated size, placed by the same
 // function the browser uses, and transcript lines with all of its text, links
 // and button states, since the box only estimates what a browser lays out.

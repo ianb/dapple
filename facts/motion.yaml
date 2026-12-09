@@ -20,14 +20,14 @@
   evidence: ["seen: h2h physics, worksheet, dusk, hand-rolled easing", "seen: stage A music box 2 of 2 and stage C worksheet 2 of 2 hand-wrote easing", "seen: stage A worksheet 2 of 2 and stage C music box run 1 read Motion helpers, then searched src for springStep or ease signatures", "not-seen: stage C music box 2 of 2 used ease from /motion", "seen: stages D and E, 5 of 8 builds hand-wrote easing (D music box 1, D worksheet 1 and 2, E music box 1, E worksheet 1); D music box 2 used v.ease; E music box 2 and E worksheet 2 used /motion"]
   source: TEA.md#motion-helpers
   text: |
-    `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`
+    `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`
 
 - id: motion-helpers-update
   kind: feature
   tier: topic
   source: TEA.md#motion-helpers
   text: |
-    `@ianbicking/canvas-loop/motion` holds pure functions of time, importable as
+    `@ianb/dapple/motion` holds pure functions of time, importable as
     values anywhere: module constants, sibling helpers, `update` and `draw`.
 
 - id: motion-helpers
@@ -36,7 +36,7 @@
   source: TEA.md#motion-helpers
   text: |
     ```ts
-    import { series, progress, walk, walkAt, wave, spring } from "@ianbicking/canvas-loop/motion";
+    import { series, progress, walk, walkAt, wave, spring } from "@ianb/dapple/motion";
     ```
 
 - id: motion-helpers-span
@@ -124,7 +124,7 @@
 - id: motion-emit
   kind: api
   tier: topic
-  why: "track E of plan:canvas-loop-small-api-additions: the worksheet and physics builds moved sparks by hand, a model array of particles folded each tick (research/pixijs-features/README.md, ranked item 11)."
+  why: "track E of plan:dapple-small-api-additions: the worksheet and physics builds moved sparks by hand, a model array of particles folded each tick (research/pixijs-features/README.md, ranked item 11)."
   evidence: ["audit: src/core/motion/emit.ts emit, Emitter, Particle; test/core/motion/emit.test.ts"]
   source: new
   text: |

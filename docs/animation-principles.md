@@ -1,5 +1,5 @@
 # Animation principles
-<!-- Produced from canvas-loop/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `cli sheet`; the liveliness rubric.
 

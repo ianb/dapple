@@ -1,4 +1,4 @@
-// Rows and columns (plan:canvas-loop-layout-text-hits.subplan, chunk A2):
+// Rows and columns (plan:dapple-layout-text-hits.subplan, chunk A2):
 // `v.row` and `v.column` place each child by its layout box, `gap` apart, and
 // return one `at` node holding a translating `at` per child. Each test reads
 // where every child landed from the recorded scene.

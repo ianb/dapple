@@ -95,7 +95,7 @@ export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promis
   assert.ok(box !== undefined && box[3] - box[1] > 40, "rotated text draws, its ink running downhill");
 }
 
-/** A sub run (plan:canvas-loop-layout-text-hits.subplan, C2) draws smaller and lower than the same glyph in plain text; its base run lands where plain text does. */
+/** A sub run (plan:dapple-layout-text-hits.subplan, C2) draws smaller and lower than the same glyph in plain text; its base run lands where plain text does. */
 export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 120, height: 200 };
   const o = { size: 40, valign: "baseline" } as const;

@@ -1,18 +1,18 @@
 # The sketch contract
-<!-- Produced from canvas-loop/facts/contract.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/contract.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts`.
 
 ## Running a sketch
 
 ```sh
-pnpm --dir canvas-loop run cli run src/examples/orbit-tea.ts \
+pnpm --dir dapple run cli run src/examples/orbit-tea.ts \
   --events src/examples/orbit-tea-events.json --out out
 ```
 
 1. Write the sketch.
-2. Render it from the repo root: `pnpm --dir canvas-loop run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
-   `--dir` runs the command in `canvas-loop/`, so the paths are relative to it. Each run empties `--out` first.
+2. Render it from the repo root: `pnpm --dir dapple run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
+   `--dir` runs the command in `dapple/`, so the paths are relative to it. Each run empties `--out` first.
    `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
 3. `Read out/transcript.md`; its inline frame images render in `Read`.
 4. Fix and re-run. A re-run reproduces the exact pixels.
@@ -82,7 +82,7 @@ at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
   switch — a statechart's modal part, zero machinery.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
 - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
-- **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
+- **Import only `@ianb/dapple`** (types only), its pure helper
   modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`), and
   sibling `./<name>-tea.js` helpers.
 
@@ -134,7 +134,7 @@ the runtime's store, model is the sketch's.
 
 ## Types to import
 
-- `@ianbicking/canvas-loop` (types only, `import type`) exports the
+- `@ianb/dapple` (types only, `import type`) exports the
   contract types (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`,
   `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
   `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,

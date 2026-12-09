@@ -1,5 +1,5 @@
 // A small easter egg: a moth circles a lit lamp.
-import type { Drawing, View } from "@ianbicking/canvas-loop";
+import type { Drawing, View } from "@ianb/dapple";
 import { TAU, lampLightAt, smooth } from "./file-room-layout-tea.js";
 import { LOOP } from "./file-room-path-tea.js";
 

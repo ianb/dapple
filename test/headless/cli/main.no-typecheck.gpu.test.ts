@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { tmpDir } from "../../helpers.js";
 
 const SKETCH = [
-  'import type { RootDrawing, View } from "@ianbicking/canvas-loop";',
+  'import type { RootDrawing, View } from "@ianb/dapple";',
   "export const canvas = { width: 20, height: 20 };",
   "export function init(): { n: number } { return { n: 0 }; }",
   "export function update(model: { n: number }): { n: number } { return model; }",

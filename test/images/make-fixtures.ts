@@ -14,7 +14,7 @@
 //   test/fixtures/images/quad-<transform>.avif — QUAD with the irot and imir properties of AVIF_TURNS (avifenc, 4:4:4).
 // The WebP, AVIF and JPEG files need cwebp, img2webp, ffmpeg (libsvtav1), avifenc, magick and jpegtran on PATH; their bytes depend on
 // those encoders' versions, so the tests read the values back, not the bytes.
-// Run from canvas-loop/: node --import tsx test/images/make-fixtures.ts
+// Run from dapple/: node --import tsx test/images/make-fixtures.ts
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +25,7 @@ import { DISPLAY_P3_FIXTURE, P3_BLOCKS, P3_BLOCKS_ALPHA, P3_COLORANTS, matrixPro
 
 const ROOT = new URL("../../", import.meta.url);
 const out = (rel: string): string => fileURLToPath(new URL(rel, ROOT));
-const tmp = mkdtempSync(join(tmpdir(), "canvas-loop-fixtures-"));
+const tmp = mkdtempSync(join(tmpdir(), "dapple-fixtures-"));
 
 /** A sun badge: a warm disc darkening to its rim, eight rays, a soft (semi-transparent) edge. */
 function badge(size: number): Uint8Array {
@@ -61,7 +61,7 @@ function avif(a: { from: string; to: string; primaries: string; transfer: string
 
 writeFileSync(out("src/examples/images-badge.png"), writePng({ width: 64, height: 64, rgba: badge(64) }));
 const p3 = out("test/fixtures/images/display-p3.png");
-writeFileSync(p3, writePng({ ...DISPLAY_P3_FIXTURE, icc: matrixProfile(P3_COLORANTS, "canvas-loop fixture: Display P3 primaries, gamma 2.2") }));
+writeFileSync(p3, writePng({ ...DISPLAY_P3_FIXTURE, icc: matrixProfile(P3_COLORANTS, "dapple fixture: Display P3 primaries, gamma 2.2") }));
 execFileSync("cwebp", ["-quiet", "-lossless", "-exact", "-metadata", "icc", p3, "-o", out("test/fixtures/images/display-p3.webp")], { stdio: "pipe" });
 const blocks = join(tmp, "blocks.png");
 writeFileSync(blocks, writePng(P3_BLOCKS));
@@ -72,7 +72,7 @@ writeFileSync(join(tmp, "f0.png"), writePng({ width: 16, height: 16, rgba: solid
 writeFileSync(join(tmp, "f1.png"), writePng({ width: 16, height: 16, rgba: solid([30, 60, 220], 16) }));
 execFileSync("img2webp", ["-loop", "0", "-lossless", "-d", "500", join(tmp, "f0.png"), join(tmp, "f1.png"), "-o", out("test/fixtures/images/animated.webp")], { stdio: "pipe" });
 avif({ from: join(tmp, "f%d.png"), to: out("test/fixtures/images/animated.avif"), primaries: "bt709", transfer: "iec61966-2-1", frames: true });
-for (const [name, icc] of [["icc-srgb", srgbProfile()], ["icc-display-p3", matrixProfile(P3_COLORANTS, "canvas-loop fixture: Display P3 primaries, gamma 2.2")]] as const) {
+for (const [name, icc] of [["icc-srgb", srgbProfile()], ["icc-display-p3", matrixProfile(P3_COLORANTS, "dapple fixture: Display P3 primaries, gamma 2.2")]] as const) {
   const from = join(tmp, `${name}.png`);
   writeFileSync(from, writePng({ ...P3_BLOCKS_ALPHA, icc }));
   execFileSync("avifenc", ["-q", "90", "--yuv", "444", "-s", "6", from, out(`test/fixtures/images/${name}.avif`)], { stdio: "pipe" });

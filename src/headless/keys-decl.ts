@@ -1,4 +1,4 @@
-// The `keys` export, validated (plan:canvas-loop-figure-keys). Shared by the
+// The `keys` export, validated (plan:dapple-figure-keys). Shared by the
 // loader (`toTeaModule`), the browser attach boundary, and the replay warning
 // for an events file that sends a key the sketch does not declare.
 import { CliError } from "./errors.js";

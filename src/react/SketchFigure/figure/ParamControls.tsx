@@ -27,11 +27,11 @@ function FieldRow(props: { model: Extract<ControlModel, { kind: "number" }>; onP
   const [text, setText] = useState(String(model.value));
   const valid = parseField(text, model) !== undefined;
   return (
-    <label className="cl-param-row">
-      <span className="cl-param-name">{model.label}</span>
+    <label className="dapple-param-row">
+      <span className="dapple-param-name">{model.label}</span>
       <input
         type="number"
-        className="cl-field"
+        className="dapple-field"
         disabled={props.disabled}
         min={model.min}
         max={model.max}
@@ -71,10 +71,10 @@ function TextRow(props: { model: Extract<ControlModel, { kind: "text" }>; onPara
     setSent((before) => [...before, value]);
     props.onParam(model.name, value);
   };
-  const shared = { className: "cl-text", value: draft, placeholder: model.placeholder, maxLength: model.maxLength, spellCheck: false, disabled: props.disabled };
+  const shared = { className: "dapple-text", value: draft, placeholder: model.placeholder, maxLength: model.maxLength, spellCheck: false, disabled: props.disabled };
   return (
-    <label className="cl-param-row">
-      <span className="cl-param-name">{model.label}</span>
+    <label className="dapple-param-row">
+      <span className="dapple-param-name">{model.label}</span>
       {model.multiline ? <textarea {...shared} onChange={(e) => onChange(e.target.value)} /> : <input type="text" {...shared} onChange={(e) => onChange(e.target.value)} />}
       <Hint hint={model.hint} />
     </label>
@@ -82,16 +82,16 @@ function TextRow(props: { model: Extract<ControlModel, { kind: "text" }>; onPara
 }
 
 function Hint(props: { hint: string | undefined }): JSX.Element | null {
-  return props.hint === undefined ? null : <span className="cl-param-hint">{props.hint}</span>;
+  return props.hint === undefined ? null : <span className="dapple-param-hint">{props.hint}</span>;
 }
 
 function NumberRow(props: { model: Extract<ControlModel, { kind: "number" }>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
   const { model } = props;
   if (model.control === "field") return <FieldRow model={model} onParam={props.onParam} disabled={props.disabled} />;
   return (
-    <label className="cl-param-row">
-      <span className="cl-param-name">{model.label}</span>
-      <span className="cl-range-holder">
+    <label className="dapple-param-row">
+      <span className="dapple-param-name">{model.label}</span>
+      <span className="dapple-range-holder">
         <input
           type="range"
           disabled={props.disabled}
@@ -101,7 +101,7 @@ function NumberRow(props: { model: Extract<ControlModel, { kind: "number" }>; on
           value={model.value}
           onChange={(e) => props.onParam(model.name, Number(e.target.value))}
         />
-        <span className="cl-param-value">{model.value}</span>
+        <span className="dapple-param-value">{model.value}</span>
       </span>
       <Hint hint={model.hint} />
     </label>
@@ -111,8 +111,8 @@ function NumberRow(props: { model: Extract<ControlModel, { kind: "number" }>; on
 function BooleanRow(props: { model: Extract<ControlModel, { kind: "boolean" }>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
   const { model } = props;
   return (
-    <label className="cl-param-row">
-      <span className="cl-param-name">{model.label}</span>
+    <label className="dapple-param-row">
+      <span className="dapple-param-name">{model.label}</span>
       <input type="checkbox" disabled={props.disabled} checked={model.value} onChange={(e) => props.onParam(model.name, e.target.checked)} />
       <Hint hint={model.hint} />
     </label>
@@ -122,8 +122,8 @@ function BooleanRow(props: { model: Extract<ControlModel, { kind: "boolean" }>; 
 function SelectRow(props: { model: Extract<ControlModel, { kind: "select" }>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
   const { model } = props;
   return (
-    <label className="cl-param-row">
-      <span className="cl-param-name">{model.label}</span>
+    <label className="dapple-param-row">
+      <span className="dapple-param-name">{model.label}</span>
       <select disabled={props.disabled} value={model.value} onChange={(e) => props.onParam(model.name, e.target.value)}>
         {model.options.map((option) => (
           <option key={option} value={option}>
@@ -141,9 +141,9 @@ type TriggerModel = Extract<ControlModel, { kind: "trigger" }>;
 /** Neighboring triggers as one wrapping row of buttons at their natural width (not in the label column). */
 function TriggerRow(props: { models: readonly TriggerModel[]; onTrigger: ParamControlsProps["onTrigger"]; disabled: boolean }): JSX.Element {
   return (
-    <div className="cl-trigger-row">
+    <div className="dapple-trigger-row">
       {props.models.map((model) => (
-        <button key={model.name} type="button" className="cl-trigger-btn" disabled={props.disabled} title={model.hint} onClick={() => props.onTrigger(model.name)}>
+        <button key={model.name} type="button" className="dapple-trigger-btn" disabled={props.disabled} title={model.hint} onClick={() => props.onTrigger(model.name)}>
           {model.label}
         </button>
       ))}
@@ -183,11 +183,11 @@ function ControlRow(props: { model: Exclude<ControlModel, TriggerModel>; onParam
 export function ParamControls(props: ParamControlsProps): JSX.Element {
   const models = controlModels({ decl: props.decl, values: props.values }).filter((model) => props.decl[model.name]?.panel !== false && props.exclude?.has(model.name) !== true);
   if (models.length === 0) {
-    if (Object.keys(props.decl).length > 0) return <div className="cl-params" />;
-    return <p className="cl-muted">This sketch declares no params.</p>;
+    if (Object.keys(props.decl).length > 0) return <div className="dapple-params" />;
+    return <p className="dapple-muted">This sketch declares no params.</p>;
   }
   return (
-    <div className="cl-params">
+    <div className="dapple-params">
       {groupTriggers(models).map((item) =>
         Array.isArray(item) ? (
           <TriggerRow key={`triggers-${item[0]?.name ?? ""}`} models={item} onTrigger={props.onTrigger} disabled={props.disabled ?? false} />

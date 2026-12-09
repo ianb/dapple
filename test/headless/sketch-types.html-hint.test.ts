@@ -1,4 +1,4 @@
-// `Msg` gained `html` (plan:canvas-loop-html-layer, track B): an exhaustive
+// `Msg` gained `html` (plan:dapple-html-layer, track B): an exhaustive
 // `update` switch that misses it fails the type check, with one line naming
 // the migration note, whether `update` names its return type (TS2366) or not
 // (the contract check); a switch with `default:` stays clean; and an `html`
@@ -10,10 +10,10 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { checkSketchTypes, MSG_MIGRATION_DOC } from "../../src/headless/sketch-types.js";
 
-const dir = mkdtempSync(join(tmpdir(), "canvas-loop-html-hint-"));
+const dir = mkdtempSync(join(tmpdir(), "dapple-html-hint-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = 'import type { Msg, RootDrawing, View } from "@ianbicking/canvas-loop";\n';
+const HEAD = 'import type { Msg, RootDrawing, View } from "@ianb/dapple";\n';
 const REST = ["export function init(): number { return 0; }", 'export function draw(v: View): RootDrawing { return v.background("#fff"); }', ""];
 const CASES = ['    case "pointer": case "key": case "wheel": case "pinch": case "tick": case "param": case "trigger":', "      return model;"];
 

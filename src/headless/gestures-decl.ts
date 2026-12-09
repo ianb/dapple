@@ -1,4 +1,4 @@
-// The `gestures` export, validated (plan:canvas-loop-wheel-and-pinch). Shared
+// The `gestures` export, validated (plan:dapple-wheel-and-pinch). Shared
 // by the loader (`toTeaModule`), the browser attach boundary, the browser
 // runtime's enqueue check, and `teaRun`'s check of an events file's gesture
 // lines against the declaration.

@@ -1,5 +1,5 @@
 # Scopes and layout
-<!-- Produced from canvas-loop/facts/draw-layout.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-layout.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`.
 

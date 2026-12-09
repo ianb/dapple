@@ -1,4 +1,4 @@
-// The HTML layer in a DOM (plan:canvas-loop-html-layer, track D), with
+// The HTML layer in a DOM (plan:dapple-html-layer, track D), with
 // linkedom: one element per key, kept across frames and removed when its key
 // does not return; a press, a `#msg:` link and Esc reach the runtime as `html`
 // messages; Markdown is built without innerHTML, raw HTML as text; a Markdown
@@ -36,32 +36,32 @@ const buttons: HtmlPlaced = { spec: { kind: "buttons", key: "zoom", corner: "top
 test("a key's element is kept across frames and goes when the key does not return", async () => {
   const { layer, root } = setup();
   layer.sync([popup("hello"), buttons]);
-  const first = root.querySelector(".cl-popup");
+  const first = root.querySelector(".dapple-popup");
   layer.sync([popup("hello"), buttons]);
-  assert.equal(root.querySelector(".cl-popup"), first, "the same element: its focus and scroll survive");
+  assert.equal(root.querySelector(".dapple-popup"), first, "the same element: its focus and scroll survive");
   layer.sync([buttons]);
-  assert.equal(root.querySelector(".cl-popup"), null);
-  assert.ok(root.querySelector(".cl-html") !== null, "the layer sits after the canvas");
+  assert.equal(root.querySelector(".dapple-popup"), null);
+  assert.ok(root.querySelector(".dapple-html") !== null, "the layer sits after the canvas");
   layer.remove();
-  assert.equal(root.querySelector(".cl-html"), null);
+  assert.equal(root.querySelector(".dapple-html"), null);
 });
 
 test("presses, #msg: links, the close button and Esc reach the runtime as html messages", async () => {
   const { layer, sent, root } = setup();
   layer.sync([popup("go to [the park](#msg:park) or [site](https://example.org)"), buttons]);
   await settle();
-  const [plus, glow] = [...root.querySelectorAll(".cl-button")];
+  const [plus, glow] = [...root.querySelectorAll(".dapple-button")];
   assert.equal(glow?.getAttribute("aria-pressed"), "true", "a toggle shows its state");
   assert.equal(plus?.getAttribute("aria-pressed"), null, "a plain button has none");
   plus?.dispatchEvent(new window.Event("click"));
-  root.querySelector(".cl-msg-link")?.dispatchEvent(new window.Event("click"));
+  root.querySelector(".dapple-msg-link")?.dispatchEvent(new window.Event("click"));
   const web = root.querySelector('a[target="_blank"]');
   assert.equal(web?.getAttribute("href"), "https://example.org/");
   assert.equal(web?.getAttribute("rel"), "noopener noreferrer");
-  root.querySelector(".cl-popup-close")?.dispatchEvent(new window.Event("click"));
+  root.querySelector(".dapple-popup-close")?.dispatchEvent(new window.Event("click"));
   const esc = new window.Event("keydown");
   Object.defineProperty(esc, "key", { value: "Escape" });
-  root.querySelector(".cl-popup")?.dispatchEvent(esc);
+  root.querySelector(".dapple-popup")?.dispatchEvent(esc);
   assert.deepEqual(sent, [
     { type: "html", event: "press", key: "in" },
     { type: "html", event: "link", key: "card", msg: "park" },
@@ -74,7 +74,7 @@ test("raw HTML in the Markdown is text, never markup", async () => {
   const { layer, root } = setup();
   layer.sync([popup("hi <img src=x onerror=alert(1)> **bold**")]);
   await settle();
-  const body = root.querySelector(".cl-popup-body");
+  const body = root.querySelector(".dapple-popup-body");
   assert.equal(body?.querySelector("img"), null, "no element made from the raw tag");
   assert.ok(body?.textContent?.includes("<img src=x onerror=alert(1)>"));
   assert.equal(body?.querySelector("strong")?.textContent, "bold");
@@ -85,15 +85,15 @@ test("a Markdown module that arrives after the popup changed builds the newer te
   layer.sync([popup("first")]);
   layer.sync([popup("second")]);
   await settle();
-  assert.equal(root.querySelector(".cl-popup-body")?.textContent, "second");
+  assert.equal(root.querySelector(".dapple-popup-body")?.textContent, "second");
 });
 
 test("elements follow draw order, so Tab order and paint order match the drawing", () => {
   const { layer, root } = setup();
   layer.sync([buttons]);
   layer.sync([popup("hello"), buttons]);
-  const kids = [...(root.querySelector(".cl-html")?.children ?? [])].map((el) => el.className);
-  assert.deepEqual(kids, ["cl-popup", "cl-buttons"]);
+  const kids = [...(root.querySelector(".dapple-html")?.children ?? [])].map((el) => el.className);
+  assert.deepEqual(kids, ["dapple-popup", "dapple-buttons"]);
 });
 
 test("closeTop closes the closable popup drawn last that shows, as its close button does", () => {
@@ -117,7 +117,7 @@ test("a card takes focus from a press, and a pointer click on its words gives fo
   assert.ok(canvas !== null);
   canvas.setAttribute("tabindex", "0");
   layer.sync([popup("words and [a link](https://example.org)")]);
-  const card = root.querySelector(".cl-popup");
+  const card = root.querySelector(".dapple-popup");
   assert.equal(card?.getAttribute("tabindex"), "-1", "a press on the words keeps focus in the figure");
   let focused = 0;
   canvas.focus = (): void => void (focused += 1);
@@ -128,12 +128,12 @@ test("a card takes focus from a press, and a pointer click on its words gives fo
     Object.defineProperty(ev, "detail", { value: detail });
     target?.dispatchEvent(ev);
   };
-  click(root.querySelector(".cl-popup-body"), 1);
+  click(root.querySelector(".dapple-popup-body"), 1);
   assert.equal(focused, 1, "a click on the words");
-  click(root.querySelector(".cl-popup-body"), 0);
-  click(root.querySelector(".cl-popup-close"), 1);
+  click(root.querySelector(".dapple-popup-body"), 0);
+  click(root.querySelector(".dapple-popup-close"), 1);
   collapsed = false;
-  click(root.querySelector(".cl-popup-body"), 1);
+  click(root.querySelector(".dapple-popup-body"), 1);
   assert.equal(focused, 1, "not a keyboard click, the close button, or the end of a selection");
   layer.remove();
 });
@@ -143,7 +143,7 @@ test("escaped outside text shows as itself in the card", async () => {
   const name = "*Bar* _x_ [y](z) `c` <b>t</b> | # 1. &amp;";
   layer.sync([popup(`# ${escapeMarkdown(name)}\n\n- ${escapeMarkdown("- dash")}`)]);
   await settle();
-  const body = root.querySelector(".cl-popup-body");
+  const body = root.querySelector(".dapple-popup-body");
   assert.equal(body?.querySelector("h3")?.textContent, name, "a heading of the name");
   assert.equal(body?.querySelector("li")?.textContent, "- dash");
   assert.deepEqual([...(body?.querySelectorAll("em, strong, a, code, b") ?? [])], [], "no markup made from the text");
@@ -152,5 +152,5 @@ test("escaped outside text shows as itself in the card", async () => {
 test("a figure with no HTML nodes gets no layer in the page", () => {
   const { layer, root } = setup();
   layer.sync([]);
-  assert.equal(root.querySelector(".cl-html"), null);
+  assert.equal(root.querySelector(".dapple-html"), null);
 });

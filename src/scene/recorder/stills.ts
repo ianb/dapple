@@ -1,4 +1,4 @@
-// `v.still(name)` (plan:canvas-loop-tiles, Track 1): a declared still as a
+// `v.still(name)` (plan:dapple-tiles, Track 1): a declared still as a
 // sized picture with key `still:<name>` and no deps, whose body is the still's
 // `draw` clipped to its rectangle. The handle defers recording until a
 // placement needs it: a placement with `under: true` of a still the host shows

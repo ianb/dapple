@@ -35,7 +35,7 @@ function png(...args: [size: [number, number], draw: Draw]): Buffer {
 /** A temp directory with a picture, its map and a labels file. */
 function fixture(...args: [size: [number, number], parts: { image: Draw; map: Draw; labels: Labels | string }]): Made {
   const [size, { image, map, labels }] = args;
-  const dir = mkdtempSync(join(tmpdir(), "cl-partmap-"));
+  const dir = mkdtempSync(join(tmpdir(), "dapple-partmap-"));
   writeFileSync(join(dir, "image.png"), png(size, image));
   writeFileSync(join(dir, "map.png"), png(size, map));
   writeFileSync(join(dir, "labels.json"), typeof labels === "string" ? labels : JSON.stringify(labels));

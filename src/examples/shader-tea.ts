@@ -2,7 +2,7 @@
 // scene. The dusk level comes from the model and the canvas size from the
 // sketch, both through `inputs`; the shader text never changes, so it compiles
 // once. Linked from docs/effect-shader.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 320 };
 

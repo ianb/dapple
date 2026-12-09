@@ -1,4 +1,4 @@
-// The `bristles` entry of shader-brush.ts's instances module (canvas-loop-gpu-brushes.subplan.md,
+// The `bristles` entry of shader-brush.ts's instances module (dapple-gpu-brushes.subplan.md,
 // chunk 7): one thread per unit, a contour and one of its bristles, walking the
 // contour's samples and writing each run as a mitered strip; a port of the CPU
 // expansion's `paintBristle` and the mark atlas's `runStrip`, both deleted in
@@ -8,7 +8,7 @@
 
 /**
  * Floats per bristle run vertex (mark-atlas.ts's run layout), and the vertices per sample segment of one bristle (two triangles).
- * Floats 0-20 as written by `emitRun`; a paint body (plan:canvas-loop-oil-paint-effects) also writes 3 its seed (low 24 bits),
+ * Floats 0-20 as written by `emitRun`; a paint body (plan:dapple-oil-paint-effects) also writes 3 its seed (low 24 bits),
  * 21 its medium, 22 its pickup amount, 23 its under color, and per corner 24-27 the drifted offset, the half width (device
  * px), t (arc length in stroke widths), the film, and 28-31 the width taper, the distance from the run's end (device px),
  * the stroke width (device px), the bristle count. Bristle lines write 0 in all of these; shader-mark.ts `runFs` reads them.
@@ -52,7 +52,7 @@ fn noiseCh(seed: u32, ch: u32, x: f32) -> f32 {
   let k = f * f * (3.0 - 2.0 * f);
   return (a + (b - a) * k) * 2.0 - 1.0;
 }
-// A paint body (record word 16 above 0): one opaque film of bristles, plan:canvas-loop-oil-paint-effects.
+// A paint body (record word 16 above 0): one opaque film of bristles, plan:dapple-oil-paint-effects.
 fn isPaint(st: u32) -> bool { return sf(st, 16u) > 0.0; }
 // Sideways drift as a share of the half width: a paint body's bristles drift with their strand of four, outer ones more.
 fn driftAt(w: Walk, s: f32) -> f32 {

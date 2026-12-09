@@ -1,4 +1,4 @@
-// Bristle on the GPU (canvas-loop-gpu-brushes.subplan.md, chunk 7): the
+// Bristle on the GPU (dapple-gpu-brushes.subplan.md, chunk 7): the
 // `bristles` entry's strips against the CPU runs, bristle by bristle (golden
 // numbers recorded before chunk 9 deleted the CPU expansion: kinds.ts
 // `paintBristle`'s runs and mark-atlas.ts `runStrip`'s mitered sides), with hue

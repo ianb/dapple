@@ -2,7 +2,7 @@
 // a cord. Their ink outlines are cached pictures. Each frame draws only the
 // flat colors that change with the lamp's level: the bulb first, then the
 // shade over it, so only the part of the bulb below the rim shows.
-import type { Drawing, Picture, Vec2, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Picture, Vec2, View } from "@ianb/dapple";
 import { INK, penLine } from "./file-room-ink-tea.js";
 import { K, cabAt, clamp01, lampLightAt, lampRim } from "./file-room-layout-tea.js";
 

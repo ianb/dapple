@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { tmpDir } from "../../helpers.js";
 
 const SKETCH = [
-  'import type { Msg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";',
+  'import type { Msg, RootDrawing, Util, View } from "@ianb/dapple";',
   "export const canvas = { width: 20, height: 20 };",
   "export function init(u: Util): { today: string } { u.log(`init ${u.today}`); return { today: u.today }; }",
   'export function update(model: { today: string }, msg: Msg, u: Util): { today: string } { if (msg.type === "key") u.log(`update ${u.today}`); return model; }',

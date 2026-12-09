@@ -1,15 +1,15 @@
 # Motion helpers
-<!-- Produced from canvas-loop/facts/motion.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/motion.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`.
+This file covers `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`.
 
 ## Import
 
-`@ianbicking/canvas-loop/motion` holds pure functions of time, importable as
+`@ianb/dapple/motion` holds pure functions of time, importable as
 values anywhere: module constants, sibling helpers, `update` and `draw`.
 
 ```ts
-import { series, progress, walk, walkAt, wave, spring } from "@ianbicking/canvas-loop/motion";
+import { series, progress, walk, walkAt, wave, spring } from "@ianb/dapple/motion";
 ```
 
 ## Helpers

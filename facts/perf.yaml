@@ -39,7 +39,7 @@
 - id: perf-clip-simple
   kind: cost
   tier: topic
-  why: "boxholder at rollout: start.md teaches the few core perf rules, since no D or E build opened perf.md. 8 of 8 D and E builds used v.clip (draw-layout.md); its cost appears only on a GPU-timed run. Moved from core to topic on 2026-11-28 to make room in start.md for the html-layer index line and the html message (plan:canvas-loop-html-layer): a complex clip still shows as a clip-edge cost warning on any run that renders it (cost-warnings-every-run-judges)."
+  why: "boxholder at rollout: start.md teaches the few core perf rules, since no D or E build opened perf.md. 8 of 8 D and E builds used v.clip (draw-layout.md); its cost appears only on a GPU-timed run. Moved from core to topic on 2026-11-28 to make room in start.md for the html-layer index line and the html message (plan:dapple-html-layer): a complex clip still shows as a clip-edge cost warning on any run that renders it (cost-warnings-every-run-judges)."
   evidence: ["not-seen: stages D and E, perf.md opened in 0 of 8 builds"]
   source: TEA.md#performance/156
   text: |
@@ -63,7 +63,7 @@
   source: new
   text: |
     `cli perf <sketch.ts>` measures a sketch in a real browser. It starts
-    a Chrome of its own (`CANVAS_LOOP_CHROME` names another binary) at a
+    a Chrome of its own (`DAPPLE_CHROME` names another binary) at a
     fixed viewport and pixel ratio (`--viewport 1512x945 --dpr 2` by
     default), loads the sketch fresh for each of `--repeat` runs (3),
     waits `--warmup` ms (2000), then plays an input script as real mouse
@@ -107,7 +107,7 @@
 - id: perf-large-picture-tiles
   kind: cost
   tier: topic
-  why: "measured with cli perf on the benchmark map (2026-11-28); issue 2026-11-27-canvas-loop-large-picture-pan-cost asked the docs to say it plainly until the runtime culls; the mesh path (plan canvas-loop-zoom-and-tile-cost, Track 4) removed the re-raster for flat pictures."
+  why: "measured with cli perf on the benchmark map (2026-11-28); issue 2026-11-27-dapple-large-picture-pan-cost asked the docs to say it plainly until the runtime culls; the mesh path (plan dapple-zoom-and-tile-cost, Track 4) removed the re-raster for flat pictures."
   evidence: ["audit: (2026-11-28) cli perf on test/gpu/perf-map: one 36,000-call picture 54 ms of lowering per new 2048-px tile, 230-430 ms per zoom step; 256-px tile pictures no long frame while panning", "audit: (2026-11-28) after the mesh path: cli run --timing sweep of the same picture, 5-14 ms CPU and 2-7 ms GPU per zoom step; cli perf no long frame"]
   source: new
   text: |

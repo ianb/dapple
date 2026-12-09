@@ -141,12 +141,12 @@ function topLevel(body: string): string[] {
 }
 
 interface Parsers {
-  /** The runtime's parser, for every color canvas-loop does not parse itself. */
+  /** The runtime's parser, for every color dapple does not parse itself. */
   readonly parse: (css: string) => Rgba;
   readonly bad: () => Error;
 }
 
-/** A `color-mix` operand: a color, unfitted when canvas-loop parses it, and its optional percentage, at either end. */
+/** A `color-mix` operand: a color, unfitted when dapple parses it, and its optional percentage, at either end. */
 function operand(text: string, a: Parsers): { color: Ok; share: number | undefined } {
   const m = /^(.*?)\s+([\d.]+%)$/.exec(text) ?? /^([\d.]+%)\s+(.*)$/.exec(text);
   const [colorText, share] = m === null ? [text, undefined] : (m[2] ?? "").endsWith("%") ? [m[1] ?? "", m[2]] : [m[2] ?? "", m[1]];
@@ -194,7 +194,7 @@ function parseMix(body: string, a: Parsers): Ok | undefined {
   return sum < 1 ? { lab: mixed.lab, alpha: mixed.alpha * sum } : mixed;
 }
 
-/** A color canvas-loop parses itself, unfitted; undefined when `css` is not one; throws `bad` when it is one but malformed. */
+/** A color dapple parses itself, unfitted; undefined when `css` is not one; throws `bad` when it is one but malformed. */
 function perceived(css: string, a: Parsers): Ok | undefined {
   const m = /^\s*(oklch|oklab|color-mix)\(\s*(.*)\)\s*$/is.exec(css);
   if (m === null) return undefined;
@@ -206,7 +206,7 @@ function perceived(css: string, a: Parsers): Ok | undefined {
 }
 
 /**
- * A color in the syntax canvas-loop parses itself, or undefined when `css`
+ * A color in the syntax dapple parses itself, or undefined when `css`
  * is not one (the 2D context parses the rest). Throws `bad` for a malformed
  * one, so a typo is named rather than handed on.
  */

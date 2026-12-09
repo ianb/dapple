@@ -1,5 +1,5 @@
 // Axis-aligned rectangles are covered by their overlap with each pixel, with no coverage-atlas cell
-// (plan:canvas-loop-memory, Track 13): fractional edges, a rectangle clip, and a full-view background draw what
+// (plan:dapple-memory, Track 13): fractional edges, a rectangle clip, and a full-view background draw what
 // the atlas draws for the same rectangles turned by 1e-7 rad (a hair off the axes, so through the atlas).
 import assert from "node:assert/strict";
 import { before, test } from "node:test";

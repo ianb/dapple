@@ -1,6 +1,6 @@
 // A sketch written for the old message names (`mousedown`, `keydown`, …)
 // fails the contract check, and each such file's first error names the
-// migration note (plan:canvas-loop-wheel-and-pinch, "Message categories").
+// migration note (plan:dapple-wheel-and-pinch, "Message categories").
 // A migrated sketch that handles wheel and pinch is clean.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -9,10 +9,10 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { checkSketchTypes, MSG_MIGRATION_DOC } from "../../src/headless/sketch-types.js";
 
-const dir = mkdtempSync(join(tmpdir(), "canvas-loop-msg-types-"));
+const dir = mkdtempSync(join(tmpdir(), "dapple-msg-types-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = 'import type { Msg, RootDrawing, View } from "@ianbicking/canvas-loop";\n';
+const HEAD = 'import type { Msg, RootDrawing, View } from "@ianb/dapple";\n';
 const REST = ["export function init(): number { return 0; }", 'export function draw(v: View): RootDrawing { return v.background("#fff"); }', ""];
 
 function sketch(name: string, update: string): string {
@@ -52,8 +52,8 @@ test("an old message name fails, and each file's first such error names the migr
 });
 
 test("a host names its own copy of the note", async () => {
-  const errors = await checkSketchTypes([old.compare], { migrationDoc: "canvas-loop-msg-categories.md (box-docs)" });
-  assert.ok(errors.some((e) => e.message.endsWith("migrate the sketch by canvas-loop-msg-categories.md (box-docs)")));
+  const errors = await checkSketchTypes([old.compare], { migrationDoc: "dapple-msg-categories.md (box-docs)" });
+  assert.ok(errors.some((e) => e.message.endsWith("migrate the sketch by dapple-msg-categories.md (box-docs)")));
 });
 
 test("an unrelated error in a sketch that mentions an old name as data gets no hint", async () => {

@@ -1,4 +1,4 @@
-// Packing for the GPU brush pass (brush-pass.ts; canvas-loop-gpu-brushes.subplan.md):
+// Packing for the GPU brush pass (brush-pass.ts; dapple-gpu-brushes.subplan.md):
 // the prepared strokes' contours, in order, go into input buffers of at most
 // the pass's limit, split only between contours (`pack`); each input's samples
 // are cut into batches (`planBatches`). A contour that alone exceeds the limit

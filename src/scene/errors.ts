@@ -19,14 +19,14 @@ export class UnsupportedCallError extends Error {
 }
 
 /** The migration hint for the removed picture calls (and for `v.image` given the old arguments). */
-export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)";
+export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (dapple docs, draw-pictures)";
 
 /** Each removed View member and what replaces it: the recorder's `RemovedCallError` and the sketch type check both say it. */
 export const REPLACEMENTS = {
-  "v.ctx": "draw with the View's calls; a transform with at({ matrix }) or at({ skew }), pixel fields with v.pixels, hand-built lighting with group({ lighting }) (canvas-loop docs, draw-layout, draw-pictures and light)",
+  "v.ctx": "draw with the View's calls; a transform with at({ matrix }) or at({ skew }), pixel fields with v.pixels, hand-built lighting with group({ lighting }) (dapple docs, draw-layout, draw-pictures and light)",
   "v.cache": PICTURES,
   "v.sprite": PICTURES,
-  "v.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (canvas-loop docs, brush-gestures)",
+  "v.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (dapple docs, brush-gestures)",
 } as const;
 
 /** A `draw` that makes drawing calls as statements and returns nothing: the recorder's `RemovedCallError` and the sketch type check both say it. */
@@ -85,7 +85,7 @@ export class NoGpuAdapterError extends Error {
 export class NoWebGpuError extends Error {
   name = "NoWebGpuError";
   constructor() {
-    super("no WebGPU: this browser has no navigator.gpu, so the figure cannot draw (canvas-loop figures need WebGPU)");
+    super("no WebGPU: this browser has no navigator.gpu, so the figure cannot draw (dapple figures need WebGPU)");
   }
 }
 

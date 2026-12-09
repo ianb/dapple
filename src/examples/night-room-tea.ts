@@ -6,7 +6,7 @@
 // The room and its furniture do not flicker, so they are one picture placed
 // in the lit group: lit and shadowed each frame, recorded once.
 // Linked from docs/light.md and docs/effect-glow.md.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const params = {
   heights: { type: "select", options: ["varied", "all 32"], default: "varied", label: "Caster heights" },

@@ -93,7 +93,7 @@ class Rollback {
       try {
         step();
       } catch (error) {
-        console.error("canvas-loop: figure teardown step failed", error);
+        console.error("dapple: figure teardown step failed", error);
       }
     }
   }
@@ -168,7 +168,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
         opts.onFrame(frame);
       }),
       // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
-      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
+      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[dapple] frame ${entry.frame}: ${entry.message}`)),
       onError: report,
       costWarnings: opts.costWarnings === true,
       ...(opts.onPlace === undefined ? {} : { onPlace: probedSpan("draw.place", opts.onPlace) }),
@@ -176,7 +176,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     });
     undo.add(() => rt.stop());
     rt.setPaused(opts.paused);
-    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`canvas-loop: ${message}`)));
+    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message}`)));
     const sleep = new FigureSleep({
       suspend: () => rt.suspend(),
       resume: () => rt.resume(),

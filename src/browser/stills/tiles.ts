@@ -1,5 +1,5 @@
-// One built still's tiles in the under layer (plan:canvas-loop-tiles-phase2.subplan,
-// Track 2). Each level is a `.cl-under-level` container (`data-level` k)
+// One built still's tiles in the under layer (plan:dapple-tiles-phase2.subplan,
+// Track 2). Each level is a `.dapple-under-level` container (`data-level` k)
 // placed by `underTransform` at its own scale and sized to the declared
 // rectangle in its texels, so it clips its tiles to the rectangle. The
 // coarsest level's tiles are all attached, beneath; the level nearest the
@@ -70,7 +70,7 @@ class TileLoadError extends Error {
   name = "TileLoadError";
   readonly event: unknown;
   constructor(options: { url: string; event: unknown }) {
-    super(`canvas-loop: tile ${options.url} did not load`);
+    super(`dapple: tile ${options.url} did not load`);
     this.event = options.event;
   }
 }
@@ -143,7 +143,7 @@ interface LevelBox {
   readonly tiles: Map<string, Tile>;
 }
 
-/** One built still's level containers and tiles, inside its `.cl-under-still` wrapper. */
+/** One built still's level containers and tiles, inside its `.dapple-under-still` wrapper. */
 export class StillTiles {
   readonly element: HTMLElement;
   readonly #name: string;
@@ -161,11 +161,11 @@ export class StillTiles {
     this.#decl = { ...a.decl, scale: a.decl.scale ?? DEFAULT_STILL_SCALE };
     this.#base = a.base;
     this.element = document.createElement("div");
-    this.element.className = "cl-under-still";
+    this.element.className = "dapple-under-still";
     // Coarsest first, so finer levels lie above it.
     this.#boxes = stillLevels(this.#decl).map((level) => ({ level, el: document.createElement("div"), tiles: new Map<string, Tile>() })).toReversed();
     for (const box of this.#boxes) {
-      box.el.className = "cl-under-level";
+      box.el.className = "dapple-under-level";
       box.el.setAttribute("data-level", String(box.level.k));
       css(box.el, { property: "width", value: `${String(this.#decl.width * box.level.scale)}px` });
       css(box.el, { property: "height", value: `${String(this.#decl.height * box.level.scale)}px` });
@@ -311,7 +311,7 @@ export class StillTiles {
         if (box.tiles.get(key)?.img === img) box.tiles.delete(key);
         if (this.#warned) return;
         this.#warned = true;
-        console.warn(`canvas-loop: still "${this.#name}": tile ${url} did not load; a coarser level shows there until it is asked for again (later failures of this still are not reported)`, error);
+        console.warn(`dapple: still "${this.#name}": tile ${url} did not load; a coarser level shows there until it is asked for again (later failures of this still are not reported)`, error);
       },
     };
   }

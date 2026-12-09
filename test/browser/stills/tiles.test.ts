@@ -1,4 +1,4 @@
-// The under layer's tiles on the fake DOM (plan:canvas-loop-tiles-phase2.subplan,
+// The under layer's tiles on the fake DOM (plan:dapple-tiles-phase2.subplan,
 // Track 2): per still, one container per level, coarsest first, each clipped
 // to the declared rectangle; the coarsest level's tiles always attached and
 // the zoom's level's tiles in view plus one of margin; at most 6 loads in
@@ -124,7 +124,7 @@ test("a failing tile stays out, the coarser level shows there, and the console w
   await settle();
   console.warn = warn;
   assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "hidden: ", 1: "hidden: ", 0: "shown: 0-0 1-1" });
-  assert.deepEqual(warned, ['canvas-loop: still "big": tile /t/big/0/1-0.webp did not load; a coarser level shows there until it is asked for again (later failures of this still are not reported)']);
+  assert.deepEqual(warned, ['dapple: still "big": tile /t/big/0/1-0.webp did not load; a coarser level shows there until it is asked for again (later failures of this still are not reported)']);
   assert.equal(asked, 5);
   const frame = async (): Promise<void> => {
     show({ s: 2, x: -1 });

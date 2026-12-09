@@ -1,4 +1,4 @@
-// Pickup (plan:canvas-loop-oil-paint-effects, track 2): a paint body with `pickup` drags the color
+// Pickup (plan:dapple-oil-paint-effects, track 2): a paint body with `pickup` drags the color
 // of the stroke under its start. Lowering walks a scope's drawings in draw order; before it lowers a
 // brushed stroke it asks the scope's `PickupIndex` for the latest earlier source whose center line
 // passes within that source's half width of the stroke's first point, then adds the stroke as a

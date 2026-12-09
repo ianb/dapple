@@ -5,7 +5,7 @@
 // drawn in ink (head and torso, each leg pose, each arm pose to a tenth of a
 // radian); a frame only places them. Drawn facing right with their feet at
 // (0, 0); a negative x scale turns them, squashing through a few steps.
-import type { Drawing, Picture, Vec2, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Picture, Vec2, View } from "@ianb/dapple";
 import { type Act, holdOffset } from "./file-room-act-tea.js";
 import { INK, penLine } from "./file-room-ink-tea.js";
 import { S, smooth } from "./file-room-layout-tea.js";

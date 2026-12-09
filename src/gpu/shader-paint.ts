@@ -1,4 +1,4 @@
-// A paint body's fragment (plan:canvas-loop-oil-paint-effects): shader-mark.ts `runFs` calls
+// A paint body's fragment (plan:dapple-oil-paint-effects): shader-mark.ts `runFs` calls
 // `paintFs` for a bristle strip whose medium (float 21) is above 0. Every strip of a stroke
 // shades the same height field over (o, t), the position across the stroke (−1..1 of its half
 // width) and along it (arc length in stroke widths), so overlapping strips agree. The height is

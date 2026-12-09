@@ -1,5 +1,5 @@
-// Key and wheel engagement on a figure's canvas (plan:canvas-loop-figure-keys,
-// plan:canvas-loop-wheel-and-pinch): the DOM half of state.ts. A sketch with
+// Key and wheel engagement on a figure's canvas (plan:dapple-figure-keys,
+// plan:dapple-wheel-and-pinch): the DOM half of state.ts. A sketch with
 // no `keys` and no wheel gets no tab stop, no overlay and no key input. One
 // that declares keys gets a tab stop, corner brackets and a hint over the
 // canvas (overlay.ts), and its declared keys while engaged: each keydown is
@@ -55,8 +55,8 @@ function visibleShare(entry: IntersectionObserverEntry): number {
  */
 function clearCanvas(canvas: HTMLCanvasElement): void {
   if (canvas.getAttribute("aria-describedby")?.startsWith(PILL_ID) === true) canvas.removeAttribute("aria-describedby");
-  if (canvas.getAttribute("data-cl-keys") === null) return;
-  for (const name of ["tabindex", "data-cl-keys"]) canvas.removeAttribute(name);
+  if (canvas.getAttribute("data-dapple-keys") === null) return;
+  for (const name of ["tabindex", "data-dapple-keys"]) canvas.removeAttribute(name);
 }
 
 /**
@@ -83,7 +83,7 @@ export function noticeWithKeys(keys: () => KeysHandle | undefined, onNotice: ((m
     if (message === undefined) keys()?.running();
     else keys()?.stopped();
     if (onNotice !== undefined) onNotice(message);
-    else if (message !== undefined) console.warn(`canvas-loop: ${message}`);
+    else if (message !== undefined) console.warn(`dapple: ${message}`);
   };
 }
 
@@ -197,7 +197,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
 
   const render = (): void => {
     const shown = shownState(state);
-    canvas.setAttribute("data-cl-keys", shown);
+    canvas.setAttribute("data-dapple-keys", shown);
     // Engaged, the pill shows the sketch's hint; otherwise how to start.
     overlay.render({ shown, all: state.all, text: shown === "engaged" ? (look.hint ?? cue(state)) : cue(state) });
   };

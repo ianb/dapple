@@ -1,4 +1,4 @@
-// The texture pool's size buckets (plan:canvas-loop-memory, Track 6): a layer
+// The texture pool's size buckets (plan:dapple-memory, Track 6): a layer
 // whose size changes a little each frame, across a 64 px boundary, reuses one
 // texture; an atlas page (`exact`) keeps the 64 px rounding; a layer a frame
 // skips is kept a few frames, within the idle bytes; a side within the canvas

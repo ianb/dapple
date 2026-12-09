@@ -1,4 +1,4 @@
-// The sketch's own line in a stack: the first frame outside canvas-loop's
+// The sketch's own line in a stack: the first frame outside dapple's
 // runtime (scene, gpu, device, core, headless) and outside Node and packages. A
 // warning names it so an agent can go to the call; an error's transcript line
 // lists the sketch frames of its stack, up to the runner that called the
@@ -15,7 +15,7 @@ function location(line: string): string | undefined {
 const SELF_FILE = "scene/call-site.ts";
 
 /**
- * Where canvas-loop's source shows in stacks. Two forms: the module's URL, and
+ * Where dapple's source shows in stacks. Two forms: the module's URL, and
  * this module's own frame as the stack reports it. They differ when the code
  * runs bundled (beebox's `bbx`): with source maps a frame names the mapped
  * source path, which need not be the bundle's; without them it names the
@@ -156,7 +156,7 @@ const rawFile = (frame: RawFrame): string => (frame.getFileName() ?? "").replace
 
 let rawPaths: RuntimePaths | undefined;
 
-/** The runtime's paths as raw frames name them: the generated file, which is the bundle when canvas-loop runs bundled. */
+/** The runtime's paths as raw frames name them: the generated file, which is the bundle when dapple runs bundled. */
 function ownRawPaths(): RuntimePaths {
   if (rawPaths !== undefined) return rawPaths;
   const own = rawFrames()?.[0];

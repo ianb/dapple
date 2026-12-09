@@ -5,7 +5,7 @@
 // `sanitizeInitialParams`, live changes via `Runtime.setParam`).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch, sanitizeInitialParams } from "@ianbicking/canvas-loop/browser";
+import { attachSketch, mountSketch, sanitizeInitialParams } from "@ianb/dapple/browser";
 import { recorderJson } from "../../src/react/SketchFigure/figure-internals.js";
 import { asPlaygroundModule, type PlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, captureWarningsAsync, captureWarnings, decl, fakeGpu, rafState, runFrames, settle } from "../fake-dom.js";

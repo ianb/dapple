@@ -1,4 +1,4 @@
-// Names on drawings (plan:canvas-loop-layout-text-hits.subplan, chunk B1):
+// Names on drawings (plan:dapple-layout-text-hits.subplan, chunk B1):
 // `name` on a style, text, at, group, place and flow options is kept on the
 // node, not in the resolved style, and survives the resolve walk. A bad name
 // throws at the call; scope and placement options refuse unknown keys, and a

@@ -1,4 +1,4 @@
-// The measurer's baseline gap (plan:canvas-loop-layout-text-hits.subplan, chunk A1):
+// The measurer's baseline gap (plan:dapple-layout-text-hits.subplan, chunk A1):
 // how far below a Canvas2D `textBaseline` line the alphabetic baseline sits.
 // Canvas reports `alphabeticBaseline` with up as positive; this pins that sign
 // for the headless runtime, so a baseline row does not turn upside down.

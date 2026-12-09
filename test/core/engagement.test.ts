@@ -1,4 +1,4 @@
-// Transcript lines for scripted input (plan:canvas-loop-layout-text-hits.subplan,
+// Transcript lines for scripted input (plan:dapple-layout-text-hits.subplan,
 // chunk B2): a mouse line names what it landed on, and repeated "(unhandled)"
 // lines fold per type and target path, so a named click the sketch ignored
 // still shows after a miss in empty space.

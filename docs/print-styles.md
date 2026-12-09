@@ -1,5 +1,5 @@
 # Print styles
-<!-- Produced from canvas-loop/facts/print-styles.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/print-styles.yaml at threshold topic; edit the base, not this file. -->
 
 Covers one `effects: { shader }` for worn ink and paper.
 

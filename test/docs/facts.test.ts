@@ -1,4 +1,4 @@
-// Structural checks on the facts base (canvas-loop/facts/*.yaml) and the docs
+// Structural checks on the facts base (dapple/facts/*.yaml) and the docs
 // produced from it (docs/start.md and, at threshold topic, docs/<name>.md), per
 // facts/PRODUCE.md. They prove shape, sizes and that identifiers survive
 // production; the fidelity pass checks meaning. The threshold is the one
@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { AUDIENCES, EVIDENCE, HELD, anchors, identifiers, isKind, kindNames, loadFacts, parseSource, squash, type Tier } from "./facts-base.js";
-import { canvasLoopRoot, interfaceBody, memberNames, read } from "./tea-members.js";
+import { dappleRoot, interfaceBody, memberNames, read } from "./tea-members.js";
 
 const START_MAX = 15_000;
 const TOPIC_MAX = 24_000;
@@ -17,16 +17,16 @@ const facts = loadFacts();
 const byId = new Map(facts.map((f) => [f.id, f]));
 const start = read("docs/start.md");
 const startFlat = squash(start);
-const declared = /^<!-- Produced from canvas-loop\/facts\/ at threshold (core|index|topic); edit the base, not this file\. -->$/mu.exec(start)?.[1];
+const declared = /^<!-- Produced from dapple\/facts\/ at threshold (core|index|topic); edit the base, not this file\. -->$/mu.exec(start)?.[1];
 /** Produced topic files by name (without `.md`); empty below threshold topic. */
 const topicFiles = new Map(
-  readdirSync(new URL("docs/", canvasLoopRoot))
+  readdirSync(new URL("docs/", dappleRoot))
     .filter((f) => f.endsWith(".md") && f !== "start.md")
     .map((f) => [f.replace(/\.md$/u, ""), read(`docs/${f}`)]),
 );
 
 test("start.md declares the threshold it was produced at", () => {
-  assert.ok(declared !== undefined, "docs/start.md needs its header line: <!-- Produced from canvas-loop/facts/ at threshold <t>; edit the base, not this file. -->");
+  assert.ok(declared !== undefined, "docs/start.md needs its header line: <!-- Produced from dapple/facts/ at threshold <t>; edit the base, not this file. -->");
   const env = process.env.FACTS_THRESHOLD;
   if (env !== undefined && env !== "") assert.equal(declared, env, "FACTS_THRESHOLD differs from start.md's header");
 });
@@ -47,7 +47,7 @@ test("every fact has valid fields", () => {
   }
 });
 
-// TEA.md and BRUSHES.md are retired; a source heading is provenance (`git show 10381688e:canvas-loop/TEA.md`), checked for form only.
+// TEA.md and BRUSHES.md are retired; a source heading is provenance (`git show 10381688e:dapple/TEA.md`), checked for form only.
 test("every source is new or a TEA.md or BRUSHES.md heading", () => {
   for (const f of facts) assert.doesNotThrow(() => parseSource(f.source), `${f.file}.yaml ${f.id}`);
 });
@@ -158,7 +158,7 @@ test("threshold topic: every backticked token in a produced file appears in a pu
 
 test("threshold topic: relative links resolve, and no produced file names a retired or missing doc", (t) => {
   if (declared !== "topic") return t.skip("only at threshold topic");
-  const docsDir = new URL("docs/", canvasLoopRoot);
+  const docsDir = new URL("docs/", dappleRoot);
   for (const [name, text] of [["start", start], ...topicFiles] as const) {
     const where = `docs/${name}.md`;
     for (const [, target = ""] of text.matchAll(/\]\(([^)\s]+)\)/gu)) {
@@ -167,7 +167,7 @@ test("threshold topic: relative links resolve, and no produced file names a reti
       const file = path === "" ? new URL(`${name}.md`, docsDir) : new URL(path, docsDir);
       assert.ok(existsSync(file), `${where}: link ${target} names no file`);
       if (anchor !== undefined && file.pathname.endsWith(".md")) {
-        const rel = file.pathname.slice(canvasLoopRoot.pathname.length);
+        const rel = file.pathname.slice(dappleRoot.pathname.length);
         assert.ok(anchors(read(rel)).has(anchor), `${where}: link ${target} names no heading`);
       }
     }

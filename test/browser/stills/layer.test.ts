@@ -1,17 +1,17 @@
-// The under layer (plan:canvas-loop-tiles, Track 4): where a still's image
+// The under layer (plan:dapple-tiles, Track 4): where a still's image
 // goes (`underTransform`) and that its rounding equals the renderer's; the
 // foreground the canvas presents in the still's place; one transform per
 // submitted frame, carrying the size that frame was drawn at, across queued
 // cameras, a resize and a wake, and none for a frame that throws before
 // submit; and, on the fake DOM, the layer's structure (a still's level
-// containers and tiles, plan:canvas-loop-tiles-phase2.subplan), hidden on a lost
+// containers and tiles, plan:dapple-tiles-phase2.subplan), hidden on a lost
 // device and a failed frame, removed on teardown. The fake DOM does not
 // composite: registration between tiles and canvas is checked in a live
 // browser. tiles.test.ts covers levels, tile sets and loads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianbicking/canvas-loop/browser";
-import type { AttachedSketch } from "@ianbicking/canvas-loop/browser";
+import { attachSketch } from "@ianb/dapple/browser";
+import type { AttachedSketch } from "@ianb/dapple/browser";
 import type { GpuLease } from "../../../src/browser/scene/shared-gpu.js";
 import { SceneSurface } from "../../../src/browser/scene/surface.js";
 import type { SurfaceRenderer } from "../../../src/browser/scene/surface.js";
@@ -196,7 +196,7 @@ test("a frame that throws before submit moves nothing; a frame with no under sti
 /** A figure attached to a canvas inside a stage, its renderer handing submitted frames on; `fail` makes presents throw. */
 async function attached(a: { lease: FakeLease; fail: { now: boolean }; bg?: string }): Promise<{ stage: FakeElement; figure: AttachedSketch; errors: unknown[] }> {
   const stage = new FakeElement("div");
-  stage.className = "cl-stage";
+  stage.className = "dapple-stage";
   const canvas = new FakeElement("canvas");
   Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
   stage.append(canvas);
@@ -226,20 +226,20 @@ test("the layer: the stage's first child, a still's one level clipped to its rec
   const { stage, figure, errors } = await attached({ lease, fail });
   const failing = await attached({ lease: fakeLease(), fail });
   console.warn = warn;
-  assert.deepEqual(warned, Array.from({ length: 2 }, () => 'canvas-loop: stillImages names "unknown", which the sketch\'s stills do not declare; it is not shown'));
+  assert.deepEqual(warned, Array.from({ length: 2 }, () => 'dapple: stillImages names "unknown", which the sketch\'s stills do not declare; it is not shown'));
   const layer = stage.children[0];
   assert.ok(layer !== undefined);
-  assert.equal(layer.className, "cl-under");
+  assert.equal(layer.className, "dapple-under");
   assert.deepEqual(stage.children.map((c) => c.tagName), ["div", "canvas"]);
-  assert.ok(stage.classList.contains("cl-stage-under"), "the canvas is transparent while the layer shows");
+  assert.ok(stage.classList.contains("dapple-stage-under"), "the canvas is transparent while the layer shows");
   assert.equal(Reflect.get(layer, "hidden"), false);
   assert.deepEqual([layer.style["left"], layer.style["top"], layer.style["width"], layer.style["height"], layer.style["backgroundColor"], layer.style["backgroundImage"]], ["0px", "0px", "120px", "80px", undefined, "linear-gradient(#dfe8d8, #dfe8d8)"]);
   const [still, ...others] = layer.children;
   assert.ok(still !== undefined && others.length === 0);
-  assert.equal(still.className, "cl-under-still");
+  assert.equal(still.className, "dapple-under-still");
   const [level, ...more] = still.children;
   assert.ok(level !== undefined && more.length === 0, "a still that fits one tile has one level");
-  assert.deepEqual([level.className, level.getAttribute("data-level"), level.style["width"], level.style["height"]], ["cl-under-level", "0", "400px", "200px"]);
+  assert.deepEqual([level.className, level.getAttribute("data-level"), level.style["width"], level.style["height"]], ["dapple-under-level", "0", "400px", "200px"]);
   // Ratio 1, shown at its logical size: the still at (3, 2) × 0.5, 2 texels per unit.
   assert.equal(level.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
   const [img] = level.children;
@@ -247,20 +247,20 @@ test("the layer: the stage's first child, a still's one level clipped to its rec
   assert.deepEqual([img.tagName, Reflect.get(img, "src"), img.style["left"], img.style["top"], img.style["width"], img.style["height"], Reflect.get(img, "hidden")], ["img", "/stills/ground/0/0-0.webp", "0px", "0px", "400px", "200px", false]);
   lease.lose();
   assert.equal(Reflect.get(layer, "hidden"), true, "a lost device hides the layer");
-  assert.ok(!stage.classList.contains("cl-stage-under"), "and gives the canvas its background back");
+  assert.ok(!stage.classList.contains("dapple-stage-under"), "and gives the canvas its background back");
   figure.teardown();
   assert.deepEqual(stage.children.map((c) => c.tagName), ["canvas"], "teardown removes the layer");
   assert.deepEqual(errors, []);
   // A frame that fails after the layer showed hides it too.
   const runtime = await failing.figure.ready;
-  assert.ok(failing.stage.classList.contains("cl-stage-under"));
+  assert.ok(failing.stage.classList.contains("dapple-stage-under"));
   fail.now = true;
   runtime.invalidate();
   runFrames(2);
   await settle();
   assert.equal(failing.errors.length, 1);
   assert.equal(Reflect.get(failing.stage.children[0] ?? {}, "hidden"), true);
-  assert.ok(!failing.stage.classList.contains("cl-stage-under"));
+  assert.ok(!failing.stage.classList.contains("dapple-stage-under"));
   failing.figure.teardown();
 });
 
@@ -270,7 +270,7 @@ test("a transparent frame background keeps the canvas's own backing color beneat
   const { stage, figure } = await attached({ lease: fakeLease(), fail: { now: false }, bg: "transparent" });
   console.warn = warn;
   const layer = stage.children[0];
-  assert.ok(layer !== undefined && stage.classList.contains("cl-stage-under"));
+  assert.ok(layer !== undefined && stage.classList.contains("dapple-stage-under"));
   // The frame's color is painted over the layer's CSS backing (#05070d), never in its place.
   assert.deepEqual([layer.style["backgroundColor"], layer.style["backgroundImage"]], [undefined, "linear-gradient(transparent, transparent)"]);
   figure.teardown();
@@ -343,14 +343,14 @@ test("a multiply on the under placement is a multiply-blended color over the sti
   layer.submitted({ ...under, width: 120, height: 80, ratio: 1 });
   const shown = stage.children[0];
   // A cold open: the tile is still loading, so no color tints the bare background yet.
-  assert.deepEqual(shown?.children.map((c) => c.className), ["cl-under-still"]);
+  assert.deepEqual(shown?.children.map((c) => c.className), ["dapple-under-still"]);
   release();
   await settle();
   loadWith(undefined);
   const [still, over, ...more] = shown?.children ?? [];
   const level = still?.children[0];
   assert.ok(still !== undefined && level !== undefined && over !== undefined && more.length === 0);
-  assert.deepEqual([still.className, over.className], ["cl-under-still", "cl-under-multiply"], "the color goes over the still");
+  assert.deepEqual([still.className, over.className], ["dapple-under-still", "dapple-under-multiply"], "the color goes over the still");
   assert.deepEqual([over.style["width"], over.style["height"], over.style["transform"], over.style["backgroundColor"]], [level.style["width"], level.style["height"], level.style["transform"], "#404e96"]);
   // The frame's background color stays on the layer, not multiplied, as the canvas draws it.
   assert.equal(shown?.style["backgroundImage"], "linear-gradient(#dfe8d8, #dfe8d8)");

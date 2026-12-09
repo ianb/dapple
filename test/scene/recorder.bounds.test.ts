@@ -1,4 +1,4 @@
-// Layout boxes (plan:canvas-loop-layout-text-hits.subplan, chunk A1): `v.bounds`
+// Layout boxes (plan:dapple-layout-text-hits.subplan, chunk A1): `v.bounds`
 // measures any drawing in the coordinates where it is returned. Text is its
 // `textBounds` rectangle with its first baseline; a shape is its geometry plus
 // half its stroke; a placement is its declared box. Measuring does not count

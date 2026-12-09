@@ -23,7 +23,7 @@ const tsResolve: Plugin = {
   },
 };
 
-// A sketch outside this package names `@ianbicking/canvas-loop` and its
+// A sketch outside this package names `@ianb/dapple` and its
 // helper subpaths without a node_modules to find them in.
 const sketchImports: Plugin = {
   name: "sketch-imports",

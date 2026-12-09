@@ -1,7 +1,7 @@
 import { vibeCheck } from "./src/lint/preset.ts";
 // Self-host the TEA plugin through the package's own "./eslint" export (the
 // exports map, not a relative path) — proving the subpath resolves.
-import teaPlugin from "@ianbicking/canvas-loop/eslint";
+import teaPlugin from "@ianb/dapple/eslint";
 
 // Full strict preset, no per-project rule loosening. `roots` holds examples/
 // and test/ to the same reviewed ruleset as src/ (the type-aware block inside

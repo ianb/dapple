@@ -1,4 +1,4 @@
-// Pointer targets in a headless run (plan:canvas-loop-layout-text-hits.subplan,
+// Pointer targets in a headless run (plan:dapple-layout-text-hits.subplan,
 // chunk B2): a message at frame N is hit-tested against the scene frame N−1
 // drew, since frame N's events dispatch before frame N's draw. Frame 0 has no
 // scene, so no targets. The transcript names what each click landed on. An

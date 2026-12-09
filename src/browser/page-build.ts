@@ -1,17 +1,19 @@
-// `cli page <sketch.ts>… [--name n]`: type-check the sketches, bundle them into
-// one live page (live-page.ts) and write it to the repo's ignored
-// dev/canvas-loop-pages/<name>.html, which the dev router serves at
-// /<worktree>/dev/canvas-loop-pages/<name>.html.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// `cli page <sketch.ts>… [--name n] [--out file.html]`: type-check the
+// sketches, bundle them into one live page (live-page.ts) and write it to
+// --out, or by default to out/pages/<name>.html in this package; inside the
+// beebox monorepo the default is its ignored dev/dapple-pages/<name>.html,
+// which the dev router serves at /<worktree>/dev/dapple-pages/<name>.html.
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { CliError } from "../headless/errors.js";
 import { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
 const HERE = import.meta.dirname;
-/** The monorepo root: canvas-loop's parent. */
-const REPO_ROOT = resolve(HERE, "../../..");
+/** This package's root, and its parent: the monorepo root when it sits in one. */
+const PACKAGE_ROOT = resolve(HERE, "../..");
+const REPO_ROOT = resolve(PACKAGE_ROOT, "..");
 const SKETCH_SUFFIX = "-tea.ts";
 
 /** The live page's own styles (live-page.ts); the figure's come from figure.css, inlined beside them. */
@@ -76,14 +78,27 @@ export function devUrl(repoRoot: string, relInDev: string): string | undefined {
   return checkout === undefined ? undefined : `http://localhost:3210/${checkout}/dev/${relInDev}`;
 }
 
+/** Inside the monorepo (it has `beebox/` and `dev/`), its served dev/ folder; otherwise this package's out/. */
+function defaultPageFile(name: string): string {
+  const inMonorepo = existsSync(join(REPO_ROOT, "beebox")) && existsSync(join(REPO_ROOT, "dev"));
+  return inMonorepo ? join(REPO_ROOT, "dev/dapple-pages", `${name}.html`) : join(PACKAGE_ROOT, "out/pages", `${name}.html`);
+}
+
+/** The dev-router URL of a file written under the monorepo's dev/, else undefined. */
+function servedUrl(file: string): string | undefined {
+  const rel = relative(join(REPO_ROOT, "dev"), file);
+  if (rel.startsWith("..") || rel.startsWith(sep)) return undefined;
+  return devUrl(REPO_ROOT, rel.split(sep).join("/"));
+}
+
 export interface BuiltPage {
   file: string;
   url: string | undefined;
 }
 
 /** Type-check, bundle and write the page; refuses (CliError) on a type error. */
-export async function buildLivePage(args: { sketches: readonly string[]; name: string | undefined }): Promise<BuiltPage> {
-  if (args.sketches.length === 0) throw new CliError({ detail: "usage: cli page <sketch.ts>… [--name page-name]" });
+export async function buildLivePage(args: { sketches: readonly string[]; name: string | undefined; out: string | undefined }): Promise<BuiltPage> {
+  if (args.sketches.length === 0) throw new CliError({ detail: "usage: cli page <sketch.ts>… [--name page-name] [--out file.html]" });
   const entries = pageEntries(args.sketches.map((s) => resolve(s)));
   // The page runs in a browser, so the sketches may use DOM globals (matchMedia).
   const errors = await checkSketchTypes(entries.map((e) => e.path), { dom: true });
@@ -92,17 +107,16 @@ export async function buildLivePage(args: { sketches: readonly string[]; name: s
   }
   const name = args.name ?? (entries.length === 1 ? entries[0]?.key : undefined) ?? "page";
   if (!/^[\w-]+$/u.test(name)) throw new CliError({ detail: `--name must be letters, digits, - or _, got "${name}"` });
-  const temp = mkdtempSync(join(tmpdir(), "canvas-loop-page-"));
+  const temp = mkdtempSync(join(tmpdir(), "dapple-page-"));
   try {
     const entry = join(temp, "entry.ts");
     writeFileSync(entry, entrySource(entries, join(HERE, "live-page.ts")));
     const css = `${LIVE_PAGE_CSS}\n${readFileSync(join(HERE, "figure.css"), "utf8")}`;
-    const html = htmlPage({ title: `${name} · canvas-loop`, css, js: await bundleEntry(entry) });
-    const dir = join(REPO_ROOT, "dev/canvas-loop-pages");
-    mkdirSync(dir, { recursive: true });
-    const file = join(dir, `${name}.html`);
+    const html = htmlPage({ title: `${name} · dapple`, css, js: await bundleEntry(entry) });
+    const file = args.out === undefined ? defaultPageFile(name) : resolve(args.out);
+    mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
-    return { file, url: devUrl(REPO_ROOT, `canvas-loop-pages/${name}.html`) };
+    return { file, url: servedUrl(file) };
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

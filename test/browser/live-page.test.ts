@@ -1,8 +1,8 @@
-// The live page's handle for page script: the `.cl-figure` element's `figure`
-// and the bubbling `cl-figure-ready` event that carries it.
+// The live page's handle for page script: the `.dapple-figure` element's `figure`
+// and the bubbling `dapple-figure-ready` event that carries it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mountSketch, type EmittedEvent } from "@ianbicking/canvas-loop/browser";
+import { mountSketch, type EmittedEvent } from "@ianb/dapple/browser";
 import { exposeFigure, FIGURE_READY, type PageFigure } from "../../src/browser/live-page.js";
 import { FakeElement, asHTMLElement, makeModule, fakeGpu, runFrames, settle } from "../fake-dom.js";
 
@@ -14,7 +14,7 @@ test("page script gets the figure's setParam and trigger from its element, and i
   const events: EmittedEvent[] = [];
   const mounted = mountSketch(asHTMLElement(host), { module, gpu: fakeGpu(), onEvent: (e) => events.push(e) });
   const container = host.children[0];
-  assert.ok(container !== undefined && container.className === "cl-figure");
+  assert.ok(container !== undefined && container.className === "dapple-figure");
 
   const heard: unknown[] = [];
   body.addEventListener(FIGURE_READY, (e) => heard.push(e instanceof CustomEvent ? e.detail : undefined));

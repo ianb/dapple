@@ -1,5 +1,5 @@
 # Group effects, blend and erase
-<!-- Produced from canvas-loop/facts/effects.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/effects.yaml at threshold topic; edit the base, not this file. -->
 
 `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase`.
 

@@ -1,5 +1,5 @@
 // The facts base covers the API a sketch can call: every View member and every
-// helper module is named in some fact. Until rollout (plan:canvas-loop-doc-staging,
+// helper module is named in some fact. Until rollout (plan:dapple-doc-staging,
 // track 5) this file also checked, block by block, that the base held all of
 // the retired TEA.md and BRUSHES.md; that passed against their last copies
 // (commit 10381688e) before they were deleted.

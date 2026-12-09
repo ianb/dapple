@@ -3,7 +3,7 @@
 Read this when a sketch fails its type check with a line such as
 `msg.type "mousedown" was removed: input messages are grouped now`.
 
-canvas-loop's `Msg` now groups input by kind. Mouse and key messages became
+dapple's `Msg` now groups input by kind. Mouse and key messages became
 `pointer` and `key` messages with a `phase`, and the union gained `wheel`
 and `pinch`. Only `update` (and helpers that take a `Msg`) change. Events
 files do not change: their lines keep `mousedown`, `keydown` and the other
@@ -87,7 +87,7 @@ A sketch that reacts to one phase only can test it in place:
    `never` now); `Extract<Msg, { type: "key"; phase: "down" }>` works too.
 4. Ignore a kind the sketch does not take with grouped cases that return
    the model: `case "wheel": case "pinch": return model;`. A
-   `default: return model;` also type-checks, but canvas-loop's own lint
+   `default: return model;` also type-checks, but dapple's own lint
    wants every kind named. In a page a sketch gets wheel and pinch messages
    only when it exports `gestures`, and key messages only when it exports
    `keys` (an events file still delivers every key, with a warning).

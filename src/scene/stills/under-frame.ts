@@ -1,5 +1,5 @@
 // What a host that shows an under still as an image needs of each frame
-// (plan:canvas-loop-tiles, Track 4): the scene the canvas presents in its place
+// (plan:dapple-tiles, Track 4): the scene the canvas presents in its place
 // (the foreground group's children, with no background and no still), the
 // frame's under placement as it is submitted, and where the image goes.
 // DOM-free: the browser surface and the DOM layer share it, and tests run it

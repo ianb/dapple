@@ -1,9 +1,9 @@
-- id: brushes-paper-canvas-loop-draw
+- id: brushes-paper-dapple-draw
   kind: feature
   tier: topic
   source: BRUSHES.md#brushes-paper-effects-light
   text: |
-    canvas-loop can draw with real-looking brushes, paint effects and light. A
+    dapple can draw with real-looking brushes, paint effects and light. A
     brush is part of a shape's style, and it changes how **strokes** look. Fills
     stay flat.
 
@@ -13,7 +13,7 @@
   source: BRUSHES.md#brushes-paper-effects-light
   text: |
     ```ts
-    import type { RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+    import type { RootDrawing, Style, View } from "@ianb/dapple";
 
     const INK: Style = {
       stroke: "#1d2a44",

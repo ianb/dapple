@@ -6,7 +6,7 @@
 // fragment outside its slot is discarded, so a mark cut to what can be seen
 // never spills into a neighbor. Tips and distances are computed in the mark's
 // own pixels (the fragment's page pixel less the slot corner), so a mark looks
-// the same wherever it is packed. Ink capsules (canvas-loop-gpu-brushes.subplan.md,
+// the same wherever it is packed. Ink capsules (dapple-gpu-brushes.subplan.md,
 // "Ink: capsule geometry") are drawn by their own pipeline with a \`max\` blend:
 // each pixel keeps the largest coverage of any capsule over it, whatever the
 // order, so a mark does not darken where it crosses itself.

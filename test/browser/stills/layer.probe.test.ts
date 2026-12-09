@@ -1,8 +1,8 @@
 // The perf probe on a figure whose under still is an image
-// (plan:canvas-loop-tiles, Track 4): the canvas presents a foreground scene,
+// (plan:dapple-tiles, Track 4): the canvas presents a foreground scene,
 // not the recorded one, and the probe must still tie each present to its
 // draw, so a pan's input gets its submission time. Its own process: the probe
-// starts only when `__canvasLoopPerf` is set before the module loads.
+// starts only when `__dapplePerf` is set before the module loads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { StillsDecl, View } from "../../../src/core/tea.js";
@@ -12,7 +12,7 @@ import type { GpuLease } from "../../../src/browser/scene/shared-gpu.js";
 import type { SurfaceRenderer } from "../../../src/browser/scene/surface.js";
 import { emptyWork } from "../../../src/gpu/renderer.js";
 
-Object.assign(globalThis, { __canvasLoopPerf: {}, GPUTextureUsage: Reflect.get(globalThis, "GPUTextureUsage") ?? { RENDER_ATTACHMENT: 16, COPY_DST: 2 } });
+Object.assign(globalThis, { __dapplePerf: {}, GPUTextureUsage: Reflect.get(globalThis, "GPUTextureUsage") ?? { RENDER_ATTACHMENT: 16, COPY_DST: 2 } });
 const { probe } = await import("../../../src/browser/perf-probe.js");
 const { SceneSurface } = await import("../../../src/browser/scene/surface.js");
 

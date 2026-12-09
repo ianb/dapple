@@ -1,4 +1,4 @@
-// `html` lines in a headless run (plan:canvas-loop-html-layer, tracks B and E):
+// `html` lines in a headless run (plan:dapple-html-layer, tracks B and E):
 // a recorded line is folded even when the frame before did not draw what it
 // names (a paused browser recording holds an open and a follow at one frame),
 // with an informational line, not a warning; a press on the canvas released

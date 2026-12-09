@@ -1,4 +1,4 @@
-// Wheel and pinch input at the runtime's door (plan:canvas-loop-wheel-and-pinch):
+// Wheel and pinch input at the runtime's door (plan:dapple-wheel-and-pinch):
 // a host can call `Runtime.wheel`/`pinch` past the DOM layer, so each call is
 // checked here. An undeclared gesture is a usage error; a sample that would
 // not parse back from the events log (non-finite, no movement, a scale of 1)

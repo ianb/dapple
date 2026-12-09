@@ -2,7 +2,7 @@
 // glyph quads) as slices of a few large pages kept between frames, instead of
 // one buffer each: a frame made tens of buffers, a pan session about 100,000,
 // and each creation and write crosses the browser's GPU process boundary
-// (plan:canvas-loop-memory, Track 10). A frame writes its slices from the
+// (plan:dapple-memory, Track 10). A frame writes its slices from the
 // start of the first page; a page is `PAGE` bytes. A slice larger than that
 // goes on a page of a power of two that fits it, from a separate shelf, so
 // small slices never keep a large page in use and it ages out once no frame

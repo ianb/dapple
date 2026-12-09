@@ -1,6 +1,6 @@
 // The recorded sounds a `sample` voice can name. Each name has one or more
 // variants (takes of the same sound). The recordings are Kenney's CC0 audio
-// packs (kenney.nl); the originals are in `canvas-loop/sounds/kenney/`, and
+// packs (kenney.nl); the originals are in `dapple/sounds/kenney/`, and
 // `src/headless/sound-library-build.ts` (`pnpm sounds:build`) turns them into
 // `bundled.generated.ts`.
 //
@@ -11,7 +11,7 @@
 export interface SampleEntry {
   /** What it sounds like and what it suits; shown in docs/sound-samples.md. */
   readonly description: string;
-  /** Source files, relative to `canvas-loop/sounds/kenney/`; one per variant. */
+  /** Source files, relative to `dapple/sounds/kenney/`; one per variant. */
   readonly sources: readonly string[];
 }
 

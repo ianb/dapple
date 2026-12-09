@@ -1,6 +1,6 @@
-// The `stills` export check (plan:canvas-loop-tiles, Track 1): each refusal by
+// The `stills` export check (plan:dapple-tiles, Track 1): each refusal by
 // its text, the default scale, and the shared loader refusing what it refuses;
-// a still's levels and tile rectangles (plan:canvas-loop-tiles-phase2.subplan).
+// a still's levels and tile rectangles (plan:dapple-tiles-phase2.subplan).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TILE, readStillsExport, stillLevels, stillTexels, tileRect } from "../../src/scene/stills/decl.js";
@@ -42,7 +42,7 @@ test("each side × scale is at most 16384 texels", () => {
 
 test("the shared loader refuses a bad stills export, and the browser's coercion keeps a good one", () => {
   const base = { init: () => ({}), update: (m: object) => m, draw };
-  assert.throws(() => toTeaModule({ ...base, stills: { Ground: { width: 1, height: 1, draw } } }), /canvas-loop: stills\["Ground"\]: a still's name/u);
+  assert.throws(() => toTeaModule({ ...base, stills: { Ground: { width: 1, height: 1, draw } } }), /dapple: stills\["Ground"\]: a still's name/u);
   assert.equal(toTeaModule(base).stills, undefined);
   assert.deepEqual(coerceModule({ ...base, stills: { ground: { width: 4, height: 3, draw } } }).stills, { ground: { width: 4, height: 3, scale: 2, draw } });
 });

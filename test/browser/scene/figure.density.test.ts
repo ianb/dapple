@@ -3,7 +3,7 @@
 // settles rather than on every step of a window drag.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, fitRatio } from "@ianbicking/canvas-loop/browser";
+import { attachSketch, fitRatio } from "@ianb/dapple/browser";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { displaySize } from "../../../src/react/SketchFigure/figure-internals.js";
 import { watchVisibility, RESIZE_SETTLE_MS } from "../../../src/browser/scene/figure/visibility.js";

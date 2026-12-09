@@ -1,5 +1,5 @@
 // Points and outlines: distances and angles, points on circles and boxes, and
-// the hand-drawn wobble the canvas-loop pieces copied between folders (kept
+// the hand-drawn wobble the dapple pieces copied between folders (kept
 // exactly, so a piece that switches to it draws the same pixels).
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";

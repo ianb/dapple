@@ -1,4 +1,4 @@
-// The brush pass's batch planner (canvas-loop-gpu-brushes.subplan.md, chunk 5),
+// The brush pass's batch planner (dapple-gpu-brushes.subplan.md, chunk 5),
 // without a GPU: spans that may split fill each batch to its cap; whole spans
 // (bristle and smear, when they move to the GPU) never split; a whole span
 // over the cap is an error. The readback copies split a batch at readback

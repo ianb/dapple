@@ -1,10 +1,10 @@
-// The facts base (canvas-loop/facts/*.yaml) as data, and the Markdown helpers
+// The facts base (dapple/facts/*.yaml) as data, and the Markdown helpers
 // the doc checks share (facts.test.ts, facts-coverage.test.ts). Fields and
-// tiers: plan:canvas-loop-doc-staging, "Ontology".
+// tiers: plan:dapple-doc-staging, "Ontology".
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { parse } from "yaml";
-import { canvasLoopRoot, read } from "./tea-members.js";
+import { dappleRoot, read } from "./tea-members.js";
 
 const KINDS = new Set(["rule", "feature", "api", "pitfall", "cost", "taste"]);
 export const TIERS = ["core", "index", "topic", "omit"] as const;
@@ -74,7 +74,7 @@ function toFact(entry: unknown, file: string): Fact {
 
 /** Every fact, by facts file name (without `.yaml`) in file-name order, entries in file order. */
 export function loadFacts(): Fact[] {
-  const dir = new URL("facts/", canvasLoopRoot);
+  const dir = new URL("facts/", dappleRoot);
   const files = readdirSync(dir).filter((f) => f.endsWith(".yaml")).toSorted();
   assert.ok(files.length > 0, "facts/ holds no .yaml files");
   return files.flatMap((f) => {

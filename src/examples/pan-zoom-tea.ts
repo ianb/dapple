@@ -12,7 +12,7 @@
 //
 // The events file pans with `wheel` lines, zooms with a `pinch` aimed at the
 // park by `"target"`, then clicks it.
-import type { DeepReadonly, GesturesDecl, Msg, PointerMsg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, GesturesDecl, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 320 };
 

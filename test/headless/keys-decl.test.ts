@@ -1,6 +1,6 @@
 // The `keys` export: what a sketch may declare, the errors that name a fix, and
 // the replay warning for an events file that sends a key the sketch does not
-// declare (plan:canvas-loop-figure-keys).
+// declare (plan:dapple-figure-keys).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseKeysDecl, undeclaredKeyEvents } from "../../src/headless/keys-decl.js";

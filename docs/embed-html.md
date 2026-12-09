@@ -1,7 +1,7 @@
 # Embedding a sketch in a page
-<!-- Produced from canvas-loop/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues.
+Covers `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues.
 
 ## The default export
 
@@ -18,7 +18,7 @@ both the headless sketch and the figure entry.
 
 ## mountSketch
 
-`mountSketch(mount, opts)` lives at `@ianbicking/canvas-loop/browser` — the
+`mountSketch(mount, opts)` lives at `@ianb/dapple/browser` — the
 React-free twin of `<SketchFigure>` (which delegates to the same runtime
 attach). Its opts: `module` (validated TEA module object), `seed?`,
 `today?` (`u.today`; default: the viewer's local date),
@@ -29,7 +29,7 @@ unknown names or mismatched types warn and fall back to defaults),
 `onParamsChange?`, `onEvent?`, `onError?`. It draws with WebGPU: a browser
 without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
-`@ianbicking/canvas-loop/browser/figure.css` (CSP-clean by construction).
+`@ianb/dapple/browser/figure.css` (CSP-clean by construction).
 
 ## Controls from the page
 
@@ -51,10 +51,10 @@ chime.addEventListener("click", () => figure.trigger("ring")); // a button outsi
 ## Controls from a live page's script
 
 On a `cli page` page, script added to the page drives the figure through
-the `.cl-figure` element's `figure` property: a frozen object with that
+the `.dapple-figure` element's `figure` property: a frozen object with that
 figure's `setParam(name, value)` and `trigger(name)`, checked as above, and
 no `dispose`. It is set as the figure mounts, before it runs, and the
-element then dispatches a bubbling `cl-figure-ready` event whose `detail`
+element then dispatches a bubbling `dapple-figure-ready` event whose `detail`
 is the same object. Both say the handle exists, not that the figure runs:
 a figure that fails to start ignores the calls. A call that passes the
 checks is recorded as a `param` or `trigger` event at the frame it applies
@@ -64,15 +64,15 @@ interface.
 
 ```js
 const use = (figure) => button.addEventListener("click", () => figure.setParam("camera", "2 120 80"));
-const el = document.querySelector(".cl-figure");
+const el = document.querySelector(".dapple-figure");
 if (el?.figure) use(el.figure);
-else document.addEventListener("cl-figure-ready", (e) => use(e.detail), { once: true });
+else document.addEventListener("dapple-figure-ready", (e) => use(e.detail), { once: true });
 ```
 
 ## Log and layout
 
 A figure's log (`v.log` and warnings) goes to the browser
-console as `[canvas-loop] frame N: …`. The figure shrinks to fit a narrow column; the
+console as `[dapple] frame N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys
@@ -87,7 +87,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   wheel input, no tab stop and no engagement state: a press or Tab does
   nothing keyboard-related.
 - A sketch with `keys`, or with `"wheel"` in `gestures`, shows one of two
-  states over its canvas (`data-cl-keys`): `"wants"` (thin, dim corner
+  states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
   brackets and a pill with a keyboard icon and a cue; a press on the pill
   engages) or `"engaged"` (bright, longer brackets; the pill shows the hint
   and an Esc keycap; a press on the pill leaves, as Esc does). The overlay
@@ -116,9 +116,9 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 - `mountSketch(mount, { engage: "page" })` engages once at start, for a
   figure that is the whole page (`cli page` does this); anything the
   person does first cancels it.
-- Theme the states with CSS variables: colors `--cl-keys-wants`,
-  `--cl-keys-ring`, `--cl-keys-ring-all`, `--cl-keys-pill-ink`,
-  `--cl-keys-pill-paper`; sizes `--cl-keys-bracket`,
-  `--cl-keys-bracket-engaged`, `--cl-keys-bracket-width`,
-  `--cl-keys-bracket-width-engaged`, `--cl-keys-pill-inset`. The brackets
+- Theme the states with CSS variables: colors `--dapple-keys-wants`,
+  `--dapple-keys-ring`, `--dapple-keys-ring-all`, `--dapple-keys-pill-ink`,
+  `--dapple-keys-pill-paper`; sizes `--dapple-keys-bracket`,
+  `--dapple-keys-bracket-engaged`, `--dapple-keys-bracket-width`,
+  `--dapple-keys-bracket-width-engaged`, `--dapple-keys-pill-inset`. The brackets
   ease between states, except under reduced motion.

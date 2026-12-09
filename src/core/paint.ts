@@ -311,7 +311,7 @@ export interface Lighting {
 // ── Drawings ─────────────────────────────────────────────────────────
 
 /** The key under which a drawing node keeps the frame that made it; a node from an earlier frame is refused. */
-export const MADE_IN: unique symbol = Symbol("canvas-loop frame");
+export const MADE_IN: unique symbol = Symbol("dapple frame");
 
 /** What a drawing call returns: one node of this frame's drawing, opaque to the sketch. Return it from `draw`, or put it in a scope's children. */
 export interface DrawingNode {

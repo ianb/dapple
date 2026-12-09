@@ -13,7 +13,7 @@
 //
 // The events file opens the library, follows its link to the park, zooms in,
 // hides the labels, pans with the wheel, and closes the card.
-import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 320 };
 

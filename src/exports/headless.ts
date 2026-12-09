@@ -1,4 +1,4 @@
-// canvas-loop headless runner (the "./headless" export): everything that renders
+// dapple headless runner (the "./headless" export): everything that renders
 // a sketch without a browser — the deterministic fold loop over the scene
 // surface (the recorder and the GPU renderer on Dawn), the events-script
 // parser, the frame recorder, and the transcript renderer. Depends on
@@ -25,7 +25,7 @@ export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
 
-// ── Stills builds (plan:canvas-loop-tiles): one opaque image per declared still, and the manifest ──
+// ── Stills builds (plan:dapple-tiles): one opaque image per declared still, and the manifest ──
 export { buildStills } from "../headless/stills/build.js";
 export { STILL_MANIFEST, readStillManifest, stillTileFile, stillTileFiles } from "../scene/stills/manifest.js";
 export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";
@@ -42,7 +42,7 @@ export type { ExampleCheckEntry, ExampleCheckResult } from "../headless/examples
 export { diffStats, statsLine, writeDiff } from "../headless/diff.js";
 export type { DiffStats } from "../headless/diff.js";
 
-// ── Development checkpoints (CANVAS_LOOP_CHECKPOINTS, `cli checkpoints`) ──
+// ── Development checkpoints (DAPPLE_CHECKPOINTS, `cli checkpoints`) ──
 export { CHECKPOINT_ENV, saveCheckpoint } from "../headless/checkpoint/save.js";
 export type { CheckpointMeta } from "../headless/checkpoint/save.js";
 export { checkpointPage, lineChanges } from "../headless/checkpoint/page.js";

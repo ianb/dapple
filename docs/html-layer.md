@@ -1,5 +1,5 @@
 # HTML over the canvas: popups and buttons
-<!-- Produced from canvas-loop/facts/html-layer.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/html-layer.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `v.popup`, `v.buttons`; `html` messages; `#msg:` links.
 
@@ -69,7 +69,7 @@ frame) and the transcript notes what that frame drew.
 
 ## Markdown
 
-canvas-loop reads popup Markdown itself (CommonMark with tables,
+dapple reads popup Markdown itself (CommonMark with tables,
 strikethrough and task lists) and builds the card without the page's
 help. Raw HTML shows as text. A link is either `http:`/`https:`, which
 opens in a new tab, or a link to `#msg:name`, which sends `{ type:
@@ -99,10 +99,10 @@ its size.
 
 ## Theme
 
-Theme the cards and buttons with CSS variables: `--cl-card-paper`,
-`--cl-card-ink`, `--cl-card-link`, `--cl-card-border`,
-`--cl-card-shadow`, `--cl-card-radius`, `--cl-card-font`,
-`--cl-button-paper`, `--cl-button-ink`, `--cl-button-pressed`.
+Theme the cards and buttons with CSS variables: `--dapple-card-paper`,
+`--dapple-card-ink`, `--dapple-card-link`, `--dapple-card-border`,
+`--dapple-card-shadow`, `--dapple-card-radius`, `--dapple-card-font`,
+`--dapple-button-paper`, `--dapple-button-ink`, `--dapple-button-pressed`.
 
 Example: [`map-cards`](../src/examples/map-cards-tea.ts) — a pannable
 town whose places open Markdown cards with a link and a `#msg:` link to

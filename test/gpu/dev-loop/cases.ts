@@ -1,4 +1,4 @@
-// The dev-loop checklist (beebox/docs/plans/canvas-loop-scene/stage4/dev-loop.md)
+// The dev-loop checklist (beebox/docs/plans/dapple-scene/stage4/dev-loop.md)
 // as runnable sketches: each makes one mistake an agent really makes, and names
 // the channel its message should come out on and what the text must name.
 // `run-case.ts` runs them through the headless runner; renderer.gpu.test.ts asserts.
@@ -433,7 +433,7 @@ export const CASES: readonly DevLoopCase[] = [
     names: [/opacity/, /0\.\.1/, /50/],
     draw: (v) => v.group({ opacity: 50 }, v.rect(0, 0, 10, 10, fill)),
   },
-  // Chunk 3 (canvas-loop-scene-core.subplan.md, Track 3): rows 47 on.
+  // Chunk 3 (dapple-scene-core.subplan.md, Track 3): rows 47 on.
   {
     id: "label-overlap",
     mistake: "two labels drawn over each other",
@@ -450,7 +450,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "removed-call",
     mistake: "an old figure calls v.cache, which the scene API removed",
     channel: "error",
-    names: [/RemovedCallError/, /v\.cache was removed/, /v\.picture/, /v\.place/, /canvas-loop docs, draw-pictures/],
+    names: [/RemovedCallError/, /v\.cache was removed/, /v\.picture/, /v\.place/, /dapple docs, draw-pictures/],
     draw: (v) => Reflect.apply(Reflect.get(v, "cache"), v, ["key", () => v.rect(0, 0, 10, 10, fill)]),
   },
   {

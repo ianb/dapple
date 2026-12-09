@@ -1,5 +1,5 @@
 # Pictures
-<!-- Produced from canvas-loop/facts/draw-pictures.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-pictures.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`.
 

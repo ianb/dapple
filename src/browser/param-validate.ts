@@ -62,15 +62,15 @@ export function sanitizeInitialParams(deps: { decl: ParamsDecl; overrides: Param
   for (const [name, value] of Object.entries(overrides)) {
     const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     if (param === undefined) {
-      console.warn(`canvas-loop: ignoring initial param "${name}" — the sketch declares no such param`);
+      console.warn(`dapple: ignoring initial param "${name}" — the sketch declares no such param`);
       continue;
     }
     const check = checkParam(param, value);
     if (!check.ok) {
-      console.warn(`canvas-loop: ignoring initial param "${name}" — ${check.reason}; using its default`);
+      console.warn(`dapple: ignoring initial param "${name}" — ${check.reason}; using its default`);
       continue;
     }
-    if (check.note !== undefined) console.warn(`canvas-loop: initial param "${name}" ${check.note}`);
+    if (check.note !== undefined) console.warn(`dapple: initial param "${name}" ${check.note}`);
     out[name] = check.value;
   }
   return out;
@@ -90,15 +90,15 @@ export function sanitizeParamChange(deps: {
   const { decl, name, value } = deps;
   const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
   if (param === undefined) {
-    console.warn(`canvas-loop: ignoring param "${name}" — the sketch declares no such param`);
+    console.warn(`dapple: ignoring param "${name}" — the sketch declares no such param`);
     return undefined;
   }
   const check = checkParam(param, value);
   if (!check.ok) {
-    console.warn(`canvas-loop: ignoring param "${name}" — ${check.reason}`);
+    console.warn(`dapple: ignoring param "${name}" — ${check.reason}`);
     return undefined;
   }
-  if (check.note !== undefined) console.warn(`canvas-loop: param "${name}" ${check.note}`);
+  if (check.note !== undefined) console.warn(`dapple: param "${name}" ${check.note}`);
   return check.value;
 }
 

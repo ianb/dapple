@@ -32,7 +32,7 @@ function deepFreeze(value: unknown, seen: WeakSet<object>): boolean {
   // The enumerable own string keys, as Object.values walks them, every value read (getters included) before any
   // child is frozen, as Object.values reads them all first: a later getter may still write to an earlier child.
   // Accessors are found with `__lookupGetter__`/`__lookupSetter__` (an own key's own accessor, or none), not a
-  // descriptor object per property: the map's model allocated 109 MB of descriptors per pan (plan:canvas-loop-memory, Track 14).
+  // descriptor object per property: the map's model allocated 109 MB of descriptors per pan (plan:dapple-memory, Track 14).
   const children: unknown[] = [];
   for (const key of Object.keys(value)) {
     if (!Object.hasOwn(value, key)) continue;

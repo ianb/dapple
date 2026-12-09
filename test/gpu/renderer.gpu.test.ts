@@ -1,6 +1,6 @@
 // The scene renderer against the Skia painter's renders (frozen in
 // test/fixtures/scene-parity/ before the painter was deleted), judged by
-// beebox/docs/plans/canvas-loop-scene/parity-criteria.md section 2, and the
+// beebox/docs/plans/dapple-scene/parity-criteria.md section 2, and the
 // headless runner on the scene surface. One Dawn device for the file: the
 // runner's own (`sharedGpu`). Skipped, with a message, where Dawn finds no
 // adapter.
@@ -300,7 +300,7 @@ onGpu("a mark's measured peak is its resolved alpha, before its groups' opacitie
 onGpu("a picture tile reused from an earlier frame keeps its marks' peaks, whatever opacity it is placed at now", keptPictureFaint);
 onGpu("a tile drawn on a measured frame keeps its marks' peaks for the capture that reuses it", measuredTileFaint);
 
-// The dev-loop checklist (beebox/docs/plans/canvas-loop-scene/stage4/dev-loop.md): each deliberately bad
+// The dev-loop checklist (beebox/docs/plans/dapple-scene/stage4/dev-loop.md): each deliberately bad
 // sketch runs through the headless runner, and its message must come out on the expected channel naming
 // what the row says. A row with a gap is todo: its proposal needs a decision.
 for (const c of CASES) {

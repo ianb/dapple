@@ -1,4 +1,4 @@
-// A popup's Markdown (plan:canvas-loop-html-layer, track C), read once with
+// A popup's Markdown (plan:dapple-html-layer, track C), read once with
 // the pinned `marked` lexer (its renderer and any `innerHTML` are never used)
 // into a small sanitized tree that every reader shares: the browser's DOM
 // builder, the headless transcript and the replay check. Allowed: paragraphs,

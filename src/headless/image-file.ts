@@ -70,7 +70,7 @@ export function imageModuleSource(bytes: Uint8Array): string {
  */
 export function imageBytesPlugin(root: string | undefined, opts?: { loaded?: (a: { path: string; bytes: Uint8Array }) => void }): Plugin {
   return {
-    name: "canvas-loop-image-bytes",
+    name: "dapple-image-bytes",
     setup(build) {
       // eslint-disable-next-line security/detect-non-literal-regexp -- built from helper-modules.ts's fixed list, not from input
       const filter = new RegExp(IMAGE_FILE_PATTERN);

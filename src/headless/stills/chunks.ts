@@ -1,4 +1,4 @@
-// The chunk grid a stills build renders (plan:canvas-loop-tiles-phase2.subplan, Track 1):
+// The chunk grid a stills build renders (plan:dapple-tiles-phase2.subplan, Track 1):
 // one level's raster cut into squares of `size` device pixels from the top
 // left, `size` a whole number of tiles. A chunk reads one texel further right
 // and down where another chunk follows, so each tile it holds carries its
@@ -21,7 +21,7 @@ export interface StillChunk {
 export class ChunkSizeError extends Error {
   name = "ChunkSizeError";
   constructor(options: { size: number }) {
-    super(`canvas-loop: a stills chunk is a whole number of ${String(TILE)}-texel tiles, got ${String(options.size)}`);
+    super(`dapple: a stills chunk is a whole number of ${String(TILE)}-texel tiles, got ${String(options.size)}`);
   }
 }
 

@@ -23,7 +23,7 @@ function sketchDir(importLine: string): { dir: string; file: string } {
   writeFileSync(
     file,
     [
-      'import type { RootDrawing, View } from "@ianbicking/canvas-loop";',
+      'import type { RootDrawing, View } from "@ianb/dapple";',
       importLine,
       "export const images = { dot };",
       "export const SIZE: number = dot.length;",

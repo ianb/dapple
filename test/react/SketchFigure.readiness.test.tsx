@@ -229,7 +229,7 @@ test("an uncontrolled text control is disabled while the device opens, then live
   const held = heldLeases();
   const { module, counts } = countedModule(textDecl);
   const { root, host } = await mount(props({ module, gpu: held.gpu }));
-  const input = host.querySelector("input.cl-text");
+  const input = host.querySelector("input.dapple-text");
   assert.ok(input !== null, "the control is there from the start");
   assert.equal(input.hasAttribute("disabled"), true, "disabled before ready");
   await arriving(held, [0]);

@@ -1,7 +1,7 @@
 // The still parts of the file room, drawn by hand: a faint floor and four
 // separate cabinets standing in the dark, each with drawers, label holders and
 // pulls. Every part is a cached picture, recorded once.
-import type { Drawing, Picture, Style, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Picture, Style, View } from "@ianb/dapple";
 import { corners, pencilHatch, penBox, penLine } from "./file-room-ink-tea.js";
 import { hash } from "./file-room-layout-tea.js";
 

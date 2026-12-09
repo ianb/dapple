@@ -1,5 +1,5 @@
 # Messages, activity and engagement
-<!-- Produced from canvas-loop/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)`.
 

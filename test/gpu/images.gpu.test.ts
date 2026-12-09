@@ -1,4 +1,4 @@
-// Image eviction (plan:canvas-loop-memory, Track 7): a decoded image file's
+// Image eviction (plan:dapple-memory, Track 7): a decoded image file's
 // texture, or a `pixels` image's that a reused still layer holds, goes after
 // 120 rendered frames or 10 s without a sample (a kept still layer reused does
 // not sample it), and comes back from the pixels its version holds, with the

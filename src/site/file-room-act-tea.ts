@@ -5,7 +5,7 @@
 // same in reverse: the card is lowered into a gap in the row. Everything is a
 // function of the frames since arriving at the stop; the card is held by the
 // hand (`mode: "hand"`) in every frame except when it is dropped.
-import type { Vec2 } from "@ianbicking/canvas-loop";
+import type { Vec2 } from "@ianb/dapple";
 import { cardTop, pullAt, trayIndex } from "./file-room-drawer-tea.js";
 import { type Plan, clamp01, lerp, reachLift, smooth, stopAt } from "./file-room-layout-tea.js";
 import type { BeeState } from "./file-room-path-tea.js";

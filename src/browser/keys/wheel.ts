@@ -1,4 +1,4 @@
-// A DOM wheel event as a figure gesture (plan:canvas-loop-wheel-and-pinch),
+// A DOM wheel event as a figure gesture (plan:dapple-wheel-and-pinch),
 // pure. Ctrl-wheel is how every desktop browser reports a trackpad pinch, so
 // it is a pinch first, whatever the figure declares; anything else is a
 // scroll. Deltas go to CSS pixels by the event's mode (a line is 25 CSS

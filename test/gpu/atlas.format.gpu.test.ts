@@ -1,4 +1,4 @@
-// The coverage atlas's two formats (plan:canvas-loop-memory, Track 4): r16float
+// The coverage atlas's two formats (plan:dapple-memory, Track 4): r16float
 // (2 bytes a texel, used where an adapter cannot blend r32float) and r32float,
 // on one adapter that can blend both. The fixtures hold the parity criteria
 // against the frozen references in either format. A stress scene (paths of

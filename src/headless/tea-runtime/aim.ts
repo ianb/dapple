@@ -1,4 +1,4 @@
-// Scripted aim (plan:canvas-loop-layout-text-hits.subplan, Track B item 4): a
+// Scripted aim (plan:dapple-layout-text-hits.subplan, Track B item 4): a
 // mouse entry with `"target": "pan-left"` and no x or y clicks the center of
 // the layout box of the topmost drawing named so in the hit scene (any depth,
 // inside placed pictures too), in canvas pixels rounded as the browser

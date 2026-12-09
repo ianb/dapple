@@ -7,7 +7,7 @@
 // only when the drawing changes: while a ball falls, on a hit, and when a bar
 // stops ringing; otherwise `tick` returns it unchanged. Linked from
 // docs/sound-samples.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, View, Voice } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, View, Voice } from "@ianb/dapple";
 
 export const canvas = { width: 400, height: 260 };
 

@@ -1,4 +1,4 @@
-// Smudge and wet from GPU samples (canvas-loop-gpu-brushes.subplan.md, chunk
+// Smudge and wet from GPU samples (dapple-gpu-brushes.subplan.md, chunk
 // 8): the `smears` entry's dabs against the CPU expansion's (golden numbers
 // recorded before chunk 9 deleted it), placed as the lowering placed them; a
 // smear is one batch, so a frame with the buffer limit forced small draws the

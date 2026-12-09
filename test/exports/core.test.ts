@@ -5,8 +5,8 @@ import { test } from "node:test";
 // Self-reference the package by its published name (what a sibling workspace
 // package does). That this file typechecks proves the "." export resolves for a
 // NodeNext consumer.
-import { SeededRandom, formatArgs, isPathShape } from "@ianbicking/canvas-loop";
-import type { Msg, ParamsDecl, Style } from "@ianbicking/canvas-loop";
+import { SeededRandom, formatArgs, isPathShape } from "@ianb/dapple";
+import type { Msg, ParamsDecl, Style } from "@ianb/dapple";
 
 // Name the imported types so the compiler must resolve them (unused-var-safe).
 type _Msg = Msg;
@@ -45,24 +45,24 @@ function probeDeps(specifier: string): { napi: boolean; react: boolean } {
 }
 
 test('importing "." resolves neither the native @napi-rs/canvas backend nor react', () => {
-  const core = probeDeps("@ianbicking/canvas-loop");
+  const core = probeDeps("@ianb/dapple");
   assert.equal(core.napi, false, "core entry is free of the native canvas dep");
   assert.equal(core.react, false, "core entry is free of react");
   // Positive control: the headless entry does pull the native backend in.
-  assert.equal(probeDeps("@ianbicking/canvas-loop/headless").napi, true, "headless entry loads the native canvas dep");
+  assert.equal(probeDeps("@ianb/dapple/headless").napi, true, "headless entry loads the native canvas dep");
 });
 
 test('importing "./browser" resolves neither the native backend nor react', () => {
   // The browser mount API shares the TEA validator with the headless loader,
   // but must never drag in the napi canvas backend (browsers have their own
   // canvas) or react (mountSketch is the React-free path).
-  const browserDeps = probeDeps("@ianbicking/canvas-loop/browser");
+  const browserDeps = probeDeps("@ianb/dapple/browser");
   assert.equal(browserDeps.napi, false, "browser mount is free of the native canvas dep");
   assert.equal(browserDeps.react, false, "browser mount is free of react");
 });
 
 test('importing "./eslint" resolves neither the native backend nor react', () => {
-  const eslintDeps = probeDeps("@ianbicking/canvas-loop/eslint");
+  const eslintDeps = probeDeps("@ianb/dapple/eslint");
   assert.equal(eslintDeps.napi, false, "eslint plugin is free of the native canvas dep");
   assert.equal(eslintDeps.react, false, "eslint plugin is free of react");
 });

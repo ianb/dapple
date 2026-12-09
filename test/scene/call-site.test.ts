@@ -1,4 +1,4 @@
-// The sketch's line in a stack when canvas-loop runs bundled (beebox's `bbx`):
+// The sketch's line in a stack when dapple runs bundled (beebox's `bbx`):
 // a frame then names the source-mapped path, or the bundle, not the module URL.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -7,12 +7,12 @@ import { runtimePaths, sketchFrames } from "../../src/scene/call-site.js";
 const stack = (frames: readonly string[]): string => ["CallSiteError: where the sketch made the call", ...frames.map((f) => `    at fn (${f})`)].join("\n");
 
 test("bundled with source maps: frames under the mapped source path are the runtime's, so the sketch's line is found", () => {
-  const paths = runtimePaths({ moduleUrl: "file:///box/beebox/dist/cli.mjs", ownFrame: "/repo/canvas-loop/src/scene/call-site.ts:55:12" });
+  const paths = runtimePaths({ moduleUrl: "file:///box/beebox/dist/cli.mjs", ownFrame: "/repo/dapple/src/scene/call-site.ts:55:12" });
   const frames = stack([
-    "/repo/canvas-loop/src/scene/call-site.ts:55:12",
-    "/repo/canvas-loop/src/scene/recorder/view.ts:120:5",
+    "/repo/dapple/src/scene/call-site.ts:55:12",
+    "/repo/dapple/src/scene/recorder/view.ts:120:5",
     "/tmp/figure/entry.mjs:31:5",
-    "/repo/canvas-loop/src/headless/tea-runtime/runner.ts:174:80",
+    "/repo/dapple/src/headless/tea-runtime/runner.ts:174:80",
     "/tmp/figure/caller.mjs:1:1",
   ]);
   assert.deepEqual(sketchFrames(frames, paths), ["/tmp/figure/entry.mjs:31:5"]);
@@ -25,6 +25,6 @@ test("bundled without source maps: every frame in the bundle is the runtime's", 
 });
 
 test("from source: the module URL and its own frame agree", () => {
-  const paths = runtimePaths({ moduleUrl: "file:///repo/canvas-loop/src/scene/call-site.ts", ownFrame: "/repo/canvas-loop/src/scene/call-site.ts:55:12" });
-  assert.deepEqual(sketchFrames(stack(["/repo/canvas-loop/src/gpu/lower.ts:1:1", "/repo/canvas-loop/src/gallery/clock/sketch-tea.ts:9:3"]), paths), ["/repo/canvas-loop/src/gallery/clock/sketch-tea.ts:9:3"]);
+  const paths = runtimePaths({ moduleUrl: "file:///repo/dapple/src/scene/call-site.ts", ownFrame: "/repo/dapple/src/scene/call-site.ts:55:12" });
+  assert.deepEqual(sketchFrames(stack(["/repo/dapple/src/gpu/lower.ts:1:1", "/repo/dapple/src/gallery/clock/sketch-tea.ts:9:3"]), paths), ["/repo/dapple/src/gallery/clock/sketch-tea.ts:9:3"]);
 });

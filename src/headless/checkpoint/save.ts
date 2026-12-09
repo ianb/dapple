@@ -1,4 +1,4 @@
-// Development checkpoints. With CANVAS_LOOP_CHECKPOINTS=<dir> set, every
+// Development checkpoints. With DAPPLE_CHECKPOINTS=<dir> set, every
 // `cli run` also saves what the agent just looked at: the sketch's source files,
 // the events file, the rendered frames and transcript, and an optional `--note`.
 // `cli checkpoints <dir>` turns the saved runs into one page you can step through.
@@ -17,7 +17,7 @@ function copyImage(file: string, a: { root: string; to: string }): void {
 }
 
 /** The environment variable that switches checkpoints on; its value is the directory. */
-export const CHECKPOINT_ENV = "CANVAS_LOOP_CHECKPOINTS";
+export const CHECKPOINT_ENV = "DAPPLE_CHECKPOINTS";
 
 /** What one checkpoint records about its run. */
 export interface CheckpointMeta {

@@ -1,4 +1,4 @@
-// The renderer's mesh path, in one place (plan canvas-loop-zoom-and-tile-cost,
+// The renderer's mesh path, in one place (plan dapple-zoom-and-tile-cost,
 // Track 4): the kept chunks (mesh-cache.ts), the pass that draws batches
 // (mesh-pass.ts), and a placer per frame (mesh-place.ts). Off (`meshes:
 // false`), every picture takes the tile path, for tests of that path.

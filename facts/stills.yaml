@@ -1,7 +1,7 @@
 - id: stills-index
   kind: api
   tier: index
-  why: "plan canvas-loop-tiles, track 5: a still is opt-in and its topic file is opened on a signal (a large backdrop that is slow or heavy), so start.md names it and teaches none of it."
+  why: "plan dapple-tiles, track 5: a still is opt-in and its topic file is opened on a signal (a large backdrop that is slow or heavy), so start.md names it and teaches none of it."
   source: new
   text: |
     the `stills` export, `v.still`, `under: true`
@@ -55,7 +55,7 @@
     shape from `draw`:
 
     ```ts
-    import type { DeepReadonly, RootDrawing, StillView, StillsDecl, View } from "@ianbicking/canvas-loop";
+    import type { DeepReadonly, RootDrawing, StillView, StillsDecl, View } from "@ianb/dapple";
 
     export const stills = {
       meadow: { width: 960, height: 640, draw: (v: StillView) => meadow(v) },
@@ -230,7 +230,7 @@
   tier: topic
   source: new
   text: |
-    canvas-loop draws a still live unless its host passes an image:
+    dapple draws a still live unless its host passes an image:
     `cli run`, `examples check` and the playground call the still's `draw`,
     and the CLI has no build command. The host builds the images. In a Bee Box
     figure:

@@ -1,4 +1,4 @@
-# canvas-loop: sandbox → library plan
+# dapple: sandbox → library plan
 
 **Status: implemented 2026-07** — all tracks below shipped and merged to
 `main`; kept as the founding design record (not a live proposal). Boxholder
@@ -14,15 +14,15 @@ record: `issues/closed/exploration/2026-07-13-canvas-tight-loop-agent-programmin
 The package move + subpath split, ESLint plugin extraction, snapshot event +
 CLI, gallery migration, React `<SketchFigure>` + dev demo, and the Claude
 plugin all landed. Per-change detail and any deviations from this plan are in
-`canvas-loop/CHANGELOG.md` (the authoritative record; each `## Status` line
+`dapple/CHANGELOG.md` (the authoritative record; each `## Status` line
 below points there). Open questions at the bottom remain open — unchanged.
 
 ## Package
 
-**Status (2026-07-14): shipped** — see `canvas-loop/CHANGELOG.md` (0.1.0).
+**Status (2026-07-14): shipped** — see `dapple/CHANGELOG.md` (0.1.0).
 
-- **Move** `sandbox/canvas-loop/` → **`canvas-loop/`** (top-level, peer of
-  `agent-doctest/`), workspace package **`@ianbicking/canvas-loop`**,
+- **Move** `sandbox/dapple/` → **`dapple/`** (top-level, peer of
+  `agent-doctest/`), workspace package **`@ianb/dapple`**,
   version `0.1.0`, `private: true` for now (workspace consumers only; npm
   publishing is a later decision).
 - README gains an **EXPERIMENTAL** banner: API moves with evidence from
@@ -33,10 +33,10 @@ below points there). Open questions at the bottom remain open — unchanged.
 **Status (2026-07-14): shipped** — `.`/`./headless`/`./react`/`./eslint`
 exports live; isolation verified by `test/exports/core.test.ts`. Deviation:
 the browser runtime sits in `browser/` and the demo in `dev-demo/` rather than
-a single `src/react/`. See `canvas-loop/CHANGELOG.md`.
+a single `src/react/`. See `dapple/CHANGELOG.md`.
 
 ```
-canvas-loop/
+dapple/
   package.json        exports: ".", "./headless", "./react", "./eslint"
   src/core/           TEA contract types, params, Msg, painter (ctx-generic),
                       prng, event-log types — ZERO runtime deps
@@ -44,7 +44,7 @@ canvas-loop/
   src/react/          <SketchFigure> — browser runtime + generated controls
                       as a React component (react as optional peer dep)
   src/eslint/         the tea/* rules as a real plugin export (no deps)
-  cli.ts → bin: "canvas-loop" (run, and new: gallery check)
+  cli.ts → bin: "dapple" (run, and new: gallery check)
   claude-plugin/      Claude Code plugin dir: sketch-authoring skill (+ rule)
   examples/           worked examples (orbit-tea, fjord-tea, bounce)
   gallery/            the agent-exercise corpus (below)
@@ -54,17 +54,17 @@ canvas-loop/
 - `@napi-rs/canvas` becomes a dependency reachable only via `./headless`;
   `react` an optional peerDependency for `./react`; core and eslint import
   nothing. Enforced with a small `pnpm exec` check in CI/test: importing
-  `@ianbicking/canvas-loop` (root) and `./eslint` in a bare node process must
+  `@ianb/dapple` (root) and `./eslint` in a bare node process must
   not resolve `@napi-rs/canvas` or `react`.
 - Sketches switch from `../src/tea.js` relative imports to
-  `import type { … } from "@ianbicking/canvas-loop"` — the eslint
+  `import type { … } from "@ianb/dapple"` — the eslint
   `no-restricted-imports` pattern updates accordingly (framework import =
   the package name only).
 
 ## React figure component (`./react`)
 
 **Status (2026-07-14): shipped** — `<SketchFigure>` (uncontrolled + controlled,
-`onEvent`, SSR-safe), demo at `dev/canvas-loop.html`. See `canvas-loop/CHANGELOG.md`.
+`onEvent`, SSR-safe), demo at `dev/dapple.html`. See `dapple/CHANGELOG.md`.
 
 - `<SketchFigure module={sketchModule} seed? autoplay? showControls?
   showRecorder? height?/>` — wraps the existing browser TEA runner + the
@@ -91,7 +91,7 @@ canvas-loop/
 ## ESLint plugin (`./eslint`)
 
 **Status (2026-07-14): shipped** — `src/eslint/plugin.ts` with
-`configs.recommended`; the package self-hosts it. See `canvas-loop/CHANGELOG.md`.
+`configs.recommended`; the package self-hosts it. See `dapple/CHANGELOG.md`.
 
 - `tea-lint.mjs` rules move to `src/eslint/` as TS with the standard plugin
   shape (`rules`, `configs: { recommended }` exporting the whole TEA
@@ -102,16 +102,16 @@ canvas-loop/
 ## Claude plugin (`claude-plugin/`)
 
 **Status (2026-10-07): removed** — the skill's content moved to
-`canvas-loop/AGENTS.md`. **Earlier status (2026-07-14): shipped** — `claude-plugin/.claude-plugin/plugin.json`
-+ `skills/canvas-loop-sketch/SKILL.md`; wired into `.claude/skills/` by copy
+`dapple/AGENTS.md`. **Earlier status (2026-07-14): shipped** — `claude-plugin/.claude-plugin/plugin.json`
++ `skills/dapple-sketch/SKILL.md`; wired into `.claude/skills/` by copy
 (`pnpm run sync:claude-skill`, source-of-truth banner in the canonical file —
 the harness reads real files, so a symlinked skill dir isn't reliably
 traversed). No always-on rule shipped (deferred; recorded in
-`canvas-loop/CHANGELOG.md`). See `canvas-loop/CHANGELOG.md`.
+`dapple/CHANGELOG.md`). See `dapple/CHANGELOG.md`.
 
 - Standard Claude Code plugin layout so it can be installed anywhere; wired
   into this repo's `.claude/` so sessions here get it.
-- **Skill `canvas-loop-sketch`**: when to reach for it (visual/interactive
+- **Skill `dapple-sketch`**: when to reach for it (visual/interactive
   figure work, agent needs to SEE output), the TEA contract by reference
   (points at TEA.md — no duplication, per skill-body-not-deduped memory),
   the run→Read-transcript loop, events-as-tests, gallery conventions.
@@ -123,14 +123,14 @@ traversed). No always-on rule shipped (deferred; recorded in
 
 **Status (2026-07-14): shipped** — six exercises migrated into the schema;
 `gallery check` CLI + `pnpm run gallery:check` enforce determinism + lint. See
-`canvas-loop/CHANGELOG.md`.
+`dapple/CHANGELOG.md`.
 
 Purpose: exercises (agent-made examples) are how the library gets evaluated
 and evolved — save them with enough history/metadata to understand
 performance across time, tasks, and models.
 
 ```
-canvas-loop/gallery/
+dapple/gallery/
   README.md                 schema + how to add an exercise
   <slug>/                   e.g. fjord-tides/
     task.md                 the exact prompt the agent received
@@ -150,7 +150,7 @@ canvas-loop/gallery/
   sources + metadata keeps the corpus reviewable and light. (Trade-off
   noted: reproducing *old* outputs requires checking out the old harness
   commit — acceptable; runs.jsonl records what was observed at the time.)
-- `canvas-loop gallery check` CLI: renders every gallery sketch, asserts
+- `dapple gallery check` CLI: renders every gallery sketch, asserts
   run-twice determinism, lints them, and appends nothing (read-only check;
   suitable for the package test step).
 - **Migrate the five existing experiments** (orbit, particles ×2, clock,
@@ -161,7 +161,7 @@ canvas-loop/gallery/
 
 **Status (2026-07-14): snapshot event shipped**; contact-sheet / golden
 assertions / protractor / `lineJoin` remain deferred (issue notes). See
-`canvas-loop/CHANGELOG.md`.
+`dapple/CHANGELOG.md`.
 
 - **Scripted snapshot event**: `{frame, type: "snapshot", label?}` in events
   files — captures without perturbing state. (Do now; gallery examples
@@ -172,7 +172,7 @@ assertions / protractor / `lineJoin` remain deferred (issue notes). See
 ## Execution order
 
 **Status (2026-07-14): all seven steps executed** (per-track detail in
-`canvas-loop/CHANGELOG.md`).
+`dapple/CHANGELOG.md`).
 
 1. Package move + subpath split + import migration (biggest churn first,
    everything else lands on the new layout).

@@ -1,5 +1,5 @@
 # Shapes and paths
-<!-- Produced from canvas-loop/facts/draw-shapes.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-shapes.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient`.
 

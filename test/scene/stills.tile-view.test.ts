@@ -1,5 +1,5 @@
 // Which tiles of a built still the under layer shows
-// (plan:canvas-loop-tiles-phase2.subplan, Track 2): the level nearest the zoom in
+// (plan:dapple-tiles-phase2.subplan, Track 2): the level nearest the zoom in
 // log2, clamped to the levels; the tiles a box covers plus one of margin,
 // through the same per-level transform the layer places; nearest the center
 // first.

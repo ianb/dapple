@@ -2,7 +2,7 @@
 // you took it so it does not jump to the pointer; move to carry it; release
 // to throw it with the last move's velocity. `r` puts it back. Linked from
 // README.md "Worked example" and docs/input-messages.md.
-import type { DeepReadonly, KeysDecl, Msg, PointerMsg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, KeysDecl, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 320 };
 export const keys: KeysDecl = { use: ["r"], hint: "R resets the ball" };

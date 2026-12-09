@@ -1,4 +1,4 @@
-// Text runs measured as one line (plan:canvas-loop-layout-text-hits.subplan,
+// Text runs measured as one line (plan:dapple-layout-text-hits.subplan,
 // chunk C1): the width is the sum of each run's width in its own font, the box
 // is the base size's line box, and runs a text cannot draw throw at the call.
 import assert from "node:assert/strict";

@@ -16,8 +16,8 @@ type Px = readonly (readonly [number, number, number, number])[];
 /** A run directory: a transcript saying `frames` at `fps`, and a PNG per given frame number (3 × 2 pixels, row-major). */
 function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Px>>]): string {
   const [frames, fps, pngs] = args;
-  const dir = mkdtempSync(join(tmpdir(), "cl-animate-"));
-  writeFileSync(join(dir, "transcript.md"), `# canvas-loop transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- fps: ${fps}\n- frames: ${frames}\n- canvas: 3x2\n`);
+  const dir = mkdtempSync(join(tmpdir(), "dapple-animate-"));
+  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- fps: ${fps}\n- frames: ${frames}\n- canvas: 3x2\n`);
   for (const [n, px] of Object.entries(pngs)) {
     const c = new Canvas(3, 2);
     const ctx = c.getContext("2d");
@@ -92,7 +92,7 @@ test("the muxer keeps the encoder's ICC profile once, pads odd chunks, and refus
 test("animate refuses a fractional nearest scale and a directory without a transcript", async () => {
   const dir = runDir(1, 10, { 0: [R, R, R, R, R, R] });
   await assert.rejects(animate({ dir, out: join(dir, "a.webp"), scale: 1.5, nearest: true }), /whole-number --scale/u);
-  await assert.rejects(animate({ dir: mkdtempSync(join(tmpdir(), "cl-empty-")), out: join(dir, "b.webp") }), /transcript\.md not found/u);
+  await assert.rejects(animate({ dir: mkdtempSync(join(tmpdir(), "dapple-empty-")), out: join(dir, "b.webp") }), /transcript\.md not found/u);
 });
 
 test("animate refuses a failed run, and frames that change size", async () => {

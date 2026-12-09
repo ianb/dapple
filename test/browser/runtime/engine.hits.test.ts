@@ -1,5 +1,5 @@
 // Which scene the browser runtime hit-tests a pointer message against
-// (plan:canvas-loop-layout-text-hits.subplan, chunk B2): the scene of the state
+// (plan:dapple-layout-text-hits.subplan, chunk B2): the scene of the state
 // at the end of the last frame run, as headless. The last draw's scene counts
 // when it was drawn from that state (a still figure keeps its constructor's
 // draw); a paused draw does not, and a state with no draw is recorded again,
@@ -155,7 +155,7 @@ test("a recorded shift double-click replays headless to the same messages, click
   assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [1, 1, 2, 2]);
 });
 
-// Wheel and pinch (plan:canvas-loop-wheel-and-pinch, B2): one recorded line per
+// Wheel and pinch (plan:dapple-wheel-and-pinch, B2): one recorded line per
 // call, unrounded, built only from the gesture's own fields; each line parses
 // back and replays to the message the browser folded. An undeclared gesture
 // throws; a sample that could not replay is dropped.

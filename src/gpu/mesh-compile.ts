@@ -1,4 +1,4 @@
-// The mesh path's compiled form (plan canvas-loop-zoom-and-tile-cost, Track
+// The mesh path's compiled form (plan dapple-zoom-and-tile-cost, Track
 // 4). A picture is meshable when every node is a kind the path keeps: a flat
 // shape (solid or gradient paint, plain stroke, normal blend), `background`,
 // `at`, a `clip` whose shapes flatten to simple rings, an opaque normal group

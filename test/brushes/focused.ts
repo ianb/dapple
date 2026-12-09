@@ -1,5 +1,5 @@
 // Brushed contours at the edges of the contour contract
-// (canvas-loop-gpu-brushes.subplan.md): shorter than one step, a closed
+// (dapple-gpu-brushes.subplan.md): shorter than one step, a closed
 // rectangle, duplicate consecutive points, a closed polygon that already ends
 // at its start, a length of 2.85 at step 0.3, every pressure form, wobble
 // on open and closed contours, a rotated, scaled call, a sample at a corner,

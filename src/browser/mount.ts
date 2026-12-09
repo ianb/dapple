@@ -1,4 +1,4 @@
-// The imperative browser figure API — the `@ianbicking/canvas-loop/browser`
+// The imperative browser figure API — the `@ianb/dapple/browser`
 // subpath. `mountSketch(mount, opts)` builds a complete figure (canvas +
 // optional transport toolbar + optional declaration-generated param panel)
 // inside a host element and returns its teardown, which also carries the
@@ -17,7 +17,7 @@
 // dependency-isolation test enforces it), and NO runtime <style> injection —
 // hosts with a strict CSP import the stylesheet instead:
 //
-//   import "@ianbicking/canvas-loop/browser/figure.css";
+//   import "@ianb/dapple/browser/figure.css";
 import type { CanvasSize, ControlBox } from "../core/tea.js";
 import { coerceModule } from "./coerce-module.js";
 import { buildControls, ControlOverlay } from "./controls.js";
@@ -71,8 +71,8 @@ export interface AttachSketchOptions {
   today?: string;
   /**
    * Still name → `{ tiles }`, the URL of the tile directory (ending in `/`) the host built of that still:
-   * `<tiles><k>/<col>-<row>.webp` (plan:canvas-loop-tiles-phase2.subplan). A frame that places one of them
-   * `under: true` shows its tiles beneath a transparent canvas (`.cl-under`). Absent: every still draws live.
+   * `<tiles><k>/<col>-<row>.webp` (plan:dapple-tiles-phase2.subplan). A frame that places one of them
+   * `under: true` shows its tiles beneath a transparent canvas (`.dapple-under`). Absent: every still draws live.
    */
   stillImages?: Readonly<Record<string, StillImage>>;
   onFrame: (frame: number) => void;
@@ -137,7 +137,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     state.under?.hide();
     if (state.reported || state.torn) return;
     state.reported = true;
-    if (opts.onError === undefined) console.error("canvas-loop: figure failed", error);
+    if (opts.onError === undefined) console.error("dapple: figure failed", error);
     else opts.onError(error);
   };
   const report = (error: unknown): void => {
@@ -390,7 +390,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
       if (torn) return;
       const showPanel = opts.panel ?? Object.keys(decl).length > 0;
       // No panel shown: nothing to rebuild when a param changes.
-      renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "cl-", exclude: excluded })) : (): void => {};
+      renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "dapple-", exclude: excluded })) : (): void => {};
       // A restart resets the params: the host hears the reset values, as it hears any change.
       const restarted = (): void => {
         // The restart dropped any host write still waiting for a frame.
@@ -412,7 +412,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     .catch((error: unknown) => {
       // Building the panel failed: the figure stops, and the host hears it once.
       attached.teardown();
-      if (opts.onError === undefined) console.error("canvas-loop: figure failed", error);
+      if (opts.onError === undefined) console.error("dapple: figure failed", error);
       else opts.onError(error);
     });
   const dispose = (): void => {
@@ -436,7 +436,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     // A whole-number step refuses an off-step value, as the panel's typed field does.
     if (param?.type === "number" && param.step !== undefined && Number.isInteger(param.step) && typeof value === "number" && !Number.isInteger((value - param.min) / param.step)) {
-      console.warn(`canvas-loop: ignoring param "${name}" — ${value} is off its step ${param.step}`);
+      console.warn(`dapple: ignoring param "${name}" — ${value} is off its step ${param.step}`);
       return;
     }
     if (param !== undefined && checkParam(param, value).ok) hostPending.add(name);
@@ -446,7 +446,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     if (torn) return;
     unlock();
     if (!Object.hasOwn(decl, name) || decl[name]?.type !== "trigger") {
-      console.warn(`canvas-loop: ignoring trigger "${name}" — the sketch declares no such trigger param`);
+      console.warn(`dapple: ignoring trigger "${name}" — the sketch declares no such trigger param`);
       return;
     }
     whenRunning(() => attached.runtime?.trigger(name));

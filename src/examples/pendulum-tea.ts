@@ -5,7 +5,7 @@
 // a snapshot 60·T ticks after a release, with T the small-angle period
 // 2π√(L/g), checks the swing: the bob is back within a hair of where it
 // started. Linked from docs/contract.md.
-import type { DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianb/dapple";
 
 export const params = {
   length: { type: "number", min: 0.3, max: 1.6, step: 0.05, default: 1.2, label: "Length (m)" },

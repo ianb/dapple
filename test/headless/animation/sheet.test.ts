@@ -10,8 +10,8 @@ import { borrowedNote, captureFor, parseCrop, parseFrameList, pickFrames, sheet 
 /** A run directory of 80 × 60 frames, each one solid gray level per given frame number; `frames` in the transcript when given. */
 function runDir(...args: [captures: readonly number[], frames?: number]): string {
   const [captures, frames] = args;
-  const dir = mkdtempSync(join(tmpdir(), "cl-sheet-"));
-  if (frames !== undefined) writeFileSync(join(dir, "transcript.md"), `# canvas-loop transcript\n\n- fps: 12\n- frames: ${frames}\n`);
+  const dir = mkdtempSync(join(tmpdir(), "dapple-sheet-"));
+  if (frames !== undefined) writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- fps: 12\n- frames: ${frames}\n`);
   for (const n of captures) {
     const c = new Canvas(80, 60);
     const ctx = c.getContext("2d");
@@ -86,7 +86,7 @@ test("a crop shows the same region of each frame, and one outside the frame is r
 
 test("a failed run's sheet stops before the frame it failed on", async () => {
   const dir = runDir([0, 30], 90);
-  writeFileSync(join(dir, "transcript.md"), "# canvas-loop transcript\n\n- fps: 12\n- frames: 90\n\nframe 35: error in draw: TypeError: x is undefined\n");
+  writeFileSync(join(dir, "transcript.md"), "# dapple transcript\n\n- fps: 12\n- frames: 90\n\nframe 35: error in draw: TypeError: x is undefined\n");
   const r = await sheet({ dir, out: join(dir, "s.png"), frames: [34] });
   assert.deepEqual(r.cells, [{ frame: 34, capture: 30 }]);
   await assert.rejects(sheet({ dir, out: join(dir, "t.png"), frames: [80] }), /the run failed at frame 35/u);

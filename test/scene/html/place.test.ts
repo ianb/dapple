@@ -1,4 +1,4 @@
-// Where a popup and a button group go (plan:canvas-loop-html-layer, D3): one
+// Where a popup and a button group go (plan:dapple-html-layer, D3): one
 // pure function in one unit for every input.
 import assert from "node:assert/strict";
 import { test } from "node:test";

@@ -1,4 +1,4 @@
-// View-sized cache budgets (plan:canvas-loop-memory, Track 8): a picture 20
+// View-sized cache budgets (plan:dapple-memory, Track 8): a picture 20
 // views wide panned across and back keeps its mesh buffers and its tiles
 // within six views' worth (or the floor), drops what it panned away from, and
 // draws the same bytes as a fresh renderer when it comes back.

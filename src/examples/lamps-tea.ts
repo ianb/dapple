@@ -5,7 +5,7 @@
 // state: it keeps the frame only while a lamp is warming, then returns the
 // same model. Linked from docs/draw-basics.md (`tween`) and
 // docs/draw-pictures.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
 
 export const canvas = { width: 520, height: 320 };
 

@@ -36,7 +36,7 @@ export interface RunMeta {
 
 function renderHeader(meta: RunMeta): string {
   return [
-    "# canvas-loop transcript",
+    "# dapple transcript",
     "",
     `- sketch: \`${meta.sketchPath}\``,
     `- seed: ${meta.seed}`,

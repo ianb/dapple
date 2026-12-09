@@ -9,9 +9,9 @@
 // (`v.popup`) at that spot; the `cmd` text param stands in for a page that
 // streams params.
 //
-//   pnpm --dir canvas-loop run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
-import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
-import { hash } from "@ianbicking/canvas-loop/random";
+//   pnpm --dir dapple run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, Util, View } from "@ianb/dapple";
+import { hash } from "@ianb/dapple/random";
 
 export const canvas = { width: 1440, height: 900 };
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to pan, pinch to zoom" };

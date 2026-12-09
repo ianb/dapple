@@ -1,11 +1,11 @@
 // The page `cli perf` drives (headless/perf/): one sketch mounted as a live
 // page mounts it (the figure engaged from the start), with the runtime's perf
-// probe on and a harness on `globalThis.__canvasLoopPerf` that the tool calls
+// probe on and a harness on `globalThis.__dapplePerf` that the tool calls
 // over the DevTools protocol: `begin` and `end` bracket a measured run,
 // `phase` labels its parts, `setParam` and `trigger` are `mountSketch`'s own
 // (what a live page's handle calls). It keeps animation-frame times, long animation frames with their
 // script attribution, and the probe's frames, presents and inputs. The page
-// sets `__canvasLoopPerf` before this bundle loads (perf-probe.ts reads it).
+// sets `__dapplePerf` before this bundle loads (perf-probe.ts reads it).
 import { coerceModule, DEFAULT_CANVAS, mountSketch } from "./mount.js";
 import type { MountedSketch, SceneFigure } from "./mount.js";
 import { PerfProbe } from "./perf-probe.js";
@@ -29,10 +29,10 @@ interface Harness {
 
 /** The harness, holding the probe that perf-probe.ts made from the page's config as this bundle loaded. */
 function harness(): Harness {
-  const config: unknown = Reflect.get(globalThis, "__canvasLoopPerf");
+  const config: unknown = Reflect.get(globalThis, "__dapplePerf");
   const made: unknown = typeof config === "object" && config !== null ? Reflect.get(config, "probe") : undefined;
   const h: Harness = { probe: made instanceof PerfProbe ? made : undefined, ready: false, errors: [], warnings: [], begin: () => {}, phase: () => {}, setParam: () => {}, trigger: () => {}, end: () => {}, canvas: () => {} };
-  Reflect.set(globalThis, "__canvasLoopPerf", h);
+  Reflect.set(globalThis, "__dapplePerf", h);
   return h;
 }
 

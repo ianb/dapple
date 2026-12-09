@@ -10,8 +10,8 @@ export class DeterminismError extends Error {
   constructor(options: { api: string; use?: string }) {
     super(
       options.use === undefined
-        ? `${options.api}() is unavailable inside canvas-loop sketches: sketch code runs synchronously; it cannot schedule work. Keep what should happen later in the model and do it on a later tick.`
-        : `${options.api}() is unavailable inside canvas-loop sketches — runs are deterministic. Use ${options.use} instead.`,
+        ? `${options.api}() is unavailable inside dapple sketches: sketch code runs synchronously; it cannot schedule work. Keep what should happen later in the model and do it on a later tick.`
+        : `${options.api}() is unavailable inside dapple sketches — runs are deterministic. Use ${options.use} instead.`,
     );
   }
 }
@@ -41,7 +41,7 @@ export class UnhandledMsgError extends Error {
 export class CliError extends Error {
   name = "CliError";
   constructor(options: { detail: string }) {
-    super(`canvas-loop: ${options.detail}`);
+    super(`dapple: ${options.detail}`);
   }
 }
 
@@ -49,7 +49,7 @@ export class CliError extends Error {
 export class AnimationError extends Error {
   name = "AnimationError";
   constructor(options: { detail: string }) {
-    super(`canvas-loop animate: ${options.detail}`);
+    super(`dapple animate: ${options.detail}`);
   }
 }
 
@@ -57,7 +57,7 @@ export class AnimationError extends Error {
 export class SheetError extends Error {
   name = "SheetError";
   constructor(options: { detail: string }) {
-    super(`canvas-loop sheet: ${options.detail}`);
+    super(`dapple sheet: ${options.detail}`);
   }
 }
 
@@ -65,6 +65,6 @@ export class SheetError extends Error {
 export class PartmapError extends Error {
   name = "PartmapError";
   constructor(options: { detail: string }) {
-    super(`canvas-loop partmap: ${options.detail}`);
+    super(`dapple partmap: ${options.detail}`);
   }
 }

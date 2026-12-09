@@ -1,5 +1,5 @@
 # Making something glow
-<!-- Produced from canvas-loop/facts/effect-glow.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/effect-glow.yaml at threshold topic; edit the base, not this file. -->
 
 `effects: { glow }`, `material: { emissive: 1 }`, `v.light`.
 

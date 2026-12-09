@@ -290,7 +290,7 @@ export class Runtime {
     if (this.#errored) return;
     this.#errored = true;
     if (this.#onError !== undefined) this.#onError(error);
-    else console.error("canvas-loop: sketch frame threw; loop stopped", error);
+    else console.error("dapple: sketch frame threw; loop stopped", error);
   }
 
   #doFrame(): void {

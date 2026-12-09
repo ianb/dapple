@@ -77,7 +77,7 @@ export function placePiece(s: LinShape, a: { tx: number; ty: number; cut: R }): 
 /**
  * `p` with its `rect` when it is one ring once around an axis-aligned rectangle (its edges run along the
  * rectangle's sides, its area is the rectangle's): such a piece needs no atlas cell, its coverage being each
- * pixel's overlap with it (plan:canvas-loop-memory, Track 13; a full-view background took 98% of an atlas page).
+ * pixel's overlap with it (plan:dapple-memory, Track 13; a full-view background took 98% of an atlas page).
  * The bounds are in the piece's own pixels, computed as the atlas's edges are (atlas.ts `edgeData`).
  */
 export function rectPiece(p: Piece): Piece {

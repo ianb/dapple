@@ -2,8 +2,8 @@
 // sketch sees the viewer's local date. Own process, so the fake DOM stays contained.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mountSketch } from "@ianbicking/canvas-loop/browser";
-import type { Util } from "@ianbicking/canvas-loop";
+import { mountSketch } from "@ianb/dapple/browser";
+import type { Util } from "@ianb/dapple";
 import { localToday } from "../../src/core/today.js";
 import { FakeElement, asHTMLElement, fakeGpu, settle } from "../fake-dom.js";
 

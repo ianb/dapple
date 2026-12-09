@@ -22,7 +22,7 @@
 // white, blended with `multiply`, then darkens it everywhere except where a
 // lamp's point light reaches. (Lighting the cached pictures directly would
 // replay all their shapes every frame.)
-import type { DeepReadonly, Drawing, Msg, Picture, ParamValues, ParamsDecl, RootDrawing, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, Picture, ParamValues, ParamsDecl, RootDrawing, View } from "@ianb/dapple";
 import { actAt } from "./file-room-act-tea.js";
 import { clerk } from "./file-room-clerk-tea.js";
 import { openDrawer } from "./file-room-drawer-tea.js";

@@ -1,5 +1,5 @@
 // The scene the browser runtime hit-tests a pointer message against
-// (plan:canvas-loop-layout-text-hits.subplan, Track B), the same as headless:
+// (plan:dapple-layout-text-hits.subplan, Track B), the same as headless:
 // for a message at frame N, the scene of the state at the end of frame N−1;
 // none at frame 0. The last draw's scene counts when it was drawn from that
 // state, so a still figure keeps its constructor's draw. Otherwise (a paused

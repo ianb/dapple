@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 // export resolves for a consumer and that a server render never touches a
 // canvas. JSX is avoided here (plain `createElement`) so the test runs under
 // tsx regardless of the ambient jsx runtime config.
-import { SketchFigure } from "@ianbicking/canvas-loop/react";
+import { SketchFigure } from "@ianb/dapple/react";
 import { asPlaygroundModule } from "../src/browser/sketch-types.js";
 import * as orbit from "../src/examples/orbit-tea.js";
 import * as brushes from "../src/examples/brushes-tea.js";
@@ -30,7 +30,7 @@ test("renderToString(<SketchFigure/>) does not throw and does not render a canva
   assert.doesNotThrow(() => {
     html = renderToString(createElement(SketchFigure, { module: orbitModule }));
   }, "server render must not touch window/document/canvas");
-  assert.match(html, /cl-placeholder/, "server render emits the placeholder div");
+  assert.match(html, /dapple-placeholder/, "server render emits the placeholder div");
   assert.doesNotMatch(html, /<canvas/, "server render must not emit a canvas element");
 });
 
@@ -52,7 +52,7 @@ test("renderToString is safe with controls, recorder, and controlled params enab
 // Prop-plumbing without a DOM: the controlled/uncontrolled value resolution and
 // the declaration → control mapping are pure, so they are exercised directly.
 // Full controlled dispatch (host change → runtime.setParam → param event) needs
-// the browser and is exercised on the dev demo page (dev/canvas-loop.html).
+// the browser and is exercised on the dev demo page (dev/dapple.html).
 test("controlled params override declaration defaults in the rendered controls", () => {
   const decl = brushesModule.params ?? {};
   const values = resolveValues({ decl, overrides: { weight: 30, brush: "chalk" } });

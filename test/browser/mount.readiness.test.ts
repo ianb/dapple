@@ -3,7 +3,7 @@
 // before the device arrives. Shared fake DOM and stand-in device.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NoGpuAdapterError, NoWebGpuError, SketchMountError, attachSketch, mountSketch } from "@ianbicking/canvas-loop/browser";
+import { NoGpuAdapterError, NoWebGpuError, SketchMountError, attachSketch, mountSketch } from "@ianb/dapple/browser";
 import type { GpuLease } from "../../src/browser/scene/shared-gpu.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, fakeLease, makeModule, rafState, runFrames, settle } from "../fake-dom.js";
@@ -76,7 +76,7 @@ test("mountSketch reports NoWebGpuError once and still builds its shell", async 
   assert.ok(errors[0] instanceof NoWebGpuError);
   const container = mount.children[0];
   assert.ok(container?.find((el) => el.tagName === "canvas") !== null, "the shell is there");
-  assert.equal(container?.find((el) => el.className === "cl-params") ?? null, null, "the panel waits for a runtime that never comes");
+  assert.equal(container?.find((el) => el.className === "dapple-params") ?? null, null, "the panel waits for a runtime that never comes");
   teardown();
   assert.equal(mount.children.length, 0);
 });

@@ -1,5 +1,5 @@
 // Thin ink lines for mark-atlas.ink.gpu.test.ts
-// (canvas-loop-gpu-brushes.subplan.md, chunk 4): one row per width and
+// (dapple-gpu-brushes.subplan.md, chunk 4): one row per width and
 // pressure, each a straight line, a diagonal and a curve, at widths 0.6 and
 // 1.0 px (ratio 1). Drawn through today's View to freeze the Skia reference
 // (test/fixtures/scene-parity/ink-thin.png) and through the draft's for the

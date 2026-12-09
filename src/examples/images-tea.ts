@@ -7,7 +7,7 @@
 //     `height` are the file's, and `place` sets it down like any picture, at
 //     any scale or angle inside `v.at`, tinted or faded with `place`'s options.
 //   - the big badge is named `badge`; a click on it spins it once.
-import type { DeepReadonly, Msg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Msg, RootDrawing, Util, View } from "@ianb/dapple";
 import badge from "./images-badge.png";
 
 export const canvas = { width: 360, height: 220 };

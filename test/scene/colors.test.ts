@@ -1,4 +1,4 @@
-// Perceptual CSS colors (colors.ts), parsed by canvas-loop itself in both
+// Perceptual CSS colors (colors.ts), parsed by dapple itself in both
 // runtimes, beside the colors the runtime's 2D context parses.
 import assert from "node:assert/strict";
 import { test } from "node:test";

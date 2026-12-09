@@ -9,7 +9,7 @@
 //
 // `update` never repeats `draw`'s position math, and the events file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.
-import type { DeepReadonly, Drawing, Msg, Picture, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, Picture, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 340 };
 

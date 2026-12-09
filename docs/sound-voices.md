@@ -1,5 +1,5 @@
 # Sound: voices and instruments
-<!-- Produced from canvas-loop/facts/sound-voices.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/sound-voices.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise`.
 

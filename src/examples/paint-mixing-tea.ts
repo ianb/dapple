@@ -4,7 +4,7 @@
 // yellow glaze mixes into the orange. The hills and grass jitter each
 // bristle's and dab's color. Linked from docs/brush-strokes.md
 // and docs/brush-gestures.md.
-import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianb/dapple";
 
 export const canvas = { width: 420, height: 280 };
 

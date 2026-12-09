@@ -1,4 +1,4 @@
-// Paint bodies (plan:canvas-loop-oil-paint-effects): one horizontal stroke on a transparent
+// Paint bodies (plan:dapple-oil-paint-effects): one horizontal stroke on a transparent
 // target, even pressure, fixed seed, checked by its pixels. Each check has a control that must
 // fail it. The bristle goldens (mark-atlas.bristle.gpu.test.ts) hold the bristle-lines path.
 import assert from "node:assert/strict";

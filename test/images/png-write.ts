@@ -107,7 +107,7 @@ function srgbCurveTag(): Buffer {
 
 /** An ICC display profile with sRGB's colorants and curve: what an encoder writes for an ordinary sRGB image. */
 export function srgbProfile(): Buffer {
-  return profileWith({ colorants: SRGB_COLORANTS, name: "canvas-loop fixture: sRGB", curve: srgbCurveTag() });
+  return profileWith({ colorants: SRGB_COLORANTS, name: "dapple fixture: sRGB", curve: srgbCurveTag() });
 }
 
 function profileWith(a: { colorants: readonly [Xyz, Xyz, Xyz]; name: string; curve: Buffer }): Buffer {

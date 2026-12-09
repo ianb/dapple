@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-export const canvasLoopRoot = new URL("../../", import.meta.url);
+export const dappleRoot = new URL("../../", import.meta.url);
 
-/** A file under canvas-loop/, as text. */
-export const read = (path: string): string => readFileSync(new URL(path, canvasLoopRoot), "utf8");
+/** A file under dapple/, as text. */
+export const read = (path: string): string => readFileSync(new URL(path, dappleRoot), "utf8");
 
 /** The body of `export interface <name> … {` in `source`, to its closing brace at column 0. */
 export function interfaceBody(source: string, name: string): string {

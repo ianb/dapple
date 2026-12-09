@@ -7,7 +7,7 @@
 // React `<ParamControls>` so both UIs render an identical control set.
 //
 // `classPrefix` selects the CSS vocabulary: the playground uses the bare names
-// (its own page stylesheet), figure embeds pass "cl-" to match figure.css —
+// (its own page stylesheet), figure embeds pass "dapple-" to match figure.css —
 // the same classes <ParamControls> renders.
 import type { ControlBox, ParamsDecl, ParamValues } from "../core/tea.js";
 import type { ControlModel } from "./controls-model.js";
@@ -18,7 +18,7 @@ export interface ControlDeps {
   values: ParamValues<ParamsDecl>;
   onParam: (name: string, value: number | boolean | string) => void;
   onTrigger: (name: string) => void;
-  /** CSS class prefix ("" for the playground styles, "cl-" for figure.css). */
+  /** CSS class prefix ("" for the playground styles, "dapple-" for figure.css). */
   classPrefix?: string;
   /** Params whose inputs sit over the canvas instead (`v.control`): left out of the panel. */
   exclude?: ReadonlySet<string>;
@@ -284,9 +284,9 @@ export class ControlOverlay {
       if (model === undefined) continue;
       let input = this.#inputs.get(name);
       if (input === undefined) {
-        input = bareInput({ model, ...this.#handlers, prefix: "cl-" });
+        input = bareInput({ model, ...this.#handlers, prefix: "dapple-" });
         const { element } = input;
-        element.className = `${element.className} cl-overlay-input`.trim();
+        element.className = `${element.className} dapple-overlay-input`.trim();
         element.style.position = "absolute";
         element.style.boxSizing = "border-box";
         element.style.margin = "0";

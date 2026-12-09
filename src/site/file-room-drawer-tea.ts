@@ -2,7 +2,7 @@
 // index cards seen from above (with a gap where a card was taken or will go),
 // and the face, which grows and drops as it comes out. The parts are cached
 // pictures placed at a few quantized sizes; the clerk's hand follows `pullAt`.
-import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Vec2, View } from "@ianb/dapple";
 import { K, type Stop, slotOf } from "./file-room-layout-tea.js";
 import { cardIndex, cardX, facePicture, trayPicture } from "./file-room-room-tea.js";
 import { cabAt } from "./file-room-layout-tea.js";

@@ -1,11 +1,11 @@
-// The HTML layer over a figure's canvas (plan:canvas-loop-html-layer, track D):
+// The HTML layer over a figure's canvas (plan:dapple-html-layer, track D):
 // one element per `popup` and `buttons` key, kept across frames while the key
 // returns, synced from the frame on screen (the surface's `onHtml`). Each
 // node sits where its canvas anchor maps to as shown, placed by the pure
 // function in scene/html/place.ts in CSS pixels. A press, a `#msg:` link and
 // a close reach the runtime as `html` messages. Focus, selection, scroll and
 // hover stay in the DOM: they are not the model's. figure.css styles it, its
-// `--cl-card-*` and `--cl-button-*` variables theme it.
+// `--dapple-card-*` and `--dapple-button-*` variables theme it.
 import type { HtmlMsg } from "../../core/tea.js";
 import { anchorShown, placeButtons, placePopup } from "../../scene/html/place.js";
 import type { ButtonsSpec, HtmlPlaced, PopupSpec } from "../../scene/html/nodes.js";
@@ -66,7 +66,7 @@ export class HtmlLayer {
     this.#images = a.images ?? {};
     // Made now, so the figure's focus and wheel wiring can hold it; put in the page only when a frame first draws an HTML node.
     this.element = document.createElement("div");
-    this.element.className = "cl-html";
+    this.element.className = "dapple-html";
   }
 
   /** The runtime the layer's messages go to. */
@@ -85,7 +85,7 @@ export class HtmlLayer {
     try {
       this.#sync(placed);
     } catch (error) {
-      console.error("canvas-loop: the HTML layer failed to show a frame's popups and buttons", error);
+      console.error("dapple: the HTML layer failed to show a frame's popups and buttons", error);
     }
   }
 
@@ -189,17 +189,17 @@ export class HtmlLayer {
     let e = this.#entries.get(spec.key);
     if (e?.kind !== "popup") {
       const root = document.createElement("section");
-      root.className = "cl-popup";
+      root.className = "dapple-popup";
       root.setAttribute("aria-label", spec.key);
       // Focusable by a press: a press on its words keeps focus in the figure, so the figure stays engaged (keys/engage.ts).
       root.tabIndex = -1;
       const close = document.createElement("button");
       close.type = "button";
-      close.className = "cl-popup-close";
+      close.className = "dapple-popup-close";
       close.setAttribute("aria-label", "Close");
       close.textContent = "×";
       const body = document.createElement("div");
-      body.className = "cl-popup-body";
+      body.className = "dapple-popup-body";
       root.append(close, body);
       const entry: PopupEntry = { kind: "popup", root, body, close, spec, shown: undefined };
       // As a button's press, a press on the close keeps focus where it was.
@@ -237,7 +237,7 @@ export class HtmlLayer {
       },
       (error: unknown) => {
         // Offline after a deploy, say: the card still shows its words.
-        console.error("canvas-loop: the Markdown module did not load; the popup shows its source", error);
+        console.error("dapple: the Markdown module did not load; the popup shows its source", error);
         if (e.shown === source) e.body.textContent = source;
       },
     );
@@ -260,14 +260,14 @@ export class HtmlLayer {
     if (e?.kind !== "buttons" || !same) {
       if (e !== undefined) this.#drop(spec.key);
       const root = document.createElement("div");
-      root.className = "cl-buttons";
+      root.className = "dapple-buttons";
       root.setAttribute("role", "group");
       root.setAttribute("aria-label", spec.key);
       const buttons = new Map<string, HTMLButtonElement>();
       for (const item of spec.items) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "cl-button";
+        b.className = "dapple-button";
         // A press keeps focus where it was (an engaged canvas stays engaged); Tab still reaches the button.
         b.addEventListener("pointerdown", (ev) => ev.preventDefault());
         b.addEventListener("click", () => this.#send({ type: "html", event: "press", key: item.key }));
@@ -357,7 +357,7 @@ function attr(...[el, name, value]: [Element, string, string | undefined]): void
 
 /** Whether a plain wheel over a popup's body would scroll that body (it then keeps the wheel). */
 export function cardScrolls(e: WheelEvent): boolean {
-  const body = typeof Element !== "undefined" && e.target instanceof Element ? e.target.closest(".cl-popup-body") : null;
+  const body = typeof Element !== "undefined" && e.target instanceof Element ? e.target.closest(".dapple-popup-body") : null;
   if (body === null || !(body instanceof HTMLElement)) return false;
   if (e.deltaY > 0) return body.scrollTop + body.clientHeight < body.scrollHeight - 1;
   if (e.deltaY < 0) return body.scrollTop > 0;

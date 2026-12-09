@@ -1,6 +1,6 @@
 // Bind groups kept between frames, by the identity of what they bind: the
 // layout, and per binding a texture (bound as its whole view) or a buffer
-// range. A frame made about 690 (plan:canvas-loop-memory, Track 14); a warm
+// range. A frame made about 690 (plan:dapple-memory, Track 14); a warm
 // frame whose textures come back from the pool and whose arena slices land
 // where they did makes none. Identities are numbers never reused, so a group
 // that binds a destroyed texture or buffer (pool trim, image eviction, arena

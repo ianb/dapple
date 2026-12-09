@@ -1,13 +1,13 @@
-# Writing a canvas-loop sketch
-<!-- Produced from canvas-loop/facts/ at threshold topic; edit the base, not this file. -->
+# Writing a dapple sketch
+<!-- Produced from dapple/facts/ at threshold topic; edit the base, not this file. -->
 
 Read this file whole before writing a sketch; the [Index](#index) lists the rest.
 
-Before each read or search of the canvas-loop docs, write a line `Looking for: <what you need>`.
+Before each read or search of the dapple docs, write a line `Looking for: <what you need>`.
 
 ## Sketches
 
-A canvas-loop sketch follows The Elm Architecture (TEA). It is a pure fold:
+A dapple sketch follows The Elm Architecture (TEA). It is a pure fold:
 `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
 model. State changes only when `update` returns a new `Model`. Types, a
 runtime deep-freeze, a double-run byte-diff and lint enforce this.
@@ -17,8 +17,8 @@ Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
 
 ## The contract
 
-A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
-pure helper modules `@ianbicking/canvas-loop/motion`, `/random`,
+A TEA sketch imports **only** `@ianb/dapple` (types only), the
+pure helper modules `@ianb/dapple/motion`, `/random`,
 `/geometry`, `/color`, `/creature` and `/pixel` (values; see
 [Motion helpers](motion.md) and [Helpers](helpers.md)) and, for a large
 sketch, sibling helper
@@ -26,7 +26,7 @@ files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
 applies to them too). It exports:
 
 ```ts
-import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
 export const canvas = { width: 500, height: 400 };                 // optional (default 400×300)
@@ -148,11 +148,11 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 
 ## Index
 
-- **contract**: type checks, `Util` details, each frame, the events file, its lint, an example, the types helpers `import type` from `@ianbicking/canvas-loop` (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../README.md#examples)
+- **contract**: type checks, `Util` details, each frame, the events file, its lint, an example, the types helpers `import type` from `@ianb/dapple` (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../README.md#examples)
 - **input-messages**: pointer, wheel and pinch messages, the `gestures` export, activity, engagement. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
 - **input-params**: each param kind with its options; inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
 - **input-hits**: which frame a click hits, naming a clip, headless vs browser. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
-- **embed-html**: the default export, mounting, page controls, the log, key states. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
+- **embed-html**: the default export, mounting, page controls, the log, key states. Names: `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: what a drawing may hold, common mistakes, other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
@@ -162,7 +162,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **draw-pictures**: before animating pictures or when a warning names one: size, version cost, raw pixels, moving one, recipes. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
 - **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
 - **stills**: when a large still backdrop is slow: frame shape, contents, image. Names: `stills` export, `v.still`, `under: true` → [stills.md](stills.md)
-- **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit` → [motion.md](motion.md)
+- **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit` → [motion.md](motion.md)
 - **animation-principles**: work in progress: lively motion, settles, hops, loops, review. Names: `cli sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
 - **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
 - **references**: familiar figures from image-model pictures: when, the method, checks, requests, posing. Names: `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)

@@ -16,8 +16,8 @@
 //
 // The events file drags the meadow left while the boat sails, then waits for
 // the boat to moor.
-import type { DeepReadonly, Msg, PointerMsg, RootDrawing, StillView, StillsDecl, Util, View } from "@ianbicking/canvas-loop";
-import { rng } from "@ianbicking/canvas-loop/random";
+import type { DeepReadonly, Msg, PointerMsg, RootDrawing, StillView, StillsDecl, Util, View } from "@ianb/dapple";
+import { rng } from "@ianb/dapple/random";
 
 export const canvas = { width: 480, height: 320 };
 

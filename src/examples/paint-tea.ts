@@ -4,7 +4,7 @@
 // not the whole page, and each frame draws one picture plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
 // docs/draw-pictures.md.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
 
 const COLORS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
 

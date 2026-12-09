@@ -37,7 +37,7 @@ export class SoundPlayer {
         if (this.#closed) return;
         this.#library = "failed";
         this.#dropWaiting();
-        this.#log(`canvas-loop: the sample library did not load, so sample sounds are silent (${String(error)})`);
+        this.#log(`dapple: the sample library did not load, so sample sounds are silent (${String(error)})`);
       },
     );
   }
@@ -49,13 +49,13 @@ export class SoundPlayer {
     this.#waiting = [];
     for (const { voice, due } of waiting) {
       if (performance.now() - due > LATE_MS) {
-        this.#log(`canvas-loop: sample "${voice.id}" dropped: the sample library was still loading when it was due`);
+        this.#log(`dapple: sample "${voice.id}" dropped: the sample library was still loading when it was due`);
         continue;
       }
       try {
         this.play(voice);
       } catch (error) {
-        this.#log(`canvas-loop: sample "${voice.id}" did not play (${String(error)})`);
+        this.#log(`dapple: sample "${voice.id}" did not play (${String(error)})`);
       }
     }
   }
@@ -67,7 +67,7 @@ export class SoundPlayer {
     const now = performance.now();
     const keep = this.#library === "loading" ? this.#waiting.filter(({ due }) => now - due <= LATE_MS) : [];
     for (const { voice } of this.#waiting.filter((entry) => !keep.includes(entry))) {
-      this.#log(`canvas-loop: sample "${voice.id}" dropped: the sample library was still loading when it was due`);
+      this.#log(`dapple: sample "${voice.id}" dropped: the sample library was still loading when it was due`);
     }
     this.#waiting = keep;
     if (keep.length > 0) this.#deadline = setTimeout(() => this.#dropWaiting(), LATE_MS);
@@ -95,7 +95,7 @@ export class SoundPlayer {
   play(voice: Voice): void {
     const context = this.#context;
     if (context === undefined) {
-      if (!this.#skipped) this.#log("canvas-loop: sound starts after the first click or key press on the figure");
+      if (!this.#skipped) this.#log("dapple: sound starts after the first click or key press on the figure");
       this.#skipped = true;
       return;
     }

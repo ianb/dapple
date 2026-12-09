@@ -1,4 +1,4 @@
-// The hit walk (plan:canvas-loop-layout-text-hits.subplan, chunk B1) on
+// The hit walk (plan:dapple-layout-text-hits.subplan, chunk B1) on
 // recorded scenes: topmost first, unnamed drawings never block, names nest
 // innermost first, and each hit area is what the renderer draws (fills by
 // nonzero winding, plain strokes by their stroke rings, brushed strokes by a

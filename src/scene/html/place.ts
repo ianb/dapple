@@ -1,4 +1,4 @@
-// Where an HTML node goes (plan:canvas-loop-html-layer, D3), pure, in one
+// Where an HTML node goes (plan:dapple-html-layer, D3), pure, in one
 // unit for all its inputs (CSS pixels in a browser, canvas pixels headless).
 // A popup opens on its side of the anchor, `gap` away; if it does not fit
 // there it flips to the other side, and if it fits on neither it takes the

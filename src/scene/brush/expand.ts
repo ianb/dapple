@@ -16,7 +16,7 @@
 // keeps each stroke's prepared stroke, and the GPU's `dabs` entry lays stamp
 // dabs, its `capsules` entry draws ink as a union of capsules, its `bristles`
 // entry writes bristle strips and its `smears` entry a smudge's or wet
-// stroke's dabs (canvas-loop-gpu-brushes.subplan.md).
+// stroke's dabs (dapple-gpu-brushes.subplan.md).
 import type { Contour } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
 import type { Paint } from "../../core/paint.js";
@@ -75,7 +75,7 @@ export { POINT_WORDS } from "./prepare.js";
 /**
  * One contour after `sample.ts`'s `preparePoints`, in brush space: what fixes
  * its sample indices, decided on the CPU (the contour contract,
- * canvas-loop-gpu-brushes.subplan.md).
+ * dapple-gpu-brushes.subplan.md).
  */
 export interface PreparedContour {
   /**

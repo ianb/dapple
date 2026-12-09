@@ -1,7 +1,7 @@
 // A lint fixture for test/eslint/plugin.test.ts: a sketch whose `update`
 // switch names every message type. The test lints this path with the `key`
 // case removed and hidden behind `default:`.
-import type { DeepReadonly, Drawing, Msg, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, Util, View } from "@ianb/dapple";
 
 export interface Model {
   down: boolean;

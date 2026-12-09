@@ -1,5 +1,5 @@
-// Key engagement as a pure reducer (plan:canvas-loop-figure-keys), which also
-// routes the scroll wheel (plan:canvas-loop-wheel-and-pinch). A figure whose
+// Key engagement as a pure reducer (plan:dapple-figure-keys), which also
+// routes the scroll wheel (plan:dapple-wheel-and-pinch). A figure whose
 // sketch declares keys or the wheel is in one of three shown states: "none" (not
 // running), "wants" (it takes keys, but not now) or "engaged" (keys go to it,
 // and are kept from the page). The ring, the chip and the key claim all read

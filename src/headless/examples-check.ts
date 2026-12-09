@@ -126,7 +126,7 @@ function diffDeterminism(runA: string, runB: string): string | undefined {
 }
 
 async function renderExample(prepared: Prepared, name: string): Promise<ExampleCheckEntry> {
-  const base = mkdtempSync(join(tmpdir(), "canvas-loop-examples-"));
+  const base = mkdtempSync(join(tmpdir(), "dapple-examples-"));
   try {
     const outA = join(base, "run-a");
     const outB = join(base, "run-b");

@@ -1,16 +1,16 @@
 # Brushes for strokes
-<!-- Produced from canvas-loop/facts/brush-strokes.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/brush-strokes.yaml at threshold topic; edit the base, not this file. -->
 
 `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet`.
 
 ## Brushes
 
-canvas-loop can draw with real-looking brushes, paint effects and light. A
+dapple can draw with real-looking brushes, paint effects and light. A
 brush is part of a shape's style, and it changes how **strokes** look. Fills
 stay flat.
 
 ```ts
-import type { RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { RootDrawing, Style, View } from "@ianb/dapple";
 
 const INK: Style = {
   stroke: "#1d2a44",

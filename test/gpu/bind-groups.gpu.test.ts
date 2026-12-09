@@ -1,4 +1,4 @@
-// Bind groups are kept between frames by what they bind (bind-groups.ts, plan:canvas-loop-memory, Track 14): once
+// Bind groups are kept between frames by what they bind (bind-groups.ts, plan:dapple-memory, Track 14): once
 // a scene is warm, a frame of shapes, a gradient, a clip, a blur, images, a mesh picture and text makes none, and
 // draws what an uncached renderer draws.
 import assert from "node:assert/strict";

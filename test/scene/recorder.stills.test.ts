@@ -1,4 +1,4 @@
-// `v.still` and `under` in the recorder (plan:canvas-loop-tiles, Track 1): the
+// `v.still` and `under` in the recorder (plan:dapple-tiles, Track 1): the
 // still as a sized picture recorded once, clipped to its rectangle; what its
 // draw may not do; the one frame shape `under` takes, refused by its text; the
 // frame's under placement and its matrix; and only the under occurrence taking

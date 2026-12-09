@@ -1,4 +1,4 @@
-// HTML nodes (plan:canvas-loop-html-layer, track A): `v.popup` and
+// HTML nodes (plan:dapple-html-layer, track A): `v.popup` and
 // `v.buttons` return an empty `at` node whose spec sits in a side map, as a
 // paper scope's does. The resolve walk meets the node where the sketch
 // returned it, maps its anchor through the `at` scopes around it into canvas

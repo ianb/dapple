@@ -1,4 +1,4 @@
-// Ink on the GPU as capsules (canvas-loop-gpu-brushes.subplan.md, chunk 4):
+// Ink on the GPU as capsules (dapple-gpu-brushes.subplan.md, chunk 4):
 // the capsule instances against the CPU samples (golden numbers recorded
 // before chunk 9 deleted the CPU expansion) and the ink mark's box; the
 // gate's union check against a 16×16 supersampled reference, on its synthetic

@@ -2,7 +2,7 @@
 // wants a range of tone. Each object is a flat color lit from the left, from
 // highlight to core shadow, so the scene gives both looks what they need.
 // Linked from docs/effects.md.
-import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const params = {
   look: { type: "select", options: ["plain", "wash", "hatching"], default: "wash", label: "Look" },

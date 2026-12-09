@@ -1,4 +1,4 @@
-// Bristle strokes for the GPU `bristles` entry (canvas-loop-gpu-brushes.subplan.md,
+// Bristle strokes for the GPU `bristles` entry (dapple-gpu-brushes.subplan.md,
 // chunk 7): a plain stroke, a closed loop, sharp corners (miters), a dry stroke
 // whose bristles skip, one bristle and 64, no spread and full spread, wobble,
 // a rotation and a non-uniform scale, a one-sample dot (alone and beside a

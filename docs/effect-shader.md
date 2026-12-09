@@ -1,5 +1,5 @@
 # Your own shader
-<!-- Produced from canvas-loop/facts/effect-shader.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/effect-shader.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers `effects: { shader }`: your own WGSL per pixel.
 

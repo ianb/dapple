@@ -27,7 +27,7 @@
 - id: msg-union-migrate
   kind: feature
   tier: topic
-  why: "plan:canvas-loop-wheel-and-pinch: the old names are gone, and the type check says where to look."
+  why: "plan:dapple-wheel-and-pinch: the old names are gone, and the type check says where to look."
   evidence: ["audit: migrations/msg-categories.md; src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
   needs: ["msg-union"]
   source: new
@@ -52,7 +52,7 @@
 - id: keys-export
   kind: api
   tier: core
-  why: "the cavern saucer game (2026-11-24): space paged the screen down, and no fact said how keys reach a figure in a page. From that date a sketch must declare its keys (plan:canvas-loop-figure-keys); an undeclared key never reaches update in a page, so a sketch that reads keys without this export silently gets none."
+  why: "the cavern saucer game (2026-11-24): space paged the screen down, and no fact said how keys reach a figure in a page. From that date a sketch must declare its keys (plan:dapple-figure-keys); an undeclared key never reaches update in a page, so a sketch that reads keys without this export silently gets none."
   needs: ["msg-union"]
   evidence: ["seen: cavern saucer, space scrolled the exhibit page during play", "seen: stages A–E music boxes searched src for key focus (embed-key-focus evidence)"]
   source: new
@@ -86,7 +86,7 @@
 - id: msg-clicks
   kind: rule
   tier: topic
-  why: "track G of plan:canvas-loop-small-api-additions: double-click needs a count that replays; a sketch counting by the clock would break replay."
+  why: "track G of plan:dapple-small-api-additions: double-click needs a count that replays; a sketch counting by the clock would break replay."
   evidence: ["audit: src/core/clicks.ts nextClicks; test/core/clicks.test.ts"]
   source: new
   text: |
@@ -108,7 +108,7 @@
 - id: msg-button-menu
   kind: rule
   tier: topic
-  why: "track G of plan:canvas-loop-small-api-additions; boxholder decision: keep the browser's context menu on figures and steer right-click actions to a modifier."
+  why: "track G of plan:dapple-small-api-additions; boxholder decision: keep the browser's context menu on figures and steer right-click actions to a modifier."
   evidence: ["audit: src/browser/canvas-dom.ts onDown takes every press of the primary pointer and leaves contextmenu alone"]
   source: new
   text: |
@@ -141,7 +141,7 @@
 - id: gesture-msgs
   kind: api
   tier: topic
-  why: "plan:canvas-loop-wheel-and-pinch: the two message shapes and their units."
+  why: "plan:dapple-wheel-and-pinch: the two message shapes and their units."
   evidence: ["audit: src/core/tea.ts WheelMsg, PinchMsg"]
   needs: ["msg-union"]
   source: new
@@ -156,7 +156,7 @@
 - id: gestures-export
   kind: api
   tier: topic
-  why: "plan:canvas-loop-wheel-and-pinch: without the export neither gesture reaches the sketch, which is silent in a page."
+  why: "plan:dapple-wheel-and-pinch: without the export neither gesture reaches the sketch, which is silent in a page."
   evidence: ["audit: src/headless/gestures-decl.ts parseGesturesDecl, parseEngagement; src/browser/keys/engage.ts wheelListener"]
   needs: ["gesture-msgs"]
   source: new
@@ -180,7 +180,7 @@
 - id: gesture-events
   kind: rule
   tier: topic
-  why: "plan:canvas-loop-wheel-and-pinch: the events file lines and their errors."
+  why: "plan:dapple-wheel-and-pinch: the events file lines and their errors."
   evidence: ["audit: src/headless/tea-events.ts parseGestureEvent, readGesturePoint; src/headless/gestures-decl.ts gestureEventProblems"]
   needs: ["gestures-export"]
   source: new
@@ -198,7 +198,7 @@
 - id: wheel-pinch-index
   kind: feature
   tier: index
-  why: "plan:canvas-loop-wheel-and-pinch: a sketch that does not know the export never gets the gesture."
+  why: "plan:dapple-wheel-and-pinch: a sketch that does not know the export never gets the gesture."
   source: new
   text: |
     `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages

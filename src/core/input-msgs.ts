@@ -1,4 +1,4 @@
-// Events-file lines to messages (plan:canvas-loop-wheel-and-pinch, "Message
+// Events-file lines to messages (plan:dapple-wheel-and-pinch, "Message
 // categories"): events files and browser recordings keep their line names
 // (`mousedown`, `keyup`, …); both runtimes build the `pointer` and `key`
 // messages `update` receives here, so the translation is written once.

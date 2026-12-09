@@ -1,4 +1,4 @@
-// The one shape of a frame that places a still `under: true` (plan:canvas-loop-tiles,
+// The one shape of a frame that places a still `under: true` (plan:dapple-tiles,
 // Track 1), checked on the tree `draw` returns: at most one leading plain-color
 // background; the under placement alone inside `v.at` scopes that amount to a
 // translation and a positive uniform scale, with nothing on it that changes how

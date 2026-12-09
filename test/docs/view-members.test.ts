@@ -4,11 +4,11 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { test } from "node:test";
-import { canvasLoopRoot, interfaceBody, memberNames, read } from "./tea-members.js";
+import { dappleRoot, interfaceBody, memberNames, read } from "./tea-members.js";
 
 const tea = read("src/core/tea.ts");
 /** Every `v.<name>` the sketch docs mention. */
-const docs = readdirSync(new URL("docs/", canvasLoopRoot)).filter((f) => f.endsWith(".md"));
+const docs = readdirSync(new URL("docs/", dappleRoot)).filter((f) => f.endsWith(".md"));
 const documented = new Set(docs.flatMap((f) => [...read(`docs/${f}`).matchAll(/\bv\.(\w+)/gu)].map((m) => m[1])));
 
 test("every View member is named as v.<name> in docs/", () => {

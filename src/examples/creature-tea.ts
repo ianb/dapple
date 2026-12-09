@@ -4,12 +4,12 @@
 // when they stop; faces that `blink` and `breath`e on
 // their own seeds; a smith whose hammer `strike`s with wind-up and recoil;
 // and a kite whose tail `trail`s its path. Linked from docs/helpers.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Vec2, View } from "@ianbicking/canvas-loop";
-import { blink, breath, strike, sway, trail, walkGait } from "@ianbicking/canvas-loop/creature";
-import { oklch } from "@ianbicking/canvas-loop/color";
-import { twoBone } from "@ianbicking/canvas-loop/geometry";
-import { cycle, walk } from "@ianbicking/canvas-loop/motion";
-import type { Walk } from "@ianbicking/canvas-loop/motion";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Vec2, View } from "@ianb/dapple";
+import { blink, breath, strike, sway, trail, walkGait } from "@ianb/dapple/creature";
+import { oklch } from "@ianb/dapple/color";
+import { twoBone } from "@ianb/dapple/geometry";
+import { cycle, walk } from "@ianb/dapple/motion";
+import type { Walk } from "@ianb/dapple/motion";
 
 export const canvas = { width: 520, height: 320 };
 

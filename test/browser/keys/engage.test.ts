@@ -1,10 +1,10 @@
 // Key engagement on a real attach (fake DOM): what a sketch gets, what the page
-// keeps, and what the canvas shows (plan:canvas-loop-figure-keys). Focus is not
+// keeps, and what the canvas shows (plan:dapple-figure-keys). Focus is not
 // real here: a test fires "focus" itself where the browser would.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch } from "@ianbicking/canvas-loop/browser";
-import type { KeysDecl, Msg, View } from "@ianbicking/canvas-loop";
+import { attachSketch, mountSketch } from "@ianb/dapple/browser";
+import type { KeysDecl, Msg, View } from "@ianb/dapple";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, runFrames, settle } from "../../fake-dom.js";
 
@@ -59,13 +59,13 @@ test("a sketch with no keys gets no tab stop, no chip and no keys", async () => 
 
 test("engaged: a held key is kept from the page on every repeat and reaches update once; an undeclared key passes", async () => {
   const { canvas, seen, teardown } = await attach({ use: [" "], hint: "Hold Space" });
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   assert.equal(canvas.getAttribute("tabindex"), "0");
   const before = key(" ");
   canvas.fire("keydown", before);
   assert.equal(before.prevented, false, "not engaged yet: space scrolls");
   canvas.fire("focus", {});
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged");
   const presses = [key(" ", { code: "Space" }), key(" ", { code: "Space", repeat: true }), key(" ", { code: "Space", repeat: true })];
   for (const e of presses) canvas.fire("keydown", e);
   const other = key("x");
@@ -76,9 +76,9 @@ test("engaged: a held key is kept from the page on every repeat and reaches upda
   assert.equal(other.prevented, false);
   assert.deepEqual(seen, ["key down  ", "key up  "]);
   const overlay = canvas.parent?.children[1];
-  assert.equal(overlay?.className, "cl-keys");
-  assert.equal(overlay?.getAttribute("data-cl-keys"), "engaged");
-  const pill = overlay?.children.find((c) => c.className === "cl-keys-pill");
+  assert.equal(overlay?.className, "dapple-keys");
+  assert.equal(overlay?.getAttribute("data-dapple-keys"), "engaged");
+  const pill = overlay?.children.find((c) => c.className === "dapple-keys-pill");
   assert.deepEqual(pill?.children.map((c) => c.textContent), ["", "Hold Space", "Esc"], "icon, the hint, the Esc keycap");
   assert.equal(canvas.getAttribute("aria-describedby"), pill?.getAttribute("id"));
   const added = canvas.addedListeners;
@@ -110,7 +110,7 @@ test("leaving releases held keys: Esc blurs, and the sketch hears the keyup", as
   canvas.fire("blur", {});
   runFrames(2);
   assert.deepEqual(seen, ["key down ArrowUp", "key up ArrowUp"]);
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   teardown();
 });
 
@@ -121,7 +121,7 @@ test("a frame that throws while engaged stops the keys: no tab stop, and the nex
   runFrames(2);
   await settle();
   assert.equal(errors.length, 1);
-  assert.equal(canvas.getAttribute("data-cl-keys"), "none");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "none");
   assert.equal(canvas.getAttribute("tabindex"), null, "no tab stop, and a press cannot focus it");
   const space = key(" ");
   canvas.fire("keydown", space);
@@ -138,9 +138,9 @@ test("mountSketch lays the overlay over the canvas inside the stage, in the corn
   await settle();
   const figure = mount.children[0];
   const stage = figure?.children[0];
-  assert.deepEqual(stage?.children.slice(0, 2).map((c) => c.className), ["cl-canvas", "cl-keys"]);
+  assert.deepEqual(stage?.children.slice(0, 2).map((c) => c.className), ["dapple-canvas", "dapple-keys"]);
   assert.equal(stage?.children[1]?.getAttribute("data-corner"), "top-right");
-  assert.equal(figure?.children.some((c) => c.className.startsWith("cl-keys")), false, "nothing below the canvas");
+  assert.equal(figure?.children.some((c) => c.className.startsWith("dapple-keys")), false, "nothing below the canvas");
   handle.dispose();
   const bad = sketch(undefined).raw;
   assert.throws(() => mountSketch(asHTMLElement(new FakeElement("div")), { module: { ...bad, keys: { use: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
@@ -149,9 +149,9 @@ test("mountSketch lays the overlay over the canvas inside the stage, in the corn
 test("teardown leaves a reused canvas with no key state: no ring, no description, no tab stop", async () => {
   const { canvas, teardown } = await attach({ use: [" "] });
   canvas.fire("focus", {});
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged");
   teardown();
-  assert.deepEqual(["data-cl-keys", "aria-describedby", "tabindex"].map((n) => canvas.getAttribute(n)), [null, null, null]);
+  assert.deepEqual(["data-dapple-keys", "aria-describedby", "tabindex"].map((n) => canvas.getAttribute(n)), [null, null, null]);
 });
 
 test("all keys: Ctrl+Enter and a repeated Enter do not start it; a plain Enter does", async () => {
@@ -160,10 +160,10 @@ test("all keys: Ctrl+Enter and a repeated Enter do not start it; a plain Enter d
   const chord = { ...key("Enter"), ctrlKey: true };
   canvas.fire("keydown", chord);
   canvas.fire("keydown", key("Enter", { repeat: true }));
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   assert.equal(chord.prevented, false);
   canvas.fire("keydown", key("Enter"));
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged");
   teardown();
 });
 
@@ -182,7 +182,7 @@ test("a sketch without keys leaves the host's own description and tab stop on it
 
 test("a press on the pill while the figure waits engages it; once engaged a press on it leaves", async () => {
   const { canvas, seen, teardown } = await attach({ use: [" "] });
-  const pill = canvas.parent?.children[1]?.children.find((c) => c.className === "cl-keys-pill");
+  const pill = canvas.parent?.children[1]?.children.find((c) => c.className === "dapple-keys-pill");
   const press = { isPrimary: true, prevented: false, preventDefault: () => void (press.prevented = true) };
   pill?.fire("pointerdown", press);
   assert.equal(press.prevented, true);
@@ -218,17 +218,17 @@ test("focus moving from an engaged canvas into its own HTML buttons ends held ke
   const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
   await attached.ready;
   await settle();
-  const layer = parent.find((el) => el.className === "cl-html");
-  const button = layer?.find((el) => el.className === "cl-button");
+  const layer = parent.find((el) => el.className === "dapple-html");
+  const button = layer?.find((el) => el.className === "dapple-button");
   assert.ok(layer !== null && button !== null && button !== undefined, "the buttons are in the layer beside the canvas");
   canvas.fire("focus", {});
   canvas.fire("keydown", key("ArrowRight"));
   canvas.fire("blur", { relatedTarget: button });
   runFrames(2);
   assert.deepEqual(seen, ["key down ArrowRight", "key up ArrowRight"], "the held key ended as focus left the canvas");
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged", "still engaged: the buttons are part of the figure");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged", "still engaged: the buttons are part of the figure");
   layer.fire("focusout", { relatedTarget: null });
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants", "focus left for the page: no longer engaged");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants", "focus left for the page: no longer engaged");
   attached.teardown();
 });
 
@@ -256,7 +256,7 @@ async function attachCards(open: readonly string[]): Promise<{ canvas: FakeEleme
   await attached.ready;
   runFrames(1);
   await settle();
-  const layer = parent.find((el) => el.className === "cl-html");
+  const layer = parent.find((el) => el.className === "dapple-html");
   assert.ok(layer !== null);
   return { canvas, layer, seen, teardown: attached.teardown };
 }
@@ -282,7 +282,7 @@ test("Esc on an engaged canvas closes the topmost closable card, one per press, 
   const first = esc();
   canvas.fire("keydown", first);
   assert.deepEqual([first.prevented, first.stopped], [true, true], "kept from the page and from listeners above");
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged", "closing a card does not leave");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged", "closing a card does not leave");
   await frame();
   // Esc held down: its repeats do nothing, so one press closes one card.
   canvas.fire("keydown", Object.assign(esc(), { repeat: true }));
@@ -300,20 +300,20 @@ test("Esc on an engaged canvas closes the topmost closable card, one per press, 
 
 test("a press on the figure's buttons or cards engages it and still acts; a keyboard press does not move focus", async () => {
   const { canvas, layer, seen, teardown } = await attachCards(["a"]);
-  const button = layer.find((el) => el.className === "cl-button");
+  const button = layer.find((el) => el.className === "dapple-button");
   assert.ok(button !== null);
   button.click();
   await frame();
   assert.deepEqual(seen, ["press in"], "Enter or Space on a focused button: its press, and focus stays on it");
   assert.equal(canvas.calls.includes("focus"), false);
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   layer.fire("pointerdown", { isPrimary: true, target: button });
   assert.equal(canvas.calls.at(-1), "focus", "a pointer press engages, as one on the canvas does");
   canvas.fire("focus", {});
   button.click();
   await frame();
   assert.deepEqual(seen, ["press in", "press in"], "the engaging press still presses");
-  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "engaged");
   // Focus on the button: Esc there closes the card too.
   canvas.fire("blur", { relatedTarget: button });
   layer.fire("keydown", esc());
@@ -327,6 +327,6 @@ test("a press on the figure's buttons or cards engages it and still acts; a keyb
   Object.assign(document, { activeElement: null });
   // No card left: Esc on the button leaves, as on the canvas.
   layer.fire("keydown", esc());
-  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
   teardown();
 });

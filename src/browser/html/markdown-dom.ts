@@ -1,4 +1,4 @@
-// A popup's Markdown as DOM (plan:canvas-loop-html-layer, track C): the
+// A popup's Markdown as DOM (plan:dapple-html-layer, track C): the
 // sanitized blocks of scene/html/markdown.ts built with createElement and
 // textContent only, never innerHTML. The layer imports this module
 // dynamically, the first time a frame holds a popup, so a figure without
@@ -57,7 +57,7 @@ function inlines(xs: readonly Inline[], host: MarkdownHost): Node[] {
         }
         const { msg } = x;
         a.href = "#";
-        a.className = "cl-msg-link";
+        a.className = "dapple-msg-link";
         a.addEventListener("click", (e) => {
           e.preventDefault();
           host.onMsg(msg);

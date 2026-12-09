@@ -1,4 +1,4 @@
-// The mesh path (plan canvas-loop-zoom-and-tile-cost, Tracks 4 and 5), run by
+// The mesh path (plan dapple-zoom-and-tile-cost, Tracks 4 and 5), run by
 // renderer.gpu.test.ts: each scene drawn from meshes against the same scene
 // through kept tiles (`meshes: false`), by the parity measure for the mesh
 // path (no channel over 96/255 (a 4-sample edge is within 3/8 of exact coverage), at most 5% of pixels over 16/255, mean

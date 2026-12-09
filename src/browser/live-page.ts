@@ -10,11 +10,11 @@ import type { MountedSketch, SceneFigure } from "./mount.js";
 /** What page script may call on a live page's figure: `mountSketch`'s own `setParam` and `trigger`. */
 export type PageFigure = Readonly<Pick<MountedSketch, "setParam" | "trigger">>;
 
-/** The bubbling event a live page's `.cl-figure` element dispatches once its `figure` is set; `detail` is the handle. */
-export const FIGURE_READY = "cl-figure-ready";
+/** The bubbling event a live page's `.dapple-figure` element dispatches once its `figure` is set; `detail` is the handle. */
+export const FIGURE_READY = "dapple-figure-ready";
 
 /**
- * Put the figure's page handle on its `.cl-figure` element as `figure`, then
+ * Put the figure's page handle on its `.dapple-figure` element as `figure`, then
  * dispatch {@link FIGURE_READY} from it. Both happen as the figure mounts,
  * before it runs: a call made then waits and applies when it starts.
  */
@@ -93,10 +93,10 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     keep(`mount failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
     return;
   }
-  // mountSketch appended its `.cl-figure` container to the host.
-  const container = host.querySelector(":scope > .cl-figure");
+  // mountSketch appended its `.dapple-figure` container to the host.
+  const container = host.querySelector(":scope > .dapple-figure");
   if (container instanceof HTMLElement) exposeFigure(container, mounted);
-  else keep("no .cl-figure element to hold the page handle");
+  else keep("no .dapple-figure element to hold the page handle");
   let last = { at: performance.now(), presents: 0 };
   setInterval(() => {
     if (figure === undefined || failed) return;

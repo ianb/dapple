@@ -1,4 +1,4 @@
-// An `html` events line against the frame before it (plan:canvas-loop-html-layer,
+// An `html` events line against the frame before it (plan:dapple-html-layer,
 // track B, D9). The recorded action is authoritative: a browser checked it
 // against the element the person used, and a paused recording can hold an
 // open and a follow at one frame number, so a line is always folded. When the

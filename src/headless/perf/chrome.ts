@@ -1,6 +1,6 @@
 // Launch a Chrome of its own for `cli perf`: a fresh profile, a DevTools port
 // the browser picks, background throttling off, and one page target attached
-// over a flat session. CANVAS_LOOP_CHROME names the binary; otherwise the
+// over a flat session. DAPPLE_CHROME names the binary; otherwise the
 // newest Chrome for Testing that agent-browser (bin/browse) installed, else an
 // installed Google Chrome.
 import { spawn } from "node:child_process";
@@ -28,7 +28,7 @@ async function within(p: Promise<unknown>, ms: number): Promise<void> {
 
 /** The Chrome binary `cli perf` runs. */
 export function findChrome(): string {
-  const named = process.env["CANVAS_LOOP_CHROME"];
+  const named = process.env["DAPPLE_CHROME"];
   if (named !== undefined && named !== "") return named;
   const dir = join(homedir(), ".agent-browser/browsers");
   const testing = existsSync(dir)
@@ -39,7 +39,7 @@ export function findChrome(): string {
         .find((p) => existsSync(p))
     : undefined;
   const found = testing ?? APP_CHROME.find((p) => existsSync(p));
-  if (found === undefined) throw new CdpError({ detail: "no Chrome found; set CANVAS_LOOP_CHROME to a Chrome or Chromium binary" });
+  if (found === undefined) throw new CdpError({ detail: "no Chrome found; set DAPPLE_CHROME to a Chrome or Chromium binary" });
   return found;
 }
 
@@ -66,7 +66,7 @@ async function waitForPort(profile: string, child: ChildProcess): Promise<string
 /** Start Chrome (`headed`: in a window; else headless) and attach to one blank page. */
 export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
   const binary = findChrome();
-  const profile = mkdtempSync(join(tmpdir(), "canvas-loop-perf-"));
+  const profile = mkdtempSync(join(tmpdir(), "dapple-perf-"));
   const args = [
     `--user-data-dir=${profile}`,
     "--remote-debugging-port=0",

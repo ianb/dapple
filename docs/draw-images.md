@@ -1,5 +1,5 @@
 # Images
-<!-- Produced from canvas-loop/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`.
 

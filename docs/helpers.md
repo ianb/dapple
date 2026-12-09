@@ -1,5 +1,5 @@
 # Helper modules
-<!-- Produced from canvas-loop/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
 

@@ -6,7 +6,7 @@ import type { LoadedTeaModule } from "../src/headless/tea-load.js";
 
 /** Fresh temp directory for a test run's out/ output. */
 export function tmpDir(): string {
-  return mkdtempSync(join(tmpdir(), "canvas-loop-"));
+  return mkdtempSync(join(tmpdir(), "dapple-"));
 }
 
 /** Build TeaRunOptions with sensible defaults, overridable per test. */

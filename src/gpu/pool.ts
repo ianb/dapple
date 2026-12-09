@@ -2,7 +2,7 @@
 // size. A layer's side is rounded up to 64 px to 256, then to a step of
 // 2^(1/2) (384, 512, 768, 1024, 1472, 2048, 2944, …, at most the device's
 // largest texture), so a moving camera, which changes layer sizes a little
-// every frame, reuses one texture (plan:canvas-loop-memory, Track 6). A side
+// every frame, reuses one texture (plan:dapple-memory, Track 6). A side
 // no larger than the frame's canvas is never bucketed past the canvas's (64 px
 // rounded), so every full-canvas layer shares one size. An atlas
 // page (`exact`) keeps the 64 px rounding: it is sized by what the frame

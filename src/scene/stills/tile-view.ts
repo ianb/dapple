@@ -1,5 +1,5 @@
 // Which tiles of a built still the under layer shows for a frame
-// (plan:canvas-loop-tiles-phase2.subplan, Track 2): the level nearest the frame's
+// (plan:dapple-tiles-phase2.subplan, Track 2): the level nearest the frame's
 // zoom in log2, and the tiles of a level that the canvas's box covers, plus
 // one tile of margin. DOM-free, so tests run it in Node.
 import type { Mat } from "../nodes.js";

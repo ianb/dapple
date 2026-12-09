@@ -1,5 +1,5 @@
 // Key engagement as a reducer: event sequences and what the figure shows and
-// does after each (plan:canvas-loop-figure-keys).
+// does after each (plan:dapple-figure-keys).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cue, initialKeyState, nextKeyState, shownState, type KeyEffect, type KeyEvent, type KeyState } from "../../../src/browser/keys/state.js";

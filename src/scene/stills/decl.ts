@@ -1,4 +1,4 @@
-// The `stills` export, checked (plan:canvas-loop-tiles, Track 1): each still's
+// The `stills` export, checked (plan:dapple-tiles, Track 1): each still's
 // name, size, scale and draw function. The shared loader (`toTeaModule`)
 // calls it, so the browser, a run and a build refuse the same declarations.
 import type { StillDecl, StillsDecl } from "../../core/tea.js";
@@ -29,7 +29,7 @@ export function stillTexels(decl: { width: number; height: number; scale: number
 }
 
 /**
- * One level of a still's tiles (plan:canvas-loop-tiles-phase2.subplan): the still
+ * One level of a still's tiles (plan:dapple-tiles-phase2.subplan): the still
  * drawn at `scale` texels per unit, `scale / 2^k` of the declaration's, into
  * a `width` × `height` raster cut into `cols` × `rows` tiles. `k = 0` is the
  * finest.

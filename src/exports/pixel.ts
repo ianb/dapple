@@ -1,4 +1,4 @@
-// canvas-loop pixel art (the "./pixel" export): hue-shifted ramps and the WGSL
+// dapple pixel art (the "./pixel" export): hue-shifted ramps and the WGSL
 // for material and snap shaders. Pure, importable as values by sketches
 // (docs/pixel-art.md).
 

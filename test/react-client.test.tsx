@@ -121,12 +121,12 @@ test("a throwing update surfaces a small inline error box and stops the loop", a
   const { root, host } = await mountInto(
     React.createElement(SketchFigure, { module: { init: () => ({ t: 0 }), update: throwingUpdate, draw, params: {} }, showControls: false, gpu }),
   );
-  assert.equal(host.querySelector(".cl-error"), null, "no error box before the first throwing frame");
+  assert.equal(host.querySelector(".dapple-error"), null, "no error box before the first throwing frame");
   act(() => {
     pumpFrames(4); // frame 1 sets the baseline; frame 2 folds the throwing tick
   });
-  const box = host.querySelector(".cl-error");
-  assert.ok(box !== null, "an inline .cl-error box renders after the throw");
+  const box = host.querySelector(".dapple-error");
+  assert.ok(box !== null, "an inline .dapple-error box renders after the throw");
   assert.match(box.textContent ?? "", /kaboom/, "the error message is shown");
   assert.equal(host.querySelector('[role="alert"]'), box, "the error box is an alert landmark");
   act(() => {
@@ -141,7 +141,7 @@ test("a controlled text param's box shows a new value the host sets", async () =
   const render = (answer: string): React.ReactElement =>
     React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params: textParams }, params: { answer }, showControls: true, gpu });
   const { root, host } = await mountInto(render("H2O"));
-  const shown = (): string | null => host.querySelector("input.cl-text")?.getAttribute("value") ?? null;
+  const shown = (): string | null => host.querySelector("input.dapple-text")?.getAttribute("value") ?? null;
   assert.equal(shown(), "H2O");
   await act(async () => {
     root.render(render("CO2"));
@@ -162,7 +162,7 @@ const splitRows = { measure: { type: "trigger" }, speed: { type: "number", defau
 test("neighboring triggers share one button row; a slider between them splits the row", async () => {
   const rowsOf = async (decl: typeof triggerRows | typeof splitRows): Promise<string[][]> => {
     const { root, host } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params: decl }, showControls: true, gpu }));
-    const rows = [...host.querySelectorAll(".cl-trigger-row")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
+    const rows = [...host.querySelectorAll(".dapple-trigger-row")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
     act(() => {
       root.unmount();
     });

@@ -1,8 +1,8 @@
 # The renderer's contract
 
-A reference for work on canvas-loop itself; boxes do not get it. Sketch
+A reference for work on dapple itself; boxes do not get it. Sketch
 authors read [docs/start.md](./docs/start.md) and the topic files it indexes. The rules
-here started in `beebox/docs/plans/canvas-loop-scene/scene-api-draft.md`
+here started in `beebox/docs/plans/dapple-scene/scene-api-draft.md`
 (draft 2.11) and keep its rule numbers (R1–R9), so code comments can cite
 them. Where the draft and this file differ, this file is current.
 
@@ -281,7 +281,7 @@ The browser shows the recorder's warnings in the console without call sites.
 ## Parity
 
 Four measures, never mixed. From
-`beebox/docs/plans/canvas-loop-scene/parity-criteria.md`, which holds the
+`beebox/docs/plans/dapple-scene/parity-criteria.md`, which holds the
 reasoning:
 
 1. **Repeatability.** Within one runtime on one machine, two renders of a

@@ -6,7 +6,7 @@
 // disposed; `blend` alpha-blends it over the previous frame (a delta whose
 // unchanged pixels are transparent), otherwise it replaces it.
 //
-// Lossy exports (plan:canvas-loop-sheet-lossy-docs) go through libwebp's own
+// Lossy exports (plan:dapple-sheet-lossy-docs) go through libwebp's own
 // animation encoder by way of sharp, which picks key frames, sub-rectangles and
 // blending per frame, so a lossy file is about the size `img2webp -lossy`
 // writes. The file is written beside the destination, read back, and moved into

@@ -2,8 +2,8 @@
 // this module installs `document`/`requestAnimationFrame`/`cancelAnimationFrame`
 // fakes on globalThis — node --test runs each file in its own process, so the
 // install can't leak into the SSR test's asserted-DOM-free environment.
-import type { ParamsDecl } from "@ianbicking/canvas-loop";
-import type { FigureGpu } from "@ianbicking/canvas-loop/browser";
+import type { ParamsDecl } from "@ianb/dapple";
+import type { FigureGpu } from "@ianb/dapple/browser";
 import { openTextMeasurer } from "../src/device/open.js";
 import type { GpuHandle } from "../src/device/open.js";
 import type { GpuLease } from "../src/browser/scene/shared-gpu.js";

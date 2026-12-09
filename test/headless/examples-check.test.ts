@@ -6,7 +6,7 @@ import { transcriptProblems } from "../../src/headless/examples-check.js";
 
 test("transcriptProblems finds framed warnings, errors and unhandled inputs, and nothing else", () => {
   const text = [
-    "# canvas-loop transcript",
+    "# dapple transcript",
     "- events: `bounce-tea-events.json`",
     "**[frame 3]** warn: v.circle made a drawing that was not returned",
     "**[frame 4]** mousedown (180,216) on ball → grab",

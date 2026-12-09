@@ -1,4 +1,4 @@
-// Text runs as a node (plan:canvas-loop-layout-text-hits.subplan, chunk C2):
+// Text runs as a node (plan:dapple-layout-text-hits.subplan, chunk C2):
 // a runs text keeps its joined content and its runs over line 0's glyphs, and
 // its line sits on the alphabetic baseline, so `["H"]` lands where `"H"` does
 // for every valign, boxed or not, and with fit. `keepInside` keeps the runs;

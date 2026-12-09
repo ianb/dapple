@@ -9,19 +9,19 @@ import { checkSketchTypes } from "../../src/headless/sketch-types.js";
 import { bundleEntry } from "../../src/browser/bundle.js";
 
 // A sketch helper outside this package, with no node_modules above it, that
-// imports the pure helpers as values, as canvas-loop-pieces sketches do.
+// imports the pure helpers as values, as dapple-pieces sketches do.
 function outsideSketch(): string {
   const dir = mkdtempSync(join(tmpdir(), "sketch-imports-"));
   const file = join(dir, "far-tea.ts");
   writeFileSync(
     file,
     [
-      'import type { DeepReadonly, Msg, RootDrawing, Vec2, View } from "@ianbicking/canvas-loop";',
-      'import { lerp, series } from "@ianbicking/canvas-loop/motion";',
-      'import { hash } from "@ianbicking/canvas-loop/random";',
-      'import { dist } from "@ianbicking/canvas-loop/geometry";',
-      'import { oklch } from "@ianbicking/canvas-loop/color";',
-      'import { blink } from "@ianbicking/canvas-loop/creature";',
+      'import type { DeepReadonly, Msg, RootDrawing, Vec2, View } from "@ianb/dapple";',
+      'import { lerp, series } from "@ianb/dapple/motion";',
+      'import { hash } from "@ianb/dapple/random";',
+      'import { dist } from "@ianb/dapple/geometry";',
+      'import { oklch } from "@ianb/dapple/color";',
+      'import { blink } from "@ianb/dapple/creature";',
       "export const USED = [hash(1), dist([0, 0], [3, 4]), oklch([0.5, 0.1, 30]), blink(0, { seed: 1 })];",
       'export const DAY = series(0, [["a", 2], ["b", 3]]);',
       "export const MID: Vec2 = [lerp(0, 10, 0.5), DAY.b.end];",

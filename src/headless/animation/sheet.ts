@@ -1,4 +1,4 @@
-// `cli sheet <dir>` (plan:canvas-loop-sheet-lossy-docs): chosen frames of a
+// `cli sheet <dir>` (plan:dapple-sheet-lossy-docs): chosen frames of a
 // run laid side by side in one PNG, so a reviewer judges motion from one
 // image instead of opening each frame. A frame with no PNG of its own shows
 // the newest capture before it, as in `cli animate`; its cell then reads

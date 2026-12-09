@@ -1,4 +1,4 @@
-// The scene that one `draw` records (draft 2.3, beebox/docs/plans/canvas-loop-scene/scene-api-draft.md):
+// The scene that one `draw` records (draft 2.3, beebox/docs/plans/dapple-scene/scene-api-draft.md):
 // plain data, captured by value at each call. A renderer draws it by the
 // lowering contract (R1–R9). Transforms are `at` nodes; every other node's
 // geometry is in the coordinates of its enclosing `at` scopes. Pictures are

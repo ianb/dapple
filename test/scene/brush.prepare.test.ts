@@ -1,4 +1,4 @@
-// Stroke preparation for the GPU sample pass (canvas-loop-gpu-brushes.subplan.md,
+// Stroke preparation for the GPU sample pass (dapple-gpu-brushes.subplan.md,
 // "The contour contract"): the counts are resample's own, the box holds every
 // sample (the CPU samples, golden), and the expander keeps the prepared stroke
 // with its expansion.

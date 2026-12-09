@@ -1,5 +1,5 @@
-// What a stills build writes beside its tiles (plan:canvas-loop-tiles, Track 2;
-// format 2, plan:canvas-loop-tiles-phase2.subplan): `manifest.json`, recording for
+// What a stills build writes beside its tiles (plan:dapple-tiles, Track 2;
+// format 2, plan:dapple-tiles-phase2.subplan): `manifest.json`, recording for
 // each declared still either its tiles (level-0 texel size, scale, tile size,
 // level count and directory) or why it draws live only. A host reads it back
 // with `readStillManifest`, which refuses anything else.
@@ -9,7 +9,7 @@ import { STILL_NAME, TILE, stillLevels } from "./decl.js";
 export class StillManifestError extends Error {
   name = "StillManifestError";
   constructor(options: { detail: string }) {
-    super(`canvas-loop: ${options.detail}`);
+    super(`dapple: ${options.detail}`);
   }
 }
 

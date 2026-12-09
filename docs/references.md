@@ -1,5 +1,5 @@
 # Drawing from image-model references
-<!-- Produced from canvas-loop/facts/references.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/references.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model.
 

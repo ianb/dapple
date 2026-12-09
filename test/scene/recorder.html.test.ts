@@ -1,4 +1,4 @@
-// `v.popup` and `v.buttons` in the recorder (plan:canvas-loop-html-layer, track A):
+// `v.popup` and `v.buttons` in the recorder (plan:dapple-html-layer, track A):
 // the resolve walk gathers each node where the drawing returned it, with its
 // anchor mapped through the `at` scopes into canvas pixels, and leaves it out
 // of the scene; a node in a picture body or mask artwork, returned twice, or

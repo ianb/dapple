@@ -1,6 +1,6 @@
 // Golden numbers for the GPU brush expansion's readback tests: what the CPU
 // expansion gave for the test scenes, recorded at commit 74ce5c74b, before
-// chunk 9 deleted it (canvas-loop-gpu-brushes.subplan.md). A file in
+// chunk 9 deleted it (dapple-gpu-brushes.subplan.md). A file in
 // test/fixtures/brush-golden/ is a gzipped stream of f32 values, counts and
 // flags among them (exact in f32), read in the order each reader below
 // documents. Positions are relative to their contour's origin

@@ -162,7 +162,7 @@ function parseCanvas(raw: unknown): CanvasSize | undefined {
 /** Validate a dynamically-imported module against the TEA contract. */
 export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   if (typeof mod["setup"] === "function") {
-    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA sketch: export canvas, init(u), update(model, msg, u) and draw(v, model, p) (canvas-loop docs, start)" });
+    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA sketch: export canvas, init(u), update(model, msg, u) and draw(v, model, p) (dapple docs, start)" });
   }
   const init = readFn<LoadedTeaModule["init"]>(mod, "init");
   const update = readFn<LoadedTeaModule["update"]>(mod, "update");

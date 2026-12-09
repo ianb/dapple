@@ -1,5 +1,5 @@
-// The stills manifest (plan:canvas-loop-tiles, Track 2; format 2,
-// plan:canvas-loop-tiles-phase2.subplan): each still built with its tiles or live only
+// The stills manifest (plan:dapple-tiles, Track 2; format 2,
+// plan:dapple-tiles-phase2.subplan): each still built with its tiles or live only
 // with why; the reader refuses the rest, format 1 included.
 import assert from "node:assert/strict";
 import { test } from "node:test";

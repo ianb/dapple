@@ -1,4 +1,4 @@
-// The stills build's chunk grid (plan:canvas-loop-tiles-phase2.subplan, Track 1): a
+// The stills build's chunk grid (plan:dapple-tiles-phase2.subplan, Track 1): a
 // level cut into squares of 1024 device pixels at a 1024 stride, each reading
 // one texel more right and down where another chunk follows; the tiles each
 // chunk holds whole, so every tile, overlap included, is cut from one chunk.

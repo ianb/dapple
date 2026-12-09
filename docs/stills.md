@@ -1,5 +1,5 @@
 # Stills: a still backdrop as an image
-<!-- Produced from canvas-loop/facts/stills.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/stills.yaml at threshold topic; edit the base, not this file. -->
 
 Covers the `stills` export, `v.still`, `under: true`.
 
@@ -41,7 +41,7 @@ Declare each still in the `stills` export, and return one fixed frame
 shape from `draw`:
 
 ```ts
-import type { DeepReadonly, RootDrawing, StillView, StillsDecl, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, RootDrawing, StillView, StillsDecl, View } from "@ianb/dapple";
 
 export const stills = {
   meadow: { width: 960, height: 640, draw: (v: StillView) => meadow(v) },
@@ -192,7 +192,7 @@ export const stills = {
 
 ## Building and checking
 
-canvas-loop draws a still live unless its host passes an image:
+dapple draws a still live unless its host passes an image:
 `cli run`, `examples check` and the playground call the still's `draw`,
 and the CLI has no build command. The host builds the images. In a Bee Box
 figure:

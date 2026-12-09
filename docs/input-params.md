@@ -1,5 +1,5 @@
 # Params and inputs over the canvas
-<!-- Produced from canvas-loop/facts/input-params.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/input-params.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control`.
 

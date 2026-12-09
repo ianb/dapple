@@ -60,7 +60,7 @@
 - id: hits-where-it-paints
   kind: rule
   tier: topic
-  why: "inventory core: a ring needs fill transparent; unnamed drawings do not block (diagnostics-inventory.md:96). Moved from core to topic on 2026-11-27 to make room in start.md for the grouped Msg union (plan:canvas-loop-wheel-and-pinch): a click on a ring's hole, or one a label seems to block, reads (unhandled) in the transcript at once, so the failure is not silent. The input-hits index line now names `hitPad` and what a shape hits."
+  why: "inventory core: a ring needs fill transparent; unnamed drawings do not block (diagnostics-inventory.md:96). Moved from core to topic on 2026-11-27 to make room in start.md for the grouped Msg union (plan:dapple-wheel-and-pinch): a click on a ring's hole, or one a label seems to block, reads (unhandled) in the transcript at once, so the failure is not silent. The input-hits index line now names `hitPad` and what a shape hits."
   needs: ["hits-need-names"]
   source: TEA.md#names-and-hits
   text: |
@@ -74,7 +74,7 @@
 - id: hits-pad
   kind: feature
   tier: topic
-  why: "track H of plan:canvas-loop-small-api-additions: the transparent hit shape agents forgot (survey ranked item 4) becomes one option; the core fact names it, this one gives its rules."
+  why: "track H of plan:dapple-small-api-additions: the transparent hit shape agents forgot (survey ranked item 4) becomes one option; the core fact names it, this one gives its rules."
   evidence: ["audit: src/scene/hit/walk.ts hitTest walks twice; test/scene/hit/walk.pad.test.ts"]
   source: new
   text: |

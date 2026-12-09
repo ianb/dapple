@@ -1,4 +1,4 @@
-// The hit walk (plan:canvas-loop-layout-text-hits.subplan, Track B): which
+// The hit walk (plan:dapple-layout-text-hits.subplan, Track B): which
 // named drawing of a recorded scene is under a point. Pure: the answer is a
 // function of the scene and the point. The walk goes topmost first (children
 // last to first), carries the point into each node's own coordinates, and

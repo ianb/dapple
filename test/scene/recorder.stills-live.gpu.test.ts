@@ -1,4 +1,4 @@
-// A still drawn live (plan:canvas-loop-tiles, Track 1), on the GPU: a mark
+// A still drawn live (plan:dapple-tiles, Track 1), on the GPU: a mark
 // that crosses the still's rectangle is cut at its edge, and a `screen` blend,
 // an erase and a smudge in the frame's foreground group read only the group's
 // layer: the frame equals the group drawn over transparent, composited over

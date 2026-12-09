@@ -1,5 +1,5 @@
 # Text
-<!-- Produced from canvas-loop/facts/draw-text.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-text.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup`.
 

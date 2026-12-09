@@ -1,6 +1,6 @@
 # Changelog
 
-`@ianbicking/canvas-loop` is EXPERIMENTAL: the API moves as agent exercises teach
+`@ianb/dapple` is EXPERIMENTAL: the API moves as agent exercises teach
 us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
@@ -23,7 +23,7 @@ us more. Every change lands here — hand-written and terse.
 - **BREAKING: popups and buttons over the canvas, and the `html` message.**
   `draw` can return `v.popup(key, anchor, markdown, options)`, a Markdown
   card anchored to a point that a camera's `v.at` moves, and
-  `v.buttons(key, anchor, items)`, real buttons and toggles. canvas-loop
+  `v.buttons(key, anchor, items)`, real buttons and toggles. dapple
   reads the Markdown itself with a pinned `marked` lexer and builds the card
   without `innerHTML`: raw HTML is text; links are `http(s)` or `#msg:`.
   Presses, `#msg:` links and closes reach `update` as `{ type: "html",
@@ -55,8 +55,8 @@ us more. Every change lands here — hand-written and terse.
   focusable by a press but no tab stop. Events files script them as `wheel`
   and `pinch` lines; one the sketch does not declare fails the run. Touch
   gestures are not routed yet.
-- **A `cli page` figure has a page handle.** Its `.cl-figure` element's
-  `figure` holds `setParam` and `trigger`, and a bubbling `cl-figure-ready`
+- **A `cli page` figure has a page handle.** Its `.dapple-figure` element's
+  `figure` holds `setParam` and `trigger`, and a bubbling `dapple-figure-ready`
   event carries the same object, so page script no longer drives the param
   panel's inputs. Accepted calls record as `param` and `trigger` events.
 - **A press on the engaged pill leaves**, as Esc does.
@@ -76,7 +76,7 @@ us more. Every change lands here — hand-written and terse.
 - **Sketch docs in small files.** `docs/start.md` (the contract, core rules
   and an index) and one topic file per feature replace TEA.md and BRUSHES.md.
   They are produced from the facts base in `facts/`. Runtime messages cite a
-  topic as `(canvas-loop docs, draw-pictures)`.
+  topic as `(dapple docs, draw-pictures)`.
 - **A host page drives a mounted figure.** `mountSketch` returns its
   teardown with `setParam`, `trigger` and `dispose` on it. Each call is a
   user gesture (unlocks sound) checked like a panel edit; the panel shows
@@ -137,7 +137,7 @@ us more. Every change lands here — hand-written and terse.
   far trees can take haze from one picture with no new version or layer.
   Inside a lit group the tint colors the picture, not its materials.
 - **Perceptual colors.** Every color reads `oklch()`, `oklab()` and
-  `color-mix(in oklab | oklch | srgb, …)`, parsed by canvas-loop itself so
+  `color-mix(in oklab | oklch | srgb, …)`, parsed by dapple itself so
   both runtimes agree (a 2D context refused them headless and would read
   them back unparsed in a browser). `none` reads as 0. `color-mix` mixes
   its colors as given and fits the result. A color outside sRGB keeps its
@@ -167,7 +167,7 @@ us more. Every change lands here — hand-written and terse.
   `frame N/M, S s` to stderr every 3 seconds.
 - **Breaking: one set of examples; the gallery is gone.** `src/gallery/`
   (agent-exercise records, model comparisons, run histories) is deleted;
-  `git show 6fff6140c:canvas-loop/src/gallery/<entry>/sketch-tea.ts` finds an
+  `git show 6fff6140c:dapple/src/gallery/<entry>/sketch-tea.ts` finds an
   entry. Its three renderer fixtures (the walker, the Hallway, the
   chemistry page) moved unchanged to `test/gpu/<name>/`. `src/examples/`
   holds thirteen small examples, each one sketch and one events file, each
@@ -184,7 +184,7 @@ us more. Every change lands here — hand-written and terse.
   `(unhandled)`, or bytes that differ. The whole set runs in about 9
   seconds (the gallery check took 10–11 minutes).
 - **The playground page is tracked.** `build:playground` writes
-  `dev/canvas-loop-examples.html`, every example in one page.
+  `dev/dapple-examples.html`, every example in one page.
 
 - **Text runs.** `v.text`, `textBounds` and `textWidth` (on `v` and `u`)
   take a list of runs, `string | { text, sub?, sup?, style? }`, for
@@ -346,7 +346,7 @@ us more. Every change lands here — hand-written and terse.
   `v.tween`, `v.tweenPoint` and `v.ease` give eased keyframe values.
 
 - **Figures: console log, narrow columns, `keepInside`, initial params.** A
-  figure's log goes to the browser console (`[canvas-loop] frame N: …`)
+  figure's log goes to the browser console (`[dapple] frame N: …`)
   instead of being dropped. `teaRun` takes `initialParams` (checked against
   the declaration; an unknown name or bad value is an error). Figures shrink to fit a narrow column (they overflowed at
   phone width). Text takes `keepInside: true`: placed as usual, then moved
@@ -456,7 +456,7 @@ us more. Every change lands here — hand-written and terse.
   part of it. Erasing under a transform now draws via a layer composited under
   identity, and gradient-colored marks paint the gradient on a second layer.
   The Painter's primitives move to `engine.ts` over a `PainterCore` (`core.ts`).
-- **Checkpoints.** `CANVAS_LOOP_CHECKPOINTS=<dir>` saves every `run` (sources,
+- **Checkpoints.** `DAPPLE_CHECKPOINTS=<dir>` saves every `run` (sources,
   events, frames, transcript, `--note`); `cli checkpoints <dir>` builds a page
   that steps through them.
 - **Development aids** (busy-town round asks). `run --outline` outlines placed
@@ -490,9 +490,9 @@ us more. Every change lands here — hand-written and terse.
   errors module re-exports it.
 
 - **Claude plugin removed.** `claude-plugin/` and the `sync:claude-skill`
-  script are gone, and the generated `.claude/skills/canvas-loop-sketch/` copy
+  script are gone, and the generated `.claude/skills/dapple-sketch/` copy
   with them. The authoring loop, gallery flow, and audit norms now live in
-  `canvas-loop/AGENTS.md`, which Claude Code loads when working here.
+  `dapple/AGENTS.md`, which Claude Code loads when working here.
 - **Engagement verdicts — scripted inputs report whether anything engaged.**
   Every scripted *interaction* event (mouse/key/trigger — not `tick`, `param`,
   or `snapshot`) now carries a verdict on its transcript line:
@@ -518,7 +518,7 @@ us more. Every change lands here — hand-written and terse.
     the loop is caught, stopped (pending rAF cancelled), and the error surfaced
     exactly once via a new optional `onError(e)` on `RuntimeDeps`/`attachSketch`/
     `mountSketch` (default `console.error`). `<SketchFigure>` renders a small
-    inline `.cl-error` box.
+    inline `.dapple-error` box.
   - `<SketchFigure>` no longer runs a full-log `JSON.stringify` on every input:
     the recorded-events JSON is computed only while the recorder panel is open
     (via `recorderJson`), keeping the per-event cost O(1) when it is closed.
@@ -529,14 +529,14 @@ us more. Every change lands here — hand-written and terse.
     point per path: `attachSketch` for initial overrides (so `mountSketch` and
     `<SketchFigure>` validate identically), `Runtime.setParam` for every live
     change (widget edits, controlled host dispatch, scripted events).
-- **`./browser` subpath — React-free `mountSketch`.** New `browser/mount.ts` (moved to `canvas-loop/src/browser/mount.ts`)
+- **`./browser` subpath — React-free `mountSketch`.** New `browser/mount.ts` (moved to `dapple/src/browser/mount.ts`)
   exports `mountSketch(mount, opts) => teardown`, an imperative wrapper over the
   browser TEA runtime + declaration-generated controls (shared
   `controls-model.ts`), with no React dependency. Opts: `module`, `seed?`,
   `autoplay?`, `panel?`, `transport?`, `initialParams?` (validated against the
   module's param declaration — unknown keys or type mismatches warn and fall
   back to the declared default), `onParamsChange?`, `onEvent?`. Control styles
-  ship as an importable stylesheet (`@ianbicking/canvas-loop/browser/figure.css`)
+  ship as an importable stylesheet (`@ianb/dapple/browser/figure.css`)
   — no runtime `<style>` injection, so a strict host CSP can't blank them.
   `<SketchFigure>` delegates to it (one browser implementation); the
   dependency-isolation test extends to prove `./browser` pulls in neither React
@@ -545,15 +545,15 @@ us more. Every change lands here — hand-written and terse.
   may also default-export a host figure factory
   (`(cl, { mount, figure }) => cl.mountSketch(...)`); the headless CLI ignores
   the default export (TEA detection keys on the named `update`). beebox
-  adds `canvas-loop` as a fourth `figure` runtime that lazy-imports `./browser`
+  adds `dapple` as a fourth `figure` runtime that lazy-imports `./browser`
   and mounts the sketch through this factory. See docs/embed-html.md.
 
 ## 0.1.0
 
-First release as a workspace library (was `sandbox/canvas-loop`).
+First release as a workspace library (was `sandbox/dapple`).
 
-- **Library-ified.** Moved `sandbox/canvas-loop/` → top-level `canvas-loop/`;
-  renamed the package `canvas-loop` → `@ianbicking/canvas-loop` (private, version
+- **Library-ified.** Moved `sandbox/dapple/` → top-level `dapple/`;
+  renamed the package `dapple` → `@ianb/dapple` (private, version
   0.1.0). Added an EXPERIMENTAL banner to the README.
 - **Subpath exports for dependency isolation.** `src/` is split into `core/`
   (the TEA contract types, params, `Msg`, the context-generic `Painter`, drawing
@@ -561,12 +561,12 @@ First release as a workspace library (was `sandbox/canvas-loop`).
   `headless/` (the `@napi-rs/canvas` runner, both tier loops, event parsers,
   recorder, transcript, CLI). Exports:
   - `.` → `core` — importable in a bare Node process without resolving
-    `@napi-rs/canvas` (verified by `test/self-reference.test.ts` (moved to `canvas-loop/test/exports/core.test.ts`)).
+    `@napi-rs/canvas` (verified by `test/self-reference.test.ts` (moved to `dapple/test/exports/core.test.ts`)).
   - `./headless` → the headless runner.
   - `./eslint` → the TEA ESLint plugin.
 - **Sketches import the package name.** Examples and experiments switched from
   `../src/tea.js` / `../src/sketch.js` relative imports to
-  `@ianbicking/canvas-loop`; the `tea/no-restricted-imports` discipline now
+  `@ianb/dapple`; the `tea/no-restricted-imports` discipline now
   allows exactly that specifier.
 - **ESLint plugin is a real plugin.** `tea-lint.mjs` → `src/eslint/index.mjs`
   (stays `.mjs`; no build step): named rule exports plus a `configs.recommended`
@@ -591,16 +591,16 @@ First release as a workspace library (was `sandbox/canvas-loop`).
   (`useSyncExternalStore`); verified with `react-dom/server` in
   `test/react-ssr.test.tsx`. Persistence is host composition (documented with a
   `localStorage` example). The declaration→control mapping is now shared
-  (`browser/controls-model.ts` (moved to `canvas-loop/src/browser/controls-model.ts`)) between the DOM panel and the React panel rather
+  (`browser/controls-model.ts` (moved to `dapple/src/browser/controls-model.ts`)) between the DOM panel and the React panel rather
   than duplicated. Demo: `dev-demo/` builds the tracked, self-contained
-  `dev/canvas-loop.html` (two figures) via `pnpm run build:dev-demo`.
+  `dev/dapple.html` (two figures) via `pnpm run build:dev-demo`.
 - **Scripted snapshot event.** Events files (both tiers) accept
   `{ "frame", "type": "snapshot", "label"? }` — forces a capture of that frame
   without dispatching to a handler or perturbing state; the label flows to the
   transcript frame heading. The scriptable twin of `snapshot(label?)`.
 - **Gallery corpus.** `experiments/` retired; its six sketches (orbit toy,
   particle fountain ×2 models, clock, pelican-on-a-bicycle, fjord-with-tides)
-  moved into `gallery/<slug>/` with the schema from `gallery/README.md` (moved to `canvas-loop/src/gallery/README.md`)
+  moved into `gallery/<slug>/` with the schema from `gallery/README.md` (moved to `dapple/src/gallery/README.md`)
   (`task.md`, `sketch.ts`/`sketch-tea.ts`, `events.json`, `meta.yaml`,
   `runs.jsonl`) and their real metadata (model, cycles, harness-commit, audit,
   self-report) recovered from the design issue's experiment records. New
@@ -609,12 +609,12 @@ First release as a workspace library (was `sandbox/canvas-loop`).
   read-only, nothing written under `gallery/`.
 
 - **Claude plugin (`claude-plugin/`).** Standard Claude Code plugin layout —
-  `claude-plugin/.claude-plugin/plugin.json` (names the plugin `canvas-loop`)
-  plus `skills/canvas-loop-sketch/SKILL.md`. The skill triggers on visual/
+  `claude-plugin/.claude-plugin/plugin.json` (names the plugin `dapple`)
+  plus `skills/dapple-sketch/SKILL.md`. The skill triggers on visual/
   interactive sketch work ("I need to see what this draws", build/test a figure,
   visualize, script input events, add a gallery exercise) and is reference-dense
   rather than self-contained: it points at `README.md`, `TEA.md`, and
-  `gallery/README.md` (moved to `canvas-loop/src/gallery/README.md`) by path instead of duplicating them, and states the loop
+  `gallery/README.md` (moved to `dapple/src/gallery/README.md`) by path instead of duplicating them, and states the loop
   (write → `cli run` → Read transcript + frames), events-as-tests (incl. the
   snapshot entry), the determinism levers, the gallery add/re-exercise flow, and
   the verify-by-frames / stranger-test audit norms. Wired into the repo's
@@ -622,12 +622,12 @@ First release as a workspace library (was `sandbox/canvas-loop`).
   the doc-graph walker's `readdirSync`/`isDirectory` scan skips symlinked dirs) —
   `pnpm run sync:claude-skill` regenerates the copy from the canonical
   `claude-plugin/` source, which carries a source-of-truth banner.
-- **Docs sweep.** Root `CLAUDE.md` monorepo layout gained a `canvas-loop/` line;
+- **Docs sweep.** Root `CLAUDE.md` monorepo layout gained a `dapple/` line;
   `LIBRARY-PLAN.md` tracks 1–4 marked shipped with per-section status headers
   (open questions left intact); the design issue
   (`issues/closed/exploration/2026-07-13-canvas-tight-loop-agent-programming.md`) gained
   a "Library-ified (2026-07-14)" section stating the new home, with the older
-  dated experiment logs and their `sandbox/canvas-loop/...` paths preserved as
+  dated experiment logs and their `sandbox/dapple/...` paths preserved as
   history.
 
 ### Decisions recorded
@@ -636,7 +636,7 @@ First release as a workspace library (was `sandbox/canvas-loop`).
   always-on rule file alongside the skill; deferred as unearned — start
   skill-only and let exercise experience decide whether a rule is warranted.
 - **`core` re-exports the mutable-tier `Sketch` type only.** A mutable sketch
-  names `Sketch` from the single `@ianbicking/canvas-loop` specifier its lint
+  names `Sketch` from the single `@ianb/dapple` specifier its lint
   discipline allows. `Sketch` is a headless, `@napi-rs`-backed class, so `core`
   re-exports it **type-only** — fully erased at runtime, so importing `.` still
   never loads the headless module or the native backend.

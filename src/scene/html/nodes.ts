@@ -1,4 +1,4 @@
-// What a frame's HTML nodes are (plan:canvas-loop-html-layer): the specs the
+// What a frame's HTML nodes are (plan:dapple-html-layer): the specs the
 // recorder gathers from `v.popup` and `v.buttons` (scene/recorder/html.ts),
 // which the browser layer shows and a headless run draws and lists.
 import type { Vec2 } from "../../core/paint.js";

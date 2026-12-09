@@ -1,7 +1,7 @@
 // Props shared by the rooms, all sized in meters from sizes-tea.ts and drawn in the
 // kit's hand. x is meters from the room's left; depth is meters out from the back
 // wall; h is meters above the floor.
-import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Vec2, View } from "@ianb/dapple";
 import { INK, at, blob, ellipsePts, glow, hash, ink, mixHex, rivet, roundRectPts, stroke } from "./kit-tea.js";
 import { BACK_FOOT_Y, PLANES, footY, m } from "./sizes-tea.js";
 

@@ -4,7 +4,7 @@
 // state that only a reload clears.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianbicking/canvas-loop/browser";
+import { attachSketch } from "@ianb/dapple/browser";
 import { noteShaderRan, shadersOffOnPage } from "../../../src/browser/scene/shared-gpu.js";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, fakeGpu, fakeLease, makeModule, settle } from "../../fake-dom.js";

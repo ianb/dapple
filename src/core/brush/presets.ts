@@ -30,7 +30,7 @@ const BRISTLE: BristleBrush = {
 
 /**
  * Paint bodies (`medium`): opaque, no paper grain (it would let the ground through), bristle
- * count chosen by width up to `bristles`. Oil is the round-5 prototype's brush (plan:canvas-loop-oil-paint-effects).
+ * count chosen by width up to `bristles`. Oil is the round-5 prototype's brush (plan:dapple-oil-paint-effects).
  */
 const PAINT = { kind: "bristle", opacity: 1, grain: 0, bristles: 22, flow: 1, spread: 0.45 } as const;
 const OIL: BristleBrush = { ...PAINT, medium: "oil", load: 1.4, pickup: 0.5 };

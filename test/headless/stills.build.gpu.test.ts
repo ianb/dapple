@@ -1,5 +1,5 @@
-// The stills build (plan:canvas-loop-tiles, Track 2; tiles,
-// plan:canvas-loop-tiles-phase2.subplan, Track 1), on the GPU: a still's tiles
+// The stills build (plan:dapple-tiles, Track 2; tiles,
+// plan:dapple-tiles-phase2.subplan, Track 1), on the GPU: a still's tiles
 // stitched back equal the same level drawn on one surface, before encoding,
 // for a stroke and a shadow that cross tile and chunk edges, and each tile's
 // overlap texel is its neighbor's first; the built WebP tiles of a two-level

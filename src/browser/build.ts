@@ -2,17 +2,17 @@
 // module inlined, zero runtime imports, no external requests (it is published
 // behind a strict CSP). bundle.ts bundles src/browser/app/playground.ts (runtime +
 // every example) to an ES module and wraps it in a dark, minimal HTML shell
-// with this file's inline CSS. The output is the TRACKED dev/canvas-loop-examples.html,
-// served at /<worktree>/dev/canvas-loop-examples.html. Regenerate after
-// changing an example with `pnpm --dir canvas-loop run build:playground`.
+// with this file's inline CSS. The output is the TRACKED dev/dapple-examples.html,
+// served at /<worktree>/dev/dapple-examples.html. Regenerate after
+// changing an example with `pnpm --dir dapple run build:playground`.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "app/playground.ts");
-const OUT_DIR = resolve(HERE, "../../../dev");
-const OUT_FILE = resolve(OUT_DIR, "canvas-loop-examples.html");
+// An output file argument overrides the monorepo default (a standalone checkout has no ../dev).
+const OUT_FILE = process.argv[2] === undefined ? resolve(HERE, "../../../dev/dapple-examples.html") : resolve(process.argv[2]);
 
 const CSS = `
 :root { color-scheme: dark; }
@@ -75,8 +75,8 @@ summary { cursor: pointer; color: #93c5fd; }
 async function main(): Promise<void> {
   // The figure stylesheet carries the key states (ring, chip) the playground's canvas shows.
   const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}`;
-  const html = htmlPage({ title: "canvas-loop examples", css, js: await bundleEntry(ENTRY) });
-  mkdirSync(OUT_DIR, { recursive: true });
+  const html = htmlPage({ title: "dapple examples", css, js: await bundleEntry(ENTRY) });
+  mkdirSync(dirname(OUT_FILE), { recursive: true });
   writeFileSync(OUT_FILE, html);
   const kib = (Buffer.byteLength(html) / 1024).toFixed(1);
   console.log(`${OUT_FILE} — ${kib} KiB`);

@@ -22,7 +22,7 @@ test("the entry imports each sketch by its path and lists it under its key", () 
 });
 
 test("a URL only for a checkout the router serves", () => {
-  assert.equal(devUrl("/u/src/beebox-worktrees/canvas-brushes", "canvas-loop-pages/x.html"), "http://localhost:3210/canvas-brushes/dev/canvas-loop-pages/x.html");
-  assert.equal(devUrl("/u/src/beebox", "canvas-loop-pages/x.html"), "http://localhost:3210/main/dev/canvas-loop-pages/x.html");
-  assert.equal(devUrl("/tmp/clone", "canvas-loop-pages/x.html"), undefined);
+  assert.equal(devUrl("/u/src/beebox-worktrees/canvas-brushes", "dapple-pages/x.html"), "http://localhost:3210/canvas-brushes/dev/dapple-pages/x.html");
+  assert.equal(devUrl("/u/src/beebox", "dapple-pages/x.html"), "http://localhost:3210/main/dev/dapple-pages/x.html");
+  assert.equal(devUrl("/tmp/clone", "dapple-pages/x.html"), undefined);
 });

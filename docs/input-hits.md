@@ -1,5 +1,5 @@
 # Names and hits
-<!-- Produced from canvas-loop/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
 
 This file covers `msg.targets`, where a shape hits, `hitPad`, names built from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names.
 

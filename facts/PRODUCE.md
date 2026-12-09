@@ -4,13 +4,13 @@ The YAML files here are the source of truth for what the sketch docs say.
 `docs/start.md` and the topic files `docs/<name>.md` are produced from them
 by an agent following this procedure. Do not edit a produced file by hand:
 change the base, then produce again. Fields and tiers:
-`beebox/docs/implemented-plans/canvas-loop-doc-staging.md`, "Ontology".
+`beebox/docs/implemented-plans/dapple-doc-staging.md`, "Ontology".
 
 1. **Take a threshold:** `core`, `index` or `topic`.
 2. **Read every facts file** in this directory.
 3. **Write `docs/start.md`:**
-   - First line: `# Writing a canvas-loop sketch`. Second:
-     `<!-- Produced from canvas-loop/facts/ at threshold <t>; edit the base, not this file. -->`.
+   - First line: `# Writing a dapple sketch`. Second:
+     `<!-- Produced from dapple/facts/ at threshold <t>; edit the base, not this file. -->`.
    - The loop: the `the-loop` fact and the other `contract` core facts.
    - The core facts, grouped under short headings you choose, in an order
      where each fact comes after the facts in its `needs`.
@@ -42,7 +42,7 @@ change the base, then produce again. Fields and tiers:
    into the base first. `omit` facts and facts above the threshold appear
    nowhere, including facts held for a later stage (`why` starts
    `held for the D comparison:`).
-6. **Run the checks** from `canvas-loop/` (not `pnpm test`, which also runs the GPU suite):
+6. **Run the checks** from `dapple/` (not `pnpm test`, which also runs the GPU suite):
    `FACTS_THRESHOLD=<t> node --import tsx --test test/docs/facts.test.ts test/docs/facts-coverage.test.ts`.
    Fix every failure, in the base or the produced file.
 7. **Fidelity pass** on every edited fact, one fact at a time, by a fresh

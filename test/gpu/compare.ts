@@ -1,4 +1,4 @@
-// Parity measures from beebox/docs/plans/canvas-loop-scene/parity-criteria.md
+// Parity measures from beebox/docs/plans/dapple-scene/parity-criteria.md
 // section 2, as the Stage 3 probes computed them (scratch/stage3/compositing/cmp.ts):
 // in premultiplied values, "flat" is the share of non-edge pixels with every
 // channel within 4/255 (pass: 99%); an edge pixel is one whose 3×3

@@ -1,5 +1,5 @@
 // The GPU brush expansion against the CPU expansion it replaced
-// (canvas-loop-gpu-brushes.subplan.md, chunks 2 and 3), read from golden
+// (dapple-gpu-brushes.subplan.md, chunks 2 and 3), read from golden
 // numbers recorded before chunk 9 deleted it (test/brushes/golden.ts): sample
 // readback for the brush sheet, the walker's first frame and focused
 // contours; the WGSL hash against random.ts's, bit for bit; stamp dab

@@ -22,15 +22,15 @@ export async function perfPageHtml(a: { sketch: string; costWarnings: boolean; p
   const sketch = resolve(a.sketch);
   const errors = await checkSketchTypes([sketch], { dom: true });
   if (errors.length > 0) throw new CliError({ detail: `the sketch does not type-check:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
-  const temp = mkdtempSync(join(tmpdir(), "canvas-loop-perf-page-"));
+  const temp = mkdtempSync(join(tmpdir(), "dapple-perf-page-"));
   try {
     const entry = join(temp, "entry.ts");
     const options = JSON.stringify({ costWarnings: a.costWarnings, panel: a.panel, today: a.today });
     writeFileSync(entry, [`import { perfPage } from ${JSON.stringify(join(BROWSER, "perf-page.ts"))};`, `import * as sketch from ${JSON.stringify(sketch)};`, `perfPage(sketch, ${options});`, ""].join("\n"));
     // The probe reads its config as the bundle starts (perf-probe.ts): it goes first.
-    const config = `globalThis.__canvasLoopPerf = ${JSON.stringify({ marks: a.marks })};\n`;
+    const config = `globalThis.__dapplePerf = ${JSON.stringify({ marks: a.marks })};\n`;
     const css = `${CSS}\n${readFileSync(join(BROWSER, "figure.css"), "utf8")}`;
-    return htmlPage({ title: "canvas-loop perf", css, js: config + (await bundleEntry(entry, { names: true })) });
+    return htmlPage({ title: "dapple perf", css, js: config + (await bundleEntry(entry, { names: true })) });
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

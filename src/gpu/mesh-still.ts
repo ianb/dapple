@@ -1,4 +1,4 @@
-// A still placement's layer, kept (plan canvas-loop-zoom-and-tile-cost,
+// A still placement's layer, kept (plan dapple-zoom-and-tile-cost,
 // Track 4). A meshed placement of a large picture (`isLarge`: `LARGE` or more
 // recorded nodes, its nested pictures' included) always draws into a layer of its
 // own, never into a shared batch, so its pixels do not depend on whether a

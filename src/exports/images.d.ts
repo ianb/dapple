@@ -1,5 +1,5 @@
 // An image file a sketch imports is its bytes (docs/draw-images.md): every
-// canvas-loop resolver, and Bee Box's figure compiler, inlines the file.
+// dapple resolver, and Bee Box's figure compiler, inlines the file.
 // Shipped to boxes beside the other declarations (beebox's declarations
 // build) and named in each checker's roots, so `import photo from
 // "./photo.png"` type-checks wherever a sketch is checked. Each extension is

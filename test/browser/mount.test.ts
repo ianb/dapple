@@ -4,8 +4,8 @@
 // installed here can't leak into the SSR test's asserted-DOM-free env).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch, sanitizeInitialParams, type EmittedEvent } from "@ianbicking/canvas-loop/browser";
-import type { Msg, Util } from "@ianbicking/canvas-loop";
+import { attachSketch, mountSketch, sanitizeInitialParams, type EmittedEvent } from "@ianb/dapple/browser";
+import type { Msg, Util } from "@ianb/dapple";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, rafState, runFrames, captureWarnings, captureWarningsAsync, decl, makeModule, fakeGpu, settle } from "../fake-dom.js";
@@ -20,20 +20,20 @@ test("mountSketch mounts a canvas + generated panel and runs the loop", async ()
   await settle();
 
   const container = mount.children[0];
-  assert.ok(container !== undefined && container.className === "cl-figure", "a .cl-figure container is appended");
+  assert.ok(container !== undefined && container.className === "dapple-figure", "a .dapple-figure container is appended");
   const canvas = container.find((el) => el.tagName === "canvas");
   assert.ok(canvas !== null, "a canvas is created");
   assert.equal(canvas.width, 120, "canvas width comes from module.canvas");
   assert.equal(canvas.height, 90, "canvas height comes from module.canvas");
   assert.ok(counters.draws >= 1, "frame 0 is drawn at mount");
 
-  const panel = container.find((el) => el.className === "cl-params");
+  const panel = container.find((el) => el.className === "dapple-params");
   assert.ok(panel !== null, "params panel renders by default when the module declares params");
   const slider = panel.find((el) => el.type === "range");
   assert.equal(slider?.value, "1", "number control shows the declared default");
   assert.ok(panel.find((el) => el.tagName === "select") !== null, "select control renders");
-  assert.ok(panel.find((el) => el.className === "cl-trigger-btn") !== null, "trigger control renders");
-  assert.equal(container.find((el) => el.className === "cl-toolbar"), null, "no transport toolbar by default");
+  assert.ok(panel.find((el) => el.className === "dapple-trigger-btn") !== null, "trigger control renders");
+  assert.equal(container.find((el) => el.className === "dapple-toolbar"), null, "no transport toolbar by default");
 
   const before = counters.draws;
   runFrames(4);
@@ -49,8 +49,8 @@ test("transport toolbar renders on request; panel:false suppresses controls", as
 
   const container = mount.children[0];
   assert.ok(container !== undefined, "container mounted");
-  assert.equal(container.find((el) => el.className === "cl-params"), null, "panel suppressed");
-  const toolbar = container.find((el) => el.className === "cl-toolbar");
+  assert.equal(container.find((el) => el.className === "dapple-params"), null, "panel suppressed");
+  const toolbar = container.find((el) => el.className === "dapple-toolbar");
   assert.ok(toolbar !== null, "transport toolbar renders");
   const playPause = toolbar.find((el) => el.tagName === "button" && (el.textContent === "Pause" || el.textContent === "Play"));
   assert.equal(playPause?.textContent, "Pause", "autoplay default shows Pause");
@@ -408,7 +408,7 @@ test("the mountSketch handle drives params from the host: validated like a panel
   runFrames(2);
   await settle();
   assert.deepEqual(reported, [2], "a call made before the figure ran applies once it does, and onParamsChange reports it");
-  const slider = (): string | undefined => mount.children[0]?.find((el) => el.className === "cl-params")?.find((el) => el.type === "range")?.value;
+  const slider = (): string | undefined => mount.children[0]?.find((el) => el.className === "dapple-params")?.find((el) => el.type === "range")?.value;
   assert.equal(slider(), "2", "the panel shows the host's value");
 
   handle.setParam("speed", 3);
@@ -469,8 +469,8 @@ test("the panel puts neighboring triggers in one button row; a slider between th
     const { module } = makeModule();
     const teardown = mountSketch(asHTMLElement(mount), { module: { ...module, params }, gpu: fakeGpu() });
     await settle();
-    const panel = mount.find((el) => el.className === "cl-params");
-    const rows = (panel?.children ?? []).filter((el) => el.className === "cl-trigger-row").map((row) => row.children.map((b) => b.textContent));
+    const panel = mount.find((el) => el.className === "dapple-params");
+    const rows = (panel?.children ?? []).filter((el) => el.className === "dapple-trigger-row").map((row) => row.children.map((b) => b.textContent));
     teardown();
     return rows;
   };

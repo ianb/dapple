@@ -145,7 +145,7 @@ export function checkColors(node: SceneNode, colors: ColorParser): void {
       colors(css);
     } catch (error) {
       if (!(error instanceof SketchUsageError)) throw error;
-      const perceptual = /^\s*(oklch|oklab|color-mix)\(/i.test(css) ? "; canvas-loop reads oklch(L C H [/ A]), oklab(L a b [/ A]) and color-mix(in oklab|oklch|srgb, color [p%], color [q%])" : "";
+      const perceptual = /^\s*(oklch|oklab|color-mix)\(/i.test(css) ? "; dapple reads oklch(L C H [/ A]), oklab(L a b [/ A]) and color-mix(in oklab|oklch|srgb, color [p%], color [q%])" : "";
       throw new SketchUsageError({ detail: `${where} "${css}" is not a CSS color (for example "#2a9d8f", "rgba(42,157,143,0.5)", "teal" or "oklch(0.7 0.12 160)")${perceptual}` });
     }
   };

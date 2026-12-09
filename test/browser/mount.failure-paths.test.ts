@@ -4,7 +4,7 @@
 // global fakes stay contained.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch } from "@ianbicking/canvas-loop/browser";
+import { attachSketch, mountSketch } from "@ianb/dapple/browser";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, rafState, makeModule, fakeGpu, settle } from "../fake-dom.js";
 

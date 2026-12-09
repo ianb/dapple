@@ -3,9 +3,9 @@
 // walked (so their feet keep pace) and sway on their own `wave` phase, and a
 // bell that `jiggle`s from the moment it is clicked while its "dong" pops on a
 // `spring`. Linked from docs/motion.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
-import type { Walk } from "@ianbicking/canvas-loop/motion";
-import { cycle, envelope, hop, jiggle, progress, series, spring, walk, walkAt, wave, within } from "@ianbicking/canvas-loop/motion";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import type { Walk } from "@ianb/dapple/motion";
+import { cycle, envelope, hop, jiggle, progress, series, spring, walk, walkAt, wave, within } from "@ianb/dapple/motion";
 
 export const canvas = { width: 520, height: 320 };
 

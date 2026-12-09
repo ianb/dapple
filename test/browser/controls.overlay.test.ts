@@ -2,8 +2,8 @@
 // the figure's stage, and the panel leaves it out.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mountSketch } from "@ianbicking/canvas-loop/browser";
-import type { View } from "@ianbicking/canvas-loop";
+import { mountSketch } from "@ianb/dapple/browser";
+import type { View } from "@ianb/dapple";
 import { FakeElement, asHTMLElement, runFrames, fakeGpu, settle } from "../fake-dom.js";
 
 function placingModule(place: { on: boolean }): Record<string, unknown> {
@@ -29,15 +29,15 @@ test("a placed param's input sits on the stage at its box and leaves the panel",
   const place = { on: true };
   const teardown = mountSketch(asHTMLElement(mount), { module: placingModule(place), gpu: fakeGpu() });
   await settle();
-  const stage = mount.find((el) => el.className === "cl-stage");
+  const stage = mount.find((el) => el.className === "dapple-stage");
   assert.ok(stage !== null);
-  const input = stage.find((el) => el.className.includes("cl-overlay-input"));
+  const input = stage.find((el) => el.className.includes("dapple-overlay-input"));
   assert.ok(input !== null, "the input is on the stage");
   assert.deepEqual([input.type, input.value], ["number", "3"]);
   assert.deepEqual([input.style["left"], input.style["top"], input.style["width"], input.style["height"]], ["25%", "25%", "20%", "20%"]);
   assert.equal(input.style["fontSize"], "18px");
   assert.equal(input.attributes.get("aria-label"), "count");
-  const panel = mount.find((el) => el.className === "cl-params");
+  const panel = mount.find((el) => el.className === "dapple-params");
   assert.ok(panel !== null);
   assert.equal(panel.find((el) => el.type === "number"), null, "the placed field left the panel");
   assert.equal(panel.children.length, 1, "only speed stays: hidden is panel:false");
@@ -45,17 +45,17 @@ test("a placed param's input sits on the stage at its box and leaves the panel",
   place.on = false;
   runFrames(2);
   assert.equal(input.style["display"], "none", "an input not placed this frame hides");
-  const rebuilt = mount.find((el) => el.className === "cl-params");
+  const rebuilt = mount.find((el) => el.className === "dapple-params");
   assert.ok(rebuilt?.find((el) => el.type === "number") !== null, "the unplaced field is back in the panel");
   teardown();
-  assert.equal(stage.find((el) => el.className.includes("cl-overlay-input")), null, "teardown removes it");
+  assert.equal(stage.find((el) => el.className.includes("dapple-overlay-input")), null, "teardown removes it");
 });
 
 test("showing the param's value clears a stale invalid mark", async () => {
   const mount = new FakeElement("div");
   const teardown = mountSketch(asHTMLElement(mount), { module: placingModule({ on: true }), gpu: fakeGpu() });
   await settle();
-  const input = mount.find((el) => el.className.includes("cl-overlay-input"));
+  const input = mount.find((el) => el.className.includes("dapple-overlay-input"));
   assert.ok(input !== null);
   input.value = "99";
   for (const fn of input.listeners.get("input") ?? []) fn({});
@@ -84,7 +84,7 @@ test("a text param places a native text box that sends every edit, empty include
   };
   const teardown = mountSketch(asHTMLElement(mount), { module, gpu: fakeGpu() });
   await settle();
-  const input = mount.find((el) => el.className.includes("cl-overlay-input"));
+  const input = mount.find((el) => el.className.includes("dapple-overlay-input"));
   assert.ok(input !== null);
   assert.equal(input.tagName, "input");
   assert.equal(input.type, "text");

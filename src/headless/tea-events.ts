@@ -219,7 +219,7 @@ function parseLeaveEvent(params: { record: Record<string, unknown>; frame: numbe
 const HTML_EVENTS: readonly HtmlMsg["event"][] = ["press", "link", "close"];
 
 /**
- * `{ frame, type: "html", event, key, msg? }` (plan:canvas-loop-html-layer): the message's own shape, as a browser
+ * `{ frame, type: "html", event, key, msg? }` (plan:dapple-html-layer): the message's own shape, as a browser
  * records a press, a `#msg:` link or a close. Only the shape is checked; whether the frame drew that key is the runner's.
  */
 function parseHtmlEvent(params: { record: Record<string, unknown>; frame: number; where: string }): TeaScriptEvent {

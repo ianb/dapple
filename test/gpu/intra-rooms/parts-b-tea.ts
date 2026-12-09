@@ -1,6 +1,6 @@
 // Pieces shared by the Yellow Room, Solitude Cubes, Waiting Room, Static Garden,
 // Ill-Fitting Lounge and Feedback Booth: molded chairs, placards, speech bubbles.
-import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
+import type { Drawing, Vec2, View } from "@ianb/dapple";
 import { at, blob, ellipsePts, mixHex, roundRectPts, stroke } from "./kit-tea.js";
 import { m } from "./sizes-tea.js";
 

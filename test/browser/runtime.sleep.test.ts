@@ -2,8 +2,8 @@
 // change, sleeps while its canvas is off screen, and draws at most 2× density.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, setDensity } from "@ianbicking/canvas-loop/browser";
-import type { Msg, Util } from "@ianbicking/canvas-loop";
+import { attachSketch, setDensity } from "@ianb/dapple/browser";
+import type { Msg, Util } from "@ianb/dapple";
 import type { Runtime } from "../../src/browser/runtime/engine.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, rafState, runFrames, fakeGpu } from "../fake-dom.js";

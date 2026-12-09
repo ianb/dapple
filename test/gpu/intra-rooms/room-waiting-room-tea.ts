@@ -2,7 +2,7 @@
 // Exits (1): Solitude Cubes (edge-left).
 // Rows of bolted plastic chairs face a shuttered hatch. NOW SERVING never gets past
 // 047; your ticket says 9,413,882. The clocks keep HERE, THERE, LATER and NEVER.
-import type { Drawing, View } from "@ianbicking/canvas-loop";
+import type { Drawing, View } from "@ianb/dapple";
 import { type RoomSpec, at, blob, glow, hash, mixHex, roundRectPts, stroke } from "./kit-tea.js";
 import { moldedChair, placard, speech } from "./parts-b-tea.js";
 import { amaEye, amaSpeaker, citizen, clock, plant, poster, tubeGlow, tubeLight } from "./props-tea.js";

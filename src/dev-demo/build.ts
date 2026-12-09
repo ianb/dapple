@@ -1,10 +1,10 @@
 // Bundles the <SketchFigure> dev demo into ONE self-contained HTML file at the
-// monorepo dev/ directory, served at /<worktree>/dev/canvas-loop.html straight
+// monorepo dev/ directory, served at /<worktree>/dev/dapple.html straight
 // from disk (so it never cold-starts the worktree). esbuild bundles
 // src/dev-demo/main.tsx (React + the component + two sketches) to an ES module with the
 // automatic JSX runtime; this script wraps it in a light HTML shell with inline
 // CSS. The output HTML is TRACKED — regenerate after touching the demo or the
-// component with:  pnpm --dir canvas-loop run build:dev-demo
+// component with:  pnpm --dir dapple run build:dev-demo
 import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -13,9 +13,10 @@ import { imageBytesPlugin } from "../headless/image-file.js";
 
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "main.tsx");
-const OUT_FILE = resolve(HERE, "../../../dev/canvas-loop.html");
+// An output file argument overrides the monorepo default (a standalone checkout has no ../dev).
+const OUT_FILE = process.argv[2] === undefined ? resolve(HERE, "../../../dev/dapple.html") : resolve(process.argv[2]);
 // The figure styles the component no longer injects at runtime (CSP) — a real
-// consumer imports @ianbicking/canvas-loop/browser/figure.css through its
+// consumer imports @ianb/dapple/browser/figure.css through its
 // bundler; this single-file demo inlines it into the HTML shell instead.
 const FIGURE_CSS = readFileSync(resolve(HERE, "../browser/figure.css"), "utf8");
 
@@ -44,14 +45,14 @@ function renderHtml(js: string): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>canvas-loop · SketchFigure demo</title>
+<title>dapple · SketchFigure demo</title>
 <style>${FIGURE_CSS}${CSS}</style>
 </head>
 <body>
 <div id="app"></div>
 <footer class="demo-footer">
   Generated file — do not edit by hand. Rebuild with
-  <code>pnpm --dir canvas-loop run build:dev-demo</code> (source: canvas-loop/dev-demo/).
+  <code>pnpm --dir dapple run build:dev-demo</code> (source: dapple/dev-demo/).
 </footer>
 <script type="module">${safe}</script>
 </body>

@@ -1,4 +1,4 @@
-// R7 through the mesh path (plan canvas-loop-zoom-and-tile-cost, Track 4):
+// R7 through the mesh path (plan dapple-zoom-and-tile-cost, Track 4):
 // a meshable picture placed outside any picture's recording draws from kept
 // chunks (mesh-cache.ts) under its exact device transform, as one composite.
 // A plain placement (opacity 1, normal, no tint, multiply or erase, no

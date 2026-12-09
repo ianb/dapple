@@ -1,12 +1,12 @@
 # Drawing basics
-<!-- Produced from canvas-loop/facts/draw-basics.yaml at threshold topic; edit the base, not this file. -->
+<!-- Produced from dapple/facts/draw-basics.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log`.
 
 ## Returning a drawing
 
 ```ts
-import type { DeepReadonly, Drawing, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, RootDrawing, Style, View } from "@ianb/dapple";
 
 const RING: Style = { stroke: "#f8fafc", weight: 2 };
 

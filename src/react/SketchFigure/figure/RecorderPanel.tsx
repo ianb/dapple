@@ -24,12 +24,12 @@ function copy(text: string): void {
 /** Live recorded-events viewer for a figure (shown when `showRecorder` is set). */
 export function RecorderPanel(props: RecorderPanelProps): JSX.Element {
   return (
-    <details className="cl-recorder">
+    <details className="dapple-recorder">
       <summary>Recorded events ({props.count})</summary>
-      <button type="button" className="cl-btn" onClick={() => copy(props.json)}>
+      <button type="button" className="dapple-btn" onClick={() => copy(props.json)}>
         Copy events JSON
       </button>
-      <textarea className="cl-events" readOnly rows={8} value={props.json} />
+      <textarea className="dapple-events" readOnly rows={8} value={props.json} />
     </details>
   );
 }

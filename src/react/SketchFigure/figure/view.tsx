@@ -13,7 +13,7 @@
 // Styling: consumers import the shared stylesheet (no runtime <style>
 // injection — strict-CSP hosts would block it):
 //
-//   import "@ianbicking/canvas-loop/browser/figure.css";
+//   import "@ianb/dapple/browser/figure.css";
 //
 // Params are initializable / watchable / persistable, optionally:
 //   • Uncontrolled — `initialParams` overrides declaration defaults; state lives
@@ -101,12 +101,12 @@ const serverSnapshot = (): boolean => false;
 /** The play/pause + restart toolbar with its frame readout. */
 function FigureToolbar(props: { frame: number; playing: boolean; disabled: boolean; onToggle: () => void; onRestart: () => void }): JSX.Element {
   return (
-    <div className="cl-toolbar">
-      <span className="cl-frame">frame {props.frame}</span>
-      <button type="button" className="cl-btn" disabled={props.disabled} onClick={props.onToggle}>
+    <div className="dapple-toolbar">
+      <span className="dapple-frame">frame {props.frame}</span>
+      <button type="button" className="dapple-btn" disabled={props.disabled} onClick={props.onToggle}>
         {props.playing ? "Pause" : "Play"}
       </button>
-      <button type="button" className="cl-btn" disabled={props.disabled} onClick={props.onRestart}>
+      <button type="button" className="dapple-btn" disabled={props.disabled} onClick={props.onRestart}>
         Restart
       </button>
     </div>
@@ -357,8 +357,8 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
 
   if (!isClient) {
     return (
-      <div className="cl-figure">
-        <div className="cl-placeholder" style={display} aria-busy="true" />
+      <div className="dapple-figure">
+        <div className="dapple-placeholder" style={display} aria-busy="true" />
       </div>
     );
   }
@@ -366,13 +366,13 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   const values = controlled ? resolveValues({ decl, overrides: props.params }) : ownValues;
 
   return (
-    <div className="cl-figure">
+    <div className="dapple-figure">
       {/* The stage is as wide as the canvas, so the inputs `v.control` places position against it. */}
-      <div ref={stageRef} className="cl-stage" style={{ position: "relative", width: display.width, marginInline: 0 }}>
-        <canvas ref={canvasRef} width={canvas.width} height={canvas.height} className="cl-canvas" style={{ height: display.height, aspectRatio: display.aspectRatio }} />
+      <div ref={stageRef} className="dapple-stage" style={{ position: "relative", width: display.width, marginInline: 0 }}>
+        <canvas ref={canvasRef} width={canvas.width} height={canvas.height} className="dapple-canvas" style={{ height: display.height, aspectRatio: display.aspectRatio }} />
       </div>
       {error !== null ? (
-        <div className="cl-error" role="alert">
+        <div className="dapple-error" role="alert">
           Sketch error: {error}
         </div>
       ) : null}

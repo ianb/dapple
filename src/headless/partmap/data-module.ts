@@ -1,4 +1,4 @@
-// The `partmap-data.ts` module `cli partmap` writes: plain data a canvas-loop sketch can import (a sketch may
+// The `partmap-data.ts` module `cli partmap` writes: plain data a dapple sketch can import (a sketch may
 // not import JSON). It declares its own path-command type so it imports nothing.
 import type { PathCommand } from "../../core/paint.js";
 

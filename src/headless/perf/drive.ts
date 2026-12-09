@@ -90,7 +90,7 @@ async function play(a: { page: Page; box: CanvasBox; step: Step }): Promise<void
       return;
     }
     case "trigger":
-      await page.evaluate(`__canvasLoopPerf.trigger(${JSON.stringify(step.name)})`);
+      await page.evaluate(`__dapplePerf.trigger(${JSON.stringify(step.name)})`);
       await sleep(step.ms ?? 0);
       return;
     case "param": {
@@ -99,7 +99,7 @@ async function play(a: { page: Page; box: CanvasBox; step: Step }): Promise<void
         const v = step.values[i % step.values.length] ?? "";
         return typeof v === "string" ? v.replaceAll("{i}", String(i)) : v;
       };
-      await spread({ n, ms: step.ms ?? 0, send: (i) => page.evaluate(`__canvasLoopPerf.setParam(${JSON.stringify(step.name)}, ${JSON.stringify(value(i))})`) });
+      await spread({ n, ms: step.ms ?? 0, send: (i) => page.evaluate(`__dapplePerf.setParam(${JSON.stringify(step.name)}, ${JSON.stringify(value(i))})`) });
     }
   }
 }
@@ -107,7 +107,7 @@ async function play(a: { page: Page; box: CanvasBox; step: Step }): Promise<void
 /** Play every step, marking each as a phase in the page first. */
 export async function playScript(a: { page: Page; box: CanvasBox; steps: readonly Step[] }): Promise<void> {
   for (const [i, step] of a.steps.entries()) {
-    await a.page.evaluate(`__canvasLoopPerf.phase(${JSON.stringify(stepLabel(step, i))})`);
+    await a.page.evaluate(`__dapplePerf.phase(${JSON.stringify(stepLabel(step, i))})`);
     await play({ page: a.page, box: a.box, step });
   }
 }

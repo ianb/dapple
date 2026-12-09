@@ -1,7 +1,7 @@
 // The dev demo: two <SketchFigure> instances proving the ./react component
 // embeds outside beebox (this is a plain client page, no beebox
 // import anywhere in ./react). Bundled by src/dev-demo/build.ts into the tracked,
-// self-contained dev/canvas-loop.html. Imports the component through its public
+// self-contained dev/dapple.html. Imports the component through its public
 // package name — exactly how a consumer would.
 //
 //   • Orbit  — uncontrolled: state lives inside the figure. `onEvent` streams
@@ -10,8 +10,8 @@
 //     persistence is a few lines of composition here, not a component feature.
 import { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { SketchFigure } from "@ianbicking/canvas-loop/react";
-import type { ParamRecord } from "@ianbicking/canvas-loop/react";
+import { SketchFigure } from "@ianb/dapple/react";
+import type { ParamRecord } from "@ianb/dapple/react";
 import type { TeaScriptEvent } from "../headless/tea-events.js";
 import { asPlaygroundModule } from "../browser/sketch-types.js";
 import * as orbit from "../examples/orbit-tea.js";
@@ -20,7 +20,7 @@ import * as brushes from "../examples/brushes-tea.js";
 const orbitModule = asPlaygroundModule(orbit);
 const brushesModule = asPlaygroundModule(brushes);
 
-const BRUSHES_KEY = "canvas-loop-demo:brushes-params";
+const BRUSHES_KEY = "dapple-demo:brushes-params";
 
 // Read the persisted brushes params. Each stored field is kept only when the
 // brushes declaration accepts it; anything else falls back to the default.
@@ -113,9 +113,9 @@ function App(): JSX.Element {
   return (
     <main className="demo">
       <header className="demo-header">
-        <h1>canvas-loop · &lt;SketchFigure&gt;</h1>
+        <h1>dapple · &lt;SketchFigure&gt;</h1>
         <p className="demo-note">
-          The <code>@ianbicking/canvas-loop/react</code> component embedding two TEA sketches — no beebox in
+          The <code>@ianb/dapple/react</code> component embedding two TEA sketches — no beebox in
           sight. Drag on a canvas, move the sliders, reload the page.
         </p>
       </header>
