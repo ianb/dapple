@@ -1,0 +1,6 @@
+{
+  "title": "Pixel river walk",
+  "description": "A rainy riverside promenade in pixel art, seen from above: barges ride the water while people with umbrellas and a dog walk past the book stalls and splash through puddles.",
+  "how": "A test of whether dapple could get a polished, procedural pixel-art look. The first try drew whole-pixel rectangles and typed sprites; after a research pass on how pixel-art games do it, this third approach draws ordinary vector shapes on a 360×270 canvas, a shader maps each material's gray lighting onto its own 10-step hue-shifted color ramp, and a final shader snaps every pixel to the palette. Later rounds in the chat softened the ramps and dithering, tried and dropped noisy waves, replaced robots with ten walking people including a jogger and a dog walker, and added rings where feet land in puddles.",
+  "frame": 100
+}

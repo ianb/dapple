@@ -1,0 +1,8 @@
+[
+ {"frame": 1, "type": "param", "name": "progress", "value": 0.1},
+ {"frame": 40, "type": "param", "name": "progress", "value": 0.45},
+ {"frame": 80, "type": "param", "name": "progress", "value": 0.75},
+ {"frame": 120, "type": "param", "name": "progress", "value": 0.97},
+ {"frame": 121, "type": "param", "name": "px", "value": 700},
+ {"frame": 121, "type": "param", "name": "py", "value": 600}
+]

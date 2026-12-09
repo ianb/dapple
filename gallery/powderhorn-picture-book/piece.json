@@ -1,0 +1,6 @@
+{
+  "title": "Powderhorn picture-book map",
+  "description": "A bright picture-book map of Powderhorn Park in Minneapolis and the blocks around it, with traffic, walkers and lake birds; click a house, tree or place for its card, scroll to pan, and use the buttons to zoom, turn on night, or start the MayDay Parade or the Art Fair.",
+  "how": "A picture-book map of the same neighborhood as the atlas plate, built from OpenStreetMap, the park board's tree inventory, county year-built records, and lidar heights for trees and buildings. Traffic, buses, walkers and lake birds move on the real streets and paths, and night, the MayDay Parade and the Art Fair are modes on top. It grew over two days of chat requests, each adding a layer; along the way panning and zoom were rebuilt after reports of janky scrolling and popups running off the edge, and the cards and buttons moved from the canvas into an HTML layer.",
+  "frame": 30
+}

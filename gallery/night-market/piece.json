@@ -1,0 +1,6 @@
+{
+  "title": "Night market",
+  "description": "A girl with a basket of fruit offers a flower to a llama in front of a bright hillside village under a crescent moon, in flat cut-paper colors.",
+  "how": "A night market in the manner of Mary Blair, built in three rounds. The sky, village, moon and plaza are shapes written in code; in the first two rounds the girl, llama and plants were drawn in code too, and review found the girl, the llama's neck and the flowers the weak parts. In the third round three tries ran side by side, two agents drawing by hand and one using an image model, and the image-model version was kept: a render of the empty scene went to the model with the figures requested, a second request returned a mask of what it added, and the painting inside the mask was reduced to 28 colors and traced into flat vector shapes over the scene.",
+  "frame": 0
+}

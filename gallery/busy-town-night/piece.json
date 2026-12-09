@@ -1,0 +1,7 @@
+{
+  "title": "Busy town at night",
+  "description": "A picture-book street where every townsperson has a little act. Click anyone to set them off; the panel switches to dusk, night and rain.",
+  "how": "This was one of two agents' takes on the same busy-town brief, made in a round that compared agents; this one took 12 render-and-look cycles. The agent's own notes record what it caught in its frames and fixed: a cat sitting on the bakery sign, a lamp whose click area was 24 px off, a juggler's apples floating above his hands, and rain that vanished because it was drawn before the night shading. The still town is painted once with brushes into a cached picture, and every character is a painted sprite placed each frame, so a frame costs a few milliseconds. Twenty things answer a click, and some set off their neighbors.",
+  "frame": 8,
+  "events": "events.json"
+}

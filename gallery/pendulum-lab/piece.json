@@ -1,0 +1,7 @@
+{
+  "title": "Pendulum lab",
+  "description": "Time a pendulum's swings on Earth, the Moon or Jupiter and plot period against string length. Set the length, gravity and angle, then press “Time 10 swings” or click the bob to let it go.",
+  "how": "Built as dapple's side of a head-to-head with d3: the same brief, an educational interactive for learners of about 13 to 16, went to an agent for each library. The dapple agent had a budget of 16 render cycles and stopped after 5, satisfied; most of its cycles went to layout collisions it found by looking at frames, and its report asked the library for dashed strokes, a text-measure call and overlap warnings. The swing integrates the full pendulum equation instead of the small-angle formula, so a 30-degree release times about 1.7% slower than a 5-degree one, and results feed a table and a period-versus-length graph with theory curves.",
+  "frame": 1862,
+  "events": "events.json"
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Pointer forest",
+  "description": "A spring wood of oaks, birches, firs and blossom. Move the pointer through it and the trees shrink away from it; they grow back after it leaves.",
+  "how": "The request in the chat was a forest that avoids the pointer, with fractal growth and rich colors. The first build looked like scaled blobs, and the agent judged that it did not show fractal growth, so later passes rebuilt each tree from a branch plan that gains trunk, limbs, twigs and leaf clumps with age, kept as pictures at 16 ages. One pass found every fir was the same cone at a different size; the next found trees jumping between stages and added a cross-fade from each stage to the next. The land is recursive too, with midpoint-displacement ridges, clouds and ferns, and the colors are mixed in OKLCH.",
+  "frame": 60
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Water goes round",
+  "description": "A Swiss-style poster of the yearly water cycle, with arcs as thick as the flows they show; switch the View menu to Stores to watch the arcs shrink into the squares that show where the water is held.",
+  "how": "An open brief in the chat, to try a poster that explains something, done in the Swiss International Typographic Style: one grid, one sans-serif, black and one blue on off-white paper. Every arc's thickness is a real yearly water flow (Trenberth et al. 2007) and every square's area a real store of water (Shiklomanov 1993). After the poster went through four drafts in code, a suggestion in the chat for a control that morphs into a different view became the Stores view, where the arcs shrink into the squares and show how large flows pass through small stores such as the air.",
+  "frame": 0
+}

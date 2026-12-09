@@ -1,0 +1,7 @@
+{
+  "title": "Fractal paint",
+  "description": "Each stroke you paint keeps growing by a rule into a plant, a gasket, a spiral or a mandala. Drag to paint; keys 1–4 pick the rule, p changes the palette, c clears the sheet.",
+  "how": "It was asked for in the chat together with the pointer forest, as a piece about fractals in rich, non-RGB colors; the two ideas were split, and an agent built this one as a stretch piece to find gaps in the library. When a stroke ends, the chosen rule turns the stroke's own shape into a few rotate-scale-move maps, and copies of the stroke grow out through those maps generation by generation. Strokes use the bristle brush on cream paper, and each finished generation is stored as a picture so later frames stay cheap. The agent's log of what was hard led to library fixes, such as pointer paths that were captured every frame.",
+  "frame": 320,
+  "events": "events.json"
+}

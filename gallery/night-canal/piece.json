@@ -1,0 +1,6 @@
+{
+  "title": "Night canal",
+  "description": "A canal town at night, with a glowing street lamp, a stone bridge and an autumn tree, painted in thick broken-color brushstrokes.",
+  "how": "A test of what dapple's brushes could do on their own: the request supplied a thick, broken-color oil painting as a style target and left the scene to the agent. The agent tried a stroke recipe for each area on a small test sheet first, found that bristle alone looked like tape, and settled on an opaque round-ended body stroke with a bristle texture on top, about 13,300 marks kept in one picture so the painting renders once. It took three full passes to fix a lamp glow that looked like a spiky starburst, a lost tree trunk, and leaves that read as rain. Up close the paint is still flat, with no raised strokes or dry streaks; that gap, raised in the chat, led to a plan for new paint effects.",
+  "frame": 0
+}

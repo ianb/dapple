@@ -1,0 +1,6 @@
+{
+  "title": "Busy Town",
+  "description": "Five crowded scenes of one day in a small town, seen from a high window. Click people and things to find the ones listed along the bottom, or anyone else to hear what they are up to; the arrows change the scene.",
+  "how": "The request in the chat was a hidden-object picture book seen from above, with many small intertwined stories. It began as one small scene and grew over a day of review into five scenes of one day: market, harbor, park, a cutaway apartment building at night, and a house. Review rounds fixed a juggler hidden behind a pole and shopkeepers sunk too low behind their stalls, and added a telescope with moving sky objects. Nobody is simulated: each figure's position is a pure function of the frame, following keyframe tracks that cross to make the stories, and the town is painted once with bristle, ink and wash brushes into kept pictures under a watercolor wash.",
+  "frame": 600
+}

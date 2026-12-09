@@ -1,0 +1,6 @@
+{
+  "title": "Watercolor diorama",
+  "description": "A watercolor valley with a castle, a volcano, a river and a traveler in a red hood, painted in layer by layer. Move the pointer to shift the layers; click one to bring it into focus.",
+  "how": "One of seven demos built in parallel when the request was to see dapple reproduce examples from motion.dev's gallery; this one ports the mechanics of a three.js watercolor diorama to an original scene. Three still layers are each painted once into a picture and shift with the pointer, a click brings one into focus on a spring while the others blur and fade, and clouds, birds, smoke, sheep and a lantern move each frame. The agent fixed reveal strokes that looked like flat rectangular wipes by giving them a wet core and a round tip. Later performance work kept the finished strokes in a picture and made the torn paper edge a kept mask instead of a clip, taking the piece from about 8 to 60 frames per second.",
+  "frame": 300
+}

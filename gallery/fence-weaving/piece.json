@@ -1,0 +1,6 @@
+{
+  "title": "Fence weaving",
+  "description": "Ribbon, yarn, slats, cups and rags threaded through a chain-link fence; pick a material and color from the bar at the bottom, then click holes in the fence to weave your own.",
+  "how": "The request was a paint program for a chain-link fence: weave colored things through the holes, like embroidery with constraints. The agent built a hole-by-hole weaver with ribbon, yarn, slats, cups pushed into the mesh and rag ties, where each strand lies in front of or behind the wire, a hole holds only so much, and wind comes in gusts with no redrawing between them. After two critique passes, feedback in the chat pointed out that material behind the mesh had no shading and the wire lacked the real chain-link twist, so a third pass rebuilt the wire as interlocking hooks and added shading and shadows behind it.",
+  "frame": 1150
+}
