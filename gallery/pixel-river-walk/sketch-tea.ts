@@ -9,14 +9,20 @@ export const LOOP = 384;
 // The weather and water repeat twice per loop; the people walk once.
 const ENV = 192;
 
+// The animation's own frame rate: a 384-frame loop is 32 seconds. Pixel animation holds each
+// drawing for several screen frames, so the model counts these steps from the tick's seconds.
+const ANIM_FPS = 12;
+
 export interface Model { readonly frame: number }
 export function init(): Model {
   return { frame: 0 };
 }
 export function update(model: DeepReadonly<Model>, msg: Msg): Model {
   switch (msg.type) {
-    case "tick":
-      return { frame: msg.frame };
+    case "tick": {
+      const frame = Math.floor(msg.t * ANIM_FPS);
+      return frame === model.frame ? model : { frame };
+    }
     case "pointer":
     case "key":
     case "wheel":
