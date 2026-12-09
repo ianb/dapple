@@ -1,0 +1,33 @@
+// The front page's code sample. The site build renders it, so the code shown
+// is code that runs.
+import type { Msg, RootDrawing, View } from "@ianb/dapple";
+
+export const canvas = { width: 480, height: 240 };
+
+interface Model {
+  t: number;
+}
+
+export function init(): Model {
+  return { t: 0 };
+}
+
+export function update(model: Model, msg: Msg): Model {
+  return msg.type === "tick" ? { t: msg.t } : model;
+}
+
+const INKS = ["#1d2a44", "#b0563a", "#2f6b3a"];
+
+export function draw(v: View, model: Model): RootDrawing {
+  const waves = INKS.map((stroke, i) => {
+    const y = 70 + i * 50;
+    const points = [0, 1, 2, 3, 4].map((k): [number, number] => {
+      const lift = 18 * Math.sin(model.t * 1.5 + k + i);
+      return [40 + k * 100, y + lift];
+    });
+    const brush = { brush: "bristle", weight: 16, stroke } as const;
+    return v.curve(points, false, brush);
+  });
+  const paper = { effects: { paper: 0.25 } };
+  return v.group(paper, [v.background("#f4efe2"), waves]);
+}

@@ -14,11 +14,15 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # Mesa's lavapipe: a software Vulkan driver, for the site build's stills.
+      - run: sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm typecheck:site
       - run: pnpm lint
-      # The GPU half of `pnpm test` needs a WebGPU adapter; hosted runners have none.
+      # The GPU half of `pnpm test` is not run here: its pixel checks are untried under lavapipe.
       - run: pnpm test:cpu
       - run: pnpm cli page src/examples/bounce-tea.ts --out out/pages/bounce.html
       - run: pnpm build:playground out/playground.html
       - run: pnpm build:dev-demo out/dev-demo.html
+      - run: pnpm site --out out/site

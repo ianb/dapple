@@ -45,6 +45,15 @@ Add it to `src/browser/app/registry.ts`, then run
 warning and on a scripted input that reads `(unhandled)`. Do not commit PNGs
 or transcripts.
 
+## The site and its gallery
+
+`pnpm site --out <dir>` builds the public site (ianb.github.io/dapple): the
+front page, the gallery and the examples playground; a push to `main`
+publishes it. A gallery piece is a finished sketch in `gallery/<slug>/`:
+`sketch-tea.ts`, its sibling files, and `piece.json` with `title`,
+`description`, the still's `frame` and optional `events`. The repository is
+public: commit only what the boxholder approved for publication.
+
 ## Before a commit that adds or moves a module
 
 The pre-commit layout check refuses a test or helper in the wrong directory.

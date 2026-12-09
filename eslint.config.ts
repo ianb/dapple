@@ -3,15 +3,15 @@ import { vibeCheck } from "./src/lint/preset.ts";
 // exports map, not a relative path) — proving the subpath resolves.
 import teaPlugin from "@ianb/dapple/eslint";
 
-// Full strict preset, no per-project rule loosening. `roots` holds examples/
-// and test/ to the same reviewed ruleset as src/ (the type-aware block inside
+// Full strict preset, no per-project rule loosening. `roots` holds examples/,
+// test/, the site build and its gallery to the same reviewed ruleset as src/ (the type-aware block inside
 // the preset stays src-only, since it needs tsconfig project membership).
 // `react: true` because the `./react` subpath (src/react/) and the dev-demo/
 // bundle are .tsx — the React/JSX/hooks rules ADD to the preset and are inert
 // on the package's non-JSX .ts files (they key off components/hooks/JSX).
 const base = vibeCheck({
   react: true,
-  roots: ["src", "test"],
+  roots: ["src", "test", "site", "gallery"],
   ignores: ["**/*.mjs", "out/**"],
 });
 
