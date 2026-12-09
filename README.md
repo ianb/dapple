@@ -151,10 +151,19 @@ the detail. CHECK each link target before publishing.
 - **Input and controls**: clicks that hit drawings by name, keys, wheel and
   pinch, and a panel generated from declared params.
   [docs/input-messages.md](./docs/input-messages.md), [docs/input-params.md](./docs/input-params.md)
-- **Sound**: sounds chosen by what they mean, voiced in time with frames.
+- **Sound**: sounds chosen by what they mean (a find, a miss, a footstep),
+  voiced in time with frames. [Busy Town](https://ianb.github.io/dapple/gallery/busy-square.html)
+  plays one for each thing you find and gives each townsperson a voice.
   [docs/sound-voices.md](./docs/sound-voices.md)
-- **HTML over the canvas**: Markdown cards and buttons that follow the
-  drawing. [docs/html-layer.md](./docs/html-layer.md)
+- **HTML over the canvas**: a canvas is a poor place for typing, selecting
+  and reading text, so a sketch can put real HTML over its drawing, placed
+  in the drawing's coordinates and following it as it moves: text fields,
+  selects and buttons (`v.control`, `v.buttons`) and cards of Markdown
+  (`v.popup`). Their events come back to `update` as messages, like a click.
+  [Pendulum lab](https://ianb.github.io/dapple/gallery/pendulum-lab.html) takes
+  its settings in typed fields; the [Powderhorn map](https://ianb.github.io/dapple/gallery/powderhorn-picture-book.html)
+  opens Markdown cards on whatever you click.
+  [docs/input-params.md](./docs/input-params.md#inputs-over-the-canvas), [docs/html-layer.md](./docs/html-layer.md)
 
 ## Getting started
 
