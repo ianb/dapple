@@ -171,15 +171,21 @@ build uses.
 Read [AGENTS.md](./AGENTS.md), then [docs/start.md](./docs/start.md) whole:
 it is the sketch reference, written for an agent to read before its first
 sketch, and its index names the topic file for each feature. A sketch can
-live anywhere. The commands run from the clone, so give them absolute paths:
+live anywhere. The commands run from the clone, so give them absolute paths
+(`DAPPLE` is wherever you cloned it):
 
 ```sh
-pnpm --dir ~/dapple run cli run "$PWD/leaves-tea.ts" --out "$PWD/out"
-pnpm --dir ~/dapple run cli page "$PWD/leaves-tea.ts" --out "$PWD/leaves.html"
+DAPPLE=~/dapple
+pnpm --dir "$DAPPLE" cli run "$PWD/leaves-tea.ts" --out "$PWD/out"
+pnpm --dir "$DAPPLE" cli page "$PWD/leaves-tea.ts" --out "$PWD/leaves.html"
 ```
 
-The second command builds a self-contained page that runs the sketch live,
-with its controls, in a browser with WebGPU (it opens from `file://`).
+A run is 120 frames at 60 frames per second, two seconds of motion;
+`--frames` makes it longer. To render with a param set, pass an events file
+(`--events`) holding `[{ "frame": 0, "type": "param", "name": "fog", "value": 0.9 }]`;
+[USING.md](./USING.md#events-file) has the rest of that format. The `page`
+command builds a self-contained page that runs the sketch live, with its
+controls, in a browser with WebGPU (it opens from `file://`).
 
 ### From your own project
 
