@@ -193,11 +193,29 @@ build uses.
 
 ### Write a sketch
 
-Read [AGENTS.md](./AGENTS.md), then [docs/start.md](./docs/start.md) whole:
-it is the sketch reference, written for an agent to read before its first
-sketch, and its index names the topic file for each feature. A sketch can
-live anywhere. The commands run from the clone, so give them absolute paths
-(`DAPPLE` is wherever you cloned it):
+Give your coding agent a prompt like this, with your own idea in the first
+line:
+
+```text
+Make an animated sketch of a lighthouse at night, its beam sweeping over
+the waves, with a control for how foggy it is.
+
+Use the Dapple drawing library: https://github.com/ianb/dapple
+1. Clone it to ~/dapple (skip if it is there) and run `pnpm install` in it.
+2. Read ~/dapple/AGENTS.md, then ~/dapple/docs/start.md whole before writing
+   any code; open the topic docs its index names as you need them.
+3. Keep the sketch in this project. Render it headless with the clone's
+   CLI, read the transcript and look at the frames, and revise until it
+   looks right.
+4. Build a page I can open in a browser with `cli page`, and tell me where
+   it is.
+```
+
+Everything the agent needs from there is in [AGENTS.md](./AGENTS.md) and
+[docs/start.md](./docs/start.md), the sketch reference, written for an agent
+to read before its first sketch. The commands it will run look like this; a
+sketch can live anywhere, and the commands run from the clone, so they take
+absolute paths (`DAPPLE` is wherever the clone is):
 
 ```sh
 DAPPLE=~/dapple
