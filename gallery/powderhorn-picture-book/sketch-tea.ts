@@ -3,7 +3,7 @@
 // houses by the year they were built, special places, or kinds of trees.
 import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, Picture, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
 import { LANDMARKS, MGM_BUILDING, TACO_COUNT } from "./street-data-tea.js";
-import { SHOP_IDS } from "./street-sim-tea.js";
+import { BARN_BUILDING, SHOP_IDS } from "./street-sim-tea.js";
 import type { Bus, Car, Person } from "./street-sim-logic-tea.js";
 import { LINES, initBuses, initCars, initPeople, stepBuses, stepCars, stepPeople } from "./street-sim-logic-tea.js";
 import { CLOSED_EDGES, CLOSED_NODES, T_END, UNITS, UNIT_SAY, busBlocked, parade, paradeSkip, unitCard, streetClosed, unitPositions } from "./street-parade-tea.js";
@@ -232,6 +232,7 @@ function poiLines(p: NonNullable<NonNullable<Bld["info"]>["p"]>[number], k: numb
 }
 function bldCard(i: number): Card | null {
   if (isMuralHouse(i)) return { title: "Mural-covered house", lines: ["A private home whose walls are covered in murals: masks and a rainbow eye on the gable, dripping jellyfish, a large portrait and a tiger, and striped siding at the back.", "It shares an outdoor patio, with tables and chairs, with Reverie next door.", "Source: local knowledge."] };
+  if (i === BARN_BUILDING) return { title: "The Barn", lines: ["A red garage with a loft, called the barn"] };
   const b = BLD_BY_I.get(i);
   if (!b) return null;
   const pois = b.info?.p ?? [];
@@ -369,6 +370,7 @@ function hoverText(x: number, y: number, lm: boolean, sx: number, sy: number): {
   if (t) return { s: t.sp === "" ? "A tree" : t.sp, x: t.x, y: t.y - t.r * 1.7 };
   const b = bldAt(x, y);
   if (b) {
+    if (b.i === BARN_BUILDING) return { s: "The Barn", x: (b.box[0] + b.box[2]) / 2, y: b.box[1] - 6 };
     const name = b.info?.n ?? b.info?.p?.[0]?.n;
     const s = name ?? (b.kind === 1 ? "Garage" : b.year > 0 ? `${kindWord(b)}, ${b.year}` : kindWord(b));
     return { s, x: (b.box[0] + b.box[2]) / 2, y: b.box[1] - b.h - 2 };

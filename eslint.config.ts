@@ -24,7 +24,7 @@ const teaSketches = teaPlugin.configs.recommended;
 
 // Boxholder-authorized loosening for sketches only (src/examples, and the
 // renderer fixture sketches in test/gpu/<name>/), and the site's gallery pieces
-// (pending the boxholder's OK, 2026-12-09).
+// (boxholder, 2026-12-09: "examples don't have to fit our strict lint").
 // 2026-07-14: sketches carry declarative scene data (palettes, layer configs,
 // creature geometry) that the preset's library-code cap of 300 punishes.
 // 2026-11-11: a sketch is a drawing iterated in short render cycles, not

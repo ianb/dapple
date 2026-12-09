@@ -8,7 +8,7 @@ import {
 } from "./powderhorn-data-tea.js";
 import { BLD_DETAILS, CANOPY, PLANTED_TREES, TREE_COND, TREE_HEIGHTS } from "./street-data-tea.js";
 import { BIG_COTTONWOOD, EMPTY_LOT, GFS, MATERIALS, REMOVED_BUILDINGS } from "./street-local-tea.js";
-import { BUS_STOPS_ALL, LAND_COMMERCIAL, MIDTOWN_TOWER, OVERRIDES, PARKING } from "./street-sim-tea.js";
+import { BARN_BUILDING, BUS_STOPS_ALL, LAND_COMMERCIAL, MIDTOWN_TOWER, OVERRIDES, PARKING } from "./street-sim-tea.js";
 import type { Override } from "./street-sim-tea.js";
 import { shopDecor, shopFacade, shopKind } from "./street-shops-tea.js";
 import { recAnchors, recCenter } from "./street-rec-tea.js";
@@ -909,7 +909,26 @@ function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
     return nx + ny < -0.5 ? [["move", a[0] + nx * -1.1, a[1] + ny * -1.1], ["line", c[0] + nx * -1.1, c[1] + ny * -1.1]] : [];
   }), { stroke: "rgba(255,255,255,0.6)", weight: 1, cap: "round" });
 }
+// The household's red garage with a loft: a little barn.
+function barn(v: View, b: Bld): Drawing {
+  const [x0, , x1, y1] = b.box;
+  const w = x1 - x0;
+  const h = 4;
+  const cx = (x0 + x1) / 2;
+  const front: Vec2[] = [[x0, y1], [x1, y1], [x1, y1 - h], [x1 - w * 0.12, y1 - h - 2.6], [cx, y1 - h - 3.6], [x0 + w * 0.12, y1 - h - 2.6], [x0, y1 - h]];
+  return [
+    v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
+    v.polygon(b.ring.map(([x, y]): Vec2 => [x, y - h - 1]), { fill: "#6b3a2e", ...OUT }),
+    v.polygon(front, { fill: "#c8372d", ...OUT }),
+    // plain white doors (local knowledge)
+    v.rect(cx - 1.6, y1 - 3.2, 3.2, 3.2, { fill: "#f6efe0", stroke: LINE, weight: 0.5 }),
+    v.line(cx, y1 - 3.2, cx, y1, { stroke: "#cfc6b4", weight: 0.3 }),
+    v.rect(cx - 0.9, y1 - h - 2.1, 1.8, 1.7, { fill: "#f6efe0", stroke: LINE, weight: 0.45 }),
+  ];
+}
+
 export function building(v: View, b: Bld): Drawing {
+  if (b.i === BARN_BUILDING) return barn(v, b);
   if (shopKind(b) !== null && shopKind(b) !== "mosque") return shopFacade(v, b); // street-shops-tea.ts
   if (b.sp === "rec") return recCenter(v, toPx, b.ring, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall); // street-rec-tea.ts
   const garage = b.kind === 1;
