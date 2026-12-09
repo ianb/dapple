@@ -9,14 +9,14 @@
 // two levels the next fades in over the last, so growth looks continuous;
 // a tree dying back fades across every fourth level. The wind
 // moves the two crown layers by a pixel or so, which reuses their kept
-// images. The dry look is a `tint`.
+// images. Far bands are hazed toward the air in the pictures' own colors.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, Vec2, View, Voice } from "@ianb/dapple";
 import { type Lch, ok, rng, toward } from "./color-tea.js";
-import { AIR, H, HORIZON, W, foreground, glaze, haze, landPicture } from "./land-tea.js";
+import { H, HORIZON, W, foreground, glaze, haze, landPicture } from "./land-tea.js";
 import { HEIGHT, LEVELS, PALETTES, PLANS, SPECIES, type Species, VARIANTS, heightAt, treePicture } from "./tree-tea.js";
 
 export const params = {
-  marker: { type: "boolean", default: false, label: "Show pointer", hint: "a ring where the pointer is (for recordings)" },
+  marker: { type: "boolean", default: false, label: "Show pointer", hint: "a ring where the pointer is (for recordings)", panel: false },
 } as const satisfies ParamsDecl;
 type P = typeof params;
 
@@ -274,12 +274,6 @@ function flowers(v: View, k: number, opacity: number): Drawing {
   ]), 0, 0, { opacity });
 }
 
-/** The tint a tree takes: the evening air with distance. A troubled tree shows it by dropping leaves and shrinking, not by a wash of color. */
-function tintOf(band: Band): string | undefined {
-  if (band.haze <= 0) return undefined;
-  return ok(AIR, band.haze);
-}
-
 function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
   const band = BANDS[t.band] ?? BANDS[0];
   const plan = PLANS[t.species][t.variant] ?? PLANS.oak[0];
@@ -297,14 +291,13 @@ function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
   // Wind: a slow swell travelling across the wood, and a shiver when the pointer is near. In screen pixels.
   const swell = Math.sin(frame / 95 - t.x / 160 + t.phase * 0.3) * 0.6 + Math.sin(frame / 37 + t.phase) * 0.35;
   const sway = (1.2 + 1.6 * band.scale) * swell * size + t.fear * Math.sin(frame * 0.9 + t.phase) * 1.6;
-  const tint = tintOf(band);
-  const opts = tint === undefined ? {} : { tint };
+  // The evening air with distance is in the pictures' colors (`haze`). A troubled tree shows it by dropping leaves and shrinking, not by a wash of color.
   const part = (p: "wood" | "back" | "front", dx: number): Drawing => [
-    lo > 0 && v.place(treePicture(v, plan, { part: p, level: lo }), dx / scale, 0, opts),
-    fade > 0.01 && v.place(treePicture(v, plan, { part: p, level: hi }), dx / scale, 0, { ...opts, opacity: fade }),
+    lo > 0 && v.place(treePicture(v, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
+    fade > 0.01 && v.place(treePicture(v, plan, { part: p, level: hi, haze: band.haze }), dx / scale, 0, { opacity: fade }),
   ];
   return v.at({ translate: [Math.round(t.x), Math.round(t.y)] }, [
-    flowers(v, t.id, Math.min(1, Math.max(0, 1 - t.growth * 3))),
+    t.growth < 1 / 3 && flowers(v, t.id, Math.min(1, 1 - t.growth * 3)),
     t.growth > 0 && [
       // A long shadow away from the low sun on the left.
       v.ellipse(crown * 1.8, 3, crown * 2.4, crown * 0.26, {
