@@ -252,30 +252,23 @@ build, a sketch mounts with `<SketchFigure module={sketch} />` from
 `@ianb/dapple/browser` without React. Details:
 [USING.md](./USING.md#react-figure-react).
 
-## How it is made
+## Experimental: it changes a lot
 
 <!--
 KNOWS: enough to use it.
-LEAVE THEM KNOWING: how it is developed and how far to trust it. Agents write
-the code; a person reviews pictures and gives feedback; a second model family
-reviews changes; the docs are produced from a facts base an agent maintains.
-It began inside the Bee Box project (where a copy is still pinned). Expect
-the API to change. CHECK: name the agents/models accurately.
+LEAVE THEM KNOWING: what to expect over time. The API changes often; that is
+the cost. Agents absorb the changes well, and strict typing makes every
+needed change show up as a type error. Where changes are recorded.
 -->
 
-Coding agents write the code, the tests and the docs; Claude Code and
-OpenAI's Codex have both done the work. A person sets the goals and reviews
-what the agents draw, and each change gets a review from a model of the other
-family. Each gallery
-piece's notes describe one such round: what the agent got right on its own,
-and what took pushback.
-
-The sketch docs are produced from a base of facts ([facts/](./facts/PRODUCE.md))
-and checked by testing what agents learn from them. Dapple began inside
-[Bee Box](https://github.com/ianb/beebox), which keeps a pinned copy.
-
-**Experimental.** The API changes as agents' work teaches us more; every
-change is in [CHANGELOG.md](./CHANGELOG.md).
+The API changes often: names, options and message shapes move as agents'
+work shows what is missing or awkward. That is the cost. The other side is
+that a coding agent handles these changes cleanly. Dapple and the sketches
+it type-checks are strictly typed, so a change that affects a sketch shows
+up as type errors that point at each place to fix, rather than as a picture
+that silently goes wrong. Every change is listed in
+[CHANGELOG.md](./CHANGELOG.md), and migration notes for the larger ones are
+in [migrations/](./migrations/).
 
 ## Where to go next
 
