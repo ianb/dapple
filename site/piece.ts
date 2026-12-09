@@ -37,11 +37,14 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 "
 .bar a.step, .bar a.close { font-size: 15px; border: 1px solid var(--rule); border-radius: 6px; padding: 3px 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
 .bar a.step:hover, .bar a.close:hover { border-color: var(--accent); }
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
-.stage { overflow: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.still { display: none; margin: 0; max-width: 100%; }
+.stage { overflow: auto; padding: 16px; display: grid; justify-items: center; align-content: start; gap: 12px; }
+/* The still and the live figure share one cell: the still covers the figure until its first frame is drawn. */
+#figure, .still { grid-area: 1 / 1; }
+.still { margin: 0; max-width: 100%; z-index: 1; pointer-events: none; }
+body.drawn .still { display: none; }
+a.read { grid-area: 2 / 1; }
 .still img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
 .still figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
-body.no-live .still, body.static .still { display: block; }
 body.no-live #figure { display: none; }
 a.read { font-size: 18px; color: var(--paper); background: var(--accent); padding: 8px 18px; border-radius: 8px; text-decoration: none; }
 .about { overflow-y: auto; padding: 18px 20px 28px; border-left: 1px solid var(--rule); font-size: 15px; }

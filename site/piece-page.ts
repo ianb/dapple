@@ -1,7 +1,8 @@
 // The browser side of a gallery piece's page (site/piece.ts writes the
-// HTML): mount the sketch with its param panel into #figure. Without WebGPU,
-// or when the figure fails, the page keeps showing its still (#still) with a
-// note, so a visitor always sees the piece.
+// HTML): mount the sketch with its param panel into #figure. The still shows
+// over the figure until its first frame is on screen (a large drawing can
+// take seconds to prepare). Without WebGPU, or when the figure fails, the
+// page keeps showing the still with a note, so a visitor always sees the piece.
 import { mountSketch } from "../src/browser/mount.js";
 
 function fallBack(reason: string): void {
@@ -22,6 +23,11 @@ export function piecePage(module: unknown): void {
       module,
       // The piece is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
+      inspect: (figure) => {
+        void figure.surface.drawn.then(() => {
+          if (figure.surface.state !== "failed" && figure.surface.state !== "destroyed") document.body.classList.add("drawn");
+        });
+      },
       onError: (e) => {
         console.error(e);
         fallBack("The live piece stopped with an error, so this is a still of it.");
