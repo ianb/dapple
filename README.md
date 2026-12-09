@@ -207,8 +207,8 @@ Use the Dapple drawing library: https://github.com/ianb/dapple
 3. Keep the sketch in this project. Render it headless with the clone's
    CLI, read the transcript and look at the frames, and revise until it
    looks right.
-4. Build a page I can open in a browser with `cli page`, and tell me where
-   it is.
+4. Build a page I can open in a browser with `cli page --out <file.html>`
+   in this project, and tell me where it is.
 ```
 
 Everything the agent needs from there is in [AGENTS.md](./AGENTS.md) and
