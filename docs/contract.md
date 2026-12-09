@@ -66,7 +66,7 @@ Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics stepped in `u
 
 ## Events file
 
-The format is in the [README](../README.md#events-file). A mouse, wheel or pinch entry can aim
+The format is in [USING.md](../USING.md#events-file). A mouse, wheel or pinch entry can aim
 at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 ## The discipline

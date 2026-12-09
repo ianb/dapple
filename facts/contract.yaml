@@ -26,7 +26,7 @@
   source: TEA.md#writing-a-sketch-tea
   text: |
     Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
-    [README](./README.md) covers running, the events file and the capture policy.
+    [USING.md](./USING.md) covers running, the events file and the capture policy.
 
 - id: the-loop
   kind: rule
@@ -210,7 +210,7 @@
   tier: topic
   source: TEA.md#events-file
   text: |
-    The format is in the [README](./README.md#events-file). A mouse, wheel or pinch entry can aim
+    The format is in [USING.md](./USING.md#events-file). A mouse, wheel or pinch entry can aim
     at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 - id: discipline

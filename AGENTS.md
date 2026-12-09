@@ -5,9 +5,9 @@ figures, interactive canvas toys, `SketchFigure` embeds) without a live
 browser. Real DOM or CSS app UI stays with the browse skill.
 
 Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
-names the topic file in `docs/` for each feature. [README.md](README.md) covers
+names the topic file in `docs/` for each feature. [USING.md](USING.md) covers
 running, events, capture and `<SketchFigure>`; the
-[examples](README.md#examples) show how the pieces fit. The docs are produced
+[examples](USING.md#examples) show how the pieces fit. The docs are produced
 from [facts/](facts/PRODUCE.md): edit the facts, not `docs/`. For work on the
 renderer: [RENDERER.md](RENDERER.md).
 
