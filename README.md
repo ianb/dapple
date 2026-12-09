@@ -252,13 +252,14 @@ build, a sketch mounts with `<SketchFigure module={sketch} />` from
 `@ianb/dapple/browser` without React. Details:
 [USING.md](./USING.md#react-figure-react).
 
-## Experimental: it changes a lot
+## Experimental, and a work in progress
 
 <!--
 KNOWS: enough to use it.
-LEAVE THEM KNOWING: what to expect over time. The API changes often; that is
-the cost. Agents absorb the changes well, and strict typing makes every
-needed change show up as a type error. Where changes are recorded.
+LEAVE THEM KNOWING: what to expect, honestly. The API changes often, and
+agents cope with that because of strict types. Head-to-head tests have not
+shown a clear advantage over established libraries. If they want something
+mature that models already know, PixiJS.
 -->
 
 The API changes often: names, options and message shapes move as agents'
@@ -269,6 +270,23 @@ up as type errors that point at each place to fix, rather than as a picture
 that silently goes wrong. Every change is listed in
 [CHANGELOG.md](./CHANGELOG.md), and migration notes for the larger ones are
 in [migrations/](./migrations/).
+
+**Head-to-head, it has not shown a clear advantage.** In November 2026,
+fresh agents built the same five small pieces (a worksheet, a Fourier
+drawing, a stacking game, a walking creature and a watercolor dusk scene)
+in Dapple and in D3, p5.js and PixiJS. Every build finished and ran at 60
+frames per second. Dapple cost more on every piece: 1.4 to 2.7 times the
+tokens, since the models already know the other libraries and Dapple's docs
+must be read each time. A blind judge from another model family ranked
+Dapple first on none of the pieces; viewed live, the painterly dusk scene
+was judged at least as good as PixiJS's and better than p5.js's. Reading
+the code, Dapple's helpers (input, clock, sound, gait, paint) made three of
+the five pieces the easiest to build well. The full write-up is
+[in the Bee Box repository](https://github.com/ianb/beebox/blob/f80467fce387fdfcf4577b0397dea491c36d149e/research/canvas-loop-head-to-head/README.md).
+
+So Dapple is an experiment as much as a library. **If you want something
+like it that is mature and that models already know from their training,
+PixiJS is the best option** from our analysis.
 
 ## Where to go next
 
