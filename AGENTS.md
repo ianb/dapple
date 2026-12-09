@@ -51,8 +51,11 @@ In an upstream checkout (the beebox copy leaves `site/` and `gallery/` out),
 `pnpm site --out <dir>` builds the public site (ianb.github.io/dapple): the
 front page, the gallery and the examples playground; a push to `main`
 publishes it. A gallery piece is a finished sketch in `gallery/<slug>/`:
-`sketch-tea.ts`, its sibling files, and `piece.json` with `title`,
-`description`, the still's `frame` and optional `events`. The repository is
+`sketch-tea.ts`, its sibling files, `piece.json` with `title`,
+`description` (the card's one line), the still's `frame` and optional
+`events`, and `about.md`: what the piece uses in dapple, how it was made,
+what the agent got right on its own and what took pushback, with each
+technical term defined. The repository is
 public: commit only what the boxholder approved for publication.
 
 ## Before a commit that adds or moves a module
