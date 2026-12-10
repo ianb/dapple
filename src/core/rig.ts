@@ -2,6 +2,7 @@
 // children turn with it. Pure forward kinematics, for a figure cut from a drawing (`cli partmap`) or built
 // by hand; the sketch keeps the drawing, draw order and any decoration (pins, tabs) to itself.
 import { SketchUsageError } from "./errors.js";
+import { twoBone } from "./geometry.js";
 import type { Vec2 } from "./paint.js";
 
 /** A 2D transform in the `[a, b, c, d, e, f]` form `v.at({ matrix })` takes: x' = a·x + c·y + e, y' = b·x + d·y + f. */
@@ -71,6 +72,34 @@ export function poseRig<P extends RigPiece>(rig: readonly P[], pose: RigPose): {
 export function rigPoint(...args: [matrix: RigMatrix, p: Vec2]): Vec2 {
   const [m, [x, y]] = args;
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+
+/** `a` brought into -π..π. */
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * The angles that pose a two-piece limb of a rig (thigh and shin, upper arm and forearm) so that point
+ * `tip` of `lower` (source pixels: a heel, a hand) reaches `target`: `twoBone` solved with the pieces' own
+ * lengths, as angles for `poseRig`. `parent` is the posed matrix (from `poseRig`) of the piece `upper`
+ * hangs from; `target` and the returned `joint` and `end` are posed points, as `rigPoint` gives. The
+ * upper bone runs from `upper`'s pivot to `lower`'s pivot, the lower bone from `lower`'s pivot to `tip`;
+ * `bend` is `twoBone`'s. `angles` holds the two pieces' angles by id, relative to their parents, for a
+ * pose's `angles`. A target out of reach is reached as far as the limb goes (`reached: false`).
+ */
+export function limbAngles(...args: [parent: RigMatrix, limb: { readonly upper: RigPiece; readonly lower: RigPiece; readonly tip: Vec2; readonly bend: 1 | -1 }, target: Vec2]): { angles: Record<string, number>; joint: Vec2; end: Vec2; reached: boolean } {
+  const [parent, limb, target] = args;
+  const { upper, lower, tip } = limb;
+  if (lower.parent !== upper.id) throw new SketchUsageError({ detail: `limbAngles: "${lower.id}" must hang from "${upper.id}" (its parent is ${lower.parent === null ? "null" : `"${lower.parent}"`})` });
+  const ux = lower.pivot[0] - upper.pivot[0], uy = lower.pivot[1] - upper.pivot[1];
+  const lx = tip[0] - lower.pivot[0], ly = tip[1] - lower.pivot[1];
+  const root = rigPoint(parent, upper.pivot);
+  const { joint, end, reached } = twoBone(root, target, { upper: Math.hypot(ux, uy), lower: Math.hypot(lx, ly), bend: limb.bend });
+  // the parent's own turn; a poseRig matrix only turns and moves
+  const turn = Math.atan2(parent[1], parent[0]);
+  const upperAngle = wrap(Math.atan2(joint[1] - root[1], joint[0] - root[0]) - turn - Math.atan2(uy, ux));
+  const lowerAngle = wrap(Math.atan2(end[1] - joint[1], end[0] - joint[0]) - turn - upperAngle - Math.atan2(ly, lx));
+  // built from entries, so every id (even `__proto__`) is an own property
+  return { angles: Object.fromEntries([[upper.id, upperAngle], [lower.id, lowerAngle]]), joint, end, reached };
 }
 
 /** A pose's angle for a piece, 0 when it has none (only its own entries: a piece named `constructor` is not inherited). */
