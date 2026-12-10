@@ -59,11 +59,11 @@ a.read { font-size: 18px; color: var(--paper); background: var(--accent); paddin
 .about dt { font-weight: 600; }
 .about dd { margin: 0 0 8px 1em; }
 a { color: var(--accent); }
-/* A fill piece covers the stage; piece-page.ts crops its canvas to it. On a narrow screen the stage is most of the screen's height. */
-body.fill .stage { padding: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); align-content: stretch; justify-items: stretch; }
-body.fill #figure { min-height: 0; overflow: hidden; background: var(--paper); }
+/* A fill piece covers the stage inside its margin, in the same rounded frame; piece-page.ts crops its canvas to it. On a narrow screen the stage is most of the screen's height. */
+body.fill .stage { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-content: stretch; justify-items: stretch; }
+body.fill #figure { min-height: 0; overflow: hidden; border-radius: 6px; }
 body.fill .still { overflow: hidden; }
-body.fill .still img { width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 0; }
+body.fill .still img { width: 100%; height: 100%; max-width: none; object-fit: cover; }
 @media (max-width: 900px) {
   body { display: block; height: auto; }
   .main { display: block; }

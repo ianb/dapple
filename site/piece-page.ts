@@ -29,7 +29,6 @@ function fillStage(host: HTMLElement, a: { size: { width: number; height: number
     const scale = wide ? w / cw : h / ch;
     const stage = host.querySelector<HTMLElement>(".dapple-stage");
     if (stage !== null) Object.assign(stage.style, { width: `${String(Math.ceil(cw * scale))}px`, maxWidth: "none", margin: "0" });
-    host.querySelector<HTMLElement>(".dapple-canvas")?.style.setProperty("border-radius", "0");
     a.setViewport(`${String(Math.round(Math.min(cw, w / scale)))} ${String(Math.round(Math.min(ch, h / scale)))}`);
   };
   const observer = new ResizeObserver(fill);
