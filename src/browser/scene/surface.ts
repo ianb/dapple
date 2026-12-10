@@ -204,7 +204,7 @@ export class SceneSurface implements DrawSurface {
     this.records++;
     this.#costs.recorded(rec.pictures);
     for (const line of rec.logs) this.#log([line]);
-    for (const w of rec.warnings) this.#log([`warning: ${w}`]);
+    for (const w of rec.warnings) this.#log([`warning: ${w}`], { frame: this.#frameNow(), level: "warn" });
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
     this.#htmlFor.set(shown, rec.html);
