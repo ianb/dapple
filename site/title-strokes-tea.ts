@@ -1,0 +1,37 @@
+// The pen strokes of the front page's title, in the order a hand writes them,
+// in a 330 x 154 box: baseline y=100, x-height y=52, ascender y=0, descender
+// y=152. Each has its own pressure over its length; site/title-tea.ts writes them.
+export type P = readonly [number, number];
+export interface PenStroke {
+  readonly points: readonly P[];
+  /** Pressure keyframes [at, amount] from the stroke's start (0) to its end (1). */
+  readonly pressure: readonly (readonly [number, number])[];
+}
+
+const SWELL = [[0, 0.45], [0.25, 1], [0.75, 0.9], [1, 0.55]] as const;
+const DOWN = [[0, 0.6], [0.2, 1], [0.85, 0.85], [1, 0.3]] as const;
+const TAIL = [[0, 0.55], [0.3, 1], [0.75, 0.7], [1, 0.15]] as const;
+
+/** A p at `x`: a hooked entry and a stem that curves and thins into its descender, then the bowl. */
+function p(x: number): PenStroke[] {
+  const at = (q: readonly number[]): P => [(q[0] ?? 0) + x, q[1] ?? 0];
+  return [
+    { points: [[0, 64], [6, 54], [11, 56], [12, 76], [11, 108], [8, 134], [2, 152]].map(at), pressure: TAIL },
+    { points: [[12, 74], [20, 58], [34, 51], [47, 58], [50, 78], [41, 96], [25, 101], [13, 94]].map(at), pressure: SWELL },
+  ];
+}
+
+export const STROKES: readonly PenStroke[] = [
+  // d: the bowl, then the stem from the top, down and out
+  { points: [[60, 60], [45, 51], [26, 56], [14, 74], [16, 93], [31, 101], [49, 94], [59, 76]], pressure: SWELL },
+  { points: [[70, 2], [67, 38], [63, 78], [64, 95], [72, 101], [84, 95]], pressure: DOWN },
+  // a: the bowl, then its stem with an exit flick
+  { points: [[124, 60], [109, 51], [91, 56], [81, 74], [83, 93], [97, 101], [113, 94], [122, 76]], pressure: SWELL },
+  { points: [[126, 52], [125, 78], [125, 95], [132, 101], [143, 95]], pressure: DOWN },
+  ...p(146),
+  ...p(202),
+  // l: one looped stroke up and back down, out to the e
+  { points: [[256, 94], [266, 72], [274, 44], [277, 14], [270, 2], [262, 12], [260, 42], [260, 78], [263, 96], [273, 101], [284, 94]], pressure: SWELL },
+  // e: the eye from the left, round and out
+  { points: [[286, 80], [302, 77], [313, 67], [309, 54], [296, 51], [285, 62], [283, 82], [292, 98], [309, 101], [322, 91]], pressure: TAIL },
+];
