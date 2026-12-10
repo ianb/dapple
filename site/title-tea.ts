@@ -6,7 +6,7 @@
 import type { Msg, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
 import { STROKES, type P, type PenStroke } from "./title-strokes-tea.js";
 
-export const canvas = { width: 340, height: 178 };
+export const canvas = { width: 366, height: 178 };
 
 export const params = {
   // The page sets it from the reader's color scheme; the sketch can't see the page.
