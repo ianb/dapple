@@ -21,7 +21,7 @@ import type { UtilText } from "../tea-util.js";
 import { outlinesOf } from "./outlines.js";
 import { LABEL_HEIGHT, hitOverlay } from "./hit-overlay.js";
 import { hitGrid } from "../../scene/hit/walk.js";
-import { faintState, faintWarnings, markCenter } from "./faint.js";
+import { faintState, faintWarnings, markBox, markCenter } from "./faint.js";
 import { countDots, dottingWarning } from "./dotting.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
@@ -258,11 +258,24 @@ export class SceneSurface implements FrameSurface {
     this.#renderer.destroy();
   }
 
-  /** Brushed marks the frame drew too faint to see (faint.ts); marks the recorder does not watch (erased, in mask artwork, `faint: true`) are skipped. */
+  /** Whether a mark with box `b` and measured peak `alpha` drew nothing on the canvas because it lies off it. */
+  #offCanvas(b: readonly [number, number, number, number] | undefined, alpha: number): boolean {
+    if (b === undefined) return false;
+    const { width: w, height: h } = this.#o;
+    if (b[2] < 0 || b[3] < 0 || b[0] > w || b[1] > h) return true;
+    return alpha === 0 && (b[0] < 0 || b[1] < 0 || b[2] > w || b[3] > h);
+  }
+
+  /**
+   * Brushed marks the frame drew too faint to see (faint.ts); marks the recorder does not watch (erased, in mask
+   * artwork, `faint: true`) are skipped, and so are top-level marks that drew no pixel on the canvas: those wholly
+   * off it, and those crossing its edge that measure 0 (the off-canvas warning covers marks that never show).
+   */
   #warnFaint(): void {
     const marks = this.#renderer.peaks.flatMap((p) => {
       const site = this.#recorder.markSite(p.node);
       if (site === undefined) return [];
+      if (site.picture === undefined && this.#offCanvas(markBox(p.node.geom, site.matrix), p.alpha)) return [];
       return [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
