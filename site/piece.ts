@@ -4,7 +4,7 @@
 // same page in its viewer (an iframe in a dialog); there the bar's links and
 // Escape ask the gallery to navigate or close, so the page looks and works
 // the same opened alone or over the gallery.
-import { escapeHtml, TOKENS_CSS } from "./html.js";
+import { escapeHtml, shareMeta, SITE, TOKENS_CSS } from "./html.js";
 
 export interface PieceLink {
   slug: string;
@@ -113,6 +113,7 @@ export function piecePageHtml(p: PiecePageParts): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Dapple</title>
 <meta name="description" content="${escapeHtml(p.description)}">
+${shareMeta({ title: `${p.title} · Dapple`, description: p.description, url: `${SITE}gallery/${p.slug}.html`, image: `${SITE}gallery/${p.slug}.png`, alt: p.title })}
 <style>${TOKENS_CSS}${CSS}${p.figureCss}</style>
 </head>
 <body class="${p.js === undefined ? "static" : p.fill ? "fill" : ""}">

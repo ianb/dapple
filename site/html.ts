@@ -14,6 +14,27 @@ export interface FrontPage {
 }
 
 const REPO = "https://github.com/ianb/dapple";
+/** Where the site is published: link previews need absolute URLs. */
+export const SITE = "https://ianb.github.io/dapple/";
+/** The front page's preview image when a link to it is shared. */
+const SHARE_PIECE = "thimble-quay";
+
+const FRONT_DESCRIPTION = "A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted.";
+
+/** Open Graph and Twitter card tags, so a shared link shows its title, description and picture. */
+export function shareMeta(m: { title: string; description: string; url: string; image: string; alt: string }): string {
+  const [title, description, url, image, alt] = [m.title, m.description, m.url, m.image, m.alt].map((s) => escapeHtml(s));
+  return [
+    "<meta property=\"og:type\" content=\"website\">",
+    "<meta property=\"og:site_name\" content=\"Dapple\">",
+    `<meta property="og:title" content="${title}">`,
+    `<meta property="og:description" content="${description}">`,
+    `<meta property="og:url" content="${url}">`,
+    `<meta property="og:image" content="${image}">`,
+    `<meta property="og:image:alt" content="${alt}">`,
+    "<meta name=\"twitter:card\" content=\"summary_large_image\">",
+  ].join("\n");
+}
 
 export function escapeHtml(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -75,7 +96,8 @@ ${page.cards.map((c) => cardHtml(c)).join("\n")}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dapple</title>
-<meta name="description" content="A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted.">
+<meta name="description" content="${FRONT_DESCRIPTION}">
+${shareMeta({ title: "Dapple", description: FRONT_DESCRIPTION, url: SITE, image: `${SITE}gallery/${SHARE_PIECE}.png`, alt: "Thimble Quay: a canal town in thick painted strokes, drawn with Dapple" })}
 <style>${TOKENS_CSS}${CSS}${VIEWER_CSS}</style>
 </head>
 <body>
