@@ -41,6 +41,19 @@ async function sketchScript(sketch: string, fill: boolean): Promise<string> {
   }
 }
 
+/** The front page's title script: the title sketch and its mount code (site/title-page.ts), bundled. */
+export async function titleScript(sketch: string): Promise<string> {
+  const temp = mkdtempSync(join(tmpdir(), "dapple-title-"));
+  try {
+    const entry = join(temp, "entry.ts");
+    const imports = [`import * as sketch from ${JSON.stringify(sketch)};`, `import { mountTitle } from ${JSON.stringify(join(HERE, "title-page.ts"))};`];
+    writeFileSync(entry, `${imports.join("\n")}\nmountTitle(sketch);\n`);
+    return await bundleEntry(entry);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+
 /** A piece's about.md as HTML, or an empty string without one. */
 function aboutHtml(file: string | undefined): string {
   if (file === undefined || !existsSync(file)) return "";

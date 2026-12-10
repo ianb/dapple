@@ -11,6 +11,8 @@ export interface GalleryCard {
 export interface FrontPage {
   sampleSource: string;
   cards: readonly GalleryCard[];
+  /** The bundled script that writes the title live over its still (title.png). */
+  titleJs: string;
 }
 
 const REPO = "https://github.com/ianb/dapple";
@@ -53,7 +55,14 @@ const CSS = `
 body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 main, header, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 header { padding-top: 56px; padding-bottom: 8px; }
-h1 { font-size: 64px; line-height: 1; margin: 0 0 12px; letter-spacing: -0.02em; font-weight: 600; }
+h1 { margin: 0 0 8px; line-height: 0; }
+/* The title is the word painted by site/title-tea.ts: its still until the live figure has drawn, then the figure. The text is for screen readers. */
+.title-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.title { display: inline-grid; width: 300px; margin-left: -12px; }
+.title > * { grid-area: 1 / 1; }
+.title-still img { display: block; width: 100%; height: auto; }
+#title-figure .dapple-canvas { border-radius: 0; background: transparent; }
+body.title-drawn .title-still { visibility: hidden; }
 .lede { font-size: 22px; max-width: 40em; margin: 0 0 16px; }
 nav a, a { color: var(--accent); }
 nav { display: flex; gap: 20px; flex-wrap: wrap; font-size: 16px; }
@@ -69,7 +78,7 @@ h2 { font-size: 28px; margin: 48px 0 12px; font-weight: 600; }
 .card h3 { font-size: 19px; margin: 10px 4px 2px; font-weight: 600; }
 .card p { margin: 0 4px; color: var(--muted); font-size: 15px; line-height: 1.45; }
 footer { margin-top: 64px; padding-top: 16px; padding-bottom: 40px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
-@media (max-width: 720px) { h1 { font-size: 44px; } .sample { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .title { width: 230px; } .sample { grid-template-columns: 1fr; } }
 `;
 
 function cardHtml(card: GalleryCard): string {
@@ -102,7 +111,7 @@ ${shareMeta({ title: "Dapple", description: FRONT_DESCRIPTION, url: SITE, image:
 </head>
 <body>
 <header>
-<h1>Dapple</h1>
+<h1><span class="title-text">Dapple</span><span class="title" aria-hidden="true"><picture class="title-still"><source srcset="title-dark.png" media="(prefers-color-scheme: dark)"><img src="title.png" alt=""></picture><span id="title-figure"></span></span></h1>
 <p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
 <p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each piece below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
 <nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#sketch">A sketch</a><a href="examples.html">Examples</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
@@ -122,6 +131,7 @@ ${gallery}
 <footer>${FOOTER}</footer>
 ${VIEWER_HTML}
 <script>${VIEWER_JS}</script>
+<script type="module">${page.titleJs.replaceAll("</script", "<\\/script")}</script>
 </body>
 </html>
 `;
