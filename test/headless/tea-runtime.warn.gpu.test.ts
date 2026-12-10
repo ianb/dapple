@@ -43,3 +43,25 @@ test("a warning raised every frame is one line with its sketch line, a count and
   );
   assert.ok(readTranscript(dir).includes("warning summary: prob-sum: frames 3–11, 9 frames"));
 });
+
+test("one helper warning from both update and draw is one line and one count per frame; two calls on one line are one warning", async () => {
+  const both = (api: Warner): void => api.warn("same", "raised in a helper");
+  const twice = (api: Warner): void => void [api.warn("pair", "first"), api.warn("pair", "second")];
+  const module = toTeaModule({
+    canvas: { width: 20, height: 20 },
+    init: () => ({ frame: 0 }),
+    update: (...[model, msg, u]: [{ frame: number }, Msg, Warner]) => {
+      both(u);
+      return msg.type === "tick" ? { frame: msg.frame } : model;
+    },
+    draw: (v: Warner & { background: (c: string) => unknown }, model: { frame: number }) => {
+      both(v);
+      twice(v);
+      return v.background(model.frame % 2 === 0 ? "#000000" : "#101010");
+    },
+  });
+  const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 4 }));
+  assert.equal(result.warnLines.filter((l) => l.includes("same:")).length, 1, result.warnLines.join("\n"));
+  assert.equal(result.warnLines.filter((l) => l.includes("pair:")).length, 1, result.warnLines.join("\n"));
+  assert.match(result.warnSummary.find((l) => l.startsWith("same:")) ?? "", /^same: frames 0–3, 4 frames/u);
+});

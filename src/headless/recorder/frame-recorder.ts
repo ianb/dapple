@@ -96,13 +96,15 @@ export class FrameRecorder implements SketchHost {
     if (entry.quiet !== true) this.#frameHadLog = true;
   }
 
-  /** A `u.warn`/`v.warn` call: the first one for its key and line is a `warn:` line that does not make the frame captured; every one counts its frame. */
-  recordSketchWarning(entry: { key: string; at: string; message: string; first: boolean }): void {
-    if (entry.first) this.recordLog({ level: "warn", message: entry.message, quiet: true });
-    const id = entry.key + entry.at;
+  /** A `u.warn`/`v.warn` call: the first one for its key and line (any column) is a `warn:` line that does not make the frame captured; every one counts its frame. */
+  recordSketchWarning(entry: { key: string; at: string; message: string }): void {
+    // One identity, whichever of `u.warn` and `v.warn` raised it: the key and the sketch's file and line (not its column).
+    const id = `${entry.key}${entry.at.replace(/:\d+\)$/u, ")")}`;
     const seen = this.#sketchWarnings.get(id);
-    if (seen === undefined) this.#sketchWarnings.set(id, { key: entry.key, at: entry.at, first: this.#currentFrame, last: this.#currentFrame, count: 1 });
-    else if (seen.last !== this.#currentFrame) {
+    if (seen === undefined) {
+      this.recordLog({ level: "warn", message: entry.message, quiet: true });
+      this.#sketchWarnings.set(id, { key: entry.key, at: entry.at, first: this.#currentFrame, last: this.#currentFrame, count: 1 });
+    } else if (seen.last !== this.#currentFrame) {
       seen.last = this.#currentFrame;
       seen.count++;
     }

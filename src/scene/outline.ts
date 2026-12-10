@@ -12,7 +12,7 @@
 import type { CallSite } from "./call-site.js";
 import type { ColorParser } from "./colors.js";
 import type { LightRec, LightingRec, PictureVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "./nodes.js";
-import { fieldsText, geomText, paintText, r, shapesText, siteText, strokeDetail, styleExtra, textDetail } from "./outline-parts.js";
+import { bytesHash, fieldsText, paperText, geomText, paintText, r, shapesText, siteText, strokeDetail, styleExtra, textDetail } from "./outline-parts.js";
 
 const r2 = (n: number): string => n.toFixed(2);
 const lum = (c: readonly number[]): number => 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
@@ -100,7 +100,7 @@ function nodeLine(n: SceneNode, cx: LightContext): string {
       const fx = n.effects === undefined ? "" : ` effects ${fieldsText(n.effects)}`;
       const l = n.lighting;
       const lit = l === undefined ? "" : ` lit ambient ${l.ambient} shadows ${l.shadows}${l.exposure === 0 ? "" : ` exposure ${l.exposure}`}${l.toneCurve === 0 ? "" : ` toneCurve ${l.toneCurve}`}`;
-      return `group opacity ${n.opacity} blend ${n.blend}${fx}${lit}${n.clip === undefined ? "" : ` clip ${shapesText(n.clip)}`}`;
+      return `group opacity ${n.opacity} blend ${n.blend}${fx}${lit}${n.clip === undefined ? "" : ` clip ${shapesText(n.clip)}`}${paperText(n.paper)}`;
     }
     case "clip":
       return `clip ${shapesText(n.shapes)}`;
@@ -112,7 +112,7 @@ function nodeLine(n: SceneNode, cx: LightContext): string {
       return `debugBox "${n.label}" (${r(n.x)},${r(n.y)}) ${r(n.w)}×${r(n.h)}`;
     case "light": {
       const l = n.light;
-      return `light ${l.kind} at (${r(l.at[0])},${r(l.at[1])}) height ${r(l.height)} ${l.color} energy ${r(l.energy)} reach ${r(l.reach)}${l.kind === "spot" ? ` cone ${r(l.cone)}` : ""}${peakText(l, cx)}`;
+      return `light ${l.kind} at (${r(l.at[0])},${r(l.at[1])}) height ${r(l.height)} ${l.color} energy ${r(l.energy)} reach ${r(l.reach)}${l.kind === "point" ? "" : ` direction ${r(l.direction)}`}${l.kind === "spot" ? ` cone ${r(l.cone)}` : ""}${peakText(l, cx)}`;
     }
     case "place":
       return `place ${versionName(n.picture)} at (${r(n.x)},${r(n.y)}) opacity ${n.opacity} blend ${n.blend}${n.erase ? " erase" : ""}${n.multiply === undefined ? "" : ` multiply ${n.multiply}`}${n.tint === undefined ? "" : ` tint ${n.tint}`}${n.material === undefined ? "" : ` material ${fieldsText(n.material)}`}`;
@@ -162,7 +162,7 @@ export function sceneOutline(scene: Scene, a?: { colors?: ColorParser | undefine
   for (const v of versions) {
     if (done.has(v)) continue;
     done.add(v);
-    out.push(`${versionName(v)} ${r(v.width)}×${r(v.height)}${v.kind === "picture" && !v.sized ? ` sized to its drawing from (${r(v.x)}, ${r(v.y)})` : ""}`);
+    out.push(`${versionName(v)} ${r(v.width)}×${r(v.height)}${v.kind === "picture" && !v.sized ? ` sized to its drawing from (${r(v.x)}, ${r(v.y)})` : ""}${v.kind === "picture" ? paperText(v.paper) : ` #${bytesHash(v.data)}`}`);
     if (v.kind === "picture") outlineInto(out, { nodes: v.children, depth: 1, versions, cx: { colors, lighting: undefined, sites } });
   }
   return out.join("\n");

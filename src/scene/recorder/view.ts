@@ -78,7 +78,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly #children: Children;
   /** `v.still`: the sketch's stills, and the placements under the canvas (stills.ts). */
   readonly #stills: StillTable;
-  /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map per frame (`#frameSites`), none in a re-record. */
+  /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map for the recorder's life (`#frameSites`: a cached picture's nodes keep their sites), none in a re-record. */
   #sites: WeakMap<SceneNode, CallSite> | undefined;
   #frameSites: WeakMap<SceneNode, CallSite> | undefined;
   /** Testing mode: the nodes made this frame and not yet put in a scope, a picture body or the root, with their call. */
@@ -136,7 +136,7 @@ export class SceneRecorder extends PureHelpers implements View {
   record(draw: (v: View) => unknown): FrameRecord {
     const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], pictures: [] };
     ({ size: this.#size, picture: this.#picture, out: this.#out } = { size: this.#canvas, picture: undefined, out });
-    this.#sites = this.#frameSites = this.#audit === undefined ? undefined : new WeakMap();
+    this.#sites = this.#frameSites = this.#audit === undefined ? undefined : (this.#frameSites ?? new WeakMap());
     this.#made = this.#audit === undefined ? undefined : new Map();
     this.#again = 0;
     this.#table.beginFrame();

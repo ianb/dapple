@@ -53,11 +53,50 @@ test("a change to one point of a long polygon changes the outline, though only t
 test("gradient stops and text position print", () => {
   const out = outlineOf((v) => [v.rect(0, 0, 50, 50, { fill: linearGradient(0, 0, 0, 50, [[0, "#fff"], [1, "#123"]]) }), v.text("Hi", { x: 20, y: 30 }, { align: "center" })]);
   assert.match(out, /fill linear-gradient \(0,0\)→\(0,50\) \[0 #fff, 1 #123]/);
-  assert.match(out, /text "Hi" .*at \(.*\) .* line 1 starts x /);
+  assert.match(out, /text "Hi" .*at \(.*\) .* 1 line from /);
 });
 
 test("each node ends with the sketch line that made it, when the sites are given", () => {
   const out = outlineOf(beam(5), { sites: true });
   assert.match(out, /stroke #fff 5px {2}@outline\.details\.test\.ts:\d+$/m);
   assert.doesNotMatch(outlineOf(beam(5)), /@/);
+});
+
+test("a gradient stop moved by 0.003 and a long path point moved by 0.001 both change the outline", () => {
+  const stop = (at: number) => (v: View): Drawing => v.rect(0, 0, 9, 9, { fill: linearGradient(0, 0, 0, 9, [[0, "#fff"], [at, "#000"]]) });
+  assert.notEqual(outlineOf(stop(0.501)), outlineOf(stop(0.504)));
+  const nudged = TEN.map((p, i): Vec2 => (i === 8 ? [p[0] + 0.001, p[1]] : p));
+  assert.notEqual(outlineOf(wiggle(TEN)), outlineOf(wiggle(nudged)));
+});
+
+test("a second text line that moves with the alignment changes the outline when the box does not", () => {
+  const para = (align: "left" | "right") => (v: View): Drawing => v.text("a long first line\nb", { x: 0, y: 0, w: 120, h: 40 }, { align });
+  assert.notEqual(outlineOf(para("left")), outlineOf(para("right")));
+});
+
+test("raster content with the same key, size and deps changes the outline", () => {
+  const image = (value: number) => (v: View): Drawing => v.place(v.pixels({ key: "img", width: 2, height: 2 }, (im) => im.data.fill(value)), 0, 0);
+  assert.notEqual(outlineOf(image(10)), outlineOf(image(200)));
+});
+
+test("a directional light's direction and a paper scope's seed change the outline", () => {
+  const lit = (direction: number) => (v: View): Drawing => v.group({ lighting: {} }, v.light({ kind: "directional", direction }));
+  assert.notEqual(outlineOf(lit(1)), outlineOf(lit(2)));
+  const papered = (seed: number) => (v: View): Drawing => v.paper({ seed }, v.rect(0, 0, 9, 9, { fill: "#888", effects: { paper: 0.5 } }));
+  const [one, two] = [outlineOf(papered(1)), outlineOf(papered(2))];
+  assert.notEqual(one, two);
+  assert.match(two, /paper scale=3,contrast=0.7,seed=2/);
+});
+
+test("a picture's nodes keep their sketch lines on the frames that reuse the cached picture", () => {
+  if (text === undefined) throw new Error("no text measurer");
+  const rec = new SceneRecorder({ width: 50, height: 50 }, { text, audit: true });
+  const draw = (v: View): Drawing => v.place(v.picture({ key: "dot", width: 10, height: 10, deps: [] }, () => v.rect(0, 0, 5, 5, { fill: "#000" })), 0, 0);
+  const lines = [0, 1, 2].map(() => {
+    const frame = rec.record(draw);
+    return sceneOutline(frame.scene, { sites: frame.sites }).split("\n").filter((l) => l.includes("rect"));
+  });
+  assert.match(lines[0]?.[0] ?? "", /@outline\.details\.test\.ts:\d+$/);
+  assert.deepEqual(lines[1], lines[0]);
+  assert.deepEqual(lines[2], lines[0]);
 });

@@ -13,7 +13,9 @@ us more. Every change lands here — hand-written and terse.
   `diff -u` of two outlines (a stroke weight 5 to 9 used to be invisible).
   Each node's line ends with `  @file.ts:42`, the sketch line that made it;
   `--no-scene-lines` leaves those out, so a diff after an edit that shifts
-  lines shows only the drawing. `sceneOutline(scene, { colors, sites })`
+  lines shows only the drawing. Hashes cover the exact data (a point moved
+  by 0.001 shows), raster content, text line positions, a directional light's
+  direction and a non-default paper are printed. `sceneOutline(scene, { colors, sites })`
   replaces `sceneOutline(scene, colors)`.
 - **`u.warn` and `v.warn`.** A sketch raises its own warning with
   `u.warn(key, message)` in `update` or `v.warn(key, message)` in `draw`
