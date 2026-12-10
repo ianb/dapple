@@ -101,15 +101,17 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
 - **Poses.** A pose is a record of numbers (`{ lean, squash, eye }`, or a
   `poseRig` pose's `angles`). `poseTo(state, { at, to, over?, ease? })`
   starts a move toward `to` (only the values that change) at `at`, taking
-  `over` (default 0, a cut), eased by `ease` (a name or a curve of your
-  own; default `smooth`). Keep the `PoseState` it returns in the model;
-  `draw` reads `poseAt(state, t)`. A move starts from wherever the figure
-  is, so one that cuts into another does not jump, and asking again for
-  the target already being approached changes nothing: call it on every
-  tick with the pose the state calls for. Start a model with
+  `over` (default 0, a cut), eased by `ease` (an ease name; default
+  `smooth`). Keep the `PoseState` it returns in the model, which stays
+  plain data; `draw` reads `poseAt(state, t)`. A move starts from wherever
+  the figure is, so one that cuts into another does not jump, and a move
+  that ends where the current one is heading changes nothing: call it on
+  every tick with the pose the state calls for. Every value a target
+  names needs a start value. Start a model with
   `{ from: REST, move: { at: -Infinity, to: REST } }`.
   `poseTrack(base, moves, t)` plays a scripted list of moves in order of
-  `at`; `mixPose(a, b, u)` blends by a progress instead of time (a hop, a
+  `at`, each one applied (its `ease` may also be a curve of your own, a
+  function of 0..1); `mixPose(a, b, u)` blends by a progress instead of time (a hop, a
   slider). For a target that moves every frame (following the pointer),
   use `springStep`.
 

@@ -3,7 +3,7 @@
 // sheet away, flinging everyone off. Printed inks on cream stock, off-register, with screen-print grit.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 import { twoBone } from "@ianb/dapple/geometry";
-import { type PoseMove, poseTrack } from "@ianb/dapple/motion";
+import { type PoseEase, type PoseMove, poseTrack } from "@ianb/dapple/motion";
 
 export const canvas = { width: 1600, height: 900 };
 // The timeline below is in frames of an 8-second loop (192 at 24 fps, drawn on twos). From the green
@@ -77,7 +77,7 @@ function snapCurve(s: number): number {
 }
 interface Pose { x: number; y: number; lean: number; bend: number; stretch: number; tilt: number; lookX: number; lookY: number; eye: number }
 /** A move that arrives at frame `at` after `over` frames (default 6), snapping unless told to ease smoothly. */
-const key = (at: number, to: Partial<Pose>, over = 6, smoothly = false): PoseMove<Pose> => ({ at: at - over, over, to, ease: smoothly ? "smooth" : snapCurve });
+const key = (at: number, to: Partial<Pose>, over = 6, smoothly = false): PoseMove<Pose, PoseEase> => ({ at: at - over, over, to, ease: smoothly ? "smooth" : snapCurve });
 
 // ================= the line-of-action rig =================
 // A body is a spine from hip along `lean` (radians from straight up), bowed by
@@ -374,7 +374,7 @@ function teal(v: View, f: number): Drawing {
     air && f >= SHEET_GONE ? smear(v, [prevBody.x - 60, prevBody.y - 100], [p.x, p.y - 100], C.tealDk, 160) : [],
     feet.map((ft, i) => {
       // each leg keeps its own hip; the knee bends toward the board (screen left) in the body's own turn
-      const { joint, end } = twoBone(hips[i]!, ft, { upper: 104, lower: 104, bend: 1 });
+      const { joint, end } = twoBone(hips[i]!, ft, { upper: 110, lower: 110, bend: 1 });
       return [limb(v, [hips[i]!, joint, end], C.char, 4), v.ellipse(end[0], end[1] + 4, 30, 9, { fill: C.char })];
     }),
     noodle(v, r.at(0.62), handL, 30, C.teal),

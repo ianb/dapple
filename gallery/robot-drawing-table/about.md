@@ -10,7 +10,7 @@ The request was a livelier version of a stiffer first pass. The image model drew
 
 ### What took pushback
 - For the gallery, the author asked for the green robot's part at the end of the loop to be slower. From its scribble on, the loop now plays at two-thirds speed.
-- The teal robot's legs came loose from its body while it drew: they started at fixed points while the body leaned away. Each leg now starts at a hip on the body's lower curve and keeps its length, with the knee placed by `twoBone`.
+- The teal robot's legs came loose from its body while it drew: they started at fixed points while the body leaned away. A first fix put two hips on the body's lower curve and gave each foot whichever hip was nearer, which could hand both legs the same hip. Each leg now keeps its own hip and a fixed length (220 px, longer than any hip-to-foot distance in the loop, so a planted foot never lifts), with the knee placed by `twoBone`.
 
 ## What it uses
 - `update` on `tick` messages: the model keeps a frame count at 24 a second from the tick's time `t`, so the timing is the same at any step rate.

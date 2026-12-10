@@ -15,10 +15,35 @@ test("a move holds its start pose until it starts and lands exactly on its targe
   assert.deepEqual(poseAt(s, 2), UP);
   assert.deepEqual(poseAt(s, 3), BOW);
   assert.deepEqual(poseAt(s, 9), BOW);
-  // a curve of one's own that ends short of 1 still lands on the target
-  const short = poseTo(held, { at: 0, to: BOW, over: 1, ease: (u) => 0.9 * u });
-  assert.deepEqual(poseAt(short, 1), BOW);
-  assert.ok(Math.abs(poseAt(short, 0.5).lean - 0.45) < 1e-12);
+  // a track's curve of its own that ends short of 1 still lands on the target
+  const short = [{ at: 0, to: BOW, over: 1, ease: (u: number) => 0.9 * u }];
+  assert.deepEqual(poseTrack(UP, short, 1), BOW);
+  assert.ok(Math.abs(poseTrack(UP, short, 0.5).lean - 0.45) < 1e-12);
+});
+
+test("endpoints are exact: a step move has arrived at at + over, and progress 1 copies the target", () => {
+  const s = poseTo(held, { at: 1, to: { lean: 0.1 }, over: 0.2, ease: "step" });
+  assert.equal(poseAt(s, 1.2).lean, 0.1);
+  assert.equal(mixPose({ lean: 1, squash: 1 }, { lean: 0.1 }, 1).lean, 0.1);
+});
+
+const X0 = { x: 0 };
+test("a track applies an authored cut to the target already approached", () => {
+  assert.deepEqual(poseTrack(X0, [{ at: 0, to: { x: 10 }, over: 10, ease: "linear" }, { at: 5, to: { x: 10 } }], 5), { x: 10 });
+});
+
+test("a timed move at -Infinity is already done", () => {
+  assert.deepEqual(poseTrack(X0, [{ at: -Infinity, to: { x: 1 }, over: 2 }, { at: -Infinity, to: { x: 2 } }], 0), { x: 2 });
+});
+
+test("poseTo compares where moves end up, so a partial target to the same place keeps the move going", () => {
+  const s = poseTo(held, { at: 0, to: { lean: 10, squash: 1 }, over: 10, ease: "linear" });
+  assert.equal(poseTo(s, { at: 5, to: { lean: 10 }, over: 10, ease: "linear" }), s);
+});
+
+test("a value only the target names is refused, by name", () => {
+  const base: Record<string, number> = { x: 0 };
+  assert.throws(() => mixPose(base, { y: 1 }, 0.5), /"y"/);
 });
 
 test("a move that cuts into another starts from where the figure is, and the same target again changes nothing", () => {
