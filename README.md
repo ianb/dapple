@@ -32,9 +32,9 @@ untested.)
 **See a gallery of examples: [ianb.github.io/dapple](https://ianb.github.io/dapple/)**
 
 <p>
-<a href="https://ianb.github.io/dapple/gallery/thimble-quay.html"><img src="https://ianb.github.io/dapple/gallery/thimble-quay.png" alt="Thimble Quay: a canal town in thick painted strokes" width="32%"></a>
-<a href="https://ianb.github.io/dapple/gallery/pendulum-lab.html"><img src="https://ianb.github.io/dapple/gallery/pendulum-lab.png" alt="Pendulum lab: time a pendulum's swings and plot period against length" width="32%"></a>
-<a href="https://ianb.github.io/dapple/gallery/coded-and-generated.html"><img src="https://ianb.github.io/dapple/gallery/coded-and-generated.png" alt="Coded village, generated figures: a girl and a llama before a hillside village" width="32%"></a>
+<a href="https://ianb.github.io/dapple/gallery/thimble-quay.html"><img src="https://ianb.github.io/dapple/gallery/thimble-quay.png" alt="Thimble Quay: a canal town in thick painted strokes" height="180"></a>
+<a href="https://ianb.github.io/dapple/gallery/pendulum-lab.html"><img src="https://ianb.github.io/dapple/gallery/pendulum-lab.png" alt="Pendulum lab: time a pendulum's swings and plot period against length" height="180"></a>
+<a href="https://ianb.github.io/dapple/gallery/coded-and-generated.html"><img src="https://ianb.github.io/dapple/gallery/coded-and-generated.png" alt="Coded village, generated figures: a girl and a llama before a hillside village" height="180"></a>
 </p>
 
 ## Why it exists
