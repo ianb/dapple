@@ -13,7 +13,7 @@ export const params = {
   dark: { type: "boolean", default: false, label: "Dark page", panel: false },
 } as const satisfies ParamsDecl;
 
-const ORIGIN: P = [6, 12];
+const ORIGIN: P = [0, 12];
 const PAPER = { light: "#f4efe2", dark: "#1b1a17" };
 const PAINT = { light: "#b0563a", dark: "#e08a6a" };
 
