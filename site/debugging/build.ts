@@ -7,8 +7,9 @@ import { join } from "node:path";
 import { finishPage } from "../stamp.js";
 import { makeScratch } from "./capture.js";
 import { debuggingPageHtml } from "./page.js";
+import { pairEntries } from "./pairs.js";
+import { textEntries } from "./text.js";
 import { toolSections } from "./tools.js";
-import { warningSections } from "./warnings.js";
 
 /** A file's source as the page shows it: a sketch without its header comment. */
 function sketchSource(file: string): string {
@@ -21,8 +22,12 @@ export function buildDebugging(out: string): void {
   const scratch = makeScratch(images);
   try {
     const site = { scratch, images };
-    const warnings = warningSections(site);
-    const sections = [...warnings.sections, ...toolSections(site, warnings.zoom)];
+    const pairs = pairEntries(site);
+    const sections = [
+      { id: "mistakes", title: "Mistakes the run catches", intro: "Each sketch as intended and as drawn, with the warning `cli run` printed about it.", entries: pairs.entries },
+      ...toolSections(site),
+      { id: "text", title: "In the run's text", intro: "Warnings and errors with nothing to see in the frame.", entries: textEntries(site, pairs.legend) },
+    ];
     const files = [...new Set(sections.flatMap((s) => s.entries.flatMap((e) => e.files ?? [])))];
     writeFileSync(join(out, "debugging.html"), debuggingPageHtml({ sections, sketches: files.map((file) => ({ file, source: sketchSource(file) })) }));
     finishPage(join(out, "debugging.html"), out);

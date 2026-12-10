@@ -1,0 +1,39 @@
+// The debugging page: a bar turns orange at frame 30, but the legend is a kept
+// picture whose deps leave out the color, so it stays green. The sketch also
+// stores the time on every tick, so it redraws a still picture. Fixed, the
+// legend's deps name the color and the model changes only when the color does.
+import type { DeepReadonly, Msg, RootDrawing, View } from "@ianb/dapple";
+import { setFixed } from "./fixed-tea.js";
+
+export { params } from "./fixed-tea.js";
+export const canvas = { width: 200, height: 120 };
+
+interface Model {
+  fixed: boolean;
+  t: number;
+  color: string;
+}
+
+export function init(): Model {
+  return { fixed: false, t: 0, color: "#2f6b3a" };
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model> {
+  if (msg.type !== "tick") return setFixed(model, msg);
+  const color = msg.frame >= 30 ? "#e07a3a" : model.color;
+  if (model.fixed) return color === model.color ? model : { ...model, color };
+  return { ...model, t: msg.t, color };
+}
+
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  const deps = model.fixed ? [model.color] : [];
+  const legend = v.picture({ key: "legend", width: 90, height: 30, deps }, () => [
+    v.rect(0, 3, 24, 24, { fill: model.color }),
+    v.text("best", { x: 30, y: 6 }, { size: 16 }),
+  ]);
+  return [
+    v.background("#f4efe2"),
+    v.rect(24, 30, 50, 80, { fill: model.color }),
+    v.place(legend, 100, 40),
+  ];
+}

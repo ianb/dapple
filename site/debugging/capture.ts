@@ -72,15 +72,15 @@ export function cli(args: readonly string[], opts: { scratch: Scratch; gpu: bool
   return { text: scrub(text, { scratch: opts.scratch, command: shown }), shown };
 }
 
-/** A unified diff of two texts, by the system's `diff -u`, each side under its label. */
+/** A unified diff of two texts, by the system's `diff -U1`, each side under its label. */
 export function unifiedDiff(sides: { a: { label: string; text: string }; b: { label: string; text: string } }, scratch: Scratch): string {
   const { a, b } = sides;
   const [fa, fb] = [join(scratch.dir, "diff-a.txt"), join(scratch.dir, "diff-b.txt")];
   writeFileSync(fa, `${a.text}\n`);
   writeFileSync(fb, `${b.text}\n`);
-  const result = spawnSync("diff", ["-u", "--label", a.label, "--label", b.label, fa, fb], { encoding: "utf8" });
+  const result = spawnSync("diff", ["-U1", "--label", a.label, "--label", b.label, fa, fb], { encoding: "utf8" });
   // diff exits 1 when the texts differ, which is what the page shows.
-  if (result.status !== 1) throw new CaptureError({ command: "diff -u", reason: `exited ${String(result.status)}: ${result.stderr}` });
+  if (result.status !== 1) throw new CaptureError({ command: "diff -U1", reason: `exited ${String(result.status)}: ${result.stderr}` });
   return result.stdout.trimEnd();
 }
 
