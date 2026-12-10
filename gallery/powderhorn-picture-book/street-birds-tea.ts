@@ -7,7 +7,10 @@
 import type { Drawing, PathCommand, Picture, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { ISLET, LAKE } from "./powderhorn-data-tea.js";
-import { LINE, MAP, TREES_P, inPoly, toPx } from "./street-art-tea.js";
+import { LINE, MAP, TREES_P, WILLOW_I, inPoly, meets, toPx, willow } from "./street-art-tea.js";
+import type { Box } from "./street-art-tea.js";
+import { FALL, SPRING, SUMMER, WINTER, lighten } from "./street-season-tea.js";
+import type { Season } from "./street-season-tea.js";
 
 const ring = (f: readonly number[]): Vec2[] => Array.from({ length: f.length >> 1 }, (_, k) => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2));
 export const LAKE_R = ring(LAKE);
@@ -40,11 +43,12 @@ export type Species =
   | "merganser" | "grebe" | "gull" | "treeswallow" | "barnswallow" | "kingfisher" | "robin" | "cardinal" | "yrwarbler" | "ywarbler";
 type Who = Species | "hawk" | "crow";
 
-// iNaturalist research records within 0.5 km of the lake's center (eBird's
+// iNaturalist research records within 0.5 km of the lake's centre (eBird's
 // hotspot pages refuse automated reads); and the Powderhorn Birdwatch column in
 // Southside Pride.
 const INAT = "iNaturalist records at Powderhorn Lake: https://www.inaturalist.org/observations?lat=44.9405&lng=-93.2566&radius=0.5&iconic_taxa=Aves&view=species";
 const SSP = "Powderhorn Birdwatch, Southside Pride, June 2017: https://southsidepride.com/2017/06/05/powderhorn-birdwatch-big-birds-small-birds-the-usual-and-the-unique/";
+// Note: /_content/map/notes/Lake_and_Birds.doc.card
 export const SPECIES_SAY: Record<Who, { name: string; line: string; src: string }> = {
   goose: { name: "Canada goose", line: "Common here all year, on the water and grazing the lawns.", src: INAT },
   mallard: { name: "Mallard", line: "The familiar duck: the drake has a green head.", src: INAT },
@@ -60,11 +64,28 @@ export const SPECIES_SAY: Record<Who, { name: string; line: string; src: string 
   kingfisher: { name: "Belted kingfisher", line: "Waits on a perch at the shore, then darts out over the water after small fish.", src: INAT },
   robin: { name: "American robin", line: "Hops across the lawns and stops to listen for worms.", src: INAT },
   cardinal: { name: "Northern cardinal", line: "The red bird with a crest; here all year in the trees around the lake.", src: SSP },
-  yrwarbler: { name: "Yellow-rumped warbler", line: "A gray warbler with yellow patches, common here in spring and fall migration.", src: SSP },
+  yrwarbler: { name: "Yellow-rumped warbler", line: "A grey warbler with yellow patches, common here in spring and fall migration.", src: SSP },
   ywarbler: { name: "Yellow warbler", line: "A small, bright yellow warbler in the shore trees in late spring.", src: INAT },
   hawk: { name: "Red-tailed hawk", line: "Circles over the park now and then; the crows chase it off.", src: INAT },
   crow: { name: "American crow", line: "Crows gang up to mob a hawk until it leaves.", src: INAT },
 };
+
+// Note: /_content/map/notes/Seasons.doc.card
+// When each species is here, as bits: 1 spring, 2 summer, 4 fall, 8 winter.
+// Basis: the species lines above (from the iNaturalist records and the
+// Powderhorn Birdwatch column: geese and cardinals "all year", mergansers
+// "spring and fall", yellow-rumped warblers in migration, yellow warblers
+// "late spring", swallows "spring and summer"), and for the rest the usual
+// Minneapolis pattern: the herons, egrets, cormorants, grebes, ducks, gulls,
+// kingfishers and robins leave once the lake freezes and come back in spring.
+// In winter the lake is ice, so nothing swims: the geese that stay keep to the lawn.
+const SP = 1, SU = 2, FA = 4, WI = 8;
+export const BIRD_SEASONS: Record<Who, number> = {
+  goose: SP | SU | FA | WI, mallard: SP | SU | FA, wood: SP | SU | FA, cormorant: SP | SU | FA, heron: SP | SU | FA, egret: SP | SU | FA,
+  merganser: SP | FA, grebe: SP | SU | FA, gull: SP | SU | FA, treeswallow: SP | SU, barnswallow: SP | SU, kingfisher: SP | SU | FA,
+  robin: SP | SU | FA, cardinal: SP | SU | FA | WI, yrwarbler: SP | FA, ywarbler: SP | SU, hawk: SP | SU | FA | WI, crow: SP | SU | FA | WI,
+};
+export const birdHere = (sp: Who, season: Season): boolean => (BIRD_SEASONS[sp] & (1 << season)) !== 0;
 
 /** How a bird moves: drift about its home, dive under, glide or swoop over the water, sit still, dart from a perch, hop on the lawn. */
 type Mode = "drift" | "dive" | "glide" | "swoop" | "perch" | "dart" | "hop";
@@ -260,7 +281,7 @@ function songbird(v: View, body: string, pose: number, extra: (tail: number) => 
   ];
 }
 
-// wing and body colors in flight
+// wing and body colours in flight
 const FLY_COL = {
   gull: ["#c7d0d8", "#ffffff"], goose: ["#8a7a66", "#5a4a3a"], mallard: ["#8a7055", "#2e6b3a"], wood: ["#6b5a4a", "#7a3f5a"],
   cormorant: ["#2b2d3a", "#1e1e24"], heron: ["#7d8fa6", "#9aa9bb"], egret: ["#f4f4f0", "#ffffff"], merganser: ["#9aa3ad", "#f4f4f0"],
@@ -371,9 +392,15 @@ function landPose(v: View, sp: LandSp, f: number, pose: number): Drawing {
       v.circle(0.85, -1.6, 0.7, { fill: "#f7d52a", ...W2 }), v.circle(1.15, -1.65, 0.17, { fill: "#1e1e1e" }),
       v.line(1.5, -1.6, 2.1, -1.5, { stroke: "#6b5a2a", weight: 0.3 }),
     ]));
+    // Note: /_content/map/notes/Lake_and_Birds.doc.card
+    // A red-tail seen from above, head up the sprite (-y): brown wings
+    // with darker tips, a pale body, and only the fanned tail brick-red.
     case "hawk": return [
-      v.path([["move", -7, -1 + pose], ["quad", -3, -3, 0, 0], ["quad", 3, -3, 7, -1 + pose], ["quad", 3, 0.5, 0, 1.5], ["quad", -3, 0.5, -7, -1 + pose]], { fill: "#8a5a35", stroke: LINE, weight: 0.4 }),
-      v.ellipse(0, 1.8, 1.2, 2.2, { fill: "#c8372d" }), v.circle(0, -1.4, 1, { fill: "#6b4226" }),
+      v.path([["move", -7, -1 + pose], ["quad", -3, -3, 0, -0.4], ["quad", 3, -3, 7, -1 + pose], ["quad", 3, 0.5, 0, 1.2], ["quad", -3, 0.5, -7, -1 + pose]], { fill: "#7a5434", stroke: LINE, weight: 0.4 }),
+      [-1, 1].map((sd) => v.path([["move", sd * 7, -1 + pose], ["line", sd * 5.4, -1.6 + pose * 0.6], ["line", sd * 5.6, -0.3 + pose * 0.6], ["close"]], { fill: "#4a3220" })),
+      v.path([["move", -1.1, 1.6], ["line", 1.1, 1.6], ["line", 1.7, 4.2], ["quad", 0, 4.8, -1.7, 4.2], ["close"]], { fill: "#b5532c", stroke: LINE, weight: 0.3 }),
+      v.ellipse(0, 0.4, 1.15, 2, { fill: "#e9dcc5", stroke: "rgba(58,43,63,0.5)", weight: 0.25 }),
+      v.circle(0, -1.7, 0.95, { fill: "#5e3f26" }), v.polygon([[-0.3, -2.5], [0.3, -2.5], [0, -3.1]], { fill: "#e0b040" }),
     ];
     case "crow": return [v.path([["move", -3.4, -0.4 + pose * 0.8], ["quad", -1.5, -1.6, 0, 0], ["quad", 1.5, -1.6, 3.4, -0.4 + pose * 0.8], ["quad", 0, 1, -3.4, -0.4 + pose * 0.8]], { fill: "#1e1e1e" }), v.circle(0, -0.6, 0.7, { fill: "#1e1e1e" })];
   }
@@ -447,13 +474,18 @@ function roostOf(k: number, t: number, night: boolean, nightT: number): number {
   return night ? u : 1 - u;
 }
 
-export function lakeLife(v: View, t: number, mul: string | null, night = false, nightT = -100): Drawing {
+// `view`: only the birds in it are drawn (all of them keep flying)
+export function lakeLife(v: View, t: number, mul: string | null, night = false, nightT = -100, season: Season = SUMMER, view?: Box): Drawing {
+  const seen = (p: Vec2): boolean => meets([p[0], p[1], p[0], p[1]], view, 12);
   const o = (name: string): { name: string; hitPad: number; multiply?: string } => (mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   const plain = mul === null ? undefined : { multiply: mul };
   // no hawk or crows after dark
   const hawk = night || t - nightT < ROOST_FLY ? null : hawkAt(t);
   const flap = Math.floor(t * 6) % 2;
-  const at = BIRDS.map((b, k) => {
+  // Note: /_content/map/notes/Seasons.doc.card
+  const here = (b: Bird): boolean => birdHere(b.sp, season) && (season !== WINTER || b.land);
+  const at = BIRDS.map((b, k): { b: Bird; k: number; a: At | null } => {
+    if (!here(b)) return { b, k, a: null };
     const day = birdAt(b, k, t);
     const u = roostOf(k, t, night, nightT);
     if (u <= 0) return { b, k, a: day };
@@ -468,39 +500,47 @@ export function lakeLife(v: View, t: number, mul: string | null, night = false, 
   });
   const ripple = v.picture({ key: "bird-ripple" }, () => v.ellipse(0, 0, 2.4, 1.1, { stroke: "rgba(255,255,255,0.85)", weight: 0.4 }));
   const post = v.picture({ key: "bird-post" }, () => [v.rect(-0.6, 0, 1.2, 2.6, { fill: "#8a5a35", stroke: LINE, weight: 0.35 }), v.ellipse(0, 2.6, 1.4, 0.5, { fill: "rgba(30,60,20,0.25)" })]);
-  const one = ({ k, a }: { k: number; a: At | null }): Drawing => a && [
+  const one = ({ k, a }: { k: number; a: At | null }): Drawing => a && seen(a.p) && [
     a.ripple && v.place(ripple, Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, plain),
     !a.hide && v.place(birdPic(v, BIRDS[k]?.sp ?? "goose", a.flip, a.pose, a.air), Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, o(`bird-${k}`)),
   ];
   // a mallard and a goose each lead a line of little ones along their own path
   const young: Drawing[] = [];
-  if (!night) {
+  if (!night && (season === SPRING || season === SUMMER)) {
     for (const sp of ["mallard", "goose"] as const) {
       const k = BIRDS.findIndex((b) => b.sp === sp && b.mode === "drift" && !b.land);
       const b = BIRDS[k];
       if (!b) continue;
       for (let j = 1; j <= (sp === "mallard" ? 4 : 3); j++) {
         const lagged = birdAt(b, k, t - j * 1.1 / Math.max(0.03, Math.abs(b.w) * b.r));
-        if (!lagged) continue;
+        if (!lagged || !seen(lagged.p)) continue;
         const pic = birdPic(v, sp, lagged.flip, (Math.floor(t * 2) + j) % 2);
         young.push(v.at({ translate: [Math.round(lagged.p[0] * 2) / 2, Math.round(lagged.p[1] * 2) / 2], scale: 0.5 }, v.place(pic, 0, 0, plain)));
       }
     }
   }
   return [
-    BIRDS.map((b) => b.mode === "dart" && v.place(post, b.home[0], b.home[1], plain)),
+    BIRDS.map((b) => b.mode === "dart" && season !== WINTER && seen(b.home) && v.place(post, b.home[0], b.home[1], plain)),
     young,
     at.filter((x) => !x.a?.air).map(one),
     at.filter((x) => x.a?.air === true).map(one),
-    hawk && [
-      v.place(birdPic(v, "hawk", false, Math.floor(t * 2) % 2), Math.round(hawk.p[0]), Math.round(hawk.p[1]), o("bird-hawk")),
+    hawk && seen(hawk.p) && [
+      // turned to its heading (Note: /_content/map/notes/Lake_and_Birds.doc.card)
+      ((): Drawing => {
+        const ahead = hawkAt(t + 0.15) ?? hawk;
+        const a = Math.atan2(ahead.p[1] - hawk.p[1], ahead.p[0] - hawk.p[0]) + Math.PI / 2;
+        const turn = Math.round(a / (Math.PI / 16)) * (Math.PI / 16);
+        return v.at({ translate: [Math.round(hawk.p[0]), Math.round(hawk.p[1])], rotate: turn }, v.place(birdPic(v, "hawk", false, Math.floor(t * 2) % 2), 0, 0, o("bird-hawk")));
+      })(),
       hawk.crows.map((c, k) => v.place(birdPic(v, "crow", false, (flap + k) % 2), Math.round(c[0]), Math.round(c[1]), o(`bird-crow${k}`))),
     ],
   ];
 }
 
-// The island's wood, with cormorants drying their wings and a heron at the edge.
-export function island(v: View): Drawing {
+// The island's wood, with cormorants drying their wings and a heron at the edge,
+// and the big weeping willow on its south-east side over the rest.
+const WILLOW = TREES_P.find((t) => t.i === WILLOW_I);
+export function island(v: View, season: Season = SUMMER): Drawing {
   const crowns: { p: Vec2; r: number; c: string }[] = [];
   const ix = ISLET_R.map((p) => p[0]);
   const iy = ISLET_R.map((p) => p[1]);
@@ -513,16 +553,26 @@ export function island(v: View): Drawing {
   crowns.sort((a, b) => a.p[1] - b.p[1]);
   const perch = crowns.filter((_, i) => i % 6 === 2).slice(0, 4);
   const edge = ISLET_R.reduce((b, p) => (p[0] > b[0] ? p : b), ISLET_R[0] ?? [0, 0]);
+  // Note: /_content/map/notes/Seasons.doc.card
+  // the wood in its season: bare grey-brown twigs in winter, fall colours, fresh spring green
+  const FALLS = ["#e8452c", "#f2862a", "#f2cf3c", "#a85a2e"];
+  const col = (c: { c: string }, k: number): string => (season === FALL ? FALLS[k % 4] ?? c.c : season === SPRING ? lighten(c.c, 0.3) : c.c);
+  const bare = season === WINTER;
   return [
-    crowns.map((c) => [
-      v.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: c.c, stroke: LINE, weight: 0.7 }),
+    crowns.map((c, k) => bare ? [
+      v.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: "rgba(140,120,100,0.3)", stroke: "rgba(98,80,64,0.55)", weight: 0.4 }),
+      [0, 1, 2].map((j) => v.line(c.p[0], c.p[1] + 0.5, c.p[0] + (j - 1) * c.r * 0.6, c.p[1] - 1.5 - c.r * 0.7, { stroke: "rgba(98,80,64,0.8)", weight: 0.35 })),
+    ] : [
+      v.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: col(c, k), stroke: LINE, weight: 0.7 }),
       v.circle(c.p[0] - c.r * 0.35, c.p[1] - 1.5 - c.r * 0.35, c.r * 0.25, { fill: "rgba(255,255,255,0.45)" }),
     ]),
-    perch.map((c) => v.at({ translate: [c.p[0], c.p[1] - c.r - 1.5] }, [
+    birdHere("cormorant", season) && perch.map((c) => v.at({ translate: [c.p[0], c.p[1] - c.r - 1.5] }, [
       v.path([["move", -3, -1.5], ["line", 0, 0], ["line", 3, -1.5], ["line", 2.6, 0.2], ["line", -2.6, 0.2], ["close"]], { fill: "#2b2d3a" }),
       v.circle(0, -0.8, 0.6, { fill: "#2b2d3a" }),
     ])),
-    v.at({ translate: [edge[0] + 1, edge[1] + 1] }, [
+    // Note: /_content/map/notes/Trees.doc.card
+    WILLOW && willow(v, WILLOW, season),
+    birdHere("heron", season) && v.at({ translate: [edge[0] + 1, edge[1] + 1] }, [
       v.line(0, 0, 0, -3, { stroke: "#6b6b70", weight: 0.4 }),
       v.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, weight: 0.35 }),
       v.path([["move", 0.6, -5.6], ["quad", 1.8, -7, 0.8, -8.4]], { stroke: "#7d8fa6", weight: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, weight: 0.3 }),
@@ -531,8 +581,8 @@ export function island(v: View): Drawing {
 }
 
 // Cattails and reeds in the shallows along the north end.
-export function reeds(v: View): Drawing {
-  // one path per color: a few nodes instead of hundreds
+export function reeds(v: View, season: Season = SUMMER): Drawing {
+  // one path per colour: a few nodes instead of hundreds
   const north = BOX.y0 + (BOX.y1 - BOX.y0) * 0.22;
   const dark: PathCommand[] = [];
   const light: PathCommand[] = [];
@@ -558,9 +608,12 @@ export function reeds(v: View): Drawing {
       }
     }
   }
+  // Note: /_content/map/notes/Seasons.doc.card
+  // dry tan stalks in winter, golden in fall, fresh in spring
+  const [dk, lt] = season === WINTER ? ["#a8916a", "#c9b48a"] : season === FALL ? ["#9a8a3a", "#c9b24a"] : season === SPRING ? ["#6fae44", "#98cc5e"] : ["#5a8f3a", "#7aa84a"];
   return [
-    v.path(dark, { stroke: "#5a8f3a", weight: 0.55, cap: "round" }),
-    v.path(light, { stroke: "#7aa84a", weight: 0.55, cap: "round" }),
+    v.path(dark, { stroke: dk, weight: 0.55, cap: "round" }),
+    v.path(light, { stroke: lt, weight: 0.55, cap: "round" }),
     v.path(tails, { fill: "#7a4a2a" }),
   ];
 }

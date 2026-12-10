@@ -186,6 +186,7 @@ export function lightAt(node: number, ew: boolean, t: number): Light {
   const n = NODES[node];
   if (!n || !n.signal) return "g";
   const C = n.lake ? 64 : 50;
+  // Note: /_content/map/notes/Lake_Street.doc.card, /_content/map/notes/Traffic.doc.card
   const gEW = n.lake ? 34 : 21; // Lake Street gets the longer green
   const Y = 3.5;
   const R = 1.5;
@@ -233,7 +234,7 @@ function spawnAtPortal(id: number, col: number, rand: Rand, closed: readonly boo
   const pose = e ? carPose(e, fwd, 0) : { x: 0, y: 0, hx: 1, hy: 0 };
   return { id, e: i, fwd, s: 0, v: 8, col, wait: 0, stuck: 0, ...pose };
 }
-export const CAR_COLORS = 9;
+export const CAR_COLOURS = 9;
 export function initCars(n: number, rand: Rand): Car[] {
   const all = EDGES.map((e, i) => ({ e, i }));
   return Array.from({ length: n }, (_, id) => {
@@ -241,7 +242,7 @@ export function initCars(n: number, rand: Rand): Car[] {
     const e = pick?.e ?? EDGES[0];
     const fwd = rand() < 0.5;
     const s = rand() * (e?.len ?? 0);
-    return { id, e: pick?.i ?? 0, fwd, s, v: 6, col: Math.floor(rand() * CAR_COLORS), wait: 0, stuck: 0, ...(e ? carPose(e, fwd, s) : { x: 0, y: 0, hx: 1, hy: 0 }) };
+    return { id, e: pick?.i ?? 0, fwd, s, v: 6, col: Math.floor(rand() * CAR_COLOURS), wait: 0, stuck: 0, ...(e ? carPose(e, fwd, s) : { x: 0, y: 0, hx: 1, hy: 0 }) };
   });
 }
 
@@ -334,9 +335,17 @@ export const LINES: BusLine[] = (() => {
   for (const r of BUS_ROUTES) {
     const base = r.ref === "B" || r.ref === "D" ? r.ref : r.ref.replace(/[A-Z]+$/, "");
     const dir = /north|east/i.test(r.n) ? "+" : "-";
-    if (!WANT(base) || seen.has(base + dir)) continue;
+    if (!WANT(base) || seen.has(base + dir) || /late night/i.test(r.n)) continue;
     seen.add(base + dir);
-    const pts = ptsOf(r.p);
+    // OSM stores some routes' ways in the same order both ways, so the
+    // northbound and southbound 14 ran on top of each other in one direction:
+    // run each line the way it is signed (north/east "+", south/west "-").
+    // Note: /_content/map/notes/Buses.doc.card
+    const raw = ptsOf(r.p);
+    const [p0, p1] = [raw[0] ?? [0, 0], raw[raw.length - 1] ?? [0, 0]];
+    const ns = Math.abs(p1[1] - p0[1]) >= Math.abs(p1[0] - p0[0]);
+    const goesPlus = ns ? p1[1] < p0[1] : p1[0] > p0[0];
+    const pts = goesPlus === (dir === "+") ? raw : [...raw].reverse();
     const cum = cumOf(pts);
     const len = cum[cum.length - 1] ?? 0;
     const proj = (p: Vec2): { s: number; d: number } => {
@@ -382,7 +391,8 @@ export function stepBuses(buses: readonly Bus[], cars: readonly Car[], t: number
     const l = LINES[b.r];
     if (!l) return b;
     if (b.dwell > 0) return { ...b, dwell: b.dwell - dt, v: 0 };
-    if (blocked && blocked(b.x + b.hx * 12, b.y + b.hy * 12)) return { ...b, v: 0 };
+    // a bus held up and already stopped stays the same object (Note: /_content/map/notes/Performance.doc.card)
+    if (blocked && blocked(b.x + b.hx * 12, b.y + b.hy * 12)) return b.v === 0 ? b : { ...b, v: 0 };
     let limit = 13;
     const nextStop = l.stops.findIndex((st, i) => i > b.lastStop && st.s > b.s - 1);
     const st = l.stops[nextStop];
@@ -398,6 +408,15 @@ export function stepBuses(buses: readonly Bus[], cars: readonly Car[], t: number
       if (d < -0.5 || d > 40) continue;
       const { d: dir } = pointAt(l.pts, l.cum, sg.s);
       if (lightAt(sg.node, isEW(dir), t) !== "g") limit = Math.min(limit, Math.max(0, d) * 1.5);
+    }
+    // Note: /_content/map/notes/Buses.doc.card
+    // keep buses on a line apart: one closer than half its even spacing
+    // behind the next on its line eases off until the gap opens again
+    const mates = buses.filter((o) => o.r === b.r && o.id !== b.id);
+    if (mates.length > 0) {
+      const ahead = Math.min(...mates.map((o) => (o.s - b.s + l.len) % l.len));
+      const even = l.len / (mates.length + 1);
+      if (ahead < even * 0.5) limit = Math.min(limit, 13 * Math.max(0.35, ahead / (even * 0.5)));
     }
     const gap = b.stuck > 6 ? Infinity : gapAhead(b.x, b.y, b.hx, b.hy, pos, k);
     if (gap < Infinity) limit = Math.min(limit, Math.max(0, gap - half - 4) * 1.6);
@@ -564,6 +583,7 @@ function doorNear(x: number, y: number): Vec2 | null {
   return best;
 }
 // one step of going home (home) or coming back out (!home); null when the person is simply out
+// Note: /_content/map/notes/Night.doc.card
 function homeward(p: Person, home: boolean, dt: number): Person | null {
   if (p.gw) return null; // Greenway riders finish their ride (stepPeople)
   if (home) {
@@ -590,6 +610,7 @@ function pedPose(pe: PEdge, startNode: number, s: number, off: number): { x: num
 }
 const offTarget = (p: { kind: Kind; side: number; hx: number }, pe: PEdge | undefined): number => {
   if (pe && pe.road === -2) {
+    // Note: /_content/map/notes/Midtown_Greenway.doc.card
     // the Greenway: walkers keep to the south lane, bikes ride the two lanes north of it
     const y = p.kind === "bike" ? (p.hx >= 0 ? 0.4 : -1.8) : 2.3;
     return y * (p.hx >= 0 ? 1 : -1);

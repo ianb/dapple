@@ -1,5 +1,5 @@
 // The Powderhorn Recreation Center (OSM way 49861385) in the map's slight
-// oblique: a big hipped roof of gray shingles over the east wing, a flat-roofed
+// oblique: a big hipped roof of grey shingles over the east wing, a flat-roofed
 // gym to the south-west, and lower flat wings to the north-west and round the
 // south entry court. OSM has one footprint and no building:part ways; the split
 // into wings follows the footprint's steps and the boxholder's aerial.
@@ -15,6 +15,7 @@ const NW_M: readonly Vec2[] = [[9.8, 4.2], [26.8, 3.9], [26.7, 20.6], [2.6, 20.6
 const LINK_M: readonly Vec2[] = [[20.2, 20.6], [26.7, 20.6], [26.7, 35.3], [40.7, 35.3], [40.5, 39.4], [27.8, 39.4], [27.7, 36.9], [25.3, 36.8], [25.1, 26.8], [20.2, 26.6]];
 const GYM_M: readonly Vec2[] = [[-4.1, 20.7], [20.2, 20.6], [20.4, 44.9], [-3.8, 45.2]];
 
+// Note: /_content/map/notes/Recreation_Center.doc.card
 // Heights in px (the map's oblique raises a roof straight up the page).
 const HIP_EAVE = 5;
 const HIP_RISE = 5.5; // ridge above the eaves

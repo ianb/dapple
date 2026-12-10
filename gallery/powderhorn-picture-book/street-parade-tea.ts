@@ -3,13 +3,43 @@
 // north end of the lake, then the Sun brought across the lake by a flotilla of
 // red canoes to the crowd on the hillside. Everything is a closed-form function
 // of the seconds since the start, so the model holds only the start time.
+// Its wording, unit order and card text are in event.json; this module is a
+// map event (the contract is in street-events-tea.ts and events/AGENTS.md).
 import type { Drawing, Picture, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { LAKE } from "./powderhorn-data-tea.js";
 import { LINE, MAP, ROUND, STREET_PX, inPoly, moonPuppet, sunPuppet, toPx } from "./street-art-tea.js";
+import { REC_DRIVE } from "./street-park-tea.js";
+import type { MapEvent } from "./street-events-tea.js";
+import { seasonOf } from "./street-season-tea.js";
+import { dinoVehicle } from "./street-dino-tea.js";
 import { figure } from "./street-live-tea.js";
 import type { Look } from "./street-live-tea.js";
 import { EDGES, NODES, PEDGES, PNODES, pointAt, route } from "./street-sim-logic-tea.js";
+import { EVENT_JSON } from "./street-parade-data-tea.js";
+
+type UnitKind = "banner" | "band" | "drum" | "moon" | "sun" | "stilt" | "river" | "flag" | "flower" | "costume" | "kid"
+  | "crew" | "btRex" | "btWheel" | "btShack" | "btTug" | "btDino" | "btChain" | "btPedal" | "btCage" | "mask" | "beast" | "bee" | "sign";
+interface Sign { readonly t: string; readonly src: string | null }
+// kind, how many across, rows, sign (banners and placards), gap override
+type Row = readonly [UnitKind, number, number, (number | null)?, (number | null)?];
+interface CardText { readonly title: string; readonly lines: readonly string[] }
+export interface ParadeData {
+  // notes kept beside the data (_note, _signs, ...)
+  readonly [note: `_${string}`]: string;
+  readonly id: string;
+  readonly order: number;
+  readonly module: string;
+  readonly seasons?: readonly string[];
+  readonly labels: { readonly start: string; readonly stop: string };
+  readonly signs: readonly Sign[];
+  readonly units: readonly Row[];
+  readonly gaps: Partial<Record<UnitKind, number>>;
+  readonly say: Record<UnitKind, string>;
+  readonly sunSay: string;
+  readonly cards: { readonly title: string; readonly base: string; readonly nameSign: string; readonly madeUp: string; readonly train: CardText; readonly dark: CardText };
+}
+const DATA: ParadeData = EVENT_JSON;
 
 const dist = (a: Vec2, b: Vec2): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const cumOf = (pts: readonly Vec2[]): number[] => {
@@ -43,15 +73,21 @@ const yOn = (name: string, x: number): number => {
 const LAKE_PX: Vec2[] = Array.from({ length: LAKE.length >> 1 }, (_, k) => toPx((LAKE[k * 2] ?? 0) / 2, (LAKE[k * 2 + 1] ?? 0) / 2));
 const LAKE_N: Vec2 = LAKE_PX.reduce((b, p) => (p[1] < b[1] ? p : b), LAKE_PX[0] ?? [0, 0]);
 const LAKE_SE: Vec2 = LAKE_PX.reduce((b, p) => (p[0] + p[1] > b[0] + b[1] ? p : b), LAKE_PX[0] ?? [0, 0]);
-export const START_Y = yOn("East 29th Street", xOn("Bloomington Avenue", 260));
+const START_Y = yOn("East 29th Street", xOn("Bloomington Avenue", 260));
 const BX = xOn("Bloomington Avenue", 700);
 const Y34 = yOn("East 34th Street", BX - 40);
 const X15 = xOn("15th Avenue South", Y34);
 // the hillside at the lake's north-west end, where the ceremony gathers
-export const HILL: Vec2 = [LAKE_N[0] - 22, LAKE_N[1] + 4];
+const HILL: Vec2 = [LAKE_N[0] - 22, LAKE_N[1] + 4];
+// Note: /_content/map/notes/MayDay_Parade.doc.card
+// It turns south down 15th Avenue from 34th Street and enters the park by the
+// drive along the south side of the Recreation Center's parking lot.
+const DRIVE_MOUTH: Vec2 = REC_DRIVE[0] ?? [X15, Y34 + 80];
+const DRIVE_END: Vec2 = REC_DRIVE[REC_DRIVE.length - 1] ?? DRIVE_MOUTH;
+const YD = DRIVE_MOUTH[1];
 const ROUTE: Vec2[] = (() => {
-  const street: Vec2[] = [[xOn("Bloomington Avenue", START_Y), START_Y], [xOn("Bloomington Avenue", Y34), Y34], [X15 + 6, Y34]];
-  const from = nearestPNode([X15 - 4, Y34]);
+  const street: Vec2[] = [[xOn("Bloomington Avenue", START_Y), START_Y], [xOn("Bloomington Avenue", Y34), Y34], [X15, Y34], [xOn("15th Avenue South", YD), YD], ...REC_DRIVE.slice(1)];
+  const from = nearestPNode(DRIVE_END);
   const to = nearestPNode(HILL);
   const path: Vec2[] = [];
   let at = from;
@@ -66,7 +102,7 @@ const ROUTE: Vec2[] = (() => {
 })();
 const RCUM = cumOf(ROUTE);
 const RLEN = RCUM[RCUM.length - 1] ?? 0;
-const STREET_LEN = RCUM[2] ?? 0;
+const STREET_LEN = RCUM[3] ?? 0; // to the drive's mouth on 15th Avenue
 const routeAt = (s: number): { p: Vec2; d: Vec2 } => {
   if (s < 0) { const st = ROUTE[0] ?? [0, 0]; return { p: [st[0], st[1] + s], d: [0, 1] }; } // the line waiting north of the start
   return pointAt(ROUTE, RCUM, s);
@@ -74,37 +110,16 @@ const routeAt = (s: number): { p: Vec2; d: Vec2 } => {
 
 // ── the units ────────────────────────────────────────────────────────────────
 
-export type UnitKind = "banner" | "band" | "drum" | "moon" | "sun" | "stilt" | "river" | "flag" | "flower" | "costume" | "kid"
-  | "crew" | "btRex" | "btWheel" | "btShack" | "btTug" | "mask" | "beast" | "bee" | "sign";
-const TRAIN: ReadonlySet<UnitKind> = new Set(["btRex", "btWheel", "btShack", "btTug", "crew"]);
-// Banner and placard wording. The real ones are cited; the rest are marked made up.
-interface Sign { readonly t: string; readonly src: string | null }
-export const SIGNS: readonly Sign[] = [
-  { t: "MAYDAY", src: null },
-  { t: "SILENCED SPRING", src: "Seen in the parade, 2014, per The Mac Weekly: carried by marchers in gas masks at the head of the parade." },
-  { t: "SOUL-AR POWER", src: "A section of the 2014 parade, “Turn to SOUL-ar Power”, per the program text quoted on The Wild Reed blog." },
-  { t: "BEEKEEPERS OF SWEET WONDER", src: "A section of the 2014 parade, per the program text quoted on The Wild Reed blog." },
-  { t: "WHAT YOU FEED, GROWS!", src: "The 2018 parade's theme, per the program text quoted on The Wild Reed blog." },
-  { t: "WE RISE!", src: "From the 2015 parade's third section, per the program text quoted on The Wild Reed blog." },
-  { t: "PROTECT OUR BEES", src: null }, { t: "WATER IS LIFE", src: null }, { t: "LOVE THE RIVER", src: null },
-  { t: "HERE COMES THE SUN", src: null }, { t: "PLANT SOMETHING", src: null }, { t: "PEACE", src: null },
-];
+const TRAIN: ReadonlySet<UnitKind> = new Set(["btRex", "btWheel", "btShack", "btTug", "btDino", "btChain", "btPedal", "btCage", "crew"]);
+// Banner and placard wording (event.json): the real ones are cited; the rest are marked made up.
+const SIGNS = DATA.signs;
 interface Unit { readonly kind: UnitKind; readonly off: number; readonly lat: number; readonly look: Look; readonly sign: number; readonly side: number }
-// kind, how many across, rows, sign (banners and placards), gap override
-type Row = readonly [UnitKind, number, number, (number | undefined)?, number?];
-const ORDER: readonly Row[] = [
-  // the Southside Battletrain, ahead of the parade
-  ["crew", 3, 1], ["btRex", 1, 1], ["crew", 2, 1], ["btWheel", 1, 1], ["btShack", 1, 1], ["crew", 2, 1], ["btTug", 1, 1], ["crew", 3, 1, undefined, 22],
-  ["banner", 1, 1, 0], ["band", 3, 2], ["flag", 3, 1],
-  // the dark section
-  ["banner", 1, 1, 1], ["mask", 3, 2], ["beast", 1, 1], ["mask", 3, 1, undefined, 20],
-  // and the turn to renewal
-  ["moon", 1, 1], ["river", 1, 1], ["sign", 2, 1, 7], ["banner", 1, 1, 2], ["drum", 3, 2],
-  ["banner", 1, 1, 3], ["bee", 3, 2], ["sign", 2, 1, 6], ["flower", 3, 2], ["banner", 1, 1, 4], ["costume", 3, 1], ["sign", 2, 1, 9],
-  ["kid", 3, 1], ["stilt", 2, 1], ["band", 3, 1], ["sign", 2, 1, 10], ["banner", 1, 1, 5],
-];
-const GAP: Partial<Record<UnitKind, number>> = { river: 52, moon: 20, sun: 20, stilt: 14, btRex: 26, btWheel: 28, btShack: 26, btTug: 28, beast: 34, banner: 11 };
-export const UNITS: Unit[] = (() => {
+// Note: /_content/map/notes/MayDay_Parade.doc.card
+// the procession's order (event.json "units"): the Southside Battletrain ahead
+// of the parade, the dark section, and the turn to renewal
+const ORDER: readonly Row[] = DATA.units;
+const GAP = DATA.gaps;
+const UNITS: Unit[] = (() => {
   const out: Unit[] = [];
   let off = 0;
   let n = 0;
@@ -134,34 +149,36 @@ const leadAt = (pt: number): number => LEAD0 + Math.max(0, pt) * SPEED;
 
 // Seconds to skip at the start so the head steps in just above the top of the
 // view, wherever the view is on Bloomington: motion shows at once.
-export function paradeSkip(view: { x0: number; y0: number; x1: number; y1: number }): number {
+function paradeSkip(view: { x0: number; y0: number; x1: number; y1: number }): number {
   if (BX < view.x0 - 10 || BX > view.x1 + 10) return 0;
   const sTop = Math.min(view.y0 - 8, Y34 - 60) - START_Y;
   return Math.max(0, (sTop - LEAD0) / SPEED);
 }
 
-export const T_STREET_CLEAR = (STREET_LEN + TAIL + 20 - LEAD0) / SPEED; // Bloomington reopens
-export const T_ARRIVED = (RLEN + TAIL + 30 - LEAD0) / SPEED;
-export const T_SUN0 = T_ARRIVED + 2;
-export const T_SUN1 = T_SUN0 + 22;
-export const T_JOY1 = T_SUN1 + 12;
-export const T_END = T_JOY1 + 16;
-export const streetClosed = (pt: number): boolean => pt >= 0 && pt < T_STREET_CLEAR;
+const T_STREET_CLEAR = (STREET_LEN + TAIL + 20 - LEAD0) / SPEED; // Bloomington reopens
+const T_ARRIVED = (RLEN + TAIL + 30 - LEAD0) / SPEED;
+const T_SUN0 = T_ARRIVED + 2;
+const T_SUN1 = T_SUN0 + 22;
+const T_JOY1 = T_SUN1 + 12;
+const T_END = T_JOY1 + 16;
+const streetClosed = (pt: number): boolean => pt >= 0 && pt < T_STREET_CLEAR;
 
 // which road edges are shut while the procession is on the street
 const X29 = xOn("Bloomington Avenue", START_Y);
-export const CLOSED_EDGES: boolean[] = EDGES.map((e) => {
+const CLOSED_EDGES: boolean[] = EDGES.map((e) => {
   if (e.name === "Bloomington Avenue") {
     const ys = e.pts.map((p) => p[1]);
     return Math.max(...ys) > MAP.y - 20 && Math.min(...ys) < Y34 + 4;
   }
   if (e.name === "East 34th Street") return e.pts.every((p) => p[0] > X15 - 8 && p[0] < BX + 8);
   if (e.name === "East 29th Street") return e.pts.every((p) => Math.abs(p[0] - X29) < 200);
+  if (e.name === "15th Avenue South") return e.pts.every((p) => p[1] > Y34 - 8 && p[1] < YD + 8);
   return false;
 });
-export const CLOSED_NODES: boolean[] = NODES.map((n) => n.edges.some((e) => CLOSED_EDGES[e]));
-export const busBlocked = (x: number, y: number): boolean =>
-  (Math.abs(x - BX) < 14 && y > MAP.y - 20 && y < Y34 + 14) || (Math.abs(y - Y34) < 12 && x > X15 - 10 && x < BX + 14) || (Math.abs(y - START_Y) < 12 && Math.abs(x - X29) < 200);
+const CLOSED_NODES: boolean[] = NODES.map((n) => n.edges.some((e) => CLOSED_EDGES[e]));
+const busBlocked = (x: number, y: number): boolean =>
+  (Math.abs(x - BX) < 14 && y > MAP.y - 20 && y < Y34 + 14) || (Math.abs(y - Y34) < 12 && x > X15 - 10 && x < BX + 14) || (Math.abs(y - START_Y) < 12 && Math.abs(x - X29) < 200)
+  || (Math.abs(x - X15) < 12 && y > Y34 - 10 && y < YD + 12);
 
 // where a unit is at route distance s: before the start it is coming down
 // Bloomington from the north, or along 29th Street from the east or west
@@ -234,7 +251,7 @@ function specAt(sp: Spec, pt: number, lead: number): { p: Vec2; walking: boolean
 // ── drawing ──────────────────────────────────────────────────────────────────
 
 const BANNER_COLS = ["#e63946", "#f6c445", "#3fb27f", "#2ea3db", "#7b61c9"];
-const RUST = "#a4532b", RUST2 = "#7a3b22", STEEL = "#7d7f86", STEEL2 = "#5b5d63";
+const RUST = "#a4532b", RUST2 = "#7a3b22", STEEL = "#7d7f86", STEEL2 = "#5b5d63", IRON = "#3b3a3f";
 const flame = (v: View, x: number, y: number, h: number, f: number): Drawing => {
   const hh = h * (0.75 + ((f * 7) % 3) * 0.17);
   const w = h * 0.32;
@@ -272,7 +289,8 @@ function crewman(v: View, look: Look, pose: number, i: number): Drawing {
     job === 2 && v.rect(1.2, -6.2, 2.4, 1.6, { fill: "#e63946", stroke: LINE, weight: 0.3 }), // a megaphone box
   ];
 }
-function battle(v: View, kind: "btRex" | "btWheel" | "btShack" | "btTug", look: Look, pose: number, f: number): Drawing {
+type BattleKind = "btRex" | "btWheel" | "btShack" | "btTug" | "btDino" | "btChain" | "btPedal" | "btCage";
+function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number): Drawing {
   const rider = (x: number, y: number, k: number): Drawing => v.at({ translate: [x, y] }, figure(v, { ...look, col: look.col + k }, pose, 0.9));
   switch (kind) {
     case "btRex": // the flame-shooting playground cart with a T-rex on top
@@ -289,20 +307,111 @@ function battle(v: View, kind: "btRex" | "btWheel" | "btShack" | "btTug", look: 
         v.rect(-11, -12, 1.4, 3, { fill: STEEL2, stroke: LINE, weight: 0.3 }), flame(v, -10.3, -12, 4.5, f + 1),
         rider(-6.5, -9.4, 1),
       ];
-    case "btWheel": { // the three-seat scrap Ferris wheel
+    case "btWheel": { // the rusty welded Ferris wheel on big spoked wagon wheels
+      // Note: /_content/map/notes/MayDay_Parade.doc.card
       const a0 = f * 0.35;
+      const spoked = (x: number, r: number): Drawing => [
+        v.circle(x, -r, r, { stroke: RUST2, weight: 0.7 }),
+        Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI; return v.line(x - Math.cos(a) * r, -r - Math.sin(a) * r, x + Math.cos(a) * r, -r + Math.sin(a) * r, { stroke: RUST2, weight: 0.3 }); }),
+        v.circle(x, -r, r * 0.25, { fill: IRON, stroke: LINE, weight: 0.2 }),
+      ];
+      const hub: Vec2 = [0, -17];
+      const R = 9;
       return [
-        v.ellipse(0, 0, 11, 1.4, { fill: "rgba(30,20,10,0.3)" }),
-        wheel(v, -7, 2), wheel(v, 7, 2),
-        v.rect(-9, -5, 18, 3, { fill: RUST, stroke: LINE, weight: 0.5 }), rivets(v, -8.5, 8.5, -3.5),
-        v.line(-6, -5, 0, -15, { stroke: STEEL2, weight: 0.8 }), v.line(6, -5, 0, -15, { stroke: STEEL2, weight: 0.8 }),
-        v.circle(0, -15, 8, { stroke: RUST2, weight: 0.8 }),
+        v.ellipse(0, 0, 13, 1.5, { fill: "rgba(30,20,10,0.3)" }),
+        v.line(-16, -3.6, -11, -3.6, { stroke: STEEL2, weight: 0.6 }), v.circle(-16.4, -3.6, 0.6, { stroke: STEEL2, weight: 0.4 }), // the tow bar
+        v.rect(-11, -5, 22, 2, { fill: RUST, stroke: LINE, weight: 0.45 }), rivets(v, -10.5, 10.5, -4),
+        // the A-frame and the lattice of the wheel
+        [-1, 1].map((sd) => [v.line(sd * 7, -5, hub[0], hub[1], { stroke: RUST2, weight: 0.9 }), v.line(sd * 4.5, -5, hub[0], hub[1] + 2, { stroke: RUST, weight: 0.4 })]),
+        v.circle(hub[0], hub[1], R, { stroke: RUST, weight: 0.8 }),
+        v.circle(hub[0], hub[1], R * 0.7, { stroke: RUST2, weight: 0.35 }),
+        Array.from({ length: 8 }, (_, k) => {
+          const a = a0 + (k * Math.PI) / 4;
+          const b = a + Math.PI / 4;
+          return [
+            v.line(hub[0], hub[1], hub[0] + Math.cos(a) * R, hub[1] + Math.sin(a) * R, { stroke: RUST2, weight: 0.4 }),
+            v.line(hub[0] + Math.cos(a) * R * 0.7, hub[1] + Math.sin(a) * R * 0.7, hub[0] + Math.cos(b) * R, hub[1] + Math.sin(b) * R, { stroke: RUST, weight: 0.25 }),
+          ];
+        }),
+        // three open cage seats that hang level, a rider in each
         [0, 1, 2].map((k) => {
           const a = a0 + (k * Math.PI * 2) / 3;
-          const x = Math.cos(a) * 8, y = -15 + Math.sin(a) * 8;
-          return [v.line(0, -15, x, y, { stroke: RUST2, weight: 0.5 }), v.rect(x - 2, y, 4, 2.6, { fill: ["#e63946", "#2ea3db", "#f6c445"][k] ?? "#e63946", stroke: LINE, weight: 0.35 }), v.circle(x, y - 0.4, 0.9, { fill: "#f2c29b", stroke: LINE, weight: 0.2 })];
+          const x = hub[0] + Math.cos(a) * R, y = hub[1] + Math.sin(a) * R;
+          return [
+            v.line(x, y, x, y + 1.4, { stroke: IRON, weight: 0.4 }),
+            v.at({ translate: [x, y + 4.2] }, figure(v, { ...look, col: look.col + k }, 0, 0.6)),
+            v.path([["move", x - 2.2, y + 1.4], ["line", x - 2.2, y + 4.2], ["line", x + 2.2, y + 4.2], ["line", x + 2.2, y + 1.4]], { stroke: IRON, weight: 0.45 }),
+            v.line(x - 2.2, y + 2.8, x + 2.2, y + 2.8, { stroke: IRON, weight: 0.3 }),
+          ];
         }),
-        v.circle(0, -15, 1, { fill: STEEL, stroke: LINE, weight: 0.3 }),
+        v.circle(hub[0], hub[1], 1.1, { fill: STEEL, stroke: LINE, weight: 0.3 }),
+        spoked(-7.5, 3.8), spoked(7.5, 3.8),
+      ];
+    }
+    case "btDino": // the dino vehicle, which the boxholder calls important
+      // Note: /_content/map/notes/MayDay_Parade.doc.card
+      return dinoVehicle(v, f, true, look);
+    case "btChain": { // a welded rig pulled on chains by people in harnesses
+      // Note: /_content/map/notes/MayDay_Parade.doc.card
+      const pullers = [6, 11, 16, 21];
+      const chain = (y: number): Drawing => v.line(2, y, 23, y, { stroke: IRON, weight: 0.45, dash: [0.7, 0.35] });
+      return [
+        v.ellipse(8, 0, 18, 1.6, { fill: "rgba(30,20,10,0.3)" }),
+        // the rig: a rusty drum on a tall tricycle frame, a hooded driver on top
+        v.line(-9, -4, -3, -4, { stroke: RUST2, weight: 0.8 }),
+        v.circle(-8, -2.6, 2.6, { stroke: RUST2, weight: 0.6 }), v.circle(-2.4, -3, 3, { stroke: RUST2, weight: 0.6 }),
+        v.line(-8, -2.6, -6, -12, { stroke: RUST2, weight: 0.6 }), v.line(-2.4, -3, -4.4, -12, { stroke: RUST2, weight: 0.6 }),
+        v.rect(-8.6, -12.2, 6, 4.6, { fill: "#8d8a80", stroke: LINE, weight: 0.4 }),
+        [-11.2, -10.2, -9.2].map((y) => v.line(-8.6, y, -2.6, y, { stroke: "#6d6a62", weight: 0.3 })),
+        v.at({ translate: [-5.6, -12.2] }, figure(v, { ...look, col: 6 }, 0, 0.85)),
+        v.path([["move", -6.9, -17.6], ["quad", -5.6, -19.6, -4.3, -17.6], ["line", -4.6, -16], ["line", -6.6, -16], ["close"]], { fill: "#2b2d3a" }), // the hood
+        chain(-5), chain(-4),
+        // the pullers, leaning into their harnesses
+        pullers.map((x, k) => v.at({ translate: [x, 0], skew: [-0.18, 0] }, [
+          figure(v, { ...look, col: (look.col + k * 2) % 7 }, (pose + k) % 2, 0.95),
+          v.line(-1.4, -5, 1.4, -3, { stroke: "#e63946", weight: 0.5 }), v.line(1.4, -5, -1.4, -3, { stroke: "#e63946", weight: 0.5 }),
+        ])),
+      ];
+    }
+    case "btPedal": { // a pedal-pub: a long cart with a canopy, riders pedalling at a bar
+      // Note: /_content/map/notes/MayDay_Parade.doc.card
+      const seats = [-8, -4, 0, 4, 8];
+      return [
+        v.ellipse(0, 0, 13, 1.5, { fill: "rgba(30,20,10,0.3)" }),
+        v.rect(-12, -5.4, 24, 2.2, { fill: RUST, stroke: LINE, weight: 0.45 }), rivets(v, -11.5, 11.5, -4.3),
+        [-10, 10].map((x) => [v.circle(x, -2.4, 2.4, { fill: "#2b2d3a" }), v.circle(x, -2.4, 0.9, { fill: STEEL })]),
+        [-11.4, 11.4].map((x) => v.line(x, -5.4, x, -16, { stroke: IRON, weight: 0.5 })),
+        v.rect(-10.5, -9.2, 21, 1.4, { fill: "#6b4a32", stroke: LINE, weight: 0.35 }), // the bar
+        seats.map((x, k) => [
+          v.at({ translate: [x, -5.4 + ((f + k) % 2) * 0.3] }, figure(v, { ...look, col: (look.col + k) % 7 }, (f + k) % 2, 0.8)),
+          v.circle(x + 0.6, -3.2, 0.9, { stroke: STEEL2, weight: 0.3 }), // the pedals' crank
+        ]),
+        v.path([["move", -13, -16], ["line", 13, -16], ["line", 12, -14.4], ["line", -12, -14.4], ["close"]], { fill: "#3a3a40", stroke: LINE, weight: 0.4 }),
+        [-9, -3, 3, 9].map((x) => v.line(x, -14.4, x + 1.2, -14.4, { stroke: RUST, weight: 0.5 })),
+      ];
+    }
+    case "btCage": { // a trailer float: skateboarders on a ramp inside a chain-link cage
+      // Note: /_content/map/notes/MayDay_Parade.doc.card
+      const air = [0, 1.2, 2.2, 2.6, 2.2, 1.2][f % 6] ?? 0;
+      const mesh: Drawing[] = [];
+      for (let x = -11; x <= 11; x += 1.4) mesh.push(v.line(x, -6, x + 1.6, -21, { stroke: "rgba(150,155,165,0.55)", weight: 0.2 }), v.line(x + 1.6, -6, x, -21, { stroke: "rgba(150,155,165,0.55)", weight: 0.2 }));
+      return [
+        v.ellipse(0, 0, 13, 1.5, { fill: "rgba(30,20,10,0.3)" }),
+        v.line(-16, -3.6, -12, -3.6, { stroke: STEEL2, weight: 0.6 }),
+        v.rect(-12, -6, 24, 2.4, { fill: RUST, stroke: LINE, weight: 0.45 }),
+        [-7, 7].map((x) => [v.circle(x, -2, 2, { fill: "#2b2d3a" }), v.circle(x, -2, 0.8, { fill: STEEL })]),
+        // the ramp: a wooden quarter-pipe at the back end
+        v.path([["move", -11.6, -6], ["line", -11.6, -15], ["quad", -11, -7, -3, -6], ["close"]], { fill: "#7a5a3a", stroke: LINE, weight: 0.45 }),
+        [-13, -10.5, -8].map((y) => v.line(-11.6, y, -11.6 + (y + 15) * 0.5, y, { stroke: "#5a4028", weight: 0.25 })),
+        v.rect(-3, -6.8, 15, 0.8, { fill: "#e0c060", stroke: LINE, weight: 0.2 }), // the deck
+        // two skaters: one in the air off the ramp, one rolling
+        v.at({ translate: [-6 + air, -9 - air * 2] }, [figure(v, { ...look, col: 3 }, 1, 0.85), v.rect(-1.8, 0, 3.6, 0.5, { fill: "#e63946", stroke: LINE, weight: 0.2 })]),
+        v.at({ translate: [4 + Math.sin(f) * 1.5, -7.4] }, [figure(v, { ...look, col: 5 }, 0, 0.85), v.rect(-1.8, 0, 3.6, 0.5, { fill: "#2ea3db", stroke: LINE, weight: 0.2 })]),
+        // the chain-link cage: posts, top rails and the mesh
+        mesh,
+        [-12, -4, 4, 12].map((x) => v.line(x, -6, x, -21, { stroke: "#8a8f99", weight: 0.5 })),
+        v.line(-12, -21, 12, -21, { stroke: "#8a8f99", weight: 0.5 }), v.line(-12, -13.5, 12, -13.5, { stroke: "rgba(138,143,153,0.6)", weight: 0.3 }),
+        v.rect(9.6, -24, 1.6, 3, { fill: "#e63946" }), // a little red flag
       ];
     }
     case "btShack": // the pedal-powered ice-fishing shack, dinosaur heads out of the window
@@ -355,15 +464,15 @@ function beast(v: View, look: Look, pose: number, f: number): Drawing {
   ];
 }
 const signWidth = (t: string, size: number): number => t.length * size * 0.62 + 2.5;
-interface PropCtx { readonly look: Look; readonly sign: { t: string; src: string | null }; readonly signIdx: number }
-type BigKind = "sun" | "moon" | "btRex" | "btWheel" | "btShack" | "btTug" | "crew" | "beast" | "stilt" | "river";
-const BIG_KINDS: ReadonlySet<UnitKind> = new Set(["sun", "moon", "btRex", "btWheel", "btShack", "btTug", "crew", "beast", "stilt", "river"]);
+interface PropCtx { readonly look: Look; readonly sign: Sign; readonly signIdx: number }
+type BigKind = "sun" | "moon" | "btRex" | "btWheel" | "btShack" | "btTug" | "btDino" | "btChain" | "btPedal" | "btCage" | "crew" | "beast" | "stilt" | "river";
+const BIG_KINDS: ReadonlySet<UnitKind> = new Set(["sun", "moon", "btRex", "btWheel", "btShack", "btTug", "btDino", "btChain", "btPedal", "btCage", "crew", "beast", "stilt", "river"]);
 const isBigKind = (k: UnitKind): k is BigKind => BIG_KINDS.has(k);
 function propBig(v: View, kind: BigKind, i: number, pose: number, f: number, look: Look): Drawing {
   switch (kind) {
       case "sun": return v.at({ scale: 1.15 }, sunPuppet(v));
       case "moon": return v.at({ scale: 1.15 }, moonPuppet(v));
-      case "btRex": case "btWheel": case "btShack": case "btTug": return battle(v, kind, look, pose, f);
+      case "btRex": case "btWheel": case "btShack": case "btTug": case "btDino": case "btChain": case "btPedal": case "btCage": return battle(v, kind, look, pose, f);
       case "crew": return crewman(v, look, pose, i);
       case "beast": return beast(v, look, pose, f);
       case "stilt":
@@ -437,39 +546,22 @@ function propPic(v: View, kind: UnitKind, i: number, pose: number, f: number): P
     return propFolk(v, kind, i, pose, { look, sign, signIdx: u?.sign ?? 0 });
   });
 }
-// a gray gas mask with goggles over a figure's face at x
+// a grey gas mask with goggles over a figure's face at x
 function gasMask(v: View, x: number): Drawing {
   return [v.circle(x, -7.6, 1.25, { fill: "#6b6f6a", stroke: LINE, weight: 0.3 }), v.circle(x - 0.5, -7.9, 0.4, { fill: "#bfe6fa" }), v.circle(x + 0.5, -7.9, 0.4, { fill: "#bfe6fa" }), v.circle(x, -6.7, 0.55, { fill: "#3a3d45" })];
 }
-export const UNIT_SAY: Record<UnitKind, string> = {
-  banner: "A banner", band: "A brass band player", drum: "A drummer", moon: "The Moon, a giant puppet", sun: "The Sun, a giant puppet",
-  stilt: "A stilt walker", river: "The River: a long water puppet carried by many hands", flag: "A flag carrier", flower: "Carrying spring flowers",
-  costume: "A neighbor in costume and mask", kid: "A child in the parade",
-  crew: "Battletrain crew", btRex: "Battletrain: the flame-shooting playground cart", btWheel: "Battletrain: the scrap-metal Ferris wheel",
-  btShack: "Battletrain: the pedal-powered fish shack", btTug: "Battletrain: Tuggy the tugboat",
-  mask: "A marcher in a gas mask", beast: "The beast of poisoned water", bee: "A bee", sign: "A placard",
-};
-const TRAIN_CARD = [
-  "The Southside Battletrain is a heavy-metal art collective based at East 31st Street and Portland Avenue. Its rust-colored floats are built mostly from scrap and donated parts; it joins the parade on Bloomington Avenue.",
-  "Its pieces have included a three-seat scrap Ferris wheel, a playground cart that shoots flames, a pedal-powered ice-fishing shack with dinosaur heads in the window, and Tuggy, a tugboat built on a 1996 Ford Econoline van.",
-  "The dinosaurs date from a year the group was given a batch of animatronic dinosaurs. The train takes at least 100 volunteers to run.",
-  "Source: MPR News, May 2025. The T-rex and long-necks here are drawn by the sketch.",
-];
-const DARK_CARD = [
-  "Many MayDay parades open on the trouble before turning to renewal. In 2014 the first section, “Silenced Spring”, had marchers in gas masks and the wounded Tree of Life carried on a stretcher, with a creature looming over it: its body contaminated water, its face an angry skull, its crown tangled with drones (The Mac Weekly, 2014).",
-  "This beast follows that one. The smokestacks are the sketch's addition.",
-];
-export function unitCard(i: number): { title: string; lines: string[] } {
+const UNIT_SAY = DATA.say;
+const CARDS = DATA.cards;
+function unitCard(i: number): CardText | null {
   const u = UNITS[i];
-  if (!u) return { title: "The MayDay Parade", lines: [] };
-  if (TRAIN.has(u.kind)) return { title: "The Southside Battletrain", lines: [UNIT_SAY[u.kind], ...TRAIN_CARD] };
-  if (u.kind === "beast" || u.kind === "mask") return { title: "The dark section", lines: [UNIT_SAY[u.kind], ...DARK_CARD] };
-  const base = "A homage to the parade that walks down Bloomington Avenue into Powderhorn Park each May, ending with the Sun crossing the lake. Drawn by the sketch.";
+  if (!u) return null;
+  if (TRAIN.has(u.kind)) return { title: CARDS.train.title, lines: [UNIT_SAY[u.kind], ...CARDS.train.lines] };
+  if (u.kind === "beast" || u.kind === "mask") return { title: CARDS.dark.title, lines: [UNIT_SAY[u.kind], ...CARDS.dark.lines] };
   if (u.kind === "banner" || u.kind === "sign") {
     const sg = SIGNS[u.sign];
-    if (sg) return { title: `“${sg.t}”`, lines: [sg.src ?? (sg.t === "MAYDAY" ? "The parade's name, on a banner drawn by the sketch." : "Made up for this map: a timeless slogan in the parade's spirit, not found in a source."), base] };
+    if (sg) return { title: `“${sg.t}”`, lines: [sg.src ?? (sg.t === "MAYDAY" ? CARDS.nameSign : CARDS.madeUp), CARDS.base] };
   }
-  return { title: "The MayDay Parade", lines: [UNIT_SAY[u.kind], base] };
+  return { title: CARDS.title, lines: [UNIT_SAY[u.kind], CARDS.base] };
 }
 
 function flotilla(v: View, p: Vec2, lifted: number): Drawing {
@@ -484,7 +576,7 @@ function flotilla(v: View, p: Vec2, lifted: number): Drawing {
   ];
 }
 
-export function crowdHillPic(v: View): Picture {
+function crowdHillPic(v: View): Picture {
   return v.picture({ key: "parade-crowd-hill" }, () => HILL_SPOTS.map((p, k) => v.at({ translate: p }, figure(v, { kind: "walk", col: k % 7, skin: Math.floor(hash(k, 91) * 7), look: Math.floor(hash(k, 92) * 6), elder: hash(k, 93) < 0.12 }, 0, k % 6 === 0 ? 0.66 : 1))));
 }
 function specPic(v: View, vi: number, kind: SpecKind, pose: number): Picture {
@@ -524,8 +616,8 @@ function bubble(v: View, b: Say, z: number): Drawing {
   ];
 }
 
-export interface UnitPos { readonly i: number; readonly x: number; readonly y: number }
-export function unitPositions(pt: number): UnitPos[] {
+interface UnitPos { readonly i: number; readonly x: number; readonly y: number }
+function unitPositions(pt: number): UnitPos[] {
   const lead = leadAt(pt);
   return UNITS.map((u, i) => {
     const s = lead - u.off;
@@ -541,7 +633,7 @@ export function unitPositions(pt: number): UnitPos[] {
   });
 }
 
-export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
+interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
 const inBox = (b: Box, x: number, y: number, pad: number): boolean => x > b.x0 - pad && x < b.x1 + pad && y > b.y0 - pad && y < b.y1 + pad;
 
 interface SpecView { readonly sp: Spec; readonly p: Vec2; readonly walking: boolean; readonly dist: number }
@@ -634,7 +726,7 @@ function sunFlotilla(v: View, pt: number, fadeOut: number, joy: number): Drawing
   const pic = v.picture({ key: "flotilla", deps: [lifted] }, () => flotilla(v, [0, 0], lifted));
   return v.place(pic, Math.round(sunP[0] * 2) / 2, Math.round(sunP[1] * 2) / 2, { opacity: fadeOut, name: "pu-sun", hitPad: 2 });
 }
-export function parade(v: View, pt: number, box: Box, z: number): Drawing {
+function parade(v: View, pt: number, box: Box, z: number): Drawing {
   if (pt < 0 || pt > T_END) return null;
   const fadeOut = 1 - clamp01((pt - T_JOY1) / (T_END - T_JOY1));
   const hillIn = clamp01((pt - (T_ARRIVED - 40)) / 20) * fadeOut;
@@ -666,4 +758,31 @@ export function parade(v: View, pt: number, box: Box, z: number): Drawing {
     bubbles,
   ];
 }
-export const ROUTE_INFO = { streetLen: STREET_LEN, len: RLEN, bx: BX, y34: Y34, x15: X15, tEnd: T_END, specs: SPECS.length, units: UNITS.length };
+
+// ── the event ────────────────────────────────────────────────────────────────
+
+const event: MapEvent = {
+  id: DATA.id,
+  // Note: /_content/map/notes/Seasons.doc.card
+  seasons: (DATA.seasons ?? []).map(seasonOf),
+  layer: "over-live",
+  startSkip: paradeSkip,
+  button: (c) => ({ label: c ? DATA.labels.stop : DATA.labels.start, pressed: c !== null, disabled: false }),
+  onStop: () => "end",
+  over: (c) => c.s > T_END,
+  draw: (v, c, ctx) => parade(v, c.s, ctx.view, ctx.z),
+  // Bloomington Avenue (and the start's stretch of 29th and 34th) is shut while the procession is on it
+  traffic: (c) => (streetClosed(c.s) ? { edges: CLOSED_EDGES, nodes: CLOSED_NODES, busBlocked } : null),
+  hover: (target, c, hx, hy) => {
+    if (target === "pu-sun") return { say: DATA.sunSay, x: hx, y: hy, card: null };
+    const [kind, id] = target.split("-");
+    if (kind !== "pu") return null;
+    const i = Number(id);
+    const u = UNITS[i];
+    const pos = unitPositions(c.s)[i];
+    return u && pos ? { say: UNIT_SAY[u.kind], x: pos.x, y: pos.y - 12, card: i } : null;
+  },
+  card: unitCard,
+  activity: (c) => (c ? Math.round(c.s) : null),
+};
+export default event;

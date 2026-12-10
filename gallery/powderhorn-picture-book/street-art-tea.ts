@@ -1,7 +1,7 @@
 // A friendly, bright picture-book map of Powderhorn Park and the blocks around
 // it, on the same real geometry as the atlas plate: OSM footprints and streets,
 // the park board's trees, county year-built and USGS lidar hills.
-import type { Drawing, PathCommand, Vec2, View } from "@ianb/dapple";
+import type { Drawing, PathCommand, Style, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import {
   BLD_INFO, BUILDINGS, CEMETERY, GARDENS, GREENWAY, GREENWAY_TRAIL, ISLET, LAKE, PARKS, PATHS, PLAYGROUNDS, PONDS, SHADE, STREETS, TREE_SPECIES, TREES,
@@ -13,6 +13,8 @@ import type { Override } from "./street-sim-tea.js";
 import { shopDecor, shopFacade, shopKind } from "./street-shops-tea.js";
 import { recAnchors, recCenter } from "./street-rec-tea.js";
 import type { BldInfo } from "./street-data-tea.js";
+import { CANOPY_OPACITY, CANOPY_TINT, FALL, GRASS_BY, ICE, PARK_BY, PARK_EDGE_BY, SNOW, SNOW_SHADE, SPRING, SUMMER, WINTER, crownCols } from "./street-season-tea.js";
+import type { Season } from "./street-season-tea.js";
 
 const GFS_FIST = GFS.fist;
 
@@ -20,11 +22,12 @@ export const W = 1000;
 export const H = 2342;
 export const MAP = { x: 20, y: 142, w: 960, h: 1959 }; // south edge: half a block past 38th Street
 export const K = 0.95; // px per metre
-const WX0 = -640; // metres east of the data center at the map's left edge
+const WX0 = -640; // metres east of the data centre at the map's left edge
 const WY0 = -1152; // metres south at its top edge: past the Greenway, short of 28th Street
 export const ROUND = "'Arial Rounded MT Bold', 'Avenir Next', 'Trebuchet MS', sans-serif";
 export const HAND = "'Chalkboard SE', 'Comic Sans MS', 'Marker Felt', sans-serif";
 export const LINE = "#3a2b3f"; // outline plum
+// Note: /_content/map/notes/Lake_Street.doc.card
 export const LAKE_ST = "East Lake Street";
 
 export const toPx = (mx: number, my: number): Vec2 => [MAP.x + (mx - WX0) * K, MAP.y + (my - WY0) * K];
@@ -39,6 +42,55 @@ const pathOf = (rings: readonly (readonly Vec2[])[], closed: boolean): PathComma
   }
   return cmds;
 };
+// ── tiles: the part of the map a kept tile draws ────────────────────────────
+// The still layers are drawn as square tiles, each recording only what reaches
+// into its square, so memory follows the part of the map on screen.
+// Note: /_content/map/notes/Performance.doc.card
+/** A box in map px: x0, y0, x1, y1. */
+export type Box = readonly [number, number, number, number];
+/** The box around some points. */
+export function boxOf(pts: readonly Vec2[]): Box {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return [x0, y0, x1, y1];
+}
+/** Whether box `a`, grown by `pad`, reaches into `b` (no `b`: everything does). */
+export const meets = (a: Box, b: Box | undefined, pad = 0): boolean => b === undefined || (a[2] + pad >= b[0] && a[0] - pad <= b[2] && a[3] + pad >= b[1] && a[1] - pad <= b[3]);
+const ringIn = (r: readonly Vec2[], b: Box | undefined, pad = 8): boolean => b === undefined || meets(boxOf(r), b, pad);
+/**
+ * The runs of each polyline whose segments come within `pad` of the box, each
+ * with how far along its line it starts (so a dashed run keeps its dashes'
+ * phase). A run ends at a vertex more than `pad` outside the box, so its end
+ * cap, like the join it replaces, cannot reach the box. No box: whole lines.
+ */
+export function runsIn(lines: readonly (readonly Vec2[])[], b: Box | undefined, pad: number): { pts: Vec2[]; at: number }[] {
+  if (b === undefined) return lines.map((pts) => ({ pts: [...pts], at: 0 }));
+  const out: { pts: Vec2[]; at: number }[] = [];
+  const [x0, y0, x1, y1] = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
+  for (const pts of lines) {
+    let at = 0;
+    let cur: { pts: Vec2[]; at: number } | null = null;
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const a = pts[i] ?? [0, 0];
+      const c = pts[i + 1] ?? a;
+      const hit = Math.max(a[0], c[0]) >= x0 && Math.min(a[0], c[0]) <= x1 && Math.max(a[1], c[1]) >= y0 && Math.min(a[1], c[1]) <= y1;
+      if (hit) {
+        if (cur === null) cur = { pts: [a], at };
+        cur.pts.push(c);
+      } else if (cur !== null) {
+        out.push(cur);
+        cur = null;
+      }
+      at += Math.hypot(c[0] - a[0], c[1] - a[1]);
+    }
+    if (cur !== null) out.push(cur);
+  }
+  return out;
+}
+/** A dashed stroke over runs: one path per run, its dashes in phase with the whole line's. */
+function dashedRuns(v: View, runs: readonly { pts: Vec2[]; at: number }[], style: Style & { dash: readonly number[] }): Drawing {
+  return runs.map((r) => v.path(pathOf([r.pts], false), r.at === 0 ? style : { ...style, dashOffset: r.at }));
+}
 const signedArea = (r: readonly Vec2[]): number => r.reduce((a, p, i) => {
   const q = r[(i + 1) % r.length] ?? p;
   return a + p[0] * q[1] - q[0] * p[1];
@@ -60,7 +112,7 @@ const segDist = (p: Vec2, a: Vec2, b: Vec2): number => {
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 };
 
-// ── color by year: one continuous ramp ──────────────────────────────────────
+// ── colour by year: one continuous ramp ──────────────────────────────────────
 
 export const YEAR0 = 1880;
 export const YEAR1 = 2025;
@@ -81,7 +133,7 @@ function rampRgb(year: number): [number, number, number] {
   }
   return [112, 84, 204];
 }
-export const yearColor = (year: number): string => hex(rampRgb(year));
+export const yearColour = (year: number): string => hex(rampRgb(year));
 const tintOf = (c: readonly number[], t: number): string => hex(c.map((v) => v + (255 - v) * t));
 export const NO_YEAR = { roof: "#b9aa98", wall: "#efe4d4" };
 const GARAGE = { roof: "#a99a8a", wall: "#e2d8cc" };
@@ -140,12 +192,13 @@ export const BLDS: Bld[] = BUILDINGS.flatMap((enc, i) => {
 });
 export const isHouse = (b: Bld): boolean => b.kind === 0 && b.sp === "";
 
-export interface TreeP { readonly i: number; readonly x: number; readonly y: number; readonly g: number; readonly dbh: number; readonly r: number; readonly sp: string; readonly cond: string; readonly moved: number; readonly src: "inventory" | "osm" | "planting" | "local" }
+export interface TreeP { readonly i: number; readonly x: number; readonly y: number; readonly g: number; readonly dbh: number; readonly r: number; readonly sp: string; readonly cond: string; readonly moved: number; readonly src: "inventory" | "osm" | "planting" | "local"; readonly note?: string }
 // Lake Street is drawn wider than the mapped lanes, so a street tree closer to
-// its center line than the back of the curb is set back onto the sidewalk.
+// its centre line than the back of the curb is set back onto the sidewalk.
 const LAKE_LINES = STREETS.filter((s) => s.n === "East Lake Street").map((s) => ringOf(s.p));
 export const LAKE_ROAD = 15;
 const TREE_SETBACK = 9.6 * K;
+// Note: /_content/map/notes/Lake_Street.doc.card
 function offLakeStreet(p: Vec2): { p: Vec2; moved: number } {
   let best = { d: Infinity, q: p };
   for (const r of LAKE_LINES) {
@@ -188,13 +241,26 @@ for (const [k, pt] of PLANTED_TREES.entries()) {
 }
 
 // The big cottonwood between two back yards (local knowledge).
+// Note: /_content/map/notes/household/Big_Cottonwood.doc.card
 if (BIG_COTTONWOOD.length === 2) {
   const [x, y] = toPx((BIG_COTTONWOOD[0] ?? 0) / 2, (BIG_COTTONWOOD[1] ?? 0) / 2);
   TREES_P.push({ i: 999999, x, y, g: 9, dbh: 0, r: 9.5, sp: "Eastern cottonwood", cond: "", moved: 0, src: "local" });
 }
+// The weeping willow on the island's south-east side (local knowledge), about
+// 73 m west and 13 m south of the data centre, near the island's south-east
+// shore. It is drawn by street-birds-tea.ts island(), over the island's wood;
+// tree() skips it.
+// Note: /_content/map/notes/Trees.doc.card
+export const WILLOW_I = 999998;
+{
+  const [x, y] = toPx(-72.6, 13.3);
+  TREES_P.push({ i: WILLOW_I, x, y, g: 10, dbh: 0, r: 9.5, sp: "Weeping willow", cond: "", moved: 0, src: "local", note: "A prominent one on the south-east side of the island (local knowledge)" });
+}
+// Note: /_content/map/notes/household/Empty_Lot.doc.card
 export const EMPTY_LOT_PX: Vec2[] = ringOf(EMPTY_LOT);
 
 const LAKE_PTS = ringOf(LAKE);
+export const LAKE_BOX: Box = boxOf(LAKE_PTS);
 export const LAKE_C: Vec2 = [LAKE_PTS.reduce((a, p) => a + p[0], 0) / LAKE_PTS.length, LAKE_PTS.reduce((a, p) => a + p[1], 0) / LAKE_PTS.length];
 
 // ── palette ──────────────────────────────────────────────────────────────────
@@ -208,46 +274,59 @@ const WATER_DEEP = "#2c8ed6";
 export const GENUS_COL: Record<number, [string, string]> = {
   0: ["#5fbf4a", "#3f9a36"], 1: ["#2f8f5b", "#1f6e45"], 2: ["#8fd14f", "#5fa83a"], 3: ["#4f9e3a", "#357a28"],
   4: ["#b5d94a", "#8ab034"], 5: ["#43b08a", "#2e8a69"], 6: ["#a6e05a", "#77b83f"], 7: ["#ff8fc6", "#e2609f"], 8: ["#6fcf5a", "#4ea43f"],
+  // Note: /_content/map/notes/Trees.doc.card
   9: ["#c3e3a8", "#93c47d"], // cottonwood: light green with a silver shimmer
+  10: ["#b4d95a", "#86b23c"], // weeping willow: yellow-green
 };
 
 // ── ground ───────────────────────────────────────────────────────────────────
 
-export function ground(v: View, withLots = true): Drawing {
-  const parks = PARKS.map((p) => ringOf(p.ring));
+// Note: /_content/map/notes/Seasons.doc.card
+// In winter the grass, park, gardens and the Greenway's banks lie under snow
+// and the lake and ponds are frozen; spring and fall shift the greens.
+// `box`: only what reaches into it (a ground tile); none, the whole map
+export function ground(v: View, withLots = true, season: Season = SUMMER, box?: Box): Drawing {
+  const parks = PARKS.map((p) => ringOf(p.ring)).filter((r) => ringIn(r, box));
   const lake = ringOf(LAKE);
   const islet = ringOf(ISLET);
+  // the lake, its ice and ripples and the islet: drawn whole where the lake reaches
+  const atLake = ringIn(lake, box, 24);
+  const winter = season === WINTER;
+  const water = winter ? ICE : WATER, waterEdge = winter ? "#9cc8e2" : WATER_DEEP;
   return [
-    v.rect(MAP.x, MAP.y, MAP.w, MAP.h, { fill: GRASS }),
-    parks.map((r) => v.polygon(r, { fill: PARK, stroke: "#5aa83f", weight: 2, join: "round" })),
-    GARDENS.map((g) => v.polygon(ringOf(g.ring), { fill: "#c6e36a", stroke: "#8fb84a", weight: 1.5, join: "round" })),
-    CEMETERY.map((c) => v.polygon(ringOf(c.ring), { fill: "#9ccf8a" })),
+    v.rect(MAP.x, MAP.y, MAP.w, MAP.h, { fill: GRASS_BY[season] ?? GRASS }),
+    parks.map((r) => v.polygon(r, { fill: PARK_BY[season] ?? PARK, stroke: PARK_EDGE_BY[season] ?? "#5aa83f", weight: 2, join: "round" })),
+    GARDENS.filter((g) => ringIn(ringOf(g.ring), box)).map((g) => v.polygon(ringOf(g.ring), { fill: winter ? SNOW : season === SPRING ? "#d2ec7a" : "#c6e36a", stroke: winter ? SNOW_SHADE : "#8fb84a", weight: 1.5, join: "round" })),
+    CEMETERY.filter((c) => ringIn(ringOf(c.ring), box)).map((c) => v.polygon(ringOf(c.ring), { fill: winter ? "#e4ecf1" : "#9ccf8a" })),
     // the Midtown Greenway: a sunken green trench, lit along its top edges
     GREENWAY.map((g) => {
       const r = ringOf(g);
+      if (!ringIn(r, box)) return null;
       return [
-        v.polygon(r, { fill: "#5ea84a", stroke: "#c9e9a0", weight: 3, join: "round" }),
-        v.clip(r, v.polygon(v.offset(r, -6), { fill: "#7fc25e" })),
+        v.polygon(r, { fill: winter ? "#d9e4ec" : "#5ea84a", stroke: winter ? "#f4f8fb" : "#c9e9a0", weight: 3, join: "round" }),
+        v.clip(r, v.polygon(v.offset(r, -6), { fill: winter ? "#e6eef3" : "#7fc25e" })),
         v.clip(r, v.polygon(r.map(([x, y]): Vec2 => [x, y + 3]), { stroke: "rgba(30,70,30,0.35)", weight: 4, fill: "transparent", join: "round" })),
       ];
     }),
     GREENWAY_TRAIL.map((t) => {
       const r = ringOf(t);
+      if (!ringIn(r, box)) return null;
       return [
         v.path(pathOf([r], false), { stroke: "#5f6175", weight: 7.4, cap: "round", join: "round" }),
         v.path(pathOf([r], false), { stroke: "#8f93a6", weight: 6.2, cap: "round", join: "round" }),
         // the walking lane along the south edge
         v.path(pathOf([r.map(([x, y]): Vec2 => [x, y + 2.3])], false), { stroke: "#c9c3b2", weight: 1.6, cap: "round", join: "round" }),
         v.path(pathOf([r.map(([x, y]): Vec2 => [x, y + 1.4])], false), { stroke: "#ffffff", weight: 0.35 }),
-        // the bike lanes' center line
+        // Note: /_content/map/notes/Midtown_Greenway.doc.card
+        // the bike lanes' centre line
         v.path(pathOf([r.map(([x, y]): Vec2 => [x, y - 0.8])], false), { stroke: "#ffd23f", weight: 0.45, dash: [2.5, 2] }),
       ];
     }),
     // no pitch fills: the middle of the park is all grass (street-park-tea.ts draws the real infields)
-    PLAYGROUNDS.map((p) => v.polygon(ringOf(p), { fill: "#ffb36b", stroke: "#e07b39", weight: 1.4, join: "round" })),
-    withLots && lots(v),
-    EMPTY_LOT_PX.length > 2 && [
-      v.polygon(EMPTY_LOT_PX, { fill: "#b89a72", stroke: "#9c7f58", weight: 0.8 }),
+    PLAYGROUNDS.filter((p) => ringIn(ringOf(p), box)).map((p) => v.polygon(ringOf(p), { fill: winter ? "#f3ece4" : "#ffb36b", stroke: winter ? "#e3c9b0" : "#e07b39", weight: 1.4, join: "round" })),
+    withLots && lots(v, box),
+    EMPTY_LOT_PX.length > 2 && ringIn(EMPTY_LOT_PX, box) && [
+      v.polygon(EMPTY_LOT_PX, { fill: winter ? "#e9eef2" : "#b89a72", stroke: winter ? SNOW_SHADE : "#9c7f58", weight: 0.8 }),
       Array.from({ length: 40 }, (_, k) => {
         const xs2 = EMPTY_LOT_PX.map((p) => p[0]);
         const ys2 = EMPTY_LOT_PX.map((p) => p[1]);
@@ -256,15 +335,25 @@ export function ground(v: View, withLots = true): Drawing {
         return k % 3 === 0 ? v.line(x, y, x + 0.4, y - 1.2, { stroke: "#7aa84a", weight: 0.5 }) : v.circle(x, y, 0.4, { fill: "#8a7050" });
       }),
     ],
-    v.curve(lake, true, { fill: WATER, stroke: WATER_DEEP, weight: 3 }),
-    [5, 11, 18].map((d, k) => v.clip(v.curvePath(lake, true), v.curve(v.offset(lake, -d), true, { stroke: "rgba(255,255,255,0.55)", weight: 1.6 - k * 0.3, dash: [7, 5], cap: "round" }))),
-    v.curve(islet, true, { fill: "#9adf6a", stroke: WATER_DEEP, weight: 2 }),
-    PONDS.map((p) => v.curve(ringOf(p), true, { fill: WATER, stroke: WATER_DEEP, weight: 2 })),
+    atLake && v.curve(lake, true, { fill: water, stroke: waterEdge, weight: 3 }),
+    !atLake ? null : winter
+      // the frozen lake: snow drifted along the shore and a few cracks in the ice
+      ? v.clip(v.curvePath(lake, true), [
+        v.curve(v.offset(lake, -4), true, { stroke: "rgba(255,255,255,0.75)", weight: 6, cap: "round" }),
+        Array.from({ length: 9 }, (_, k) => {
+          const c: Vec2 = [LAKE_C[0] + (hash(k, 51) - 0.5) * 140, LAKE_C[1] + (hash(k, 52) - 0.5) * 200];
+          const a = hash(k, 53) * Math.PI;
+          return v.path([["move", c[0], c[1]], ["line", c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 6], ["line", c[0] + Math.cos(a + 0.6) * 16, c[1] + Math.sin(a + 0.6) * 11]], { stroke: "rgba(140,185,215,0.6)", weight: 0.5, cap: "round" });
+        }),
+      ])
+      : [5, 11, 18].map((d, k) => v.clip(v.curvePath(lake, true), v.curve(v.offset(lake, -d), true, { stroke: "rgba(255,255,255,0.55)", weight: 1.6 - k * 0.3, dash: [7, 5], cap: "round" }))),
+    atLake && v.curve(islet, true, { fill: winter ? SNOW : season === SPRING ? "#a6e676" : "#9adf6a", stroke: waterEdge, weight: 2 }),
+    PONDS.filter((p) => ringIn(ringOf(p), box)).map((p) => v.curve(ringOf(p), true, { fill: water, stroke: waterEdge, weight: 2 })),
   ];
 }
 
 // Soft hill shade from the lidar ground, as a low-resolution overlay.
-export function hills(v: View): Drawing {
+export function hills(v: View, season: Season = SUMMER): Drawing {
   const img = v.pixels({ key: "hillshade", width: SHADE.cols, height: SHADE.rows }, ({ data }) => {
     for (let i = 0; i < SHADE.cols * SHADE.rows; i++) {
       const s = (SHADE.data.codePointAt(i) ?? 0) - 48 - 32;
@@ -279,42 +368,62 @@ export function hills(v: View): Drawing {
     }
   });
   const [x0, y0] = toPx(SHADE.x0, SHADE.y0);
-  return v.at({ translate: [x0, y0], scale: SHADE.cell * K }, v.place(img, 0, 0, { opacity: 0.85 }));
+  // on snow the shade is blue-grey (Note: /_content/map/notes/Seasons.doc.card)
+  return v.at({ translate: [x0, y0], scale: SHADE.cell * K }, season === WINTER ? v.place(img, 0, 0, { opacity: 0.5, tint: "rgba(120,140,170,0.9)" }) : v.place(img, 0, 0, { opacity: 0.85 }));
 }
 
 export const STREET_PX = STREETS.map((s) => ({ c: s.c, n: s.n, pts: ringOf(s.p) }));
 export const roadW = (s: { c: number; n: string }): number => (s.n === LAKE_ST ? LAKE_ROAD : [10.5, 9, 7.5][s.c] ?? 7.5);
-// Lake Street's storefronts stand 11.1 m from its center line, at the property line: the sidewalk stops there.
+// Lake Street's storefronts stand 11.1 m from its centre line, at the property line: the sidewalk stops there.
 export const walkW = (s: { c: number; n: string }): number => (s.n === LAKE_ST ? 2 * 10.9 * K : [19, 17, 15][s.c] ?? 15);
 
 // The city's tree canopy outlines, outside the park: soft green patches.
-// The canopy as a raster (2 px per map px), filled once: 1,800 outlines as one
-// vector path made every newly visible tile re-tessellate the whole map.
+// The canopy as a raster (2 px per map px): 1,800 outlines as one vector path
+// made every newly visible tile re-tessellate the whole map. Each ground tile
+// fills only its own piece of the raster (with a few pixels more all round, so the
+// pieces blend across their seams as the one raster did), and only pieces in
+// view are kept: the whole map's raster was 30 MB.
+// Note: /_content/map/notes/Performance.doc.card
 const CANOPY_RES = 2;
-export function canopy(v: View): Drawing {
-  const w = Math.ceil(MAP.w * CANOPY_RES);
-  const h = Math.ceil(MAP.h * CANOPY_RES);
-  const img = v.pixels({ key: "canopy-raster", width: w, height: h }, ({ data }) => {
-    const cover = new Float32Array(w * h);
-    for (const f of CANOPY) {
-      const r = ringOf(f).map(([x, y]): Vec2 => [(x - MAP.x) * CANOPY_RES, (y - MAP.y) * CANOPY_RES]);
-      const ys = r.map((p) => p[1]);
-      const y0 = Math.max(0, Math.floor(Math.min(...ys)) - 3);
-      const y1 = Math.min(h - 1, Math.ceil(Math.max(...ys)) + 3);
+const CANOPY_W = Math.ceil(MAP.w * CANOPY_RES);
+const CANOPY_H = Math.ceil(MAP.h * CANOPY_RES);
+// each outline in raster px, with its box
+const CANOPY_RINGS: { r: Vec2[]; b: Box }[] = CANOPY.map((f) => {
+  const r = ringOf(f).map(([x, y]): Vec2 => [(x - MAP.x) * CANOPY_RES, (y - MAP.y) * CANOPY_RES]);
+  return { r, b: boxOf(r) };
+});
+export function canopy(v: View, season: Season = SUMMER, box: Box = [MAP.x, MAP.y, MAP.x + MAP.w, MAP.y + MAP.h]): Drawing {
+  // the piece: raster columns gx0..gx1-1 and rows gy0..gy1-1
+  const gx0 = Math.max(0, Math.floor((box[0] - MAP.x) * CANOPY_RES) - 4);
+  const gy0 = Math.max(0, Math.floor((box[1] - MAP.y) * CANOPY_RES) - 4);
+  const gx1 = Math.min(CANOPY_W, Math.ceil((box[2] - MAP.x) * CANOPY_RES) + 4);
+  const gy1 = Math.min(CANOPY_H, Math.ceil((box[3] - MAP.y) * CANOPY_RES) + 4);
+  const w = gx1 - gx0;
+  const h = gy1 - gy0;
+  if (w <= 0 || h <= 0) return null;
+  const grow = 1.1 * CANOPY_RES;
+  const meetsPiece = (b: Box): boolean => !(b[3] + 3 < gy0 || b[1] - 3 > gy1 || b[2] + grow + 1 < gx0 || b[0] - grow - 1 > gx1);
+  if (!CANOPY_RINGS.some(({ b }) => meetsPiece(b))) return null;
+  const img = v.pixels({ key: "canopy-piece", width: w, height: h, deps: [gx0, gy0] }, ({ data }) => {
+    const cover = new Uint8Array(w * h);
+    for (const { r, b } of CANOPY_RINGS) {
+      if (!meetsPiece(b)) continue;
+      const y0 = Math.max(gy0, Math.max(0, Math.floor(b[1]) - 3));
+      const y1 = Math.min(gy1 - 1, Math.min(CANOPY_H - 1, Math.ceil(b[3]) + 3));
       for (let y = y0; y <= y1; y++) {
         const cy = y + 0.5;
         const xs: number[] = [];
         for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
           const a = r[i] ?? [0, 0];
-          const b = r[j] ?? [0, 0];
-          if ((a[1] > cy) !== (b[1] > cy)) xs.push(a[0] + ((cy - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+          const c = r[j] ?? [0, 0];
+          if ((a[1] > cy) !== (c[1] > cy)) xs.push(a[0] + ((cy - a[1]) * (c[0] - a[0])) / (c[1] - a[1]));
         }
         xs.sort((p, q) => p - q);
         for (let k = 0; k + 1 < xs.length; k += 2) {
           // grow each span by the old 2.2 px stroke's half width
-          const xa = Math.max(0, Math.floor((xs[k] ?? 0) - 1.1 * CANOPY_RES));
-          const xb = Math.min(w - 1, Math.ceil((xs[k + 1] ?? 0) + 1.1 * CANOPY_RES));
-          for (let x = xa; x <= xb; x++) cover[y * w + x] = 1;
+          const xa = Math.max(gx0, Math.max(0, Math.floor((xs[k] ?? 0) - grow)));
+          const xb = Math.min(gx1 - 1, Math.min(CANOPY_W - 1, Math.ceil((xs[k + 1] ?? 0) + grow)));
+          for (let x = xa; x <= xb; x++) cover[(y - gy0) * w + (x - gx0)] = 1;
         }
       }
     }
@@ -324,11 +433,17 @@ export function canopy(v: View): Drawing {
       data[o] = 0x5f; data[o + 1] = 0xae; data[o + 2] = 0x4a; data[o + 3] = 153;
     }
   });
-  return v.at({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, v.place(img, 0, 0));
+  // Note: /_content/map/notes/Seasons.doc.card
+  const tint = CANOPY_TINT[season] ?? null;
+  const op = CANOPY_OPACITY[season] ?? 1;
+  return v.at({ translate: [MAP.x + gx0 / CANOPY_RES, MAP.y + gy0 / CANOPY_RES], scale: 1 / CANOPY_RES }, tint === null ? v.place(img, 0, 0, { opacity: op }) : v.place(img, 0, 0, { opacity: op, tint }));
 }
 
 // `aboveAlleys` goes over the alleys, driveways and park paths and under the streets.
-export function streets(v: View, aboveAlleys: Drawing = null): Drawing {
+// `box`: only the runs of each line that reach into it (a ground tile).
+// Note: /_content/map/notes/Performance.doc.card
+const RUN_PAD = 16; // past the widest sidewalk's half width
+export function streets(v: View, aboveAlleys: Drawing = null, box?: Box): Drawing {
   const groups: { c: number; n: string; pts: Vec2[][] }[] = [];
   for (const lake of [false, true]) {
     for (const c of [2, 1, 0]) {
@@ -336,41 +451,50 @@ export function streets(v: View, aboveAlleys: Drawing = null): Drawing {
       if (pts.length > 0) groups.push({ c, n: lake ? LAKE_ST : "", pts });
     }
   }
+  const runs = (lines: readonly (readonly Vec2[])[]): Vec2[][] => runsIn(lines, box, RUN_PAD).map((r) => r.pts);
   const alleys = STREET_PX.filter((s) => s.c === 3).map((s) => s.pts);
   const lakeSt = STREET_PX.filter((s) => s.n === LAKE_ST).map((s) => s.pts);
+  const inGroups = groups.map((g) => ({ ...g, runs: runs(g.pts) })).filter((g) => g.runs.length > 0);
   return [
+    // Note: /_content/map/notes/Streets_and_Alleys.doc.card
     // alleys and driveways: concrete, a lighter gray than the asphalt streets
-    v.path(pathOf(alleys, false), { stroke: "#aeb0b8", weight: 4.5, cap: "round", join: "round" }),
-    v.path(pathOf(PATHS.map(ringOf), false), { stroke: "#f6e2b3", weight: 3.4, cap: "round", join: "round" }),
+    v.path(pathOf(runs(alleys), false), { stroke: "#aeb0b8", weight: 4.5, cap: "round", join: "round" }),
+    v.path(pathOf(runs(PATHS.map(ringOf)), false), { stroke: "#f6e2b3", weight: 3.4, cap: "round", join: "round" }),
     aboveAlleys,
-    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: WALK, weight: walkW(g), cap: "round", join: "round" })),
-    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: "#5f6175", weight: roadW(g) + 2.4, cap: "round", join: "round" })),
-    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: ROAD, weight: roadW(g), cap: "round", join: "round" })),
+    inGroups.map((g) => v.path(pathOf(g.runs, false), { stroke: WALK, weight: walkW(g), cap: "round", join: "round" })),
+    inGroups.map((g) => v.path(pathOf(g.runs, false), { stroke: "#5f6175", weight: roadW(g) + 2.4, cap: "round", join: "round" })),
+    inGroups.map((g) => v.path(pathOf(g.runs, false), { stroke: ROAD, weight: roadW(g), cap: "round", join: "round" })),
     // bridges over the Greenway: parapets along both sides of each street
-    GREENWAY.map((g) => v.clip(ringOf(g), groups.map((gr) => gr.pts.map((pts) => {
-      const off = (d: number): Vec2[] => pts.map((p, i) => {
-        const a = pts[Math.max(0, i - 1)] ?? p;
-        const b = pts[Math.min(pts.length - 1, i + 1)] ?? p;
-        const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
-      });
-      const w = walkW(gr) / 2;
-      return [-w, w].map((d) => v.path(pathOf([off(d)], false), { stroke: "#d8d2c4", weight: 2.4, cap: "round" }));
-    })))),
-    // Lake Street: a double yellow center line and dashed lanes
+    GREENWAY.map((g) => {
+      const ring = ringOf(g);
+      if (!ringIn(ring, box)) return null;
+      const near = boxOf(ring);
+      return v.clip(ring, groups.map((gr) => gr.pts.map((pts) => {
+        const off = (d: number): Vec2[] => pts.map((p, i) => {
+          const a = pts[Math.max(0, i - 1)] ?? p;
+          const b = pts[Math.min(pts.length - 1, i + 1)] ?? p;
+          const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+          return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
+        });
+        const w = walkW(gr) / 2;
+        // only the parts of each parapet over this trench (and this tile)
+        return [-w, w].map((d) => runsIn([off(d)], near, 4).filter((r) => box === undefined || runsIn([r.pts], box, RUN_PAD).length > 0).map((r) => v.path(pathOf([r.pts], false), { stroke: "#d8d2c4", weight: 2.4, cap: "round" })));
+      })));
+    }),
+    // Lake Street: a double yellow centre line and dashed lanes
     // two narrow yellow lines with a small gap, about as wide as the lane dashes
-    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - 0.65])), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
-    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + 0.65])), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
-    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - LAKE_ROAD / 4])), false), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
-    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + LAKE_ROAD / 4])), false), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
-    [0, 1].map((c) => v.path(pathOf(STREET_PX.filter((s) => s.c === c && s.n !== LAKE_ST).map((s) => s.pts), false), { stroke: "#ffd23f", weight: 1.4, dash: [6, 6] })),
+    v.path(pathOf(runs(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - 0.65]))), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
+    v.path(pathOf(runs(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + 0.65]))), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
+    dashedRuns(v, runsIn(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - LAKE_ROAD / 4])), box, RUN_PAD), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
+    dashedRuns(v, runsIn(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + LAKE_ROAD / 4])), box, RUN_PAD), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
+    [0, 1].map((c) => dashedRuns(v, runsIn(STREET_PX.filter((s) => s.c === c && s.n !== LAKE_ST).map((s) => s.pts), box, RUN_PAD), { stroke: "#ffd23f", weight: 1.4, dash: [6, 6] })),
   ];
 }
 
 // A city bus, facing right, its middle at (0, 0).
-export function bus(v: View, x: number, y: number, flip: number, color: string): Drawing {
+export function bus(v: View, x: number, y: number, flip: number, colour: string): Drawing {
   return v.at({ translate: [x, y], scale: [flip, 1] }, [
-    v.roundRect(-13, -4.5, 26, 9, 3, { fill: color, stroke: LINE, weight: 1 }),
+    v.roundRect(-13, -4.5, 26, 9, 3, { fill: colour, stroke: LINE, weight: 1 }),
     [-9, -4.5, 0, 4.5].map((wx) => v.roundRect(wx - 1.8, -3, 3.6, 2.6, 0.8, { fill: "#e8f7ff", stroke: LINE, weight: 0.5 })),
     v.roundRect(9, -3, 3.4, 6, 1, { fill: "#e8f7ff", stroke: LINE, weight: 0.5 }),
     v.rect(-13, 1.2, 26, 1.2, { fill: "#ffffff" }),
@@ -381,6 +505,7 @@ export function bus(v: View, x: number, y: number, flip: number, color: string):
 
 const OUT = { stroke: LINE, weight: 1.2, join: "round" as const, cap: "round" as const };
 // Hand-picked sign names where cutting words would lose the sense.
+// Note: /_content/map/notes/Shop_Names.doc.card
 const SIGN_SHORT: Readonly<Record<string, string>> = {
   "In the Heart of the Beast Puppet and Mask Theatre": "Heart of the Beast",
   "Sunshine Tree Child Development": "Sunshine Tree",
@@ -406,7 +531,7 @@ export function shortName(b: Bld): string {
   let s = raw.replace(/^(The|In the) /, "").replace(/\s+[(–-].*$/, "").replace(/,?\s+(llc|inc\.?|co\.,? inc\.?)$/i, "").trim();
   const MAX = 26;
   if (s.length > MAX) {
-    const ABBR: Record<string, string> = { Company: "Co", Corporation: "Corp", Center: "Ctr", Avenue: "Ave", Street: "St", Restaurant: "", Services: "Svcs", Service: "Svc", International: "Intl", Association: "Assn", Minneapolis: "Mpls", Minnesota: "MN", Brothers: "Bros", and: "&" };
+    const ABBR: Record<string, string> = { Company: "Co", Corporation: "Corp", Center: "Ctr", Centre: "Ctr", Avenue: "Ave", Street: "St", Restaurant: "", Services: "Svcs", Service: "Svc", International: "Intl", Association: "Assn", Minneapolis: "Mpls", Minnesota: "MN", Brothers: "Bros", and: "&" };
     s = s.split(" ").map((w) => ABBR[w] ?? w).filter((w) => w !== "").join(" ");
     const head = s.split(" & ")[0] ?? s;
     if (s.length > MAX && head !== s && head.length >= 6) s = head;
@@ -441,7 +566,21 @@ function frontEdge(b: Bld): [Vec2, Vec2] {
 
 const AWNING: Record<string, [string, string]> = { food: ["#e63946", "#ffffff"], shop: ["#2ea3db", "#ffffff"], arts: ["#7b61c9", "#ffd23f"], other: ["#3fb27f", "#ffffff"], rec: ["#f28f3b", "#ffffff"] };
 
-function signBoard(v: View, x: number, y: number, text: string, bg: string, bulbs: boolean, fg: string = LINE, font: string = ROUND): Drawing {
+// The flattened map draws the buildings and trees of its still picture twice:
+// into the picture through a view that drops text and the signs sized to their
+// text (a still cannot measure text), and onto the canvas through a view that
+// draws only text, whose `full` view draws those signs whole.
+// Note: /_content/map/notes/Flat_Map.doc.card
+export interface LayerPart { readonly part: "still" | "text"; readonly full?: View }
+const isLayerPart = (m: unknown): m is LayerPart => typeof m === "object" && m !== null && "part" in m && (m.part === "still" || m.part === "text");
+export const partOf = (v: View): LayerPart | null => {
+  const m: unknown = Reflect.get(v, "mapPart");
+  return isLayerPart(m) ? m : null;
+};
+function signBoard(vv: View, x: number, y: number, text: string, bg: string, bulbs: boolean, fg: string = LINE, font: string = ROUND): Drawing {
+  const part = partOf(vv);
+  if (part?.part === "still") return null; // sized by its text: drawn on the canvas (Note: /_content/map/notes/Flat_Map.doc.card)
+  const v = part?.full ?? vv;
   const spot = signSpot(text, x, y);
   if (spot === null) return null; // no room here: the name is in the place's card
   const o = { size: 5.2, font, fill: fg, align: "center" as const, valign: "middle" as const, overlay: true };
@@ -468,20 +607,29 @@ function signBoard(v: View, x: number, y: number, text: string, bg: string, bulb
 // small and give way first, so the memorial reads quietly. Signs are map-sized,
 // so a layout that is clear at one zoom is clear at every zoom.
 export interface SignSpot { readonly x: number; readonly y: number; readonly s: number }
-type Box = readonly [number, number, number, number]; // x0, y0, x1, y1
 const boxHit = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const signKey = (text: string, x: number, y: number): string => `${text}@${x.toFixed(1)},${y.toFixed(1)}`;
 const signW = (text: string): number => Math.max(14, text.length * 5.2 * 0.56 + 5);
 const signBox = (x: number, y: number, w: number, s: number): Box => [x - (w / 2) * s - 0.6, y - 8 * s, x + (w / 2) * s + 0.6, y + 0.8 * s];
 export interface SignReq { readonly x: number; readonly y: number; readonly text: string; readonly prio: number }
-interface SignInputs { reqs: () => SignReq[]; keepClear: () => Box[] }
-// the sign layout and street-name placements, computed on first use and reset when the inputs change
-const SIGN: { layout: Map<string, SignSpot | null> | null; inputs: SignInputs | null; names: NameLabel[] | null } = { layout: null, inputs: null, names: null };
-const SIGN_BOXES: Box[] = [];
+// The sign layout is built once, on first use, from module constants (and the
+// inputs street-tea.ts registers when its module loads), so it is the same
+// every time it is read: a lazily built constant, not state. One-slot maps
+// hold it because figure code keeps no module-level `let`.
+interface SignInputs { readonly reqs: () => SignReq[]; readonly keepClear: () => Box[] }
+const SIGN_LAYOUT = new Map<"layout", { readonly spots: Map<string, SignSpot | null>; readonly boxes: readonly Box[] }>();
+const SIGN_INPUTS = new Map<"inputs", SignInputs>();
+const signLayout = (): { readonly spots: Map<string, SignSpot | null>; readonly boxes: readonly Box[] } => {
+  const got = SIGN_LAYOUT.get("layout");
+  if (got) return got;
+  const built = layoutSigns();
+  SIGN_LAYOUT.set("layout", built);
+  return built;
+};
 /** The boxes (map px) of the name signs drawn, for layouts over the map to avoid. */
-export function signBoxes(): readonly Box[] { SIGN.layout ??= layoutSigns(); return SIGN_BOXES; }
+export function signBoxes(): readonly Box[] { return signLayout().boxes; }
 // street-tea.ts hands in the signs from other modules and the boxes to keep clear
-export function setSignInputs(i: SignInputs): void { SIGN.inputs = i; SIGN.layout = null; }
+export function setSignInputs(i: SignInputs): void { SIGN_INPUTS.set("inputs", i); SIGN_LAYOUT.clear(); }
 const PRIO: Record<string, number> = { rec: 9, school: 8, arts: 7, food: 5, shop: 4, other: 4, store: 3, label: 2 };
 function specialSignReqs(): SignReq[] {
   const out: SignReq[] = [];
@@ -497,9 +645,11 @@ function specialSignReqs(): SignReq[] {
 }
 export const QUIET_C: Vec2 = toPx((GFS_FIST[0] ?? 0) / 2, (GFS_FIST[1] ?? 0) / 2);
 const QUIET_R = 75;
-function layoutSigns(): Map<string, SignSpot | null> {
-  const reqs = [...specialSignReqs(), ...(SIGN.inputs?.reqs() ?? [])];
-  const placed: Box[] = [...(SIGN.inputs?.keepClear() ?? [])];
+function layoutSigns(): { spots: Map<string, SignSpot | null>; boxes: Box[] } {
+  const inputs = SIGN_INPUTS.get("inputs");
+  const reqs = [...specialSignReqs(), ...(inputs?.reqs() ?? [])];
+  const placed: Box[] = [...(inputs?.keepClear() ?? [])];
+  const boxes: Box[] = [];
   for (const n of streetNameLabels()) {
     const hw = (nameW(n.label, n.size) / 2) + 2, hh = n.size * 0.7;
     const c = Math.abs(Math.cos(n.a)), sn = Math.abs(Math.sin(n.a));
@@ -519,19 +669,18 @@ function layoutSigns(): Map<string, SignSpot | null> {
       const bx = signBox(r.x + dx, r.y + dy, w, s);
       if (placed.some((q) => boxHit(q, bx))) continue;
       placed.push(bx);
-      SIGN_BOXES.push(bx);
+      boxes.push(bx);
       got = { x: r.x + dx, y: r.y + dy, s };
       break;
     }
     out.set(signKey(r.text, r.x, r.y), got);
   }
-  return out;
+  return { spots: out, boxes };
 }
 // where a sign at (x, y) is drawn, or null when it is left off; a sign the
 // layout does not know is drawn where it was asked
 export function signSpot(text: string, x: number, y: number): SignSpot | null {
-  SIGN.layout ??= layoutSigns();
-  const got = SIGN.layout.get(signKey(text, x, y));
+  const got = signLayout().spots.get(signKey(text, x, y));
   return got === undefined ? { x, y, s: 1 } : got;
 }
 const nameW = (label: string, size: number): number => label.length * size * 0.6;
@@ -549,7 +698,7 @@ function nameBox(p: Vec2, ang: number, w: number, size: number): Box {
   const hw = w / 2 + 2, hh = size * 0.7, c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang));
   return [p[0] - hw * c - hh * sn, p[1] - hw * sn - hh * c, p[0] + hw * c + hh * sn, p[1] + hw * sn + hh * c];
 }
-const clearOfKeep = (nb: Box): boolean => !(SIGN.inputs?.keepClear() ?? []).some((q) => boxHit(q, nb));
+const clearOfKeep = (nb: Box): boolean => !(SIGN_INPUTS.get("inputs")?.keepClear() ?? []).some((q) => boxHit(q, nb));
 const insideMap = (p: Vec2): boolean => p[0] > MAP.x && p[0] < MAP.x + MAP.w && p[1] > MAP.y && p[1] < MAP.y + MAP.h;
 interface NameCand { readonly p: Vec2; readonly a: number; readonly s: number }
 function segCands(a: Vec2, b: Vec2, tw: number): NameCand[] {
@@ -631,8 +780,11 @@ function edgeLabels(out: NameLabel[], sp: NameSpec, runs: readonly Vec2[][]): vo
 }
 const shortStreet = (name: string, lake: boolean): string =>
   lake ? "LAKE STREET" : name.replace(/ Avenue South$/, " Ave S").replace(/^East /, "E ").replace(/ Street$/, " St").replace(/ Avenue$/, " Ave");
+// built once on first use from STREET_PX (a module constant); see SIGN_LAYOUT
+const NAME_LABELS = new Map<"labels", NameLabel[]>();
 export function streetNameLabels(): NameLabel[] {
-  if (SIGN.names) return SIGN.names;
+  const got = NAME_LABELS.get("labels");
+  if (got) return got;
   const byName = new Map<string, { c: number; runs: Vec2[][] }>();
   for (const s of STREET_PX) {
     if (s.n === "" || s.c > 2) continue;
@@ -652,7 +804,7 @@ export function streetNameLabels(): NameLabel[] {
     placeNames(out, placed, cands, { label, size, lake }, tw, lake ? 3 : c <= 1 ? 2 : 1);
     edgeLabels(out, { label, size, lake }, runs);
   }
-  SIGN.names = out;
+  NAME_LABELS.set("labels", out);
   return out;
 }
 
@@ -833,7 +985,7 @@ function specialDecor(v: View, b: Bld, wallCol: string): Drawing {
   }
 }
 
-// Centers of the front windows, for the night picture's lit windows.
+// Centres of the front windows, for the night picture's lit windows.
 export function windowSpots(b: Bld): Vec2[] {
   if (b.kind === 1) return [];
   const big = b.kind >= 2 || b.sp !== "";
@@ -852,10 +1004,29 @@ export function windowSpots(b: Bld): Vec2[] {
   return out;
 }
 
+// The household's red garage with a loft: a little barn.
+// Note: /_content/map/notes/household/The_Barn.doc.card
+function barn(v: View, b: Bld): Drawing {
+  const [x0, , x1, y1] = b.box;
+  const w = x1 - x0;
+  const h = 4;
+  const cx = (x0 + x1) / 2;
+  const front: Vec2[] = [[x0, y1], [x1, y1], [x1, y1 - h], [x1 - w * 0.12, y1 - h - 2.6], [cx, y1 - h - 3.6], [x0 + w * 0.12, y1 - h - 2.6], [x0, y1 - h]];
+  return [
+    v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
+    v.polygon(b.ring.map(([x, y]): Vec2 => [x, y - h - 1]), { fill: "#6b3a2e", ...OUT }),
+    v.polygon(front, { fill: "#c8372d", ...OUT }),
+    // plain white doors (local knowledge)
+    v.rect(cx - 1.6, y1 - 3.2, 3.2, 3.2, { fill: "#f6efe0", stroke: LINE, weight: 0.5 }),
+    v.line(cx, y1 - 3.2, cx, y1, { stroke: "#cfc6b4", weight: 0.3 }),
+    v.rect(cx - 0.9, y1 - h - 2.1, 1.8, 1.7, { fill: "#f6efe0", stroke: LINE, weight: 0.45 }),
+  ];
+}
 
 // Buildings whose material is known locally (local-knowledge.json): brick
-// walls with mortar lines, a roof of the named color, ivy on some. These keep
-// their own colors under the year-built spectrum.
+// walls with mortar lines, a roof of the named colour, ivy on some. These keep
+// their own colours under the year-built spectrum.
+// Note: /_content/map/notes/household/Our_House.doc.card, /_content/map/notes/Christ_Church_International.doc.card, /_content/map/notes/Mural_House.doc.card
 const MAT_BY = new Map(MATERIALS.map((m) => [m.i, m]));
 const BRICK = { wall: "#a5533a", dark: "#7f3d2a", mortar: "rgba(245,225,205,0.42)" };
 const MAT_ROOF: Record<string, string> = { black: "#2b2b30", brick: "#8a4733" };
@@ -909,24 +1080,6 @@ function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
     return nx + ny < -0.5 ? [["move", a[0] + nx * -1.1, a[1] + ny * -1.1], ["line", c[0] + nx * -1.1, c[1] + ny * -1.1]] : [];
   }), { stroke: "rgba(255,255,255,0.6)", weight: 1, cap: "round" });
 }
-// The household's red garage with a loft: a little barn.
-function barn(v: View, b: Bld): Drawing {
-  const [x0, , x1, y1] = b.box;
-  const w = x1 - x0;
-  const h = 4;
-  const cx = (x0 + x1) / 2;
-  const front: Vec2[] = [[x0, y1], [x1, y1], [x1, y1 - h], [x1 - w * 0.12, y1 - h - 2.6], [cx, y1 - h - 3.6], [x0 + w * 0.12, y1 - h - 2.6], [x0, y1 - h]];
-  return [
-    v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
-    v.polygon(b.ring.map(([x, y]): Vec2 => [x, y - h - 1]), { fill: "#6b3a2e", ...OUT }),
-    v.polygon(front, { fill: "#c8372d", ...OUT }),
-    // plain white doors (local knowledge)
-    v.rect(cx - 1.6, y1 - 3.2, 3.2, 3.2, { fill: "#f6efe0", stroke: LINE, weight: 0.5 }),
-    v.line(cx, y1 - 3.2, cx, y1, { stroke: "#cfc6b4", weight: 0.3 }),
-    v.rect(cx - 0.9, y1 - h - 2.1, 1.8, 1.7, { fill: "#f6efe0", stroke: LINE, weight: 0.45 }),
-  ];
-}
-
 export function building(v: View, b: Bld): Drawing {
   if (b.i === BARN_BUILDING) return barn(v, b);
   if (shopKind(b) !== null && shopKind(b) !== "mosque") return shopFacade(v, b); // street-shops-tea.ts
@@ -988,7 +1141,7 @@ function muralHouse(v: View, b: Bld): Drawing {
   const pcx = x1 + 6.5, pcy = y0 + 3.5; // the patio, toward Reverie
   const chair = (x: number, y: number, col: string): Drawing => v.roundRect(x - 0.7, y - 0.7, 1.4, 1.4, 0.4, { fill: col, stroke: LINE, weight: 0.25 });
   return [
-    // the patio: pavers, two round tables, chairs in mismatched colors
+    // the patio: pavers, two round tables, chairs in mismatched colours
     v.roundRect(pcx - 5.5, pcy - 4, 11, 9, 1.2, { fill: "#cfc6b6", stroke: "#a99f8e", weight: 0.4 }),
     v.path(Array.from({ length: 5 }, (_, k): PathCommand[] => [["move", pcx - 5.5, pcy - 4 + (k + 1) * 1.8], ["line", pcx + 5.5, pcy - 4 + (k + 1) * 1.8]]).flat(), { stroke: "rgba(150,140,120,0.5)", weight: 0.2 }),
     [[-2.6, -1.4], [2.4, 1.8]].map(([dx, dy], k) => [
@@ -1054,12 +1207,77 @@ function ivy(v: View, b: Bld, walls: readonly Vec2[][]): Drawing {
   return v.path(leaves, { fill: "#3f7f34", stroke: "rgba(30,60,25,0.55)", weight: 0.2 });
 }
 
-export function tree(v: View, t: TreeP): Drawing {
-  const [c1, c2] = GENUS_COL[t.g] ?? ["#6fcf5a", "#4ea43f"];
+// Note: /_content/map/notes/Seasons.doc.card
+// A bare broadleaf in winter, in the island wood's style (the boxholder liked
+// it): a faint round crown with the branches fanned up from the base.
+export function bareTree(v: View, t: { x: number; y: number; r: number; i: number }, shadow: Drawing = null): Drawing {
+  const r = t.r;
+  const cx = t.x, cy = t.y - r * 0.7 - 1;
+  const n = r > 5 ? 5 : 3;
+  const fan: PathCommand[] = [];
+  for (let j = 0; j < n; j++) {
+    const u = j / (n - 1) - 0.5;
+    fan.push(["move", t.x, t.y + 0.4], ["line", cx + u * r * 1.25 + (hash(t.i, j, 21) - 0.5) * r * 0.15, cy - r * 0.72 + Math.abs(u) * r * 0.5]);
+  }
+  return [
+    shadow,
+    v.circle(cx, cy, r, { fill: "rgba(140,120,100,0.3)", stroke: "rgba(98,80,64,0.55)", weight: 0.4 }),
+    v.path(fan, { stroke: "rgba(98,80,64,0.8)", weight: Math.max(0.35, r * 0.06), cap: "round" }),
+  ];
+}
+// A path's outline as points, each bezier or quad in `n` straight steps.
+function flatCurve(cmds: readonly PathCommand[], n: number): Vec2[] {
+  const out: Vec2[] = [];
+  let p: Vec2 = [0, 0];
+  for (const c of cmds) {
+    if (c[0] === "move" || c[0] === "line") { p = [c[1], c[2]]; out.push(p); } else if (c[0] === "bezier") {
+      const [, x1, y1, x2, y2, x3, y3] = c;
+      for (let k = 1; k <= n; k++) {
+        const u = k / n, w = 1 - u;
+        out.push([w * w * w * p[0] + 3 * w * w * u * x1 + 3 * w * u * u * x2 + u * u * u * x3, w * w * w * p[1] + 3 * w * w * u * y1 + 3 * w * u * u * y2 + u * u * u * y3]);
+      }
+      p = [x3, y3];
+    } else if (c[0] === "quad") {
+      const [, x1, y1, x2, y2] = c;
+      for (let k = 1; k <= n; k++) {
+        const u = k / n, w = 1 - u;
+        out.push([w * w * p[0] + 2 * w * u * x1 + u * u * x2, w * w * p[1] + 2 * w * u * y1 + u * u * y2]);
+      }
+      p = [x2, y2];
+    }
+  }
+  return out;
+}
+const circlePts = (x: number, y: number, r: number, n: number): Vec2[] => Array.from({ length: n }, (_, k): Vec2 => [x + Math.cos((k / n) * Math.PI * 2) * r, y + Math.sin((k / n) * Math.PI * 2) * r]);
+// The part of polygon `subject` inside the convex polygon `clip` (Sutherland–Hodgman).
+function clipToConvex(subject: readonly Vec2[], clip: readonly Vec2[]): Vec2[] {
+  let out: Vec2[] = [...subject];
+  // the clip's winding, so "inside" is the same side of every edge
+  const sgn = Math.sign(clip.reduce((a, p, i) => { const q = clip[(i + 1) % clip.length] ?? p; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) || 1;
+  for (let i = 0; i < clip.length && out.length > 0; i++) {
+    const a = clip[i] ?? [0, 0];
+    const b = clip[(i + 1) % clip.length] ?? a;
+    const side = (p: Vec2): number => sgn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+    const inp = out;
+    out = [];
+    for (let j = 0; j < inp.length; j++) {
+      const p = inp[j] ?? [0, 0];
+      const q = inp[(j + 1) % inp.length] ?? p;
+      const sp = side(p), sq = side(q);
+      if (sp >= 0) out.push(p);
+      if ((sp >= 0) !== (sq >= 0)) { const u = sp / (sp - sq); out.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); }
+    }
+  }
+  return out;
+}
+export function tree(v: View, t: TreeP, season: Season = SUMMER): Drawing {
+  if (t.g === 10) return null; // the island's willow: island() draws it
+  const [c1, c2] = crownCols(t.g, season, t.i, GENUS_COL[t.g] ?? ["#6fcf5a", "#4ea43f"]);
   const lift = t.r * 0.7;
   const cx = t.x;
   const cy = t.y - lift;
-  const shadow = v.ellipse(t.x + t.r * 0.4, t.y + 0.6, t.r * 0.95, t.r * 0.45, { fill: "rgba(30,60,20,0.25)" });
+  const shadow = v.ellipse(t.x + t.r * 0.4, t.y + 0.6, t.r * 0.95, t.r * 0.45, { fill: season === WINTER ? "rgba(90,110,130,0.18)" : "rgba(30,60,20,0.25)" });
+  if (season === WINTER && t.g !== 1) return bareTree(v, t, shadow);
   const trunk = v.rect(t.x - 0.9, cy, 1.8, lift + 0.6, { fill: "#8a5a35", stroke: LINE, weight: 0.5 });
   if (t.g === 1) {
     const hgt = t.r * 2.6;
@@ -1067,6 +1285,11 @@ export function tree(v: View, t: TreeP): Drawing {
     return [
       shadow, trunk,
       [0, 1, 2].map((k) => v.polygon(tri(t.y - lift * 0.4 - k * hgt * 0.24, t.r * (1.1 - k * 0.25), hgt * 0.42), { fill: k === 0 ? c2 : c1, stroke: LINE, weight: 0.9, join: "round" })),
+      // snow on each tier's shoulders
+      season === WINTER && [0, 1, 2].map((k) => {
+        const y = t.y - lift * 0.4 - k * hgt * 0.24, w = t.r * (1.1 - k * 0.25), hh = hgt * 0.42;
+        return v.polygon([[cx, y - hh], [cx + w * 0.45, y - hh * 0.55], [cx + w * 0.2, y - hh * 0.5], [cx, y - hh * 0.62], [cx - w * 0.25, y - hh * 0.48], [cx - w * 0.45, y - hh * 0.55]], { fill: SNOW, stroke: SNOW_SHADE, weight: 0.3, join: "round" });
+      }),
     ];
   }
   const blob: Vec2[] = Array.from({ length: 9 }, (_, j) => {
@@ -1074,14 +1297,61 @@ export function tree(v: View, t: TreeP): Drawing {
     const rr = t.r * (0.92 + 0.14 * hash(t.i, j, 5));
     return [cx + Math.cos(a) * rr * (t.g === 9 ? 1.1 : 1), cy + Math.sin(a) * rr * (t.g === 9 ? 1.2 : 1) - (t.g === 9 ? t.r * 0.25 : 0)];
   });
+  // The shaded side: the circle's part inside the crown, worked out here (a
+  // clip to the crown's curve cost every tree a mask); the outline over it
+  // hides the seam.
+  // Note: /_content/map/notes/Performance.doc.card
+  const shade = clipToConvex(flatCurve(v.curvePath(blob, true), 8), circlePts(cx + t.r * 0.45, cy + t.r * 0.5, t.r * 0.95, 48));
   return [
     shadow, trunk,
+    // filled and outlined, then outlined again over the shade: the doubled
+    // outline is the look (a thin line drawn twice reads a touch darker)
     v.curve(blob, true, { fill: c1, stroke: LINE, weight: 0.9 }),
-    v.clip(v.curvePath(blob, true), v.circle(cx + t.r * 0.45, cy + t.r * 0.5, t.r * 0.95, { fill: c2 })),
+    shade.length > 2 && v.polygon(shade, { fill: c2 }),
     v.curve(blob, true, { stroke: LINE, weight: 0.9 }),
     v.circle(cx - t.r * 0.35, cy - t.r * 0.35, Math.max(0.8, t.r * 0.22), { fill: "rgba(255,255,255,0.55)" }),
-    t.g === 9 && Array.from({ length: 7 }, (_, k) => v.line(cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2, cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3 + 0.9, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2 - 0.6, { stroke: "rgba(240,248,255,0.85)", weight: 0.6, cap: "round" })),
-    t.g === 7 && [0, 1, 2, 3, 4].map((k) => v.circle(cx + (hash(t.i, k, 1) - 0.5) * t.r * 1.2, cy + (hash(t.i, k, 2) - 0.5) * t.r * 1.2, 0.8, { fill: "#fff3f8" })),
+    t.g === 9 && season !== FALL && Array.from({ length: 7 }, (_, k) => v.line(cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2, cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3 + 0.9, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2 - 0.6, { stroke: "rgba(240,248,255,0.85)", weight: 0.6, cap: "round" })),
+    // blossom: flowering trees in spring are covered in it; in summer a few flowers stay
+    t.g === 7 && season !== FALL && Array.from({ length: season === SPRING ? 14 : 5 }, (_, k) => v.circle(cx + (hash(t.i, k, 1) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 2) - 0.5) * t.r * 1.3, season === SPRING ? 0.95 : 0.8, { fill: k % 3 === 0 && season === SPRING ? "#ffffff" : "#fff3f8" })),
+    // and in spring a few broadleaves (maples and others) show small flowers
+    season === SPRING && t.g !== 7 && hash(t.i, 26) < 0.35 && Array.from({ length: 6 }, (_, k) => v.circle(cx + (hash(t.i, k, 27) - 0.5) * t.r * 1.2, cy + (hash(t.i, k, 28) - 0.5) * t.r * 1.2, 0.55, { fill: t.g === 2 ? "#e86a5a" : "#fffbe0" })),
+    // fall: a few leaves on the ground under the tree
+    season === FALL && Array.from({ length: 5 }, (_, k) => v.circle(t.x + (hash(t.i, k, 29) - 0.5) * t.r * 2, t.y + 0.4 + (hash(t.i, k, 30) - 0.5) * t.r * 0.6, 0.5, { fill: k % 2 ? c1 : c2 })),
+  ];
+}
+
+// A weeping willow: a short leaning trunk under a yellow-green dome whose
+// strands hang in a curtain almost to the ground, the hem lifted in the
+// middle where the trunk shows.
+// Note: /_content/map/notes/Trees.doc.card
+export function willow(v: View, t: TreeP, season: Season = SUMMER): Drawing {
+  // Note: /_content/map/notes/Trees.doc.card
+  // No outline and no bell: a low soft crown, and strands falling from it in
+  // arcs, out and down, some almost to the ground and some shorter, with the
+  // ground showing between them. Bare in winter like the other broadleaves.
+  const R = t.r;
+  const bx = t.x, by = t.y;
+  const shadow = v.ellipse(bx + R * 0.5, by + 0.8, R * 1.25, R * 0.45, { fill: season === WINTER ? "rgba(90,110,130,0.18)" : "rgba(30,60,20,0.25)" });
+  // Note: /_content/map/notes/Seasons.doc.card
+  if (season === WINTER) return bareTree(v, t, shadow);
+  const [c1, c2] = crownCols(10, season, t.i, GENUS_COL[10] ?? ["#b4d95a", "#86b23c"]);
+  const cx = bx + 0.6, top = by - R * 1.75;
+  const strands = (n: number, seed: number): PathCommand[] => Array.from({ length: n }, (_, k): PathCommand[] => {
+    const u = (k + 0.2 + hash(t.i, k, seed) * 0.6) / n;
+    const w = u - 0.5;
+    const x0 = cx + w * R * 1.5, y0 = top + R * 0.28 + w * w * R * 1.2 + hash(t.i, k, seed + 1) * 0.8;
+    const x1 = x0 + w * R * 0.75, y1 = by - 0.4 - hash(t.i, k, seed + 2) * R * 0.55;
+    return [["move", x0, y0], ["quad", x0 + w * R * 0.85, y0 + 0.4, x1, y1]];
+  }).flat();
+  return [
+    shadow,
+    v.path([["move", bx - 1.1, by + 0.4], ["quad", bx - 0.6, by - 4, bx + 0.3, by - R * 1.1], ["line", bx + 1.5, by - R * 1.1], ["quad", bx + 0.9, by - 4, bx + 1.2, by + 0.4], ["close"]], { fill: "#7a5235", stroke: LINE, weight: 0.5, join: "round" }),
+    // the strands at the back, the crown, then the strands in front
+    v.path(strands(16, 31), { stroke: c2, weight: 0.85, cap: "round" }),
+    [[-0.35, 0.1, 0.55, 0.34], [0.25, 0, 0.6, 0.36], [0, -0.12, 0.5, 0.3]].map(([ox, oy, rx, ry]) => v.ellipse(cx + (ox ?? 0) * R, top + R * (0.4 + (oy ?? 0)), R * (rx ?? 0.5), R * (ry ?? 0.3), { fill: c1 })),
+    v.ellipse(cx + R * 0.2, top + R * 0.5, R * 0.55, R * 0.22, { fill: c2 }),
+    v.path(strands(22, 41), { stroke: c1, weight: 0.7, cap: "round" }),
+    v.path(strands(12, 51), { stroke: season === FALL ? "#f6e27a" : "#d9ef8a", weight: 0.35, cap: "round" }),
   ];
 }
 
@@ -1132,16 +1402,24 @@ function besideGreenway(v: View, b: Bld, d: Drawing): Drawing {
 }
 // Park structures that stand among the trees and sort with them by their base
 // (the pergola): each tile draws the ones whose box touches it.
-export interface StandingExtra { readonly y: number; readonly box: readonly [number, number, number, number]; readonly d: (v: View) => Drawing }
-export function standing(v: View, blds: readonly Bld[], trees: readonly TreeP[], extras: readonly StandingExtra[] = []): Drawing {
+export interface StandingExtra { readonly y: number; readonly box: readonly [number, number, number, number]; readonly d: (v: View, season: Season) => Drawing }
+// Note: /_content/map/notes/Seasons.doc.card
+// Snow on a roof: the footprint raised by the building's height, a little in
+// from the eaves, with a soft shaded edge.
+function roofSnow(v: View, b: Bld): Drawing {
+  const roof = b.ring.map(([x, y]): Vec2 => [x, y - b.h]);
+  return v.polygon(v.offset(roof, -0.5), { fill: "rgba(246,250,253,0.92)", stroke: "rgba(200,214,226,0.9)", weight: 0.5, join: "round" });
+}
+export function standing(v: View, blds: readonly Bld[], trees: readonly TreeP[], extras: readonly StandingExtra[] = [], season: Season = SUMMER): Drawing {
   const items: { y: number; d: () => Drawing }[] = [
-    ...extras.map((e) => ({ y: e.y, d: () => e.d(v) })),
-    ...blds.map((b) => ({ y: b.box[3], d: () => besideGreenway(v, b, building(v, b)) })),
-    ...trees.map((t) => ({ y: t.y, d: () => tree(v, t) })),
+    ...extras.map((e) => ({ y: e.y, d: () => e.d(v, season) })),
+    ...blds.map((b) => ({ y: b.box[3], d: () => besideGreenway(v, b, season === WINTER ? [building(v, b), roofSnow(v, b)] : building(v, b)) })),
+    ...trees.map((t) => ({ y: t.y, d: () => tree(v, t, season) })),
   ];
+  items.sort((a, b) => a.y - b.y);
   // steeples, flags and signs stand above everything around them
   const decor = blds.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b.box[3]).map((b) => specialDecor(v, b, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall));
-  return [items.toSorted((a, b) => a.y - b.y).map((it) => it.d()), decor];
+  return [items.map((it) => it.d()), decor];
 }
 
 export function person(v: View, x: number, y: number, body: string, hair: string, s = 1): Drawing {
@@ -1159,8 +1437,9 @@ export function person(v: View, x: number, y: number, body: string, hair: string
 // and a big MIDTOWN sign, and yellow awnings along Lake Street.
 const TOWER_RING: Vec2[] = Array.from({ length: MIDTOWN_TOWER.length >> 1 }, (_, k) => hp(MIDTOWN_TOWER, k * 2));
 // The Midtown tower's box, and where its sign and flag stand (canvas px):
-// the MIDTOWN letters' baseline center is (mx - 2, topY - 2), 6.4 px high; the
+// the MIDTOWN letters' baseline centre is (mx - 2, topY - 2), 6.4 px high; the
 // flag's pole top is (mx + 2, topY - 12), the flag 8 x 4.4 px to its right.
+// Note: /_content/map/notes/Midtown_Global_Market.doc.card
 export function midtownTower(b: Bld): { tx0: number; tx1: number; ty0: number; ty1: number; mx: number; topY: number } {
   // a near-square tower at the middle of the building (local knowledge; OSM's tower part sits elsewhere)
   const bcx = (b.box[0] + b.box[2]) / 2;
@@ -1172,6 +1451,7 @@ export function midtownTower(b: Bld): { tx0: number; tx1: number; ty0: number; t
   const ty1 = bcy + side / 2;
   return { tx0, tx1, ty0, ty1, mx: (tx0 + tx1) / 2, topY: ty1 - 4.4 * 0.4 - 46 };
 }
+// Note: /_content/map/notes/Midtown_Global_Market.doc.card
 export const MIDTOWN_SIGN = { text: "MIDTOWN", size: 6.4, font: ROUND, fill: "#3fb27f" } as const;
 function midtownDecor(v: View, b: Bld): Drawing {
   void TOWER_RING;
@@ -1197,7 +1477,11 @@ function midtownDecor(v: View, b: Bld): Drawing {
   }, { y: -Infinity, a: b.ring[0] ?? [0, 0], c: b.ring[1] ?? [0, 0] });
   const awn: Drawing[] = [];
   const L = Math.hypot(south.c[0] - south.a[0], south.c[1] - south.a[1]);
+  // Note: /_content/map/notes/Midtown_Global_Market.doc.card
+  // the main entrance in the middle of the Lake Street front: no shop there
+  const midS = L / 2;
   for (let s = 4; s + 5 < L; s += 7.5) {
+    if (s + 5.6 > midS - 6 && s < midS + 6) continue;
     const x = south.a[0] + ((south.c[0] - south.a[0]) * s) / L;
     const y = south.a[1] + ((south.c[1] - south.a[1]) * s) / L - base * 0.35;
     const dir = Math.sign(south.c[0] - south.a[0]) || 1;
@@ -1212,8 +1496,25 @@ function midtownDecor(v: View, b: Bld): Drawing {
       v.polygon([[xl, y], [xl + w, y], [xl + w + 0.15, y + 1.8], [xl + 0.15, y + 1.8]], { stroke: LINE, weight: 0.45, fill: "transparent" }),
     );
   }
+  // The entrance: a tall glass portal under a green canopy (the ramp beside
+  // it was taken out: it did not read well).
+  // Note: /_content/map/notes/Midtown_Global_Market.doc.card
+  const entrance = ((): Drawing => {
+    const at = (d: number): Vec2 => [south.a[0] + ((south.c[0] - south.a[0]) * d) / L, south.a[1] + ((south.c[1] - south.a[1]) * d) / L];
+    const [ex, ey] = at(midS);
+    const w = 9, hgt = 9.5;
+    return [
+      v.rect(ex - w / 2 - 0.8, ey - hgt - 0.8, w + 1.6, hgt + 0.8, { fill: "#e8d3a8", stroke: LINE, weight: 0.5 }),
+      v.rect(ex - w / 2, ey - hgt + 1.6, w, hgt - 1.6, { fill: "#2f3d5c", stroke: LINE, weight: 0.5 }),
+      [-1.5, 1.5].map((o) => v.rect(ex + o - 1.35, ey - 6.2, 2.7, 6.2, { fill: "#8fc7e8", stroke: LINE, weight: 0.35 })),
+      [-2.6, 2.6].map((o) => v.rect(ex + o - 0.9, ey - 7.6, 1.8, 5.6, { fill: "#6fa8cc", stroke: LINE, weight: 0.3 })),
+      v.line(ex, ey - 6.2, ex, ey, { stroke: LINE, weight: 0.4 }),
+      v.polygon([[ex - w / 2 - 1.6, ey - hgt - 0.4], [ex + w / 2 + 1.6, ey - hgt - 0.4], [ex + w / 2 + 2.2, ey - hgt + 1.8], [ex - w / 2 - 2.2, ey - hgt + 1.8]], { fill: "#3fb27f", stroke: LINE, weight: 0.45, join: "round" }),
+    ];
+  })();
   return [
     awn,
+    entrance,
     blocks,
     v.line(mx + 2, topY, mx + 2, topY - 12, { stroke: "#7a7a80", weight: 0.7 }),
     // a small US flag, waving: stripes, a blue canton and a few stars
@@ -1294,21 +1595,31 @@ function lot(v: View, r: Vec2[], seed: number): Drawing {
 }
 export const PARKING_PX: Vec2[][] = PARKING.map(ringOf);
 export const LAND_PX: Vec2[][] = LAND_COMMERCIAL.map(ringOf);
-// The lots that reach into a rectangle (for the tiled ground layer).
-export function lotsIn(v: View, x0: number, y0: number, x1: number, y1: number): Drawing {
-  const hit = (r: readonly Vec2[]): boolean => r.some((p) => p[0] >= x0 - 2 && p[0] <= x1 + 2 && p[1] >= y0 - 2 && p[1] <= y1 + 2)
-    || (Math.min(...r.map((p) => p[0])) <= x0 && Math.max(...r.map((p) => p[0])) >= x1 && Math.min(...r.map((p) => p[1])) <= y0 && Math.max(...r.map((p) => p[1])) >= y1);
-  return [
-    LAND_PX.filter(hit).map((r) => v.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", weight: 0.8, dash: [3, 2] })),
-    PARKING_PX.map((r, i) => (hit(r) ? lot(v, r, i) : null)),
-  ];
-}
-export function lots(v: View): Drawing {
-  return LAND_PX.map((r) => v.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", weight: 0.8, dash: [3, 2] }));
+export function lots(v: View, box?: Box): Drawing {
+  return LAND_PX.filter((r) => ringIn(r, box)).map((r) => v.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", weight: 0.8, dash: [3, 2] }));
 }
 // The parking lots, drawn over the driveways and service roads that lead into them.
-export function parkingLots(v: View): Drawing {
-  return PARKING_PX.map((r, i) => lot(v, r, i));
+// Note: /_content/map/notes/Parking.doc.card
+export function parkingLots(v: View, box?: Box): Drawing {
+  return [frontage(v, box), PARKING_PX.map((r, i) => (ringIn(r, box) ? lot(v, r, i) : null))];
+}
+// Midtown Global Market's Lake Street front is all wide sidewalk (no grass),
+// and in front of the old hotel next to it (2901 Chicago Ave, closed since
+// 2020) it is all parking lot: from the hotel down to Lake Street, between
+// Chicago Avenue's sidewalk and the service road west of the Market.
+// Canvas px, read off the drawn streets.
+// Note: /_content/map/notes/Midtown_Global_Market.doc.card
+const MGM_BLD = BLDS.find((b) => b.sp === "midtown");
+const HOTEL_BLD = BLDS.find((b) => b.i === 106);
+const HOTEL_LOT: Vec2[] = HOTEL_BLD ? [[63, HOTEL_BLD.box[3] + 2], [140.5, HOTEL_BLD.box[3] + 2], [140.5, 500.5], [63, 500.5]] : [];
+function frontage(v: View, box?: Box): Drawing {
+  const plaza: Vec2[] = MGM_BLD ? [[MGM_BLD.box[0] - 5, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] + 5.4], [MGM_BLD.box[0] - 5, MGM_BLD.box[3] + 5.4]] : [];
+  const joints: PathCommand[] = [];
+  if (plaza.length === 4) for (let x = plaza[0]![0] + 3; x < plaza[1]![0]; x += 3.2) joints.push(["move", x, plaza[0]![1]], ["line", x, plaza[2]![1]]);
+  return [
+    HOTEL_LOT.length > 2 && ringIn(HOTEL_LOT, box) && lot(v, HOTEL_LOT, 106),
+    plaza.length > 2 && ringIn(plaza, box) && [v.polygon(plaza, { fill: WALK }), v.clip(plaza, v.path(joints, { stroke: "rgba(170,160,140,0.35)", weight: 0.25 }))],
+  ];
 }
 
 // Midtown Global Market: its name.
@@ -1372,17 +1683,62 @@ export function moonPuppet(v: View): Drawing {
 }
 
 // Stop signs and bus stops: small, friendly, present.
-export function furniture(v: View): Drawing {
+// Where a rapid-bus station stands: on a north-south street (the D Line on
+// Chicago Avenue) it runs along the street, on the sidewalk beside the curb on
+// the stop's side; on an east-west one (the B Line on Lake Street) it stays
+// where the stop is, across the drawing.
+// Note: /_content/map/notes/Buses.doc.card
+export function brtPlace(b: { x: number; y: number }): { x: number; y: number; vert: boolean; side: number } {
+  const p = toPx(b.x / 2, b.y / 2);
+  let best = { d: Infinity, q: p, ux: 1, uy: 0, w: 7.5 };
+  for (const st of STREET_PX) {
+    for (let j = 0; j + 1 < st.pts.length; j++) {
+      const a = st.pts[j] ?? p, c = st.pts[j + 1] ?? a;
+      const dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (l * l)));
+      const q: Vec2 = [a[0] + dx * t, a[1] + dy * t];
+      const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (d < best.d) best = { d, q, ux: dx / l, uy: dy / l, w: roadW(st) };
+    }
+  }
+  if (Math.abs(best.uy) < Math.abs(best.ux)) return { x: p[0], y: p[1], vert: false, side: 1 };
+  // the side of the street the stop is on (east when it sits on the centre line)
+  const side = (p[0] - best.q[0]) < -0.3 ? -1 : 1;
+  return { x: best.q[0] + side * (best.w / 2 + 2.8), y: p[1], vert: true, side };
+}
+// `box`: only the stops that reach into it (a tile)
+export function furniture(v: View, box?: Box): Drawing {
   // stop signs: stopSigns() in street-live-tea.ts, one per intersection
   const bstops = BUS_STOPS_ALL.map((b) => {
     const [x, y] = toPx(b.x / 2, b.y / 2);
     if (!inMap([x, y], -6)) return null;
+    if (!meets([x, y, x, y], box, 24)) return null;
     // the Metro Transit "T": a red disc with a white T
     const tMark = (cx: number, cy: number, r: number): Drawing => [
       v.circle(cx, cy, r, { fill: "#e4202e", stroke: "#ffffff", weight: r * 0.22 }),
       v.rect(cx - r * 0.55, cy - r * 0.55, r * 1.1, r * 0.28, { fill: "#ffffff" }),
       v.rect(cx - r * 0.14, cy - r * 0.55, r * 0.28, r * 1.15, { fill: "#ffffff" }),
     ];
+    const at = b.brt === 1 ? brtPlace(b) : null;
+    if (at?.vert === true) {
+      // the same station turned to run along a north-south street: platform,
+      // tactile edge on the road side, the shelter seen end-on with its name
+      // band along the roadside eave, the pylon at its south end
+      const { x: sx, y: sy, side } = at;
+      const ex = side > 0 ? sx - 2.3 : sx + 1.5; // the road-side edge
+      return [
+        v.roundRect(sx - 2.3, sy - 9, 4.6, 18, 0.8, { fill: "#e4e2dc", stroke: LINE, weight: 0.5 }),
+        v.rect(ex, sy - 9, 0.8, 18, { fill: "#f2c230" }),
+        v.rect(sx - 1.4, sy - 10.6, 2.8, 13.1, { fill: "rgba(190,225,240,0.5)", stroke: "#6b7380", weight: 0.4 }),
+        v.rect(sx - 1.4, sy - 2.9, 2.8, 5.4, { fill: "rgba(170,210,232,0.7)", stroke: "#6b7380", weight: 0.4 }),
+        v.roundRect(sx - 2, sy - 11.4, 4, 8.4, 1.6, { fill: "#b9bec6", stroke: LINE, weight: 0.45 }),
+        v.rect(side > 0 ? sx - 2 : sx + 1.2, sy - 10.6, 0.8, 6.8, { fill: MT_BLUE }),
+        v.rect(side > 0 ? sx - 1.2 : sx + 0.7, sy - 10.6, 0.5, 6.8, { fill: "#f2c230" }),
+        v.rect(sx - 0.9, sy - 3, 1.8, 11, { fill: MT_BLUE, stroke: LINE, weight: 0.4 }),
+        tMark(sx, sy - 3.4, 1.7),
+        v.rect(sx - 1.3, sy - 8.8, 1.2, 1.7, { fill: MT_BLUE, stroke: LINE, weight: 0.25 }), v.rect(sx + 0.1, sy - 8.8, 1.2, 1.7, { fill: "#2b2b30", stroke: LINE, weight: 0.25 }),
+      ];
+    }
     if (b.brt === 1) {
       // a rapid-bus station: a light platform with a yellow tactile edge, a
       // glass shelter under a curved metal canopy with a blue-and-yellow name
@@ -1411,9 +1767,11 @@ const MT_BLUE = "#0b4ea2";
 // The bus stop under (x, y), with its card.
 export function busStopAt(x: number, y: number): { title: string; lines: string[]; x: number; y: number } | null {
   for (const b of BUS_STOPS_ALL) {
-    const [sx, sy] = toPx(b.x / 2, b.y / 2);
     const brt = b.brt === 1;
-    if (Math.abs(x - sx) > (brt ? 9 : 2.5) || y < sy - (brt ? 13 : 10) || y > sy + (brt ? 2.5 : 1)) continue;
+    const at = brt ? brtPlace(b) : null;
+    const [sx, sy] = at ? [at.x, at.y] : toPx(b.x / 2, b.y / 2);
+    if (at?.vert === true) { if (Math.abs(x - sx) > 3 || y < sy - 12 || y > sy + 9.5) continue; }
+    else if (Math.abs(x - sx) > (brt ? 9 : 2.5) || y < sy - (brt ? 13 : 10) || y > sy + (brt ? 2.5 : 1)) continue;
     const line = /Lake/.test(b.n) ? "B Line" : "D Line";
     return brt
       ? { title: b.n || "Rapid bus station", lines: [`A ${line} station.`, "Metro Transit's rapid-bus stations have a glass shelter under a curved metal canopy, a blue-and-yellow band with the station's name, a tall blue pylon with the red T at the top, and a light platform with a yellow tactile edge.", "Stop: OpenStreetMap. Station look: Metro Transit's standard design."], x: sx, y: sy }

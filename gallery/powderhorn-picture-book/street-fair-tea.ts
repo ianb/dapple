@@ -7,12 +7,53 @@
 import type { Drawing, Picture, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { LAKE, PARKS, PATHS } from "./powderhorn-data-tea.js";
-import { LINE, ROUND, inPoly, toPx } from "./street-art-tea.js";
-import { FAIR_FACTS, FAMILY, FOOD, ENTRIES, INFO, LOUNGE, RESTROOMS, WATER, ZONES } from "./street-fair-data-tea.js";
-import type { ZoneId } from "./street-fair-data-tea.js";
 import { PARK_BUILDINGS_M, STAGES_M } from "./street-park-data-tea.js";
+import { LINE, ROUND, inPoly, toPx } from "./street-art-tea.js";
+import type { MapEvent } from "./street-events-tea.js";
+import { seasonOf } from "./street-season-tea.js";
 import { figure } from "./street-live-tea.js";
 import type { Look } from "./street-live-tea.js";
+import { EVENT_JSON } from "./street-fair-data-tea.js";
+
+// ── the fair's content (event.json) ──────────────────────────────────────────
+
+type ZoneId = "A" | "B" | "C" | "D" | "E" | "F" | "G";
+interface Zone {
+  readonly id: ZoneId;
+  readonly label: string; // the flag's letters
+  readonly col: string; // the flag's colour
+  readonly first: number; // first stall number (0: A1, A2, ...)
+  readonly count: number;
+  readonly say: string;
+  // the zone's region: the first zone whose box holds a slot takes it
+  readonly box: readonly [number, number, number, number]; // x0, y0, x1, y1
+}
+// food trucks: a row from `at` along `dir` (unit vector), `n` trucks
+interface FoodRow { readonly id: string; readonly name: string; readonly at: Vec2; readonly dir: Vec2; readonly n: number }
+type FairFeature = "stall" | "food" | "info" | "stage" | "lounge" | "family" | "restroom" | "water" | "entry" | "walker";
+interface Card { readonly title: string; readonly lines: readonly string[] }
+export interface FairData {
+  // notes kept beside the data (_note, _layout, ...)
+  readonly [note: `_${string}`]: string;
+  readonly id: string;
+  readonly seasons?: readonly string[];
+  readonly order: number;
+  readonly module: string;
+  readonly labels: { readonly start: string; readonly setup: string; readonly end: string; readonly packup: string };
+  readonly seconds: { readonly setup: number; readonly packup: number };
+  readonly zones: readonly Zone[];
+  readonly food: readonly FoodRow[];
+  readonly restrooms: readonly { readonly at: Vec2; readonly n: number }[];
+  readonly water: readonly Vec2[];
+  readonly info: Vec2;
+  readonly lounge: Vec2;
+  readonly family: readonly [number, number, number, number];
+  readonly entries: readonly { readonly at: Vec2; readonly ang: number; readonly name: string }[];
+  readonly facts: Readonly<Record<string, string>>;
+  readonly cards: Readonly<Record<FairFeature, Card>>;
+}
+const DATA: FairData = EVENT_JSON;
+const { zones: ZONES, food: FOOD, restrooms: RESTROOMS, water: WATER, info: INFO, lounge: LOUNGE, family: FAMILY, entries: ENTRIES } = DATA;
 
 // ── geometry ─────────────────────────────────────────────────────────────────
 
@@ -81,7 +122,7 @@ const ROW_STEP = 9.2; // food truck spacing
 const foodSpots = FOOD.flatMap((f) => Array.from({ length: f.n }, (_, k): { row: string; k: number; p: Vec2 } => ({ row: f.id, k, p: [f.at[0] + f.dir[0] * ROW_STEP * k, f.at[1] + f.dir[1] * ROW_STEP * k] })));
 const restroomSpots: Vec2[] = RESTROOMS.flatMap((r) => Array.from({ length: r.n }, (_, k): Vec2 => [r.at[0] + k * 2.3, r.at[1]]));
 const ENTRY_PTS: Vec2[] = ENTRIES.map((e) => e.at);
-// places kept clear of tents: [center, radius]
+// places kept clear of tents: [centre, radius]
 const RESERVED: readonly [Vec2, number][] = [
   ...foodSpots.map((f): [Vec2, number] => [f.p, 7]),
   ...restroomSpots.map((p): [Vec2, number] => [[p[0], p[1] - 1.5], 3.5]),
@@ -91,17 +132,17 @@ const RESERVED: readonly [Vec2, number][] = [
   [[(FAMILY[0] + FAMILY[2]) / 2, (FAMILY[1] + FAMILY[3]) / 2], Math.hypot(FAMILY[2] - FAMILY[0], FAMILY[3] - FAMILY[1]) / 2 + 3],
 ];
 
-export type Art = "pottery" | "paintings" | "jewelry" | "glass" | "textiles" | "wood" | "prints" | "ceramics";
+type Art = "pottery" | "paintings" | "jewelry" | "glass" | "textiles" | "wood" | "prints" | "ceramics";
 const ARTS: readonly Art[] = ["pottery", "paintings", "jewelry", "glass", "textiles", "wood", "prints", "ceramics"];
 const ART_SAY: Record<Art, string> = {
   pottery: "Pottery", paintings: "Paintings", jewelry: "Jewelry", glass: "Glass", textiles: "Fibre and textiles", wood: "Woodwork", prints: "Prints and photographs", ceramics: "Ceramics",
 };
-export interface Stall { readonly n: number; readonly label: string; readonly zone: ZoneId; readonly x: number; readonly y: number; readonly art: Art; readonly val: number; readonly pi: number; readonly ps: number }
+interface Stall { readonly n: number; readonly label: string; readonly zone: ZoneId; readonly x: number; readonly y: number; readonly art: Art; readonly val: number; readonly pi: number; readonly ps: number }
 const zoneOf = (p: Vec2): ZoneId | null => ZONES.find((z) => p[0] >= z.box[0] && p[0] < z.box[2] && p[1] >= z.box[1] && p[1] < z.box[3])?.id ?? null;
 
-const TENT_OFF = 4.6; // tent base from the path's center line
+const TENT_OFF = 4.6; // tent base from the path's centre line
 const PITCH = 5.3;
-export const STALLS: Stall[] = (() => {
+const STALLS: Stall[] = (() => {
   interface Slot { p: Vec2; z: ZoneId; prio: number; path: number; s: number }
   const slots: Slot[] = [];
   for (const f of FPATHS) {
@@ -235,7 +276,7 @@ function water(v: View): Drawing {
     v.path([["move", 2.4, -6.3], ["quad", 1.4, -4.9, 2.4, -4.4], ["quad", 3.4, -4.9, 2.4, -6.3], ["close"]], { fill: "#2e86de", stroke: "#ffffff", weight: 0.2 }),
   ];
 }
-// A larger canopy with a colored valance and a sign.
+// A larger canopy with a coloured valance and a sign.
 function bigTent(v: View, w: number, valance: string, sign: string, inside: Drawing): Drawing {
   const h = w / 2;
   return [
@@ -337,21 +378,37 @@ function flag(v: View, z: (typeof ZONES)[number]): Drawing {
 
 const BIG = 1.35; // the info booth, lounge and stage drawn a size up so their signs read
 
-export function fairStatic(v: View): Drawing {
-  const items: { y: number; d: () => Drawing }[] = [
-    ...STALLS.map((s) => ({ y: s.y, d: () => v.at({ translate: [s.x, s.y] }, tent(v, s)) })),
-    ...foodSpots.map((f, k) => ({ y: f.p[1], d: () => v.at({ translate: f.p }, [truck(v, k * 3 + f.k), v.at({ translate: [-1, 4] }, picnicTable(v))]) })),
-    ...restroomSpots.map((p) => ({ y: p[1], d: () => v.at({ translate: p }, restroom(v)) })),
-    ...WATER.map((p) => ({ y: p[1], d: () => v.at({ translate: p }, water(v)) })),
-    { y: INFO[1], d: () => v.at({ translate: INFO, scale: BIG }, infoBooth(v)) },
-    { y: LOUNGE[1], d: () => v.at({ translate: LOUNGE, scale: BIG }, lounge(v)) },
-    { y: STAGE_C[1] + 3, d: () => v.at({ translate: [STAGE_C[0], STAGE_C[1] + 3], scale: BIG }, musicStage(v)) },
-    { y: FAMILY[3], d: () => familyZone(v) },
-    ...ENTRIES.map((e) => ({ y: e.at[1], d: () => v.at({ translate: e.at }, arch(v, e.ang)) })),
-    ...FLAGS.map((f) => ({ y: f.p[1], d: () => { const z = ZONES.find((q) => q.id === f.z); return z ? v.at({ translate: f.p }, flag(v, z)) : null; } })),
-  ];
-  items.sort((a, b) => a.y - b.y);
-  return items.map((it) => it.d());
+// The complete fair, back to front: each piece at its place on the map (x, y,
+// its foot) and how it is drawn there. Each is its own kept picture, drawn in
+// map px and placed at the origin, so the fair looks as one picture of them
+// all did; only the pieces in view (with a margin) are asked for.
+// Note: /_content/map/notes/Performance.doc.card
+interface Piece { readonly x: number; readonly y: number; readonly d: (v: View) => Drawing }
+const PIECES: Piece[] = ([
+  ...STALLS.map((s): Piece => ({ x: s.x, y: s.y, d: (v) => v.at({ translate: [s.x, s.y] }, tent(v, s)) })),
+  ...foodSpots.map((f, k): Piece => ({ x: f.p[0], y: f.p[1], d: (v) => v.at({ translate: f.p }, [truck(v, k * 3 + f.k), v.at({ translate: [-1, 4] }, picnicTable(v))]) })),
+  ...restroomSpots.map((p): Piece => ({ x: p[0], y: p[1], d: (v) => v.at({ translate: p }, restroom(v)) })),
+  ...WATER.map((p): Piece => ({ x: p[0], y: p[1], d: (v) => v.at({ translate: p }, water(v)) })),
+  { x: INFO[0], y: INFO[1], d: (v) => v.at({ translate: INFO, scale: BIG }, infoBooth(v)) },
+  { x: LOUNGE[0], y: LOUNGE[1], d: (v) => v.at({ translate: LOUNGE, scale: BIG }, lounge(v)) },
+  { x: STAGE_C[0], y: STAGE_C[1] + 3, d: (v) => v.at({ translate: [STAGE_C[0], STAGE_C[1] + 3], scale: BIG }, musicStage(v)) },
+  { x: (FAMILY[0] + FAMILY[2]) / 2, y: FAMILY[3], d: (v) => familyZone(v) },
+  ...ENTRIES.map((e): Piece => ({ x: e.at[0], y: e.at[1], d: (v) => v.at({ translate: e.at }, arch(v, e.ang)) })),
+  ...FLAGS.map((f): Piece => ({ x: f.p[0], y: f.p[1], d: (v) => { const z = ZONES.find((q) => q.id === f.z); return z ? v.at({ translate: f.p }, flag(v, z)) : null; } })),
+] satisfies Piece[]).map((p, i) => ({ p, i })).toSorted((a, b) => a.p.y - b.p.y || a.i - b.i).map(({ p }) => p);
+
+// what is in view: the view grown by a margin wider than any piece
+interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
+const MARGIN = 40;
+const inBox = (b: Box, x: number, y: number): boolean => x > b.x0 - MARGIN && x < b.x1 + MARGIN && y > b.y0 - MARGIN && y < b.y1 + MARGIN;
+
+function fairStatic(v: View, box: Box, mul: string | null): Drawing {
+  const o = mul === null ? undefined : { multiply: mul };
+  return PIECES.map((pc, i) => {
+    if (!inBox(box, pc.x, pc.y)) return null;
+    const pic = v.picture({ key: "fair-piece", deps: [i] }, () => pc.d(v));
+    return o ? v.place(pic, 0, 0, o) : v.place(pic, 0, 0);
+  });
 }
 
 // ── the crowd ────────────────────────────────────────────────────────────────
@@ -395,8 +452,9 @@ function walkerPic(v: View, vi: number, pose: number): Picture {
 // Fair") and, once ending, c (seconds since "End the Art Fair") and eEnd (the
 // value of e when it ended).
 
-export const SETUP = 26; // seconds of setting up before the crowd comes
-export const CLOSE = 33; // seconds of packing up
+// Note: /_content/map/notes/Art_Fair.doc.card
+const SETUP = DATA.seconds.setup; // seconds of setting up before the crowd comes
+const CLOSE = DATA.seconds.packup; // seconds of packing up
 const mod = (a: number, n: number): number => ((a % n) + n) % n;
 const bounce = (u: number, len: number): number => { const w = mod(u, 2 * len); return w < len ? w : 2 * len - w; };
 const lerp = (a: Vec2, b: Vec2, u: number): Vec2 => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
@@ -483,7 +541,8 @@ function truckAt(tp: TruckPlan, e: number, c: number): { p: Vec2; parked: boolea
 
 // The other fixtures: arches first, then the services, each zone's flag when
 // its first stall is up; taken down in reverse.
-interface FixPlan { readonly key: number; readonly x: number; readonly y: number; readonly up: number; readonly down: number; readonly d: (v: View) => Drawing }
+// x, y: where it is placed; cx: its middle across, for culling (the Family Zone is placed at x 0)
+interface FixPlan { readonly key: number; readonly x: number; readonly cx: number; readonly y: number; readonly up: number; readonly down: number; readonly d: (v: View) => Drawing }
 const zoneVendors = (z: ZoneId): VendorPlan[] => VENDORS.filter((vp) => vp.st.zone === z);
 const FIXES: FixPlan[] = [
   ...ENTRIES.map((en, k) => ({ x: en.at[0], y: en.at[1], up: 0.3 + k * 0.4, down: 28 + k * 0.5, d: (v: View) => arch(v, en.ang) })),
@@ -498,7 +557,7 @@ const FIXES: FixPlan[] = [
     const z = ZONES.find((q) => q.id === f.z);
     return { x: f.p[0], y: f.p[1], up: Math.min(...zv.map((q) => q.up), 20), down: Math.max(...zv.map((q) => q.down + BUILD), 12), d: (v: View) => (z ? flag(v, z) : null) };
   }),
-].map((f, key) => ({ ...f, key }));
+].map((f, key) => ({ ...f, cx: f.x === 0 ? (FAMILY[0] + FAMILY[2]) / 2 : f.x, key }));
 
 // A vendor carrying a box (0), pushing a cart (1) or shouldering tent poles (2).
 function vendorPic(v: View, vi: number, pose: number, gear: number): Picture {
@@ -531,8 +590,8 @@ const ROUTES: Route[] = (() => {
 })();
 // Each visitor comes in by an entrance (s0 is set so they reach the path at
 // their arrival time) and, when the fair ends, leaves by the nearest one.
-export interface Walker { readonly k: number; readonly r: number; readonly s0: number; readonly dir: number; readonly speed: number; readonly tw: number; readonly tp: number; readonly ph: number; readonly lane: number; readonly side: number; readonly vi: number; readonly gate: number; readonly arr: number; readonly lv: number }
-export const WALKER_COUNT = 150;
+interface Walker { readonly k: number; readonly r: number; readonly s0: number; readonly dir: number; readonly speed: number; readonly tw: number; readonly tp: number; readonly ph: number; readonly lane: number; readonly side: number; readonly vi: number; readonly gate: number; readonly arr: number; readonly lv: number }
+const WALKER_COUNT = 150;
 const ARRIVE = 2.5; // walking speed in from the gate
 function walkCore(w: { s0: number; dir: number; speed: number; tw: number; tp: number; ph: number }, rt: Route, t: number): { s: number; moving: boolean; adv: number; b: number } {
   const P = w.tw + w.tp;
@@ -545,7 +604,7 @@ function walkCore(w: { s0: number; dir: number; speed: number; tw: number; tp: n
   const b = rr > w.tw ? smooth((rr - w.tw) / 0.7) * smooth((P - rr) / 0.7) : 0;
   return { s, moving: rr < w.tw, adv, b };
 }
-export const WALKERS: Walker[] = Array.from({ length: WALKER_COUNT }, (_, k): Walker => {
+const WALKERS: Walker[] = Array.from({ length: WALKER_COUNT }, (_, k): Walker => {
   const onLoop = hash(k, 41) < 0.68 || ROUTES.length < 2;
   const r = onLoop ? 0 : 1 + Math.floor(hash(k, 42) * (ROUTES.length - 1));
   const rt = ROUTES[r];
@@ -565,7 +624,7 @@ export const WALKERS: Walker[] = Array.from({ length: WALKER_COUNT }, (_, k): Wa
 });
 const offAt = (rt: Route, s: number, off: number): Vec2 => { const { p, d } = at(rt.pts, rt.cum, s); return [p[0] - d[1] * off, p[1] + d[0] * off]; };
 // where a visitor is at fair time e (c, eEnd once ending), or null when not there
-export function walkerPos(w: Walker, e: number, c = -1, eEnd = Infinity): { x: number; y: number; moving: boolean; adv: number } | null {
+function walkerPos(w: Walker, e: number, c = -1, eEnd = Infinity): { x: number; y: number; moving: boolean; adv: number } | null {
   const rt = ROUTES[w.r];
   const g = rt?.gates[w.gate];
   if (!rt || !g) return null;
@@ -592,8 +651,11 @@ export function walkerPos(w: Walker, e: number, c = -1, eEnd = Infinity): { x: n
   return { x: p[0], y: p[1], moving: k.moving, adv: k.adv };
 }
 
-export function fairLive(v: View, e: number, c: number, eEnd: number, mul: string | null): Drawing {
-  const pos = WALKERS.flatMap((w) => { const q = walkerPos(w, e, c, eEnd); return q ? [{ w, ...q }] : []; });
+// Only the visitors in view are drawn; zoomed all the way out, none (the map is calm).
+// Note: /_content/map/notes/Performance.doc.card
+function fairLive(v: View, e: number, c: number, eEnd: number, mul: string | null, box: Box, calm: boolean): Drawing {
+  if (calm) return null;
+  const pos = WALKERS.flatMap((w) => { const q = walkerPos(w, e, c, eEnd); return q && inBox(box, q.x, q.y) ? [{ w, ...q }] : []; });
   pos.sort((a, b) => a.y - b.y);
   const pics = new Map<number, Picture>();
   return pos.map(({ w, x, y, moving, adv }) => {
@@ -606,19 +668,21 @@ export function fairLive(v: View, e: number, c: number, eEnd: number, mul: strin
   });
 }
 
-// True while the fair is complete and still (the one kept picture does).
-export const fairSettled = (e: number, c: number): boolean => (c < 0 ? e >= 23 : c < 12);
+// True while the fair is complete and still (its pieces as they stand).
+const fairSettled = (e: number, c: number): boolean => (c < 0 ? e >= 23 : c < 12);
 
 // The fair partly up or partly down: each piece is its own kept picture.
-export function fairStaged(v: View, e: number, c: number, mul: string | null): Drawing {
+// Only what is in view is drawn; zoomed all the way out, no vendors walking.
+// Note: /_content/map/notes/Performance.doc.card
+function fairStaged(v: View, e: number, c: number, mul: string | null, box: Box, calm: boolean): Drawing {
   const o = mul === null ? undefined : { multiply: mul };
   const put = (pic: Picture, x: number, y: number): Drawing => (o ? v.place(pic, x, y, o) : v.place(pic, x, y));
   const items: { y: number; d: () => Drawing }[] = [];
   for (const [k, vp] of VENDORS.entries()) {
     const sg = stallStage(vp, e, c);
-    if (sg > 0) items.push({ y: vp.st.y, d: () => put(v.picture({ key: "fair-tent", deps: [k, sg] }, () => tent(v, vp.st, sg)), vp.st.x, vp.st.y) });
-    const at0 = vendorAt(vp, e, c);
-    if (at0) {
+    if (sg > 0 && inBox(box, vp.st.x, vp.st.y)) items.push({ y: vp.st.y, d: () => put(v.picture({ key: "fair-tent", deps: [k, sg] }, () => tent(v, vp.st, sg)), vp.st.x, vp.st.y) });
+    const at0 = calm ? null : vendorAt(vp, e, c);
+    if (at0 && inBox(box, at0.p[0], at0.p[1])) {
       const pose = at0.walk < 0 ? 0 : Math.floor(at0.walk / 1.1) % 2;
       items.push({ y: at0.p[1], d: () => put(vendorPic(v, vp.vi, pose, at0.walk < 0 ? 3 : vp.gear), Math.round(at0.p[0] * 2) / 2, Math.round(at0.p[1] * 2) / 2) });
     }
@@ -627,11 +691,11 @@ export function fairStaged(v: View, e: number, c: number, mul: string | null): D
     const ta = truckAt(tp, e, c);
     const f = foodSpots[k];
     if (!ta || !f) continue;
-    items.push({ y: ta.p[1], d: () => put(v.picture({ key: "fair-truck", deps: [k] }, () => truck(v, k * 3 + f.k)), ta.p[0], ta.p[1]) });
-    if (ta.parked) items.push({ y: f.p[1] + 4, d: () => put(v.picture({ key: "fair-table" }, () => picnicTable(v)), f.p[0] - 1, f.p[1] + 4) });
+    if (inBox(box, ta.p[0], ta.p[1])) items.push({ y: ta.p[1], d: () => put(v.picture({ key: "fair-truck", deps: [k] }, () => truck(v, k * 3 + f.k)), ta.p[0], ta.p[1]) });
+    if (ta.parked && inBox(box, f.p[0] - 1, f.p[1] + 4)) items.push({ y: f.p[1] + 4, d: () => put(v.picture({ key: "fair-table" }, () => picnicTable(v)), f.p[0] - 1, f.p[1] + 4) });
   }
   for (const fx of FIXES) {
-    if (e < fx.up || (c >= 0 && c >= fx.down)) continue;
+    if (e < fx.up || (c >= 0 && c >= fx.down) || !inBox(box, fx.cx, fx.y)) continue;
     items.push({ y: fx.y, d: () => put(v.picture({ key: "fair-fix", deps: [fx.key] }, () => fx.d(v)), fx.x, fx.y) });
   }
   items.sort((a, b) => a.y - b.y);
@@ -640,22 +704,16 @@ export function fairStaged(v: View, e: number, c: number, mul: string | null): D
 
 // ── cards ────────────────────────────────────────────────────────────────────
 
-export type FairFeature = "stall" | "food" | "info" | "stage" | "lounge" | "family" | "restroom" | "water" | "entry" | "walker";
-const DRAWN = "Drawn by the sketch; layout follows the fair map's zones.";
-export const FAIR_CARDS: Record<FairFeature, { title: string; lines: string[] }> = {
-  stall: { title: "An artist's tent", lines: [FAIR_FACTS.artists + ".", DRAWN] },
-  food: { title: "Food trucks", lines: ["Food vendors cluster at the north-west, south-west, south and east.", "The dishes shown are the sketch's, not a vendor list.", DRAWN] },
-  info: { title: "Info booth", lines: [`${FAIR_FACTS.edition}, ${FAIR_FACTS.dates}.`, `Run by the ${FAIR_FACTS.host}.`, "Maps and lost-and-found.", DRAWN] },
-  stage: { title: "Music on the park stage", lines: ["A band under a canopy on the concrete stage north-west of the lake.", "No schedule is shown.", DRAWN] },
-  lounge: { title: "Artist Lounge", lines: ["A shaded rest stop for exhibiting artists, by the Recreation Center.", DRAWN] },
-  family: { title: "Family Zone", lines: ["Art activities for kids, north-west of the lake by the west playground.", DRAWN] },
-  restroom: { title: "Portable restrooms", lines: ["Rows of them near the food and the info booth.", DRAWN] },
-  water: { title: "Water station", lines: ["Refill a bottle here.", DRAWN] },
-  entry: { title: "Fair entrance", lines: ["A balloon arch where a park path meets the street.", DRAWN] },
-  walker: { title: "A fairgoer", lines: ["Strolling the paths and stopping at the tents.", DRAWN] },
+// card text: {name} is that entry of the facts
+const fill = (t: string): string => t.replace(/{(\w+)}/g, (_, k: string) => DATA.facts[k] ?? "");
+const DRAWN = fill("{drawn}");
+const fillCard = (c: Card): { title: string; lines: string[] } => ({ title: c.title, lines: c.lines.map(fill) });
+const FAIR_CARDS: Record<FairFeature, { title: string; lines: string[] }> = {
+  stall: fillCard(DATA.cards.stall), food: fillCard(DATA.cards.food), info: fillCard(DATA.cards.info), stage: fillCard(DATA.cards.stage), lounge: fillCard(DATA.cards.lounge),
+  family: fillCard(DATA.cards.family), restroom: fillCard(DATA.cards.restroom), water: fillCard(DATA.cards.water), entry: fillCard(DATA.cards.entry), walker: fillCard(DATA.cards.walker),
 };
 const zoneSay = (z: ZoneId): string => ZONES.find((q) => q.id === z)?.say ?? "";
-export function fairAt(x: number, y: number): { title: string; lines: string[] } | null {
+function fairAt(x: number, y: number): { title: string; lines: string[] } | null {
   const p: Vec2 = [x, y];
   const near = (q: Vec2, rx: number, top: number, bottom = 1): boolean => x > q[0] - rx && x < q[0] + rx && y > q[1] - top && y < q[1] + bottom;
   if (near([STAGE_C[0], STAGE_C[1] + 3], 5.5 * BIG, 7 * BIG)) return FAIR_CARDS.stage;
@@ -680,4 +738,31 @@ export function fairAt(x: number, y: number): { title: string; lines: string[] }
   if (best) return { title: `Stall ${best.label}, Zone ${best.zone}: ${ART_SAY[best.art]}`, lines: [zoneSay(best.zone) + ".", "The art shown is the sketch's, not a listed exhibitor.", DRAWN] };
   return null;
 }
-export const FAIR_INFO = { stalls: STALLS.length, routes: ROUTES.length, loopLen: LOOP.len, zones: ZONES.map((z) => `${z.id}:${STALLS.filter((s) => s.zone === z.id).length}/${z.count}`).join(" ") };
+
+// ── the event ────────────────────────────────────────────────────────────────
+
+const L = DATA.labels;
+const event: MapEvent = {
+  id: DATA.id,
+  // Note: /_content/map/notes/Seasons.doc.card
+  seasons: (DATA.seasons ?? []).map(seasonOf),
+  layer: "under-live",
+  startSkip: () => 0,
+  // it can end only once it is open; setting up and packing up are not pressable
+  button: (c) => {
+    const phase = c === null ? "off" : c.stopS >= 0 ? "close" : c.s < SETUP ? "setup" : "open";
+    return { label: phase === "off" ? L.start : phase === "setup" ? L.setup : phase === "open" ? L.end : L.packup, pressed: phase !== "off", disabled: phase === "setup" || phase === "close" };
+  },
+  onStop: (c) => (c.stopS < 0 && c.s >= SETUP ? "wind-down" : "ignore"),
+  over: (c) => c.stopS > CLOSE,
+  draw: (v, c, ctx) => {
+    const { s: e, stopS: cl, stopAt: eEnd } = c;
+    const { mul, view, calm } = ctx;
+    return [
+      fairSettled(e, cl) ? fairStatic(v, view, mul) : fairStaged(v, e, cl, mul, view, calm),
+      fairLive(v, e, cl, eEnd, mul, view, calm),
+    ];
+  },
+  at: (x, y) => fairAt(x, y),
+};
+export default event;

@@ -2,7 +2,8 @@
 import type { Drawing, PathCommand, Picture, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { ISLET, LAKE } from "./powderhorn-data-tea.js";
-import { BLDS, LINE, MAP, STREET_PX, toPx, windowSpots } from "./street-art-tea.js";
+import { BLDS, LINE, MAP, STREET_PX, boxOf, meets, toPx, windowSpots } from "./street-art-tea.js";
+import type { Box } from "./street-art-tea.js";
 import type { Bus, Car, Kind, Person } from "./street-sim-logic-tea.js";
 import { EDGES, LINES, NODES, SIGNAL_NODES, lightAt } from "./street-sim-logic-tea.js";
 import { ALLWAY_PTS, CITY_LIGHTS, LAMP_PTS } from "./street-sim-tea.js";
@@ -23,10 +24,11 @@ export function carPic(v: View, col: number): Picture {
     ];
   });
 }
-// Metro Transit liveries, seen from above, heading +x. Brand colors:
+// Metro Transit liveries, seen from above, heading +x. Brand colours:
 const MT = { blue: "#0b4ea2", deep: "#13306b", yellow: "#ffc72c", red: "#e4202e", white: "#f7f7f4", glass: "#2b3546", gray: "#8e939c" };
 export function busPic(v: View, ref: string): Picture {
   return v.picture({ key: "bus", deps: [ref] }, () => {
+    // Note: /_content/map/notes/Buses.doc.card
     const brt = ref === "B" || ref === "D";
     const badge = (x: number, ring: string, ink: string): Drawing => [
       v.circle(x, 0, 1.75, { fill: ring, stroke: LINE, weight: 0.3 }),
@@ -77,6 +79,7 @@ const HAIR = ["#1e1e1e", "#3a2b3f", "#5a3a22", "#8a4b2a", "#c0502e", "#d9b26a"];
 export const SKIN_TONES = ["#f6d5bd", "#eac0a0", "#d9a27c", "#b9805a", "#8d5a3b", "#6a4129", "#4a2c1c"];
 export interface Look { readonly kind: Kind; readonly col: number; readonly skin: number; readonly look: number; readonly elder: boolean }
 // One everyday person, feet at (0, 0), about 9 px tall at scale 1.
+// Note: /_content/map/notes/People.doc.card
 export function figure(v: View, p: Look, pose: number, s: number): Drawing {
   const skin = SKIN_TONES[p.skin % SKIN_TONES.length] ?? "#d9a27c";
   const shirt = SHIRTS[p.col % SHIRTS.length] ?? "#e63946";
@@ -114,10 +117,6 @@ export function figure(v: View, p: Look, pose: number, s: number): Drawing {
     head,
     p.elder && v.line(1.8, -3.2, 2.4, 0, { stroke: "#8a5a35", weight: 0.5 }),
   ]);
-}
-/** A figure kept as a picture: the same look and pose is recorded once, then placed. */
-export function figurePic(v: View, p: Look, pose: number, s: number): Drawing {
-  return v.place(v.picture({ key: "figure", deps: [p.kind, p.col, p.skin, p.look, p.elder, pose, s] }, () => figure(v, p, pose, s)), 0, 0);
 }
 export function personPic(v: View, p: Look, pose: number, flip: boolean): Picture {
   return v.picture({ key: "person", deps: [p.kind, p.col, p.skin, p.look, p.elder, pose, flip] }, () => {
@@ -174,6 +173,7 @@ export function people(v: View, ps: readonly Person[], _active: number, mul: str
     const pose = p.pause > 0 ? 0 : Math.floor(p.walked / (p.kind === "bike" ? 6 : 1.6)) % 2;
     const name = `ped-${p.id}`;
     if (p.kind === "bike") {
+      // Note: /_content/map/notes/Midtown_Greenway.doc.card
       // riders turn with the path, drawn along the way they travel, shadow and all
       // never upside down: a rider going left is mirrored and turned by
       // (heading − 180°); the tilt is held within ±90° of upright, so on a
@@ -189,6 +189,7 @@ export function people(v: View, ps: readonly Person[], _active: number, mul: str
     return v.place(pic, Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   });
 }
+// Note: /_content/map/notes/Night.doc.card
 export function headlights(v: View, cars: readonly Car[], buses: readonly Bus[], nt: number): Drawing {
   const b = beamPic(v);
   return v.group({ blend: "screen", opacity: nt }, [
@@ -203,18 +204,19 @@ const LIT = { g: "#3ddc84", y: "#ffd23f", r: "#ff4d4d" } as const;
 export function signalState(t: number): string {
   return SIGNAL_NODES.map((n) => `${lightAt(n, true, t)}${lightAt(n, false, t)}`).join("");
 }
-const lightFace = (c: string | undefined): "g" | "y" | "r" => (c === "g" || c === "y" ? c : "r");
-export function signals(v: View, state: string, night: boolean): Drawing {
+const lampOf = (c: string | undefined): "g" | "y" | "r" => (c === "g" || c === "y" ? c : "r");
+// `view`: only the corners in it are drawn
+export function signals(v: View, state: string, night: boolean, view?: Box): Drawing {
   return SIGNAL_NODES.map((ni, k) => {
     const n = NODES[ni];
-    if (!n) return null;
-    const ew = lightFace(state[k * 2]);
-    const ns = lightFace(state[k * 2 + 1]);
+    if (!n || !meets([n.x, n.y, n.x, n.y], view, 30)) return null;
+    const ew = lampOf(state[k * 2]);
+    const ns = lampOf(state[k * 2 + 1]);
     const w = Math.max(...n.edges.map((e) => EDGES[e]?.walk ?? 15)) / 2;
     // Each head stands upright on its corner, red on top. The north-south head
     // (south-east corner) faces south, toward the viewer: its lit face shows.
     // The east-west head (north-west corner) faces west: seen in profile, a
-    // thin housing with its visors pointing west. A soft beam of the lit color
+    // thin housing with its visors pointing west. A soft beam of the lit colour
     // on the road in front of each says the same.
     const head = (x: number, y: number, L: "g" | "y" | "r", dx: number, dy: number): Drawing => {
       const slots: ("r" | "y" | "g")[] = ["r", "y", "g"];
@@ -225,13 +227,16 @@ export function signals(v: View, state: string, night: boolean): Drawing {
         v.line(x, y - 1, x, y + 4, { stroke: "#5c5c66", weight: 0.7 }),
         dx !== 0 ? [
           // seen from the side: a thin housing with three visors sticking out
-          // toward the face, and only a sliver of the lit lens at its edge
+          // toward the face, and the lenses bulging out under them
           v.roundRect(x - 0.55, y - 7.6, 1.1, 6.8, 0.5, { fill: "#2b2d3a", stroke: LINE, weight: 0.35 }),
           slots.map((sl, i) => {
             const cy = y - 6.4 + i * 2.2;
             return [
+              // Note: /_content/map/notes/Traffic.doc.card
+              // each lens bulges out of the housing's face under its visor; the lit one glows
+              v.path([["move", x + dx * 0.5, cy - 0.7], ["quad", x + dx * 1.35, cy - 0.7, x + dx * 1.35, cy], ["quad", x + dx * 1.35, cy + 0.7, x + dx * 0.5, cy + 0.7], ["close"]], { fill: sl === L ? LIT[sl] : "#4a4c5a", stroke: LINE, weight: 0.2 }),
+              sl === L && v.circle(x + dx * 1.0, cy - 0.25, 0.22, { fill: "rgba(255,255,255,0.8)" }),
               v.line(x + dx * 0.55, cy - 0.8, x + dx * 1.9, cy - 0.5, { stroke: "#2b2d3a", weight: 0.45, cap: "round" }),
-              sl === L && v.line(x + dx * 0.6, cy - 0.45, x + dx * 0.6, cy + 0.45, { stroke: LIT[sl], weight: 0.35 }),
               sl === L && night && v.circle(x + dx * 1.4, cy, 2.4, { fill: v.radialGradient(x + dx * 1.4, cy, 2.4, [[0, `${LIT[sl]}66`], [1, `${LIT[sl]}00`]]) }),
             ];
           }),
@@ -264,20 +269,22 @@ for (let k = 0; k < ALLWAY_PTS.length; k += 2) {
   for (const [i, n] of NODES.entries()) { const d = Math.hypot(n.x - p[0], n.y - p[1]); if (d < bd && !n.signal) { bd = d; bi = i; } }
   if (bi >= 0) ALLWAY_NODES.add(bi);
 }
+// Note: /_content/map/notes/Traffic.doc.card
 export const STOP_SIGNS: Vec2[] = [...ALLWAY_NODES].flatMap((i) => {
   const n = NODES[i];
   if (!n) return [];
   const es = n.edges.map((e) => EDGES[e]).filter((e): e is NonNullable<typeof e> => !!e);
   const o = Math.max(...es.map((e) => (e.w / 2 + e.walk / 2) / 2));
-  const p: Vec2 = [n.x + o, n.y + o];
-  return [p];
+  const stop: Vec2 = [n.x + o, n.y + o];
+  return [stop];
 }).reduce<Vec2[]>((kept, p) => {
   if (Math.hypot(p[0] - MEMORIAL[0], p[1] - MEMORIAL[1]) < 30) return kept;
   if (kept.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 30)) return kept;
   return [...kept, p];
 }, []);
-export function stopSigns(v: View): Drawing {
-  return STOP_SIGNS.map(([x, y]) => {
+// `box`: only the signs that reach into it (a tile)
+export function stopSigns(v: View, box?: Box): Drawing {
+  return STOP_SIGNS.filter(([x, y]) => meets([x, y, x, y], box, 10)).map(([x, y]) => {
     const oct = Array.from({ length: 8 }, (_, j): Vec2 => [x + Math.cos(Math.PI / 8 + (j * Math.PI) / 4) * 2.2, y - 6 + Math.sin(Math.PI / 8 + (j * Math.PI) / 4) * 2.2]);
     return [v.line(x, y - 4, x, y + 0.5, { stroke: "#7a7a80", weight: 0.7 }), v.polygon(oct, { fill: "#d7263d", stroke: "#ffffff", weight: 0.5 })];
   });
@@ -320,32 +327,36 @@ const lamps: Vec2[] = LAMPS_ALL.out;
 export const LAMP_COUNT = lamps.length;
 export const MAPPED_LAMPS = LAMPS_ALL.real;
 
-export function nightPic(v: View): Picture {
-  return v.picture({ key: "night-lights", width: MAP.x + MAP.w, height: MAP.y + MAP.h }, () => {
-    const lake = Array.from({ length: LAKE.length >> 1 }, (_, k): Vec2 => toPx((LAKE[k * 2] ?? 0) / 2, (LAKE[k * 2 + 1] ?? 0) / 2));
-    const islet = Array.from({ length: ISLET.length >> 1 }, (_, k): Vec2 => toPx((ISLET[k * 2] ?? 0) / 2, (ISLET[k * 2 + 1] ?? 0) / 2));
-    const lakeC: Vec2 = [lake.reduce((a, p) => a + p[0], 0) / lake.length, lake.reduce((a, p) => a + p[1], 0) / lake.length];
-    const shoreLights = lamps.filter((p) => Math.hypot(p[0] - lakeC[0], p[1] - lakeC[1]) < 190);
-    const wins: PathCommand[] = [];
-    for (const b of BLDS) {
-      if (hash(b.i, 41) > (b.kind === 0 ? 0.45 : 0.7)) continue;
-      for (const [x, y] of windowSpots(b)) {
-        if (hash(x, y, 42) > 0.6) continue;
-        wins.push(["move", x - 1, y - 1], ["line", x + 1, y - 1], ["line", x + 1, y + 1], ["line", x - 1, y + 1], ["close"]);
-      }
+// The night's lights: lamps, lit windows and the lamps' reflections in the lake.
+// `box`: only those that reach into it (a night tile).
+// Note: /_content/map/notes/Performance.doc.card
+export function nightLights(v: View, box?: Box): Drawing {
+  const lake = Array.from({ length: LAKE.length >> 1 }, (_, k): Vec2 => toPx((LAKE[k * 2] ?? 0) / 2, (LAKE[k * 2 + 1] ?? 0) / 2));
+  const islet = Array.from({ length: ISLET.length >> 1 }, (_, k): Vec2 => toPx((ISLET[k * 2] ?? 0) / 2, (ISLET[k * 2 + 1] ?? 0) / 2));
+  const lakeC: Vec2 = [lake.reduce((a, p) => a + p[0], 0) / lake.length, lake.reduce((a, p) => a + p[1], 0) / lake.length];
+  const shoreLights = lamps.filter((p) => Math.hypot(p[0] - lakeC[0], p[1] - lakeC[1]) < 190);
+  const wins: PathCommand[] = [];
+  for (const b of BLDS) {
+    if (hash(b.i, 41) > (b.kind === 0 ? 0.45 : 0.7)) continue;
+    if (!meets([b.box[0], b.box[1] - b.h, b.box[2], b.box[3]], box, 2)) continue;
+    for (const [x, y] of windowSpots(b)) {
+      if (hash(x, y, 42) > 0.6) continue;
+      wins.push(["move", x - 1, y - 1], ["line", x + 1, y - 1], ["line", x + 1, y + 1], ["line", x - 1, y + 1], ["close"]);
     }
-    return [
-      lamps.map(([x, y]) => v.circle(x, y, 16, { fill: v.radialGradient(x, y, 16, [[0, "rgba(255,214,140,0.55)"], [0.45, "rgba(255,190,110,0.22)"], [1, "rgba(255,190,110,0)"]]) })),
-      lamps.map(([x, y]) => v.circle(x, y, 1.1, { fill: "#fff4c8" })),
-      v.path(wins, { fill: "#ffd27a" }),
-      // reflections of the shore lights on the lake
-      v.clip(lake, [
-        shoreLights.map(([x, y]) => {
-          const ty = y + (lakeC[1] - y) * 0.15 + 6;
-          return v.ellipse(x, ty + 8, 1.6, 9, { fill: v.linearGradient(x, ty, x, ty + 18, [[0, "rgba(255,210,130,0.6)"], [1, "rgba(255,210,130,0)"]]) });
-        }),
-        v.polygon(islet, { fill: "rgba(0,0,0,0)" }),
-      ]),
-    ];
-  });
+  }
+  const near = lamps.filter(([x, y]) => meets([x, y, x, y], box, 17));
+  const atLake = meets(boxOf(lake), box, 30);
+  return [
+    near.map(([x, y]) => v.circle(x, y, 16, { fill: v.radialGradient(x, y, 16, [[0, "rgba(255,214,140,0.55)"], [0.45, "rgba(255,190,110,0.22)"], [1, "rgba(255,190,110,0)"]]) })),
+    near.map(([x, y]) => v.circle(x, y, 1.1, { fill: "#fff4c8" })),
+    v.path(wins, { fill: "#ffd27a" }),
+    // reflections of the shore lights on the lake
+    atLake && v.clip(lake, [
+      shoreLights.map(([x, y]) => {
+        const ty = y + (lakeC[1] - y) * 0.15 + 6;
+        return v.ellipse(x, ty + 8, 1.6, 9, { fill: v.linearGradient(x, ty, x, ty + 18, [[0, "rgba(255,210,130,0.6)"], [1, "rgba(255,210,130,0)"]]) });
+      }),
+      v.polygon(islet, { fill: "rgba(0,0,0,0)" }),
+    ]),
+  ];
 }

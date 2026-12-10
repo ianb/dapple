@@ -1,8 +1,8 @@
 // Shop details along Lake Street and Chicago Avenue: the Southside clinic, the
 // parking ramps, the Chicago Avenue Fire Arts Center, Taco Taxi and its Beetle,
 // the food truck across from Lupita's, and quiet accents on the Abubakar
-// As-Saddique Islamic Center. Building indices come from street-sim-tea.ts
-// (SHOP_IDS, found by OSM id or address in extra3.py).
+// As-Saddique Islamic Center. Building indices come from generated/street-sim.ts
+// (SHOP_IDS, found by OSM id or address in src/tricks/lib/powderhorn-map/local.ts).
 //
 // street-art-tea.ts imports shopKind/shopFacade/shopDecor from here, and this
 // file imports street-art-tea.ts back. So nothing at this module's top level
@@ -10,7 +10,7 @@
 import type { Drawing, PathCommand, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import type { Bld } from "./street-art-tea.js";
-import { BLDS, MAP, MIDTOWN_SIGN, inPoly, midtownTower, signSpot, toPx } from "./street-art-tea.js";
+import { BLDS, MAP, MIDTOWN_SIGN, inPoly, midtownTower, partOf, signSpot, toPx } from "./street-art-tea.js";
 import type { SignReq } from "./street-art-tea.js";
 import { GFS } from "./street-local-tea.js";
 import { SHOP_IDS, SHOP_PTS } from "./street-sim-tea.js";
@@ -74,11 +74,12 @@ export function shopFacade(v: View, b: Bld): Drawing {
 }
 
 // Southside Community Health Services' clinic at 10th Avenue: three storeys,
-// pale gray panels below, a mosaic of orange tiles on top, a glass corner and a
+// pale grey panels below, a mosaic of orange tiles on top, a glass corner and a
 // dark canopy marked SOUTHSIDE.
 const CLINIC_H = 14;
 const CLINIC_TOP = 9.4; // where the tiled storey starts
 const TILES = ["#f28c28", "#f5a623", "#e8681c", "#ffb85c", "#d9541a", "#ffcf87"];
+// Note: /_content/map/notes/Southside_Clinic.doc.card
 function clinic(v: View, b: Bld): Drawing {
   const ws = walls(b);
   const main = longest(ws);
@@ -173,6 +174,7 @@ function solar(v: View, z: number): Drawing {
     v.line(x0 + 0.3, y0 + 0.3, x1 - 0.3, y0 + 0.3, { stroke: "rgba(255,255,255,0.45)", weight: 0.25 }),
   ];
 }
+// Note: /_content/map/notes/Fire_Arts_Center.doc.card
 function fireArts(v: View, b: Bld): Drawing {
   const f = fireFrontSplit(b);
   if (!f) return null;
@@ -279,6 +281,7 @@ function beetle(v: View, body: string, trim: string): Drawing {
   ];
 }
 // The body, in building(): one storey, a flat roof.
+// Note: /_content/map/notes/Taco_Taxi.doc.card
 function tacoTaxi(v: View, b: Bld): Drawing {
   const ws = walls(b);
   return [
@@ -287,7 +290,7 @@ function tacoTaxi(v: View, b: Bld): Drawing {
     v.polygon(lift(b.ring, TT_H), { fill: "#d7c6a8", ...OUT }),
   ];
 }
-// The front, in the top picture so the neighbors' signs do not cover it: the
+// The front, in the top picture so the neighbours' signs do not cover it: the
 // yellow front stands on the roof's Lake Street edge, the awning hangs below it.
 function tacoFrontArt(v: View): Drawing {
   const b = bldOf(SHOP_IDS.tacoTaxi);
@@ -556,7 +559,10 @@ function georgian(v: View, b: Bld): Drawing {
 // ── decorations that replace specialDecor() ──────────────────────────────────
 
 // a name sign, placed by the map-wide sign layout (signSpot in street-art-tea.ts)
-function sign(v: View, x: number, y: number, text: string, bg: string, fg: string, bulbs: boolean): Drawing {
+function sign(vv: View, x: number, y: number, text: string, bg: string, fg: string, bulbs: boolean): Drawing {
+  const part = partOf(vv);
+  if (part?.part === "still") return null; // sized by its text: drawn on the canvas (Note: /_content/map/notes/Flat_Map.doc.card)
+  const v = part?.full ?? vv;
   const spot = signSpot(text, x, y);
   if (spot === null) return null;
   const o = { size: 5.2, font: FONT, fill: fg, align: "center" as const, valign: "middle" as const, overlay: true };
@@ -580,7 +586,9 @@ const fireSignAt = (b: Bld): Vec2 | null => {
   return [x, y - 1];
 };
 const MOSQUE_NAME = "Abubakar As-Saddique";
+// Note: /_content/map/notes/Islamic_Center.doc.card
 const mosqueSignAt = (b: Bld): Vec2 => [(b.box[0] + b.box[2]) / 2, b.ring.reduce((m, p) => (p[1] < m[1] ? p : m), b.ring[0] ?? [0, 0])[1] - b.h - 2];
+// Note: /_content/map/notes/Bahai_Center.doc.card
 const bahaiSignAt = (b: Bld): Vec2 => [Math.max((b.box[0] + b.box[2]) / 2, MAP.x + 24), b.ring.reduce((m, p) => (p[1] < m[1] ? p : m), b.ring[0] ?? [0, 0])[1] - GEO_H - 4.5];
 export function shopSignReqs(): SignReq[] {
   const out: SignReq[] = [];
@@ -591,7 +599,7 @@ export function shopSignReqs(): SignReq[] {
   }
   return out;
 }
-// A crescent, horns up, centered at (0, 0), radius r.
+// A crescent, horns up, centred at (0, 0), radius r.
 function crescent(v: View, r: number, fill: string): Drawing {
   const outer = Array.from({ length: 15 }, (_, k): Vec2 => {
     const a = Math.PI * 0.12 + (k / 14) * Math.PI * 0.76;
@@ -679,6 +687,7 @@ export const TACO_BEETLE: ShopCard = {
 const pt = (f: readonly number[]): Vec2 => toPx((f[0] ?? 0) / 2, (f[1] ?? 0) / 2);
 // The truck stands on the south edge of the lot across Lake Street from Lupita's
 // (its wheels at y), facing west; the Beetle at the south curb in front of Taco Taxi.
+// Note: /_content/map/notes/Food_Truck.doc.card
 export function foodTruckPos(): Vec2 {
   const [x] = pt(SHOP_PTS.lupita);
   return [x + 11, 491.2];
@@ -814,6 +823,7 @@ function midtownNight(v: View): Drawing {
 }
 
 // Night accents, for the screen-blended night picture (canvas px).
+// Note: /_content/map/notes/Midtown_Global_Market.doc.card, /_content/map/notes/Midtown_Exchange.doc.card, /_content/map/notes/Southside_Clinic.doc.card
 export function shopNight(v: View): Drawing {
   const out: Drawing[] = [];
   const cl = bldOf(SHOP_IDS.clinic);

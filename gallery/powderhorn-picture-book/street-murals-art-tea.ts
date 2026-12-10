@@ -1,12 +1,13 @@
 // Murals on the map (street-murals-tea.ts, from murals.json). By default each
-// mural is a short band of its colors along the top edge of the wall it is
+// mural is a short band of its colours along the top edge of the wall it is
 // painted on, which shows from above even on a wall facing away. With the
 // "murals" highlight each one also stands off its wall as a small framed tile
-// (its photo, or its colors) on a leader line, kept clear of the others, the
+// (its photo, or its colours) on a leader line, kept clear of the others, the
 // same size at every zoom.
 import type { Drawing, Vec2, View } from "@ianb/dapple";
 import { GREENWAY_TRAIL } from "./powderhorn-data-tea.js";
-import { BLDS, LINE, STREET_PX, toPx } from "./street-art-tea.js";
+import { BLDS, LINE, STREET_PX, meets, toPx } from "./street-art-tea.js";
+import type { Box } from "./street-art-tea.js";
 import type { Bld } from "./street-art-tea.js";
 import { MURALS } from "./street-murals-tea.js";
 import type { Mural } from "./street-murals-tea.js";
@@ -81,11 +82,17 @@ export const WALLS: Wall[] = MURALS.flatMap((m) => {
 export const muralsOf = (bld: number): Mural[] => MURALS.filter((m) => m.bld === bld && m.place === "bld");
 export const muralById = (id: string): Mural | undefined => MURALS.find((m) => m.id === id);
 
-// The subtle view: a band of the mural's colors along its wall's top edge.
+// The subtle view: a band of the mural's colours along its wall's top edge.
 // Two murals on one wall share it, side by side.
-export function muralBands(v: View): Drawing {
+// Note: /_content/map/notes/Murals.doc.card
+// `box`: only the walls that reach into it (a tile)
+export function muralBands(v: View, box?: Box): Drawing {
   const byWall = new Map<string, Wall[]>();
-  for (const w of WALLS) { const k = `${w.a.join(",")}|${w.c.join(",")}`; byWall.set(k, [...(byWall.get(k) ?? []), w]); }
+  for (const w of WALLS) {
+    if (!meets([Math.min(w.a[0], w.c[0]), Math.min(w.a[1], w.c[1]), Math.max(w.a[0], w.c[0]), Math.max(w.a[1], w.c[1])], box, 4)) continue;
+    const k = `${w.a.join(",")}|${w.c.join(",")}`;
+    byWall.set(k, [...(byWall.get(k) ?? []), w]);
+  }
   const out: Drawing[] = [];
   for (const ws of byWall.values()) {
     for (const [j, w] of ws.entries()) {

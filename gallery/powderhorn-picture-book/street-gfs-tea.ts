@@ -34,8 +34,9 @@ function island37(): Vec2 {
   return [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
 }
 export const FIST2: Vec2 = island37();
-const center = (r: readonly Vec2[]): Vec2 => [r.reduce((a, p) => a + p[0], 0) / Math.max(1, r.length), r.reduce((a, p) => a + p[1], 0) / Math.max(1, r.length)];
+const centre = (r: readonly Vec2[]): Vec2 => [r.reduce((a, p) => a + p[0], 0) / Math.max(1, r.length), r.reduce((a, p) => a + p[1], 0) / Math.max(1, r.length)];
 
+// Note: /_content/map/notes/George_Floyd_Square.doc.card
 export type GfsFeature = "square" | "fist" | "fist2" | "mural" | "flowers" | "peoplesway" | "cemetery" | "names" | "unity" | "bigls" | "lot" | "bichota" | "listen" | "agape" | "fireArts";
 export const GFS_CARDS: Record<GfsFeature, { title: string; lines: string[] }> = {
   square: { title: "George Floyd Square", lines: [
@@ -136,7 +137,7 @@ export const GFS_CARDS: Record<GfsFeature, { title: string; lines: string[] }> =
     "cafac.org."] },
 };
 
-// The corner places, found by the names extra3.py gives their buildings.
+// The corner places, found by the names src/tricks/lib/powderhorn-map/local.ts gives their buildings.
 const PLACES: [GfsFeature, Bld][] = ([["unity", "Unity Foods"], ["bigls", "Big L's Soul Food"], ["bichota", "Bichota Coffee"], ["agape", "Agape Movement"], ["fireArts", "Chicago Avenue Fire Arts Center"]] as const)
   .flatMap(([f, n]): [GfsFeature, Bld][] => {
     const b = BLDS.find((q) => q.info?.n === n && Math.abs(q.box[0] - FIST[0]) < 80 && Math.abs(q.box[1] - FIST[1]) < 120);
@@ -148,7 +149,7 @@ const LOT: Vec2[] = PARKING_PX.find((r) => inPoly([FIST[0] - 15, FIST[1] + 18], 
 // Listen 2 Us Studio: west side, about half a block north of the memorial.
 const LISTEN: Vec2 = [FIST[0] - 24, FIST[1] - 86];
 
-// Chicago Avenue's center line at height y, near the square.
+// Chicago Avenue's centre line at height y, near the square.
 function chicagoX(y: number): number {
   for (const ch of CHICAGO) {
     for (let i = 0; i + 1 < ch.pts.length; i++) {
@@ -164,28 +165,33 @@ function chicagoX(y: number): number {
 // to just short of 37th Street.
 const NAMES: { y0: number; y1: number; w: number } | null = FIST2[1] < FIST[1] - 40 ? { y0: FIST2[1] + 8, y1: FIST[1] - 7.5, w: 3.6 } : null;
 
-function gfsMarks(x: number, y: number, p: Vec2): GfsFeature | null {
+const placeAt = (x: number, y: number): GfsFeature | null => {
+  for (const [f, b] of PLACES) if (x >= b.box[0] && x <= b.box[2] && y >= b.box[1] - b.h - 12 && y <= b.box[3]) return f;
+  return null;
+};
+const inCemetery = (p: Vec2): boolean => {
+  if (CEMETERY.length <= 2) return false;
+  if (inPoly(p, CEMETERY)) return true;
+  return centre(CEMETERY)[0] < MAP.x + 4 && p[0] < MAP.x + 122 && Math.abs(p[1] - centre(CEMETERY)[1]) < 8;
+};
+const inPeoplesWay = (x: number, y: number): boolean => !!PW && x >= PW.box[0] && x <= PW.box[2] && y >= PW.box[1] - PW.h && y <= PW.box[3];
+export function gfsAt(x: number, y: number): GfsFeature | null {
+  const p: Vec2 = [x, y];
   if (Math.hypot(x - FIST[0], y - FIST[1] + 6) < 8) return "fist";
   if (Math.hypot(x - FIST2[0], y - FIST2[1] + 6) < 8) return "fist2";
   if (Math.hypot(x - MURAL[0], y - MURAL[1] + 4) < 9) return "mural";
   if (NAMES && y > NAMES.y0 && y < NAMES.y1 && Math.abs(x - chicagoX(y)) < NAMES.w / 2 + 0.4) return "names";
   if (Math.abs(x - LISTEN[0]) < 20 && Math.abs(y - LISTEN[1]) < 3.5) return "listen";
   if (LOT.length > 2 && inPoly(p, LOT)) return "lot";
-  for (const [f, b] of PLACES) if (x >= b.box[0] && x <= b.box[2] && y >= b.box[1] - b.h - 12 && y <= b.box[3]) return f;
-  return null;
-}
-function gfsAreas(x: number, y: number, p: Vec2): GfsFeature | null {
-  if (CEMETERY.length > 2 && (inPoly(p, CEMETERY) || (center(CEMETERY)[0] < MAP.x + 4 && x < MAP.x + 122 && Math.abs(y - center(CEMETERY)[1]) < 8))) return "cemetery";
+  const place = placeAt(x, y);
+  if (place !== null) return place;
+  if (inCemetery(p)) return "cemetery";
   if (GARDEN.length > 2 && inPoly(p, GARDEN)) return "flowers";
-  if (PW && x >= PW.box[0] && x <= PW.box[2] && y >= PW.box[1] - PW.h && y <= PW.box[3]) return "peoplesway";
+  if (inPeoplesWay(x, y)) return "peoplesway";
   if (SQUARE.length > 2 && inPoly(p, SQUARE)) return "square";
   return null;
 }
-export function gfsAt(x: number, y: number): GfsFeature | null {
-  const p: Vec2 = [x, y];
-  return gfsMarks(x, y, p) ?? gfsAreas(x, y, p);
-}
-export const GFS_CENTER: Vec2 = FIST;
+export const GFS_CENTRE: Vec2 = FIST;
 
 const QUIET = { stroke: "#4a3f45", weight: 0.6 };
 // The raised fist on its plinth, its base at (0, 0).
@@ -258,7 +264,7 @@ const FLOWER_COLS = ["#c0392b", "#e7b416", "#8e44ad", "#f2f2f2", "#d35400", "#e8
 // The round raised island in the middle of 38th and Chicago (OSM's memorial
 // area round the fist): a curb ring, soil, and rings of flowers.
 function island(v: View): Drawing {
-  const c = SQUARE.length > 2 ? center(SQUARE) : FIST;
+  const c = SQUARE.length > 2 ? centre(SQUARE) : FIST;
   const r = SQUARE.length > 2 ? Math.max(4, SQUARE.reduce((m, p) => m + Math.hypot(p[0] - c[0], p[1] - c[1]), 0) / SQUARE.length) : 5.5;
   const blooms: Drawing[] = [];
   for (const [rr, n, off] of [[r - 1.35, 22, 0], [r - 2.4, 14, 0.5], [r - 3.3, 8, 0.2]] as const) {
@@ -335,8 +341,8 @@ export function gfs(v: View): Drawing {
     }
   }
   const keepers = [[-8, 7], [7, 8], [-3, 11], [10, -2], [-10, -1]];
-  const pc = PW ? center(PW.ring) : FIST;
-  const cc = center(CEMETERY);
+  const pc = PW ? centre(PW.ring) : FIST;
+  const cc = centre(CEMETERY);
   return [
     flowers,
     stones,
@@ -350,7 +356,7 @@ export function gfs(v: View): Drawing {
     // quiet labels
     v.text("George Floyd Square", { x: FIST[0], y: FIST[1] + 17 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", halo: "#4a3f45", overlay: true }),
     v.text("Listen 2 Us Studio", { x: LISTEN[0], y: LISTEN[1] }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
-    LOT.length > 2 && v.text("Paved lot", { x: center(LOT)[0] - 2, y: center(LOT)[1] + 8 }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
+    LOT.length > 2 && v.text("Paved lot", { x: centre(LOT)[0] - 2, y: centre(LOT)[1] + 8 }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
     PW && v.text("The People's Way", { x: pc[0], y: PW.box[1] - PW.h - 4 }, { size: 6, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
     CEMETERY.length > 2 && cc[0] < MAP.x + 4 && [
       v.roundRect(MAP.x + 2, cc[1] - 7, 118, 14, 7, { fill: "#f4ead5", stroke: "#4a3f45", weight: 0.8 }),
@@ -363,7 +369,7 @@ export function gfs(v: View): Drawing {
 // Boxes the name signs keep clear of: the memorial circle and its fists, and
 // the square's own quiet labels.
 export function gfsKeepClear(): (readonly [number, number, number, number])[] {
-  const pc = PW ? center(PW.ring) : FIST;
+  const pc = PW ? centre(PW.ring) : FIST;
   const lbl = (x: number, y: number, text: string, size: number): [number, number, number, number] => {
     const hw = (text.length * size * 0.6) / 2 + 2;
     return [x - hw, y - size * 0.8, x + hw, y + size * 0.8];
@@ -373,7 +379,7 @@ export function gfsKeepClear(): (readonly [number, number, number, number])[] {
     [FIST2[0] - 8, FIST2[1] - 16, FIST2[0] + 8, FIST2[1] + 6],
     lbl(FIST[0], FIST[1] + 17, "George Floyd Square", 8),
     lbl(LISTEN[0], LISTEN[1], "Listen 2 Us Studio", 4.4),
-    ...(LOT.length > 2 ? [lbl(center(LOT)[0] - 2, center(LOT)[1] + 8, "Paved lot", 4.4)] : []),
+    ...(LOT.length > 2 ? [lbl(centre(LOT)[0] - 2, centre(LOT)[1] + 8, "Paved lot", 4.4)] : []),
     ...(PW ? [lbl(pc[0], PW.box[1] - PW.h - 4, "The People's Way", 6)] : []),
   ];
 }

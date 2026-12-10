@@ -6,93 +6,148 @@ import { LANDMARKS, MGM_BUILDING, TACO_COUNT } from "./street-data-tea.js";
 import { BARN_BUILDING, SHOP_IDS } from "./street-sim-tea.js";
 import type { Bus, Car, Person } from "./street-sim-logic-tea.js";
 import { LINES, initBuses, initCars, initPeople, stepBuses, stepCars, stepPeople } from "./street-sim-logic-tea.js";
-import { CLOSED_EDGES, CLOSED_NODES, T_END, UNITS, UNIT_SAY, busBlocked, parade, paradeSkip, unitCard, streetClosed, unitPositions } from "./street-parade-tea.js";
+import { EVENTS } from "./street-event-list-tea.js";
+import { clockOf, inSeason, mergeTraffic } from "./street-events-tea.js";
+import type { EventClock, EventRun, EventTraffic, EventView, MapEvent } from "./street-events-tea.js";
 import { SPECIES_SAY, BIRDS, island, lakeLife, reeds } from "./street-birds-tea.js";
 import { MURAL_IMAGES, WALLS, muralBands, muralById, muralMd, muralTiles, muralsOf, placeTiles } from "./street-murals-art-tea.js";
 import { GFS_CARDS, gfs, gfsAt, gfsGround, gfsKeepClear } from "./street-gfs-tea.js";
 import { shopNight, shopSignReqs, shopsAt, shopsLive, shopsStanding } from "./street-shops-tea.js";
 import type { GfsFeature } from "./street-gfs-tea.js";
 import { PIERS } from "./street-local-tea.js";
-import { CLOSE as FAIR_CLOSE, SETUP as FAIR_SETUP, fairAt, fairLive, fairSettled, fairStaged, fairStatic } from "./street-fair-tea.js";
 import { parkGames, parkKids, PARK_FEATURES, PARK_STANDING_EXTRAS, parkAt, parkGround, parkStanding } from "./street-park-tea.js";
-import { headlights, nightPic, people, signalState, signals, STOP_SIGNS, stopSigns, vehicles } from "./street-live-tea.js";
+import { DINO_CARD, DINO_SAY, dinoAt, dinoLive } from "./street-dino-tea.js";
+import { SEASON_NAMES, SUMMER, WINTER, nextSeason, seasonOf, seasonOfMonth } from "./street-season-tea.js";
+import type { Season } from "./street-season-tea.js";
+import { headlights, nightLights, people, signalState, signals, STOP_SIGNS, stopSigns, vehicles } from "./street-live-tea.js";
 import {
   BLDS, HAND, busStopAt, signBoxes, isMuralHouse, parkingLots, setSignInputs, streetNameLabels, LAKE_C, LAKE_ST, LINE, MAP, MAP_CLIP, ROUND, STREET_PX, TREES_P,
-  EMPTY_LOT_PX, LAND_PX, PARKING_PX, canopy, furniture, ground, hills, inPoly, marketDecor, isHouse, moonPuppet, standing, streets, sunPuppet, toPx,
+  EMPTY_LOT_PX, LAKE_BOX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, standing, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
-import type { Bld, StandingExtra, TreeP } from "./street-art-tea.js";
+import type { Bld, Box, StandingExtra, TreeP } from "./street-art-tea.js";
+import { plainBld } from "./street-front-tea.js";
+import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } from "./street-key-tea.js";
 
-// The canvas is only the map: a fixed viewport the page scales to the window.
-// (canvas-loop fixes the canvas size when the module loads, so the viewport is
-// one landscape size and the page letterboxes it.)
-export const VW = 1440;
-export const VH = 900;
+// The canvas is the map: a fixed 1440 x 900 drawing the page scales to its
+// column. A host that crops the canvas (the box's full screen did) tells the
+// sketch, with the `viewport` param, which top-left part of the canvas is on
+// screen: the camera centres in it and the buttons and the key keep to its
+// corners and bottom. The gallery page shows the whole canvas.
+// Note: /_content/map/notes/Map_Interaction.doc.card
+export const VW = CANVAS_W;
+export const VH = CANVAS_H;
 export const canvas = { width: VW, height: VH };
+// Note: /_content/map/notes/Map_Interaction.doc.card
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to pan, pinch to zoom" };
 
-// The page's key (pagejs/ui.js) drives these through the figure's setParam.
-// The zoom buttons and the night, parade and fair buttons are v.buttons on the map.
-// the mural photos (street-murals-tea.ts), for the mural tiles and cards
+// Everything around the map is on it: zoom (top right), night, the season
+// and the events (top left; street-event-list-tea.ts lists them), the key and
+// the favourites (bottom left, as v.buttons; the key panel is drawn by
+// street-key-tea.ts). The params are the embed's and the tests' hooks. The
+// box's version also had a full-screen button, honored by its mount factory;
+// a gallery page mounts the module directly, so the button is gone.
+// the mural photos (street-murals-tea.ts), for the mural tiles and cards.
+// The overview pictures (overview/, bbx trick map-overview) are no longer shown:
+// zoomed all the way out, the still picture below covers the map the same way.
+// Note: /_content/map/notes/Flat_Map.doc.card
 export const images = { ...MURAL_IMAGES };
 
 export const params = {
   highlight: { type: "text", default: "none", label: "Highlight", panel: false },
-  favorites: { type: "boolean", default: false, label: "Local favorites", panel: false },
-  favorite: { type: "text", default: "", label: "Open a favorite", panel: false },
+  favourites: { type: "boolean", default: false, label: "Local favorites", panel: false },
+  favourite: { type: "text", default: "", label: "Open a favorite", panel: false },
   view: { type: "text", default: "", label: "View (zoom, x, y in map px)", panel: false },
+  // Note: /_content/map/notes/Seasons.doc.card
+  // the season to open in; empty opens in today's (u.today: the viewer's
+  // local date, or a headless run's --date)
+  season: { type: "text", default: "", label: "Season (spring, summer, fall or winter)", panel: false },
+  // Note: /_content/map/notes/Map_Interaction.doc.card
+  // the part of the canvas on screen, "<width> <height>" from its top-left corner (set by a host that crops the canvas; empty is all of it)
+  viewport: { type: "text", default: "", label: "Viewport (set by the page)", panel: false },
 } as const satisfies ParamsDecl;
 // a button's zoom eases from one camera to the next
 interface Glide { readonly from: Cam; readonly to: Cam; readonly t0: number }
 const GLIDE_T = 0.28;
-export interface Cam { readonly z: number; readonly cx: number; readonly cy: number }
-const VC: Vec2 = [VW / 2, VH / 2];
+// The viewport: the part of the canvas on screen, from its top-left corner
+// (all of it but in full screen). The camera carries it.
+// Note: /_content/map/notes/Map_Interaction.doc.card
+export interface Vp { readonly vw: number; readonly vh: number }
+export interface Cam extends Vp { readonly z: number; readonly cx: number; readonly cy: number }
+const VP0: Vp = { vw: VW, vh: VH };
+const vcOf = (vp: Vp): Vec2 => [vp.vw / 2, vp.vh / 2];
+// the viewport param: "<w> <h>", each within the canvas; anything else is the whole canvas
+function vpOf(s: string): Vp {
+  const [w, h] = s.trim().split(/\s+/).map(Number);
+  return w !== undefined && h !== undefined && w >= 200 && h >= 200 ? { vw: Math.min(VW, Math.round(w)), vh: Math.min(VH, Math.round(h)) } : VP0;
+}
 // zoom levels sit on the renderer's 2^(1/4) scale steps, so a kept picture
 // is rastered at exactly its level (fit-all is the largest step that fits)
-const ZFIT = Math.pow(2, Math.floor(Math.log2(Math.min(VW / MAP.w, VH / MAP.h)) * 4) / 4);
-const ZLEVELS = [ZFIT, Math.SQRT1_2, 1, Math.SQRT2, 2, 2 * Math.SQRT2, 4, 4 * Math.SQRT2].filter((z, i, a) => i === 0 || z > (a[0] ?? 0) * 1.15);
-function clampCam(c: Cam): Cam {
-  const z = Math.max(ZFIT, Math.min(4 * Math.SQRT2, c.z));
-  const hw = VW / 2 / z;
-  const hh = VH / 2 / z;
+const zfitOf = (vp: Vp): number => Math.pow(2, Math.floor(Math.log2(Math.min(vp.vw / MAP.w, vp.vh / MAP.h)) * 4) / 4);
+const zlevelsOf = (vp: Vp): number[] => [zfitOf(vp), Math.SQRT1_2, 1, Math.SQRT2, 2, 2 * Math.SQRT2, 4, 4 * Math.SQRT2].filter((z, i, a) => i === 0 || z > (a[0] ?? 0) * 1.15);
+function clampCam(c: { readonly z: number; readonly cx: number; readonly cy: number }, vp: Vp): Cam {
+  const z = Math.max(zfitOf(vp), Math.min(4 * Math.SQRT2, c.z));
+  const hw = vp.vw / 2 / z;
+  const hh = vp.vh / 2 / z;
   const cx = hw * 2 >= MAP.w ? MAP.x + MAP.w / 2 : Math.max(MAP.x + hw, Math.min(MAP.x + MAP.w - hw, c.cx));
   const cy = hh * 2 >= MAP.h ? MAP.y + MAP.h / 2 : Math.max(MAP.y + hh, Math.min(MAP.y + MAP.h - hh, c.cy));
-  return { z, cx, cy };
+  return { z, cx, cy, vw: vp.vw, vh: vp.vh };
 }
+// the renderer's scale step nearest z: 2^(k/4)
+const stepOf = (z: number): number => Math.pow(2, Math.round(Math.log2(z) * 4) / 4);
+const PINCH_END = 0.25;
 // zoom by a factor about a viewport point, to any scale (pinch)
-function zoomFree(c: Cam, k: number, x: number, y: number): Cam {
-  const z = Math.max(ZFIT, Math.min(4 * Math.SQRT2, c.z * k));
+const zoomFree = (c: Cam, k: number, x: number, y: number): Cam => zoomAbout(c, c.z * k, x, y);
+// zoom to a scale about a viewport point
+function zoomAbout(c: Cam, zz: number, x: number, y: number): Cam {
+  const z = Math.max(zfitOf(c), Math.min(4 * Math.SQRT2, zz));
   const p = toMap(x, y, c);
-  return clampCam({ z, cx: p[0] - (x - VC[0]) / z, cy: p[1] - (y - VC[1]) / z });
+  const vc = vcOf(c);
+  return clampCam({ z, cx: p[0] - (x - vc[0]) / z, cy: p[1] - (y - vc[1]) / z }, c);
 }
 // zoom by a factor about a viewport point, snapped to the nearest preset level (buttons)
 function zoomCam(c: Cam, k: number, x: number, y: number): Cam {
   const want = c.z * k;
   let best = c.z;
-  for (const z of ZLEVELS) if (Math.abs(Math.log(z / want)) < Math.abs(Math.log(best / want))) best = z;
+  const levels = zlevelsOf(c);
+  for (const z of levels) if (Math.abs(Math.log(z / want)) < Math.abs(Math.log(best / want))) best = z;
   if (best === c.z && Math.abs(Math.log(k)) > 0.08) {
-    const i = ZLEVELS.indexOf(c.z);
-    best = ZLEVELS[Math.max(0, Math.min(ZLEVELS.length - 1, (i === -1 ? 2 : i) + (k > 1 ? 1 : -1)))] ?? c.z;
+    const i = levels.indexOf(c.z);
+    best = levels[Math.max(0, Math.min(levels.length - 1, (i === -1 ? 2 : i) + (k > 1 ? 1 : -1)))] ?? c.z;
   }
   const p = toMap(x, y, c);
-  return clampCam({ z: best, cx: p[0] - (x - VC[0]) / best, cy: p[1] - (y - VC[1]) / best });
+  const vc = vcOf(c);
+  return clampCam({ z: best, cx: p[0] - (x - vc[0]) / best, cy: p[1] - (y - vc[1]) / best }, c);
 }
-const toMap = (x: number, y: number, c: Cam): Vec2 => [(x - VC[0]) / c.z + c.cx, (y - VC[1]) / c.z + c.cy];
-const toScr = (x: number, y: number, c: Cam): Vec2 => [(x - c.cx) * c.z + VC[0], (y - c.cy) * c.z + VC[1]];
+const toMap = (x: number, y: number, c: Cam): Vec2 => [(x - c.vw / 2) / c.z + c.cx, (y - c.vh / 2) / c.z + c.cy];
+const toScr = (x: number, y: number, c: Cam): Vec2 => [(x - c.cx) * c.z + c.vw / 2, (y - c.cy) * c.z + c.vh / 2];
+// The key panel is drawn for the whole canvas and placed at the bottom of the
+// viewport, shrunk to its width when it is narrower: s its scale, dy its shift.
+const keyFit = (vp: Vp): { s: number; dy: number } => { const s = Math.min(1, vp.vw / VW); return { s, dy: vp.vh - VH * s }; };
+const toKey = (x: number, y: number, vp: Vp): Vec2 => { const f = keyFit(vp); return [x / f.s, (y - f.dy) / f.s]; };
 
 type HL = { readonly k: "none" } | { readonly k: "murals" } | { readonly k: "years"; readonly a: number; readonly b: number } | { readonly k: "houses" } | { readonly k: "special" } | { readonly k: "trees"; readonly g: number };
 type Sel = { readonly k: "lot"; readonly i: number; readonly land: boolean } | { readonly k: "bld"; readonly i: number } | { readonly k: "tree"; readonly i: number } | { readonly k: "lm"; readonly i: number }
   | { readonly k: "bird"; readonly sp: string; readonly x: number; readonly y: number } | { readonly k: "gfs"; readonly f: GfsFeature; readonly x: number; readonly y: number }
   | { readonly k: "mural"; readonly id: string; readonly x: number; readonly y: number }
   | { readonly k: "lot0"; readonly x: number; readonly y: number } | { readonly k: "shop"; readonly title: string; readonly lines: readonly string[]; readonly x: number; readonly y: number } | { readonly k: "park"; readonly id: string; readonly x: number; readonly y: number }
-  | { readonly k: "bus"; readonly i: number; readonly x: number; readonly y: number } | { readonly k: "unit"; readonly i: number; readonly x: number; readonly y: number } | null;
+  | { readonly k: "bus"; readonly i: number; readonly x: number; readonly y: number }
+  // an event's card: a moving thing's (i, the event's card index) or a fixed thing's (its title and lines)
+  | { readonly k: "event"; readonly id: string; readonly i?: number; readonly title?: string; readonly lines?: readonly string[]; readonly x: number; readonly y: number } | null;
 export interface Model {
   readonly t: number; readonly cars: readonly Car[]; readonly buses: readonly Bus[]; readonly people: readonly Person[];
-  readonly night: boolean; readonly nightT: number; readonly nt: number; readonly paradeT0: number; readonly fairUp: number; readonly fairDown: number;
-  readonly lm: boolean;
-  readonly hl: HL; readonly drag: number | null; readonly sel: Sel; readonly barT: number;
+  readonly night: boolean; readonly nightT: number; readonly nt: number;
+  // the running events, by id (street-events-tea.ts)
+  readonly events: Readonly<Record<string, EventRun>>;
+  // lm: the favourites shown; key: the key panel open. drag: the year a drag
+  // on the key's year bar started at (null when none), dragEnd its other end;
+  // barT: when the bar was last pressed (two presses within 0.4 s clear).
+  readonly lm: boolean; readonly key: boolean;
+  readonly hl: HL; readonly drag: number | null; readonly dragEnd: number; readonly sel: Sel; readonly barT: number;
   readonly hover: string | null; readonly hx: number; readonly hy: number;
-  readonly moveT: number; readonly simDt: number; readonly glide: Glide | null;
+  readonly moveT: number; readonly simDt: number; readonly glide: Glide | null; readonly season: Season;
   readonly cam: Cam; readonly press: { readonly x: number; readonly y: number; readonly cx: number; readonly cy: number; readonly moved: boolean } | null;
+  // the last pinch: where and when, so the zoom settles on a scale step once it ends
+  readonly pinch: { readonly x: number; readonly y: number; readonly t: number } | null;
 }
 
 const N_CARS = 110;
@@ -100,8 +155,10 @@ const N_PEOPLE = 46;
 const N_GW = 22; // riders on the Greenway trail
 export function init(u: Util<typeof params>): Model {
   const rand = (): number => u.random();
-  return { t: 0, cars: initCars(N_CARS, rand), buses: initBuses(), people: initPeople(N_PEOPLE, N_GW, rand), night: false, nightT: -100, nt: 0, paradeT0: PARADE_OFF, fairUp: -1, fairDown: -1, lm: false, hl: { k: "none" }, drag: null, sel: null, barT: -10, hover: null, hx: 0, hy: 0, press: null, moveT: -10, simDt: 0, glide: null,
-    cam: clampCam({ z: Math.SQRT2, cx: LAKE_C[0], cy: LAKE_C[1] - 120 }) };
+  return { t: 0, cars: initCars(N_CARS, rand), buses: initBuses(), people: initPeople(N_PEOPLE, N_GW, rand), night: false, nightT: -100, nt: 0, events: {}, lm: false, key: false, hl: { k: "none" }, drag: null, dragEnd: 0, sel: null, barT: -10, hover: null, hx: 0, hy: 0, press: null, pinch: null, moveT: -10, simDt: 0, glide: null,
+    // Note: /_content/map/notes/Seasons.doc.card
+    season: u.params.season === "" ? seasonOfMonth(Number(u.today.slice(5, 7)) - 1) : seasonOf(u.params.season),
+    cam: clampCam({ z: Math.SQRT2, cx: LAKE_C[0], cy: LAKE_C[1] - 120 }, vpOf(u.params.viewport)) };
 }
 
 const BLD_BY_I = new Map(BLDS.map((b) => [b.i, b]));
@@ -125,7 +182,7 @@ function bldAt(x: number, y: number): Bld | null {
   }
   return null;
 }
-const inMapArea = (x: number, y: number): boolean => x >= 0 && x <= VW && y >= 0 && y <= VH;
+const inMapArea = (x: number, y: number, vp: Vp): boolean => x >= 0 && x <= vp.vw && y >= 0 && y <= vp.vh;
 
 // ── the info card ────────────────────────────────────────────────────────────
 
@@ -140,9 +197,10 @@ function kindWord(b: Bld): string {
     case "store": case "": case "label": case "ramp": case "midtown": return b.info?.k ?? (b.kind === 1 ? "Garage" : "Building");
   }
 }
-// ── local favorites ────────────────────────────────────────────────────────
+// ── local favourites ────────────────────────────────────────────────────────
 
 const LM_COL: Record<string, string> = { taco: "#f28f3b", market: "#e63946", cafe: "#8a5a35", arts: "#7b61c9", shop: "#2ea3db", church: "#6b5a70", cute: "#ff5fa2" };
+// mx, my: the marker, moved apart from its neighbors once while the module loads
 interface LmP { readonly i: number; readonly n: string; readonly c: string; readonly x: number; readonly y: number; mx: number; my: number; readonly b: readonly string[]; readonly l: readonly string[]; readonly src: string }
 const LMS: LmP[] = LANDMARKS.map((l, i) => {
   const [x, y] = toPx(l.x / 2, l.y / 2);
@@ -172,44 +230,47 @@ for (let pass = 0; pass < 6; pass++) {
 for (const l of LMS) l.my = Math.max(MAP.y + 9, l.my);
 const lmAt = (x: number, y: number): LmP | null => LMS.find((l) => Math.hypot(l.mx - x, l.my - y) < 7.5) ?? null;
 // at night most people go home: the streets are nearly empty late
-const activeOf = (nt: number): number => Math.round((N_PEOPLE + N_GW) * (1 - 0.85 * nt));
+// fewer people out in winter (Note: /_content/map/notes/Seasons.doc.card)
+const activeOf = (nt: number, season: Season = SUMMER): number => Math.round((N_PEOPLE + N_GW) * (1 - 0.85 * nt) * (season === WINTER ? 0.45 : 1));
 
-interface Card { title: string; lines: string[] }
-function busCard(i: number, m?: DeepReadonly<Model>): Card | null {
-  const b = m?.buses[i];
+type CardText = { title: string; lines: string[] } | null;
+type SelOf<K extends NonNullable<Sel>["k"]> = Extract<NonNullable<Sel>, { k: K }>;
+const SAY_BY_SP = new Map(Object.entries(SPECIES_SAY));
+function busCard(sel: SelOf<"bus">, m?: DeepReadonly<Model>): CardText {
+  const b = m?.buses[sel.i];
   const l = LINES[b?.r ?? -1];
   if (!b || !l) return null;
-  const next = l.stops.find((st, k) => k > b.lastStop && st.s > b.s - 1);
+  const next = l.stops.find((st, i) => i > b.lastStop && st.s > b.s - 1);
   return { title: l.ref === "B" || l.ref === "D" ? `${l.ref} Line bus` : `Route ${l.ref} bus`, lines: [...one(l.name), ...(next && next.n !== "" ? [`Next stop: ${next.n}`] : []), "A simulated bus on the real route"] };
 }
-function birdCard(who: string): Card | null {
-  const sp = Object.entries(SPECIES_SAY).find(([k]) => k === who)?.[1];
+function birdCard(sel: SelOf<"bird">): CardText {
+  const sp = SAY_BY_SP.get(sel.sp);
   return sp ? { title: sp.name, lines: [...one(sp.line, 40), ...one(`Seen at Powderhorn: ${sp.src.replace(/\s*https?:\/\/\S+/g, "")}`, 40), "This one is drawn by the sketch."] } : null;
 }
-function parkCard(id: string): Card | null {
-  const f = PARK_FEATURES.find((q) => q.id === id);
+function parkCard(sel: SelOf<"park">): CardText {
+  const f = PARK_FEATURES.find((q) => q.id === sel.id);
   return f ? { title: f.title, lines: f.lines.flatMap((l) => one(l, 40)) } : null;
 }
-function unitCardText(i: number): Card | null {
-  if (!UNITS[i]) return null;
-  const c = unitCard(i);
-  return { title: c.title, lines: c.lines.flatMap((l) => one(l, 44)) };
+function eventCard(sel: SelOf<"event">): CardText {
+  const ev = EVENTS.find((e) => e.id === sel.id);
+  const c = sel.i !== undefined ? ev?.card?.(sel.i) ?? null : sel.title !== undefined ? { title: sel.title, lines: sel.lines ?? [] } : null;
+  return c ? { title: c.title, lines: c.lines.flatMap((l) => one(l, 44)) } : null;
 }
-function lotCard(land: boolean): Card {
-  return land
+function lotCard(sel: SelOf<"lot">): CardText {
+  return sel.land
     ? { title: "Commercial land", lines: ["No building on county records.", "Often a parking lot here, but the", "county record doesn't say."] }
     : { title: "Parking lot", lines: ["A surface lot mapped in OpenStreetMap."] };
 }
-function lmCard(i: number): Card | null {
-  const l = LMS[i];
+function lmCard(sel: SelOf<"lm">): CardText {
+  const l = LMS[sel.i];
   if (!l) return null;
   return { title: l.n, lines: [...l.b.flatMap((t) => one(t)), ...l.l.flatMap((t) => one(t)), ...one(`Source: ${l.src}`)] };
 }
-const TREE_KINDS: Record<number, string> = { 9: "cottonwood (a poplar)", 1: "pine, spruce or other conifer", 2: "maple", 3: "oak", 4: "ash", 5: "elm", 6: "linden", 7: "flowering tree", 8: "other broadleaf" };
-const treeSrcLine = (src: string): string =>
-  src === "local" ? "A big one, between two back yards (local knowledge)" : src === "inventory" ? "From the park board's tree count (2016)" : src === "planting" ? "On the park board's spring 2022 planting list" : "Mapped in OpenStreetMap";
-function treeCard(i: number): Card | null {
-  const t = TREE_BY_I.get(i);
+const TREE_KINDS: Record<number, string> = { 10: "willow", 9: "cottonwood (a poplar)", 1: "pine, spruce or other conifer", 2: "maple", 3: "oak", 4: "ash", 5: "elm", 6: "linden", 7: "flowering tree", 8: "other broadleaf" };
+const treeSource = (t: TreeP): string =>
+  t.note !== undefined ? t.note : t.src === "local" ? "A big one, between two back yards (local knowledge)" : t.src === "inventory" ? "From the park board's tree count (2016)" : t.src === "planting" ? "On the park board's spring 2022 planting list" : "Mapped in OpenStreetMap";
+function treeCard(sel: SelOf<"tree">): CardText {
+  const t = TREE_BY_I.get(sel.i);
   if (!t) return null;
   return {
     title: t.sp === "" ? "A tree" : t.sp,
@@ -217,20 +278,21 @@ function treeCard(i: number): Card | null {
       ...(t.g > 0 ? [`Kind: ${TREE_KINDS[t.g] ?? "tree"}`] : []),
       ...(t.dbh > 0 ? [`Trunk ${t.dbh} inches across`] : []),
       ...(t.cond !== "" ? [`Condition: ${t.cond}`] : []),
-      treeSrcLine(t.src),
+      treeSource(t),
       ...(t.moved >= 2 ? [`Drawn ${t.moved.toFixed(1)} m back from its mapped spot, off the road`] : []),
     ],
   };
 }
-function poiLines(p: NonNullable<NonNullable<Bld["info"]>["p"]>[number], k: number, n: number, title: string): string[] {
-  const out: string[] = [];
-  if (n > 1 || p.n !== title) out.push(`${k === 0 && n === 1 ? "" : "• "}${p.n}${p.t ? ` (${p.t})` : ""}`);
-  if (p.cu) out.push(`  Food: ${p.cu}`);
-  if (p.oh) out.push(`  Open: ${p.oh}`);
-  if (p.w) out.push(p.w);
-  return out;
+type Poi = NonNullable<NonNullable<Bld["info"]>["p"]>[number];
+function poiLines(lines: string[], pois: readonly Poi[], title: string): void {
+  for (const [k, p] of pois.entries()) {
+    if (pois.length > 1 || p.n !== title) lines.push(`${k === 0 && pois.length === 1 ? "" : "• "}${p.n}${p.t ? ` (${p.t})` : ""}`);
+    if (p.cu) lines.push(`  Food: ${p.cu}`);
+    if (p.oh) lines.push(`  Open: ${p.oh}`);
+    if (p.w) lines.push(p.w);
+  }
 }
-function bldCard(i: number): Card | null {
+function bldCard(i: number): CardText {
   if (isMuralHouse(i)) return { title: "Mural-covered house", lines: ["A private home whose walls are covered in murals: masks and a rainbow eye on the gable, dripping jellyfish, a large portrait and a tiger, and striped siding at the back.", "It shares an outdoor patio, with tables and chairs, with Reverie next door.", "Source: local knowledge."] };
   if (i === BARN_BUILDING) return { title: "The Barn", lines: ["A red garage with a loft, called the barn"] };
   const b = BLD_BY_I.get(i);
@@ -244,21 +306,21 @@ function bldCard(i: number): Card | null {
   if (b.note !== "") lines.push(...one(b.note.replace(/^Looked up from the address: (.*)$/, "Looked up from the address. Source: $1"), 40));
   const addr = pois[0]?.a ?? b.info?.a;
   if (addr) lines.push(addr);
-  for (const [k, p] of pois.entries()) lines.push(...poiLines(p, k, pois.length, title));
+  poiLines(lines, pois, title);
   return { title, lines };
 }
-function cardText(sel: NonNullable<Sel>, m?: DeepReadonly<Model>): Card | null {
+function cardText(sel: NonNullable<Sel>, m?: DeepReadonly<Model>): CardText {
   switch (sel.k) {
-    case "bus": return busCard(sel.i, m);
-    case "bird": return birdCard(sel.sp);
+    case "bus": return busCard(sel, m);
+    case "bird": return birdCard(sel);
     case "gfs": return GFS_CARDS[sel.f];
     case "shop": return { title: sel.title, lines: sel.lines.flatMap((l) => one(l, 40)) };
-    case "park": return parkCard(sel.id);
+    case "park": return parkCard(sel);
     case "lot0": return { title: "Empty lot", lines: ["The house and garage were torn down;", "it's a dirt field now (local knowledge)."] };
-    case "unit": return unitCardText(sel.i);
-    case "lot": return lotCard(sel.land);
-    case "lm": return lmCard(sel.i);
-    case "tree": return treeCard(sel.i);
+    case "event": return eventCard(sel);
+    case "lot": return lotCard(sel);
+    case "lm": return lmCard(sel);
+    case "tree": return treeCard(sel);
     case "mural": return null;
     case "bld": return bldCard(sel.i);
   }
@@ -296,7 +358,7 @@ function cardMd(v: View, sel: NonNullable<Sel>, m: DeepReadonly<Model>): string 
 // where a card points, in map px
 function cardAnchor(sel: NonNullable<Sel>): Vec2 {
   if (sel.k === "mural") return [sel.x, sel.y];
-  if (sel.k === "bus" || sel.k === "unit" || sel.k === "bird" || sel.k === "gfs" || sel.k === "lot0" || sel.k === "park" || sel.k === "shop") return [sel.x, sel.y];
+  if (sel.k === "bus" || sel.k === "event" || sel.k === "bird" || sel.k === "gfs" || sel.k === "lot0" || sel.k === "park" || sel.k === "shop") return [sel.x, sel.y];
   if (sel.k === "lot") {
     const r = (sel.land ? LAND_PX : PARKING_PX)[sel.i] ?? [];
     return [r.reduce((a, p) => a + p[0], 0) / Math.max(1, r.length), r.reduce((a, p) => a + p[1], 0) / Math.max(1, r.length)];
@@ -314,50 +376,74 @@ const cardKey = (sel: NonNullable<Sel>): string => `card-${sel.k}-${"i" in sel ?
 // ── update ───────────────────────────────────────────────────────────────────
 
 const KIND_SAY = { walk: "Someone out for a walk", dog: "Someone walking a dog", bike: "Someone on a bike", family: "A grown-up and a child out walking" } as const;
-interface Moving { s: string; x: number; y: number; bus: number; unit?: number; bird?: string }
-function movingBird(m: DeepReadonly<Model>, id: string, i: number): Moving | null {
-  const sp = id === "hawk" ? "hawk" : id.startsWith("crow") ? "crow" : BIRDS[i]?.sp;
+// the running events with their clocks at time t
+const runningAt = (events: DeepReadonly<Model>["events"], t: number): { ev: MapEvent; c: EventClock }[] =>
+  EVENTS.flatMap((ev) => { const r = events[ev.id]; return r ? [{ ev, c: clockOf(r, t) }] : []; });
+const trafficOf = (running: readonly { ev: MapEvent; c: EventClock }[]): EventTraffic | null =>
+  mergeTraffic(running.flatMap(({ ev, c }) => { const tr = ev.traffic?.(c) ?? null; return tr ? [tr] : []; }));
+// the part of the map on screen, grown by `m` map px
+const viewBox = (cam: Cam, m: number): Box => {
+  const [x0, y0] = toMap(0, 0, cam);
+  const [x1, y1] = toMap(cam.vw, cam.vh, cam);
+  return [x0 - m, y0 - m, x1 + m, y1 + m];
+};
+const LIVE_MARGIN = 40;
+const viewOf = (cam: Cam): EventView => {
+  const [x0, y0] = toMap(0, 0, cam);
+  const [x1, y1] = toMap(cam.vw, cam.vh, cam);
+  return { x0, y0, x1, y1 };
+};
+interface MovingThing { s: string; x: number; y: number; bus: number; ev?: { id: string; i: number }; bird?: string; dino?: boolean }
+function birdMoving(m: DeepReadonly<Model>, id: string | undefined, i: number): MovingThing | null {
+  const key = id ?? "";
+  const sp = key === "hawk" ? "hawk" : key.startsWith("crow") ? "crow" : BIRDS[i]?.sp;
   return sp ? { s: SPECIES_SAY[sp].name, x: m.hx, y: m.hy, bus: -1, bird: sp } : null;
 }
-function movingParade(m: DeepReadonly<Model>, tg: string, i: number): Moving | null {
-  if (m.paradeT0 <= PARADE_OFF) return null;
-  if (tg === "pu-sun") return { s: "The Sun, brought across the lake by a flotilla of red canoes", x: m.hx, y: m.hy, bus: -1 };
-  const u = UNITS[i];
-  const pos = unitPositions(m.t - m.paradeT0)[i];
-  return u && pos ? { s: UNIT_SAY[u.kind], x: pos.x, y: pos.y - 12, bus: -1, unit: i } : null;
-}
-function movingBus(m: DeepReadonly<Model>, i: number): Moving | null {
-  const b = m.buses[i];
-  const l = LINES[b?.r ?? -1];
-  return b && l ? { s: l.ref === "B" || l.ref === "D" ? `METRO ${l.ref} Line bus` : `Route ${l.ref} bus`, x: b.x, y: b.y - 6, bus: i } : null;
-}
-function movingCar(m: DeepReadonly<Model>, i: number): Moving | null {
-  const c = m.cars.find((cc) => cc.id === i);
-  return c ? { s: "A car (simulated)", x: c.x, y: c.y - 5, bus: -1 } : null;
-}
-function movingPed(m: DeepReadonly<Model>, i: number): Moving | null {
-  const p = m.people[i];
-  return p ? { s: p.gw ? "Someone riding the Greenway" : p.elder && p.kind === "walk" ? "An older neighbor out for a walk" : KIND_SAY[p.kind], x: p.x, y: p.y - 10, bus: -1 } : null;
-}
-function movingOne(m: DeepReadonly<Model>, tg: string): Moving | null {
-  const [kind, id] = tg.split("-");
-  const i = Number(id);
-  if (kind === "bird") return movingBird(m, id ?? "", i);
-  if (kind === "pu") return movingParade(m, tg, i);
-  if (kind === "bus") return movingBus(m, i);
-  if (kind === "car") return movingCar(m, i);
-  if (kind === "ped") return movingPed(m, i);
-  return null;
-}
-function movingAt(m: DeepReadonly<Model>, targets: readonly string[]): Moving | null {
-  for (const tg of targets) {
-    const found = movingOne(m, tg);
-    if (found) return found;
+function eventMoving(m: DeepReadonly<Model>, tg: string, running: readonly { ev: MapEvent; c: EventClock }[]): MovingThing | null {
+  for (const { ev, c } of running) {
+    const h = ev.hover?.(tg, c, m.hx, m.hy) ?? null;
+    if (h) return h.card === null ? { s: h.say, x: h.x, y: h.y, bus: -1 } : { s: h.say, x: h.x, y: h.y, bus: -1, ev: { id: ev.id, i: h.card } };
   }
   return null;
 }
-function hoverText(x: number, y: number, lm: boolean, sx: number, sy: number): { s: string; x: number; y: number } | null {
-  if (!inMapArea(sx, sy)) return null;
+// a bus, a car or a person under the pointer
+function trafficMoving(m: DeepReadonly<Model>, kind: string | undefined, i: number): MovingThing | null {
+  if (kind === "bus") {
+    const b = m.buses[i];
+    const l = LINES[b?.r ?? -1];
+    if (b && l) return { s: l.ref === "B" || l.ref === "D" ? `METRO ${l.ref} Line bus` : `Route ${l.ref} bus`, x: b.x, y: b.y - 6, bus: i };
+  }
+  if (kind === "car") {
+    const c = m.cars.find((cc) => cc.id === i);
+    if (c) return { s: "A car (simulated)", x: c.x, y: c.y - 5, bus: -1 };
+  }
+  if (kind === "ped") {
+    const p = m.people[i];
+    if (p) return { s: p.gw ? "Someone riding the Greenway" : p.elder && p.kind === "walk" ? "An older neighbor out for a walk" : KIND_SAY[p.kind], x: p.x, y: p.y - 10, bus: -1 };
+  }
+  return null;
+}
+function movingAt(m: DeepReadonly<Model>, targets: readonly string[]): MovingThing | null {
+  const running = runningAt(m.events, m.t);
+  for (const tg of targets) {
+    const [kind, id] = tg.split("-");
+    const i = Number(id);
+    const bird = kind === "bird" ? birdMoving(m, id, i) : null;
+    if (bird) return bird;
+    const evm = eventMoving(m, tg, running);
+    if (evm) return evm;
+    // Note: /_content/map/notes/MayDay_Parade.doc.card
+    if (kind === "dino") {
+      const d = dinoAt(m.t);
+      if (d) return { s: DINO_SAY, x: d.p[0], y: d.p[1] - 18, bus: -1, dino: true };
+    }
+    const tr = trafficMoving(m, kind, i);
+    if (tr) return tr;
+  }
+  return null;
+}
+function hoverText(x: number, y: number, lm: boolean, sx: number, sy: number, vp: Vp): { s: string; x: number; y: number } | null {
+  if (!inMapArea(sx, sy, vp)) return null;
   if (lm) {
     const l = lmAt(x, y);
     if (l) return { s: l.n, x: l.mx, y: l.my - 7 };
@@ -378,131 +464,194 @@ function hoverText(x: number, y: number, lm: boolean, sx: number, sy: number): {
   return null;
 }
 
+// What a click on the map at (qx, qy) opens: the moving thing under it (mv),
+// or the fixed thing there, in this order; undefined for nothing.
+function clickSelFront(m: Model, qx: number, qy: number, mv: MovingThing | null): Sel | undefined {
+  if (mv && mv.bird !== undefined) return { k: "bird", sp: mv.bird, x: qx, y: qy };
+  if (mv?.dino === true) return { k: "shop", title: DINO_CARD.title, lines: [...DINO_CARD.lines], x: mv.x, y: mv.y + 4 };
+  const gf = gfsAt(qx, qy);
+  if (gf) return { k: "gfs", f: gf, x: qx, y: qy };
+  // a fixed thing of a running event
+  for (const { ev, c } of runningAt(m.events, m.t)) {
+    const fa = ev.at?.(qx, qy, c) ?? null;
+    if (fa) return { k: "event", id: ev.id, title: fa.title, lines: [...fa.lines], x: qx, y: qy };
+  }
+  const bs = busStopAt(qx, qy);
+  if (bs) return { k: "shop", title: bs.title, lines: [...bs.lines], x: bs.x, y: bs.y - 8 };
+  const sh = shopsAt(qx, qy);
+  if (sh) return { k: "shop", title: sh.title, lines: [...sh.lines], x: qx, y: qy };
+  const pk = parkAt(qx, qy);
+  if (pk) return { k: "park", id: pk, x: qx, y: qy };
+  if (EMPTY_LOT_PX.length > 2 && inPoly([qx, qy], EMPTY_LOT_PX)) return { k: "lot0", x: qx, y: qy };
+  return undefined;
+}
+function clickSelBack(qx: number, qy: number, mv: MovingThing | null): Sel | undefined {
+  if (mv && mv.ev !== undefined) return { k: "event", id: mv.ev.id, i: mv.ev.i, x: mv.x, y: mv.y + 10 };
+  if (mv && mv.bus >= 0) return { k: "bus", i: mv.bus, x: mv.x, y: mv.y + 6 };
+  const t = treeAt(qx, qy);
+  if (t) return { k: "tree", i: t.i };
+  const b = bldAt(qx, qy);
+  if (b) return { k: "bld", i: b.i };
+  const li = PARKING_PX.findIndex((r) => inPoly([qx, qy], r));
+  if (li !== -1) return { k: "lot", i: li, land: false };
+  const ci = LAND_PX.findIndex((r) => inPoly([qx, qy], r));
+  if (ci !== -1) return { k: "lot", i: ci, land: true };
+  return undefined;
+}
+// a card opens: its place is chosen, and the hover bubble goes
+const openCard = (m: Model, sel: Sel, u: Util<typeof params>): Model => { u.handled("open-card"); return { ...m, sel, hover: null }; };
 function clickAt(m: Model, x: number, y: number, targets: readonly string[], u: Util<typeof params>): Model {
   const cam = m.cam;
-  const msg = { targets };
   // a mural tile (the murals highlight)
   const mt = targets.find((t) => t.startsWith("mural-"));
-  if (mt) {
-    const w = WALLS.find((q) => q.m.id === mt.slice(6));
-    if (w) { u.handled("open-card"); return { ...m, sel: { k: "mural", id: w.m.id, x: (w.a[0] + w.c[0]) / 2, y: (w.a[1] + w.c[1]) / 2 }, hover: null }; }
+  const w = mt === undefined ? undefined : WALLS.find((q) => q.m.id === mt.slice(6));
+  if (w) return openCard(m, { k: "mural", id: w.m.id, x: (w.a[0] + w.c[0]) / 2, y: (w.a[1] + w.c[1]) / 2 }, u);
+  if (m.lm) {
+    const [lx, ly] = toMap(x, y, cam);
+    const l = lmAt(lx, ly);
+    if (l) return openCard(m, { k: "lm", i: l.i }, u);
   }
-      if (m.lm) {
-        const [lx, ly] = toMap(x, y, cam);
-        const l = lmAt(lx, ly);
-        if (l) { u.handled("open-card"); return { ...m, sel: { k: "lm", i: l.i }, hover: null }; }
-      }
-      if (inMapArea(x, y)) {
-        const [qx, qy] = toMap(x, y, cam);
-        const mv = movingAt(m, msg.targets);
-        if (mv && mv.bird !== undefined) { u.handled("open-card"); return { ...m, sel: { k: "bird", sp: mv.bird, x: qx, y: qy }, hover: null }; }
-        const gf = gfsAt(qx, qy);
-        if (gf) { u.handled("open-card"); return { ...m, sel: { k: "gfs", f: gf, x: qx, y: qy }, hover: null }; }
-        const fa = m.fairUp >= 0 ? fairAt(qx, qy) : null;
-        if (fa) { u.handled("open-card"); return { ...m, sel: { k: "shop", title: fa.title, lines: [...fa.lines], x: qx, y: qy }, hover: null }; }
-        const bs = busStopAt(qx, qy);
-        if (bs) { u.handled("open-card"); return { ...m, sel: { k: "shop", title: bs.title, lines: [...bs.lines], x: bs.x, y: bs.y - 8 }, hover: null }; }
-        const sh = shopsAt(qx, qy);
-        if (sh) { u.handled("open-card"); return { ...m, sel: { k: "shop", title: sh.title, lines: [...sh.lines], x: qx, y: qy }, hover: null }; }
-        const pk = parkAt(qx, qy);
-        if (pk) { u.handled("open-card"); return { ...m, sel: { k: "park", id: pk, x: qx, y: qy }, hover: null }; }
-        if (EMPTY_LOT_PX.length > 2 && inPoly([qx, qy], EMPTY_LOT_PX)) { u.handled("open-card"); return { ...m, sel: { k: "lot0", x: qx, y: qy }, hover: null }; }
-        if (mv && mv.unit !== undefined) { u.handled("open-card"); return { ...m, sel: { k: "unit", i: mv.unit, x: mv.x, y: mv.y + 10 }, hover: null }; }
-        if (mv && mv.bus >= 0) { u.handled("open-card"); return { ...m, sel: { k: "bus", i: mv.bus, x: mv.x, y: mv.y + 6 }, hover: null }; }
-        const t = treeAt(qx, qy);
-        if (t) { u.handled("open-card"); return { ...m, sel: { k: "tree", i: t.i }, hover: null }; }
-        const b = bldAt(qx, qy);
-        if (b) { u.handled("open-card"); return { ...m, sel: { k: "bld", i: b.i }, hover: null }; }
-        const li = PARKING_PX.findIndex((r) => inPoly([qx, qy], r));
-        if (li !== -1) { u.handled("open-card"); return { ...m, sel: { k: "lot", i: li, land: false }, hover: null }; }
-        const ci = LAND_PX.findIndex((r) => inPoly([qx, qy], r));
-        if (ci !== -1) { u.handled("open-card"); return { ...m, sel: { k: "lot", i: ci, land: true }, hover: null }; }
-        return m.sel === null ? m : { ...m, sel: null };
-      }
-      return m;
+  if (!inMapArea(x, y, cam)) return m;
+  const [qx, qy] = toMap(x, y, cam);
+  const mv = movingAt(m, targets);
+  const sel = clickSelFront(m, qx, qy, mv) ?? clickSelBack(qx, qy, mv);
+  if (sel !== undefined) return openCard(m, sel, u);
+  return m.sel === null ? m : { ...m, sel: null };
 }
 
-// the parade's start time when none is running (a start may be skipped ahead to before 0)
-const PARADE_OFF = -1e9;
+// An event's button: start it when it is not running (skipped ahead for the
+// view), else its onStop says whether the press ends it, winds it down or does
+// nothing. Its card closes when it ends or winds down.
+const dropCard = (sel: Sel, id: string): Sel => (sel?.k === "event" && sel.id === id ? null : sel);
+function endEvent(m: Model, id: string): Model {
+  const events = Object.fromEntries(Object.entries(m.events).filter(([k]) => k !== id));
+  return { ...m, events, sel: dropCard(m.sel, id) };
+}
+// Note: /_content/map/notes/Seasons.doc.card
+// A new season ends the running events that do not happen in it.
+function withSeason(m: Model, season: Season): Model {
+  let next: Model = { ...m, season };
+  for (const ev of EVENTS) if (next.events[ev.id] && !inSeason(ev, season)) next = endEvent(next, ev.id);
+  return next;
+}
+function pressEvent(m: Model, ev: MapEvent): Model {
+  const r = m.events[ev.id];
+  if (!r && !inSeason(ev, m.season)) return m; // out of its season it cannot start
+  if (!r) return { ...m, events: { ...m.events, [ev.id]: { t0: m.t - ev.startSkip(viewOf(m.cam)), stop: -1 } } };
+  switch (ev.onStop(clockOf(r, m.t))) {
+    case "end": return endEvent(m, ev.id);
+    case "wind-down": return { ...m, events: { ...m.events, [ev.id]: { ...r, stop: m.t } }, sel: dropCard(m.sel, ev.id) };
+    case "ignore": return m;
+  }
+}
 
 // Commands from the page: "<seq> <op> args". The seq makes repeats distinct.
-type Args = readonly string[];
-const argNum = (a: Args, i: number): number => Number(a[i]) || 0;
-function cmdFair(m: Model, a: Args): Model {
-  // the fair can start only when it is down, and end only once it is open
-  if (a[0] === "toggle") return command(m, `0 fair ${m.fairUp < 0 ? 1 : 0}`);
-  if (argNum(a, 0) === 1 && m.fairUp < 0) return { ...m, fairUp: m.t, fairDown: -1 };
-  if (argNum(a, 0) === 0 && m.fairUp >= 0 && m.fairDown < 0 && m.t - m.fairUp >= FAIR_SETUP) return { ...m, fairDown: m.t, sel: m.sel?.k === "shop" ? null : m.sel };
-  return m;
-}
-function cmdFavsel(m: Model, a: Args): Model {
-  const l = LMS[argNum(a, 0)];
+const hlOf = (k: string | undefined, n: (i: number) => number): HL =>
+  k === "houses" ? { k: "houses" } : k === "special" ? { k: "special" } : k === "trees" ? { k: "trees", g: n(1) }
+    : k === "murals" ? { k: "murals" } : k === "years" ? { k: "years", a: Math.min(n(1), n(2)), b: Math.max(n(1), n(2)) } : { k: "none" };
+const onOff = (a0: string | undefined, now: boolean, n0: number): boolean => (a0 === "toggle" ? !now : n0 === 1);
+function favSel(m: Model, i: number): Model {
+  const l = LMS[i];
   if (!l) return m;
-  return { ...m, lm: true, sel: { k: "lm", i: l.i }, cam: clampCam({ z: Math.max(m.cam.z, 2), cx: l.mx, cy: l.my }) };
+  return { ...m, lm: true, key: false, sel: { k: "lm", i: l.i }, cam: clampCam({ z: Math.max(m.cam.z, 2), cx: l.mx, cy: l.my }, m.cam) };
 }
-function cmdParade(m: Model, a: Args): Model {
-  // "parade 0" stops, "parade 1" starts (if not already going), "parade" toggles
-  if (a[0] === "0" || (a.length === 0 && m.paradeT0 > PARADE_OFF)) return { ...m, paradeT0: PARADE_OFF, sel: m.sel?.k === "unit" ? null : m.sel };
-  if (m.paradeT0 > PARADE_OFF) return m;
-  const [x0, y0] = toMap(0, 0, m.cam);
-  const [x1, y1] = toMap(VW, VH, m.cam);
-  return { ...m, paradeT0: m.t - paradeSkip({ x0, y0, x1, y1 }) };
+// the favourites list and the key share the map's bottom: one at a time
+function panelCommand(m: Model, op: "fav" | "key", a0: string | undefined, n0: number): Model {
+  if (op === "fav") {
+    const lm = onOff(a0, m.lm, n0);
+    return { ...m, lm, key: lm ? false : m.key, sel: lm || m.sel?.k !== "lm" ? m.sel : null };
+  }
+  const key = onOff(a0, m.key, n0);
+  return key ? { ...command(m, "0 fav 0"), key, drag: null } : { ...m, key, drag: null };
 }
-function cmdHl(m: Model, a: Args): Model {
-  const k = a[0];
-  const n1 = argNum(a, 1);
-  const hl: HL = k === "houses" ? { k: "houses" } : k === "special" ? { k: "special" } : k === "trees" ? { k: "trees", g: n1 }
-    : k === "murals" ? { k: "murals" } : k === "years" ? { k: "years", a: Math.min(n1, argNum(a, 2)), b: Math.max(n1, argNum(a, 2)) } : { k: "none" };
-  return { ...m, hl };
-}
-const COMMANDS: ReadonlyMap<string, (m: Model, a: Args) => Model> = new Map([
-  ["zoom", (m, a) => ({ ...m, moveT: m.t, cam: zoomCam(m.cam, argNum(a, 0) || 1, a[1] === undefined ? VC[0] : argNum(a, 1), a[2] === undefined ? VC[1] : argNum(a, 2)), hover: null })],
-  ["pan", (m, a) => ({ ...m, moveT: m.t, cam: clampCam({ z: m.cam.z, cx: m.cam.cx + argNum(a, 0) / m.cam.z, cy: m.cam.cy + argNum(a, 1) / m.cam.z }), hover: null })],
-  ["fit", (m) => ({ ...m, cam: clampCam({ z: ZFIT, cx: 0, cy: 0 }) })],
-  ["width", (m) => ({ ...m, cam: clampCam({ z: Math.SQRT2, cx: m.cam.cx, cy: m.cam.cy }) })],
-  ["closer", (m) => ({ ...m, cam: zoomCam(m.cam, 1.45, VC[0], VC[1]) })],
-  ["night", (m, a) => {
-    const night = a[0] === "toggle" ? !m.night : argNum(a, 0) === 1;
-    return night === m.night ? m : { ...m, night, nightT: m.t };
-  }],
-  ["fair", cmdFair],
-  ["fav", (m, a) => ({ ...m, lm: argNum(a, 0) === 1, sel: argNum(a, 0) === 1 || m.sel?.k !== "lm" ? m.sel : null })],
-  ["favsel", cmdFavsel],
-  ["parade", cmdParade],
-  ["hl", cmdHl],
-]);
 function command(m: Model, line: string): Model {
   const [, op, ...a] = line.trim().split(/\s+/);
-  const run = op === undefined ? undefined : COMMANDS.get(op);
-  return run ? run(m, a) : m;
+  const n = (i: number): number => Number(a[i]) || 0;
+  switch (op) {
+    case "zoom": return { ...m, moveT: m.t, cam: zoomCam(m.cam, n(0) || 1, a[1] === undefined ? m.cam.vw / 2 : n(1), a[2] === undefined ? m.cam.vh / 2 : n(2)), hover: null };
+    case "pan": return { ...m, moveT: m.t, cam: clampCam({ z: m.cam.z, cx: m.cam.cx + n(0) / m.cam.z, cy: m.cam.cy + n(1) / m.cam.z }, m.cam), hover: null };
+    case "fit": return { ...m, cam: clampCam({ z: zfitOf(m.cam), cx: 0, cy: 0 }, m.cam) };
+    case "width": return { ...m, cam: clampCam({ z: Math.SQRT2, cx: m.cam.cx, cy: m.cam.cy }, m.cam) };
+    case "closer": return { ...m, cam: zoomCam(m.cam, 1.45, m.cam.vw / 2, m.cam.vh / 2) };
+    case "night": {
+      const night = onOff(a[0], m.night, n(0));
+      return night === m.night ? m : { ...m, night, nightT: m.t };
+    }
+    case "fav": case "key": return panelCommand(m, op, a[0], n(0));
+    case "favsel": return favSel(m, n(0));
+    case "hl": return { ...m, hl: hlOf(a[0], n) };
+    case undefined: default: return m;
+  }
 }
 
+// A press on the open key: the year bar (drag a span, a click picks the
+// decade, a second press within 0.4 s clears), a tree chip, or the panel's
+// background, which only keeps the press off the map.
+function keyDown(m: Model, sx: number, sy: number, u: Util<typeof params>): Model | null {
+  const [x, y] = toKey(sx, sy, m.cam);
+  const hit = m.key ? keyHit(x, y, (s, o) => u.textWidth(s, o)) : null;
+  if (hit === null) return null;
+  if (hit.k === "bar") {
+    if (m.t - m.barT < 0.4) { u.handled("hl-clear"); return { ...m, hl: { k: "none" }, drag: null, barT: -10, press: null }; }
+    const year = yearAt(x);
+    u.handled("year-drag");
+    return { ...m, drag: year, dragEnd: year, barT: m.t, press: null, hover: null };
+  }
+  if (hit.k === "tree") {
+    const g = hit.g;
+    u.handled("hl-trees");
+    return { ...m, hl: m.hl.k === "trees" && m.hl.g === g ? { k: "none" } : { k: "trees", g }, press: null, hover: null };
+  }
+  return { ...m, press: null, hover: null };
+}
+const overKey = (m: DeepReadonly<Model>, sx: number, sy: number): boolean => {
+  const [x, y] = toKey(sx, sy, m.cam);
+  return m.key && x >= KEY_BOX.x && x <= KEY_BOX.x + KEY_BOX.w && y >= KEY_BOX.y && y <= KEY_BOX.y + KEY_BOX.h;
+};
+
+type PointerAt = Extract<PointerMsg, { phase: "move" }>;
+type PointerUp = Extract<PointerMsg, { phase: "up" }>;
+function pointerMove(m: Model, msg: PointerAt): Model {
+  const { x, y } = msg;
+  if (m.drag !== null) {
+    const e = yearAt(toKey(x, y, m.cam)[0]);
+    return e === m.dragEnd ? m : { ...m, dragEnd: e };
+  }
+  if (overKey(m, x, y)) return m.hover === null ? m : { ...m, hover: null };
+  if (m.press) {
+    const moved = m.press.moved || Math.hypot(x - m.press.x, y - m.press.y) > 4;
+    if (moved) {
+      const cam = clampCam({ z: m.cam.z, cx: m.press.cx - (x - m.press.x) / m.cam.z, cy: m.press.cy - (y - m.press.y) / m.cam.z }, m.cam);
+      return { ...m, cam, moveT: m.t, hover: null, press: { ...m.press, moved: true } };
+    }
+  }
+  const mv = movingAt(m, msg.targets);
+  const [qx, qy] = toMap(x, y, m.cam);
+  const d = mv ? (mv.bird !== undefined ? { ...mv, x: qx, y: qy - 8 } : mv) : hoverText(qx, qy, m.lm, x, y, m.cam);
+  if (d === null) return m.hover === null ? m : { ...m, hover: null };
+  return d.s === m.hover && d.x === m.hx && d.y === m.hy ? m : { ...m, hover: d.s, hx: d.x, hy: d.y };
+}
+function pointerUp(m: Model, msg: PointerUp, u: Util<typeof params>): Model {
+  if (m.drag !== null) {
+    // a click (no drag) picks its decade
+    let a = m.drag;
+    let b = yearAt(toKey(msg.x, msg.y, m.cam)[0]);
+    if (a === b) { a = Math.floor(a / 10) * 10; b = a + 9; }
+    u.handled("hl-years");
+    return { ...m, drag: null, hl: { k: "years", a: Math.min(a, b), b: Math.max(a, b) } };
+  }
+  const pr = m.press;
+  if (pr === null) return m;
+  // a cancelled press (a pinch, a lost pointer) or a drag never clicks
+  if (pr.moved || msg.cancelled === true) return { ...m, press: null };
+  return clickAt({ ...m, press: null }, msg.x, msg.y, msg.targets, u);
+}
 function onPointer(m: Model, msg: PointerMsg, u: Util<typeof params>): Model {
   switch (msg.phase) {
     case "down":
-      return { ...m, glide: null, press: { x: msg.x, y: msg.y, cx: m.cam.cx, cy: m.cam.cy, moved: false } };
-    case "move": {
-      const { x, y } = msg;
-      if (m.press) {
-        const moved = m.press.moved || Math.hypot(x - m.press.x, y - m.press.y) > 4;
-        if (moved) {
-          const cam = clampCam({ z: m.cam.z, cx: m.press.cx - (x - m.press.x) / m.cam.z, cy: m.press.cy - (y - m.press.y) / m.cam.z });
-          return { ...m, cam, moveT: m.t, hover: null, press: { ...m.press, moved: true } };
-        }
-      }
-      const mv = movingAt(m, msg.targets);
-      const [qx, qy] = toMap(x, y, m.cam);
-      const d = mv ? (mv.bird !== undefined ? { ...mv, x: qx, y: qy - 8 } : mv) : hoverText(qx, qy, m.lm, x, y);
-      if (d === null) return m.hover === null ? m : { ...m, hover: null };
-      return d.s === m.hover && d.x === m.hx && d.y === m.hy ? m : { ...m, hover: d.s, hx: d.x, hy: d.y };
-    }
-    case "up": {
-      const pr = m.press;
-      if (pr === null) return m;
-      // a cancelled press (a pinch, a lost pointer) or a drag never clicks
-      if (pr.moved || msg.cancelled === true) return { ...m, press: null };
-      return clickAt({ ...m, press: null }, msg.x, msg.y, msg.targets, u);
-    }
+      return keyDown(m, msg.x, msg.y, u) ?? { ...m, glide: null, press: { x: msg.x, y: msg.y, cx: m.cam.cx, cy: m.cam.cy, moved: false } };
+    case "move": return pointerMove(m, msg);
+    case "up": return pointerUp(m, msg, u);
     case "leave":
       return m.hover === null && m.drag === null ? m : { ...m, hover: null, drag: null };
   }
@@ -511,56 +660,86 @@ function onPointer(m: Model, msg: PointerMsg, u: Util<typeof params>): Model {
 type TickMsg = Extract<Msg, { type: "tick" }>;
 type ParamMsg = Extract<Msg, { type: "param" }>;
 type HtmlMsg = Extract<Msg, { type: "html" }>;
+// A pinch that has ended (no pinch for PINCH_END s) eases to the nearest of
+// the renderer's 2^(1/4) scale steps about its point, so the map comes to
+// rest at a scale its kept tiles are drawn at exactly.
+// Note: /_content/map/notes/Performance.doc.card
+// A pan that cuts the ease short leaves the pinch to settle again after it.
+function pinchSettle(m: Model, t: number): Model {
+  if (!m.pinch || m.glide || t - m.pinch.t <= PINCH_END) return m;
+  const to = zoomAbout(m.cam, stepOf(m.cam.z), m.pinch.x, m.pinch.y);
+  return to.z === m.cam.z ? { ...m, pinch: null } : { ...m, glide: { from: m.cam, to, t0: t }, moveT: t };
+}
 // a glide steps the camera toward its target
 function glideStep(m: Model, t: number): Model {
   const g = m.glide;
   if (!g) return m;
   const k = Math.min(1, (t - g.t0) / GLIDE_T);
   const e = k * k * (3 - 2 * k);
-  const cam = k >= 1 ? g.to : { z: g.from.z * Math.pow(g.to.z / g.from.z, e), cx: g.from.cx + (g.to.cx - g.from.cx) * e, cy: g.from.cy + (g.to.cy - g.from.cy) * e };
+  const cam = k >= 1 ? g.to : { ...g.to, z: g.from.z * Math.pow(g.to.z / g.from.z, e), cx: g.from.cx + (g.to.cx - g.from.cx) * e, cy: g.from.cy + (g.to.cy - g.from.cy) * e };
   return { ...m, cam, glide: k >= 1 ? null : g, moveT: t };
 }
 function onTick(m0: Model, msg: TickMsg, u: Util<typeof params>): Model {
   // While the camera moves, the creatures step at a third of the frame rate,
   // so the plate keeps moving every frame and the sim's spikes stay out of the way.
-  const m = glideStep(m0, msg.t);
+  const m = glideStep(pinchSettle(m0, msg.t), msg.t);
   const moving = msg.t - m.moveT < 0.35;
   const dt0 = Math.max(0, Math.min(0.1, msg.t - m.t)) + m.simDt;
   if (moving && msg.frame % 3 !== 0) return { ...m, t: msg.t, simDt: Math.min(0.2, dt0) };
   const dt = Math.min(0.2, dt0);
   const rand = (): number => u.random();
   const nt = m.night ? Math.min(1, m.nt + dt / 1.5) : Math.max(0, m.nt - dt / 1.5);
-  const active = activeOf(nt);
-  const pt = m.paradeT0 > PARADE_OFF ? msg.t - m.paradeT0 : -1;
-  const shut = streetClosed(pt);
-  const cars = stepCars(m.cars, m.buses, msg.t, dt, rand, shut ? CLOSED_EDGES : null, shut ? CLOSED_NODES : null);
-  const buses = stepBuses(m.buses, m.cars, msg.t, dt, shut ? busBlocked : null);
-  const paradeT0 = pt > T_END ? PARADE_OFF : m.paradeT0;
-  const fairOver = m.fairDown >= 0 && msg.t - m.fairDown > FAIR_CLOSE;
-  return { ...m, t: msg.t, fairUp: fairOver ? -1 : m.fairUp, fairDown: fairOver ? -1 : m.fairDown, simDt: 0, nt, cars, buses, paradeT0, sel: paradeT0 <= PARADE_OFF && m.sel?.k === "unit" ? null : m.sel, people: stepPeople(m.people, msg.t, dt, rand, active) };
+  const active = activeOf(nt, m.season);
+  // the events' road closures, then the events that are over end
+  const running = runningAt(m.events, msg.t);
+  const shut = trafficOf(running);
+  const cars = stepCars(m.cars, m.buses, msg.t, dt, rand, shut ? shut.edges : null, shut ? shut.nodes : null);
+  const buses = stepBuses(m.buses, m.cars, msg.t, dt, shut ? shut.busBlocked : null);
+  const ended = running.reduce((b, { ev, c }) => (ev.over(c) ? endEvent(b, ev.id) : b), m);
+  return { ...ended, t: msg.t, simDt: 0, nt, cars, buses, people: stepPeople(m.people, msg.t, dt, rand, active) };
+}
+function viewParam(m: Model, value: string): Model {
+  const [z, x, y] = value.split(/\s+/).map(Number);
+  if (z && x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y)) return { ...m, glide: null, pinch: null, cam: clampCam({ z, cx: x, cy: y }, m.cam) };
+  return m;
+}
+// the page's viewport (full screen): the same middle of the map stays in the middle
+function viewportParam(m: Model, value: string): Model {
+  const vp = vpOf(value);
+  const c = m.glide ? m.glide.to : m.cam;
+  return vp.vw === c.vw && vp.vh === c.vh ? m : { ...m, glide: null, hover: null, press: null, cam: clampCam(c, vp) };
 }
 function onParam(m: Model, msg: ParamMsg): Model {
   if (msg.name === "highlight" && typeof msg.value === "string") return command(m, `0 hl ${msg.value}`);
-  if (msg.name === "favorites") return command(m, `0 fav ${msg.value === true ? 1 : 0}`);
-  if (msg.name === "favorite" && typeof msg.value === "string" && msg.value !== "") return command(m, `0 favsel ${msg.value}`);
-  if (msg.name === "view" && typeof msg.value === "string") {
-    const [z, x, y] = msg.value.split(/\s+/).map(Number);
-    if (z && x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y)) return { ...m, glide: null, cam: clampCam({ z, cx: x, cy: y }) };
-  }
+  if (msg.name === "favourites") return command(m, `0 fav ${msg.value === true ? 1 : 0}`);
+  if (msg.name === "favourite" && typeof msg.value === "string" && msg.value !== "") return command(m, `0 favsel ${msg.value}`);
+  if (msg.name === "season" && typeof msg.value === "string") return msg.value === "" ? m : withSeason(m, seasonOf(msg.value));
+  if (msg.name === "view" && typeof msg.value === "string") return viewParam(m, msg.value);
+  if (msg.name === "viewport" && typeof msg.value === "string") return viewportParam(m, msg.value);
   return m;
 }
+function onPress(m: Model, key: string, u: Util<typeof params>): Model {
+  u.handled(key);
+  // Note: /_content/map/notes/Seasons.doc.card
+  if (key === "season") return withSeason(m, nextSeason(m.season));
+  if (key.startsWith("hl-")) {
+    const k = key.slice(3);
+    return command(m, `0 hl ${k === "clear" || m.hl.k === k ? "none" : k}`);
+  }
+  const ev = EVENTS.find((e) => e.id === key);
+  return glideTo(m, (b) => (ev ? pressEvent(b, ev) : command(b, `0 ${PRESS[key] ?? ""}`)));
+}
 function onHtml(m: Model, msg: HtmlMsg, u: Util<typeof params>): Model {
+  if (msg.event === "close" && msg.key === "fav-list") { u.handled("favourites-off"); return command(m, "0 fav 0"); }
   if (msg.event === "close") { u.handled("close-card"); return { ...m, sel: null }; }
+  // a favourite in the list: "#msg:fav-<i>"
+  if (msg.event === "link" && msg.key === "fav-list" && msg.msg?.startsWith("fav-") === true) { u.handled("favourite"); return glideTo(m, (b) => command(b, `0 favsel ${msg.msg?.slice(4) ?? ""}`)); }
   if (msg.event !== "press") return m;
-  u.handled(msg.key);
-  const base = m.glide ? { ...m, cam: m.glide.to, glide: null } : m;
-  const next = command(base, `0 ${PRESS[msg.key] ?? ""}`);
-  const c0 = m.cam, c1 = next.cam;
-  if (c1.z === c0.z && c1.cx === c0.cx && c1.cy === c0.cy) return next;
-  return { ...next, cam: c0, glide: { from: c0, to: c1, t0: m.t }, moveT: m.t };
+  return onPress(m, msg.key, u);
 }
 
-export function update(m: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+  const m: Model = model;
   switch (msg.type) {
     case "pointer":
       return onPointer(m, msg, u);
@@ -568,12 +747,13 @@ export function update(m: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>)
       // the wheel pans (a trackpad's two-finger scroll), never clicks
       if (msg.dx === 0 && msg.dy === 0) return m;
       u.handled("pan");
-      return { ...m, glide: null, moveT: m.t, hover: null, press: null, cam: clampCam({ z: m.cam.z, cx: m.cam.cx + msg.dx / m.cam.z, cy: m.cam.cy + msg.dy / m.cam.z }) };
-    case "pinch":
+      return { ...m, glide: null, moveT: m.t, hover: null, press: null, cam: clampCam({ z: m.cam.z, cx: m.cam.cx + msg.dx / m.cam.z, cy: m.cam.cy + msg.dy / m.cam.z }, m.cam) };
+    case "pinch": {
       // pinch zooms about its point; small steps add up until they pass a zoom level
       u.handled("zoom");
       // pinch zooms live about its point, between the fit and closest zooms
-      return { ...m, glide: null, moveT: m.t, hover: null, press: null, cam: zoomFree(m.cam, msg.scale, msg.x, msg.y) };
+      return { ...m, glide: null, moveT: m.t, hover: null, press: null, pinch: { x: msg.x, y: msg.y, t: m.t }, cam: zoomFree(m.cam, msg.scale, msg.x, msg.y) };
+    }
     case "tick":
       return onTick(m, msg, u);
     case "key":
@@ -586,14 +766,30 @@ export function update(m: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>)
   }
 }
 
+// A change that moves the camera eases there (GLIDE_T) from where it is now.
+function glideTo(m: Model, f: (m: Model) => Model): Model {
+  const base = m.glide ? { ...m, cam: m.glide.to, glide: null } : m;
+  const next = f(base);
+  const c0 = m.cam, c1 = next.cam;
+  if (c1.z === c0.z && c1.cx === c0.cx && c1.cy === c0.cy) return next;
+  return { ...next, cam: c0, glide: { from: c0, to: c1, t0: m.t }, moveT: m.t };
+}
+
 export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
-  return { highlight: model.hl, card: model.sel, favorites: model.lm, night: model.night, parade: model.paradeT0 > PARADE_OFF ? Math.round(model.t - model.paradeT0) : null, bus0: [Math.round(model.buses[0]?.x ?? 0), Math.round(model.buses[0]?.y ?? 0)], people: model.people.slice(0, 12).map((p) => [Math.round(p.x), Math.round(p.y), p.kind, p.skin, p.look]) };
+  // one entry per event that reports one, by its id, in the events' order
+  const events: Record<string, unknown> = {};
+  for (const ev of EVENTS) {
+    const r = model.events[ev.id];
+    if (ev.activity) events[ev.id] = ev.activity(r ? clockOf(r, model.t) : null);
+  }
+  return { highlight: model.hl, card: model.sel, favourites: model.lm, key: model.key, night: model.night, season: SEASON_NAMES[model.season], ...events, bus0: [Math.round(model.buses[0]?.x ?? 0), Math.round(model.buses[0]?.y ?? 0)], people: model.people.slice(0, 12).map((p) => [Math.round(p.x), Math.round(p.y), p.kind, p.skin, p.look]) };
 }
 
 // ── lettering ────────────────────────────────────────────────────────────────
 
-function streetNames(v: View): Drawing {
-  return streetNameLabels().map((n) => v.at({ translate: n.p, rotate: n.a }, v.text(n.label, { x: 0, y: 0.4 }, { size: n.size, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
+// `box`: only the names that reach into it (a ground tile)
+function streetNames(v: View, box?: Box): Drawing {
+  return streetNameLabels().filter((n) => meets([n.p[0], n.p[1], n.p[0], n.p[1]], box, n.label.length * n.size * 0.35 + n.size)).map((n) => v.at({ translate: n.p, rotate: n.a }, v.text(n.label, { x: 0, y: 0.4 }, { size: n.size, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
 }
 // the sign layout's inputs from the shop, square and stop-sign modules
 setSignInputs({
@@ -601,7 +797,8 @@ setSignInputs({
   keepClear: () => [...gfsKeepClear(), ...STOP_SIGNS.map(([x, y]): [number, number, number, number] => [x - 2.6, y - 8.6, x + 2.6, y + 0.6])],
 });
 
-function folk(v: View): Drawing {
+// the ducks on the lake and the puppets on Lake Street; `box`: only those that reach into it
+function folk(v: View, box?: Box): Drawing {
   const lake: Vec2 = [LAKE_C[0] - 20, LAKE_C[1] - 30];
   const duck = (x: number, y: number, flip: number): Drawing => v.at({ translate: [x, y], scale: [flip, 1] }, [
     v.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, weight: 0.7 }),
@@ -611,8 +808,8 @@ function folk(v: View): Drawing {
   // the Sun and the Moon, giant puppets, out front of In the Heart of the Beast
   const hotb = LMS.find((l) => l.n.startsWith("In the Heart"));
   return [
-    duck(lake[0], lake[1], 1), duck(lake[0] + 14, lake[1] + 9, -1), duck(lake[0] + 26, lake[1] + 2, 1),
-    hotb && [
+    meets([lake[0], lake[1], lake[0] + 26, lake[1] + 9], box, 8) && [duck(lake[0], lake[1], 1), duck(lake[0] + 14, lake[1] + 9, -1), duck(lake[0] + 26, lake[1] + 2, 1)],
+    hotb && meets([hotb.x - 9, LAKE_Y - 13.5, hotb.x + 9, LAKE_Y - 13], box, 30) && [
       v.at({ translate: [hotb.x - 9, LAKE_Y - 13.5], scale: 0.78 }, sunPuppet(v)),
       v.at({ translate: [hotb.x + 9, LAKE_Y - 13], scale: 0.78 }, moonPuppet(v)),
     ],
@@ -658,14 +855,14 @@ function marker(v: View, l: LmP, k: number, on: boolean): Drawing {
     v.text(String(k + 1), { x: l.mx, y: l.my + 0.6 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
   ];
 }
-function bubble(v: View, s: string, x: number, y: number): Drawing {
+function bubble(v: View, s: string, x: number, y: number, vp: Vp): Drawing {
   const o = { size: 12, font: HAND, fill: LINE, align: "center" as const, valign: "middle" as const, overlay: true };
   const tw = v.textWidth(s, o);
   const bw = tw + 18;
-  const bx = Math.min(VW - bw - 6, Math.max(6, x - bw / 2));
+  const bx = Math.min(vp.vw - bw - 6, Math.max(6, x - bw / 2));
   // above the point, or below it when that would leave the map
   const below = y - 32 < 4;
-  const by = below ? Math.min(VH - 30, y + 14) : y - 32;
+  const by = below ? Math.min(vp.vh - 30, y + 14) : y - 32;
   const tx = Math.max(bx + 12, Math.min(bx + bw - 12, x));
   return [
     below
@@ -678,6 +875,8 @@ function bubble(v: View, s: string, x: number, y: number): Drawing {
 }
 
 const FADE = "rgba(240,238,226,0.8)";
+// below this zoom the map is calm: the fit-all zoom (2^-1.25) and anything that close
+const CALM_Z = 0.6;
 
 // The outline of what stays bright: footprint, raised roof and walls of each
 // building, the crown and trunk of each tree, all wound the same way.
@@ -710,13 +909,14 @@ function highlightMask(hl: HL): PathCommand[] {
     case "murals": return [];
     case "special": return BLDS.filter((b) => b.sp !== "").flatMap(bldMask);
     case "years": return BLDS.filter((b) => b.year >= hl.a && b.year <= hl.b).flatMap(bldMask);
-    case "trees": return TREES_P.filter((t) => hl.g === -1 || t.g === hl.g || (hl.g === 8 && t.g === 0)).flatMap(treeMask);
+    case "trees": return TREES_P.filter((t) => hl.g === -1 || t.g === hl.g || (hl.g === 8 && (t.g === 0 || t.g === 10))).flatMap(treeMask);
   }
 }
 
 // Piers into the lake (OSM man_made=pier): wooden planks.
-function piers(v: View): Drawing {
+function piers(v: View, box?: Box): Drawing {
   return PIERS.map((f) => {
+    if (!meets(boxOf(Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2))), box, 4)) return null;
     const pts = Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2));
     const cmds: PathCommand[] = pts.map((p, i) => [i === 0 ? "move" : "line", p[0], p[1]]);
     return [
@@ -727,179 +927,308 @@ function piers(v: View): Drawing {
   });
 }
 
-// Hooks for the round-9 additions (park, shops); filled in as they land.
-function layerGround(_v: View): Drawing { return null; }
 // animated extras, skipped when they are out of view
 const FORGE_BOX = BLD_BY_I.get(SHOP_IDS.fireArts)?.box;
 function layerLive(v: View, t: number, cam: Cam): Drawing {
   if (!FORGE_BOX) return null;
   const [x0, y0] = toScr(FORGE_BOX[0] - 10, FORGE_BOX[1] - 30, cam);
   const [x1, y1] = toScr(FORGE_BOX[2] + 10, FORGE_BOX[3] + 10, cam);
-  return x1 < 0 || y1 < 0 || x0 > VW || y0 > VH ? null : shopsLive(v, t);
-}
-function layerNight(v: View, nt: number): Drawing {
-  return v.place(v.picture({ key: "shop-night" }, () => shopNight(v)), 0, 0, { opacity: nt, blend: "screen" });
+  return x1 < 0 || y1 < 0 || x0 > cam.vw || y0 > cam.vh ? null : shopsLive(v, t);
 }
 
-// The standing layer (buildings and trees) as kept tiles over the map: each
-// tile records only the things that reach into it, clipped to its square, so a
-// tile that scrolls into view rasters a few hundred nodes, not the whole map.
-const TILE = 128;
-const TCOLS = Math.ceil(MAP.w / TILE);
-const TROWS = Math.ceil(MAP.h / TILE);
-interface Tile { readonly i: number; readonly x: number; readonly y: number; readonly blds: Bld[]; readonly trees: TreeP[]; readonly extras: StandingExtra[] }
-const TILES: Tile[] = (() => {
-  const out: Tile[] = [];
-  for (let r = 0; r < TROWS; r++) {
-    for (let c = 0; c < TCOLS; c++) {
-      const x = MAP.x + c * TILE;
-      const y = MAP.y + r * TILE;
-      const hit = (x0: number, y0: number, x1: number, y1: number): boolean => x1 >= x && x0 <= x + TILE && y1 >= y && y0 <= y + TILE;
-      out.push({
-        i: out.length, x, y,
-        blds: BLDS.filter((b) => hit(b.box[0] - 30, b.box[1] - b.h - 60, b.box[2] + 30, b.box[3] + 6)),
-        trees: TREES_P.filter((t) => hit(t.x - t.r * 1.6 - 4, t.y - t.r * 3.2 - 4, t.x + t.r * 1.6 + 4, t.y + t.r + 4)),
-        extras: PARK_STANDING_EXTRAS.filter((e) => hit(...e.box)),
-      });
+// ── the still layers, as tiles ───────────────────────────────────────────────
+// Everything that never moves (the ground, the buildings and trees, the things
+// standing on top, the night lights) is drawn as kept square tiles. Each tile
+// records only what reaches into its square, clipped to it, and only the
+// tiles in view and one tile around them are asked for, so memory follows the
+// part of the map on screen; tiles of another season, or that have scrolled
+// away, are dropped by the renderer when it needs the room.
+// Note: /_content/map/notes/Performance.doc.card
+interface Sq { readonly i: number; readonly x: number; readonly y: number; readonly box: Box }
+function grid(size: number): Sq[] {
+  const out: Sq[] = [];
+  for (let r = 0; r < Math.ceil(MAP.h / size); r++) {
+    for (let c = 0; c < Math.ceil(MAP.w / size); c++) {
+      const x = MAP.x + c * size;
+      const y = MAP.y + r * size;
+      out.push({ i: out.length, x, y, box: [x, y, Math.min(x + size, MAP.x + MAP.w), Math.min(y + size, MAP.y + MAP.h)] });
     }
   }
   return out;
-})();
-function visibleTiles(cam: Cam): Tile[] {
+}
+const sqClip = (b: Box): Vec2[] => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+// the tiles in view and `margin` tiles around them
+function inView<T extends Sq>(tiles: readonly T[], size: number, cam: Cam, margin = 0): T[] {
   const [x0, y0] = toMap(0, 0, cam);
-  const [x1, y1] = toMap(VW, VH, cam);
-  return TILES.filter((t) => t.x + TILE >= x0 && t.x <= x1 && t.y + TILE >= y0 && t.y <= y1);
+  const [x1, y1] = toMap(cam.vw, cam.vh, cam);
+  const m = margin * size;
+  return tiles.filter((t) => t.box[2] >= x0 - m && t.box[0] <= x1 + m && t.box[3] >= y0 - m && t.box[1] <= y1 + m);
 }
-const tilePic = (v: View, t: Tile): Picture =>
-  v.picture({ key: "standing-tile", deps: [t.i] }, () => v.clip([[t.x, t.y], [t.x + TILE, t.y], [t.x + TILE, t.y + TILE], [t.x, t.y + TILE]], standing(v, t.blds, t.trees, t.extras)));
-function standingTiles(v: View, cam: Cam, opt: { tint?: string; multiply?: string } | undefined): Drawing {
-  // every tile is recorded up front (asking for a kept version is free after the
-  // first time), so a tile scrolling into view only rasters
-  for (const t of TILES) tilePic(v, t);
-  return visibleTiles(cam).map((t) => (opt ? v.place(tilePic(v, t), 0, 0, opt) : v.place(tilePic(v, t), 0, 0)));
+// Ask for the tiles in view and one tile around them (so one scrolling in is
+// already recorded), and place only those in view: the renderer prepares a
+// tile's shapes only once it is placed.
+function tilesAt<T extends Sq>(v: View, tiles: readonly T[], size: number, cam: Cam, pic: (t: T) => Picture, opt: { tint?: string; multiply?: string; opacity?: number; blend?: "screen" } | undefined): Drawing {
+  const seen = new Set(inView(tiles, size, cam).map((t) => t.i));
+  return inView(tiles, size, cam, 1).map((t) => {
+    const p = pic(t);
+    if (!seen.has(t.i)) return null;
+    return opt ? v.place(p, 0, 0, opt) : v.place(p, 0, 0);
+  });
 }
+
+// The standing layer (buildings and trees): 128-px tiles, each with the
+// buildings and trees that reach into it, sorted back to front.
+const TILE = 128;
+interface Tile extends Sq { readonly blds: Bld[]; readonly trees: TreeP[]; readonly extras: StandingExtra[] }
+const plain = plainBld; // street-front-tea.ts
+const TILES: Tile[] = grid(TILE).map((t) => {
+  const hit = (x0: number, y0: number, x1: number, y1: number): boolean => meets([x0, y0, x1, y1], [t.x, t.y, t.x + TILE, t.y + TILE]);
+  return {
+    ...t,
+    blds: BLDS.filter((b) => (plain(b) ? hit(b.box[0] - 3, b.box[1] - b.h - 3, b.box[2] + 3, b.box[3] + 3) : hit(b.box[0] - 30, b.box[1] - b.h - 60, b.box[2] + 30, b.box[3] + 6))),
+    trees: TREES_P.filter((tr) => hit(tr.x - tr.r * 1.6 - 4, tr.y - tr.r * 3.2 - 4, tr.x + tr.r * 1.6 + 4, tr.y + tr.r + 4)),
+    extras: PARK_STANDING_EXTRAS.filter((e) => hit(...e.box)),
+  };
+});
+const tilePic = (v: View, t: Tile, season: Season, key = "standing-tile"): Picture =>
+  v.picture({ key, deps: [t.i, season] }, () => v.clip(sqClip([t.x, t.y, t.x + TILE, t.y + TILE]), standing(v, t.blds, t.trees, t.extras, season)));
+function standingTiles(v: View, cam: Cam, opt: { tint?: string; multiply?: string } | undefined, season: Season): Drawing {
+  return tilesAt(v, TILES, TILE, cam, (t) => tilePic(v, t, season), opt);
+}
+
+// The ground (grass, park, lake, streets, lots, the canopy and the street
+// names) and the top layer (what stands over the buildings: the park's
+// structures, the island, bus stops, signs, the mural bands): 256-px tiles.
+const GTILE = 256;
+const GTILES = grid(GTILE);
+// The parts of the map some layers draw in, from what each draws (measured
+// with v.bounds) with a margin: a tile draws such a layer only where it reaches.
+const PARK_BOX: Box = [205, 825, 735, 1415];
+const GFS_BOX: Box = [-110, 1805, 150, 2050];
+const SHOPS_BOX: Box = [400, 475, 780, 528];
+const groundPic = (v: View, t: Sq, season: Season, key = "ground-tile"): Picture =>
+  v.picture({ key, deps: [t.i, season] }, () => {
+    const b = t.box;
+    // The ground is opaque, so its tiles overlap by a pixel: a seam between two
+    // tiles' edges would otherwise let the dark frame under the map show.
+    return v.clip(sqClip([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1]), [
+      ground(v, true, season, b), meets(PARK_BOX, b) && parkGround(v, season), meets(LAKE_BOX, b, 12) && reeds(v, season), piers(v, b), hills(v, season), canopy(v, season, b),
+      streets(v, parkingLots(v, b), b), meets(GFS_BOX, b) && gfsGround(v), streetNames(v, b),
+    ]);
+  });
+function groundTiles(v: View, cam: Cam, opt: { multiply?: string } | undefined, season: Season): Drawing {
+  return tilesAt(v, GTILES, GTILE, cam, (t) => groundPic(v, t, season), opt);
+}
+const MGM = BLD_BY_I.get(MGM_BUILDING);
+const topPic = (v: View, t: Sq, season: Season): Picture =>
+  v.picture({ key: "top-tile", deps: [t.i, season] }, () => {
+    const b = t.box;
+    const mgm = LMS.find((l) => l.n === "Midtown Global Market");
+    const my = mgm ? mgm.y - (MGM?.h ?? 7.5) - 2 : 0;
+    return v.clip(sqClip(b), [
+      meets(LAKE_BOX, b, 12) && island(v, season), meets(PARK_BOX, b) && parkStanding(v, season), meets(SHOPS_BOX, b) && shopsStanding(v), meets(GFS_BOX, b) && gfs(v),
+      furniture(v, b), stopSigns(v, b), folk(v, b), mgm && meets([mgm.x, my, mgm.x, my], b, 30) && marketDecor(v, mgm.x, my),
+      muralBands(v, b),
+    ]);
+  });
+function topTiles(v: View, cam: Cam, opt: { multiply?: string } | undefined, season: Season): Drawing {
+  return tilesAt(v, GTILES, GTILE, cam, (t) => topPic(v, t, season), opt);
+}
+// At night: the street lamps, lit windows and reflections, and the shops' own
+// lights, one layer of tiles faded in together (only while it is night).
+const nightTilePic = (v: View, t: Sq): Picture =>
+  v.picture({ key: "night-tile", deps: [t.i] }, () => v.clip(sqClip(t.box), [nightLights(v, t.box), shopNight(v)]));
+function nightTiles(v: View, cam: Cam, nt: number): Drawing {
+  return tilesAt(v, GTILES, GTILE, cam, (t) => nightTilePic(v, t), { opacity: nt, blend: "screen" });
+}
+
+// ── no still picture here ────────────────────────────────────────────────────
+// In the box, the map's fixed layers (the ground and the buildings and trees
+// that nothing moving passes behind) are one still picture per season, which
+// the box builds ahead of time into image tiles shown under the canvas (Note:
+// /_content/map/notes/Flat_Map.doc.card). A gallery page has no build step, so
+// the still would be drawn live as one map-sized picture: measured with `cli
+// perf`, panning then showed about 4 frames a second and the renderer held
+// 1.2-2.0 GB, against about 45 frames a second and 0.12 GB for the tiles in
+// view. So here the ground and the buildings and trees are the kept tiles, and
+// only those in view are drawn, as the box's map does while a highlight shows.
 
 const lerpHex = (a: readonly number[], b: readonly number[], t: number): string =>
   `#${a.map((x, i) => Math.round(x + ((b[i] ?? x) - x) * t).toString(16).padStart(2, "0")).join("")}`;
 const nightMul = (nt: number): string | null => (nt <= 0.001 ? null : lerpHex([255, 255, 255], [64, 78, 150], nt));
 
-// The buttons on the map: zoom in the top right; night, parade and fair in
-// the top left, labelled by what they will do now.
-function fairPhase(m: DeepReadonly<Model>): "off" | "setup" | "open" | "close" {
-  if (m.fairUp < 0) return "off";
-  if (m.fairDown >= 0) return "close";
-  return m.t - m.fairUp < FAIR_SETUP ? "setup" : "open";
-}
-const PRESS: Record<string, string> = { "zoom-in": `zoom 1.45 ${VC[0]} ${VC[1]}`, "zoom-out": `zoom 0.69 ${VC[0]} ${VC[1]}`, fit: "fit", width: "width", closer: "closer", night: "night toggle", parade: "parade", fair: "fair toggle" };
-function mapButtons(v: View, m: DeepReadonly<Model>): Drawing {
-  const fp = fairPhase(m);
-  const parading = m.paradeT0 > PARADE_OFF;
+// The buttons on the map: zoom in the top right; night and the events in
+// the top left, each event's labelled by what it will do now.
+const PRESS: Record<string, string> = { "zoom-in": "zoom 1.45", "zoom-out": "zoom 0.69", fit: "fit", width: "width", closer: "closer", night: "night toggle", key: "key toggle", favs: "fav toggle" };
+export function mapButtons(v: View, m: DeepReadonly<Model>): Drawing {
+  const hl = m.hl.k;
+  // the corners of the viewport (the screen's part of the canvas in full screen)
+  const { vw, vh } = m.cam;
+  const kf = keyFit(m.cam);
   return [
-    v.buttons("zoom", { x: VW - 10, y: 10, corner: "top-right" }, [
+    v.buttons("zoom", { x: vw - 10, y: 10, corner: "top-right" }, [
       { key: "zoom-in", label: "+", disabled: m.cam.z >= 4 * Math.SQRT2 - 1e-6 },
-      { key: "zoom-out", label: "−", disabled: m.cam.z <= ZFIT + 1e-6 },
+      { key: "zoom-out", label: "−", disabled: m.cam.z <= zfitOf(m.cam) + 1e-6 },
       { key: "fit", label: "Fit all" },
       { key: "width", label: "Fit width" },
       { key: "closer", label: "Closer" },
     ]),
+    v.buttons("panels", { x: 10, y: vh - 10, corner: "bottom-left" }, [
+      { key: "key", label: "Key", pressed: m.key },
+      { key: "favs", label: "Local favorites", pressed: m.lm },
+    ]),
+    m.key && v.buttons("highlights", { x: KEY_TOGGLES[0] * kf.s, y: kf.dy + KEY_TOGGLES[1] * kf.s }, [
+      { key: "hl-murals", label: "Murals", pressed: hl === "murals" },
+      { key: "hl-houses", label: "Houses", pressed: hl === "houses" },
+      { key: "hl-special", label: "Churches, schools & shops", pressed: hl === "special" },
+      { key: "hl-clear", label: "× Show everything", disabled: hl === "none" },
+    ]),
     v.buttons("events", { x: 10, y: 10, corner: "top-left" }, [
       { key: "night", label: "Night", pressed: m.night },
-      { key: "parade", label: parading ? "Stop the parade" : "Start the MayDay Parade", pressed: parading },
-      { key: "fair", label: fp === "off" ? "Start the Art Fair" : fp === "setup" ? "Setting up the fair…" : fp === "open" ? "End the Art Fair" : "Packing up…", pressed: fp !== "off", disabled: fp === "setup" || fp === "close" },
+      // Note: /_content/map/notes/Seasons.doc.card
+      // one button that steps through the seasons, labelled with the one shown
+      // and that it is the season, so it reads as a control (Note: /_content/map/notes/Map_Interaction.doc.card)
+      { key: "season", label: `Season: ${SEASON_NAMES[m.season]} ▸` },
+      ...EVENTS.filter((ev) => inSeason(ev, m.season)).map((ev) => { const r = m.events[ev.id]; return { key: ev.id, ...ev.button(r ? clockOf(r, m.t) : null) }; }),
     ]),
   ];
 }
 
-type PlaceOpt = { multiply: string } | undefined;
-const placeOpt = (v: View, pic: Picture, opt: PlaceOpt): Drawing => (opt ? v.place(pic, 0, 0, opt) : v.place(pic, 0, 0));
-function fairLayer(v: View, model: DeepReadonly<Model>, opt: PlaceOpt, mul: string | null): Drawing {
-  const e = model.t - model.fairUp;
-  const c = model.fairDown >= 0 ? model.t - model.fairDown : -1;
-  const eEnd = model.fairDown >= 0 ? model.fairDown - model.fairUp : Infinity;
-  const still = v.picture({ key: "fair-static" }, () => fairStatic(v));
-  return [
-    fairSettled(e, c) ? placeOpt(v, still, opt) : fairStaged(v, e, c, mul),
-    fairLive(v, e, c, eEnd, mul),
-  ];
+// The favourites list: a card under the top-left buttons, each place a
+// #msg: link that opens its card.
+// Note: /_content/map/notes/Local_Favourites.doc.card
+function favouritesMd(v: View): string {
+  return LMS.map((l, i) => {
+    const head = i === 0 ? "**A taco crawl, west to east**\n\n" : i === TACO_COUNT ? "\n**Local favorites**\n\n" : "";
+    return `${head}${i + 1}. [${v.escapeMarkdown(l.n)}](#msg:fav-${i})\n`;
+  }).join("");
 }
-function paradeLayer(v: View, model: DeepReadonly<Model>): Drawing {
-  const cam = model.cam;
-  const [x0, y0] = toMap(0, 0, cam);
-  const [x1, y1] = toMap(VW, VH, cam);
-  return parade(v, model.t - model.paradeT0, { x0, y0, x1, y1 }, cam.z);
-}
-function muralTilesLayer(v: View, cam: Cam): Drawing {
-  // the tiles keep off the buttons and the name signs in view
-  const keep: [number, number, number, number][] = [[0, 0, 340, 36], [1190, 0, VW, 36]];
-  for (const b of signBoxes()) {
-    const [x0, y0] = toScr(b[0], b[1], cam), [x1, y1] = toScr(b[2], b[3], cam);
-    if (x1 > 0 && x0 < VW && y1 > 0 && y0 < VH) keep.push([x0, y0, x1, y1]);
-  }
-  return muralTiles(v, placeTiles((x, y) => toScr(x, y, cam), VW, VH, keep));
+const FAVS_W = 280;
+
+// The open key, at the bottom of the viewport and no wider than it.
+// Note: /_content/map/notes/Map_Interaction.doc.card
+export function keyLayer(v: View, model: DeepReadonly<Model>): Drawing {
+  const hl = model.hl;
+  const kf = keyFit(model.cam);
+  return v.at({ translate: [0, kf.dy], scale: kf.s }, keyPanel(v, model.drag !== null ? [model.drag, model.dragEnd] : hl.k === "years" ? [hl.a, hl.b] : null, hl.k === "trees" ? hl.g : null));
 }
 
-function favoritesLayer(v: View, sel: DeepReadonly<Sel>): Drawing {
-  const selLm = sel?.k === "lm" ? sel.i : -1;
-  return [
-    v.place(v.picture({ key: "favorites" }, () => [tacoRoute(v), LMS.map((l, k) => marker(v, l, k, false))]), 0, 0),
+// the favourites' markers and taco route over the map, and a ring on the chosen one
+function favOverlay(v: View, model: DeepReadonly<Model>): Drawing {
+  const selLm = model.sel?.k === "lm" ? model.sel.i : -1;
+  return model.lm ? [
+    v.place(v.picture({ key: "favourites" }, () => [tacoRoute(v), LMS.map((l, k) => marker(v, l, k, false))]), 0, 0),
     selLm >= 0 && v.circle(LMS[selLm]?.mx ?? 0, LMS[selLm]?.my ?? 0, 10.5, { stroke: "#ffd23f", weight: 3, fill: "transparent" }),
+  ] : null;
+}
+// the open card: a ring on its place and a Markdown popup that follows the camera
+function cardLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing {
+  const sel = model.sel;
+  const cardMdText = sel ? cardMd(v, sel, model) : null;
+  const anchor = sel ? cardAnchor(sel) : null;
+  return sel && anchor && cardMdText !== null && [
+    v.circle(anchor[0], anchor[1], 6 / cam.z, { stroke: "#e63946", weight: 2.4 / cam.z, fill: "transparent" }),
+    v.popup(cardKey(sel), { x: anchor[0], y: anchor[1] - 6 / cam.z }, cardMdText, { side: "top", maxWidth: 300, close: true }),
+  ];
+}
+// the murals highlight's photo tiles, on the screen
+function muralTileLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing {
+  // the tiles keep off the buttons, the key, the favourites and the name signs in view
+  const kf = keyFit(cam);
+  const { vw, vh } = cam;
+  const keep: [number, number, number, number][] = [[0, 0, 470, 36], [vw - 380, 0, vw, 36], [0, vh - 40, 240, vh]];
+  if (model.key) keep.push([KEY_BOX.x * kf.s, kf.dy + KEY_BOX.y * kf.s, (KEY_BOX.x + KEY_BOX.w) * kf.s, kf.dy + (KEY_BOX.y + KEY_BOX.h) * kf.s]);
+  if (model.lm) keep.push([0, 36, FAVS_W + 20, vh]);
+  for (const b of signBoxes()) {
+    const [x0, y0] = toScr(b[0], b[1], cam), [x1, y1] = toScr(b[2], b[3], cam);
+    if (x1 > 0 && x0 < vw && y1 > 0 && y0 < vh) keep.push([x0, y0, x1, y1]);
+  }
+  return muralTiles(v, placeTiles((x, y) => toScr(x, y, cam), vw, vh, keep));
+}
+// What of the moving things is in view (with a margin). Zoomed all the way
+// out the map is calm, like a printed map: no people, birds, games or signal
+// lights, and half the cars.
+// Note: /_content/map/notes/Performance.doc.card
+interface InView {
+  readonly view: Box; readonly calm: boolean; readonly cars: readonly DeepReadonly<Car>[]; readonly buses: readonly DeepReadonly<Bus>[];
+  readonly folkSeen: readonly DeepReadonly<Person>[]; readonly dino: boolean;
+}
+function onScreen(model: DeepReadonly<Model>, cam: Cam): InView {
+  const view = viewBox(cam, LIVE_MARGIN);
+  const calm = cam.z < CALM_Z;
+  const seen = (x: number, y: number): boolean => x >= view[0] && x <= view[2] && y >= view[1] && y <= view[3];
+  const dinoP = dinoAt(model.t)?.p;
+  return {
+    view, calm,
+    cars: model.cars.filter((c) => seen(c.x, c.y) && (!calm || c.id % 2 === 0)),
+    buses: model.buses.filter((b) => seen(b.x, b.y)),
+    folkSeen: model.people.filter((q) => seen(q.x, q.y)),
+    dino: dinoP !== undefined && seen(dinoP[0], dinoP[1]),
+  };
+}
+// Everything on the map inside its frame: the ground, the moving things, the
+// buildings and trees, the top layer, the events and the night's lights.
+function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, mul: string | null): Drawing {
+  const cam = model.cam;
+  const season = model.season;
+  const opt = mul === null ? undefined : { multiply: mul };
+  const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
+  const active = activeOf(model.nt, model.season);
+  const running = runningAt(model.events, model.t);
+  const shut = trafficOf(running);
+  const evCtx = { view: viewOf(cam), z: cam.z, mul, calm };
+  const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
+  return [
+    groundTiles(v, cam, opt, season),
+    vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
+    // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)
+    running.length === 0 && !calm && dino && dinoLive(v, model.t, model.nt, mul),
+    !calm && people(v, folkSeen, active, mul),
+    !calm && lakeLife(v, model.t, mul, model.night, model.nightT, season, view),
+    maskPic === null ? standingTiles(v, cam, opt, season) : [
+      standingTiles(v, cam, mul === null ? { tint: FADE } : { tint: FADE, multiply: mul }, season),
+      v.mask(v.place(maskPic, 0, 0), standingTiles(v, cam, opt, season)),
+    ],
+    // the top layer: the park's structures, bus stops, signs and the mural bands
+    // (on the canvas: cars pass behind them, and they stand on the buildings in front)
+    topTiles(v, cam, opt, season),
+    !calm && meets(PARK_BOX, view) && parkKids(v, model.t, model.nt, mul, season),
+    !calm && meets(PARK_BOX, view) && parkGames(v, model.t, model.nt, season),
+    // Greenway riders over the buildings that stand beside the trench
+    !calm && people(v, folkSeen, active, mul, true),
+    // the events (street-event-list-tea.ts), under and over the animated shop extras
+    eventLayer("under-live"),
+    layerLive(v, model.t, cam),
+    eventLayer("over-live"),
+    !calm && signals(v, signalState(model.t), model.nt > 0.3, view),
+    // the night's lights, only while it is (or is turning) night
+    model.nt > 0.001 && [nightTiles(v, cam, model.nt), headlights(v, cars, buses, model.nt)],
   ];
 }
 
 export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<typeof params>): RootDrawing {
   const cam = model.cam;
-  const groundBody = (): Drawing => [ground(v, true), parkGround(v), reeds(v), piers(v), hills(v), canopy(v)];
-  const mgm = LMS.find((l) => l.n === "Midtown Global Market");
-  const mgmB = BLD_BY_I.get(MGM_BUILDING);
-  const topBody = (): Drawing => [island(v), parkStanding(v), shopsStanding(v), gfs(v), furniture(v), stopSigns(v), folk(v), mgm && marketDecor(v, mgm.x, mgm.y - (mgmB?.h ?? 7.5) - 2)];
   const hl = model.hl;
   const mul = nightMul(model.nt);
-  const opt = mul === null ? undefined : { multiply: mul };
   const maskPic = hl.k === "none" || hl.k === "murals" ? null : v.picture({ key: "hl-mask", deps: [JSON.stringify(hl)] }, () => v.path(highlightMask(hl), { fill: "#000" }));
-  const overlay = model.lm ? favoritesLayer(v, model.sel) : null;
-  const camTranslate: Vec2 = [VC[0] - cam.cx * cam.z, VC[1] - cam.cy * cam.z];
-  const camT = { translate: camTranslate, scale: cam.z };
-  const sel = model.sel;
-  const cardMdText = sel ? cardMd(v, sel, model) : null;
-  const anchor = sel ? cardAnchor(sel) : null;
+  const camShift: Vec2 = [cam.vw / 2 - cam.cx * cam.z, cam.vh / 2 - cam.cy * cam.z];
+  const camT = { translate: camShift, scale: cam.z };
   const [hsx, hsy] = toScr(model.hx, model.hy, cam);
-  const active = activeOf(model.nt);
-  return [
-    v.rect(0, 0, VW, VH, { fill: model.nt > 0.5 ? "#1e2438" : "#ffe9b8" }),
+  const bg = model.nt > 0.5 ? "#1e2438" : "#ffe9b8";
+  const rest: Drawing[] = [
     v.at(camT, [
-      v.roundRect(MAP.x - 4, MAP.y - 4, MAP.w + 8, MAP.h + 8, 10, { fill: LINE }),
+      // the map's frame: a ring, so it covers nothing of the picture under the canvas
+      v.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, weight: 4, fill: "transparent" }),
       // everything on the map stays inside its frame
-      v.clip(MAP_CLIP, [
-      placeOpt(v, v.picture({ key: "street-ground" }, () => v.clip(MAP_CLIP, [groundBody(), streets(v, parkingLots(v)), gfsGround(v), streetNames(v)])), opt),
-      layerGround(v),
-      vehicles(v, model.cars, streetClosed(model.paradeT0 > PARADE_OFF ? model.t - model.paradeT0 : -1) ? model.buses.filter((b) => !busBlocked(b.x, b.y)) : model.buses, mul),
-      people(v, model.people, active, mul),
-      lakeLife(v, model.t, mul, model.night, model.nightT),
-      maskPic === null ? standingTiles(v, cam, opt) : [
-        standingTiles(v, cam, mul === null ? { tint: FADE } : { tint: FADE, multiply: mul }),
-        v.mask(v.place(maskPic, 0, 0), standingTiles(v, cam, opt)),
-      ],
-      placeOpt(v, v.picture({ key: "street-top" }, topBody), opt),
-      v.place(v.picture({ key: "mural-bands" }, () => muralBands(v)), 0, 0, opt),
-      parkKids(v, model.t, model.nt, mul),
-      parkGames(v, model.t, model.nt),
-      // Greenway riders over the buildings that stand beside the trench
-      people(v, model.people, active, mul, true),
-      model.fairUp >= 0 && fairLayer(v, model, opt, mul),
-      layerLive(v, model.t, cam),
-      model.paradeT0 > PARADE_OFF && paradeLayer(v, model),
-      signals(v, signalState(model.t), model.nt > 0.3),
-      model.nt > 0.001 && [v.place(nightPic(v), 0, 0, { opacity: model.nt, blend: "screen" }), layerNight(v, model.nt), headlights(v, model.cars, model.buses, model.nt)],
-      ]),
-      overlay,
-      // the open card: a ring on its place and a Markdown popup that follows the camera
-      sel && anchor && cardMdText !== null && [
-        v.circle(anchor[0], anchor[1], 6 / cam.z, { stroke: "#e63946", weight: 2.4 / cam.z, fill: "transparent" }),
-        v.popup(cardKey(sel), { x: anchor[0], y: anchor[1] - 6 / cam.z }, cardMdText, { side: "top", maxWidth: 300, close: true }),
-      ],
+      v.clip(MAP_CLIP, mapLayer(v, model, maskPic, mul)),
+      favOverlay(v, model),
+      cardLayer(v, model, cam),
     ]),
-    hl.k === "murals" && muralTilesLayer(v, cam),
+    hl.k === "murals" && muralTileLayer(v, model, cam),
+    model.key && keyLayer(v, model),
+    model.lm && v.popup("fav-list", { x: 12, y: 42 }, favouritesMd(v), { side: "bottom", maxWidth: FAVS_W, close: true }),
     mapButtons(v, model),
-    model.hover !== null && bubble(v, model.hover, hsx, hsy),
+    model.hover !== null && bubble(v, model.hover, hsx, hsy, cam),
   ];
+  return [v.rect(0, 0, VW, VH, { fill: bg }), ...rest];
 }
