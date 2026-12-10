@@ -12,7 +12,7 @@
 import type { ControlBox, ParamsDecl, ParamValues } from "../core/tea.js";
 import type { ControlModel } from "./controls-model.js";
 import { controlModels, parseField } from "./controls-model.js";
-import { choiceRow } from "./choice-row.js";
+import { bareChoices, choiceRow } from "./choice-row.js";
 
 export interface ControlDeps {
   decl: ParamsDecl;
@@ -89,20 +89,6 @@ function checkboxInput(deps: Deps<"boolean">): HTMLInputElement {
   return input;
 }
 
-function selectInput(deps: Deps<"select">): HTMLSelectElement {
-  const { model } = deps;
-  const select = document.createElement("select");
-  for (const option of model.options) {
-    const el = document.createElement("option");
-    el.value = option;
-    el.textContent = option;
-    if (option === model.value) el.selected = true;
-    select.append(el);
-  }
-  select.addEventListener("change", () => deps.onParam(model.name, select.value));
-  return select;
-}
-
 /** A text box (a textarea when multi-line): sends every edit, empty included. */
 function textInput(deps: Deps<"text">): HTMLInputElement | HTMLTextAreaElement {
   const { model } = deps;
@@ -147,10 +133,10 @@ export interface BareInput {
   show: (model: ControlModel) => void;
 }
 
-function shower(element: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): BareInput["show"] {
+function shower(element: HTMLInputElement | HTMLTextAreaElement): BareInput["show"] {
   return (model) => {
     if (document.activeElement === element) return;
-    if (model.kind !== "number" && model.kind !== "select" && model.kind !== "text") return;
+    if (model.kind !== "number" && model.kind !== "text") return;
     const value = String(model.value);
     if (element.value !== value) element.value = value;
     element.removeAttribute("aria-invalid");
@@ -176,10 +162,8 @@ export function bareInput(deps: { model: ControlModel; onParam: ControlDeps["onP
         };
         return { element: input, show };
       }
-      case "select": {
-        const select = selectInput({ model, onParam, prefix });
-        return { element: select, show: shower(select) };
-      }
+      case "select":
+        return bareChoices({ model, onParam, prefix });
       case "text": {
         const input = textInput({ model, onParam, prefix });
         return { element: input, show: shower(input) };

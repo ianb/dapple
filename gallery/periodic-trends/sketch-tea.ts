@@ -210,11 +210,11 @@ function drawHeader(v: View): Drawing {
   const out: Drawing[] = [];
   out.push(v.text("Periodic trends", { x: 24, y: 16 }, H1));
   out.push(v.text("Property", { x: 24, y: 64 }, { ...BODY, valign: "middle", style: "bold" }));
-  v.control("property", { x: 92, y: 52, w: 180, h: 26, size: 13 });
-  out.push(v.text("Line chart", { x: 296, y: 64 }, { ...BODY, valign: "middle", style: "bold" }));
-  v.control("chart", { x: 372, y: 52, w: 170, h: 26, size: 13 });
-  v.control("arrows", { x: 566, y: 55, w: 20, h: 20 });
-  out.push(v.text("Show trend arrows", { x: 592, y: 64 }, { ...BODY, valign: "middle" }));
+  v.control("property", { x: 92, y: 52, w: 360, h: 26, size: 13 });
+  out.push(v.text("Line chart", { x: 476, y: 64 }, { ...BODY, valign: "middle", style: "bold" }));
+  v.control("chart", { x: 552, y: 52, w: 244, h: 26, size: 13 });
+  v.control("arrows", { x: 820, y: 55, w: 20, h: 20 });
+  out.push(v.text("Show trend arrows", { x: 846, y: 64 }, { ...BODY, valign: "middle" }));
   return out;
 }
 

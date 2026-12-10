@@ -238,12 +238,15 @@ function drawDial(v: View, d: { cx: number; cy: number; done: boolean }): Drawin
 }
 
 const SETTINGS_X = CONTROLS.x + 196;
-const SETTING_ROWS: readonly { name: "length" | "gravity" | "angle" | "speed"; label: string; unit: string; w: number }[] = [
+/** Gravity's buttons span the settings column under their label; the other settings sit in label-left rows below. */
+const GRAVITY_TOP = CONTROLS.y + 32;
+const SETTINGS_W = CONTROLS.x + CONTROLS.w - 16 - SETTINGS_X;
+const SETTING_ROWS: readonly { name: "length" | "angle" | "speed"; label: string; unit: string; w: number }[] = [
   { name: "length", label: "String length", unit: "m", w: 80 },
-  { name: "gravity", label: "Gravity", unit: "", w: 104 },
   { name: "angle", label: "Release angle", unit: "°", w: 80 },
-  { name: "speed", label: "Speed", unit: "", w: 104 },
+  { name: "speed", label: "Speed", unit: "", w: SETTINGS_W - 100 },
 ];
+const rowTop = (i: number): number => CONTROLS.y + 68 + i * 31;
 
 /** The page's fixed lettering and cards, kept in one picture. */
 function drawChrome(v: View): Drawing {
@@ -254,17 +257,19 @@ function drawChrome(v: View): Drawing {
   out.push(say(v, "Stopwatch", { x: CONTROLS.x + 16, y: CONTROLS.y + 24 }, { size: 14, bold: true }));
   const lx = SETTINGS_X;
   out.push(v.line(lx - 12, CONTROLS.y + 14, lx - 12, CONTROLS.y + CONTROLS.h - 14, { stroke: "#ece5d6", weight: 1.5 }));
+  out.push(say(v, "Gravity", { x: lx, y: GRAVITY_TOP - 10 }, { size: 13, fill: INK, valign: "middle" }));
   for (const [i, r] of SETTING_ROWS.entries()) {
-    const top = CONTROLS.y + 14 + i * 37;
-    out.push(say(v, r.label, { x: lx, y: top + 14 }, { size: 13, fill: INK, valign: "middle" }));
-    if (r.unit !== "") out.push(say(v, r.unit, { x: lx + 100 + r.w + 6, y: top + 14 }, { size: 14, fill: SOFT, valign: "middle" }));
+    const top = rowTop(i);
+    out.push(say(v, r.label, { x: lx, y: top + 13 }, { size: 13, fill: INK, valign: "middle" }));
+    if (r.unit !== "") out.push(say(v, r.unit, { x: lx + 100 + r.w + 6, y: top + 13 }, { size: 14, fill: SOFT, valign: "middle" }));
   }
   return out;
 }
 
 function drawSettings(v: View): void {
+  v.control("gravity", { x: SETTINGS_X, y: GRAVITY_TOP, w: SETTINGS_W, h: 26, size: 13 });
   for (const [i, r] of SETTING_ROWS.entries()) {
-    v.control(r.name, { x: SETTINGS_X + 100, y: CONTROLS.y + 14 + i * 37, w: r.w, h: 28, size: 14 });
+    v.control(r.name, { x: SETTINGS_X + 100, y: rowTop(i), w: r.w, h: 26, size: r.name === "speed" ? 13 : 14 });
   }
 }
 
