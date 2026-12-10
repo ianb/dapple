@@ -360,7 +360,11 @@ function tealPos(f: number): { p: Pose; air: number } {
 function teal(v: View, f: number): Drawing {
   const { p, air } = tealPos(f);
   if (p.x > 1800) return [];
-  const r = rig(p, 210, 104, (s) => Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * s)), 0.7));
+  const profile = (s: number): number => Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * s)), 0.7);
+  const r = rig(p, 210, 104, profile);
+  // the hips sit on the body's lower curve, so the legs follow it as it leans and swings
+  const HIP = 0.16, hipW = r.w * profile(HIP) * 0.55;
+  const hips: P[] = [-1, 1].map((sg) => add(r.at(HIP), scl(r.nrm(HIP), sg * hipW)));
   const paintTip = painting(1, f) && !air ? tipAt(1, f) : null;
   const handR: P = paintTip ? add(paintTip, [100, -58]) : add(r.at(0.75), rot([-120, air ? -60 : 30], p.lean));
   const handL = add(r.at(0.6), rot([120, air ? -80 : 50], p.lean));
@@ -375,7 +379,7 @@ function teal(v: View, f: number): Drawing {
   return [
     air && f < TEAL_LAND ? smear(v, [prevBody.x + 60, prevBody.y - 100], [p.x + 40, p.y - 100], C.tealDk, 160) : [],
     air && f >= SHEET_GONE ? smear(v, [prevBody.x - 60, prevBody.y - 100], [p.x, p.y - 100], C.tealDk, 160) : [],
-    feet.map((ft, i) => [noodle(v, add([p.x, p.y], [i ? 30 : -30, -6]), ft, i ? 16 : -16, C.char, 4), v.ellipse(ft[0], ft[1] + 4, 30, 9, { fill: C.char })]),
+    feet.map((ft, i) => [noodle(v, nearer(hips, ft), ft, i ? 16 : -16, C.char, 4), v.ellipse(ft[0], ft[1] + 4, 30, 9, { fill: C.char })]),
     noodle(v, r.at(0.62), handL, 30, C.teal),
     hand(v, handL),
     plate(v, r.outline, C.teal),
@@ -395,6 +399,12 @@ function teal(v: View, f: number): Drawing {
     f >= 98 && f < 118 ? burst(v, add(eyeC, [70, -120]), "!", f < 100 ? 30 : 44) : [],
     paintTip && dabIndex(1, f) !== dabIndex(1, f - 2) ? burst(v, paintTip, "", 26, C.blue) : [],
   ];
+}
+
+/** The one of two points nearer `to`, so each leg takes its own side's hip whichever way the body has turned. */
+function nearer(pts: readonly P[], to: P): P {
+  const [a, b] = [pts[0]!, pts[1]!];
+  return len(sub(a, to)) <= len(sub(b, to)) ? a : b;
 }
 
 // Mustard: small box that dives in from above onto the back of the board.
