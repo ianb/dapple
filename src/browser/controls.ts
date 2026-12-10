@@ -1,6 +1,6 @@
 // Auto-generated control panel — the design's core claim that data flow is data.
 // Given a sketch's `params` declaration, this emits plain HTML inputs (range /
-// checkbox / select / text / button); no widget library, no two-way binding. A widget
+// checkbox / toggle buttons / text / button); no widget library, no two-way binding. A widget
 // edit calls back into the runtime's `setParam`/`trigger` — the SAME path a
 // scripted event takes — so widgets dispatch, they never touch model state. The
 // declaration → control resolution lives in controls-model.ts, shared with the
@@ -12,6 +12,7 @@
 import type { ControlBox, ParamsDecl, ParamValues } from "../core/tea.js";
 import type { ControlModel } from "./controls-model.js";
 import { controlModels, parseField } from "./controls-model.js";
+import { choiceRow } from "./choice-row.js";
 
 export interface ControlDeps {
   decl: ParamsDecl;
@@ -200,7 +201,7 @@ function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]
     case "boolean":
       return row(model, { control: checkboxInput({ model, onParam: deps.onParam, prefix }), prefix });
     case "select":
-      return row(model, { control: selectInput({ model, onParam: deps.onParam, prefix }), prefix });
+      return choiceRow({ model, onParam: deps.onParam, prefix });
     case "text":
       return row(model, { control: textInput({ model, onParam: deps.onParam, prefix }), prefix });
     case "trigger":

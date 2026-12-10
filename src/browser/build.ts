@@ -68,6 +68,12 @@ select, input[type="range"] { accent-color: #2563eb; }
 .text { width: 100%; box-sizing: border-box; background: #10141f; color: #e2e8f0; border: 1px solid #35406a; border-radius: 5px; padding: 4px 6px; font: inherit; }
 textarea.text { min-height: 3.5em; resize: vertical; }
 select { background: #10141f; color: #e2e8f0; border: 1px solid #35406a; border-radius: 5px; padding: 4px; font: inherit; }
+.choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.choice { position: relative; padding: 3px 10px; border: 1px solid #35406a; border-radius: 5px; background: #1e2740; color: #e2e8f0; font-size: 13px; cursor: pointer; user-select: none; }
+.choice:hover { background: #27314f; }
+.choice:has(input:checked) { background: #3b4a8a; border-color: #6366f1; }
+.choice:has(input:focus-visible) { outline: 2px solid #93c5fd; outline-offset: 1px; }
+.choice input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
 .muted { color: #64748b; font-style: italic; margin: 0; }
 .events-area { width: 100%; background: #05070d; color: #cbd5e1; border: 1px solid #26304a; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; margin-top: 8px; resize: vertical; }
 summary { cursor: pointer; color: #93c5fd; }

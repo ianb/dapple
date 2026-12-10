@@ -11,7 +11,7 @@ This file covers `params` kinds `number`, `boolean`, `select`, `text`, `trigger`
 | --- | --- | --- |
 | number | `{ type: "number", min, max, default, step?, control? }` | `number` — a slider, or with `control: "field"` a box the person types into (only a valid, in-range value is sent; `step: 1` requires a whole number) |
 | boolean | `{ type: "boolean", default }` | `boolean` |
-| select | `{ type: "select", options: [...] as const, default }` | union of `options` |
+| select | `{ type: "select", options: [...] as const, default }` | union of `options` — a row of toggle buttons in the panel (a menu when placed with `v.control`) |
 | text | `{ type: "text", default, placeholder?, multiline?, maxLength? }` | `string`, empty allowed — a text box (a textarea with `multiline`) for typed answers, formulas, predictions |
 | trigger | `{ type: "trigger" }` | — (arrives only as a `trigger` msg) |
 

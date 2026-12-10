@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Select params are toggle buttons.** In the generated panel (DOM and
+  React), a `select` param is a row of toggle buttons, one per option, that
+  wraps when long; they are native radios underneath. A select placed over the
+  canvas with `v.control` stays a menu, since the sketch sized its box for one
+  input.
 - **Help everywhere.** `cli --help`, `cli help <command>` and
   `cli <command> --help` (or `-h`) print each command's usage, what it does
   and its options, from one table the CLI dispatches through; the build
