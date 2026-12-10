@@ -7,7 +7,7 @@ import type { LinearGradient, PathCommand, Vec2 } from "../../src/core/paint.js"
 import type { Drawing, Effects, View } from "../../src/core/tea.js";
 import { UnsupportedCallError } from "../../src/scene/errors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 
 const recorder = (): SceneRecorder => new SceneRecorder({ width: 100, height: 80 });
 

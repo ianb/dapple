@@ -3,9 +3,9 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
-import { COMMANDS, helpRequest, isCommand } from "../../../src/headless/cli/help.js";
+import { COMMANDS, helpRequest, isCommand } from "../../src/headless/help.js";
 
-const ROOT = resolve(import.meta.dirname, "../../..");
+const ROOT = resolve(import.meta.dirname, "../..");
 /** `node --import tsx <file> ...args` from the package root: its exit code and output. */
 async function node(file: string, args: readonly string[]): Promise<{ code: number; out: string }> {
   const child = spawn("node", ["--import", "tsx", file, ...args], { cwd: ROOT, timeout: 60_000 });

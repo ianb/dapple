@@ -10,7 +10,7 @@ import type { Pixels } from "../../src/gpu/renderer.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { renderOnce, rgbaAt } from "./render.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 
 const size = { width: 200, height: 120 };
 const CASTER: Material = { castsShadow: true };

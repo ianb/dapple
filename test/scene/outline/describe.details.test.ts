@@ -3,13 +3,13 @@
 // change to any of them shows in a diff of two outlines; a default stays out.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { linearGradient } from "../../src/core/paint.js";
-import type { Vec2 } from "../../src/core/paint.js";
-import type { Drawing, View } from "../../src/core/tea.js";
-import type { TextMeasurer } from "../../src/core/text/measure.js";
-import { openTextMeasurer } from "../../src/device/open.js";
-import { sceneOutline } from "../../src/scene/outline.js";
-import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import { linearGradient } from "../../../src/core/paint.js";
+import type { Vec2 } from "../../../src/core/paint.js";
+import type { Drawing, View } from "../../../src/core/tea.js";
+import type { TextMeasurer } from "../../../src/core/text/measure.js";
+import { openTextMeasurer } from "../../../src/device/open.js";
+import { sceneOutline } from "../../../src/scene/outline/describe.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 let text: TextMeasurer | undefined;
 before(async () => {
@@ -58,7 +58,7 @@ test("gradient stops and text position print", () => {
 
 test("each node ends with the sketch line that made it, when the sites are given", () => {
   const out = outlineOf(beam(5), { sites: true });
-  assert.match(out, /stroke #fff 5px {2}@outline\.details\.test\.ts:\d+$/m);
+  assert.match(out, /stroke #fff 5px {2}@describe\.details\.test\.ts:\d+$/m);
   assert.doesNotMatch(outlineOf(beam(5)), /@/);
 });
 
@@ -96,7 +96,7 @@ test("a picture's nodes keep their sketch lines on the frames that reuse the cac
     const frame = rec.record(draw);
     return sceneOutline(frame.scene, { sites: frame.sites }).split("\n").filter((l) => l.includes("rect"));
   });
-  assert.match(lines[0]?.[0] ?? "", /@outline\.details\.test\.ts:\d+$/);
+  assert.match(lines[0]?.[0] ?? "", /@describe\.details\.test\.ts:\d+$/);
   assert.deepEqual(lines[1], lines[0]);
   assert.deepEqual(lines[2], lines[0]);
 });

@@ -4,7 +4,7 @@
 // 9). A stand-in looks like the browser's bare input: no param label (a sketch
 // labels its own controls), a slider (track, thumb, value) for a `number`
 // param without `control: "field"`, a box with the value for a field, a row
-// of toggle buttons for a select (as browser/choice-row.ts lays them out), a
+// of toggle buttons for a select (as browser/controls/choice-row.ts lays them out), a
 // checkbox, and a button with its label.
 import { controlModels } from "../../browser/controls-model.js";
 import type { ControlModel } from "../../browser/controls-model.js";

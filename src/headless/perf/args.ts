@@ -1,7 +1,7 @@
 // `cli perf`'s arguments, and the command's console output: the text summary
 // and where the files went.
 import { parseArgs } from "node:util";
-import { COMMANDS } from "../cli/help.js";
+import { COMMANDS } from "../help.js";
 import { CliError } from "../errors.js";
 import { perfCommand } from "./run.js";
 import { report } from "./report.js";

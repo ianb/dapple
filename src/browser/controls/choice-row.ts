@@ -3,7 +3,7 @@
 // The panel gives the row a caption; over the canvas (`v.control`) the row
 // fills the sketch's box, each button at its text's width plus an equal share
 // of the rest (the headless stand-in in scene/recorder/controls.ts matches).
-import type { ControlModel } from "./controls-model.js";
+import type { ControlModel } from "../controls-model.js";
 
 type SelectModel = Extract<ControlModel, { kind: "select" }>;
 

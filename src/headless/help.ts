@@ -1,6 +1,6 @@
 // `cli --help` and `cli <command> --help`: every command's usage line, what
 // it does and its options, in one table. main.ts dispatches only commands
-// named here, and test/headless/cli/help.test.ts runs `--help` on each, so a
+// named here, and test/headless/help.test.ts runs `--help` on each, so a
 // command cannot ship without its help.
 
 export interface CommandHelp {

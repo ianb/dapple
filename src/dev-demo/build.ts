@@ -9,7 +9,7 @@ import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { exitWithHelp } from "../headless/cli/help.js";
+import { exitWithHelp } from "../headless/help.js";
 import { imageBytesPlugin } from "../headless/image-file.js";
 
 const HERE = import.meta.dirname;

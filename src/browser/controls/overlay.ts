@@ -9,9 +9,9 @@
 // `classPrefix` selects the CSS vocabulary: the playground uses the bare names
 // (its own page stylesheet), figure embeds pass "dapple-" to match figure.css —
 // the same classes <ParamControls> renders.
-import type { ControlBox, ParamsDecl, ParamValues } from "../core/tea.js";
-import type { ControlModel } from "./controls-model.js";
-import { controlModels, parseField } from "./controls-model.js";
+import type { ControlBox, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ControlModel } from "../controls-model.js";
+import { controlModels, parseField } from "../controls-model.js";
 import { bareChoices, choiceRow } from "./choice-row.js";
 
 export interface ControlDeps {

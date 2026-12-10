@@ -9,10 +9,10 @@
 // directional light adds the same everywhere: energy × its slope's cosine.
 // With the lit group's ambient, exposure and tone curve, it also gives what a
 // white floor shows there, ambient alone and with this light.
-import type { CallSite } from "./call-site.js";
-import type { ColorParser } from "./colors.js";
-import type { LightRec, LightingRec, PictureVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "./nodes.js";
-import { bytesHash, fieldsText, paperText, geomText, paintText, r, shapesText, siteText, strokeDetail, styleExtra, textDetail } from "./outline-parts.js";
+import type { CallSite } from "../call-site.js";
+import type { ColorParser } from "../colors.js";
+import type { LightRec, LightingRec, PictureVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "../nodes.js";
+import { bytesHash, fieldsText, paperText, geomText, paintText, r, shapesText, siteText, strokeDetail, styleExtra, textDetail } from "./parts.js";
 
 const r2 = (n: number): string => n.toFixed(2);
 const lum = (c: readonly number[]): number => 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);

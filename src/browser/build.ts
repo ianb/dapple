@@ -7,7 +7,7 @@
 // changing an example with `pnpm run build:playground`.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { exitWithHelp } from "../headless/cli/help.js";
+import { exitWithHelp } from "../headless/help.js";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
 const HERE = import.meta.dirname;

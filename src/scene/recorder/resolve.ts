@@ -18,11 +18,11 @@ import { axisMap, axisScales, mul, roundBlur } from "../mat.js";
 import type { Effects } from "../../core/tea.js";
 import type { Mat, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import { holdsName, nameOf } from "../hit/walk.js";
-import { nodeName, versionName } from "../outline.js";
+import { nodeName, versionName } from "../outline/describe.js";
 import type { Audit } from "./audit.js";
 import type { HtmlCollector } from "./html.js";
 import { hasOpenLight, lightWarning, noLightWarning } from "./light.js";
-import type { RecorderNotes } from "./notes.js";
+import type { RecorderNotes } from "./notes/record.js";
 import { recordText } from "./text.js";
 import { sameData } from "./pictures.js";
 

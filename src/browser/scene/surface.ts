@@ -16,7 +16,7 @@ import type { ColorParser } from "../../scene/colors.js";
 import { CostWatch, GpuRenderer, TileRetries } from "../../gpu/renderer.js";
 import type { Pixels } from "../../gpu/renderer.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
-import type { NoteSink } from "../../scene/recorder/notes.js";
+import type { NoteSink } from "../../scene/recorder/notes/record.js";
 import type { Scene } from "../../scene/nodes.js";
 import type { GpuHandle } from "../../device/open.js";
 import type { GpuLease, LeaseGpu } from "./shared-gpu.js";

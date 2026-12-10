@@ -5,7 +5,7 @@ import { attachSketch } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
 import type { AttachedSketch } from "../mount.js";
 import type { CanvasSize, ControlBox } from "../../core/tea.js";
-import { buildControls, ControlOverlay } from "../controls.js";
+import { buildControls, ControlOverlay } from "../controls/overlay.js";
 import { exampleSources, meterFps, showAbout } from "./about-example.js";
 import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";

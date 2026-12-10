@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { bundleEntry } from "../../src/browser/bundle.js";
-import { exitWithHelp } from "../../src/headless/cli/help.js";
+import { exitWithHelp } from "../../src/headless/help.js";
 import { renderStill } from "../../site/stills.js";
 
 class PageBuildError extends Error {

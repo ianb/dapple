@@ -2,10 +2,10 @@
 // kept past `draw` must refuse to record), the frame's identity (a Picture
 // handle from another frame is refused by `place`), and testing-mode warnings,
 // each naming the sketch's line and given once per run, and performance hints.
-import { SketchUsageError } from "../../core/errors.js";
-import { atSketchLine } from "../call-site.js";
-import type { Mat, PictureVersion, SceneNode } from "../nodes.js";
-import type { CallSite } from "../call-site.js";
+import { SketchUsageError } from "../../../core/errors.js";
+import { atSketchLine } from "../../call-site.js";
+import type { Mat, PictureVersion, SceneNode } from "../../nodes.js";
+import type { CallSite } from "../../call-site.js";
 import { PlacementScales } from "./placement-scales.js";
 
 /** Testing mode warns of at most this many drawings made and not returned in one frame. */

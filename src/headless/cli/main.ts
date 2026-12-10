@@ -13,7 +13,7 @@ import { undeclaredKeyEvents } from "../keys-decl.js";
 import { teaRun } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { dateOption, sceneArgs } from "./args.js";
-import { COMMANDS, helpRequest, isCommand } from "./help.js";
+import { COMMANDS, helpRequest, isCommand } from "../help.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";

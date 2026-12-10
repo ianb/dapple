@@ -27,7 +27,7 @@ import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js
 import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { FrameSurface } from "../frame-surface.js";
-import { RecorderNotes } from "../../scene/recorder/notes.js";
+import { RecorderNotes } from "../../scene/recorder/notes/record.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
 import { ScriptedPointer, gestureMsg } from "./pointer.js";
 import { preloadImages } from "../../scene/images/preload.js";

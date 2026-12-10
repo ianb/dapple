@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { exitWithHelp } from "../src/headless/cli/help.js";
+import { exitWithHelp } from "../src/headless/help.js";
 import { frontPage, type GalleryCard } from "./html.js";
 import { checkSketches, titleScript, writePiecePage } from "./piece-build.js";
 import { FAVICON, finishPage, finishScript } from "./stamp.js";

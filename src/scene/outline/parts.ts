@@ -1,10 +1,10 @@
 // The pieces of a scene outline line (`run --scene`, outline.ts): paints with their gradient stops, shapes' points
 // and path commands (the first few, then a count and a short hash of all, so a change anywhere shows in a diff),
 // stroke and text details, and the sketch line a node came from. A default stays out of the line.
-import type { Paint } from "../core/paint.js";
-import type { CallSite } from "./call-site.js";
-import type { Geom, PaperSettings, SceneNode, ShapeStyle, TextNode } from "./nodes.js";
-import { DEFAULT_PAPER } from "./recorder/brush-style.js";
+import type { Paint } from "../../core/paint.js";
+import type { CallSite } from "../call-site.js";
+import { DEFAULT_PAPER } from "../nodes.js";
+import type { Geom, PaperSettings, SceneNode, ShapeStyle, TextNode } from "../nodes.js";
 
 export const r = (n: number): string => String(Math.round(n * 100) / 100);
 
