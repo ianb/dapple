@@ -14,6 +14,7 @@ import { CostWatch, GpuRenderer, ITERATION_LIMIT } from "../../gpu/renderer.js";
 import type { Scene, SceneNode } from "../../scene/nodes.js";
 import { sceneOutline } from "../../scene/outline.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
+import type { NoteSink } from "../../scene/recorder/notes.js";
 import { GpuRenderError } from "../../scene/errors.js";
 import type { Capture, FrameSurface } from "../frame-surface.js";
 import type { UtilText } from "../tea-util.js";
@@ -146,7 +147,10 @@ export class SceneSurface implements FrameSurface {
     const size = { width: o.width, height: o.height };
     // Headless rendering is testing mode: pictures are re-recorded and compared every frame.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
-    const onNote = (note: { kind: "log" | "warn" | "hint"; message: string }): void => o.host.recordLog({ level: note.kind, message: note.message });
+    const onNote: NoteSink = (note) => {
+      if (note.sketch === undefined) o.host.recordLog({ level: note.kind, message: note.message });
+      else o.host.recordSketchWarning({ ...note.sketch, message: note.message });
+    };
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true, meshes: !o.tiles });
     this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images, ...(o.stills === undefined ? {} : { stills: o.stills }) });
     this.#overlay = new SceneRecorder(size, { text: a.text });

@@ -39,8 +39,8 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
 ```
 
 Capabilities are injected, not ambient — `update` gets `Util` (randomness,
-params, log, `handled`) and no drawing; `draw` gets `View` (drawing, log,
-snapshot) and no randomness. That withholding *is* the enforcement.
+params, log, `warn`, `handled`) and no drawing; `draw` gets `View` (drawing, log,
+`warn`, snapshot) and no randomness. That withholding *is* the enforcement.
 
 - **`init`** runs once, before frame 0, returning the initial `Model`.
 - **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same

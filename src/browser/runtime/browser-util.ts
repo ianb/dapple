@@ -17,6 +17,8 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
   #random: SeededRandom;
   #getParams: () => ParamValues<D>;
   #log: (args: readonly unknown[]) => void;
+  #warn: (message: string) => void;
+  readonly #warned = new Set<string>();
   #onHandled: (name: string) => void;
   #text: () => TextMeasure;
   readonly today: string;
@@ -26,6 +28,8 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     getParams: () => ParamValues<D>;
     today: string;
     log: (args: readonly unknown[]) => void;
+    /** Where a warning goes (the console, as a warning). */
+    warn: (message: string) => void;
     onHandled: (name: string) => void;
     /** The view's text measuring (the view is made after this Util). */
     text: () => TextMeasure;
@@ -35,6 +39,7 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#log = deps.log;
+    this.#warn = deps.warn;
     this.#onHandled = deps.onHandled;
   }
 
@@ -61,6 +66,13 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
 
   log(...args: readonly unknown[]): void {
     this.#log(args);
+  }
+
+  warn(key: string, message: string): void {
+    // Once per key: the same condition on every frame must not flood the console.
+    if (this.#warned.has(key)) return;
+    this.#warned.add(key);
+    this.#warn(`warning: ${key}: ${message}`);
   }
 
   record<K extends string, V>(keys: readonly K[], value: (key: K) => V): Record<K, V> {

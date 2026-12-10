@@ -180,10 +180,11 @@ export class SceneRecorder extends PureHelpers implements View {
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
     return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom: args.geom, style }, call);
   }
-  /** An output that is not drawing: only while `draw` runs, and never in a picture body. */
-  #notInPicture(call: string): void {
+  /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a picture body. */
+  #output(call: string): FrameOutputs {
     this.#notes.live(call);
     if (this.#picture !== undefined) throw new SketchUsageError({ detail: `v.${call} inside the body of ${this.#picture}: a body runs only when its version records, so ${call} would come and go with the cache (draft section 8)` });
+    return this.#out;
   }
 
   // ── shapes ──
@@ -327,16 +328,15 @@ export class SceneRecorder extends PureHelpers implements View {
 
   // ── outputs that are not drawing ──
   log(...args: readonly unknown[]): void {
-    this.#notInPicture("log");
-    this.#out.logs.push(this.#notes.log(formatArgs(args)));
+    this.#output("log").logs.push(this.#notes.log(formatArgs(args)));
   }
-  snapshot(label?: string): void {
-    this.#notInPicture("snapshot");
-    this.#out.snapshots.push(label);
+  warn(key: string, message: string): void {
+    this.#output("warn");
+    this.#notes.sketchWarn({ key, message });
   }
+  readonly snapshot = (label?: string): void => void this.#output("snapshot").snapshots.push(label);
   cursor(kind: CursorKind): void {
-    this.#notInPicture("cursor");
-    this.#out.cursor = kind;
+    this.#output("cursor").cursor = kind;
   }
   debugBox(...[label, x, y, w, h]: [string, number, number, number, number]): DrawingNode {
     this.#notes.live("debugBox");
@@ -358,7 +358,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly buttons = (...[key, anchor, items]: [string, ButtonsAnchor, readonly ButtonItem[]]): DrawingNode => this.#htmlNode("buttons", buttonsSpec(key, anchor, items));
   readonly escapeMarkdown = escapeMarkdown;
   #htmlNode(call: string, made: HtmlMade): DrawingNode {
-    this.#notInPicture(call);
+    this.#output(call);
     const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: [] }, call);
     this.#html.made(node, made);
     return node;
@@ -366,7 +366,6 @@ export class SceneRecorder extends PureHelpers implements View {
 
   /** Section 8: a kept placement, in canvas coordinates whatever scope it is called in; headless stand-ins draw above the scene. */
   control(name: string, box: ControlBox): void {
-    this.#notInPicture("control");
-    this.#out.controls.push(placeControl(name, box, this.#params));
+    this.#output("control").controls.push(placeControl(name, box, this.#params));
   }
 }

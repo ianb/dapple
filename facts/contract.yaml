@@ -96,8 +96,8 @@
   source: TEA.md#contract
   text: |
     Capabilities are injected, not ambient — `update` gets `Util` (randomness,
-    params, log, `handled`) and no drawing; `draw` gets `View` (drawing, log,
-    snapshot) and no randomness. That withholding *is* the enforcement.
+    params, log, `warn`, `handled`) and no drawing; `draw` gets `View` (drawing, log,
+    `warn`, snapshot) and no randomness. That withholding *is* the enforcement.
 
 - id: contract-src
   kind: feature

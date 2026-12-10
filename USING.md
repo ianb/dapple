@@ -95,7 +95,10 @@ Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
 emptied first. On success it prints only the transcript path and frame
 count. Each warning in the transcript prints as `warning: frame N: …`, and a
 closing line after the transcript path counts them; warnings are advisory and
-exit 0. A sketch error, or a sketch's `console.error`, prints one line and
+exit 0. A sketch raises its own with `u.warn(key, message)` (in `update`) or
+`v.warn(key, message)` (in `draw`): one line per key and call line with the
+sketch's `file:line`, listed in the closing summary with the frames it fired on
+(`prob-sum: frames 12–40, 29 frames`), with no extra frame capture. A sketch error, or a sketch's `console.error`, prints one line and
 exits 1 (the transcript is still written, with the line frame-tagged). The
 transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
 seconds prints `frame 120/700, 9 s` to stderr every 3 seconds.

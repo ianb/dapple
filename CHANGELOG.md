@@ -5,6 +5,15 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **`u.warn` and `v.warn`.** A sketch raises its own warning with
+  `u.warn(key, message)` in `update` or `v.warn(key, message)` in `draw`
+  (`console` is a type error in a sketch, and `u.log`/`v.log` carry no source
+  line and force a frame capture). Headless: one `warn:` line per key and call
+  line with the sketch's `file:line`, counted and failing `examples check`,
+  forcing no capture; the closing summary and the transcript's last lines list
+  each with its frames (`prob-sum: frames 12–40, 29 frames`), and
+  `RunResult.warnSummary` holds them. In a browser: one `console.warn` per key.
+  The docs no longer say `console.warn` reaches a sketch's transcript.
 - **Select params are toggle buttons.** A `select` param is a row of toggle
   buttons, one per option, with native radios underneath. In the generated
   panel (DOM and React) the row wraps when long; placed over the canvas with

@@ -12,7 +12,15 @@ import { PlacementScales } from "./placement-scales.js";
 const UNRETURNED_PER_FRAME = 8;
 
 /** Where a recorder gives each log, warning and hint as it happens. */
-export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string }) => void;
+export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string; sketch?: SketchWarning }) => void;
+
+/** A warning the sketch raised (`u.warn`, `v.warn`), given to the sink on every call: `first` for the call that names it in the transcript. */
+export interface SketchWarning {
+  readonly key: string;
+  /** ` (at file:line:col)`, or "". */
+  readonly at: string;
+  readonly first: boolean;
+}
 
 export class RecorderNotes {
   readonly #sink: NoteSink | undefined;
@@ -58,6 +66,19 @@ export class RecorderNotes {
   /** A warning naming the sketch's line, given once per run for each `once` key and line. */
   warn(once: string, message: string): void {
     this.#note(this.#warnings, { once, message, kind: "warn" });
+  }
+
+  /** A warning the sketch raised (`v.warn`, `u.warn`): given once per run for each key and line (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands); the sink hears every call, so it can count them. */
+  sketchWarn(a: { key: string; message: string; site?: string }): void {
+    const { key, message } = a;
+    const at = a.site ?? atSketchLine();
+    const first = !this.#warned.has(`sketch ${key}${at}`);
+    const text = `${key}: ${message}${at}`;
+    if (first) {
+      this.#warned.add(`sketch ${key}${at}`);
+      this.#warnings.push(text);
+    }
+    this.#sink?.({ kind: "warn", message: text, sketch: { key, at, first } });
   }
 
   /** A warning found after the call that made it (at the frame's end), naming the line `line` that call kept; once per run, as `warn`. Returns whether it was given. */
