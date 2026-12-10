@@ -1,5 +1,6 @@
 // pnpm site --out <dir>: build the public site (the front page, the gallery
-// pieces' stills and live pages, the teaching-example playground) into <dir>.
+// pieces' stills and live pages, the teaching-example playground, the
+// debugging page) into <dir>.
 // Built output is never committed; .github/workflows/pages.yml publishes it.
 // A gallery piece is gallery/<slug>/ with piece.json ({ "title",
 // "description", "frame", "events"?, "sketch"?, "page"? }) and an optional
@@ -14,6 +15,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { exitWithHelp } from "../src/headless/help.js";
+import { buildDebugging } from "./debugging/build.js";
 import { frontPage, type GalleryCard } from "./html.js";
 import { checkSketches, titleScript, writePiecePage } from "./piece-build.js";
 import { FAVICON, finishPage, finishScript } from "./stamp.js";
@@ -139,7 +141,7 @@ async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[]
 }
 
 async function main(): Promise<void> {
-  exitWithHelp("usage: pnpm site --out <dir>\n\nBuild the public site into <dir>: the front page, each gallery piece's still and page, and the examples playground. <dir> must be new or a previous site build. Renders stills, so it needs a GPU adapter (or lavapipe).");
+  exitWithHelp("usage: pnpm site --out <dir>\n\nBuild the public site into <dir>: the front page, each gallery piece's still and page, the examples playground and the debugging page. <dir> must be new or a previous site build. Renders stills, so it needs a GPU adapter (or lavapipe).");
   const { values } = parseArgs({ options: { out: { type: "string" } } });
   if (values.out === undefined) throw new PieceError({ slug: "-", reason: "usage: pnpm site --out <dir>" });
   const out = resolve(values.out);
@@ -150,6 +152,7 @@ async function main(): Promise<void> {
   for (const piece of all) await buildOne(piece, { out, all });
   execFileSync("node", ["--import", "tsx", "src/browser/build.ts", join(out, "examples.html")], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
   finishPage(join(out, "examples.html"), out);
+  buildDebugging(out);
   // The title's still is its finished word, a frame after the pen stops.
   const { DONE } = await import("./title-tea.js");
   const titleFrame = Math.ceil(DONE * 60) + 1;

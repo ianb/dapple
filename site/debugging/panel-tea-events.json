@@ -1,0 +1,6 @@
+[
+  { "frame": 10, "type": "snapshot", "label": "before" },
+  { "frame": 11, "type": "mousedown", "target": "switch-off" },
+  { "frame": 11, "type": "mouseup", "target": "switch-off" },
+  { "frame": 12, "type": "snapshot", "label": "after" }
+]

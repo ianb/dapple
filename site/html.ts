@@ -114,7 +114,7 @@ ${shareMeta({ title: "Dapple", description: FRONT_DESCRIPTION, url: SITE, image:
 <h1><span class="title-text">Dapple</span><span class="title" aria-hidden="true"><picture class="title-still"><source srcset="title-dark.png" media="(prefers-color-scheme: dark)"><img src="title.png" alt=""></picture><span id="title-figure"></span></span></h1>
 <p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
 <p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each piece below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
-<nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#sketch">A sketch</a><a href="examples.html">Examples</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
+<nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#sketch">A sketch</a><a href="examples.html">Examples</a><a href="debugging.html">Debugging</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
 </header>
 <main>
 ${gallery}
