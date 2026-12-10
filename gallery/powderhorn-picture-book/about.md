@@ -1,6 +1,6 @@
 A picture-book map of Powderhorn Park in Minneapolis and the blocks around it, from the Midtown Greenway to 38th Street. The author lives here, and their corrections shaped what the map shows. It is the author's neighborhood as they see it, not a survey: the streets, buildings, trees, signals, bus stops and murals come from real records, and the traffic, people, birds and events are made up.
 
-It opens in today's season. Click a building, tree, bird, bus or mural for its card. Scroll to pan and pinch to zoom. The buttons turn on night, step through the seasons, start the MayDay Parade or the Art Fair (spring and summer) or the Art Sled Rally (winter), open the key, and show the local favorites.
+It opens in summer. Click a building, tree, bird, bus or mural for its card. Scroll to pan and pinch to zoom. The buttons turn on night, step through the seasons, start the MayDay Parade or the Art Fair (spring and summer) or the Art Sled Rally (winter), open the key, and show the local favorites.
 
 This is the largest piece in the gallery by far, and most of what is notable about it is its size and complexity:
 
@@ -17,7 +17,7 @@ Some parts are estimated. Road widths are set by street class, and Lake Street i
 
 What it has, beyond the streets and houses:
 
-- **Seasons.** The map opens in the season of the viewer's date (December to February is winter). Winter has snow on roofs and lawns, a frozen lake with a cleared skating rink by the pergola and a warming house, kids sledding below the 33rd Street playground, and bare trees. Fall colors each tree by its kind; spring has blossom.
+- **Seasons.** In the author's own copy the map opens in the season of the viewer's date (December to February is winter); this copy opens in summer. Winter has snow on roofs and lawns, a frozen lake with a cleared skating rink by the pergola and a warming house, kids sledding below the 33rd Street playground, and bare trees. Fall colors each tree by its kind; spring has blossom.
 - **Birds by season**, on the lake, the island and the lawns. In winter the lake has no swimmers.
 - **Night**: street lamps, lit windows, headlights; people go home and birds roost.
 - **Events.** The MayDay Parade goes down Bloomington Avenue into the park, with the Southside Battletrain. The Art Fair sets up, opens and packs up. The Art Sled Rally runs nine sleds down a hay-bale track, among them three "ICE OUT" sleds from the 2026 rally.

@@ -29,12 +29,12 @@ export async function checkSketches(sketches: readonly string[]): Promise<void> 
 }
 
 /** The page's module script: the sketch and the page's mount code, bundled. */
-async function sketchScript(sketch: string): Promise<string> {
+async function sketchScript(sketch: string, fill: boolean): Promise<string> {
   const temp = mkdtempSync(join(tmpdir(), "dapple-piece-"));
   try {
     const entry = join(temp, "entry.ts");
     const imports = [`import * as sketch from ${JSON.stringify(sketch)};`, `import { piecePage } from ${JSON.stringify(join(HERE, "piece-page.ts"))};`];
-    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch);\n`);
+    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch, { fill: ${String(fill)} });\n`);
     return await bundleEntry(entry);
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -55,6 +55,8 @@ export interface PieceToWrite {
   /** The sketch to run live, or undefined for a page piece (its still and a link to `fullPage`). */
   sketch: string | undefined;
   fullPage: string | undefined;
+  /** The figure fills the stage, cropped (piece.json "fill"). */
+  fill: boolean;
   about: string | undefined;
   prev: PieceLink | undefined;
   next: PieceLink | undefined;
@@ -62,7 +64,7 @@ export interface PieceToWrite {
 
 /** Write gallery/<slug>.html into the site's gallery directory. */
 export async function writePiecePage(piece: PieceToWrite, galleryDir: string): Promise<void> {
-  const js = piece.sketch === undefined ? undefined : await sketchScript(piece.sketch);
+  const js = piece.sketch === undefined ? undefined : await sketchScript(piece.sketch, piece.fill);
   const html = piecePageHtml({ ...piece, aboutHtml: aboutHtml(piece.about), js, figureCss: FIGURE_CSS });
   const file = join(galleryDir, `${piece.slug}.html`);
   writeFileSync(file, html);

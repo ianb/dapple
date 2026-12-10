@@ -25,6 +25,8 @@ export interface PiecePageParts {
   fullPage: string | undefined;
   /** figure.css, for the param panel and the figure's own states. */
   figureCss: string;
+  /** The figure covers the stage, cropped (piece.json "fill"). */
+  fill: boolean;
 }
 
 const CSS = `
@@ -57,9 +59,15 @@ a.read { font-size: 18px; color: var(--paper); background: var(--accent); paddin
 .about dt { font-weight: 600; }
 .about dd { margin: 0 0 8px 1em; }
 a { color: var(--accent); }
+/* A fill piece covers the stage; piece-page.ts crops its canvas to it. On a narrow screen the stage is most of the screen's height. */
+body.fill .stage { padding: 0; overflow: hidden; grid-template-rows: minmax(0, 1fr); align-content: stretch; justify-items: stretch; }
+body.fill #figure { min-height: 0; overflow: hidden; background: var(--paper); }
+body.fill .still { overflow: hidden; }
+body.fill .still img { width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 0; }
 @media (max-width: 900px) {
   body { display: block; height: auto; }
   .main { display: block; }
+  body.fill .stage { height: 80vh; height: 80dvh; }
   .about { border-left: none; border-top: 1px solid var(--rule); }
 }
 `;
@@ -107,7 +115,7 @@ export function piecePageHtml(p: PiecePageParts): string {
 <meta name="description" content="${escapeHtml(p.description)}">
 <style>${TOKENS_CSS}${CSS}${p.figureCss}</style>
 </head>
-<body class="${p.js === undefined ? "static" : ""}">
+<body class="${p.js === undefined ? "static" : p.fill ? "fill" : ""}">
 <header class="bar">
 <a class="home" href="../" data-nav="close">Dapple</a>
 <h1>${title}</h1>

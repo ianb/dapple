@@ -39,6 +39,8 @@ interface Piece extends GalleryCard {
   frame: number;
   events: string | undefined;
   page: string | undefined;
+  /** The live map fills the page's stage, cropped, and hears which part shows (see site/piece-page.ts). */
+  fill: boolean;
 }
 
 /** A piece.json field naming a file in the piece's directory, or undefined when the field is absent. */
@@ -64,7 +66,9 @@ function readPiece(slug: string): Piece {
   if (sketch === undefined) throw new PieceError({ slug, reason: "no sketch" });
   const page = pieceFile(slug, { name: "page", value: fields.get("page") });
   const about = existsSync(join(dir, "about.md")) ? join(dir, "about.md") : undefined;
-  return { slug, title, description, about, sketch, frame, events: pieceFile(slug, { name: "events", value: fields.get("events") }), page };
+  const fill = fields.get("fill") ?? false;
+  if (typeof fill !== "boolean") throw new PieceError({ slug, reason: '"fill" must be true or false' });
+  return { slug, title, description, about, sketch, frame, events: pieceFile(slug, { name: "events", value: fields.get("events") }), page, fill };
 }
 
 function pieces(): Piece[] {
@@ -103,6 +107,7 @@ const SAMPLE_PIECE: Piece = {
   frame: SAMPLE_FRAME,
   events: undefined,
   page: undefined,
+  fill: false,
 };
 
 /** A page piece's own page, built by its script into gallery/<slug>/. */

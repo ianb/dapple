@@ -32,7 +32,8 @@ import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } fr
 // column. A host that crops the canvas (the box's full screen did) tells the
 // sketch, with the `viewport` param, which top-left part of the canvas is on
 // screen: the camera centres in it and the buttons and the key keep to its
-// corners and bottom. The gallery page shows the whole canvas.
+// corners and bottom. The gallery page does the same: it fills its stage
+// with the map (piece.json "fill", site/piece-page.ts).
 // Note: /_content/map/notes/Map_Interaction.doc.card
 export const VW = CANVAS_W;
 export const VH = CANVAS_H;
@@ -58,9 +59,9 @@ export const params = {
   favourite: { type: "text", default: "", label: "Open a favorite", panel: false },
   view: { type: "text", default: "", label: "View (zoom, x, y in map px)", panel: false },
   // Note: /_content/map/notes/Seasons.doc.card
-  // the season to open in; empty opens in today's (u.today: the viewer's
-  // local date, or a headless run's --date)
-  season: { type: "text", default: "", label: "Season (spring, summer, fall or winter)", panel: false },
+  // the season to open in: summer on the gallery page; empty opens in
+  // today's (u.today: the viewer's local date, or a headless run's --date)
+  season: { type: "text", default: "summer", label: "Season (spring, summer, fall or winter)", panel: false },
   // Note: /_content/map/notes/Map_Interaction.doc.card
   // the part of the canvas on screen, "<width> <height>" from its top-left corner (set by a host that crops the canvas; empty is all of it)
   viewport: { type: "text", default: "", label: "Viewport (set by the page)", panel: false },

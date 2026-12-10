@@ -11,7 +11,40 @@ function fallBack(reason: string): void {
   if (note !== null) note.textContent = reason;
 }
 
-export function piecePage(module: unknown): void {
+/**
+ * A fill piece covers the stage. Its canvas is shown at the stage's width, or
+ * on a stage taller than the canvas's shape at its height, and the part past
+ * the stage's edge is cropped; the sketch hears which top-left part of the
+ * canvas shows through its `viewport` param ("<width> <height>" in canvas
+ * pixels), so it can keep its camera and buttons in that part. The Powderhorn
+ * box's full screen did the same.
+ */
+function fillStage(host: HTMLElement, a: { size: { width: number; height: number }; setViewport: (value: string) => void }): () => void {
+  const { width: cw, height: ch } = a.size;
+  const fill = (): void => {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    const wide = w / h >= cw / ch;
+    const scale = wide ? w / cw : h / ch;
+    const stage = host.querySelector<HTMLElement>(".dapple-stage");
+    if (stage !== null) Object.assign(stage.style, { width: `${String(Math.ceil(cw * scale))}px`, maxWidth: "none", margin: "0" });
+    host.querySelector<HTMLElement>(".dapple-canvas")?.style.setProperty("border-radius", "0");
+    a.setViewport(`${String(Math.round(Math.min(cw, w / scale)))} ${String(Math.round(Math.min(ch, h / scale)))}`);
+  };
+  const observer = new ResizeObserver(fill);
+  observer.observe(host);
+  return () => observer.disconnect();
+}
+
+function canvasOf(module: unknown): { width: number; height: number } | undefined {
+  if (typeof module !== "object" || module === null || !("canvas" in module)) return undefined;
+  const { canvas } = module;
+  if (typeof canvas !== "object" || canvas === null || !("width" in canvas) || !("height" in canvas)) return undefined;
+  return typeof canvas.width === "number" && typeof canvas.height === "number" ? { width: canvas.width, height: canvas.height } : undefined;
+}
+
+export function piecePage(module: unknown, opts: { fill: boolean }): void {
   const host = document.getElementById("figure");
   if (host === null) return;
   if (!("gpu" in navigator)) {
@@ -34,6 +67,8 @@ export function piecePage(module: unknown): void {
       },
     });
     document.body.classList.add("live");
+    const size = canvasOf(module);
+    if (opts.fill && size !== undefined) fillStage(host, { size, setViewport: (value) => mounted.setParam("viewport", value) });
     // Leaving the page stops the figure, its loop and its sound: a browser may
     // keep a page it left in its back/forward cache, where the figure would
     // otherwise run on. Coming back from that cache starts the page afresh.

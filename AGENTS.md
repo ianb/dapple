@@ -85,7 +85,8 @@ wrapper for other GPU work.
   it. A gallery piece is a finished sketch in `gallery/<slug>/`:
   `sketch-tea.ts`, its sibling files, `piece.json` with `title`,
   `description` (the card's one line), the still's `frame` and optional
-  `events`, and `about.md`: what the piece uses in dapple, how it was made,
+  `events`, `page` (a full-page piece's script) and `fill` (the map covers
+  the page and hears the shown part as its `viewport` param), and `about.md`: what the piece uses in dapple, how it was made,
   what the agent got right on its own and what took pushback, with each
   technical term defined. The repository is public: commit only what the
   owner approved for publication.
