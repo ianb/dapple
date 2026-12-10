@@ -319,6 +319,7 @@ async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder;
     seed: options.seed,
     ratio: options.ratio ?? 1,
     scene: options.scene ?? false,
+    sceneLines: options.sceneLines ?? true,
     timing: options.timing === true, tiles: options.tiles === true,
     ...(options.openGpu === undefined ? {} : { openGpu: options.openGpu }),
   });

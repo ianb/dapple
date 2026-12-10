@@ -28,7 +28,7 @@ differ slightly.
 pnpm cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
   [--date 2026-01-01] \
-  [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] \
+  [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] \
   [--outline] [--hits] [--timing] [--tiles] [--note text] [--no-typecheck]
 ```
 
@@ -41,7 +41,9 @@ renderer.
 file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` draws every picture
 through kept raster tiles instead of GPU geometry, to compare the two. `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
-first). `--outline` draws picture, clip and `debugBox` outlines over each
+first), each node's line ending with `@file:line` of its sketch call;
+`--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
+complement to `cli diff`'s image) shows only the drawing that changed. `--outline` draws picture, clip and `debugBox` outlines over each
 captured frame; `--hits` draws, over each captured frame, where a click at
 each point would land (each named drawing's hit area, its `hitPad` hatched)
 and adds a line of each name's area; `--timing` renders every frame and adds

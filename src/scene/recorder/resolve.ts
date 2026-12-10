@@ -125,6 +125,7 @@ export class Resolver {
         continue;
       }
       const r = this.#node(n, { index: i + 1, ctx });
+      if (r !== n) this.#d.sites()?.set(r, this.#site(n) ?? NO_SITE);
       if (r !== n && out === undefined) out = nodes.slice(0, i);
       out?.push(r);
     }

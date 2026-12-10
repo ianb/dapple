@@ -78,6 +78,8 @@ export interface SceneSurfaceOptions {
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
   readonly scene: boolean | "first";
+  /** With `scene`, end each node's line with the sketch line that made it (default: yes). */
+  readonly sceneLines?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each captured frame. */
   readonly outline: boolean;
   /** Draw what a click at each integer point would hit (hit-overlay.ts) over each captured frame, with its line. */
@@ -220,7 +222,7 @@ export class SceneSurface implements FrameSurface {
     const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
     // The HTML nodes' text and links, then the scene outline (`--scene`), as one preformatted block.
-    const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
+    const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, { colors: this.#gpu.colors, ...(this.#o.sceneLines === false ? {} : { sites: rec.sites }) }) : undefined;
     const parts = [...html.lines, ...(outline === undefined ? [] : [outline])];
     const block = parts.length === 0 ? undefined : parts.join("\n");
     const lines = [...(hits === undefined ? [] : [hits.line]), ...(this.#o.timing ? this.#timingLines() : [])];

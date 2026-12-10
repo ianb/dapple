@@ -221,6 +221,7 @@ async function main(): Promise<void> {
       hits: { type: "boolean" },
       ratio: { type: "string" },
       scene: { type: "string" },
+      "no-scene-lines": { type: "boolean" },
       note: { type: "string" },
       title: { type: "string" },
       name: { type: "string" },
@@ -275,7 +276,7 @@ async function main(): Promise<void> {
   const outDir = resolve(values.out ?? "out");
   const eventsPath = values.events;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene) };
+  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
   const sketchPath = resolve(sketchArg);
   if (values["no-typecheck"] !== true) {

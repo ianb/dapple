@@ -392,7 +392,7 @@ export async function lightPeaks(handle: GpuHandle, t: TestContext): Promise<voi
       v.rect(0, 0, 200, 120, { fill: "#ffffff" }),
       v.light(c.light),
     ])).scene;
-    const line = sceneOutline(scene, handle.colors).split("\n").find((l) => l.includes(`light ${c.light.kind}`)) ?? "";
+    const line = sceneOutline(scene, { colors: handle.colors }).split("\n").find((l) => l.includes(`light ${c.light.kind}`)) ?? "";
     t.diagnostic(line.trim());
     assert.match(line, c.place);
     const m = /peak \+([\d.]+) .*, over ambient ([\d.]+) \(a white floor there: ([\d.]+) → ([\d.]+)\)$/.exec(line);

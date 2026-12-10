@@ -5,6 +5,16 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **`--scene` outlines are complete, with source lines.** A line now holds
+  stroke weight (and cap, join, miter limit, dash when not the default), a
+  polygon's or path's first points with a hash of all of them, a line's
+  endpoints, gradient stops, a text's box and where its first line starts,
+  and effect and material values, so a change to any of them shows in
+  `diff -u` of two outlines (a stroke weight 5 to 9 used to be invisible).
+  Each node's line ends with `  @file.ts:42`, the sketch line that made it;
+  `--no-scene-lines` leaves those out, so a diff after an edit that shifts
+  lines shows only the drawing. `sceneOutline(scene, { colors, sites })`
+  replaces `sceneOutline(scene, colors)`.
 - **`u.warn` and `v.warn`.** A sketch raises its own warning with
   `u.warn(key, message)` in `update` or `v.warn(key, message)` in `draw`
   (`console` is a type error in a sketch, and `u.log`/`v.log` carry no source
