@@ -2,6 +2,8 @@
 // house over it, the little green one dives from above and scribbles over both, and coral yanks the
 // sheet away, flinging everyone off. Printed inks on cream stock, off-register, with screen-print grit.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
+import { twoBone } from "@ianb/dapple/geometry";
+import { type PoseMove, poseTrack } from "@ianb/dapple/motion";
 
 export const canvas = { width: 1600, height: 900 };
 // The timeline below is in frames of an 8-second loop (192 at 24 fps, drawn on twos). From the green
@@ -74,23 +76,8 @@ function snapCurve(s: number): number {
   return -0.16 + 1.16 * (1 - Math.exp(-6 * x) * Math.cos(8.5 * x));
 }
 interface Pose { x: number; y: number; lean: number; bend: number; stretch: number; tilt: number; lookX: number; lookY: number; eye: number }
-const POSE_KEYS: readonly (keyof Pose)[] = ["x", "y", "lean", "bend", "stretch", "tilt", "lookX", "lookY", "eye"];
-interface Key { at: number; to: Partial<Pose>; in?: number; ease?: "snap" | "smooth" }
-function track(base: Pose, keys: readonly Key[]): (f: number) => Pose {
-  return (f) => {
-    let cur = base;
-    for (const k of keys) {
-      const T = k.in ?? 6, full: Pose = { ...cur, ...k.to };
-      if (f >= k.at) { cur = full; continue; }
-      if (f < k.at - T) return cur;
-      const s = (f - (k.at - T)) / T, e = k.ease === "smooth" ? smooth(s) : snapCurve(s);
-      const out = { ...cur };
-      for (const key of POSE_KEYS) out[key] = lerp(cur[key], full[key], e);
-      return out;
-    }
-    return cur;
-  };
-}
+/** A move that arrives at frame `at` after `over` frames (default 6), snapping unless told to ease smoothly. */
+const key = (at: number, to: Partial<Pose>, over = 6, smoothly = false): PoseMove<Pose> => ({ at: at - over, over, to, ease: smoothly ? "smooth" : snapCurve });
 
 // ================= the line-of-action rig =================
 // A body is a spine from hip along `lean` (radians from straight up), bowed by
@@ -122,6 +109,10 @@ const onTop = (r: Rig, tilt: number, pts: readonly P[]): P[] => pts.map((q) => a
 function noodle(v: View, a: P, b: P, bow: number, color: string, w = 4.5): Drawing {
   const m = add(mixP(a, b, 0.5), scl([-(b[1] - a[1]), b[0] - a[0]], bow / (len(sub(b, a)) || 1)));
   return [v.curve([a, m, b], false, { stroke: C.char, weight: w + 4.5, cap: "round" }), v.curve([a, m, b], false, { stroke: color, weight: w, cap: "round" })];
+}
+// A limb through its joints, drawn as one smooth noodle.
+function limb(v: View, pts: readonly P[], color: string, w = 4.5): Drawing {
+  return [v.curve(pts, false, { stroke: C.char, weight: w + 4.5, cap: "round" }), v.curve(pts, false, { stroke: color, weight: w, cap: "round" })];
 }
 function hand(v: View, p: P, r = 18): Drawing {
   return v.circle(p[0], p[1], r, { fill: C.cream, stroke: C.char, weight: 2.4 });
@@ -274,21 +265,22 @@ const BASE: Pose = { x: 0, y: 0, lean: 0, bend: 0, stretch: 1, tilt: 0, lookX: 0
 
 // Coral: tall box in the foreground left, lunging along one C-curve.
 const K = 1.7, HK = 1.35;
-const CORAL = track({ ...BASE, x: 390, y: 770, lean: 0.4, bend: 0.22, stretch: 1.06 }, [
-  { at: 40, to: { lean: -0.12, bend: -0.18, stretch: 1.12, lookX: 0.5, lookY: -0.2 }, in: 8 },
-  { at: 54, to: { lean: -0.42, bend: -0.3, stretch: 0.82, tilt: -0.3, eye: 1.5, lookX: 1, lookY: 0 }, in: 4 },
-  { at: 80, to: { lean: 0.15, bend: 0.32, stretch: 0.88, tilt: 0.25, eye: 0.6, lookX: 0.8, lookY: 0.5 }, in: 10 },
-  { at: 98, to: { lean: -0.25, bend: -0.25, stretch: 0.95, tilt: -0.2, eye: 0.7, lookX: 1, lookY: 0.3 }, in: 4 },
-  { at: 108, to: { lean: 0.12, bend: 0.3, stretch: 0.84, tilt: 0.35, eye: 0.55, lookX: 1, lookY: 0.6 }, in: 4 },
-  { at: 118, to: { lean: -0.3, bend: -0.2, stretch: 1.22, tilt: -0.1, eye: 1.3, lookX: 0.8, lookY: 0.1 }, in: 6 },
-  { at: 150, to: { lean: 0.8, bend: 0.35, stretch: 1.12, eye: 1, lookX: 1, lookY: 0.4 }, in: 6 },
-  { at: 158, to: { lean: 0.6, bend: 0.25, stretch: 0.74, eye: 0.45 }, in: 4 },
-  { at: 164, to: { lean: -0.5, bend: -0.45, stretch: 1.3, tilt: -0.3, eye: 1, lookX: -1, lookY: -0.4 }, in: 4 },
-  { at: 176, to: { lean: -0.44, bend: -0.4, stretch: 1.24 }, in: 8, ease: "smooth" },
-  { at: 190, to: { lean: 0.4, bend: 0.22, stretch: 1.06, tilt: 0, eye: 1, lookX: 0.6, lookY: 0.3 }, in: 12 },
-]);
+const CORAL: Pose = { ...BASE, x: 390, y: 770, lean: 0.4, bend: 0.22, stretch: 1.06 };
+const CORAL_KEYS = [
+  key(40, { lean: -0.12, bend: -0.18, stretch: 1.12, lookX: 0.5, lookY: -0.2 }, 8),
+  key(54, { lean: -0.42, bend: -0.3, stretch: 0.82, tilt: -0.3, eye: 1.5, lookX: 1, lookY: 0 }, 4),
+  key(80, { lean: 0.15, bend: 0.32, stretch: 0.88, tilt: 0.25, eye: 0.6, lookX: 0.8, lookY: 0.5 }, 10),
+  key(98, { lean: -0.25, bend: -0.25, stretch: 0.95, tilt: -0.2, eye: 0.7, lookX: 1, lookY: 0.3 }, 4),
+  key(108, { lean: 0.12, bend: 0.3, stretch: 0.84, tilt: 0.35, eye: 0.55, lookX: 1, lookY: 0.6 }, 4),
+  key(118, { lean: -0.3, bend: -0.2, stretch: 1.22, tilt: -0.1, eye: 1.3, lookX: 0.8, lookY: 0.1 }, 6),
+  key(150, { lean: 0.8, bend: 0.35, stretch: 1.12, eye: 1, lookX: 1, lookY: 0.4 }, 6),
+  key(158, { lean: 0.6, bend: 0.25, stretch: 0.74, eye: 0.45 }, 4),
+  key(164, { lean: -0.5, bend: -0.45, stretch: 1.3, tilt: -0.3, eye: 1, lookX: -1, lookY: -0.4 }, 4),
+  key(176, { lean: -0.44, bend: -0.4, stretch: 1.24 }, 8, true),
+  key(190, { lean: 0.4, bend: 0.22, stretch: 1.06, tilt: 0, eye: 1, lookX: 0.6, lookY: 0.3 }, 12),
+];
 function coral(v: View, f: number): Drawing {
-  const p = CORAL(f), r = rig(p, 200 * K, 66 * K, (s) => 0.82 + 0.18 * (1 - s));
+  const p = poseTrack(CORAL, CORAL_KEYS, f), r = rig(p, 200 * K, 66 * K, (s) => 0.82 + 0.18 * (1 - s));
   const shoulder = r.at(0.86), chest = r.at(0.52), m = r.nrm(0.86);
   const paintTip = painting(0, f) ? tipAt(0, f) : null;
   const yank = f >= 146 && f < 178;
@@ -332,14 +324,15 @@ function coral(v: View, f: number): Drawing {
 
 // Teal: round one-eyed bot that leaps in from the right.
 const TEAL_IN = 48, TEAL_LAND = 58;
-const TEAL = track({ ...BASE, x: 1220, y: 712, lookX: -1, lookY: 0.2 }, [
-  { at: TEAL_LAND + 2, to: { stretch: 0.68 }, in: 2 },
-  { at: TEAL_LAND + 7, to: { stretch: 1.06, lean: -0.3, bend: -0.18 }, in: 5 },
-  { at: 100, to: { lean: 0.35, bend: 0.3, stretch: 0.8, tilt: 0.3, eye: 1.5, lookX: -0.6, lookY: -1 }, in: 4 },
-  { at: 126, to: { lean: 0.1, bend: 0.1, stretch: 0.95, tilt: 0.15, eye: 1.1, lookX: -1, lookY: -0.3 }, in: 10 },
-]);
+const TEAL: Pose = { ...BASE, x: 1220, y: 712, lookX: -1, lookY: 0.2 };
+const TEAL_KEYS = [
+  key(TEAL_LAND + 2, { stretch: 0.68 }, 2),
+  key(TEAL_LAND + 7, { stretch: 1.06, lean: -0.3, bend: -0.18 }, 5),
+  key(100, { lean: 0.35, bend: 0.3, stretch: 0.8, tilt: 0.3, eye: 1.5, lookX: -0.6, lookY: -1 }, 4),
+  key(126, { lean: 0.1, bend: 0.1, stretch: 0.95, tilt: 0.15, eye: 1.1, lookX: -1, lookY: -0.3 }, 10),
+];
 function tealPos(f: number): { p: Pose; air: number } {
-  let p = TEAL(f);
+  let p = poseTrack(TEAL, TEAL_KEYS, f);
   if (f < TEAL_IN) return { p: { ...p, x: 1900 }, air: 1 };
   if (f < TEAL_LAND) {
     const k = (f - TEAL_IN) / (TEAL_LAND - TEAL_IN);
@@ -379,7 +372,11 @@ function teal(v: View, f: number): Drawing {
   return [
     air && f < TEAL_LAND ? smear(v, [prevBody.x + 60, prevBody.y - 100], [p.x + 40, p.y - 100], C.tealDk, 160) : [],
     air && f >= SHEET_GONE ? smear(v, [prevBody.x - 60, prevBody.y - 100], [p.x, p.y - 100], C.tealDk, 160) : [],
-    feet.map((ft, i) => [noodle(v, nearer(hips, ft), ft, i ? 16 : -16, C.char, 4), v.ellipse(ft[0], ft[1] + 4, 30, 9, { fill: C.char })]),
+    feet.map((ft, i) => {
+      // each leg keeps its own hip; the knee bends toward the board (screen left) in the body's own turn
+      const { joint, end } = twoBone(hips[i]!, ft, { upper: 104, lower: 104, bend: 1 });
+      return [limb(v, [hips[i]!, joint, end], C.char, 4), v.ellipse(end[0], end[1] + 4, 30, 9, { fill: C.char })];
+    }),
     noodle(v, r.at(0.62), handL, 30, C.teal),
     hand(v, handL),
     plate(v, r.outline, C.teal),
@@ -399,12 +396,6 @@ function teal(v: View, f: number): Drawing {
     f >= 98 && f < 118 ? burst(v, add(eyeC, [70, -120]), "!", f < 100 ? 30 : 44) : [],
     paintTip && dabIndex(1, f) !== dabIndex(1, f - 2) ? burst(v, paintTip, "", 26, C.blue) : [],
   ];
-}
-
-/** The one of two points nearer `to`, so each leg takes its own side's hip whichever way the body has turned. */
-function nearer(pts: readonly P[], to: P): P {
-  const [a, b] = [pts[0]!, pts[1]!];
-  return len(sub(a, to)) <= len(sub(b, to)) ? a : b;
 }
 
 // Mustard: small box that dives in from above onto the back of the board.

@@ -10,10 +10,13 @@ The request was a livelier version of a stiffer first pass. The image model drew
 
 ### What took pushback
 - For the gallery, the author asked for the green robot's part at the end of the loop to be slower. From its scribble on, the loop now plays at two-thirds speed.
+- The teal robot's legs came loose from its body while it drew: they started at fixed points while the body leaned away. Each leg now starts at a hip on the body's lower curve and keeps its length, with the knee placed by `twoBone`.
 
 ## What it uses
 - `update` on `tick` messages: the model keeps a frame count at 24 a second from the tick's time `t`, so the timing is the same at any step rate.
 - `v.at` transforms: the whole room is tilted and scaled (a Dutch angle), and each robot is built on a bent, stretched spine whose outline follows its pose.
+- `poseTrack` from `@ianb/dapple/motion`: each robot's pose (lean, bend, stretch, head tilt, gaze) is a list of moves, each easing in over a few frames on a snap curve of the sketch's own.
+- `twoBone` from `@ianb/dapple/geometry`: the teal robot's legs, from hip to foot with a bent knee (two-bone inverse kinematics: given where a limb starts and where its end must reach, find where the middle joint goes).
 - `v.clip`: each mark on the board is revealed only inside the dabs painted so far.
 - `v.curve`, `v.polygon`, `v.line` with the `ink` brush: thin brushed lines over flat color plates that sit a few pixels off them (off-register printing).
 - `v.group` with the `paper` effect: the grit and speckle of the print over everything.
