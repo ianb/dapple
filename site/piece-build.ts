@@ -3,7 +3,7 @@
 // about.md, and write gallery/<slug>.html with the license notice.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { marked } from "marked";
 import { bundleEntry } from "../src/browser/bundle.js";
 import { checkSketchTypes, formatSketchTypeError } from "../src/headless/sketch-types.js";
@@ -68,5 +68,5 @@ export async function writePiecePage(piece: PieceToWrite, galleryDir: string): P
   const html = piecePageHtml({ ...piece, aboutHtml: aboutHtml(piece.about), js, figureCss: FIGURE_CSS });
   const file = join(galleryDir, `${piece.slug}.html`);
   writeFileSync(file, html);
-  finishPage(file);
+  finishPage(file, dirname(galleryDir));
 }

@@ -16,13 +16,14 @@ import { parseArgs } from "node:util";
 import { exitWithHelp } from "../src/headless/cli/help.js";
 import { frontPage, type GalleryCard } from "./html.js";
 import { checkSketches, writePiecePage } from "./piece-build.js";
-import { finishPage, finishScript } from "./stamp.js";
+import { FAVICON, finishPage, finishScript, linkIcon } from "./stamp.js";
 import { renderStill } from "./stills.js";
 
 const PACKAGE_ROOT = resolve(import.meta.dirname, "..");
 const GALLERY = join(PACKAGE_ROOT, "gallery");
 const SAMPLE = join(import.meta.dirname, "sample-tea.ts");
 const SAMPLE_FRAME = 60;
+const FAVICON_SKETCH = join(import.meta.dirname, "favicon-tea.ts");
 /** Written into every site build; --out must be new or hold one, so a mistyped --out never clears a source directory. */
 const MARKER = ".dapple-site";
 
@@ -116,7 +117,7 @@ function buildFullPage(piece: Piece, out: string): void {
   const dir = join(out, "gallery", piece.slug);
   execFileSync("node", ["--import", "tsx", piece.page, dir], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
   if (!existsSync(join(dir, "index.html"))) throw new PieceError({ slug: piece.slug, reason: "its page script wrote no index.html" });
-  finishPage(join(dir, "index.html"));
+  finishPage(join(dir, "index.html"), out);
   for (const file of readdirSync(dir).filter((f) => f.endsWith(".js"))) finishScript(join(dir, file));
 }
 
@@ -142,13 +143,15 @@ async function main(): Promise<void> {
   if (values.out === undefined) throw new PieceError({ slug: "-", reason: "usage: pnpm site --out <dir>" });
   const out = resolve(values.out);
   const all = pieces();
-  await checkSketches([SAMPLE, ...all.filter((p) => p.page === undefined).map((p) => p.sketch)]);
+  await checkSketches([SAMPLE, FAVICON_SKETCH, ...all.filter((p) => p.page === undefined).map((p) => p.sketch)]);
   clearOut(out);
   await buildOne(SAMPLE_PIECE, { out, all });
   for (const piece of all) await buildOne(piece, { out, all });
   execFileSync("node", ["--import", "tsx", "src/browser/build.ts", join(out, "examples.html")], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
-  finishPage(join(out, "examples.html"));
+  finishPage(join(out, "examples.html"), out);
   writeFileSync(join(out, "index.html"), frontPage({ sampleSource: sampleSource(), cards: all }));
+  linkIcon(join(out, "index.html"), out);
+  await renderStill({ sketch: FAVICON_SKETCH, frame: 0, events: undefined, to: join(out, FAVICON) });
   // GitHub Pages runs Jekyll unless told not to; the site is plain files.
   writeFileSync(join(out, ".nojekyll"), "");
   console.log(`site: ${out} (${String(all.length)} gallery pieces)`);
