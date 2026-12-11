@@ -377,6 +377,19 @@ pnpm run build:dev-demo <file.html>
 A host imports the
 stylesheet once: `import "@ianb/dapple/browser/figure.css"`.
 
+## From another project
+
+A project that depends on `@ianb/dapple` gets the CLI as `dapple`: `pnpm
+dapple run <sketch.ts> --out out`, `pnpm dapple page <sketch.ts> --out
+page.html`, and every other command above, with the same options. The package
+ships its TypeScript source; the `dapple` launcher (`bin/dapple.js`) loads it
+through tsx, so there is no build step. The sketch can sit anywhere in that
+project and import `@ianb/dapple` and its helper subpaths as usual. Depend on
+a local clone with `"@ianb/dapple": "link:../dapple"` while both change.
+
+The launcher honors `DAPPLE_GPU_WRAPPER` ([GPU](./AGENTS.md#gpu)): set, it
+runs the command under that lock.
+
 ## Development
 
 ```sh
