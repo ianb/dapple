@@ -21,6 +21,34 @@ export function lerpPoint(...args: [a: Vec2, b: Vec2, u: number]): Vec2 {
   return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
 }
 
+/**
+ * The point `u` of the way from `a` to `b` along a circular arc, at an even
+ * pace; `u` is not clamped, so ease it first. `bend` is how far the arc's
+ * middle stands off the straight line, as a fraction of the distance: 0 is
+ * `lerpPoint`, 0.5 a half circle. A positive bend bows to the left of the
+ * direction of travel (up, for a move to the right; y points down).
+ */
+export function arcPoint(...args: [a: Vec2, b: Vec2, u: number, bend: number]): Vec2 {
+  const [a, b, u, bend] = args;
+  if (!Number.isFinite(bend)) throw new SketchUsageError({ detail: `arcPoint: bend must be a finite number (got ${bend})` });
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const d = Math.hypot(dx, dy);
+  if (bend === 0 || d === 0) return lerpPoint(a, b, u);
+  // The arc's sagitta s and radius r (both signed by the bend), and its
+  // center: from the chord's middle, along the left normal [dy, -dx] / d.
+  const s = bend * d;
+  const r = (d * d / 4 + s * s) / (2 * s);
+  const k = (s - r) / d;
+  const cx = (a[0] + b[0]) / 2 + dy * k;
+  const cy = (a[1] + b[1]) / 2 - dx * k;
+  // The central angle is 4·atan(2·bend); positive turns clockwise on screen.
+  const th = 4 * Math.atan(2 * bend) * u;
+  const ox = a[0] - cx;
+  const oy = a[1] - cy;
+  return [cx + ox * Math.cos(th) - oy * Math.sin(th), cy + ox * Math.sin(th) + oy * Math.cos(th)];
+}
+
 /** The point `r` from `center` in direction `a` (radians). */
 export function polar(...args: [center: Vec2, r: number, a: number]): Vec2 {
   const [c, r, a] = args;

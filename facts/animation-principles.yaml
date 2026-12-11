@@ -80,6 +80,23 @@
     it matters, as an orbit speeds up in front of the sun), drift a little off
     the path, and lean or stretch a fast thing along its direction of travel.
 
+- id: animation-arcs
+  kind: api
+  tier: topic
+  why: "boxholder 2026-12-11, reviewing the page against the twelve principles of animation: arcs were the one missing, and a straight move from one point to another reads as mechanical."
+  source: new
+  text: |
+    A move from one point to another travels on an arc, not a straight line:
+    a hand reaching, a head turning to look, a thing tossed onto a pile, a
+    character stepping aside. `arcPoint(a, b, u, bend)` from `/geometry` is
+    the point `u` of the way along a circular arc, at an even pace, so ease
+    `u` first: `arcPoint(from, to, ease("in-out", u), 0.2)`. `bend` is how far
+    the middle stands off the straight line, as a fraction of the distance
+    (0.1 to 0.3 for most moves; 0 is `lerpPoint`, 0.5 a half circle); a
+    positive bend bows to the left of travel (up, for a move to the right),
+    so flip its sign for a move to the left that should also rise. For a
+    throw under gravity, lift a straight move by `hump(u)` instead.
+
 - id: animation-settle
   kind: api
   tier: topic

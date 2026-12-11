@@ -15,7 +15,8 @@ use them too.
   never from `draw` across frames. `noise1(x, salt)` is smooth noise, -1..1,
   one bump per unit.
 - **`/geometry`.** `dist`, `angle` (radians; y points down), `lerpPoint`,
-  `polar(center, r, a)`, `ring(center, { r, n, start?, ry? })` (points round a
+  `arcPoint(a, b, u, bend)` (along an arc that bows `bend` × the distance
+  off the straight line, left of travel when positive), `polar(center, r, a)`, `ring(center, { r, n, start?, ry? })` (points round a
   circle or ellipse), `box(x, y, w, h)` (corners), and
   `wobble(points, { seed, amp?, step?, closed? })`: an outline resampled and
   nudged by smooth noise, so edges waver like a hand's.
