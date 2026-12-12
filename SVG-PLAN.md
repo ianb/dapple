@@ -258,6 +258,15 @@ because Chrome re-rasters the whole SVG layer. Stage 4 is aimed at that:
 moving parts in their own composited layers (stacked `<svg>`s), so a car
 re-rasters only itself, and panning as a compositor transform.
 
+**Tried by hand** (the owner, a real browser and display, one renderer at a
+time): SVG's first frame comes noticeably sooner, and it felt better all
+around than the GPU page, though not great. Headless `cli perf` had SVG
+panning slower: measure in a headed browser before believing either.
+
+**Later: a prerendered first frame.** A page could show the first frame as a
+static SVG (or the image of it) from the build, until the live drawing takes
+over: the map would appear at once. `cli run --svg` already writes it.
+
 ## Stages
 
 1. **Static export.** `src/svg/` lowering and serializer: shapes, gradients,
