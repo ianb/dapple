@@ -687,10 +687,14 @@ const nameW = (label: string, size: number): number => label.length * size * 0.6
 // Where the street names go (map px), placed once. Widths are estimated, so
 // the same placement serves the drawing and the sign layout's keep-clear boxes.
 export interface NameLabel { readonly label: string; readonly p: Vec2; readonly a: number; readonly size: number; readonly lake: boolean }
+// A street within 3° of the grid has its name drawn level (or straight up and
+// down): the map is not exact, and text turned a hair reads as a mistake.
+const LEVEL = (3 * Math.PI) / 180;
 const upright = (ang: number): number => {
   let a = ang;
   if (a > Math.PI / 2 - 0.01) a -= Math.PI;
   if (a < -Math.PI / 2 - 0.01) a += Math.PI;
+  for (const grid of [0, -Math.PI / 2, Math.PI / 2]) if (Math.abs(a - grid) < LEVEL) return grid === Math.PI / 2 ? -Math.PI / 2 : grid;
   return a;
 };
 // the box a street name of width w covers, for keeping it off the George Floyd Square labels and memorial

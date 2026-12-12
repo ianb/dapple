@@ -112,3 +112,34 @@ export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<voi
   assert.ok(sub[3] - sub[1] < 0.8 * (two[3] - two[1]), `smaller: ${sub.join(",")} against ${two.join(",")}`);
   assert.ok(sub[3] - 60 > two[3] - 150 + 5, `lower: ${sub.join(",")} against ${two.join(",")}`);
 }
+
+/**
+ * Small text turned a little keeps the strength of level text: its glyphs are rasterized turned and copied, not
+ * resampled (a resampled 1 px stem spreads over two pixels at half strength, and small turned labels went grey).
+ */
+export async function turnedTextStrength(handle: GpuHandle, text: TextMeasurer): Promise<void> {
+  const size = { width: 160, height: 120 };
+  const label = "Illinois Ave 1234";
+  const px = await renderOnce(handle, { size, text, draw: (v) => [
+    v.background(BG),
+    v.text(label, { x: 10, y: 10 }, { size: 9 }),
+    v.at({ translate: [10, 50], rotate: 0.005 }, v.text(label, { x: 0, y: 0 }, { size: 9 })),
+    v.at({ translate: [10, 72], rotate: 0.3 }, v.text(label, { x: 0, y: 0 }, { size: 9 })),
+  ] });
+  // Pixels at least half inked (luminance under 128 on a near-white ground), in each label's band.
+  const inked = (y0: number, y1: number): number => {
+    let n = 0;
+    for (let y = y0; y < y1; y++) for (let x = 0; x < size.width; x++) {
+      const i = (y * size.width + x) * 4;
+      if (0.3 * (px.data[i] ?? 0) + 0.59 * (px.data[i + 1] ?? 0) + 0.11 * (px.data[i + 2] ?? 0) < 128) n++;
+    }
+    return n;
+  };
+  const level = inked(5, 30);
+  assert.ok(level > 40, `level text inks: ${level}`);
+  for (const [name, y0, y1] of [["0.3°", 45, 66], ["17°", 68, 120]] as const) {
+    const turned = inked(y0, y1);
+    // Measured: 62-73% turned (a canvas draws turned text a little lighter), 15% when the cells were resampled.
+    assert.ok(turned > 0.5 * level, `text turned ${name} keeps its strength: ${turned} half-inked pixels against ${level} level`);
+  }
+}

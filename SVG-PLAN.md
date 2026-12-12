@@ -182,12 +182,23 @@ gradient mask, and group opacity beside an `add` blend. Nothing skipped.
 | Key, houses highlighted | 9.7% | 3.17 |
 | Winter | 10.7% | 3.07 |
 
-The cases agree by eye, cell by cell; the map's differences are edges and
-text. One is a GPU bug the comparison found: **small text in the GPU
-renderer is weak**. The street names (8.5 px, white with a halo) draw thin on
-the GPU, and faint with no visible halo once turned even 0.3°; SVG draws them
-as asked, and at 1.4× the GPU's match. To fix in the GPU text path, apart from
-this plan.
+The cases agree by eye, cell by cell. Where the map differs (winter, split
+by area): flat colors agree to 0.4 levels on average; nearly all the
+difference is antialiased edges (10.4% of the frame, mostly 9-24 levels, the
+GPU lighter as often as darker, so nothing is shifted); and text, 1.9% of the
+frame but the largest deltas (mean 18 levels there).
+
+The text gap had two causes:
+
+- **Turned text was resampled on the GPU** (fixed): glyphs were rasterized
+  level and resampled bilinearly under a rotation, which spreads a 1 px stem
+  over two pixels at half strength; the map's labels, turned 0.3°, went grey.
+  Turned glyphs are now rasterized turned (to 0.25°) and copied. The map's
+  labels within 3° of the grid are also drawn level now.
+- **Headless glyphs are lighter than a browser's** (not a renderer bug): the
+  headless GPU rasterizes glyphs with Skia through napi-rs, which draws small
+  text thinner than Chrome on a Mac. Chrome's canvas text and SVG text are
+  identical, so in a browser the GPU's labels match the SVG's.
 
 ## Stages
 

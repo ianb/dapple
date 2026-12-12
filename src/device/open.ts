@@ -20,6 +20,7 @@ export interface RasterCtx {
   lineWidth: number;
   lineJoin: string;
   clearRect(x: number, y: number, w: number, h: number): void;
+  setTransform(a: number, b: number, c: number, d: number, e: number, f: number): void;
   fillText(text: string, x: number, y: number): void;
   strokeText(text: string, x: number, y: number): void;
   measureText(text: string): { readonly actualBoundingBoxLeft: number; readonly actualBoundingBoxRight: number; readonly actualBoundingBoxAscent: number; readonly actualBoundingBoxDescent: number };
