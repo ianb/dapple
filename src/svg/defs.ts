@@ -1,5 +1,8 @@
-// The <defs> of one SVG: ids, and the paint servers and filters the lowering
-// makes once and refers to (gradients, placement recoloring).
+// The <defs> the lowering refers to: ids, and every definition made once and
+// found again by its key (its content, or a picture version): gradients,
+// recoloring filters, clip paths, masks and pictures. A static SVG takes them
+// all at the end; a live one keeps a Defs across frames, takes each frame's
+// new ones, and drops what no frame has used for a while (browser/scene/live-svg.ts).
 import type { ColorStop, Paint } from "../core/paint.js";
 import type { Rgba } from "../scene/colors.js";
 import type { Attrs, El } from "./el.js";
@@ -19,12 +22,14 @@ export function regionOf(b: { readonly x0: number; readonly y0: number; readonly
 }
 
 export class Defs {
-  readonly list: El[] = [];
   readonly #prefix: string;
   readonly #colors: (css: string) => Rgba;
   #ids = 0;
-  readonly #gradients = new Map<string, string>();
-  readonly #filters = new Map<string, string>();
+  /** Each definition's id by its key, and back. */
+  readonly #byKey = new Map<unknown, string>();
+  readonly #keyOf = new Map<string, unknown>();
+  /** Made since the last `take`. */
+  #fresh: El[] = [];
 
   constructor(a: { prefix: string; colors: (css: string) => Rgba }) {
     this.#prefix = a.prefix;
@@ -32,12 +37,43 @@ export class Defs {
   }
 
   /** A new id: the prefix, a kind letter and a count. */
-  id(kind: string): string {
+  #id(kind: string): string {
     return `${this.#prefix}-${kind}${this.#ids++}`;
   }
 
-  add(e: El): void {
-    this.list.push(e);
+  /**
+   * The id of the definition with `key` (a string of its content, or a picture version), made by `make` the first
+   * time; `kind` is a letter for the id. `make` may make other definitions first (a picture's gradients and clips).
+   */
+  keyed(...[key, kind, make]: [key: unknown, kind: string, make: (id: string) => El]): string {
+    const had = this.#byKey.get(key);
+    if (had !== undefined) return had;
+    const id = this.#id(kind);
+    const e = make(id);
+    this.#byKey.set(key, id);
+    this.#keyOf.set(id, key);
+    this.#fresh.push(e);
+    return id;
+  }
+
+  /** The definitions made since the last call, in the order made (one a definition refers to comes first). */
+  take(): El[] {
+    const out = this.#fresh;
+    this.#fresh = [];
+    return out;
+  }
+
+  /** Forget a definition: its key makes a new one next time. */
+  drop(id: string): void {
+    const key = this.#keyOf.get(id);
+    if (key === undefined) return;
+    this.#keyOf.delete(id);
+    this.#byKey.delete(key);
+  }
+
+  /** Definitions kept. */
+  get size(): number {
+    return this.#byKey.size;
   }
 
   /** A CSS color as a hex sRGB color and its alpha. */
@@ -64,19 +100,12 @@ export class Defs {
     // (A dapple difference from SVG to settle in the API, not here.)
     const first = p.stops[0];
     if (p.kind === "linear-gradient" && p.x1 === p.x2 && p.y1 === p.y2 && first !== undefined) return this.paint(first[1], which);
-    const key = JSON.stringify(p);
-    let id = this.#gradients.get(key);
-    if (id === undefined) {
-      id = this.id("g");
-      this.#gradients.set(key, id);
-      if (p.kind === "linear-gradient") {
-        this.add(el("linearGradient", { id, gradientUnits: "userSpaceOnUse", x1: num(p.x1), y1: num(p.y1), x2: num(p.x2), y2: num(p.y2) }, this.#stops(p.stops)));
-      } else {
-        // An elliptical gradient is a circle squashed about its center (gpu/shader-draw.ts divides y by scaleY).
-        const squash = p.scaleY === undefined || p.scaleY === 1 ? {} : { gradientTransform: `translate(0 ${num(p.y2)}) scale(1 ${fine(p.scaleY)}) translate(0 ${num(-p.y2)})` };
-        this.add(el("radialGradient", { id, gradientUnits: "userSpaceOnUse", cx: num(p.x2), cy: num(p.y2), r: num(p.r2), fx: num(p.x1), fy: num(p.y1), fr: num(p.r1), ...squash }, this.#stops(p.stops)));
-      }
-    }
+    const id = this.keyed(`g|${JSON.stringify(p)}`, "g", (gid) => {
+      if (p.kind === "linear-gradient") return el("linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: num(p.x1), y1: num(p.y1), x2: num(p.x2), y2: num(p.y2) }, this.#stops(p.stops));
+      // An elliptical gradient is a circle squashed about its center (gpu/shader-draw.ts divides y by scaleY).
+      const squash = p.scaleY === undefined || p.scaleY === 1 ? {} : { gradientTransform: `translate(0 ${num(p.y2)}) scale(1 ${fine(p.scaleY)}) translate(0 ${num(-p.y2)})` };
+      return el("radialGradient", { id: gid, gradientUnits: "userSpaceOnUse", cx: num(p.x2), cy: num(p.y2), r: num(p.r2), fx: num(p.x1), fy: num(p.y1), fr: num(p.r1), ...squash }, this.#stops(p.stops));
+    });
     return { [which]: `url(#${id})` };
   }
 
@@ -97,14 +126,7 @@ export class Defs {
       [0, 0, 0, 1, 0],
     ];
     const values = rows.map((r) => r.map(fine).join(" ")).join("  ");
-    const key = `${values}|${region.x},${region.y},${region.width},${region.height}`;
-    let id = this.#filters.get(key);
-    if (id === undefined) {
-      id = this.id("f");
-      this.#filters.set(key, id);
-      // SVG filters work in linear RGB unless told otherwise; the GPU recolors sRGB values.
-      this.add(el("filter", { id, "color-interpolation-filters": "sRGB", filterUnits: "userSpaceOnUse", ...region }, [el("feColorMatrix", { type: "matrix", values })]));
-    }
-    return id;
+    // SVG filters work in linear RGB unless told otherwise; the GPU recolors sRGB values.
+    return this.keyed(`f|${values}|${region.x},${region.y},${region.width},${region.height}`, "f", (id) => el("filter", { id, "color-interpolation-filters": "sRGB", filterUnits: "userSpaceOnUse", ...region }, [el("feColorMatrix", { type: "matrix", values })]));
   }
 }

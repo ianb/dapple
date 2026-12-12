@@ -98,6 +98,8 @@ export interface AttachSketchOptions {
   gpu?: FigureGpu;
   /** Development (the playground, live pages, dev figures): log a warning when a frame's work passes its budget. Default off: a published figure says nothing. */
   costWarnings?: boolean;
+  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3). */
+  renderer?: "gpu" | "svg";
   /**
    * How a figure whose sketch declares `keys` engages: `"press"` (default)
    * when it is pressed, tapped or tabbed to; `"page"` also once at start, for
@@ -239,7 +241,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
 }
 
 /** Options for {@link mountSketch}. */
-export interface MountSketchOptions {
+export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"> {
   /**
    * The TEA sketch module: an object with `init`/`update`/`draw` (+ optional
    * `params`, `canvas`). Untrusted — validated against the TEA contract; an
@@ -355,7 +357,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
-    ...(opts.engage === undefined ? {} : { engage: opts.engage }),
+    ...(opts.engage === undefined ? {} : { engage: opts.engage }), ...(opts.renderer === undefined ? {} : { renderer: opts.renderer }),
     onNotice: notice,
     inspect: (f) => {
       figure = f;

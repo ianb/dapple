@@ -23,6 +23,8 @@ import { FigureSleep } from "./sleep.js";
 import { probedHtml, probedSpan } from "../../perf-probe.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
+import { SvgSurface } from "../svg-surface.js";
+import type { FigureSurface } from "../figure-surface.js";
 import type { DecodedImages } from "../../../scene/images/preload.js";
 
 /** Where a figure gets its device, text measuring and color parsing. Default: the page's shared WebGPU device and the browser's 2D context. Tests and dev tools pass stand-ins. */
@@ -36,7 +38,7 @@ export interface FigureGpu {
 /** A running figure, for test pages and dev tools. */
 export interface SceneFigure {
   readonly runtime: Runtime;
-  readonly surface: SceneSurface;
+  readonly surface: FigureSurface;
   /** The runtime's frame counter. */
   frame(): number;
   /** What the visibility watcher calls. On screen, resolves once the figure draws again (at once within the release delay). */
@@ -70,6 +72,8 @@ export interface FigureOptions {
   readonly gpu?: FigureGpu;
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
+  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3; needs no WebGPU). */
+  readonly renderer?: "gpu" | "svg";
 }
 
 export interface StartedFigure {
@@ -124,6 +128,26 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
   });
 }
 
+/** The live SVG surface over `canvas` (no device). */
+function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; report: (error: unknown) => void }): SvgSurface {
+  const { opts } = a;
+  const gpu = opts.gpu ?? {};
+  return new SvgSurface({
+    canvas,
+    size: opts.size,
+    ratio: opts.ratio,
+    seed: opts.seed,
+    decl: opts.module.params ?? {},
+    draw: opts.module.draw,
+    text: gpu.text ?? browserTextMeasurer(),
+    colors: gpu.colors ?? colorsFrom(browser2d()),
+    onError: a.report,
+    ...(opts.images === undefined ? {} : { images: opts.images }),
+    ...(opts.module.stills === undefined ? {} : { stills: opts.module.stills }),
+    ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),
+  });
+}
+
 /**
  * Lease a device and start the figure on `canvas`; resolves once frame 0 is on
  * screen, or its device was lost first (`surface.drawn` then waits for a wake). Resolves undefined, with everything released, when `torn()` turned
@@ -140,16 +164,16 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     a.report(error);
   };
   const { module } = opts;
-  const lease = await (opts.gpu?.lease ?? leaseGpu)();
+  const lease = opts.renderer === "svg" ? undefined : await (opts.gpu?.lease ?? leaseGpu)();
   if (a.torn()) {
-    lease.release();
+    lease?.release();
     return undefined;
   }
-  let surface: SceneSurface;
+  let surface: FigureSurface;
   try {
-    surface = openSurface(canvas, { opts, lease, report });
+    surface = lease === undefined ? openSvgSurface(canvas, { opts, report }) : openSurface(canvas, { opts, lease, report });
   } catch (error) {
-    lease.release();
+    lease?.release();
     throw error;
   }
   const undo = new Rollback();

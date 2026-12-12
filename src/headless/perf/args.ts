@@ -38,6 +38,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
       "no-panel": { type: "boolean" },
       headed: { type: "boolean" },
       date: { type: "string" },
+      renderer: { type: "string" },
     },
   });
   const sketch = positionals[0];
@@ -45,6 +46,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
   const repeat = positive({ value: values.repeat, fallback: 3, name: "repeat" });
   if (!Number.isInteger(repeat) || repeat < 1) throw new CliError({ detail: `--repeat must be a whole number at least 1, got "${values.repeat ?? ""}"` });
   const out = values.out ?? "perf-out";
+  if (values.renderer !== undefined && values.renderer !== "svg" && values.renderer !== "gpu") throw new CliError({ detail: `--renderer is gpu or svg, got "${values.renderer}"` });
   const result = await perfCommand({
     sketch,
     script: values.script,
@@ -58,6 +60,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
     panel: values["no-panel"] !== true,
     headed: values.headed === true,
     today: runToday({ date: values.date, recorded: undefined }),
+    renderer: values.renderer === "svg" ? "svg" : "gpu",
   });
   console.log(report(result));
   console.log(`${out}/perf.json, ${out}/summary.txt${result.options.trace ? `, ${out}/trace-<n>.json` : ""}`);

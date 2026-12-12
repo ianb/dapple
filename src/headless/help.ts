@@ -112,6 +112,7 @@ export const COMMANDS = {
       ["--no-panel", "leave out the param panel"],
       ["--headed", "open a window (its frames follow the display's rate)"],
       ["--date <YYYY-MM-DD>", "the date the sketch sees as u.today"],
+      ["--renderer svg", "draw as live SVG over the canvas (a prototype, SVG-PLAN.md stage 3)"],
     ],
   },
   examples: {

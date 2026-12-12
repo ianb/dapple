@@ -39,6 +39,8 @@ export interface PerfOptions {
   readonly headed: boolean;
   /** `u.today` (`--date`). */
   readonly today: string;
+  /** What draws (`--renderer`): the GPU, or live SVG (SVG-PLAN.md stage 3). */
+  readonly renderer: "gpu" | "svg";
 }
 
 export interface PerfResult {
@@ -103,7 +105,7 @@ function isRun(v: unknown): v is PerfRun {
 export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
-  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today });
+  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today, renderer: options.renderer });
   const server = await serve(html);
   const browser = await launchChrome({ headed: options.headed }).catch(async (error: unknown) => {
     await server.close();

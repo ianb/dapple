@@ -1,6 +1,6 @@
 # An SVG backend for dapple
 
-A plan; stages 1 and 2 are done. Written with Astra 6.3 (gpt-6.3-astra), which proposed
+A plan; stages 1 to 3 are done. Written with Astra 6.3 (gpt-6.3-astra), which proposed
 much of the design and the list of what SVG expresses better, and reviewed the
 draft.
 
@@ -199,6 +199,64 @@ The text gap had two causes:
   headless GPU rasterizes glyphs with Skia through napi-rs, which draws small
   text thinner than Chrome on a Mac. Chrome's canvas text and SVG text are
   identical, so in a browser the GPU's labels match the SVG's.
+
+## Stage 3, the live prototype
+
+`?renderer=svg` on a live page (`cli page`), `renderer: "svg"` in
+`mountSketch`, and `cli perf --renderer svg`. The SVG surface
+(`browser/scene/svg-surface.ts`) records `draw` as the GPU surface does and
+shows the scene in one kept `<svg>` over the canvas
+(`browser/scene/live-svg.ts`). Every definition is found again by key across
+frames (a picture by its version; gradients, clips, masks and filters by
+their content), so a picture is built into the DOM once. The body is patched
+element by element against the last frame's: a moving car changes one
+attribute. A definition no frame has used for 600 frames is removed. The
+`<svg>` takes no pointer events, so input, hit testing and the HTML layer are
+the runtime's, unchanged; it needs no WebGPU.
+
+Two things mattered for its speed. The DOM is patched in a microtask after
+`draw`, not inside it: the controls overlay and the HTML layer read layout
+after `draw`, and a read after the SVG changed made Chrome restyle all of it
+at once (200 ms a second). And the HTML layer syncs before the patch.
+
+**Measured** with `cli perf` (Chrome 150 headless with its GPU, 1512×945 at
+dpr 2, the same input script, medians of 2 runs; the untiled map is the same
+sketch with tiles larger than the map, one picture per layer). Frames shown
+per second, and the worst frame:
+
+| Step | GPU, tiled | SVG, tiled | GPU, untiled | SVG, untiled |
+| --- | --- | --- | --- | --- |
+| Steady animation | 31.9 | 31.8 | 60.0 | 54.2 |
+| Wheel pan | 28.2 | 15.7 | 52.9 | 21.8 |
+| Drag pan | 30.5 | 19.5 | 47.4 | 17.1 |
+| Pinch in | 34.8 | 21.8 | 4.8 | 22.1 |
+| Season change (worst frame) | 4.2 (1.4 s) | 23.2 (0.48 s) | 21.0 (0.78 s) | 24.7 (0.64 s) |
+| Highlight on and off | 27.0 | 32.9 | 52.0 | 50.7 |
+| Held | 67 MB heap, about 300 MB on the GPU | 116 MB heap, 150,000 SVG elements | 65 MB heap, about 200 MB on the GPU | 124 MB heap, 171,000 SVG elements |
+
+What the numbers say:
+
+- **Per frame, our JavaScript is small**: recording `draw` 1.7 ms, lowering
+  0.8 ms, patching 0.7 ms (medians). New pictures cost more (a season change
+  lowers 100 ms and builds 65 ms of DOM), still less than the GPU spends
+  on them.
+- **The cost is Chrome's raster.** A trace of the tiled map: the GPU process
+  rasterizes the SVG 935 ms of every second, so it is saturated; any change
+  (a car moving) re-rasters the tiles around it by replaying everything
+  under it. The GPU renderer uses 300 ms a second there.
+- **Tiles hurt SVG.** Each tile is clipped, and a clip is drawn as its own
+  layer (the seams fix), so the tiled map is hundreds of offscreen layers.
+  Untiled, SVG's steady animation nearly doubles.
+- **The GPU renderer takes the untiled map now**, apart from zooming (about
+  0.8 s a step). `about.md`'s numbers (4 frames a second panning, 1.2-2 GB)
+  predate today's renderer.
+
+**Decision: SVG stays a second live renderer, not the default.** It draws the
+map correctly and live, without WebGPU, and is better than the GPU at
+zooming and at new pictures (season changes). It pans at half the GPU's rate,
+because Chrome re-rasters the whole SVG layer. Stage 4 is aimed at that:
+moving parts in their own composited layers (stacked `<svg>`s), so a car
+re-rasters only itself, and panning as a compositor transform.
 
 ## Stages
 

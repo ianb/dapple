@@ -49,9 +49,11 @@ export interface SvgResult {
 interface PendingClip {
   readonly shapes: readonly Geom[];
   readonly m: Mat;
-  /** Tells clips apart, so a clipPath made under the same matrix is reused. */
-  readonly id: number;
+  /** The shapes as a string: with the matrix, the clipPath's key, so the same clip is found again in a later frame. */
+  readonly key: string;
 }
+
+const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, key: JSON.stringify(shapes) });
 
 /** Where the walk is. */
 interface Here {
@@ -74,19 +76,25 @@ const SKIPS = {
 
 const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" }, children);
 
-class Lowering {
+/**
+ * The walk. A static SVG makes one for its scene; a live SVG keeps one across frames (browser/scene/live-svg.ts), so its
+ * definitions, which every frame finds again by key, are made once.
+ */
+export class Lowering {
   readonly defs: Defs;
   readonly #d: SvgDeps;
   /** Each kind skipped, with where the sketch first made one. */
   readonly #skipped = new Map<keyof typeof SKIPS, string | undefined>();
-  #clipIds = 0;
-  readonly #pictures = new Map<PictureVersion | PixelsVersion, string>();
-  readonly #clipPaths = new Map<string, string>();
   readonly #reading = new WeakMap<SceneNode, boolean>();
 
   constructor(d: SvgDeps) {
     this.defs = new Defs({ prefix: d.prefix ?? "d", colors: d.colors });
     this.#d = d;
+  }
+
+  /** The scene's body (its definitions go to `defs`), in canvas coordinates. */
+  body(scene: Scene): El[] {
+    return this.nodes(scene.children, { m: IDENTITY, box: { x: 0, y: 0, w: scene.width, h: scene.height }, clips: [], top: true });
   }
 
   get skipped(): string[] {
@@ -121,16 +129,12 @@ class Lowering {
     let outer: string | undefined;
     for (const c of here.clips) {
       const rel = mul(inv, c.m);
-      const key = `${c.id}|${rel.join(",")}|${outer ?? ""}`;
-      let id = this.#clipPaths.get(key);
-      if (id === undefined) {
-        id = this.defs.id("c");
-        this.#clipPaths.set(key, id);
+      const within = outer;
+      outer = this.defs.keyed(`c|${c.key}|${rel.join(",")}|${within ?? ""}`, "c", (id) => {
         const t: Attrs = isIdentity(rel) ? {} : { transform: matAttr(rel) };
         const shapes = c.shapes.map((g) => geomEl(g)).map((s) => ({ ...s, attrs: { ...s.attrs, ...t } }));
-        this.defs.add(el("clipPath", { id, clipPathUnits: "userSpaceOnUse", ...(outer === undefined ? {} : { "clip-path": `url(#${outer})` }) }, shapes));
-      }
-      outer = id;
+        return el("clipPath", { id, clipPathUnits: "userSpaceOnUse", ...(within === undefined ? {} : { "clip-path": `url(#${within})` }) }, shapes);
+      });
     }
     return { ...e, attrs: { ...e.attrs, "clip-path": `url(#${outer ?? ""})` } };
   }
@@ -163,9 +167,10 @@ class Lowering {
         // Nothing shows outside what the mask art draws, so its box is the mask's region.
         const box = inkBox(n.mask);
         if (box === null) return [];
-        const id = this.defs.id("m");
         // R6 masks by alpha; SVG's default is luminance, which would hide everything under black mask art.
-        this.defs.add(el("mask", { id, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...regionOf(box) }, [isolated(this.nodes(n.mask, { ...here, clips: [] }))]));
+        const art = isolated(this.nodes(n.mask, { ...here, clips: [] }));
+        const region = regionOf(box);
+        const id = this.defs.keyed(`m|${JSON.stringify(region)}|${JSON.stringify(art)}`, "m", (mid) => el("mask", { id: mid, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...region }, [art]));
         return [this.#clipped(el("g", { mask: `url(#${id})` }, [isolated(this.nodes(n.body, { ...here, clips: [] }))]), here)];
       }
       case "text":
@@ -182,7 +187,7 @@ class Lowering {
 
   #clip(n: { readonly shapes: readonly Geom[]; readonly children: readonly SceneNode[] }, here: Here): El[] {
     const children = n.children;
-    const clip: PendingClip = { shapes: n.shapes, m: here.m, id: this.#clipIds++ };
+    const clip = pending(n.shapes, here.m);
     if (children.some((c) => this.#reads(c))) return this.nodes(children, { ...here, clips: [...here.clips, clip] });
     const kids = this.nodes(children, { ...here, clips: [] });
     if (kids.length === 0) return [];
@@ -237,7 +242,7 @@ class Lowering {
     const g = el("g", { ...named(n.name), ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}), style: style({ isolation: "isolate", "mix-blend-mode": blendCss(n.blend) }) }, kids);
     // R5: the group's own clip cuts its finished layer before opacity and blend. It joins the chain of outer clips
     // on the same <g> (in the same coordinates), so no wrapper isolates the group's blend from what is below.
-    const own: readonly PendingClip[] = n.clip === undefined ? [] : [{ shapes: n.clip, m: here.m, id: this.#clipIds++ }];
+    const own: readonly PendingClip[] = n.clip === undefined ? [] : [pending(n.clip, here.m)];
     return [this.#clipped(g, { ...here, clips: [...here.clips, ...own] })];
   }
 
@@ -265,17 +270,11 @@ class Lowering {
 
   /** A picture or pixels version's definition, made once: an isolated group (R7), or an image. */
   #picture(v: PictureVersion | PixelsVersion): string {
-    let id = this.#pictures.get(v);
-    if (id !== undefined) return id;
-    id = this.defs.id("p");
-    this.#pictures.set(v, id);
-    if (v.kind === "pixels") {
-      this.defs.add(el("image", { id, width: num(v.width), height: num(v.height), preserveAspectRatio: "none", href: this.#d.png(v) }));
-    } else {
+    return this.defs.keyed(v, "p", (id) => {
+      if (v.kind === "pixels") return el("image", { id, width: num(v.width), height: num(v.height), preserveAspectRatio: "none", href: this.#d.png(v) });
       const kids = this.nodes(v.children, { m: IDENTITY, box: { x: v.x, y: v.y, w: v.width, h: v.height }, clips: [], top: false });
-      this.defs.add(el("g", { id, style: "isolation:isolate", "data-picture": v.key }, kids));
-    }
-    return id;
+      return el("g", { id, style: "isolation:isolate", "data-picture": v.key }, kids);
+    });
   }
 
   #place(n: PlaceNode, here: Here): El[] {
@@ -306,9 +305,10 @@ class Lowering {
 /** The scene as an <svg> element, `width` × `height` canvas pixels. */
 export function lowerScene(scene: Scene, d: SvgDeps): SvgResult {
   const l = new Lowering(d);
-  const body = l.nodes(scene.children, { m: IDENTITY, box: { x: 0, y: 0, w: scene.width, h: scene.height }, clips: [], top: true });
+  const body = l.body(scene);
   const size = { width: num(scene.width), height: num(scene.height) };
-  const defs = l.defs.list.length === 0 ? [] : [el("defs", {}, l.defs.list)];
+  const made = l.defs.take();
+  const defs = made.length === 0 ? [] : [el("defs", {}, made)];
   const root = el("svg", { xmlns: "http://www.w3.org/2000/svg", ...size, viewBox: `0 0 ${size.width} ${size.height}` }, [...defs, ...body]);
   return { root, skipped: l.skipped, elements: countEls(root) };
 }

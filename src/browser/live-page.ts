@@ -80,6 +80,8 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       costWarnings: true,
       // The figure is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
+      // `?renderer=svg`: drawn as live SVG (SVG-PLAN.md stage 3).
+      ...(new URLSearchParams(location.search).get("renderer") === "svg" ? { renderer: "svg" as const } : {}),
       onError: (e) => {
         failed = true;
         fps.textContent = "stopped";

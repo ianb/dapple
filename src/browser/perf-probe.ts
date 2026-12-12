@@ -126,16 +126,31 @@ export class PerfProbe {
     const draw = this.#ids.get(a.scene) ?? 0;
     const { stats } = a;
     for (const [name, ms] of Object.entries(stats.cpu)) a.spans[`render.${name}`] = ms;
+    const entry = this.#submitted({ draw, start: a.start, spans: a.spans, lowered: stats.pictures.map((p) => ({ key: p.key, ms: p.ms, tiles: p.tiles })), tilesDrawn: stats.tilesDrawn, tileHits: stats.tileHits });
+    void a.device.queue.onSubmittedWorkDone().then(() => {
+      entry.gpuDone = performance.now();
+    });
+  }
+
+  /**
+   * The SVG surface patched the DOM to show `scene` (SVG-PLAN.md stage 3): its spans are `svg.lower` and `svg.patch`.
+   * The browser's style, layout and paint come after, in the same animation frame: they show in frame intervals and
+   * long animation frames, not here.
+   */
+  svgPresented(a: { scene: object; start: number; spans: Record<string, number> }): void {
+    this.#submitted({ draw: this.#ids.get(a.scene) ?? 0, start: a.start, spans: a.spans, lowered: [], tilesDrawn: 0, tileHits: 0 });
+  }
+
+  #submitted(a: Pick<PerfPresent, "draw" | "start" | "spans" | "lowered" | "tilesDrawn" | "tileHits">): PerfPresent {
+    const { draw } = a;
     const submitted = performance.now();
-    const entry: PerfPresent = { draw, again: draw <= this.#shown, start: a.start, submitted, gpuDone: undefined, spans: a.spans, lowered: stats.pictures.map((p) => ({ key: p.key, ms: p.ms, tiles: p.tiles })), tilesDrawn: stats.tilesDrawn, tileHits: stats.tileHits };
+    const entry: PerfPresent = { ...a, again: draw <= this.#shown, submitted, gpuDone: undefined };
     this.#shown = Math.max(this.#shown, draw);
     push(this.#presents, entry);
     const shown = this.#drawn.filter((i) => (i.draw ?? 0) <= draw);
     this.#drawn = this.#drawn.filter((i) => (i.draw ?? 0) > draw);
     for (const input of shown) input.submitted = submitted;
-    void a.device.queue.onSubmittedWorkDone().then(() => {
-      entry.gpuDone = performance.now();
-    });
+    return entry;
   }
 
   /** `renderer`, its `prepare` and `present` timed: each present is one `PerfPresent`. */
