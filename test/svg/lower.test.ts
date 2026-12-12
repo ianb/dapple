@@ -182,3 +182,20 @@ test("a skip line names where the sketch first made such a drawing", async () =>
   const { skipped } = await svgOf((v) => v.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
   assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12)"]);
 });
+
+test("a blend inside a clip reads what is below the clip (R4); the same blend inside a picture reads only the picture (R7)", async () => {
+  const blob = (v: View): Drawing => v.group({ blend: "multiply" }, [v.circle(20, 20, 15, { fill: "#d08bd0" })]);
+  const { root } = await svgOf((v) => {
+    const pic = v.picture({ key: "p", width: 40, height: 40 }, () => [v.rect(0, 0, 40, 40, { fill: "#fff" }), blob(v)]);
+    return [v.rect(0, 0, 100, 80, { fill: "#4d9de0" }), v.clip([[0, 0], [40, 0], [0, 40]], blob(v)), v.place(pic, 50, 0)];
+  });
+  const blended = all(root, "g").filter((g) => /mix-blend-mode:multiply/.test(g.attrs["style"] ?? ""));
+  assert.equal(blended.length, 2);
+  // In the clip: the clip-path sits on the blending group itself, so no isolated wrapper is between it and the backdrop.
+  const inClip = blended.find((g) => g.attrs["clip-path"] !== undefined);
+  assert.ok(inClip !== undefined);
+  // In the picture: the definition is one isolated group, so the blend meets the picture's white and nothing else.
+  const def = all(root, "g").find((g) => g.attrs["data-picture"] !== undefined);
+  assert.match(def?.attrs["style"] ?? "", /isolation:isolate/);
+  assert.ok(def !== undefined && all(def, "g").some((g) => /mix-blend-mode:multiply/.test(g.attrs["style"] ?? "")));
+});

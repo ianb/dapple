@@ -1,6 +1,6 @@
 # An SVG backend for dapple
 
-A plan; stage 1 is done. Written with Astra 6.3 (gpt-6.3-astra), which proposed
+A plan; stages 1 and 2 are done. Written with Astra 6.3 (gpt-6.3-astra), which proposed
 much of the design and the list of what SVG expresses better, and reviewed the
 draft.
 
@@ -165,6 +165,29 @@ Against the GPU frame, 13.2% of pixels differ by more than 8 levels (mean
   whose two ends coincide paints its first stop on the GPU and its last in
   SVG. The SVG writer matches the GPU for now; dapple itself should follow
   SVG (see the SVG-like API review).
+
+## Stage 2, done
+
+Powderhorn at night (frame 110, the fade done), in winter and with the key
+open and the houses highlighted, and a test sketch of six compositing cases
+over one striped backdrop: a multiply inside a clip (reads the backdrop, R4),
+the same multiply inside a picture (reads only the picture, R7), a picture
+placed with `screen` at 0.7, `multiply` then `tint` inside nested clips, a
+gradient mask, and group opacity beside an `add` blend. Nothing skipped.
+
+| Case | Pixels off by more than 8 levels | Mean |
+| --- | --- | --- |
+| Six-case test sketch | 0.7% | 0.42 |
+| Night | 4.6% | 1.64 |
+| Key, houses highlighted | 9.7% | 3.17 |
+| Winter | 10.7% | 3.07 |
+
+The cases agree by eye, cell by cell; the map's differences are edges and
+text. One is a GPU bug the comparison found: **small text in the GPU
+renderer is weak**. The street names (8.5 px, white with a halo) draw thin on
+the GPU, and faint with no visible halo once turned even 0.3°; SVG draws them
+as asked, and at 1.4× the GPU's match. To fix in the GPU text path, apart from
+this plan.
 
 ## Stages
 
