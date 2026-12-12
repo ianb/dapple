@@ -14,7 +14,7 @@
 import type { El } from "./el.js";
 import { countEls, LAYER } from "./el.js";
 
-/** Layers at most: each is a texture the size of the figure. */
+/** Layers of moving and still items at most (with one under and one over them): each is a texture the size of the figure. */
 export const MAX_LAYERS = 5;
 
 type Node = El | string;
@@ -96,11 +96,18 @@ export function runsOf(hot: readonly boolean[]): [number, number][] {
   return runs;
 }
 
+/** The body as layers, bottom first; `moves` marks those inside the first <g> on the path (the camera, for a map). */
+export interface Layers {
+  readonly layers: Node[][];
+  readonly moves: boolean[];
+}
+
 /**
- * The body as layers, bottom first: each layer's top-level elements. Every layer repeats the <g>s on `path`; what
- * lies before a <g> on the path goes in the first layer and what lies after it in the last.
+ * The body as layers, bottom first. Every layer repeats the <g>s on `path`; what lies before a <g> on the path goes
+ * in the first layer and what lies after it in the last, except beside the first <g>: that has layers of its own,
+ * under and over the rest, so the layers inside it can be moved as one (a pan) without them.
  */
-export function layered(...[body, path, runs]: [readonly Node[], readonly number[], readonly (readonly [number, number])[]]): Node[][] {
+export function layered(...[body, path, runs]: [readonly Node[], readonly number[], readonly (readonly [number, number])[]]): Layers {
   const n = runs.length;
   const build = (...[level, depth, layer]: [readonly Node[], number, number]): Node[] => {
     if (depth === path.length) {
@@ -111,9 +118,18 @@ export function layered(...[body, path, runs]: [readonly Node[], readonly number
     const g = level[i];
     if (g === undefined || typeof g === "string") return [];
     const inner = { ...g, children: build(g.children, depth + 1, layer) };
+    if (depth === 0) return [inner];
     return [...(layer === 0 ? level.slice(0, i) : []), inner, ...(layer === n - 1 ? level.slice(i + 1) : [])];
   };
-  return runs.map((_, layer) => build(body, 0, layer));
+  const inside = runs.map((_, layer) => build(body, 0, layer));
+  if (path.length === 0) return { layers: inside, moves: inside.map(() => false) };
+  const first = path[0] ?? 0;
+  const under = body.slice(0, first);
+  const over = body.slice(first + 1);
+  return {
+    layers: [...(under.length > 0 ? [under] : []), ...inside, ...(over.length > 0 ? [over] : [])],
+    moves: [...(under.length > 0 ? [false] : []), ...inside.map(() => true), ...(over.length > 0 ? [false] : [])],
+  };
 }
 
 /** Deep equality of two lowered nodes. */
@@ -127,6 +143,21 @@ export function same(...[a, b]: [Node | undefined, Node | undefined]): boolean {
   return a.children.every((c, i) => same(c, b.children[i]));
 }
 
+/**
+ * Keys that follow items across frames when others come and go before them: a name, or the picture a <use> places;
+ * a key that comes again in the list is counted (`car#2`). Undefined for an item with neither.
+ */
+export function keysOf(list: readonly Node[]): (string | undefined)[] {
+  const seen = new Map<string, number>();
+  return list.map((n) => {
+    const base = typeof n === "string" ? undefined : (n.attrs["data-name"] ?? (n.tag === "use" ? n.attrs["href"] : undefined));
+    if (base === undefined) return base;
+    const k = seen.get(base) ?? 0;
+    seen.set(base, k + 1);
+    return k === 0 ? base : `${base}#${String(k)}`;
+  });
+}
+
 /** A heat above this makes an item moving; below `COOL`, still again. Heat decays by `DECAY` a frame and gains 1 on a change. */
 const HOT = 1.5;
 const COOL = 0.2;
@@ -134,33 +165,43 @@ const DECAY = 0.9;
 
 /**
  * Which items of the split list move: an item that changed in two frames running moves; one that has not changed
- * for about 20 frames holds still. Items are followed by index, as the patch follows them.
+ * for about 20 frames holds still. Items are followed by key (`keysOf`), else by index.
  */
 export class Heat {
   #path: readonly number[] = [];
-  #prev: readonly Node[] = [];
-  #heat: number[] = [];
-  #hot: boolean[] = [];
+  #prev = new Map<string, Node>();
+  #heat = new Map<string, number>();
+  #hot = new Map<string, boolean>();
 
   /** This frame's list, at `path`: which items move. */
   update(...[path, list]: [readonly number[], readonly Node[]]): readonly boolean[] {
     const fresh = path.length !== this.#path.length || path.some((p, i) => p !== this.#path[i]);
     if (fresh) {
-      this.#heat = [];
-      this.#hot = [];
+      this.#heat.clear();
+      this.#hot.clear();
+      this.#prev.clear();
     }
-    for (const [i, n] of list.entries()) {
+    const keys = keysOf(list).map((k, i) => k ?? `@${String(i)}`);
+    const next = new Map<string, Node>();
+    const heat = new Map<string, number>();
+    const hot = new Map<string, boolean>();
+    const out = list.map((n, i) => {
+      const key = keys[i] ?? "";
       // An item seen for the first time has not changed.
-      const changed = !fresh && i < this.#prev.length && !same(n, this.#prev[i]);
-      const h = (this.#heat[i] ?? 0) * DECAY + (changed ? 1 : 0);
-      this.#heat[i] = h;
-      const was = this.#hot[i] ?? false;
-      this.#hot[i] = was ? h >= COOL : h > HOT;
-    }
-    this.#heat.length = list.length;
-    this.#hot.length = list.length;
+      const before = this.#prev.get(key);
+      const changed = before !== undefined && !same(n, before);
+      const h = (this.#heat.get(key) ?? 0) * DECAY + (changed ? 1 : 0);
+      const was = this.#hot.get(key) ?? false;
+      const is = was ? h >= COOL : h > HOT;
+      next.set(key, n);
+      heat.set(key, h);
+      hot.set(key, is);
+      return is;
+    });
     this.#path = path;
-    this.#prev = list;
-    return this.#hot;
+    this.#prev = next;
+    this.#heat = heat;
+    this.#hot = hot;
+    return out;
   }
 }

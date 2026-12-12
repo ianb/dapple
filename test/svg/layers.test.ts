@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { el, LAYER } from "../../src/svg/el.js";
-import { Heat, layered, MAX_LAYERS, runsOf, splitPath } from "../../src/svg/layers.js";
+import { Heat, keysOf, layered, MAX_LAYERS, runsOf, splitPath } from "../../src/svg/layers.js";
 
 const dots = (n: number) => Array.from({ length: n }, (_, i) => el("circle", { cx: String(i) }));
 
@@ -31,12 +31,13 @@ test("runs alternate moving and still; too many, and the shortest still runs bet
   assert.equal(runs.at(-1)?.[1], hot.length);
 });
 
-test("layers repeat the path's <g>s; what lies beside them goes to the first layer or the last", () => {
-  const cam = el("g", { transform: "translate(1 2)" }, dots(4));
-  const layers = layered([el("rect"), cam, el("text")], [1], [[0, 1], [1, 3], [3, 4]]);
-  assert.equal(layers.length, 3);
-  const tags = layers.map((l) => l.map((n) => (typeof n === "string" ? n : `${n.tag}:${String(n.children.length)}`)));
-  assert.deepEqual(tags, [["rect:0", "g:1"], ["g:2"], ["g:1", "text:0"]]);
+test("layers repeat the path's <g>s; what lies beside the first has its own layers, what lies beside the others goes to the first layer or the last", () => {
+  const clip = el("g", { opacity: LAYER, "clip-path": "url(#c)" }, [el("path"), ...dots(4), el("text")]);
+  const cam = el("g", { transform: "translate(1 2)" }, [el("rect"), clip, el("line")]);
+  const { layers, moves } = layered([el("rect"), cam, el("text")], [1, 1], [[0, 2], [2, 4], [4, 6]]);
+  const show = (n: (typeof layers)[number][number]): string => (typeof n === "string" ? n : n.tag === "g" ? `g[${n.children.map(show).join(" ")}]` : n.tag);
+  assert.deepEqual(layers.map((l) => l.map(show).join(" ")), ["rect", "g[rect g[path circle]]", "g[g[circle circle]]", "g[g[circle text] line]", "text"]);
+  assert.deepEqual(moves, [false, true, true, true, false]);
 });
 
 test("an item moves after changing two frames running and holds still after about 20 unchanged", () => {
@@ -50,4 +51,14 @@ test("an item moves after changing two frames running and holds still after abou
   assert.deepEqual(hot, [false, true], "still moving for a while");
   for (let i = 0; i < 15; i++) hot = frame(2);
   assert.deepEqual(hot, [false, false]);
+});
+
+test("items are followed by key: one coming in front does not make those after it move", () => {
+  const h = new Heat();
+  const use = (href: string): ReturnType<typeof el> => el("use", { href });
+  const list = [use("#a"), use("#b"), el("circle", { r: "1" })];
+  let hot: readonly boolean[] = [];
+  for (let i = 0; i < 5; i++) hot = h.update([], i % 2 === 0 ? list : [use("#new"), ...list]);
+  assert.ok(hot.every((x) => !x));
+  assert.deepEqual(keysOf([use("#a"), el("g", { "data-name": "car" }), el("g", { "data-name": "car" }), el("rect")]), ["#a", "car", "car#1", undefined]);
 });

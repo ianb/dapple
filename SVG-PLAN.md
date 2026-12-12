@@ -314,16 +314,50 @@ split, since a blend reads only its own `<svg>`. The map settles into four
 or five layers: the ground, the cars and people, the standing tiles, the
 bikes, the top tiles.
 
-Measured headed, back to back: steady animation 55 to 57 frames a second
-(the stage 3 page 28, the GPU page 58). With the full script, frames shown a
-second: steady 50 (GPU 27 in the same harness), wheel pan 17, drag pan 27,
-season change 14.5 (worst frame 0.45 s; GPU 0.9 s).
+**Panning by the compositor** (`browser/scene/live-pan.ts`). A pan changes
+the camera's transform, which every layer repeats, so every layer rastered
+again. Now the DOM keeps the camera where it was and the layers inside it
+are moved by a CSS transform, the difference between the camera now and the
+one in the DOM: exact for everything inside the camera, and Chrome moves a
+layer without rastering it. What lies outside the camera (the background,
+controls drawn in the scene) has layers of its own that do not move. Each
+layer is drawn larger than the view by half its size on each side, so what a
+pan brings in is there; when the camera has held still 150 ms, moved past
+the margin or zoomed by more than half again, the DOM's camera follows (one
+raster, sharp at the new zoom). A zoom is the same transform, so a pinch is
+scaled by the compositor and sharpened when it stops.
 
-**Next: panning.** A pan changes the camera's transform, which every layer
-repeats, so every layer rasters again. The compositor could move the layers
-instead: keep the camera where it was, move each layer by a CSS transform,
-draw each layer larger than the view so what scrolls in is already there,
-and set the camera (one raster) when the pan stops or goes past the margin.
+**Following items by key.** A pan brings tiles in and takes them out, and
+the patch followed items by index: one tile coming in shifted every item
+after it, so the patch rewrote them all (names and pictures swapped between
+elements) and Chrome rastered them all again. The patch and the moving-item
+tracking now follow an item by its name, or by the picture a `<use>` places;
+others by their place.
+
+**Measured**, headed, the same script as stage 3 (frames shown a second;
+the season change's worst frame):
+
+| Step | GPU | SVG, stage 3 | SVG, layers | SVG, layers, compositor pan, keys |
+| --- | --- | --- | --- | --- |
+| Steady animation | 27 | 27 | 50 | 60 |
+| Wheel pan | 22 | 16 | 17 | 20 |
+| Drag pan | 28 | 22 | 27 | 24 |
+| Pinch in | 40 | 23 | 17 | 26 |
+| Pinch out | 40 | 23 | 19 | 29 |
+| Season change | 7 (0.90 s) | 16 (0.47 s) | 15 (0.45 s) | 30 (0.56 s) |
+| Highlight | 24 | 26 | 27 | 53 |
+| Idle after | 27 | 19 | 45 | 60 |
+
+The GPU column is from the same harness earlier the same day. Its steady 27
+frames shown a second sits beside `requestAnimationFrame` at 58 on the same
+page, measured separately; why the probe counts half is not looked into
+yet, so compare the columns as the probe counts them.
+
+**What is left in panning**: the pictures a pan brings into view. Their
+tiles are recorded again (the recorder lets go of a picture not drawn for a
+while) and, as new versions, lowered again: up to 75 ms of lowering in one
+frame. Keeping a version's lowering by its content, or the recorder keeping
+tiles that leave the view a little longer, would help both renderers.
 
 ## Stages
 

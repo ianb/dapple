@@ -118,6 +118,7 @@ export class SvgSurface implements FigureSurface {
     s.top = `${String(c.offsetTop)}px`;
     s.width = `${String(c.offsetWidth)}px`;
     s.height = `${String(c.offsetHeight)}px`;
+    this.#live.setBox(c.offsetWidth, c.offsetHeight);
   }
 
   bind(...[log, frame]: [SurfaceLog, (() => number)?]): this {

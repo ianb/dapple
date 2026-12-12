@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { parseHTML } from "linkedom";
 import { createCanvas } from "@napi-rs/canvas";
 import type { Ctx2D } from "../../../src/core/ctx2d.js";
-import type { Drawing, Picture, View } from "../../../src/core/tea.js";
+import type { Drawing, DrawingNode, Picture, View } from "../../../src/core/tea.js";
 import { openTextMeasurer } from "../../../src/device/open.js";
 import { colorsFrom } from "../../../src/scene/colors.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
@@ -110,4 +110,40 @@ test("a list where something blends is not split: a blend reads only its own <sv
   let last = frame((v) => map(v, 10, "multiply"));
   for (let x = 11; x < 16; x++) last = frame((v) => map(v, x, "multiply"));
   assert.equal(last.layers, 1);
+});
+
+test("a pan moves the layers inside the camera by CSS, and the DOM's camera follows when it holds still", async () => {
+  const { svg, frame } = await live();
+  svg.setBox(200, 160);
+  const cam = (...[v, x, carX]: [View, number, number]): Drawing => [v.rect(0, 0, 100, 80, { fill: "#fff" }), v.at({ matrix: [1, 0, 0, 1, x, 0] }, [map(v, carX)]), v.text("UI", { x: 2, y: 2 }, { size: 8 })];
+  for (let i = 0; i < 6; i++) frame((v) => cam(v, 0, 10 + i));
+  const camera = (l: SVGSVGElement): string | null => [...l.children].find((c) => c.tagName.toLowerCase() === "g")?.getAttribute("transform") ?? null;
+  const moving = (): SVGSVGElement[] => svg.layers.filter((l) => camera(l) !== null);
+  const fixed = (): SVGSVGElement[] => svg.layers.filter((l) => camera(l) === null);
+  assert.equal(moving().length, 3, "under the car, the car, over the car");
+  assert.equal(fixed().length, 2, "the background and the UI have layers of their own");
+  frame((v) => cam(v, 7, 16));
+  for (const l of moving()) {
+    assert.equal(camera(l), "matrix(1 0 0 1 0 0)", "the DOM keeps the camera where it was");
+    // Seven scene pixels are 14 CSS pixels on a figure drawn at twice its size.
+    assert.equal(l.style.transform, "matrix(1, 0, 0, 1, 14, 0)");
+  }
+  for (const l of fixed()) assert.equal(l.style.transform, "");
+  await new Promise((r) => setTimeout(r, 250));
+  for (const l of moving()) {
+    assert.equal(camera(l), "matrix(1 0 0 1 7 0)");
+    assert.equal(l.style.transform, "");
+  }
+});
+
+test("an item that comes or goes does not shift the placed pictures after it: they are followed by key", async () => {
+  const { svg, frame } = await live();
+  const tiles = (v: View): DrawingNode[] => [0, 1, 2, 3].map((i) => v.place(tile(v, i), i * 20, 0));
+  frame((v) => tiles(v));
+  const uses = [...svg.host.querySelectorAll("use")];
+  const came = frame((v) => [v.place(tile(v, 9), 0, 40), ...tiles(v)]);
+  assert.equal(came.changes, 1, "one <use> added");
+  assert.deepEqual([...svg.host.querySelectorAll("use")].slice(1), uses);
+  const went = frame((v) => [v.place(tile(v, 9), 0, 40), ...tiles(v)].filter((_, i) => i !== 2));
+  assert.equal(went.changes, 1, "one <use> removed");
 });

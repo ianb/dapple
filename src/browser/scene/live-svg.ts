@@ -15,7 +15,10 @@ import { Lowering } from "../../svg/lower.js";
 import type { SvgDeps } from "../../svg/lower.js";
 import type { El } from "../../svg/el.js";
 import { countEls, num } from "../../svg/el.js";
-import { blends, Heat, layered, listAt, runsOf, splitPath } from "../../svg/layers.js";
+import { blends, Heat, keysOf, layered, listAt, runsOf, splitPath } from "../../svg/layers.js";
+import type { Layers } from "../../svg/layers.js";
+import { oversize, Pan } from "./live-pan.js";
+import type { FigureBox } from "./live-pan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** Frames a definition stays in the DOM after the last frame that used it (a toggled layer comes back at once). */
@@ -67,6 +70,11 @@ function refsInto(...[e, out]: [e: El | string, out: Set<string>]): Set<string> 
   return out;
 }
 
+/** A layer inside the camera with the camera's <g> (its one top-level element) at `transform`. */
+function withCamera(...[layer, transform]: [layer: readonly (El | string)[], transform: string]): (El | string)[] {
+  return layer.map((e) => (typeof e === "string" ? e : { ...e, attrs: { ...e.attrs, transform } }));
+}
+
 function build(e: El | string): Node {
   if (typeof e === "string") return document.createTextNode(e);
   const node = document.createElementNS(SVG_NS, e.tag);
@@ -90,6 +98,12 @@ export class LiveSvg {
   #changes = 0;
   #size = "";
   #bodyElements = 0;
+  /** The scene's size and the figure's on the page, for the layers' margin and the pan. */
+  #box: FigureBox = { sceneW: 0, sceneH: 0, cssW: 0, cssH: 0 };
+  readonly #pan = new Pan(() => this.#settle());
+  /** Which layers are inside the camera (moved by the pan), and their CSS transform now. */
+  #moves: boolean[] = [];
+  #css = "";
 
   constructor(...[host, d]: [host: Element, d: SvgDeps]) {
     this.host = host;
@@ -130,9 +144,12 @@ export class LiveSvg {
       this.#defs.append(node);
       this.#kept.set(id, { node, refs: [...refsInto(e, new Set())].filter((r) => r !== id), used: this.#frame });
     }
-    const layers = this.#split(body);
+    const { layers: split, moves, camera } = this.#split(body);
     this.#changes = 0;
-    this.#stack(layers.length, size);
+    this.#stack(split.length, size, scene);
+    const pan = this.#pan.update(camera, this.#box);
+    const keep = pan.keep;
+    const layers = keep === undefined || keep === camera ? split : split.map((l, i) => (moves[i] === true ? withCamera(l, keep) : l));
     for (const [i, next] of layers.entries()) {
       const svg = this.#layers[i];
       if (svg === undefined) continue;
@@ -140,6 +157,8 @@ export class LiveSvg {
       this.#patchChildren(svg, i === 0 ? 1 : 0, this.#prev[i] ?? [], next);
     }
     this.#prev = layers;
+    this.#moves = moves;
+    this.#move(pan.css);
     this.#bodyElements = body.reduce((n, e) => n + (typeof e === "string" ? 0 : countEls(e)), 0);
     this.#mark(body);
     const dropped = this.#frame % SWEEP_EVERY === 0 ? this.#sweep() : 0;
@@ -147,36 +166,78 @@ export class LiveSvg {
     return { lowerMs: t1 - t0, patchMs: t2 - t1, made: made.length, dropped, changes: this.#changes, layers: layers.length };
   }
 
-  /** The body as layers: still parts and moving parts of the split list in turn (svg/layers.ts). */
-  #split(body: (El | string)[]): (El | string)[][] {
+  /** The figure's size on the page, in CSS pixels: the layers are drawn larger than it, for the pan. */
+  setBox(...[cssW, cssH]: [cssW: number, cssH: number]): void {
+    if (cssW === this.#box.cssW && cssH === this.#box.cssH) return;
+    this.#box = { ...this.#box, cssW, cssH };
+    this.#place();
+  }
+
+  /** The body as layers: still parts and moving parts of the split list in turn (svg/layers.ts), and the camera's transform. */
+  #split(body: (El | string)[]): Layers & { camera: string | undefined } {
     const path = splitPath(body);
     const list = listAt(body, path);
     const hot = this.#heat.update(path, list);
-    if (list.some(blends)) return [body];
-    return layered(body, path, runsOf(hot));
+    if (list.some(blends)) return { layers: [body], moves: [false], camera: undefined };
+    const first = path[0] === undefined ? undefined : body[path[0]];
+    const camera = first === undefined || typeof first === "string" ? undefined : first.attrs["transform"];
+    return { ...layered(body, path, runsOf(hot)), camera };
   }
 
-  /** `n` layers, each with the scene's viewBox. */
-  #stack(...[n, size]: [n: number, size: string]): void {
+  /** `n` layers. */
+  #stack(...[n, size, scene]: [n: number, size: string, scene: Scene]): void {
     const resized = size !== this.#size;
     this.#size = size;
+    let added = false;
     while (this.#layers.length < n) {
       const svg = document.createElementNS(SVG_NS, "svg");
       svg.setAttribute("preserveAspectRatio", "none");
-      svg.setAttribute("viewBox", `0 0 ${size}`);
-      // Its own composited layer: what changes in another layer does not make Chrome raster this one again.
-      svg.setAttribute("style", "position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform");
       if (this.#layers.length === 0) svg.append(this.#defs);
       this.host.append(svg);
       this.#layers.push(svg);
       this.#prev.push([]);
+      added = true;
     }
     while (this.#layers.length > n && this.#layers.length > 1) {
       this.#layers.pop()?.remove();
       this.#prev.pop();
       this.#changes++;
     }
-    if (resized) for (const svg of this.#layers) svg.setAttribute("viewBox", `0 0 ${size}`);
+    if (resized) this.#box = { ...this.#box, sceneW: scene.width, sceneH: scene.height };
+    if (resized || added) this.#place();
+  }
+
+  /** Each layer's place and viewBox: larger than the figure by the pan's margin. */
+  #place(): void {
+    const o = oversize(this.#box);
+    for (const svg of this.#layers) {
+      svg.setAttribute("viewBox", o.viewBox);
+      // Its own composited layer: what changes in another layer does not make Chrome raster this one again.
+      svg.setAttribute("style", `position:absolute;${o.style};will-change:transform`);
+    }
+    this.#css = "";
+  }
+
+  /** The layers inside the camera moved by `css` (a pan the DOM has not caught up with), the others not. */
+  #move(css: string): void {
+    if (css === this.#css) return;
+    this.#css = css;
+    for (const [i, svg] of this.#layers.entries()) svg.style.transform = this.#moves[i] === true ? css : "";
+  }
+
+  /** The camera held still: the DOM's camera follows it, and the layers stop being moved. */
+  #settle(): void {
+    const keep = this.#pan.settle();
+    if (keep === undefined) return;
+    this.#changes = 0;
+    for (const [i, svg] of this.#layers.entries()) {
+      const prev = this.#prev[i];
+      if (this.#moves[i] !== true || prev === undefined) continue;
+      const next = withCamera(prev, keep);
+      this.#patchChildren(svg, i === 0 ? 1 : 0, prev, next);
+      this.#prev[i] = next;
+    }
+    this.#move("");
   }
 
   /** Mark every definition the body uses, and those they use, as used this frame. */
@@ -205,36 +266,58 @@ export class LiveSvg {
     return n;
   }
 
-  /** Make `parent`'s children match `next`, given that they match `prev` now. */
+  /**
+   * Make `parent`'s children after the first `skip` match `next`, given that they match `prev` now. Items with a key
+   * (`keysOf`: a name, a placed picture) are followed by it, so one that comes or goes does not shift those after it;
+   * the others by their place among the unkeyed.
+   */
   #patchChildren(...[parent, skip, prev, next]: [parent: Element, skip: number, prev: readonly (El | string)[], next: readonly (El | string)[]]): void {
-    const nodes = parent.childNodes;
-    for (const [i, n] of next.entries()) {
-      const p = prev[i];
-      const node = nodes[i + skip];
-      if (node === undefined || p === undefined) {
-        parent.append(build(n));
+    const nodes = [...parent.childNodes].slice(skip);
+    const prevKeys = keysOf(prev);
+    const nextKeys = keysOf(next);
+    const at = new Map<string, number>();
+    for (const [i, k] of prevKeys.entries()) if (k !== undefined) at.set(k, i);
+    let j = 0;
+    const drop = (to: number): void => {
+      for (; j < to; j++) {
+        nodes[j]?.remove();
         this.#changes++;
-      } else if (typeof n === "string" || typeof p === "string") {
-        if (typeof n === "string" && typeof p === "string") {
-          if (n !== p) {
-            node.textContent = n;
-            this.#changes++;
-          }
-        } else {
-          node.replaceWith(build(n));
-          this.#changes++;
-        }
-      } else if (n.tag !== p.tag || !(node instanceof Element)) {
-        node.replaceWith(build(n));
-        this.#changes++;
-      } else {
-        this.#patch(node, p, n);
       }
+    };
+    for (const [i, n] of next.entries()) {
+      const k = nextKeys[i];
+      const found = k === undefined ? undefined : at.get(k);
+      if (found !== undefined && found >= j) {
+        drop(found);
+      } else if (k !== undefined || j >= prev.length || prevKeys[j] !== undefined) {
+        // New here: put it before what comes next.
+        const node = build(n);
+        const before = nodes[j];
+        if (before === undefined) parent.append(node);
+        else parent.insertBefore(node, before);
+        this.#changes++;
+        continue;
+      }
+      this.#update(nodes[j], prev[j], n);
+      j++;
     }
-    // Read afresh each time: a removal must shorten what the loop reads, whether or not `childNodes` is live.
-    for (let last = parent.lastChild; last !== null && parent.childNodes.length > next.length + skip; last = parent.lastChild) {
-      last.remove();
+    drop(prev.length);
+  }
+
+  /** Make `node`, which matches `p`, match `n`. */
+  #update(...[node, p, n]: [node: ChildNode | undefined, p: El | string | undefined, n: El | string]): void {
+    if (node === undefined || p === undefined) return;
+    if (typeof n === "string" || typeof p === "string") {
+      if (typeof n === "string" && typeof p === "string") {
+        if (n === p) return;
+        node.textContent = n;
+      } else node.replaceWith(build(n));
       this.#changes++;
+    } else if (n.tag !== p.tag || !(node instanceof Element)) {
+      node.replaceWith(build(n));
+      this.#changes++;
+    } else {
+      this.#patch(node, p, n);
     }
   }
 
@@ -254,6 +337,9 @@ export class LiveSvg {
 
   /** Empty the layers and forget every definition. */
   clear(): void {
+    this.#pan.cancel();
+    this.#moves = [];
+    this.#css = "";
     for (const svg of this.#layers) svg.remove();
     this.#layers.length = 0;
     this.#prev = [];
