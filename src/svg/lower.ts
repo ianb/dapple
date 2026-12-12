@@ -1,0 +1,314 @@
+// A resolved Scene (scene/nodes.ts) as SVG elements: the second reader of a
+// scene, beside gpu/lower.ts. It follows the lowering contract (RENDERER.md,
+// R1–R9) where SVG can say the same thing, and skips what it cannot (brushed
+// strokes, effects, lighting, erase), once per kind, with a line saying so.
+//
+// Isolation is the delicate part. In SVG an element with `clip-path`, `mask`,
+// `opacity` or `filter` composites as an isolated group, while dapple's `clip`
+// (R4) and `at` (R3) are not isolated: a blend inside them reads the target.
+// So a clip goes on a <g> only when nothing inside it blends with what is
+// below; otherwise it moves onto each element inside (a clipPath per element,
+// chained for nested clips). Pictures (R7), groups (R5) and both parts of a
+// mask (R6) are isolated, as the contract says.
+//
+// The plan is SVG-PLAN.md at the repository root.
+import type { PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
+import { IDENTITY, invert, mul } from "../scene/mat.js";
+import { inkBox, versionBox, versionRect } from "../scene/bounds.js";
+import type { Rgba } from "../scene/colors.js";
+import { Defs, regionOf } from "./defs.js";
+import type { Attrs, El } from "./el.js";
+import { blendCss, countEls, el, fontAttrs, isIdentity, LAYER, matAttr, named, num, style } from "./el.js";
+import { geomEl, snapped } from "./geometry.js";
+
+export type { El } from "./el.js";
+export { pathData } from "./geometry.js";
+
+export interface SvgDeps {
+  /** Parses a CSS color to sRGB 0..1 (`scene/colors.ts`); dapple's perceptual colors come out as the GPU draws them. */
+  readonly colors: (css: string) => Rgba;
+  /** A `pixels` version as a PNG data URI. */
+  readonly png: (v: PixelsVersion) => string;
+  /** Element ids start with this (several SVGs on one page must not share ids). Default "d". */
+  readonly prefix?: string;
+  /** Device pixels per canvas pixel, for R7's whole-pixel placements. Default 1. */
+  readonly ratio?: number;
+  /** Where the sketch made a node (`file:line`), for the skip lines; headless runs record it. */
+  readonly site?: (n: SceneNode) => string | undefined;
+}
+
+export interface SvgResult {
+  readonly root: El;
+  /** What was skipped, one line per kind. */
+  readonly skipped: readonly string[];
+  /** Elements written, defs included. */
+  readonly elements: number;
+}
+
+/** A clip waiting to be applied to the elements inside it: its shapes, in the coordinates of `m`. */
+interface PendingClip {
+  readonly shapes: readonly Geom[];
+  readonly m: Mat;
+  /** Tells clips apart, so a clipPath made under the same matrix is reused. */
+  readonly id: number;
+}
+
+/** Where the walk is. */
+interface Here {
+  /** The transform from the current definition's root: the canvas, or a picture's own coordinates. */
+  readonly m: Mat;
+  /** What `background` fills: the canvas, or the picture's box. */
+  readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+  /** Clips not yet applied, moved onto the elements inside them. */
+  readonly clips: readonly PendingClip[];
+  /** In the scene itself (not a picture's definition): `m` is the transform from the canvas. */
+  readonly top: boolean;
+}
+
+const SKIPS = {
+  erase: "erasing shapes are skipped in SVG",
+  effects: "effects (blur, glow, shadow, wash, hatching, paper, shader, color adjustments) are skipped in SVG: the shapes and groups draw without them",
+  brush: "brushed strokes are skipped in SVG (their shapes' fills still draw)",
+  lighting: "lights and lit groups (R8) are not drawn in SVG: lit groups draw unlit",
+} as const;
+
+const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" }, children);
+
+class Lowering {
+  readonly defs: Defs;
+  readonly #d: SvgDeps;
+  /** Each kind skipped, with where the sketch first made one. */
+  readonly #skipped = new Map<keyof typeof SKIPS, string | undefined>();
+  #clipIds = 0;
+  readonly #pictures = new Map<PictureVersion | PixelsVersion, string>();
+  readonly #clipPaths = new Map<string, string>();
+  readonly #reading = new WeakMap<SceneNode, boolean>();
+
+  constructor(d: SvgDeps) {
+    this.defs = new Defs({ prefix: d.prefix ?? "d", colors: d.colors });
+    this.#d = d;
+  }
+
+  get skipped(): string[] {
+    return [...this.#skipped].map(([k, site]) => (site === undefined ? SKIPS[k] : `${SKIPS[k]} (first at ${site})`));
+  }
+
+  #skip(kind: keyof typeof SKIPS, n: SceneNode): void {
+    if (!this.#skipped.has(kind)) this.#skipped.set(kind, this.#d.site?.(n));
+  }
+
+  /** Whether drawing `n` reads what is below it inside the nearest isolated group: a blend other than normal, or erase. */
+  #reads(n: SceneNode): boolean {
+    const known = this.#reading.get(n);
+    if (known !== undefined) return known;
+    let r = false;
+    if (n.kind === "shape") r = n.style.blend !== "normal" || n.style.erase;
+    else if (n.kind === "text" || n.kind === "place") r = n.blend !== "normal" || n.erase;
+    else if (n.kind === "group") r = n.blend !== "normal";
+    else if (n.kind === "at" || n.kind === "clip") r = n.children.some((c) => this.#reads(c));
+    this.#reading.set(n, r);
+    return r;
+  }
+
+  /**
+   * `e` cut by the pending clips: one clipPath per clip, chained, each moved into `e`'s user space, which is `here.m`
+   * composed with `e`'s own `transform` (a caller with one passes that `m`).
+   */
+  #clipped(e: El, here: Here): El {
+    if (here.clips.length === 0) return e;
+    const inv = invert(here.m);
+    if (inv === undefined) return e;
+    let outer: string | undefined;
+    for (const c of here.clips) {
+      const rel = mul(inv, c.m);
+      const key = `${c.id}|${rel.join(",")}|${outer ?? ""}`;
+      let id = this.#clipPaths.get(key);
+      if (id === undefined) {
+        id = this.defs.id("c");
+        this.#clipPaths.set(key, id);
+        const t: Attrs = isIdentity(rel) ? {} : { transform: matAttr(rel) };
+        const shapes = c.shapes.map((g) => geomEl(g)).map((s) => ({ ...s, attrs: { ...s.attrs, ...t } }));
+        this.defs.add(el("clipPath", { id, clipPathUnits: "userSpaceOnUse", ...(outer === undefined ? {} : { "clip-path": `url(#${outer})` }) }, shapes));
+      }
+      outer = id;
+    }
+    return { ...e, attrs: { ...e.attrs, "clip-path": `url(#${outer ?? ""})` } };
+  }
+
+  nodes(ns: readonly SceneNode[], here: Here): El[] {
+    return ns.flatMap((n) => this.#node(n, here));
+  }
+
+  #node(n: SceneNode, here: Here): El[] {
+    switch (n.kind) {
+      case "shape":
+        return this.#shape(n, here);
+      case "background": {
+        // The whole canvas (or picture box), whatever the transforms around it.
+        const inv = invert(here.m);
+        const b = here.box;
+        const r = el("rect", { x: num(b.x), y: num(b.y), width: num(b.w), height: num(b.h), ...this.defs.paint(n.paint, "fill"), ...(inv === undefined || isIdentity(inv) ? {} : { transform: matAttr(inv) }) });
+        // Its own transform undoes `here.m`: its user space is the definition's root.
+        return [this.#clipped(r, { ...here, m: inv === undefined ? here.m : IDENTITY })];
+      }
+      case "at": {
+        const kids = this.nodes(n.children, { ...here, m: mul(here.m, n.matrix) });
+        return kids.length === 0 ? [] : [el("g", { transform: matAttr(n.matrix), ...named(n.name) }, kids)];
+      }
+      case "clip":
+        return this.#clip(n, here);
+      case "group":
+        return this.#group(n, here);
+      case "mask": {
+        // Nothing shows outside what the mask art draws, so its box is the mask's region.
+        const box = inkBox(n.mask);
+        if (box === null) return [];
+        const id = this.defs.id("m");
+        // R6 masks by alpha; SVG's default is luminance, which would hide everything under black mask art.
+        this.defs.add(el("mask", { id, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...regionOf(box) }, [isolated(this.nodes(n.mask, { ...here, clips: [] }))]));
+        return [this.#clipped(el("g", { mask: `url(#${id})` }, [isolated(this.nodes(n.body, { ...here, clips: [] }))]), here)];
+      }
+      case "text":
+        return this.#text(n, here);
+      case "place":
+        return this.#place(n, here);
+      case "light":
+        this.#skip("lighting", n);
+        return [];
+      case "debug":
+        return [];
+    }
+  }
+
+  #clip(n: { readonly shapes: readonly Geom[]; readonly children: readonly SceneNode[] }, here: Here): El[] {
+    const children = n.children;
+    const clip: PendingClip = { shapes: n.shapes, m: here.m, id: this.#clipIds++ };
+    if (children.some((c) => this.#reads(c))) return this.nodes(children, { ...here, clips: [...here.clips, clip] });
+    const kids = this.nodes(children, { ...here, clips: [] });
+    if (kids.length === 0) return [];
+    // Chrome clips each child of a clipped <g> on its own, so where an antialiased clip edge crosses opaque
+    // shapes drawn over one another the lower ones show through (conflation: the map's tile seams). An opacity
+    // just under 1 makes the <g> one layer, cut once; 0.9999 of an 8-bit alpha rounds back to the same value.
+    return [this.#clipped(el("g", { opacity: LAYER }, kids), { ...here, clips: [...here.clips, clip] })];
+  }
+
+  #stroke(s: ShapeNode["style"]): Attrs {
+    if (s.brush !== undefined) return {};
+    if (s.stroke === undefined || s.weight <= 0) return {};
+    return {
+      ...this.defs.paint(s.stroke, "stroke"),
+      "stroke-width": num(s.weight),
+      ...(s.cap === "butt" ? {} : { "stroke-linecap": s.cap }),
+      ...(s.join === "miter" ? {} : { "stroke-linejoin": s.join }),
+      ...(s.join === "miter" && s.miterLimit !== 4 ? { "stroke-miterlimit": num(s.miterLimit) } : {}),
+      ...(s.dash === undefined ? {} : { "stroke-dasharray": s.dash.map(num).join(" "), ...(s.dashOffset === 0 ? {} : { "stroke-dashoffset": num(s.dashOffset) }) }),
+    };
+  }
+
+  #shape(n: ShapeNode, here: Here): El[] {
+    const s = n.style;
+    if (s.erase) {
+      this.#skip("erase", n);
+      return [];
+    }
+    if (s.effects !== undefined) this.#skip("effects", n);
+    if (s.brush !== undefined) this.#skip("brush", n);
+    const stroke = this.#stroke(s);
+    const stroked = Object.keys(stroke).length > 0;
+    if (s.fill === undefined && !stroked) return [];
+    const fill: Attrs = s.fill === undefined ? { fill: "none" } : this.defs.paint(s.fill, "fill");
+    const geom = geomEl(n.geom);
+    const blend = blendCss(s.blend);
+    const at = (a: Attrs): El => this.#clipped(el(geom.tag, { ...geom.attrs, ...named(n.name), ...a }), here);
+    // R1: with a blend, the fill and then the stroke each blend with what is below.
+    if (blend !== undefined && s.fill !== undefined && stroked && s.effects === undefined) {
+      return [at({ ...fill, style: `mix-blend-mode:${blend}` }), at({ fill: "none", ...stroke, style: `mix-blend-mode:${blend}` })];
+    }
+    // R2: a shape with effects is one layer (its fill and stroke together), composited once with its blend.
+    if (s.effects !== undefined) return [this.#clipped(el("g", { style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
+    return [at({ ...fill, ...stroke, style: style({ "mix-blend-mode": blend }) })];
+  }
+
+  #group(n: GroupNode, here: Here): El[] {
+    if (n.lighting !== undefined) this.#skip("lighting", n);
+    if (n.effects !== undefined) this.#skip("effects", n);
+    const kids = this.nodes(n.children, { ...here, clips: [] });
+    if (kids.length === 0 || n.opacity <= 0) return [];
+    const g = el("g", { ...named(n.name), ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}), style: style({ isolation: "isolate", "mix-blend-mode": blendCss(n.blend) }) }, kids);
+    // R5: the group's own clip cuts its finished layer before opacity and blend. It joins the chain of outer clips
+    // on the same <g> (in the same coordinates), so no wrapper isolates the group's blend from what is below.
+    const own: readonly PendingClip[] = n.clip === undefined ? [] : [{ shapes: n.clip, m: here.m, id: this.#clipIds++ }];
+    return [this.#clipped(g, { ...here, clips: [...here.clips, ...own] })];
+  }
+
+  #text(n: TextNode, here: Here): El[] {
+    if (n.erase) {
+      this.#skip("erase", n);
+      return [];
+    }
+    const first = n.lines[0];
+    if (first === undefined) return [];
+    // Each line's alphabetic baseline: `baselineY` is line 0's; the lines keep their recorded spacing.
+    const base = (y: number): number => n.baselineY + (y - first.y);
+    const spans: El[] =
+      n.runs === undefined
+        ? n.lines.filter((l) => l.glyphs.length > 0).map((l) => el("tspan", { x: l.xs.map(num).join(" "), y: num(base(l.y)) }, [l.glyphs.join("")]))
+        : n.runs
+            .filter((r) => r.to > r.from)
+            .map((r) => el("tspan", { x: first.xs.slice(r.from, r.to).map(num).join(" "), y: num(base(first.y) + r.dy), ...fontAttrs(n.family, r.size, r.style) }, [first.glyphs.slice(r.from, r.to).join("")]));
+    if (spans.length === 0) return [];
+    // A halo is a band around the letters, under them: a round-joined stroke painted first (gpu/glyphs.ts).
+    const halo: Attrs = n.halo === undefined ? {} : { ...this.defs.paint(n.halo.paint, "stroke"), "stroke-width": num(n.halo.width), "stroke-linejoin": "round", "paint-order": "stroke" };
+    const t = el("text", { ...named(n.name), ...fontAttrs(n.family, n.size, n.style), ...this.defs.paint(n.fill, "fill"), ...halo, style: style({ "white-space": "pre", "mix-blend-mode": blendCss(n.blend) }) }, spans);
+    return [this.#clipped(t, here)];
+  }
+
+  /** A picture or pixels version's definition, made once: an isolated group (R7), or an image. */
+  #picture(v: PictureVersion | PixelsVersion): string {
+    let id = this.#pictures.get(v);
+    if (id !== undefined) return id;
+    id = this.defs.id("p");
+    this.#pictures.set(v, id);
+    if (v.kind === "pixels") {
+      this.defs.add(el("image", { id, width: num(v.width), height: num(v.height), preserveAspectRatio: "none", href: this.#d.png(v) }));
+    } else {
+      const kids = this.nodes(v.children, { m: IDENTITY, box: { x: v.x, y: v.y, w: v.width, h: v.height }, clips: [], top: false });
+      this.defs.add(el("g", { id, style: "isolation:isolate", "data-picture": v.key }, kids));
+    }
+    return id;
+  }
+
+  #place(n: PlaceNode, here: Here): El[] {
+    if (n.erase) {
+      this.#skip("erase", n);
+      return [];
+    }
+    if (n.opacity <= 0) return [];
+    const id = this.#picture(n.picture);
+    const filter = this.defs.recolor(n.multiply, n.tint, regionOf(versionBox(n.picture) ?? versionRect(n.picture)));
+    // R7: a placement's device translation rounds to whole pixels (scene/mat.ts snapPlacement). Only where the
+    // transform from the canvas is known: in the scene itself, not inside a picture, whose one definition serves
+    // every placement of it.
+    const [x, y] = here.top ? snapped(here.m, n, this.#d.ratio ?? 1) : [n.x, n.y];
+    const use = el("use", {
+      href: `#${id}`,
+      ...named(n.name),
+      ...(x === 0 && y === 0 ? {} : { transform: `translate(${num(x)} ${num(y)})` }),
+      ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}),
+      ...(filter === undefined ? {} : { filter: `url(#${filter})` }),
+      style: style({ "mix-blend-mode": blendCss(n.blend) }),
+    });
+    // The <use>'s translate is part of its user space, where its clips are drawn.
+    return [this.#clipped(use, { ...here, m: mul(here.m, [1, 0, 0, 1, x, y]) })];
+  }
+}
+
+/** The scene as an <svg> element, `width` × `height` canvas pixels. */
+export function lowerScene(scene: Scene, d: SvgDeps): SvgResult {
+  const l = new Lowering(d);
+  const body = l.nodes(scene.children, { m: IDENTITY, box: { x: 0, y: 0, w: scene.width, h: scene.height }, clips: [], top: true });
+  const size = { width: num(scene.width), height: num(scene.height) };
+  const defs = l.defs.list.length === 0 ? [] : [el("defs", {}, l.defs.list)];
+  const root = el("svg", { xmlns: "http://www.w3.org/2000/svg", ...size, viewBox: `0 0 ${size.width} ${size.height}` }, [...defs, ...body]);
+  return { root, skipped: l.skipped, elements: countEls(root) };
+}

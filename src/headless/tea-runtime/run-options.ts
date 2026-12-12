@@ -27,6 +27,8 @@ export interface TeaRunOptions {
   tiles?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each frame (`--outline`). */
   outline?: boolean;
+  /** Also write each captured frame as SVG, from the same scene (`--svg`). */
+  svg?: boolean;
   /** Draw what a click at each integer point would hit over each captured frame, with a line of each name's area (`--hits`). */
   hits?: boolean;
   events: readonly TeaScriptEvent[];

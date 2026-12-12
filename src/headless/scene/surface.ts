@@ -31,6 +31,9 @@ import { RUN_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js"
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import type { Markdown } from "../../scene/html/markdown.js";
 import { HtmlBoxes } from "./html-boxes.js";
+import { lowerScene } from "../../svg/lower.js";
+import { serializeSvg } from "../../svg/serialize.js";
+import { encodePng } from "../recorder/capture.js";
 
 /** What one `draw` recorded. */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -82,6 +85,8 @@ export interface SceneSurfaceOptions {
   readonly sceneLines?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each captured frame. */
   readonly outline: boolean;
+  /** Also write each captured frame as SVG, from the same scene (`--svg`). */
+  readonly svg?: boolean;
   /** Draw what a click at each integer point would hit (hit-overlay.ts) over each captured frame, with its line. */
   readonly hits: boolean;
   /** Per captured frame, the renderer's counts and (when the device grants timestamps) pass times. */
@@ -214,7 +219,9 @@ export class SceneSurface implements FrameSurface {
       }).scene.children;
       html = { nodes, lines };
     }
-    const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...html.nodes, ...overlay, ...(hits?.nodes ?? [])] }, this.#o.ratio);
+    const drawn: Scene = { ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...html.nodes, ...overlay, ...(hits?.nodes ?? [])] };
+    const px = await this.#renderer.render(drawn, this.#o.ratio);
+    const svg = this.#o.svg === true ? this.#svg(drawn, rec.sites) : undefined;
     this.#captures++;
     this.#warnFaint();
     this.#warnDotting(rec.scene);
@@ -226,7 +233,13 @@ export class SceneSurface implements FrameSurface {
     const parts = [...html.lines, ...(outline === undefined ? [] : [outline])];
     const block = parts.length === 0 ? undefined : parts.join("\n");
     const lines = [...(hits === undefined ? [] : [hits.line]), ...(this.#o.timing ? this.#timingLines() : [])];
-    return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines, block, warnings };
+    return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines, block, warnings, ...(svg === undefined ? {} : { svg }) };
+  }
+
+  /** `--svg`: the scene the frame drew, as SVG (src/svg/). */
+  #svg(...[scene, sites]: [scene: Scene, sites: FrameRecord["sites"]]): NonNullable<Capture["svg"]> {
+    const r = lowerScene(scene, { colors: this.#gpu.colors, ratio: this.#o.ratio, site: (n) => sites?.get(n)?.line, png: (v) => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
+    return { text: serializeSvg(r.root), elements: r.elements, skipped: r.skipped };
   }
 
   async measure(frame: number): Promise<readonly string[]> {

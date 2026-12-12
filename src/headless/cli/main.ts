@@ -166,13 +166,21 @@ async function partmapFiles(...args: [positionals: readonly string[], values: { 
   for (const line of summary(result)) console.log(line);
 }
 
-/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`, `partmap`); false for any other command. */
-async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] & Parameters<typeof partmapFiles>[1] }]): Promise<boolean> {
+/** `cli raster <file.svg>…`: each SVG drawn by headless Chrome as a PNG beside it. */
+async function rasterFiles(...[files, ratio]: [files: readonly string[], ratio: string | undefined]): Promise<void> {
+  if (files.length === 0) throw new CliError({ detail: `usage: ${COMMANDS.raster.usage}` });
+  const { rasterSvgs } = await import("../../svg/raster.js");
+  for (const r of await rasterSvgs(files.map((f) => resolve(f)), ratioOption(ratio))) console.log(`${r.file} (${Math.round(r.ms)} ms)`);
+}
+
+/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`, `partmap`, `raster`); false for any other command. */
+async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] & Parameters<typeof partmapFiles>[1] & { ratio?: string } }]): Promise<boolean> {
   const [command, parsed] = args;
   if (command === "zoom") await zoomFile(parsed.positionals.slice(1));
   else if (command === "animate") await animateDir(parsed.positionals[1], parsed.values);
   else if (command === "sheet") await sheetDir(parsed.positionals[1], parsed.values);
   else if (command === "partmap") await partmapFiles(parsed.positionals.slice(1), parsed.values);
+  else if (command === "raster") await rasterFiles(parsed.positionals.slice(1), parsed.values.ratio);
   else return false;
   return true;
 }
@@ -218,6 +226,7 @@ async function main(): Promise<void> {
       timing: { type: "boolean" },
       tiles: { type: "boolean" },
       outline: { type: "boolean" },
+      svg: { type: "boolean" },
       hits: { type: "boolean" },
       ratio: { type: "string" },
       scene: { type: "string" },
@@ -276,7 +285,7 @@ async function main(): Promise<void> {
   const outDir = resolve(values.out ?? "out");
   const eventsPath = values.events;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
+  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
   const sketchPath = resolve(sketchArg);
   if (values["no-typecheck"] !== true) {

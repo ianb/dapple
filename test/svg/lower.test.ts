@@ -1,0 +1,184 @@
+// The SVG lowering (src/svg/lower.ts): scene nodes as SVG elements, the
+// isolation rules (a clip pushed down when something inside blends, pictures
+// and masks isolated), placement recoloring, top-level pixel snapping, text,
+// what it skips, and deterministic serialization.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createCanvas } from "@napi-rs/canvas";
+import type { Ctx2D } from "../../src/core/ctx2d.js";
+import type { Drawing, View } from "../../src/core/tea.js";
+import { openTextMeasurer } from "../../src/device/open.js";
+import { colorsFrom } from "../../src/scene/colors.js";
+import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import type { El, SvgDeps } from "../../src/svg/lower.js";
+import { lowerScene, pathData } from "../../src/svg/lower.js";
+import { serializeSvg } from "../../src/svg/serialize.js";
+
+// eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
+const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D);
+
+async function svgOf(draw: (v: View) => Drawing, deps?: Partial<SvgDeps>): Promise<{ text: string; root: El; skipped: readonly string[] }> {
+  const rec = new SceneRecorder({ width: 100, height: 80 }, { colors, text: await openTextMeasurer() });
+  const { scene } = rec.record(draw);
+  const r = lowerScene(scene, { colors, png: () => "data:image/png;base64,", ...deps });
+  return { text: serializeSvg(r.root), root: r.root, skipped: r.skipped };
+}
+
+/** Every element with `tag`, depth first. */
+function all(e: El, tag: string): El[] {
+  const kids = e.children.flatMap((c) => (typeof c === "string" ? [] : all(c, tag)));
+  return e.tag === tag ? [e, ...kids] : kids;
+}
+
+test("shapes: fills, strokes and their options, path data, and a full arc as two half arcs", async () => {
+  const { root } = await svgOf((v) => [
+    v.rect(10, 10, 20, 10, { fill: "#ff0000", stroke: "rgba(0,0,255,0.5)", weight: 2, cap: "round", join: "bevel", dash: [3, 1] }),
+    v.path([["move", 0, 0], ["quad", 5, 5, 10, 0], ["close"]], { fill: "#00ff00" }),
+    v.arc(50, 50, 10, 0, Math.PI * 2, { stroke: "#000", weight: 1 }),
+  ]);
+  const rect = all(root, "rect")[0];
+  assert.deepEqual(rect?.attrs, { x: "10", y: "10", width: "20", height: "10", fill: "#ff0000", stroke: "#0000ff", "stroke-opacity": "0.5", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "bevel", "stroke-dasharray": "3 1" });
+  const [path, arc] = all(root, "path");
+  assert.equal(path?.attrs["d"], "M0 0Q5 5 10 0Z");
+  assert.match(arc?.attrs["d"] ?? "", /^M60 50A10 10 0 1 1 40 50A10 10 0 1 1 60 50Z$/);
+  assert.equal(arc?.attrs["fill"], "none", "no fill is fill none, not SVG's default black");
+  // A dapple path may begin without a move (Canvas2D's rule: it starts at its first point); SVG needs the moveto.
+  assert.equal(pathData([["bezier", 1, 2, 3, 4, 5, 6], ["line", 9, 9]]), "M1 2C1 2 3 4 5 6L9 9");
+  assert.equal(pathData([["move", 0, 0], ["line", 1, 1], ["close"], ["line", 5, 5]]), "M0 0L1 1ZL5 5");
+});
+
+test("a clip with nothing blending inside cuts one layer; with a blend inside it moves onto each element, so the blend still reads the target (R4)", async () => {
+  const plain = await svgOf((v) => v.clip([[0, 0], [50, 0], [50, 50]], [v.rect(0, 0, 50, 50, { fill: "#f00" }), v.rect(0, 0, 50, 50, { fill: "#00f" })]));
+  const g = all(plain.root, "g").find((e) => e.attrs["clip-path"] !== undefined);
+  assert.ok(g, "the clip is on a <g>");
+  assert.equal(g.attrs["opacity"], "0.9999", "drawn as one layer, so opaque shapes inside do not show at the clip's edge");
+  assert.equal(g.children.length, 2);
+
+  const blended = await svgOf((v) => [v.rect(0, 0, 100, 80, { fill: "#888" }), v.at({ translate: [10, 0] }, v.clip([[0, 0], [50, 0], [50, 50]], v.rect(0, 0, 50, 50, { fill: "#f00", blend: "screen" })))]);
+  assert.equal(all(blended.root, "g").filter((e) => e.attrs["clip-path"] !== undefined).length, 0, "no clipped group isolates the blend");
+  const rect = all(blended.root, "rect").find((e) => e.attrs["fill"] === "#ff0000");
+  assert.ok(rect?.attrs["clip-path"]);
+  assert.equal(rect.attrs["style"], "mix-blend-mode:screen");
+});
+
+test("a picture is defined once, isolated, and placed with <use>; a placement in the scene snaps to whole pixels (R7)", async () => {
+  const { root } = await svgOf((v) => {
+    const p = v.picture({ key: "dot", width: 10, height: 10 }, () => v.circle(5, 5, 4, { fill: "#000" }));
+    return [v.place(p, 10.4, 20), v.at({ translate: [0.3, 0] }, v.place(p, 30, 20.6, { opacity: 0.5, blend: "multiply" }))];
+  });
+  const defs = all(root, "g").filter((e) => e.attrs["data-picture"] === "dot");
+  assert.equal(defs.length, 1);
+  assert.equal(defs[0]?.attrs["style"], "isolation:isolate");
+  const uses = all(root, "use");
+  assert.deepEqual(uses.map((u) => u.attrs["transform"]), ["translate(10 20)", "translate(29.7 21)"]);
+  assert.equal(uses[1]?.attrs["opacity"], "0.5");
+  assert.equal(uses[1]?.attrs["style"], "mix-blend-mode:multiply");
+});
+
+test("a mask is an alpha mask (R6), not SVG's default luminance; its art and body are isolated", async () => {
+  const { root } = await svgOf((v) => v.mask(v.rect(0, 0, 50, 50, { fill: "#000" }), v.rect(0, 0, 100, 80, { fill: "#f00" })));
+  const mask = all(root, "mask")[0];
+  assert.equal(mask?.attrs["mask-type"], "alpha");
+  const inner = mask?.children[0];
+  assert.ok(inner !== undefined && typeof inner !== "string");
+  assert.equal(inner.attrs["style"], "isolation:isolate");
+});
+
+test("a placement's multiply then tint is one sRGB color matrix, alpha kept", async () => {
+  const { root } = await svgOf((v) => {
+    const p = v.picture({ key: "sq", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#fff" }));
+    return v.place(p, 0, 0, { multiply: "rgba(255,0,0,0.5)", tint: "rgba(0,0,255,0.25)" });
+  });
+  const filter = all(root, "filter")[0];
+  assert.equal(filter?.attrs["color-interpolation-filters"], "sRGB");
+  // r: (1 + (1 − 1)·0.5)·0.75 = 0.75; g, b: (1 + (0 − 1)·0.5)·0.75 = 0.375; offsets: tint × 0.25 = 0, 0, 0.25
+  assert.equal(all(root, "feColorMatrix")[0]?.attrs["values"], "0.75 0 0 0 0  0 0.375 0 0 0  0 0 0.375 0 0.25  0 0 0 1 0");
+});
+
+test("text keeps its recorded per-character positions and baselines; a halo is a round-joined stroke under the fill", async () => {
+  const { root } = await svgOf((v) => v.text("Hi", { x: 10, y: 20 }, { size: 12, fill: "#000", halo: "#fff", style: "bold" }));
+  const text = all(root, "text")[0];
+  assert.equal(text?.attrs["paint-order"], "stroke");
+  assert.equal(text?.attrs["stroke-linejoin"], "round");
+  assert.equal(text?.attrs["font-weight"], "bold");
+  const span = all(root, "tspan")[0];
+  assert.equal(span?.attrs["x"]?.split(" ").length, 2, "one x per character");
+  assert.deepEqual(span?.children, ["Hi"]);
+});
+
+test("what SVG cannot draw is skipped, once per kind, and said", async () => {
+  const { root, skipped } = await svgOf((v) => [
+    v.line(0, 0, 50, 50, { stroke: "#000", weight: 3, brush: "ink" }),
+    v.line(0, 50, 50, 0, { stroke: "#000", weight: 3, brush: "ink" }),
+    v.rect(0, 0, 10, 10, { fill: "#000", erase: true }),
+  ]);
+  assert.equal(all(root, "path").length + all(root, "polyline").length + all(root, "rect").length, 0);
+  assert.equal(skipped.length, 2);
+  assert.match(skipped.join("\n"), /brushed strokes/);
+  assert.match(skipped.join("\n"), /erasing/);
+});
+
+test("serialization escapes text and attributes and gives the same bytes for the same scene", async () => {
+  const draw = (v: View): Drawing => v.text("a < b & \"c\"", { x: 5, y: 20 }, { size: 10, fill: "#000", name: 'x"y' });
+  const a = await svgOf(draw);
+  const b = await svgOf(draw);
+  assert.equal(a.text, b.text);
+  assert.match(a.text, /a &lt; b &amp; "c"/);
+  assert.match(a.text, /data-name="x&quot;y"/);
+});
+
+test("a clip moved onto a translated <use> is drawn in the <use>'s own coordinates, so it stays where the sketch put it", async () => {
+  const { root } = await svgOf((v) => {
+    const p = v.picture({ key: "sq", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#f00" }));
+    return v.clip([[20, 0], [40, 0], [40, 40], [20, 40]], v.place(p, 20, 0, { blend: "multiply" }));
+  });
+  const use = all(root, "use")[0];
+  assert.equal(use?.attrs["transform"], "translate(20 0)");
+  const shape = all(root, "clipPath").flatMap((c) => c.children)[0];
+  assert.ok(shape !== undefined && typeof shape !== "string");
+  assert.equal(shape.attrs["transform"], "matrix(1 0 0 1 -20 0)", "the clip moved back by the <use>'s translate");
+});
+
+test("a blending group's own clip joins the outer clips on the group itself: no wrapper isolates its blend (R5)", async () => {
+  const { root } = await svgOf((v) => [
+    v.rect(0, 0, 100, 80, { fill: "#888" }),
+    v.clip([[0, 0], [60, 0], [60, 60]], v.group({ blend: "multiply", clip: [[0, 0], [50, 0], [0, 50]] }, [v.rect(0, 0, 50, 50, { fill: "#f00" })])),
+  ]);
+  const clipped = all(root, "g").filter((e) => e.attrs["clip-path"] !== undefined);
+  assert.equal(clipped.length, 1);
+  assert.match(clipped[0]?.attrs["style"] ?? "", /mix-blend-mode:multiply/);
+  const chain = all(root, "clipPath");
+  assert.equal(chain.length, 2, "outer clip, then the group's own, chained");
+  assert.ok(chain.some((c) => c.attrs["clip-path"] !== undefined));
+});
+
+test("a mask's region is its art's box, so art far from the origin still masks", async () => {
+  const { root } = await svgOf((v) => v.at({ translate: [-110000, 0] }, v.mask(v.rect(110000, 0, 50, 50, { fill: "#000" }), v.rect(110000, 0, 100, 80, { fill: "#f00" }))));
+  const mask = all(root, "mask")[0];
+  assert.equal(mask?.attrs["x"], "109999");
+  assert.equal(mask?.attrs["width"], "52");
+});
+
+test("placements snap to whole device pixels at the run's ratio; text styles are always explicit; coincident gradient ends paint the first stop", async () => {
+  const { root } = await svgOf(
+    (v) => {
+      const p = v.picture({ key: "dot", width: 4, height: 4 }, () => v.rect(0, 0, 4, 4, { fill: "#000" }));
+      return [
+        v.place(p, 10.4, 20),
+        v.text("a", { x: 0, y: 10 }, { size: 10, fill: "#000" }),
+        v.rect(0, 0, 10, 10, { fill: v.linearGradient(5, 5, 5, 5, [[0, "#ff0000"], [1, "#0000ff"]]) }),
+      ];
+    },
+    { ratio: 2 },
+  );
+  assert.equal(all(root, "use")[0]?.attrs["transform"], "translate(10.5 20)");
+  const text = all(root, "text")[0];
+  assert.equal(text?.attrs["font-weight"], "normal");
+  assert.equal(text?.attrs["font-style"], "normal");
+  assert.equal(all(root, "rect").find((r) => r.attrs["width"] === "10")?.attrs["fill"], "#ff0000");
+});
+
+test("a skip line names where the sketch first made such a drawing", async () => {
+  const { skipped } = await svgOf((v) => v.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
+  assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12)"]);
+});

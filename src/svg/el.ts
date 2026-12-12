@@ -1,0 +1,69 @@
+// SVG elements as plain data, and the small formatting helpers the lowering
+// (lower.ts) shares with the serializer (serialize.ts).
+import type { Mat } from "../scene/nodes.js";
+
+/** An SVG element: its tag, attributes in order, and children (elements or text). */
+export interface El {
+  readonly tag: string;
+  readonly attrs: Record<string, string>;
+  readonly children: (El | string)[];
+}
+
+export type Attrs = Record<string, string>;
+
+/** An element; attributes with an empty value (an unset `style`) are left out. */
+export function el(...[tag, attrs, children]: [tag: string, attrs?: Attrs, children?: (El | string)[]]): El {
+  return { tag, attrs: Object.fromEntries(Object.entries(attrs ?? {}).filter((e) => e[1] !== "")), children: children ?? [] };
+}
+
+/** An opacity that changes no 8-bit pixel but makes Chrome draw the element as one layer. */
+export const LAYER = "0.9999";
+
+/** A number for an attribute: at most 3 decimals, no trailing zeros, no "-0". */
+export function num(n: number): string {
+  const r = Math.round(n * 1000) / 1000;
+  return Object.is(r, -0) ? "0" : String(r);
+}
+
+/** A `style` attribute from the properties that are set; "" (left out) when none is. */
+export function style(parts: Record<string, string | undefined>): string {
+  return Object.entries(parts)
+    .filter((e): e is [string, string] => e[1] !== undefined)
+    .map(([k, v]) => `${k}:${v}`)
+    .join(";");
+}
+
+/** A matrix entry or scale: 9 significant digits, since a rounded rotation or a tiny scale moves geometry far from the origin. */
+export function fine(n: number): string {
+  const r = Number(n.toPrecision(9));
+  return Object.is(r, -0) ? "0" : String(r);
+}
+
+export const matAttr = (m: Mat): string => `matrix(${m.map(fine).join(" ")})`;
+export const isIdentity = (m: Mat): boolean => m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1 && m[4] === 0 && m[5] === 0;
+
+/** A drawing's `name`, kept for whoever reads the SVG. */
+export function named(name: string | undefined): Attrs {
+  return name === undefined ? {} : { "data-name": name };
+}
+
+/** SVG's `mix-blend-mode` for a dapple blend: the same names, but `add` is `plus-lighter`; undefined for normal. */
+export function blendCss(b: string): string | undefined {
+  if (b === "normal") return undefined;
+  return b === "add" ? "plus-lighter" : b;
+}
+
+/** Font attributes for a family, a size and a dapple text style ("bold italic" and so on). */
+export function fontAttrs(...[family, size, s]: [family: string, size: number, style: string]): Attrs {
+  return {
+    "font-family": family,
+    "font-size": num(size),
+    // Both always: a run inside bold italic text that is "normal" must say so, or it inherits the text's.
+    "font-weight": s.includes("bold") ? "bold" : "normal",
+    "font-style": s.includes("italic") ? "italic" : "normal",
+  };
+}
+
+export function countEls(e: El): number {
+  return 1 + e.children.reduce((n, c) => n + (typeof c === "string" ? 0 : countEls(c)), 0);
+}

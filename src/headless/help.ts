@@ -26,6 +26,7 @@ export const COMMANDS = {
       ["--timing", "render every frame and add timing and work counters to the transcript"],
       ["--tiles", "draw pictures through kept raster tiles instead of GPU geometry, to compare"],
       ["--outline", "draw picture, clip and debugBox outlines over each frame"],
+      ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same scene; what SVG cannot draw is skipped and listed (SVG-PLAN.md)"],
       ["--hits", "draw where a click at each point would land"],
       ["--scene [first]", "write each captured frame's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first)"],
       ["--no-scene-lines", "with --scene, leave out the @file:line, so a diff of two outlines shows only changed drawing"],
@@ -72,6 +73,11 @@ export const COMMANDS = {
     usage: "cli diff <before.png> <after.png> [--out dir]",
     summary: "Show what changed between two frames: a highlight image, enlarged crops of each changed region, a side-by-side view and pixel counts.",
     options: [["--out <dir>", "where to write (default diff)"]],
+  },
+  raster: {
+    usage: "cli raster <file.svg>… [--ratio r]",
+    summary: "Draw SVG files in headless Chrome, each as a PNG beside it (frame-0030.svg.png), to compare a run's --svg frames with its GPU frames using cli diff.",
+    options: [["--ratio <r>", "pixel density, as the run's --ratio (default 1)"]],
   },
   checkpoints: {
     usage: "cli checkpoints <dir> [--out page.html] [--title text]",

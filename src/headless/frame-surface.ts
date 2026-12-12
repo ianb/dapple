@@ -15,6 +15,8 @@ export interface Capture {
   readonly block: string | undefined;
   /** Cost warnings: the frame's work over budget (gpu/budget.ts). */
   readonly warnings: readonly string[];
+  /** `--svg`: the frame as an SVG document, its element count, and what SVG could not draw. */
+  readonly svg?: { readonly text: string; readonly elements: number; readonly skipped: readonly string[] };
 }
 
 export interface FrameSurface {

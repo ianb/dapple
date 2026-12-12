@@ -29,7 +29,7 @@ pnpm cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
   [--date 2026-01-01] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] \
-  [--outline] [--hits] [--timing] [--tiles] [--note text] [--no-typecheck]
+  [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
 ```
 
 `run` first type-checks the sketch, the files it imports and its exports
@@ -53,6 +53,14 @@ cost, to the transcript (see
 work (many effect layers, brushed strokes prepared every frame, a large
 picture redrawn every frame) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
+
+`--svg` (experimental, [SVG-PLAN.md](./SVG-PLAN.md)) also writes every
+captured frame as SVG (`frame-0000.svg`), drawn from the same scene: pictures
+are `<use>`s of one definition each, names are `data-name` attributes. What SVG
+cannot draw (brushed strokes, effects, lighting, erase) is left out, with one
+warning per kind naming the sketch line. `cli raster frame-0000.svg` draws it
+in headless Chrome as `frame-0000.svg.png`, so `cli diff frame-0000.png
+frame-0000.svg.png` shows where the two differ.
 
 `--zoom` (repeatable) also writes an enlarged crop of that region beside every
 captured frame (`frame-0000-zoom1.png`, nearest-pixel, scale 3 by default) and

@@ -71,6 +71,8 @@ export class FrameRecorder implements SketchHost {
   #imageCount = 0;
   #outReady = false;
   #files = new Map<string, Uint8Array>();
+  /** `--svg`: what SVG skipped, warned once per run. */
+  readonly #svgSkipped = new Set<string>();
   #lastZooms: readonly ZoomImage[] = [];
   #currentFrame = 0;
   #framesAttempted = 0;
@@ -201,6 +203,7 @@ export class FrameRecorder implements SketchHost {
   /** Record captured frame N: its pixels, then the lines under its image, its scene outline and its cost warnings. */
   capture(...[frame, c]: [number, Capture]): void {
     this.#image(frame, c.pixels);
+    if (c.svg !== undefined) this.#svg(frame, c.svg);
     for (const message of c.lines) this.recordLog({ level: "log", message });
     if (c.block !== undefined) this.recordBlock(c.block);
     this.recordCostWarnings(c.warnings);
@@ -226,6 +229,21 @@ export class FrameRecorder implements SketchHost {
     this.#entries.push({ kind: "image", frame, labels, file, unchanged: false, zooms });
     this.#lastHash = hash;
     this.#lastFile = file;
+  }
+
+  /**
+   * `--svg`: every captured frame's SVG, even when its PNG equals the last (equal pixels need not be equal SVG),
+   * with a line naming it; what SVG skipped is a warning once per run.
+   */
+  #svg(frame: number, svg: NonNullable<Capture["svg"]>): void {
+    const file = frameFileName(frame).replace(/\.png$/, ".svg");
+    this.#write(file, svg.text);
+    this.recordLog({ level: "log", message: `svg: ${file}, ${svg.elements} elements, ${Math.round(svg.text.length / 1024)} KB` });
+    for (const message of svg.skipped) {
+      if (this.#svgSkipped.has(message)) continue;
+      this.#svgSkipped.add(message);
+      this.recordLog({ level: "warn", message: `svg: ${message}` });
+    }
   }
 
   get framesAttempted(): number {

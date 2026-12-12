@@ -1,0 +1,305 @@
+# An SVG backend for dapple
+
+A plan; stage 1 is done. Written with Astra 6.3 (gpt-6.3-astra), which proposed
+much of the design and the list of what SVG expresses better, and reviewed the
+draft.
+
+## The idea
+
+A sketch's `draw` returns nodes; the resolve walk turns them into a `Scene`
+(`src/scene/nodes.ts`): exact geometry, measured text, transforms, resolved
+styles and picture versions shared by reference between frames. Today one
+thing reads a `Scene`: `gpu/lower.ts`. The SVG backend is a second reader. The
+sketch API, the recorder and the resolve walk do not change.
+
+```text
+draw → SceneRecorder.record() → resolve → Scene
+                                            ├── gpu/  → WebGPU (unchanged)
+                                            └── svg/lower.ts → an element tree
+                                                  ├── serialize.ts → an .svg file
+                                                  └── surface.ts   → a live <svg> in the page
+```
+
+It starts by drawing what SVG can say and skipping the rest, with one warning
+per kind of skipped node. Headless, the warning names the sketch line that made
+it; in the browser, recordings carry call sites only when auditing is on
+(`scene/recorder/view.ts`), so there it names the call and drawing.
+
+## What maps, what does not
+
+| Scene node | SVG |
+|---|---|
+| `shape` (R1) | `<rect>`, `<ellipse>`, `<path>`; curves kept as curves, arcs as `A` commands (a full circle split in two). Dash, cap, join, miter limit carry over. A non-normal blend emits fill and stroke as two elements, each blending with what is below, as R1 does. |
+| `background` | a rect over the canvas (or picture box), undoing the transforms around it as `Lowering` does with `groundMatrix`. |
+| `at` (R3) | `<g transform="matrix(…)">`, not isolated. |
+| `clip` (R4) | `<clipPath clipPathUnits="userSpaceOnUse">`, the union of its shapes. Must not isolate its children (a blend inside still reads the target). |
+| `shape` with `effects` (R2) | fill and stroke drawn together into one isolated `<g>`, filtered, then composited once with its blend. An unsupported effect is dropped but the isolation boundary kept. Color adjustments clamp after each step, as `gpu/shader-fx.ts` does. |
+| `group` (R5) | `<g style="isolation:isolate">` with filter, clip, opacity and `mix-blend-mode` in the contract's order. |
+| `mask` (R6) | `<mask mask-type="alpha" maskUnits="userSpaceOnUse">` with explicit bounds, art and body each in an isolated group (R6 isolates both). Alpha, not SVG's default luminance: the map's highlight mask is black. |
+| `place` (R7) | each `PictureVersion` once in `<defs>` as an **isolated** `<g id>` (not `<symbol>`: a picture may draw outside its box), placed with `<use>`. Isolation matters: a multiply-blended shape inside a picture must blend with the picture's own transparent layer, not with what the picture is placed over (`RENDERER.md` R7). Keyed by version object identity: several versions of one key live at once. `opacity` and `blend` on the `<use>`; `multiply` then `tint` as one `feColorMatrix` per distinct pair with `color-interpolation-filters="sRGB"` (SVG filters default to linear RGB): RGB diagonal `(1 − tintA) × mix(1, multiplyRGB, multiplyA)`, offset `tintRGB × tintA`, alpha unchanged, matching `gpu/shader-draw.ts:181–182`. |
+| `pixels` / `image` | `<image href="data:image/png;base64,…">`, encoded once per version. |
+| `text` | `<text>`/`<tspan>` with the recorded per-character x positions (`x="x1 x2 …"`), `baselineY` plus line offsets, run sizes and offsets, `xml:space="preserve"`. The recorded "glyphs" are Unicode code points, each drawn alone by the GPU (`scene/recorder/text.ts`, `gpu/text.ts`), so ligatures and combining marks can differ in SVG: test them. Halo as a stroke drawn first (`paint-order: stroke`) with round joins, as `gpu/glyphs.ts` does. Never rewrapped. |
+| gradients | `userSpaceOnUse`; an elliptical radial gradient gets a `gradientTransform`. |
+| `debug` | only in outline mode. |
+| `light`, lit groups (R8) | skipped: the group draws unlit. |
+| brushes | the first version skips brushed strokes (and warns); later, the expanded outline as a plain path, without grain. |
+| effects | `saturation`/color adjustments → `feColorMatrix`; `blur` → `feGaussianBlur`; `glow` and `shadow` from `SourceAlpha`, under the art, matching the strength curve in `gpu/shader-fx.ts`, filter regions grown by `effectsReach()` (`scene/bounds.ts`). `wash`, `hatching`, `paper`, `shader` skipped. |
+| `smudge`, `wet`, `erase` | skipped at first. Erase can later be a mask over everything drawn before it in its target, respecting clips and isolation boundaries. |
+
+Colors go through `scene/colors.ts` to sRGB, so dapple's perceptual colors
+come out as the GPU draws them.
+
+## The Powderhorn picture-book map
+
+The first target is `gallery/powderhorn-picture-book`: an animated, interactive
+map. It is close to an ideal case.
+
+- **No effects at all.** Its glows are radial gradients and its shadows
+  translucent ellipses. It uses clip, a mask, opacity, `screen` blends,
+  `multiply` placements (night), mural JPEGs, `pixels` (the canopy) and text:
+  everything in the table's first rows.
+- **The frame is mostly reused pictures.** Measured by both of us (seed 42,
+  1440×900):
+
+  | View | Scene nodes, each picture body once | Outside picture bodies |
+  |---|---:|---:|
+  | Summer, frame 30 | 27,638 | 463 |
+  | Fit all, day | 53,080 | |
+  | Fit all, night, houses highlighted | 56,245 (96,873 with placements expanded) | |
+
+  Frame 31 reused all 162 picture versions it placed. So live SVG means about
+  27,000 elements written once into `<defs>`, and a few hundred elements
+  (cars, buses, walkers, birds, labels, the tile `<use>`s) updated per frame.
+
+- **The open question is painting, not building.** `<use>` saves building the
+  DOM, but the browser may still repaint tens of thousands of paths on every
+  pan step. Only a prototype answers that.
+
+## Live in the page
+
+`DrawSurface` (`browser/runtime/engine-types.ts`) is what the runtime uses,
+but a figure holds a concrete `SceneSurface` (`browser/scene/figure/start.ts:39`)
+and relies on its lifecycle: `bind`, `sleep`, `wake`, `state`, `ratio`,
+`resize`, `settled`, failure, destruction; `mount.ts` awaits `drawn`. So the
+first step is a surface lifecycle interface both surfaces implement, with the
+GPU-only diagnostics (cost watch, shader loss) split off. The recording half
+of `browser/scene/surface.ts` (text measuring, picture recording, warnings,
+HTML nodes, font invalidation) moves into a shared piece. The SVG surface
+(`src/browser/svg/surface.ts`) keeps the difference between the foreground it
+shows and the whole scene hits are tested against (the under-still split,
+`surface.ts:201–215`).
+
+- **Backend choice** in `startFigure()` (`browser/scene/figure/start.ts`),
+  before any GPU lease: `mountSketch(…, { renderer: "svg" })`. The gallery
+  page (`site/piece-page.ts`) and `cli page` take `?renderer=svg` and skip the
+  WebGPU check.
+- **Retained `<defs>`.** Picture definitions stay across frames, reference
+  counted, evicted under a budget once unused. The outer tree is reconciled by
+  position and kind, using names and picture versions where present (ordinary
+  nodes are new objects every draw, so identity alone does not match them).
+  Attributes change in place.
+- **Input stays dapple's.** The canvas stays as a transparent input and sizing
+  layer (its opaque CSS background, `browser/figure.css:12`, removed for this
+  backend), the `<svg>` sits under it with `pointer-events: none`, and the HTML
+  layer stays on top. `wireInput()`, gestures, pointer capture, viewport
+  cropping and `HitScenes` are unchanged: dapple's hits test the state at the
+  end of frame N−1, honor `hitPad` and named ancestors, ignore mask artwork
+  (`scene/hit/walk.ts:8–9`), and run the same headless. DOM hit testing cannot promise that.
+
+## Headless and testing
+
+- `cli run --svg` writes `frame-NNNN.svg` beside each captured PNG, from the
+  same assembled scene (`headless/scene/surface.ts` `capture()`). This needs
+  its own plumbing: `capture()` returns pixels, and `FrameRecorder` owns the
+  output and drops a frame whose PNG equals the last
+  (`headless/recorder/frame-recorder.ts`); equal pixels need not mean equal
+  SVG, so SVG frames get their own capture rule. Headless cards are estimated
+  boxes (`headless/scene/html-boxes.ts`), as they are for PNGs.
+- Inline SVG in a page needs per-figure ID prefixes, protection from the host
+  page's CSS, and escaped attributes and text.
+- Later, `cli svg <sketch> --frame N` without a GPU: the headless text
+  measurer is napi-rs canvas, not the GPU.
+- Check by frames: rasterize the SVG in headless Chrome
+  (`headless/perf/chrome.ts`), diff against the GPU PNG (`headless/diff.ts`),
+  and lay both side by side with `cli sheet`. Contract tests per row of the
+  table, then scripted Powderhorn runs: night, highlights, murals, seasons,
+  pan and zoom, cards.
+- Expected differences: antialiasing, joins, font rasterizing, filter
+  kernels, gradient interpolation, image sampling, and the seams SVG's
+  per-element antialiasing leaves between abutting shapes (the map's ground
+  tiles already overlap by a pixel for this). R7's whole-device-pixel
+  placement rounding is a decision: keep exact vector transforms, and say so.
+- Determinism: the scene and the serialized SVG are exactly reproducible (IDs
+  assigned by traversal, not `scene/hash.ts`'s process-local ones). Pixels are
+  repeatable only for a pinned browser and fonts. GPU and SVG pixels will not
+  be identical.
+
+## Stage 1, done (uncommitted)
+
+`src/svg/` (`lower.ts` the walk, `defs.ts` paints and filters, `geometry.ts`,
+`el.ts`, `serialize.ts`, `raster.ts`), `cli run --svg` and `cli raster`, and
+`test/svg/lower.test.ts`. Reviewed by Astra 6.3; its ten findings are fixed
+and tested.
+
+On Powderhorn frame 30: 28,194 elements, 6.5 MB, of which 6.3 MB is the
+picture tiles (written once) and 49 KB changes per frame. Nothing skipped.
+Against the GPU frame, 13.2% of pixels differ by more than 8 levels (mean
+3.8), almost all along antialiased edges. What it taught:
+
+- **Chrome clips each child of a clipped `<g>` on its own.** Where an
+  antialiased clip edge crosses opaque shapes drawn over one another, the
+  lower ones show through (conflation): pale seams along every tile edge. A
+  clip with nothing blending inside is now drawn on a `<g>` with opacity
+  0.9999, which makes it one layer, cut once, and changes no 8-bit pixel.
+- **R7's whole-pixel placements matter for comparison.** Without them every
+  tile sat a fraction of a pixel off and every outline differed. Placements in
+  the scene itself snap at the run's ratio; placements inside pictures cannot
+  (a picture's one definition serves every placement): a documented
+  difference.
+- **Headless Chrome's frames sometimes stop.** A screenshot, or
+  `requestAnimationFrame`, then never answers (about one run in eight).
+  `cli raster` therefore draws the SVG as an image into a canvas in the page,
+  which needs no frame, with a time limit on every step and one retry in a new
+  Chrome.
+- **A look-alike that acts differently, found on the way:** a linear gradient
+  whose two ends coincide paints its first stop on the GPU and its last in
+  SVG. The SVG writer matches the GPU for now; dapple itself should follow
+  SVG (see the SVG-like API review).
+
+## Stages
+
+1. **Static export.** `src/svg/` lowering and serializer: shapes, gradients,
+   transforms, clips, isolated pictures, images, text, and placement opacity
+   (the summer hillshade is a `pixels` placement at 0.85,
+   `street-art-tea.ts:372`, so without it the whole map is off); `cli run --svg`; the Chrome
+   comparison. Export Powderhorn frame 30 and compare it with the GPU frame by
+   eye and by diff.
+2. **Powderhorn compositing.** `screen`, `multiply` and `tint`, alpha masks,
+   group opacity. Check night, winter and the key's highlights. A test of a
+   blend inside a clip against the same blend inside a picture.
+3. **Live prototype.** The SVG surface with retained definitions, existing
+   input and HTML. Open Powderhorn with `?renderer=svg`. `cli perf` cannot
+   measure it as it is: it builds its own page, mounts without a renderer
+   choice and times presents through a GPU wrapper (`browser/perf-page.ts`,
+   `browser/perf-probe.ts`). Add SVG timing that separates DOM updates from
+   the browser's paint and compositing, plus cold start and DOM and image
+   memory. Measure steady animation, pan, pinch and season change against the
+   GPU page, **and the untiled map** (one picture per layer) before deciding.
+   **Decide here** whether SVG becomes a general live backend or stays an
+   export.
+4. **Performance, measured first.** Only what stage 3 shows is needed. Big
+   drawings without tiles, in the order to try:
+   - **Culling by the renderer**: leave out a `<use>` whose picture's box
+     (`versionBox`) is outside the view; the sketch draws plainly.
+   - **Merging by the writer**: consecutive shapes with the same paint, no
+     name and no blend as one `<path>` of many subpaths.
+   - **Detail by zoom, in the sketch**: what the drawing shows at a zoom is a
+     drawing choice, right on both backends (Codapple's pole-to-pole levels
+     of detail are the same idea).
+   - Then, if still needed: rasterized static layers under live SVG.
+
+   A sketch is not told which renderer draws it: a scene that differs per
+   renderer breaks the GPU-against-SVG comparison and puts both renderers'
+   performance code in every sketch. Where the GPU needs tiles, the GPU
+   renderer should make them (it already keeps rasters as tiles) rather than
+   the sketch.
+5. **Coverage.** Effects as filters, more blends, erase as a mask, brushed
+   strokes as plain outlines (new machinery: brushes are prepared on the CPU
+   but expanded into dabs and strips on the GPU, `scene/brush/expand.ts`), GPU-free `cli svg`, a published SVG
+   compatibility table in `docs/` (through `facts/`).
+
+Repeating gradients (below) can go in at any stage; they touch both backends.
+
+## What the duality costs
+
+If dapple keeps one API that both backends draw, what do we lose against
+writing SVG directly, and what does SVG lose against the GPU? Powderhorn has
+working examples of each.
+
+### Workarounds for GPU cost (SVG might not need them)
+
+| In the map | Why it exists |
+|---|---|
+| The tiles (`sketch-tea.ts` ~940–1055): 128 and 256 px picture tiles, only those in view drawn | one map-sized picture panned at about 4 fps and held 1.2–2.0 GB |
+| Zoom levels on 2^(1/4) steps (`sketch-tea.ts:84`) | so kept pictures raster at exactly their scale |
+| `dashedRuns` (`street-art-tea.ts:60–93`) keeping dash phase across pieces | the tiles cut each street into runs |
+| The canopy as a raster, with its own scanline fill (`street-art-tea.ts:381–439`) | 1,800 outlines in one path re-tessellated for every new tile |
+| Tree shade by `clipToConvex` (`street-art-tea.ts:~1300`) | a clip cost every tree a mask (worth re-measuring: the mesh renderer now stencils simple rings) |
+
+These are not failures of the duality but of the GPU path's costs, and they
+show: the piece's `about.md` lists tile seams and slow zoom steps among its
+defects. A backend switch alone does not undo them: an exporter cannot recover
+the vector canopy or whole streets the sketch already cut up. The stage 4
+experiment is how we find out what SVG would let the sketch drop.
+
+### What SVG says that dapple cannot (yet)
+
+Most of these could be added to dapple's API and drawn by both backends.
+**New API takes SVG's names and meanings where they fit**: agents already know
+SVG well, so an option that reads like SVG is one they use correctly the first
+time. So `spreadMethod: "repeat"` (`pad`, `reflect`, `repeat`, as SVG)
+with SVG's own spelling, not a shorter one; `fillRule: "evenodd"`; `vectorEffect:
+"non-scaling-stroke"`; `paintOrder`; a pattern with SVG's `patternTransform`
+meaning; text on a path with `startOffset`. A separate review looks at how
+SVG-like the existing API is.
+
+| SVG | In the map | Shared API, and how the GPU would draw it |
+|---|---|---|
+| Repeating paint: `spreadMethod="repeat"`, `<pattern>` | siding stripes built line by line and clipped (`street-art-tea.ts:1127–1153`), roof tiles and mortar (~821–830, 1169–1185), taxi checks (`street-shops-tea.ts:744–755`) | **First: `linearGradient(…, { spreadMethod: "repeat" })` with hard stops for stripes** (`reflect` comes along for free). The GPU gradient shaders clamp `t` today (`gpu/shader-draw.ts:163`, `shader-mesh.ts`); wrap it instead, and antialias the hard stops and the wrap point by the pixel's footprint, fading to the period's average color when tiny (a plain `fract` shimmers). **Then `v.pattern(picture, { width, height, transform })`**: SVG `<pattern>`; GPU draws one period and samples it with wrap and mipmaps, which needs its own cache rule. |
+| `textPath` | street names placed and turned by hand (`street-art-tea.ts:691–808`); the map's labels are straight, so placing them stays the sketch's job | text along a path: measure by arclength, place and turn each glyph; the recorded glyph layout (`TextNode.lines`) grows an angle per glyph. |
+| Markers | arrows on routes (not the bus stops: those have their own positions and curb offsets) | pictures placed at path vertices, turned to the tangent. |
+| `vector-effect: non-scaling-stroke` | widths divided by zoom so callouts stay one size (`sketch-tea.ts:1131`, `street-parade-tea.ts:602–615`) | stroke in canvas coordinates after the transform. Only covers stroke width; a fixed-size label needs a more general screen-space option. |
+| `currentColor` / CSS variables on `<use>` | one car picture version per body color (`street-live-tea.ts:14–24`) | named paint parameters on a picture, filled in at `place`; GPU meshes share geometry and vary paint. (`tint`/`multiply` recolor the whole picture.) |
+| Even-odd fill and clip | holes built by hand (`street-art-tea.ts:1387–1401`) | a parity fill rule beside nonzero. |
+| Luminance masks | | luminance × alpha in the mask composite; R6 is alpha only. |
+| `paint-order` | fill always before stroke (R1) | an explicit order. |
+| Filters: `feTurbulence`, `feDisplacementMap`, `feMorphology`, filter graphs | | seeded noise, resampling, min/max passes; exact noise parity is hard. |
+
+### Where the duality should stop
+
+- **Document behavior.** Selectable text, `<title>`/`<desc>`, links, focus and
+  accessibility come with SVG. Keep them as scene metadata (names already
+  exist), let the SVG export show them, and give the GPU figure matching DOM
+  beside the canvas, as the HTML layer already does.
+- **Behavior outside the model.** CSS and SMIL animation, hover styles and
+  ambient CSS change the picture without `update`, so frames stop following
+  from the model and the headless run stops showing what the page shows.
+  dapple keeps them out. An exported file could gain them later, optional.
+- **Highlights by class.** Styling a set of buildings by class instead of
+  drawing the standing layer again through a mask (`sketch-tea.ts:882–914,
+  1189–1192`) is the same question: it wants retained identity. It is not a
+  simple swap either: the mask brings back the whole standing layer inside
+  the chosen silhouettes, trees in front included, and a class style would
+  change what covers what. A candidate only if it can be said as data in the
+  scene.
+
+### What SVG loses against the GPU
+
+User WGSL shaders, pressure-sensitive procedural brushes, `wet` and `smudge`
+(which read the picture as it is being painted), lit groups with relief,
+emission and cast shadows, wash and paper grain. These are dapple's painterly
+look. SVG filters approximate a little of it; the honest export of a sketch
+that uses them rasterizes those parts (and sometimes what is under them) into
+`<image>`s. The GPU also suits large changing populations, dense marks and
+generated pixel fields, where updating thousands of SVG elements or filtering
+large areas every frame is slow. And the GPU draws hairlines differently on
+purpose: a mesh stroke under a device pixel is drawn a pixel wide and faded
+(`gpu/shader-mesh.ts:59–71`), which matters at fit-all zoom; SVG will thin
+them its own way.
+
+**The distinction to keep: a scene and a document.** The drawing operations
+are shared; SVG is a good document form of a scene; GPU-only artwork reaches
+SVG as local rasters.
+
+## Risks
+
+- Browser repaint speed for tens of thousands of paths while panning (stage 3).
+- Many filtered `<use>`s at night (one `feColorMatrix` per placement) may be
+  slow. A multiply-blended overlay is not equivalent (it differs over
+  transparent parts and over art between layers), so the fallback is fewer,
+  larger filtered groups.
+- Seams between abutting shapes under SVG antialiasing.
+- Fonts: the page must have the fonts the recorder measured with; a missing
+  font shifts glyphs, since positions are fixed per glyph.
+- R7 placement rounding and canonical rasters for turned pictures have no SVG
+  counterpart: documented deviations.
