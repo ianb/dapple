@@ -1,9 +1,10 @@
 // The browser surface that draws each frame as live SVG (SVG-PLAN.md, stage 3):
 // the sketch's `draw` is recorded as the GPU surface records it, and the scene
-// is shown by one kept <svg> element over the figure's canvas (live-svg.ts),
-// whose picture definitions are built once and whose body is patched frame by
-// frame. Input, hit testing and the HTML layer are the runtime's, as on the
-// GPU: the <svg> takes no pointer events, so presses reach the canvas below.
+// is shown by kept <svg> elements stacked over the figure's canvas
+// (live-svg.ts), whose picture definitions are built once and whose body is
+// patched frame by frame. Input, hit testing and the HTML layer are the
+// runtime's, as on the GPU: the SVG takes no pointer events, so presses reach
+// the canvas below.
 //
 // A prototype: what SVG cannot draw (brushed strokes, effects, lighting,
 // erase) is left out with one warning per kind, and stills drawn under the
@@ -51,7 +52,6 @@ export interface SvgPresented {
   readonly made: number;
 }
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** A pixels version as a PNG data URL (its bytes are straight RGBA). */
 function pngOf(v: PixelsVersion): string {
@@ -97,23 +97,23 @@ export class SvgSurface implements FigureSurface {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,
     };
-    const svg = document.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("class", "dapple-svg");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("preserveAspectRatio", "none");
+    const host = document.createElement("div");
+    host.className = "dapple-svg";
+    host.setAttribute("aria-hidden", "true");
     // Over the canvas, under the HTML layer (z-index 2); presses go through to the canvas.
-    Object.assign(svg.style, { position: "absolute", zIndex: "1", pointerEvents: "none", overflow: "hidden", borderRadius: "6px" });
-    this.#live = new LiveSvg(svg, { colors: (css) => d.colors(css), png: pngOf, ratio: d.ratio, prefix: `dsvg${String(Math.floor(Math.random() * 1e6))}` });
-    d.canvas.parentElement?.append(svg);
+    Object.assign(host.style, { position: "absolute", zIndex: "1", pointerEvents: "none", overflow: "hidden", borderRadius: "6px" });
+    this.#live = new LiveSvg(host, { colors: (css) => d.colors(css), png: pngOf, ratio: d.ratio, prefix: `dsvg${String(Math.floor(Math.random() * 1e6))}` });
+    d.canvas.parentElement?.append(host);
     this.#place();
     this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#place());
     this.#resized?.observe(d.canvas);
   }
 
-  /** Put the <svg> on the canvas's box. */
+  /** Put the layers' host on the canvas's box. */
   #place(): void {
     const c = this.#d.canvas;
-    const s = this.#live.svg.style;
+    if (!(this.#live.host instanceof HTMLElement)) return;
+    const s = this.#live.host.style;
     s.left = `${String(c.offsetLeft)}px`;
     s.top = `${String(c.offsetTop)}px`;
     s.width = `${String(c.offsetWidth)}px`;
@@ -243,7 +243,7 @@ export class SvgSurface implements FigureSurface {
     this.#state = "destroyed";
     this.#markDrawn();
     this.#resized?.disconnect();
-    this.#live.svg.remove();
+    this.#live.host.remove();
     return Promise.resolve();
   }
 }

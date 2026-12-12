@@ -1,5 +1,6 @@
-// A live SVG on the page: each frame's scene lowered into one <svg> element
-// that is kept, not rebuilt. Definitions (pictures, gradients, clips, masks,
+// A live SVG on the page: each frame's scene lowered into <svg> elements that
+// are kept, not rebuilt: a stack of layers, the parts that move apart from the
+// parts that hold still (svg/layers.ts). Definitions (pictures, gradients, clips, masks,
 // filters) are found again by key across frames (svg/defs.ts), so a picture
 // version is built into the DOM once and every later frame refers to it. The
 // body (the scene outside picture definitions: for a map, its placements and
@@ -14,6 +15,7 @@ import { Lowering } from "../../svg/lower.js";
 import type { SvgDeps } from "../../svg/lower.js";
 import type { El } from "../../svg/el.js";
 import { countEls, num } from "../../svg/el.js";
+import { blends, Heat, layered, listAt, runsOf, splitPath } from "../../svg/layers.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** Frames a definition stays in the DOM after the last frame that used it (a toggled layer comes back at once). */
@@ -32,6 +34,8 @@ export interface LiveFrame {
   readonly dropped: number;
   /** DOM elements changed in the body: attributes set or removed, text changed, elements added, replaced or removed. */
   readonly changes: number;
+  /** The <svg> layers the body is split into (svg/layers.ts). */
+  readonly layers: number;
 }
 
 /** What the live SVG holds. */
@@ -40,6 +44,7 @@ export interface LiveHeld {
   /** Elements in the body (outside definitions), and in all. */
   readonly bodyElements: number;
   readonly elements: number;
+  readonly layers: number;
 }
 
 interface Kept {
@@ -71,23 +76,31 @@ function build(e: El | string): Node {
 }
 
 export class LiveSvg {
-  readonly svg: SVGSVGElement;
+  /** The element the layers are stacked in. */
+  readonly host: Element;
   readonly #lowering: Lowering;
   readonly #defs: SVGDefsElement;
-  readonly #body: SVGGElement;
+  /** The stacked <svg>s, bottom first; the first holds the definitions. */
+  readonly #layers: SVGSVGElement[] = [];
+  /** Each layer's top-level elements last frame. */
+  #prev: (El | string)[][] = [];
+  readonly #heat = new Heat();
   readonly #kept = new Map<string, Kept>();
-  #prev: readonly (El | string)[] = [];
   #frame = 0;
   #changes = 0;
   #size = "";
   #bodyElements = 0;
 
-  constructor(...[svg, d]: [svg: SVGSVGElement, d: SvgDeps]) {
-    this.svg = svg;
+  constructor(...[host, d]: [host: Element, d: SvgDeps]) {
+    this.host = host;
     this.#lowering = new Lowering(d);
     this.#defs = document.createElementNS(SVG_NS, "defs");
-    this.#body = document.createElementNS(SVG_NS, "g");
-    svg.replaceChildren(this.#defs, this.#body);
+    host.replaceChildren();
+  }
+
+  /** The stacked <svg>s, bottom first. */
+  get layers(): readonly SVGSVGElement[] {
+    return this.#layers;
   }
 
   /** What was skipped so far, one line per kind (with where the sketch first made one). */
@@ -98,17 +111,13 @@ export class LiveSvg {
   get held(): LiveHeld {
     let all = 0;
     for (const k of this.#kept.values()) all += 1 + k.node.getElementsByTagName("*").length;
-    return { defs: this.#kept.size, bodyElements: this.#bodyElements, elements: all + this.#bodyElements };
+    return { defs: this.#kept.size, bodyElements: this.#bodyElements, elements: all + this.#bodyElements, layers: this.#layers.length };
   }
 
-  /** Show `scene`: new definitions added, the body patched to match it, old definitions swept. */
+  /** Show `scene`: new definitions added, the body split into layers and each patched to match, old definitions swept. */
   show(scene: Scene): LiveFrame {
     this.#frame++;
     const size = `${num(scene.width)} ${num(scene.height)}`;
-    if (size !== this.#size) {
-      this.#size = size;
-      this.svg.setAttribute("viewBox", `0 0 ${size}`);
-    }
     const t0 = performance.now();
     const body = this.#lowering.body(scene);
     const made = this.#lowering.defs.take();
@@ -121,14 +130,53 @@ export class LiveSvg {
       this.#defs.append(node);
       this.#kept.set(id, { node, refs: [...refsInto(e, new Set())].filter((r) => r !== id), used: this.#frame });
     }
+    const layers = this.#split(body);
     this.#changes = 0;
-    this.#patchChildren(this.#body, this.#prev, body);
-    this.#prev = body;
+    this.#stack(layers.length, size);
+    for (const [i, next] of layers.entries()) {
+      const svg = this.#layers[i];
+      if (svg === undefined) continue;
+      // The first layer's first child is the definitions.
+      this.#patchChildren(svg, i === 0 ? 1 : 0, this.#prev[i] ?? [], next);
+    }
+    this.#prev = layers;
     this.#bodyElements = body.reduce((n, e) => n + (typeof e === "string" ? 0 : countEls(e)), 0);
     this.#mark(body);
     const dropped = this.#frame % SWEEP_EVERY === 0 ? this.#sweep() : 0;
     const t2 = performance.now();
-    return { lowerMs: t1 - t0, patchMs: t2 - t1, made: made.length, dropped, changes: this.#changes };
+    return { lowerMs: t1 - t0, patchMs: t2 - t1, made: made.length, dropped, changes: this.#changes, layers: layers.length };
+  }
+
+  /** The body as layers: still parts and moving parts of the split list in turn (svg/layers.ts). */
+  #split(body: (El | string)[]): (El | string)[][] {
+    const path = splitPath(body);
+    const list = listAt(body, path);
+    const hot = this.#heat.update(path, list);
+    if (list.some(blends)) return [body];
+    return layered(body, path, runsOf(hot));
+  }
+
+  /** `n` layers, each with the scene's viewBox. */
+  #stack(...[n, size]: [n: number, size: string]): void {
+    const resized = size !== this.#size;
+    this.#size = size;
+    while (this.#layers.length < n) {
+      const svg = document.createElementNS(SVG_NS, "svg");
+      svg.setAttribute("preserveAspectRatio", "none");
+      svg.setAttribute("viewBox", `0 0 ${size}`);
+      // Its own composited layer: what changes in another layer does not make Chrome raster this one again.
+      svg.setAttribute("style", "position:absolute;left:0;top:0;width:100%;height:100%;will-change:transform");
+      if (this.#layers.length === 0) svg.append(this.#defs);
+      this.host.append(svg);
+      this.#layers.push(svg);
+      this.#prev.push([]);
+    }
+    while (this.#layers.length > n && this.#layers.length > 1) {
+      this.#layers.pop()?.remove();
+      this.#prev.pop();
+      this.#changes++;
+    }
+    if (resized) for (const svg of this.#layers) svg.setAttribute("viewBox", `0 0 ${size}`);
   }
 
   /** Mark every definition the body uses, and those they use, as used this frame. */
@@ -158,11 +206,11 @@ export class LiveSvg {
   }
 
   /** Make `parent`'s children match `next`, given that they match `prev` now. */
-  #patchChildren(...[parent, prev, next]: [parent: Element, prev: readonly (El | string)[], next: readonly (El | string)[]]): void {
+  #patchChildren(...[parent, skip, prev, next]: [parent: Element, skip: number, prev: readonly (El | string)[], next: readonly (El | string)[]]): void {
     const nodes = parent.childNodes;
     for (const [i, n] of next.entries()) {
       const p = prev[i];
-      const node = nodes[i];
+      const node = nodes[i + skip];
       if (node === undefined || p === undefined) {
         parent.append(build(n));
         this.#changes++;
@@ -184,7 +232,7 @@ export class LiveSvg {
       }
     }
     // Read afresh each time: a removal must shorten what the loop reads, whether or not `childNodes` is live.
-    for (let last = parent.lastChild; last !== null && parent.childNodes.length > next.length; last = parent.lastChild) {
+    for (let last = parent.lastChild; last !== null && parent.childNodes.length > next.length + skip; last = parent.lastChild) {
       last.remove();
       this.#changes++;
     }
@@ -201,16 +249,17 @@ export class LiveSvg {
       node.removeAttribute(k);
       this.#changes++;
     }
-    this.#patchChildren(node, prev.children, next.children);
+    this.#patchChildren(node, 0, prev.children, next.children);
   }
 
-  /** Empty the SVG and forget every definition. */
+  /** Empty the layers and forget every definition. */
   clear(): void {
-    this.svg.replaceChildren(this.#defs, this.#body);
+    for (const svg of this.#layers) svg.remove();
+    this.#layers.length = 0;
+    this.#prev = [];
     this.#defs.replaceChildren();
-    this.#body.replaceChildren();
     for (const id of this.#kept.keys()) this.#lowering.defs.drop(id);
     this.#kept.clear();
-    this.#prev = [];
+    this.#size = "";
   }
 }

@@ -1,6 +1,6 @@
 # An SVG backend for dapple
 
-A plan; stages 1 to 3 are done. Written with Astra 6.3 (gpt-6.3-astra), which proposed
+A plan; stages 1 to 3 are done, stage 4 is under way. Written with Astra 6.3 (gpt-6.3-astra), which proposed
 much of the design and the list of what SVG expresses better, and reviewed the
 draft.
 
@@ -266,6 +266,64 @@ panning slower: measure in a headed browser before believing either.
 **Later: a prerendered first frame.** A page could show the first frame as a
 static SVG (or the image of it) from the build, until the live drawing takes
 over: the map would appear at once. `cli run --svg` already writes it.
+
+## Stage 4, layers (in progress)
+
+**Measured headed first.** In a headed Chrome (`cli perf --headed`), the GPU
+page beat SVG on almost every step, against the headless numbers and the
+owner's impression: steady frames 17 ms on the GPU and 34 ms in SVG. A
+trace had Chrome's GPU process rasterizing the SVG all the time (about 370
+tiles a second, 2 ms each): the whole visible map, every frame.
+
+**Why.** A series of small pages, each the map's live SVG saved and one
+change made each frame (`requestAnimationFrame` intervals, headed), found it:
+
+| Each frame | Frames a second |
+| --- | --- |
+| nothing | 60 |
+| 70 dots on top of the map, moving | 60 |
+| 30 people under the standing tiles, moving | 26 |
+| one person, moving | 60 |
+| 30 dots at the people's place in the order, moving | 25 |
+| the same, the tiles' clip layers (`opacity="0.9999"`) removed | 50 |
+| the same, the movers in their own `<svg>` between two others | 60 |
+
+Every clipped tile is drawn as one layer (stage 2's fix for the seams along
+tile edges), and Chrome replays a layer whole: anything moving under a tile
+makes it raster the entire tile again. Without the layers the seams come back
+(an antialiased clip cuts each shape on its own, so where shapes overlap at a
+tile's edge the lower ones show through), and neither a pixel-snapped clip
+(Chrome ignores `shape-rendering` on clips) nor a nested `<svg>` viewport
+avoids that. Growing each clip by half a device pixel hides the seams but
+cannot be right at every zoom (the clip is inside a picture definition shared
+by every placement). Cutting each clip's children (inside drawn unclipped,
+outside left out, only what crosses the edge in layers) made it worse: 984
+small layers cost Chrome more than 135 big ones.
+
+**Layers** (`svg/layers.ts`). The live SVG is a stack of `<svg>`s, each its
+own composited layer (`will-change: transform`). The body is split in one
+list: followed down from the body through the `<g>`s that hold most of the
+drawing and can be repeated in every layer unchanged (a transform, a clip
+drawn as one layer, a name); for the map, the camera's `<g>` and the map's
+clip. The items of that list that changed in two frames running are moving
+until they have held still for about 20 frames; each run of moving items and
+each run of still ones is a layer, five at most. Source-over compositing is
+associative, so the stack draws what one `<svg>` drew (0.015% of pixels
+differ, at the map's clipped edge); a list where anything blends is not
+split, since a blend reads only its own `<svg>`. The map settles into four
+or five layers: the ground, the cars and people, the standing tiles, the
+bikes, the top tiles.
+
+Measured headed, back to back: steady animation 55 to 57 frames a second
+(the stage 3 page 28, the GPU page 58). With the full script, frames shown a
+second: steady 50 (GPU 27 in the same harness), wheel pan 17, drag pan 27,
+season change 14.5 (worst frame 0.45 s; GPU 0.9 s).
+
+**Next: panning.** A pan changes the camera's transform, which every layer
+repeats, so every layer rasters again. The compositor could move the layers
+instead: keep the camera where it was, move each layer by a CSS transform,
+draw each layer larger than the view so what scrolls in is already there,
+and set the camera (one raster) when the pan stops or goes past the margin.
 
 ## Stages
 

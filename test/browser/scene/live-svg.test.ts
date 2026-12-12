@@ -1,6 +1,7 @@
-// The live SVG (SVG-PLAN.md stage 3): a picture version is built into the DOM
-// once and kept across frames; a frame that only moves a placement changes one
-// attribute; a definition no frame uses is removed after a while.
+// The live SVG (SVG-PLAN.md stages 3 and 4): a picture version is built into
+// the DOM once and kept across frames; a frame that only moves a placement
+// changes one attribute; a definition no frame uses is removed after a while;
+// what keeps moving goes into its own <svg> layer.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseHTML } from "linkedom";
@@ -20,10 +21,10 @@ const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2
 
 async function live(): Promise<{ svg: LiveSvg; frame: (draw: (v: View) => Drawing) => ReturnType<LiveSvg["show"]> }> {
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors, text: await openTextMeasurer() });
-  const el = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  document.body.append(el);
-  // eslint-disable-next-line no-restricted-syntax -- linkedom's SVG element stands in for the browser's
-  const svg = new LiveSvg(el as unknown as SVGSVGElement, { colors, png: () => "data:image/png;base64," });
+  const host = document.createElement("div");
+  document.body.append(host);
+  // eslint-disable-next-line no-restricted-syntax -- linkedom's element stands in for the browser's
+  const svg = new LiveSvg(host as unknown as Element, { colors, png: () => "data:image/png;base64," });
   return { svg, frame: (draw) => svg.show(rec.record(draw).scene) };
 }
 
@@ -33,13 +34,13 @@ test("a picture is built once and kept; a frame that moves its placement changes
   const { svg, frame } = await live();
   const first = frame((v) => [v.rect(0, 0, 100, 80, { fill: "#eee" }), v.place(tree(v), 10, 20)]);
   assert.ok(first.made >= 1);
-  const def = svg.svg.querySelector("[data-picture]");
+  const def = svg.host.querySelector("[data-picture]");
   assert.ok(def !== null);
   const moved = frame((v) => [v.rect(0, 0, 100, 80, { fill: "#eee" }), v.place(tree(v), 30, 20)]);
   assert.equal(moved.made, 0, "nothing new to define");
   assert.equal(moved.changes, 1, "only the <use>'s transform");
-  assert.equal(svg.svg.querySelector("[data-picture]"), def, "the same definition element");
-  assert.equal(svg.svg.querySelector("use")?.getAttribute("transform"), "translate(30 20)");
+  assert.equal(svg.host.querySelector("[data-picture]"), def, "the same definition element");
+  assert.equal(svg.host.querySelector("use")?.getAttribute("transform"), "translate(30 20)");
   const same = frame((v) => [v.rect(0, 0, 100, 80, { fill: "#eee" }), v.place(tree(v), 30, 20)]);
   assert.equal(same.changes, 0);
 });
@@ -48,11 +49,12 @@ test("the body follows added, replaced and removed drawings", async () => {
   const { svg, frame } = await live();
   frame((v) => [v.rect(0, 0, 10, 10, { fill: "#f00" }), v.circle(50, 50, 5, { fill: "#00f" })]);
   frame((v) => [v.circle(5, 5, 5, { fill: "#f00" }), v.circle(50, 50, 5, { fill: "#00f" }), v.text("hi", { x: 1, y: 1 }, { size: 10 })]);
-  const body = svg.svg.children[1];
-  assert.deepEqual([...(body?.children ?? [])].map((e) => e.tagName.toLowerCase()), ["ellipse", "ellipse", "text"]);
+  // The first layer's first child is the definitions.
+  const body = (): string[] => [...(svg.layers[0]?.children ?? [])].slice(1).map((e) => e.tagName.toLowerCase());
+  assert.deepEqual(body(), ["ellipse", "ellipse", "text"]);
   frame((v) => [v.text("ho", { x: 1, y: 1 }, { size: 10 })]);
-  assert.deepEqual([...(body?.children ?? [])].map((e) => e.tagName.toLowerCase()), ["text"]);
-  assert.equal(body?.textContent, "ho");
+  assert.deepEqual(body(), ["text"]);
+  assert.equal(svg.layers[0]?.lastElementChild?.textContent, "ho");
 });
 
 test("a definition no frame has used for a while is removed, and made again if it returns", async () => {
@@ -61,7 +63,51 @@ test("a definition no frame has used for a while is removed, and made again if i
   assert.equal(svg.held.defs, 1);
   for (let i = 0; i < 700; i++) frame((v) => v.rect(0, 0, 10, 10, { fill: "#000" }));
   assert.equal(svg.held.defs, 0);
-  assert.equal(svg.svg.querySelector("[data-picture]"), null);
+  assert.equal(svg.host.querySelector("[data-picture]"), null);
   const back = frame((v) => v.place(tree(v), 10, 20));
   assert.equal(back.made, 1);
+});
+
+// A map: tiles under and over a moving car, all inside one moved and clipped <g>.
+const tile = (v: View, i: number): Picture => v.picture({ key: `tile-${String(i)}` }, () => [v.rect(0, 0, 20, 20, { fill: "#8c8" }), v.circle(10, 10, 5, { fill: "#363" })]);
+const map = (...[v, carX, blend]: [View, number, "multiply"?]): Drawing =>
+  v.at({ translate: [5, 5] }, [
+    v.clip([[0, 0], [90, 0], [90, 70], [0, 70]], [
+      v.place(tile(v, 0), 0, 0),
+      v.place(tile(v, 1), 20, 0),
+      v.rect(carX, 30, 6, 3, { fill: "#d22", ...(blend === undefined ? {} : { blend }) }),
+      v.place(tile(v, 2), 40, 0),
+      v.place(tile(v, 3), 60, 0),
+    ]),
+  ]);
+
+test("what keeps moving goes into its own layer, between the still parts, and the still layers are left alone", async () => {
+  const { svg, frame } = await live();
+  frame((v) => map(v, 10));
+  assert.equal(svg.layers.length, 1, "nothing has moved yet");
+  let last = frame((v) => map(v, 11));
+  for (let x = 12; x < 16; x++) last = frame((v) => map(v, x));
+  assert.equal(last.layers, 3);
+  const [under, moving, over] = svg.layers;
+  assert.equal(under?.querySelectorAll("use").length, 2);
+  assert.equal(moving?.querySelectorAll("use").length, 0);
+  assert.equal(moving?.querySelectorAll("rect").length, 1);
+  assert.equal(over?.querySelectorAll("use").length, 2);
+  // Every layer repeats the moved, clipped <g>s.
+  for (const l of svg.layers) assert.ok(l.querySelector("g[transform] > g[clip-path]") !== null);
+  const still = [...(under?.querySelectorAll("*") ?? []), ...(over?.querySelectorAll("*") ?? [])];
+  const moved = frame((v) => map(v, 16));
+  assert.equal(moved.changes, 1, "only the car's x");
+  assert.deepEqual([...(under?.querySelectorAll("*") ?? []), ...(over?.querySelectorAll("*") ?? [])], still);
+  // Still for a while: one layer again.
+  for (let i = 0; i < 40; i++) last = frame((v) => map(v, 16));
+  assert.equal(last.layers, 1);
+  assert.equal(svg.layers[0]?.querySelectorAll("use").length, 4);
+});
+
+test("a list where something blends is not split: a blend reads only its own <svg>", async () => {
+  const { frame } = await live();
+  let last = frame((v) => map(v, 10, "multiply"));
+  for (let x = 11; x < 16; x++) last = frame((v) => map(v, x, "multiply"));
+  assert.equal(last.layers, 1);
 });
