@@ -19,12 +19,12 @@ Object.assign(globalThis, { window, document, Node: window.Node, Element: window
 // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
 const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D);
 
-async function live(): Promise<{ svg: LiveSvg; frame: (draw: (v: View) => Drawing) => ReturnType<LiveSvg["show"]> }> {
+async function live(limit?: number): Promise<{ svg: LiveSvg; frame: (draw: (v: View) => Drawing) => ReturnType<LiveSvg["show"]> }> {
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors, text: await openTextMeasurer() });
   const host = document.createElement("div");
   document.body.append(host);
   // eslint-disable-next-line no-restricted-syntax -- linkedom's element stands in for the browser's
-  const svg = new LiveSvg(host as unknown as Element, { colors, png: () => "data:image/png;base64," });
+  const svg = new LiveSvg(host as unknown as Element, { colors, png: () => "data:image/png;base64," }, limit);
   return { svg, frame: (draw) => svg.show(rec.record(draw).scene) };
 }
 
@@ -66,6 +66,40 @@ test("a definition no frame has used for a while is removed, and made again if i
   assert.equal(svg.host.querySelector("[data-picture]"), null);
   const back = frame((v) => v.place(tree(v), 10, 20));
   assert.equal(back.made, 1);
+});
+
+test("definition pressure protects nested uses and drops the lookup and recorder hold together", async () => {
+  const { svg, frame } = await live(1);
+  const grove = (v: View): Drawing => {
+    const child = tree(v);
+    const p = v.picture({ key: "grove" }, () => [v.place(child, 4, 0), v.place(child, 16, 0)]);
+    return v.place(p, 2, 25);
+  };
+  const rec = new SceneRecorder({ width: 100, height: 80 }, { colors });
+  const scene = rec.record(grove).scene;
+  const [root] = scene.children;
+  assert.ok(root?.kind === "place" && root.picture.kind === "picture");
+  const [child] = root.picture.children;
+  assert.ok(child?.kind === "place");
+  const check = (): void => {
+    const ids = [...svg.host.querySelectorAll("[id]")].map((e) => e.id);
+    assert.equal(ids.length, 2);
+    assert.equal(new Set(ids).size, ids.length);
+    const uses = [...svg.host.querySelectorAll("use")];
+    assert.equal(uses.length, 3);
+    for (const use of uses) assert.ok(ids.includes(use.getAttribute("href")?.slice(1) ?? ""));
+    assert.ok(svg.holds(root.picture) && svg.holds(child.picture));
+    assert.equal(svg.held.elements, svg.host.querySelectorAll("defs *").length + svg.held.bodyElements);
+  };
+  assert.equal(svg.show(scene).made, 2);
+  assert.equal(svg.show(scene).dropped, 0, "live definitions can exceed the limit");
+  check();
+  assert.equal(frame((v) => v.rect(0, 0, 1, 1, { fill: "#fff" })).dropped, 2);
+  assert.ok(!svg.holds(root.picture) && !svg.holds(child.picture));
+  assert.equal(svg.show(scene).made, 2);
+  check();
+  svg.clear();
+  assert.equal(svg.held.elements, 0);
 });
 
 // A map: tiles under and over a moving car, all inside one moved and clipped <g>.
