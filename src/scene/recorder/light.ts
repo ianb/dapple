@@ -6,7 +6,7 @@ import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
 import type { Effects, Light, Lighting, Material } from "../../core/tea.js";
 import type { LightRec, LightingRec, PictureVersion, SceneNode } from "../nodes.js";
-import { MAX_CASTER_HEIGHT } from "../nodes.js";
+import { childLists, MAX_CASTER_HEIGHT } from "../nodes.js";
 
 type Range = readonly [number, number];
 const UNIT: Range = [0, 1];
@@ -142,33 +142,20 @@ const nonReceivingPictures = new WeakMap<readonly SceneNode[], boolean>();
  */
 export function holdsNonReceiving(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
-    switch (n.kind) {
-      case "shape":
-        return n.style.material?.receivesShadow === false;
-      case "group":
-        return n.lighting === undefined && holdsNonReceiving(n.children);
-      case "at":
-      case "clip":
-        return holdsNonReceiving(n.children);
-      case "mask":
-        return holdsNonReceiving(n.body);
-      case "place": {
-        if (n.material?.receivesShadow === false) return true;
-        if (n.picture.kind !== "picture") return false;
-        const body = n.picture.children;
-        let held = nonReceivingPictures.get(body);
-        if (held === undefined) {
-          held = holdsNonReceiving(body);
-          nonReceivingPictures.set(body, held);
-        }
-        return held;
+    if (n.kind === "shape") return n.style.material?.receivesShadow === false;
+    if (n.kind === "group" && n.lighting !== undefined) return false;
+    if (n.kind === "place") {
+      if (n.material?.receivesShadow === false) return true;
+      if (n.picture.kind !== "picture") return false;
+      const body = n.picture.children;
+      let held = nonReceivingPictures.get(body);
+      if (held === undefined) {
+        held = holdsNonReceiving(body);
+        nonReceivingPictures.set(body, held);
       }
-      case "background":
-      case "text":
-      case "light":
-      case "debug":
-        return false;
+      return held;
     }
+    return childLists(n, { mask: "body", pictures: false }).some(holdsNonReceiving);
   });
 }
 
@@ -187,23 +174,9 @@ function versionHasOpenLight(v: PictureVersion): boolean {
 /** Whether `nodes` hold a light that would light an enclosing lit group: outside nested lit groups and mask artwork, through placements. */
 export function hasOpenLight(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
-    switch (n.kind) {
-      case "light":
-        return true;
-      case "group":
-        return n.lighting === undefined && hasOpenLight(n.children);
-      case "at":
-      case "clip":
-        return hasOpenLight(n.children);
-      case "mask":
-        return hasOpenLight(n.body);
-      case "place":
-        return n.picture.kind === "picture" && versionHasOpenLight(n.picture);
-      case "shape":
-      case "background":
-      case "text":
-      case "debug":
-        return false;
-    }
+    if (n.kind === "light") return true;
+    if (n.kind === "group" && n.lighting !== undefined) return false;
+    if (n.kind === "place") return n.picture.kind === "picture" && versionHasOpenLight(n.picture);
+    return childLists(n, { mask: "body", pictures: false }).some(hasOpenLight);
   });
 }

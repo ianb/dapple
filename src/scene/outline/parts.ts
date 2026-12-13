@@ -14,11 +14,15 @@ export const r3 = (n: number): string => String(Math.round(n * 1000) / 1000);
 /** How many points or commands a line lists before it gives a hash of the rest. */
 const LISTED = 3;
 
-/** Eight hex digits of FNV-1a over `text`: the same data gives the same digits, any change gives other ones. */
-export function shortHash(text: string): string {
+/** FNV-1a over `text`: the same data gives the same digits, any change gives other ones. */
+export function fnv(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ (text.codePointAt(i) ?? 0), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, "0");
+  return h;
+}
+
+export function shortHash(text: string): string {
+  return fnv(text).toString(16).padStart(8, "0");
 }
 
 /** Numbers to four places, for the values a line prints in full (the hash behind a long one is of the exact data). */

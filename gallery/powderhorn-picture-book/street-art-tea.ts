@@ -53,41 +53,33 @@ export function boxOf(pts: readonly Vec2[]): Box {
 }
 /** Whether box `a`, grown by `pad`, reaches into `b` (no `b`: everything does). */
 export const meets = (a: Box, b: Box | undefined, pad = 0): boolean => b === undefined || (a[2] + pad >= b[0] && a[0] - pad <= b[2] && a[3] + pad >= b[1] && a[1] - pad <= b[3]);
-const ringIn = (r: readonly Vec2[], b: Box | undefined, pad = 8): boolean => b === undefined || meets(boxOf(r), b, pad);
-/**
- * The runs of each polyline whose segments come within `pad` of the box, each
- * with how far along its line it starts (so a dashed run keeps its dashes'
- * phase). A run ends at a vertex more than `pad` outside the box, so its end
- * cap, like the join it replaces, cannot reach the box. No box: whole lines.
- */
-export function runsIn(lines: readonly (readonly Vec2[])[], b: Box | undefined, pad: number): { pts: Vec2[]; at: number }[] {
-  if (b === undefined) return lines.map((pts) => ({ pts: [...pts], at: 0 }));
-  const out: { pts: Vec2[]; at: number }[] = [];
+
+// Consecutive segments that reach the Greenway, for the bridge parapets.
+function runsIn(pts: readonly Vec2[], b: Box, pad: number): Vec2[][] {
+  const out: Vec2[][] = [];
   const [x0, y0, x1, y1] = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
-  for (const pts of lines) {
-    let at = 0;
-    let cur: { pts: Vec2[]; at: number } | null = null;
-    for (let i = 0; i + 1 < pts.length; i++) {
-      const a = pts[i] ?? [0, 0];
-      const c = pts[i + 1] ?? a;
-      const hit = Math.max(a[0], c[0]) >= x0 && Math.min(a[0], c[0]) <= x1 && Math.max(a[1], c[1]) >= y0 && Math.min(a[1], c[1]) <= y1;
-      if (hit) {
-        if (cur === null) cur = { pts: [a], at };
-        cur.pts.push(c);
-      } else if (cur !== null) {
-        out.push(cur);
-        cur = null;
-      }
-      at += Math.hypot(c[0] - a[0], c[1] - a[1]);
+  let cur: Vec2[] | null = null;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i] ?? [0, 0];
+    const c = pts[i + 1] ?? a;
+    const hit = Math.max(a[0], c[0]) >= x0 && Math.min(a[0], c[0]) <= x1 && Math.max(a[1], c[1]) >= y0 && Math.min(a[1], c[1]) <= y1;
+    if (hit) {
+      if (cur === null) cur = [a];
+      cur.push(c);
+    } else if (cur !== null) {
+      out.push(cur);
+      cur = null;
     }
-    if (cur !== null) out.push(cur);
   }
+  if (cur !== null) out.push(cur);
   return out;
 }
-/** A dashed stroke over runs: one path per run, its dashes in phase with the whole line's. */
-function dashedRuns(v: View, runs: readonly { pts: Vec2[]; at: number }[], style: Style & { dash: readonly number[] }): Drawing {
-  return runs.map((r) => v.path(pathOf([r.pts], false), r.at === 0 ? style : { ...style, dashOffset: r.at }));
+
+// A separate path restarts the dash pattern on each street.
+function dashedRuns(v: View, lines: readonly Vec2[][], style: Style): Drawing {
+  return lines.map((line) => v.path(pathOf([line], false), style));
 }
+
 const signedArea = (r: readonly Vec2[]): number => r.reduce((a, p, i) => {
   const q = r[(i + 1) % r.length] ?? p;
   return a + p[0] * q[1] - q[0] * p[1];
@@ -130,7 +122,6 @@ function rampRgb(year: number): [number, number, number] {
   }
   return [112, 84, 204];
 }
-export const yearColour = (year: number): string => hex(rampRgb(year));
 const tintOf = (c: readonly number[], t: number): string => hex(c.map((v) => v + (255 - v) * t));
 export const NO_YEAR = { roof: "#b9aa98", wall: "#efe4d4" };
 const GARAGE = { roof: "#a99a8a", wall: "#e2d8cc" };
@@ -257,7 +248,6 @@ export const WILLOW_I = 999998;
 export const EMPTY_LOT_PX: Vec2[] = ringOf(EMPTY_LOT);
 
 const LAKE_PTS = ringOf(LAKE);
-export const LAKE_BOX: Box = boxOf(LAKE_PTS);
 export const LAKE_C: Vec2 = [LAKE_PTS.reduce((a, p) => a + p[0], 0) / LAKE_PTS.length, LAKE_PTS.reduce((a, p) => a + p[1], 0) / LAKE_PTS.length];
 
 // ── palette ──────────────────────────────────────────────────────────────────
@@ -281,24 +271,20 @@ export const GENUS_COL: Record<number, [string, string]> = {
 // Note: /_content/map/notes/Seasons.doc.card
 // In winter the grass, park, gardens and the Greenway's banks lie under snow
 // and the lake and ponds are frozen; spring and fall shift the greens.
-// `box`: only what reaches into it (a ground tile); none, the whole map
-export function ground(v: View, withLots = true, season: Season = SUMMER, box?: Box): Drawing {
-  const parks = PARKS.map((p) => ringOf(p.ring)).filter((r) => ringIn(r, box));
+export function ground(v: View, season: Season = SUMMER): Drawing {
+  const parks = PARKS.map((p) => ringOf(p.ring));
   const lake = ringOf(LAKE);
   const islet = ringOf(ISLET);
-  // the lake, its ice and ripples and the islet: drawn whole where the lake reaches
-  const atLake = ringIn(lake, box, 24);
   const winter = season === WINTER;
   const water = winter ? ICE : WATER, waterEdge = winter ? "#9cc8e2" : WATER_DEEP;
   return [
     v.rect(MAP.x, MAP.y, MAP.w, MAP.h, { fill: GRASS_BY[season] ?? GRASS }),
     parks.map((r) => v.polygon(r, { fill: PARK_BY[season] ?? PARK, stroke: PARK_EDGE_BY[season] ?? "#5aa83f", weight: 2, join: "round" })),
-    GARDENS.filter((g) => ringIn(ringOf(g.ring), box)).map((g) => v.polygon(ringOf(g.ring), { fill: winter ? SNOW : season === SPRING ? "#d2ec7a" : "#c6e36a", stroke: winter ? SNOW_SHADE : "#8fb84a", weight: 1.5, join: "round" })),
-    CEMETERY.filter((c) => ringIn(ringOf(c.ring), box)).map((c) => v.polygon(ringOf(c.ring), { fill: winter ? "#e4ecf1" : "#9ccf8a" })),
+    GARDENS.map((g) => v.polygon(ringOf(g.ring), { fill: winter ? SNOW : season === SPRING ? "#d2ec7a" : "#c6e36a", stroke: winter ? SNOW_SHADE : "#8fb84a", weight: 1.5, join: "round" })),
+    CEMETERY.map((c) => v.polygon(ringOf(c.ring), { fill: winter ? "#e4ecf1" : "#9ccf8a" })),
     // the Midtown Greenway: a sunken green trench, lit along its top edges
     GREENWAY.map((g) => {
       const r = ringOf(g);
-      if (!ringIn(r, box)) return null;
       return [
         v.polygon(r, { fill: winter ? "#d9e4ec" : "#5ea84a", stroke: winter ? "#f4f8fb" : "#c9e9a0", weight: 3, join: "round" }),
         v.clip(r, v.polygon(v.offset(r, -6), { fill: winter ? "#e6eef3" : "#7fc25e" })),
@@ -307,7 +293,6 @@ export function ground(v: View, withLots = true, season: Season = SUMMER, box?: 
     }),
     GREENWAY_TRAIL.map((t) => {
       const r = ringOf(t);
-      if (!ringIn(r, box)) return null;
       return [
         v.path(pathOf([r], false), { stroke: "#5f6175", weight: 7.4, cap: "round", join: "round" }),
         v.path(pathOf([r], false), { stroke: "#8f93a6", weight: 6.2, cap: "round", join: "round" }),
@@ -320,9 +305,9 @@ export function ground(v: View, withLots = true, season: Season = SUMMER, box?: 
       ];
     }),
     // no pitch fills: the middle of the park is all grass (street-park-tea.ts draws the real infields)
-    PLAYGROUNDS.filter((p) => ringIn(ringOf(p), box)).map((p) => v.polygon(ringOf(p), { fill: winter ? "#f3ece4" : "#ffb36b", stroke: winter ? "#e3c9b0" : "#e07b39", weight: 1.4, join: "round" })),
-    withLots && lots(v, box),
-    EMPTY_LOT_PX.length > 2 && ringIn(EMPTY_LOT_PX, box) && [
+    PLAYGROUNDS.map((p) => v.polygon(ringOf(p), { fill: winter ? "#f3ece4" : "#ffb36b", stroke: winter ? "#e3c9b0" : "#e07b39", weight: 1.4, join: "round" })),
+    lots(v),
+    EMPTY_LOT_PX.length > 2 && [
       v.polygon(EMPTY_LOT_PX, { fill: winter ? "#e9eef2" : "#b89a72", stroke: winter ? SNOW_SHADE : "#9c7f58", weight: 0.8 }),
       Array.from({ length: 40 }, (_, k) => {
         const xs2 = EMPTY_LOT_PX.map((p) => p[0]);
@@ -332,8 +317,8 @@ export function ground(v: View, withLots = true, season: Season = SUMMER, box?: 
         return k % 3 === 0 ? v.line(x, y, x + 0.4, y - 1.2, { stroke: "#7aa84a", weight: 0.5 }) : v.circle(x, y, 0.4, { fill: "#8a7050" });
       }),
     ],
-    atLake && v.curve(lake, true, { fill: water, stroke: waterEdge, weight: 3 }),
-    !atLake ? null : winter
+    v.curve(lake, true, { fill: water, stroke: waterEdge, weight: 3 }),
+    winter
       // the frozen lake: snow drifted along the shore and a few cracks in the ice
       ? v.clip(v.curvePath(lake, true), [
         v.curve(v.offset(lake, -4), true, { stroke: "rgba(255,255,255,0.75)", weight: 6, cap: "round" }),
@@ -344,8 +329,8 @@ export function ground(v: View, withLots = true, season: Season = SUMMER, box?: 
         }),
       ])
       : [5, 11, 18].map((d, k) => v.clip(v.curvePath(lake, true), v.curve(v.offset(lake, -d), true, { stroke: "rgba(255,255,255,0.55)", weight: 1.6 - k * 0.3, dash: [7, 5], cap: "round" }))),
-    atLake && v.curve(islet, true, { fill: winter ? SNOW : season === SPRING ? "#a6e676" : "#9adf6a", stroke: waterEdge, weight: 2 }),
-    PONDS.filter((p) => ringIn(ringOf(p), box)).map((p) => v.curve(ringOf(p), true, { fill: water, stroke: waterEdge, weight: 2 })),
+    v.curve(islet, true, { fill: winter ? SNOW : season === SPRING ? "#a6e676" : "#9adf6a", stroke: waterEdge, weight: 2 }),
+    PONDS.map((p) => v.curve(ringOf(p), true, { fill: water, stroke: waterEdge, weight: 2 })),
   ];
 }
 
@@ -375,11 +360,6 @@ export const roadW = (s: { c: number; n: string }): number => (s.n === LAKE_ST ?
 export const walkW = (s: { c: number; n: string }): number => (s.n === LAKE_ST ? 2 * 10.9 * K : [19, 17, 15][s.c] ?? 15);
 
 // The city's tree canopy outlines, outside the park: soft green patches.
-// The canopy as a raster (2 px per map px): 1,800 outlines as one vector path
-// made every newly visible tile re-tessellate the whole map. Each ground tile
-// fills only its own piece of the raster (with a few pixels more all round, so the
-// pieces blend across their seams as the one raster did), and only pieces in
-// view are kept: the whole map's raster was 30 MB.
 // Note: /_content/map/notes/Performance.doc.card
 const CANOPY_RES = 2;
 const CANOPY_W = Math.ceil(MAP.w * CANOPY_RES);
@@ -389,24 +369,14 @@ const CANOPY_RINGS: { r: Vec2[]; b: Box }[] = CANOPY.map((f) => {
   const r = ringOf(f).map(([x, y]): Vec2 => [(x - MAP.x) * CANOPY_RES, (y - MAP.y) * CANOPY_RES]);
   return { r, b: boxOf(r) };
 });
-export function canopy(v: View, season: Season = SUMMER, box: Box = [MAP.x, MAP.y, MAP.x + MAP.w, MAP.y + MAP.h]): Drawing {
-  // the piece: raster columns gx0..gx1-1 and rows gy0..gy1-1
-  const gx0 = Math.max(0, Math.floor((box[0] - MAP.x) * CANOPY_RES) - 4);
-  const gy0 = Math.max(0, Math.floor((box[1] - MAP.y) * CANOPY_RES) - 4);
-  const gx1 = Math.min(CANOPY_W, Math.ceil((box[2] - MAP.x) * CANOPY_RES) + 4);
-  const gy1 = Math.min(CANOPY_H, Math.ceil((box[3] - MAP.y) * CANOPY_RES) + 4);
-  const w = gx1 - gx0;
-  const h = gy1 - gy0;
-  if (w <= 0 || h <= 0) return null;
+export function canopy(v: View, season: Season = SUMMER): Drawing {
+  const w = CANOPY_W, h = CANOPY_H;
   const grow = 1.1 * CANOPY_RES;
-  const meetsPiece = (b: Box): boolean => !(b[3] + 3 < gy0 || b[1] - 3 > gy1 || b[2] + grow + 1 < gx0 || b[0] - grow - 1 > gx1);
-  if (!CANOPY_RINGS.some(({ b }) => meetsPiece(b))) return null;
-  const img = v.pixels({ key: "canopy-piece", width: w, height: h, deps: [gx0, gy0] }, ({ data }) => {
+  const img = v.pixels({ key: "canopy-piece", width: w, height: h }, ({ data }) => {
     const cover = new Uint8Array(w * h);
     for (const { r, b } of CANOPY_RINGS) {
-      if (!meetsPiece(b)) continue;
-      const y0 = Math.max(gy0, Math.max(0, Math.floor(b[1]) - 3));
-      const y1 = Math.min(gy1 - 1, Math.min(CANOPY_H - 1, Math.ceil(b[3]) + 3));
+      const y0 = Math.max(0, Math.floor(b[1]) - 3);
+      const y1 = Math.min(CANOPY_H - 1, Math.ceil(b[3]) + 3);
       for (let y = y0; y <= y1; y++) {
         const cy = y + 0.5;
         const xs: number[] = [];
@@ -418,9 +388,9 @@ export function canopy(v: View, season: Season = SUMMER, box: Box = [MAP.x, MAP.
         xs.sort((p, q) => p - q);
         for (let k = 0; k + 1 < xs.length; k += 2) {
           // grow each span by the old 2.2 px stroke's half width
-          const xa = Math.max(gx0, Math.max(0, Math.floor((xs[k] ?? 0) - grow)));
-          const xb = Math.min(gx1 - 1, Math.min(CANOPY_W - 1, Math.ceil((xs[k + 1] ?? 0) + grow)));
-          for (let x = xa; x <= xb; x++) cover[(y - gy0) * w + (x - gx0)] = 1;
+          const xa = Math.max(0, Math.floor((xs[k] ?? 0) - grow));
+          const xb = Math.min(CANOPY_W - 1, Math.ceil((xs[k + 1] ?? 0) + grow));
+          for (let x = xa; x <= xb; x++) cover[y * w + x] = 1;
         }
       }
     }
@@ -433,14 +403,11 @@ export function canopy(v: View, season: Season = SUMMER, box: Box = [MAP.x, MAP.
   // Note: /_content/map/notes/Seasons.doc.card
   const tint = CANOPY_TINT[season] ?? null;
   const op = CANOPY_OPACITY[season] ?? 1;
-  return v.at({ translate: [MAP.x + gx0 / CANOPY_RES, MAP.y + gy0 / CANOPY_RES], scale: 1 / CANOPY_RES }, tint === null ? v.place(img, 0, 0, { opacity: op }) : v.place(img, 0, 0, { opacity: op, tint }));
+  return v.at({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, tint === null ? v.place(img, 0, 0, { opacity: op }) : v.place(img, 0, 0, { opacity: op, tint }));
 }
 
 // `aboveAlleys` goes over the alleys, driveways and park paths and under the streets.
-// `box`: only the runs of each line that reach into it (a ground tile).
-// Note: /_content/map/notes/Performance.doc.card
-const RUN_PAD = 16; // past the widest sidewalk's half width
-export function streets(v: View, aboveAlleys: Drawing = null, box?: Box): Drawing {
+export function streets(v: View, aboveAlleys: Drawing = null): Drawing {
   const groups: { c: number; n: string; pts: Vec2[][] }[] = [];
   for (const lake of [false, true]) {
     for (const c of [2, 1, 0]) {
@@ -448,23 +415,20 @@ export function streets(v: View, aboveAlleys: Drawing = null, box?: Box): Drawin
       if (pts.length > 0) groups.push({ c, n: lake ? LAKE_ST : "", pts });
     }
   }
-  const runs = (lines: readonly (readonly Vec2[])[]): Vec2[][] => runsIn(lines, box, RUN_PAD).map((r) => r.pts);
   const alleys = STREET_PX.filter((s) => s.c === 3).map((s) => s.pts);
   const lakeSt = STREET_PX.filter((s) => s.n === LAKE_ST).map((s) => s.pts);
-  const inGroups = groups.map((g) => ({ ...g, runs: runs(g.pts) })).filter((g) => g.runs.length > 0);
   return [
     // Note: /_content/map/notes/Streets_and_Alleys.doc.card
     // alleys and driveways: concrete, a lighter gray than the asphalt streets
-    v.path(pathOf(runs(alleys), false), { stroke: "#aeb0b8", weight: 4.5, cap: "round", join: "round" }),
-    v.path(pathOf(runs(PATHS.map(ringOf)), false), { stroke: "#f6e2b3", weight: 3.4, cap: "round", join: "round" }),
+    v.path(pathOf(alleys, false), { stroke: "#aeb0b8", weight: 4.5, cap: "round", join: "round" }),
+    v.path(pathOf(PATHS.map(ringOf), false), { stroke: "#f6e2b3", weight: 3.4, cap: "round", join: "round" }),
     aboveAlleys,
-    inGroups.map((g) => v.path(pathOf(g.runs, false), { stroke: WALK, weight: walkW(g), cap: "round", join: "round" })),
-    inGroups.map((g) => v.path(pathOf(g.runs, false), { stroke: "#5f6175", weight: roadW(g) + 2.4, cap: "round", join: "round" })),
-    inGroups.map((g) => v.path(pathOf(g.runs, false), { stroke: ROAD, weight: roadW(g), cap: "round", join: "round" })),
+    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: WALK, weight: walkW(g), cap: "round", join: "round" })),
+    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: "#5f6175", weight: roadW(g) + 2.4, cap: "round", join: "round" })),
+    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: ROAD, weight: roadW(g), cap: "round", join: "round" })),
     // bridges over the Greenway: parapets along both sides of each street
     GREENWAY.map((g) => {
       const ring = ringOf(g);
-      if (!ringIn(ring, box)) return null;
       const near = boxOf(ring);
       return v.clip(ring, groups.map((gr) => gr.pts.map((pts) => {
         const off = (d: number): Vec2[] => pts.map((p, i) => {
@@ -474,17 +438,17 @@ export function streets(v: View, aboveAlleys: Drawing = null, box?: Box): Drawin
           return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
         });
         const w = walkW(gr) / 2;
-        // only the parts of each parapet over this trench (and this tile)
-        return [-w, w].map((d) => runsIn([off(d)], near, 4).filter((r) => box === undefined || runsIn([r.pts], box, RUN_PAD).length > 0).map((r) => v.path(pathOf([r.pts], false), { stroke: "#d8d2c4", weight: 2.4, cap: "round" })));
+        // only the parts of each parapet over this trench
+        return [-w, w].map((d) => runsIn(off(d), near, 4).map((r) => v.path(pathOf([r], false), { stroke: "#d8d2c4", weight: 2.4, cap: "round" })));
       })));
     }),
     // Lake Street: a double yellow centre line and dashed lanes
     // two narrow yellow lines with a small gap, about as wide as the lane dashes
-    v.path(pathOf(runs(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - 0.65]))), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
-    v.path(pathOf(runs(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + 0.65]))), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
-    dashedRuns(v, runsIn(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - LAKE_ROAD / 4])), box, RUN_PAD), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
-    dashedRuns(v, runsIn(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + LAKE_ROAD / 4])), box, RUN_PAD), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
-    [0, 1].map((c) => dashedRuns(v, runsIn(STREET_PX.filter((s) => s.c === c && s.n !== LAKE_ST).map((s) => s.pts), box, RUN_PAD), { stroke: "#ffd23f", weight: 1.4, dash: [6, 6] })),
+    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - 0.65])), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
+    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + 0.65])), false), { stroke: "#ffd23f", weight: 0.8, cap: "round", join: "round" }),
+    dashedRuns(v, lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - LAKE_ROAD / 4])), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
+    dashedRuns(v, lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + LAKE_ROAD / 4])), { stroke: "rgba(255,255,255,0.8)", weight: 0.9, dash: [5, 6] }),
+    [0, 1].map((c) => dashedRuns(v, STREET_PX.filter((s) => s.c === c && s.n !== LAKE_ST).map((s) => s.pts), { stroke: "#ffd23f", weight: 1.4, dash: [6, 6] })),
   ];
 }
 
@@ -1601,13 +1565,13 @@ function lot(v: View, r: Vec2[], seed: number): Drawing {
 }
 export const PARKING_PX: Vec2[][] = PARKING.map(ringOf);
 export const LAND_PX: Vec2[][] = LAND_COMMERCIAL.map(ringOf);
-export function lots(v: View, box?: Box): Drawing {
-  return LAND_PX.filter((r) => ringIn(r, box)).map((r) => v.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", weight: 0.8, dash: [3, 2] }));
+export function lots(v: View): Drawing {
+  return LAND_PX.map((r) => v.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", weight: 0.8, dash: [3, 2] }));
 }
 // The parking lots, drawn over the driveways and service roads that lead into them.
 // Note: /_content/map/notes/Parking.doc.card
-export function parkingLots(v: View, box?: Box): Drawing {
-  return [frontage(v, box), PARKING_PX.map((r, i) => (ringIn(r, box) ? lot(v, r, i) : null))];
+export function parkingLots(v: View): Drawing {
+  return [frontage(v), PARKING_PX.map((r, i) => lot(v, r, i))];
 }
 // Midtown Global Market's Lake Street front is all wide sidewalk (no grass),
 // and in front of the old hotel next to it (2901 Chicago Ave, closed since
@@ -1618,13 +1582,13 @@ export function parkingLots(v: View, box?: Box): Drawing {
 const MGM_BLD = BLDS.find((b) => b.sp === "midtown");
 const HOTEL_BLD = BLDS.find((b) => b.i === 106);
 const HOTEL_LOT: Vec2[] = HOTEL_BLD ? [[63, HOTEL_BLD.box[3] + 2], [140.5, HOTEL_BLD.box[3] + 2], [140.5, 500.5], [63, 500.5]] : [];
-function frontage(v: View, box?: Box): Drawing {
+function frontage(v: View): Drawing {
   const plaza: Vec2[] = MGM_BLD ? [[MGM_BLD.box[0] - 5, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] + 5.4], [MGM_BLD.box[0] - 5, MGM_BLD.box[3] + 5.4]] : [];
   const joints: PathCommand[] = [];
   if (plaza.length === 4) for (let x = plaza[0]![0] + 3; x < plaza[1]![0]; x += 3.2) joints.push(["move", x, plaza[0]![1]], ["line", x, plaza[2]![1]]);
   return [
-    HOTEL_LOT.length > 2 && ringIn(HOTEL_LOT, box) && lot(v, HOTEL_LOT, 106),
-    plaza.length > 2 && ringIn(plaza, box) && [v.polygon(plaza, { fill: WALK }), v.clip(plaza, v.path(joints, { stroke: "rgba(170,160,140,0.35)", weight: 0.25 }))],
+    HOTEL_LOT.length > 2 && lot(v, HOTEL_LOT, 106),
+    plaza.length > 2 && [v.polygon(plaza, { fill: WALK }), v.clip(plaza, v.path(joints, { stroke: "rgba(170,160,140,0.35)", weight: 0.25 }))],
   ];
 }
 
@@ -1712,13 +1676,11 @@ export function brtPlace(b: { x: number; y: number }): { x: number; y: number; v
   const side = (p[0] - best.q[0]) < -0.3 ? -1 : 1;
   return { x: best.q[0] + side * (best.w / 2 + 2.8), y: p[1], vert: true, side };
 }
-// `box`: only the stops that reach into it (a tile)
-export function furniture(v: View, box?: Box): Drawing {
+export function furniture(v: View): Drawing {
   // stop signs: stopSigns() in street-live-tea.ts, one per intersection
   const bstops = BUS_STOPS_ALL.map((b) => {
     const [x, y] = toPx(b.x / 2, b.y / 2);
     if (!inMap([x, y], -6)) return null;
-    if (!meets([x, y, x, y], box, 24)) return null;
     // the Metro Transit "T": a red disc with a white T
     const tMark = (cx: number, cy: number, r: number): Drawing => [
       v.circle(cx, cy, r, { fill: "#e4202e", stroke: "#ffffff", weight: r * 0.22 }),

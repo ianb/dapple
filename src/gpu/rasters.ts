@@ -161,7 +161,7 @@ export class RasterCache {
     if (t !== undefined) t.peaks = a.peaks;
   }
 
-  /** Drop a kept tile now (a still mesh layer whose placement moved, mesh-still.ts). */
+  /** Drop a kept tile now (a still mesh layer whose placement moved, placement-cache.ts). */
   forget(version: PictureVersion, key: string): void {
     this.#drop(version, key);
   }

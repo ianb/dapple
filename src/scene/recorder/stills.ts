@@ -8,6 +8,7 @@
 // the outputs that are not drawing), and `v.noise` uses seed 0.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Picture, PlaceOptions, StillDecl, StillsDecl, Vec2, View } from "../../core/tea.js";
+import { childLists } from "../nodes.js";
 import type { PictureVersion, PlaceNode, SceneNode } from "../nodes.js";
 import { DEFAULT_PAPER } from "../nodes.js";
 import { recordPicture } from "./picture-calls.js";
@@ -56,9 +57,10 @@ function heldNameOrText(nodes: readonly SceneNode[]): string | undefined {
   for (const n of nodes) {
     if (n.kind === "text") return `text ${JSON.stringify(n.content.slice(0, 24))}`;
     if ((n.kind === "shape" || n.kind === "at" || n.kind === "group" || n.kind === "place") && n.name !== undefined) return `the name "${n.name}"`;
-    const inner = n.kind === "at" || n.kind === "group" || n.kind === "clip" ? n.children : n.kind === "mask" ? [...n.mask, ...n.body] : n.kind === "place" && n.picture.kind === "picture" ? n.picture.children : [];
-    const found = heldNameOrText(inner);
-    if (found !== undefined) return found;
+    for (const list of childLists(n, { mask: "both", pictures: true })) {
+      const found = heldNameOrText(list);
+      if (found !== undefined) return found;
+    }
   }
   return undefined;
 }

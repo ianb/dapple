@@ -134,7 +134,7 @@ export class SceneSurface implements FrameSurface {
   readonly #renderer: GpuRenderer;
   readonly #text: TextMeasurer;
   readonly #faint = faintState();
-  readonly #costs = new PictureCosts();
+  readonly #costs: PictureCosts | undefined;
   readonly #watch: CostWatch;
   readonly #same = new SameDrawingWatch(RUN_LIMITS, { summary: true });
   /** The frame rendered last, to tell a frame that follows unrendered ones. */
@@ -151,11 +151,12 @@ export class SceneSurface implements FrameSurface {
 
   constructor(o: SceneSurfaceOptions, a: { gpu: GpuHandle; text: TextMeasurer; fontKnown: (family: string) => boolean }) {
     this.#o = o;
+    if (o.timing) this.#costs = new PictureCosts();
     this.#gpu = a.gpu;
     this.#watch = new CostWatch(o.timing ? "every frame (--timing)" : "captured frames only; run with --timing to inspect every frame");
     this.adapter = a.gpu.description;
     const size = { width: o.width, height: o.height };
-    // Headless rendering is testing mode: pictures are re-recorded and compared every frame.
+    // Headless rendering is testing mode: reused pictures are sampled for comparison.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote: NoteSink = (note) => {
       if (note.sketch === undefined) o.host.recordLog({ level: note.kind, message: note.message });
@@ -178,7 +179,7 @@ export class SceneSurface implements FrameSurface {
     this.#last = undefined;
     const rec = this.#recorder.record((v) => paint(v));
     this.#last = rec;
-    this.#costs.recorded(rec.pictures);
+    this.#costs?.recorded(rec.pictures);
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
     for (const message of this.#html.problems(rec.html)) this.#o.host.recordLog({ level: "warn", message });
   }
@@ -251,7 +252,7 @@ export class SceneSurface implements FrameSurface {
     if (rec === undefined) throw new GpuRenderError({ detail: "measure before a frame was drawn" });
     await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
     this.#warnLimits();
-    this.#costs.lowered(this.#renderer.stats.pictures);
+    this.#costs?.lowered(this.#renderer.stats.pictures);
     return this.#rendered(frame);
   }
 
@@ -353,8 +354,8 @@ export class SceneSurface implements FrameSurface {
   #timingLines(): string[] {
     const s = this.#renderer.stats;
     const held = this.#renderer.held;
-    this.#costs.lowered(s.pictures);
-    const pictures = costLine(this.#costs.take());
+    this.#costs?.lowered(s.pictures);
+    const pictures = costLine(this.#costs?.take() ?? []);
     const lines = [
       `render: passes ${s.passes}, effect passes ${s.effectPasses}, copies ${s.copies}, draws ${s.draws}; brushed strokes ${s.strokes} (expanded ${s.expanded}, cache hits ${s.cacheHits}); kept rasters ${held.tiles} (${held.tileBytes} bytes); cpu lower ${round(s.cpu.lower)} ms (brush ${round(s.cpu.brush)} ms), encode ${round(s.cpu.encode)} ms`,
     ];

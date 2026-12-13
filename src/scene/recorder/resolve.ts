@@ -3,7 +3,7 @@
 // the paper scope, the lit groups around it, mask artwork, and the canvas or
 // picture box. It runs the effects-scale check, the light warnings, testing
 // mode's off-canvas and text checks, the faint-mark sites and the
-// placement-scale and picture-paper hints, lays `keepInside` text out under
+// picture-paper hint, lays `keepInside` text out under
 // its transform, gives brushed strokes and effects the paper of their scope,
 // and replaces each paper scope with its children. A node comes back as it was
 // unless one of these changed it; a container whose children changed comes
@@ -16,6 +16,7 @@ import type { CallSite } from "../call-site.js";
 import { UnsupportedCallError } from "../errors.js";
 import { axisMap, axisScales, mul, roundBlur } from "../mat.js";
 import type { Effects } from "../../core/tea.js";
+import { childLists } from "../nodes.js";
 import type { Mat, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import { holdsName, nameOf } from "../hit/walk.js";
 import { nodeName, versionName } from "../outline/describe.js";
@@ -66,25 +67,12 @@ const NO_SITE: CallSite = { line: undefined };
 /** Whether resolved nodes hold a brushed stroke, a shape with effects or a group with effects that draws on `paper`. */
 function readsPaper(nodes: readonly SceneNode[], paper: PaperSettings): boolean {
   return nodes.some((n) => {
-    switch (n.kind) {
-      case "shape": {
-        const { brush, effectsPaper } = n.style;
-        return (brush !== undefined && sameData(brush.paper, paper)) || (effectsPaper !== undefined && sameData(effectsPaper, paper));
-      }
-      case "group":
-        return (n.effects !== undefined && sameData(n.paper, paper)) || readsPaper(n.children, paper);
-      case "at":
-      case "clip":
-        return readsPaper(n.children, paper);
-      case "mask":
-        return readsPaper(n.mask, paper) || readsPaper(n.body, paper);
-      case "place":
-      case "text":
-      case "light":
-      case "background":
-      case "debug":
-        return false;
+    if (n.kind === "shape") {
+      const { brush, effectsPaper } = n.style;
+      return (brush !== undefined && sameData(brush.paper, paper)) || (effectsPaper !== undefined && sameData(effectsPaper, paper));
     }
+    if (n.kind === "group" && n.effects !== undefined && sameData(n.paper, paper)) return true;
+    return childLists(n, { mask: "both", pictures: false }).some((list) => readsPaper(list, paper));
   });
 }
 
@@ -283,7 +271,6 @@ export class Resolver {
     const matrix = mul(ctx.matrix, [1, 0, 0, 1, n.x, n.y]);
     if (v.kind === "picture" && !ctx.inMask) audit.text.placed(v.children, matrix);
     if (ctx.picture === undefined && !ctx.inMask && !(ctx.lit > 0 && (n.material?.castsShadow ?? false) !== false)) audit.offCanvas.place(`place ${versionName(v)}`, { version: v, matrix, site });
-    if (ctx.picture === undefined && v.kind === "picture") this.#d.notes.placed(v, { matrix: ctx.matrix, line: site?.line });
     // Only nodes drawn on the picture's own paper: one in a paper scope of the body has the paper its sketch chose.
     if (ctx.scoped === true && v.kind === "picture" && !sameData(v.paper, ctx.paper) && readsPaper(v.children, v.paper)) {
       this.#d.notes.hintAt(`paper ${v.key}`, { message: `picture "${v.key}" keeps its own paper (its paper option, default the default paper) but is placed inside a v.paper scope with other paper; to draw it on that paper, pass the same settings as the picture's paper option`, line: site?.line });

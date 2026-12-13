@@ -6,8 +6,7 @@
 // same size at every zoom.
 import type { Drawing, Vec2, View } from "@ianb/dapple";
 import { GREENWAY_TRAIL } from "./powderhorn-data-tea.js";
-import { BLDS, LINE, STREET_PX, meets, toPx } from "./street-art-tea.js";
-import type { Box } from "./street-art-tea.js";
+import { BLDS, LINE, STREET_PX, toPx } from "./street-art-tea.js";
 import type { Bld } from "./street-art-tea.js";
 import { MURALS } from "./street-murals-tea.js";
 import type { Mural } from "./street-murals-tea.js";
@@ -85,11 +84,9 @@ export const muralById = (id: string): Mural | undefined => MURALS.find((m) => m
 // The subtle view: a band of the mural's colours along its wall's top edge.
 // Two murals on one wall share it, side by side.
 // Note: /_content/map/notes/Murals.doc.card
-// `box`: only the walls that reach into it (a tile)
-export function muralBands(v: View, box?: Box): Drawing {
+export function muralBands(v: View): Drawing {
   const byWall = new Map<string, Wall[]>();
   for (const w of WALLS) {
-    if (!meets([Math.min(w.a[0], w.c[0]), Math.min(w.a[1], w.c[1]), Math.max(w.a[0], w.c[0]), Math.max(w.a[1], w.c[1])], box, 4)) continue;
     const k = `${w.a.join(",")}|${w.c.join(",")}`;
     byWall.set(k, [...(byWall.get(k) ?? []), w]);
   }

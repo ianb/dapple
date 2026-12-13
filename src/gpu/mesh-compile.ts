@@ -14,15 +14,16 @@
 // list's own coordinates: triangles, a paint table, and commands in paint
 // order. Chunk boundaries change no pixel: chunks draw in order in the same
 // batches.
-import type { Box } from "../scene/bounds.js";
+import { pad, type Box } from "../scene/box.js";
 import { inkBox } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
-import { IDENTITY, det, maxScale, mul } from "../scene/mat.js";
+import { IDENTITY, det, maxScale, mul, transformPoints } from "../scene/mat.js";
+import { childLists } from "../scene/nodes.js";
 import type { Geom, Mat, PictureVersion, PlaceNode, SceneNode, ShapeNode } from "../scene/nodes.js";
 import type { ClipMemo, Tris } from "./mesh-geometry.js";
 import type { Chunk, Cmd } from "./mesh-builder.js";
 import { Builder } from "./mesh-builder.js";
-import { clipRing, fillTris, strokeTris, under } from "./mesh-geometry.js";
+import { clipRing, fillTris, strokeTris } from "./mesh-geometry.js";
 
 /** The coarsest flattening step, in device px per unit. */
 export const MIN_STEP = 8;
@@ -63,7 +64,7 @@ const sizes = new WeakMap<SceneNode, number>();
 function sizeOf(n: SceneNode): number {
   const hit = sizes.get(n);
   if (hit !== undefined) return hit;
-  const kids = n.kind === "at" || n.kind === "group" || n.kind === "clip" ? n.children : [];
+  const [kids = []] = childLists(n, { mask: "skip", pictures: false });
   const size = 1 + kids.reduce((a, c) => a + sizeOf(c), 0);
   sizes.set(n, size);
   return size;
@@ -129,7 +130,8 @@ function clipDepth(nodes: readonly SceneNode[]): number {
   for (const n of nodes) {
     let d = depths.get(n);
     if (d === undefined) {
-      d = n.kind === "clip" ? 1 + clipDepth(n.children) : n.kind === "at" || n.kind === "group" ? clipDepth(n.children) : n.kind === "place" && n.picture.kind === "picture" ? clipDepth(n.picture.children) : 0;
+      const [list] = childLists(n, { mask: "skip", pictures: true });
+      d = list === undefined ? 0 : clipDepth(list) + (n.kind === "clip" ? 1 : 0);
       depths.set(n, d);
     }
     most = Math.max(most, d);
@@ -148,7 +150,8 @@ function programOf(list: readonly SceneNode[]): Program | string {
 /** Why some node under `nodes` keeps the picture on the tile path (the first met), or undefined. */
 function check(nodes: readonly SceneNode[]): string | undefined {
   for (const n of nodes) {
-    const why = refusal(n) ?? (n.kind === "at" || n.kind === "group" || n.kind === "clip" ? check(n.children) : undefined);
+    const [list] = childLists(n, { mask: "skip", pictures: false });
+    const why = refusal(n) ?? (list === undefined ? undefined : check(list));
     if (why !== undefined) return why;
     if (n.kind === "place" && n.picture.kind === "picture") {
       const p = versionProgram(n.picture);
@@ -159,7 +162,7 @@ function check(nodes: readonly SceneNode[]): string | undefined {
 }
 
 /** Whether `inkBox` can miss ink in this node: a background (fills the placed picture's box), text (bearings) or a placement (its translation snaps on the device). */
-const unbounded = (n: SceneNode): boolean => n.kind === "background" || n.kind === "text" || n.kind === "place" || ((n.kind === "at" || n.kind === "group" || n.kind === "clip") && n.children.some(unbounded));
+const unbounded = (n: SceneNode): boolean => n.kind === "background" || n.kind === "text" || n.kind === "place" || childLists(n, { mask: "skip", pictures: false }).some((list) => list.some(unbounded));
 
 const boxOfNodes = (nodes: readonly SceneNode[]): Box | undefined => (nodes.some(unbounded) ? undefined : (inkBox(nodes) ?? undefined));
 
@@ -269,7 +272,7 @@ interface Ctx {
 function left(nodes: readonly SceneNode[]): Extract<Cmd, { k: "left" }> {
   const ink = inkBox(nodes);
   const grow = Math.max(4, ...textSizes(nodes).map((s) => s / 2));
-  return { k: "left", nodes, box: ink === null ? undefined : { x0: ink.x0 - grow, y0: ink.y0 - grow, x1: ink.x1 + grow, y1: ink.y1 + grow } };
+  return { k: "left", nodes, box: ink === null ? undefined : pad(ink, grow) };
 }
 
 const textSizes = (nodes: readonly SceneNode[]): number[] => nodes.flatMap((n) => (n.kind === "text" ? [n.size + (n.halo?.width ?? 0)] : n.kind === "at" || n.kind === "clip" || n.kind === "group" ? textSizes(n.children).map((s) => s * (n.kind === "at" ? maxScale(n.matrix) : 1)) : []));
@@ -336,7 +339,7 @@ function node(...[n, a]: [SceneNode, Emit]): void {
       }
       const paint = b.imagePaint(m, n.opacity);
       if (paint === undefined) return;
-      const quad = { pts: under(m, [0, 0, v.width, 0, v.width, v.height, 0, v.height]), off: undefined, idx: [0, 1, 2, 0, 2, 3] };
+      const quad = { pts: transformPoints(m, [0, 0, v.width, 0, v.width, v.height, 0, v.height]), off: undefined, idx: [0, 1, 2, 0, 2, 3] };
       const r = b.alone([quad], paint);
       b.cmd({ k: "image", first: r.first, count: r.count, box: r.box, image: v, m });
       return;

@@ -2,7 +2,7 @@
 import type { Drawing, PathCommand, Picture, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { ISLET, LAKE } from "./powderhorn-data-tea.js";
-import { BLDS, LINE, MAP, STREET_PX, boxOf, meets, toPx, windowSpots } from "./street-art-tea.js";
+import { BLDS, LINE, MAP, STREET_PX, meets, toPx, windowSpots } from "./street-art-tea.js";
 import type { Box } from "./street-art-tea.js";
 import type { Bus, Car, Kind, Person } from "./street-sim-logic-tea.js";
 import { EDGES, LINES, NODES, SIGNAL_NODES, lightAt } from "./street-sim-logic-tea.js";
@@ -282,9 +282,8 @@ export const STOP_SIGNS: Vec2[] = [...ALLWAY_NODES].flatMap((i) => {
   if (kept.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 30)) return kept;
   return [...kept, p];
 }, []);
-// `box`: only the signs that reach into it (a tile)
-export function stopSigns(v: View, box?: Box): Drawing {
-  return STOP_SIGNS.filter(([x, y]) => meets([x, y, x, y], box, 10)).map(([x, y]) => {
+export function stopSigns(v: View): Drawing {
+  return STOP_SIGNS.map(([x, y]) => {
     const oct = Array.from({ length: 8 }, (_, j): Vec2 => [x + Math.cos(Math.PI / 8 + (j * Math.PI) / 4) * 2.2, y - 6 + Math.sin(Math.PI / 8 + (j * Math.PI) / 4) * 2.2]);
     return [v.line(x, y - 4, x, y + 0.5, { stroke: "#7a7a80", weight: 0.7 }), v.polygon(oct, { fill: "#d7263d", stroke: "#ffffff", weight: 0.5 })];
   });
@@ -292,14 +291,13 @@ export function stopSigns(v: View, box?: Box): Drawing {
 
 // ── night ────────────────────────────────────────────────────────────────────
 
-const LAMPS_ALL = (() => {
+const lamps = (() => {
   const mapped: Vec2[] = [];
   for (let k = 0; k < CITY_LIGHTS.length; k += 2) mapped.push(toPx((CITY_LIGHTS[k] ?? 0) / 2, (CITY_LIGHTS[k + 1] ?? 0) / 2));
   for (let k = 0; k < LAMP_PTS.length; k += 2) {
     const p = toPx((LAMP_PTS[k] ?? 0) / 2, (LAMP_PTS[k + 1] ?? 0) / 2);
     if (!mapped.some((q) => Math.abs(q[0] - p[0]) < 4 && Math.abs(q[1] - p[1]) < 4)) mapped.push(p);
   }
-  const real = mapped.filter((p) => p[0] > MAP.x && p[0] < MAP.x + MAP.w && p[1] > MAP.y && p[1] < MAP.y + MAP.h).length;
   const out = [...mapped];
   for (const s of STREET_PX) {
     if (s.c > 2) continue;
@@ -321,16 +319,12 @@ const LAMPS_ALL = (() => {
       acc = (acc + L) % 46;
     }
   }
-  return { out, real };
+  return out;
 })();
-const lamps: Vec2[] = LAMPS_ALL.out;
-export const LAMP_COUNT = lamps.length;
-export const MAPPED_LAMPS = LAMPS_ALL.real;
 
 // The night's lights: lamps, lit windows and the lamps' reflections in the lake.
-// `box`: only those that reach into it (a night tile).
 // Note: /_content/map/notes/Performance.doc.card
-export function nightLights(v: View, box?: Box): Drawing {
+export function nightLights(v: View): Drawing {
   const lake = Array.from({ length: LAKE.length >> 1 }, (_, k): Vec2 => toPx((LAKE[k * 2] ?? 0) / 2, (LAKE[k * 2 + 1] ?? 0) / 2));
   const islet = Array.from({ length: ISLET.length >> 1 }, (_, k): Vec2 => toPx((ISLET[k * 2] ?? 0) / 2, (ISLET[k * 2 + 1] ?? 0) / 2));
   const lakeC: Vec2 = [lake.reduce((a, p) => a + p[0], 0) / lake.length, lake.reduce((a, p) => a + p[1], 0) / lake.length];
@@ -338,20 +332,17 @@ export function nightLights(v: View, box?: Box): Drawing {
   const wins: PathCommand[] = [];
   for (const b of BLDS) {
     if (hash(b.i, 41) > (b.kind === 0 ? 0.45 : 0.7)) continue;
-    if (!meets([b.box[0], b.box[1] - b.h, b.box[2], b.box[3]], box, 2)) continue;
     for (const [x, y] of windowSpots(b)) {
       if (hash(x, y, 42) > 0.6) continue;
       wins.push(["move", x - 1, y - 1], ["line", x + 1, y - 1], ["line", x + 1, y + 1], ["line", x - 1, y + 1], ["close"]);
     }
   }
-  const near = lamps.filter(([x, y]) => meets([x, y, x, y], box, 17));
-  const atLake = meets(boxOf(lake), box, 30);
   return [
-    near.map(([x, y]) => v.circle(x, y, 16, { fill: v.radialGradient(x, y, 16, [[0, "rgba(255,214,140,0.55)"], [0.45, "rgba(255,190,110,0.22)"], [1, "rgba(255,190,110,0)"]]) })),
-    near.map(([x, y]) => v.circle(x, y, 1.1, { fill: "#fff4c8" })),
+    lamps.map(([x, y]) => v.circle(x, y, 16, { fill: v.radialGradient(x, y, 16, [[0, "rgba(255,214,140,0.55)"], [0.45, "rgba(255,190,110,0.22)"], [1, "rgba(255,190,110,0)"]]) })),
+    lamps.map(([x, y]) => v.circle(x, y, 1.1, { fill: "#fff4c8" })),
     v.path(wins, { fill: "#ffd27a" }),
     // reflections of the shore lights on the lake
-    atLake && v.clip(lake, [
+    v.clip(lake, [
       shoreLights.map(([x, y]) => {
         const ty = y + (lakeC[1] - y) * 0.15 + 6;
         return v.ellipse(x, ty + 8, 1.6, 9, { fill: v.linearGradient(x, ty, x, ty + 18, [[0, "rgba(255,210,130,0.6)"], [1, "rgba(255,210,130,0)"]]) });

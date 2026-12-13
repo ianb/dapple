@@ -72,6 +72,7 @@ export interface FigureOptions {
   readonly gpu?: FigureGpu;
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
+  readonly collectPictureCosts?: boolean;
   /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3; needs no WebGPU). */
   readonly renderer?: "gpu" | "svg";
 }
@@ -119,6 +120,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     lease: a.lease,
     onError: a.report,
     costWarnings: opts.costWarnings === true,
+    collectPictureCosts: opts.collectPictureCosts === true,
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(opts.module.stills === undefined ? {} : { stills: opts.module.stills }),
     ...(opts.under === undefined ? {} : { stillImages: opts.under.images, onUnder: opts.under.submitted }),
@@ -134,6 +136,7 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
   const gpu = opts.gpu ?? {};
   return new SvgSurface({
     costWarnings: opts.costWarnings === true,
+    collectPictureCosts: opts.collectPictureCosts === true,
     canvas,
     size: opts.size,
     ratio: opts.ratio,

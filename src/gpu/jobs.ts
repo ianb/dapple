@@ -14,19 +14,10 @@ import type { PaintRec } from "./paint.js";
 import type { MarkPeak } from "./peaks.js";
 import type { Source } from "./work.js";
 import type { MeshDraws } from "./mesh-pass.js";
+import { inter, noPixels as isEmpty, pad, type Box as R } from "../scene/box.js";
 
-export interface R {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
-
-export const EMPTY: R = { x0: 0, y0: 0, x1: 0, y1: 0 };
-export const isEmpty = (r: R): boolean => r.x1 <= r.x0 || r.y1 <= r.y0;
-export const inter = (a: R, b: R): R => ({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
-export const union = (a: R, b: R): R => (isEmpty(a) ? b : isEmpty(b) ? a : { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
-export const pad = (a: R, p: number): R => ({ x0: a.x0 - p, y0: a.y0 - p, x1: a.x1 + p, y1: a.y1 + p });
+export { inter, isEmpty, pad, type R };
+export { EMPTY_PIXELS as EMPTY, pixelUnion as union } from "../scene/box.js";
 export const widthOf = (r: R): number => r.x1 - r.x0;
 export const heightOf = (r: R): number => r.y1 - r.y0;
 

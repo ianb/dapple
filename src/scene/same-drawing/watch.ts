@@ -8,6 +8,7 @@
 // costly as walking the scene once or twice.
 import { sameData } from "../recorder/view.js";
 import { FieldTally, modelDiff } from "./model-diff.js";
+import { childLists } from "../nodes.js";
 import type { Scene, SceneNode } from "../nodes.js";
 
 /**
@@ -43,7 +44,7 @@ function ownWeight(node: SceneNode): number {
 /** Nodes plus glyphs plus outline points: a rough size of what `draw` built and the recorder checked. */
 function weight(nodes: readonly SceneNode[]): number {
   let n = 0;
-  for (const node of nodes) n += ownWeight(node) + nodeLists(node).reduce((m, [, inner]) => m + weight(inner), 0);
+  for (const node of nodes) n += ownWeight(node) + childLists(node, { mask: "both", pictures: false }).reduce((m, inner) => m + weight(inner), 0);
   return n;
 }
 
@@ -56,8 +57,10 @@ function quoted(text: string): string {
 function firstText(nodes: readonly SceneNode[]): string | undefined {
   for (const node of nodes) {
     if (node.kind === "text") return node.content;
-    const inner = node.kind === "mask" ? firstText(node.body) : "children" in node ? firstText(node.children) : undefined;
-    if (inner !== undefined) return inner;
+    for (const list of childLists(node, { mask: "body", pictures: false })) {
+      const inner = firstText(list);
+      if (inner !== undefined) return inner;
+    }
   }
   return undefined;
 }
@@ -117,12 +120,6 @@ function own(node: SceneNode): object {
   return "children" in node ? { ...node, children: undefined } : node;
 }
 
-/** The node lists inside a node, each with its path suffix. */
-function nodeLists(node: SceneNode): [string, readonly SceneNode[]][] {
-  if (node.kind === "mask") return [["/m", node.mask], ["/b", node.body]];
-  return "children" in node ? [["", node.children]] : [];
-}
-
 /**
  * `now`'s weight when it equals `before` exactly, else undefined; meanwhile, its largest subtrees equal to the one at
  * the same path (child indexes) in `before` are pushed onto `out`. One pass, bottom up: each node is compared and
@@ -131,13 +128,14 @@ function nodeLists(node: SceneNode): [string, readonly SceneNode[]][] {
 function unchanged(pair: { before: SceneNode; now: SceneNode; path: string }, out: [string, Part][]): number | undefined {
   const { before, now, path } = pair;
   if (before.kind !== now.kind) return undefined;
-  const lists = nodeLists(now);
-  const was = nodeLists(before);
+  const lists = childLists(now, { mask: "both", pictures: false });
+  const was = childLists(before, { mask: "both", pictures: false });
   const start = out.length;
   let same = sameData(own(before), own(now));
   let w = ownWeight(now);
-  for (const [i, [suffix, nodes]] of lists.entries()) {
-    const old = was[i]?.[1] ?? [];
+  for (const [i, nodes] of lists.entries()) {
+    const suffix = now.kind === "mask" ? (i === 0 ? "/m" : "/b") : "";
+    const old = was[i] ?? [];
     if (old.length !== nodes.length) same = false;
     for (let k = 0; k < Math.min(old.length, nodes.length); k++) {
       const b = old[k];

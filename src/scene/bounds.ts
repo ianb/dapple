@@ -9,15 +9,9 @@ import { arcSweep } from "./geometry/flatten.js";
 import { brushGrowth } from "./brush-reach.js";
 import { det, matrixOf, maxScale, mul, snapPlacement } from "./mat.js";
 import type { Geom, Mat, PictureVersion, PixelsVersion, SceneNode, ShapeStyle } from "./nodes.js";
+import { EMPTY, isEmpty, pad, union, type Box } from "./box.js";
 
-export interface Box {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
-
-const EMPTY: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+export type { Box } from "./box.js";
 
 export function boxOf(points: readonly (readonly [number, number])[]): Box {
   let x0 = Infinity;
@@ -32,9 +26,6 @@ export function boxOf(points: readonly (readonly [number, number])[]): Box {
   }
   return { x0, y0, x1, y1 };
 }
-
-const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
-const pad = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 
 /**
  * `b` under `m`: the box around its four corners, each corner summed as `apply` sums it (so a corner that adds
@@ -153,7 +144,7 @@ export function versionBox(v: PictureVersion | PixelsVersion): Box | undefined {
  */
 export function inkBox(nodes: readonly SceneNode[], ground?: Box): Box | null {
   const box = nodesBox(nodes, { m: [1, 0, 0, 1, 0, 0], ground: ground ?? EMPTY, own: true }) ?? EMPTY;
-  return box.x0 > box.x1 || box.y0 > box.y1 ? null : box;
+  return isEmpty(box) ? null : box;
 }
 
 const reached = new WeakMap<PictureVersion, Map<string, Box>>();

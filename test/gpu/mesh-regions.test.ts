@@ -8,7 +8,7 @@ import type { Program } from "../../src/gpu/mesh-compile.js";
 import { chunkClipsFit, versionProgram, visitRuns } from "../../src/gpu/mesh-compile.js";
 import { ringsTris } from "../../src/gpu/mesh-fill.js";
 import { resolveSize } from "../../src/gpu/mesh-pass.js";
-import { StillLayers } from "../../src/gpu/mesh-still.js";
+import { PlacementCache } from "../../src/gpu/placement-cache.js";
 import { RasterCache } from "../../src/gpu/rasters.js";
 import type { SceneNode } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
@@ -165,7 +165,7 @@ test("compact layer saves are bounded per frame and in total until the placement
     Array.from({ length: 32 }, (_, i) => v.circle(i, 0, 2, { fill: "#888" }))), 0, 0)).scene.children;
   assert.ok(node?.kind === "place" && node.picture.kind === "picture");
   const version = node.picture;
-  const still = new StillLayers();
+  const still = new PlacementCache();
   // eslint-disable-next-line no-restricted-syntax -- no device calls before texture allocation
   const rasters = new RasterCache({} as GPUDevice, { enabled: true, tile: undefined, turns: undefined });
   const rect = { x0: 0, y0: 0, x1: 128, y1: 128 };

@@ -7,7 +7,7 @@ import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, Picture, PlaceOptions, View } from "../../src/core/tea.js";
 import { sceneOutline } from "../../src/scene/outline/describe.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import { dataKey, sameData } from "../../src/scene/recorder/pictures.js";
+import { dataKey, PictureTable, REUSE_WINDOW, sameData } from "../../src/scene/recorder/pictures.js";
 import { createCanvas } from "@napi-rs/canvas";
 import type { Ctx2D } from "../../src/core/ctx2d.js";
 import { colorsFrom } from "../../src/scene/colors.js";
@@ -410,4 +410,17 @@ test("a nested pixels version in a live picture is still audited after the first
     seen.push(...stale.record(drawStale).warnings);
   }
   assert.ok(seen.some((w) => /pixels "big" filled differently/.test(w)), seen.join("\n"));
+});
+
+test("a frame without a new version breaks the churn run for that key", () => {
+  const table = new PictureTable();
+  let id = 0;
+  function frame(key: string): number | undefined {
+    table.beginFrame();
+    return table.add({ kind: "pixels", key, width: 1, height: 1, data: new Uint8Array(4), deps: [id++] });
+  }
+  for (let i = 0; i < REUSE_WINDOW + 2; i++) assert.equal(frame("bar"), undefined);
+  frame("other");
+  for (let i = 0; i < REUSE_WINDOW + 2; i++) assert.equal(frame("bar"), undefined);
+  assert.equal(frame("bar"), REUSE_WINDOW + 3);
 });

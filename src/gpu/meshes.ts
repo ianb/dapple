@@ -11,8 +11,8 @@ import { MeshPass } from "./mesh-pass.js";
 import type { RasterCache } from "./rasters.js";
 import type { ImageCache } from "./images.js";
 import { MeshPlacer } from "./mesh-place.js";
-import type { PlacerMemo } from "./mesh-still.js";
-import { placerMemo } from "./mesh-still.js";
+import type { PlacerMemo } from "./placement-cache.js";
+import { placerMemo } from "./placement-cache.js";
 
 export class Meshes {
   readonly #pass: MeshPass;
@@ -47,7 +47,7 @@ export class Meshes {
     return [...(this.#placer?.cells ?? [])];
   }
 
-  /** The frame's counts: placements drawn from meshes (`still` of them from kept layers, mesh-still.ts), chunks compiled, bytes uploaded. */
+  /** The frame's counts: placements drawn from meshes (`still` of them from kept layers, placement-cache.ts), chunks compiled, bytes uploaded. */
   get stats(): { placements: number; still: number; compiled: number; uploaded: number } {
     return { placements: this.#placer?.stats.placements ?? 0, still: this.#placer?.stats.still ?? 0, compiled: this.#cache.compiled, uploaded: this.#cache.uploaded };
   }

@@ -197,17 +197,17 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   blur near a tile edge) is kept as one raster over the tiles it can be seen
   in;
 - a turned picture's canonical layer (`scene/turns.ts`, `gpu/turns.ts`). A
-  placement outside any picture's recording whose device linear part `L` is
+  raster placement outside any picture's recording whose device linear part `L` is
   not `s·I` for a ladder scale `s = ratio · 2^(k/4)` draws the whole picture
   once at `C = s·I`, `s` the smallest step at or above `L`'s larger singular
   value, over a fixed region (a conservative box of everything it draws or reads
   at `C`, nested pictures under their composed transforms and mask artwork
   included, rounded out and padded), and composites it through `L·C⁻¹` with bilinear sampling. When no
   step is within 2:1 of the smaller singular value, the layer would pass 4096
-  device px a side or 8 M px, or the frame's turned layers (each placed one,
+  device px a side or 8 M px, or the frame's turned and fixed layers (each placed one,
   kept or not: its texture, pooled working storage by size, and smear
-  buffers) would pass 64 MB, the placement
-  draws at `L` as above. Effects inside run at `C`: shadow offsets round, σ
+  buffers) would exceed the lesser of 128 MiB and 16 RGBA canvas backing
+  stores, the placement draws at `L` as above. Effects inside run at `C`: shadow offsets round, σ
   caps apply and blur resolution is chosen there, and a wash, hatching or
   smear reads the whole fixed region; nested placements snap in `C`'s raster;
   a skew within 2:1 that `L` would refuse draws;
@@ -221,15 +221,27 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   pictures' included) drawn from that geometry under the same exact device
   transform over the same visible region two frames running. Such a picture
   always draws into a layer of its own, so a frame that composites the kept
-  layer gives the same bytes as one that draws it. The layer counts with the
-  kept rasters and is dropped once a frame does not place it.
+  layer gives the same bytes as one that draws it. A smaller picture with
+  at least 32 nodes can also keep its layer when a clip or placement options
+  already require isolation and the visible layer covers at most 16,384
+  device pixels. The placement cache allows 256 compact layers and up to
+  48 compact saves per frame. Both kinds count toward the raster budget
+  and leave the cache after a frame without that placement.
 
-Versions not asked for in the last two frames are kept while their
-recordings fit an estimated 16 MB, the least recently asked for dropped
-first; rasters not placed in the last two frames are kept while they and the
-recordings they hold fit 32 MB, the least recently placed dropped first. So a
-walk cycle's poses are recorded and rasterized once. All kept rasters stay
-under 256 MB. A dropped version is recorded again when asked for. Cache keys
+The recorder keeps up to an estimated 16 MiB of versions idle for more
+than two frames, evicting the least recently used first. Versions held by
+live SVG definitions stay available. The raster cache has a 32 MiB idle
+budget including retained recordings. Mesh and raster caches each budget
+six views at four bytes per device pixel, with a 16 MiB floor and ceilings
+of 128 MiB for meshes and 256 MiB for rasters. Each keeps the latest
+frame's working set even when it exceeds that budget.
+
+The separate allowance for new grid rasters in a frame is the lesser of
+256 MiB and 64 RGBA canvas backing stores, with a 64 MiB floor. The first
+raster can always draw. Nested tiles count toward the allowance and
+always draw.
+
+A dropped version is recorded again when asked for. Cache keys
 are 64-bit hashes of recorded data; a collision is the accepted risk. A
 picture that measured text is recorded again when fonts finish loading
 (browser).
@@ -267,9 +279,8 @@ and, for most, the sketch line that made it.
 | Labels overlapping in one frame (`overlay` text excepted); a missing glyph; an unknown font family | warning |
 | Drawings off the canvas on every frame; unboxed text across the canvas edge | warning, after the run |
 | A node made and not returned (at most 8 a frame) | warning |
-| A picture recorded differently with the same deps (each picture is recorded again every frame and compared) | warning |
+| A picture recorded differently with the same deps (checked on reuse in its first frame and the next two frames, then on the first request at least 30 frames after the last check) | warning |
 | A picture key that records a new version in every frame for over 30 frames, most of those from 30 frames ago not asked for again (poses that come back within half a second do not count) | warning |
-| A placement needing a new image (a new scale step, or a new exact transform) in each of the last 3 frames | hint |
 | A turned picture refused its canonical layer (size, or the frame's budget) | warning |
 | A picture on its own paper placed in a paper scope with other paper | hint |
 | `light` outside a lit group or in mask art; a lit group with no light | warning (also in the browser) |

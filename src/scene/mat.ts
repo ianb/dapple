@@ -20,11 +20,22 @@ export function mul(m: Mat, n: Mat): Mat {
 
 /**
  * A placement's device matrix `here · translate(x, y)` with its translation snapped to whole device pixels (draft
- * 2.6; rotation and scale unchanged). The renderer, the reach walk and a host's under layer each place by it.
+ * 2.6). Omit the offset for an already composed transform. SVG supplies its device ratio in logical space.
  */
-export function snapPlacement(here: Mat, at: { x: number; y: number }): Mat {
-  const u = mul(here, [1, 0, 0, 1, at.x, at.y]);
-  return [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
+export function snapPlacement(...[here, at, ratio = 1]: [Mat, { x: number; y: number }?, number?]): Mat {
+  const u = at === undefined ? here : mul(here, [1, 0, 0, 1, at.x, at.y]);
+  return [u[0], u[1], u[2], u[3], Math.round(u[4] * ratio) / ratio, Math.round(u[5] * ratio) / ratio];
+}
+
+/** Points under `m`. */
+export function transformPoints(m: Mat, r: readonly number[]): number[] {
+  const o: number[] = [];
+  for (let i = 0; i + 1 < r.length; i += 2) {
+    const x = r[i] ?? 0;
+    const y = r[i + 1] ?? 0;
+    o.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+  }
+  return o;
 }
 
 export function apply(m: Mat, p: Vec2): Vec2 {

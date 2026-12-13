@@ -16,18 +16,6 @@ import { DeterminismError } from "../errors.js";
 
 const REAL_THEN = Promise.prototype.then;
 
-/** Freeze `value` and everything it holds; a later change throws at the sketch's line. */
-export function deepFreeze(value: unknown): void {
-  freezeInto(value, new WeakSet());
-}
-
-function freezeInto(value: unknown, seen: WeakSet<object>): void {
-  if (value === null || typeof value !== "object" || seen.has(value)) return;
-  seen.add(value);
-  for (const key of Reflect.ownKeys(value)) freezeInto(Reflect.get(value, key), seen);
-  Object.freeze(value);
-}
-
 /** Throw when a sketch function returned a Promise (or another thenable). */
 export function assertSync(result: unknown, step: string): void {
   if (result === null || typeof result !== "object") return;

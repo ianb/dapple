@@ -11,12 +11,9 @@
 // Hit testing and the HTML layer stay dapple's (the runtime's own walk of the
 // scene); the <svg> takes no pointer events. SVG-PLAN.md, stage 3; the lowering is svg/lower.ts.
 import type { PictureVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
-import { Lowering } from "../../svg/lower.js";
-import type { SvgDeps } from "../../svg/lower.js";
-import type { El } from "../../svg/el.js";
-import { countEls, num, refsInto } from "../../svg/el.js";
-import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath } from "../../svg/layers.js";
-import type { Layers } from "../../svg/layers.js";
+import { Lowering, type SvgDeps } from "../../svg/lower.js";
+import { type El, countEls, num, refsInto } from "../../svg/el.js";
+import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath, type Layers } from "../../svg/layers.js";
 import { oversize, Pan, type FigureBox } from "./live-pan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -126,7 +123,8 @@ export class LiveSvg {
   }
 
   /** Show `scene`: new definitions added, the body split into layers and each patched to match, old definitions swept. */
-  show(scene: Scene): LiveFrame {
+  show(scene: Scene, ratio?: number): LiveFrame {
+    if (ratio !== undefined && ratio !== this.#lowering.ratio) this.clear(ratio);
     this.#frame++;
     const size = `${num(scene.width)} ${num(scene.height)}`;
     const t0 = performance.now();
@@ -367,7 +365,7 @@ export class LiveSvg {
   }
 
   /** Empty the layers and forget every definition. */
-  clear(): void {
+  clear(ratio?: number): void {
     this.#pan.cancel();
     this.#moves = [];
     this.#css = "";
@@ -375,7 +373,7 @@ export class LiveSvg {
     this.#layers.length = 0;
     this.#prev = [];
     this.#defs.replaceChildren();
-    for (const id of this.#kept.keys()) this.#lowering.defs.drop(id);
+    this.#lowering.clear(ratio);
     this.#kept.clear();
     this.#elements = 0;
     this.#bodyElements = 0;

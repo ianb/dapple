@@ -3,6 +3,7 @@
 // color, gradients with their stops, images) and commands in paint order.
 // Consecutive shapes share a triangle command of up to GROUP shapes, the
 // unit culling tests.
+import { EMPTY, union } from "../scene/box.js";
 import type { Paint } from "../core/paint.js";
 import type { Box } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
@@ -135,7 +136,7 @@ export class Builder {
   /** Write `tris` with `paint` and `id`; returns their index range and box (offsets included). */
   #write(...[tris, a]: [readonly Tris[], { paint: number; id: number }]): { first: number; count: number; box: Box } {
     const first = this.#i.length;
-    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const box = { ...EMPTY };
     let end = this.#n;
     for (const t of tris) end += t.pts.length / 2;
     if (end * 5 > this.#f32.length) {
@@ -173,10 +174,10 @@ export class Builder {
 
   /** Triangles of one shape (a fill or a stroke) with `paint`, in the open triangle command. */
   shape(...[tris, paint]: [readonly Tris[], number]): void {
-    const o = this.#open ?? { first: this.#i.length, shapes: 0, box: { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity } };
+    const o = this.#open ?? { first: this.#i.length, shapes: 0, box: { ...EMPTY } };
     this.#open = o;
     const { box } = this.#write(tris, { paint, id: this.#shapes++ });
-    o.box = { x0: Math.min(o.box.x0, box.x0), y0: Math.min(o.box.y0, box.y0), x1: Math.max(o.box.x1, box.x1), y1: Math.max(o.box.y1, box.y1) };
+    o.box = union(o.box, box);
     if (++o.shapes >= GROUP) this.#close();
   }
 

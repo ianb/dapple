@@ -8,11 +8,10 @@
 // The anchors come from making the pieces twice, at the weight and at twice
 // the weight with half the flattening scale (round joins and caps get the
 // same number of points): R₁ = P + hw·u, R₂ = P + 2hw·u.
-import { dashPolys } from "../scene/geometry/dash.js";
-import type { Poly } from "../scene/geometry/flatten.js";
 import { polylines } from "../scene/geometry/flatten.js";
-import { maxScale } from "../scene/mat.js";
-import { dotRings, strokeRings } from "../scene/geometry/stroke.js";
+import { ringArea } from "../scene/geometry/ring.js";
+import { maxScale, transformPoints } from "../scene/mat.js";
+import { plainStrokeRings } from "../scene/geometry/stroke.js";
 import type { Geom, Mat, ShapeStyle } from "../scene/nodes.js";
 import { isSimpleRing } from "./rings.js";
 import { ringsTris } from "./mesh-fill.js";
@@ -29,16 +28,6 @@ const cross = (r: readonly number[], [a, b, c]: readonly [number, number, number
   const ay = r[2 * a + 1] ?? 0;
   return ((r[2 * b] ?? 0) - ax) * ((r[2 * c + 1] ?? 0) - ay) - ((r[2 * b + 1] ?? 0) - ay) * ((r[2 * c] ?? 0) - ax);
 };
-
-function signedArea(r: readonly number[]): number {
-  let a = 0;
-  const n = r.length / 2;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    a += (r[2 * i] ?? 0) * (r[2 * j + 1] ?? 0) - (r[2 * j] ?? 0) * (r[2 * i + 1] ?? 0);
-  }
-  return a / 2;
-}
 
 /** A surviving point in the ear, excluding doubled bridge corners. Test the three sides
  * in place: on long flattened curves this loop dominates even offscreen clip checks. */
@@ -61,7 +50,7 @@ function blocked(...[r, left, corners, s]: [readonly number[], readonly number[]
 export function triangulate(r: readonly number[]): number[] | undefined {
   const n = r.length / 2;
   if (n < 3) return [];
-  const s = Math.sign(signedArea(r));
+  const s = Math.sign(ringArea(r));
   if (s === 0) return [];
   let convex = true;
   for (let i = 0; i < n && convex; i++) if (cross(r, [i, (i + 1) % n, (i + 2) % n]) * s < 0) convex = false;
@@ -98,17 +87,6 @@ export function triangulate(r: readonly number[]): number[] | undefined {
   return out;
 }
 
-/** Points under `m`. */
-export function under(m: Mat, r: readonly number[]): number[] {
-  const o: number[] = [];
-  for (let i = 0; i + 1 < r.length; i += 2) {
-    const x = r[i] ?? 0;
-    const y = r[i + 1] ?? 0;
-    o.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
-  }
-  return o;
-}
-
 // A long outline can clip several layers, or recur in new versions with
 // different paint. Keep one successful triangulation per renderer. Compare
 // the actual list-space coordinates, including flattening and transforms.
@@ -122,7 +100,7 @@ export function clipRing(...[g, a]: [Geom, { m: Mat; step: number; clips: ClipMe
   const rings = polylines(g, a.step * maxScale(a.m)).map((p) => p.pts).filter((r) => r.length >= 6);
   const ring = rings.length === 1 ? rings[0] : undefined;
   if (ring === undefined) return undefined;
-  const pts = under(a.m, ring);
+  const pts = transformPoints(a.m, ring);
   const memo = pts.length >= 2 * 256 && pts.length <= 2 * 8192 ? a.clips : undefined;
   const hit = memo?.last;
   if (hit !== undefined && hit.pts.length === pts.length && pts.every((x, i) => Object.is(x, hit.pts[i]))) return hit;
@@ -140,7 +118,7 @@ export function clipRing(...[g, a]: [Geom, { m: Mat; step: number; clips: ClipMe
  * outline is not such rings (a crossing, rings that touch), so the shape is left to the ordinary path.
  */
 export function fillTris(g: Geom, a: { m: Mat; scale: number }): Tris[] | null | undefined {
-  const rings = polylines(g, a.scale).map((p) => under(a.m, p.pts)).filter((r) => r.length >= 6);
+  const rings = polylines(g, a.scale).map((p) => transformPoints(a.m, p.pts)).filter((r) => r.length >= 6);
   if (rings.length === 0) return null;
   const ring = rings[0];
   if (rings.length === 1 && ring !== undefined && (g.kind === "rect" || g.kind === "ellipse" || g.kind === "arc")) {
@@ -150,23 +128,14 @@ export function fillTris(g: Geom, a: { m: Mat; scale: number }): Tris[] | null |
   return ringsTris(rings)?.map((t) => ({ ...t, off: undefined }));
 }
 
-function pieces(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }): number[][] {
-  const s = at.style;
-  return polys.flatMap((p) => {
-    if (s.dash === undefined) return strokeRings(p, at);
-    const { pieces: ps, dots } = dashPolys(p, { dash: s.dash, offset: s.dashOffset });
-    return [...ps.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
-  });
-}
-
 /**
  * A plain stroke's pieces under `m` (flattened at `scale` in the shape's own units), each fanned, with anchors and
  * offsets. When the doubled pass does not match point for point, the stroke is drawn as is (offsets zero).
  */
 export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale: number }]): Tris[] | undefined {
   const polys = polylines(g, a.scale);
-  const one = pieces(polys, { style: a.style, scale: a.scale });
-  const two = pieces(polys, { style: { ...a.style, weight: a.style.weight * 2 }, scale: a.scale / 2 });
+  const one = plainStrokeRings(polys, { style: a.style, scale: a.scale });
+  const two = plainStrokeRings(polys, { style: { ...a.style, weight: a.style.weight * 2 }, scale: a.scale / 2 });
   const same = one.length === two.length && one.every((r, i) => r.length === two[i]?.length);
   const out: Tris[] = [];
   const m = a.m;
@@ -176,11 +145,11 @@ export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale:
     for (let k = 2; k < r.length / 2; k++) idx.push(0, k - 1, k);
     const r2 = two[i];
     if (!same || r2 === undefined) {
-      out.push({ pts: under(m, r), off: undefined, idx });
+      out.push({ pts: transformPoints(m, r), off: undefined, idx });
       continue;
     }
     // Transform P = 2·R₁ − R₂ and hw·u = R₂ − R₁ in one pass. Only
-    // the anchor takes the translation. Keep the arithmetic order of under.
+    // the anchor takes the translation. Keep the arithmetic order of transformPoints.
     const pts: number[] = [];
     const off: number[] = [];
     for (let k = 0; k + 1 < r.length; k += 2) {

@@ -92,9 +92,9 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   `console` is not typed in a sketch: use `v.log`/`u.warn`/`v.warn`.
 - `v.snapshot(label?)`: capture this frame.
 
-`v.ctx`, `v.cache`, `v.sprite`, `v.image` and `v.paperTexture` are gone; a
-call throws `RemovedCallError` naming what replaces it. Use pictures for
-`cache`, `sprite` and `image`, `effects: { paper }` for `paperTexture`, and the
-`View`'s calls, `at({ matrix })` or `v.pixels` for `ctx`.
+`v.image(name)` returns a picture for a declared image. Place it with
+`v.place`. The removed calls `v.ctx`, `v.cache`, `v.sprite` and `v.paperTexture`
+throw `RemovedCallError`. Use `View` calls or `v.pixels` for `ctx`, pictures
+for `cache` and `sprite`, and `effects: { paper }` for `paperTexture`.
 
 Example: [`lamps`](../src/examples/lamps-tea.ts) — animation as tweens of the frames since a recorded click.

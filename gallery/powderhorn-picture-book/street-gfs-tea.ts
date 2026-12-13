@@ -191,7 +191,6 @@ export function gfsAt(x: number, y: number): GfsFeature | null {
   if (SQUARE.length > 2 && inPoly(p, SQUARE)) return "square";
   return null;
 }
-export const GFS_CENTRE: Vec2 = FIST;
 
 const QUIET = { stroke: "#4a3f45", weight: 0.6 };
 // The raised fist on its plinth, its base at (0, 0).

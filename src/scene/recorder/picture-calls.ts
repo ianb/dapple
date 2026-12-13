@@ -8,7 +8,7 @@
 import { SketchUsageError } from "../../core/errors.js";
 import type { DecodedImages } from "../images/preload.js";
 import { PICTURES, RemovedCallError } from "../errors.js";
-import type { RegionLayer } from "../../core/region-layer.js";
+import type { RegionLayer } from "../../core/regions.js";
 import type { PictureOptions } from "../../core/tea.js";
 import { versionName } from "../outline/describe.js";
 import type { PaperSettings, PictureVersion, PixelsVersion, SceneNode } from "../nodes.js";

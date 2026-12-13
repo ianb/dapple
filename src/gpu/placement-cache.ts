@@ -13,6 +13,7 @@
 // drawn each frame the layer is reused, so the mesh and image caches keep them
 // for when the view moves again. A layer not placed in the last frame is
 // dropped: it serves one exact view, which a moving camera rarely meets again.
+import { childLists } from "../scene/nodes.js";
 import type { Mat, PictureVersion, PixelsVersion, SceneNode } from "../scene/nodes.js";
 import type { ImageCache } from "./images.js";
 import type { RasterCache } from "./rasters.js";
@@ -41,9 +42,8 @@ function nodesOf(version: PictureVersion): number {
   const count = (nodes: readonly SceneNode[]): number => {
     let n = nodes.length;
     for (const node of nodes) {
-      if (node.kind === "mask") n += count(node.mask) + count(node.body);
-      else if (node.kind === "place" && node.picture.kind === "picture") n += nodesOf(node.picture);
-      else if ("children" in node) n += count(node.children);
+      if (node.kind === "place" && node.picture.kind === "picture") n += nodesOf(node.picture);
+      for (const list of childLists(node, { mask: "both", pictures: false })) n += count(list);
     }
     return n;
   };
@@ -66,7 +66,7 @@ interface Seen {
   images: readonly PixelsVersion[];
 }
 
-export class StillLayers {
+export class PlacementCache {
   #frame = 0;
   #compact = 0;
   #saves = 0;
@@ -145,12 +145,12 @@ export interface PlacerMemo {
   readonly fitting: WeakMap<Program, Map<string, boolean>>;
   readonly leaving: WeakMap<Program, Map<string, boolean>>;
   readonly quads: WeakMap<Extract<Cmd, { k: "text" }>, { key: string; lines: GlyphQuad[][] }>;
-  readonly still: StillLayers;
+  readonly still: PlacementCache;
 }
 
 const MEMO_KEYS = 64;
 
-export const placerMemo = (): PlacerMemo => ({ fitting: new WeakMap(), leaving: new WeakMap(), quads: new WeakMap(), still: new StillLayers() });
+export const placerMemo = (): PlacerMemo => ({ fitting: new WeakMap(), leaving: new WeakMap(), quads: new WeakMap(), still: new PlacementCache() });
 
 /** `answer()` for program `p` under `key`, kept in `memo`. */
 export function remember(...[memo, a, answer]: [WeakMap<Program, Map<string, boolean>>, { p: Program; key: string }, () => boolean]): boolean {

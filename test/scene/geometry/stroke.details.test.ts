@@ -6,7 +6,7 @@ import { SketchUsageError } from "../../../src/core/errors.js";
 import type { PathCommand, Vec2 } from "../../../src/core/paint.js";
 import { arcSweep } from "../../../src/scene/geometry/flatten.js";
 import { ellipseContour } from "../../../src/core/contours.js";
-import { inPath, inRoundRect } from "../../../src/core/regions.js";
+import { inPath, inRoundRect } from "../../../src/core/point-tests.js";
 import type { Drawing, View } from "../../../src/core/tea.js";
 import { dashPolys } from "../../../src/scene/geometry/dash.js";
 import type { Poly } from "../../../src/scene/geometry/flatten.js";

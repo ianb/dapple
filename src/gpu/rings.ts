@@ -2,19 +2,11 @@
 // rectangle before they reach the atlas; a
 // shape's rings under a matrix, and their bounds.
 import { polylines as flatten } from "../scene/geometry/flatten.js";
-import { maxScale } from "../scene/mat.js";
+import { ringArea } from "../scene/geometry/ring.js";
+import { maxScale, transformPoints } from "../scene/mat.js";
 import type { Geom, Mat } from "../scene/nodes.js";
 import type { ClipMask, Piece, R } from "./jobs.js";
 import { EMPTY, inter } from "./jobs.js";
-
-export function ringArea(r: readonly number[]): number {
-  let a = 0;
-  for (let i = 0; i + 1 < r.length; i += 2) {
-    const j = (i + 2) % r.length;
-    a += (r[i] ?? 0) * (r[j + 1] ?? 0) - (r[j] ?? 0) * (r[i + 1] ?? 0);
-  }
-  return a / 2;
-}
 
 interface Side { readonly axis: 0 | 1; readonly at: number; readonly keepBelow: boolean }
 
@@ -250,15 +242,7 @@ function sortedSweepSimple(ring: readonly number[]): boolean {
 }
 
 export function toDevice(rings: readonly (readonly number[])[], m: Mat): number[][] {
-  return rings.map((r) => {
-    const o: number[] = [];
-    for (let i = 0; i + 1 < r.length; i += 2) {
-      const x = r[i] ?? 0;
-      const y = r[i + 1] ?? 0;
-      o.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
-    }
-    return o;
-  });
+  return rings.map((r) => transformPoints(m, r));
 }
 
 export function fillRings(g: Geom, m: Mat): number[][] {

@@ -5,6 +5,7 @@
 // source if it leaves paint of its own color. Positions are device pixels. It does not model
 // visibility: an eraser does not remove a source, and lowering leaves out what is inside clips and
 // masks. Sources are flattened only when a stroke asks, so a scope without pickup costs one walk.
+import { EMPTY } from "./box.js";
 import type { Vec2 } from "../core/paint.js";
 import type { ColorParser } from "./colors.js";
 import { det } from "./mat.js";
@@ -90,7 +91,7 @@ export class PickupIndex {
       const r = source.half;
       // Flattened every half of the half width (at least half a pixel): the test is "within the half width", so finer adds little.
       const lines = deviceLines(source.geom, { m: source.matrix, step: Math.max(0.5, r / 2) });
-      const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+      const box = { ...EMPTY };
       for (const line of lines) {
         for (const [x, y] of line) {
           box.x0 = Math.min(box.x0, x - r);

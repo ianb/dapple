@@ -8,6 +8,7 @@
 // show the still as an image beneath the canvas.
 import { SketchUsageError } from "../../core/errors.js";
 import { IDENTITY, mul } from "../mat.js";
+import { childLists } from "../nodes.js";
 import type { GroupNode, Mat, PlaceNode, SceneNode } from "../nodes.js";
 
 /** A frame's under placement: the still, its matrix to canvas coordinates (the `v.at` scopes, then its x and y), its `multiply` color, and the leading background's color. */
@@ -75,24 +76,7 @@ function misdeed(m: Mat): string {
 
 /** Whether the tree holds an under placement (picture bodies hold none: `place` refuses one there). */
 export function holdsUnder(nodes: readonly SceneNode[], look: UnderShapeLookup): boolean {
-  return nodes.some((n) => {
-    switch (n.kind) {
-      case "place":
-        return look.under(n) !== undefined;
-      case "at":
-      case "group":
-      case "clip":
-        return holdsUnder(n.children, look);
-      case "mask":
-        return holdsUnder(n.mask, look) || holdsUnder(n.body, look);
-      case "shape":
-      case "text":
-      case "background":
-      case "light":
-      case "debug":
-        return false;
-    }
-  });
+  return nodes.some((n) => n.kind === "place" ? look.under(n) !== undefined : childLists(n, { mask: "both", pictures: false }).some((list) => holdsUnder(list, look)));
 }
 
 /** Whether `m` is a translation and a positive uniform scale (to a part in a billion). */

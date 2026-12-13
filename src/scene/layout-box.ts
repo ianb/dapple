@@ -9,7 +9,7 @@ import { polylines } from "./geometry/flatten.js";
 import { apply } from "./mat.js";
 import type { Geom, Mat, SceneNode, ShapeNode } from "./nodes.js";
 import { geomBox, transformed, versionRect } from "./bounds.js";
-import type { Box } from "./bounds.js";
+import { inter, isEmpty, pad, union, type Box } from "./box.js";
 
 /** A box with the first baseline found in it, or null for none. */
 interface LBox extends Box {
@@ -42,13 +42,13 @@ function shapeBox(n: ShapeNode): LBox | null {
   const box = outlineBox(n.geom);
   if (box === null) return null;
   const d = n.style.stroke === undefined && n.style.brush === undefined ? 0 : n.style.weight / 2;
-  return { x0: box.x0 - d, y0: box.y0 - d, x1: box.x1 + d, y1: box.y1 + d, baseline: null };
+  return { ...pad(box, d), baseline: null };
 }
 
-function union(a: LBox | null, b: LBox | null): LBox | null {
+function layoutUnion(a: LBox | null, b: LBox | null): LBox | null {
   if (a === null) return b;
   if (b === null) return a;
-  return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), baseline: a.baseline ?? b.baseline };
+  return { ...union(a, b), baseline: a.baseline ?? b.baseline };
 }
 
 /** `b` cut by the union of `shapes` (a clip): null when nothing is left. */
@@ -57,14 +57,11 @@ function cut(b: LBox | null, shapes: readonly Geom[]): LBox | null {
   let clip: Box | null = null;
   for (const g of shapes) {
     const s = outlineBox(g);
-    if (s !== null) clip = clip === null ? s : { x0: Math.min(clip.x0, s.x0), y0: Math.min(clip.y0, s.y0), x1: Math.max(clip.x1, s.x1), y1: Math.max(clip.y1, s.y1) };
+    if (s !== null) clip = clip === null ? s : union(clip, s);
   }
   if (clip === null) return null;
-  const x0 = Math.max(b.x0, clip.x0);
-  const y0 = Math.max(b.y0, clip.y0);
-  const x1 = Math.min(b.x1, clip.x1);
-  const y1 = Math.min(b.y1, clip.y1);
-  return x0 > x1 || y0 > y1 ? null : { x0, y0, x1, y1, baseline: b.baseline };
+  const inside = inter(b, clip);
+  return isEmpty(inside) ? null : { ...inside, baseline: b.baseline };
 }
 
 /** `b` under `m`, the box around its four corners; the baseline survives only a matrix with no rotation or skew. */
@@ -77,7 +74,7 @@ function moved(m: Mat, b: LBox | null): LBox | null {
 
 function listBox(nodes: readonly SceneNode[]): LBox | null {
   let box: LBox | null = null;
-  for (const n of nodes) box = union(box, nodeBox(n));
+  for (const n of nodes) box = layoutUnion(box, nodeBox(n));
   return box;
 }
 

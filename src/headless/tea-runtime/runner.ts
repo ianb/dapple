@@ -6,7 +6,8 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError, UnhandledMsgError } from "../errors.js";
-import { assertSync, deepFreeze, guardParams, startParams, withGuards } from "./guards.js";
+import { frozen } from "../../browser/runtime/freeze.js";
+import { assertSync, guardParams, startParams, withGuards } from "./guards.js";
 import { ActivityReporter } from "../../core/activity.js";
 import { SeededRandom } from "../../core/prng.js";
 import { FrameRecorder, patchConsole } from "../recorder/frame-recorder.js";
@@ -161,7 +162,7 @@ class TeaRunner {
     return withGuards(() => {
       const result = call();
       assertSync(result, name);
-      if (name !== "draw") deepFreeze(result);
+      if (name !== "draw") frozen(result);
       return result;
     });
   }

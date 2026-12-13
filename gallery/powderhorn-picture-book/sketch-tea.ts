@@ -14,7 +14,7 @@ import type { EventClock, EventRun, EventTraffic, EventView, MapEvent } from "./
 import { SPECIES_SAY, BIRDS, island, lakeLife, reeds } from "./street-birds-tea.js";
 import { MURAL_IMAGES, WALLS, muralBands, muralById, muralMd, muralTiles, muralsOf, placeTiles } from "./street-murals-art-tea.js";
 import { GFS_CARDS, gfs, gfsAt, gfsGround, gfsKeepClear, gfsLabels } from "./street-gfs-tea.js";
-import { shopNight, shopSignReqs, shopsAt, shopsLive, shopsStanding } from "./street-shops-tea.js";
+import { shopKind, shopNight, shopSignReqs, shopsAt, shopsLive, shopsStanding } from "./street-shops-tea.js";
 import type { GfsFeature } from "./street-gfs-tea.js";
 import { PIERS } from "./street-local-tea.js";
 import { parkGames, parkKids, PARK_FEATURES, PARK_STANDING_EXTRAS, parkAt, parkGround, parkStanding } from "./street-park-tea.js";
@@ -29,7 +29,6 @@ import {
 import type { Bld, Box, TreeP } from "./street-art-tea.js";
 import { dockDetails, mapleDetails, MAPLE } from "./park-stories-tea.js";
 import { muralDetails } from "./patio-tea.js";
-import { plainBld } from "./street-front-tea.js";
 import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } from "./street-key-tea.js";
 
 // The canvas is the map: a fixed 1440 x 900 drawing the page scales to its
@@ -808,9 +807,8 @@ export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
 
 // ── lettering ────────────────────────────────────────────────────────────────
 
-// `box`: only the names that reach into it (a ground tile)
-function streetNames(v: View, box?: Box): Drawing {
-  return streetNameLabels().filter((n) => meets([n.p[0], n.p[1], n.p[0], n.p[1]], box, n.label.length * n.size * 0.35 + n.size)).map((n) => v.at({ translate: n.p, rotate: n.a }, v.text(n.label, { x: 0, y: 0.4 }, { size: n.size, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
+function streetNames(v: View): Drawing {
+  return streetNameLabels().map((n) => v.at({ translate: n.p, rotate: n.a }, v.text(n.label, { x: 0, y: 0.4 }, { size: n.size, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
 }
 // the sign layout's inputs from the shop, square and stop-sign modules
 setSignInputs({
@@ -818,8 +816,8 @@ setSignInputs({
   keepClear: () => [...gfsKeepClear(), ...STOP_SIGNS.map(([x, y]): [number, number, number, number] => [x - 2.6, y - 8.6, x + 2.6, y + 0.6])],
 });
 
-// the ducks on the lake and the puppets on Lake Street; `box`: only those that reach into it
-function folk(v: View, box?: Box): Drawing {
+// the ducks on the lake and the puppets on Lake Street
+function folk(v: View): Drawing {
   const lake: Vec2 = [LAKE_C[0] - 20, LAKE_C[1] - 30];
   const duck = (x: number, y: number, flip: number): Drawing => v.at({ translate: [x, y], scale: [flip, 1] }, [
     v.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, weight: 0.7 }),
@@ -829,8 +827,8 @@ function folk(v: View, box?: Box): Drawing {
   // the Sun and the Moon, giant puppets, out front of In the Heart of the Beast
   const hotb = LMS.find((l) => l.n.startsWith("In the Heart"));
   return [
-    meets([lake[0], lake[1], lake[0] + 26, lake[1] + 9], box, 8) && [duck(lake[0], lake[1], 1), duck(lake[0] + 14, lake[1] + 9, -1), duck(lake[0] + 26, lake[1] + 2, 1)],
-    hotb && meets([hotb.x - 9, LAKE_Y - 13.5, hotb.x + 9, LAKE_Y - 13], box, 30) && [
+    [duck(lake[0], lake[1], 1), duck(lake[0] + 14, lake[1] + 9, -1), duck(lake[0] + 26, lake[1] + 2, 1)],
+    hotb && [
       v.at({ translate: [hotb.x - 9, LAKE_Y - 13.5], scale: 0.78 }, sunPuppet(v)),
       v.at({ translate: [hotb.x + 9, LAKE_Y - 13], scale: 0.78 }, moonPuppet(v)),
     ],
@@ -940,9 +938,8 @@ function highlightMask(hl: HL): PathCommand[] {
 }
 
 // Piers into the lake (OSM man_made=pier): wooden planks.
-function piers(v: View, box?: Box): Drawing {
+function piers(v: View): Drawing {
   return PIERS.map((f) => {
-    if (!meets(boxOf(Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2))), box, 4)) return null;
     const pts = Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2));
     const cmds: PathCommand[] = pts.map((p, i) => [i === 0 ? "move" : "line", p[0], p[1]]);
     return [
@@ -976,11 +973,11 @@ const all = rect([-450, -160, 1600, 2400]);
 // tint and highlights change placements, never the recorded art.
 const DOCK = toPx(PIERS[0]![0]! / 2, PIERS[0]![1]! / 2); // junction of the two runs
 const land = regions<[Season]>({ key: "land" }, [
-  { key: "ground", box: all, draw: (v, s) => ground(v, true, s) },
+  { key: "ground", box: all, draw: ground },
   { key: "park", box: park, draw: parkGround },
   { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)], width: 10, details: dockDetails(DOCK) },
   { key: "hills", box: all, draw: hills },
-  { key: "canopy", box: all, draw: (v, s) => canopy(v, s) },
+  { key: "canopy", box: all, draw: canopy },
 ]);
 const roads = regions({ key: "roads" }, [
   { key: "streets", box: all, draw: (v) => streets(v, parkingLots(v)) },
@@ -989,6 +986,10 @@ const roads = regions({ key: "roads" }, [
 const lettering = regions({ key: "lettering" }, [
   { key: "names", box: all, draw: (v) => streetNames(v) },
 ]);
+
+// A plain house or garage draws only its walls, roof and shadow; signs, steeples,
+// shop fronts and the like reach further.
+const plainBld = (b: Bld): boolean => b.sp === "" && shopKind(b) === null && !isMuralHouse(b.i) && b.i !== BARN_BUILDING;
 
 // Sort at the foot of each subject. Steeples, flags and signs stand above
 // everything around them in a second pass, still behind the top layer.

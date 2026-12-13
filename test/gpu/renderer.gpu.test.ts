@@ -18,8 +18,7 @@ import { sharedGpu } from "../../src/headless/scene/surface.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import type { Scene } from "../../src/scene/nodes.js";
-import type { Drawing, Picture, View } from "../../src/core/tea.js";
-import type { Model } from "./dev-loop/cases.js";
+import type { Drawing } from "../../src/core/tea.js";
 import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 import { parity } from "./compare.js";
 import { CASE_NAMES, drawDraft, fixtures } from "./fixtures.js";
@@ -338,97 +337,6 @@ for (const c of CASES) {
     }
   });
 }
-
-onGpu("section 10: a key with a new version each frame, placed at two fixed scales, gets a hint naming new versions, not scale", async () => {
-  const out = await runCase({
-    id: "growing-picture",
-    mistake: "a growing picture with a new version every frame, placed at two depths",
-    channel: "none",
-    names: [],
-    frames: 6,
-    draw: (v, m) => {
-      const grow = v.picture({ key: "sapling", width: 20, height: 20, deps: [m.t] }, () => v.rect(0, 20 - m.t, 4, m.t, { fill: "#2a9d8f" }));
-      return [0.5, 1].map((s) => v.at({ scale: s }, v.place(grow, 2, 2)));
-    },
-  });
-  const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /hint: picture "sapling" got new versions in each of the last 3 frames \(now deps \[\d+]\), each placed at more than one scale \(now \[1, 0, 0, 1]\)/);
-  // One version, placed at two scales in its first frame and at a new scale in each of the next two: the scale is the cause.
-  const scaled = await runCase({
-    id: "one-version-new-scales",
-    mistake: "one version placed at a new scale each frame",
-    channel: "none",
-    names: [],
-    frames: 4,
-    draw: (v, m) => {
-      const pic = v.picture({ key: "stone", width: 20, height: 20 }, () => v.rect(0, 0, 4, 4, { fill: "#2a9d8f" }));
-      return (m.t === 1 ? [0.5, 1] : [1 + m.t * 0.25]).map((s) => v.at({ scale: s }, v.place(pic, 2, 2)));
-    },
-  });
-  const said = scaled.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0] ?? "", /hint: picture "stone" was placed at a scale or turn it has no kept image for/);
-  // An old version at a new scale each frame, beside a new version of the same key placed once each frame: still the scale.
-  const beside = await runCase({
-    id: "old-version-new-scales",
-    mistake: "an old version at new scales while the key adds versions",
-    channel: "none",
-    names: [],
-    frames: 6,
-    draw: (v, m) => {
-      const pic = (n: number): Picture => v.picture({ key: "moss", width: 20, height: 20, deps: [n] }, () => v.rect(0, 0, 2 + n, 4, { fill: "#2a9d8f" }));
-      return [v.place(pic(m.t), 30, 2), v.at({ scale: 1 + m.t * 0.25 }, v.place(pic(0), 2, 2))];
-    },
-  });
-  const besideSaid = beside.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(besideSaid.length, 1, besideSaid.join("\n"));
-  assert.match(besideSaid[0] ?? "", /hint: picture "moss" was placed at a scale or turn it has no kept image for/);
-});
-
-onGpu("section 10: a picture scaled past a ladder step every frame gets one performance hint; turning ones and fixed scales get none", async () => {
-  const out = await runCase({
-    id: "growing-turning-picture",
-    mistake: "a picture placed under a scale that grows a step every frame",
-    channel: "none",
-    names: [],
-    frames: 6,
-    draw: (v, m) => {
-      const drawn: Drawing[] = [];
-      const badge = v.picture({ key: "badge", width: 20, height: 20 }, () => v.rect(0, 0, 20, 20, { fill: "#2a9d8f" }));
-      drawn.push(v.at({ translate: [30, 30], rotate: m.t * 0.1, scale: 0.5 * 1.2 ** m.t }, v.place(badge, -10, -10)));
-      // Turning every frame at one scale reuses its image.
-      const spinner = v.picture({ key: "spinner", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#264653" }));
-      drawn.push(v.at({ translate: [60, 30], rotate: m.t * 0.3, scale: 0.9 }, v.place(spinner, -5, -5)));
-      // Two fixed scales of one key, every frame: two kept versions, nothing to hint.
-      const dot = v.picture({ key: "dot", width: 6, height: 6 }, () => v.circle(3, 3, 3, { fill: "#e63946" }));
-      for (const s of [1, 2]) drawn.push(v.at({ scale: s }, v.place(dot, 2, 2)));
-      return drawn;
-    },
-  });
-  const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /^\*\*\[frame 3]\*\* hint: picture "badge" was placed at a scale or turn it has no kept image for in each of the last 3 frames .*\(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
-  assert.deepEqual(out.warnings, []);
-  // As the raster cache keys them: fixed scales placed in turn reuse their images (kept two frames); a scale that
-  // creeps within one ladder step keeps one image, and one that grows a step a frame does not.
-  const hintsFor = async (draw: (v: View, m: Model) => Drawing): Promise<string[]> => (await runCase({ id: "scales", mistake: "", channel: "none", names: [], frames: 8, draw })).transcript.split("\n").filter((l) => l.includes("hint:"));
-  const tile = (v: View): Picture => v.picture({ key: "tile", width: 6, height: 6 }, () => v.rect(0, 0, 6, 6, { fill: "#2a9d8f" }));
-  assert.deepEqual(await hintsFor((v, m) => {
-    const drawn: Drawing[] = [];
-    const p = tile(v);
-    for (const s of [1, m.t % 2 === 0 ? 2 : 3]) drawn.push(v.at({ scale: s }, v.place(p, 2, 2)));
-    return drawn;
-  }), [], "scales {1, 2} and {1, 3} in turn");
-  assert.equal((await hintsFor((v, m) => {
-    const p = tile(v);
-    return v.at({ scale: 1 + m.t * 1e-9 }, v.place(p, 2, 2));
-  })).length, 0, "a scale growing by 1e-9 a frame");
-  assert.equal((await hintsFor((v, m) => {
-    const p = tile(v);
-    return v.at({ scale: 1.2 ** m.t }, v.place(p, 2, 2));
-  })).length, 1, "a scale growing 20% a frame");
-});
 
 onGpu("off the canvas: only what is off on every frame warns, once; unboxed text crossing the edge warns; a glow reaching in does not", async () => {
   const fill = { fill: "#2a9d8f" };

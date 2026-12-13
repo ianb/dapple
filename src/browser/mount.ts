@@ -98,6 +98,8 @@ export interface AttachSketchOptions {
   gpu?: FigureGpu;
   /** Development (the playground, live pages, dev figures): log a warning when a frame's work passes its budget. Default off: a published figure says nothing. */
   costWarnings?: boolean;
+  /** Collect per-key costs for a reader that drains figure.surface.pictureCosts() regularly. */
+  collectPictureCosts?: boolean;
   /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3). */
   renderer?: "gpu" | "svg";
   /**
@@ -241,7 +243,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
 }
 
 /** Options for {@link mountSketch}. */
-export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"> {
+export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer" | "costWarnings" | "collectPictureCosts" | "inspect" | "gpu"> {
   /**
    * The TEA sketch module: an object with `init`/`update`/`draw` (+ optional
    * `params`, `canvas`). Untrusted — validated against the TEA contract; an
@@ -257,8 +259,6 @@ export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"
   stillImages?: Readonly<Record<string, StillImage>>;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
-  /** Development: log cost warnings (`AttachSketchOptions.costWarnings`). Default off. */
-  costWarnings?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
   panel?: boolean;
   /** Show the play/pause + restart toolbar. Default false — embeds are frameless. */
@@ -277,10 +277,6 @@ export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"
   onEvent?: (entry: EmittedEvent) => void;
   /** Called once if the figure fails (see `AttachSketchOptions.onError`). Default: `console.error`. */
   onError?: (error: unknown) => void;
-  /** Called once the figure runs, with its handle (test pages, dev tools). */
-  inspect?: (figure: SceneFigure) => void;
-  /** Where the figure gets its device (tests and dev tools); default the page's shared WebGPU device. */
-  gpu?: FigureGpu;
 }
 
 /**
@@ -356,6 +352,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     ...(opts.stillImages === undefined ? {} : { stillImages: opts.stillImages }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
+    collectPictureCosts: opts.collectPictureCosts === true,
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
     ...(opts.engage === undefined ? {} : { engage: opts.engage }), ...(opts.renderer === undefined ? {} : { renderer: opts.renderer }),
     onNotice: notice,

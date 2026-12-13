@@ -263,7 +263,7 @@ export async function meshUploadFailure(handle: GpuHandle): Promise<void> {
 export async function meshStill(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
   const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
-  // 2,100 nodes: a large picture (mesh-still.ts).
+  // 2,100 nodes: a large picture (placement-cache.ts).
   const dots = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2.5, { fill: "#5a4", stroke: "#232", weight: 0.6 })), v.text("Still", { x: 70, y: 60 }, { size: 20, fill: "#000", halo: "#fff" })];
   const at = (x: number, opacity: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [x, 0] }, v.place(v.picture({ key: `dots ${String(opacity)}`, width: 200, height: 120 }, () => dots(v)), 0, 0, { opacity }))]).scene;
   const r = new GpuRenderer(handle);

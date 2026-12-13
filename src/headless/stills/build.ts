@@ -28,6 +28,7 @@ import { SceneRecorder } from "../../scene/recorder/view.js";
 import { DEFAULT_STILL_SCALE, TILE, stillLevels, tileRect } from "../../scene/stills/decl.js";
 import type { StillLevel } from "../../scene/stills/decl.js";
 import type { LoadedTeaModule } from "../tea-load.js";
+import { childLists } from "../../scene/nodes.js";
 import type { PictureVersion, PlaceNode, Scene, SceneNode } from "../../scene/nodes.js";
 import { IDENTITY } from "../../scene/mat.js";
 import { GpuRenderer, readsSurroundings } from "../../gpu/renderer.js";
@@ -48,7 +49,7 @@ const BUILD_RASTER_TILE = 512;
 
 /** A `background` in the still's own body (not inside a picture it places, which keeps its own): it fills and paints relative to the picture's rectangle. */
 function ownBackground(nodes: readonly SceneNode[]): boolean {
-  return nodes.some((n) => n.kind === "background" || ((n.kind === "at" || n.kind === "group" || n.kind === "clip") && ownBackground(n.children)) || (n.kind === "mask" && ownBackground([...n.mask, ...n.body])));
+  return nodes.some((n) => n.kind === "background" || childLists(n, { mask: "both", pictures: false }).some(ownBackground));
 }
 
 /**

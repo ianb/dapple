@@ -6,7 +6,8 @@
 // cache only skips recomputing a pure function of its key. An entry not used
 // in the last frame is dropped.
 import type { Piece, R } from "./jobs.js";
-import { cutRings, pieceOf, ringArea } from "./rings.js";
+import { ringArea } from "../scene/geometry/ring.js";
+import { cutRings, pieceOf } from "./rings.js";
 
 /** Rings in device pixels without the transform's translation, their bounds, and which have area. */
 export interface LinShape {

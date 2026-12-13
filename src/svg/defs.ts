@@ -3,13 +3,14 @@
 // recoloring filters, clip paths, masks and pictures. A static SVG takes them
 // all at the end; a live one keeps a Defs across frames, takes each frame's
 // new ones, and drops what no frame has used for a while (browser/scene/live-svg.ts).
+import { keyOf } from "../scene/hash.js";
 import type { ColorStop, Paint } from "../core/paint.js";
 import type { Rgba } from "../scene/colors.js";
 import type { Attrs, El } from "./el.js";
 import { el, fine, num } from "./el.js";
 
 /** A filter or mask region in user space, as attributes. */
-export interface Region {
+export interface FilterRegion {
   readonly x: string;
   readonly y: string;
   readonly width: string;
@@ -17,11 +18,13 @@ export interface Region {
 }
 
 /** The region of a box, grown by a pixel all round for antialiased edges. */
-export function regionOf(b: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): Region {
+export function regionOf(b: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }): FilterRegion {
   return { x: num(Math.floor(b.x0) - 1), y: num(Math.floor(b.y0) - 1), width: num(Math.ceil(b.x1) - Math.floor(b.x0) + 2), height: num(Math.ceil(b.y1) - Math.floor(b.y0) + 2) };
 }
 
 export class Defs {
+  /** Encoded paper shared across filters with different extents. */
+  readonly paperTiles = new Map<string, string>();
   readonly #prefix: string;
   readonly #colors: (css: string) => Rgba;
   #ids = 0;
@@ -34,6 +37,14 @@ export class Defs {
   constructor(a: { prefix: string; colors: (css: string) => Rgba }) {
     this.#prefix = a.prefix;
     this.#colors = a.colors;
+  }
+
+  /** Forget the definitions together with their encoded paper. */
+  clear(): void {
+    this.#byKey.clear();
+    this.#keyOf.clear();
+    this.#fresh = [];
+    this.paperTiles.clear();
   }
 
   /** A new id: the prefix, a kind letter and a count. */
@@ -76,11 +87,6 @@ export class Defs {
     this.#byKey.delete(key);
   }
 
-  /** Definitions kept. */
-  get size(): number {
-    return this.#byKey.size;
-  }
-
   /** A CSS color as a hex sRGB color and its alpha. */
   color(css: string): { color: string; opacity: number } {
     const [r, g, b, a] = this.#colors(css);
@@ -101,7 +107,7 @@ export class Defs {
       const c = this.color(p);
       return { [which]: c.color, ...(c.opacity < 1 ? { [`${which}-opacity`]: num(c.opacity) } : {}) };
     }
-    const id = this.keyed(`g|${JSON.stringify(p)}`, "g", (gid) => {
+    const id = this.keyed(`g|${keyOf(p)}`, "g", (gid) => {
       if (p.kind === "linear-gradient") return el("linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: num(p.x1), y1: num(p.y1), x2: num(p.x2), y2: num(p.y2) }, this.#stops(p.stops));
       // An elliptical gradient is a circle squashed about its center (gpu/shader-draw.ts divides y by scaleY).
       const squash = p.scaleY === undefined || p.scaleY === 1 ? {} : { gradientTransform: `translate(0 ${num(p.y2)}) scale(1 ${fine(p.scaleY)}) translate(0 ${num(-p.y2)})` };
@@ -115,7 +121,7 @@ export class Defs {
    * rgb' = rgb × mix(1, m.rgb, m.a) × (1 − t.a) + t.rgb × t.a; alpha kept. Its id, or undefined for neither.
    * `region`: where the picture draws, in the placement's coordinates (a filter draws nothing outside its region).
    */
-  recolor(...[multiply, tint, region]: [multiply: string | undefined, tint: string | undefined, region: Region]): string | undefined {
+  recolor(...[multiply, tint, region]: [multiply: string | undefined, tint: string | undefined, region: FilterRegion]): string | undefined {
     if (multiply === undefined && tint === undefined) return undefined;
     const m: Rgba = multiply === undefined ? [1, 1, 1, 0] : this.#colors(multiply);
     const t: Rgba = tint === undefined ? [0, 0, 0, 0] : this.#colors(tint);

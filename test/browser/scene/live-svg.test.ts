@@ -260,3 +260,35 @@ test("SvgSurface watches repeat drawings only with cost warnings and respects so
     await surface.destroy();
   }
 });
+
+test("paper PNGs belong to one renderer and a new ratio rebuilds nested filters", () => {
+  const rec = new SceneRecorder({ width: 100, height: 80 }, { colors });
+  const { scene } = rec.record((v) => v.place(v.picture({ key: "paper" }, () =>
+    v.group({ effects: { paper: 0.5 } }, v.rect(0, 0, 10, 10, { fill: "red" }))), 0, 0));
+  let encoded = 0;
+  const make = (): LiveSvg => new LiveSvg(document.createElement("div"), { colors, png: () => String(++encoded) });
+  const svg = make();
+  svg.show(scene);
+  svg.show(scene);
+  assert.equal(encoded, 1);
+  make().show(scene);
+  assert.equal(encoded, 2);
+  svg.show(scene, 2);
+  assert.equal(encoded, 3);
+  assert.equal(svg.host.querySelector("feImage")?.getAttribute("width"), "128");
+});
+
+test("only surfaces with a cost reader accumulate picture costs", async () => {
+  for (const collectPictureCosts of [false, true]) {
+    const surface = new SvgSurface({
+      canvas: document.createElement("canvas"), size: { width: 100, height: 80 }, seed: 1, ratio: 1, decl: {},
+      text: await openTextMeasurer(), colors, collectPictureCosts, costWarnings: true,
+      draw: (v) => v.place(tree(v), 10, 20), onError: (e) => { throw e; },
+    });
+    surface.draw({}, {});
+    await surface.drawn;
+    assert.deepEqual(surface.pictureCosts().map((c) => c.key), collectPictureCosts ? ["tree"] : []);
+    assert.deepEqual(surface.pictureCosts(), []);
+    await surface.destroy();
+  }
+});

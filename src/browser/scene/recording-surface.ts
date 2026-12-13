@@ -27,6 +27,7 @@ export interface RecordingDeps {
   readonly colors: ColorParser;
   readonly images?: DecodedImages;
   readonly stills?: StillsDecl;
+  readonly collectPictureCosts?: boolean;
   /** Development pages watch for repeated drawings. */
   readonly costWarnings?: boolean;
   readonly onHtml?: (html: readonly HtmlPlaced[]) => void;
@@ -36,7 +37,7 @@ export interface RecordingDeps {
 export abstract class RecordingSurface {
   readonly #d: RecordingDeps;
   protected readonly recorder: SceneRecorder;
-  protected readonly costs = new PictureCosts();
+  protected readonly costs: PictureCosts | undefined;
   protected log: SurfaceLog = () => {};
   readonly textMeasure: TextMeasure;
   readonly #same: SameDrawingWatch | undefined;
@@ -47,6 +48,7 @@ export abstract class RecordingSurface {
 
   protected constructor(d: RecordingDeps & { stillImages?: ReadonlySet<string> }) {
     this.#d = d;
+    if (d.collectPictureCosts === true) this.costs = new PictureCosts();
     this.#same = d.costWarnings === true ? new SameDrawingWatch(PAGE_LIMITS) : undefined;
     // `v.warn` reaches the console as it is called, once per key (the engine), whichever redraw (hit test, paused) made it.
     const onNote: NoteSink = (note) => note.sketch !== undefined && this.log([`warning: ${note.message}`], { level: "warn", once: note.sketch.key });
@@ -69,21 +71,19 @@ export abstract class RecordingSurface {
     this.recorder.forgetPictures();
   }
 
-  protected abstract submit(rec: FrameRecord, at: { frame: number; recordMs: number }): void;
+  protected abstract submit(rec: FrameRecord, frame: number): void;
 
   draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
-    const t0 = performance.now();
     const rec = timed("draw.record", () => this.#record(model, params));
-    const recordMs = performance.now() - t0;
     const frame = this.#frameNow();
     this.records++;
-    this.costs.recorded(rec.pictures);
+    this.costs?.recorded(rec.pictures);
     for (const line of rec.logs) this.log([line]);
     for (const w of rec.warnings) this.log([`warning: ${w}`], { frame, level: "warn" });
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
     for (const w of timed("draw.same", () => this.#same?.drew({ frame, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.log([`warning: ${w}`], { frame, level: "warn" });
-    this.submit(rec, { frame, recordMs });
+    this.submit(rec, frame);
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 
@@ -103,6 +103,6 @@ export abstract class RecordingSurface {
 
   /** What new picture versions cost, by key, since the last call (picture-costs.ts): a dev readout of which pictures make frames slow. */
   pictureCosts(): PictureCost[] {
-    return this.costs.take();
+    return this.costs?.take() ?? [];
   }
 }

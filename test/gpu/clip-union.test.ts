@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { KeptValues } from "../../src/gpu/geometry-cache.js";
 import { ShapeGeometry } from "../../src/gpu/shape-geometry.js";
 import { pack } from "../../src/gpu/records.js";
-import { ringArea } from "../../src/gpu/rings.js";
+import { ringArea } from "../../src/scene/geometry/ring.js";
 import { IDENTITY } from "../../src/scene/mat.js";
 import type { Geom } from "../../src/scene/nodes.js";
 

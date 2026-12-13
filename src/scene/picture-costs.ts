@@ -1,11 +1,8 @@
-// What new picture versions cost, by key: versions recorded (their bodies
-// run) and picture tiles lowered for the GPU (their marks expanded and
-// placed), with CPU milliseconds for each. A version is recorded once, and
-// lowered once for each scale it is placed at (a ladder step when turned,
-// scene/turns.ts), then reused; a
-// key that keeps making versions pays both each time. Headless `--timing`
-// lists it per captured frame; a browser figure's surface hands it out
-// (`pictureCosts()`).
+// CPU milliseconds by key for recording new versions and lowering new
+// picture rasters (tiles or whole layers). These counters omit mesh
+// compilation, GPU execution and compositing a kept layer. Headless
+// --timing drains them at each capture. The live page reads them once
+// per second through figure.surface.pictureCosts().
 
 /** One key's cost since it was last read. */
 export interface PictureCost {
@@ -13,7 +10,7 @@ export interface PictureCost {
   /** New versions recorded, and the milliseconds their bodies and checks took. */
   readonly versions: number;
   readonly recordMs: number;
-  /** Picture tiles lowered (each new version, at each new scale, a tile or turned layer at a time), and the CPU milliseconds that took. */
+  /** New raster tiles or layers lowered, and the CPU milliseconds that took. */
   readonly tiles: number;
   readonly rasterMs: number;
 }

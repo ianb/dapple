@@ -12,23 +12,23 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 The rules every sketch follows (the same model when nothing moves, static
 art in a picture) are in [start.md](start.md#performance).
 
-- Clip only to a simple shape. A clip tests every edge of its outline at every
-  pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
-  of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
+- Prefer a clip with one simple outline. The GPU can reuse its coverage
+  or draw it as triangles. Complex clips can require testing every edge
+  at every pixel of the clip box. For a complex outline that stays put,
+  try a `v.mask` with the outline in a picture and measure both versions.
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.
-- A picture of flat drawing (fills, plain strokes, gradients, clips,
-  text, `pixels` images and such pictures placed in it) is kept as
-  shapes on the GPU and zooms and pans without being drawn again:
-  zoom steps on a 36,000-call picture took 5 to 14 ms. A picture
-  holding a brush, an effect, a mask, lighting or a blend other than
-  `normal` is drawn in 2048-device-pixel tiles, and each new tile
-  (one scrolling into view, or every visible one at a new zoom step)
-  walks its whole drawing; split such a picture into tile pictures,
-  each holding only what reaches into its square (clip it there), and
-  step a zoom, do not animate it. `run --tiles` draws every picture
-  through tiles, to compare.
+- Flat pictures with fills, plain strokes, gradients, simple clips, text
+  or images can reuse meshes (triangles) on the GPU. Panning draws the
+  visible parts again from those meshes. Zooming may need finer triangles.
+  Zoom steps on a 36,000-call picture took 5 to 14 ms.
+- Brushes, effects, masks, lighting or blends can put a picture on the
+  raster path. The GPU saves pixels in tiles up to 2048 device pixels
+  across or in a single layer for effects that need their surroundings.
+  Each new tile can walk the entire recording. If this slows a pan or
+  zoom, split the drawing into smaller pictures by subject and try fewer
+  zoom steps. Use `run --tiles` to compare with meshes disabled.
 
 ## Measuring in a browser
 

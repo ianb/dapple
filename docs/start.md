@@ -110,8 +110,8 @@ names and argument order.
 
 A picture records a drawing once and places it any number of times. Use one
 for anything that does not change every frame: a background, a character
-drawn in a few poses, a sign. A picture's drawing is reused across frames, so
-a still part costs nothing to keep.
+drawn in a few poses, a sign. Reusing the recording saves work in `draw`.
+It takes memory, and placing it can still cost time each frame.
 
 - `v.picture({ key, width?, height?, deps?, paper? }, body)` returns a
   `Picture`. `body` returns the picture's drawing in the picture's own
@@ -172,7 +172,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **perf**: open it when a run is slow or a cost warning prints: timing, work counters, same-drawing warnings, effect cost, faint marks, debug flags. Names: `--timing --ratio 2`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
 - **brush-strokes**: each brush's look, paint bodies, color variation, smudge and wet paint, trails. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: paper grain; what keeps marks identical across runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
-- **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
+- **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`; shape `erase` → [effects.md](effects.md)
 - **effect-shader**: a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
 - **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate` → [pixel-art.md](pixel-art.md)
 - **print-styles**: printed looks: screen print, risograph, offset. Names: one `effects: { shader }` for worn ink and paper → [print-styles.md](print-styles.md)

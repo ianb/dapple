@@ -168,6 +168,7 @@ export class PictureTable {
   /** A new frame: drop the least recently asked-for versions while those not asked for in the last two frames, and not held by a renderer, weigh more than `IDLE_BUDGET`. */
   beginFrame(): void {
     this.#frame++;
+    for (const [key, run] of this.#runs) if (run.frame < this.#frame - 1) this.#runs.delete(key);
     // A cached body does not ask for its children again, but still owns
     // them. A parent is recorded after everything it places. Walk backwards
     // to propagate use through the whole graph, charging shared children
@@ -233,11 +234,14 @@ export class PictureTable {
     inBucket.push(entry);
     this.#buckets.set(bucket, inBucket);
     this.#byVersion.set(version, entry);
-    const last = this.#runs.get(version.key);
-    const run = last === undefined ? 1 : last.frame === this.#frame ? last.run : last.frame === this.#frame - 1 ? last.run + 1 : 1;
-    const oldest = this.#frame - REUSE_WINDOW - 2;
-    const uses = [...(run === 1 || last === undefined ? [] : last.uses.filter((u) => u.made >= oldest)), use];
-    this.#runs.set(version.key, { frame: this.#frame, run, uses });
+    let history = this.#runs.get(version.key);
+    if (history === undefined || history.frame !== this.#frame) {
+      const oldest = this.#frame - REUSE_WINDOW - 2;
+      history = { frame: this.#frame, run: (history?.run ?? 0) + 1, uses: history?.uses.filter((u) => u.made >= oldest) ?? [] };
+      this.#runs.set(version.key, history);
+    }
+    const { run, uses } = history;
+    uses.push(use);
     if (run < REUSE_WINDOW + 3) return undefined;
     const judged = uses.filter((u) => u.made <= this.#frame - REUSE_WINDOW);
     return judged.filter((u) => !u.again).length * 2 > judged.length ? run : undefined;
@@ -274,6 +278,7 @@ export class PictureTable {
     for (const e of this.#entries) e.gone = true;
     this.#entries = [];
     this.#buckets.clear();
+    this.#runs.clear();
   }
 
   /** How many versions are kept (for transcripts and tests). */

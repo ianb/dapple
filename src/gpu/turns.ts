@@ -10,9 +10,10 @@
 // past the size limit, or one that would take a frame past its memory budget,
 // is not made: that placement draws at its own transform, as before, and the
 // cost warning names it.
+import { childLists } from "../scene/nodes.js";
 import type { Mat, PictureVersion, SceneNode } from "../scene/nodes.js";
-import { versionReach } from "../scene/bounds.js";
-import { apply, invert } from "../scene/mat.js";
+import { transformed, versionReach } from "../scene/bounds.js";
+import { invert } from "../scene/mat.js";
 import { turnOf } from "../scene/turns.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
@@ -71,30 +72,18 @@ const smearCounts = new WeakMap<PictureVersion, number>();
 function smearsIn(v: PictureVersion): number {
   const hit = smearCounts.get(v);
   if (hit !== undefined) return hit;
-  const count = (nodes: readonly SceneNode[]): number => nodes.reduce((sum, n) => sum + nodeSmears(n, count), 0);
+  const count = (nodes: readonly SceneNode[]): number => {
+    let total = 0;
+    for (const n of nodes) {
+      if (n.kind === "shape" && n.style.brush?.brush.kind === "smear") total++;
+      if (n.kind === "place" && n.picture.kind === "picture") total += smearsIn(n.picture);
+      for (const list of childLists(n, { mask: "both", pictures: false })) total += count(list);
+    }
+    return total;
+  };
   const total = count(v.children);
   smearCounts.set(v, total);
   return total;
-}
-
-function nodeSmears(...[n, count]: [SceneNode, (nodes: readonly SceneNode[]) => number]): number {
-  switch (n.kind) {
-    case "shape":
-      return n.style.brush?.brush.kind === "smear" ? 1 : 0;
-    case "group":
-    case "at":
-    case "clip":
-      return count(n.children);
-    case "mask":
-      return count(n.body) + count(n.mask);
-    case "place":
-      return n.picture.kind === "picture" ? smearsIn(n.picture) : 0;
-    case "background":
-    case "text":
-    case "debug":
-    case "light":
-      return 0;
-  }
 }
 
 /**
@@ -119,10 +108,8 @@ function compositeOf(...[rect, at]: [R, { m: Mat; scale: number }]): { box: R; w
   const toTarget: Mat = [m[0] / scale, m[1] / scale, m[2] / scale, m[3] / scale, m[4], m[5]];
   const inv = invert(toTarget);
   if (inv === undefined) return undefined;
-  const corners = [apply(toTarget, [rect.x0, rect.y0]), apply(toTarget, [rect.x1, rect.y0]), apply(toTarget, [rect.x0, rect.y1]), apply(toTarget, [rect.x1, rect.y1])];
-  const xs = corners.map((c) => c[0]);
-  const ys = corners.map((c) => c[1]);
-  const box = { x0: Math.floor(Math.min(...xs)) - 1, y0: Math.floor(Math.min(...ys)) - 1, x1: Math.ceil(Math.max(...xs)) + 1, y1: Math.ceil(Math.max(...ys)) + 1 };
+  const b = transformed(toTarget, rect);
+  const box = { x0: Math.floor(b.x0) - 1, y0: Math.floor(b.y0) - 1, x1: Math.ceil(b.x1) + 1, y1: Math.ceil(b.y1) + 1 };
   return { box, warp: { inverse: [inv[0], inv[1], inv[2], inv[3]], at: [m[4], m[5]] } };
 }
 

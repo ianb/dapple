@@ -5,8 +5,7 @@
 // coverage atlas; other clips union per-shape winding tests).
 import { polylines as flatten } from "../scene/geometry/flatten.js";
 import type { Poly } from "../scene/geometry/flatten.js";
-import { dotRings, strokeRings } from "../scene/geometry/stroke.js";
-import { dashPolys } from "../scene/geometry/dash.js";
+import { plainStrokeRings } from "../scene/geometry/stroke.js";
 import { geomKey, linearKey } from "../scene/hash.js";
 import { maxScale } from "../scene/mat.js";
 import type { Geom, Mat, ShapeStyle } from "../scene/nodes.js";
@@ -38,11 +37,7 @@ export class ShapeGeometry {
     const { style: s, m } = a;
     return this.#kept.get(`s|${geomKey(g)}|${s.weight}|${s.cap}|${s.join}|${s.miterLimit}|${s.dash?.join(",") ?? ""}|${s.dashOffset}|${linearKey(m)}`, () => {
       const at = { style: s, scale: maxScale(m) };
-      const rings = this.#polys(g, m).flatMap((p) => {
-        if (s.dash === undefined) return strokeRings(p, at);
-        const { pieces, dots } = dashPolys(p, { dash: s.dash, offset: s.dashOffset });
-        return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
-      });
+      const rings = plainStrokeRings(this.#polys(g, m), at);
       return linShape(linearRings(rings, m));
     });
   }

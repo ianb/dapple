@@ -60,7 +60,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
   for (const [label, renderer, defs, current] of [
     ["GPU", undefined, undefined, !svg],
     ["SVG", "svg", undefined, svg && !allDefs],
-    ["SVG, all definitions kept", "svg", "all", allDefs],
+    ["SVG, no definition count limit", "svg", "all", allDefs],
   ] as const) {
     const q = new URLSearchParams(query);
     if (renderer === undefined) q.delete("renderer");
@@ -105,6 +105,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       module: chosen.module,
       panel: true,
       costWarnings: true,
+      collectPictureCosts: true,
       // The figure is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
       ...(svg ? { renderer: "svg" as const } : {}),
@@ -135,7 +136,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     fps.textContent = `${held === undefined ? "" : `${(held.elements / 1000).toFixed(0)}k SVG elements · `}${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
     last = { at: now, presents };
     // pictureCosts() is the cost since the last read; the timer can fire late, so divide by the time that passed.
-    const list = figure.surface.pictureCosts().toSorted((a, b) => b.recordMs + b.rasterMs - (a.recordMs + a.rasterMs));
+    const list = figure.surface.pictureCosts();
     const ms = list.reduce((n, c) => n + c.recordMs + c.rasterMs, 0);
     costs.textContent =
       list.length === 0

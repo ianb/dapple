@@ -8,21 +8,11 @@
 // point to a vertex of the outer ring it can see, as earcut does), then ear
 // clipped. A triangulation whose area is not the faces' area is refused, so
 // a fill is meshed exactly or left to the ordinary path.
+import { ringArea } from "../scene/geometry/ring.js";
 import { triangulate } from "./mesh-geometry.js";
 import { isSimpleRing, withoutRepeats } from "./rings.js";
 
 const at = (r: readonly number[], i: number): [number, number] => [r[2 * i] ?? 0, r[2 * i + 1] ?? 0];
-
-export function areaOf(r: readonly number[]): number {
-  let a = 0;
-  const n = r.length / 2;
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = at(r, i);
-    const [x1, y1] = at(r, (i + 1) % n);
-    a += x0 * y1 - x1 * y0;
-  }
-  return a / 2;
-}
 
 const reversed = (r: readonly number[]): number[] => {
   const o: number[] = [];
@@ -164,7 +154,7 @@ function bridged(...[outer, holes]: [readonly number[], readonly (readonly numbe
 /** Triangles for a fill of several simple rings that do not meet, by the nonzero rule; undefined when they meet or the result is not exact. */
 export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[]; idx: number[] }[] | undefined {
   if (!rings.every((r) => simple(r))) return undefined;
-  const areas = rings.map(areaOf);
+  const areas = rings.map(ringArea);
   // Rings all wound one way fill their union by the nonzero rule, overlapping or not: each is triangulated alone and
   // drawn as one shape, whose single depth id keeps an overlap from blending twice.
   if (areas.every((a) => a > 0) || areas.every((a) => a < 0)) {
@@ -199,8 +189,8 @@ export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[
     const idx = triangulate(pts);
     if (idx === undefined || pts.length === 0) return undefined;
     let sum = 0;
-    for (let t = 0; t + 2 < idx.length; t += 3) sum += Math.abs(areaOf([...at(pts, idx[t] ?? 0), ...at(pts, idx[t + 1] ?? 0), ...at(pts, idx[t + 2] ?? 0)]));
-    const want = Math.abs(areaOf(outer)) - holes.reduce((a, h) => a + Math.abs(areaOf(h)), 0);
+    for (let t = 0; t + 2 < idx.length; t += 3) sum += Math.abs(ringArea([...at(pts, idx[t] ?? 0), ...at(pts, idx[t + 1] ?? 0), ...at(pts, idx[t + 2] ?? 0)]));
+    const want = Math.abs(ringArea(outer)) - holes.reduce((a, h) => a + Math.abs(ringArea(h)), 0);
     if (Math.abs(sum - want) > 1e-6 * Math.max(1, Math.abs(want))) return undefined;
     out.push({ pts, idx });
   }

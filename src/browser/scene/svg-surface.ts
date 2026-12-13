@@ -13,23 +13,12 @@ import type { Scene, PixelsVersion } from "../../scene/nodes.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import type { FrameRecord } from "../../scene/recorder/frame.js";
 import { LiveSvg } from "./live-svg.js";
-import type { LiveFrame, LiveHeld } from "./live-svg.js";
+import type { LiveHeld } from "./live-svg.js";
 import type { FigureSurface, SurfaceState } from "./figure-surface.js";
 import { RecordingSurface, type RecordingDeps } from "./recording-surface.js";
 import { probe } from "../perf-probe.js";
 
 export type SvgSurfaceDeps = RecordingDeps;
-
-/** One frame shown: when, and the time spent recording `draw`, lowering it to SVG and patching the DOM. */
-export interface SvgPresented {
-  readonly at: number;
-  readonly recordMs: number;
-  readonly lowerMs: number;
-  readonly patchMs: number;
-  readonly changes: number;
-  readonly made: number;
-}
-
 
 /** A pixels version as a PNG data URL (its bytes are straight RGBA). */
 function pngOf(v: PixelsVersion): string {
@@ -48,11 +37,9 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
   readonly #resized: ResizeObserver | undefined;
   #state: SurfaceState = "awake";
   #ratio: number;
-  #want: { readonly scene: Scene; readonly recordMs: number; readonly html: readonly HtmlPlaced[] | undefined } | undefined;
+  #want: { readonly scene: Scene; readonly html: readonly HtmlPlaced[] | undefined } | undefined;
   #skipsSaid = 0;
   presents = 0;
-  /** The last frames shown (at most 600), for timing pages. */
-  readonly presented: SvgPresented[] = [];
   onLost: (message: string) => void = () => {};
   #markDrawn: () => void = () => {};
   readonly drawn = new Promise<void>((resolve) => {
@@ -94,9 +81,9 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
     this.#live.clear();
   }
 
-  protected submit(rec: FrameRecord, { recordMs }: { recordMs: number }): void {
+  protected submit(rec: FrameRecord): void {
     probe?.drew(rec.scene, rec.pictures);
-    if (this.#state === "awake") this.#queue(rec.scene, recordMs, rec.html);
+    if (this.#state === "awake") this.#queue(rec.scene, rec.html);
   }
 
   /**
@@ -105,24 +92,23 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
    * restyle the whole SVG then and there, not once in the frame's own rendering. Frames queued meanwhile collapse to the
    * newest.
    */
-  #queue(...[scene, recordMs, html]: [scene: Scene, recordMs: number, html?: readonly HtmlPlaced[]]): void {
+  #queue(...[scene, html]: [scene: Scene, html?: readonly HtmlPlaced[]]): void {
     const queued = this.#want === undefined;
-    this.#want = { scene, recordMs, html };
+    this.#want = { scene, html };
     if (!queued) return;
     queueMicrotask(() => {
       const w = this.#want;
       this.#want = undefined;
-      if (w !== undefined && this.#state === "awake") this.#show(w.scene, w.recordMs, w.html);
+      if (w !== undefined && this.#state === "awake") this.#show(w.scene, w.html);
     });
   }
 
-  #show(...[scene, recordMs, html]: [scene: Scene, recordMs: number, html?: readonly HtmlPlaced[]]): void {
+  #show(...[scene, html]: [scene: Scene, html?: readonly HtmlPlaced[]]): void {
     // The HTML layer first: it reads layout, which after the SVG changed would force a restyle of every element.
     if (html !== undefined) this.#d.onHtml?.(html);
-    let f: LiveFrame;
     const start = performance.now();
     try {
-      f = this.#live.show(scene);
+      const f = this.#live.show(scene, this.#ratio);
       probe?.svgPresented({ scene, start, spans: { "svg.lower": f.lowerMs, "svg.patch": f.patchMs } });
     } catch (error) {
       this.#d.onError(error);
@@ -133,8 +119,6 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
     this.#skipsSaid = skipped.length;
     this.presents++;
     this.#markDrawn();
-    this.presented.push({ at: performance.now(), recordMs, lowerMs: f.lowerMs, patchMs: f.patchMs, changes: f.changes, made: f.made });
-    if (this.presented.length > 600) this.presented.splice(0, 300);
   }
 
   get held(): LiveHeld {
@@ -158,14 +142,16 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
   wake(): Promise<void> {
     if (this.#state !== "asleep") return Promise.resolve();
     this.#state = "awake";
-    if (this.kept !== undefined) this.#show(this.kept.scene, 0);
+    if (this.kept !== undefined) this.#show(this.kept.scene);
     return Promise.resolve();
   }
 
-  /** SVG is drawn at whatever size it is shown: only placement snapping would follow the ratio (kept from the start). */
+  /** Rebuild paper and snap placements at the new device ratio, on wake if asleep. */
   resize(ratio: number): Promise<void> {
-    this.#ratio = ratio;
     this.#place();
+    if (ratio === this.#ratio) return Promise.resolve();
+    this.#ratio = ratio;
+    if (this.#state === "awake" && this.#want === undefined && this.kept !== undefined) this.#show(this.kept.scene);
     return Promise.resolve();
   }
 

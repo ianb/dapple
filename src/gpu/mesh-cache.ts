@@ -153,7 +153,7 @@ export class MeshCache {
     return kept;
   }
 
-  /** Mark `k` drawn this frame, as a hit does (a kept still layer drawn from it, mesh-still.ts). */
+  /** Mark `k` drawn this frame, as a hit does (a kept still layer drawn from it, placement-cache.ts). */
   touch(k: Kept): void {
     const where = this.#lru.get(k);
     k.frame = this.#frame;

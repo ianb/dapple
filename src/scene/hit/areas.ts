@@ -8,14 +8,13 @@
 // the box where its placement (or the root) set it. With a pad, each grows by
 // that many canvas pixels.
 import type { Vec2 } from "../../core/paint.js";
-import type { Box } from "../bounds.js";
+import { pad as grown, type Box } from "../box.js";
 import { boxOf, transformed } from "../bounds.js";
 import { polylines } from "../geometry/flatten.js";
 import type { Poly } from "../geometry/flatten.js";
-import { dashPolys } from "../geometry/dash.js";
-import { dotRings, strokeRings } from "../geometry/stroke.js";
-import { apply, maxScale } from "../mat.js";
-import type { Geom, Mat, ShapeNode, ShapeStyle } from "../nodes.js";
+import { plainStrokeRings } from "../geometry/stroke.js";
+import { apply, maxScale, transformPoints } from "../mat.js";
+import type { Geom, Mat, ShapeNode } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
 import { Rows, winding } from "./winding.js";
 /** A point under test: in the current coordinates, the transform to canvas (for flattening), and the canvas pixels a hit area grows by (`hitPad`; 0 on the first pass, which takes no padding). */
@@ -97,20 +96,9 @@ function outlinePoints(g: Geom): readonly Vec2[] {
   }
 }
 
-/** A plain stroke's rings, dashes split off first: the same steps as the renderer's (gpu/shape-geometry.ts). */
-function plainStrokeRings(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }): number[][] {
-  const dash = at.style.dash;
-  return polys.flatMap((p) => {
-    if (dash === undefined) return strokeRings(p, at);
-    const { pieces, dots } = dashPolys(p, { dash, offset: at.style.dashOffset });
-    return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
-  });
-}
-
 /** Whether the point is within `h.pad` canvas pixels of the closed outline `ring` (local coordinates), measured on the canvas. */
 function nearOnCanvas(ring: readonly number[], h: Here): boolean {
-  const pts: number[] = [];
-  for (let i = 0; i + 1 < ring.length; i += 2) pts.push(...apply(h.matrix, [ring[i] ?? 0, ring[i + 1] ?? 0]));
+  const pts = transformPoints(h.matrix, ring);
   return near({ pts, closed: true }, { p: apply(h.matrix, h.p), r: h.pad });
 }
 
@@ -133,7 +121,6 @@ export interface Scope {
 }
 
 const hereOf = (s: Scope, c: Vec2): Here => ({ p: s.local(c), matrix: s.matrix, pad: s.pad });
-const grown = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 const rectBox = (r: { x: number; y: number; w: number; h: number }): Box => boxOf([[r.x, r.y], [r.x + r.w, r.y + r.h]]);
 
 /** One piece of a leaf's hit area: a canvas box holding every point it can take, and its test at a canvas point. Classes, so a click's walk makes no closures per leaf. */

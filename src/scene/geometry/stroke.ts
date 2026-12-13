@@ -6,6 +6,8 @@
 // Dashes are split off first (dash.ts) and each outlined here.
 import type { ShapeStyle } from "../nodes.js";
 import type { Poly } from "./flatten.js";
+import { ringArea } from "./ring.js";
+import { dashPolys } from "./dash.js";
 import { arcPoints } from "./flatten.js";
 
 type V = readonly [number, number];
@@ -21,15 +23,6 @@ function dedupe(p: Poly): Poly {
   }
   if (p.closed && o.length > 4 && Math.abs((o[0] ?? 0) - (o.at(-2) ?? 0)) < 1e-9 && Math.abs((o[1] ?? 0) - (o.at(-1) ?? 0)) < 1e-9) o.length -= 2;
   return { pts: o, closed: p.closed };
-}
-
-function ringArea(r: readonly number[]): number {
-  let a = 0;
-  for (let i = 0; i < r.length; i += 2) {
-    const j = (i + 2) % r.length;
-    a += (r[i] ?? 0) * (r[j + 1] ?? 0) - (r[j] ?? 0) * (r[i + 1] ?? 0);
-  }
-  return a / 2;
 }
 
 /** Add a ring, wound positively (reversed if needed), so overlapping pieces add instead of cancelling. */
@@ -148,4 +141,14 @@ export function strokeRings(poly: Poly, s: { style: ShapeStyle; scale: number })
     capAt(out, { p: line.at(line.n - 1), d: line.dir(line.n - 2), hw, cap: s.style.cap, scale: s.scale });
   }
   return out;
+}
+
+/** Outline each dash separately, including zero-length dots. */
+export function plainStrokeRings(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }): number[][] {
+  const dash = at.style.dash;
+  return polys.flatMap((p) => {
+    if (dash === undefined) return strokeRings(p, at);
+    const { pieces, dots } = dashPolys(p, { dash, offset: at.style.dashOffset });
+    return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
+  });
 }

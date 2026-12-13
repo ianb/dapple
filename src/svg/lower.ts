@@ -15,6 +15,7 @@
 // The plan is SVG-PLAN.md at the repository root.
 import type { Effects } from "../core/compose.js";
 import type { PaperSettings, PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
+import { geomKey, keyOf } from "../scene/hash.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
 import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
 import type { Rgba } from "../scene/colors.js";
@@ -34,7 +35,7 @@ export interface SvgDeps {
   readonly png: (v: PixelsVersion) => string;
   /** Element ids start with this (several SVGs on one page must not share ids). Default "d". */
   readonly prefix?: string;
-  /** Device pixels per canvas pixel, for R7's whole-pixel placements. Default 1. */
+  /** Device pixels per canvas pixel, for paper and R7's whole-pixel placements. Default 1. */
   readonly ratio?: number;
   /** Where the sketch made a node (`file:line`), for the skip lines; headless runs record it. */
   readonly site?: (n: SceneNode) => string | undefined;
@@ -56,7 +57,7 @@ interface PendingClip {
   readonly key: string;
 }
 
-const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, key: JSON.stringify(shapes) });
+const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, key: shapes.map(geomKey).join("") });
 
 /** Where the walk is. */
 interface Here {
@@ -91,6 +92,7 @@ const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" },
 export class Lowering {
   readonly defs: Defs;
   readonly #d: SvgDeps;
+  #ratio: number;
   /** Each kind skipped, with where the sketch first made one. */
   readonly #skipped = new Map<keyof typeof SKIPS, string | undefined>();
   readonly #reading = new WeakMap<SceneNode, boolean>();
@@ -98,6 +100,17 @@ export class Lowering {
   constructor(d: SvgDeps) {
     this.defs = new Defs({ prefix: d.prefix ?? "d", colors: d.colors });
     this.#d = d;
+    this.#ratio = d.ratio ?? 1;
+  }
+
+  /** A picture definition may itself refer to a ratio-dependent paper filter. */
+  clear(ratio?: number): void {
+    this.#ratio = ratio ?? this.#ratio;
+    this.defs.clear();
+  }
+
+  get ratio(): number {
+    return this.#ratio;
   }
 
   /** The scene's body (its definitions go to `defs`), in canvas coordinates. */
@@ -178,7 +191,7 @@ export class Lowering {
         // R6 masks by alpha; SVG's default is luminance, which would hide everything under black mask art.
         const art = isolated(this.nodes(n.mask, { ...here, clips: [] }));
         const region = regionOf(box);
-        const id = this.defs.keyed(`m|${JSON.stringify(region)}|${JSON.stringify(art)}`, "m", (mid) => el("mask", { id: mid, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...region }, [art]));
+        const id = this.defs.keyed(`m|${keyOf(region)}|${keyOf(art)}`, "m", (mid) => el("mask", { id: mid, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...region }, [art]));
         return [this.#clipped(el("g", { mask: `url(#${id})` }, [isolated(this.nodes(n.body, { ...here, clips: [] }))]), here)];
       }
       case "text":
@@ -259,7 +272,7 @@ export class Lowering {
   /** The filter attribute for `effects` on `drawn` (svg/effects.ts); an effect SVG cannot draw is skipped, once a kind. */
   #effects(...[effects, paper, drawn, n, here]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode, Here]): Attrs {
     if (effects === undefined) return {};
-    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#d.ratio ?? 1, box: localInk(drawn, here), png: this.#d.png });
+    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#ratio, box: localInk(drawn, here), png: this.#d.png });
     if (fx.skipped) this.#skip("effects", n);
     return fx.id === undefined ? {} : { filter: `url(#${fx.id})` };
   }
@@ -306,7 +319,7 @@ export class Lowering {
     // R7: a placement's device translation rounds to whole pixels (scene/mat.ts snapPlacement). Only where the
     // transform from the canvas is known: in the scene itself, not inside a picture, whose one definition serves
     // every placement of it.
-    const [x, y] = here.top ? snapped(here.m, n, this.#d.ratio ?? 1) : [n.x, n.y];
+    const [x, y] = here.top ? snapped(here.m, n, this.#ratio) : [n.x, n.y];
     const use = el("use", {
       href: `#${id}`,
       ...named(n.name),

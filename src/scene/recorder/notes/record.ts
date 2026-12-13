@@ -4,9 +4,8 @@
 // each naming the sketch's line and given once per run, and performance hints.
 import { SketchUsageError } from "../../../core/errors.js";
 import { atSketchLine } from "../../call-site.js";
-import type { Mat, PictureVersion, SceneNode } from "../../nodes.js";
+import type { SceneNode } from "../../nodes.js";
 import type { CallSite } from "../../call-site.js";
-import { PlacementScales } from "./placement-scales.js";
 
 /** Testing mode warns of at most this many drawings made and not returned in one frame. */
 const UNRETURNED_PER_FRAME = 8;
@@ -28,7 +27,6 @@ export class RecorderNotes {
   #drawing = false;
   #warnings: string[] = [];
   #hints: string[] = [];
-  readonly #scales = new PlacementScales();
   /** This frame's identity. */
   frame: object = {};
 
@@ -41,7 +39,6 @@ export class RecorderNotes {
     this.#drawing = true;
     this.#warnings = [];
     this.#hints = [];
-    this.#scales.beginFrame();
     this.frame = {};
   }
 
@@ -86,12 +83,6 @@ export class RecorderNotes {
   /** A performance or usage hint found after the call that made it, naming that call's line `line`; once per run, as `hint`. */
   hintAt(once: string, a: { message: string; line: string | undefined }): void {
     this.#note(this.#hints, { once: `hint ${once}`, message: a.message, kind: "hint", at: a.line === undefined ? "" : ` (at ${a.line})` });
-  }
-
-  /** A top-level placement of a picture (testing mode), made at `line`: hints when it needs a new image every frame (placement-scales.ts). */
-  placed(version: PictureVersion, a: { matrix: Mat; line: string | undefined }): void {
-    const hint = this.#scales.placed(version, a.matrix);
-    if (hint !== undefined) this.#note(this.#hints, { once: `hint scale ${version.key}`, message: hint, kind: "hint", at: a.line === undefined ? "" : ` (at ${a.line})` });
   }
 
   /** Whether the note was given (false when this run gave it before). */

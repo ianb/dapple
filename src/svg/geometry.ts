@@ -3,7 +3,7 @@
 // placement.
 import type { PathCommand } from "../core/paint.js";
 import { arcSweep } from "../scene/geometry/flatten.js";
-import { invert, mul } from "../scene/mat.js";
+import { invert, mul, snapPlacement } from "../scene/mat.js";
 import type { Geom, Mat } from "../scene/nodes.js";
 import type { El } from "./el.js";
 import { el, num } from "./el.js";
@@ -68,8 +68,7 @@ export function geomEl(g: Geom): El {
  * does, for a transform `m` from the canvas and `ratio` device pixels per canvas pixel.
  */
 export function snapped(...[m, at, ratio]: [m: Mat, at: { x: number; y: number }, ratio: number]): [number, number] {
-  const u = mul(m, [1, 0, 0, 1, at.x, at.y]);
-  const want: Mat = [u[0], u[1], u[2], u[3], Math.round(u[4] * ratio) / ratio, Math.round(u[5] * ratio) / ratio];
+  const want = snapPlacement(m, at, ratio);
   const inv = invert(m);
   if (inv === undefined) return [at.x, at.y];
   // m · translate(x', y') = want, so translate(x', y') = m⁻¹ · want, whose translation is the answer.

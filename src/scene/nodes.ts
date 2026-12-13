@@ -248,3 +248,26 @@ export interface Scene {
   readonly height: number;
   readonly children: readonly SceneNode[];
 }
+
+const NO_CHILDREN: readonly (readonly SceneNode[])[] = [];
+
+/** Direct child lists in drawing order. Walks that memoize picture versions
+ * handle placements themselves. Mask artwork precedes the masked body. */
+export function childLists(n: SceneNode, visit: { mask: "both" | "body" | "skip"; pictures: boolean }): readonly (readonly SceneNode[])[] {
+  switch (n.kind) {
+    case "at":
+    case "group":
+    case "clip":
+      return [n.children];
+    case "mask":
+      return visit.mask === "both" ? [n.mask, n.body] : visit.mask === "body" ? [n.body] : NO_CHILDREN;
+    case "place":
+      return visit.pictures && n.picture.kind === "picture" ? [n.picture.children] : NO_CHILDREN;
+    case "shape":
+    case "background":
+    case "text":
+    case "light":
+    case "debug":
+      return NO_CHILDREN;
+  }
+}

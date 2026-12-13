@@ -221,7 +221,7 @@ export class CostWatch {
 /** Presents of one scene again while it refuses picture tiles, before one that draws everything. */
 export const RETRIES = 30;
 
-export class TileRetries<S> {
+export class TileRetries {
   #count = 0;
   /** Whether the next present must draw everything. */
   #complete = false;
@@ -235,9 +235,9 @@ export class TileRetries<S> {
 
   /**
    * After a present: whether to present again. Refusing presents count in a row whatever the scene, so an animation
-   * that keeps refusing the same tile reaches its complete present too; `scene` is the caller's to present again.
+   * that keeps refusing the same tile reaches its complete present too.
    */
-  after(p: { scene: S; refused: boolean; complete: boolean }): boolean {
+  after(p: { refused: boolean; complete: boolean }): boolean {
     if (p.complete || !p.refused) {
       this.#count = 0;
       return false;

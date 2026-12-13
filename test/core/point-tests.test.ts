@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PathCommand } from "../../src/core/paint.js";
-import { inCircle, inEllipse, inPath, inPolygon, inRect, inRoundRect, onStroke, rectOverlap, rectUnion, segmentIntersection } from "../../src/core/regions.js";
+import { inCircle, inEllipse, inPath, inPolygon, inRect, inRoundRect, onStroke, rectOverlap, rectUnion, segmentIntersection } from "../../src/core/point-tests.js";
 
 const square = (...[x, y, s, clockwise]: [number, number, number, boolean]): PathCommand[] => {
   const corners: [number, number][] = clockwise ? [[x, y], [x + s, y], [x + s, y + s], [x, y + s]] : [[x, y], [x, y + s], [x + s, y + s], [x + s, y]];

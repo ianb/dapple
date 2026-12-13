@@ -6,7 +6,9 @@ Pushing to `main` publishes the gallery. **The biggest gain is the return
 from the mural to the whole map.** The longest frame using the graphics
 processor (GPU) fell from 1,417 to 33 milliseconds. The first whole-map
 view paused for about 400 milliseconds in round 4. [Round 9](#round-9-the-whole-map)
-reduces the work at fit in both renderers. Check the frame times in Chrome.
+reduces the work at fit in both renderers. The headed GPU check in
+`4dc690b` recorded 21 to 40 frames/s on first fit, 37 to 60 at rest
+and 34 to 53 on return from the mural. All 34 journey frames matched.
 
 **For sketch authors.** With the optional `regions` helper, give each
 subject a rectangle and add details as it grows on screen. The helper

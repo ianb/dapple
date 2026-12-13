@@ -23,13 +23,12 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 }
 ```
 
-- A **version** is the key, the size (or that it has none), the `paper` and the values of `deps`. `body` runs
-  only when the version is new, and a new version is drawn again at every
-  scale it is placed at: changing `deps` costs a full draw (see
-  [Animating with pictures](#animating-with-pictures)). Put in `deps` everything the body reads that
-  can change: a color, a pose name, a param. `deps` are plain data (numbers,
-  strings, booleans, `null`, and arrays and objects of these) compared by
-  value. Leave `deps` out for a drawing that never changes.
+- A **version** is the key, the size (or that it has none), the `paper` and
+  the values of `deps`. A new version runs `body` and needs its own recording.
+  Put in `deps` everything the body reads that can change, such as a color,
+  a pose name or a param. Use plain data (numbers, strings, booleans, `null`,
+  arrays and objects of these), compared by value. Leave `deps` out for a
+  drawing that never changes.
 - **Size.** Leave `width` and `height` out and the picture sizes itself:
   its box is the box around everything its drawing paints, strokes, brush
   marks, blur, glow and shadow included. Draw it around a point that is
@@ -55,18 +54,17 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 - Inside a sized picture's `body`, `v.width` and `v.height` are the
   picture's size, and `keepInside` text keeps inside its box.
 - `log`, `warn`, `snapshot`, `cursor` and `control` are errors inside `body`.
-- A placed picture draws as if its drawing were drawn there: brush widths,
-  effect lengths and text follow the scale of the scopes around it. Turned,
-  or scaled between steps of 2^¼, it is drawn at the step's scale and
-  resampled, slightly softer; turning it costs no new draw (see
-  [Animating with pictures](#animating-with-pictures)).
-- Headless runs record a kept version again and compare: in the frame that
-  made it, in the next two frames, and then whenever it is asked for 30 or
-  more frames after its last comparison. A body that
-  reads a value not in `deps` warns, naming the picture and the first
-  difference; a value that changes and comes back within half a second can
-  go unseen. A picture whose `deps` change in every frame warns too: it gains
-  nothing.
+- Brush widths, effect lengths and text follow the scale around `v.place`.
+  The GPU can draw flat shapes at the placement's exact transform. Pictures
+  with brushes or effects can look slightly softer when turned or scaled
+  because the GPU resamples their pixels.
+- Headless runs check a reused version by running its body again on a
+  repeat request in its first frame, in the next two frames if used, then
+  on the first request at least 30 frames after the last check. A change
+  with the same `deps` warns and names the first difference. A brief change
+  between checks can go unseen. A key that adds versions every frame for
+  over 30 frames also warns if most of the versions from 30 frames ago
+  were used only once.
 - `paper` sets the paper the picture's brushes use. A picture never takes
   the paper of the scope it is placed in.
 
@@ -91,41 +89,35 @@ each frame:
 - A thing that moves but keeps its look (a character, a boat, a cloud) is a
   picture placed at a new position each frame. Draw each pose as its own
   version (`deps: [pose]`) and switch between them. A pose not shown for a
-  while stays kept, so a walk cycle draws each pose once:
+  while stays kept, so a walk cycle can reuse each pose's recording:
   `v.picture({ key: "walker", deps: [kind, pose] }, () => paintWalker(v, kind, pose))`.
   Do not pack poses into one sheet picture and clip to one.
-- The renderer keeps a placed picture's pixels while its version and scale
-  stay the same; a move reuses them, since placements snap to whole device
-  pixels. A picture placed outside other pictures that turns, or scales
-  within one step of about 19% (steps of 2^¼), is drawn once per step and
-  then only turned and resampled: a dragged card, a spinning logo or a
-  breathing figure costs one draw per step it passes. Turned or between
-  steps, it looks slightly softer (resampled once, by under a device pixel);
-  unturned at a step's scale (scale 1 included) it is exact. Effects inside
-  it (wash, hatching, smudges) work on the whole picture before it turns. A
-  picture whose turned layer would pass 4096 device pixels a side or 8 M in
-  all, a squash past 2:1, or a frame whose turned layers pass its budget (the
-  lesser of 128 MB and 16 canvas backing stores, working storage counted), is drawn
-  again at each new turn and scale instead, and the cost warning names it.
-  A scale that keeps crossing steps draws each time, and headless runs give
-  a hint: hold the scale, or draw that part as a group.
-- A new version costs what the first draw did: its body runs, and its marks
-  are drawn again at every scale it is placed at. A tree of a few hundred
-  brushed marks takes about 5–20 ms to record and as much again to draw. A
-  picture that grows, wilts or changes shape through `deps` pays this at
-  every step, and a frame that meets several new versions drops. Grow in a
-  few steps (8 levels, not 100), let things share levels, and fade from one
-  kept level to the next with `place(…, { opacity })`.
+- For flat drawings the GPU can keep a mesh (triangles) and draw it at
+  each placement's transform. A pan or turn can reuse the triangles. A
+  zoom may need finer ones. A placement that stays put may also reuse an
+  image of the visible part.
+- Pictures with brushes or effects usually reuse a raster (saved pixels).
+  Moving one by whole device pixels can reuse that raster. For a top-level
+  picture that turns or scales between steps of 2^¼ (about 19% apart), the
+  GPU can save one image per step and resample it. Wash, hatching and
+  smudges then work on the whole picture before it turns. A strong squash
+  or a layer too large for the budget can require a fresh draw at each
+  transform.
+- A new version records its body again. A tree of a few hundred brushed
+  marks takes about 5–20 ms to record and as much again to rasterize.
+  Grow it in a few steps, let trees share levels and fade from one kept
+  level to the next with `place(…, { opacity })`.
 - Each drawing call costs CPU time of its own, even a three-pixel leaf: it
   is recorded, lowered and encoded on its own. A crown
   of a thousand leaves in a few colors is cheaper as one `v.path` per
   color, each leaf a closed subpath (`move`, `line`s, `close`): in a
   55-tree scene that took a frame's draws from 103,000 to 6,000 and its new
   leaf versions from about 100 ms to 8 ms each to record.
-- To see which pictures cost: `--timing` lists, per captured frame, the new
-  versions by key with their milliseconds; in a browser,
-  `figure.surface.pictureCosts()` (the figure from `mountSketch`'s `inspect`
-  option) gives the same since its last call.
+- `--timing` reports CPU time by key for recording new versions and preparing
+  new raster tiles or layers. Mesh compilation and GPU drawing time are
+  outside these figures. In a browser, set `collectPictureCosts: true` on
+  `mountSketch` and use its `inspect` callback to get the figure. Call
+  `figure.surface.pictureCosts()` regularly to read and clear the totals.
 - On the GPU, consecutive drawing calls with the same blend and the same
   textures go out as one instanced draw. Many placements of one picture
   are cheap there, each with its own `opacity` or `tint`: 3000 placements

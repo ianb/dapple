@@ -2,7 +2,7 @@
 // recorder audits: drawings off the canvas (off-canvas.ts), text checks
 // (text-checks.ts), and the call site of each brushed mark the renderer may
 // find too faint to see (its readback happens after the frame's render).
-import type { RegionAudit } from "../../core/region-layer.js";
+import type { RegionAudit } from "../../core/regions.js";
 import type { Children } from "./children.js";
 import type { RecorderNotes } from "./notes/record.js";
 import { inkBox } from "../bounds.js";
