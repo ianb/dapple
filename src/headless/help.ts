@@ -28,6 +28,7 @@ export const COMMANDS = {
       ["--outline", "draw picture, clip and debugBox outlines over each frame"],
       ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same scene; what SVG cannot draw is skipped and listed (SVG-PLAN.md)"],
       ["--hits", "draw where a click at each point would land"],
+      ["--detail", "report where each captured frame's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key"],
       ["--scene [first]", "write each captured frame's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first)"],
       ["--no-scene-lines", "with --scene, leave out the @file:line, so a diff of two outlines shows only changed drawing"],
       ["--note <text>", "with DAPPLE_CHECKPOINTS set, the checkpoint's note"],

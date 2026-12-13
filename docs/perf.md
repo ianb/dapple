@@ -120,6 +120,13 @@ return [
   outlines is the code-side complement to `cli diff`'s image: it names the
   node and the line that changed. A line inserted above shifts every `@` line
   below it, so for a diff add `--no-scene-lines`, which leaves them out.
+- `run --detail` writes, per captured frame, where its drawing is spent:
+  every shape and text drawn (a picture's body counted once per
+  placement) under the sketch line that drew it, with how many are off the
+  canvas and how many are under 1 and under 3 device pixels across, then
+  the pictures by key with their placements, versions and shapes per
+  placement. A line drawing thousands of shapes mostly under 3 pixels at
+  a zoom is a candidate for drawing less at that zoom.
 - `run --outline` draws over every captured frame the box of each placed
   picture (magenta, labelled with its key), each clip region (cyan), and each
   `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit

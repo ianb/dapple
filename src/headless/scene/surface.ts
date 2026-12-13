@@ -32,6 +32,7 @@ import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import type { Markdown } from "../../scene/html/markdown.js";
 import { HtmlBoxes } from "./html-boxes.js";
 import { lowerScene } from "../../svg/lower.js";
+import { detailReport } from "./detail.js";
 import { serializeSvg } from "../../svg/serialize.js";
 import { encodePng } from "../recorder/capture.js";
 
@@ -81,6 +82,8 @@ export interface SceneSurfaceOptions {
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
   readonly scene: boolean | "first";
+  /** Report where each captured frame's drawing is spent (`--detail`, detail.ts). */
+  readonly detail?: boolean;
   /** With `scene`, end each node's line with the sketch line that made it (default: yes). */
   readonly sceneLines?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each captured frame. */
@@ -230,7 +233,8 @@ export class SceneSurface implements FrameSurface {
     const first = this.#captures === 1;
     // The HTML nodes' text and links, then the scene outline (`--scene`), as one preformatted block.
     const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, { colors: this.#gpu.colors, ...(this.#o.sceneLines === false ? {} : { sites: rec.sites }) }) : undefined;
-    const parts = [...html.lines, ...(outline === undefined ? [] : [outline])];
+    const detail = this.#o.detail === true ? detailReport(rec.scene, { sites: rec.sites, ratio: this.#o.ratio }) : undefined;
+    const parts = [...html.lines, ...(outline === undefined ? [] : [outline]), ...(detail === undefined ? [] : [detail])];
     const block = parts.length === 0 ? undefined : parts.join("\n");
     const lines = [...(hits === undefined ? [] : [hits.line]), ...(this.#o.timing ? this.#timingLines() : [])];
     return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines, block, warnings, ...(svg === undefined ? {} : { svg }) };
