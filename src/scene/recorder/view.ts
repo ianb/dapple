@@ -36,14 +36,12 @@ import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } 
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
 import type { GlyphMissing } from "./text-checks.js";
-import { Audit, type MarkSite } from "./audit.js";
+import { Audit, regionCheck, type RegionAudit, type MarkSite } from "./audit.js";
 import { PureHelpers } from "./helpers.js";
 import { holdsNonReceiving, resolveLight } from "./light.js";
-import { Resolver } from "./resolve.js";
-import type { ResolveContext, TextFacts } from "./resolve.js";
+import { Resolver, type ResolveContext, type TextFacts } from "./resolve.js";
 import { valueNoise } from "./noise.js";
-import { controlBoxes, drawStandIns, placeControl } from "./controls.js";
-import type { ControlParams } from "./controls.js";
+import { controlBoxes, drawStandIns, placeControl, type ControlParams } from "./controls.js";
 import type { FrameOutputs, FrameRecord } from "./frame.js";
 import { Children } from "./children.js";
 import { layoutBox } from "../layout-box.js";
@@ -57,6 +55,7 @@ import type { StillsDecl } from "../../core/tea.js";
 export { sameData } from "./pictures.js";
 
 export class SceneRecorder extends PureHelpers implements View {
+  readonly auditRegion?: RegionAudit;
   readonly #canvas: { width: number; height: number };
   readonly #text: TextMeasurer | undefined;
   /** Testing mode's checks (audit.ts); undefined when not testing. */
@@ -111,6 +110,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#colors = options?.colors;
     this.#images = options?.images ?? new Map();
     this.#children = new Children({ frame: () => this.#notes.frame, taken: (node) => this.#made?.delete(node) });
+    if (this.#audit) this.auditRegion = regionCheck(this.#children, this.#notes);
     this.#stills = new StillTable({ decl: options?.stills, images: options?.stillImages, scope: () => this.#scope("still"), view: this, look: (d) => this.#children.look("still", d) });
     this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites, html: this.#html });
   }

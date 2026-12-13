@@ -52,8 +52,8 @@
   text: |
     A TEA sketch imports **only** `@ianb/dapple` (types only), the
     pure helper modules `@ianb/dapple/motion`, `/random`,
-    `/geometry`, `/color`, `/creature` and `/pixel` (values; see
-    [Motion helpers](#motion-helpers) and [Helpers](#helpers)) and, for a large
+    `/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
+    [Motion helpers](#motion-helpers), [Helpers](#helpers) and [Regions](regions.md)) and, for a large
     sketch, sibling helper
     files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
     applies to them too). It exports:
@@ -231,7 +231,7 @@
     - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
     - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
     - **Import only `@ianb/dapple`** (types only), its pure helper
-      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`), and
+      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`, `/regions`), and
       sibling `./<name>-tea.js` helpers.
 
 - id: stated-need

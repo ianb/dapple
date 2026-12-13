@@ -2,12 +2,18 @@
 // recorder audits: drawings off the canvas (off-canvas.ts), text checks
 // (text-checks.ts), and the call site of each brushed mark the renderer may
 // find too faint to see (its readback happens after the frame's render).
+import type { RegionAudit } from "../../core/region-layer.js";
+import type { Children } from "./children.js";
+import type { RecorderNotes } from "./notes/record.js";
+import { inkBox } from "../bounds.js";
 import { CallSites } from "../call-site.js";
 import type { CallSite } from "../call-site.js";
 import type { Mat, ShapeNode } from "../nodes.js";
 import { OffCanvas } from "./off-canvas.js";
 import { TextChecks } from "./text-checks.js";
 import type { GlyphMissing } from "./text-checks.js";
+
+export type { RegionAudit };
 
 /** A brushed mark's call, the picture version whose body drew it (undefined at the top level), and the transform to that picture's coordinates (or the canvas's). */
 export interface MarkSite {
@@ -54,4 +60,17 @@ export class Audit {
   markSite(node: ShapeNode): MarkSite | undefined {
     return this.#marks.get(node);
   }
+}
+
+// Check individual subjects even when several share one picture. Layout
+// bounds would miss the reach of a shadow, brush or wide stroke.
+export function regionCheck(children: Children, notes: RecorderNotes): RegionAudit {
+  return (drawing, { key, box }) => {
+    const ink = inkBox(children.look("regions", drawing));
+    if (ink === null) return;
+    const eps = 1e-8;
+    if (ink.x0 < box.x - eps || ink.y0 < box.y - eps || ink.x1 > box.x + box.w + eps || ink.y1 > box.y + box.h + eps) {
+      notes.warn(key, `${key} ink may extend outside its box ${JSON.stringify(box)}. Include the full ink bounds ${JSON.stringify(ink)} so panning and grouping cannot hide it.`);
+    }
+  };
 }

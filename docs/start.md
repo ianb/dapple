@@ -19,8 +19,8 @@ Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
 
 A TEA sketch imports **only** `@ianb/dapple` (types only), the
 pure helper modules `@ianb/dapple/motion`, `/random`,
-`/geometry`, `/color`, `/creature` and `/pixel` (values; see
-[Motion helpers](motion.md) and [Helpers](helpers.md)) and, for a large
+`/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
+[Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)) and, for a large
 sketch, sibling helper
 files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
 applies to them too). It exports:
@@ -160,6 +160,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **draw-text**: options, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: `v.at` transforms; groups, masks, clips, `ClipShape`; layout boxes, rows, columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
 - **draw-pictures**: before animating pictures or when a warning names one: size, version cost, raw pixels, moving one, recipes. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
+- **regions**: zooming into illustrations, lazy detail by on-screen width, paint order and bounds checks. Names: `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail` → [regions.md](regions.md)
 - **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
 - **stills**: when a large still backdrop is slow: frame shape, contents, image. Names: `stills` export, `v.still`, `under: true` → [stills.md](stills.md)
 - **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)

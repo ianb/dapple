@@ -47,6 +47,10 @@
       "types": "./src/exports/pixel.ts",
       "default": "./src/exports/pixel.ts"
     },
+    "./regions": {
+      "types": "./src/exports/regions.ts",
+      "default": "./src/exports/regions.ts"
+    },
     "./images": {
       "types": "./src/exports/images.d.ts"
     },
