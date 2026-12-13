@@ -428,6 +428,37 @@ map to the north-west corner at 4× and back, twice (median of three):
 The repeated work is gone; the frame rate barely moved, so the rest of the
 settling cost is first visits, lowering and the browser's own work.
 
+**Regions instead of tiles (Astra's experiment, not in the repository).**
+Astra rebuilt Powderhorn in a scratch copy with the sketch describing
+regions (houses, trees, park pieces, each with bounds, grouped into
+recordings up to 164 map units across, found by a bounding-box tree) in
+place of square tiles, the ground and streets as map-wide pictures, the
+zoom eight times deeper, and 632 new marks of close-up art at the mural
+house in four layers that appear by on-screen width (54 to 205 px). A
+hybrid keeps the regions for buildings and trees and the old tiles for the
+ground and top layers. The new art was never recorded at today's zooms.
+Headed, median of three, frames shown a second (worst frame in ms):
+
+| Step | Tiles SVG | Regions SVG | Hybrid SVG | Tiles GPU | Regions GPU | Hybrid GPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Wheel pan | 19 (192) | 29 (75) | 26 (142) | 23 | 18 | 18 |
+| Drag pan | 32 | 29 | 51 | 28 | 21 | 22 |
+| Settle after pinch in | 36 | 51 | 49 | 59 | 44 | 48 |
+| Settle after pinch out | 27 | 38 | 39 | 27 | 20 | 20 |
+| Season change | 40 (375) | 51 (192) | 46 (275) | 8 (933) | 9 (542) | 10 (767) |
+| Corner journey, out to whole | 43 | 52 | 52 | 26 | 19 | 20 |
+| To the whole map from the mural | 26 (175) | 42 (108) | 42 (150) | 0 (1417) | 1 (975) | 1 (1075) |
+| Approach the mural (to 45x) | 59 | 60 | 60 | 48 | 4 (1558) | 30 (692) |
+| Steady | 60 | 60 | 60 | 26 | 19 | 20 |
+
+On SVG, regions are better at nearly every step, with 35-40% fewer
+elements held (72,601 against 122,988 after the standard script) and a
+smaller heap (67 against 109 MB). On the GPU they are worse: steady
+animation drops from 26 to 19, and a deep approach stalls (1.6 s) because
+a map-wide picture is prepared whole at each new scale; the hybrid halves
+that. Regions as an authoring model suit SVG as it is; the GPU would need
+to split big pictures itself.
+
 ## Stage 5, coverage (begun)
 
 **Blur and paper as filters** (`svg/effects.ts`). A group or a shape with
