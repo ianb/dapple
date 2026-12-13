@@ -10,8 +10,6 @@ import { invert } from "../scene/mat.js";
 import type { Mat, PictureVersion, PixelsVersion, SceneNode, TextNode } from "../scene/nodes.js";
 import type { Tris } from "./mesh-geometry.js";
 
-/** Floats per vertex: anchor x, y; offset x, y; paint index (u32); shape id (u32). */
-export const VERTEX_FLOATS = 6;
 /** Bytes per packed vertex. */
 export const VERTEX_BYTES = 20;
 
@@ -74,7 +72,12 @@ export interface Chunk {
 }
 
 export class Builder {
-  readonly #v: number[] = [];
+  // Pack straight into the upload layout. Grow by doubling and trim at
+  // finish, so a chunk keeps only the bytes charged to the mesh cache.
+  #n = 0;
+  #f32 = new Float32Array(0);
+  #u16 = new Uint16Array(this.#f32.buffer);
+  #u32 = new Uint32Array(this.#f32.buffer);
   readonly #i: number[] = [];
   readonly #p: number[] = [];
   readonly #s: number[] = [];
@@ -133,14 +136,30 @@ export class Builder {
   #write(...[tris, a]: [readonly Tris[], { paint: number; id: number }]): { first: number; count: number; box: Box } {
     const first = this.#i.length;
     const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    let end = this.#n;
+    for (const t of tris) end += t.pts.length / 2;
+    if (end * 5 > this.#f32.length) {
+      const next = new Uint32Array(Math.max(64 * 5, this.#f32.length * 2, end * 5));
+      next.set(this.#u32);
+      this.#u32 = next;
+      this.#f32 = new Float32Array(next.buffer);
+      this.#u16 = new Uint16Array(next.buffer);
+    }
+    const f32 = this.#f32, u16 = this.#u16, u32 = this.#u32;
     for (const t of tris) {
-      const base = this.#v.length / VERTEX_FLOATS;
+      const base = this.#n;
       for (let k = 0; k + 1 < t.pts.length; k += 2) {
         const x = t.pts[k] ?? 0;
         const y = t.pts[k + 1] ?? 0;
         const ox = t.off?.[k] ?? 0;
         const oy = t.off?.[k + 1] ?? 0;
-        this.#v.push(x, y, ox, oy, a.paint, a.id);
+        const i = this.#n++;
+        f32[i * 5] = x;
+        f32[i * 5 + 1] = y;
+        u16[i * 10 + 4] = half(ox);
+        u16[i * 10 + 5] = half(oy);
+        u32[i * 5 + 3] = a.paint;
+        u32[i * 5 + 4] = a.id;
         const r = Math.abs(ox) + Math.abs(oy);
         box.x0 = Math.min(box.x0, x - r);
         box.y0 = Math.min(box.y0, y - r);
@@ -197,20 +216,8 @@ export class Builder {
     // A run can hold just text, a background, nested placements or left-overs.
     // They draw from elsewhere, so even the minimum paint and stop tables go unused.
     if (this.#i.length === 0) return { cpu: undefined, indexCount: 0, shapes: this.#shapes, cmds: this.cmds, bytes: 0 };
-    const n = this.#v.length / VERTEX_FLOATS;
-    const vertices = new ArrayBuffer(n * VERTEX_BYTES);
-    const f32 = new Float32Array(vertices);
-    const u16 = new Uint16Array(vertices);
-    const u32 = new Uint32Array(vertices);
-    for (let i = 0; i < n; i++) {
-      const j = i * VERTEX_FLOATS;
-      f32[i * 5] = this.#v[j] ?? 0;
-      f32[i * 5 + 1] = this.#v[j + 1] ?? 0;
-      u16[i * 10 + 4] = half(this.#v[j + 2] ?? 0);
-      u16[i * 10 + 5] = half(this.#v[j + 3] ?? 0);
-      u32[i * 5 + 3] = this.#v[j + 4] ?? 0;
-      u32[i * 5 + 4] = this.#v[j + 5] ?? 0;
-    }
+    const n = this.#n;
+    const vertices = this.#f32.buffer.slice(0, n * VERTEX_BYTES);
     const paints = new Float32Array(Math.max(PAINT_FLOATS, this.#p.length));
     const pu = new Uint32Array(paints.buffer);
     for (let i = 0; i < this.#p.length; i++) {

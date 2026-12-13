@@ -14,8 +14,8 @@ import type { PictureVersion, PixelsVersion, Scene } from "../../scene/nodes.js"
 import { Lowering } from "../../svg/lower.js";
 import type { SvgDeps } from "../../svg/lower.js";
 import type { El } from "../../svg/el.js";
-import { countEls, num } from "../../svg/el.js";
-import { blends, Heat, keysOf, layered, listAt, runsOf, splitPath } from "../../svg/layers.js";
+import { countEls, num, refsInto } from "../../svg/el.js";
+import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath } from "../../svg/layers.js";
 import type { Layers } from "../../svg/layers.js";
 import { oversize, Pan } from "./live-pan.js";
 import type { FigureBox } from "./live-pan.js";
@@ -60,19 +60,6 @@ interface Kept {
   used: number;
 }
 
-const REF = /url\(#([^)]+)\)/g;
-
-/** Add to `out` the ids `e` and its children refer to (`url(#…)` and `href="#…"`); returns `out`. */
-function refsInto(...[e, out]: [e: El | string, out: Set<string>]): Set<string> {
-  if (typeof e === "string") return out;
-  for (const [k, v] of Object.entries(e.attrs)) {
-    if (k === "href" && v.startsWith("#")) out.add(v.slice(1));
-    else for (const m of v.matchAll(REF)) if (m[1] !== undefined) out.add(m[1]);
-  }
-  for (const c of e.children) refsInto(c, out);
-  return out;
-}
-
 /** A layer inside the camera with the camera's <g> (its one top-level element) at `transform`. */
 function withCamera(...[layer, transform]: [layer: readonly (El | string)[], transform: string]): (El | string)[] {
   return layer.map((e) => (typeof e === "string" ? e : { ...e, attrs: { ...e.attrs, transform } }));
@@ -108,7 +95,7 @@ export class LiveSvg {
   readonly #pan = new Pan(() => this.#settle());
   /** Which layers are inside the camera (moved by the pan), and their CSS transform now. */
   #moves: boolean[] = [];
-  #css = "";
+  #css: string | undefined;
 
   constructor(...[host, d, limit = DEF_ELEMENTS]: [host: Element, d: SvgDeps, limit?: number]) {
     this.#limit = limit;
@@ -157,7 +144,7 @@ export class LiveSvg {
     }
     const { layers: split, moves, camera } = this.#split(body);
     this.#changes = 0;
-    this.#stack(split.length, size, scene);
+    this.#stack(split, size, scene);
     const pan = this.#pan.update(camera, this.#box);
     const keep = pan.keep;
     const layers = keep === undefined || keep === camera ? split : split.map((l, i) => (moves[i] === true ? withCamera(l, keep) : l));
@@ -168,6 +155,7 @@ export class LiveSvg {
       this.#patchChildren(svg, i === 0 ? 1 : 0, this.#prev[i] ?? [], next);
     }
     this.#prev = layers;
+    if (this.#css !== "" && (moves.length !== this.#moves.length || moves.some((m, i) => m !== this.#moves[i]))) this.#css = undefined;
     this.#moves = moves;
     this.#move(pan.css);
     this.#bodyElements = body.reduce((n, e) => n + (typeof e === "string" ? 0 : countEls(e)), 0);
@@ -195,18 +183,32 @@ export class LiveSvg {
     return { ...layered(body, path, runsOf(hot)), camera };
   }
 
-  /** `n` layers. */
-  #stack(...[n, size, scene]: [n: number, size: string, scene: Scene]): void {
+  /** When motion splits or joins layers, keep the largest run of pictures
+   * in its SVG. Removing and reinserting a use rebuilds its instance tree. */
+  #stack(...[split, size, scene]: [split: Layers["layers"], size: string, scene: Scene]): void {
+    const n = split.length;
     const resized = size !== this.#size;
     this.#size = size;
     let added = false;
-    while (this.#layers.length < n) {
+    // Leave the first SVG (the definitions) in place. Add/remove siblings
+    // before the retained layer, then adjust the rest at the end as usual.
+    const match = n === this.#layers.length ? undefined : sharedLayer(this.#prev, split);
+    if (match !== undefined && match.from > match.to) {
+      this.#prev.splice(match.to, match.from - match.to);
+      for (const svg of this.#layers.splice(match.to, match.from - match.to)) {
+        svg.remove();
+        this.#changes++;
+      }
+    }
+    let insert = match?.from ?? 0;
+    while (this.#layers.length < n || (match !== undefined && insert < match.to)) {
       const svg = document.createElementNS(SVG_NS, "svg");
       svg.setAttribute("preserveAspectRatio", "none");
       if (this.#layers.length === 0) svg.append(this.#defs);
-      this.host.append(svg);
-      this.#layers.push(svg);
-      this.#prev.push([]);
+      const at = match !== undefined && insert < match.to ? insert++ : this.#layers.length;
+      this.host.insertBefore(svg, this.#layers[at] ?? null);
+      this.#layers.splice(at, 0, svg);
+      this.#prev.splice(at, 0, []);
       added = true;
     }
     while (this.#layers.length > n && this.#layers.length > 1) {

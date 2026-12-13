@@ -181,3 +181,33 @@ test("an item that comes or goes does not shift the placed pictures after it: th
   const went = frame((v) => [v.place(tile(v, 9), 0, 40), ...tiles(v)].filter((_, i) => i !== 2));
   assert.equal(went.changes, 1, "one <use> removed");
 });
+
+test("splitting and rejoining a moving layer preserves the uses above it in place", async () => {
+  const { svg, frame } = await live();
+  const show = (x: number) => frame((v) => [
+    v.rect(0, 0, 100, 80, { fill: "#fed" }),
+    v.at({ translate: [4, 5] }, [
+      v.place(tile(v, 0), 0, 0),
+      v.rect(x, 0, 3, 8, { fill: "#d22" }),
+      [1, 2, 3, 4].map((i) => v.place(tile(v, i), i * 16, 5)),
+    ]),
+    v.circle(8, 8, 3, { fill: "#ddd" }),
+  ]);
+  assert.equal(show(0).layers, 3);
+  const front = svg.layers[1];
+  const uses = [...(front?.querySelectorAll("use") ?? [])].slice(1);
+  assert.equal(uses.length, 4);
+  const check = (i: number): void => {
+    assert.equal(svg.layers[i], front);
+    assert.deepEqual([...svg.host.querySelectorAll("use")].slice(1), uses);
+    assert.deepEqual([...svg.host.children], svg.layers);
+    assert.equal(svg.layers[0]?.firstElementChild?.tagName.toLowerCase(), "defs");
+    assert.equal(svg.layers.at(-1)?.querySelector("ellipse")?.getAttribute("cx"), "8");
+  };
+  show(1);
+  assert.equal(show(2).layers, 5);
+  check(3);
+  for (let i = 0; i < 40; i++) show(2);
+  assert.equal(svg.layers.length, 3);
+  check(1);
+});

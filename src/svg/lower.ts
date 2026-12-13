@@ -236,7 +236,7 @@ export class Lowering {
       const fx = this.#effects(s.effects, s.effectsPaper, [n], n);
       return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
     }
-    return [at({ ...fill, ...stroke, style: style({ "mix-blend-mode": blend }) })];
+    return [at({ ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
   }
 
   #group(n: GroupNode, here: Here): El[] {

@@ -36,7 +36,7 @@ import { nestedOf, snap, snapped } from "./mesh-nested.js";
 import type { RasterCache } from "./rasters.js";
 import type { ImageCache } from "./images.js";
 import type { PlacerMemo } from "./mesh-still.js";
-import { isLarge, remember, stillKey } from "./mesh-still.js";
+import { canKeep, isLarge, remember, stillKey } from "./mesh-still.js";
 
 export interface MeshTarget {
   readonly job: Job;
@@ -108,7 +108,8 @@ export class MeshPlacer {
     // R7 applies the actual clip once at composite. Only its box narrows
     // the query, and must also narrow the still layer's reuse key.
     const visible = clipBox(a.here.clip, a.here.visible);
-    const still = isLarge(a.version) ? stillKey(a.m, visible) : undefined;
+    const plain = !isLarge(a.version) && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
+    const still = !plain && canKeep(a.version) ? stillKey(a.m, visible) : undefined;
     const kept = still === undefined ? undefined : this.#rasters.kept(a.version, still);
     if (still !== undefined && kept !== undefined) {
       this.stats.still++;
@@ -117,7 +118,6 @@ export class MeshPlacer {
       return true;
     }
     const keep = still !== undefined && this.#memo.still.again(a.version, still);
-    const plain = still === undefined && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
     const target: Job = plain ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
     const walk: Walk = { target, cull: visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
     this.#program(p, { walk, m: a.m, version: a.version, vm: a.m, wrap: (ns) => ns });
@@ -126,8 +126,7 @@ export class MeshPlacer {
     let rect = EMPTY;
     for (const it of target.items) if (!it.erase) rect = union(rect, it.box);
     target.rect = inter(rect, visible);
-    if (keep) {
-      this.#memo.still.kept(a.version, still);
+    if (keep && this.#memo.still.reserve(a.version, still, target.rect)) {
       if (isEmpty(target.rect)) this.#rasters.store(a.version, { key: still, rect: EMPTY, tex: undefined });
       else target.keep = { version: a.version, key: still };
     }

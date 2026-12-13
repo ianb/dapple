@@ -1,9 +1,10 @@
 // A still placement's layer, kept (plan dapple-zoom-and-tile-cost,
 // Track 4). A meshed placement of a large picture (`isLarge`: `LARGE` or more
 // recorded nodes, its nested pictures' included) always draws into a layer of its
-// own, never into a shared batch, so its pixels do not depend on whether a
-// kept layer is used. Drawn under the same exact device transform over the
-// same visible region two frames running, the second frame keeps that layer
+// own, never into a shared batch. Smaller pictures can also keep a compact
+// layer when placement options or a clip already require isolation. Reuse
+// never changes batching. Drawn under the same exact device transform over the
+// same visible region two frames running, we can keep that layer
 // with the picture rasters (rasters.ts); while the transform and region stay
 // the same, later frames composite the kept layer and draw no triangles. A
 // version's drawing under one transform is fixed, and left-over nodes lower as
@@ -22,6 +23,14 @@ import type { Program } from "./mesh-compile.js";
 
 /** Recorded nodes, nested pictures' included, from which a picture is large. */
 const LARGE = 1024;
+// Many small, detailed placements (e.g. a zoomed-out map). Keep at most
+// 256 compact layers, each at most 64 KiB of RGBA. Leave sprites
+// with only a few nodes alone, even if their placement happens to repeat.
+const COMPACT = 32;
+const MAX_AREA = 128 * 128;
+const MAX_COMPACT = 256;
+// Spread texture creation and copies over several frames at a new view.
+const SAVES_PER_FRAME = 48;
 
 const counts = new WeakMap<PictureVersion, number>();
 
@@ -45,6 +54,7 @@ function nodesOf(version: PictureVersion): number {
 
 /** Whether `version`'s placements draw into a layer of their own that a still frame keeps. */
 export const isLarge = (version: PictureVersion): boolean => nodesOf(version) >= LARGE;
+export const canKeep = (version: PictureVersion): boolean => nodesOf(version) >= COMPACT;
 
 /** The kept layer's key: the exact device transform and visible region. */
 export const stillKey = (...[m, visible]: [Mat, R]): string => `mesh ${m.join(",")} over ${visible.x0},${visible.y0},${visible.x1},${visible.y1}`;
@@ -58,7 +68,9 @@ interface Seen {
 
 export class StillLayers {
   #frame = 0;
-  /** Per large version, its placements' keys in the last two frames. */
+  #compact = 0;
+  #saves = 0;
+  /** Per version, its placements' keys in the last two frames. */
   readonly #seen = new Map<PictureVersion, Map<string, Seen>>();
   /** The layers kept in the rasters, by version and key. */
   readonly #layers = new Map<PictureVersion, Set<string>>();
@@ -66,11 +78,13 @@ export class StillLayers {
   /** A new frame: kept layers not placed in the last one are dropped from `rasters`; placements older than that are forgotten. */
   beginFrame(rasters: RasterCache): void {
     this.#frame++;
+    this.#saves = 0;
     for (const [version, keys] of this.#layers) {
       for (const key of keys) {
         if ((this.#seen.get(version)?.get(key)?.frame ?? -1) >= this.#frame - 1) continue;
         rasters.forget(version, key);
         keys.delete(key);
+        if (!isLarge(version)) this.#compact--;
       }
       if (keys.size === 0) this.#layers.delete(version);
     }
@@ -80,11 +94,22 @@ export class StillLayers {
     }
   }
 
-  /** A layer `version` keeps under `key` this frame (held in the rasters). */
-  kept(...[version, key]: [PictureVersion, string]): void {
+  /** Reserve a slot for a new save. Measure the actual layer after culling. */
+  reserve(...[version, key, rect]: [PictureVersion, string, R]): boolean {
     const keys = this.#layers.get(version) ?? new Set<string>();
+    if (!isLarge(version)) {
+      const area = (rect.x1 - rect.x0) * (rect.y1 - rect.y0);
+      if (area <= 0 || area > MAX_AREA || this.#saves >= SAVES_PER_FRAME) return false;
+      // An evicted texture or a failed upload may already have a slot.
+      if (!keys.has(key)) {
+        if (this.#compact >= MAX_COMPACT) return false;
+        this.#compact++;
+      }
+      this.#saves++;
+    }
     keys.add(key);
     this.#layers.set(version, keys);
+    return true;
   }
 
   /** Whether `version` was placed under `key` in the last frame (or earlier in this one): this placement keeps its layer. */

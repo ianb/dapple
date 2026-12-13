@@ -96,3 +96,34 @@ test("a still layer follows the visible clip when only the clip changes", async 
     renderer.destroy();
   }
 });
+
+test("a compact isolated mesh reuses only the inner layer, leaving plain placements batched", async (t) => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
+  const rec = new SceneRecorder({ width: 240, height: 240 });
+  const warm = new GpuRenderer(gpu);
+  const cold = new GpuRenderer(gpu, { caches: false });
+  const scene = (...[scale, opacity, clipped]: [number, number, boolean]) => rec.record((v) => {
+    const art = v.picture({ key: "dots" }, () => Array.from({ length: 64 }, (_, i) =>
+      v.circle((i % 8) * 8 + 5, Math.floor(i / 8) * 8 + 5, 5, { fill: "#d62a" })));
+    const placed = v.at({ scale }, v.place(art, 0, 0, { opacity }));
+    return [v.background("#ace"), clipped ? v.clip([[0, 0], [210, 0], [210, 210], [0, 210]], placed) : placed];
+  }).scene;
+  try {
+    const check = async (...[scale, opacity, clipped, hits]: [number, number, boolean, number]): Promise<void> => {
+      const s = scene(scale, opacity, clipped);
+      const expected = await cold.render(s, 1);
+      assert.deepEqual((await warm.render(s, 1)).data, expected.data);
+      assert.equal(warm.stats.meshes.still, hits);
+    };
+    await check(1, 1, true, 0);
+    await check(1, 1, true, 0);
+    await check(1, 0.5, true, 1);
+    await check(1, 1, false, 0);
+    for (let i = 0; i < 3; i++) await check(3, 1, true, 0);
+    assert.equal(warm.held.tileBytes, 0);
+  } finally {
+    warm.destroy();
+    cold.destroy();
+  }
+});

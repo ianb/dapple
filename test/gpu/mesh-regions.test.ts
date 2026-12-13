@@ -2,11 +2,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Drawing, View } from "../../src/core/tea.js";
+import { Builder, half, VERTEX_BYTES } from "../../src/gpu/mesh-builder.js";
 import { MeshCache } from "../../src/gpu/mesh-cache.js";
 import type { Program } from "../../src/gpu/mesh-compile.js";
 import { chunkClipsFit, versionProgram, visitRuns } from "../../src/gpu/mesh-compile.js";
 import { ringsTris } from "../../src/gpu/mesh-fill.js";
 import { resolveSize } from "../../src/gpu/mesh-pass.js";
+import { StillLayers } from "../../src/gpu/mesh-still.js";
+import { RasterCache } from "../../src/gpu/rasters.js";
 import type { SceneNode } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
@@ -131,4 +134,52 @@ test("small resolves bucket each axis independently and stop at a band", () => {
   assert.deepEqual(resolveSize(512, 255), { w: 512, h: 256 });
   assert.equal(resolveSize(513, 1), undefined);
   assert.equal(resolveSize(1, 513), undefined);
+});
+
+test("growing packed vertex buffers retain anchors, half offsets, paint and shape ids", () => {
+  const b = new Builder(() => [1, 1, 1, 1], 8);
+  for (let i = 0; i < 90; i++) {
+    b.shape([{ pts: [i + 0.25, -i, 0, 0, 1, 2], off: [-0.5, 1, 0, 0, 0, 0], idx: [0, 1, 2] }], i + 5);
+  }
+  const chunk = b.finish();
+  assert.ok(chunk.cpu);
+  const { vertices, indices } = chunk.cpu;
+  assert.equal(vertices.byteLength, 270 * VERTEX_BYTES);
+  assert.equal(chunk.indexCount, 270);
+  const floats = new Float32Array(vertices), words = new Uint32Array(vertices), halves = new Uint16Array(vertices);
+  for (let i = 0; i < 90; i++) {
+    const start = i * 3 * VERTEX_BYTES / 4;
+    assert.equal(indices[3 * i], 3 * i);
+    assert.equal(floats[start], i + 0.25);
+    assert.equal(floats[start + 1], -i);
+    assert.equal(halves[2 * start + 4], half(-0.5));
+    assert.equal(halves[2 * start + 5], half(1));
+    assert.equal(words[start + 3], i + 5);
+    assert.equal(words[start + 4], i);
+  }
+});
+
+test("compact layer saves are bounded per frame and in total until the placements leave", () => {
+  const rec = new SceneRecorder({ width: 200, height: 200 });
+  const [node] = rec.record((v) => v.place(v.picture({ key: "dots" }, () =>
+    Array.from({ length: 32 }, (_, i) => v.circle(i, 0, 2, { fill: "#888" }))), 0, 0)).scene.children;
+  assert.ok(node?.kind === "place" && node.picture.kind === "picture");
+  const version = node.picture;
+  const still = new StillLayers();
+  // eslint-disable-next-line no-restricted-syntax -- no device calls before texture allocation
+  const rasters = new RasterCache({} as GPUDevice, { enabled: true, tile: undefined, turns: undefined });
+  const rect = { x0: 0, y0: 0, x1: 128, y1: 128 };
+  let saved = 0;
+  for (const limit of [48, 48, 48, 48, 48, 16, 0]) {
+    still.beginFrame(rasters);
+    assert.equal(still.reserve(version, "wide", { ...rect, x1: 129 }), false);
+    for (let i = 0; i < limit; i++) assert.ok(still.reserve(version, String(saved++), rect));
+    assert.equal(still.reserve(version, "extra", rect), false);
+    for (let i = 0; i < saved; i++) still.drawn(version, String(i), { used: [], images: [] });
+  }
+  assert.equal(saved, 256);
+  assert.ok(still.reserve(version, "0", rect), "retry an existing slot");
+  still.beginFrame(rasters);
+  still.beginFrame(rasters);
+  assert.ok(still.reserve(version, "extra", rect));
 });

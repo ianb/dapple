@@ -73,10 +73,20 @@ function simple(ring: readonly number[]): boolean {
   const n = r.length / 2;
   if (n > 256) return isSimpleRing(ring);
   if (n < 3) return false;
+  // Reuse the endpoints across the quadratic pair check. Only edges
+  // with overlapping closed boxes can touch, including at a vertex.
+  const points = Array.from({ length: n }, (_, i) => at(r, i));
   for (let i = 0; i < n; i++) {
+    const a = points[i], b = points[(i + 1) % n];
+    if (a === undefined || b === undefined) return false;
+    const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]);
+    const y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
     for (let j = i + 2; j < n; j++) {
       if (i === 0 && j === n - 1) continue;
-      if (meet(at(r, i), at(r, (i + 1) % n), at(r, j), at(r, (j + 1) % n))) return false;
+      const c = points[j], d = points[(j + 1) % n];
+      if (c === undefined || d === undefined) return false;
+      if (Math.max(c[0], d[0]) < x0 || Math.min(c[0], d[0]) > x1 || Math.max(c[1], d[1]) < y0 || Math.min(c[1], d[1]) > y1) continue;
+      if (meet(a, b, c, d)) return false;
     }
   }
   return true;

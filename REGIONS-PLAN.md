@@ -5,7 +5,8 @@
 Pushing to `main` publishes the gallery. **The biggest gain is the return
 from the mural to the whole map.** The longest frame using the graphics
 processor (GPU) fell from 1,417 to 33 milliseconds. The first whole-map
-view can still pause for about 400 milliseconds.
+view paused for about 400 milliseconds in round 4. [Round 9](#round-9-the-whole-map)
+reduces the work at fit in both renderers. Check the frame times in Chrome.
 
 **For sketch authors.** With the optional `regions` helper, give each
 subject a rectangle and add details as it grows on screen. The helper
@@ -22,20 +23,21 @@ longer cancels a drag.
 
 Frames shown per second in Chrome, rounded median of three runs.
 Higher is smoother. Compare [main's tiles](SVG-PLAN.md#stage-4-layers)
-with round 5 and, for the mural trip, round 4. These measurements predate
-round 6. The mural trip requests 45×, beyond main's normal limit of 5.66×.
+with round 8 for the standard script and round 4 for the mural trip.
+The trip requests 45×, beyond main's normal limit of 5.66×.
 
 | Action | GPU, main | GPU, regions | SVG, main | SVG, regions |
 |---|---:|---:|---:|---:|
-| Watch traffic | 26 | 42 | 60 | 60 |
-| Scroll to pan | 23 | 39 | 19 | 28 |
-| Drag to pan | 28 | 43 | 32 | 29 |
-| Change season | 8 | 22 | 40 | 51 |
+| Watch traffic | 26 | 43 | 60 | 60 |
+| Scroll to pan | 23 | 41 | 19 | 31 |
+| Drag to pan | 28 | 44 | 32 | 30 |
+| Change season | 8 | 35 | 40 | 51 |
 | Zoom to mural | 48 | 50 | 59 | 59 |
 | Return to whole map | 0 | 34 | 26 | 47 |
 
 **Risks and coverage.** SVG drag varied from 29 to 45, so the difference
-is inconclusive. The GPU may use up to 29.5 MB more temporary storage.
+is inconclusive. The GPU may use up to 29.5 MB more temporary storage
+and round 9 can keep up to 16 MiB of small picture rasters.
 Skipping the wrong shapes could leave gaps in any sketch. Round 2 GPU
 tests checked edges, overlaps, text and moving crops pixel by pixel.
 The examples passed, with separate day, night and mural renders of the map.
@@ -48,9 +50,11 @@ except one pixel in `silhouette-theatre`, different by 20/255.
 Round 7 crops oversized tinted images to the visible area. On the GPU
 the close and market frames matched round 6 byte for byte. Worst winter
 pan input to present fell from 83 to 34 ms in Chrome. Both winter still
-views showed 60 frames/s. Switching seasons at the maple still took
-257 ms at the median. [Round 8](#round-8-changing-seasons) cuts the CPU
-work in a Node replay. Headed timings and GPU pixels still need checking.
+views showed 60 frames/s. In [round 8](#round-8-changing-seasons), median
+GPU input to present at the maple fell from 257 to 30 ms. At street
+scale the worst season switch fell from 537 to 289 ms. All 39 close and
+market frames matched round 7, with one and three warnings respectively.
+325 GPU tests passed, with three marked to do.
 
 **Owner decisions**
 
@@ -688,8 +692,133 @@ The round 5 standard SVG run spent about 40 ms recording and 36 ms
 each lowering and patching on spring and fall. Expect those costs to
 remain. Serialized live SVG matched at the switches in Node. For the
 16 close and 23 market frames, mesh array hashes, work counters and
-warnings matched round 7 in the stub replay. Check actual PNGs and
-both headed scripts on GPU and SVG.
+warnings matched round 7 in the stub replay. The GPU captures agreed.
+Headed standard and maple results are in [Before merging](#before-merging).
+SVG wheel pan went from 27.5 to 30.7 frames/s. Season change held at 51.
+
+### Round 9, the whole map
+
+**Headed evidence.** The latest fit timings here are from round 4's
+visit and round 2's journey. Round 8 measured standard and maple.
+In Chrome the first second at fit showed 21 frames on the GPU and 39
+in SVG. The return showed 34 and 47. With the camera still after that,
+traffic continued at 37 and 60. Journey's first whole map showed 20
+on the GPU, with 387 ms lowering on the longest render. Visit's median
+run gives the following breakdown in milliseconds. The first column
+uses phase maxima within fit. These can fall in different frames.
+
+| Work | First fit, peak | Steady after return, median |
+|---|---:|---:|
+| GPU recording | 44.6 | 1.9 |
+| GPU render through validation | 383.9 | 27.2 |
+| Of which lowering | 341.6 | 1.5 |
+| Of which encoding | 20.1 | 3.4 |
+| Of which atlas preparation | 2.4 | 0.4 |
+| SVG recording | 44.5 | 2.4 |
+| SVG lowering | 38.3 | 0.6 |
+| SVG patching | 37.8 | 1.3 |
+
+Most of the steady GPU interval lies outside those CPU phases.
+In SVG a 228 ms long frame spent 96 ms in style and layout. A second
+97 ms frame spent 77 there. On return, style and layout took 84 and
+68 ms on two long frames. The definitions were already available.
+
+**Replay.** Round 8 (e639bf0) and round 9, three interleaved runs per
+build in Node, seed 42, 1440 × 900 at ratio 1.89028. Open, request
+`0.42 500 1100`, visit the mural in four steps and return. Tick traffic
+throughout. Medians in ms, with steady samples starting at the eighth
+frame at fit. GPU uses a stub device. SVG uses linkedom, which does no
+browser layout or painting. Total is the median sum of record, lower
+and encode or patch, excluding atlas preparation and presentation.
+
+| View | Record | Lower | Encode or patch | Total |
+|---|---:|---:|---:|---:|
+| GPU first fit | 51 → 51 | 292 → 230 | 9 → 9 | 353 → 290 |
+| GPU steady fit | 2.4 → 2.3 | 2.3 → 1.8 | 2.1 → 1.4 | 7.1 → 5.5 |
+| GPU first frame back | 3.2 → 3.1 | 2.4 → 2.7 | 2.2 → 2.7 | 7.9 → 8.5 |
+| GPU steady back | 2.3 → 2.2 | 1.7 → 1.5 | 2.0 → 1.4 | 6.0 → 5.1 |
+| SVG first fit | 50 → 50 | 47 → 34 | 53 → 38 | 150 → 122 |
+| SVG steady fit | 2.2 → 2.3 | 0.6 → 0.6 | 0.8 → 0.7 | 3.6 → 3.6 |
+| SVG first frame back | 3.9 → 2.8 | 0.7 → 0.5 | 1.0 → 1.0 | 5.6 → 4.3 |
+| SVG steady back | 2.0 → 2.0 | 0.6 → 0.5 | 0.7 → 0.7 | 3.3 → 3.3 |
+
+**What stays still.** The camera settles at 0.420448× around (500,
+1121.5). An unchanged model and params normally let the browser skip
+drawing altogether. Powderhorn keeps ticking. As a control, forcing
+repeated renders of one frozen model gave the same steady pass and
+triangle counts as moving traffic below. Live SVG still lowered and
+compared the 560 body elements, with zero changes once motion detection
+settled.
+
+**First fit on the GPU.** Of 246 new recordings, 240 are standing
+groups. The renderer compiles 541 chunks and uploads 31.32 MB. Buildings
+and trees account for 22.52 MB and roads 6.20 MB. No new pixel images.
+In a CPU profile the builder's vertex writes and the pairwise edge tests
+for polygon fills stood out. The builder now packs directly into a growing
+buffer, copying bits as integers and trimming to the charged size. For
+small rings the simplicity check reuses endpoints and skips edge pairs
+with disjoint boxes. Touching boxes still get the segment test. Standing
+chunk time fell from 175 to 136 ms and road chunks from 50 to 34 ms.
+The upload size stayed the same.
+
+The same changes help at street scale without retaining more seasons.
+Repeating the round 8 standard replay, first switch totals in ms were
+221 → 218 winter, 275 → 232 spring, 274 → 225 fall and 145 → 105 back
+to summer. Winter lowering was essentially unchanged at 186 ms.
+
+**Steady fit on the GPU.** Zero chunks compiled or uploaded, yet only
+the streets reused a still mesh layer out of 450 mesh placements.
+The map clip already forces the smaller pictures to draw into separate
+layers. Now a picture with at least 32 nodes in such a layer can keep
+it on a repeat at the same transform and visible rectangle. The placement
+clip, tint and opacity still apply at composite. Plain small placements
+still share batches. Keep at most 256 extra layers of at most 16,384
+device pixels each. Saving all at once cost 2.6 M tile pixels including
+the streets. Spreading the copies over six frames, at most 48 saves per
+frame, kept that transition within the existing budget in the replay.
+A move drops the layers after a frame away. Both versions compiled
+nothing on return, but the first frame back still drew 2 M triangles.
+
+| Per steady fit frame | Round 8 | Round 9 |
+|---|---:|---:|
+| Reused mesh layers | 1 | 257 |
+| Kept raster storage, MB | 5.56 | 11.28 |
+| Render passes | 471 | 215 |
+| Indexed triangles | 1,689,946 | 307,249 |
+| Multisample attachment area, M px | 40.35 | 37.74 |
+| Composited area, M px | 11.52 | 11.52 |
+
+Land still composites 3.76 M pixels, standing art 1.98 M, roads 1.20 M,
+murals and fixtures 0.98 M each. Traffic moves between roads and houses.
+A single flattened map would put it on the wrong side of one of them.
+No alternate drawing, new helper option or change to scale thresholds.
+
+**SVG.** First fit adds 471 definitions, bringing the live drawing to
+33,755 elements including 560 in the body. Lowering skips needless
+attribute copies and the patcher only searches for URL references where
+the prefix occurs. Once settled, five SVG layers separate traffic and
+other movement from the still art. The body is still lowered and compared
+each tick, with about 165 changes and zero new definitions.
+
+After two ticks the motion detector changed the split from six layers
+to five. Patching by layer index removed hundreds of unchanged `<use>`
+elements, each with an instance of its picture. When the layer count
+changes, keep a layer sharing a majority of distinct picture references
+with its counterpart in place by adding or removing siblings around it.
+The first SVG still holds the definitions. In a separate identity check
+with 120 opening ticks, 434 of 477 uses survived that split, up from 37.
+On return from 45×, 455 survived the next regrouping, up from 58.
+The first split went from 530 to 126 body changes. Its Node patch time
+was still 1.3 ms, and lowering on that tick rose from 0.6 to 9.6 ms
+before the patch. Check the second layout stall in Chrome.
+
+**Agreement.** The 16 close, 23 market and 34 journey frames matched
+round 8's compiled mesh bytes at ratio 1. The close and market work
+counts and warnings matched too. Journey covers opening, ten frames
+at fit, a trip to the northwest corner and ten more at fit. All 34
+saved SVGs, their Sharp pixels and live SVG markup matched. Check the
+GPU pixels through the cache warm-up and repeat the three headed scripts
+on both renderers before drawing conclusions about displayed frames.
 
 ### Open before shipping
 
