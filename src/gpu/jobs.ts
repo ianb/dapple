@@ -163,12 +163,12 @@ export type Item =
 /**
  * A clip region in its job's device pixels, times its parent clip: one shape's
  * coverage from the atlas (`piece`, exact area as a fill), or for a union of
- * shapes their rings (each oriented positive), inside where the summed winding
- * is not zero. Every clip of a frame is drawn once, inside its own `box`, on a
+ * shapes their rings grouped by shape, inside where any shape's winding
+ * is nonzero. Every clip of a frame is drawn once, inside its own `box`, on a
  * shared clip page per nesting depth (clip-pages.ts): `slot` and `page`.
  */
 export interface ClipMask {
-  readonly rings: readonly (readonly number[])[];
+  readonly shapes: readonly (readonly (readonly number[])[])[];
   readonly piece: Piece | undefined;
   readonly parent: ClipMask | null;
   readonly depth: number;

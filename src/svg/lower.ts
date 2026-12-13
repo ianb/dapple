@@ -16,7 +16,7 @@
 import type { Effects } from "../core/compose.js";
 import type { PaperSettings, PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
-import { inkBox, versionBox, versionRect } from "../scene/bounds.js";
+import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
 import type { Rgba } from "../scene/colors.js";
 import { Defs, regionOf } from "./defs.js";
 import type { Attrs, El } from "./el.js";
@@ -68,6 +68,11 @@ interface Here {
   readonly clips: readonly PendingClip[];
   /** In the scene itself (not a picture's definition): `m` is the transform from the canvas. */
   readonly top: boolean;
+}
+
+/** Backgrounds undo the enclosing transform, including any at scopes inside the queried nodes. */
+function localInk(nodes: readonly SceneNode[], { m, box: b }: Here) {
+  return inkBox(nodes, transformed(invert(m) ?? IDENTITY, { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
 }
 
 const SKIPS = {
@@ -168,7 +173,7 @@ export class Lowering {
         return this.#group(n, here);
       case "mask": {
         // Nothing shows outside what the mask art draws, so its box is the mask's region.
-        const box = inkBox(n.mask);
+        const box = localInk(n.mask, here);
         if (box === null) return [];
         // R6 masks by alpha; SVG's default is luminance, which would hide everything under black mask art.
         const art = isolated(this.nodes(n.mask, { ...here, clips: [] }));
@@ -233,7 +238,7 @@ export class Lowering {
     }
     // R2: a shape with effects is one layer (its fill and stroke together), composited once with its blend.
     if (s.effects !== undefined) {
-      const fx = this.#effects(s.effects, s.effectsPaper, [n], n);
+      const fx = this.#effects(s.effects, s.effectsPaper, [n], n, here);
       return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
     }
     return [at({ ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
@@ -241,7 +246,7 @@ export class Lowering {
 
   #group(n: GroupNode, here: Here): El[] {
     if (n.lighting !== undefined) this.#skip("lighting", n);
-    const fx = this.#effects(n.effects, n.paper, n.children, n);
+    const fx = this.#effects(n.effects, n.paper, n.children, n, here);
     const kids = this.nodes(n.children, { ...here, clips: [] });
     if (kids.length === 0 || n.opacity <= 0) return [];
     const g = el("g", { ...named(n.name), ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}), ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blendCss(n.blend) }) }, kids);
@@ -252,9 +257,9 @@ export class Lowering {
   }
 
   /** The filter attribute for `effects` on `drawn` (svg/effects.ts); an effect SVG cannot draw is skipped, once a kind. */
-  #effects(...[effects, paper, drawn, n]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode]): Attrs {
+  #effects(...[effects, paper, drawn, n, here]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode, Here]): Attrs {
     if (effects === undefined) return {};
-    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#d.ratio ?? 1, box: inkBox(drawn), png: this.#d.png });
+    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#d.ratio ?? 1, box: localInk(drawn, here), png: this.#d.png });
     if (fx.skipped) this.#skip("effects", n);
     return fx.id === undefined ? {} : { filter: `url(#${fx.id})` };
   }

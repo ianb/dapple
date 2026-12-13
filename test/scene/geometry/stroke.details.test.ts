@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SketchUsageError } from "../../../src/core/errors.js";
 import type { PathCommand, Vec2 } from "../../../src/core/paint.js";
-import { inPath } from "../../../src/core/regions.js";
+import { arcSweep } from "../../../src/scene/geometry/flatten.js";
+import { ellipseContour } from "../../../src/core/contours.js";
+import { inPath, inRoundRect } from "../../../src/core/regions.js";
 import type { Drawing, View } from "../../../src/core/tea.js";
 import { dashPolys } from "../../../src/scene/geometry/dash.js";
 import type { Poly } from "../../../src/scene/geometry/flatten.js";
@@ -132,4 +134,35 @@ test("a small circle stays un-cornered, and a repeated closing vertex keeps the 
   assert.equal(width, 6);
   const repeated: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38, 20, 20], closed: true };
   assert.equal(dashPolys(repeated, { dash: [12, 8], offset: 4 }).pieces.length, 3);
+});
+
+test("negative round rect sizes mirror both forms and point tests follow the quadratic", () => {
+  for (const [w, h] of [[-40, 40], [40, -40], [-40, -40], [40, 40]] as const) {
+    const path = (r: number | number[]) => commandsOf((v) => v.roundRect(0, 0, w, h, r, { fill: "red" }));
+    assert.deepEqual(path(20), path([20]));
+    for (const d of [4.9, 5.4, 10]) {
+      const p: Vec2 = [Math.sign(w) * d, Math.sign(h) * d];
+      assert.equal(inRoundRect(p, 0, 0, w, h, 20), inPath(p, path(20)));
+    }
+  }
+});
+
+test("zero-length segments have two caps, with no ink for butt", () => {
+  const at = (cap: ShapeStyle["cap"]) => strokeRings({ pts: [3, 4, 3, 4], closed: false }, { style: style({ cap }), scale: 1 });
+  const dashed = (offset: number) => dashPolys({ pts: [3, 4, 3, 4], closed: false }, { dash: [3, 3], offset });
+  assert.deepEqual(dashed(0).dots, [{ p: [3, 4], d: [1, 0] }]);
+  assert.deepEqual(dashed(4).dots, []);
+  assert.deepEqual(at("butt"), []);
+  assert.equal(at("square").length, 2);
+  assert.ok(at("round").every((r) => r.length > 8) && at("round").length === 2);
+});
+
+test("tiny positive sweeps stay tiny for both plain and brush outlines", () => {
+  for (const end of [0, 1e-10, 2 * Math.PI, -2 * Math.PI]) {
+    const arc = arcSweep(0, end);
+    const contour = ellipseContour({ x: 0, y: 0, rx: 10, ry: 10, start: 0, end, step: 1 });
+    assert.equal(arc.full, Math.abs(end) > 1);
+    assert.equal(contour.closed, arc.full);
+    if (!arc.full) assert.ok(arc.sweep < 1e-9 && contour.points.every(([x]) => x > 9.99));
+  }
 });

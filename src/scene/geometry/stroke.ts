@@ -127,6 +127,7 @@ export function strokeRings(poly: Poly, s: { style: ShapeStyle; scale: number })
   const p = dedupe(poly);
   const out: number[][] = [];
   const line = lineOf(p);
+  if (line.n === 1 && poly.pts.length >= 4) return dotRings({ p: line.at(0), d: [1, 0] }, s);
   if (line.n < 2) return out;
   const hw = s.style.weight / 2;
   const segs = p.closed ? line.n : line.n - 1;

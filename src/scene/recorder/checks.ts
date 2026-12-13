@@ -36,19 +36,30 @@ export function checkPoints(call: string, points: readonly Vec2[]): void {
   for (const p of points) {
     i++;
     const parts: unknown = p;
-    if (!Array.isArray(parts) || parts.length < 2 || !fin(p[0]) || !fin(p[1])) {
+    if (!Array.isArray(parts) || parts.length !== 2 || !fin(p[0]) || !fin(p[1])) {
       const nan = Array.isArray(parts) && parts.some((v) => typeof v === "number" && Number.isNaN(v));
       throw new SketchUsageError({ detail: `${call}: points[${i}] must be [x, y] with finite numbers, got ${Array.isArray(parts) ? `[${parts.map(String).join(", ")}]` : String(parts)}${nan ? NAN_HINT : ""}` });
     }
   }
 }
 
-/** Every number in every path command finite. */
+const ARGS: Record<PathCommand[0], number> = { move: 2, line: 2, quad: 4, bezier: 6, close: 0 };
+
+/** Validate before copying so extra arguments and unknown commands cannot disappear. */
 export function checkCommands(call: string, commands: readonly PathCommand[]): void {
   let i = -1;
   for (const c of commands) {
     i++;
-    if (commandFinite(c)) continue;
+    const tuple: unknown = c;
+    if (!Array.isArray(tuple) || typeof c[0] !== "string" || !Object.hasOwn(ARGS, c[0])) {
+      throw new SketchUsageError({ detail: `${call}: unknown command ${i} "${String(Array.isArray(tuple) ? c[0] : tuple)}". Use move, line, quad, bezier (cubic curve) or close.` });
+    }
+    if (i === 0 && c[0] === "close") throw new SketchUsageError({ detail: `${call}: cannot start with close. Start the path with ["move", x, y].` });
+    if (commandFinite(c)) {
+      const count = ARGS[c[0]];
+      if (c.length !== count + 1) throw new SketchUsageError({ detail: `${call}: command ${i} (${c[0]}) needs ${count} numeric arguments, got ${c.length - 1}` });
+      continue;
+    }
     const nan = c.some((v) => typeof v === "number" && Number.isNaN(v));
     throw new SketchUsageError({ detail: `${call}: command ${i} (${c[0]}) must hold finite numbers, got [${c.map(String).join(", ")}]${nan ? NAN_HINT : ""}` });
   }

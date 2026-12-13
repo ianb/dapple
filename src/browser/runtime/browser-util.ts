@@ -82,7 +82,7 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
   }
 
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
-    checkContent(content, { call: "u.textBounds", options });
+    checkContent(content, { call: "u.textBounds", box, options });
     return this.#text().bounds(content, box, options);
   }
 

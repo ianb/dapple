@@ -8,6 +8,7 @@
 import { SketchUsageError } from "../../core/errors.js";
 import type { DecodedImages } from "../images/preload.js";
 import { PICTURES, RemovedCallError } from "../errors.js";
+import type { RegionLayer } from "../../core/region-layer.js";
 import type { PictureOptions } from "../../core/tea.js";
 import { versionName } from "../outline/describe.js";
 import type { PaperSettings, PictureVersion, PixelsVersion, SceneNode } from "../nodes.js";
@@ -63,15 +64,29 @@ function selfSize(children: readonly SceneNode[]): { x: number; y: number; width
   return { x, y, width: Math.ceil(box.x1) - x, height: Math.ceil(box.y1) - y };
 }
 
-/** Keys starting `still:` belong to `v.still` (stills.ts): a picture or pixels image taking one could stand in for a still in the table. */
-function notStillKey(key: string, call: "picture" | "pixels"): void {
+/** Each recorder owns its layer names. One declaration can be placed repeatedly. */
+export function regionLayers(scope: () => PictureScope): RegionLayer {
+  const layers = new Map<string, object>();
+  return ({ key, declaration, hazard }) => {
+    const s = scope();
+    const known = layers.get(key);
+    if (known !== undefined && known !== declaration) throw new SketchUsageError({ detail: `regions "${key}" declared twice. Give each layer a unique key and build it once outside draw.` });
+    layers.set(key, declaration);
+    if (hazard && s.audit) s.warn(`batch ${key}`, `regions "${key}": maxSpan groups subjects into one picture. Omit maxSpan for individual opacity, blending, erase or padded hits.`);
+    return ({ kind, deps }, body) => recordPicture(s, { options: { key: `${kind}:${key}`, deps }, body, region: true });
+  };
+}
+
+/** Public calls cannot stand in for an internal picture in the version table. */
+function checkPublicKey(key: string, call: "picture" | "pixels"): void {
+  if (key.startsWith("regions:") || key.startsWith("detail:")) throw new SketchUsageError({ detail: `${call} key ${JSON.stringify(key)}: regions reserves "regions:" and "detail:". Give it another key.` });
   if (key.startsWith("still:")) throw new SketchUsageError({ detail: `${call} key ${JSON.stringify(key)}: keys starting "still:" belong to v.still; give the ${call === "picture" ? "picture" : "image"} another key` });
 }
 
 /** `v.picture`; `still` for a declared still's own version (`v.still`), whose key is in the `still:` namespace. */
-export function recordPicture(s: PictureScope, a: { options: PictureOptions; body: () => unknown; still?: true }): PictureHandle {
+export function recordPicture(s: PictureScope, a: { options: PictureOptions; body: () => unknown; still?: true; region?: true }): PictureHandle {
   const { key, size } = checkPictureOptions(a.options, "picture");
-  if (a.still !== true) notStillKey(key, "picture");
+  if (a.still !== true && a.region !== true) checkPublicKey(key, "picture");
   const deps = copyDeps(a.options.deps, key);
   const paper = a.options.paper === undefined ? DEFAULT_PAPER : resolvePaper(a.options.paper);
   const found = s.table.find({ kind: "picture", key, size, deps, paper });
@@ -91,7 +106,7 @@ export function recordPicture(s: PictureScope, a: { options: PictureOptions; bod
 
 export function recordPixels(s: PictureScope, a: { options: PictureOptions; fill: Fill }): PictureHandle {
   const { key, size } = checkPictureOptions(a.options, "pixels");
-  notStillKey(key, "pixels");
+  checkPublicKey(key, "pixels");
   if (size === undefined) throw new SketchUsageError({ detail: `pixels "${key}": width and height are required` });
   const { width, height } = size;
   const deps = copyDeps(a.options.deps, key);

@@ -2,6 +2,8 @@
 // the DOM once and kept across frames; a frame that only moves a placement
 // changes one attribute; a definition no frame uses is removed after a while;
 // what keeps moving goes into its own <svg> layer.
+import { SvgSurface } from "../../../src/browser/scene/svg-surface.js";
+import { Pan } from "../../../src/browser/scene/live-pan.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseHTML } from "linkedom";
@@ -14,7 +16,7 @@ import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 import { LiveSvg } from "../../../src/browser/scene/live-svg.js";
 
 const { window, document } = parseHTML("<!doctype html><html><body></body></html>");
-Object.assign(globalThis, { window, document, Node: window.Node, Element: window.Element });
+Object.assign(globalThis, { window, document, Node: window.Node, HTMLElement: window.HTMLElement, Element: window.Element });
 
 // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
 const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D);
@@ -168,6 +170,11 @@ test("a pan moves the layers inside the camera by CSS, and the DOM's camera foll
     assert.equal(camera(l), "matrix(1 0 0 1 7 0)");
     assert.equal(l.style.transform, "");
   }
+  frame((v) => cam(v, 12, 17));
+  assert.ok(moving().some((l) => l.style.transform));
+  svg.setBox(150, 100);
+  assert.equal(moving().length, 3);
+  for (const l of moving()) assert.equal(camera(l), "matrix(1 0 0 1 12 0)", "resizing preserves the current pan");
 });
 
 test("an item that comes or goes does not shift the placed pictures after it: they are followed by key", async () => {
@@ -210,4 +217,46 @@ test("splitting and rejoining a moving layer preserves the uses above it in plac
   for (let i = 0; i < 40; i++) show(2);
   assert.equal(svg.layers.length, 3);
   check(1);
+});
+
+test("a multiply sibling above the camera stays with its backdrop", async () => {
+  const { frame } = await live();
+  for (let x = 10; x < 16; x++) {
+    const shown = frame((v) => [map(v, x), v.rect(0, 0, 80, 80, { fill: "#888", blend: "multiply" })]);
+    assert.equal(shown.layers, 1);
+  }
+});
+
+test("the inverse viewport must fit the saved layer during compositor motion", () => {
+  const box = { sceneW: 100, sceneH: 100, cssW: 200, cssH: 100 };
+  const moves = (matrix: string, sceneW?: number): boolean => {
+    const pan = new Pan(() => {});
+    pan.update("matrix(1 0 0 1 0 0)", box);
+    const result = pan.update("matrix(" + matrix + ")", { ...box, sceneW: sceneW ?? 100 });
+    pan.cancel();
+    return result.css !== "";
+  };
+  assert.ok(!moves(".75 0 0 .75 -25 0"));
+  assert.ok(!moves("0 1 -1 0 0 0"));
+  assert.ok(!moves(".5 0 0 2 0 0"));
+  assert.ok(moves("1 0 0 1 48 0"));
+  assert.ok(!moves("1 0 0 1 48 0", 80));
+  assert.ok(moves(".75 0 0 .75 5 5"));
+});
+
+test("SvgSurface watches repeat drawings only with cost warnings and respects sound", async () => {
+  for (const costWarnings of [false, true]) {
+    const logs: string[] = [];
+    let frame = 0;
+    const surface = new SvgSurface({
+      canvas: document.createElement("canvas"), size: { width: 100, height: 80 }, seed: 1, ratio: 1, decl: {},
+      text: await openTextMeasurer(), colors, costWarnings, draw: () => [], onError: (e) => { throw e; },
+    }).bind((args) => logs.push(args.join(" ")), () => frame);
+    for (; frame < 80; frame++) surface.draw({ frame }, {}, true);
+    assert.equal(logs.length, 0);
+    for (; frame < 150; frame++) surface.draw({ frame }, {});
+    await surface.drawn;
+    assert.equal(logs.filter((s) => s.includes("same drawing")).length, costWarnings ? 1 : 0);
+    await surface.destroy();
+  }
 });

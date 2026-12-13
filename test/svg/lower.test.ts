@@ -159,7 +159,7 @@ test("a mask's region is its art's box, so art far from the origin still masks",
   assert.equal(mask?.attrs["width"], "52");
 });
 
-test("placements snap to whole device pixels at the run's ratio; text styles are always explicit; coincident gradient ends paint the first stop", async () => {
+test("placements snap to whole device pixels at the run's ratio; text styles are always explicit; coincident gradient ends paint the last stop", async () => {
   const { root } = await svgOf(
     (v) => {
       const p = v.picture({ key: "dot", width: 4, height: 4 }, () => v.rect(0, 0, 4, 4, { fill: "#000" }));
@@ -175,7 +175,7 @@ test("placements snap to whole device pixels at the run's ratio; text styles are
   const text = all(root, "text")[0];
   assert.equal(text?.attrs["font-weight"], "normal");
   assert.equal(text?.attrs["font-style"], "normal");
-  assert.equal(all(root, "rect").find((r) => r.attrs["width"] === "10")?.attrs["fill"], "#ff0000");
+  assert.equal(all(root, "rect").find((r) => r.attrs["width"] === "10")?.attrs["fill"], "#0000ff");
 });
 
 test("a skip line names where the sketch first made such a drawing", async () => {
@@ -218,4 +218,20 @@ test("effects: blur and paper as one filter on the group or shape layer; other e
   assert.equal(users.length, 2);
   assert.equal(skipped.length, 1);
   assert.match(skipped[0] ?? "", /^effects other than blur and paper/);
+});
+
+test("background ink fills the root even under transforms in a mask or picture filter", async () => {
+  const { root } = await svgOf((v) => {
+    const p = v.picture({ key: "blur", width: 20, height: 10 }, () =>
+      v.group({ effects: { blur: 2 } }, v.at({ translate: [77, 0] }, v.background("blue"))));
+    return [
+      v.at({ translate: [10, 5] }, v.mask(v.background("black"), v.circle(40, 30, 10, { fill: "red" }))),
+      v.place(p, 0, 0),
+    ];
+  });
+  const bounds = (tag: string) => ["x", "y", "width", "height"].map((k) => all(root, tag)[0]?.attrs[k]);
+  assert.deepEqual(bounds("mask"), ["-11", "-6", "102", "82"]);
+  assert.equal(all(root, "ellipse").length, 1);
+  assert.deepEqual(bounds("filter"), ["-7", "-7", "34", "24"]);
+  assert.equal(all(root, "feGaussianBlur").length, 1);
 });

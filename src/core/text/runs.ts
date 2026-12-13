@@ -2,7 +2,7 @@
 // another style, measured and drawn as one text with one box and one baseline.
 // The sizes and shifts follow the usual look of HTML `<sub>` and `<sup>`.
 import { SketchUsageError } from "../errors.js";
-import type { TextOptions, TextRun, TextStyle } from "../paint.js";
+import type { TextBox, TextOptions, TextRun, TextStyle } from "../paint.js";
 
 /** A sub or sup run's size, as a multiple of the call's size. */
 const SMALL = 0.7;
@@ -48,8 +48,21 @@ function checkRun(run: unknown, call: string): void {
   if (Reflect.get(run, "sub") === true && Reflect.get(run, "sup") === true) throw new SketchUsageError({ detail: `${call}: a run is sub or sup, not both (${JSON.stringify(text)})` });
 }
 
+const OPTIONS: readonly string[] = ["align", "valign", "wrap", "fit", "lineHeight", "size", "font", "style", "fill", "keepInside", "halo", "overlay", "blend", "erase", "name", "hitPad"] satisfies (keyof TextOptions)[];
+const BOX: readonly string[] = ["x", "y", "w", "h"] satisfies (keyof TextBox)[];
+const FIX = new Map([["fontSize", "size"], ["fontFamily", "font"], ["fontStyle", "style"], ["fontWeight", "style"], ["textAnchor", 'align ("center" for "middle")'], ["width", "w in the text box"], ["height", "h in the text box"]]);
+
+function checkKeys(...[call, value, keys]: [string, object | undefined, readonly string[]]): void {
+  if (value === undefined) return;
+  for (const key of Object.keys(value)) {
+    if (!keys.includes(key)) throw new SketchUsageError({ detail: `${call}: unknown key "${key}". Use ${FIX.get(key) ?? keys.join(", ")}.` });
+  }
+}
+
 /** Throw at `call` for runs a text cannot draw: more than one line, `wrap: true`, an unknown key, or both `sub` and `sup`. */
-export function checkContent(content: string | readonly TextRun[], at: { call: string; options: TextOptions | undefined }): void {
+export function checkContent(content: string | readonly TextRun[], at: { call: string; box?: TextBox; options: TextOptions | undefined }): void {
+  checkKeys(at.call, at.options, OPTIONS);
+  checkKeys(`${at.call} box`, at.box, BOX);
   if (typeof content === "string") return;
   if (!Array.isArray(content)) throw new SketchUsageError({ detail: `${at.call}: text is a string or a list of runs (got ${typeof content})` });
   if (at.options?.wrap === true) throw new SketchUsageError({ detail: `${at.call}: runs are one line and do not wrap; leave wrap out (a w box aligns the line)` });

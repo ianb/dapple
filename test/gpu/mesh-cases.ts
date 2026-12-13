@@ -84,6 +84,7 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     v.rect(10, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] } }),
     v.at({ translate: [140, 60], scale: 1.5 }, v.circle(0, 0, 30, { fill: { kind: "radial-gradient", x1: 0, y1: 0, r1: 0, x2: 0, y2: 0, r2: 30, stops: [[0, "#ff0"], [1, "rgba(0,128,0,0.5)"]] }, stroke: { kind: "linear-gradient", x1: -30, y1: 0, x2: 30, y2: 0, stops: [[0, "#000"], [1, "#888"]] }, weight: 3 })),
   ]), 0, 0) });
+  await gradientAndCapEdges(handle);
   await both(handle, { name: "dashes", size, draw: (v) => v.place(v.picture({ key: "dash", width: 200, height: 120 }, () => [v.curve([[10, 20], [100, 90], [190, 30]], false, { stroke: "#234", weight: 3, dash: [8, 5], cap: "round" }), v.rect(20, 40, 60, 50, { stroke: "#a33", weight: 2, dash: [4, 3] })]), 0, 0) });
   await both(handle, { name: "a crossing ring (left to the ordinary path)", size, draw: (v) => v.place(v.picture({ key: "star", width: 200, height: 120 }, () => v.polygon([0, 2, 4, 1, 3].map((k): Vec2 => [100 + 50 * Math.sin((k * 2 * Math.PI) / 5), 60 - 50 * Math.cos((k * 2 * Math.PI) / 5)]), { fill: "#c33" })), 0, 0) });
   await both(handle, { name: "rings with a hole and rings wound one way", size, draw: (v) => v.place(v.picture({ key: "holes", width: 200, height: 120 }, () => [
@@ -292,5 +293,28 @@ export async function meshStill(handle: GpuHandle): Promise<void> {
     assert.ok(r.held.tileBytes > 0, "the kept layer is held with the picture rasters");
   } finally {
     r.destroy();
+  }
+}
+
+/** Sample interiors on each path independently. Agreement alone can miss a shared shader bug. */
+async function gradientAndCapEdges(handle: GpuHandle): Promise<void> {
+  const stops = [[-1, "red"], [.5, "red"], [.25, "blue"], [2, "blue"]] as const;
+  const size = { width: 100, height: 60 };
+  const result = await both(handle, { name: "gradient and cap edges", size, ratio: 1, draw: (v) =>
+    v.place(v.picture({ key: "edges", ...size }, () => [
+      v.rect(0, 0, 20, 20, { fill: v.linearGradient(1, 1, 1, 1, stops) }),
+      v.rect(20, 0, 20, 20, { fill: v.ellipseGradient(30, 10, 0, 4, stops) }),
+      v.rect(40, 0, 20, 20, { fill: v.radialGradient(50, 10, 4, []) }),
+      v.rect(60, 0, 40, 20, { fill: v.linearGradient(60, 0, 100, 0, stops) }),
+      v.line(20, 40, 20, 40, { stroke: "red", weight: 16, cap: "round" }),
+      v.line(60, 40, 60, 40, { stroke: "blue", weight: 16, cap: "square" }),
+    ]), 0, 0) });
+  for (const px of [result.mesh, result.tile]) {
+    for (const x of [10, 30, 85]) assert.deepEqual(rgbaAt(px, [x, 10]), [0, 0, 255, 255]);
+    assert.deepEqual(rgbaAt(px, [50, 10]), [255, 255, 255, 255]);
+    assert.deepEqual(rgbaAt(px, [75, 10]), [255, 0, 0, 255]);
+    assert.deepEqual(rgbaAt(px, [20, 40]), [255, 0, 0, 255]);
+    assert.deepEqual(rgbaAt(px, [27, 47]), [255, 255, 255, 255]);
+    assert.deepEqual(rgbaAt(px, [67, 47]), [0, 0, 255, 255]);
   }
 }

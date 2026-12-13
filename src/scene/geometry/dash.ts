@@ -51,8 +51,13 @@ function addLast(last: number[], a: { pieces: Poly[]; dots: readonly Dot[]; seam
 /** The last segment with a length: the seam is at its end (a repeated closing vertex adds a segment with none). */
 function lastWithLength(at: (k: number) => V, segs: number): number {
   let k = segs - 1;
-  while (k > 0 && at(k)[0] === at(k + 1)[0] && at(k)[1] === at(k + 1)[1]) k--;
+  while (k >= 0 && at(k)[0] === at(k + 1)[0] && at(k)[1] === at(k + 1)[1]) k--;
   return k;
+}
+
+function collapsedDots(poly: Poly, index: number): Dot[] {
+  const [x, y] = poly.pts;
+  return poly.pts.length >= 4 && x !== undefined && y !== undefined && index % 2 === 0 ? [{ p: [x, y], d: [1, 0] }] : [];
 }
 
 /** One subpath split into dashes, the pattern starting `offset` along it (Canvas2D `lineDashOffset`). */
@@ -70,6 +75,7 @@ export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: 
   let held: number[] | undefined;
   const segs = poly.closed ? n : n - 1;
   const lastSeg = lastWithLength(at, segs);
+  if (lastSeg < 0) return { pieces, dots: collapsedDots(poly, index) };
   for (let s = 0; s < segs; s++) {
     const a = at(s);
     const b = at(s + 1);

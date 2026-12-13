@@ -2,7 +2,7 @@
 // recorded geometry's key and the linear part of its transform
 // (geometry-cache.ts): flattened outlines, fill and stroke rings, and a clip's
 // coverage (a one-shape clip whose outline is one simple ring reads the
-// coverage atlas; any other clip sums windings per pixel).
+// coverage atlas; other clips union per-shape winding tests).
 import { polylines as flatten } from "../scene/geometry/flatten.js";
 import type { Poly } from "../scene/geometry/flatten.js";
 import { dotRings, strokeRings } from "../scene/geometry/stroke.js";
@@ -13,7 +13,7 @@ import type { Geom, Mat, ShapeStyle } from "../scene/nodes.js";
 import type { KeptValues, LinShape } from "./geometry-cache.js";
 import { linShape, linearRings, placePiece, translated } from "./geometry-cache.js";
 import type { Piece, R } from "./jobs.js";
-import { cutRings, isSimpleRing, orientShape } from "./rings.js";
+import { cutRings, isSimpleRing } from "./rings.js";
 
 export class ShapeGeometry {
   readonly #kept: KeptValues;
@@ -56,13 +56,13 @@ export class ShapeGeometry {
     });
   }
 
-  /** A clip's coverage in device pixels, cut to `cut`: a piece for one simple shape, else every distinct shape's rings (each oriented positive). */
-  clip(shapes: readonly Geom[], a: { m: Mat; cut: R }): { piece: Piece | undefined } | { rings: number[][] } {
+  /** A clip's coverage in device pixels, cut to `cut`: a piece for one simple shape, else one set of rings per distinct shape. */
+  clip(shapes: readonly Geom[], a: { m: Mat; cut: R }): { piece: Piece | undefined } | { shapes: number[][][] } {
     const { m, cut } = a;
     // Repeats of one shape are that shape: the union of equal shapes is the shape.
     const distinct = [...new Map(shapes.map((g) => [geomKey(g), g])).values()];
     const only = distinct.length === 1 ? distinct[0] : undefined;
     if (only !== undefined && this.#simple(only, m)) return { piece: placePiece(this.fill(only, m), { tx: m[4], ty: m[5], cut }) };
-    return { rings: cutRings(distinct.flatMap((g) => orientShape(translated(this.fill(g, m).rings, [m[4], m[5]]))), cut) };
+    return { shapes: distinct.map((g) => cutRings(translated(this.fill(g, m).rings, [m[4], m[5]]), cut)).filter((rings) => rings.length > 0) };
   }
 }

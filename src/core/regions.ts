@@ -39,16 +39,16 @@ export function inEllipse(...args: [p: Vec2, x: number, y: number, rx: number, r
   return ((p[0] - x) / rx) ** 2 + ((p[1] - y) / ry) ** 2 <= 1;
 }
 
-/** Whether `p` is in a rounded box with one corner `radius`, clamped as `v.roundRect` clamps it; corners are quarter circles. */
+/** Whether `p` is in a rounded box with one corner `radius`, clamped as `v.roundRect` clamps it; corners are quadratic curves. */
 export function inRoundRect(...args: [p: Vec2, x: number, y: number, w: number, h: number, radius: number]): boolean {
   const [p, x, y, w, h, radius] = args;
   if (!inRect(p, x, y, w, h)) return false;
   const b = normal({ x, y, w, h });
   const r = Math.max(0, Math.min(radius, b.w / 2, b.h / 2));
-  // The nearest corner circle's center: a point past it on both axes is in that corner.
-  const cx = Math.min(Math.max(p[0], b.x + r), b.x + b.w - r);
-  const cy = Math.min(Math.max(p[1], b.y + r), b.y + b.h - r);
-  return Math.hypot(p[0] - cx, p[1] - cy) <= r;
+  // Measured from the corner, the quadratic has offsets r*t² and r*(1-t)².
+  const dx = Math.min(p[0] - b.x, b.x + b.w - p[0]);
+  const dy = Math.min(p[1] - b.y, b.y + b.h - p[1]);
+  return dx >= r || dy >= r || Math.sqrt(dx) + Math.sqrt(dy) >= Math.sqrt(r);
 }
 
 /** The winding number of the closed outline `points` about `p`. */

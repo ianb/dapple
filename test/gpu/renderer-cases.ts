@@ -57,7 +57,7 @@ export async function clipUnions(handle: GpuHandle): Promise<void> {
   const one = await render(handle, { size, draw: clipped([star]) });
   assert.equal(maxDiff(one, await render(handle, { size, draw: clipped([star, star, star]) })), 0, "a repeated shape clips as the shape once");
   const rect = (...[x0, y0, x1, y1]: [number, number, number, number]): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  // A union sums windings in 64 bands down each pixel; one shape takes its exact area from the atlas: within two levels.
+  // A union tests each winding in 64 bands down each pixel; one shape takes its exact area from the atlas: within two levels.
   const halves = await render(handle, { size, draw: clipped([rect(10.3, 10.4, 50.5, 70.6), rect(50.5, 10.4, 100.7, 70.6)]) });
   const seam = maxDiff(halves, await render(handle, { size, draw: clipped([rect(10.3, 10.4, 100.7, 70.6)]) }));
   assert.ok(seam <= 2, `two shapes sharing an edge leave no seam (largest difference ${seam})`);
@@ -67,6 +67,10 @@ export async function clipUnions(handle: GpuHandle): Promise<void> {
   assert.ok(outline <= 2, `overlapping shapes clip as their outline (largest difference ${outline})`);
   // A path with a hole keeps the hole; another shape in the union fills part of it.
   const ring: PathCommand[] = [["move", 10, 10], ["line", 110, 10], ["line", 110, 80], ["line", 10, 80], ["close"], ["move", 30, 25], ["line", 30, 65], ["line", 90, 65], ["line", 90, 25], ["close"]];
+  const islands: PathCommand[] = [["move", 0, 0], ["line", 50, 0], ["line", 50, 50], ["line", 0, 50], ["close"],
+    ["move", 60, 10], ["line", 60, 30], ["line", 80, 30], ["line", 80, 10], ["close"]];
+  const mixed = await render(handle, { size, draw: clipped([islands, rect(70, 10, 90, 30)]) });
+  for (const x of [65, 75, 85]) assert.equal(mixed.data[(20 * size.width + x) * 4], 0, "the opposite winding island and its overlap stay black");
   const holed = await render(handle, { size, draw: clipped([ring, rect(35, 30, 55, 60)]) });
   assert.equal(holed.data[(45 * 120 + 45) * 4], 0, "the second shape covers part of the hole");
   assert.equal(holed.data[(45 * 120 + 75) * 4], 255, "the rest of the hole stays open");

@@ -1,6 +1,6 @@
 // A spatial index over a fixed paint order. No drawing or frame handle lives
 // here. The recorder owns all memory of what has already been drawn.
-import type { Drawing, PlaceOptions, RootDrawing, View } from "./tea.js";
+import type { Drawing, Picture, PlaceOptions, RootDrawing, View } from "./tea.js";
 import { SketchUsageError } from "./errors.js";
 import { rectUnion, type Rect } from "./regions.js";
 
@@ -35,7 +35,12 @@ interface Camera {
 // Optional recorder hook, private to dapple. The helper also works with
 // ordinary Views, including a host with no testing mode.
 export type RegionAudit = (drawing: Drawing, declaration: { key: string; box: Rect }) => void;
-type RegionView = View & { readonly auditRegion?: RegionAudit };
+type RegionPicture = (options: { kind: "regions" | "detail"; deps: readonly unknown[] }, body: () => Drawing) => Picture;
+export type RegionLayer = (options: { key: string; declaration: object; hazard: boolean }) => RegionPicture;
+type RegionView = View & {
+  readonly auditRegion?: RegionAudit;
+  readonly regionLayer?: RegionLayer;
+};
 
 function positive(n: number, what: string): void {
   if (!Number.isFinite(n) || n <= 0) throw new SketchUsageError({ detail: `${what} must be finite and positive, got ${n}` });
@@ -130,6 +135,7 @@ interface Frame<D extends readonly unknown[]> extends Camera {
   v: RegionView;
   deps: D;
   layer: string;
+  picture: RegionPicture;
 }
 
 function additions<D extends readonly unknown[]>(r: Region<D>, frame: Frame<D>): Drawing {
@@ -140,7 +146,7 @@ function additions<D extends readonly unknown[]>(r: Region<D>, frame: Frame<D>):
     if (px < d.minPx || !meets(box, view)) return null;
     const fade = d.fadePx === undefined ? 1 : Math.min(1, (px - d.minPx) / d.fadePx);
     if (fade === 0) return null;
-    const picture = v.picture({ key: `detail:${layer}`, deps: [r.key, d.key, ...deps] }, () => {
+    const picture = frame.picture({ kind: "detail", deps: [r.key, d.key, ...deps] }, () => {
       const drawing = d.draw(v, ...deps);
       v.auditRegion?.(drawing, { key: `detail:${JSON.stringify([layer, r.key, d.key])}`, box });
       return drawing;
@@ -166,14 +172,20 @@ export function regions<D extends readonly unknown[] = []>(
     ...b, id: JSON.stringify(b.items.map((r) => r.key)),
   }));
   const visit = index(entries);
+  const declaration = {};
+  const grouped = entries.some((b) => b.items.length > 1);
   return (...[v, camera, ...deps]: [RegionView, Camera, ...D]) => {
     checkBox(camera.view, "regions view");
     positive(camera.scale, "regions scale");
     const hits: typeof entries = [];
     visit(camera.view, hits);
-    const frame = { ...camera, v, deps, layer };
+    const p = camera.place;
+    const hazard = grouped && p !== undefined && ((p.opacity ?? 1) < 1 || (p.blend ?? "normal") !== "normal" || p.erase === true || (p.hitPad ?? 0) > 0);
+    const make: RegionPicture = v.regionLayer?.({ key: layer, declaration, hazard }) ??
+      (({ kind, deps: values }, body) => v.picture({ key: `${kind}:${layer}`, deps: values }, body));
+    const frame = { ...camera, v, deps, layer, picture: make };
     return hits.toSorted((a, b) => a.order - b.order).map(({ items: group, id }) => {
-      const picture = v.picture({ key: `regions:${layer}`, deps: [id, ...deps] }, () => group.map((r) => {
+      const picture = make({ kind: "regions", deps: [id, ...deps] }, () => group.map((r) => {
         const drawing = r.draw(v, ...deps);
         v.auditRegion?.(drawing, { key: `regions:${JSON.stringify([layer, r.key])}`, box: r.box });
         return drawing;

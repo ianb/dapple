@@ -2,8 +2,11 @@
 // for its size on screen: `scale` is the device pixels per unit (the largest
 // singular value of the transform), and the chord error stays under TOL
 // device pixels. Ported from the Stage 3 geometry probe (scratch/stage3/geometry/tess.ts).
+import { arcSweep } from "../../core/contours.js";
 import type { PathCommand } from "../../core/paint.js";
 import type { Geom } from "../nodes.js";
+
+export { arcSweep };
 
 /** One connected run of an outline: flat `[x0, y0, x1, y1, …]`. A fill closes every run; a stroke closes only `closed` ones. */
 export interface Poly {
@@ -27,14 +30,6 @@ export function arcPoints(out: number[], a: { cx: number; cy: number; rx: number
     const t = a.a0 + ((a.a1 - a.a0) * i) / n;
     out.push(a.cx + a.rx * Math.cos(t), a.cy + a.ry * Math.sin(t));
   }
-}
-
-/** Canvas2D's clockwise arc sweep: a whole number of turns draws the whole circle; otherwise the end wraps to within a turn of the start. */
-export function arcSweep(start: number, end: number): { sweep: number; full: boolean } {
-  const raw = end - start;
-  const whole = raw !== 0 && Math.abs(raw / TURN - Math.round(raw / TURN)) < 1e-9;
-  if (raw >= TURN - 1e-9 || whole) return { sweep: TURN, full: true };
-  return { sweep: ((raw % TURN) + TURN) % TURN, full: false };
 }
 
 function cubic(out: number[], c: { x0: number; y0: number; c: readonly [number, number, number, number, number, number]; scale: number }): void {

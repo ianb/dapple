@@ -142,3 +142,48 @@ test("at: every list key must have exactly its length, at the call and in toCanv
     return [];
   }), usage(/at: pivot\[0] must be a finite number, got NaN/));
 });
+
+test("paths and both kinds of clips reject malformed geometry at the call", () => {
+  const bad: [string, RegExp][] = [
+    ['[["cubic",0,0,1,1,2,2]]', /cubic.*bezier/],
+    ['[["line",5]]', /line.*2/],
+    ['[["move",0,0,1]]', /move.*2/],
+    ['[["close"]]', /close.*move/],
+  ];
+  for (const [data, fix] of bad) {
+    const path: PathCommand[] = JSON.parse(data);
+    assert.throws(() => recorder().record((v) => v.path(path, { fill: "red" })), fix);
+    assert.throws(() => recorder().record((v) => v.clip(path, [])), fix);
+    assert.throws(() => recorder().record((v) => v.group({ clip: [path] }, [])), fix);
+  }
+  assert.throws(() => recorder().record((v) => v.clip([[0, 0], [NaN, 3]], [])), /clip.*finite/);
+  assert.throws(() => recorder().record((v) => v.group({ clip: [["move", 0, Infinity]] }, [])), /clip.*finite/);
+});
+
+test("text, measurement options and boxes reject misspellings with corrections", () => {
+  const box = { x: 0, y: 0, width: 20 };
+  const options = { fill: "red", fontSize: 44 };
+  const anchor = { size: 10, textAnchor: "middle" };
+  assert.throws(() => recorder().record((v) => v.text("a", { x: 0, y: 0 }, options)), /fontSize.*size/);
+  assert.throws(() => recorder().record((v) => { v.textWidth("a", anchor); return []; }), /textAnchor.*align/);
+  assert.throws(() => recorder().record((v) => { v.textBounds("a", box); return []; }), /width.*w/);
+});
+
+test("recorded paints already follow SVG stop ordering, empty and degenerate gradient rules", () => {
+  const stops = [[-2, "red"], [.8, "blue"], [.3, "red"], [2, "green"]] as const;
+  const nodes = recorder().record((v) => [
+    v.background(v.linearGradient(0, 0, 10, 0, stops)),
+    v.rect(1, 1, 10, 10, { fill: v.linearGradient(0, 0, 1, 0, []), stroke: v.radialGradient(0, 0, 4, []) }),
+    v.background(v.radialGradient(0, 0, 0, stops)),
+    v.background(v.ellipseGradient(0, 0, 0, 2, stops)),
+    v.background(v.ellipseGradient(0, 0, 2, 0, stops)),
+    v.background(v.ellipseGradient(0, 0, 0, 0, stops)),
+  ]).scene.children;
+  const [bg, rect, ...flat] = nodes;
+  assert.ok(bg?.kind === "background" && typeof bg.paint !== "string");
+  assert.deepEqual(bg.paint.stops.map(([x]) => x), [0, .8, .8, 1]);
+  assert.ok(rect?.kind === "shape" && rect.style.fill === undefined && rect.style.stroke === undefined);
+  for (const n of flat) assert.ok(n.kind === "background" && n.paint === "green");
+  assert.throws(() => recorder().record((v) => v.background(v.radialGradient(0, 0, -1, stops))), /radius.*≥ 0/);
+  assert.throws(() => recorder().record((v) => v.background(v.linearGradient(0, 0, 1, 1, [[NaN, "red"]]))), /offset.*finite/);
+});

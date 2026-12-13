@@ -74,7 +74,10 @@ const mist = (c: string, t: number): string => `color-mix(in oklab, ${c}, oklch(
 
 `ellipseGradient(x, y, rx, ry, stops)` is a radial gradient that fills an
 ellipse with radii `rx` and `ry` (like `ellipse`), for flat pools of light and
-oval glows. `radialGradient` is always circular.
+oval glows. `radialGradient` is always circular. A zero radius on either
+axis or coincident linear endpoints give the last stop's color. No stops
+give no paint. Offsets clamp to 0..1 and cannot decrease. At a shared
+offset the last stop wins.
 
 Brushes follow `v.at({ translate, rotate, scale }, children)` as strokes do:
 `scale: 2` doubles a mark's position and width. Under a non-uniform scale the

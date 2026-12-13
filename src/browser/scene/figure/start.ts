@@ -133,6 +133,7 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
   const { opts } = a;
   const gpu = opts.gpu ?? {};
   return new SvgSurface({
+    costWarnings: opts.costWarnings === true,
     canvas,
     size: opts.size,
     ratio: opts.ratio,

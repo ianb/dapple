@@ -35,7 +35,3 @@ export function recordingOf(v: Version): Recording {
   weights.set(v, recording);
   return recording;
 }
-
-export function weightOf(v: Version): number {
-  return recordingOf(v).weight;
-}

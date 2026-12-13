@@ -83,19 +83,15 @@ test("invalid declarations fail early, even for unvisited detail", () => {
   assert.throws(() => new SceneRecorder(canvas).record((v) => build(house)(v, { ...camera, scale: 0 })), /scale/u);
 });
 
-test("stable keys survive reordering, a different batch gets its own recording", () => {
-  const a = Object.freeze({ ...house, key: "a,b" });
-  const b = Object.freeze({ ...house, key: "c" });
+test("batch identity is unambiguous even with punctuation in subject keys", () => {
+  const items = ["a,b", "c", "a", "b,c"].map((key, i) => ({
+    ...house, key, box: { ...box, x: i < 2 ? 0 : 100 },
+  }));
+  const layer = regions({ key: "town", maxSpan: 40 }, items);
   const rec = new SceneRecorder(canvas);
-  const paint = (items: readonly Region[], maxSpan?: number) => {
-    const layer = regions(maxSpan === undefined ? { key: "town" } : { key: "town", maxSpan }, Object.freeze(items));
-    return rec.record((v) => layer(v, camera)).pictures.length;
-  };
-  assert.equal(paint([a, b]), 2);
-  assert.equal(paint([b, a]), 0);
-  assert.equal(paint([a, b], 40), 1);
-  assert.equal(paint([{ ...a, key: "a" }, { ...b, key: "b,c" }], 40), 1);
-  assert.equal(paint([b, a], 40), 1);
+  const paint = () => rec.record((v) => layer(v, { ...camera, view: { ...box, w: 120 } }));
+  assert.equal(paint().pictures.length, 2);
+  assert.equal(paint().pictures.length, 0);
 });
 
 test("a group may cross disjoint boxes but must stop at an intervening overlap", () => {
@@ -109,4 +105,28 @@ test("a group may cross disjoint boxes but must stop at an intervening overlap",
   assert.equal(count(21), 2);
   assert.equal(count(20), 3);
   assert.equal(count(10), 3);
+});
+
+test("layer names are unique per recorder, repeated placements of one declaration are allowed", () => {
+  const a = regions({ key: "town" }, [house]);
+  const b = regions({ key: "town" }, [{ ...house, draw: (v) => v.circle(5, 5, 4, { fill: "blue" }) }]);
+  const rec = new SceneRecorder(canvas);
+  assert.equal(rec.record((v) => [a(v, camera), a(v, camera)]).pictures.length, 1);
+  assert.throws(() => rec.record((v) => b(v, camera)), /town.*unique/);
+  assert.throws(() => new SceneRecorder(canvas).record((v) => [a(v, camera), b(v, camera)]), /town.*unique/);
+  assert.equal(new SceneRecorder(canvas).record((v) => b(v, camera)).pictures.length, 1);
+});
+
+test("ordinary pictures cannot claim generated region and detail keys", () => {
+  for (const key of ["regions:town", "detail:town"]) {
+    assert.throws(() => new SceneRecorder(canvas).record((v) => v.place(v.picture({ key }, () => []), 0, 0)), /regions.*another key/);
+  }
+});
+
+test("audit warns once about opacity on a shared batch", () => {
+  const a = regions({ key: "town", maxSpan: 60 }, [house, { ...house, key: "other" }]);
+  const rec = new SceneRecorder(canvas, { audit: true });
+  const frame = () => rec.record((v) => a(v, { ...camera, place: { opacity: .5 } }));
+  assert.match(frame().warnings.join(" "), /maxSpan.*opacity/);
+  assert.deepEqual(frame().warnings, []);
 });

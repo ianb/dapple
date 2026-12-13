@@ -231,6 +231,8 @@ export function radialGradient(...args: [number, number, number, readonly ColorS
 /** A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`. */
 export function ellipseGradient(...args: [number, number, number, number, readonly ColorStop[]]): RadialGradient {
   const [x, y, rx, ry, stops] = args;
+  // A collapsed ellipse is a zero-radius gradient. Keep invalid radii visible to the recorder.
+  if (rx === 0 && Number.isFinite(ry) && ry >= 0) return radialGradient(x, y, 0, stops);
   return { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: rx, scaleY: ry / rx, stops };
 }
 
@@ -388,5 +390,5 @@ export type ClipShape = readonly Vec2[] | readonly PathCommand[];
 /** A `ClipShape` whose first element is a `PathCommand` (its element 0 is a string). */
 export function isPathShape(shape: ClipShape): shape is readonly PathCommand[] {
   const first = shape[0];
-  return first !== undefined && typeof first[0] === "string";
+  return typeof first?.[0] === "string";
 }

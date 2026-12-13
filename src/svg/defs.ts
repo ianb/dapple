@@ -91,7 +91,7 @@ export class Defs {
   #stops(stops: readonly ColorStop[]): El[] {
     return stops.map(([offset, css]) => {
       const c = this.color(css);
-      return el("stop", { offset: num(Math.min(1, Math.max(0, offset))), "stop-color": c.color, ...(c.opacity < 1 ? { "stop-opacity": num(c.opacity) } : {}) });
+      return el("stop", { offset: fine(offset), "stop-color": c.color, ...(c.opacity < 1 ? { "stop-opacity": num(c.opacity) } : {}) });
     });
   }
 
@@ -101,10 +101,6 @@ export class Defs {
       const c = this.color(p);
       return { [which]: c.color, ...(c.opacity < 1 ? { [`${which}-opacity`]: num(c.opacity) } : {}) };
     }
-    // Coincident ends: the GPU paints the first stop (gpu/shader-draw.ts, t = 0); SVG would paint the last.
-    // (A dapple difference from SVG to settle in the API, not here.)
-    const first = p.stops[0];
-    if (p.kind === "linear-gradient" && p.x1 === p.x2 && p.y1 === p.y2 && first !== undefined) return this.paint(first[1], which);
     const id = this.keyed(`g|${JSON.stringify(p)}`, "g", (gid) => {
       if (p.kind === "linear-gradient") return el("linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: num(p.x1), y1: num(p.y1), x2: num(p.x2), y2: num(p.y2) }, this.#stops(p.stops));
       // An elliptical gradient is a circle squashed about its center (gpu/shader-draw.ts divides y by scaleY).

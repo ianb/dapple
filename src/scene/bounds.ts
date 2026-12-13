@@ -148,11 +148,11 @@ export function versionBox(v: PictureVersion | PixelsVersion): Box | undefined {
  * Everything `nodes` can paint themselves, in their own coordinates, or null
  * when they paint nothing: a light adds nothing and a shadow caster counts by
  * its own ink (the shadows it casts fall where a lit room puts them). A
- * self-sizing picture's box (`v.picture` without a size). `background` has no
- * box here: the caller refuses it.
+ * self-sizing picture omits the ground. For masks and effects pass the
+ * canvas or picture rectangle in the coordinates of this query.
  */
-export function inkBox(nodes: readonly SceneNode[]): Box | null {
-  const box = nodesBox(nodes, { m: [1, 0, 0, 1, 0, 0], ground: EMPTY, own: true }) ?? EMPTY;
+export function inkBox(nodes: readonly SceneNode[], ground?: Box): Box | null {
+  const box = nodesBox(nodes, { m: [1, 0, 0, 1, 0, 0], ground: ground ?? EMPTY, own: true }) ?? EMPTY;
   return box.x0 > box.x1 || box.y0 > box.y1 ? null : box;
 }
 
@@ -255,7 +255,7 @@ function nodeBox(n: SceneNode, a: { m: Mat; ground: Box; own: boolean }): Box | 
       return transformed(m, lines.reduce(union, EMPTY));
     }
     case "background":
-      return transformed(m, a.ground);
+      return a.ground; // A background ignores all enclosing at scopes.
     case "at":
       return nodesBox(n.children, { ...a, m: mul(m, n.matrix) });
     case "group": {

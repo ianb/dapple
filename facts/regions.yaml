@@ -15,7 +15,10 @@
     `box` is a world rectangle `{ x, y, w, h }` around **all** the ink, including
     detail. It selects drawings and never clips them. Give the layer a unique
     `key`, each region a key within the layer and each detail a key within
-    its region. Use stable, non-empty strings.
+    its region. Use stable, non-empty strings. Reuse the same declaration
+    across frames. A second declaration with that key in one recorder is
+    an error. Picture and pixel keys starting with “regions:” or “detail:”
+    belong to the helper.
 
     ```ts
     import { regions } from "@ianb/dapple/regions";
@@ -81,7 +84,10 @@
     The whole group records if its box reaches the view. A subject with
     details always stands alone. Group only ordinary opaque placements
     where disjoint subjects can trade order safely. Leave grouping off for
-    padded hits, blending or per-subject opacity. A single large picture
+    padded hits, blending, erase or per-subject opacity. Testing mode warns
+    about these placements on shared pictures. For example, two opaque
+    squares placed separately at half opacity reach 75% opacity where they
+    overlap. Placed together they reach only 50%. A single large picture
     can still cost time on the GPU at each new zoom.
 
 - id: regions-checks

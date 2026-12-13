@@ -1,5 +1,5 @@
 // Device-space rings (closed polygons, flat [x0, y0, x1, y1, …]): cut to a
-// rectangle before they reach the atlas, and oriented for clip unions; a
+// rectangle before they reach the atlas; a
 // shape's rings under a matrix, and their bounds.
 import { polylines as flatten } from "../scene/geometry/flatten.js";
 import { maxScale } from "../scene/mat.js";
@@ -66,22 +66,6 @@ export function cutRings(rings: readonly (readonly number[])[], box: R): number[
     if (c.length >= 6 && ringArea(c) !== 0) out.push([...c]);
   }
   return out;
-}
-
-function reversed(r: readonly number[]): number[] {
-  const q: number[] = [];
-  for (let i = r.length - 2; i >= 0; i -= 2) q.push(r[i] ?? 0, r[i + 1] ?? 0);
-  return q;
-}
-
-/**
- * One clip shape's rings, turned so the shape's net area is positive. A hole
- * (a contour wound against its outline) stays a hole; shapes then add their
- * windings, and a pixel is inside the union where the sum is not zero.
- */
-export function orientShape(rings: readonly (readonly number[])[]): number[][] {
-  const net = rings.reduce((a, r) => a + ringArea(r), 0);
-  return rings.map((r) => (net < 0 ? reversed(r) : [...r]));
 }
 
 /** Rings as a coverage piece with integer bounds, or undefined when they cover nothing. */

@@ -1,7 +1,7 @@
 // Draw records: one per quad the draw shader runs (the WGSL `Draw` struct in
 // shader-draw.ts), packed with their gradient stops and clip edges.
 import type { Rgba } from "../scene/colors.js";
-import type { BrushRec, GlyphQuad, Item, Job, R, Slot } from "./jobs.js";
+import type { BrushRec, ClipMask, GlyphQuad, Item, Job, R, Slot } from "./jobs.js";
 import { heightOf, inter, widthOf } from "./jobs.js";
 import type { PaintRec } from "./paint.js";
 import { WORDS } from "./shader-draw.js";
@@ -35,8 +35,8 @@ export interface Rec {
   readonly pap?: readonly number[];
   readonly seed?: number;
   readonly pwidth?: number;
-  /** A clip's rings: coverage from their summed winding, computed per pixel. */
-  readonly rings?: readonly (readonly number[])[];
+  /** Each clip shape has its own nonzero winding test. */
+  readonly shapes?: ClipMask["shapes"];
   /** A layer's tint: straight color, and how far its colors move toward it (alpha). */
   readonly tint?: Rgba | undefined;
   /** A layer's multiply: straight color, and how far its color channels are multiplied by it (alpha); packed in the slot a paint keeps its inverse map in. */
@@ -103,17 +103,21 @@ function packPaint(p: PaintRec, a: { f: Float32Array; u: Uint32Array; o: number;
   u[o + 62] = stops.length / 4;
   u[o + 63] = p.stops.length;
   for (const s of p.stops) stops.push(s.offset, 0, 0, 0, ...s.color);
-  if (p.stops.length === 0) stops.push(0, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/** A clip's rings as edges appended to `edges`; returns (first edge, count). */
-function packRings(rings: readonly (readonly number[])[], edges: number[]): [number, number] {
+/** A horizontal edge never crosses a scanline. Omit them and use one as a shape separator. */
+function packShapes(shapes: ClipMask["shapes"], edges: number[]): [number, number] {
   const start = edges.length / 4;
-  for (const ring of rings) {
-    for (let k = 0; k + 1 < ring.length; k += 2) {
-      const j = (k + 2) % ring.length;
-      edges.push(ring[k] ?? 0, ring[k + 1] ?? 0, ring[j] ?? 0, ring[j + 1] ?? 0);
+  for (const rings of shapes) {
+    for (const ring of rings) {
+      for (let k = 0; k + 1 < ring.length; k += 2) {
+        const j = (k + 2) % ring.length;
+        const y = Math.fround(ring[k + 1] ?? 0);
+        const endY = Math.fround(ring[j + 1] ?? 0);
+        if (y !== endY) edges.push(ring[k] ?? 0, y, ring[j] ?? 0, endY);
+      }
     }
+    edges.push(0, 0, 0, 0);
   }
   return [start, edges.length / 4 - start];
 }
@@ -155,7 +159,7 @@ export function pack(recs: readonly Rec[], tgt: { rect: R; tex: GPUTexture }): {
     }
     if (r.cov !== undefined) f.set([...r.cov.o, ...r.cov.slot], o + 24);
     if (r.rect !== undefined) f.set(r.rect, o + 28);
-    if (r.rings !== undefined) f.set(packRings(r.rings, edges), o + 30);
+    if (r.shapes !== undefined) f.set(packShapes(r.shapes, edges), o + 30);
     packSources(r, { f, o });
     if (r.bd !== undefined) f.set(rectO(r.bd), o + 44);
     f.set(r.pap ?? NO_PAPER, o + 48);

@@ -349,8 +349,8 @@ export class Lowering {
     const depth = parent === null ? 0 : parent.depth + 1;
     const cov = this.#geo.clip(shapes, { m: here.matrix, cut: cutOf(here.visible) });
     const c: ClipMask = "piece" in cov
-      ? { rings: [], piece: cov.piece, parent, depth, box: cov.piece === undefined ? EMPTY : clipBox(parent, cov.piece.box) }
-      : { rings: cov.rings, piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.rings)) };
+      ? { shapes: [], piece: cov.piece, parent, depth, box: cov.piece === undefined ? EMPTY : clipBox(parent, cov.piece.box) }
+      : { shapes: cov.shapes, piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.shapes.flat())) };
     if (!isEmpty(c.box)) here.job.clips.push(this.#sources.clip(c));
     return c;
   }

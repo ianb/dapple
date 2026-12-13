@@ -9,6 +9,7 @@
 // still for `SETTLE_MS`, or moves past the margin, or zooms by more than half
 // again, the anchor is set to the camera (one raster, sharp at the new zoom).
 import type { Mat } from "../../scene/nodes.js";
+import { transformed } from "../../scene/bounds.js";
 import { invert, mul } from "../../scene/mat.js";
 
 /** How long the camera holds still before the anchor follows it. */
@@ -69,7 +70,7 @@ export class Pan {
   /** The camera's transform this frame (undefined: no camera, or one the compositor cannot move). */
   update(...[cam, box]: [cam: string | undefined, box: FigureBox]): PanFrame {
     const m = cam === undefined ? undefined : parseMatrix(cam);
-    if (cam === undefined || m === undefined || box.cssW <= 0) return this.#follow(cam);
+    if (cam === undefined || m === undefined || box.cssW <= 0 || box.cssH <= 0 || box.sceneW <= 0 || box.sceneH <= 0) return this.#follow(cam);
     if (this.#anchor === undefined || this.#anchorM === undefined) return this.#follow(cam);
     if (cam !== this.#latest) {
       this.#latest = cam;
@@ -85,8 +86,11 @@ export class Pan {
     const o = oversize(box);
     const kx = box.cssW / box.sceneW;
     const ky = box.cssH / box.sceneH;
-    const far = Math.abs(s[4] * kx) > o.mx || Math.abs(s[5] * ky) > o.my;
-    if (zoom > MAX_ZOOM || zoom < 1 / MAX_ZOOM || far) return this.#follow(cam);
+    const back = invert(s);
+    if (back === undefined || zoom > MAX_ZOOM || zoom < 1 / MAX_ZOOM) return this.#follow(cam);
+    const view = transformed(back, { x0: 0, y0: 0, x1: box.sceneW, y1: box.sceneH });
+    if (!(view.x0 >= -o.mx / kx && view.x1 <= box.sceneW + o.mx / kx &&
+          view.y0 >= -o.my / ky && view.y1 <= box.sceneH + o.my / ky)) return this.#follow(cam);
     return { keep: this.#anchor, css: `matrix(${String(s[0])}, ${String((s[1] * ky) / kx)}, ${String((s[2] * kx) / ky)}, ${String(s[3])}, ${String(s[4] * kx)}, ${String(s[5] * ky)})` };
   }
 

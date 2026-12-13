@@ -9,6 +9,7 @@
 // solid (premultiplied), linear and radial gradients read in the shape's own
 // coordinates through the paint's inverse, stops mixed unpremultiplied, and
 // `pixels` images sampled bilinearly with their edges clamped.
+import { GRADIENT_WGSL } from "./shader-gradient.js";
 
 /** Distinct shape ids in one batch; depth is 1 − (id + 1) / IDS. */
 export const IDS = 2 ** 22;
@@ -76,6 +77,7 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   return out;
 }
 
+${GRADIENT_WGSL}
 fn local(q: Paint, l: vec2f) -> vec2f {
   return vec2f(q.inv0.x * l.x + q.inv0.z * l.y + q.inv1.x, q.inv0.y * l.x + q.inv0.w * l.y + q.inv1.y);
 }
@@ -83,26 +85,7 @@ fn local(q: Paint, l: vec2f) -> vec2f {
 @fragment fn fs(i: O) -> @location(0) vec4f {
   let q = paints[i.paint];
   if (q.kinds.x == 0u) { return q.color * i.fade; }
-  var l = local(q, i.l);
-  var t: f32;
-  if (q.kinds.x == 1u) {
-    let v = q.grad.zw - q.grad.xy; let vv = dot(v, v);
-    t = select(0.0, dot(l - q.grad.xy, v) / vv, vv > 0.0);
-  } else {
-    l.y = q.grad.y + (l.y - q.grad.y) / q.inv1.z;
-    t = (length(l - q.grad.xy) - q.grad.z) / max(q.grad.w - q.grad.z, 1e-6);
-  }
-  t = clamp(t, 0.0, 1.0);
-  let s0 = q.kinds.y; let n = q.kinds.z;
-  var c = stops[s0 + 1u];
-  for (var k = 1u; k < n; k++) {
-    let o0 = stops[s0 + 2u * (k - 1u)].x; let o1 = stops[s0 + 2u * k].x;
-    if (t >= o0) {
-      let c0 = stops[s0 + 2u * (k - 1u) + 1u]; let c1 = stops[s0 + 2u * k + 1u];
-      c = select(c1, mix(c0, c1, (t - o0) / max(o1 - o0, 1e-6)), t <= o1);
-    }
-  }
-  return vec4f(c.rgb * c.a, c.a) * i.fade;
+  return gradient(local(q, i.l), q.kinds.x, q.grad, q.inv1.z, q.kinds.y, q.kinds.z) * i.fade;
 }
 
 struct G {

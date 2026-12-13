@@ -11,23 +11,19 @@ import type { BrushStroke, Geom, LightingRec, PaperSettings, ShapeStyle } from "
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkHitPad, checkKeys, checkName } from "./options.js";
-import { checkNumbers } from "./checks.js";
+import { checkGeom, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
 const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name", "hitPad"];
 const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip"];
 const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply", "under"];
 
-export function copyPoints(points: readonly Vec2[]): Vec2[] {
+function copyPoints(points: readonly Vec2[]): Vec2[] {
   return points.map((p): Vec2 => [p[0], p[1]]);
 }
 
-const ARITY: Record<PathCommand[0], number> = { move: 3, line: 3, quad: 5, bezier: 7, close: 1 };
-
-/** One command, element by element (a command is a flat tuple, and structuredClone per command was most of a recording's copying cost). */
+/** Fast copy after validation, without a structuredClone per command. */
 function copyCommand(c: PathCommand): PathCommand {
-  // A command of the wrong length is kept whole, so `checkCommands` reports it.
-  if (c.length !== ARITY[c[0]]) return structuredClone(c);
   switch (c[0]) {
     case "move":
     case "line":
@@ -41,17 +37,30 @@ function copyCommand(c: PathCommand): PathCommand {
   }
 }
 
-export function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
+function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
   return commands.map(copyCommand);
 }
 
-/** A paint, checked and copied. Gradients the renderer cannot draw yet are errors here, at the call. */
-export function copyPaint(paint: Paint, where: string): Paint {
-  if (typeof paint === "string") return paint;
-  if (paint.kind === "radial-gradient" && (paint.x1 !== paint.x2 || paint.y1 !== paint.y2)) {
-    throw new UnsupportedCallError({ call: `${where} radial gradient with two centers`, detail: "concentric radial gradients only" });
+/** Resolve SVG gradient rules once, before any renderer or picture cache sees the paint. */
+export function copyPaint(paint: Paint | undefined, where: string): Paint | undefined {
+  if (paint === undefined || typeof paint === "string") return paint;
+  const { x1, y1, x2, y2 } = paint;
+  checkNumbers(where, { values: { x1, y1, x2, y2 } });
+  let flat = x1 === x2 && y1 === y2;
+  if (paint.kind === "radial-gradient") {
+    if (!flat) throw new UnsupportedCallError({ call: `${where} radial gradient with two centers`, detail: "concentric radial gradients only" });
+    const { r1, r2, scaleY = 1 } = paint;
+    checkNumbers(where, { values: { innerRadius: r1, radius: r2, scaleY }, nonNegative: ["innerRadius", "radius", "scaleY"] });
+    flat = r2 === 0 || scaleY === 0 || r1 >= r2;
   }
-  return structuredClone(paint);
+  let previous = 0;
+  const stops = paint.stops.map(([offset, color], i) => {
+    if (!Number.isFinite(offset)) throw new SketchUsageError({ detail: `${where}: gradient stop ${i} offset must be a finite number` });
+    previous = Math.max(previous, Math.min(1, offset));
+    return [previous, color] as const;
+  });
+  if (flat || stops.length <= 1) return stops.at(-1)?.[1];
+  return { ...paint, stops };
 }
 
 /**
@@ -152,8 +161,8 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
   const brush = resolveBrushStroke(style, at);
   checkFadingInk(style, { brush, call });
   return {
-    fill: style.fill === undefined ? undefined : copyPaint(style.fill, call),
-    stroke: style.stroke === undefined ? undefined : copyPaint(style.stroke, call),
+    fill: copyPaint(style.fill, call),
+    stroke: copyPaint(style.stroke, call),
     weight: weight ?? 1,
     cap: cap ?? "butt",
     join: join ?? "miter",
@@ -169,8 +178,16 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
   };
 }
 
+/** Validate the original tuples before taking ownership of caller-supplied arrays. */
+export function captureGeom(call: string, g: Geom): Geom {
+  checkGeom(call, g);
+  if (g.kind === "path" && (call === "path" || call === "clip")) return { ...g, commands: copyCommands(g.commands) };
+  if (g.kind === "poly" && (call === "polygon" || call === "clip")) return { ...g, points: copyPoints(g.points) };
+  return g;
+}
+
 function clipGeom(shape: ClipShape): Geom {
-  return isPathShape(shape) ? { kind: "path", commands: copyCommands(shape) } : { kind: "poly", points: copyPoints(shape), closed: true };
+  return captureGeom("clip", isPathShape(shape) ? { kind: "path", commands: shape } : { kind: "poly", points: shape, closed: true });
 }
 
 /** A list of shapes, as opposed to one shape: its first element's first element is itself an array. */
@@ -207,25 +224,13 @@ export function resolvePlace(options: PlaceOptions | undefined): { name: string 
   return { name: checkName(o.name, "place"), hitPad: checkHitPad(o.hitPad, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
 }
 
-/** A rounded rectangle as path commands (corner arcs as quadratic curves), as today's `roundRect`: one radius, or one per corner clockwise from the top left. */
-export function roundedRect(b: { x: number; y: number; w: number; h: number; r: number | readonly [number, number, number, number] }): PathCommand[] {
-  const { x, y, w, h } = b;
-  const [tl, tr, br, bl] = typeof b.r === "number" ? [b.r, b.r, b.r, b.r] : b.r;
-  return [
-    ["move", x + tl, y], ["line", x + w - tr, y], ["quad", x + w, y, x + w, y + tr],
-    ["line", x + w, y + h - br], ["quad", x + w, y + h, x + w - br, y + h],
-    ["line", x + bl, y + h], ["quad", x, y + h, x, y + h - bl],
-    ["line", x, y + tl], ["quad", x, y, x + tl, y], ["close"],
-  ];
-}
-
 /**
  * `roundRect` with a radius per corner, by the Canvas2D rules: 1 to 4 entries (`[a]` all, `[a, b]` top-left and
  * bottom-right `a`, `[a, b, c]` top-right and bottom-left `b`, `[a, b, c, d]` clockwise from the top left); a negative
  * width mirrors left and right, a negative height top and bottom; radii that overlap on a side all scale down by the
  * smallest such ratio.
  */
-export function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: readonly number[] }): PathCommand[] {
+function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: readonly number[] }): PathCommand[] {
   const { radii } = b;
   if (!Array.isArray(radii) || radii.length === 0 || radii.length > 4 || !radii.every((r) => typeof r === "number" && Number.isFinite(r) && r >= 0)) {
     throw new SketchUsageError({ detail: `roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order (got ${Array.isArray(radii) ? `[${radii.map(String).join(", ")}]` : String(radii)})` });
@@ -236,33 +241,22 @@ export function roundedCorners(b: { x: number; y: number; w: number; h: number; 
   const h = Math.abs(b.h);
   const ratio = (side: number, sum: number): number => (sum > side ? side / sum : 1);
   const k = Math.min(ratio(w, tl + tr), ratio(w, bl + br), ratio(h, tl + bl), ratio(h, tr + br));
-  // Drawn as if w and h were positive from (x, y), then mirrored across x (and y) for a negative size: the corners swap
-  // and the path starts at (x, y) and runs the other way round, as Canvas2D's does, so dashes start where it starts them.
-  const fx = b.w < 0 ? -1 : 1;
-  const fy = b.h < 0 ? -1 : 1;
-  const flip = (px: number, py: number): [number, number] => [b.x + (px - b.x) * fx, b.y + (py - b.y) * fy];
-  return roundedRect({ x: b.x, y: b.y, w, h, r: [tl * k, tr * k, br * k, bl * k] }).map((c): PathCommand => {
-    switch (c[0]) {
-      case "move":
-      case "line":
-        return [c[0], ...flip(c[1], c[2])];
-      case "quad":
-        return ["quad", ...flip(c[1], c[2]), ...flip(c[3], c[4])];
-      case "bezier":
-        return ["bezier", ...flip(c[1], c[2]), ...flip(c[3], c[4]), ...flip(c[5], c[6])];
-      case "close":
-        return c;
-    }
-  });
+  // Signed offsets mirror the path including its dash origin.
+  const sx = b.w < 0 ? -k : k;
+  const sy = b.h < 0 ? -k : k;
+  const { x, y } = b;
+  const right = x + b.w;
+  const bottom = y + b.h;
+  return [
+    ["move", x + tl * sx, y], ["line", right - tr * sx, y], ["quad", right, y, right, y + tr * sy],
+    ["line", right, bottom - br * sy], ["quad", right, bottom, right - br * sx, bottom],
+    ["line", x + bl * sx, bottom], ["quad", x, bottom, x, bottom - bl * sy],
+    ["line", x, y + tl * sy], ["quad", x, y, x + tl * sx, y], ["close"],
+  ];
 }
 
-/** `roundRect`'s path: one radius (clamped to half the shorter side) or one per corner (`roundedCorners`); the numbers checked. */
 export function roundRectCommands(b: { x: number; y: number; w: number; h: number }, radius: number | readonly number[]): PathCommand[] {
   const { x, y, w, h } = b;
-  if (typeof radius !== "number") {
-    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
-    return roundedCorners({ x, y, w, h, radii: radius });
-  }
-  if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && Number.isFinite(radius))) checkNumbers("roundRect", { values: { x, y, w, h, radius } });
-  return roundedRect({ x, y, w, h, r: Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2)) });
+  if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
+  return roundedCorners({ ...b, radii: typeof radius === "number" ? [radius] : radius });
 }

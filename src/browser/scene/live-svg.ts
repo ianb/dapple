@@ -17,8 +17,7 @@ import type { El } from "../../svg/el.js";
 import { countEls, num, refsInto } from "../../svg/el.js";
 import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath } from "../../svg/layers.js";
 import type { Layers } from "../../svg/layers.js";
-import { oversize, Pan } from "./live-pan.js";
-import type { FigureBox } from "./live-pan.js";
+import { oversize, Pan, type FigureBox } from "./live-pan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** Frames a definition stays in the DOM after the last frame that used it (a toggled layer comes back at once). */
@@ -170,6 +169,7 @@ export class LiveSvg {
   /** The figure's size on the page, in CSS pixels: the layers are drawn larger than it, for the pan. */
   setBox(...[cssW, cssH]: [cssW: number, cssH: number]): void {
     if (cssW === this.#box.cssW && cssH === this.#box.cssH) return;
+    this.#settle(); // Placing the resized layers clears any pending CSS transform.
     this.#box = { ...this.#box, cssW, cssH };
     this.#place();
   }
@@ -179,7 +179,8 @@ export class LiveSvg {
     const path = splitPath(body);
     const list = listAt(body, path);
     const hot = this.#heat.update(path, list);
-    if (list.some(blends)) return { layers: [body], moves: [false], camera: undefined };
+    // Layering also separates siblings of every group on the split path.
+    if (body.some(blends)) return { layers: [body], moves: [false], camera: undefined };
     const first = path[0] === undefined ? undefined : body[path[0]];
     const camera = first === undefined || typeof first === "string" ? undefined : first.attrs["transform"];
     return { ...layered(body, path, runsOf(hot)), camera };

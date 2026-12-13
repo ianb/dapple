@@ -139,6 +139,15 @@ export function pathContours(commands: readonly PathCommand[], step: number): Co
   return contours;
 }
 
+/** Clockwise sweep. Whole nonzero turns in either direction close the circle. */
+export function arcSweep(start: number, end: number): { sweep: number; full: boolean } {
+  const turn = Math.PI * 2;
+  const raw = end - start;
+  const turns = Math.round(raw / turn);
+  if (raw >= turn || (turns !== 0 && Math.abs(raw / turn - turns) < 1e-9)) return { sweep: turn, full: true };
+  return { sweep: raw < 0 ? (raw % turn) + turn : raw, full: false };
+}
+
 /** An elliptical arc (or the full ellipse) as one contour. */
 export function ellipseContour(args: {
   x: number;
@@ -149,14 +158,7 @@ export function ellipseContour(args: {
   end: number;
   step: number;
 }): Contour {
-  // Canvas2D's clockwise arc: a sweep of a full turn or more is the whole
-  // ellipse; otherwise the end wraps forward to within one turn of the start.
-  const turn = Math.PI * 2;
-  const raw = args.end - args.start;
-  // A nonzero whole number of turns (either direction) draws the whole ellipse, as Skia does.
-  const wholeTurns = raw !== 0 && Math.abs(raw / turn - Math.round(raw / turn)) < 1e-9;
-  const full = raw >= turn - 1e-9 || wholeTurns;
-  const sweep = full ? turn : ((raw % turn) + turn) % turn;
+  const { sweep, full } = arcSweep(args.start, args.end);
   const n = Math.max(8, segmentsFor(Math.abs(sweep) * Math.max(args.rx, args.ry), args.step));
   const points: Vec2[] = [];
   const count = full ? n : n + 1;

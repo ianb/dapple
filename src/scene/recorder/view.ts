@@ -21,17 +21,16 @@ import type { AtOptions, GroupOptions, Light, Paper, Picture, PictureOptions, Pl
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
-import { checkAt, checkColors, checkGeom, checkNumbers, checkPoints } from "./checks.js";
+import { checkAt, checkColors, checkNumbers, checkPoints } from "./checks.js";
 import type { Geom, PaperSettings, PictureVersion, PixelsVersion, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER } from "../nodes.js";
 import { resolvePaper } from "./brush-style.js";
 import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
-import { recordImage, recordPicture, recordPixels } from "./picture-calls.js";
+import { type PictureScope, regionLayers, recordImage, recordPicture, recordPixels } from "./picture-calls.js";
 import type { DecodedImages } from "../images/preload.js";
-import type { PictureScope } from "./picture-calls.js";
 import { RecorderNotes, type NoteSink } from "./notes/record.js";
-import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
+import { captureGeom, clipGeoms, copyPaint, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
 import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
@@ -56,6 +55,7 @@ export { sameData } from "./pictures.js";
 
 export class SceneRecorder extends PureHelpers implements View {
   readonly auditRegion?: RegionAudit;
+  readonly regionLayer = regionLayers(() => this.#scope("regions"));
   readonly #canvas: { width: number; height: number };
   readonly #text: TextMeasurer | undefined;
   /** Testing mode's checks (audit.ts); undefined when not testing. */
@@ -177,9 +177,9 @@ export class SceneRecorder extends PureHelpers implements View {
   }
   #shape(call: string, args: { geom: Geom; style: Style }): ShapeNode & DrawingNode {
     this.#notes.live(call);
-    checkGeom(call, args.geom);
+    const geom = captureGeom(call, args.geom);
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
-    return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom: args.geom, style }, call);
+    return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom, style }, call);
   }
   /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a picture body. */
   #output(call: string): FrameOutputs {
@@ -192,7 +192,7 @@ export class SceneRecorder extends PureHelpers implements View {
   background(paint: Paint): DrawingNode {
     this.#notes.live("background");
     sizeToRead(this.#size, { call: "v.background (it fills the picture's box)", picture: this.#picture });
-    return this.#stamp({ kind: "background", paint: copyPaint(paint, "background") }, "background");
+    return this.#stamp({ kind: "background", paint: copyPaint(paint, "background") ?? "transparent" }, "background");
   }
   readonly rect = (...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
   roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number | readonly number[], Style]): DrawingNode {
@@ -203,8 +203,8 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly line = (...[x1, y1, x2, y2, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("line", { geom: { kind: "poly", points: [[x1, y1], [x2, y2]], closed: false }, style });
   readonly triangle = (...[x1, y1, x2, y2, x3, y3, style]: [number, number, number, number, number, number, Style]): DrawingNode => this.#shape("triangle", { geom: { kind: "poly", points: [[x1, y1], [x2, y2], [x3, y3]], closed: true }, style });
   readonly arc = (...[x, y, r, start, end, style]: [number, number, number, number, number, Style]): DrawingNode => this.#shape("arc", { geom: { kind: "arc", x, y, r, start, end }, style });
-  readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points: copyPoints(points), closed: true }, style });
-  readonly path = (commands: readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: { kind: "path", commands: copyCommands(commands) }, style });
+  readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points, closed: true }, style });
+  readonly path = (commands: readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: { kind: "path", commands }, style });
   curve(...[points, closed, style]: [readonly Vec2[], boolean, Style]): DrawingNode {
     checkPoints("curve", points);
     return this.#shape("curve", { geom: { kind: "path", commands: curveCommands(points, closed) }, style });
