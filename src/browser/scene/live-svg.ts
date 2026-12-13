@@ -10,7 +10,7 @@
 //
 // Hit testing and the HTML layer stay dapple's (the runtime's own walk of the
 // scene); the <svg> takes no pointer events. SVG-PLAN.md, stage 3; the lowering is svg/lower.ts.
-import type { Scene } from "../../scene/nodes.js";
+import type { PictureVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
 import { Lowering } from "../../svg/lower.js";
 import type { SvgDeps } from "../../svg/lower.js";
 import type { El } from "../../svg/el.js";
@@ -120,6 +120,11 @@ export class LiveSvg {
   /** What was skipped so far, one line per kind (with where the sketch first made one). */
   get skipped(): readonly string[] {
     return this.#lowering.skipped;
+  }
+
+  /** Whether a picture or pixels version's definition is kept: the recorder keeps such a version findable (scene/recorder/pictures.ts). */
+  holds(v: PictureVersion | PixelsVersion): boolean {
+    return this.#lowering.defs.has(v);
   }
 
   get held(): LiveHeld {

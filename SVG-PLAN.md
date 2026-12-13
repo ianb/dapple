@@ -408,6 +408,26 @@ them definitions (picture bodies kept for later), with one frame spending
 155 ms in style and layout. Whether the page's size is what makes zooming
 heavy is not measured yet.
 
+**Recordings the page still holds stay findable.** The recorder let go of
+idle picture versions past 16 MiB while the live SVG kept their
+definitions for 600 frames, keyed by the version object, so a return to a
+part of the map recorded the same tiles again, lowered them again and kept
+a second definition (found by Astra). The recorder now keeps findable what
+the renderer holds (`PictureTable.holdWhile`), which costs no memory: the
+renderer's map holds those objects anyway. Headed, a jump from the whole
+map to the north-west corner at 4× and back, twice (median of three):
+
+| | Before | After |
+| --- | ---: | ---: |
+| Tile versions recorded (standing, ground, canopy, top) | 257 | 100 |
+| Longest `draw.record` | 90 ms | 11 ms |
+| Elements on the page after | 71,453 | 56,785 |
+| Heap after collection | 64.0 MB | 55.7 MB |
+| Frames shown a second, out to the whole map (1st, 2nd) | 41, 40 | 46, 43 |
+
+The repeated work is gone; the frame rate barely moved, so the rest of the
+settling cost is first visits, lowering and the browser's own work.
+
 ## Stage 5, coverage (begun)
 
 **Blur and paper as filters** (`svg/effects.ts`). A group or a shape with

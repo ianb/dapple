@@ -63,6 +63,11 @@ export class Defs {
     return out;
   }
 
+  /** Whether a definition with `key` is kept. */
+  has(key: unknown): boolean {
+    return this.#byKey.has(key);
+  }
+
   /** Forget a definition: its key makes a new one next time. */
   drop(id: string): void {
     const key = this.#keyOf.get(id);

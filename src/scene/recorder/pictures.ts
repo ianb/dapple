@@ -152,11 +152,22 @@ export class PictureTable {
   /** Per key: the last frame a new version was added, how many frames running had one, and the uses of the versions added in the run's last `REUSE_WINDOW + 3` frames. */
   readonly #runs = new Map<string, { frame: number; run: number; uses: Use[] }>();
   #frame = 0;
+  /** Whether a renderer still holds a version (its lowering kept for later): such a version is kept findable, outside the budget. */
+  #held: (v: Version) => boolean = () => false;
 
-  /** A new frame: drop the least recently asked-for versions while those not asked for in the last two frames weigh more than `IDLE_BUDGET`. */
+  /**
+   * Keep findable the versions `held` says a renderer still holds. The renderer keeps them alive anyway, so they
+   * cost nothing more here; dropped, the same drawing would be recorded again as a new version the renderer does
+   * not know, lowered again and kept twice.
+   */
+  holdWhile(held: (v: Version) => boolean): void {
+    this.#held = held;
+  }
+
+  /** A new frame: drop the least recently asked-for versions while those not asked for in the last two frames, and not held by a renderer, weigh more than `IDLE_BUDGET`. */
   beginFrame(): void {
     this.#frame++;
-    const idle = [...this.#entries.values()].flat().filter((e) => e.lastAsked < this.#frame - 2);
+    const idle = [...this.#entries.values()].flat().filter((e) => e.lastAsked < this.#frame - 2 && !this.#held(e.version));
     let weight = idle.reduce((n, e) => n + e.weight, 0);
     if (weight <= IDLE_BUDGET) return;
     const drop = new Set<Entry>();

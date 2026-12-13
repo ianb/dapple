@@ -22,7 +22,7 @@ import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../error
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
 import { checkAt, checkColors, checkGeom, checkNumbers, checkPoints } from "./checks.js";
-import type { Geom, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
+import type { Geom, PaperSettings, PictureVersion, PixelsVersion, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER } from "../nodes.js";
 import { resolvePaper } from "./brush-style.js";
@@ -30,8 +30,7 @@ import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
 import { recordImage, recordPicture, recordPixels } from "./picture-calls.js";
 import type { DecodedImages } from "../images/preload.js";
 import type { PictureScope } from "./picture-calls.js";
-import { RecorderNotes } from "./notes/record.js";
-import type { NoteSink } from "./notes/record.js";
+import { RecorderNotes, type NoteSink } from "./notes/record.js";
 import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
 import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
@@ -130,8 +129,9 @@ export class SceneRecorder extends PureHelpers implements View {
   /** Testing mode: where the sketch drew brushed mark `node`, when the faint-mark check judges it (audit.ts). */
   readonly markSite = (node: ShapeNode): MarkSite | undefined => this.#audit?.markSite(node);
 
-  /** Forget every picture version, so each body records again (a web font finished loading, draft section 20). */
+  /** Forget every picture version, so each body records again (a web font finished loading, draft section 20); or keep findable those a renderer holds (`PictureTable.holdWhile`). */
   readonly forgetPictures = (): void => this.#table.clear();
+  readonly holdPictures = (held: (v: PictureVersion | PixelsVersion) => boolean): void => this.#table.holdWhile(held);
 
   /** Run `draw`, resolve the drawing it returns, and return the frame. A `draw` that returns `undefined` is the retired statement form. */
   record(draw: (v: View) => unknown): FrameRecord {

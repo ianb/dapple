@@ -103,6 +103,8 @@ export class SvgSurface implements FigureSurface {
     // Over the canvas, under the HTML layer (z-index 2); presses go through to the canvas.
     Object.assign(host.style, { position: "absolute", zIndex: "1", pointerEvents: "none", overflow: "hidden", borderRadius: "6px" });
     this.#live = new LiveSvg(host, { colors: (css) => d.colors(css), png: pngOf, ratio: d.ratio, prefix: `dsvg${String(Math.floor(Math.random() * 1e6))}` });
+    // A version whose definition the page keeps stays findable, so a return to it reuses the definition.
+    this.#recorder.holdPictures((v) => this.#live.holds(v));
     d.canvas.parentElement?.append(host);
     this.#place();
     this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#place());

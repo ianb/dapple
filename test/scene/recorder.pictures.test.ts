@@ -102,6 +102,26 @@ test("versions not asked for are dropped, least recently asked first, past about
   assert.equal(fills, 9, "an older one was dropped and is filled again");
 });
 
+test("a version a renderer still holds is kept findable, outside the budget", () => {
+  const rec = new SceneRecorder({ width: 10, height: 10 });
+  let fills = 0;
+  const made: unknown[] = [];
+  const ask = (n: number) => (v: View): Drawing => v.place(v.pixels({ key: "big", width: 1000, height: 1000, deps: [n] }, (im) => {
+    fills++;
+    im.data[3] = 255;
+  }), 0, 0);
+  // The renderer holds the first two (say, their definitions are still on the page).
+  rec.holdPictures((v) => v === made[0] || v === made[1]);
+  for (let n = 0; n < 8; n++) made.push(...rec.record(ask(n)).scene.children.map((c) => (c.kind === "place" ? c.picture : undefined)));
+  for (let f = 0; f < 3; f++) rec.record(() => null);
+  const again = rec.record(ask(0)).scene.children[0];
+  assert.equal(again?.kind === "place" ? again.picture : undefined, made[0], "the held version is the same object");
+  rec.record(ask(1));
+  assert.equal(fills, 8, "neither held version is filled again");
+  rec.record(ask(2));
+  assert.equal(fills, 9, "an unheld one past the budget still is");
+});
+
 test("a picture body has its own coordinates and box; it may not log, snapshot or set the cursor", () => {
   const rec = new SceneRecorder({ width: 100, height: 80 });
   let inside: [number, number] = [0, 0];
