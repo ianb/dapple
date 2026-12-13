@@ -45,16 +45,17 @@ What it has, beyond the streets and houses:
 
 ### Making it pan and zoom
 
-- **Tiles.** Panning stalled for 90-250 ms: all buildings and trees sat in one picture of about 40,000 drawing steps, re-processed whenever a new part scrolled in. Tiles and a raster canopy brought the longest stall under 30 ms. Later, only the tiles on screen are drawn, which halved the drawing at the opening view (131,000 nodes to 64,000).
+- **Tiles.** Panning stalled for 90-250 ms: all buildings and trees sat in one picture of about 40,000 drawing steps, re-processed whenever a new part scrolled in. Tiles and a raster canopy brought the longest stall under 30 ms. Later, drawing only the tiles on screen halved the drawing at the opening view (131,000 nodes to 64,000).
 - **Only what is in view.** Cars, people, birds and the events keep moving everywhere but are drawn only on screen. Zoomed all the way out, the map is calm: no people, birds or games, and half the cars.
 - **Animation yields.** While the camera moves, cars, people and birds step at a third of the frame rate.
 - **Renderer fixes.** Picture lookup by `deps` (draw time 4.0 to 1.0 ms a frame), lazy hit tests, and an HTML layer that writes only changed styles.
 - **Meshes.** A PixiJS redraw for comparison answered a zoom press in 2-7 ms, against dapple's 210-390 ms. dapple then drew flat pictures from triangle meshes kept on the GPU: the `+` press fell from 277 to 28 ms, and GPU memory to about 236 MB.
-- **A flat map, in the hosted copy only.** In the author's own copy, the ground and the buildings and trees that nothing moving passes behind are one still per season (2,986 of 3,471 buildings and 1,088 of 1,433 trees), built ahead of time into image tiles. The gallery has no build step, so here the still would be drawn live as one map-sized picture. Measured that way, panning showed about 4 frames a second and the renderer held 1.2 to 2.0 GB. This copy draws the kept tiles in view instead, as the hosted copy does while a highlight shows.
+- **A flat map, in the hosted copy only.** In the author's own copy, the ground and the buildings and trees that nothing moving passes behind are one still per season (2,986 of 3,471 buildings and 1,088 of 1,433 trees), built ahead of time into image tiles. The gallery has no build step, so here the still would be drawn live as one map-sized picture. Measured that way, panning showed about 4 frames a second and the renderer held 1.2 to 2.0 GB. The gallery first used tiles and now draws regions.
+- **Regions.** A region is a drawing with a box around all its ink. The map asks for pictures whose boxes reach the view. Nearby houses and trees can share one picture. A house on a tile boundary now appears in just one picture. The streets span the map, so a new zoom can still be expensive on the GPU.
 
 ### Rendering problems from the caching
 
-The tiles, kept pictures and the flat still make the map run, but they show:
+Problems seen in the tiled version and the hosted copy include the following.
 
 - **Tile seams.** A thin pale line runs along some edges of the 256-pixel ground tiles, most visible across open grass in the park and across the lake. The ground tiles were made to overlap by a pixel to hide this; the line still shows.
 - **Slow zoom.** Every tile in view is drawn again at each new zoom step, so a zoom press or the end of a pinch is the slowest moment.
@@ -66,7 +67,7 @@ The tiles, kept pictures and the flat still make the map run, but they show:
 
 It works: every button, card, season and event runs in this copy.
 
-### Still at the high end
+### Measurements of the earlier tiled version
 
 Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at a 1512×945 window and twice the pixel density, two runs in winter:
 
@@ -79,7 +80,7 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `v.picture` with `key` and `deps`: the ground, the top layer and 128-pixel tiles of buildings and trees are recorded once per season and placed each frame; only tiles in view are placed.
+- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year.
 - `v.pixels`: hill shading and tree-canopy outlines, filled into images per tile.
 - `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.

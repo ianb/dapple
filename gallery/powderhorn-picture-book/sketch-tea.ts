@@ -2,6 +2,8 @@
 // data. Click a building or a tree to learn about it; use the key to light up
 // houses by the year they were built, special places, or kinds of trees.
 import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, Picture, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import { regions, type Region } from "@ianb/dapple/regions";
+import type { Rect } from "@ianb/dapple/geometry";
 import { LANDMARKS, MGM_BUILDING, TACO_COUNT } from "./street-data-tea.js";
 import { BARN_BUILDING, SHOP_IDS } from "./street-sim-tea.js";
 import type { Bus, Car, Person } from "./street-sim-logic-tea.js";
@@ -22,9 +24,9 @@ import type { Season } from "./street-season-tea.js";
 import { headlights, nightLights, people, signalState, signals, STOP_SIGNS, stopSigns, vehicles } from "./street-live-tea.js";
 import {
   BLDS, HAND, busStopAt, signBoxes, isMuralHouse, parkingLots, setSignInputs, streetNameLabels, LAKE_C, LAKE_ST, LINE, MAP, MAP_CLIP, ROUND, STREET_PX, TREES_P,
-  EMPTY_LOT_PX, LAKE_BOX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, standing, streets, sunPuppet, toPx,
+  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, tree, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
-import type { Bld, Box, StandingExtra, TreeP } from "./street-art-tea.js";
+import type { Bld, Box, TreeP } from "./street-art-tea.js";
 import { plainBld } from "./street-front-tea.js";
 import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } from "./street-key-tea.js";
 
@@ -663,7 +665,7 @@ type ParamMsg = Extract<Msg, { type: "param" }>;
 type HtmlMsg = Extract<Msg, { type: "html" }>;
 // A pinch that has ended (no pinch for PINCH_END s) eases to the nearest of
 // the renderer's 2^(1/4) scale steps about its point, so the map comes to
-// rest at a scale its kept tiles are drawn at exactly.
+// rest at a scale its kept pictures are drawn at exactly.
 // Note: /_content/map/notes/Performance.doc.card
 // A pan that cuts the ease short leaves the pinch to settle again after it.
 function pinchSettle(m: Model, t: number): Model {
@@ -937,122 +939,70 @@ function layerLive(v: View, t: number, cam: Cam): Drawing {
   return x1 < 0 || y1 < 0 || x0 > cam.vw || y0 > cam.vh ? null : shopsLive(v, t);
 }
 
-// ── the still layers, as tiles ───────────────────────────────────────────────
-// Everything that never moves (the ground, the buildings and trees, the things
-// standing on top, the night lights) is drawn as kept square tiles. Each tile
-// records only what reaches into its square, clipped to it, and only the
-// tiles in view and one tile around them are asked for, so memory follows the
-// part of the map on screen; tiles of another season, or that have scrolled
-// away, are dropped by the renderer when it needs the room.
-// Note: /_content/map/notes/Performance.doc.card
-interface Sq { readonly i: number; readonly x: number; readonly y: number; readonly box: Box }
-function grid(size: number): Sq[] {
-  const out: Sq[] = [];
-  for (let r = 0; r < Math.ceil(MAP.h / size); r++) {
-    for (let c = 0; c < Math.ceil(MAP.w / size); c++) {
-      const x = MAP.x + c * size;
-      const y = MAP.y + r * size;
-      out.push({ i: out.length, x, y, box: [x, y, Math.min(x + size, MAP.x + MAP.w), Math.min(y + size, MAP.y + MAP.h)] });
-    }
-  }
-  return out;
-}
-const sqClip = (b: Box): Vec2[] => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
-// the tiles in view and `margin` tiles around them
-function inView<T extends Sq>(tiles: readonly T[], size: number, cam: Cam, margin = 0): T[] {
-  const [x0, y0] = toMap(0, 0, cam);
-  const [x1, y1] = toMap(cam.vw, cam.vh, cam);
-  const m = margin * size;
-  return tiles.filter((t) => t.box[2] >= x0 - m && t.box[0] <= x1 + m && t.box[3] >= y0 - m && t.box[1] <= y1 + m);
-}
-// Ask for the tiles in view and one tile around them (so one scrolling in is
-// already recorded), and place only those in view: the renderer prepares a
-// tile's shapes only once it is placed.
-function tilesAt<T extends Sq>(v: View, tiles: readonly T[], size: number, cam: Cam, pic: (t: T) => Picture, opt: { tint?: string; multiply?: string; opacity?: number; blend?: "screen" } | undefined): Drawing {
-  const seen = new Set(inView(tiles, size, cam).map((t) => t.i));
-  return inView(tiles, size, cam, 1).map((t) => {
-    const p = pic(t);
-    if (!seen.has(t.i)) return null;
-    return opt ? v.place(p, 0, 0, opt) : v.place(p, 0, 0);
-  });
-}
-
-// The standing layer (buildings and trees): 128-px tiles, each with the
-// buildings and trees that reach into it, sorted back to front.
-const TILE = 128;
-interface Tile extends Sq { readonly blds: Bld[]; readonly trees: TreeP[]; readonly extras: StandingExtra[] }
-const plain = plainBld; // street-front-tea.ts
-const TILES: Tile[] = grid(TILE).map((t) => {
-  const hit = (x0: number, y0: number, x1: number, y1: number): boolean => meets([x0, y0, x1, y1], [t.x, t.y, t.x + TILE, t.y + TILE]);
-  return {
-    ...t,
-    blds: BLDS.filter((b) => (plain(b) ? hit(b.box[0] - 3, b.box[1] - b.h - 3, b.box[2] + 3, b.box[3] + 3) : hit(b.box[0] - 30, b.box[1] - b.h - 60, b.box[2] + 30, b.box[3] + 6))),
-    trees: TREES_P.filter((tr) => hit(tr.x - tr.r * 1.6 - 4, tr.y - tr.r * 3.2 - 4, tr.x + tr.r * 1.6 + 4, tr.y + tr.r + 4)),
-    extras: PARK_STANDING_EXTRAS.filter((e) => hit(...e.box)),
-  };
-});
-const tilePic = (v: View, t: Tile, season: Season, key = "standing-tile"): Picture =>
-  v.picture({ key, deps: [t.i, season] }, () => v.clip(sqClip([t.x, t.y, t.x + TILE, t.y + TILE]), standing(v, t.blds, t.trees, t.extras, season)));
-function standingTiles(v: View, cam: Cam, opt: { tint?: string; multiply?: string } | undefined, season: Season): Drawing {
-  return tilesAt(v, TILES, TILE, cam, (t) => tilePic(v, t, season), opt);
-}
-
-// The ground (grass, park, lake, streets, lots, the canopy and the street
-// names) and the top layer (what stands over the buildings: the park's
-// structures, the island, bus stops, signs, the mural bands): 256-px tiles.
-const GTILE = 256;
-const GTILES = grid(GTILE);
-// The parts of the map some layers draw in, from what each draws (measured
-// with v.bounds) with a margin: a tile draws such a layer only where it reaches.
+// ── still art in paint order ─────────────────────────────────────────────────
+// Map data gives two corners. The regions helper takes a position and size.
+const rect = ([x, y, right, bottom]: Box, pad = 0): Rect => ({ x: x - pad, y: y - pad, w: right - x + 2 * pad, h: bottom - y + 2 * pad });
 const PARK_BOX: Box = [205, 825, 735, 1415];
-const GFS_BOX: Box = [-110, 1805, 150, 2050];
-const SHOPS_BOX: Box = [400, 475, 780, 528];
-const groundPic = (v: View, t: Sq, season: Season, key = "ground-tile"): Picture =>
-  v.picture({ key, deps: [t.i, season] }, () => {
-    const b = t.box;
-    // The ground is opaque, so its tiles overlap by a pixel: a seam between two
-    // tiles' edges would otherwise let the dark frame under the map show.
-    return v.clip(sqClip([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1]), [
-      ground(v, true, season, b), meets(PARK_BOX, b) && parkGround(v, season), meets(LAKE_BOX, b, 12) && reeds(v, season), piers(v, b), hills(v, season), canopy(v, season, b),
-      streets(v, parkingLots(v, b), b), meets(GFS_BOX, b) && gfsGround(v), streetNames(v, b),
-    ]);
-  });
-function groundTiles(v: View, cam: Cam, opt: { multiply?: string } | undefined, season: Season): Drawing {
-  return tilesAt(v, GTILES, GTILE, cam, (t) => groundPic(v, t, season), opt);
-}
-const MGM = BLD_BY_I.get(MGM_BUILDING);
-const topPic = (v: View, t: Sq, season: Season): Picture =>
-  v.picture({ key: "top-tile", deps: [t.i, season] }, () => {
-    const b = t.box;
-    const mgm = LMS.find((l) => l.n === "Midtown Global Market");
-    const my = mgm ? mgm.y - (MGM?.h ?? 7.5) - 2 : 0;
-    return v.clip(sqClip(b), [
-      meets(LAKE_BOX, b, 12) && island(v, season), meets(PARK_BOX, b) && parkStanding(v, season), meets(SHOPS_BOX, b) && shopsStanding(v), meets(GFS_BOX, b) && gfs(v),
-      furniture(v, b), stopSigns(v, b), folk(v, b), mgm && meets([mgm.x, my, mgm.x, my], b, 30) && marketDecor(v, mgm.x, my),
-      muralBands(v, b),
-    ]);
-  });
-function topTiles(v: View, cam: Cam, opt: { multiply?: string } | undefined, season: Season): Drawing {
-  return tilesAt(v, GTILES, GTILE, cam, (t) => topPic(v, t, season), opt);
-}
-// At night: the street lamps, lit windows and reflections, and the shops' own
-// lights, one layer of tiles faded in together (only while it is night).
-const nightTilePic = (v: View, t: Sq): Picture =>
-  v.picture({ key: "night-tile", deps: [t.i] }, () => v.clip(sqClip(t.box), [nightLights(v, t.box), shopNight(v)]));
-function nightTiles(v: View, cam: Cam, nt: number): Drawing {
-  return tilesAt(v, GTILES, GTILE, cam, (t) => nightTilePic(v, t), { opacity: nt, blend: "screen" });
-}
+const park = rect(PARK_BOX);
+const square = rect([-110, 1805, 150, 2050]);
+// The source polygons, roads and relief extend past MAP_CLIP. Include
+// their full recorded extent, even though the outer frame cuts them off.
+const all = rect([-450, -160, 1600, 2400]);
 
-// ── no still picture here ────────────────────────────────────────────────────
-// In the box, the map's fixed layers (the ground and the buildings and trees
-// that nothing moving passes behind) are one still picture per season, which
-// the box builds ahead of time into image tiles shown under the canvas (Note:
-// /_content/map/notes/Flat_Map.doc.card). A gallery page has no build step, so
-// the still would be drawn live as one map-sized picture: measured with `cli
-// perf`, panning then showed about 4 frames a second and the renderer held
-// 1.2-2.0 GB, against about 45 frames a second and 0.12 GB for the tiles in
-// view. So here the ground and the buildings and trees are the kept tiles, and
-// only those in view are drawn, as the box's map does while a highlight shows.
+// Only the seasonal layers take a season dependency. The camera, night
+// tint and highlights change placements, never the recorded art.
+const land = regions<[Season]>({ key: "land" }, [
+  { key: "ground", box: all, draw: (v, s) => ground(v, true, s) },
+  { key: "park", box: park, draw: parkGround },
+  { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)] },
+  { key: "hills", box: all, draw: hills },
+  { key: "canopy", box: all, draw: (v, s) => canopy(v, s) },
+]);
+const roads = regions({ key: "roads" }, [
+  { key: "streets", box: all, draw: (v) => streets(v, parkingLots(v)) },
+  { key: "square", box: square, draw: (v) => gfsGround(v) },
+  { key: "names", box: all, draw: (v) => streetNames(v) },
+]);
+
+// Sort at the foot of each subject. Steeples, flags and signs stand above
+// everything around them in a second pass, still behind the top layer.
+const houseBox = (b: Bld): Rect => plainBld(b)
+  ? rect([b.box[0], b.box[1] - b.h, b.box[2], b.box[3]], 6)
+  : rect([b.box[0] - 30, b.box[1] - b.h - 60, b.box[2] + 30, b.box[3] + 8]);
+type Subject = Region<[Season]> & { y: number };
+const subjects: Subject[] = [
+  ...PARK_STANDING_EXTRAS.map((e, i) => ({ key: `park-${i}`, y: e.y, box: rect(e.box, 1), draw: e.d })),
+  ...BLDS.map((b): Subject => ({
+    key: `house-${b.i}`, y: b.box[3], box: houseBox(b), draw: (v, s) => houseInk(v, b, s),
+  })),
+  ...TREES_P.map((t): Subject => ({
+    key: `tree-${t.i}`, y: t.y, box: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
+    draw: (v, s) => tree(v, t, s),
+  })),
+];
+const standing = regions<[Season]>({ key: "standing", maxSpan: 164 }, subjects.toSorted((a, b) => a.y - b.y));
+// Allow for lettering on signs that the layout shifted sideways.
+const roofs = regions({ key: "roofs", maxSpan: 164 }, BLDS.filter((b) => b.sp !== "")
+  .toSorted((a, b) => a.box[3] - b.box[3])
+  .map((b): Region => ({ key: `roof-${b.i}`, box: rect([b.box[0] - 65, b.box[1] - b.h - 60, b.box[2] + 65, b.box[3] + 8]), draw: (v) => roofDecor(v, b) })));
+
+const MGM = BLD_BY_I.get(MGM_BUILDING);
+const market = LMS.find((l) => l.n === "Midtown Global Market");
+const parkTop = regions<[Season]>({ key: "park-top" }, [
+  { key: "island", box: park, draw: island },
+  { key: "structures", box: park, draw: parkStanding },
+]);
+const above = regions({ key: "above" }, [
+  { key: "shops", box: rect([400, 475, 780, 528]), draw: (v) => shopsStanding(v) },
+  { key: "square", box: square, draw: (v) => gfs(v) },
+  { key: "fixtures", box: all, draw: (v) => [
+    furniture(v), stopSigns(v), folk(v),
+    market && marketDecor(v, market.x, market.y - (MGM?.h ?? 7.5) - 2), muralBands(v),
+  ] },
+]);
+const lights = regions({ key: "night" }, [
+  { key: "lamps", box: all, draw: (v) => [nightLights(v), shopNight(v)] },
+]);
 
 const lerpHex = (a: readonly number[], b: readonly number[], t: number): string =>
   `#${a.map((x, i) => Math.round(x + ((b[i] ?? x) - x) * t).toString(16).padStart(2, "0")).join("")}`;
@@ -1172,7 +1122,11 @@ function onScreen(model: DeepReadonly<Model>, cam: Cam): InView {
 function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, mul: string | null): Drawing {
   const cam = model.cam;
   const season = model.season;
-  const opt = mul === null ? undefined : { multiply: mul };
+  const camera = { view: rect(viewBox(cam, 0)), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
+  const buildings = (fade: boolean): Drawing => {
+    const c = fade ? { ...camera, place: { ...camera.place, tint: FADE } } : camera;
+    return [standing(v, c, season), roofs(v, c)];
+  };
   const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
   const active = activeOf(model.nt, model.season);
   const running = runningAt(model.events, model.t);
@@ -1180,19 +1134,19 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const evCtx = { view: viewOf(cam), z: cam.z, mul, calm };
   const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
   return [
-    groundTiles(v, cam, opt, season),
+    land(v, camera, season), roads(v, camera),
     vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
     // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)
     running.length === 0 && !calm && dino && dinoLive(v, model.t, model.nt, mul),
     !calm && people(v, folkSeen, active, mul),
     !calm && lakeLife(v, model.t, mul, model.night, model.nightT, season, view),
-    maskPic === null ? standingTiles(v, cam, opt, season) : [
-      standingTiles(v, cam, mul === null ? { tint: FADE } : { tint: FADE, multiply: mul }, season),
-      v.mask(v.place(maskPic, 0, 0), standingTiles(v, cam, opt, season)),
+    maskPic === null ? buildings(false) : [
+      buildings(true),
+      v.mask(v.place(maskPic, 0, 0), buildings(false)),
     ],
     // the top layer: the park's structures, bus stops, signs and the mural bands
     // (on the canvas: cars pass behind them, and they stand on the buildings in front)
-    topTiles(v, cam, opt, season),
+    parkTop(v, camera, season), above(v, camera),
     !calm && meets(PARK_BOX, view) && parkKids(v, model.t, model.nt, mul, season),
     !calm && meets(PARK_BOX, view) && parkGames(v, model.t, model.nt, season),
     // Greenway riders over the buildings that stand beside the trench
@@ -1203,7 +1157,7 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
     eventLayer("over-live"),
     !calm && signals(v, signalState(model.t), model.nt > 0.3, view),
     // the night's lights, only while it is (or is turning) night
-    model.nt > 0.001 && [nightTiles(v, cam, model.nt), headlights(v, cars, buses, model.nt)],
+    model.nt > 0.001 && [lights(v, { ...camera, place: { opacity: model.nt, blend: "screen" } }), headlights(v, cars, buses, model.nt)],
   ];
 }
 

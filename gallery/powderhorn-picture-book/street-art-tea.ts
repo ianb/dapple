@@ -42,10 +42,7 @@ const pathOf = (rings: readonly (readonly Vec2[])[], closed: boolean): PathComma
   }
   return cmds;
 };
-// ── tiles: the part of the map a kept tile draws ────────────────────────────
-// The still layers are drawn as square tiles, each recording only what reaches
-// into its square, so memory follows the part of the map on screen.
-// Note: /_content/map/notes/Performance.doc.card
+// Boxes in map coordinates for selecting what reaches into a view.
 /** A box in map px: x0, y0, x1, y1. */
 export type Box = readonly [number, number, number, number];
 /** The box around some points. */
@@ -1405,7 +1402,7 @@ function besideGreenway(v: View, b: Bld, d: Drawing): Drawing {
   return v.clip(cmds, d);
 }
 // Park structures that stand among the trees and sort with them by their base
-// (the pergola): each tile draws the ones whose box touches it.
+// (the pergola): each has its own box and joins the buildings in paint order.
 export interface StandingExtra { readonly y: number; readonly box: readonly [number, number, number, number]; readonly d: (v: View, season: Season) => Drawing }
 // Note: /_content/map/notes/Seasons.doc.card
 // Snow on a roof: the footprint raised by the building's height, a little in
@@ -1414,16 +1411,11 @@ function roofSnow(v: View, b: Bld): Drawing {
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - b.h]);
   return v.polygon(v.offset(roof, -0.5), { fill: "rgba(246,250,253,0.92)", stroke: "rgba(200,214,226,0.9)", weight: 0.5, join: "round" });
 }
-export function standing(v: View, blds: readonly Bld[], trees: readonly TreeP[], extras: readonly StandingExtra[] = [], season: Season = SUMMER): Drawing {
-  const items: { y: number; d: () => Drawing }[] = [
-    ...extras.map((e) => ({ y: e.y, d: () => e.d(v, season) })),
-    ...blds.map((b) => ({ y: b.box[3], d: () => besideGreenway(v, b, season === WINTER ? [building(v, b), roofSnow(v, b)] : building(v, b)) })),
-    ...trees.map((t) => ({ y: t.y, d: () => tree(v, t, season) })),
-  ];
-  items.sort((a, b) => a.y - b.y);
-  // steeples, flags and signs stand above everything around them
-  const decor = blds.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b.box[3]).map((b) => specialDecor(v, b, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall));
-  return [items.map((it) => it.d()), decor];
+export function houseInk(v: View, b: Bld, season: Season): Drawing {
+  return besideGreenway(v, b, season === WINTER ? [building(v, b), roofSnow(v, b)] : building(v, b));
+}
+export function roofDecor(v: View, b: Bld): Drawing {
+  return specialDecor(v, b, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall);
 }
 
 export function person(v: View, x: number, y: number, body: string, hair: string, s = 1): Drawing {
