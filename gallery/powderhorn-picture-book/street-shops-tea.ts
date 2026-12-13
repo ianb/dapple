@@ -10,7 +10,7 @@
 import type { Drawing, PathCommand, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import type { Bld } from "./street-art-tea.js";
-import { BLDS, MAP, MIDTOWN_SIGN, inPoly, midtownTower, partOf, signSpot, toPx } from "./street-art-tea.js";
+import { BLDS, MAP, MIDTOWN_SIGN, inPoly, midtownTower, toPx } from "./street-art-tea.js";
 import type { SignReq } from "./street-art-tea.js";
 import { GFS } from "./street-local-tea.js";
 import { SHOP_IDS, SHOP_PTS } from "./street-sim-tea.js";
@@ -558,27 +558,7 @@ function georgian(v: View, b: Bld): Drawing {
 
 // ── decorations that replace specialDecor() ──────────────────────────────────
 
-// a name sign, placed by the map-wide sign layout (signSpot in street-art-tea.ts)
-function sign(vv: View, x: number, y: number, text: string, bg: string, fg: string, bulbs: boolean): Drawing {
-  const part = partOf(vv);
-  if (part?.part === "still") return null; // sized by its text: drawn on the canvas (Note: /_content/map/notes/Flat_Map.doc.card)
-  const v = part?.full ?? vv;
-  const spot = signSpot(text, x, y);
-  if (spot === null) return null;
-  const o = { size: 5.2, font: FONT, fill: fg, align: "center" as const, valign: "middle" as const, overlay: true };
-  const w = Math.max(14, v.textWidth(text, o) + 5);
-  const k = spot.s;
-  return [
-    v.line(spot.x - w * 0.3 * k, spot.y, x - w * 0.3 * k, y + 3, { stroke: INK, weight: 0.8 * k }),
-    v.line(spot.x + w * 0.3 * k, spot.y, x + w * 0.3 * k, y + 3, { stroke: INK, weight: 0.8 * k }),
-    v.at({ translate: [spot.x, spot.y], scale: k }, [
-      v.roundRect(-w / 2, -7.5, w, 8, 2, { fill: bg, stroke: INK, weight: 0.9 }),
-      bulbs && Array.from({ length: Math.floor(w / 3) }, (_, j) => v.circle(-w / 2 + 1.5 + j * 3, -7.5, 0.6, { fill: "#ffe14d" })),
-      v.text(text, { x: 0, y: -3.4 }, o),
-    ]),
-  ];
-}
-// the anchors of the signs shopDecor draws, for the sign layout
+// The shop name boards use the same layout and drawing as the rest of the map.
 const fireSignAt = (b: Bld): Vec2 | null => {
   const f = fireFrontSplit(b);
   if (!f) return null;
@@ -595,7 +575,7 @@ export function shopSignReqs(): SignReq[] {
   for (const b of BLDS) {
     const k = shopKind(b);
     const p = k === "fireArts" ? fireSignAt(b) : k === "mosque" ? mosqueSignAt(b) : k === "bahai" ? bahaiSignAt(b) : null;
-    if (p) out.push({ x: p[0], y: p[1], text: k === "fireArts" ? "Fire Arts Center" : k === "mosque" ? MOSQUE_NAME : "Bahá'í Center", prio: 7 });
+    if (p) out.push({ building: b.i, x: p[0], y: p[1], text: k === "fireArts" ? "Fire Arts Center" : k === "mosque" ? MOSQUE_NAME : "Bahá'í Center", prio: 7 });
   }
   return out;
 }
@@ -616,11 +596,9 @@ export function shopDecor(v: View, b: Bld): Drawing {
   switch (shopKind(b)) {
     case "clinic":
     case "tacoTaxi":
-      return null; // their names are on the building
-    case "fireArts": {
-      const p = fireSignAt(b);
-      return p ? sign(v, p[0], p[1], "Fire Arts Center", "#2b2140", "#ffe14d", true) : null;
-    }
+    case "fireArts":
+    case "bahai":
+      return null;
     case "mosque": {
       // warm gold trim along the top of the walls, and a slim minaret with a crescent finial
       const ws = walls(b);
@@ -630,7 +608,6 @@ export function shopDecor(v: View, b: Bld): Drawing {
       const mx = corner[0] + 3;
       const base = corner[1] - b.h;
       const mh = 15;
-      const name = MOSQUE_NAME;
       return [
         v.path(trim, { stroke: gold, weight: 0.7 }),
         v.polygon(lift(b.ring, b.h).map(([x, y]): Vec2 => [x, y]), { stroke: "rgba(236,196,90,0.85)", weight: 0.6, fill: "transparent", join: "round" }),
@@ -640,15 +617,10 @@ export function shopDecor(v: View, b: Bld): Drawing {
         v.polygon([[mx - 1.1, base - mh], [mx, base - mh - 2.6], [mx + 1.1, base - mh]], { fill: gold, stroke: INK, weight: 0.4, join: "round" }),
         v.line(mx, base - mh - 2.6, mx, base - mh - 3.6, { stroke: "#8a6414", weight: 0.35 }),
         v.at({ translate: [mx, base - mh - 4.4] }, crescent(v, 1.25, "#f2c14e")),
-        sign(v, ...mosqueSignAt(b), name, "#fff3cf", INK, false),
       ];
     }
     case "ramp":
       return rampSign(v, b);
-    case "bahai": {
-      // a plain name sign: no steeple, no cross
-      return sign(v, ...bahaiSignAt(b), "Bahá'í Center", "#fffbe8", INK, false);
-    }
     case null:
       return null;
   }

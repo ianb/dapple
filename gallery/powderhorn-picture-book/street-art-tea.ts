@@ -574,13 +574,16 @@ export const partOf = (v: View): LayerPart | null => {
   const m: unknown = Reflect.get(v, "mapPart");
   return isLayerPart(m) ? m : null;
 };
-function signBoard(vv: View, x: number, y: number, text: string, bg: string, bulbs: boolean, fg: string = LINE, font: string = ROUND): Drawing {
+// The board and both posts leave together. Lettering on the building itself
+// (the Midtown tower, for instance) stays with its architecture.
+export function roofSign(vv: View, b: Bld, { x, y, text, spot }: RoofSign): Drawing {
   const part = partOf(vv);
   if (part?.part === "still") return null; // sized by its text: drawn on the canvas (Note: /_content/map/notes/Flat_Map.doc.card)
   const v = part?.full ?? vv;
-  const spot = signSpot(text, x, y);
-  if (spot === null) return null; // no room here: the name is in the place's card
-  const o = { size: 5.2, font, fill: fg, align: "center" as const, valign: "middle" as const, overlay: true };
+  const kind = shopKind(b);
+  const bulbs = b.sp === "arts" || kind === "fireArts";
+  const bg = bulbs ? "#2b2140" : kind === "mosque" ? "#fff3cf" : b.sp === "rec" ? "#ffd23f" : b.sp === "school" ? "#fff6dc" : "#fffbe8";
+  const o = { size: 5.2, font: ROUND, fill: bulbs ? "#ffe14d" : LINE, align: "center" as const, valign: "middle" as const, overlay: true };
   const w = Math.max(14, v.textWidth(text, o) + 5);
   const s = spot.s;
   // the posts run down from the board to the roof, however far it moved up
@@ -603,28 +606,27 @@ function signBoard(vv: View, x: number, y: number, text: string, bg: string, bul
 // off (its name is still in the place's card). Around the square the signs are
 // small and give way first, so the memorial reads quietly. Signs are map-sized,
 // so a layout that is clear at one zoom is clear at every zoom.
-export interface SignSpot { readonly x: number; readonly y: number; readonly s: number }
+interface SignSpot { readonly x: number; readonly y: number; readonly s: number }
 const boxHit = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-const signKey = (text: string, x: number, y: number): string => `${text}@${x.toFixed(1)},${y.toFixed(1)}`;
 const signW = (text: string): number => Math.max(14, text.length * 5.2 * 0.56 + 5);
 const signBox = (x: number, y: number, w: number, s: number): Box => [x - (w / 2) * s - 0.6, y - 8 * s, x + (w / 2) * s + 0.6, y + 0.8 * s];
-export interface SignReq { readonly x: number; readonly y: number; readonly text: string; readonly prio: number }
+export interface SignReq { readonly building: number; readonly x: number; readonly y: number; readonly text: string; readonly prio: number }
+interface RoofSign extends SignReq { readonly spot: SignSpot }
+interface SignLayout { readonly byBuilding: ReadonlyMap<number, RoofSign>; readonly boxes: readonly Box[] }
 // The sign layout is built once, on first use, from module constants (and the
 // inputs street-tea.ts registers when its module loads), so it is the same
 // every time it is read: a lazily built constant, not state. One-slot maps
 // hold it because figure code keeps no module-level `let`.
 interface SignInputs { readonly reqs: () => SignReq[]; readonly keepClear: () => Box[] }
-const SIGN_LAYOUT = new Map<"layout", { readonly spots: Map<string, SignSpot | null>; readonly boxes: readonly Box[] }>();
+const SIGN_LAYOUT = new Map<"layout", SignLayout>();
 const SIGN_INPUTS = new Map<"inputs", SignInputs>();
-const signLayout = (): { readonly spots: Map<string, SignSpot | null>; readonly boxes: readonly Box[] } => {
+export const signLayout = (): SignLayout => {
   const got = SIGN_LAYOUT.get("layout");
   if (got) return got;
   const built = layoutSigns();
   SIGN_LAYOUT.set("layout", built);
   return built;
 };
-/** The boxes (map px) of the name signs drawn, for layouts over the map to avoid. */
-export function signBoxes(): readonly Box[] { return signLayout().boxes; }
 // street-tea.ts hands in the signs from other modules and the boxes to keep clear
 export function setSignInputs(i: SignInputs): void { SIGN_INPUTS.set("inputs", i); SIGN_LAYOUT.clear(); }
 const PRIO: Record<string, number> = { rec: 9, school: 8, arts: 7, food: 5, shop: 4, other: 4, store: 3, label: 2 };
@@ -632,17 +634,25 @@ function specialSignReqs(): SignReq[] {
   const out: SignReq[] = [];
   for (const b of BLDS) {
     if (b.sp === "" || shopKind(b) !== null) continue;
-    if (b.sp === "rec") { const { sign } = recAnchors(toPx); out.push({ x: sign[0], y: sign[1], text: "Recreation Center", prio: PRIO.rec ?? 0 }); continue; }
+    if (b.sp === "rec") {
+      const { sign } = recAnchors(toPx);
+      out.push({ building: b.i, x: sign[0], y: sign[1], text: "Recreation Center", prio: PRIO.rec ?? 0 });
+      continue;
+    }
+    if (b.sp === "midtown" && b.wh) {
+      out.push({ building: b.i, x: (b.box[0] + b.box[2]) / 2, y: b.box[1] - b.h + 9, text: "Warehouse", prio: PRIO.label ?? 0 });
+      continue;
+    }
     const name = shortName(b);
     if (name === "" || !["school", "food", "shop", "arts", "other", "store", "label"].includes(b.sp)) continue;
     const top = frontTop(b);
-    out.push(b.sp === "school" ? { x: top[0], y: top[1] - 9, text: name, prio: PRIO.school ?? 0 } : { x: top[0], y: top[1] - 1, text: name, prio: PRIO[b.sp] ?? 1 });
+    out.push({ building: b.i, x: top[0], y: top[1] - (b.sp === "school" ? 9 : 1), text: name, prio: PRIO[b.sp] ?? 1 });
   }
   return out;
 }
 export const QUIET_C: Vec2 = toPx((GFS_FIST[0] ?? 0) / 2, (GFS_FIST[1] ?? 0) / 2);
 const QUIET_R = 75;
-function layoutSigns(): { spots: Map<string, SignSpot | null>; boxes: Box[] } {
+function layoutSigns(): SignLayout {
   const inputs = SIGN_INPUTS.get("inputs");
   const reqs = [...specialSignReqs(), ...(inputs?.reqs() ?? [])];
   const placed: Box[] = [...(inputs?.keepClear() ?? [])];
@@ -655,30 +665,22 @@ function layoutSigns(): { spots: Map<string, SignSpot | null>; boxes: Box[] } {
   }
   const quiet = (r: SignReq): boolean => Math.hypot(r.x - QUIET_C[0], r.y - QUIET_C[1]) < QUIET_R;
   const order = reqs.map((r, i) => ({ r, i, p: quiet(r) ? -1 : r.prio })).toSorted((a, b) => b.p - a.p || a.r.text.length - b.r.text.length || a.i - b.i);
-  const out = new Map<string, SignSpot | null>();
+  const byBuilding = new Map<number, RoofSign>();
   for (const { r } of order) {
     const w = signW(r.text);
     const steps: [number, number, number][] = quiet(r)
       ? [[0, 0, 0.7], [0, -6, 0.7], [-w * 0.25, 0, 0.7], [w * 0.25, 0, 0.7]]
       : [[0, 0, 1], [0, -8, 1], [-w * 0.3, 0, 1], [w * 0.3, 0, 1], [0, -16, 1], [0, 0, 0.75], [0, -6, 0.75], [-w * 0.25, -6, 0.75], [w * 0.25, -6, 0.75]];
-    let got: SignSpot | null = null;
     for (const [dx, dy, s] of steps) {
       const bx = signBox(r.x + dx, r.y + dy, w, s);
       if (placed.some((q) => boxHit(q, bx))) continue;
       placed.push(bx);
       boxes.push(bx);
-      got = { x: r.x + dx, y: r.y + dy, s };
+      byBuilding.set(r.building, { ...r, spot: { x: r.x + dx, y: r.y + dy, s } });
       break;
     }
-    out.set(signKey(r.text, r.x, r.y), got);
   }
-  return { spots: out, boxes };
-}
-// where a sign at (x, y) is drawn, or null when it is left off; a sign the
-// layout does not know is drawn where it was asked
-export function signSpot(text: string, x: number, y: number): SignSpot | null {
-  const got = signLayout().spots.get(signKey(text, x, y));
-  return got === undefined ? { x, y, s: 1 } : got;
+  return { byBuilding, boxes };
 }
 const nameW = (label: string, size: number): number => label.length * size * 0.6;
 // Where the street names go (map px), placed once. Widths are estimated, so
@@ -933,29 +935,10 @@ function schoolDecor(v: View, b: Bld, f: Front): Drawing {
     v.circle(tx, ty - 4, 3.6, { fill: "#fffbe8", stroke: LINE, weight: 0.9 }),
     v.line(tx, ty - 4, tx, ty - 6.4, { stroke: LINE, weight: 0.6 }),
     v.line(tx, ty - 4, tx + 1.7, ty - 3.4, { stroke: LINE, weight: 0.6 }),
-    f.name !== "" && signBoard(v, tx, ty - 9, f.name, "#fff6dc", false),
   ];
-}
-function shopStyleDecor(v: View, sp: "food" | "shop" | "arts" | "other", f: Front): Drawing {
-  const cols = AWNING[sp] ?? ["#3fb27f", "#ffffff"];
-  const arts = sp === "arts";
-  return [
-    awningFits(f) && awning(v, f, cols),
-    f.name !== "Reverie" && signBoard(v, f.top[0], f.top[1] - 1, f.name, arts ? "#2b2140" : "#fffbe8", arts, arts ? "#ffe14d" : LINE),
-  ];
-}
-// Placed separately so the sign can fade without redrawing the building.
-export function reverieSign(v: View, b: Bld): Drawing {
-  const f = frontOf(b);
-  return signBoard(v, f.top[0], f.top[1] - 1, f.name, "#fffbe8", false);
 }
 function storeDecor(v: View, b: Bld, f: Front): Drawing {
-  if (f.name !== "") {
-    return [
-      awningFits(f) && awning(v, f, AWNING.shop ?? ["#2ea3db", "#ffffff"]),
-      signBoard(v, f.top[0], f.top[1] - 1, f.name, "#fffbe8", false),
-    ];
-  }
+  if (f.name !== "") return awningFits(f) && awning(v, f, AWNING.shop ?? ["#2ea3db", "#ffffff"]);
   // a storefront with no name on record: awning and a blank sign band
   const cols: [string, string][] = [["#e63946", "#ffffff"], ["#2ea3db", "#ffffff"], ["#3fb27f", "#ffffff"], ["#f28f3b", "#ffffff"], ["#7b61c9", "#ffffff"]];
   const band = ["#ffd23f", "#ff8fc6", "#8fd14f", "#5bc0eb"][Math.floor(hash(b.i, 21) * 4)] ?? "#ffd23f";
@@ -970,17 +953,13 @@ function specialDecor(v: View, b: Bld, wallCol: string): Drawing {
   switch (b.sp) {
     case "church": return churchDecor(v, b, f.top, wallCol);
     case "school": return schoolDecor(v, b, f);
-    case "rec": {
-      const { sign } = recAnchors(toPx);
-      return signBoard(v, sign[0], sign[1], "Recreation Center", "#ffd23f", false);
-    }
     case "food":
     case "shop":
     case "arts":
     case "other":
-      return shopStyleDecor(v, b.sp, f);
+      return awningFits(f) && awning(v, f, AWNING[b.sp] ?? ["#3fb27f", "#ffffff"]);
+    case "rec":
     case "label":
-      return f.name !== "" ? signBoard(v, f.top[0], f.top[1] - 1, f.name, "#fffbe8", false) : null;
     case "ramp":
       return null; // shopDecor draws the ramps' P sign
     case "midtown":
@@ -1570,9 +1549,6 @@ function midtownDecor(v: View, b: Bld): Drawing {
     // freestanding green letters on the roof, no backing
     v.text(MIDTOWN_SIGN.text, { x: mx - 1.6, y: topY - 1.6 }, { size: MIDTOWN_SIGN.size, font: MIDTOWN_SIGN.font, fill: "#1f5f3a", align: "center", valign: "baseline", overlay: true }),
     v.text(MIDTOWN_SIGN.text, { x: mx - 2, y: topY - 2 }, { size: MIDTOWN_SIGN.size, font: MIDTOWN_SIGN.font, fill: MIDTOWN_SIGN.fill, align: "center", valign: "baseline", halo: "rgba(20,40,30,0.55)", overlay: true }),
-    b.wh && (() => {
-      return signBoard(v, (b.box[0] + b.box[2]) / 2, b.box[1] - base + 9, "Warehouse", "#fffbe8", false);
-    })(),
   ];
 }
 

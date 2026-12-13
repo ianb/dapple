@@ -23,8 +23,8 @@ import { SEASON_NAMES, SUMMER, WINTER, nextSeason, seasonOf, seasonOfMonth } fro
 import type { Season } from "./street-season-tea.js";
 import { headlights, nightLights, people, signalState, signals, STOP_SIGNS, stopSigns, vehicles } from "./street-live-tea.js";
 import {
-  BLDS, HAND, busStopAt, signBoxes, isMuralHouse, parkingLots, setSignInputs, streetNameLabels, LAKE_C, LAKE_ST, LINE, MAP, MAP_CLIP, ROUND, STREET_PX, TREES_P,
-  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, reverieSign, shortName, tree, streets, sunPuppet, toPx,
+  BLDS, HAND, busStopAt, signLayout, isMuralHouse, parkingLots, setSignInputs, streetNameLabels, LAKE_C, LAKE_ST, LINE, MAP, MAP_CLIP, ROUND, STREET_PX, TREES_P,
+  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, roofSign, tree, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
 import type { Bld, Box, TreeP } from "./street-art-tea.js";
 import { dockDetails, mapleDetails, MAPLE } from "./park-stories-tea.js";
@@ -753,11 +753,15 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
   switch (msg.type) {
     case "pointer":
       return onPointer(m, msg, u);
-    case "wheel":
-      // the wheel pans (a trackpad's two-finger scroll), never clicks
+    case "wheel": {
       if (msg.dx === 0 && msg.dy === 0) return m;
       u.handled("pan");
-      return { ...m, glide: null, moveT: m.t, hover: null, press: null, cam: clampCam({ z: m.cam.z, cx: m.cam.cx + msg.dx / m.cam.z, cy: m.cam.cy + msg.dy / m.cam.z }, m.cam) };
+      const cam = clampCam({ z: m.cam.z, cx: m.cam.cx + msg.dx / m.cam.z, cy: m.cam.cy + msg.dy / m.cam.z }, m.cam);
+      // The tail of a scroll can arrive after pointer-down. Move the drag
+      // origin by the actual pan, and never count a scroll as a click.
+      const press = m.press && { ...m.press, moved: true, cx: m.press.cx + (cam.cx - m.cam.cx), cy: m.press.cy + (cam.cy - m.cam.cy) };
+      return { ...m, glide: null, moveT: m.t, hover: null, press, cam };
+    }
     case "pinch": {
       // pinch zooms about its point; small steps add up until they pass a zoom level
       u.handled("zoom");
@@ -1005,19 +1009,21 @@ function standingLayer(close: boolean) {
 }
 const standing = standingLayer(false);
 const nearby = standingLayer(true);
-// Keep the Reverie sign in its original place in the roof pass. Fade
-// only the board and posts as we approach the mural, leaving the awning.
-const roofline = BLDS.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b.box[3]);
-const neighbor = roofline.findIndex((b) => shortName(b) === "Reverie");
-const roofLayer = (key: string, buildings: Bld[]) => regions({ key, maxSpan: 164 }, buildings.map((b): Region => ({
+// At street scale a roof and its board share a recording. Up close, place
+// each board just after its roof so it can fade without changing paint order.
+const roofline = BLDS.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b.box[3]).map((b) => {
   // Allow for lettering on signs that the layout shifted sideways.
-  key: `roof-${b.i}`, box: rect([b.box[0] - 65, b.box[1] - b.h - 60, b.box[2] + 65, b.box[3] + 8]),
-  draw: (v) => roofDecor(v, b),
+  const box: Box = [b.box[0] - 65, b.box[1] - b.h - 60, b.box[2] + 65, b.box[3] + 8];
+  return { b, box };
+});
+const roofs = regions({ key: "roofs", maxSpan: 164 }, roofline.map(({ b, box }): Region => ({
+  key: `roof-${b.i}`, box: rect(box),
+  draw: (v) => {
+    const sign = signLayout().byBuilding.get(b.i);
+    return [roofDecor(v, b), sign && roofSign(v, b, sign)];
+  },
 })));
-const roofsBehind = roofLayer("roofs-behind", roofline.slice(0, neighbor + 1));
-const reverie = regions({ key: "patio-neighbor" }, roofline.slice(neighbor, neighbor + 1)
-  .map((b): Region => ({ key: `sign-${b.i}`, box: houseBox(b), draw: (v) => reverieSign(v, b) })));
-const roofsInFront = roofLayer("roofs-in-front", roofline.slice(neighbor + 1));
+const labelOpacity = (z: number): number => z < CALM_Z ? 0 : Math.max(0, Math.min(1, (2 * STREET_ZOOM - z) / STREET_ZOOM));
 
 const MGM = BLD_BY_I.get(MGM_BUILDING);
 const market = LMS.find((l) => l.n === "Midtown Global Market");
@@ -1123,7 +1129,7 @@ function muralTileLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing 
   const keep: [number, number, number, number][] = [[0, 0, 470, 36], [vw - 380, 0, vw, 36], [0, vh - 40, 240, vh]];
   if (model.key) keep.push([KEY_BOX.x * kf.s, kf.dy + KEY_BOX.y * kf.s, (KEY_BOX.x + KEY_BOX.w) * kf.s, kf.dy + (KEY_BOX.y + KEY_BOX.h) * kf.s]);
   if (model.lm) keep.push([0, 36, FAVS_W + 20, vh]);
-  for (const b of signBoxes()) {
+  for (const b of labelOpacity(cam.z) > 0 ? signLayout().boxes : []) {
     const [x0, y0] = toScr(b[0], b[1], cam), [x1, y1] = toScr(b[2], b[3], cam);
     if (x1 > 0 && x0 < vw && y1 > 0 && y0 < vh) keep.push([x0, y0, x1, y1]);
   }
@@ -1155,19 +1161,24 @@ function onScreen(model: DeepReadonly<Model>, cam: Cam): InView {
 function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, mul: string | null): Drawing {
   const cam = model.cam;
   const season = model.season;
-  const camera = { view: rect(viewBox(cam, 0)), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
+  const visible = viewBox(cam, 0);
+  const camera = { view: rect(visible), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
+  const opacity = labelOpacity(cam.z);
   const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
   const subjects = cam.z * 1.8 >= 12 ? nearby : standing;
   const buildings = (fade: boolean): Drawing => {
     const c = fade ? { ...camera, place: { ...camera.place, tint: FADE } } : camera;
     const base = subjects(v, c, season);
     if (calm) return base;
-    const opacity = Math.min(1, (2 * STREET_ZOOM - cam.z) / STREET_ZOOM);
-    return [
-      base, roofsBehind(v, c),
-      opacity > 0 && reverie(v, { ...c, place: { ...c.place, opacity } }),
-      roofsInFront(v, c),
-    ];
+    if (opacity === 1) return [base, roofs(v, c)];
+    return [base, roofline.map(({ b, box }) => {
+      if (!meets(box, visible)) return null;
+      const sign = opacity > 0 && signLayout().byBuilding.get(b.i);
+      return [
+        v.place(v.picture({ key: "roof", deps: [b.i] }, () => roofDecor(v, b)), 0, 0, c.place),
+        sign && v.place(v.picture({ key: "roof-sign", deps: [b.i] }, () => roofSign(v, b, sign)), 0, 0, { ...c.place, opacity }),
+      ];
+    })];
   };
   const active = activeOf(model.nt, model.season);
   const running = runningAt(model.events, model.t);
@@ -1175,7 +1186,8 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const evCtx = { view: viewOf(cam), z: cam.z, mul, calm };
   const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
   return [
-    land(v, camera, season), roads(v, camera), !calm && lettering(v, camera),
+    land(v, camera, season), roads(v, camera),
+    opacity > 0 && lettering(v, opacity === 1 ? camera : { ...camera, place: { ...camera.place, opacity } }),
     vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
     // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)
     running.length === 0 && !calm && dino && dinoLive(v, model.t, model.nt, mul),

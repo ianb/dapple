@@ -160,11 +160,9 @@ grouping limit for the standing layer.
 Then extend the camera to 32√2. Four additions use the mural facade's
 width. Faces start at 54 px, courtyard at 96, pond at 120 and coffee and
 sketchbook at 205. The pond gets 110 px to come up over the dark roof.
-Reverie's board and posts fade between the old limit and twice that
-limit, in their original slot in the roof pass. Its awning stays. Other
-signs are unchanged. Decide whether map lettering in general should
-give way on close approach. The imagined painting needs the owner's
-approval before publication.
+Reverie's board and posts were the first to fade on approach. Its
+awning stays. The imagined painting needs the owner's approval before
+publication.
 
 **Checks here.** Node recorder and SVG lowering, 1440 × 900, seed 42,
 rasterized with Sharp. At opening, fit, the old mural limit, the northwest
@@ -199,6 +197,14 @@ houses, switch between two grouped layers in the same order. The near
 one records smaller neighborhoods (48 units across instead of 164).
 This costs a second index and some first-visit work, and keeps the
 distant groups intact. The existing helper covers both cases.
+
+**Round 5, when to lose the names.** At 5.66× the reader can already
+read the street and the place. Fade street names and roof name boards
+linearly from there to 11.31×. A smaller board would still sit over the
+birds by the dock. Keep the architecture, including awnings, clocks and
+letters on the building itself. At street scale record each board with
+its roof. On approach place it separately just after that roof, posts
+and all. At zero opacity request neither boards nor street names.
 
 ### What the extra ink costs
 
@@ -236,6 +242,37 @@ include the bases recorded in the new groups. A trial reusing the wide
 groups with a near/far dependency recorded 2,193 shapes there and needed
 1.43 MB of uploads on return. The smaller groups cost more placements.
 Check the switch at 6.67× and close panning in both live renderers.
+
+### Round 4 headed and the round 5 replay
+
+Frames shown per second, median of three. GPU steady held at 44 and
+pan at 41–45. On the mural visit, fit rose from 16 to 21 and return
+from 27 to 34. The new tour ran at 49–60 up close and 32–36 back out.
+SVG ran at 58–60 up close, 38 at first fit and 47 after panning.
+
+| SVG standard | Wheel | Drag | Pinch in | Settle | Settle out |
+|---|---:|---:|---:|---:|---:|
+| Round 2 | 34 | 30 | 35 | 59 | 36 |
+| Round 4 | 27 | 45 | 28 | 50 | 46 |
+
+Settle had 14 frames over 20 ms, up from two. Wheel input to present
+rose from 90 to 212 ms at the median. Wheel frame medians for recording, lowering
+and patching rose from 1.8/0.9/2.1 to 2.4/1.1/2.6 ms. One 84 ms wheel
+frame spent 60 ms in style and layout.
+
+In Node with linkedom, identical input stayed at 1.19–2.38×. Both
+versions changed the same number of DOM elements every frame and had identical
+markup at each step end apart from the lettering picture's name. No
+trim or second grouping entered the scene. Across four interleaved runs
+each, median record + lower + patch took 4.91 → 5.06 ms for wheel,
+3.64 → 3.35 for pinch in and 2.29 → 2.21 for settle. Browser layout
+and input queuing still need a headed comparison.
+
+Two round 4 runs recorded 521 standing pictures instead of 601. Moving
+one wheel event past pointer-down reproduced both that count and the
+missing drag in Node. The wheel cleared the press, leaving the pinch
+over a different neighborhood. Round 5 shifts the drag origin with the
+pan and suppresses the click. Both event orders now reach 601.
 
 ## Stage 3, work for the renderers
 
