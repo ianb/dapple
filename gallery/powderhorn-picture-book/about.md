@@ -2,9 +2,11 @@ A picture-book map of Powderhorn Park in Minneapolis and the blocks around it, f
 
 It opens in summer. Click a building, tree, bird, bus or mural for its card. Scroll to pan and pinch to zoom. The buttons turn on night, step through the seasons, start the MayDay Parade or the Art Fair (spring and summer) or the Art Sled Rally (winter), open the key, and show the local favorites.
 
+Zoom in on the mural house beside Reverie on East 35th Street. The masks and jellyfish come into focus, then the courtyard, the egret on the roof and a pair of coffees. These close-up details imagine a break from painting. They are inventions, including the pond.
+
 This is the largest piece in the gallery by far, and most of what is notable about it is its size and complexity:
 
-- **Code:** 19 TypeScript modules, about 10,400 lines (620 KB): the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
+- **Code:** 20 TypeScript modules, about 10,400 lines (620 KB): the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
 - **Data:** 9 data modules, 1.35 MB: building footprints, streets, trees, canopy outlines, elevation, bus routes, signals and the events' wording. A build step on the author's computer wrote most of them from open data; they are kept here as written. The map holds 3,471 buildings and 1,433 trees.
 - **Photos:** 25 mural photos, 0.95 MB.
 - **What it took:** 149 requests, corrections and answers from the author over four days, kept in 41 notes on the map. Many of the changes were to make it run at all; the next sections list them.
@@ -80,7 +82,7 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year.
+- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. The house gets four more pictures as its front grows on screen. Each fades in by changing the opacity of its placement.
 - `v.pixels`: hill shading and tree-canopy outlines, filled into images per tile.
 - `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.

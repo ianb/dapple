@@ -941,8 +941,13 @@ function shopStyleDecor(v: View, sp: "food" | "shop" | "arts" | "other", f: Fron
   const arts = sp === "arts";
   return [
     awningFits(f) && awning(v, f, cols),
-    signBoard(v, f.top[0], f.top[1] - 1, f.name, arts ? "#2b2140" : "#fffbe8", arts, arts ? "#ffe14d" : LINE),
+    f.name !== "Reverie" && signBoard(v, f.top[0], f.top[1] - 1, f.name, arts ? "#2b2140" : "#fffbe8", arts, arts ? "#ffe14d" : LINE),
   ];
+}
+// Placed separately so the sign can fade without redrawing the building.
+export function reverieSign(v: View, b: Bld): Drawing {
+  const f = frontOf(b);
+  return signBoard(v, f.top[0], f.top[1] - 1, f.name, "#fffbe8", false);
 }
 function storeDecor(v: View, b: Bld, f: Front): Drawing {
   if (f.name !== "") {

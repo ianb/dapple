@@ -24,9 +24,10 @@ import type { Season } from "./street-season-tea.js";
 import { headlights, nightLights, people, signalState, signals, STOP_SIGNS, stopSigns, vehicles } from "./street-live-tea.js";
 import {
   BLDS, HAND, busStopAt, signBoxes, isMuralHouse, parkingLots, setSignInputs, streetNameLabels, LAKE_C, LAKE_ST, LINE, MAP, MAP_CLIP, ROUND, STREET_PX, TREES_P,
-  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, tree, streets, sunPuppet, toPx,
+  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, reverieSign, shortName, tree, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
 import type { Bld, Box, TreeP } from "./street-art-tea.js";
+import { muralDetails } from "./patio-tea.js";
 import { plainBld } from "./street-front-tea.js";
 import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } from "./street-key-tea.js";
 
@@ -56,6 +57,7 @@ export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll t
 export const images = { ...MURAL_IMAGES };
 
 export const params = {
+  patio: { type: "trigger", label: "Visit the mural patio" },
   highlight: { type: "text", default: "none", label: "Highlight", panel: false },
   favourites: { type: "boolean", default: false, label: "Local favorites", panel: false },
   favourite: { type: "text", default: "", label: "Open a favorite", panel: false },
@@ -86,9 +88,11 @@ function vpOf(s: string): Vp {
 // zoom levels sit on the renderer's 2^(1/4) scale steps, so a kept picture
 // is rastered at exactly its level (fit-all is the largest step that fits)
 const zfitOf = (vp: Vp): number => Math.pow(2, Math.floor(Math.log2(Math.min(vp.vw / MAP.w, vp.vh / MAP.h)) * 4) / 4);
-const zlevelsOf = (vp: Vp): number[] => [zfitOf(vp), Math.SQRT1_2, 1, Math.SQRT2, 2, 2 * Math.SQRT2, 4, 4 * Math.SQRT2].filter((z, i, a) => i === 0 || z > (a[0] ?? 0) * 1.15);
+const STREET_ZOOM = 4 * Math.SQRT2;
+const MAX_ZOOM = 32 * Math.SQRT2;
+const zlevelsOf = (vp: Vp): number[] => [zfitOf(vp), Math.SQRT1_2, 1, Math.SQRT2, 2, 2 * Math.SQRT2, 4, STREET_ZOOM, 8, 8 * Math.SQRT2, 16, 16 * Math.SQRT2, 32, MAX_ZOOM].filter((z, i, a) => i === 0 || z > (a[0] ?? 0) * 1.15);
 function clampCam(c: { readonly z: number; readonly cx: number; readonly cy: number }, vp: Vp): Cam {
-  const z = Math.max(zfitOf(vp), Math.min(4 * Math.SQRT2, c.z));
+  const z = Math.max(zfitOf(vp), Math.min(MAX_ZOOM, c.z));
   const hw = vp.vw / 2 / z;
   const hh = vp.vh / 2 / z;
   const cx = hw * 2 >= MAP.w ? MAP.x + MAP.w / 2 : Math.max(MAP.x + hw, Math.min(MAP.x + MAP.w - hw, c.cx));
@@ -102,7 +106,7 @@ const PINCH_END = 0.25;
 const zoomFree = (c: Cam, k: number, x: number, y: number): Cam => zoomAbout(c, c.z * k, x, y);
 // zoom to a scale about a viewport point
 function zoomAbout(c: Cam, zz: number, x: number, y: number): Cam {
-  const z = Math.max(zfitOf(c), Math.min(4 * Math.SQRT2, zz));
+  const z = Math.max(zfitOf(c), Math.min(MAX_ZOOM, zz));
   const p = toMap(x, y, c);
   const vc = vcOf(c);
   return clampCam({ z, cx: p[0] - (x - vc[0]) / z, cy: p[1] - (y - vc[1]) / z }, c);
@@ -760,8 +764,11 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "tick":
       return onTick(m, msg, u);
     case "key":
-    case "trigger":
       return m;
+    case "trigger":
+      if (msg.name !== "patio") return m;
+      u.handled("patio");
+      return { ...m, glide: null, pinch: null, hover: null, press: null, sel: null, cam: clampCam({ z: MAX_ZOOM, cx: 782, cy: 1455 }, m.cam) };
     case "param":
       return onParam(m, msg);
     case "html":
@@ -974,6 +981,7 @@ const subjects: Subject[] = [
   ...PARK_STANDING_EXTRAS.map((e, i) => ({ key: `park-${i}`, y: e.y, box: rect(e.box, 1), draw: e.d })),
   ...BLDS.map((b): Subject => ({
     key: `house-${b.i}`, y: b.box[3], box: houseBox(b), draw: (v, s) => houseInk(v, b, s),
+    ...(isMuralHouse(b.i) ? { width: b.box[2] - b.box[0], details: muralDetails(b) } : {}),
   })),
   ...TREES_P.map((t): Subject => ({
     key: `tree-${t.i}`, y: t.y, box: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
@@ -981,10 +989,19 @@ const subjects: Subject[] = [
   })),
 ];
 const standing = regions<[Season]>({ key: "standing", maxSpan: 164 }, subjects.toSorted((a, b) => a.y - b.y));
-// Allow for lettering on signs that the layout shifted sideways.
-const roofs = regions({ key: "roofs", maxSpan: 164 }, BLDS.filter((b) => b.sp !== "")
-  .toSorted((a, b) => a.box[3] - b.box[3])
-  .map((b): Region => ({ key: `roof-${b.i}`, box: rect([b.box[0] - 65, b.box[1] - b.h - 60, b.box[2] + 65, b.box[3] + 8]), draw: (v) => roofDecor(v, b) })));
+// Keep the Reverie sign in its original place in the roof pass. Fade
+// only the board and posts as we approach the mural, leaving the awning.
+const roofline = BLDS.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b.box[3]);
+const neighbor = roofline.findIndex((b) => shortName(b) === "Reverie");
+const roofLayer = (key: string, buildings: Bld[]) => regions({ key, maxSpan: 164 }, buildings.map((b): Region => ({
+  // Allow for lettering on signs that the layout shifted sideways.
+  key: `roof-${b.i}`, box: rect([b.box[0] - 65, b.box[1] - b.h - 60, b.box[2] + 65, b.box[3] + 8]),
+  draw: (v) => roofDecor(v, b),
+})));
+const roofsBehind = roofLayer("roofs-behind", roofline.slice(0, neighbor + 1));
+const reverie = regions({ key: "patio-neighbor" }, roofline.slice(neighbor, neighbor + 1)
+  .map((b): Region => ({ key: `sign-${b.i}`, box: houseBox(b), draw: (v) => reverieSign(v, b) })));
+const roofsInFront = roofLayer("roofs-in-front", roofline.slice(neighbor + 1));
 
 const MGM = BLD_BY_I.get(MGM_BUILDING);
 const market = LMS.find((l) => l.n === "Midtown Global Market");
@@ -1018,7 +1035,7 @@ export function mapButtons(v: View, m: DeepReadonly<Model>): Drawing {
   const kf = keyFit(m.cam);
   return [
     v.buttons("zoom", { x: vw - 10, y: 10, corner: "top-right" }, [
-      { key: "zoom-in", label: "+", disabled: m.cam.z >= 4 * Math.SQRT2 - 1e-6 },
+      { key: "zoom-in", label: "+", disabled: m.cam.z >= MAX_ZOOM - 1e-6 },
       { key: "zoom-out", label: "−", disabled: m.cam.z <= zfitOf(m.cam) + 1e-6 },
       { key: "fit", label: "Fit all" },
       { key: "width", label: "Fit width" },
@@ -1125,7 +1142,12 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const camera = { view: rect(viewBox(cam, 0)), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
   const buildings = (fade: boolean): Drawing => {
     const c = fade ? { ...camera, place: { ...camera.place, tint: FADE } } : camera;
-    return [standing(v, c, season), roofs(v, c)];
+    const opacity = Math.min(1, (2 * STREET_ZOOM - cam.z) / STREET_ZOOM);
+    return [
+      standing(v, c, season), roofsBehind(v, c),
+      opacity > 0 && reverie(v, { ...c, place: { ...c.place, opacity } }),
+      roofsInFront(v, c),
+    ];
   };
   const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
   const active = activeOf(model.nt, model.season);
