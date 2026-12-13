@@ -377,6 +377,37 @@ At fit-all half the shapes are under 3 px and 93% under 10 px: the map's
 cost there is many small shapes that do show, which thinning does not
 touch and detail by zoom (a drawing choice) would.
 
+**Detail by zoom, tried and set aside.** `cli run --detail` lists, for a
+captured frame, the shapes drawn by each sketch line (a picture counted
+once per placement) and how many are under 1 and 3 device pixels. At the
+whole map it named the candidates: about 4,400 houses at five shapes each
+and 2,000 trees at six to ten, with the tree highlight 92% under a pixel
+and the blossoms and lamps all under one. A trial `far` level below zoom
+0.6 drew houses as shadow, walls and roof, and trees as one crown filled
+with the mix of its two colours and outlined once (a plain fill alone read
+lighter). Shapes at the whole map: 50,588 → 36,111 (−29%). Headed, median
+of three, frames shown a second at the whole map:
+
+| Step | SVG full | SVG far | GPU full | GPU far |
+| --- | ---: | ---: | ---: | ---: |
+| Steady | 60 | 60 | 21 | 21 |
+| Season change | 5.5 (worst 883 ms) | 20 (633 ms) | 0.7 | 1.2 |
+| Pinch in, past the threshold | 9.2 | 12.5 | 2.9 | 4.6 |
+| Settle in | 7.7 | 6.0 | 17 | 16 |
+| Settle out | 7.3 | 12.5 | 21 | 21 |
+| Idle, back at the whole map | 9.9 | 26 | 20 | 21.5 |
+
+It helped where things were already fine (steady was 60) and in moments
+passed through; the slowness the owner feels, settling after a zoom or a
+pan, stayed at 6 to 12 on SVG, and the map gained a second version of
+every tile to keep in step. Reverted. What the same runs showed instead:
+settling is spent recording new tiles (`draw.record` up to 145 ms a frame),
+lowering them (`svg.lower` up to 200 ms) and patching; and after a few
+zooms the live page holds about **256,000 SVG elements**, nearly all of
+them definitions (picture bodies kept for later), with one frame spending
+155 ms in style and layout. Whether the page's size is what makes zooming
+heavy is not measured yet.
+
 ## Stage 5, coverage (begun)
 
 **Blur and paper as filters** (`svg/effects.ts`). A group or a shape with
