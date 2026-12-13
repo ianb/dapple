@@ -22,7 +22,7 @@ function outlineOf(draw: (v: View) => Drawing, a?: { sites?: boolean }): string 
   return sceneOutline(frame.scene, a?.sites === true ? { sites: frame.sites } : {});
 }
 
-const beam = (weight: number) => (v: View): Drawing => v.line(10, 10, 90, 40, { stroke: "#fff", weight });
+const beam = (strokeWidth: number) => (v: View): Drawing => v.line(10, 10, 90, 40, { stroke: "#fff", strokeWidth });
 const wiggle = (points: readonly Vec2[]) => (v: View): Drawing => v.polygon(points, { fill: "#0a0" });
 const TEN: Vec2[] = Array.from({ length: 10 }, (_, i) => [i * 10, (i % 3) * 7]);
 
@@ -37,7 +37,7 @@ test("a stroke weight change shows in the outline, and a line prints its endpoin
 test("cap, join and dash print only when they are not the defaults", () => {
   const plain = outlineOf((v) => v.rect(0, 0, 5, 5, { stroke: "#000" }));
   assert.match(plain, /stroke #000 1px$/m);
-  const round = outlineOf((v) => v.rect(0, 0, 5, 5, { stroke: "#000", cap: "round", join: "bevel", dash: [4, 2] }));
+  const round = outlineOf((v) => v.rect(0, 0, 5, 5, { stroke: "#000", strokeLinecap: "round", strokeLinejoin: "bevel", strokeDasharray: [4, 2] }));
   assert.match(round, /stroke #000 1px round-cap bevel-join dash 4,2$/m);
 });
 

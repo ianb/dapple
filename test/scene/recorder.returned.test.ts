@@ -61,7 +61,7 @@ test("children: nested lists are flattened, and null, undefined and false are sk
     v.rect(0, 0, 1, 1, FILL),
     [null, [v.circle(0, 0, 1, FILL), [undefined, false]], []],
     v.group({}, [[v.line(0, 0, 1, 1, PENCIL)], null, never() && v.rect(0, 0, 1, 1, FILL)]),
-    v.at({ rotate: 1 }, v.ellipse(0, 0, 1, 1, FILL)),
+    v.at({ rotate: 1 * (180 / Math.PI) }, v.ellipse(0, 0, 1, 1, FILL)),
   ]);
   assert.deepEqual(shapeOf(scene.children), ["rect", "circle", ["group", ["line"]], ["at", ["ellipse"]]]);
 });
@@ -258,7 +258,7 @@ test("a paper scope sets brushed strokes and effects inside it, leaves no node, 
 });
 
 test("keepInside text placed under two transforms is laid out once for each", () => {
-  const options = { size: 16, keepInside: true } as const;
+  const options = { fontSize: 16, keepInside: true } as const;
   const { scene } = testing({ width: 200, height: 100 }).record((v) => {
     const label = v.text("Label", { x: 180, y: 25 }, options);
     return [v.at({ translate: [0, 0] }, label), v.at({ translate: [-100, 0] }, label)];

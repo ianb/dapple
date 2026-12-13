@@ -70,7 +70,7 @@ function walker(v: View, w: Walk, i: number, t: number): Drawing {
     const target: Vec2 = [hip[0] + f.x * dir, p[1] - 3 - f.lift * 6];
     const { joint, end } = twoBone(hip, target, { upper: 14, lower: 14, bend: dir > 0 ? -1 : 1 });
     return [
-      v.path([["M", hip[0], hip[1]], ["L", joint[0], joint[1]], ["L", end[0], end[1]]], { stroke: shade, weight: 4.5, cap: "round", join: "round" }),
+      v.path([["M", hip[0], hip[1]], ["L", joint[0], joint[1]], ["L", end[0], end[1]]], { stroke: shade, strokeWidth: 4.5, strokeLinecap: "round", strokeLinejoin: "round" }),
       v.ellipse(end[0] + 3 * dir, end[1] + 1.5, 5, 2.4, { fill: "#2a2b40" }),
     ];
   };
@@ -78,7 +78,7 @@ function walker(v: View, w: Walk, i: number, t: number): Drawing {
     const a = Math.PI / 2 - s * 0.6 * dir;
     const elbow: Vec2 = [shoulder[0] + Math.cos(a) * 10, shoulder[1] + Math.sin(a) * 10];
     const hand: Vec2 = [elbow[0] + Math.cos(a - 0.4 * dir) * 9, elbow[1] + Math.sin(a - 0.4 * dir) * 9];
-    return [v.path([["M", shoulder[0], shoulder[1]], ["L", elbow[0], elbow[1]], ["L", hand[0], hand[1]]], { stroke: shade, weight: 3.5, cap: "round", join: "round" }), v.circle(hand[0], hand[1], 2.2, { fill: "#f2d3b0" })];
+    return [v.path([["M", shoulder[0], shoulder[1]], ["L", elbow[0], elbow[1]], ["L", hand[0], hand[1]]], { stroke: shade, strokeWidth: 3.5, strokeLinecap: "round", strokeLinejoin: "round" }), v.circle(hand[0], hand[1], 2.2, { fill: "#f2d3b0" })];
   };
   const coat = COATS[i] ?? "#888";
   return [
@@ -104,11 +104,11 @@ function smith(v: View, t: number): Drawing {
   return [
     v.rect(x + 16, y - 25, 34, 25, { fill: "#2a2b40" }),
     v.at({ translate: [x, y], scale: [1 / squash, squash] }, [v.rect(-8, -56, 16, 56, { fill: "#6b4a3a" })]),
-    v.line(shoulder[0], shoulder[1], hand[0], hand[1], { stroke: "#6b4a3a", weight: 4, cap: "round" }),
-    v.line(hand[0], hand[1], head[0], head[1], { stroke: "#7a5a2a", weight: 2.5 }),
-    v.at({ translate: head, rotate: a }, v.rect(-3, -6, 6, 12, { fill: "#4a4a52" })),
+    v.line(shoulder[0], shoulder[1], hand[0], hand[1], { stroke: "#6b4a3a", strokeWidth: 4, strokeLinecap: "round" }),
+    v.line(hand[0], hand[1], head[0], head[1], { stroke: "#7a5a2a", strokeWidth: 2.5 }),
+    v.at({ translate: head, rotate: a * (180 / Math.PI) }, v.rect(-3, -6, 6, 12, { fill: "#4a4a52" })),
     face(v, { x, y: y - 66, t, seed: 3, dir: 1 }),
-    blow.impact > 0.5 && v.text("clang", { x: x + 44, y: y - 36 }, { size: 12, fill: "#c25a2a", style: "italic" }),
+    blow.impact > 0.5 && v.text("clang", { x: x + 44, y: y - 36 }, { fontSize: 12, fill: "#c25a2a", fontStyle: "italic" }),
   ];
 }
 
@@ -117,7 +117,7 @@ function kite(v: View, t: number): Drawing {
   const links = trail(t, { head, links: 10, lag: 0.08 });
   const [kx, ky] = links[0] ?? [0, 0];
   return [
-    v.curve(links, false, { stroke: "#c25a2a", weight: 2 }),
+    v.curve(links, false, { stroke: "#c25a2a", strokeWidth: 2 }),
     links.slice(1).map(([x, y], i) => v.circle(x, y, 2.5, { fill: i % 2 === 0 ? "#f2c14a" : "#4a7fc2" })),
     v.polygon([[kx, ky - 14], [kx + 10, ky], [kx, ky + 16], [kx - 10, ky]], { fill: "#e0574a" }),
   ];

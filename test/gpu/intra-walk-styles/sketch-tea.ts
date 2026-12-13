@@ -172,16 +172,16 @@ function cell(v: View, c: Cell, i: number, sec: number, fast: boolean): Drawing 
     drawn.push(v.rect(x0, ground, w, h - (ground - y0), { fill: "#b9ab8e" }));
     // The floor slides back under them at exactly the speed their feet push it.
     const off = (pr.x * s) % (0.5 * s);
-    for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(v.line(x0 + gx, ground, x0 + gx - 14, ground + 22, { stroke: "rgba(60,40,20,0.35)", weight: 1.5 }));
+    for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(v.line(x0 + gx, ground, x0 + gx - 14, ground + 22, { stroke: "rgba(60,40,20,0.35)", strokeWidth: 1.5 }));
     drawn.push(person(v, g, pr.phase, speedOf(g, b), { x: cx, y: ground, s, facing: 1 }, { ...JUMPSUIT, ...c.outfit, seed: 900 + i * 40, fast }, b));
     return drawn;
   })()));
-  out.push(v.line(x0, y0, x0, y0 + h, { stroke: "rgba(0,0,0,0.25)", weight: 1 }));
-  out.push(v.line(x0, y0, x0 + w, y0, { stroke: "rgba(0,0,0,0.25)", weight: 1 }));
-  out.push(v.text(c.label, { x: x0 + 10, y: y0 + 8 }, { size: 13, fill: "#2a2420", align: "left", valign: "top", style: "bold" }));
-  out.push(v.text(`${speedOf(g, b).toFixed(1)} m/s · ${cadence(g, b).toFixed(2)} strides/s`, { x: x0 + 10, y: y0 + 26 }, { size: 11, fill: "#5a4e44", align: "left", valign: "top" }));
+  out.push(v.line(x0, y0, x0, y0 + h, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 1 }));
+  out.push(v.line(x0, y0, x0 + w, y0, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 1 }));
+  out.push(v.text(c.label, { x: x0 + 10, y: y0 + 8 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "top", fontWeight: "bold" }));
+  out.push(v.text(`${speedOf(g, b).toFixed(1)} m/s · ${cadence(g, b).toFixed(2)} strides/s`, { x: x0 + 10, y: y0 + 26 }, { fontSize: 11, fill: "#5a4e44", align: "left", valign: "top" }));
   const take = g.length === 1 && g[0] ? CLIPS[g[0][0]].take : "";
-  if (take) out.push(v.text(`CMU ${take}`, { x: x0 + w - 8, y: y0 + h - 8 }, { size: 9, fill: "#5a4e44", align: "right", valign: "bottom" }));
+  if (take) out.push(v.text(`CMU ${take}`, { x: x0 + w - 8, y: y0 + h - 8 }, { fontSize: 9, fill: "#5a4e44", align: "right", valign: "bottom" }));
   return out;
 }
 
@@ -217,7 +217,7 @@ function walkerInRoom(v: View, w: Walker, sec: number, fast: boolean): Drawing {
   const x = ((ux + 150) % wrap) - 150, y = WALL + w.depth * 34;
   return [
     person(v, w.gait, pr.phase, speedOf(w.gait, b), { x, y, s: PXM, facing: 1 }, { ...w.outfit, fast }, b),
-    v.text(w.label, { x, y: y - 1.95 * PXM }, { size: 12, fill: "#1a2a3a", align: "center", valign: "bottom", style: "bold" }),
+    v.text(w.label, { x, y: y - 1.95 * PXM }, { fontSize: 12, fill: "#1a2a3a", align: "center", valign: "bottom", fontWeight: "bold" }),
   ];
 }
 
@@ -229,25 +229,25 @@ function closeUp(v: View, x: number, label: string, g: Gait, outfit: Outfit, sec
     v.clip(rectPath(v, x, y0, w, h), ((): Drawing => {
       const drawn: Drawing[] = [];
       drawn.push(v.rect(x, y0, w, h, { fill: "#16140f" }));
-      for (let gx = x; gx <= x + w; gx += 20) drawn.push(v.line(gx, y0, gx, y0 + h, { stroke: "rgba(240,230,210,0.1)", weight: 1 }));
-      for (let gy = y0; gy <= y0 + h; gy += 20) drawn.push(v.line(x, gy, x + w, gy, { stroke: "rgba(240,230,210,0.1)", weight: 1 }));
+      for (let gx = x; gx <= x + w; gx += 20) drawn.push(v.line(gx, y0, gx, y0 + h, { stroke: "rgba(240,230,210,0.1)", strokeWidth: 1 }));
+      for (let gy = y0; gy <= y0 + h; gy += 20) drawn.push(v.line(x, gy, x + w, gy, { stroke: "rgba(240,230,210,0.1)", strokeWidth: 1 }));
       const off = (pr.x * s) % (0.5 * s);
-      for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(v.line(x + gx, ground, x + gx - 12, ground + 18, { stroke: "rgba(240,230,210,0.4)", weight: 1.5 }));
-      drawn.push(v.line(x, ground, x + w, ground, { stroke: "#e8dcc0", weight: 1 }));
+      for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(v.line(x + gx, ground, x + gx - 12, ground + 18, { stroke: "rgba(240,230,210,0.4)", strokeWidth: 1.5 }));
+      drawn.push(v.line(x, ground, x + w, ground, { stroke: "#e8dcc0", strokeWidth: 1 }));
       drawn.push(person(v, g, pr.phase, speedOf(g, b), { x: x + w / 2, y: ground, s, facing: 1 }, { ...outfit, rig: true, fast }, b));
       return drawn;
     })()),
-    v.text(label, { x: x + 10, y: y0 + 8 }, { size: 13, fill: "#e8dcc0", align: "left", valign: "top" }),
+    v.text(label, { x: x + 10, y: y0 + 8 }, { fontSize: 13, fill: "#e8dcc0", align: "left", valign: "top" }),
   ];
 }
 
 function clothes(v: View, sec: number, fast: boolean): Drawing {
   const drawn: Drawing[] = [];
   drawn.push(v.rect(0, 0, canvas.width, WALL, { fill: "#8a8a6e" }));
-  for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 30, x, WALL, { stroke: "rgba(0,0,0,0.18)", weight: 2 }));
+  for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 30, x, WALL, { stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 }));
   drawn.push(v.rect(0, WALL - 46, canvas.width, 46, { fill: "#6e6e58" }));
   drawn.push(v.rect(0, WALL, canvas.width, 260, { fill: "#b9ab8e" }));
-  drawn.push(v.text("At the rooms' scale (145 px per meter).", { x: 16, y: 12 }, { size: 13, fill: "#f4ecd8", align: "left", valign: "top" }));
+  drawn.push(v.text("At the rooms' scale (145 px per meter).", { x: 16, y: 12 }, { fontSize: 13, fill: "#f4ecd8", align: "left", valign: "top" }));
   for (const w of WALKERS) drawn.push(walkerInRoom(v, w, sec, fast));
   const coat = WALKERS[0]?.outfit, skirt = WALKERS[1]?.outfit;
   if (coat) drawn.push(closeUp(v, 0, "Coat: front and back panels (pink) hang from the hips", [["confident", 1]], coat, sec, { kind: "man", height: 0.5 }, fast));
@@ -284,12 +284,12 @@ function bodies(v: View, sec: number, fast: boolean): Drawing {
     out.push(v.rect(x0, y0, w, h, { fill: i % 2 === Math.floor(i / 6) % 2 ? "#ddd2b8" : "#d4c8ac" }));
     out.push(v.rect(x0, ground, w, h - (ground - y0), { fill: "#b9ab8e" }));
     // A 10 cm ruler, so heights read.
-    for (let m = 0; m <= 2; m += 0.1) out.push(v.line(x0 + 4, ground - m * s, x0 + (Math.round(m * 10) % 5 === 0 ? 14 : 9), ground - m * s, { stroke: "rgba(0,0,0,0.35)", weight: 1 }));
+    for (let m = 0; m <= 2; m += 0.1) out.push(v.line(x0 + 4, ground - m * s, x0 + (Math.round(m * 10) % 5 === 0 ? 14 : 9), ground - m * s, { stroke: "rgba(0,0,0,0.35)", strokeWidth: 1 }));
     const outfit: Outfit = { ...JUMPSUIT, hairdo: c.body.kind === "man" ? "short" : "ponytail", seed: 2000 + i * 40, fast };
     out.push(person(v, g, pr.phase, speedOf(g, b), { x: x0 + w * 0.32, y: ground, s, facing: 1 }, outfit, b));
     out.push(personFront(v, { x: x0 + w * 0.76, y: ground, s, facing: 1 }, outfit, b));
-    out.push(v.text(c.label, { x: x0 + 10, y: y0 + 10 }, { size: 13, fill: "#2a2420", align: "left", valign: "top", style: "bold" }));
-    out.push(v.text(`${b.height.toFixed(2)} m · ${speedOf(g, b).toFixed(2)} m/s`, { x: x0 + 10, y: y0 + 28 }, { size: 11, fill: "#5a4e44", align: "left", valign: "top" }));
+    out.push(v.text(c.label, { x: x0 + 10, y: y0 + 10 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "top", fontWeight: "bold" }));
+    out.push(v.text(`${b.height.toFixed(2)} m · ${speedOf(g, b).toFixed(2)} m/s`, { x: x0 + 10, y: y0 + 28 }, { fontSize: 11, fill: "#5a4e44", align: "left", valign: "top" }));
   }
   return out;
 }
@@ -306,11 +306,11 @@ const PLAY_OUTFITS: Record<string, Outfit> = {
 function play(v: View, m: DeepReadonly<Model>, outfit: string, fast: boolean): Drawing {
   const drawn: Drawing[] = [];
   drawn.push(v.rect(0, 0, canvas.width, PLAY_FLOOR - 40, { fill: "#8a8a6e" }));
-  for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 60, x, PLAY_FLOOR - 40, { stroke: "rgba(0,0,0,0.18)", weight: 2 }));
+  for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 60, x, PLAY_FLOOR - 40, { stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 }));
   drawn.push(v.rect(0, PLAY_FLOOR - 86, canvas.width, 46, { fill: "#6e6e58" }));
   drawn.push(v.rect(0, PLAY_FLOOR - 40, canvas.width, canvas.height - PLAY_FLOOR + 40, { fill: "#b9ab8e" }));
-  for (let x = 0; x < canvas.width; x += PXM) drawn.push(v.line(x, PLAY_FLOOR + 60, x, PLAY_FLOOR + 72, { stroke: INK, weight: 1.5 }));
-  drawn.push(v.text("← → to walk. Tap twice and hold to run. Turning: press the other way.", { x: 20, y: 16 }, { size: 16, fill: "#f4ecd8", align: "left", valign: "top", style: "bold" }));
+  for (let x = 0; x < canvas.width; x += PXM) drawn.push(v.line(x, PLAY_FLOOR + 60, x, PLAY_FLOOR + 72, { stroke: INK, strokeWidth: 1.5 }));
+  drawn.push(v.text("← → to walk. Tap twice and hold to run. Turning: press the other way.", { x: 20, y: 16 }, { fontSize: 16, fill: "#f4ecd8", align: "left", valign: "top", fontWeight: "bold" }));
   const g = gaitAt(m.level);
   const b = buildOf(m.body);
   const look = { ...(PLAY_OUTFITS[outfit] ?? JUMPSUIT), fast };
@@ -322,13 +322,13 @@ function play(v: View, m: DeepReadonly<Model>, outfit: string, fast: boolean): D
   const mix = [["stand", Math.max(0, 1 - m.level)], ["walk", 1 - Math.abs(1 - m.level)], ["run", Math.max(0, m.level - 1)]] as const;
   for (const [i, [name, w]] of mix.entries()) {
     const y = 760 + i * 30;
-    drawn.push(v.text(name, { x: 20, y }, { size: 13, fill: "#2a2420", align: "left", valign: "middle" }));
+    drawn.push(v.text(name, { x: 20, y }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "middle" }));
     drawn.push(v.rect(80, y - 8, 200, 16, { fill: "rgba(0,0,0,0.12)" }));
     drawn.push(v.rect(80, y - 8, 200 * w, 16, { fill: "#3a6a9a" }));
   }
   const held = `${m.left ? "←" : "  "} ${m.right ? "→" : "  "}${m.run ? "  running" : ""}`;
-  drawn.push(v.text(held, { x: 300, y: 760 }, { size: 15, fill: "#2a2420", align: "left", valign: "middle", style: "bold" }));
-  drawn.push(v.text(`${(Math.abs(m.v) * 60).toFixed(1)} m/s`, { x: 300, y: 790 }, { size: 13, fill: "#2a2420", align: "left", valign: "middle" }));
+  drawn.push(v.text(held, { x: 300, y: 760 }, { fontSize: 15, fill: "#2a2420", align: "left", valign: "middle", fontWeight: "bold" }));
+  drawn.push(v.text(`${(Math.abs(m.v) * 60).toFixed(1)} m/s`, { x: 300, y: 790 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "middle" }));
   return drawn;
 }
 

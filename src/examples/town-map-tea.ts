@@ -124,31 +124,31 @@ const INK = { brush: "ink", gesture: { pressure: "even", wobble: 0.6 } } as cons
 function town(v: View): RootDrawing {
   const h = STREETS.filter((s) => s.axis === "h");
   const vert = STREETS.filter((s) => s.axis === "v");
-  const streetLine = (s: Street, style: { stroke: string; weight: number }): RootDrawing =>
+  const streetLine = (s: Street, style: { stroke: string; strokeWidth: number }): RootDrawing =>
     s.axis === "h" ? v.line(-10, s.at, WORLD.w + 10, s.at, style) : v.line(s.at, -10, s.at, WORLD.h + 10, style);
   return [
     v.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f4efe3" }),
-    v.curve(RIVER_LINE, false, { stroke: "#d5e6bf", weight: RIVER_HALF * 2 + 70 }),
+    v.curve(RIVER_LINE, false, { stroke: "#d5e6bf", strokeWidth: RIVER_HALF * 2 + 70 }),
     v.rect(PARK.x, PARK.y, PARK.w, PARK.h, { fill: "#cfe4b1" }),
-    v.rect(PARK.x, PARK.y, PARK.w, PARK.h, { stroke: "#7fa35f", weight: 2, brush: "pencil" }),
-    v.curve([[PARK.x, PARK.y + 60], [PARK.x + 120, PARK.y + 110], [PARK.x + 240, PARK.y + 90], [PARK.x + PARK.w, PARK.y + 170]], false, { stroke: "#f3ead2", weight: 5 }),
-    v.curve([[PARK.x + 170, PARK.y], [PARK.x + 150, PARK.y + 120], [PARK.x + 200, PARK.y + PARK.h]], false, { stroke: "#f3ead2", weight: 5 }),
-    v.curve(RIVER_LINE, false, { stroke: "#a3cde4", weight: RIVER_HALF * 2 }),
-    v.curve(bank(-RIVER_HALF), false, { stroke: "#4f86ad", weight: 2.2, ...INK }),
-    v.curve(bank(RIVER_HALF), false, { stroke: "#4f86ad", weight: 2.2, ...INK }),
+    v.rect(PARK.x, PARK.y, PARK.w, PARK.h, { stroke: "#7fa35f", strokeWidth: 2, brush: "pencil" }),
+    v.curve([[PARK.x, PARK.y + 60], [PARK.x + 120, PARK.y + 110], [PARK.x + 240, PARK.y + 90], [PARK.x + PARK.w, PARK.y + 170]], false, { stroke: "#f3ead2", strokeWidth: 5 }),
+    v.curve([[PARK.x + 170, PARK.y], [PARK.x + 150, PARK.y + 120], [PARK.x + 200, PARK.y + PARK.h]], false, { stroke: "#f3ead2", strokeWidth: 5 }),
+    v.curve(RIVER_LINE, false, { stroke: "#a3cde4", strokeWidth: RIVER_HALF * 2 }),
+    v.curve(bank(-RIVER_HALF), false, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
+    v.curve(bank(RIVER_HALF), false, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
     v.ellipse(POND.x, POND.y, POND.rx, POND.ry, { fill: "#a3cde4" }),
-    v.ellipse(POND.x, POND.y, POND.rx, POND.ry, { stroke: "#4f86ad", weight: 2.2, ...INK }),
-    TREES.map(([x, y, r]) => v.circle(x, y, r, { fill: "#9fc584", stroke: "#6f9a55", weight: 1.2 })),
-    v.rect(PLAZA.x, PLAZA.y, PLAZA.w, PLAZA.h, { fill: "#eadfca", stroke: "#c9b89a", weight: 1.5 }),
-    HOUSES.map((l) => v.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#bca98c", weight: 1 })),
-    Object.values(SPECIAL).map((l) => v.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#7d6446", weight: 1.6 })),
-    v.line(SPECIAL.boathouse.x + 20, SPECIAL.boathouse.y + 30, SPECIAL.boathouse.x + 20, riverY(830) - 10, { stroke: "#8a6a44", weight: 6 }),
-    [...h, ...vert].map((s) => streetLine(s, { stroke: "#d6c9b1", weight: s.w + 5 })),
-    [...h, ...vert].map((s) => streetLine(s, { stroke: "#fffaf0", weight: s.w })),
+    v.ellipse(POND.x, POND.y, POND.rx, POND.ry, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
+    TREES.map(([x, y, r]) => v.circle(x, y, r, { fill: "#9fc584", stroke: "#6f9a55", strokeWidth: 1.2 })),
+    v.rect(PLAZA.x, PLAZA.y, PLAZA.w, PLAZA.h, { fill: "#eadfca", stroke: "#c9b89a", strokeWidth: 1.5 }),
+    HOUSES.map((l) => v.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#bca98c", strokeWidth: 1 })),
+    Object.values(SPECIAL).map((l) => v.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#7d6446", strokeWidth: 1.6 })),
+    v.line(SPECIAL.boathouse.x + 20, SPECIAL.boathouse.y + 30, SPECIAL.boathouse.x + 20, riverY(830) - 10, { stroke: "#8a6a44", strokeWidth: 6 }),
+    [...h, ...vert].map((s) => streetLine(s, { stroke: "#d6c9b1", strokeWidth: s.w + 5 })),
+    [...h, ...vert].map((s) => streetLine(s, { stroke: "#fffaf0", strokeWidth: s.w })),
     // Bridges: parapets where each north–south street crosses the river.
     vert.flatMap((s) => {
       const y = riverY(s.at);
-      return [-1, 1].map((side) => v.line(s.at + side * (s.w / 2 + 3), y - RIVER_HALF - 10, s.at + side * (s.w / 2 + 3), y + RIVER_HALF + 10, { stroke: "#7d6e58", weight: 3 }));
+      return [-1, 1].map((side) => v.line(s.at + side * (s.w / 2 + 3), y - RIVER_HALF - 10, s.at + side * (s.w / 2 + 3), y + RIVER_HALF + 10, { stroke: "#7d6e58", strokeWidth: 3 }));
     }),
   ];
 }
@@ -322,25 +322,25 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 /** `drawing` at world point (`x`, `y`), kept at its canvas size while the map zooms. */
 const pin = (v: View, model: DeepReadonly<Model>, at: { x: number; y: number }, drawing: RootDrawing): RootDrawing => v.at({ translate: [at.x, at.y], scale: 1 / zoomOf(model) }, drawing);
 
-const NAME = { size: 11, fill: "#5b5246", halo: "#fffaf0", font: "Georgia, serif", style: "italic" } as const;
+const NAME = { fontSize: 11, fill: "#5b5246", halo: "#fffaf0", fontFamily: "Georgia, serif", fontStyle: "italic" } as const;
 
 function streetNames(v: View, model: DeepReadonly<Model>): RootDrawing {
   return STREETS.flatMap((s) =>
     s.labels.map((along) => {
       const at = s.axis === "h" ? { x: along, y: s.at } : { x: s.at, y: along };
-      return pin(v, model, at, v.at({ rotate: s.axis === "h" ? 0 : -Math.PI / 2 }, v.text(s.name, { x: 0, y: 0 }, { ...NAME, align: "center", valign: "middle" })));
+      return pin(v, model, at, v.at({ rotate: s.axis === "h" ? 0 : -90 }, v.text(s.name, { x: 0, y: 0 }, { ...NAME, align: "center", valign: "middle" })));
     }),
   );
 }
 
 function areaNames(v: View, model: DeepReadonly<Model>): RootDrawing {
-  const area = { size: 14, font: "Georgia, serif", style: "italic", align: "center", valign: "middle" } as const;
+  const area = { fontSize: 14, fontFamily: "Georgia, serif", fontStyle: "italic", align: "center", valign: "middle" } as const;
   const rx = 450;
   const slope = Math.atan((riverY(rx + 1) - riverY(rx - 1)) / 2);
   return [
     pin(v, model, { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 + 20 }, v.text("The Commons", { x: 0, y: 0 }, { ...area, fill: "#3f6b2a", halo: "#cfe4b1" })),
     pin(v, model, { x: POND.x + 20, y: POND.y + 10 }, v.text("Mill Pond", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" })),
-    pin(v, model, { x: rx, y: riverY(rx) }, v.at({ rotate: slope }, v.text("River Alder", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" }))),
+    pin(v, model, { x: rx, y: riverY(rx) }, v.at({ rotate: slope * (180 / Math.PI) }, v.text("River Alder", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" }))),
   ];
 }
 
@@ -348,8 +348,8 @@ function landmark(v: View, model: DeepReadonly<Model>, id: PlaceId): RootDrawing
   const p = PLACES[id];
   const open = model.open === id;
   return pin(v, model, p, [
-    v.circle(0, 0, open ? 10 : 8, { fill: p.color, stroke: "#ffffff", weight: 2.5, name: id, hitPad: 8 }),
-    model.labels && v.text(p.label, { x: 0, y: 12 }, { size: 12, style: "bold", fill: "#2b2620", halo: "#fffaf0", align: "center", name: id }),
+    v.circle(0, 0, open ? 10 : 8, { fill: p.color, stroke: "#ffffff", strokeWidth: 2.5, name: id, hitPad: 8 }),
+    model.labels && v.text(p.label, { x: 0, y: 12 }, { fontSize: 12, fontWeight: "bold", fill: "#2b2620", halo: "#fffaf0", align: "center", name: id }),
   ]);
 }
 
@@ -358,13 +358,13 @@ function scaleBar(v: View, zoom: number): RootDrawing {
   const meters = [20, 50, 100, 200, 500].findLast((m) => m * zoom <= 120) ?? 20;
   const w = meters * zoom;
   const [x1, y] = [canvas.width - 12, canvas.height - 14];
-  const ink = { stroke: "#4b4236", weight: 1.5 } as const;
+  const ink = { stroke: "#4b4236", strokeWidth: 1.5 } as const;
   return [
     v.roundRect(x1 - w - 8, y - 20, w + 16, 26, 4, { fill: "#fffaf0d9" }),
     v.line(x1 - w, y, x1, y, ink),
     v.line(x1 - w, y - 4, x1 - w, y, ink),
     v.line(x1, y - 4, x1, y, ink),
-    v.text(`${meters} m`, { x: x1 - w / 2, y: y - 4 }, { size: 11, fill: "#4b4236", align: "center", valign: "bottom", overlay: true }),
+    v.text(`${meters} m`, { x: x1 - w / 2, y: y - 4 }, { fontSize: 11, fill: "#4b4236", align: "center", valign: "bottom", overlay: true }),
   ];
 }
 

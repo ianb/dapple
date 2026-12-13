@@ -63,7 +63,7 @@ export async function smudgeAcrossTiles(handle: GpuHandle): Promise<void> {
   const body = (v: View): Drawing => {
     const out: Drawing[] = [];
     for (let x = 1900; x < 2200; x += 40) out.push(v.rect(x, 0, 20, 80, { fill: x % 80 === 20 ? "#c84a3a" : "#3a6a9a" }));
-    out.push(v.curve([[1960, 40], [2050, 44], [2150, 38]], false, { stroke: "#000", weight: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }));
+    out.push(v.curve([[1960, 40], [2050, 44], [2150, 38]], false, { stroke: "#000", strokeWidth: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }));
     return out;
   };
   const placed = await renderOnce(handle, { size, draw: (v) => v.place(v.picture({ key: "smudged", width: 2200, height: 80 }, () => body(v)), 0, 0) });
@@ -114,7 +114,7 @@ export async function wideReadingPicture(handle: GpuHandle): Promise<void> {
   const size = { width: 400, height: 100 };
   const body = (v: View): Drawing => {
     return [
-      v.curve([[100, 50], [300, 50]], false, { stroke: "#000", weight: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
+      v.curve([[100, 50], [300, 50]], false, { stroke: "#000", strokeWidth: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
       v.rect(9000, 20, 100, 60, { fill: "#c84a3a" }),
     ];
   };
@@ -206,7 +206,7 @@ export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
   const size = { width: 6400, height: 40 };
   const body = (v: View): Drawing => [
     v.rect(100, 4, 40, 32, { fill: "#c84a3a" }),
-    v.curve([[100, 20], [2600, 22], [5100, 18]], false, { stroke: "#000", weight: 10, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
+    v.curve([[100, 20], [2600, 22], [5100, 18]], false, { stroke: "#000", strokeWidth: 10, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
   ];
   const placed = await renderOnce(handle, { size, draw: (v) => v.place(v.picture({ key: "wide-smudge" }, () => body(v)), 0, 0) });
   const group = await renderOnce(handle, { size, draw: (v) => v.group({}, body(v)) });
@@ -216,7 +216,7 @@ export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
 
 /** A sized picture holding an arc at a huge finite start angle and a dot renders: its reach (on every placement now) returns. */
 export async function hugeArcStart(handle: GpuHandle): Promise<void> {
-  const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (v) => v.place(v.picture({ key: "arc", width: 40, height: 40 }, () => [v.arc(20, 20, 5, 1e20, 1e20, { stroke: "#000", weight: 2 }), v.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
+  const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (v) => v.place(v.picture({ key: "arc", width: 40, height: 40 }, () => [v.arc(20, 20, 5, (1e20) * (180 / Math.PI), (1e20) * (180 / Math.PI), { stroke: "#000", strokeWidth: 2 }), v.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
   assert.equal(alphaAt(px, [40, 40]), 255, "the dot shows");
 }
 

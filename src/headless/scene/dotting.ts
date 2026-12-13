@@ -63,7 +63,7 @@ function measure(n: ShapeNode, m: Mat): { length: number; width: number; boxes: 
     if (poly.closed && first !== undefined && last !== undefined) length += Math.hypot(first[0] - last[0], first[1] - last[1]);
     if (box[0] <= box[2]) boxes.push(box);
   }
-  return { length, width: n.style.weight * Math.sqrt(Math.abs(det(m))), boxes, start };
+  return { length, width: n.style.strokeWidth * Math.sqrt(Math.abs(det(m))), boxes, start };
 }
 
 /** The brushed marks of `scene`, on a canvas of `size`: how many are dots and how much of the canvas the dots touch. */

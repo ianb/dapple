@@ -51,8 +51,8 @@ function peakOf(l: LightRec): number {
 function peakPlace(l: LightRec): string {
   if (l.kind === "directional") return "everywhere";
   const at = `(${r(l.at[0])},${r(l.at[1])})`;
-  if (l.kind === "point" || l.cone >= Math.PI) return `below ${at}`;
-  return `beside ${at} on its beam, toward ${r(l.direction)} rad`;
+  if (l.kind === "point" || l.cone >= 180) return `below ${at}`;
+  return `beside ${at} on its beam, toward ${r(l.direction)}°`;
 }
 
 /** ` peak +X` where it peaks and, inside a known lit group, what a white floor there shows. */

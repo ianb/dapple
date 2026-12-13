@@ -1,7 +1,7 @@
 # Styles, colors and gradients
 <!-- Produced from dapple/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
+This file covers `Style` keys `fill`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
 
 ## Style
 
@@ -9,9 +9,9 @@ A shape call takes a `Style` as its last argument. A style is a plain object.
 Keep the ones you reuse in `const`s and spread to vary them:
 
 ```ts
-const CARD: Style = { fill: "#f8fafc", stroke: "#334155", weight: 2 };
-const INK: Style = { stroke: "#1d2a44", weight: 3, brush: "ink" };
-const LABEL: TextOptions = { size: 14, fill: "#334155", align: "center", valign: "middle" };
+const CARD: Style = { fill: "#f8fafc", stroke: "#334155", strokeWidth: 2 };
+const INK: Style = { stroke: "#1d2a44", strokeWidth: 3, brush: "ink" };
+const LABEL: TextOptions = { fontSize: 14, fill: "#334155", align: "center", valign: "middle" };
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   return [
@@ -24,17 +24,17 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 
 | Key | Meaning | When left out |
 | --- | --- | --- |
-| `fill` | a CSS color string or a gradient handle | no fill |
-| `stroke` | a CSS color string or a gradient handle | no stroke |
-| `weight` | stroke width in logical pixels | 1 |
+| `fill` | a CSS color string, a gradient handle or `"none"` | no fill |
+| `stroke` | a CSS color string, a gradient handle or `"none"` | no stroke |
+| `strokeWidth` | stroke width in logical pixels | 1 |
 | `brush` | strokes become brushed marks: a preset name (`"ink"`), a preset with fields changed (`{ preset: "pencil", opacity: 0.6 }`), or a `Brush` | plain strokes |
 | `gesture` | how the hand moves for brushed marks: `{ pressure, wobble, seed, faint }` | `{}` |
 | `blend` | how the pixels combine with what is under them (`"multiply"`, `"screen"`, …) | `"normal"` |
 | `erase` | `true` removes pixels instead of adding them | `false` |
-| `dash` | lengths on, off, on, … for a plain stroke (`[6, 4]`); a brushed stroke cannot be dashed | solid |
-| `dashOffset` | distance into the dash pattern at the start of each subpath, as Canvas2D `lineDashOffset`. Increasing it moves the dashes backward along the path. Needs `dash` | 0 |
-| `cap`, `join` | line ends and corners of a plain stroke, as Canvas2D `lineCap` and `lineJoin` | `"butt"`, `"miter"` |
-| `miterLimit` | how long a miter corner may grow, in stroke widths, before it is cut to a bevel, as Canvas2D `miterLimit`; lower it to keep sharp corners from spiking | 10 |
+| `strokeDasharray` | lengths on, off, on, … for a plain stroke (`[6, 4]`). All zeros draw solid. A brushed stroke cannot be dashed | solid |
+| `strokeDashoffset` | distance into the dash pattern at the start of each subpath, as SVG `stroke-dashoffset`. Increasing it moves the dashes backward along the path. Needs `strokeDasharray` | 0 |
+| `strokeLinecap`, `strokeLinejoin` | line ends and corners of a plain stroke, as SVG `stroke-linecap` and `stroke-linejoin` | `"butt"`, `"miter"` |
+| `strokeMiterlimit` | how long a miter corner may grow, in stroke widths, before it is cut to a bevel, as SVG `stroke-miterlimit` | 4 |
 | `effects` | effects on this shape alone (see [effects.md](effects.md); your own WGSL per pixel: [Your own shader](effect-shader.md)) | none |
 | `material` | how the shape takes light inside a lit group (see [light.md](light.md)) | flat matte |
 
@@ -42,7 +42,11 @@ A brush preset kept in a variable needs its type, or TypeScript widens
 `preset` to `string`: `const SHADE: BrushPreset = { preset: "bristle", load: 0.4 }`.
 [brush-strokes.md](brush-strokes.md) lists the presets, their fields and gestures.
 
-The style is checked at each call. An unknown key, a negative `weight`, an
+Omitting a shape’s `fill` or `stroke`, or setting it to `"none"`, leaves
+that part unpainted and unhittable. Use `fill: "transparent"` to keep
+the interior hittable without adding color.
+
+The style is checked at each call. An unknown key, a negative `strokeWidth`, an
 unknown brush name or a color that does not parse throws an error that names
 the call and the key. After the run, a drawing that was off the canvas on
 every frame, or text with no box (`w`) that crossed the canvas edge on every
@@ -72,9 +76,9 @@ const mist = (c: string, t: number): string => `color-mix(in oklab, ${c}, oklch(
 
 ## Gradients and transforms
 
-`ellipseGradient(x, y, rx, ry, stops)` is a radial gradient that fills an
-ellipse with radii `rx` and `ry` (like `ellipse`), for flat pools of light and
-oval glows. `radialGradient` is always circular. A zero radius on either
+`radialGradient(x, y, r, stops)` fills a circle. For an oval glow or a flat
+pool of light, use `radialGradient(x, y, rx, ry, stops)` with horizontal
+and vertical radii, as in `ellipse`. A zero radius on either
 axis or coincident linear endpoints give the last stop's color. No stops
 give no paint. Offsets clamp to 0..1 and cannot decrease. At a shared
 offset the last stop wins.

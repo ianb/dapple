@@ -39,12 +39,12 @@ test("circles, ellipses, rounded boxes and polygons", () => {
 
 test("onStroke: within half the weight of the line, round at the ends; closed adds the last edge", () => {
   const points: [number, number][] = [[0, 0], [10, 0], [10, 10]];
-  assert.equal(onStroke([5, 1.9], { points, weight: 4 }), true);
-  assert.equal(onStroke([5, 2.1], { points, weight: 4 }), false);
-  assert.equal(onStroke([-1.5, -1.2], { points, weight: 4 }), true, "a round end");
-  assert.equal(onStroke([5, 5], { points, weight: 2 }), false);
-  assert.equal(onStroke([5, 5], { points, weight: 2, closed: true }), true, "the closing edge from (10, 10) to (0, 0)");
-  assert.equal(onStroke([0, 0], { points: [], weight: 2 }), false);
+  assert.equal(onStroke([5, 1.9], { points, strokeWidth: 4 }), true);
+  assert.equal(onStroke([5, 2.1], { points, strokeWidth: 4 }), false);
+  assert.equal(onStroke([-1.5, -1.2], { points, strokeWidth: 4 }), true, "a round end");
+  assert.equal(onStroke([5, 5], { points, strokeWidth: 2 }), false);
+  assert.equal(onStroke([5, 5], { points, strokeWidth: 2, closed: true }), true, "the closing edge from (10, 10) to (0, 0)");
+  assert.equal(onStroke([0, 0], { points: [], strokeWidth: 2 }), false);
 });
 
 test("rectangles: union; overlap, touching gives zero width, apart gives undefined", () => {

@@ -805,7 +805,7 @@ export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
 // ── lettering ────────────────────────────────────────────────────────────────
 
 function streetNames(v: View): Drawing {
-  return streetNameLabels().map((n) => v.at({ translate: n.p, rotate: n.a }, v.text(n.label, { x: 0, y: 0.4 }, { size: n.size, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
+  return streetNameLabels().map((n) => v.at({ translate: n.p, rotate: n.a * (180 / Math.PI) }, v.text(n.label, { x: 0, y: 0.4 }, { fontSize: n.size, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
 }
 // the sign layout's inputs from the shop, square and stop-sign modules
 setSignInputs({
@@ -817,8 +817,8 @@ setSignInputs({
 function folk(v: View): Drawing {
   const lake: Vec2 = [LAKE_C[0] - 20, LAKE_C[1] - 30];
   const duck = (x: number, y: number, flip: number): Drawing => v.at({ translate: [x, y], scale: [flip, 1] }, [
-    v.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, weight: 0.7 }),
-    v.circle(2.6, -2, 1.5, { fill: "#3fb27f", stroke: LINE, weight: 0.6 }),
+    v.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, strokeWidth: 0.7 }),
+    v.circle(2.6, -2, 1.5, { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.6 }),
     v.polygon([[3.8, -2], [5.4, -1.6], [3.8, -1.2]], { fill: "#ffb000" }),
   ]);
   // the Sun and the Moon, giant puppets, out front of In the Heart of the Beast
@@ -856,8 +856,8 @@ function tacoRoute(v: View, scale: number): Drawing {
     cmds.push(["L", nx.x, sb], ["L", nx.x, nx.y]);
   }
   return [
-    v.path(cmds, { stroke: "#ffffff", weight: 4.2 * scale, cap: "round", join: "round" }),
-    v.path(cmds, { stroke: "#f28f3b", weight: 2.4 * scale, dash: [0.1 * scale, 4.4 * scale], cap: "round", join: "round" }),
+    v.path(cmds, { stroke: "#ffffff", strokeWidth: 4.2 * scale, strokeLinecap: "round", strokeLinejoin: "round" }),
+    v.path(cmds, { stroke: "#f28f3b", strokeWidth: 2.4 * scale, strokeDasharray: [0.1 * scale, 4.4 * scale], strokeLinecap: "round", strokeLinejoin: "round" }),
   ];
 }
 function marker(v: View, l: LmP, scale: number, view?: Box): Drawing {
@@ -866,18 +866,18 @@ function marker(v: View, l: LmP, scale: number, view?: Box): Drawing {
   if (!pin && !foot && !meets(boxOf([[l.x, l.y - 2], [l.mx, l.my]]), view, scale)) return null;
   const c = LM_COL[l.c] ?? "#e63946";
   return [
-    v.line(l.x, l.y - 2, l.mx, l.my + 5 * scale, { stroke: LINE, weight: 0.9 * scale }),
+    v.line(l.x, l.y - 2, l.mx, l.my + 5 * scale, { stroke: LINE, strokeWidth: 0.9 * scale }),
     foot && v.circle(l.x, l.y - 2, 1.4 * scale, { fill: LINE }),
     pin && v.at({ translate: [l.mx, l.my], scale }, [
       v.circle(0.8, 1, 7, { fill: "rgba(0,0,0,0.25)" }),
-      v.circle(0, 0, 7, { fill: c, stroke: "#ffffff", weight: 1.6 }),
-      v.circle(0, 0, 7.9, { stroke: LINE, weight: 0.8, fill: "transparent" }),
-      v.text(String(l.i + 1), { x: 0, y: 0.6 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+      v.circle(0, 0, 7, { fill: c, stroke: "#ffffff", strokeWidth: 1.6 }),
+      v.circle(0, 0, 7.9, { stroke: LINE, strokeWidth: 0.8, fill: "transparent" }),
+      v.text(String(l.i + 1), { x: 0, y: 0.6 }, { fontSize: 8, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
     ]),
   ];
 }
 function bubble(v: View, s: string, x: number, y: number, vp: Vp): Drawing {
-  const o = { size: 12, font: HAND, fill: LINE, align: "center" as const, valign: "middle" as const, overlay: true };
+  const o = { fontSize: 12, fontFamily: HAND, fill: LINE, align: "center" as const, valign: "middle" as const, overlay: true };
   const tw = v.textWidth(s, o);
   const bw = tw + 18;
   const bx = Math.min(vp.vw - bw - 6, Math.max(6, x - bw / 2));
@@ -887,9 +887,9 @@ function bubble(v: View, s: string, x: number, y: number, vp: Vp): Drawing {
   const tx = Math.max(bx + 12, Math.min(bx + bw - 12, x));
   return [
     below
-      ? v.polygon([[tx - 5, by + 2], [tx + 5, by + 2], [tx, by - 7]], { fill: "#fffdf2", stroke: LINE, weight: 1.6, join: "round" })
-      : v.polygon([[tx - 5, by + 22], [tx + 5, by + 22], [tx, Math.min(by + 30, y)]], { fill: "#fffdf2", stroke: LINE, weight: 1.6, join: "round" }),
-    v.roundRect(bx, by, bw, 24, 12, { fill: "#fffdf2", stroke: LINE, weight: 1.6 }),
+      ? v.polygon([[tx - 5, by + 2], [tx + 5, by + 2], [tx, by - 7]], { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, strokeLinejoin: "round" })
+      : v.polygon([[tx - 5, by + 22], [tx + 5, by + 22], [tx, Math.min(by + 30, y)]], { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, strokeLinejoin: "round" }),
+    v.roundRect(bx, by, bw, 24, 12, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6 }),
     below ? v.rect(tx - 4, by + 0.5, 8, 3.5, { fill: "#fffdf2" }) : v.rect(tx - 4, by + 20, 8, 3.5, { fill: "#fffdf2" }),
     v.text(s, { x: bx + bw / 2, y: by + 12.5 }, o),
   ];
@@ -940,9 +940,9 @@ function piers(v: View): Drawing {
     const pts = Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2));
     const cmds: PathCommand[] = pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]]);
     return [
-      v.path(cmds, { stroke: LINE, weight: 3.6, cap: "butt", join: "miter" }),
-      v.path(cmds, { stroke: "#c9a06b", weight: 2.6, cap: "butt", join: "miter" }),
-      v.path(cmds, { stroke: "#8a6a45", weight: 2.6, dash: [0.3, 0.9] }),
+      v.path(cmds, { stroke: LINE, strokeWidth: 3.6, strokeLinecap: "butt", strokeLinejoin: "miter" }),
+      v.path(cmds, { stroke: "#c9a06b", strokeWidth: 2.6, strokeLinecap: "butt", strokeLinejoin: "miter" }),
+      v.path(cmds, { stroke: "#8a6a45", strokeWidth: 2.6, strokeDasharray: [0.3, 0.9] }),
     ];
   });
 }
@@ -1131,7 +1131,7 @@ function favOverlay(v: View, model: DeepReadonly<Model>): Drawing {
   ];
   return [
     scale === 1 ? v.place(v.picture({ key: "favourites" }, () => pins(1)), 0, 0) : pins(scale, viewBox(model.cam, 0)),
-    sel && v.circle(sel.mx, sel.my, 10.5 * scale, { stroke: "#ffd23f", weight: 3 * scale, fill: "transparent" }),
+    sel && v.circle(sel.mx, sel.my, 10.5 * scale, { stroke: "#ffd23f", strokeWidth: 3 * scale, fill: "transparent" }),
   ];
 }
 // the open card: a ring on its place and a Markdown popup that follows the camera
@@ -1140,7 +1140,7 @@ function cardLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing {
   const cardMdText = sel ? cardMd(v, sel, model) : null;
   const anchor = sel ? cardAnchor(sel) : null;
   return sel && anchor && cardMdText !== null && [
-    v.circle(anchor[0], anchor[1], 6 / cam.z, { stroke: "#e63946", weight: 2.4 / cam.z, fill: "transparent" }),
+    v.circle(anchor[0], anchor[1], 6 / cam.z, { stroke: "#e63946", strokeWidth: 2.4 / cam.z, fill: "transparent" }),
     v.popup(cardKey(sel), { x: anchor[0], y: anchor[1] - 6 / cam.z }, cardMdText, { side: "top", maxWidth: 300, close: true }),
   ];
 }
@@ -1251,7 +1251,7 @@ export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<typeof
   const rest: Drawing[] = [
     v.at(camT, [
       // the map's frame: a ring, so it covers nothing of the picture under the canvas
-      v.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, weight: 4, fill: "transparent" }),
+      v.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, strokeWidth: 4, fill: "transparent" }),
       // everything on the map stays inside its frame
       v.clip(MAP_CLIP, mapLayer(v, model, maskPic, mul)),
       favOverlay(v, model),

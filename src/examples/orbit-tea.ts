@@ -38,7 +38,7 @@ export interface Model {
 
 const SUN = { x: 250, y: 200 } as const;
 const STEP = 0.01;
-const HUD: TextOptions = { size: 13, fill: "#cbd5e1" };
+const HUD: TextOptions = { fontSize: 13, fill: "#cbd5e1" };
 
 export function init(): Model {
   return {
@@ -103,7 +103,7 @@ function drawPlanet(v: View, a: { planet: DeepReadonly<Planet>; at: [number, num
   const [x, y] = a.at;
   const { size, color, name } = a.planet;
   return [
-    a.selected && v.circle(x, y, size + 7, { stroke: "#f8fafc", weight: 1.5 }),
+    a.selected && v.circle(x, y, size + 7, { stroke: "#f8fafc", strokeWidth: 1.5 }),
     // A larger transparent disc under the same name gives a fingertip room.
     v.circle(x, y, Math.max(size + 6, 20), { fill: "transparent", name: `planet-${name}` }),
     v.circle(x, y, size, { fill: v.radialGradient(x - size * 0.4, y - size * 0.4, size * 1.6, [[0, "#ffffff"], [0.25, color], [1, "#0b1020"]]), name: `planet-${name}` }),
@@ -116,7 +116,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
   const selected = model.mode.type === "selected" ? model.mode.name : "none";
   return [
     v.background("#0b1020"),
-    p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", weight: 1 })),
+    p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
     v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
     model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
     v.column({ x: 12, y: 12, gap: 4 }, [

@@ -1,6 +1,7 @@
 // Geometry for the SVG lowering: a scene shape's outline as an element, path
 // data for dapple's path commands and Canvas2D arcs, and R7's whole-pixel
 // placement.
+import { radians } from "../core/angles.js";
 import type { PathCommand } from "../core/paint.js";
 import { arcSweep } from "../scene/geometry/flatten.js";
 import { invert, mul, snapPlacement } from "../scene/mat.js";
@@ -22,10 +23,10 @@ export function pathData(cmds: readonly PathCommand[]): string {
 /** Canvas2D's clockwise `arc` as path data: the stroke is the open arc; a fill closes the chord, as SVG fills do. */
 function arcData(g: Extract<Geom, { kind: "arc" }>): string {
   const { sweep, full } = arcSweep(g.start, g.end);
-  const at = (a: number): string => `${num(g.x + g.r * Math.cos(a))} ${num(g.y + g.r * Math.sin(a))}`;
+  const at = (a: number): string => `${num(g.x + g.r * Math.cos(radians(a)))} ${num(g.y + g.r * Math.sin(radians(a)))}`;
   const r = num(g.r);
-  if (full) return `M${at(g.start)}A${r} ${r} 0 1 1 ${at(g.start + Math.PI)}A${r} ${r} 0 1 1 ${at(g.start)}Z`;
-  return `M${at(g.start)}A${r} ${r} 0 ${sweep > Math.PI ? 1 : 0} 1 ${at(g.start + sweep)}`;
+  if (full) return `M${at(g.start)}A${r} ${r} 0 1 1 ${at(g.start + 180)}A${r} ${r} 0 1 1 ${at(g.start)}Z`;
+  return `M${at(g.start)}A${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${at(g.start + sweep)}`;
 }
 
 /** A shape's outline as an element without paint. */

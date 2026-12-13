@@ -15,7 +15,7 @@ before(async () => {
 });
 
 const scene = (v: View, turn: number): Drawing => {
-  const at = (...[cx, cy, d]: [number, number, Drawing]): Drawing => v.at({ rotate: turn, pivot: [cx, cy] }, d);
+  const at = (...[cx, cy, d]: [number, number, Drawing]): Drawing => v.at({ rotate: (turn) * (180 / Math.PI), pivot: [cx, cy] }, d);
   return [
     v.background("#fdfcf8"),
     at(100, 60, v.rect(-20, -20, 240, 160, { fill: "#e8e4d8" })),

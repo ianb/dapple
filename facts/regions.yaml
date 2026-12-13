@@ -29,7 +29,7 @@
       details: [{
         key: "ticks", minPx: 80, fadePx: 20,
         draw: v => Array.from({ length: 12 }, (_, i) =>
-          v.at({ rotate: i * Math.PI / 6 }, v.line(0, -9, 0, -7, { stroke: "white" }))),
+          v.at({ rotate: i * 30 }, v.line(0, -9, 0, -7, { stroke: "white" }))),
       }],
     }]);
 

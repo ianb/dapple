@@ -45,10 +45,10 @@ test("a point on a neighbor's paint goes to the neighbor, even under a padded dr
 });
 
 test("a padded stroke grows by the pad around what it draws: dash gaps stay gaps, a stretched line grows by canvas pixels", () => {
-  const dashed = record((v) => v.line(50, 100, 250, 100, { stroke: "#000", weight: 2, dash: [4, 40], name: "dashes", hitPad: 6 })).scene;
+  const dashed = record((v) => v.line(50, 100, 250, 100, { stroke: "#000", strokeWidth: 2, strokeDasharray: [4, 40], name: "dashes", hitPad: 6 })).scene;
   // Dashes at 50..54 and 94..98: the middle of the gap (74) is 20 from either; 58 is 4 past the first dash's end.
   assert.deepEqual([targetAt(dashed, [74, 100]), targetAt(dashed, [58, 100])], [undefined, "dashes"]);
-  const stretched = record((v) => v.at({ scale: [10, 1] }, v.line(5, 10, 15, 10, { stroke: "#000", weight: 2, name: "bar", hitPad: 3 }))).scene;
+  const stretched = record((v) => v.at({ scale: [10, 1] }, v.line(5, 10, 15, 10, { stroke: "#000", strokeWidth: 2, name: "bar", hitPad: 3 }))).scene;
   assert.deepEqual([targetAt(stretched, [100, 13.9]), targetAt(stretched, [100, 14.1])], ["bar", undefined]);
 });
 
@@ -63,7 +63,7 @@ test("an open filled path is padded along its closing edge; an erasing shape tak
 });
 
 test("text and a pixels placement are padded around their boxes", () => {
-  const label = record((v) => v.text("OK", { x: 100, y: 100 }, { size: 12, name: "label", hitPad: 8 })).scene;
+  const label = record((v) => v.text("OK", { x: 100, y: 100 }, { fontSize: 12, name: "label", hitPad: 8 })).scene;
   const box = hitTest(label, [100, 100]).target;
   assert.equal(box, "label");
   assert.equal(targetAt(label, [95, 100]), "label", "5 px left of the box");
@@ -83,7 +83,7 @@ test("hitPad is checked at the call; one with no name on, around or inside it wa
 });
 
 test("a stretched brushed stroke takes its whole padded band, measured on the canvas", () => {
-  const { scene } = record((v) => v.at({ scale: [400, 1] }, v.line(0, 40, 0.5, 40, { stroke: "#000", weight: 2, brush: "ink", name: "brush", hitPad: 3 })));
+  const { scene } = record((v) => v.at({ scale: [400, 1] }, v.line(0, 40, 0.5, 40, { stroke: "#000", strokeWidth: 2, brush: "ink", name: "brush", hitPad: 3 })));
   // The band is 1 × √400 = 20 canvas px either side, the pad 3 more.
   assert.deepEqual([targetAt(scene, [100, 62]), targetAt(scene, [100, 63.5])], ["brush", undefined]);
 });

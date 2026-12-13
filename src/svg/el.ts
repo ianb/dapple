@@ -60,14 +60,13 @@ export function blendCss(b: string): string | undefined {
   return b === "add" ? "plus-lighter" : b;
 }
 
-/** Font attributes for a family, a size and a dapple text style ("bold italic" and so on). */
-export function fontAttrs(...[family, size, s]: [family: string, size: number, style: string]): Attrs {
+/** Set both attributes so a run can override either part of its parent's face. */
+export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold"; fontStyle: string }): Attrs {
   return {
     "font-family": family,
-    "font-size": num(size),
-    // Both always: a run inside bold italic text that is "normal" must say so, or it inherits the text's.
-    "font-weight": s.includes("bold") ? "bold" : "normal",
-    "font-style": s.includes("italic") ? "italic" : "normal",
+    "font-size": num(face.fontSize),
+    "font-weight": String(face.fontWeight),
+    "font-style": face.fontStyle,
   };
 }
 

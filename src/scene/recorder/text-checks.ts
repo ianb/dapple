@@ -5,6 +5,7 @@
 // runtime's rasterizer answers `glyphMissing`). Text in a picture body is
 // collected when the body records and counted again where each placement puts
 // it; mask artwork is never seen and is not checked.
+import { fontPrefix } from "../../core/text/measure.js";
 import type { TextBounds } from "../../core/paint.js";
 import type { CallSite } from "../call-site.js";
 import type { Mat, SceneNode, TextNode } from "../nodes.js";
@@ -50,9 +51,9 @@ function upright(corners: Corners): { x: number; y: number; w: number; h: number
 }
 
 /** A text's letter box from its laid-out bounds under `matrix`: the line gap above and below the letters is trimmed. */
-export function textRect(content: string, a: { bounds: Pick<TextBounds, "x" | "y" | "w" | "h" | "size">; matrix: Mat; site: CallSite }): TextRect {
+export function textRect(content: string, a: { bounds: Pick<TextBounds, "x" | "y" | "w" | "h" | "fontSize">; matrix: Mat; site: CallSite }): TextRect {
   const b = a.bounds;
-  const trim = b.size * 0.12;
+  const trim = b.fontSize * 0.12;
   const [y0, y1] = [b.y + trim, b.y + b.h - trim];
   const corners = mapped(a.matrix, [[b.x, y0], [b.x + b.w, y0], [b.x, y1], [b.x + b.w, y1]]);
   return { content, ...upright(corners), corners, site: a.site };
@@ -150,7 +151,7 @@ export class TextChecks {
   /** Text `node`, made by the call at `site`, laid out in `bounds` under `matrix`; `seen` is false in mask artwork and for `overlay` text, which the overlap check skips. */
   text(node: TextNode, a: { bounds: TextBounds; matrix: Mat; seen: boolean; site: CallSite }): void {
     const font = fontWarning(node, this.#fontKnown);
-    if (font !== undefined) this.#warn(`font ${node.family}`, { message: font, line: a.site.line });
+    if (font !== undefined) this.#warn(`font ${node.fontFamily}`, { message: font, line: a.site.line });
     this.#glyphs(node, a.site);
     if (a.seen) this.#collect.at(-1)?.push(textRect(node.content, { bounds: a.bounds, matrix: a.matrix, site: a.site }));
   }
@@ -187,7 +188,7 @@ export class TextChecks {
     if (missing === undefined) return;
     // Each run is checked in its own style.
     const glyphs = node.lines[0]?.glyphs ?? [];
-    const parts = node.runs?.map((r) => ({ style: r.style, family: node.family, text: glyphs.slice(r.from, r.to).join("") })) ?? [{ style: node.style, family: node.family, text: node.content }];
+    const parts = node.runs?.map((r) => ({ style: fontPrefix(r), family: node.fontFamily, text: glyphs.slice(r.from, r.to).join("") })) ?? [{ style: fontPrefix(node), family: node.fontFamily, text: node.content }];
     for (const font of parts) {
       const key = `${font.style} ${font.family}\u0000${font.text}`;
       if (this.#glyphsChecked.has(key)) continue;

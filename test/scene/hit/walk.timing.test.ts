@@ -23,11 +23,11 @@ function big(v: View): Drawing {
         case 0:
           return v.circle(x, 0, 4, { fill: "#888", name });
         case 1:
-          return v.rect(x, -4, 8, 8, { fill: "#888", stroke: "#000", weight: 1, name });
+          return v.rect(x, -4, 8, 8, { fill: "#888", stroke: "#000", strokeWidth: 1, name });
         case 2:
-          return v.text("ab", { x, y: -4 }, { size: 8, name });
+          return v.text("ab", { x, y: -4 }, { fontSize: 8, name });
         case 3:
-          return v.path([["M", x, -4], ["L", x + 4, 4], ["L", x + 8, -4]], { stroke: "#000", weight: 2, name });
+          return v.path([["M", x, -4], ["L", x + 4, 4], ["L", x + 8, -4]], { stroke: "#000", strokeWidth: 2, name });
         default:
           return v.path([["M", x, 0], ["C", x + 2, -6, x + 6, 6, x + 8, 0]], { fill: "#888", name });
       }
@@ -66,11 +66,11 @@ const wiggle: PathCommand[] = Array.from({ length: 600 }, (_, i): PathCommand =>
 const blob = Array.from({ length: 600 }, (_, i): [number, number] => [320 + (300 + 8 * Math.sin(i / 3)) * Math.cos((i / 600) * 2 * Math.PI), 210 + (200 + 8 * Math.sin(i / 3)) * Math.sin((i / 600) * 2 * Math.PI)]);
 const TIMED: Record<string, (v: View) => Drawing> = {
   "the 2,000-node timing scene": big,
-  "a named 1 px diagonal from (0, 0) to (400, 400)": (v) => v.line(0, 0, 400, 400, { stroke: "#000", weight: 1, name: "diagonal" }),
-  "a named 600-point open path across 300 px": (v) => v.path(wiggle, { stroke: "#000", weight: 2, name: "wiggle" }),
+  "a named 1 px diagonal from (0, 0) to (400, 400)": (v) => v.line(0, 0, 400, 400, { stroke: "#000", strokeWidth: 1, name: "diagonal" }),
+  "a named 600-point open path across 300 px": (v) => v.path(wiggle, { stroke: "#000", strokeWidth: 2, name: "wiggle" }),
   "a named 600-vertex filled polygon over most of the frame": (v) => v.polygon(blob, { fill: "#888", name: "blob" }),
   "a named rect under a 600-vertex polygon clip": (v) => v.clip(blob, v.rect(0, 0, 640, 420, { fill: "#888", name: "clipped" })),
-  "a named brushed path of 600 points under a clip": (v) => v.clip([[0, 0], [400, 0], [400, 300], [0, 300]], v.path(wiggle, { stroke: "#000", weight: 6, brush: "ink", name: "brushed", hitPad: 3 })),
+  "a named brushed path of 600 points under a clip": (v) => v.clip([[0, 0], [400, 0], [400, 300], [0, 300]], v.path(wiggle, { stroke: "#000", strokeWidth: 6, brush: "ink", name: "brushed", hitPad: 3 })),
 };
 
 for (const [what, draw] of Object.entries(TIMED)) {
@@ -88,7 +88,7 @@ for (const [what, draw] of Object.entries(TIMED)) {
 }
 
 test("a click on the fill of a shape with a 0.5 px dash on a long outline stays under 1 ms: its stroke is not built", async (t: TestContext) => {
-  const scene = await record((v) => v.circle(60, 45, 40, { fill: "#888", stroke: "#000", weight: 1, dash: [0.5, 0.5], name: "dashed" }));
+  const scene = await record((v) => v.circle(60, 45, 40, { fill: "#888", stroke: "#000", strokeWidth: 1, strokeDasharray: [0.5, 0.5], name: "dashed" }));
   assert.equal(hitTest(scene, [60, 45]).target, "dashed");
   for (let i = 0; i < 5; i++) hitTest(scene, [60, 45]);
   const times = Array.from({ length: 21 }, () => {

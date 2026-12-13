@@ -89,8 +89,8 @@ its outline last. The clip includes the inside half of the outline, so marks
 drawn after the outline cover part of it.
 
 ```ts
-const HATCH: Style = { stroke: "#3f7f3a", weight: 2.5, brush: "pencil" };
-const OUTLINE: Style = { stroke: "#1f2a1f", weight: 3, brush: "ink" };
+const HATCH: Style = { stroke: "#3f7f3a", strokeWidth: 2.5, brush: "pencil" };
+const OUTLINE: Style = { stroke: "#1f2a1f", strokeWidth: 3, brush: "ink" };
 const ROWS = Array.from({ length: 20 }, (_, i) => i);
 
 return [
@@ -112,7 +112,7 @@ return [
   indented outline, with picture versions and each light's peak;
   `--scene first` writes only the first frame's. Use it to check what `draw`
   returned: what is inside which group, and in what order. A line holds what
-  changes pixels: stroke weight (and cap, join or dash when not the default),
+  changes pixels: stroke width (and cap, join or dash when not the default),
   a polygon's or path's first points and a hash of all of them, a line's
   endpoints, gradient stops, a text's position and where its first line
   starts, effects and material values. Each line ends with

@@ -19,11 +19,11 @@ export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
-  const blade = model.fixed ? { dx: 4, dy: -22, weight: 3 } : { dx: 3, dy: -2, weight: 6 };
+  const blade = model.fixed ? { dx: 4, dy: -22, strokeWidth: 3 } : { dx: 3, dy: -2, strokeWidth: 6 };
   const grass = Array.from({ length: 36 }, (_, i) => {
     const x = 8 + (i % 18) * 10.5;
     const y = 80 + Math.floor(i / 18) * 26;
-    return v.line(x, y, x + blade.dx, y + blade.dy, { stroke: "#2f6b3a", weight: blade.weight, brush: "ink" });
+    return v.line(x, y, x + blade.dx, y + blade.dy, { stroke: "#2f6b3a", strokeWidth: blade.strokeWidth, brush: "ink" });
   });
   return [v.background("#f4efe2"), grass];
 }

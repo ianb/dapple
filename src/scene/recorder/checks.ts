@@ -74,7 +74,7 @@ function commandFinite(c: PathCommand): boolean {
   return true;
 }
 
-/** `line` and `triangle` points, named as their arguments (x1, y1, …). */
+/** `line` points, named as their arguments (x1, y1, …). */
 function checkNamedPoints(call: string, points: readonly Vec2[]): void {
   let i = 0;
   for (const p of points) {
@@ -99,7 +99,7 @@ export function checkGeom(call: string, g: Geom): void {
       if (!(fin(g.x) && fin(g.y) && fin(g.r) && g.r >= 0 && fin(g.start) && fin(g.end))) checkNumbers(call, { values: { x: g.x, y: g.y, radius: g.r, startAngle: g.start, endAngle: g.end }, nonNegative: ["radius"] });
       return;
     case "poly":
-      if (call === "line" || call === "triangle") checkNamedPoints(call, g.points);
+      if (call === "line") checkNamedPoints(call, g.points);
       else checkPoints(call, g.points);
       return;
     case "path":

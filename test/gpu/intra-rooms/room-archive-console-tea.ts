@@ -34,9 +34,9 @@ function supergraphic(v: View): Drawing {
   for (const [i, c] of ["#f8f0e0", "#f86aa8", TEAL].entries()) {
     const off = m(0.16) * (i + 1);
     const pts: Vec2[] = [[0, top + m(1.05) + off], [w * 0.3, top + m(1.2) + off], [w * 0.6, top + m(0.75) + off], [w, top + m(0.9) + off]];
-    out.push(v.curve(pts, false, { stroke: mixHex(c, "#b0a8a8", 0.2), weight: m(0.11) }));
+    out.push(v.curve(pts, false, { stroke: mixHex(c, "#b0a8a8", 0.2), strokeWidth: m(0.11) }));
   }
-  out.push(stroke(v, [[0, top + m(1.05)], [w * 0.3, top + m(1.2)], [w * 0.6, top + m(0.75)], [w, top + m(0.9)]], { seed: 7000, weight: 1.4, amp: 1 }));
+  out.push(stroke(v, [[0, top + m(1.05)], [w * 0.3, top + m(1.2)], [w * 0.6, top + m(0.75)], [w, top + m(0.9)]], { seed: 7000, strokeWidth: 1.4, amp: 1 }));
   return out;
 }
 
@@ -51,11 +51,11 @@ function catalogue(v: View): Drawing {
     const open = hash(c, rr, 7011) < 0.08;
     out.push(blob(v, roundRectPts(x + 2, y + 2, cw - 4, rh - 4, 2), { fill: open ? "#3a2a1a" : "#d8b070", seed: 7012 + c * 10 + rr, line: 1.2, amp: 0.3 }));
     if (!open) {
-      out.push(v.rect(x + cw / 2 - 6, y + 5, 12, 6, { fill: "#f4f0e0", stroke: INK, weight: 0.6 }));
+      out.push(v.rect(x + cw / 2 - 6, y + 5, 12, 6, { fill: "#f4f0e0", stroke: INK, strokeWidth: 0.6 }));
       out.push(v.circle(x + cw / 2, y + rh - 9, 2, { fill: "#8a8a8e" }));
     }
   }
-  out.push(v.text("A–Z (MOSTLY)", { x: r.x + r.w / 2, y: r.y + 10 }, { size: 7, fill: "#3a2010", align: "center", valign: "middle", style: "bold" }));
+  out.push(v.text("A–Z (MOSTLY)", { x: r.x + r.w / 2, y: r.y + 10 }, { fontSize: 7, fill: "#3a2010", align: "center", valign: "middle", fontWeight: "bold" }));
   return out;
 }
 
@@ -73,29 +73,29 @@ function console_(v: View): Drawing {
   const w = m(1.25);
   out.push(blob(v, [[cx - w / 2, foot], [cx + w / 2, foot], [cx + w / 2 + 4, foot - m(0.72)], [cx - w / 2 - 4, foot - m(0.72)]], { fill: "#e87a3a", light: "#f8a868", dark: "#8a3a1a", seed: 7120, line: 2.4, shadeSide: "right" }));
   out.push(blob(v, [[cx - w / 2 - 8, foot - m(0.72)], [cx + w / 2 + 8, foot - m(0.72)], [cx + w / 2 - 6, foot - m(0.9)], [cx - w / 2 + 6, foot - m(0.9)]], { fill: "#f4ecd8", light: "#ffffff", seed: 7121, line: 2 }));
-  for (let k = 0; k < 14; k++) for (let row = 0; row < 2; row++) out.push(v.rect(cx - w / 2 + 18 + k * 12 + row * 4, foot - m(0.86) + row * 9, 9, 6, { fill: k === 13 && row === 1 ? "#d84a3a" : "#5a5450", stroke: INK, weight: 0.6 }));
-  out.push(v.text("FRIEND", { x: cx + w / 2 - 34, y: foot - m(0.72) + 10 }, { size: 6, fill: "#f8f0e0", align: "center", valign: "middle", style: "bold" }));
+  for (let k = 0; k < 14; k++) for (let row = 0; row < 2; row++) out.push(v.rect(cx - w / 2 + 18 + k * 12 + row * 4, foot - m(0.86) + row * 9, 9, 6, { fill: k === 13 && row === 1 ? "#d84a3a" : "#5a5450", stroke: INK, strokeWidth: 0.6 }));
+  out.push(v.text("FRIEND", { x: cx + w / 2 - 34, y: foot - m(0.72) + 10 }, { fontSize: 6, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
   // A label, and a clearance sticker smiled over in marker.
-  out.push(v.at({ translate: [cx - 50, foot - m(0.4)], rotate: -0.04 }, [
-    v.rect(-40, -12, 80, 24, { fill: "#f8f048", stroke: INK, weight: 1 }),
-    v.text("CLEARANCE:", { x: 0, y: -5 }, { size: 6, fill: "#3a2010", align: "center", valign: "middle", style: "bold" }),
-    v.text("ULTRAVIOLET", { x: 0, y: 4 }, { size: 7, fill: "#6a1aa8", align: "center", valign: "middle", style: "bold" }),
+  out.push(v.at({ translate: [cx - 50, foot - m(0.4)], rotate: -0.04 * (180 / Math.PI) }, [
+    v.rect(-40, -12, 80, 24, { fill: "#f8f048", stroke: INK, strokeWidth: 1 }),
+    v.text("CLEARANCE:", { x: 0, y: -5 }, { fontSize: 6, fill: "#3a2010", align: "center", valign: "middle", fontWeight: "bold" }),
+    v.text("ULTRAVIOLET", { x: 0, y: 4 }, { fontSize: 7, fill: "#6a1aa8", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
-  out.push(v.circle(cx - 20, foot - m(0.4) - 4, 9, { stroke: "#d82a6a", weight: 1.8 }));
+  out.push(v.circle(cx - 20, foot - m(0.4) - 4, 9, { stroke: "#d82a6a", strokeWidth: 1.8 }));
   out.push(v.circle(cx - 23, foot - m(0.4) - 7, 1.2, { fill: "#d82a6a" }));
   out.push(v.circle(cx - 17, foot - m(0.4) - 7, 1.2, { fill: "#d82a6a" }));
-  out.push(v.arc(cx - 20, foot - m(0.4) - 4, 5, 0.3, Math.PI - 0.3, { stroke: "#d82a6a", weight: 1.4 }));
-  out.push(v.text("ARCHIVIST MK.IV", { x: cx + 40, y: foot - m(0.3) }, { size: 9, fill: "#f8f0e0", align: "center", valign: "middle", style: "bold", font: "Helvetica, Arial, sans-serif" }));
+  out.push(v.arc(cx - 20, foot - m(0.4) - 4, 5, 0.3 * (180 / Math.PI), (Math.PI - 0.3) * (180 / Math.PI), { stroke: "#d82a6a", strokeWidth: 1.4 }));
+  out.push(v.text("ARCHIVIST MK.IV", { x: cx + 40, y: foot - m(0.3) }, { fontSize: 9, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Helvetica, Arial, sans-serif" }));
   // The big rounded screen housing, standing on the desk, with a grille for the tune.
   const s = screenRect();
   out.push(blob(v, roundRectPts(s.x - 22, s.y - 22, s.w + 44, s.h + 52, 30), { fill: "#f4ecd8", light: "#ffffff", dark: "#a89a80", seed: 7130, line: 2.6, shadeSide: "right" }));
   out.push(screenFrame(v, s.x, s.y, s.w, s.h, 7131, "#3a3440"));
-  for (let k = 0; k < 7; k++) out.push(v.line(s.x + s.w / 2 - 30 + k * 10, s.y + s.h + 12, s.x + s.w / 2 - 30 + k * 10, s.y + s.h + 24, { stroke: "#6a6058", weight: 2.4 }));
+  for (let k = 0; k < 7; k++) out.push(v.line(s.x + s.w / 2 - 30 + k * 10, s.y + s.h + 12, s.x + s.w / 2 - 30 + k * 10, s.y + s.h + 24, { stroke: "#6a6058", strokeWidth: 2.4 }));
   // Antennae, because it is the future.
   for (const dx of [-0.3, 0.3]) {
     const bx = s.x + s.w / 2 + m(dx) * 0.6, by = s.y - 20;
-    out.push(stroke(v, [[bx, by], [bx + m(dx) * 0.4, by - 40]], { seed: 7140 + dx * 10, weight: 2, color: "#a8a8ac" }));
-    out.push(v.circle(bx + m(dx) * 0.4, by - 42, 5, { fill: "#f86aa8", stroke: INK, weight: 1.4 }));
+    out.push(stroke(v, [[bx, by], [bx + m(dx) * 0.4, by - 40]], { seed: 7140 + dx * 10, strokeWidth: 2, color: "#a8a8ac" }));
+    out.push(v.circle(bx + m(dx) * 0.4, by - 42, 5, { fill: "#f86aa8", stroke: INK, strokeWidth: 1.4 }));
   }
   return out;
 }
@@ -105,8 +105,8 @@ function banner(v: View): Drawing {
   const [ax, ay] = at(2.5, 2.72, 0), [bx] = at(5.4, 2.72, 0);
   const pts: Vec2[] = [[ax, ay - 14], [bx, ay - 14], [bx - 12, ay], [bx, ay + 14], [ax, ay + 14], [ax + 12, ay]];
   out.push(blob(v, pts, { fill: "#f8f0e0", dark: "#c8b8a8", seed: 7200, line: 1.8, amp: 0.8 }));
-  out.push(v.text("THE ARCHIVIST IS YOUR FRIEND!", { x: (ax + bx) / 2, y: ay + 1 }, { size: 14, fill: "#d82a6a", align: "center", valign: "middle", style: "bold", font: "Helvetica, Arial, sans-serif" }));
-  for (const x of [ax + 4, bx - 4]) out.push(stroke(v, [[x, ay - 14], [x + (x < bx - 10 ? -6 : 6), ay - 40]], { seed: 7201 + x, weight: 1.4 }));
+  out.push(v.text("THE ARCHIVIST IS YOUR FRIEND!", { x: (ax + bx) / 2, y: ay + 1 }, { fontSize: 14, fill: "#d82a6a", align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Helvetica, Arial, sans-serif" }));
+  for (const x of [ax + 4, bx - 4]) out.push(stroke(v, [[x, ay - 14], [x + (x < bx - 10 ? -6 : 6), ay - 40]], { seed: 7201 + x, strokeWidth: 1.4 }));
   return out;
 }
 
@@ -120,11 +120,11 @@ function wallPieces(v: View): Drawing {
   out.push(amaSpeaker(v, 5.6, 1.85));
   // A small notice, by the stairs.
   const [nx, ny] = at(2.45, 1.85, 0);
-  out.push(v.at({ translate: [nx, ny], rotate: 0.05 }, [
-    v.rect(-26, -16, 52, 32, { fill: "#f0ece0", stroke: INK, weight: 1.2 }),
-    v.text("PLEASE DO", { x: 0, y: -8 }, { size: 6, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }),
-    v.text("NOT ASK IT", { x: 0, y: 0 }, { size: 6, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }),
-    v.text("ABOUT 1999", { x: 0, y: 8 }, { size: 6, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }),
+  out.push(v.at({ translate: [nx, ny], rotate: 0.05 * (180 / Math.PI) }, [
+    v.rect(-26, -16, 52, 32, { fill: "#f0ece0", stroke: INK, strokeWidth: 1.2 }),
+    v.text("PLEASE DO", { x: 0, y: -8 }, { fontSize: 6, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
+    v.text("NOT ASK IT", { x: 0, y: 0 }, { fontSize: 6, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
+    v.text("ABOUT 1999", { x: 0, y: 8 }, { fontSize: 6, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
   return out;
 }
@@ -154,14 +154,14 @@ function icon(v: View, kind: number, x: number, y: number, s: number, c: string)
       break;
     case 3: // a note
       out.push(v.circle(x - s * 0.3, y + s * 0.5, s * 0.35, { fill: c }));
-      out.push(v.line(x, y + s * 0.5, x, y - s * 0.8, { stroke: c, weight: 2 }));
-      out.push(v.line(x, y - s * 0.8, x + s * 0.6, y - s * 0.4, { stroke: c, weight: 2 }));
+      out.push(v.line(x, y + s * 0.5, x, y - s * 0.8, { stroke: c, strokeWidth: 2 }));
+      out.push(v.line(x, y - s * 0.8, x + s * 0.6, y - s * 0.4, { stroke: c, strokeWidth: 2 }));
       break;
     default: // a smiling face
-      out.push(v.circle(x, y, s * 0.8, { stroke: c, weight: 2 }));
+      out.push(v.circle(x, y, s * 0.8, { stroke: c, strokeWidth: 2 }));
       out.push(v.circle(x - s * 0.3, y - s * 0.2, 1.4, { fill: c }));
       out.push(v.circle(x + s * 0.3, y - s * 0.2, 1.4, { fill: c }));
-      out.push(v.arc(x, y + s * 0.05, s * 0.45, 0.3, Math.PI - 0.3, { stroke: c, weight: 1.6 }));
+      out.push(v.arc(x, y + s * 0.05, s * 0.45, 0.3 * (180 / Math.PI), (Math.PI - 0.3) * (180 / Math.PI), { stroke: c, strokeWidth: 1.6 }));
   }
   return out;
 }
@@ -174,10 +174,10 @@ function screenLive(v: View, t: number): Drawing {
   const fx = s.x + s.w / 2, fy = s.y + s.h * 0.42;
   const blink = t % 70 < 4;
   for (const dx of [-16, 16]) {
-    if (blink) out.push(v.line(fx + dx - 6, fy - 6, fx + dx + 6, fy - 6, { stroke: "#9affe0", weight: 2.4 }));
+    if (blink) out.push(v.line(fx + dx - 6, fy - 6, fx + dx + 6, fy - 6, { stroke: "#9affe0", strokeWidth: 2.4 }));
     else out.push(v.ellipse(fx + dx, fy - 6, 5, 8, { fill: "#9affe0" }));
   }
-  out.push(v.arc(fx, fy + 2, 18, 0.25, Math.PI - 0.25, { stroke: "#9affe0", weight: 3 }));
+  out.push(v.arc(fx, fy + 2, 18, 0.25 * (180 / Math.PI), (Math.PI - 0.25) * (180 / Math.PI), { stroke: "#9affe0", strokeWidth: 3 }));
   // Icons dancing round it in a ring, bouncing to the beat.
   for (let i = 0; i < 7; i++) {
     const a = t * 0.04 + (i / 7) * Math.PI * 2;
@@ -187,8 +187,8 @@ function screenLive(v: View, t: number): Drawing {
     out.push(icon(v, i, x, y, 6, hueHex((i * 51 + t * 3) % 360, 0.9, 0.65)));
   }
   const cursor = Math.floor(t / 12) % 2 === 0 ? "_" : " ";
-  out.push(v.text(`> HOW MAY I HELP? :)${cursor}`, { x: s.x + 10, y: s.y + s.h - 10 }, { size: 8, fill: "#9affe0", align: "left", valign: "middle", style: "bold", font: "Courier, monospace" }));
-  for (let y = s.y + 2; y < s.y + s.h - 2; y += 3) out.push(v.line(s.x + 2, y, s.x + s.w - 2, y, { stroke: "rgba(0,0,0,0.15)", weight: 1 }));
+  out.push(v.text(`> HOW MAY I HELP? :)${cursor}`, { x: s.x + 10, y: s.y + s.h - 10 }, { fontSize: 8, fill: "#9affe0", align: "left", valign: "middle", fontWeight: "bold", fontFamily: "Courier, monospace" }));
+  for (let y = s.y + 2; y < s.y + s.h - 2; y += 3) out.push(v.line(s.x + 2, y, s.x + s.w - 2, y, { stroke: "rgba(0,0,0,0.15)", strokeWidth: 1 }));
   out.push(glow(v, fx, fy, { rx: s.w * 0.9, ry: s.h * 0.9, color: "#9affe0", alpha: 0.28 }));
   return out;
 }

@@ -6,8 +6,8 @@ import { LINE, TREES_P, type TreeP } from "./street-art-tea.js";
 import { FALL, SPRING, WINTER, type Season } from "./street-season-tea.js";
 
 const cream = "#fff7da", gold = "#ffcc46", red = "#f56348", blue = "#3b6586", teal = "#148b86";
-const edge = { stroke: LINE, weight: 5, join: "round" } as const;
-const pen = (stroke: string, weight: number) => ({ stroke, weight, cap: "round" as const });
+const edge = { stroke: LINE, strokeWidth: 5, strokeLinejoin: "round" } as const;
+const pen = (stroke: string, strokeWidth: number) => ({ stroke, strokeWidth, strokeLinecap: "round" as const });
 const row = (n: number, f: (i: number) => Drawing): Drawing => Array.from({ length: n }, (_, i) => f(i));
 
 // The silver maple beside the path in the southwest corner of the park.
@@ -22,23 +22,23 @@ function fork(v: View, s: Season): Drawing {
     ]),
     v.path("M144 199 Q97 141 -49 126", pen("#713d35", 8)),
     v.path("M143 132 Q202 75 226 -25", pen("#e99c54", 5)),
-    v.ellipse(60, 136, 18, 10, { stroke: "#6c3930", weight: 4 }),
+    v.ellipse(60, 136, 18, 10, { stroke: "#6c3930", strokeWidth: 4 }),
     v.ellipse(60, 136, 9, 4, { fill: "#703930" }),
     s !== WINTER && [
       [-244, 39, -.4], [-210, 104, -1.8], [-149, 116, -2.6], [241, -43, .6], [213, 76, 1.5], [137, 170, 2.5],
-    ].map(([x, y, turn], i) => v.at({ translate: [x!, y!], rotate: turn! }, [
+    ].map(([x, y, turn], i) => v.at({ translate: [x!, y!], rotate: (turn!) * (180 / Math.PI) }, [
       v.polygon([[0, 12], [-38, -14], [-24, -15], [-36, -44], [-10, -35], [0, -72], [10, -35], [36, -44], [24, -15], [38, -14]],
         { fill: s === FALL ? (i % 2 ? red : gold) : i % 2 ? "#c1e66a" : "#43a460", ...edge }),
       v.line(0, 14, 0, -44, pen(LINE, 3)), [-1, 1].map(d => v.line(0, -5, d * 20, -25, pen(LINE, 3))),
     ])),
     // The empty nest stays on the branch after the young have flown.
     v.path("M-191 23 Q-192 122 -77 112 Q2 105 7 23 Z", { fill: "#af6939", ...edge }),
-    v.ellipse(-92, 22, 100, 28, { fill: "#623c3a", stroke: LINE, weight: 6 }),
+    v.ellipse(-92, 22, 100, 28, { fill: "#623c3a", stroke: LINE, strokeWidth: 6 }),
     s === WINTER && v.ellipse(-93, 15, 99, 23, { fill: "#f3fbff", ...edge }),
   ];
 }
 function chick(v: View, x: number, y: number, turn: number): Drawing {
-  return v.at({ translate: [x, y], rotate: turn }, [
+  return v.at({ translate: [x, y], rotate: turn * (180 / Math.PI) }, [
     v.ellipse(-4, 35, 35, 42, { fill: "#e5a56f", ...edge }),
     v.circle(0, 0, 37, { fill: "#b58660", ...edge }),
     v.ellipse(9, 13, 24, 18, { fill: cream }),
@@ -50,7 +50,7 @@ function chick(v: View, x: number, y: number, turn: number): Drawing {
 }
 function breakfast(v: View, s: Season): Drawing {
   if (s === FALL || s === WINTER) return null;
-  if (s === SPRING) return [-143, -90, -38].map((x, i) => v.at({ translate: [x, 8], rotate: (i - 1) * .36 }, [
+  if (s === SPRING) return [-143, -90, -38].map((x, i) => v.at({ translate: [x, 8], rotate: ((i - 1) * .36) * (180 / Math.PI) }, [
     v.ellipse(0, 0, 25, 35, { fill: "#60e1da", ...edge }), v.ellipse(-8, -13, 5, 10, { fill: cream }),
   ]));
   return [
@@ -106,18 +106,18 @@ function boards(v: View): Drawing {
     ]),
     v.path([["M", -12, -51], ["Q", (i % 3 - 1) * 14, -25, -10, 5], ["Q", -16, 27, -11, 49]], pen("#ae7949", 2)),
     v.path("M11 -41 Q4 10 13 36", pen("#ebc487", 3)),
-    i % 3 === 0 && v.ellipse(5, -11, 4, 11, { stroke: "#996234", weight: 2 }),
+    i % 3 === 0 && v.ellipse(5, -11, 4, 11, { stroke: "#996234", strokeWidth: 2 }),
   ]);
   return [
-    v.at({ rotate: Math.PI / 2 }, row(8, i => plank(-196 + i * 54, i))),
-    v.at({ rotate: -Math.atan(1 / 38) }, row(13, i => plank(108 + i * 54, i))),
+    v.at({ rotate: 90 }, row(8, i => plank(-196 + i * 54, i))),
+    v.at({ rotate: (-Math.atan(1 / 38)) * (180 / Math.PI) }, row(13, i => plank(108 + i * 54, i))),
   ];
 }
 function boat(v: View, x: number, y: number, scale: number, turn: number, color: string): Drawing {
   return v.at({ translate: [x, y], scale }, [
     v.ellipse(6, 39, 108, 16, { fill: "#267ac2" }),
     [-1, 1].map(d => v.path([["M", d * 48, 59], ["Q", d * 170, 43, d * 122, 11]], pen("#c6f7fd", 5))),
-    v.at({ rotate: turn }, [
+    v.at({ rotate: turn * (180 / Math.PI) }, [
       v.polygon([[-114, -23], [0, -49], [114, -23], [0, 33]], { fill: blue, ...edge }),
       v.polygon([[-68, 12], [0, -96], [68, 12]], { fill: cream, ...edge }),
       v.polygon([[0, -96], [66, 10], [0, 22]], { fill: "#a1cded", ...edge }),
@@ -128,7 +128,7 @@ function boat(v: View, x: number, y: number, scale: number, turn: number, color:
   ]);
 }
 function launch(v: View, s: Season): Drawing {
-  if (s === WINTER) return row(9, i => v.at({ translate: [-141 - 51 * i, 106 + Math.sin(i * .7) * 54 + i % 2 * 26], rotate: -1.4 + .6 * Math.cos(i * .7) },
+  if (s === WINTER) return row(9, i => v.at({ translate: [-141 - 51 * i, 106 + Math.sin(i * .7) * 54 + i % 2 * 26], rotate: (-1.4 + .6 * Math.cos(i * .7)) * (180 / Math.PI) },
     [-.57, 0, .57].map(a => v.line(0, 0, Math.sin(a) * 19, -Math.cos(a) * 19, pen("#80a8c9", 5)))));
   return [
     boat(v, -245, -69, .94, -.12, red), boat(v, -487, 102, 1.1, .08, gold), boat(v, -214, 239, .63, .13, teal),
@@ -136,28 +136,28 @@ function launch(v: View, s: Season): Drawing {
   ];
 }
 function instructions(v: View): Drawing {
-  const fold = { stroke: blue, weight: 3, join: "round" } as const;
+  const fold = { stroke: blue, strokeWidth: 3, strokeLinejoin: "round" } as const;
   return [
-    v.at({ translate: [167, -3], rotate: -.13 }, [
+    v.at({ translate: [167, -3], rotate: -.13 * (180 / Math.PI) }, [
       v.roundRect(-70, -50, 146, 106, 6, { fill: red, ...edge }),
-      [-65, 0].map(x => v.rect(x, -47, 65, 94, { fill: cream, stroke: LINE, weight: 3 })),
+      [-65, 0].map(x => v.rect(x, -47, 65, 94, { fill: cream, stroke: LINE, strokeWidth: 3 })),
       row(5, i => v.line(-5, i * 18 - 36, 5, i * 18 - 36, pen(LINE, 4))),
       v.rect(-53, -32, 40, 29, fold),
-      v.path("M-53 -13 L-33 -32 L-13 -13", { ...fold, dash: [4, 3] }),
+      v.path("M-53 -13 L-33 -32 L-13 -13", { ...fold, strokeDasharray: [4, 3] }),
       v.polygon([[-54, 30], [-33, 9], [-12, 30]], fold),
       v.line(-54, 36, -12, 36, pen(red, 5)),
       v.polygon([[12, -17], [32, -34], [52, -17], [32, -1]], fold),
       v.polygon([[11, 19], [34, 27], [55, 19], [45, 35], [22, 35]], { fill: gold, ...fold }),
       v.polygon([[23, 22], [34, 8], [46, 22], [34, 27]], fold),
     ]),
-    v.at({ translate: [285, 4], rotate: .23 }, [
+    v.at({ translate: [285, 4], rotate: .23 * (180 / Math.PI) }, [
       v.polygon([[-7, 44], [-7, -35], [0, -51], [7, -35], [7, 44]], { fill: gold, ...edge }),
       v.line(-3, 20, -3, -31, pen(cream, 3)), v.rect(-7, 31, 14, 13, { fill: red, ...edge }),
     ]),
     // A few sheets left in the pack, one with the first crease.
-    [teal, gold, cream].map((fill, i) => v.at({ translate: [0, 114], rotate: -.26 + i * .23 },
+    [teal, gold, cream].map((fill, i) => v.at({ translate: [0, 114], rotate: (-.26 + i * .23) * (180 / Math.PI) },
       v.rect(-45, -38, 90, 76, { fill, ...edge }))),
-    v.line(-44, 105, 44, 123, { stroke: blue, weight: 3, dash: [6, 5] }),
+    v.line(-44, 105, 44, 123, { stroke: blue, strokeWidth: 3, strokeDasharray: [6, 5] }),
   ];
 }
 export function dockDetails([x, y]: Vec2): Detail<[Season]>[] {

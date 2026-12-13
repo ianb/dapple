@@ -60,7 +60,7 @@ export class HtmlBoxes {
       const shown = anchorShown(p.anchor, this.#canvas);
       const { spec } = p;
       if (spec.kind === "buttons") {
-        const widths = spec.items.map((i) => v.textWidth(i.label, { size: SIZE }) + 2 * BUTTON_PAD);
+        const widths = spec.items.map((i) => v.textWidth(i.label, { fontSize: SIZE }) + 2 * BUTTON_PAD);
         const column = spec.direction === "column";
         const size = column ? { w: Math.max(...widths), h: BUTTON_H * widths.length } : { w: widths.reduce((a, b) => a + b, 0), h: BUTTON_H };
         const rect = placeButtons({ anchor: p.anchor, corner: spec.corner, size, stage: this.#canvas });
@@ -75,8 +75,8 @@ export class HtmlBoxes {
           const by = column ? rect.y + i * BUTTON_H : rect.y;
           offset += w;
           return [
-            v.rect(bx, by, w, BUTTON_H, { fill: item.pressed ? "#cbd5e1" : "#f1f5f9", stroke: "#64748b", weight: 1 }),
-            v.text(item.label, { x: bx + w / 2, y: by + BUTTON_H / 2 }, { size: SIZE, align: "center", valign: "middle", fill: item.disabled ? "#94a3b8" : "#0f172a", overlay: true }),
+            v.rect(bx, by, w, BUTTON_H, { fill: item.pressed ? "#cbd5e1" : "#f1f5f9", stroke: "#64748b", strokeWidth: 1 }),
+            v.text(item.label, { x: bx + w / 2, y: by + BUTTON_H / 2 }, { fontSize: SIZE, align: "center", valign: "middle", fill: item.disabled ? "#94a3b8" : "#0f172a", overlay: true }),
           ];
         });
       }
@@ -84,7 +84,7 @@ export class HtmlBoxes {
       const text = plainLines(md.blocks);
       const w = Math.min(spec.maxWidth, this.#canvas.w);
       const inner = Math.max(1, w - 2 * PAD);
-      const rows = text.reduce((n, line) => n + Math.max(1, v.textBounds(line === "" ? " " : line, { x: 0, y: 0, w: inner }, { size: SIZE, lineHeight: LINE / SIZE }).lines), 0);
+      const rows = text.reduce((n, line) => n + Math.max(1, v.textBounds(line === "" ? " " : line, { x: 0, y: 0, w: inner }, { fontSize: SIZE, lineHeight: LINE / SIZE }).lines), 0);
       const h = Math.min(this.#canvas.h, rows * LINE + 2 * PAD + (spec.close ? LINE : 0));
       const { rect, side } = placePopup({ anchor: p.anchor, side: spec.side, size: { w, h }, stage: this.#canvas, gap: GAP });
       lines.push(`html popup ${spec.key} ${where} ${spec.side}${shown ? `, placed ${side}, estimated ${at(rect)}` : ", hidden (anchor off the canvas)"}${spec.close ? ", closable" : ""}`);
@@ -92,9 +92,9 @@ export class HtmlBoxes {
       for (const link of linksOf(md.blocks)) lines.push(`  link ${JSON.stringify(link.text)} → ${link.kind === "web" ? link.href : `#msg:${link.msg}`}`);
       if (!shown) return null;
       return [
-        v.rect(rect.x, rect.y, rect.w, rect.h, { fill: "#ffffff", stroke: "#475569", weight: 1 }),
-        v.text(`${spec.key} (html, estimated)`, { x: rect.x + PAD, y: rect.y + 2 }, { size: 9, fill: "#64748b", overlay: true }),
-        v.text(text.join("\n"), { x: rect.x + PAD, y: rect.y + PAD + (spec.close ? LINE : 0) - 2, w: inner, h: rect.h - 2 * PAD }, { size: SIZE, lineHeight: LINE / SIZE, fill: "#0f172a", overlay: true }),
+        v.rect(rect.x, rect.y, rect.w, rect.h, { fill: "#ffffff", stroke: "#475569", strokeWidth: 1 }),
+        v.text(`${spec.key} (html, estimated)`, { x: rect.x + PAD, y: rect.y + 2 }, { fontSize: 9, fill: "#64748b", overlay: true }),
+        v.text(text.join("\n"), { x: rect.x + PAD, y: rect.y + PAD + (spec.close ? LINE : 0) - 2, w: inner, h: rect.h - 2 * PAD }, { fontSize: SIZE, lineHeight: LINE / SIZE, fill: "#0f172a", overlay: true }),
       ];
     });
     return { drawing, lines };

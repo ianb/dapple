@@ -9,15 +9,17 @@ This file covers `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse
 v.background(paint)
 v.rect(x, y, w, h, style)               v.roundRect(x, y, w, h, radius | radii, style)
 v.circle(x, y, radius, style)           v.ellipse(x, y, rx, ry, style)
-v.line(x1, y1, x2, y2, style)           v.triangle(x1, y1, x2, y2, x3, y3, style)
+v.line(x1, y1, x2, y2, style)
 v.arc(x, y, radius, start, end, style)  v.polygon(points, style)
 v.path(data, style)                     v.curve(points, closed, style)
 ```
 
 - Points are `Vec2` tuples, `[x, y]`.
 - `rect` and `roundRect` take the top-left corner and a width and height.
-  `circle`, `ellipse` and `arc` take the center and radii, as Canvas2D and SVG
-  do (not p5's diameter): `v.circle(50, 50, 10, …)` is 20 across.
+  `circle`, `ellipse` and `arc` take the center and radii. For example,
+  `v.circle(50, 50, 10, …)` is 20 across.
+- `arc` runs clockwise from `start` to `end` in degrees. A full turn is
+  360°. For a triangle, pass three points to `v.polygon`.
 - `roundRect` takes one radius, or a list of 1 to 4 in Canvas2D order: `[a]`
   every corner; `[a, b]` top-left and bottom-right `a`, the others `b`;
   `[a, b, c]` top-left `a`, top-right and bottom-left `b`, bottom-right `c`;
@@ -41,8 +43,8 @@ v.path(data, style)                     v.curve(points, closed, style)
   `v.curvePath(points, closed?)` returns the same curve as path commands.
 - `v.tube(points, { width, profile? })` and `v.offset(points, distance)` return
   outlines as data (see [Shape helpers](#shape-helpers)).
-- `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, radius,
-  stops)` and `v.ellipseGradient(x, y, rx, ry, stops)` return gradient handles.
+- `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, r,
+  stops)` and `v.radialGradient(x, y, rx, ry, stops)` return gradient handles.
   Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
 - A fill uses the nonzero winding rule, and so does its hit. In a `path`,
   an inner subpath drawn the other way round cuts a hole; drawn the same
@@ -61,7 +63,7 @@ v.path("M20 20 H140 V140 H20 Z M50 50 V110 H110 V50 Z", { fill: "#1d4ed8", name:
 ## Marks and strokes
 
 All stroked shapes take their style's brush: `line`, `curve`, `path`, `polygon`,
-`rect`, `circle`, `ellipse`, `arc`, `triangle`. Each shape is one **mark**.
+`rect`, `circle`, `ellipse`, `arc`. Each shape is one **mark**.
 
 - `curve(points, closed, style)` draws a smooth curve through every point
   (Catmull-Rom). With `closed: true` it closes into a loop. A closed curve

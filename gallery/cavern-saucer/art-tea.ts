@@ -50,7 +50,7 @@ function dab(v: View, r: () => number, x: number, y: number, a: number, len: num
   const dx = (Math.cos(a) * len) / 2, dy = (Math.sin(a) * len) / 2;
   const bow = (r() - 0.5) * 0.22 * len;
   const nx = -Math.sin(a) * bow, ny = Math.cos(a) * bow;
-  return v.curve([[x - dx, y - dy], [x + nx, y + ny], [x + dx, y + dy]], false, { stroke: color, weight: w, brush: medium, gesture: { seed: Math.floor(r() * 1e6) } });
+  return v.curve([[x - dx, y - dy], [x + nx, y + ny], [x + dx, y + dy]], false, { stroke: color, strokeWidth: w, brush: medium, gesture: { seed: Math.floor(r() * 1e6) } });
 }
 
 // ── near rock ────────────────────────────────────────────────────────────────
@@ -326,10 +326,10 @@ function layerColumnsAndLake(lc: LayerCtx): Drawing[] {
     for (let lx = 0; lx < FW; lx += 10) {
       const cy = layerEdge(L, x0 + lx, seed, true);
       const hang = cy - (H / 2 - L.reach);
-      if (hang > 12) acc.push(v.line(lx, wy + 3, lx + (r() - 0.5) * 3, wy + 3 + hang * 0.7, { stroke: "rgba(70,100,130,0.35)", weight: 5 + r() * 4 }));
-      if (r() < 0.5) acc.push(v.line(lx + r() * 8, wy + 2 + r() * 20, lx + 10 + r() * 14, wy + 2 + r() * 20, { stroke: "rgba(140,190,210,0.28)", weight: 1.2 }));
+      if (hang > 12) acc.push(v.line(lx, wy + 3, lx + (r() - 0.5) * 3, wy + 3 + hang * 0.7, { stroke: "rgba(70,100,130,0.35)", strokeWidth: 5 + r() * 4 }));
+      if (r() < 0.5) acc.push(v.line(lx + r() * 8, wy + 2 + r() * 20, lx + 10 + r() * 14, wy + 2 + r() * 20, { stroke: "rgba(140,190,210,0.28)", strokeWidth: 1.2 }));
     }
-    acc.push(v.line(0, wy, FW, wy, { stroke: "rgba(150,200,220,0.35)", weight: 1.4 }));
+    acc.push(v.line(0, wy, FW, wy, { stroke: "rgba(150,200,220,0.35)", strokeWidth: 1.4 }));
   }
   return acc;
 }
@@ -353,8 +353,9 @@ function layerDetails(lc: LayerCtx): Drawing[] {
         const bx = x + (q - 2) * 3, by = e - out * 2;
         const tip: Vec2 = [bx + Math.cos(a) * len, by + Math.sin(a) * len];
         const side: Vec2 = [-Math.sin(a) * 2.6, Math.cos(a) * 2.6];
-        acc.push(v.polygon([[bx + side[0], by + side[1]], tip, [bx - side[0], by - side[1]]], { fill: far ? "#6f62a8" : "#a493e6", stroke: far ? "#2a2348" : "#3b2f66", weight: 0.7 }));
-        acc.push(v.line(bx, by, tip[0] - side[0] * 0.3, tip[1] - side[1] * 0.3, { stroke: "rgba(235,225,255,0.55)", weight: 0.6 }));
+        // Keep the long crystal tips sharp.
+        acc.push(v.polygon([[bx + side[0], by + side[1]], tip, [bx - side[0], by - side[1]]], { fill: far ? "#6f62a8" : "#a493e6", stroke: far ? "#2a2348" : "#3b2f66", strokeWidth: 0.7, strokeMiterlimit: 10 }));
+        acc.push(v.line(bx, by, tip[0] - side[0] * 0.3, tip[1] - side[1] * 0.3, { stroke: "rgba(235,225,255,0.55)", strokeWidth: 0.6 }));
       }
     }
   }
@@ -365,8 +366,8 @@ function layerDetails(lc: LayerCtx): Drawing[] {
       const e = layerEdge(L, x0 + x, seed, true) - 6;
       const len = 40 + hash(j, 100 + k, seed) * 110;
       const pts: Vec2[] = Array.from({ length: 6 }, (_, q) => [x + 8 * noise1(q * 0.6 + k, seed + 160) * (q / 5), e + (len * q) / 5]);
-      acc.push(v.curve(pts, false, { stroke: "#1b1512", weight: 3 + r() * 3, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.15]], seed: j * 31 + k } }));
-      acc.push(v.curve(pts.map((p): Vec2 => [p[0] - 1, p[1]]), false, { stroke: "#6b5a45", weight: 0.9, brush: "ink", gesture: { pressure: [[0, 1], [1, 0]], seed: j * 37 + k } }));
+      acc.push(v.curve(pts, false, { stroke: "#1b1512", strokeWidth: 3 + r() * 3, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.15]], seed: j * 31 + k } }));
+      acc.push(v.curve(pts.map((p): Vec2 => [p[0] - 1, p[1]]), false, { stroke: "#6b5a45", strokeWidth: 0.9, brush: "ink", gesture: { pressure: [[0, 1], [1, 0]], seed: j * 37 + k } }));
     }
   }
   // distant lights: a few glowing motes on the far wall
@@ -392,7 +393,7 @@ export function paintLayer(v: View, L: Layer, j: number, seed: number): Drawing 
   const colorAt = (x: number): string => { const md = moodAt(L, x0 + x, seed); return mix(pick(r, md.a.colors), pick(r, md.b.colors), md.w); };
   // a lit far chamber: warm light behind the silhouettes
   const lit = moodIs(mid, "lit");
-  if (lit > 0) behind.push(v.ellipse(FW / 2, H / 2, FW * 0.9, 150, { fill: v.ellipseGradient(FW / 2, H / 2, FW * 0.9, 150, [[0, `rgba(255,176,96,${0.34 * lit})`], [0.45, `rgba(235,130,70,${0.12 * lit})`], [1, "rgba(200,100,60,0)"]]) }));
+  if (lit > 0) behind.push(v.ellipse(FW / 2, H / 2, FW * 0.9, 150, { fill: v.radialGradient(FW / 2, H / 2, FW * 0.9, 150, [[0, `rgba(255,176,96,${0.34 * lit})`], [0.45, `rgba(235,130,70,${0.12 * lit})`], [1, "rgba(200,100,60,0)"]]) }));
   const lc: LayerCtx = { v, L, j, seed, x0, far, r, main, mid, colorAt };
   const top = layerRock(lc, true);
   const bottom = layerRock(lc, false);
@@ -404,12 +405,12 @@ export function paintLayer(v: View, L: Layer, j: number, seed: number): Drawing 
 export function backdrop(v: View): Drawing {
   return [
     v.rect(0, 0, W, H, { fill: v.linearGradient(0, 0, 0, H, [[0, "#05070e"], [0.42, "#101a30"], [0.55, "#122036"], [1, "#05070d"]]) }),
-    v.ellipse(W * 0.62, H / 2, W * 0.5, 120, { fill: v.ellipseGradient(W * 0.62, H / 2, W * 0.5, 120, [[0, "rgba(40,80,110,0.35)"], [1, "rgba(40,80,110,0)"]]) }),
+    v.ellipse(W * 0.62, H / 2, W * 0.5, 120, { fill: v.radialGradient(W * 0.62, H / 2, W * 0.5, 120, [[0, "rgba(40,80,110,0.35)"], [1, "rgba(40,80,110,0)"]]) }),
   ];
 }
 
 export function vignette(v: View): Drawing {
-  return v.rect(0, 0, W, H, { fill: v.ellipseGradient(W / 2, H / 2, W * 0.72, H * 0.78, [[0.55, "rgba(4,3,8,0)"], [1, "rgba(4,3,8,0.62)"]]) });
+  return v.rect(0, 0, W, H, { fill: v.radialGradient(W / 2, H / 2, W * 0.72, H * 0.78, [[0.55, "rgba(4,3,8,0)"], [1, "rgba(4,3,8,0.62)"]]) });
 }
 
 /** A light pool on the rock: placed with blend overlay. */
@@ -420,7 +421,7 @@ export function pool(v: View, color: "teal" | "magenta"): Drawing {
 
 // ── engraving helpers ────────────────────────────────────────────────────────
 const TAPER: [number, number][] = [[0, 0.2], [0.25, 1], [0.7, 0.8], [1, 0]];
-const ink = (w: number, seed: number, color = GALL): Style => ({ stroke: color, weight: w, brush: "ink", gesture: { pressure: TAPER, wobble: 0.2, seed } });
+const ink = (w: number, seed: number, color = GALL): Style => ({ stroke: color, strokeWidth: w, brush: "ink", gesture: { pressure: TAPER, wobble: 0.2, seed } });
 const pathOf = (pts: readonly Vec2[], close = true): PathCommand[] => {
   const [first, ...rest] = pts;
   if (first === undefined) return [];
@@ -444,7 +445,7 @@ function leaf(v: View, base: Vec2, a: number, len: number, seed: number): Drawin
     veins.push(v.curve([at(u, 0), at(u + 0.08, 0.6)], false, ink(0.55, seed + k)));
     veins.push(v.curve([at(u, 0), at(u + 0.08, -0.85)], false, ink(0.8, seed + 20 + k)));
   }
-  return [v.path(pathOf(edge), { fill: PARCH_SHADE, stroke: GALL, weight: 0.9 }), v.curve([at(0, 0), at(0.5, 0), at(0.95, 0)], false, ink(0.8, seed + 40)), veins];
+  return [v.path(pathOf(edge), { fill: PARCH_SHADE, stroke: GALL, strokeWidth: 0.9 }), v.curve([at(0, 0), at(0.5, 0), at(0.95, 0)], false, ink(0.8, seed + 40)), veins];
 }
 
 /** A rock surface under (or over) a plant: its y at a local x, the plant's root at x 0. */
@@ -482,7 +483,7 @@ function lanterns(v: View, ay: number, roof: Ground, room: number, s: number, li
     const sway = (r() - 0.5) * 22;
     const top: Vec2 = [sx * 0.3, roof(sx * 0.3) - 6];
     const end: Vec2 = [sx + sway, ay + len];
-    const stem = v.curve([top, [sx * 0.8 + sway * 0.2, ay + len * 0.45], end], false, { stroke: BONE_DIM, weight: 2, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.5]], seed: s + k } });
+    const stem = v.curve([top, [sx * 0.8 + sway * 0.2, ay + len * 0.45], end], false, { stroke: BONE_DIM, strokeWidth: 2, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.5]], seed: s + k } });
     const lf = r() < 0.7 && leaf(v, [sx * 0.7 + sway * 0.15, ay + len * 0.35], (r() < 0.5 ? 0.3 : Math.PI - 0.3) + (r() - 0.5) * 0.4, 15 + r() * 6, s + 100 * k);
     const l = lantern(v, end, 7 + r() * 3, 11 + r() * 4, s + 7 * k, lit);
     out.push({ stem: [stem, lf], glow: l.glow, body: l.body });
@@ -514,7 +515,7 @@ function lantern(v: View, top: Vec2, rw: number, rh: number, s: number, lit: boo
     body: [
       hatch,
       ribs,
-      v.path(pathOf(ring), { stroke: GALL, weight: 1.3 }),
+      v.path(pathOf(ring), { stroke: GALL, strokeWidth: 1.3 }),
       // calyx: three dark sepals over the top
       [-1, 0, 1].map((d) => v.path(pathOf([[cx + d * 2, cy - rh - 2], [cx + d * 7, cy - rh + 5], [cx + d * 3.5, cy - rh + 3]]), { fill: GALL })),
     ],
@@ -537,8 +538,8 @@ function roots(v: View, x: number, seed: number, room: number, s: number, lit: b
       pts.push([ox + 4 * noise1(t * 2.2 + k, s) * t + t * (r() - 0.5) * 3, y0 + len * t]);
     }
     const w = 1.4 + r() * 1.4;
-    dark.push(v.curve(pts.map((p): Vec2 => [p[0] + 1.1, p[1]]), false, { stroke: GALL, weight: w + 0.6, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.1]], seed: s + k } }));
-    pale.push(v.curve(pts, false, { stroke: k % 3 === 0 ? BONE : BONE_DIM, weight: w, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.1]], seed: s + 40 + k } }));
+    dark.push(v.curve(pts.map((p): Vec2 => [p[0] + 1.1, p[1]]), false, { stroke: GALL, strokeWidth: w + 0.6, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.1]], seed: s + k } }));
+    pale.push(v.curve(pts, false, { stroke: k % 3 === 0 ? BONE : BONE_DIM, strokeWidth: w, brush: "ink", gesture: { pressure: [[0, 1], [1, 0.1]], seed: s + 40 + k } }));
     const end = pts.at(-1);
     if (end !== undefined && r() < 0.5) { const rad = 1.6 + r() * 1.2; if (lit) tips.push(v.circle(end[0], end[1] + 1, rad, { fill: LUM })); }
   }
@@ -579,7 +580,7 @@ function mushroom(v: View, x: number, ground: Ground, h: number, w: number, lean
   const gills: Drawing[] = [];
   for (let q = 0; q < 7; q++) {
     const u = (q / 6 - 0.5) * 0.9;
-    gills.push(v.line(tx + u * w * 0.25, ty + 4, tx + u * w, ty + 2.4, { stroke: lit ? LUM : "#3d3832", weight: 0.9 }));
+    gills.push(v.line(tx + u * w * 0.25, ty + 4, tx + u * w, ty + 2.4, { stroke: lit ? LUM : "#3d3832", strokeWidth: 0.9 }));
   }
   const hatch: Drawing[] = [];
   for (let q = 1; q <= 4; q++) {
@@ -587,17 +588,17 @@ function mushroom(v: View, x: number, ground: Ground, h: number, w: number, lean
     const pts = domePts.slice(6).map((p): Vec2 => [tx + (p[0] - tx) * f, ty + 2 + (p[1] - ty - 2) * f]);
     hatch.push(v.curve(pts, false, ink(0.55 + 0.1 * q, s + q)));
   }
-  for (let q = 0; q < 3; q++) { const hx = x + sw * (0.2 + q * 0.35); hatch.push(v.line(hx, ground(hx) - 1, tx + sw * (0.2 + q * 0.3), ty + 6, { stroke: GALL, weight: 0.6 })); }
+  for (let q = 0; q < 3; q++) { const hx = x + sw * (0.2 + q * 0.35); hatch.push(v.line(hx, ground(hx) - 1, tx + sw * (0.2 + q * 0.3), ty + 6, { stroke: GALL, strokeWidth: 0.6 })); }
   return {
     glow: lit ? [v.path(pathOf(under), { fill: LUM_DEEP }), gills] : null,
     body: [
-      v.path(pathOf(stipe), { fill: lit ? PARCH : "#6d6353", stroke: GALL, weight: 0.9 }),
+      v.path(pathOf(stipe), { fill: lit ? PARCH : "#6d6353", stroke: GALL, strokeWidth: 0.9 }),
       v.path(pathOf(soil), { fill: "rgba(24,19,26,0.55)" }),
       v.path(pathOf(under), { fill: lit ? LUM_DEEP : "#25211d" }),
       gills,
       v.path(pathOf([...domePts, [tx + w / 2, ty + 2]]), { fill: v.linearGradient(tx - w / 2, ty - ch, tx + w / 2, ty, lit ? [[0, "#efe5cb"], [1, PARCH_SHADE]] : [[0, "#7a6f5c"], [1, "#3e372e"]]) }),
       hatch,
-      v.path(pathOf(domePts, false), { stroke: GALL, weight: 1.1 }),
+      v.path(pathOf(domePts, false), { stroke: GALL, strokeWidth: 1.1 }),
       lit && v.circle(tx - w * 0.18, ty - ch * 0.45, 1.3, { fill: LUM }),
     ],
   };
@@ -616,8 +617,8 @@ function coral(v: View, ground: Ground, s: number, lit = true): Drawing {
     const gy = ground(bx);
     const mid: Vec2 = [bx + Math.cos(a) * len * 0.5 + (r() - 0.5) * 4, gy + 2 + Math.sin(a) * len * 0.5];
     const tip: Vec2 = [bx + Math.cos(a) * len, gy + 2 + Math.sin(a) * len];
-    clubs.push(v.curve([[bx, gy + 3], mid, tip], false, { stroke: "#5c2a52", weight: 6.5, brush: "ink", gesture: { pressure: [[0, 0.6], [0.8, 1], [1, 0.7]], seed: s + k } }));
-    clubs.push(v.curve([[bx - 0.8, gy + 3], [mid[0] - 0.8, mid[1]], [tip[0] - 0.8, tip[1]]], false, { stroke: lit ? "#e9bfe0" : "#8a6a82", weight: 4, brush: "ink", gesture: { pressure: [[0, 0.5], [0.8, 1], [1, 0.8]], seed: s + 30 + k } }));
+    clubs.push(v.curve([[bx, gy + 3], mid, tip], false, { stroke: "#5c2a52", strokeWidth: 6.5, brush: "ink", gesture: { pressure: [[0, 0.6], [0.8, 1], [1, 0.7]], seed: s + k } }));
+    clubs.push(v.curve([[bx - 0.8, gy + 3], [mid[0] - 0.8, mid[1]], [tip[0] - 0.8, tip[1]]], false, { stroke: lit ? "#e9bfe0" : "#8a6a82", strokeWidth: 4, brush: "ink", gesture: { pressure: [[0, 0.5], [0.8, 1], [1, 0.8]], seed: s + 30 + k } }));
     clubs.push(v.curve([[bx + 1.6, gy + 2], [mid[0] + 1.6, mid[1]], [tip[0] + 1.2, tip[1]]], false, ink(0.6, s + 60 + k)));
     tips.push(v.circle(tip[0], tip[1], 2.6, { fill: lit ? MAG : "#4a2c44" }));
   }
@@ -653,30 +654,30 @@ export function saucer(v: View, phase: number, dead: boolean, wear = 0): Drawing
   // dents, a riveted patch, a cracked dome, a bent rim: more with each life lost
   const worn: Drawing[] = [
     wear >= 1 && [v.curve([[-17, -4], [-13, -6.5], [-9, -4.5]], false, ink(1, 31)), v.curve([[-16, -3.2], [-13, -5], [-10, -3.6]], false, ink(0.6, 32, "#e8e8ee"))],
-    wear >= 2 && [v.rect(8, 3, 9, 4.5, { fill: "#8f8a80", stroke: GALL, weight: 0.8 }), [9.5, 15.5].map((rx) => v.circle(rx, 5.2, 0.6, { fill: GALL }))],
+    wear >= 2 && [v.rect(8, 3, 9, 4.5, { fill: "#8f8a80", stroke: GALL, strokeWidth: 0.8 }), [9.5, 15.5].map((rx) => v.circle(rx, 5.2, 0.6, { fill: GALL }))],
     wear >= 3 && v.curve([[18, -3], [21, -6.5], [24, -3.5]], false, ink(1.1, 33)),
   ];
   return [
     v.path(pathOf([...lower, [31, 1]]), { fill: dead ? "#4a4650" : "#7b7f8e" }),
     hatch,
-    v.path(pathOf(lower, false), { stroke: GALL, weight: 1.5 }),
+    v.path(pathOf(lower, false), { stroke: GALL, strokeWidth: 1.5 }),
     v.path(pathOf([...upper, [26, -1]]), { fill: v.linearGradient(-26, -9, 26, 0, [[0, tone(hull, 0.25)], [1, tone(hull, -0.12)]]) }),
     v.clip(pathOf([...upper, [26, -1]]), [
-      v.curve([[-22, -4], [0, -8.5], [22, -4]], false, { stroke: tone(hull, 0.35), weight: 4, brush: "gouache", gesture: { seed: 3 } }),
-      v.curve([[-20, -1.5], [2, -4.5], [24, -1.5]], false, { stroke: tone(hull, -0.1), weight: 3, brush: "gouache", gesture: { seed: 4 } }),
+      v.curve([[-22, -4], [0, -8.5], [22, -4]], false, { stroke: tone(hull, 0.35), strokeWidth: 4, brush: "gouache", gesture: { seed: 3 } }),
+      v.curve([[-20, -1.5], [2, -4.5], [24, -1.5]], false, { stroke: tone(hull, -0.1), strokeWidth: 3, brush: "gouache", gesture: { seed: 4 } }),
     ]),
-    v.path(pathOf(upper, false), { stroke: GALL, weight: 1.5 }),
+    v.path(pathOf(upper, false), { stroke: GALL, strokeWidth: 1.5 }),
     worn,
     // the occupant
     v.ellipse(1, -12, 4.2, 5, { fill: dead ? "#5c7a6c" : "#7fdcb4" }),
     v.circle(-0.6, -12.5, 1.1, { fill: GALL }),
     v.circle(2.8, -12.5, 1.1, { fill: GALL }),
-    v.path(pathOf(dome), { fill: v.linearGradient(-13, -21, 13, -6, [[0, "rgba(226,232,250,0.55)"], [1, "rgba(110,110,150,0.6)"]]), stroke: GALL, weight: 1.4 }),
-    v.curve([[-9, -11], [-7, -17], [-2, -19.5]], false, { stroke: "rgba(255,255,255,0.85)", weight: 1.6, brush: "ink", gesture: { pressure: "taper", seed: 9 } }),
-    (dead || wear >= 2) && v.path("M3 -20 L6 -14 L4 -11 L8 -7", { stroke: GALL, weight: 0.9 }),
-    wear >= 3 && v.path("M-10 -15 L-6 -12 L-7 -8", { stroke: GALL, weight: 0.8 }),
+    v.path(pathOf(dome), { fill: v.linearGradient(-13, -21, 13, -6, [[0, "rgba(226,232,250,0.55)"], [1, "rgba(110,110,150,0.6)"]]), stroke: GALL, strokeWidth: 1.4 }),
+    v.curve([[-9, -11], [-7, -17], [-2, -19.5]], false, { stroke: "rgba(255,255,255,0.85)", strokeWidth: 1.6, brush: "ink", gesture: { pressure: "taper", seed: 9 } }),
+    (dead || wear >= 2) && v.path("M3 -20 L6 -14 L4 -11 L8 -7", { stroke: GALL, strokeWidth: 0.9 }),
+    wear >= 3 && v.path("M-10 -15 L-6 -12 L-7 -8", { stroke: GALL, strokeWidth: 0.8 }),
     // rim band
-    v.ellipse(0, 1, 34, 4.2, { fill: dead ? "#7a7680" : "#d6d8de", stroke: GALL, weight: 1.6 }),
+    v.ellipse(0, 1, 34, 4.2, { fill: dead ? "#7a7680" : "#d6d8de", stroke: GALL, strokeWidth: 1.6 }),
     v.group({ effects: dead ? {} : { glow: { blur: 4, color: "#ffc35a", strength: 2.5 } } }, lights),
   ];
 }
@@ -689,8 +690,8 @@ function card(v: View, x: number, y: number, w: number, h: number, lines: Drawin
   return [
     v.rect(x + 6, y + 8, w, h, { fill: "rgba(0,0,0,0.45)", effects: { blur: 8 } }),
     v.rect(x, y, w, h, { fill: "#e6dabd" }),
-    v.rect(x + 7, y + 7, w - 14, h - 14, { stroke: GALL, weight: 1.4 }),
-    v.rect(x + 11, y + 11, w - 22, h - 22, { stroke: GALL, weight: 0.6 }),
+    v.rect(x + 7, y + 7, w - 14, h - 14, { stroke: GALL, strokeWidth: 1.4 }),
+    v.rect(x + 11, y + 11, w - 22, h - 22, { stroke: GALL, strokeWidth: 0.6 }),
     lines,
   ];
 }
@@ -698,45 +699,45 @@ function card(v: View, x: number, y: number, w: number, h: number, lines: Drawin
 export function titleCard(v: View, best: number): Drawing {
   const x = 560, y = 150, w = 340, cx = x + w / 2;
   return card(v, x, y, w, 236, [
-    v.text("PLATE I.", { x: cx, y: y + 38 }, { size: 11, font: SERIF, fill: GALL, align: "center", valign: "baseline" }),
-    v.text("The Cavern Saucer", { x: cx, y: y + 72 }, { size: 30, font: SERIF, style: "italic", fill: GALL, align: "center", valign: "baseline" }),
-    v.text("Discus volans subterraneus, observed in flight", { x: cx, y: y + 96 }, { size: 12, font: SERIF, style: "italic", fill: "#5a4630", align: "center", valign: "baseline" }),
-    v.line(cx - 90, y + 112, cx + 90, y + 112, { stroke: GALL, weight: 0.8 }),
-    v.text("Hold to fly", { x: cx, y: y + 146 }, { size: 22, font: SERIF, fill: GALL, align: "center", valign: "baseline" }),
-    v.text("mouse, finger or space: hold to rise, let go to sink", { x: cx, y: y + 166 }, { size: 12, font: SERIF, fill: "#5a4630", align: "center", valign: "baseline" }),
-    v.text("skim the rock to slide; hit it hard and the hull takes it", { x: cx, y: y + 182 }, { size: 12, font: SERIF, fill: "#5a4630", align: "center", valign: "baseline" }),
-    v.text("scoop glowing fungus to repair the hull; M mutes", { x: cx, y: y + 198 }, { size: 12, font: SERIF, fill: "#5a4630", align: "center", valign: "baseline" }),
-    best > 0 && v.text(`best ${fmt(best)} m`, { x: cx, y: y + 216 }, { size: 12, font: SERIF, style: "italic", fill: "#5a4630", align: "center", valign: "baseline" }),
+    v.text("PLATE I.", { x: cx, y: y + 38 }, { fontSize: 11, fontFamily: SERIF, fill: GALL, align: "center", valign: "baseline" }),
+    v.text("The Cavern Saucer", { x: cx, y: y + 72 }, { fontSize: 30, fontFamily: SERIF, fontStyle: "italic", fill: GALL, align: "center", valign: "baseline" }),
+    v.text("Discus volans subterraneus, observed in flight", { x: cx, y: y + 96 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: "#5a4630", align: "center", valign: "baseline" }),
+    v.line(cx - 90, y + 112, cx + 90, y + 112, { stroke: GALL, strokeWidth: 0.8 }),
+    v.text("Hold to fly", { x: cx, y: y + 146 }, { fontSize: 22, fontFamily: SERIF, fill: GALL, align: "center", valign: "baseline" }),
+    v.text("mouse, finger or space: hold to rise, let go to sink", { x: cx, y: y + 166 }, { fontSize: 12, fontFamily: SERIF, fill: "#5a4630", align: "center", valign: "baseline" }),
+    v.text("skim the rock to slide; hit it hard and the hull takes it", { x: cx, y: y + 182 }, { fontSize: 12, fontFamily: SERIF, fill: "#5a4630", align: "center", valign: "baseline" }),
+    v.text("scoop glowing fungus to repair the hull; M mutes", { x: cx, y: y + 198 }, { fontSize: 12, fontFamily: SERIF, fill: "#5a4630", align: "center", valign: "baseline" }),
+    best > 0 && v.text(`best ${fmt(best)} m`, { x: cx, y: y + 216 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: "#5a4630", align: "center", valign: "baseline" }),
   ]);
 }
 
 export function overCard(v: View, score: number, best: number, record: boolean): Drawing {
   const x = 560, y = 160, w = 340, cx = x + w / 2;
   return card(v, x, y, w, 190, [
-    v.text("EXPEDITION LOG", { x: cx, y: y + 38 }, { size: 11, font: SERIF, fill: GALL, align: "center", valign: "baseline" }),
-    v.text(`Lost at ${fmt(score)} m`, { x: cx, y: y + 76 }, { size: 30, font: SERIF, style: "italic", fill: GALL, align: "center", valign: "baseline" }),
-    v.text(record ? "a new record for the deep" : `best ${fmt(best)} m`, { x: cx, y: y + 104 }, { size: 14, font: SERIF, style: "italic", fill: record ? "#1f7a6e" : "#5a4630", align: "center", valign: "baseline" }),
-    v.line(cx - 90, y + 122, cx + 90, y + 122, { stroke: GALL, weight: 0.8 }),
-    v.text("click, tap or press space to fly again", { x: cx, y: y + 152 }, { size: 14, font: SERIF, fill: GALL, align: "center", valign: "baseline" }),
+    v.text("EXPEDITION LOG", { x: cx, y: y + 38 }, { fontSize: 11, fontFamily: SERIF, fill: GALL, align: "center", valign: "baseline" }),
+    v.text(`Lost at ${fmt(score)} m`, { x: cx, y: y + 76 }, { fontSize: 30, fontFamily: SERIF, fontStyle: "italic", fill: GALL, align: "center", valign: "baseline" }),
+    v.text(record ? "a new record for the deep" : `best ${fmt(best)} m`, { x: cx, y: y + 104 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: record ? "#1f7a6e" : "#5a4630", align: "center", valign: "baseline" }),
+    v.line(cx - 90, y + 122, cx + 90, y + 122, { stroke: GALL, strokeWidth: 0.8 }),
+    v.text("click, tap or press space to fly again", { x: cx, y: y + 152 }, { fontSize: 14, fontFamily: SERIF, fill: GALL, align: "center", valign: "baseline" }),
   ]);
 }
 
 /** The hull as one engraved bar with a number, and the grazing line. */
 export function hud(v: View, score: number, best: number, bonus: number, muted: boolean, hull: number, hint: boolean): Drawing {
-  const style = { size: 18, font: SERIF, fill: BONE, valign: "baseline" as const, halo: "rgba(8,6,12,0.8)", overlay: true };
-  const small = { ...style, size: 12, style: "italic" as const, fill: "#b9ad90" };
+  const style = { fontSize: 18, fontFamily: SERIF, fill: BONE, valign: "baseline" as const, halo: "rgba(8,6,12,0.8)", overlay: true };
+  const small = { ...style, fontSize: 12, fontStyle: "italic" as const, fill: "#b9ad90" };
   const x = 22, y = 46, w = 130, h = 9;
   const fill = hull > 50 ? "#7fe0b0" : hull > 25 ? "#f0c060" : "#f06a50";
   return [
     v.text(`${fmt(score)} m`, { x, y: 34 }, style),
     v.rect(x - 1, y - 1, w + 2, h + 2, { fill: "rgba(8,6,12,0.7)" }),
     v.rect(x, y, (w * hull) / 100, h, { fill }),
-    [25, 50, 75].map((q) => v.line(x + (w * q) / 100, y, x + (w * q) / 100, y + h, { stroke: "rgba(8,6,12,0.6)", weight: 1 })),
-    v.rect(x, y, w, h, { stroke: BONE, weight: 1 }),
-    v.text(`hull ${Math.round(hull)}`, { x: x + w + 8, y: y + 8.5 }, { ...small, style: "normal", fill: BONE }),
+    [25, 50, 75].map((q) => v.line(x + (w * q) / 100, y, x + (w * q) / 100, y + h, { stroke: "rgba(8,6,12,0.6)", strokeWidth: 1 })),
+    v.rect(x, y, w, h, { stroke: BONE, strokeWidth: 1 }),
+    v.text(`hull ${Math.round(hull)}`, { x: x + w + 8, y: y + 8.5 }, { ...small, fontStyle: "normal", fill: BONE }),
     bonus > 0 && v.text(`${fmt(bonus)} m of it grazing`, { x, y: 74 }, small),
-    hint && v.text("Scoop glowing fungus to repair the hull", { x: W / 2, y: 58 }, { ...small, size: 14, align: "center", fill: "#e6dcc0" }),
+    hint && v.text("Scoop glowing fungus to repair the hull", { x: W / 2, y: 58 }, { ...small, fontSize: 14, align: "center", fill: "#e6dcc0" }),
     muted && v.text("sound off (M)", { x: W / 2, y: 30 }, { ...small, align: "center" }),
-    best > 0 && v.text(`best ${fmt(best)} m`, { x: W - 22, y: 34 }, { ...style, size: 14, style: "italic", align: "right" }),
+    best > 0 && v.text(`best ${fmt(best)} m`, { x: W - 22, y: 34 }, { ...style, fontSize: 14, fontStyle: "italic", align: "right" }),
   ];
 }

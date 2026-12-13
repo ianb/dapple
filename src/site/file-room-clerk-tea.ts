@@ -75,8 +75,8 @@ function legPicture(v: View, pose: LegPose): Picture {
   return v.picture({ key: `clerk-legs-${pose}`, paper: { scale: 3, contrast: 0.5, seed: 2 } }, () => {
     const { hip, a, b } = feetFor(pose);
     return [a, b].map((foot, i) => [
-      v.curve([hip, knee(hip, foot), foot], false, { stroke: i === 0 ? "#8a5a12" : "#6e480e", weight: 5, brush: PEN, gesture: { pressure: "even", wobble: 0.4, seed: 20 + i } }),
-      v.ellipse(foot[0] + 5, foot[1] - 2, 9, 4.5, { fill: SHOE, stroke: INK, weight: 1.5, brush: PEN, gesture: { wobble: 0.3, seed: 24 + i } }),
+      v.curve([hip, knee(hip, foot), foot], false, { stroke: i === 0 ? "#8a5a12" : "#6e480e", strokeWidth: 5, brush: PEN, gesture: { pressure: "even", wobble: 0.4, seed: 20 + i } }),
+      v.ellipse(foot[0] + 5, foot[1] - 2, 9, 4.5, { fill: SHOE, stroke: INK, strokeWidth: 1.5, brush: PEN, gesture: { wobble: 0.3, seed: 24 + i } }),
     ]);
   });
 }
@@ -112,9 +112,9 @@ function armPicture(v: View, spec: { angles: Angles; near: boolean }): Picture {
     const nx = Math.cos(ui * STEP) * 4.5;
     const ny = -Math.sin(ui * STEP) * 4.5;
     return [
-      v.path(v.tube([SHOULDER, elbow, hand], { width: 9, profile: [[0, 1], [1, 0.8]] }), { fill: spec.near ? FUR : FUR_DARK, stroke: INK, weight: 2.2, brush: PEN, gesture: { pressure: "even", wobble: 0.5, seed: spec.near ? 31 : 32 } }),
-      v.line(mid[0] - nx, mid[1] - ny, mid[0] + nx, mid[1] + ny, { stroke: "#8a2f2f", weight: 5, brush: PEN, gesture: { pressure: "even", seed: 33, faint: true } }),
-      v.circle(hand[0], hand[1], 5.5, { fill: SHOE, stroke: INK, weight: 1.4, brush: PEN, gesture: { wobble: 0.3, seed: 34 } }),
+      v.path(v.tube([SHOULDER, elbow, hand], { width: 9, profile: [[0, 1], [1, 0.8]] }), { fill: spec.near ? FUR : FUR_DARK, stroke: INK, strokeWidth: 2.2, brush: PEN, gesture: { pressure: "even", wobble: 0.5, seed: spec.near ? 31 : 32 } }),
+      v.line(mid[0] - nx, mid[1] - ny, mid[0] + nx, mid[1] + ny, { stroke: "#8a2f2f", strokeWidth: 5, brush: PEN, gesture: { pressure: "even", seed: 33, faint: true } }),
+      v.circle(hand[0], hand[1], 5.5, { fill: SHOE, stroke: INK, strokeWidth: 1.4, brush: PEN, gesture: { wobble: 0.3, seed: 34 } }),
     ];
   });
 }
@@ -129,23 +129,23 @@ function headAndTorso(v: View): Drawing {
     v.curve(TORSO, true, { fill: FUR }),
     // a striped jumper: three dark bands across the body
     v.clip(v.curvePath(TORSO, true), [-42, -55, -68].map((y, i) => v.polygon([[-24, y - 5 + i], [24, y - 5.5], [24, y + 5], [-24, y + 5.5 - i]], { fill: BAND }))),
-    v.curve(TORSO, true, { stroke: INK, weight: 2.6, brush: PEN, gesture: { wobble: 0.7, seed: 41 } }),
-    v.polygon([[2, -84], [-8, -90], [-8, -80]], { fill: "#9a2a2a", stroke: INK, weight: 1.4, brush: PEN, gesture: { seed: 42, faint: true } }),
-    v.polygon([[2, -84], [12, -90], [12, -80]], { fill: "#9a2a2a", stroke: INK, weight: 1.4, brush: PEN, gesture: { seed: 43, faint: true } }),
+    v.curve(TORSO, true, { stroke: INK, strokeWidth: 2.6, brush: PEN, gesture: { wobble: 0.7, seed: 41 } }),
+    v.polygon([[2, -84], [-8, -90], [-8, -80]], { fill: "#9a2a2a", stroke: INK, strokeWidth: 1.4, brush: PEN, gesture: { seed: 42, faint: true } }),
+    v.polygon([[2, -84], [12, -90], [12, -80]], { fill: "#9a2a2a", stroke: INK, strokeWidth: 1.4, brush: PEN, gesture: { seed: 43, faint: true } }),
     v.circle(HEAD[0], HEAD[1], 17, { fill: "#f6c95a" }),
-    v.circle(HEAD[0], HEAD[1], 17, { stroke: INK, weight: 2.6, brush: PEN, gesture: { wobble: 0.6, seed: 44 } }),
+    v.circle(HEAD[0], HEAD[1], 17, { stroke: INK, strokeWidth: 2.6, brush: PEN, gesture: { wobble: 0.6, seed: 44 } }),
     [[3, -102], [14, -102]].map(([x, y], i) => [
-      v.ellipse(x ?? 0, y ?? 0, 4.6, 5.8, { fill: "#fff8e6", stroke: INK, weight: 1.4, brush: PEN, gesture: { seed: 50 + i } }),
+      v.ellipse(x ?? 0, y ?? 0, 4.6, 5.8, { fill: "#fff8e6", stroke: INK, strokeWidth: 1.4, brush: PEN, gesture: { seed: 50 + i } }),
       v.circle((x ?? 0) + 1.4, (y ?? 0) + 0.6, 2.2, { fill: INK }),
     ]),
-    v.path("M5 -92 Q10 -88 16 -93", { stroke: INK, weight: 1.8, brush: PEN, gesture: { seed: 55 } }),
+    v.path("M5 -92 Q10 -88 16 -93", { stroke: INK, strokeWidth: 1.8, brush: PEN, gesture: { seed: 55 } }),
     v.circle(18, -94, 3, { fill: "rgba(220,90,80,0.5)" }),
-    v.path("M-2 -115 Q-8 -128 -14 -134", { stroke: INK, weight: 2, brush: PEN, gesture: { seed: 56 } }),
-    v.path("M8 -116 Q14 -130 22 -136", { stroke: INK, weight: 2, brush: PEN, gesture: { seed: 57 } }),
+    v.path("M-2 -115 Q-8 -128 -14 -134", { stroke: INK, strokeWidth: 2, brush: PEN, gesture: { seed: 56 } }),
+    v.path("M8 -116 Q14 -130 22 -136", { stroke: INK, strokeWidth: 2, brush: PEN, gesture: { seed: 57 } }),
     v.circle(-14, -134, 3, { fill: INK }),
     v.circle(22, -136, 3, { fill: INK }),
-    v.polygon([[-15, -111], [20, -113], [34, -106], [31, -103], [18, -106], [-15, -106]], { fill: "rgba(52,140,92,0.92)", stroke: INK, weight: 1.8, brush: PEN, gesture: { wobble: 0.4, seed: 58 } }),
-    penLine(v, { a: [-17, -108], b: [-5, -108], seed: 59, weight: 2 }),
+    v.polygon([[-15, -111], [20, -113], [34, -106], [31, -103], [18, -106], [-15, -106]], { fill: "rgba(52,140,92,0.92)", stroke: INK, strokeWidth: 1.8, brush: PEN, gesture: { wobble: 0.4, seed: 58 } }),
+    penLine(v, { a: [-17, -108], b: [-5, -108], seed: 59, strokeWidth: 2 }),
   ];
 }
 
@@ -157,9 +157,9 @@ const CARD_EDGES: readonly (readonly [Vec2, Vec2])[] = [[[-20, -13], [20, -14]],
 export function cardPicture(v: View): Picture {
   return v.picture({ key: "card", paper: { scale: 3, contrast: 0.5, seed: 6 } }, () => [
     v.polygon([[-20, -13], [20, -14], [21, 13], [-19, 14]], { fill: "#eadfc2" }),
-    CARD_EDGES.map(([a, b], i) => penLine(v, { a, b, seed: 60 + i, weight: 1.4 })),
-    v.line(-15, -6, 15, -6, { stroke: "#c07a74", weight: 1.4, brush: { preset: "pencil", opacity: 0.9 }, gesture: { faint: true } }),
-    [0, 1, 2].map((i) => v.line(-15, i * 5.5, 15 - i * 5, 1 + i * 5.5, { stroke: "#3a4468", weight: 1.3, brush: { preset: "pencil", opacity: 0.9 }, gesture: { wobble: 0.5, seed: 64 + i, faint: true } })),
+    CARD_EDGES.map(([a, b], i) => penLine(v, { a, b, seed: 60 + i, strokeWidth: 1.4 })),
+    v.line(-15, -6, 15, -6, { stroke: "#c07a74", strokeWidth: 1.4, brush: { preset: "pencil", opacity: 0.9 }, gesture: { faint: true } }),
+    [0, 1, 2].map((i) => v.line(-15, i * 5.5, 15 - i * 5, 1 + i * 5.5, { stroke: "#3a4468", strokeWidth: 1.3, brush: { preset: "pencil", opacity: 0.9 }, gesture: { wobble: 0.5, seed: 64 + i, faint: true } })),
   ]);
 }
 
@@ -172,10 +172,10 @@ function stiltPicture(v: View, height: number): Picture {
       Array.from({ length: n }, (_, i) => {
         const y0 = -i * h;
         const y1 = -(i + 1) * h;
-        return [penLine(v, { a: [-4.5, y0], b: [4.5, y1], seed: 120 + i, weight: 1.8 }), penLine(v, { a: [4.5, y0], b: [-4.5, y1], seed: 140 + i, weight: 1.8 }), v.circle(0, (y0 + y1) / 2, 1.6, { fill: BAND })];
+        return [penLine(v, { a: [-4.5, y0], b: [4.5, y1], seed: 120 + i, strokeWidth: 1.8 }), penLine(v, { a: [4.5, y0], b: [-4.5, y1], seed: 140 + i, strokeWidth: 1.8 }), v.circle(0, (y0 + y1) / 2, 1.6, { fill: BAND })];
       }),
-      penLine(v, { a: [-7, 0], b: [7, 0], seed: 160, weight: 2.6 }),
-      penLine(v, { a: [-7, -height], b: [7, -height], seed: 161, weight: 2.6 }),
+      penLine(v, { a: [-7, 0], b: [7, 0], seed: 160, strokeWidth: 2.6 }),
+      penLine(v, { a: [-7, -height], b: [7, -height], seed: 161, strokeWidth: 2.6 }),
     ];
   });
 }
@@ -216,7 +216,7 @@ function armAngles(spec: ClerkSpec & { near: boolean; origin: Vec2 }): Angles {
 }
 
 function wing(v: View, spec: { spin: number; far: boolean }): Drawing {
-  return v.at({ translate: [spec.far ? -4 : -8, -72], rotate: -0.35 - 0.7 * spec.spin }, v.ellipse(0, -18, 8, 21, { fill: spec.far ? "rgba(214,230,255,0.4)" : "rgba(228,240,255,0.55)", stroke: "rgba(255,255,255,0.7)", weight: 1.3 }));
+  return v.at({ translate: [spec.far ? -4 : -8, -72], rotate: (-0.35 - 0.7 * spec.spin) * (180 / Math.PI) }, v.ellipse(0, -18, 8, 21, { fill: spec.far ? "rgba(214,230,255,0.4)" : "rgba(228,240,255,0.55)", stroke: "rgba(255,255,255,0.7)", strokeWidth: 1.3 }));
 }
 
 /** The clerk: shadow, stilts, then the body parts in order. */
@@ -248,7 +248,7 @@ export function clerk(v: View, spec: ClerkSpec): Drawing {
       v.place(torsoPicture(v), 0, 0),
       v.place(armPicture(v, { angles: near, near: true }), 0, 0),
     ]),
-    card !== null && v.at({ translate: cardAt, rotate: Math.round(card.rot / 0.3) * 0.3, scale: [CARD_SCALE * (Math.round(card.sx * 2.5) / 2.5), CARD_SCALE] }, v.place(cardPicture(v), 0, 0)),
-    act.mark !== null && v.text("!", { x: act.mark[0] + 8, y: act.mark[1] }, { size: 26, font: "Georgia, serif", style: "bold", fill: "#f4e7b8", halo: "#2a1d14", align: "center", valign: "middle" }),
+    card !== null && v.at({ translate: cardAt, rotate: (Math.round(card.rot / 0.3) * 0.3) * (180 / Math.PI), scale: [CARD_SCALE * (Math.round(card.sx * 2.5) / 2.5), CARD_SCALE] }, v.place(cardPicture(v), 0, 0)),
+    act.mark !== null && v.text("!", { x: act.mark[0] + 8, y: act.mark[1] }, { fontSize: 26, fontFamily: "Georgia, serif", fontWeight: "bold", fill: "#f4e7b8", halo: "#2a1d14", align: "center", valign: "middle" }),
   ];
 }

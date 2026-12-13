@@ -17,10 +17,10 @@ const garden = regions({ key: "garden" }, [
     key: "leaf", box: { x: -230, y: -160, w: 460, h: 320 },
     draw: (v) => [
       v.path("M-210 100 Q-130 -145 210 -100 Q120 145 -210 100", { fill: "#61aa72" }),
-      v.line(-210, 100, 210, -100, { stroke: "#abd574", weight: 4 }),
+      v.line(-210, 100, 210, -100, { stroke: "#abd574", strokeWidth: 4 }),
       [-120, -60, 0, 60, 120].map((x) => [-1, 1].map((s) => {
         const length = 60 - Math.abs(x) / 5;
-        return v.line(x, -x / 2, x + 28 * s, -x / 2 - length * s, { stroke: "#abd574", weight: 2 });
+        return v.line(x, -x / 2, x + 28 * s, -x / 2 - length * s, { stroke: "#abd574", strokeWidth: 2 });
       })),
     ],
   },
@@ -29,13 +29,13 @@ const garden = regions({ key: "garden" }, [
     draw: (v) => [
       v.ellipse(2, 5, 21, 23, { fill: "#275d5177" }),
       [-1, 1].map((s) => [
-        v.line(4 * s, -17, 11 * s, -29, { stroke: ink, weight: 1.4 }),
+        v.line(4 * s, -17, 11 * s, -29, { stroke: ink, strokeWidth: 1.4 }),
         v.circle(11 * s, -29, 1.6, { fill: ink }),
-        [-9, 2, 13].map((y) => v.line(0, 0, s * 24, y, { stroke: ink, weight: 2 })),
+        [-9, 2, 13].map((y) => v.line(0, 0, s * 24, y, { stroke: ink, strokeWidth: 2 })),
       ]),
       v.circle(0, -15, 10, { fill: ink }),
-      v.ellipse(0, 3, 20, 21, { fill: "#f64a34", stroke: ink, weight: 1 }),
-      v.line(0, -18, 0, 24, { stroke: ink, weight: 1 }),
+      v.ellipse(0, 3, 20, 21, { fill: "#f64a34", stroke: ink, strokeWidth: 1 }),
+      v.line(0, -18, 0, 24, { stroke: ink, strokeWidth: 1 }),
     ],
     details: [
       { key: "spots", minPx: 60, draw: (v) => [-1, 1].map((s) => [

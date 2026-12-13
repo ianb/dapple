@@ -63,7 +63,7 @@ function sky(v: View): Drawing {
     v.circle(SUN[0], SUN[1], 300, { fill: v.radialGradient(SUN[0], SUN[1], 300, [[0, ok([0.98, 0.09, 90], 0.95)], [0.12, ok([0.95, 0.12, 80], 0.6)], [0.4, ok([0.88, 0.12, 60], 0.18)], [1, ok([0.85, 0.1, 40], 0)]]) }),
     CLOUDS.map((c) => [
       // The cloud's shaded underside, one soft band along its base.
-      v.ellipse(c.x, c.y + c.r * 0.35, c.r * 3.2, c.r * 0.55, { fill: v.ellipseGradient(c.x, c.y + c.r * 0.35, c.r * 3.2, c.r * 0.55, [[0, ok([0.66, 0.09, 300], 0.55)], [1, ok([0.66, 0.09, 300], 0)]]) }),
+      v.ellipse(c.x, c.y + c.r * 0.35, c.r * 3.2, c.r * 0.55, { fill: v.radialGradient(c.x, c.y + c.r * 0.35, c.r * 3.2, c.r * 0.55, [[0, ok([0.66, 0.09, 300], 0.55)], [1, ok([0.66, 0.09, 300], 0)]]) }),
       c.puffs.map((p) => {
         // Lit from the low sun on the left: gold where it faces the sun, violet in the hollows; the crowns of the
         // smaller puffs catch more light. Soft edges, so overlapping puffs read as one billow.
@@ -133,18 +133,18 @@ function meadow(v: View): Drawing {
     v.polygon(ridge({ base: HORIZON + 16, amp: 14, seed: 41, rough: 0.6 }), {
       fill: v.linearGradient(0, HORIZON, 0, H, [[0, ok(MEADOW_FAR)], [0.45, ok(toward(MEADOW_FAR, MEADOW_NEAR, 0.7))], [1, ok(MEADOW_NEAR)]]),
     }),
-    PATCHES.map((p) => v.ellipse(p.x, p.y, p.rx, p.ry, { fill: v.ellipseGradient(p.x, p.y, p.rx, p.ry, [[0, ok(p.color, p.alpha)], [0.6, ok(p.color, p.alpha * 0.6)], [1, ok(p.color, 0)]]) })),
+    PATCHES.map((p) => v.ellipse(p.x, p.y, p.rx, p.ry, { fill: v.radialGradient(p.x, p.y, p.rx, p.ry, [[0, ok(p.color, p.alpha)], [0.6, ok(p.color, p.alpha * 0.6)], [1, ok(p.color, 0)]]) })),
     STROKES.map((s, i) => {
       const y = groundY(s.t);
       const col = toward(toward(MEADOW_FAR, MEADOW_NEAR, s.t), s.tone < 0.45 ? MEADOW_DEEP : MEADOW_SUN, s.tone < 0.45 ? 0.4 : 0.3);
       const len = s.len * (0.4 + s.t);
-      return v.line(s.x, y, s.x + len, y + (s.tone - 0.5) * 3, { stroke: ok(col), weight: 4 + s.t * 14, brush: { preset: "bristle", load: 0.6, hueJitter: 10, lightJitter: 0.06, opacity: 0.7 }, gesture: { seed: i } });
+      return v.line(s.x, y, s.x + len, y + (s.tone - 0.5) * 3, { stroke: ok(col), strokeWidth: 4 + s.t * 14, brush: { preset: "bristle", load: 0.6, hueJitter: 10, lightJitter: 0.06, opacity: 0.7 }, gesture: { seed: i } });
     }),
-    v.ellipse(300, 330, 300, 46, { fill: v.ellipseGradient(300, 330, 300, 46, [[0, ok([0.9, 0.16, 92], 0.5)], [1, ok([0.9, 0.16, 92], 0)]]) }),
+    v.ellipse(300, 330, 300, 46, { fill: v.radialGradient(300, 330, 300, 46, [[0, ok([0.9, 0.16, 92], 0.5)], [1, ok([0.9, 0.16, 92], 0)]]) }),
     // Blossoms: a dark dot under each for its stem's shade, then the petals.
     BLOOMS.map((b) => v.circle(b.x + b.r * 0.3, b.y + b.r * 0.4, b.r * 1.1, { fill: ok(MEADOW_DEEP, 0.5) })),
     BLOOMS.map((b) => v.circle(b.x, b.y, b.r, { fill: ok([b.hue > 80 && b.hue < 110 ? 0.9 : 0.74, b.hue > 80 && b.hue < 110 ? 0.15 : 0.17, b.hue]) })),
-    v.ellipse(720, 470, 320, 56, { fill: v.ellipseGradient(720, 470, 320, 56, [[0, ok([0.4, 0.1, 250], 0.22)], [1, ok([0.4, 0.1, 250], 0)]]) }),
+    v.ellipse(720, 470, 320, 56, { fill: v.radialGradient(720, 470, 320, 56, [[0, ok([0.4, 0.1, 250], 0.22)], [1, ok([0.4, 0.1, 250], 0)]]) }),
   ];
 }
 
@@ -201,10 +201,10 @@ export function foreground(v: View): Picture {
       for (const spread of [-0.55, 0, 0.5]) frond({ base: [f.x, 134], ang: f.lean + spread, len: f.h * (spread === 0 ? 1 : 0.8), curl: f.curl * (spread < 0 ? -1 : 1), depth: 2 }, out);
       const deep: Lch = [0.3, 0.09, 170];
       const lit: Lch = toward([0.5, 0.14, 150], [0.78, 0.17, 118], f.tone);
-      return [2, 1, 0].map((d) => v.path(out.lines.filter((l) => l[2] === d).flatMap(([a, b]): PathCommand[] => [["M", a[0], a[1]], ["L", b[0], b[1]]]), { stroke: ok(d === 2 ? deep : toward(deep, lit, d === 1 ? 0.55 : 1)), weight: d === 2 ? 1.8 : d === 1 ? 1.2 : 1.6, cap: "round" }));
+      return [2, 1, 0].map((d) => v.path(out.lines.filter((l) => l[2] === d).flatMap(([a, b]): PathCommand[] => [["M", a[0], a[1]], ["L", b[0], b[1]]]), { stroke: ok(d === 2 ? deep : toward(deep, lit, d === 1 ? 0.55 : 1)), strokeWidth: d === 2 ? 1.8 : d === 1 ? 1.2 : 1.6, strokeLinecap: "round" }));
     }),
     FORE.map((g, i) => v.curve([[g.x, 132], [g.x + g.lean * 0.4, 132 - g.h * 0.55], [g.x + g.lean, 132 - g.h]], false, {
-      stroke: ok(toward([0.4, 0.12, 152], [0.82, 0.17, 115], g.tone)), weight: 3.2, brush: "ink", gesture: { pressure: "taper-out", seed: i },
+      stroke: ok(toward([0.4, 0.12, 152], [0.82, 0.17, 115], g.tone)), strokeWidth: 3.2, brush: "ink", gesture: { pressure: "taper-out", seed: i },
     })),
     FORE.filter((g) => g.flower > 0.82).map((g, i) => v.circle(g.x + g.lean, 132 - g.h, 3.2, { fill: blooms[i % blooms.length] ?? "#fff" })),
   ]);

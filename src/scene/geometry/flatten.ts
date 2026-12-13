@@ -2,6 +2,7 @@
 // for its size on screen: `scale` is the device pixels per unit (the largest
 // singular value of the transform), and the chord error stays under TOL
 // device pixels. Ported from the Stage 3 geometry probe (scratch/stage3/geometry/tess.ts).
+import { radians } from "../../core/angles.js";
 import { arcSweep } from "../../core/contours.js";
 import type { PathCommand } from "../../core/paint.js";
 import type { Geom } from "../nodes.js";
@@ -116,7 +117,8 @@ export function polylines(g: Geom, scale: number): Poly[] {
     case "arc": {
       const { sweep, full } = arcSweep(g.start, g.end);
       const pts: number[] = [];
-      arcPoints(pts, { cx: g.x, cy: g.y, rx: g.r, ry: g.r, a0: g.start, a1: g.start + sweep, scale });
+      const a0 = radians(g.start);
+      arcPoints(pts, { cx: g.x, cy: g.y, rx: g.r, ry: g.r, a0, a1: a0 + radians(sweep), scale });
       if (full) pts.length -= 2;
       return [{ pts, closed: full }];
     }

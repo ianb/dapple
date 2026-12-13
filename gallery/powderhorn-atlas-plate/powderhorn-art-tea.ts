@@ -100,8 +100,8 @@ export function paper(v: View): Drawing {
   for (let x = 18; x < W; x += 46) chain.push(["M", x, 0], ["L", x, H]);
   return v.group({ effects: { paper: 0.4 } }, [
     v.rect(0, 0, W, H, { fill: v.radialGradient(W * 0.47, H * 0.46, 820, [[0, "#f4ebd3"], [0.6, "#eee2c3"], [0.88, "#e2cfa6"], [1, "#cdb486"]]) }),
-    v.path(laid, { stroke: "rgba(120,90,50,0.05)", weight: 0.6 }),
-    v.path(chain, { stroke: "rgba(120,90,50,0.07)", weight: 1.1 }),
+    v.path(laid, { stroke: "rgba(120,90,50,0.05)", strokeWidth: 0.6 }),
+    v.path(chain, { stroke: "rgba(120,90,50,0.07)", strokeWidth: 1.1 }),
     fox.map((f) => v.circle(f.x, f.y, f.r, { fill: v.radialGradient(f.x, f.y, f.r, [[0, "rgba(150,100,50,0.14)"], [1, "rgba(150,100,50,0)"]]) })),
   ]);
 }
@@ -112,26 +112,26 @@ export const GAP = [11, 9, 6.4, 0] as const;
 const G1 = GAP[1];
 const R1 = 1.05;
 const RULE = [1.25, 1.05, 0.7, 0.5];
-const engr = (weight: number, seed: number, ink = INK, wobble = 0.25): Style =>
-  ({ stroke: ink, weight, brush: "ink", gesture: { pressure: "even", wobble, seed } });
+const engr = (strokeWidth: number, seed: number, ink = INK, wobble = 0.25): Style =>
+  ({ stroke: ink, strokeWidth, brush: "ink", gesture: { pressure: "even", wobble, seed } });
 
 function streetsInk(v: View): Drawing {
   const by = [0, 1, 2].map((c) => STREET_LINES.filter((s) => s.c === c).map((s) => s.pts));
   const alleys = STREET_LINES.filter((s) => s.c === 3).map((s) => s.pts);
   const rb = ROUNDABOUTS.map(ringOf);
   return [
-    v.path(pathOf(alleys, false), { stroke: FAINT, weight: 0.5, dash: [3, 1.6] }),
+    v.path(pathOf(alleys, false), { stroke: FAINT, strokeWidth: 0.5, strokeDasharray: [3, 1.6] }),
     [2, 1, 0].map((c) => v.path(pathOf(by[c] ?? [], false), engr((GAP[c] ?? 0) + 2 * (RULE[c] ?? 0), 10 + c))),
     v.path(pathOf(rb, false), engr(G1 + 2 * R1, 14)),
     // the paper between the rules
-    [2, 1, 0].map((c) => v.path(pathOf(by[c] ?? [], false), { stroke: "#000", weight: GAP[c] ?? 0, erase: true, cap: "round", join: "round" })),
-    v.path(pathOf(rb, false), { stroke: "#000", weight: G1, erase: true, cap: "round", join: "round" }),
+    [2, 1, 0].map((c) => v.path(pathOf(by[c] ?? [], false), { stroke: "#000", strokeWidth: GAP[c] ?? 0, erase: true, strokeLinecap: "round", strokeLinejoin: "round" })),
+    v.path(pathOf(rb, false), { stroke: "#000", strokeWidth: G1, erase: true, strokeLinecap: "round", strokeLinejoin: "round" }),
   ];
 }
 
 export function streetGapPath(v: View, shrink: number): Drawing {
   return [0, 1, 2].map((c) => v.path(pathOf(STREET_LINES.filter((s) => s.c === c).map((s) => s.pts), false),
-    { stroke: "#000", weight: Math.max(0, (GAP[c] ?? 0) - shrink), erase: true, cap: "round", join: "round" }));
+    { stroke: "#000", strokeWidth: Math.max(0, (GAP[c] ?? 0) - shrink), erase: true, strokeLinecap: "round", strokeLinejoin: "round" }));
 }
 
 // Banks of the sunken greenway, hachured downward into the cut.
@@ -140,7 +140,7 @@ function greenwayInk(v: View): Drawing {
   const trail = GREENWAY_TRAIL.map(ringOf);
   return [
     v.path(pathOf(edges, true), engr(0.8, 21)),
-    v.path(pathOf(trail, false), { stroke: SEPIA, weight: 0.5, dash: [4, 2] }),
+    v.path(pathOf(trail, false), { stroke: SEPIA, strokeWidth: 0.5, strokeDasharray: [4, 2] }),
   ];
 }
 
@@ -202,15 +202,15 @@ function groundsInk(v: View): Drawing {
     (hach[w < 2 ? 0 : w < 5 ? 1 : 2] ?? []).push(["M", a[0], a[1]], ["L", b[0], b[1]]);
   }
   return [
-    hach.map((h, i) => v.path(h, { stroke: INK, weight: [0.35, 0.55, 0.8][i] ?? 0.5, cap: "round" })),
-    v.path(pathOf(parks, true), { stroke: INK, weight: 0.9, dash: [0.01, 1.9], cap: "round" }),
-    v.path(pathOf(cem, true), { stroke: INK, weight: 0.6 }),
-    v.path(crosses, { stroke: INK, weight: 0.45 }),
-    v.path(rows, { stroke: SEPIA, weight: 0.4 }),
-    v.path(pathOf(gardens, true), { stroke: SEPIA, weight: 0.5 }),
-    v.path(pathOf(pitches, true), { stroke: SEPIA, weight: 0.5 }),
-    v.path(pathOf(plays, true), { stroke: SEPIA, weight: 0.45, dash: [1.2, 1] }),
-    v.path(pathOf(paths, false), { stroke: SEPIA, weight: 0.55, dash: [2.2, 1.4] }),
+    hach.map((h, i) => v.path(h, { stroke: INK, strokeWidth: [0.35, 0.55, 0.8][i] ?? 0.5, strokeLinecap: "round" })),
+    v.path(pathOf(parks, true), { stroke: INK, strokeWidth: 0.9, strokeDasharray: [0.01, 1.9], strokeLinecap: "round" }),
+    v.path(pathOf(cem, true), { stroke: INK, strokeWidth: 0.6 }),
+    v.path(crosses, { stroke: INK, strokeWidth: 0.45 }),
+    v.path(rows, { stroke: SEPIA, strokeWidth: 0.4 }),
+    v.path(pathOf(gardens, true), { stroke: SEPIA, strokeWidth: 0.5 }),
+    v.path(pathOf(pitches, true), { stroke: SEPIA, strokeWidth: 0.5 }),
+    v.path(pathOf(plays, true), { stroke: SEPIA, strokeWidth: 0.45, strokeDasharray: [1.2, 1] }),
+    v.path(pathOf(paths, false), { stroke: SEPIA, strokeWidth: 0.55, strokeDasharray: [2.2, 1.4] }),
   ];
 }
 
@@ -233,9 +233,9 @@ function buildingsInk(v: View): Drawing {
   for (let k = -H; k < W; k += 1.35) hatch.push(["M", X0 + k, Y0], ["L", X0 + k + (Y1 - Y0), Y1]);
   return [
     v.path(fills, { fill: BLD_FILL }),
-    v.mask(v.path(fills, { fill: "#000" }), v.path(hatch, { stroke: INK, weight: 0.42 })),
-    v.path(fills, { stroke: INK, weight: 0.45 }),
-    v.path(shadow, { stroke: INK, weight: 1.0, cap: "round" }),
+    v.mask(v.path(fills, { fill: "#000" }), v.path(hatch, { stroke: INK, strokeWidth: 0.42 })),
+    v.path(fills, { stroke: INK, strokeWidth: 0.45 }),
+    v.path(shadow, { stroke: INK, strokeWidth: 1.0, strokeLinecap: "round" }),
   ];
 }
 
@@ -286,8 +286,8 @@ function treesInk(v: View): Drawing {
           spokes.push(["M", t.x, t.y], ["L", t.x + Math.cos(a) * t.r * 0.95, t.y + Math.sin(a) * t.r * 0.95]);
         }
         return [
-          v.path([...pts.map((p, j): PathCommand => (j === 0 ? ["M", p[0], p[1]] : ["L", p[0], p[1]])), ["Z"]], { fill: CROWN, stroke: INK, weight: 0.45, join: "round" }),
-          v.path(spokes, { stroke: INK, weight: 0.4 }),
+          v.path([...pts.map((p, j): PathCommand => (j === 0 ? ["M", p[0], p[1]] : ["L", p[0], p[1]])), ["Z"]], { fill: CROWN, stroke: INK, strokeWidth: 0.45, strokeLinejoin: "round" }),
+          v.path(spokes, { stroke: INK, strokeWidth: 0.4 }),
         ];
       }
       const shade: PathCommand[] = [];
@@ -302,8 +302,8 @@ function treesInk(v: View): Drawing {
         }
       }
       return [
-        v.curve(pts, true, { fill: CROWN, stroke: INK, weight: 0.5 }),
-        v.path(shade, { stroke: INK, weight: 0.4 }),
+        v.curve(pts, true, { fill: CROWN, stroke: INK, strokeWidth: 0.5 }),
+        v.path(shade, { stroke: INK, strokeWidth: 0.4 }),
       ];
     }),
   ];
@@ -312,8 +312,8 @@ function treesInk(v: View): Drawing {
 function boundaryInk(v: View): Drawing {
   const nb = NEIGHBORS.flatMap((n) => n.lines.map(ringOf));
   return [
-    v.path(pathOf(nb, false), { stroke: SEPIA, weight: 0.8, dash: [0.01, 2.6], cap: "round" }),
-    v.path(pathOf([BOUND], true), { stroke: INK, weight: 1.5, dash: [8, 2.4, 1.3, 2.4], cap: "butt" }),
+    v.path(pathOf(nb, false), { stroke: SEPIA, strokeWidth: 0.8, strokeDasharray: [0.01, 2.6], strokeLinecap: "round" }),
+    v.path(pathOf([BOUND], true), { stroke: INK, strokeWidth: 1.5, strokeDasharray: [8, 2.4, 1.3, 2.4], strokeLinecap: "butt" }),
   ];
 }
 
@@ -360,7 +360,7 @@ export function washes(v: View): Drawing {
   return v.clip(MAP_RECT, v.group({ blend: "multiply", effects: { wash: { granulate: 0.6, edges: 0.5, blotch: 0.22, bleed: 1.6 }, paper: 0.5 } },
     v.at({ translate: [1.2, 0.9] }, [
       v.polygon(BOUND, { fill: WASH.land }),
-      v.clip(BOUND, v.polygon(BOUND, { stroke: WASH.band, weight: 20, fill: "transparent", join: "round" })),
+      v.clip(BOUND, v.polygon(BOUND, { stroke: WASH.band, strokeWidth: 20, fill: "transparent", strokeLinejoin: "round" })),
       parks.map((r) => v.polygon(r, { fill: WASH.park })),
       GARDENS.map((g) => v.polygon(ringOf(g.ring), { fill: WASH.garden })),
       CEMETERY.map((c) => v.polygon(ringOf(c.ring), { fill: WASH.cemetery })),
@@ -375,10 +375,10 @@ export function washes(v: View): Drawing {
 // ── lettering ────────────────────────────────────────────────────────────────
 
 export const lettering = (size: number, o: Partial<TextOptions> = {}): TextOptions =>
-  ({ size, font: SERIF, style: "italic", fill: INK, align: "center", valign: "middle", ...o });
+  ({ fontSize: size, fontFamily: SERIF, fontStyle: "italic", fill: INK, align: "center", valign: "middle", ...o });
 
 export function textAt(v: View, s: string, x: number, y: number, angle: number, o: TextOptions): Drawing {
-  return v.at({ translate: [x, y], rotate: angle }, v.text(s, { x: 0, y: 0 }, o));
+  return v.at({ translate: [x, y], rotate: angle * (180 / Math.PI) }, v.text(s, { x: 0, y: 0 }, o));
 }
 
 export { WINDOW };

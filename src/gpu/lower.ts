@@ -231,7 +231,7 @@ export class Lowering {
     const s = n.style;
     const m = here.matrix;
     const fill = s.fill === undefined ? undefined : this.#geo.fill(n.geom, m);
-    const plain = s.brush === undefined && s.stroke !== undefined && s.weight > 0;
+    const plain = s.brush === undefined && s.stroke !== undefined && s.strokeWidth > 0;
     const stroke = plain ? this.#geo.stroke(n.geom, { style: s, m }) : undefined;
     const t = { tx: m[4], ty: m[5] };
     const mat = this.#matColor(here, s.material);
@@ -288,7 +288,9 @@ export class Lowering {
     const mode = mat === undefined ? modeOf(n.blend) : 0;
     for (const line of n.lines) {
       for (const halo of n.halo === undefined ? [false] : [true, false]) {
-        const paint = paintRec(halo && n.halo !== undefined ? n.halo.paint : n.fill, { matrix: here.matrix, colors: this.#colors });
+        const color = halo ? n.halo?.paint : n.fill;
+        if (color === undefined) continue;
+        const paint = paintRec(color, { matrix: here.matrix, colors: this.#colors });
         const quads = lineQuads(n, { line, halo, matrix: here.matrix, glyphs: this.#glyphs, visible: pad(here.visible, 2) });
         if (paint === undefined || quads.length === 0) continue;
         const box = clipBox(here.clip, quads.reduce((b, q) => union(b, q.box), EMPTY));

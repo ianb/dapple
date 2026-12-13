@@ -31,11 +31,22 @@ function all(e: El, tag: string): El[] {
   return e.tag === tag ? [e, ...kids] : kids;
 }
 
+test("SVG defaults and separate weight and slant on runs", async () => {
+  const { root } = await svgOf((v) => [
+    v.rect(0, 0, 20, 30, { stroke: "red", strokeDasharray: [0, 0], strokeDashoffset: 2 }),
+    v.text(["A", { text: "B", fontStyle: "normal" }, { text: "C", fontWeight: "bold" }], { x: 20, y: 10 }, { fontWeight: 550, fontStyle: "italic" }),
+  ]);
+  const rect = all(root, "rect")[0];
+  assert.equal(rect?.attrs["fill"], "none");
+  for (const key of ["stroke-dasharray", "stroke-dashoffset", "stroke-miterlimit"]) assert.equal(rect?.attrs[key], undefined);
+  assert.deepEqual(all(root, "tspan").map(({ attrs }) => [attrs["font-weight"], attrs["font-style"]]), [["550", "italic"], ["550", "normal"], ["bold", "italic"]]);
+});
+
 test("shapes: fills, strokes and their options, path data, and a full arc as two half arcs", async () => {
   const { root } = await svgOf((v) => [
-    v.rect(10, 10, 20, 10, { fill: "#ff0000", stroke: "rgba(0,0,255,0.5)", weight: 2, cap: "round", join: "bevel", dash: [3, 1] }),
+    v.rect(10, 10, 20, 10, { fill: "#ff0000", stroke: "rgba(0,0,255,0.5)", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "bevel", strokeDasharray: [3, 1] }),
     v.path([["M", 0, 0], ["Q", 5, 5, 10, 0], ["Z"]], { fill: "#00ff00" }),
-    v.arc(50, 50, 10, 0, Math.PI * 2, { stroke: "#000", weight: 1 }),
+    v.arc(50, 50, 10, 0, 360, { stroke: "#000", strokeWidth: 1 }),
   ]);
   const rect = all(root, "rect")[0];
   assert.deepEqual(rect?.attrs, { x: "10", y: "10", width: "20", height: "10", fill: "#ff0000", stroke: "#0000ff", "stroke-opacity": "0.5", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "bevel", "stroke-dasharray": "3 1" });
@@ -52,7 +63,7 @@ test("SVG output reads back as the recorded geometry, including clip data and ti
   const data = "M.00002 .00003a.00004 .00003 35 11.00001-.00004s1 2 3 4T5 6z";
   const { root } = await svgOf((v) => [
     v.clip(data, v.path(data, { fill: "red" })),
-    v.arc(50, 50, 10, 0, Math.PI * 2, { stroke: "black" }),
+    v.arc(50, 50, 10, 0, 360, { stroke: "black" }),
   ]);
   const paths = all(root, "path").map((p) => p.attrs["d"] ?? "");
   assert.equal(paths.length, 3);
@@ -112,7 +123,7 @@ test("a placement's multiply then tint is one sRGB color matrix, alpha kept", as
 });
 
 test("text keeps its recorded per-character positions and baselines; a halo is a round-joined stroke under the fill", async () => {
-  const { root } = await svgOf((v) => v.text("Hi", { x: 10, y: 20 }, { size: 12, fill: "#000", halo: "#fff", style: "bold" }));
+  const { root } = await svgOf((v) => v.text("Hi", { x: 10, y: 20 }, { fontSize: 12, fill: "#000", halo: "#fff", fontWeight: "bold" }));
   const text = all(root, "text")[0];
   assert.equal(text?.attrs["paint-order"], "stroke");
   assert.equal(text?.attrs["stroke-linejoin"], "round");
@@ -124,8 +135,8 @@ test("text keeps its recorded per-character positions and baselines; a halo is a
 
 test("what SVG cannot draw is skipped, once per kind, and said", async () => {
   const { root, skipped } = await svgOf((v) => [
-    v.line(0, 0, 50, 50, { stroke: "#000", weight: 3, brush: "ink" }),
-    v.line(0, 50, 50, 0, { stroke: "#000", weight: 3, brush: "ink" }),
+    v.line(0, 0, 50, 50, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
+    v.line(0, 50, 50, 0, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
     v.rect(0, 0, 10, 10, { fill: "#000", erase: true }),
   ]);
   assert.equal(all(root, "path").length + all(root, "polyline").length + all(root, "rect").length, 0);
@@ -135,7 +146,7 @@ test("what SVG cannot draw is skipped, once per kind, and said", async () => {
 });
 
 test("serialization escapes text and attributes and gives the same bytes for the same scene", async () => {
-  const draw = (v: View): Drawing => v.text("a < b & \"c\"", { x: 5, y: 20 }, { size: 10, fill: "#000", name: 'x"y' });
+  const draw = (v: View): Drawing => v.text("a < b & \"c\"", { x: 5, y: 20 }, { fontSize: 10, fill: "#000", name: 'x"y' });
   const a = await svgOf(draw);
   const b = await svgOf(draw);
   assert.equal(a.text, b.text);
@@ -181,7 +192,7 @@ test("placements snap to whole device pixels at the run's ratio; text styles are
       const p = v.picture({ key: "dot", width: 4, height: 4 }, () => v.rect(0, 0, 4, 4, { fill: "#000" }));
       return [
         v.place(p, 10.4, 20),
-        v.text("a", { x: 0, y: 10 }, { size: 10, fill: "#000" }),
+        v.text("a", { x: 0, y: 10 }, { fontSize: 10, fill: "#000" }),
         v.rect(0, 0, 10, 10, { fill: v.linearGradient(5, 5, 5, 5, [[0, "#ff0000"], [1, "#0000ff"]]) }),
       ];
     },
@@ -189,7 +200,7 @@ test("placements snap to whole device pixels at the run's ratio; text styles are
   );
   assert.equal(all(root, "use")[0]?.attrs["transform"], "translate(10.5 20)");
   const text = all(root, "text")[0];
-  assert.equal(text?.attrs["font-weight"], "normal");
+  assert.equal(text?.attrs["font-weight"], "400");
   assert.equal(text?.attrs["font-style"], "normal");
   assert.equal(all(root, "rect").find((r) => r.attrs["width"] === "10")?.attrs["fill"], "#0000ff");
 });

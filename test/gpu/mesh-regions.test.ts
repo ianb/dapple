@@ -39,7 +39,7 @@ test("a spatial query keeps interleaved paint order, spill, unbounded entries an
     v.rect(9000, 0, 4, 4, { fill: "#eee" }),
     v.at({ translate: [-4, 0] }, v.rect(0, 0, 8, 4, { fill: "#e00" })),
     v.circle(5000, 0, 2, { fill: "#f00" }),
-    v.line(2, 0, 2, 4, { stroke: "#0e0", weight: 8 }),
+    v.line(2, 0, 2, 4, { stroke: "#0e0", strokeWidth: 8 }),
     v.circle(-5000, 0, 2, { fill: "#00e" }),
   ]);
   for (const step of [8, 32, 128]) {

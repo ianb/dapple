@@ -55,7 +55,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   if (Math.abs(drift) > 0.02) v.warn("energy", `energy is ${(drift * 100).toFixed(1)}% off its start`);
   return [
     v.background("#f4efe2"),
-    v.line(10, FLOOR, 190, FLOOR, { stroke: "#1d2a44", weight: 2 }),
+    v.line(10, FLOOR, 190, FLOOR, { stroke: "#1d2a44", strokeWidth: 2 }),
     v.circle(100, model.y, RADIUS, { fill: "#b0563a" }),
   ];
 }

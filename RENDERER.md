@@ -44,7 +44,7 @@ lands on. The scene starts with one target, the canvas.
 the style's blend. A brushed stroke's blend is the style's `blend` when the
 style sets one, `"normal"` included; otherwise the brush preset's (`marker`
 multiplies). `erase` removes target alpha by the shape's coverage times its
-paint's alpha. `weight: 0` draws no stroke. A color the runtime cannot parse
+paint's alpha. `strokeWidth: 0` draws no stroke. A color the runtime cannot parse
 is an error at the call. `smudge` and `wet` read the target as it is when the
 stroke starts (and, for `smudge`, as it changes along the stroke). Near an
 edge of the target, the pickup patch moves inside the target. `smudge` and
@@ -75,7 +75,7 @@ smudges inside act on the target within the clip.
 
 This follows CSS (`filter`, `clip-path`, `opacity`, `mix-blend-mode`). A
 group's layer covers its content's bounds grown by every effect's reach
-(three blur radii, glow blur, shadow offset plus blur, wash bleed). Nothing is
+(three Gaussian standard deviations, glow blur, shadow offset plus blur, wash bleed). Nothing is
 cut except by the canvas edge.
 
 **R6, mask.** The children draw into a new layer and the mask art into
@@ -134,10 +134,10 @@ or not.
 - **Outside a lit group,** `material` is ignored silently, and a `light`
   warns in testing mode. `place(…, { material })` supplies a material to the
   picture's shapes that have none.
-- **Conventions.** Angles are radians from +x, clockwise (y down), as `arc`.
+- **Conventions.** Angles are degrees from +x, clockwise (y down), as `arc`.
   A point or spot light's `height` is its distance above the picture plane; a
   directional light's `height` is an elevation slope (height ÷ 100). Spot
-  cones accept up to π.
+  cones accept up to 180°.
 - Lighting happens before the group's effects (R5).
 
 **R9, paper.** `paper(settings, children)` sets the paper for every brushed

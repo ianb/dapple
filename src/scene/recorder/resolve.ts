@@ -146,10 +146,10 @@ export class Resolver {
       return (a.picture === undefined ? all : [a.picture, ...all]).join(" > ");
     };
     const stack = this.#site(n)?.stack;
-    // Two radii in a picture body: a turned placement draws the body's blur on the canonical path and lowers it under the turn on the exact one.
+    // Two standard deviations in a picture body: a turned placement draws the body's blur on the canonical path and lowers it under the turn on the exact one.
     const twoRadii = a.effects.blur !== undefined && roundBlur(a.effects.blur) === undefined;
     if (twoRadii && a.picture !== undefined) {
-      const refused = new SketchUsageError({ detail: `${a.call}: a blur with two radii cannot be inside a picture (${names()}): a placement may turn it; blur the placed picture with a group instead` });
+      const refused = new SketchUsageError({ detail: `${a.call}: a blur with two standard deviations cannot be inside a picture (${names()}): a placement may turn it; blur the placed picture with a group instead` });
       if (stack !== undefined) refused.stack = [`${refused.name}: ${refused.message}`, ...stack.split("\n").slice(1)].join("\n");
       throw refused;
     }

@@ -126,7 +126,7 @@ function drawBar(v: View, i: number, model: DeepReadonly<Model>): Drawing {
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   // The words and the floor never change: a picture records them once.
   const still = v.picture({ key: "still" }, () => [
-    v.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { size: 13, align: "center", valign: "middle", fill: "#5a5040" }),
+    v.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { fontSize: 13, align: "center", valign: "middle", fill: "#5a5040" }),
     v.rect(0, FLOOR, 400, 30, { fill: "#6b4a2b" }),
   ]);
   return [

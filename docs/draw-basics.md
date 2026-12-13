@@ -8,7 +8,7 @@ Covers `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `
 ```ts
 import type { DeepReadonly, Drawing, RootDrawing, Style, View } from "@ianb/dapple";
 
-const RING: Style = { stroke: "#f8fafc", weight: 2 };
+const RING: Style = { stroke: "#f8fafc", strokeWidth: 2 };
 
 function drawPlanet(v: View, planet: DeepReadonly<Planet>, selected: boolean): Drawing {
   return [

@@ -3,7 +3,7 @@
 // probe of many points (probe.ts) visits only the points near each part
 // and a click tests its one point as before. Hit areas follow what the
 // renderer draws (lower.ts): a fill by nonzero winding, a plain stroke by the
-// renderer's own stroke rings, a brushed stroke by a band of weight / 2
+// renderer's own stroke rings, a brushed stroke by a band of strokeWidth / 2
 // without wobble, text and a pixels placement by their boxes, a background by
 // the box where its placement (or the root) set it. With a pad, each grows by
 // that many canvas pixels.
@@ -162,10 +162,10 @@ class Gate implements Part {
   readonly #reach: number;
   #outline: Box | undefined;
 
-  /** `pad` and `band` (a brushed stroke's half width) in local units: the box is grown by the farthest a stroke reaches (a plain miter at its limit reaches `miterLimit / 2` weights, a brushed stroke up to 5) and by `pad`. */
+  /** `pad` and `band` (a brushed stroke's half width) in local units: the box is grown by the farthest a stroke reaches (a plain miter at its limit reaches `strokeMiterlimit / 2` stroke widths, a brushed stroke up to 5) and by `pad`. */
   constructor(n: ShapeNode, a: { s: Scope; pad: number; band: number }) {
     const st = n.style;
-    const stroke = st.brush === undefined ? Math.max(1, st.miterLimit / 2) * st.weight : Math.max(5 * st.weight, a.band);
+    const stroke = st.brush === undefined ? Math.max(1, st.strokeMiterlimit / 2) * st.strokeWidth : Math.max(5 * st.strokeWidth, a.band);
     [this.#s, this.#geom, this.#reach] = [a.s, n.geom, a.pad + (st.stroke === undefined ? 0 : stroke)];
   }
 
@@ -258,10 +258,10 @@ class Segment implements Part {
 }
 
 /** A brushed stroke's band as one part per segment, measured on the canvas: the renderer keeps the tip round and scales its width by √|det| (RENDERER.md, "Coordinate spaces"). */
-function bandParts(polys: readonly Poly[], a: { s: Scope; weight: number }): Part[] {
+function bandParts(polys: readonly Poly[], a: { s: Scope; strokeWidth: number }): Part[] {
   const { s } = a;
   const [ma, mb, mc, md] = s.matrix;
-  const r = (a.weight / 2) * Math.sqrt(Math.abs(ma * md - mb * mc)) + s.pad;
+  const r = (a.strokeWidth / 2) * Math.sqrt(Math.abs(ma * md - mb * mc)) + s.pad;
   return polys.flatMap((poly) => {
     const pts: number[] = [];
     for (let i = 0; i + 1 < poly.pts.length; i += 2) pts.push(...apply(s.matrix, [poly.pts[i] ?? 0, poly.pts[i + 1] ?? 0]));
@@ -294,15 +294,15 @@ export function shapeLeaf(n: ShapeNode, s: Scope): void {
   const det = Math.abs(ma * md - mb * mc);
   const toLocal = most / det;
   const pad = scaled(s.pad, toLocal);
-  const band = st.brush === undefined ? 0 : scaled((st.weight / 2) * Math.sqrt(det), toLocal);
+  const band = st.brush === undefined ? 0 : scaled((st.strokeWidth / 2) * Math.sqrt(det), toLocal);
   const gate = new Gate(n, { s, pad, band });
   // Nothing is built for a shape no open point is near (a click's usual case).
   if (!someNear(gate, s)) return;
   let polys: Poly[] | undefined;
   const flat = (): Poly[] => (polys ??= polylines(n.geom, most));
   if (st.fill !== undefined) claimParts([new Fill(n.geom, { s, gate, flat })], { s, gate });
-  if (st.stroke === undefined || st.weight <= 0 || !someNear(gate, s)) return;
-  const parts = st.brush === undefined ? plainStrokeRings(flat(), { style: st, scale: most }).map((r) => new Ring(r, s)) : bandParts(flat(), { s, weight: st.weight });
+  if (st.stroke === undefined || st.strokeWidth <= 0 || !someNear(gate, s)) return;
+  const parts = st.brush === undefined ? plainStrokeRings(flat(), { style: st, scale: most }).map((r) => new Ring(r, s)) : bandParts(flat(), { s, strokeWidth: st.strokeWidth });
   claimParts(parts, { s, gate });
 }
 

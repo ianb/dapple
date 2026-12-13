@@ -12,7 +12,7 @@ import { rafState } from "../../fake-dom.js";
 const EMPTY: Scene = { width: 10, height: 10, children: [] };
 
 // Text is never measured here: only the voices are under test.
-const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, size: 0, overflow: false }) };
+const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, fontSize: 0, overflow: false }) };
 
 // A new voice every third tick, declared one frame ahead of its start.
 const module: PlaygroundModule = {

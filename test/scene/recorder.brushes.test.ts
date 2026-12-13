@@ -47,12 +47,15 @@ test("smudge and wet: no effects (R2), no blend or erase; wet needs a solid colo
   assert.throws(() => record((v) => v.line(0, 0, 1, 1, { stroke: "#000", brush: "nib" })), usage(/unknown brush "nib"/));
 });
 
-test("a brushed stroke cannot be dashed: the error says to draw each dash as its own line or curve; bad dash lists are refused as today", () => {
+test("a brushed stroke cannot be dashed: the error says to draw each dash as its own line or curve; an all-zero pattern is solid", () => {
   const rec = new SceneRecorder({ width: 40, height: 40 });
-  assert.throws(() => rec.record((v) => v.line(0, 0, 30, 30, { stroke: "#000", brush: "pencil", dash: [4, 2] })), usage(/line: style\.dash works on plain strokes; a brushed stroke cannot be dashed, so draw each dash as its own line or curve with the brush/));
-  assert.throws(() => rec.record((v) => v.line(0, 0, 30, 30, { stroke: "#000", dash: [0, 0] })), usage(/style\.dash must be lengths ≥ 0, at least one over 0/));
-  const scene = rec.record((v) => v.line(0, 0, 30, 30, { stroke: "#000", dash: [4, 2] })).scene;
-  assert.deepEqual(shapes(scene.children)[0]?.style.dash, [4, 2]);
+  assert.throws(() => rec.record((v) => v.line(0, 0, 30, 30, { stroke: "#000", brush: "pencil", strokeDasharray: [4, 2] })), usage(/line: style\.strokeDasharray works on plain strokes; a brushed stroke cannot be dashed, so draw each dash as its own line or curve with the brush/));
+  assert.throws(() => rec.record((v) => v.line(0, 0, 30, 30, { stroke: "#000", strokeDasharray: [0, -1] })), usage(/style\.strokeDasharray must be a nonempty list of lengths ≥ 0/));
+  const [solid] = record((v) => v.line(0, 0, 30, 30, { stroke: "#000", strokeDasharray: [0, 0], strokeDashoffset: 3 }));
+  assert.equal(solid?.style.strokeDasharray, undefined);
+  assert.equal(solid?.style.strokeMiterlimit, 4);
+  const scene = rec.record((v) => v.line(0, 0, 30, 30, { stroke: "#000", strokeDasharray: [4, 2] })).scene;
+  assert.deepEqual(shapes(scene.children)[0]?.style.strokeDasharray, [4, 2]);
 });
 
 test("paper applies to the drawing it holds, through at and group; the innermost scope wins (R9, draft 2.11)", () => {
@@ -94,9 +97,9 @@ before(async () => {
 test("text is measured at the call with today's numbers, inside a picture against the picture's box", (t) => {
   if (text === undefined) return t.skip("no text measurer");
   const rec = new SceneRecorder({ width: 200, height: 100 }, { text });
-  const cases: [string, { x: number; y: number; w?: number }, { size?: number; align?: "center"; keepInside?: boolean }][] = [
+  const cases: [string, { x: number; y: number; w?: number }, { fontSize?: number; align?: "center"; keepInside?: boolean }][] = [
     ["Hello", { x: 10, y: 10 }, {}],
-    ["Two words wrap", { x: 10, y: 40, w: 50 }, { size: 14 }],
+    ["Two words wrap", { x: 10, y: 40, w: 50 }, { fontSize: 14 }],
     ["Off the edge", { x: 195, y: 50 }, { keepInside: true }],
   ];
   const got: unknown[] = [];
@@ -104,7 +107,7 @@ test("text is measured at the call with today's numbers, inside a picture agains
   let inside: { x: number } = { x: 0 };
   const scene = rec.record((v) => {
     for (const [s, box, o] of cases) got.push(v.textBounds(s, box, o));
-    width = v.textWidth("Hello", { size: 20 });
+    width = v.textWidth("Hello", { fontSize: 20 });
     v.picture({ key: "label", width: 60, height: 20 }, () => {
       inside = v.textBounds("Off the edge", { x: 55, y: 0 }, { keepInside: true });
       return null;
@@ -113,9 +116,9 @@ test("text is measured at the call with today's numbers, inside a picture agains
   }).scene;
   // The Skia painter's numbers for the same calls, recorded before it was deleted.
   assert.deepEqual(got, [
-    { x: 10, y: 10, w: 27.345703125, h: 15, lines: 1, size: 12, overflow: false },
-    { x: 10, y: 40, w: 37.3447265625, h: 52.5, lines: 3, size: 14, overflow: false },
-    { x: 130.169921875, y: 50, w: 65.830078125, h: 15, lines: 1, size: 12, overflow: false },
+    { x: 10, y: 10, w: 27.345703125, h: 15, lines: 1, fontSize: 12, overflow: false },
+    { x: 10, y: 40, w: 37.3447265625, h: 52.5, lines: 3, fontSize: 14, overflow: false },
+    { x: 130.169921875, y: 50, w: 65.830078125, h: 15, lines: 1, fontSize: 12, overflow: false },
   ]);
   assert.equal(width, 45.576171875);
   assert.ok(inside.x < 55 - 20, `keepInside keeps the text inside the picture's 60 px box (x ${inside.x})`);
@@ -126,14 +129,14 @@ test("text is measured at the call with today's numbers, inside a picture agains
   assert.throws(() => new SceneRecorder({ width: 10, height: 10 }).record((v) => v.text("x", { x: 0, y: 0 })), (e: unknown) => e instanceof UnsupportedCallError && e.call === "v.text");
 });
 
-test("ink takes opacityByPressure in 0..1; bristle refuses it; a fading ink stroke refuses cap, join and miterLimit", () => {
+test("ink takes opacityByPressure in 0..1; bristle refuses it; a fading ink stroke refuses strokeLinecap, strokeLinejoin and strokeMiterlimit", () => {
   const [fading] = record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "ink", opacityByPressure: 1 } }));
   assert.equal(fading?.style.brush?.brush.kind === "ink" ? fading.style.brush.brush.opacityByPressure : undefined, 1);
   assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "bristle", opacityByPressure: 1 } })), usage(/opacityByPressure" does not apply to a bristle brush \(fields: opacity, grain, blend, bristles/));
   assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "ink", opacityByPressure: 1.5 } })), usage(/brush opacityByPressure must be a number in 0\.\.1, got 1\.5/));
-  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: { preset: "ink", opacityByPressure: 1 } })), usage(/a fading ink stroke has round ends and corners; drop cap/));
-  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", join: "bevel", miterLimit: 2, brush: { preset: "marker", opacityByPressure: 0.5 } })), usage(/drop join\/miterLimit/));
-  assert.equal(record((v) => v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: { preset: "ink" } })).length, 1, "the same style without the fade is accepted");
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", strokeLinecap: "butt", brush: { preset: "ink", opacityByPressure: 1 } })), usage(/a fading ink stroke has round ends and corners; drop strokeLinecap/));
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", strokeLinejoin: "bevel", strokeMiterlimit: 2, brush: { preset: "marker", opacityByPressure: 0.5 } })), usage(/drop strokeLinejoin\/strokeMiterlimit/));
+  assert.equal(record((v) => v.line(0, 0, 10, 0, { stroke: "#000", strokeLinecap: "butt", brush: { preset: "ink" } })).length, 1, "the same style without the fade is accepted");
 });
 
 test("a paint medium is one of three; pickup needs one", () => {
@@ -146,7 +149,7 @@ test("a paint medium is one of three; pickup needs one", () => {
 test("a whole brush object changed after a call does not change the stroke already recorded", () => {
   const ink = { kind: "ink" as const, opacity: 1, grain: 0, thinning: 0, opacityByPressure: 0 };
   const [first, second] = record((v) => {
-    const a = v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: ink });
+    const a = v.line(0, 0, 10, 0, { stroke: "#000", strokeLinecap: "butt", brush: ink });
     ink.opacityByPressure = 1;
     return [a, v.line(0, 5, 10, 5, { stroke: "#000", brush: ink })];
   });

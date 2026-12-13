@@ -2,6 +2,7 @@
 // hatching, paper, in that order (shader-painterly.ts). Their patterns live in
 // the coordinates where the group is called, so `toLocal` maps device pixels
 // back to them; the paper is the scope's at the end of the group's body (R9).
+import { radians } from "../core/angles.js";
 import type { Effects } from "../core/tea.js";
 import type { ColorParser, Rgba } from "../scene/colors.js";
 import { det } from "../scene/mat.js";
@@ -48,7 +49,7 @@ export function painterlyPlanOf(effects: Effects, a: { scale: Sigma; toLocal: Ma
     wash: wash === undefined ? undefined : { granulate: wash.granulate ?? 0.5, edges: wash.edges ?? 0.5, blotch: wash.blotch ?? 0.4, bleed: wash.bleed ?? 0, sigma: times(a.scale, 2), wide: times(a.scale, WIDE) },
     hatching: hatching === undefined ? undefined : {
       amount: hatching.amount,
-      angle: hatching.angle ?? Math.PI / 4,
+      angle: radians(hatching.angle ?? 45),
       spacing: hatching.spacing ?? HATCH_SPACING,
       color: hatching.color === undefined ? undefined : a.colors(hatching.color),
       sigma: times(a.scale, 0.8 * (hatching.spacing ?? HATCH_SPACING)),

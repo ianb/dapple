@@ -60,9 +60,9 @@ function shown(model: ControlModel): string {
   }
 }
 
-const FIELD: Style = { fill: "#ffffff", stroke: "#767676", weight: 1 };
+const FIELD: Style = { fill: "#ffffff", stroke: "#767676", strokeWidth: 1 };
 const BUTTON: Style = { ...FIELD, fill: "#efefef" };
-const MARK: Style = { stroke: "#222222", weight: 1.75 };
+const MARK: Style = { stroke: "#222222", strokeWidth: 1.75 };
 
 /** A stand-in per control, in call order. */
 export function drawStandIns(v: View, controls: readonly ControlPlacement[]): Drawing {
@@ -70,10 +70,10 @@ export function drawStandIns(v: View, controls: readonly ControlPlacement[]): Dr
 }
 
 /** A slider (a `number` param without `control: "field"`): track, thumb at the value, and the value. */
-function drawSlider(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "number" }>; h: number; size: number }): Drawing {
-  const { box, model, h, size } = a;
+function drawSlider(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "number" }>; h: number; fontSize: number }): Drawing {
+  const { box, model, h, fontSize } = a;
   const value = String(model.value);
-  const right = box.x + box.w - 6 - v.textWidth(value, { size }) - 8;
+  const right = box.x + box.w - 6 - v.textWidth(value, { fontSize }) - 8;
   const x0 = box.x + 6;
   const cy = box.y + h / 2;
   const span = model.max > model.min ? (model.value - model.min) / (model.max - model.min) : 0;
@@ -81,22 +81,22 @@ function drawSlider(v: View, a: { box: Readonly<ControlBox>; model: Extract<Cont
   return [
     v.roundRect(x0, cy - 2, Math.max(0, right - x0), 4, 2, { fill: "#d0d0d0" }),
     v.roundRect(x0, cy - 2, tx - x0, 4, 2, { fill: "#767676" }),
-    v.circle(tx, cy, Math.max(3, Math.min(7, h / 2 - 2)), { fill: "#ffffff", stroke: "#767676", weight: 1 }),
-    v.text(value, { x: box.x + box.w - 6, y: cy }, { align: "right", valign: "middle", size, fill: "#111111" }),
+    v.circle(tx, cy, Math.max(3, Math.min(7, h / 2 - 2)), { fill: "#ffffff", stroke: "#767676", strokeWidth: 1 }),
+    v.text(value, { x: box.x + box.w - 6, y: cy }, { align: "right", valign: "middle", fontSize, fill: "#111111" }),
   ];
 }
 
-const PRESSED: Style = { fill: "#c7d2fe", stroke: "#818cf8", weight: 1 };
+const PRESSED: Style = { fill: "#c7d2fe", stroke: "#818cf8", strokeWidth: 1 };
 
 /**
  * A select's toggle buttons filling the box, as figure.css lays them out: gaps
  * of a quarter em, each button its text plus half an em a side, then an equal
  * share of what is left. The value's button is pressed.
  */
-function drawChoices(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "select" }>; h: number; size: number }): Drawing {
-  const { box, model, h, size } = a;
-  const gap = size / 4;
-  const natural = model.options.map((option) => v.textWidth(option, { size }) + size);
+function drawChoices(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "select" }>; h: number; fontSize: number }): Drawing {
+  const { box, model, h, fontSize } = a;
+  const gap = fontSize / 4;
+  const natural = model.options.map((option) => v.textWidth(option, { fontSize }) + fontSize);
   const spare = Math.max(0, box.w - gap * (natural.length - 1) - natural.reduce((sum, w) => sum + w, 0)) / natural.length;
   const out: Drawing[] = [];
   let x = box.x;
@@ -104,7 +104,7 @@ function drawChoices(v: View, a: { box: Readonly<ControlBox>; model: Extract<Con
     const w = (natural[i] ?? 0) + spare;
     const pressed = option === model.value;
     out.push(v.roundRect(x + 0.5, box.y + 0.5, w - 1, h - 1, 3, pressed ? PRESSED : FIELD));
-    out.push(v.text(option, { x, y: box.y, w, h }, { align: "center", valign: "middle", fit: true, size, style: box.bold === true ? "bold" : "normal", fill: "#111111" }));
+    out.push(v.text(option, { x, y: box.y, w, h }, { align: "center", valign: "middle", fit: true, fontSize, fontWeight: box.bold === true ? "bold" : 400, fill: "#111111" }));
     x += w + gap;
   }
   return out;
@@ -114,7 +114,7 @@ function drawChoices(v: View, a: { box: Readonly<ControlBox>; model: Extract<Con
 function drawStandIn(v: View, c: ControlPlacement): Drawing {
   const { box, model } = c;
   const h = box.h ?? NATURAL_HEIGHT;
-  const size = box.size ?? DEFAULT_SIZE;
+  const fontSize = box.fontSize ?? DEFAULT_SIZE;
   if (model.kind === "boolean") {
     const side = Math.min(h, 16);
     const x = box.x + 1;
@@ -124,8 +124,8 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
       model.value && v.path([["M", x + side * 0.22, y + side * 0.52], ["L", x + side * 0.42, y + side * 0.72], ["L", x + side * 0.78, y + side * 0.28]], MARK),
     ];
   }
-  if (model.kind === "number" && model.control === "slider") return drawSlider(v, { box, model, h, size });
-  if (model.kind === "select") return drawChoices(v, { box, model, h, size });
+  if (model.kind === "number" && model.control === "slider") return drawSlider(v, { box, model, h, fontSize });
+  if (model.kind === "select") return drawChoices(v, { box, model, h, fontSize });
   const button = model.kind === "trigger";
   const field = v.roundRect(box.x + 0.5, box.y + 0.5, box.w - 1, h - 1, 3, button ? BUTTON : FIELD);
   // A button shows its label as its text; a field or select shows its value.
@@ -139,8 +139,8 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
     valign: lines ? "top" : "middle",
     wrap: lines,
     fit: true,
-    size,
-    style: box.bold === true ? "bold" : "normal",
+    fontSize,
+    fontWeight: box.bold === true ? "bold" : 400,
     fill: placeholder ? "#767676" : "#111111",
   });
   return [field, label];

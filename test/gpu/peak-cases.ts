@@ -15,13 +15,13 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 function marks(v: View): Drawing {
   const out: Drawing[] = [];
   out.push(v.background("#f4efe6"));
-  out.push(v.line(10, 10, 150, 20, { stroke: "rgba(20,40,90,0.6)", weight: 6, brush: "ink" }));
-  out.push(v.line(10, 30, 150, 40, { stroke: "#b03a2e", weight: 8, brush: "pencil" }));
-  out.push(v.line(10, 50, 150, 60, { stroke: "#2a9d8f", weight: 10, brush: "chalk", blend: "multiply" }));
-  out.push(v.line(10, 70, 150, 80, { stroke: "#264653", weight: 12, brush: "bristle" }));
-  out.push(v.line(10, 90, 150, 100, { stroke: "#e9c46a", weight: 14, brush: "airbrush", blend: "screen" }));
-  out.push(v.group({ opacity: 0.5 }, v.clip([[50, 30], [110, 30], [110, 90], [50, 90]], v.line(40, 40, 120, 90, { stroke: "#000", weight: 9, brush: "marker" }))));
-  const tile = v.picture({ key: "tile", width: 40, height: 40 }, () => v.line(4, 4, 36, 36, { stroke: "#7a4", weight: 5, brush: "pencil" }));
+  out.push(v.line(10, 10, 150, 20, { stroke: "rgba(20,40,90,0.6)", strokeWidth: 6, brush: "ink" }));
+  out.push(v.line(10, 30, 150, 40, { stroke: "#b03a2e", strokeWidth: 8, brush: "pencil" }));
+  out.push(v.line(10, 50, 150, 60, { stroke: "#2a9d8f", strokeWidth: 10, brush: "chalk", blend: "multiply" }));
+  out.push(v.line(10, 70, 150, 80, { stroke: "#264653", strokeWidth: 12, brush: "bristle" }));
+  out.push(v.line(10, 90, 150, 100, { stroke: "#e9c46a", strokeWidth: 14, brush: "airbrush", blend: "screen" }));
+  out.push(v.group({ opacity: 0.5 }, v.clip([[50, 30], [110, 30], [110, 90], [50, 90]], v.line(40, 40, 120, 90, { stroke: "#000", strokeWidth: 9, brush: "marker" }))));
+  const tile = v.picture({ key: "tile", width: 40, height: 40 }, () => v.line(4, 4, 36, 36, { stroke: "#7a4", strokeWidth: 5, brush: "pencil" }));
   out.push(v.place(tile, 110, 70));
   return out;
 }
@@ -50,10 +50,10 @@ export async function peakVariantSameBytes(handle: GpuHandle): Promise<void> {
 export async function peaksMeasured(handle: GpuHandle): Promise<void> {
   const scene = new SceneRecorder({ width: 80, height: 60 }).record((v) => {
     return [
-      v.line(5, 10, 70, 10, { stroke: "#000", weight: 6, brush: "marker" }),
-      v.line(5, 25, 70, 25, { stroke: "rgba(0,0,0,0.5)", weight: 6, brush: "ink" }),
-      v.group({ opacity: 0.25 }, v.group({ opacity: 0.5 }, v.line(5, 40, 70, 40, { stroke: "#000", weight: 6, brush: "ink" }))),
-      v.line(5, 50, 70, 50, { stroke: "#000", weight: 6, brush: "ink", erase: true }),
+      v.line(5, 10, 70, 10, { stroke: "#000", strokeWidth: 6, brush: "marker" }),
+      v.line(5, 25, 70, 25, { stroke: "rgba(0,0,0,0.5)", strokeWidth: 6, brush: "ink" }),
+      v.group({ opacity: 0.25 }, v.group({ opacity: 0.5 }, v.line(5, 40, 70, 40, { stroke: "#000", strokeWidth: 6, brush: "ink" }))),
+      v.line(5, 50, 70, 50, { stroke: "#000", strokeWidth: 6, brush: "ink", erase: true }),
     ];
   }).scene;
   const { peaks } = await renderWith(handle, { scene, peaks: true });
@@ -69,7 +69,7 @@ export async function keptPictureFaint(handle: GpuHandle): Promise<void> {
   const recorder = new SceneRecorder({ width: 80, height: 60 });
   const frame = (opacity: number): Scene =>
     recorder.record((v) => {
-      const sign = v.picture({ key: "sign", width: 60, height: 20 }, () => v.line(4, 10, 56, 10, { stroke: "#000", weight: 4, brush: "ink" }));
+      const sign = v.picture({ key: "sign", width: 60, height: 20 }, () => v.line(4, 10, 56, 10, { stroke: "#000", strokeWidth: 4, brush: "ink" }));
       return v.place(sign, 10, 20, { opacity });
     }).scene;
   const renderer = new GpuRenderer(handle, { peaks: true });
@@ -93,8 +93,8 @@ export async function measuredTileFaint(handle: GpuHandle): Promise<void> {
   const recorder = new SceneRecorder({ width: 80, height: 60 });
   const frame = (opacity: number): Scene =>
     recorder.record((v) => [
-      v.line(4, 50, 70, 50, { stroke: "#000", weight: 4, brush: "ink" }),
-      v.place(v.picture({ key: "sign", width: 60, height: 20 }, () => v.line(4, 10, 56, 10, { stroke: "#000", weight: 4, brush: "ink", name: "sign-ink" })), 10, 20, { opacity }),
+      v.line(4, 50, 70, 50, { stroke: "#000", strokeWidth: 4, brush: "ink" }),
+      v.place(v.picture({ key: "sign", width: 60, height: 20 }, () => v.line(4, 10, 56, 10, { stroke: "#000", strokeWidth: 4, brush: "ink", name: "sign-ink" })), 10, 20, { opacity }),
     ]).scene;
   const renderer = new GpuRenderer(handle, { peaks: true });
   const drawn = (): number => renderer.stats.tilesDrawn;

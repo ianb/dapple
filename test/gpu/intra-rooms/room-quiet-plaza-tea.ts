@@ -28,23 +28,23 @@ function fountain(v: View, x: number, depth: number): Drawing {
   }
   for (let i = 0; i < 4; i++) out.push(blob(v, ellipsePts(px - bw - 20 + i * 70 + hash(i, 0, 2030) * 30, py + 6 + i * 2, 5, 2.5, 8), { fill: i % 2 === 0 ? "#c83a2a" : "#d8b03a", seed: 2031 + i, line: 1, amp: 0.2 }));
   // A crack, taped.
-  out.push(stroke(v, [[px + 30, py - m(0.36)], [px + 40, py - m(0.25)], [px + 34, py - m(0.14)], [px + 46, py - 4]], { seed: 2011, weight: 1.4 }));
-  out.push(v.at({ translate: [px + 38, py - m(0.22)], rotate: 0.4 }, v.rect(-12, -4, 24, 8, { fill: "rgba(230,220,180,0.85)" })));
+  out.push(stroke(v, [[px + 30, py - m(0.36)], [px + 40, py - m(0.25)], [px + 34, py - m(0.14)], [px + 46, py - 4]], { seed: 2011, strokeWidth: 1.4 }));
+  out.push(v.at({ translate: [px + 38, py - m(0.22)], rotate: 0.4 * (180 / Math.PI) }, v.rect(-12, -4, 24, 8, { fill: "rgba(230,220,180,0.85)" })));
   // Pedestal, upper bowl, finial.
   out.push(blob(v, [[px - 16, py - m(0.46)], [px + 16, py - m(0.46)], [px + 11, py - m(1.0)], [px - 11, py - m(1.0)]], { fill: STONE, light: "#d8ccb8", dark: "#7a6e60", seed: 2012, line: 2.2, shadeSide: "right" }));
   const ub = m(0.42);
   out.push(blob(v, [[px - 14, py - m(0.98)], [px + 14, py - m(0.98)], [px + ub, py - m(1.16)], [px + ub + 4, py - m(1.22)], [px - ub - 4, py - m(1.22)], [px - ub, py - m(1.16)]], { fill: STONE, light: "#d8ccb8", dark: "#7a6e60", seed: 2013, line: 2.2 }));
   // Old water stains and limescale where the water used to spill.
-  for (const dx of [-ub + 6, -ub * 0.4, ub * 0.5, ub - 6]) out.push(stroke(v, [[px + dx, py - m(1.16)], [px + dx * 0.9, py - m(0.5)]], { seed: 2014 + dx, weight: 5, color: "rgba(60,80,70,0.35)", amp: 1.4 }));
-  out.push(stroke(v, [[px, py - m(1.22)], [px, py - m(1.36)]], { seed: 2020, weight: 4, color: "#8a8e94" }));
+  for (const dx of [-ub + 6, -ub * 0.4, ub * 0.5, ub - 6]) out.push(stroke(v, [[px + dx, py - m(1.16)], [px + dx * 0.9, py - m(0.5)]], { seed: 2014 + dx, strokeWidth: 5, color: "rgba(60,80,70,0.35)", amp: 1.4 }));
+  out.push(stroke(v, [[px, py - m(1.22)], [px, py - m(1.36)]], { seed: 2020, strokeWidth: 4, color: "#8a8e94" }));
   // The atom: a chrome ball with three orbits, one bent.
   const [ax, ay] = [px, py - m(1.46)];
   out.push(blob(v, ellipsePts(ax, ay, 11, 11), { fill: "#c8ccd0", light: "#ffffff", dark: "#6a6e74", seed: 2021, line: 1.8 }));
-  for (let k = 0; k < 3; k++) out.push(v.at({ translate: [ax, ay], rotate: (k * Math.PI) / 3 + (k === 2 ? 0.25 : 0) }, v.ellipse(0, 0, 30, 9, { stroke: "#4a4e54", weight: 1.8 })));
+  for (let k = 0; k < 3; k++) out.push(v.at({ translate: [ax, ay], rotate: ((k * Math.PI) / 3 + (k === 2 ? 0.25 : 0)) * (180 / Math.PI) }, v.ellipse(0, 0, 30, 9, { stroke: "#4a4e54", strokeWidth: 1.8 })));
   // A sign hung on the pedestal.
-  out.push(v.at({ translate: [px, py - m(0.72)], rotate: -0.06 }, [
+  out.push(v.at({ translate: [px, py - m(0.72)], rotate: -0.06 * (180 / Math.PI) }, [
     blob(v, roundRectPts(-34, -11, 68, 22, 3), { fill: "#e8dcc0", seed: 2022, line: 1.4, amp: 0.4 }),
-    v.text("NO WISHING", { x: 0, y: 0 }, { size: 8, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }),
+    v.text("NO WISHING", { x: 0, y: 0 }, { fontSize: 8, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
   return out;
 }
@@ -54,22 +54,22 @@ function wallFountain(v: View, x: number): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, 1.35, 0);
   const [, by] = at(x, 0.8, 0);
-  out.push(stroke(v, [[cx, cy + 14], [cx + 2, by - 6]], { seed: 2100, weight: 12, color: "rgba(60,110,70,0.5)", amp: 1.2 }));
+  out.push(stroke(v, [[cx, cy + 14], [cx + 2, by - 6]], { seed: 2100, strokeWidth: 12, color: "rgba(60,110,70,0.5)", amp: 1.2 }));
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2;
     out.push(blob(v, [[cx + Math.cos(a - 0.15) * 30, cy + Math.sin(a - 0.15) * 30], [cx + Math.cos(a) * 46, cy + Math.sin(a) * 46], [cx + Math.cos(a + 0.15) * 30, cy + Math.sin(a + 0.15) * 30]], { fill: "#c8a050", seed: 2101 + k, line: 1.4, amp: 0.3 }));
   }
   out.push(blob(v, ellipsePts(cx, cy, 32, 32), { fill: "#d8b060", light: "#f0d080", dark: "#8a6a30", seed: 2115, line: 2.2 }));
-  out.push(v.arc(cx - 11, cy - 6, 5, Math.PI + 0.3, -0.3, { stroke: "#3a2a10", weight: 2 }));
-  out.push(v.arc(cx + 11, cy - 6, 5, Math.PI + 0.3, -0.3, { stroke: "#3a2a10", weight: 2 }));
+  out.push(v.arc(cx - 11, cy - 6, 5, (Math.PI + 0.3) * (180 / Math.PI), -0.3 * (180 / Math.PI), { stroke: "#3a2a10", strokeWidth: 2 }));
+  out.push(v.arc(cx + 11, cy - 6, 5, (Math.PI + 0.3) * (180 / Math.PI), -0.3 * (180 / Math.PI), { stroke: "#3a2a10", strokeWidth: 2 }));
   out.push(blob(v, ellipsePts(cx, cy + 12, 7, 5), { fill: "#2a1a10", seed: 2116, line: 1.4 }));
   // The shell basin.
   out.push(blob(v, [[cx - 50, by - 4], [cx + 50, by - 4], [cx + 40, by + 18], [cx, by + 26], [cx - 40, by + 18]], { fill: STONE, light: "#d8ccb8", dark: "#7a6e60", seed: 2117, line: 2.2, shadeSide: "bottom" }));
-  for (let k = -2; k <= 2; k++) out.push(stroke(v, [[cx + k * 16, by - 2], [cx + k * 10, by + 20]], { seed: 2118 + k, weight: 1, amp: 0.4 }));
+  for (let k = -2; k <= 2; k++) out.push(stroke(v, [[cx + k * 16, by - 2], [cx + k * 10, by + 20]], { seed: 2118 + k, strokeWidth: 1, amp: 0.4 }));
   const [lx, ly] = at(x, 0.62, 0);
   out.push(blob(v, roundRectPts(lx - 62, ly - 13, 124, 26, 3), { fill: "#e8dcc0", seed: 2125, line: 1.4, amp: 0.4 }));
-  out.push(v.text("DRINKING WATER", { x: lx, y: ly - 5 }, { size: 8, fill: "#3a2a20", align: "center", valign: "middle", style: "bold" }));
-  out.push(v.text("now decorative", { x: lx, y: ly + 6 }, { size: 7, fill: "#8a1a1a", align: "center", valign: "middle", style: "italic" }));
+  out.push(v.text("DRINKING WATER", { x: lx, y: ly - 5 }, { fontSize: 8, fill: "#3a2a20", align: "center", valign: "middle", fontWeight: "bold" }));
+  out.push(v.text("now decorative", { x: lx, y: ly + 6 }, { fontSize: 7, fill: "#8a1a1a", align: "center", valign: "middle", fontStyle: "italic" }));
   return out;
 }
 
@@ -80,12 +80,12 @@ function speakerRock(v: View): Drawing {
   const [x, depth] = ROCK;
   const [px, py] = at(x, 0, depth);
   out.push(blob(v, [[px - 46, py], [px + 46, py], [px + 50, py - 34], [px - 50, py - 34]], { fill: "#6a5a4a", light: "#8a7660", dark: "#3a2e24", seed: 2200, line: 2.2 }));
-  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - 40 + i * 20, py - 34], [px - 44 + i * 20 + hash(i, 0, 2201) * 8, py - 50 - hash(i, 1, 2202) * 10]], { seed: 2203 + i, weight: 3, color: "#4a8a3a", amp: 0.6 }));
+  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - 40 + i * 20, py - 34], [px - 44 + i * 20 + hash(i, 0, 2201) * 8, py - 50 - hash(i, 1, 2202) * 10]], { seed: 2203 + i, strokeWidth: 3, color: "#4a8a3a", amp: 0.6 }));
   out.push(blob(v, [[px - 30, py - 34], [px + 32, py - 34], [px + 26, py - 70], [px + 4, py - 84], [px - 22, py - 72]], { fill: "#8a8478", light: "#aaa496", dark: "#5a564e", seed: 2210, line: 2.2, shadeSide: "right" }));
   // The grille shows through a chip in the "rock".
   out.push(blob(v, ellipsePts(px + 4, py - 58, 12, 9), { fill: "#2a2a2e", seed: 2211, line: 1.4 }));
-  for (let k = -2; k <= 2; k++) out.push(v.line(px - 6, py - 58 + k * 3, px + 14, py - 58 + k * 3, { stroke: "#6a6a70", weight: 1 }));
-  out.push(v.text("AQUA-SOUND MK II", { x: px, y: py - 18 }, { size: 6, fill: "#d8ccb0", align: "center", valign: "middle" }));
+  for (let k = -2; k <= 2; k++) out.push(v.line(px - 6, py - 58 + k * 3, px + 14, py - 58 + k * 3, { stroke: "#6a6a70", strokeWidth: 1 }));
+  out.push(v.text("AQUA-SOUND MK II", { x: px, y: py - 18 }, { fontSize: 6, fill: "#d8ccb0", align: "center", valign: "middle" }));
   return out;
 }
 
@@ -103,11 +103,11 @@ function plaque(v: View, x: number): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, 1.75, 0);
   out.push(blob(v, roundRectPts(cx - 74, cy - 46, 148, 92, 6), { fill: "#2a2440", light: "#3a3460", seed: 2400, line: 2 }));
-  out.push(v.text("CONSTELLATIONS", { x: cx, y: cy - 34 }, { size: 9, fill: "#e8d8a0", align: "center", valign: "middle", style: "bold" }));
-  out.push(v.text("TONIGHT", { x: cx, y: cy - 23 }, { size: 9, fill: "#e8d8a0", align: "center", valign: "middle", style: "bold" }));
+  out.push(v.text("CONSTELLATIONS", { x: cx, y: cy - 34 }, { fontSize: 9, fill: "#e8d8a0", align: "center", valign: "middle", fontWeight: "bold" }));
+  out.push(v.text("TONIGHT", { x: cx, y: cy - 23 }, { fontSize: 9, fill: "#e8d8a0", align: "center", valign: "middle", fontWeight: "bold" }));
   const names = ["The Ladle", "The Compliant Citizen", "Ama Major", "The Other Ladle"];
-  for (const [i, n] of names.entries()) out.push(v.text(n, { x: cx, y: cy - 6 + i * 11 }, { size: 8, fill: "#c8c0e0", align: "center", valign: "middle", style: "italic" }));
-  out.push(v.line(cx - 46, cy + 27, cx + 46, cy + 27, { stroke: "#c84a3a", weight: 1.4 }));
+  for (const [i, n] of names.entries()) out.push(v.text(n, { x: cx, y: cy - 6 + i * 11 }, { fontSize: 8, fill: "#c8c0e0", align: "center", valign: "middle", fontStyle: "italic" }));
+  out.push(v.line(cx - 46, cy + 27, cx + 46, cy + 27, { stroke: "#c84a3a", strokeWidth: 1.4 }));
   return out;
 }
 
@@ -147,14 +147,14 @@ function waterSound(v: View, t: number): Drawing {
     const u = ((t + k * 18) % 72) / 72;
     const r = 14 + u * 70;
     const a = (1 - u) * 0.55;
-    out.push(v.arc(cx, cy, r, -Math.PI * 0.85, -Math.PI * 0.15, { stroke: `rgba(170,220,255,${a.toFixed(3)})`, weight: 2 }));
+    out.push(v.arc(cx, cy, r, -153, -27, { stroke: `rgba(170,220,255,${a.toFixed(3)})`, strokeWidth: 2 }));
   }
   // Little wavy marks: the sound of water drawn as water.
   for (let k = 0; k < 3; k++) {
     const u = ((t * 0.7 + k * 30) % 90) / 90;
     const wx = cx - 30 + k * 30, wy = cy - 20 - u * 60;
     const pts: Vec2[] = Array.from({ length: 6 }, (_, i): Vec2 => [wx + i * 4, wy + Math.sin(i * 1.6 + t * 0.2) * 2]);
-    out.push(v.curve(pts, false, { stroke: `rgba(190,230,255,${((1 - u) * 0.7).toFixed(3)})`, weight: 1.6 }));
+    out.push(v.curve(pts, false, { stroke: `rgba(190,230,255,${((1 - u) * 0.7).toFixed(3)})`, strokeWidth: 1.6 }));
   }
   return out;
 }

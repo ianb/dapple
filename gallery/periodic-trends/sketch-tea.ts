@@ -198,21 +198,21 @@ const HOVER = "#ea580c";
 const PAGE = "#ffffff";
 const NO_VALUE = "#e2e8f0";
 
-const H1: TextOptions = { size: 22, style: "bold", fill: INK };
-const BODY: TextOptions = { size: 13, fill: INK };
-const SMALL: TextOptions = { size: 11, fill: MUTED };
-const AXIS: TextOptions = { size: 11, fill: MUTED, align: "right", valign: "middle" };
-const AXIS_LINE: Style = { stroke: "#cbd5e1", weight: 1 };
-const GRID: Style = { stroke: "#eef2f7", weight: 1 };
+const H1: TextOptions = { fontSize: 22, fontWeight: "bold", fill: INK };
+const BODY: TextOptions = { fontSize: 13, fill: INK };
+const SMALL: TextOptions = { fontSize: 11, fill: MUTED };
+const AXIS: TextOptions = { fontSize: 11, fill: MUTED, align: "right", valign: "middle" };
+const AXIS_LINE: Style = { stroke: "#cbd5e1", strokeWidth: 1 };
+const GRID: Style = { stroke: "#eef2f7", strokeWidth: 1 };
 
 // ── Draw: header ─────────────────────────────────────────────────────
 function drawHeader(v: View): Drawing {
   const out: Drawing[] = [];
   out.push(v.text("Periodic trends", { x: 24, y: 16 }, H1));
-  out.push(v.text("Property", { x: 24, y: 64 }, { ...BODY, valign: "middle", style: "bold" }));
-  v.control("property", { x: 92, y: 52, w: 360, h: 26, size: 13 });
-  out.push(v.text("Line chart", { x: 476, y: 64 }, { ...BODY, valign: "middle", style: "bold" }));
-  v.control("chart", { x: 552, y: 52, w: 244, h: 26, size: 13 });
+  out.push(v.text("Property", { x: 24, y: 64 }, { ...BODY, valign: "middle", fontWeight: "bold" }));
+  v.control("property", { x: 92, y: 52, w: 360, h: 26, fontSize: 13 });
+  out.push(v.text("Line chart", { x: 476, y: 64 }, { ...BODY, valign: "middle", fontWeight: "bold" }));
+  v.control("chart", { x: 552, y: 52, w: 244, h: 26, fontSize: 13 });
   v.control("arrows", { x: 820, y: 55, w: 20, h: 20 });
   out.push(v.text("Show trend arrows", { x: 846, y: 64 }, { ...BODY, valign: "middle" }));
   return out;
@@ -228,10 +228,10 @@ function drawCell(v: View, a: { e: ElementData; info: PropInfo }): Drawing {
   const dark = value !== null && t > 0.55;
   const fg = dark ? "#ffffff" : INK;
   out.push(v.roundRect(x, y, CELL, CELL, 4, { fill: value === null ? NO_VALUE : rampAt(t) }));
-  out.push(v.text(a.e.symbol, { x: x + 6, y: y + 5 }, { size: 18, style: "bold", fill: fg }));
-  out.push(v.text(String(a.e.z), { x: x + CELL - 5, y: y + 6 }, { size: 9, fill: dark ? "#dbeafe" : "#475569", align: "right" }));
-  out.push(v.text(formatValue(value, a.info), { x: x + CELL / 2, y: y + CELL - 6 }, { size: 11, fill: fg, align: "center", valign: "bottom" }));
-  if (hasNote) out.push(v.circle(x + CELL - 8, y + CELL - 9, 3.5, { fill: HOVER, stroke: PAGE, weight: 1 }));
+  out.push(v.text(a.e.symbol, { x: x + 6, y: y + 5 }, { fontSize: 18, fontWeight: "bold", fill: fg }));
+  out.push(v.text(String(a.e.z), { x: x + CELL - 5, y: y + 6 }, { fontSize: 9, fill: dark ? "#dbeafe" : "#475569", align: "right" }));
+  out.push(v.text(formatValue(value, a.info), { x: x + CELL / 2, y: y + CELL - 6 }, { fontSize: 11, fill: fg, align: "center", valign: "bottom" }));
+  if (hasNote) out.push(v.circle(x + CELL - 8, y + CELL - 9, 3.5, { fill: HOVER, stroke: PAGE, strokeWidth: 1 }));
   return out;
 }
 
@@ -241,8 +241,8 @@ function drawDBlock(v: View): Drawing {
   const h = 3 * PITCH - 4;
   return [
     v.roundRect(x, y, STUB - 8, h, 4, { fill: "#f1f5f9", stroke: "#e2e8f0" }),
-    v.at({ translate: [x + (STUB - 8) / 2, y + h / 2], rotate: -Math.PI / 2 }, [
-      v.text("transition metals (not shown)", { x: 0, y: 0 }, { size: 10, fill: "#94a3b8", align: "center", valign: "middle" }),
+    v.at({ translate: [x + (STUB - 8) / 2, y + h / 2], rotate: -90 }, [
+      v.text("transition metals (not shown)", { x: 0, y: 0 }, { fontSize: 10, fill: "#94a3b8", align: "center", valign: "middle" }),
     ]),
   ];
 }
@@ -256,7 +256,7 @@ function drawTableLabels(v: View): Drawing {
   for (const [i, n] of PERIODS.entries()) {
     out.push(v.text(String(n), { x: TABLE_X - 10, y: rowY(i) + CELL / 2 }, { ...SMALL, align: "right", valign: "middle" }));
   }
-  out.push(v.at({ translate: [TABLE_X - 30, TABLE_Y + 3 * PITCH - 2], rotate: -Math.PI / 2 }, [
+  out.push(v.at({ translate: [TABLE_X - 30, TABLE_Y + 3 * PITCH - 2], rotate: -90 }, [
     v.text("period", { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" }),
   ]));
   return out;
@@ -268,10 +268,10 @@ function drawSeriesBand(v: View, a: { selected: ElementData; byPeriod: boolean }
   const pad = 3;
   if (a.byPeriod) {
     const y = rowY(a.selected.period - 1) - pad;
-    out.push(v.roundRect(TABLE_X - pad, y, colX(7) + CELL - TABLE_X + 2 * pad, CELL + 2 * pad, 7, { stroke: MUTED, weight: 1.5 }));
+    out.push(v.roundRect(TABLE_X - pad, y, colX(7) + CELL - TABLE_X + 2 * pad, CELL + 2 * pad, 7, { stroke: MUTED, strokeWidth: 1.5 }));
   } else {
     const x = colX(GROUPS.indexOf(a.selected.group)) - pad;
-    out.push(v.roundRect(x, TABLE_Y - pad, CELL + 2 * pad, 5 * PITCH + CELL + 2 * pad, 7, { stroke: MUTED, weight: 1.5 }));
+    out.push(v.roundRect(x, TABLE_Y - pad, CELL + 2 * pad, 5 * PITCH + CELL + 2 * pad, 7, { stroke: MUTED, strokeWidth: 1.5 }));
   }
   return out;
 }
@@ -279,10 +279,10 @@ function drawSeriesBand(v: View, a: { selected: ElementData; byPeriod: boolean }
 function drawMarks(v: View, a: { model: DeepReadonly<Model> }): Drawing {
   const out: Drawing[] = [];
   const sel = cellOf(element(a.model.selected));
-  out.push(v.roundRect(sel.x - 1, sel.y - 1, CELL + 2, CELL + 2, 5, { stroke: INK, weight: 3 }));
+  out.push(v.roundRect(sel.x - 1, sel.y - 1, CELL + 2, CELL + 2, 5, { stroke: INK, strokeWidth: 3 }));
   if (a.model.hover !== null && a.model.hover !== a.model.selected) {
     const h = cellOf(element(a.model.hover));
-    out.push(v.roundRect(h.x - 1, h.y - 1, CELL + 2, CELL + 2, 5, { stroke: HOVER, weight: 3 }));
+    out.push(v.roundRect(h.x - 1, h.y - 1, CELL + 2, CELL + 2, 5, { stroke: HOVER, strokeWidth: 3 }));
   }
   return out;
 }
@@ -301,7 +301,7 @@ function drawLegend(v: View, info: PropInfo): Drawing {
   }
   const unit = info.unit === "" ? "" : ` (${info.unit})`;
   out.push(v.text(`${info.label}${unit}: darker = larger`, { x, y: y - 6 }, { ...SMALL, valign: "bottom" }));
-  out.push(v.circle(x + w - 190, y - 13, 3.5, { fill: HOVER, stroke: PAGE, weight: 1 }));
+  out.push(v.circle(x + w - 190, y - 13, 3.5, { fill: HOVER, stroke: PAGE, strokeWidth: 1 }));
   out.push(v.text("note: hover to read", { x: x + w - 182, y: y - 13 }, { ...SMALL, valign: "middle" }));
   out.push(v.rect(x + w - 70, y - 18, 10, 10, { fill: NO_VALUE }));
   out.push(v.text("no value", { x: x + w - 56, y: y - 13 }, { ...SMALL, valign: "middle" }));
@@ -310,21 +310,15 @@ function drawLegend(v: View, info: PropInfo): Drawing {
 
 function arrowHead(v: View, a: { x: number; y: number; dx: number; dy: number }): Drawing {
   const s = 7;
-  return v.triangle(
-    a.x,
-    a.y,
-    a.x - a.dx * s - a.dy * s * 0.6,
-    a.y - a.dy * s + a.dx * s * 0.6,
-    a.x - a.dx * s + a.dy * s * 0.6,
-    a.y - a.dy * s - a.dx * s * 0.6,
+  return v.polygon([[a.x, a.y], [a.x - a.dx * s - a.dy * s * 0.6, a.y - a.dy * s + a.dx * s * 0.6], [a.x - a.dx * s + a.dy * s * 0.6, a.y - a.dy * s - a.dx * s * 0.6]],
     { fill: HOVER },
   );
 }
 
 function drawTrendArrows(v: View, info: PropInfo): Drawing {
   const out: Drawing[] = [];
-  const style: Style = { stroke: HOVER, weight: 2.5 };
-  const label: TextOptions = { size: 12, style: "bold", fill: HOVER, align: "center" };
+  const style: Style = { stroke: HOVER, strokeWidth: 2.5 };
+  const label: TextOptions = { fontSize: 12, fontWeight: "bold", fill: HOVER, align: "center" };
   // Across: below the table.
   const y = rowY(5) + CELL + 18;
   const x1 = TABLE_X + 10;
@@ -341,7 +335,7 @@ function drawTrendArrows(v: View, info: PropInfo): Drawing {
   const [top, bottom] = info.down > 0 ? [y1, y2] : [y2, y1];
   out.push(v.line(x, top, x, bottom, style));
   out.push(arrowHead(v, { x, y: bottom, dx: 0, dy: Math.sign(bottom - top) }));
-  out.push(v.at({ translate: [x, (y1 + y2) / 2], rotate: -Math.PI / 2 }, [
+  out.push(v.at({ translate: [x, (y1 + y2) / 2], rotate: -90 }, [
     v.rect(-40, -8, 80, 16, { fill: PAGE }),
     v.text("increases", { x: 0, y: 0 }, { ...label, valign: "middle" }),
   ]));
@@ -358,7 +352,7 @@ function drawAxes(v: View, info: PropInfo): Drawing {
   }
   out.push(v.line(PLOT.x, PLOT.y, PLOT.x, PLOT.y + PLOT.h, AXIS_LINE));
   out.push(v.line(PLOT.x, PLOT.y + PLOT.h, PLOT.x + PLOT.w, PLOT.y + PLOT.h, AXIS_LINE));
-  out.push(v.at({ translate: [PLOT.x - 46, PLOT.y + PLOT.h / 2], rotate: -Math.PI / 2 }, ((): Drawing => {
+  out.push(v.at({ translate: [PLOT.x - 46, PLOT.y + PLOT.h / 2], rotate: -90 }, ((): Drawing => {
     const unit = info.unit === "" ? "Pauling scale" : info.unit;
     return v.text(`${info.label} (${unit})`, { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" });
   })()));
@@ -388,32 +382,32 @@ function drawChart(v: View, a: { model: DeepReadonly<Model>; info: PropInfo; byP
   const sel = element(a.model.selected);
   const items = series(sel, a.byPeriod);
   const title = a.byPeriod ? `across period ${sel.period}` : `down group ${sel.group}`;
-  out.push(v.text(`${a.info.label} ${title}`, { x: PLOT.x - 56, y: PLOT.y - 46 }, { size: 15, style: "bold", fill: INK }));
+  out.push(v.text(`${a.info.label} ${title}`, { x: PLOT.x - 56, y: PLOT.y - 46 }, { fontSize: 15, fontWeight: "bold", fill: INK }));
   const othersName = a.byPeriod ? "other periods" : "other groups";
-  out.push(v.line(PLOT.x - 56, PLOT.y - 22, PLOT.x - 40, PLOT.y - 22, { stroke: "#cbd5e1", weight: 2 }));
+  out.push(v.line(PLOT.x - 56, PLOT.y - 22, PLOT.x - 40, PLOT.y - 22, { stroke: "#cbd5e1", strokeWidth: 2 }));
   out.push(v.text(othersName, { x: PLOT.x - 36, y: PLOT.y - 22 }, { ...SMALL, valign: "middle" }));
   out.push(drawAxes(v, a.info));
   // Other periods or groups, faint, for comparison.
   const others = a.byPeriod
     ? PERIODS.filter((n) => n !== sel.period).map((n) => ELEMENTS.find((e) => e.period === n) ?? sel)
     : GROUPS.filter((g) => g !== sel.group).map((g) => ELEMENTS.find((e) => e.group === g) ?? sel);
-  for (const o of others) out.push(drawLine(v, { items: series(o, a.byPeriod), info: a.info, byPeriod: a.byPeriod, style: { stroke: "#e2e8f0", weight: 1.5 } }));
-  out.push(drawLine(v, { items, info: a.info, byPeriod: a.byPeriod, style: { stroke: INK, weight: 2 } }));
+  for (const o of others) out.push(drawLine(v, { items: series(o, a.byPeriod), info: a.info, byPeriod: a.byPeriod, style: { stroke: "#e2e8f0", strokeWidth: 1.5 } }));
+  out.push(drawLine(v, { items, info: a.info, byPeriod: a.byPeriod, style: { stroke: INK, strokeWidth: 2 } }));
   for (const e of items) {
     const value = valueOf(e, a.info.key);
     const x = slotX(e, a.byPeriod);
-    out.push(v.text(e.symbol, { x, y: PLOT.y + PLOT.h + 8 }, { size: 12, style: "bold", fill: INK, align: "center" }));
+    out.push(v.text(e.symbol, { x, y: PLOT.y + PLOT.h + 8 }, { fontSize: 12, fontWeight: "bold", fill: INK, align: "center" }));
     const sub = a.byPeriod ? `g${e.group}` : `p${e.period}`;
-    out.push(v.text(sub, { x, y: PLOT.y + PLOT.h + 24 }, { ...SMALL, size: 10, align: "center" }));
+    out.push(v.text(sub, { x, y: PLOT.y + PLOT.h + 24 }, { ...SMALL, fontSize: 10, align: "center" }));
     if (value === null) {
       out.push(v.text("—", { x, y: PLOT.y + PLOT.h - 10 }, { ...SMALL, align: "center", valign: "bottom" }));
       continue;
     }
     const y = valueY(value, a.info);
     const i = ELEMENTS.indexOf(e);
-    if (i === a.model.selected) out.push(v.circle(x, y, 10, { stroke: INK, weight: 2.5 }));
-    if (i === a.model.hover && i !== a.model.selected) out.push(v.circle(x, y, 10, { stroke: HOVER, weight: 2.5 }));
-    out.push(v.circle(x, y, 5.5, { fill: rampAt(norm(value, a.info)), stroke: INK, weight: 1.5 }));
+    if (i === a.model.selected) out.push(v.circle(x, y, 10, { stroke: INK, strokeWidth: 2.5 }));
+    if (i === a.model.hover && i !== a.model.selected) out.push(v.circle(x, y, 10, { stroke: HOVER, strokeWidth: 2.5 }));
+    out.push(v.circle(x, y, 5.5, { fill: rampAt(norm(value, a.info)), stroke: INK, strokeWidth: 1.5 }));
   }
   const axisName = a.byPeriod ? "group" : "period";
   out.push(v.text(axisName, { x: PLOT.x + PLOT.w / 2, y: PLOT.y + PLOT.h + 40 }, { ...SMALL, align: "center" }));
@@ -442,15 +436,15 @@ function drawReadout(v: View, a: { model: DeepReadonly<Model>; info: PropInfo; b
   const x = 656;
   const y = 448;
   const w = 300;
-  out.push(v.roundRect(x, y, w, 140, 8, { fill: "#f8fafc", stroke: i === a.model.selected ? "#cbd5e1" : HOVER, weight: i === a.model.selected ? 1 : 2 }));
-  out.push(v.text(`${e.name} (${e.symbol})`, { x: x + 14, y: y + 12 }, { size: 16, style: "bold", fill: INK }));
+  out.push(v.roundRect(x, y, w, 140, 8, { fill: "#f8fafc", stroke: i === a.model.selected ? "#cbd5e1" : HOVER, strokeWidth: i === a.model.selected ? 1 : 2 }));
+  out.push(v.text(`${e.name} (${e.symbol})`, { x: x + 14, y: y + 12 }, { fontSize: 16, fontWeight: "bold", fill: INK }));
   out.push(v.text(`Z = ${e.z} · group ${e.group} · period ${e.period}`, { x: x + w - 14, y: y + 15 }, { ...SMALL, align: "right" }));
   const unit = a.info.unit === "" ? "" : ` ${a.info.unit}`;
   const shown = value === null ? "no value" : `${formatValue(value, a.info)}${unit}`;
-  out.push(v.text(`${a.info.label}: ${shown}`, { x: x + 14, y: y + 38 }, { size: 14, fill: INK }));
+  out.push(v.text(`${a.info.label}: ${shown}`, { x: x + 14, y: y + 38 }, { fontSize: 14, fill: INK }));
   const note = NOTES[a.info.key][e.symbol];
-  if (note === undefined) out.push(v.text(neighbors(e, a), { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { size: 12, fill: MUTED, fit: true }));
-  else out.push(v.text(note, { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { size: 12, fill: "#9a3412", fit: true }));
+  if (note === undefined) out.push(v.text(neighbors(e, a), { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { fontSize: 12, fill: MUTED, fit: true }));
+  else out.push(v.text(note, { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { fontSize: 12, fill: "#9a3412", fit: true }));
   const hint = i === a.model.selected ? "Selected. Hover another element, or use the arrow keys." : `Click to chart its ${a.byPeriod ? "period" : "group"}.`;
   out.push(v.text(hint, { x: x + 14, y: y + 140 - 10 }, { ...SMALL, valign: "bottom" }));
   return out;
@@ -474,6 +468,6 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
   if (p.arrows) out.push(drawTrendArrows(v, info));
   out.push(drawChart(v, { model, info, byPeriod }));
   out.push(drawReadout(v, { model, info, byPeriod }));
-  out.push(v.text(SOURCE, { x: 24, y: canvas.height - 14 }, { ...SMALL, size: 10, valign: "bottom" }));
+  out.push(v.text(SOURCE, { x: 24, y: canvas.height - 14 }, { ...SMALL, fontSize: 10, valign: "bottom" }));
   return out;
 }

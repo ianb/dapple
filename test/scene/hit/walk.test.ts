@@ -2,7 +2,7 @@
 // recorded scenes: topmost first, unnamed drawings never block, names nest
 // innermost first, and each hit area is what the renderer draws (fills by
 // nonzero winding, plain strokes by their stroke rings, brushed strokes by a
-// weight / 2 band). No box rejection: a hit area outside any declared or
+// strokeWidth / 2 band). No box rejection: a hit area outside any declared or
 // estimated box is still found.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
@@ -32,6 +32,16 @@ function targetsAt(s: Scene, points: readonly (readonly [number, number])[]): st
   });
 }
 
+test("none drops paint and its hits, while transparent keeps the painted area hittable", () => {
+  const s = scene((v) => [
+    v.circle(40, 40, 20, { fill: "none", stroke: "red", strokeWidth: 4, name: "rim" }),
+    v.circle(100, 40, 20, { fill: "transparent", stroke: "none", strokeWidth: 10, name: "disc" }),
+    v.line(140, 40, 180, 40, { stroke: "none", brush: "ink", strokeWidth: 10, name: "ink" }),
+    v.text("Hello", { x: 200, y: 30 }, { fill: "none", name: "text" }),
+  ]);
+  assert.deepEqual(targetsAt(s, [[40, 40], [60, 40], [100, 40], [123, 40], [160, 40], [203, 34]]), [[], ["rim"], ["disc"], [], [], []]);
+});
+
 const FILL = { fill: "#888" } as const;
 
 test("the topmost of two overlapping named circles wins; outside both, nothing", () => {
@@ -50,26 +60,26 @@ test("targets: a named shape inside a named at, innermost first; the at's own hi
 });
 
 test("a ring: a stroke-only circle misses in its hole and hits with a transparent fill", () => {
-  const ring = scene((v) => v.circle(100, 100, 40, { stroke: "#000", weight: 4, name: "ring" }));
+  const ring = scene((v) => v.circle(100, 100, 40, { stroke: "#000", strokeWidth: 4, name: "ring" }));
   assert.deepEqual(targetsAt(ring, [[100, 100], [141, 100], [137, 100], [143, 100]]), [[], ["ring"], [], []]);
-  const pad = scene((v) => v.circle(100, 100, 40, { fill: "transparent", stroke: "#000", weight: 4, name: "ring" }));
+  const pad = scene((v) => v.circle(100, 100, 40, { fill: "transparent", stroke: "#000", strokeWidth: 4, name: "ring" }));
   assert.deepEqual(targetsAt(pad, [[100, 100]]), [["ring"]]);
 });
 
 test("a plain stroke: a band of weight / 2, its caps as drawn, and nothing in a dash gap", () => {
-  const line = (style: object) => scene((v) => v.line(50, 100, 150, 100, { stroke: "#000", weight: 10, ...style, name: "l" }));
+  const line = (style: object) => scene((v) => v.line(50, 100, 150, 100, { stroke: "#000", strokeWidth: 10, ...style, name: "l" }));
   assert.deepEqual(targetsAt(line({}), [[100, 104.9], [100, 95.1], [100, 105.5], [48, 100]]), [["l"], ["l"], [], []], "butt caps end at the points");
-  assert.deepEqual(targetsAt(line({ cap: "round" }), [[46, 100], [44, 100]]), [["l"], []]);
-  assert.deepEqual(targetsAt(line({ dash: [10, 10] }), [[55, 100], [65, 100], [75, 100]]), [["l"], [], ["l"]]);
+  assert.deepEqual(targetsAt(line({ strokeLinecap: "round" }), [[46, 100], [44, 100]]), [["l"], []]);
+  assert.deepEqual(targetsAt(line({ strokeDasharray: [10, 10] }), [[55, 100], [65, 100], [75, 100]]), [["l"], [], ["l"]]);
   // A dash offset of 5 moves the pattern back 5 along the line: the gap is now 55..65.
-  assert.deepEqual(targetsAt(line({ dash: [10, 10], dashOffset: 5 }), [[52, 100], [60, 100], [70, 100]]), [["l"], [], ["l"]]);
+  assert.deepEqual(targetsAt(line({ strokeDasharray: [10, 10], strokeDashoffset: 5 }), [[52, 100], [60, 100], [70, 100]]), [["l"], [], ["l"]]);
 });
 
 test("a brushed stroke: a band of weight / 2 either side of its path", () => {
-  const s = scene((v) => v.line(50, 100, 150, 100, { stroke: "#000", weight: 10, brush: "ink", name: "b" }));
+  const s = scene((v) => v.line(50, 100, 150, 100, { stroke: "#000", strokeWidth: 10, brush: "ink", name: "b" }));
   assert.deepEqual(targetsAt(s, [[100, 104.9], [100, 105.5], [100, 100]]), [["b"], [], ["b"]]);
   // Under scale [4, 1] the renderer draws the tip round, 10 × √4 = 20 across: 8 below the path on the canvas is inside.
-  const wide = scene((v) => v.at({ scale: [4, 1] }, v.line(10, 50, 60, 50, { stroke: "#000", weight: 10, brush: "ink", name: "w" })));
+  const wide = scene((v) => v.at({ scale: [4, 1] }, v.line(10, 50, 60, 50, { stroke: "#000", strokeWidth: 10, brush: "ink", name: "w" })));
   assert.deepEqual(targetsAt(wide, [[100, 58], [100, 61]]), [["w"], []]);
 });
 
@@ -91,7 +101,7 @@ test("clips cut hit areas: a clip scope and a group's clip option", () => {
 
 test("a rotated at: the point is tested in the shape's own coordinates", () => {
   // A 100 × 10 bar about its center, turned a quarter: it now runs down from y 50 to 150.
-  const s = scene((v) => v.at({ translate: [100, 100], rotate: Math.PI / 2 }, v.rect(-50, -5, 100, 10, { ...FILL, name: "bar" })));
+  const s = scene((v) => v.at({ translate: [100, 100], rotate: 90 }, v.rect(-50, -5, 100, 10, { ...FILL, name: "bar" })));
   assert.deepEqual(targetsAt(s, [[100, 140], [140, 100]]), [["bar"], []]);
 });
 
@@ -118,7 +128,7 @@ test("erase shapes and mask artwork are not hit areas", () => {
 test("text by its box, a background by the canvas, a pixels placement by its box", () => {
   const s = scene((v) => {
     const dots = v.pixels({ key: "dots", width: 10, height: 10 }, () => {});
-    return [v.at({ name: "ground" }, v.background("#eee")), v.text("Reset", { x: 20, y: 20 }, { size: 20, name: "reset" }), v.place(dots, 200, 100, { name: "dots" })];
+    return [v.at({ name: "ground" }, v.background("#eee")), v.text("Reset", { x: 20, y: 20 }, { fontSize: 20, name: "reset" }), v.place(dots, 200, 100, { name: "dots" })];
   });
   assert.deepEqual(targetsAt(s, [[25, 30], [205, 105], [250, 150], [-5, 10]]), [["reset"], ["dots"], ["ground"], []]);
 });
@@ -131,7 +141,7 @@ test("no box rejection: a picture body outside its box, a background under at in
   assert.deepEqual(targetsAt(ground, [[30, 30], [215, 115]]), [["card-ground"], []]);
   let mid: [number, number] = [0, 0];
   const tall = scene((v) => {
-    const t = v.text("one two", { x: 10, y: 10, w: 30 }, { size: 10, lineHeight: 4, name: "tall" });
+    const t = v.text("one two", { x: 10, y: 10, w: 30 }, { fontSize: 10, lineHeight: 4, name: "tall" });
     const b = v.bounds(t);
     if (b !== null) mid = [b.x + b.w / 2, b.y + b.h / 2];
     return t;

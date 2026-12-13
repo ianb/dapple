@@ -20,8 +20,8 @@ export function moth(v: View, spec: MothSpec): Drawing {
   const flap = 0.35 + 0.65 * Math.abs(Math.sin((TAU * 300 * spec.frame) / LOOP));
   const wing = `rgba(238,228,204,${(0.95 * alpha).toFixed(2)})`;
   return [
-    v.ellipse(x - 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, weight: 1 }),
-    v.ellipse(x + 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, weight: 1 }),
+    v.ellipse(x - 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, strokeWidth: 1 }),
+    v.ellipse(x + 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, strokeWidth: 1 }),
     v.ellipse(x, y, 3.2, 8, { fill: `rgba(96,76,54,${alpha.toFixed(2)})` }),
   ];
 }

@@ -9,8 +9,9 @@
     Each drawing call on `v` returns a node and draws nothing by itself. `draw`
     returns the frame's drawing, and the renderer draws it on a clear canvas.
     Later items draw over earlier ones. Nothing on `View` sets state that a later
-    call reads: each call says how it paints. The calls keep the Canvas2D and p5
-    names and argument order.
+    call reads: each call says how it paints. Drawing names follow SVG. Angles are in
+    degrees, clockwise from +x on screen. JavaScript’s `Math` uses radians.
+    Convert an `atan2` result with `Math.atan2(dy, dx) * 180 / Math.PI`.
 
 - id: drawing-ts
   kind: api
@@ -20,7 +21,7 @@
     ```ts
     import type { DeepReadonly, Drawing, RootDrawing, Style, View } from "@ianb/dapple";
 
-    const RING: Style = { stroke: "#f8fafc", weight: 2 };
+    const RING: Style = { stroke: "#f8fafc", strokeWidth: 2 };
 
     function drawPlanet(v: View, planet: DeepReadonly<Planet>, selected: boolean): Drawing {
       return [

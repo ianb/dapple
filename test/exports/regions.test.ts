@@ -58,7 +58,7 @@ test("audit checks each member and detail against its own ink, including the str
   const small = { ...box, w: 5 };
   const layer = regions({ key: "town", maxSpan: 50 }, [
     { ...house, key: "bad", box: small }, house,
-    { ...house, key: "shop", details: [{ ...windowArt, draw: (v) => v.circle(10, 10, 10, { stroke: "red", weight: 2 }) }] },
+    { ...house, key: "shop", details: [{ ...windowArt, draw: (v) => v.circle(10, 10, 10, { stroke: "red", strokeWidth: 2 }) }] },
   ]);
   const at = (audit: boolean) => new SceneRecorder(canvas, { audit }).record((v) => layer(v, { ...camera, scale: 2 }));
   const { warnings, pictures } = at(true);

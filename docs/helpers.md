@@ -14,10 +14,10 @@ use them too.
   it up there (`const r = rng(12); const stars = Array.from({ length: 40 }, () => [r() * W, r() * H])`),
   never from `draw` across frames. `noise1(x, salt)` is smooth noise, -1..1,
   one bump per unit.
-- **`/geometry`.** `dist`, `angle` (radians; y points down), `lerpPoint`,
+- **`/geometry`.** `dist`, `angle` (degrees; y points down), `lerpPoint`,
   `arcPoint(a, b, u, bend)` (along an arc that bows `bend` × the distance
   off the straight line, left of travel when positive), `polar(center, r, a)`, `ring(center, { r, n, start?, ry? })` (points round a
-  circle or ellipse), `box(x, y, w, h)` (corners), and
+  circle or ellipse, `a` and `start` in degrees), `box(x, y, w, h)` (corners), and
   `wobble(points, { seed, amp?, step?, closed? })`: an outline resampled and
   nudged by smooth noise, so edges waver like a hand's.
   `twoBone(root, target, { upper, lower, bend })`: where a knee or elbow goes
@@ -25,7 +25,7 @@ use them too.
   forward for a walker facing right).
   - Vectors: `add`, `sub`, `scale(a, k)`, `dot`, `cross` (positive when the
     second turns clockwise on screen from the first), `length`, `normalize`,
-    `rotate(a, radians, about?)`, `project(a, onto)`, `reflect(a, normal)`.
+    `rotate(a, degrees, about?)`, `project(a, onto)`, `reflect(a, normal)`.
     A zero vector has an answer, not a NaN: `normalize([0, 0])` and
     `project(a, [0, 0])` are `[0, 0]`; `reflect` normalizes `normal` itself
     and returns `a` for a zero one.
@@ -35,7 +35,7 @@ use them too.
     `inRoundRect(p, x, y, w, h, radius)` (one radius), `inPolygon(p, points)`,
     `inPath(p, data)` (an SVG path string or path commands, as in `v.path`,
     with nonzero winding so a reversed inner subpath cuts a hole) and
-    `onStroke(p, { points, weight, closed? })` (within `weight / 2`, round
+    `onStroke(p, { points, strokeWidth, closed? })` (within `strokeWidth / 2`, round
     ends). Rectangles are `Rect`, `{ x, y, w, h }`, as `v.bounds` returns:
     `rectUnion(a, b)`, and `rectOverlap(a, b)`, the overlap or `undefined`
     (touching rectangles give a zero-width one).
@@ -72,13 +72,13 @@ More in **`/geometry`**, for outlines traced from images and figures cut into pi
 - `fitCurve(points, { closed?, tolerance?, reach?, cornerAngle? })`: dense
   points (a traced outline, sampled data) as few smooth curves, path
   commands for `v.path` or a clip. It splits where the outline really turns
-  (a turn above `cornerAngle` radians, default 0.9, judged `reach` pixels
+  (a turn above `cornerAngle` degrees, default about 51.57, judged `reach` pixels
   before and after, default 14) and keeps every point within `tolerance`
   pixels (default 2.5), so small bumps never become lines. Repeated points
   are dropped; fewer than two points give no commands.
 - `poseRig(rig, { angles?, offset? })`: a figure made of pieces on a parent
   tree (`{ id, parent, pivot }`, one piece with parent `null`) posed by
-  angles in radians, each relative to its parent and turning about its
+  angles in degrees, each relative to its parent and turning about its
   pivot; the root turns about its own pivot, then everything moves by
   `offset`. It returns the pieces in the rig's order, each with its matrix
   for `v.at({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,

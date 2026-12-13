@@ -22,7 +22,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const ink = model.fixed ? "rgba(29,42,68,0.85)" : "rgba(29,42,68,0.03)";
   return [
     v.background("#f4efe2"),
-    [25, 50, 75].map((y) => v.line(10, y, 190, y, { stroke: ink, weight: 2, brush: "pencil" })),
+    [25, 50, 75].map((y) => v.line(10, y, 190, y, { stroke: ink, strokeWidth: 2, brush: "pencil" })),
     [40, 75, 55, 90].map((h, i) => v.rect(24 + i * 42, 110 - h, 28, h, { fill: "#1d2a44" })),
   ];
 }

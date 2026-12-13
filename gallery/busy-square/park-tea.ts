@@ -72,13 +72,13 @@ function setting(v: View): Drawing {
         const x = r() * W;
         const y = 210 + r() * (H - 210);
         const s = depth(y);
-        return v.line(x, y, x + (r() - 0.5) * 2, y - 4 * s, { stroke: ok(r() < 0.5 ? [0.5, 0.12, 140] : [0.74, 0.12, 125], 0.7), weight: 1.1 });
+        return v.line(x, y, x + (r() - 0.5) * 2, y - 4 * s, { stroke: ok(r() < 0.5 ? [0.5, 0.12, 140] : [0.74, 0.12, 125], 0.7), strokeWidth: 1.1 });
       }),
       Array.from({ length: 6 }, (_, i) => v.line(-40, 260 + i * 90, W + 40, 240 + i * 94, wash(80 + i, i % 2 === 0 ? [0.85, 0.12, 110] : [0.45, 0.09, 150], 60, 0.15))),
       // Gravel paths.
       PATHS.map((pts) => [
-        v.curve(pts, false, { stroke: ok(shift(GRAVEL, -0.12)), weight: 40, cap: "round", join: "round" }),
-        v.curve(pts, false, { stroke: ok(GRAVEL), weight: 34, cap: "round", join: "round" }),
+        v.curve(pts, false, { stroke: ok(shift(GRAVEL, -0.12)), strokeWidth: 40, strokeLinecap: "round", strokeLinejoin: "round" }),
+        v.curve(pts, false, { stroke: ok(GRAVEL), strokeWidth: 34, strokeLinecap: "round", strokeLinejoin: "round" }),
         Array.from({ length: 90 }, (_, k) => {
           const t = k / 90;
           const seg = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
@@ -90,16 +90,16 @@ function setting(v: View): Drawing {
       ]),
       // The pond.
       v.ellipse(POND[0], POND[1] + 6, POND[2] + 10, POND[3] + 8, { fill: ok([0.5, 0.05, 80]) }),
-      v.ellipse(POND[0], POND[1], POND[2], POND[3], { fill: v.ellipseGradient(POND[0] - 40, POND[1] - 20, POND[2] * 1.2, POND[3] * 1.2, [[0, ok([0.82, 0.08, 60])], [0.5, ok([0.62, 0.09, 230])], [1, ok([0.45, 0.08, 240])]]) }),
-      Array.from({ length: 10 }, (_, i) => v.line(POND[0] - 140 + i * 26, POND[1] - 30 + (i % 3) * 22, POND[0] - 120 + i * 26, POND[1] - 30 + (i % 3) * 22, { stroke: ok([0.92, 0.08, 70], 0.5), weight: 1.2 })),
+      v.ellipse(POND[0], POND[1], POND[2], POND[3], { fill: v.radialGradient(POND[0] - 40, POND[1] - 20, POND[2] * 1.2, POND[3] * 1.2, [[0, ok([0.82, 0.08, 60])], [0.5, ok([0.62, 0.09, 230])], [1, ok([0.45, 0.08, 240])]]) }),
+      Array.from({ length: 10 }, (_, i) => v.line(POND[0] - 140 + i * 26, POND[1] - 30 + (i % 3) * 22, POND[0] - 120 + i * 26, POND[1] - 30 + (i % 3) * 22, { stroke: ok([0.92, 0.08, 70], 0.5), strokeWidth: 1.2 })),
       // Reeds and lily pads.
       Array.from({ length: 24 }, (_, i) => {
         const a = Math.PI * (0.9 + (i / 24) * 0.7);
         const x = POND[0] + Math.cos(a) * POND[2] * 0.98;
         const y = POND[1] + Math.sin(a) * POND[3] * 0.98;
-        return v.line(x, y, x + (r() - 0.5) * 6, y - 18 - r() * 10, { stroke: ok([0.5, 0.1, 120]), weight: 1.4, cap: "round" });
+        return v.line(x, y, x + (r() - 0.5) * 6, y - 18 - r() * 10, { stroke: ok([0.5, 0.1, 120]), strokeWidth: 1.4, strokeLinecap: "round" });
       }),
-      [[300, 450], [330, 440], [150, 410]].map(([lx, ly]) => v.ellipse(lx ?? 0, ly ?? 0, 9, 4, { fill: ok([0.55, 0.13, 145]), stroke: ok(INK, 0.4), weight: 0.5 })),
+      [[300, 450], [330, 440], [150, 410]].map(([lx, ly]) => v.ellipse(lx ?? 0, ly ?? 0, 9, 4, { fill: ok([0.55, 0.13, 145]), stroke: ok(INK, 0.4), strokeWidth: 0.5 })),
       v.circle(332, 437, 2.2, { fill: ok([0.92, 0.06, 350]) }),
     ]);
   }), 0, 0);
@@ -109,9 +109,9 @@ function lamp(v: View, p: Vec2): Drawing {
   const s = depth(p[1]);
   return [
     v.ellipse(p[0], p[1] + 1, 6 * s, 2 * s, { fill: ok([0.2, 0.04, 260], 0.3) }),
-    v.line(p[0], p[1], p[0], p[1] - 70 * s, { stroke: ok([0.25, 0.03, 160]), weight: 2.2 * s }),
-    v.rect(p[0] - 5 * s, p[1] - 82 * s, 10 * s, 12 * s, { fill: ok([0.96, 0.13, 90]), stroke: ok([0.25, 0.03, 160]), weight: 1.2 }),
-    v.triangle(p[0] - 7 * s, p[1] - 82 * s, p[0] + 7 * s, p[1] - 82 * s, p[0], p[1] - 90 * s, { fill: ok([0.25, 0.03, 160]) }),
+    v.line(p[0], p[1], p[0], p[1] - 70 * s, { stroke: ok([0.25, 0.03, 160]), strokeWidth: 2.2 * s }),
+    v.rect(p[0] - 5 * s, p[1] - 82 * s, 10 * s, 12 * s, { fill: ok([0.96, 0.13, 90]), stroke: ok([0.25, 0.03, 160]), strokeWidth: 1.2 }),
+    v.polygon([[p[0] - 7 * s, p[1] - 82 * s], [p[0] + 7 * s, p[1] - 82 * s], [p[0], p[1] - 90 * s]], { fill: ok([0.25, 0.03, 160]) }),
   ];
 }
 
@@ -121,7 +121,7 @@ function lampGlow(v: View, frame: number): Drawing {
     const r = 42 * s * (1 + Math.sin(frame / 37 + i) * 0.03);
     return [
       v.circle(p[0], p[1] - 76 * s, r, { fill: v.radialGradient(p[0], p[1] - 76 * s, r, [[0, ok([0.95, 0.13, 85], 0.5)], [0.4, ok([0.95, 0.13, 85], 0.12)], [1, ok([0.95, 0.13, 85], 0)]]) }),
-      v.ellipse(p[0], p[1], 40 * s, 12 * s, { fill: v.ellipseGradient(p[0], p[1], 40 * s, 12 * s, [[0, ok([0.95, 0.13, 85], 0.3)], [1, ok([0.95, 0.13, 85], 0)]]) }),
+      v.ellipse(p[0], p[1], 40 * s, 12 * s, { fill: v.radialGradient(p[0], p[1], 40 * s, 12 * s, [[0, ok([0.95, 0.13, 85], 0.3)], [1, ok([0.95, 0.13, 85], 0)]]) }),
     ];
   }));
 }
@@ -133,10 +133,10 @@ function bandstandBack(v: View): Drawing {
     // The platform: its top and its front wall.
     v.ellipse(x, y + 12, 110, 32, { fill: lit(v, x - 110, x + 110, [0.8, 0.03, 70]) }),
     v.rect(x - 110, y - 4, 220, 16, { fill: lit(v, x - 110, x + 110, [0.8, 0.03, 70]) }),
-    v.ellipse(x, y - 4, 110, 32, { fill: ok([0.72, 0.07, 55]), stroke: ok(INK, 0.6), weight: 1 }),
-    Array.from({ length: 14 }, (_, i) => v.line(x - 104 + i * 16, y - 4 + Math.abs(i - 6.5) * -1.8 - 22, x - 104 + i * 16, y - 4 + Math.abs(i - 6.5) * 1.8 + 20, { stroke: ok([0.55, 0.07, 55], 0.5), weight: 0.6 })),
+    v.ellipse(x, y - 4, 110, 32, { fill: ok([0.72, 0.07, 55]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    Array.from({ length: 14 }, (_, i) => v.line(x - 104 + i * 16, y - 4 + Math.abs(i - 6.5) * -1.8 - 22, x - 104 + i * 16, y - 4 + Math.abs(i - 6.5) * 1.8 + 20, { stroke: ok([0.55, 0.07, 55], 0.5), strokeWidth: 0.6 })),
     // Back posts.
-    [-0.85, -0.42, 0.42, 0.85].map((k) => v.line(x + k * 104, y - 4 - 26, x + k * 104, y - 112, { stroke: ok([0.95, 0.02, 90]), weight: 4 })),
+    [-0.85, -0.42, 0.42, 0.85].map((k) => v.line(x + k * 104, y - 4 - 26, x + k * 104, y - 112, { stroke: ok([0.95, 0.02, 90]), strokeWidth: 4 })),
   ])), 0, 0);
 }
 
@@ -145,24 +145,24 @@ function bandstandFront(v: View, frame: number): Drawing {
   return [
     v.place(v.picture({ key: "bandstand-front" }, () => v.group({ effects: { wash: WASH_FX } }, [
       // Front posts and railing.
-      [-1, -0.62, 0.62, 1].map((k) => v.line(x + k * 106, y - 4 + Math.sqrt(Math.max(0, 1 - k * k)) * 30, x + k * 106, y - 118, { stroke: ok([0.97, 0.02, 90]), weight: 4.5 })),
-      v.curve(Array.from({ length: 9 }, (_, i): Vec2 => [x - 108 + i * 27, y - 18 + Math.sqrt(Math.max(0, 1 - ((i - 4) / 4) ** 2)) * 30]), false, { stroke: ok([0.97, 0.02, 90]), weight: 2.2 }),
+      [-1, -0.62, 0.62, 1].map((k) => v.line(x + k * 106, y - 4 + Math.sqrt(Math.max(0, 1 - k * k)) * 30, x + k * 106, y - 118, { stroke: ok([0.97, 0.02, 90]), strokeWidth: 4.5 })),
+      v.curve(Array.from({ length: 9 }, (_, i): Vec2 => [x - 108 + i * 27, y - 18 + Math.sqrt(Math.max(0, 1 - ((i - 4) / 4) ** 2)) * 30]), false, { stroke: ok([0.97, 0.02, 90]), strokeWidth: 2.2 }),
       Array.from({ length: 33 }, (_, i) => {
         const k = (i - 16) / 16;
         const yy = y - 4 + Math.sqrt(Math.max(0, 1 - k * k)) * 30;
-        return v.line(x + k * 108, yy, x + k * 108, yy - 14, { stroke: ok([0.97, 0.02, 90], 0.8), weight: 1 });
+        return v.line(x + k * 108, yy, x + k * 108, yy - 14, { stroke: ok([0.97, 0.02, 90], 0.8), strokeWidth: 1 });
       }),
       // The roof: a striped cone.
       Array.from({ length: 12 }, (_, i) => {
         const a0 = Math.PI + (i / 12) * Math.PI;
         const a1 = Math.PI + ((i + 1) / 12) * Math.PI;
-        return v.polygon([[x, y - 200], [x + Math.cos(a0) * 124, y - 118 - Math.sin(a0) * -26 + 26], [x + Math.cos(a1) * 124, y - 118 - Math.sin(a1) * -26 + 26]], { fill: ok(i % 2 === 0 ? [0.55, 0.14, 150] : [0.96, 0.02, 90]), stroke: ok(INK, 0.5), weight: 0.6 });
+        return v.polygon([[x, y - 200], [x + Math.cos(a0) * 124, y - 118 - Math.sin(a0) * -26 + 26], [x + Math.cos(a1) * 124, y - 118 - Math.sin(a1) * -26 + 26]], { fill: ok(i % 2 === 0 ? [0.55, 0.14, 150] : [0.96, 0.02, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.6 });
       }),
       v.path(Array.from({ length: 25 }, (_, i): ["M" | "L", number, number] => {
         const a = (i / 24) * Math.PI;
         return [i === 0 ? "M" : "L", x - Math.cos(a) * 124, y - 118 + 26 + Math.sin(a) * 26 - 26 + 26 * 0 + 0];
-      }), { stroke: ok(INK, 0.6), weight: 1 }),
-      v.line(x, y - 200, x, y - 216, { stroke: ok(INK, 0.8), weight: 1.4 }),
+      }), { stroke: ok(INK, 0.6), strokeWidth: 1 }),
+      v.line(x, y - 200, x, y - 216, { stroke: ok(INK, 0.8), strokeWidth: 1.4 }),
       v.circle(x, y - 218, 3, { fill: ok([0.85, 0.14, 90]) }),
     ])), 0, 0),
     // Lights along the eaves.
@@ -187,8 +187,8 @@ function treeAt(v: View, p: Vec2, R: number, key: string): Drawing {
     });
     return v.group({ effects: { wash: { granulate: 0.6, edges: 0.7, blotch: 0.5, bleed: 2 } } }, [
       v.ellipse(p[0] + RR * 0.3, p[1] + 2, RR * 0.9, RR * 0.3, { fill: ok([0.2, 0.05, 250], 0.25) }),
-      v.polygon(wobble([[p[0] - 9 * s, p[1]], [p[0] + 9 * s, p[1]], [p[0] + 5 * s, cy], [p[0] - 5 * s, cy]], { seed: p[0], amp: 0.8, step: 6 }), { fill: lit(v, p[0] - 9, p[0] + 9, [0.4, 0.06, 55]), stroke: ok(INK, 0.6), weight: 0.9 }),
-      [-1, 1].map((k) => v.line(p[0], cy + RR * 0.3, p[0] + k * RR * 0.5, cy - RR * 0.1, { stroke: ok([0.4, 0.06, 55]), weight: 3 * s })),
+      v.polygon(wobble([[p[0] - 9 * s, p[1]], [p[0] + 9 * s, p[1]], [p[0] + 5 * s, cy], [p[0] - 5 * s, cy]], { seed: p[0], amp: 0.8, step: 6 }), { fill: lit(v, p[0] - 9, p[0] + 9, [0.4, 0.06, 55]), stroke: ok(INK, 0.6), strokeWidth: 0.9 }),
+      [-1, 1].map((k) => v.line(p[0], cy + RR * 0.3, p[0] + k * RR * 0.5, cy - RR * 0.1, { stroke: ok([0.4, 0.06, 55]), strokeWidth: 3 * s })),
       blobs.map(([bx, by, br], i) => v.polygon(wobble(oval(bx, by + 4, br, br * 0.92, 10), { seed: i + p[0], amp: br * 0.12, step: 4 }), { fill: ok([0.32, 0.08, 160]) })),
       blobs.map(([bx, by, br], i) => v.polygon(wobble(oval(bx, by, br * 0.9, br * 0.84, 10), { seed: i * 3 + p[0], amp: br * 0.12, step: 4 }), { fill: ok([0.44, 0.11, 145]) })),
       blobs.map(([bx, by, br], i) => (i % 2 === 0 ? v.polygon(wobble(oval(bx - br * 0.3, by - br * 0.3, br * 0.42, br * 0.36, 8), { seed: i * 7 + p[0], amp: br * 0.08, step: 3 }), { fill: ok([0.62, 0.13, 110]) }) : null)),
@@ -373,11 +373,11 @@ function frisbeeFigs(figs: Figure[], frame: number): void {
   const fr = frisbee(frame);
   const dogP = { x: fr.dog.x, y: fr.dog.y, dx: fr.dog.dx, dy: 0, moving: fr.dog.moving, stride: 0 };
   const dog = dogFig(dogP, { frame, says: "Woof! (Again! Again!)", find: "biscuit" });
-  figs.push({ ...dog, draw: (v) => v.at({ translate: [0, -fr.leap] }, [dog.draw(v), fr.has && v.ellipse(fr.dog.x + 16 * fr.dog.dx, fr.dog.y - 12, 5, 2, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.5), weight: 0.5 })]) });
+  figs.push({ ...dog, draw: (v) => v.at({ translate: [0, -fr.leap] }, [dog.draw(v), fr.has && v.ellipse(fr.dog.x + 16 * fr.dog.dx, fr.dog.y - 12, 5, 2, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.5), strokeWidth: 0.5 })]) });
   figs.push(personFig(THROWER, still(...THROWER_AT, [1, 0]), { g: { armsUp: frame % 360 < 70 ? 0.6 : 0 }, says: "Good boy, Biscuit! Fetch!" }));
   if (fr.disc !== null) {
     const d = fr.disc;
-    put(figs, d[1], (v) => v.ellipse(d[0], d[1], 6, 2.4, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.5), weight: 0.5 }));
+    put(figs, d[1], (v) => v.ellipse(d[0], d[1], 6, 2.4, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }));
   }
 }
 
@@ -394,8 +394,8 @@ function rubyFigs(figs: Figure[], frame: number): void {
   figs.push(personFig(TILLY_DAD, still(TILLY_AT[0] - 24, TILLY_AT[1] - 4, [1, -0.5]), { says: "Careful up there!" }));
   const rubyAt: Vec2 = f < REACH ? RUBY_IN_TREE : f < DOWN + 260 ? [k.x + 10, k.y - 70] : [TILLY_AT[0] + 10, TILLY_AT[1] - 58];
   figs.push({ y: f < DOWN + 260 ? OAK[1] + 20 : TILLY_AT[1] + 1, hit: { x: rubyAt[0], y: rubyAt[1], r: 16, says: f < REACH ? "Ruby, caught in the branches." : "Ruby, safe at last.", find: "ruby" }, draw: (v) => [
-    f >= DOWN + 260 && v.line(TILLY_AT[0] + 7, TILLY_AT[1] - 30, rubyAt[0], rubyAt[1] + 10, { stroke: ok(INK, 0.6), weight: 0.6 }),
-    f < REACH && v.curve([[rubyAt[0], rubyAt[1] + 10], [rubyAt[0] + 6, rubyAt[1] + 22], [rubyAt[0] - 4, rubyAt[1] + 30]], false, { stroke: ok(INK, 0.6), weight: 0.6 }),
+    f >= DOWN + 260 && v.line(TILLY_AT[0] + 7, TILLY_AT[1] - 30, rubyAt[0], rubyAt[1] + 10, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
+    f < REACH && v.curve([[rubyAt[0], rubyAt[1] + 10], [rubyAt[0] + 6, rubyAt[1] + 22], [rubyAt[0] - 4, rubyAt[1] + 30]], false, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
     balloonAt(v, rubyAt[0], rubyAt[1], depth(OAK[1])),
   ] });
 }
@@ -418,7 +418,7 @@ function magpieFigs(figs: Figure[], frame: number): void {
 function kiteFigs(figs: Figure[], frame: number): void {
   // A kite on a long string, and a toy boat on the pond.
   const kiteAt = kite(frame);
-  figs.push({ ...personFig(KITE_FLYER, still(...KITE_HAND, [0.3, -1]), { g: { armsUp: 0.8 }, says: "Higher! Higher!" }), draw: (v) => [personFig(KITE_FLYER, still(...KITE_HAND, [0.3, -1]), { g: { armsUp: 0.8 }, says: "" }).draw(v), v.curve([[KITE_HAND[0] + 4, KITE_HAND[1] - 34], [(KITE_HAND[0] + kiteAt[0]) / 2 + 30, (KITE_HAND[1] + kiteAt[1]) / 2 + 40], kiteAt], false, { stroke: ok(INK, 0.4), weight: 0.5 })] });
+  figs.push({ ...personFig(KITE_FLYER, still(...KITE_HAND, [0.3, -1]), { g: { armsUp: 0.8 }, says: "Higher! Higher!" }), draw: (v) => [personFig(KITE_FLYER, still(...KITE_HAND, [0.3, -1]), { g: { armsUp: 0.8 }, says: "" }).draw(v), v.curve([[KITE_HAND[0] + 4, KITE_HAND[1] - 34], [(KITE_HAND[0] + kiteAt[0]) / 2 + 30, (KITE_HAND[1] + kiteAt[1]) / 2 + 40], kiteAt], false, { stroke: ok(INK, 0.4), strokeWidth: 0.5 })] });
   figs.push({ y: 0, hit: { x: kiteAt[0], y: kiteAt[1] - 10, r: 18, says: "A kite, riding the evening breeze." }, draw: () => null });
   const boatA = frame / 600;
   const bp: Vec2 = [POND[0] + Math.cos(boatA) * POND[2] * 0.5, POND[1] + Math.sin(boatA) * POND[3] * 0.4];
@@ -436,29 +436,29 @@ function kite(frame: number): Vec2 {
 function kiteFront(v: View, frame: number): Drawing {
   const [x, y] = kite(frame);
   const tilt = Math.sin(frame / 70) * 0.25;
-  return v.at({ translate: [x, y], rotate: tilt }, [
-    v.polygon([[0, -16], [11, 0], [0, 20], [-11, 0]], { fill: ok([0.6, 0.2, 25]), stroke: ok(INK, 0.6), weight: 0.8 }),
+  return v.at({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
+    v.polygon([[0, -16], [11, 0], [0, 20], [-11, 0]], { fill: ok([0.6, 0.2, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
     v.polygon([[0, -16], [11, 0], [0, 0]], { fill: ok([0.85, 0.15, 95]) }),
     v.polygon([[0, 20], [-11, 0], [0, 0]], { fill: ok([0.55, 0.13, 255]) }),
-    v.curve(Array.from({ length: 8 }, (_, i): Vec2 => [Math.sin(frame / 8 + i) * 4, 20 + i * 6]), false, { stroke: ok(INK, 0.5), weight: 0.5 }),
-    [0, 1, 2].map((i) => v.triangle(-3 + Math.sin(frame / 8 + i * 2) * 4, 28 + i * 12, 3 + Math.sin(frame / 8 + i * 2) * 4, 28 + i * 12, Math.sin(frame / 8 + i * 2) * 4, 32 + i * 12, { fill: ok(i % 2 === 0 ? [0.85, 0.15, 95] : [0.6, 0.2, 25]) })),
+    v.curve(Array.from({ length: 8 }, (_, i): Vec2 => [Math.sin(frame / 8 + i) * 4, 20 + i * 6]), false, { stroke: ok(INK, 0.5), strokeWidth: 0.5 }),
+    [0, 1, 2].map((i) => v.polygon([[-3 + Math.sin(frame / 8 + i * 2) * 4, 28 + i * 12], [3 + Math.sin(frame / 8 + i * 2) * 4, 28 + i * 12], [Math.sin(frame / 8 + i * 2) * 4, 32 + i * 12]], { fill: ok(i % 2 === 0 ? [0.85, 0.15, 95] : [0.6, 0.2, 25]) })),
   ]);
 }
 
 function toyBoat(v: View, p: Vec2, frame: number): Drawing {
   const bob = Math.sin(frame / 18) * 0.6;
   return v.at({ translate: [p[0], p[1] + bob] }, [
-    v.ellipse(0, 1, 10, 2, { stroke: ok([0.95, 0.03, 210], 0.6), weight: 0.6 }),
-    v.path("M-8 -2 L8 -2 L5 2 L-5 2 Z", { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), weight: 0.5 }),
-    v.line(0, -2, 0, -18, { stroke: ok(INK, 0.7), weight: 0.6 }),
-    v.polygon([[1, -17], [1, -4], [9, -4]], { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), weight: 0.4 }),
+    v.ellipse(0, 1, 10, 2, { stroke: ok([0.95, 0.03, 210], 0.6), strokeWidth: 0.6 }),
+    v.path("M-8 -2 L8 -2 L5 2 L-5 2 Z", { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.5 }),
+    v.line(0, -2, 0, -18, { stroke: ok(INK, 0.7), strokeWidth: 0.6 }),
+    v.polygon([[1, -17], [1, -4], [9, -4]], { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.4 }),
   ]);
 }
 
 function nest(v: View): Drawing {
   return [
-    v.ellipse(NEST[0], NEST[1], 16, 6, { fill: ok([0.42, 0.07, 60]), stroke: ok(INK, 0.6), weight: 0.8 }),
-    Array.from({ length: 10 }, (_, i) => v.line(NEST[0] - 15 + i * 3, NEST[1] - 4 + (i % 2) * 3, NEST[0] - 10 + i * 3, NEST[1] + 3, { stroke: ok([0.32, 0.06, 55]), weight: 0.7 })),
+    v.ellipse(NEST[0], NEST[1], 16, 6, { fill: ok([0.42, 0.07, 60]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    Array.from({ length: 10 }, (_, i) => v.line(NEST[0] - 15 + i * 3, NEST[1] - 4 + (i % 2) * 3, NEST[0] - 10 + i * 3, NEST[1] + 3, { stroke: ok([0.32, 0.06, 55]), strokeWidth: 0.7 })),
     v.circle(NEST[0] + 7, NEST[1] - 3, 1.6, { fill: ok([0.9, 0.02, 90]) }),
     v.circle(NEST[0] + 2, NEST[1] - 4, 1.4, { fill: ok([0.8, 0.14, 88]) }),
   ];
@@ -470,7 +470,7 @@ function torches(v: View, x: number, y: number, frame: number): Drawing {
     const hx = b.x + Math.cos(a) * 5;
     const hy = b.y + Math.sin(a) * 5;
     return [
-      v.line(b.x - Math.cos(a) * 4, b.y - Math.sin(a) * 4, hx, hy, { stroke: ok([0.35, 0.05, 60]), weight: 1.4, cap: "round" }),
+      v.line(b.x - Math.cos(a) * 4, b.y - Math.sin(a) * 4, hx, hy, { stroke: ok([0.35, 0.05, 60]), strokeWidth: 1.4, strokeLinecap: "round" }),
       v.circle(hx, hy, 3, { fill: v.radialGradient(hx, hy, 4, [[0, ok([0.97, 0.12, 95])], [1, ok([0.7, 0.2, 40], 0.4)]]) }),
     ];
   });
@@ -479,13 +479,13 @@ function torches(v: View, x: number, y: number, frame: number): Drawing {
 function blanket(v: View): Drawing {
   const [x, y] = PICNIC;
   return v.place(v.picture({ key: "blanket" }, () => [
-    v.polygon(wobble([[x - 96, y - 40], [x + 96, y - 42], [x + 108, y + 26], [x - 106, y + 28]], { seed: 8, amp: 1.2 }), { fill: ok([0.92, 0.04, 90]), stroke: ok(INK, 0.5), weight: 0.8 }),
-    Array.from({ length: 8 }, (_, i) => v.line(x - 96 + i * 26, y - 41, x - 104 + i * 28.5, y + 27, { stroke: ok([0.6, 0.17, 25], 0.7), weight: 6 })),
-    Array.from({ length: 4 }, (_, i) => v.line(x - 100, y - 30 + i * 17, x + 102, y - 31 + i * 17, { stroke: ok([0.6, 0.17, 25], 0.5), weight: 5 })),
+    v.polygon(wobble([[x - 96, y - 40], [x + 96, y - 42], [x + 108, y + 26], [x - 106, y + 28]], { seed: 8, amp: 1.2 }), { fill: ok([0.92, 0.04, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.8 }),
+    Array.from({ length: 8 }, (_, i) => v.line(x - 96 + i * 26, y - 41, x - 104 + i * 28.5, y + 27, { stroke: ok([0.6, 0.17, 25], 0.7), strokeWidth: 6 })),
+    Array.from({ length: 4 }, (_, i) => v.line(x - 100, y - 30 + i * 17, x + 102, y - 31 + i * 17, { stroke: ok([0.6, 0.17, 25], 0.5), strokeWidth: 5 })),
     // Plates, a jug and oranges.
-    [[-60, -20], [60, 6], [-30, 14]].map(([px, py]) => v.ellipse(x + (px ?? 0), y + (py ?? 0), 9, 4, { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), weight: 0.5 })),
-    v.rect(x + 66, y - 30, 8, 12, { fill: ok([0.9, 0.12, 95]), stroke: ok(INK, 0.5), weight: 0.6 }),
-    [[-74, 2], [-70, 6], [-78, 7]].map(([px, py]) => v.circle(x + (px ?? 0), y + (py ?? 0), 3, { fill: ok(ORANGE), stroke: ok(INK, 0.4), weight: 0.4 })),
+    [[-60, -20], [60, 6], [-30, 14]].map(([px, py]) => v.ellipse(x + (px ?? 0), y + (py ?? 0), 9, 4, { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.5 })),
+    v.rect(x + 66, y - 30, 8, 12, { fill: ok([0.9, 0.12, 95]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+    [[-74, 2], [-70, 6], [-78, 7]].map(([px, py]) => v.circle(x + (px ?? 0), y + (py ?? 0), 3, { fill: ok(ORANGE), stroke: ok(INK, 0.4), strokeWidth: 0.4 })),
   ]), 0, 0);
 }
 
@@ -493,22 +493,22 @@ function basket(v: View): Drawing {
   const x = PICNIC[0] + 74;
   const y = PICNIC[1] - 22;
   return [
-    v.rect(x - 16, y - 14, 32, 16, { fill: lit(v, x - 16, x + 16, [0.66, 0.09, 70]), stroke: ok(INK, 0.7), weight: 0.8 }),
-    Array.from({ length: 6 }, (_, i) => v.line(x - 14 + i * 5.6, y - 13, x - 14 + i * 5.6, y + 1, { stroke: ok([0.5, 0.07, 60]), weight: 0.6 })),
-    v.ellipse(x, y - 14, 17, 4, { fill: ok([0.72, 0.09, 70]), stroke: ok(INK, 0.6), weight: 0.7 }),
+    v.rect(x - 16, y - 14, 32, 16, { fill: lit(v, x - 16, x + 16, [0.66, 0.09, 70]), stroke: ok(INK, 0.7), strokeWidth: 0.8 }),
+    Array.from({ length: 6 }, (_, i) => v.line(x - 14 + i * 5.6, y - 13, x - 14 + i * 5.6, y + 1, { stroke: ok([0.5, 0.07, 60]), strokeWidth: 0.6 })),
+    v.ellipse(x, y - 14, 17, 4, { fill: ok([0.72, 0.09, 70]), stroke: ok(INK, 0.6), strokeWidth: 0.7 }),
   ];
 }
 
 function cake(v: View, p: Vec2, frame: number): Drawing {
   const [x, y] = p;
   return [
-    v.ellipse(x, y, 13, 5, { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), weight: 0.5 }),
-    v.rect(x - 10, y - 10, 20, 9, { fill: lit(v, x - 10, x + 10, [0.85, 0.08, 350]), stroke: ok(INK, 0.6), weight: 0.6 }),
-    v.ellipse(x, y - 10, 10, 3.5, { fill: ok([0.96, 0.03, 90]), stroke: ok(INK, 0.5), weight: 0.5 }),
+    v.ellipse(x, y, 13, 5, { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }),
+    v.rect(x - 10, y - 10, 20, 9, { fill: lit(v, x - 10, x + 10, [0.85, 0.08, 350]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
+    v.ellipse(x, y - 10, 10, 3.5, { fill: ok([0.96, 0.03, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }),
     Array.from({ length: 7 }, (_, i) => {
       const cx = x - 7 + i * 2.3;
       const cy = y - 11 + (i % 2) * 1.2;
-      return [v.line(cx, cy, cx, cy - 4, { stroke: ok([0.7, 0.12, 250]), weight: 0.8 }), v.ellipse(cx, cy - 5.2 + Math.sin(frame / 5 + i) * 0.3, 0.8, 1.3, { fill: ok([0.92, 0.15, 80]) })];
+      return [v.line(cx, cy, cx, cy - 4, { stroke: ok([0.7, 0.12, 250]), strokeWidth: 0.8 }), v.ellipse(cx, cy - 5.2 + Math.sin(frame / 5 + i) * 0.3, 0.8, 1.3, { fill: ok([0.92, 0.15, 80]) })];
     }),
   ];
 }
@@ -517,10 +517,10 @@ function grill(v: View, frame: number): Drawing {
   const [x, y] = BBQ;
   return [
     v.ellipse(x, y + 2, 20, 5, { fill: ok([0.2, 0.04, 260], 0.25) }),
-    [-1, 1].map((k) => v.line(x + k * 10, y - 14, x + k * 14, y, { stroke: ok([0.25, 0.02, 260]), weight: 1.6 })),
-    v.path([["M", x - 18, y - 22], ["Q", x, y - 4, x + 18, y - 22], ["Z"]], { fill: lit(v, x - 18, x + 18, [0.3, 0.02, 260]), stroke: ok(INK, 0.7), weight: 0.8 }),
+    [-1, 1].map((k) => v.line(x + k * 10, y - 14, x + k * 14, y, { stroke: ok([0.25, 0.02, 260]), strokeWidth: 1.6 })),
+    v.path([["M", x - 18, y - 22], ["Q", x, y - 4, x + 18, y - 22], ["Z"]], { fill: lit(v, x - 18, x + 18, [0.3, 0.02, 260]), stroke: ok(INK, 0.7), strokeWidth: 0.8 }),
     v.ellipse(x, y - 22, 18, 5, { fill: ok([0.55, 0.15, 35]) }),
-    [0, 1, 2, 3].map((i) => v.line(x - 12 + i * 7, y - 23, x - 7 + i * 7, y - 21, { stroke: ok([0.5, 0.13, 30]), weight: 2.6, cap: "round" })),
+    [0, 1, 2, 3].map((i) => v.line(x - 12 + i * 7, y - 23, x - 7 + i * 7, y - 21, { stroke: ok([0.5, 0.13, 30]), strokeWidth: 2.6, strokeLinecap: "round" })),
     [0, 1, 2].map((k) => {
       const u = ((frame / 80 + k / 3) % 1);
       return v.circle(x - 4 + Math.sin(frame / 20 + k) * 4 + u * 10, y - 28 - u * 50, 4 + u * 9, { fill: ok([0.85, 0.01, 260], 0.45 * (1 - u)) });
@@ -533,11 +533,11 @@ function ladder(v: View): Drawing {
   const y0 = OAK[1] + 16;
   const y1 = RUBY_IN_TREE[1] + 40;
   return [
-    v.line(x - 6, y0, x - 2, y1, { stroke: ok(WOOD), weight: 2 }),
-    v.line(x + 6, y0, x + 10, y1, { stroke: ok(WOOD), weight: 2 }),
+    v.line(x - 6, y0, x - 2, y1, { stroke: ok(WOOD), strokeWidth: 2 }),
+    v.line(x + 6, y0, x + 10, y1, { stroke: ok(WOOD), strokeWidth: 2 }),
     Array.from({ length: Math.floor((y0 - y1) / 10) }, (_, i) => {
       const t = (i + 0.5) / Math.floor((y0 - y1) / 10);
-      return v.line(x - 6 + 4 * t, y0 + (y1 - y0) * t, x + 6 + 4 * t, y0 + (y1 - y0) * t, { stroke: ok(WOOD), weight: 1.4 });
+      return v.line(x - 6 + 4 * t, y0 + (y1 - y0) * t, x + 6 + 4 * t, y0 + (y1 - y0) * t, { stroke: ok(WOOD), strokeWidth: 1.4 });
     }),
   ];
 }

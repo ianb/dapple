@@ -40,8 +40,8 @@
       coordinates around the call. `height` above the page (default 80): higher
       gives a wider, softer pool and shorter shadows. `energy` default 1,
       `reach` (where it fades out) default 400. `direction` (spot, directional)
-      is radians from +x, clockwise, as `arc` (default π/2, down); `cone` is a
-      spot's half-angle (default π/6). A directional light's `height` is its
+      is degrees from +x, clockwise, as `arc` (default 90°, down); `cone` is a
+      spot's half-angle (default 30°). A directional light's `height` is its
       slope: 100 is 45°.
     - **Starting values:** ambient `"#2e3448"` and a point light at `height: 120`,
       `energy: 1.5` show a lamp's pool on the first render. `run --scene` prints

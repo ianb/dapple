@@ -98,8 +98,9 @@ Per-step simulation (`vy += GRAVITY` each tick) stays per step;
 Each drawing call on `v` returns a node and draws nothing by itself. `draw`
 returns the frame's drawing, and the renderer draws it on a clear canvas.
 Later items draw over earlier ones. Nothing on `View` sets state that a later
-call reads: each call says how it paints. The calls keep the Canvas2D and p5
-names and argument order.
+call reads: each call says how it paints. Drawing names follow SVG. Angles are in
+degrees, clockwise from +x on screen. JavaScript’s `Math` uses radians.
+Convert an `atan2` result with `Math.atan2(dy, dx) * 180 / Math.PI`.
 
 - A **`Drawing`** is a node, a list of drawings (nested lists are flattened),
   or `null`, `undefined` or `false` for nothing. A component is a function
@@ -155,7 +156,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **embed-html**: the default export, mounting, page controls, the log, key states. Names: `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: what a drawing may hold, common mistakes, other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
-- **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
+- **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: options, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: `v.at` transforms; groups, masks, clips, `ClipShape`; layout boxes, rows, columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)

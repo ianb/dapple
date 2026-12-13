@@ -19,7 +19,7 @@ function scene(v: View): Drawing {
     v.rect(10, 10, 70, 50, { fill: "#2f4f6f" }),
     v.circle(100, 45, 30, { fill: "#d98c4a" }),
     v.rect(20, 60, 110, 30, { fill: v.linearGradient(20, 0, 130, 0, [[0, "#f2efe6"], [1, "#3a3226"]]) }),
-    v.curve([[15, 30], [70, 15], [130, 40]], false, { stroke: "#7a2f2f", weight: 8, brush: "chalk" }),
+    v.curve([[15, 30], [70, 15], [130, 40]], false, { stroke: "#7a2f2f", strokeWidth: 8, brush: "chalk" }),
   ];
 }
 

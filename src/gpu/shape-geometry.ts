@@ -35,7 +35,7 @@ export class ShapeGeometry {
   /** `g`'s plain stroke rings under the linear part of `m`. */
   stroke(g: Geom, a: { style: ShapeStyle; m: Mat }): LinShape {
     const { style: s, m } = a;
-    return this.#kept.get(`s|${geomKey(g)}|${s.weight}|${s.cap}|${s.join}|${s.miterLimit}|${s.dash?.join(",") ?? ""}|${s.dashOffset}|${linearKey(m)}`, () => {
+    return this.#kept.get(`s|${geomKey(g)}|${s.strokeWidth}|${s.strokeLinecap}|${s.strokeLinejoin}|${s.strokeMiterlimit}|${s.strokeDasharray?.join(",") ?? ""}|${s.strokeDashoffset}|${linearKey(m)}`, () => {
       const at = { style: s, scale: maxScale(m) };
       const rings = plainStrokeRings(this.#polys(g, m), at);
       return linShape(linearRings(rings, m));

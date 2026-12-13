@@ -22,8 +22,8 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const subtitle = model.fixed ? { x: 16, y: 40 } : { x: 30, y: 18 };
   return [
     v.background("#f4efe2"),
-    v.text("Sales", { x: 16, y: 12 }, { size: 22, fill: "#1d2a44" }),
-    v.text("by month", subtitle, { size: 22, fill: "#b0563a" }),
+    v.text("Sales", { x: 16, y: 12 }, { fontSize: 22, fill: "#1d2a44" }),
+    v.text("by month", subtitle, { fontSize: 22, fill: "#b0563a" }),
     [30, 55, 42, 70].map((h, i) => v.rect(20 + i * 42, 110 - h * 0.6, 30, h * 0.6, { fill: "#1d2a44" })),
   ];
 }

@@ -17,6 +17,7 @@
 // dabs, its `capsules` entry draws ink as a union of capsules, its `bristles`
 // entry writes bristle strips and its `smears` entry a smudge's or wet
 // stroke's dabs (dapple-gpu-brushes.subplan.md).
+import { radians } from "../../core/angles.js";
 import { EMPTY, pad } from "../box.js";
 import type { Contour } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
@@ -115,7 +116,7 @@ export interface Prepared {
 
 export interface ExpandRequest {
   readonly geom: Geom;
-  readonly weight: number;
+  readonly strokeWidth: number;
   readonly stroke: BrushStroke;
   readonly paint: Paint;
   /** The logical transform of the call (no pixel ratio); only its linear part matters. */
@@ -146,7 +147,8 @@ function geomNumbers(g: Geom): number[] {
     case "ellipse":
       return [2, g.x, g.y, g.rx, g.ry];
     case "arc":
-      return [3, g.x, g.y, g.r, g.start, g.end];
+      // Keep the historical seed for the same arc after changing angle units.
+      return [3, g.x, g.y, g.r, radians(g.start), radians(g.end)];
     case "poly":
       return [4, g.closed ? 1 : 0, ...g.points.flat()];
     case "path":
@@ -188,7 +190,7 @@ function brushLocal(req: ExpandRequest, b: Mat): { local: { contour: Contour; se
   checkFinite(local);
   const { gesture } = req.stroke;
   const seed = gesture.seed === undefined ? hashNumbers(geomNumbers(req.geom), 0x811c9dc5) : gesture.seed >>> 0;
-  return { local: local.map((contour, i) => ({ contour, seed: hashNumbers([i], seed) })), width: req.weight * s };
+  return { local: local.map((contour, i) => ({ contour, seed: hashNumbers([i], seed) })), width: req.strokeWidth * s };
 }
 
 /** The stroke prepared for the GPU sample pass (brush space, as `expand`); undefined for a degenerate transform. */
@@ -251,7 +253,7 @@ export class BrushExpander {
     // The geometry, brush and gesture by their structural keys (hashed when first asked for); the paint and under color only where they are expanded in.
     const paint = bakesColor(brush) ? JSON.stringify(req.paint) : "";
     const under = brush.kind === "bristle" && (brush.pickup ?? 0) > 0 ? (req.under ?? -1) : "";
-    const key = `${geomKey(req.geom)}|${req.weight}|${keyOf(brush)}|${gestureKey(gesture)}|${linearKey(b)}|${paint}|${under}`;
+    const key = `${geomKey(req.geom)}|${req.strokeWidth}|${keyOf(brush)}|${gestureKey(gesture)}|${linearKey(b)}|${paint}|${under}`;
     this.stats.strokes++;
     let entry = this.#enabled ? this.#cache.get(key) : undefined;
     if (entry === undefined) {

@@ -182,9 +182,9 @@ function revealStroke(...[v, s, u]: [View, Stroke, number]): Drawing {
   const pressure: [number, number][] = [[0, 0.45], [0.06, 1], ...head];
   const tip = pts[pts.length - 1] ?? [0, 0];
   return [
-    v.curve(pts, false, { stroke: "#fff", weight: s.w * 0.78, brush: { preset: "wash", opacity: 0.8, grain: 0.5 }, gesture: { pressure, wobble: 5, seed: s.seed } }),
+    v.curve(pts, false, { stroke: "#fff", strokeWidth: s.w * 0.78, brush: { preset: "wash", opacity: 0.8, grain: 0.5 }, gesture: { pressure, wobble: 5, seed: s.seed } }),
     u < 1 && v.circle(tip[0], tip[1], s.w * 0.3, { fill: "#fff", effects: { blur: s.w * 0.1 } }),
-    v.curve(pts, false, { stroke: "#fff", weight: s.w, brush: { preset: "bristle", load: 1.2, bristles: 40, spread: 0.7 }, gesture: { pressure, wobble: 8, seed: s.seed + 1 } }),
+    v.curve(pts, false, { stroke: "#fff", strokeWidth: s.w, brush: { preset: "bristle", load: 1.2, bristles: 40, spread: 0.7 }, gesture: { pressure, wobble: 8, seed: s.seed + 1 } }),
   ];
 }
 
@@ -227,9 +227,9 @@ function paper(v: View): Drawing {
   const pic = v.picture({ key: "paper", width: W, height: H }, () =>
     v.group({ effects: { paper: 0.25 } }, [
       v.rect(0, 0, W, H, { fill: PAPER }),
-      v.rect(0, 0, W, H, { fill: v.ellipseGradient(W / 2, H / 2, W * 0.7, H * 0.75, [[0.6, ok(0.9, 0.04, 75, 0)], [1, ok(0.82, 0.06, 65, 0.6)]]) }),
+      v.rect(0, 0, W, H, { fill: v.radialGradient(W / 2, H / 2, W * 0.7, H * 0.75, [[0.6, ok(0.9, 0.04, 75, 0)], [1, ok(0.82, 0.06, 65, 0.6)]]) }),
       // A few old stains.
-      ([[80, 560, 40], [900, 40, 30], [880, 570, 24]] as const).map(([x, y, r], k) => v.circle(x, y, r, { stroke: ok(0.8, 0.05, 70), weight: 10, brush: { preset: "wash", opacity: 0.3 }, gesture: { seed: 700 + k } })),
+      ([[80, 560, 40], [900, 40, 30], [880, 570, 24]] as const).map(([x, y, r], k) => v.circle(x, y, r, { stroke: ok(0.8, 0.05, 70), strokeWidth: 10, brush: { preset: "wash", opacity: 0.3 }, gesture: { seed: 700 + k } })),
     ]),
   );
   return v.place(pic, 0, 0);
@@ -238,7 +238,7 @@ function paper(v: View): Drawing {
 /** The pencil drawing under the paint, seen before the brush reaches it. */
 function underdrawing(v: View): Drawing {
   const pic = v.picture({ key: "pencil", width: W, height: H }, () =>
-    [FAR, VOLCANO, NEAR, MID_RIDGE, ROCK.slice(0, 8), RIVER].map((line, k) => v.curve(line, false, { stroke: ok(0.55, 0.01, 270), weight: 2.2, brush: { preset: "pencil", opacity: 0.9 }, gesture: { pressure: "taper", wobble: 1.5, seed: 800 + k } })),
+    [FAR, VOLCANO, NEAR, MID_RIDGE, ROCK.slice(0, 8), RIVER].map((line, k) => v.curve(line, false, { stroke: ok(0.55, 0.01, 270), strokeWidth: 2.2, brush: { preset: "pencil", opacity: 0.9 }, gesture: { pressure: "taper", wobble: 1.5, seed: 800 + k } })),
   );
   return v.place(pic, 0, 0);
 }
@@ -246,8 +246,8 @@ function underdrawing(v: View): Drawing {
 /** The torn rim: a darker pigment line where the paint meets the tear, then a thin shadow beyond it. */
 function rim(v: View): Drawing {
   const pic = v.picture({ key: "rim", width: W, height: H }, () => [
-    v.path(TORN, { stroke: ok(0.6, 0.06, 60), weight: 4, brush: { preset: "chalk", opacity: 0.5 }, gesture: { pressure: 0.8, seed: 900 } }),
-    v.path(TORN, { stroke: ok(0.98, 0.015, 85), weight: 2, brush: { preset: "chalk", opacity: 0.8 }, gesture: { pressure: 0.7, wobble: 0.8, seed: 901 } }),
+    v.path(TORN, { stroke: ok(0.6, 0.06, 60), strokeWidth: 4, brush: { preset: "chalk", opacity: 0.5 }, gesture: { pressure: 0.8, seed: 900 } }),
+    v.path(TORN, { stroke: ok(0.98, 0.015, 85), strokeWidth: 2, brush: { preset: "chalk", opacity: 0.8 }, gesture: { pressure: 0.7, wobble: 0.8, seed: 901 } }),
   ]);
   return v.place(pic, 0, 0);
 }

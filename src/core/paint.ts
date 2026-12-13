@@ -10,19 +10,23 @@ import type { Brush, BrushOverrides, Gesture, Paper } from "./brush/types.js";
 export { BLEND_MODES, compositeOp } from "./compose.js";
 export type { BlendMode, Effects, Hatching, Shadow, ShaderEffect, Wash } from "./compose.js";
 
-/** Text weight and slant, as p5's `textStyle`. */
-export type TextStyle = "normal" | "italic" | "bold" | "bold italic";
+/** Text and runs choose weight and slant independently. Runs inherit each omitted field. */
+export interface FontFaceOptions {
+  /** CSS weight from 1 to 1000, or "bold" (700). Default 400. */
+  fontWeight?: "bold" | number;
+  fontStyle?: "italic" | "normal";
+}
 
 /**
  * One piece of a one-line text: a string, or a run that is a subscript, a
  * superscript (0.7 × the call's size, moved 0.22 × size down or 0.38 × size
- * up), or in another `style`. The whole text has one box, one baseline, one fill.
+ * up), or with its own weight or slant. The whole text has one box, one baseline, one fill.
  */
-export type TextRun = string | { text: string; sub?: boolean; sup?: boolean; style?: TextStyle };
+export type TextRun = string | ({ text: string; sub?: boolean; sup?: boolean } & FontFaceOptions);
 
 /**
  * Where `text` writes. Without `w`, `align` places the text about `x`; without
- * `h`, `valign` places it about `y`. With `w`, lines wrap to it.
+ * `h`, `valign` places it about `y`. With `w`, `x` is the left edge of the box.
  */
 export interface TextBox {
   x: number;
@@ -32,7 +36,7 @@ export interface TextBox {
 }
 
 /** How `text` lays out and styles one call. Keys left out take the defaults: size 12, sans-serif, normal, black, left, top. */
-export interface TextOptions {
+export interface TextOptions extends FontFaceOptions {
   align?: "left" | "center" | "right";
   /** Default "top". "baseline": `y` is the first line's alphabetic baseline. */
   valign?: "top" | "middle" | "bottom" | "baseline";
@@ -42,9 +46,8 @@ export interface TextOptions {
   fit?: boolean;
   /** Line spacing as a multiple of the size (default 1.25). */
   lineHeight?: number;
-  size?: number;
-  font?: string;
-  style?: TextStyle;
+  fontSize?: number;
+  fontFamily?: string;
   /** Default black. */
   fill?: Paint;
   /** Slide the text back inside the canvas (4px margin) when it would cross an edge; alignment holds otherwise. */
@@ -68,7 +71,7 @@ export interface TextBounds {
   w: number;
   h: number;
   lines: number;
-  size: number;
+  fontSize: number;
   /** True when the text overflows the box at that size. */
   overflow: boolean;
 }
@@ -109,13 +112,15 @@ export interface FlowOptions {
 /**
  * How one drawing call paints: plain data, held in variables and spread to
  * vary (`{ ...ink, stroke: "red" }`). A key left out means none (no fill, no
- * stroke, no brush) or the default (weight 1, blend "normal").
+ * stroke, no brush) or the default (strokeWidth 1, blend "normal").
  */
 export interface Style {
+  /** Omitted or "none" leaves the interior unpainted. "transparent" still takes hits. */
   readonly fill?: Paint;
+  /** Omitted or "none" draws no stroke. */
   readonly stroke?: Paint;
   /** Stroke width in logical pixels (default 1). */
-  readonly weight?: number;
+  readonly strokeWidth?: number;
   /** Strokes become brushed marks: a preset name, a preset with fields changed (`{ preset: "pencil", opacity: 0.6 }`), or a Brush. */
   readonly brush?: BrushName | BrushPreset | Brush;
   /** How the hand moves for brushed marks (pressure, wobble, seed). */
@@ -123,16 +128,16 @@ export interface Style {
   readonly blend?: BlendMode;
   /** Remove pixels instead of adding them. */
   readonly erase?: boolean;
-  /** Dash a plain stroke: lengths on, off, on, … in logical pixels (`[6, 4]`). Brushed strokes cannot be dashed. */
-  readonly dash?: readonly number[];
-  /** Where the dash pattern starts, as Canvas2D `lineDashOffset`: a positive offset moves the pattern back along the path (default 0). Needs `dash`. */
-  readonly dashOffset?: number;
-  /** How long a miter corner may grow, in stroke widths, before it is cut to a bevel, as Canvas2D `miterLimit` (default 10). */
-  readonly miterLimit?: number;
-  /** Line ends of a plain stroke, as Canvas2D `lineCap`. */
-  readonly cap?: "butt" | "round" | "square";
-  /** Corners of a plain stroke, as Canvas2D `lineJoin`. */
-  readonly join?: "miter" | "round" | "bevel";
+  /** Dash a plain stroke: lengths on, off, on, … in logical pixels (`[6, 4]`). All zeros draw solid. Brushed strokes cannot be dashed. */
+  readonly strokeDasharray?: readonly number[];
+  /** Where the dash pattern starts, as SVG `stroke-dashoffset`: a positive offset moves the pattern back along the path (default 0). Needs `strokeDasharray`. */
+  readonly strokeDashoffset?: number;
+  /** How long a miter corner may grow, in stroke widths, before it is cut to a bevel, as SVG `stroke-miterlimit` (default 4). */
+  readonly strokeMiterlimit?: number;
+  /** Line ends of a plain stroke, as SVG `stroke-linecap`. */
+  readonly strokeLinecap?: "butt" | "round" | "square";
+  /** Corners of a plain stroke, as SVG `stroke-linejoin`. */
+  readonly strokeLinejoin?: "miter" | "round" | "bevel";
   /** How the shape takes light (only inside a lit group). */
   readonly material?: Material;
   /** Effects on this shape alone: it draws into its own layer, the effects apply, then the layer composites with `blend` or `erase`. */
@@ -151,9 +156,10 @@ export interface AtOptions {
   readonly translate?: readonly [number, number];
   /** The point, in this scope's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
   readonly pivot?: readonly [number, number];
+  /** Clockwise degrees. */
   readonly rotate?: number;
   readonly scale?: number | readonly [number, number];
-  /** Shear angles in radians, `[x, y]`, as CSS `skew()`. */
+  /** Shear angles in degrees, `[x, y]`, as CSS `skew()`. */
   readonly skew?: readonly [number, number];
   /** `[a, b, c, d, e, f]` as Canvas2D `transform()` and CSS `matrix()`. */
   readonly matrix?: readonly [number, number, number, number, number, number];
@@ -198,11 +204,7 @@ export interface LinearGradient {
   readonly stops: readonly ColorStop[];
 }
 
-/**
- * A radial gradient handle. Stored in the general two-circle form (so the data
- * is fully expressive and serializable) even though `radialGradient(x, y, r,
- * stops)` only exposes the concentric glow/sky case.
- */
+/** A concentric radial gradient, optionally scaled on the vertical axis. */
 export interface RadialGradient {
   readonly kind: "radial-gradient";
   readonly x1: number;
@@ -222,18 +224,16 @@ export function linearGradient(...args: [number, number, number, number, readonl
   return { kind: "linear-gradient", x1, y1, x2, y2, stops };
 }
 
-/** A circular radial gradient around (x, y). */
-export function radialGradient(...args: [number, number, number, readonly ColorStop[]]): RadialGradient {
-  const [x, y, radius, stops] = args;
-  return { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: radius, stops };
-}
-
-/** A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`. */
-export function ellipseGradient(...args: [number, number, number, number, readonly ColorStop[]]): RadialGradient {
-  const [x, y, rx, ry, stops] = args;
+/** One radius for a circle, horizontal and vertical radii for an ellipse. */
+export function radialGradient(...args: [x: number, y: number, r: number, stops: readonly ColorStop[]] | [x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]]): RadialGradient {
+  const [x, y, rx] = args;
+  const stops = args.length === 4 ? args[3] : args[4];
+  const circle: RadialGradient = { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: rx, stops };
+  if (args.length === 4 || args[3] === rx) return circle;
+  const ry = args[3];
   // A collapsed ellipse is a zero-radius gradient. Keep invalid radii visible to the recorder.
-  if (rx === 0 && Number.isFinite(ry) && ry >= 0) return radialGradient(x, y, 0, stops);
-  return { kind: "radial-gradient", x1: x, y1: y, r1: 0, x2: x, y2: y, r2: rx, scaleY: ry / rx, stops };
+  if (rx === 0 && Number.isFinite(ry) && ry >= 0) return circle;
+  return { ...circle, scaleY: ry / rx };
 }
 
 /** Options for `group`: opacity applied once to the finished group, its blend mode, clip, effects and lighting. */
@@ -288,9 +288,9 @@ export interface Light {
   readonly energy?: number;
   /** Distance where it fades out, logical pixels. */
   readonly reach?: number;
-  /** Spot and directional: the direction it points, radians from +x, clockwise (y down), as `arc`. */
+  /** Spot and directional: the direction it points, degrees from +x, clockwise (y down), as `arc`. */
   readonly direction?: number;
-  /** Spot: half-angle of the cone, radians. */
+  /** Spot: half-angle of the cone, degrees. */
   readonly cone?: number;
 }
 

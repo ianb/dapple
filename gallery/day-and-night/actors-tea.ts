@@ -17,7 +17,7 @@ export interface Scene extends Clock {
 /** A soft shadow cast by the moon, falling toward us and to the right of someone standing at x. */
 function moonShadow(v: View, s: Scene, x: number, w = 22): Drawing {
   if (!s.night) return null;
-  return v.at({ translate: [x + w * 0.7, FEET + 4], rotate: 0.22 }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
+  return v.at({ translate: [x + w * 0.7, FEET + 4], rotate: 0.22 * (180 / Math.PI) }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
 }
 
 interface Place {
@@ -39,7 +39,7 @@ export function put(v: View, s: Picture, at: Place): Drawing {
   return v.at(
     {
       translate: [at.x, at.y],
-      ...(at.rot === undefined ? {} : { rotate: at.rot }),
+      ...(at.rot === undefined ? {} : { rotate: at.rot * (180 / Math.PI) }),
       ...(scaled ? { scale: [at.flip === true ? -k : k, k] as const } : {}),
     },
     v.place(s, -at.px, -at.py, {
@@ -104,7 +104,7 @@ export function chimney(v: View, s: Scene): Drawing {
       if (k <= 0 || k >= 1) continue;
       out.push(v.ellipse(186 + k * 20, 190 - k * 150, (18 + k * 50) / 2, (8 + k * 20) / 2, {
         stroke: `rgba(90,80,90,${(0.8 * (1 - k)).toFixed(3)})`,
-        weight: 5 * (1 - k) + 1,
+        strokeWidth: 5 * (1 - k) + 1,
       }));
     }
   }
@@ -179,7 +179,7 @@ export function windowAndGoat(v: View, s: Scene): Drawing {
     const sway = Math.sin(s.frame * 0.05 + i) * 2;
     drawn.push(v.line(fx, y + 67, fx + sway, y + 67 - tall, {
       stroke: "#3f7a3a",
-      weight: 2,
+      strokeWidth: 2,
     }));
     drawn.push(v.circle(fx + sway, y + 67 - tall, (9 + grow * 3 + s.bloom) / 2, {
       fill: colors[i] ?? "#e84a6a",
@@ -201,7 +201,7 @@ export function cat(v: View, s: Scene): Drawing {
     t === null
       ? Math.sin(s.frame * 0.09) * 10 + Math.sin(s.frame * 0.23) * 4
       : 0;
-  const tail = { stroke: "#8e8a9a", weight: 6 };
+  const tail = { stroke: "#8e8a9a", strokeWidth: 6 };
   if (mode === "sit") {
     out.push(v.curve(
       [
@@ -256,7 +256,7 @@ export function baker(v: View, s: Scene): Drawing {
     const k = t / 0.28;
     lx = 200 - k * 58;
     ly = 520 - k * 12;
-    out.push(v.line(lx + 26, ly + 2, 142, 543, { stroke: "#8a5a3a", weight: 3 }));
+    out.push(v.line(lx + 26, ly + 2, 142, 543, { stroke: "#8a5a3a", strokeWidth: 3 }));
   } else {
     lx = x;
     ly = FEET - 92 + bob;
@@ -372,9 +372,9 @@ function snore(v: View, frame: number, x: number, y: number): Drawing {
       "z",
       { x: x + k * 22 + Math.sin(k * 8) * 4, y: y - k * 34 },
       {
-        size: 9 + k * 8,
-        font: BUBBLE_FONT,
-        style: "bold",
+        fontSize: 9 + k * 8,
+        fontFamily: BUBBLE_FONT,
+        fontWeight: "bold",
         fill: `rgba(70,80,130,${(1 - k).toFixed(3)})`,
         align: "center",
         valign: "middle",
@@ -490,7 +490,7 @@ export function dog(v: View, s: Scene): Drawing {
     out.push(v.at(
       {
         translate: [x - 19, 584],
-        rotate: -0.55 + Math.sin(s.frame * 0.3) * 0.05,
+        rotate: (-0.55 + Math.sin(s.frame * 0.3) * 0.05) * (180 / Math.PI),
       },
       v.place(S.dog(v, "stand"), -18, -50),
     ));
@@ -506,7 +506,7 @@ export function dog(v: View, s: Scene): Drawing {
   out.push(v.at(
     {
       translate: [x, 586 + lift],
-      rotate: rot,
+      rotate: rot * (180 / Math.PI),
       ...(flip ? { scale: [-1, 1] as const } : {}),
     },
     [
@@ -518,7 +518,7 @@ export function dog(v: View, s: Scene): Drawing {
           [-32 + wag, -44],
         ],
         false,
-        { stroke: "#d9a25f", weight: 5 },
+        { stroke: "#d9a25f", strokeWidth: 5 },
       ),
       v.place(S.dog(v, wet ? "wet" : "stand"), -37, -52),
     ],
@@ -575,8 +575,8 @@ export function grocer(v: View, s: Scene): Drawing {
   if (!juggling) {
     // sweeping: the broom swings about the hands
     const sw = Math.sin(s.frame * 0.1) * 0.35;
-    out.push(v.at({ translate: [x - 16, FEET - 14], rotate: 0.35 + sw }, [
-      v.line(0, -16, -6, 22, { stroke: "#8a5a3a", weight: 3 }),
+    out.push(v.at({ translate: [x - 16, FEET - 14], rotate: (0.35 + sw) * (180 / Math.PI) }, [
+      v.line(0, -16, -6, 22, { stroke: "#8a5a3a", strokeWidth: 3 }),
       v.polygon(
         [
           [-14, 20],
@@ -624,11 +624,11 @@ export function clockHands(v: View, s: Scene): Drawing {
   const cy = 200 + (t === null ? 0 : Math.sin(t * 80) * 1.2);
   out.push(v.line(cx, cy, cx + Math.cos(hour) * 13, cy + Math.sin(hour) * 13, {
     stroke: "#3b2a24",
-    weight: 4,
+    strokeWidth: 4,
   }));
   out.push(v.line(cx, cy, cx + Math.cos(minute) * 20, cy + Math.sin(minute) * 20, {
     stroke: "#3b2a24",
-    weight: 3,
+    strokeWidth: 3,
   }));
   out.push(v.circle(cx, cy, 3, { fill: "#c23b3b" }));
   if (s.hover === "clock" && t === null) {
@@ -641,9 +641,9 @@ export function clockHands(v: View, s: Scene): Drawing {
     for (let i = 0; i < 3; i += 1) {
       const k = (t * 3 - i * 0.3) % 1;
       if (k < 0) continue;
-      out.push(v.arc(cx, 130, 40 + k * 90, Math.PI * 1.1, Math.PI * 1.9, {
+      out.push(v.arc(cx, 130, 40 + k * 90, 198, 342, {
         stroke: `rgba(194,59,59,${(0.6 * (1 - k)).toFixed(3)})`,
-        weight: 2,
+        strokeWidth: 2,
       }));
     }
   }
@@ -711,7 +711,7 @@ export function flag(v: View, s: Scene): Drawing {
   out.push(v.polygon([...top, ...bottom.reverse()], {
     fill: "#d8443a",
     stroke: "#3b2a24",
-    weight: 1.5,
+    strokeWidth: 1.5,
   }));
   const mid = Math.sin(s.frame * speed - 2.5) * amp * 0.5;
   out.push(v.circle(902 + len * 0.5, 60 + mid, 6.5, { fill: "#f2c84b" }));
@@ -849,9 +849,9 @@ export function bus(v: View, s: Scene): Drawing {
         ],
         { width: 5 },
       ),
-      { fill: "#f2a7c0", stroke: "#3b2a24", weight: 1.4 },
+      { fill: "#f2a7c0", stroke: "#3b2a24", strokeWidth: 1.4 },
     ));
-    drawn.push(v.circle(x + 46 + wave, y + 6, 3.5, { fill: "#f3eee6", stroke: "#3b2a24", weight: 1.2 }));
+    drawn.push(v.circle(x + 46 + wave, y + 6, 3.5, { fill: "#f3eee6", stroke: "#3b2a24", strokeWidth: 1.2 }));
   }
   return drawn;
 }
@@ -951,9 +951,9 @@ export function bubbles(v: View, s: Scene): Drawing {
     placed.push({ x, y, w, text, tipX: x - b.dx * 0.15, tipY });
   }
   // all tails first, then all boxes: a long tail passes behind other bubbles, never over their words
-  const paper = { fill: "#fffdf4", stroke: "#3b2a24", weight: 2 };
+  const paper = { fill: "#fffdf4", stroke: "#3b2a24", strokeWidth: 2 };
   for (const p of placed)
-    out.push(v.triangle(p.x - 6, p.y + 10, p.x + 6, p.y + 10, p.tipX, p.tipY, paper));
+    out.push(v.polygon([[p.x - 6, p.y + 10], [p.x + 6, p.y + 10], [p.tipX, p.tipY]], paper));
   for (const p of placed) {
     out.push(v.rect(p.x - p.w / 2, p.y - 13, p.w, 25, paper));
     out.push(v.rect(p.x - 7, p.y + 8, 14, 5, { fill: "#fffdf4" }));
@@ -961,9 +961,9 @@ export function bubbles(v: View, s: Scene): Drawing {
       p.text,
       { x: p.x, y: p.y },
       {
-        size: 13,
-        font: BUBBLE_FONT,
-        style: "bold",
+        fontSize: 13,
+        fontFamily: BUBBLE_FONT,
+        fontWeight: "bold",
         fill: "#3b2a24",
         align: "center",
         valign: "middle",
@@ -1036,7 +1036,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
     },
   ));
   out.push(v.ellipse(lx, 577, 96, 17, {
-    fill: v.ellipseGradient(lx, 577, 96, 17, [
+    fill: v.radialGradient(lx, 577, 96, 17, [
       [0, `rgba(255,226,160,${(0.75 * k).toFixed(3)})`],
       [1, "rgba(255,226,160,0)"],
     ]),
@@ -1070,7 +1070,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
       [615, 412],
       [603, 412],
     ],
-    { stroke: "#2f3a4a", weight: 2 },
+    { stroke: "#2f3a4a", strokeWidth: 2 },
   ));
   out.push(v.polygon(
     [
@@ -1078,7 +1078,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
       [621, 392],
       [609, 385],
     ],
-    { fill: "#2f3a4a", stroke: "#2f3a4a", weight: 1.6 },
+    { fill: "#2f3a4a", stroke: "#2f3a4a", strokeWidth: 1.6 },
   ));
   // lanterns carried after dark
   if (night) {
@@ -1138,14 +1138,14 @@ export function rain(v: View, frame: number, time: Time): Drawing {
       stroke: inBeam
         ? "rgba(255,236,180,0.95)"
         : `rgba(210,225,250,${(dim + near * 0.4).toFixed(3)})`,
-      weight: inBeam ? 1.8 : 1.5,
+      strokeWidth: inBeam ? 1.8 : 1.5,
     }));
   }
   for (let i = 0; i < 8; i += 1) {
     const k = ((frame + i * 13) % 40) / 40;
     out.push(v.ellipse(60 + i * 123, i % 2 === 0 ? 590 : 728, (6 + k * 22) / 2, (2 + k * 6) / 2, {
       stroke: "rgba(220,235,250,0.5)",
-      weight: 1.5,
+      strokeWidth: 1.5,
     }));
   }
   return out;

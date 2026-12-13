@@ -46,7 +46,7 @@ test("of two drawings with the name, the topmost is aimed at", () => {
 test("frame 0, a missing name and a center that lands elsewhere stop the run with what the center hit", () => {
   fails(undefined, { target: "pan-left", says: 'frame 30: mousedown target "pan-left": nothing is drawn before frame 0' });
   const s = scene((v) => [
-    v.circle(50, 50, 30, { stroke: "#000", weight: 4, name: "ring" }),
+    v.circle(50, 50, 30, { stroke: "#000", strokeWidth: 4, name: "ring" }),
     v.rect(120, 20, 60, 60, { ...FILL, name: "pan-left" }),
     v.rect(140, 40, 20, 20, { ...FILL, name: "weight-2" }),
   ]);

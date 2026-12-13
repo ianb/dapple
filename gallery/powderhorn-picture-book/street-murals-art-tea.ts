@@ -97,10 +97,10 @@ export function muralBands(v: View): Drawing {
       const p = (u: number): Vec2 => [w.a[0] + (w.c[0] - w.a[0]) * u + w.n[0] * 0.5, w.a[1] + (w.c[1] - w.a[1]) * u + w.n[1] * 0.5];
       const cols = w.m.cols.length > 0 ? w.m.cols : ["#e63946", "#f6c445", "#2ea3db"];
       const n = Math.max(3, Math.round(Math.hypot(w.c[0] - w.a[0], w.c[1] - w.a[1]) * (u1 - u0) / 1.6));
-      out.push(v.line(...p(u0), ...p(u1), { stroke: LINE, weight: 2.1, cap: "round" }));
+      out.push(v.line(...p(u0), ...p(u1), { stroke: LINE, strokeWidth: 2.1, strokeLinecap: "round" }));
       for (let k = 0; k < n; k++) {
         const a = p(u0 + ((u1 - u0) * k) / n), b = p(u0 + ((u1 - u0) * (k + 1)) / n);
-        out.push(v.line(a[0], a[1], b[0], b[1], { stroke: cols[k % cols.length] ?? "#e63946", weight: 1.3 }));
+        out.push(v.line(a[0], a[1], b[0], b[1], { stroke: cols[k % cols.length] ?? "#e63946", strokeWidth: 1.3 }));
       }
     }
   }
@@ -144,13 +144,13 @@ export function muralTiles(v: View, tiles: readonly TileAt[]): Drawing {
     const img = t.m.img !== null ? v.image(t.m.img) : null;
     const s = img ? Math.max(TILE / img.width, TILE / img.height) : 1;
     return [
-      v.line(t.ax, t.ay, cx, cy, { stroke: LINE, weight: 1.4 }),
-      v.circle(t.ax, t.ay, 2.6, { fill: "#ffd23f", stroke: LINE, weight: 1 }),
-      v.roundRect(t.x - 3, t.y - 3, TILE + 6, TILE + 6, 5, { fill: "#fffdf2", stroke: LINE, weight: 1.6, name: `mural-${t.m.id}` }),
+      v.line(t.ax, t.ay, cx, cy, { stroke: LINE, strokeWidth: 1.4 }),
+      v.circle(t.ax, t.ay, 2.6, { fill: "#ffd23f", stroke: LINE, strokeWidth: 1 }),
+      v.roundRect(t.x - 3, t.y - 3, TILE + 6, TILE + 6, 5, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, name: `mural-${t.m.id}` }),
       img
         ? v.clip([[t.x, t.y], [t.x + TILE, t.y], [t.x + TILE, t.y + TILE], [t.x, t.y + TILE]], v.at({ translate: [cx - (img.width * s) / 2, cy - (img.height * s) / 2], scale: s }, v.place(img, 0, 0)))
         : cols.map((c, k) => v.rect(t.x + (TILE * k) / cols.length, t.y, TILE / cols.length + 0.5, TILE, { fill: c })),
-      !img && v.text("mural", { x: cx, y: cy }, { size: 10, font: "'Arial Rounded MT Bold', sans-serif", fill: "#ffffff", align: "center", valign: "middle", halo: LINE, overlay: true }),
+      !img && v.text("mural", { x: cx, y: cy }, { fontSize: 10, fontFamily: "'Arial Rounded MT Bold', sans-serif", fill: "#ffffff", align: "center", valign: "middle", halo: LINE, overlay: true }),
     ];
   });
 }

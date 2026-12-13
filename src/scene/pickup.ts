@@ -133,24 +133,24 @@ export function startOf(n: ShapeNode, m: Mat): Vec2 | undefined {
   const g = n.geom;
   // A polygon or path starts at its first point; other shapes where their flattening starts.
   const head = g.kind === "poly" ? g.points[0] : g.kind === "path" && g.commands[0]?.[0] === "M" ? ([g.commands[0][1], g.commands[0][2]] as const) : undefined;
-  const first = head ?? geomContours(g, Math.max(1, n.style.weight / 8) / Math.max(scaleOf(m), 1e-9))[0]?.points[0];
+  const first = head ?? geomContours(g, Math.max(1, n.style.strokeWidth / 8) / Math.max(scaleOf(m), 1e-9))[0]?.points[0];
   return first === undefined ? undefined : apply(m, first);
 }
 
 /**
  * Stroke `n` under `m` as a pickup source, or undefined when it leaves no paint of its own color:
- * no brush, weight 0, a gradient or transparent color, a smear, an eraser, opacity 0, or (stamp and
+ * no brush, strokeWidth 0, a gradient or transparent color, a smear, an eraser, opacity 0, or (stamp and
  * bristle) flow 0.
  */
 export function sourceOf(n: ShapeNode, a: { matrix: Mat; colors: ColorParser }): PickupSource | undefined {
-  const { brush, stroke, weight, erase } = n.style;
+  const { brush, stroke, strokeWidth, erase } = n.style;
   const b = brush?.brush;
-  if (b === undefined || typeof stroke !== "string" || weight <= 0 || erase || b.kind === "smear" || b.opacity <= 0) return undefined;
+  if (b === undefined || typeof stroke !== "string" || strokeWidth <= 0 || erase || b.kind === "smear" || b.opacity <= 0) return undefined;
   if ((b.kind === "stamp" || b.kind === "bristle") && b.flow <= 0) return undefined;
   const scale = scaleOf(a.matrix);
   if (!(scale > 0) || !Number.isFinite(scale)) return undefined;
   const [r, g, bl, alpha] = a.colors(stroke);
   if (alpha <= 0) return undefined;
   const byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
-  return { geom: n.geom, matrix: a.matrix, half: (weight / 2) * scale, color: (byte(r) << 16) | (byte(g) << 8) | byte(bl) };
+  return { geom: n.geom, matrix: a.matrix, half: (strokeWidth / 2) * scale, color: (byte(r) << 16) | (byte(g) << 8) | byte(bl) };
 }

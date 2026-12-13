@@ -128,7 +128,7 @@ function node(n: SceneNode, outer: Scope): void {
       shapeLeaf(n, s);
       return;
     case "text":
-      if (!n.erase) claimParts([new BoxPart(n.box, s)], { s });
+      if (!n.erase && (n.fill !== undefined || n.halo !== undefined)) claimParts([new BoxPart(n.box, s)], { s });
       return;
     case "background":
       claimParts([new GroundPart(s.ground)], { s });

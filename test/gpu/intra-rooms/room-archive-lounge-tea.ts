@@ -59,7 +59,7 @@ function screenOf(t: Telly): { x: number; y: number; w: number; h: number } {
 }
 function leaning(v: View, t: Telly, body: () => Drawing): Drawing {
   const px = t.x + t.w / 2, py = t.base;
-  return v.at({ translate: [px, py], rotate: t.tilt }, v.at({ translate: [-px, -py] }, body()));
+  return v.at({ translate: [px, py], rotate: t.tilt * (180 / Math.PI) }, v.at({ translate: [-px, -py] }, body()));
 }
 const VENDING = { x: 1005, top: 352 };
 
@@ -94,15 +94,15 @@ function telly(v: View, t: Telly, seed: number, rim: Rim): Drawing {
     const ky = top + h * (0.25 + k * 0.24);
     out.push(v.circle(kx, ky, w * 0.055, { fill: "#3a302a" }));
     out.push(v.circle(kx, ky, w * 0.055, ink(seed + 3 + k, 1.4)));
-    out.push(v.line(kx, ky, kx + Math.cos(seed + k) * w * 0.045, ky + Math.sin(seed + k) * w * 0.045, { stroke: "#cbbd9e", weight: 1.4 }));
+    out.push(v.line(kx, ky, kx + Math.cos(seed + k) * w * 0.045, ky + Math.sin(seed + k) * w * 0.045, { stroke: "#cbbd9e", strokeWidth: 1.4 }));
   }
-  for (let g = 0; g < 5; g++) out.push(stroke(v, [[kx - w * 0.05, top + h * 0.66 + g * 4], [kx + w * 0.05, top + h * 0.66 + g * 4]], { seed: seed + 10 + g, weight: 1.1, amp: 0.3 }));
+  for (let g = 0; g < 5; g++) out.push(stroke(v, [[kx - w * 0.05, top + h * 0.66 + g * 4], [kx + w * 0.05, top + h * 0.66 + g * 4]], { seed: seed + 10 + g, strokeWidth: 1.1, amp: 0.3 }));
   out.push(rivet(v, x + 7, top + 7));
   out.push(rivet(v, x + w - 7, top + 7));
   for (const fx of [x + 12, x + w - 18]) out.push(blob(v, roundRectPts(fx, base - 2, 8, 5, 2), { fill: "#2a2420", seed: seed + 20 + fx, line: 1, amp: 0.3 }));
   if (t.antenna === true) {
-    out.push(stroke(v, [[x + w * 0.45, top], [x + w * 0.2, top - 50]], { seed: seed + 30, weight: 1.8, amp: 0.4 }));
-    out.push(stroke(v, [[x + w * 0.55, top], [x + w * 0.9, top - 44]], { seed: seed + 31, weight: 1.8, amp: 0.4 }));
+    out.push(stroke(v, [[x + w * 0.45, top], [x + w * 0.2, top - 50]], { seed: seed + 30, strokeWidth: 1.8, amp: 0.4 }));
+    out.push(stroke(v, [[x + w * 0.55, top], [x + w * 0.9, top - 44]], { seed: seed + 31, strokeWidth: 1.8, amp: 0.4 }));
     out.push(v.circle(x + w * 0.2, top - 50, 2.5, { fill: INK }));
     out.push(blob(v, ellipsePts(x + w * 0.5, top - 2, 9, 5), { fill: "#3a302a", seed: seed + 32, line: 1.4 }));
   }
@@ -110,7 +110,7 @@ function telly(v: View, t: Telly, seed: number, rim: Rim): Drawing {
 }
 
 function shelves(v: View, rim: Rim): Drawing {
-  return v.at({ translate: [280, FLOOR], rotate: -0.025 }, v.at({ translate: [-280, -FLOOR] }, ((): Drawing => {
+  return v.at({ translate: [280, FLOOR], rotate: -0.025 * (180 / Math.PI) }, v.at({ translate: [-280, -FLOOR] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[176, FLOOR], [384, FLOOR], [384, 184], [176, 184]], { fill: "#5a3e2a", dark: "#2e1e14", seed: 110, line: 2.6, rim }));
     for (const [row, y] of [260, 340, 420].entries()) {
@@ -122,7 +122,7 @@ function shelves(v: View, rim: Rim): Drawing {
         const colors = ["#c2ae84", "#6d7458", "#844a3a", "#43506a", "#a99678", "#5d554c"];
         const fill = colors[Math.floor(hash(row, x, 113) * colors.length)] ?? "#c2ae84";
         const lean = kind > 0.9 ? 0.25 : 0;
-        drawn.push(v.at({ translate: [x, y], rotate: lean }, ((): Drawing => {
+        drawn.push(v.at({ translate: [x, y], rotate: lean * (180 / Math.PI) }, ((): Drawing => {
           const parts: Drawing[] = [];
           parts.push(blob(v, [[0, 0], [width, 0], [width, -height], [0, -height]], { fill, dark: "#2a201a", seed: 120 + row * 100 + x, line: 1.4, amp: 0.7 }));
           if (kind < 0.4) {
@@ -145,7 +145,7 @@ function shelves(v: View, rim: Rim): Drawing {
     for (let i = 0; i < 2; i++) {
       drawn.push(v.circle(348, 470 + i * 26, 9, { fill: "#d8ccb0" }));
       drawn.push(v.circle(348, 470 + i * 26, 9, ink(150 + i, 1.4)));
-      drawn.push(v.line(348, 470 + i * 26, 348 + Math.cos(i * 2 + 0.5) * 7, 470 + i * 26 + Math.sin(i * 2 + 0.5) * 7, { stroke: "#8a2e22", weight: 1.5 }));
+      drawn.push(v.line(348, 470 + i * 26, 348 + Math.cos(i * 2 + 0.5) * 7, 470 + i * 26 + Math.sin(i * 2 + 0.5) * 7, { stroke: "#8a2e22", strokeWidth: 1.5 }));
     }
     return drawn;
   })()));
@@ -166,7 +166,7 @@ function cabinet(v: View, rim: Rim): Drawing {
     [[800, 362], [890, 400], [910, 470], [905, 556]],
     [[612, 290], [560, 320], [530, 372]],
   ];
-  for (const [i, line] of lines.entries()) out.push(stroke(v, line, { seed: 170 + i, weight: 3.4, color: i % 2 === 0 ? "#1c1814" : "#3a2e3a", amp: 1.5 }));
+  for (const [i, line] of lines.entries()) out.push(stroke(v, line, { seed: 170 + i, strokeWidth: 3.4, color: i % 2 === 0 ? "#1c1814" : "#3a2e3a", amp: 1.5 }));
   return out;
 }
 
@@ -182,18 +182,18 @@ function vending(v: View, rim: Rim): Drawing {
   body.push([x - r - 3, 430]);
   out.push(blob(v, body, { fill: "#8a3e2e", light: "#a85840", dark: "#4a1e16", seed: 180, shadeSide: "right", amp: 2, line: 2.6, rim }));
   for (const y of [FLOOR - 26, 430]) {
-    out.push(stroke(v, [[x - r - 2, y], [x, y + 6], [x + r + 2, y]], { seed: 181 + y, weight: 2 }));
+    out.push(stroke(v, [[x - r - 2, y], [x, y + 6], [x + r + 2, y]], { seed: 181 + y, strokeWidth: 2 }));
     for (let i = -3; i <= 3; i++) out.push(rivet(v, x + i * 15, y + 4 - Math.abs(i) * 0.6));
   }
   out.push(blob(v, roundRectPts(x - 34, 384, 52, 104, 18), { fill: "#2a2028", seed: 183, line: 2.8 }));
   out.push(blob(v, roundRectPts(x + 28, 420, 11, 26, 3), { fill: "#c9a46a", seed: 184, line: 1.4 }));
-  out.push(v.line(x + 33.5, 425, x + 33.5, 441, { stroke: INK, weight: 2 }));
+  out.push(v.line(x + 33.5, 425, x + 33.5, 441, { stroke: INK, strokeWidth: 2 }));
   out.push(blob(v, roundRectPts(x - 26, FLOOR - 64, 40, 18, 6), { fill: "#1a1416", seed: 185, line: 1.8 }));
-  out.push(stroke(v, [[x + 16, 372], [x + 30, 380], [x + 24, 392]], { seed: 186, weight: 1.4 }));
+  out.push(stroke(v, [[x + 16, 372], [x + 30, 380], [x + 24, 392]], { seed: 186, strokeWidth: 1.4 }));
   // New here: a hand-lettered card taped to the tank.
-  out.push(v.at({ translate: [x + 2, 506], rotate: 0.06 }, [
+  out.push(v.at({ translate: [x + 2, 506], rotate: 0.06 * (180 / Math.PI) }, [
     blob(v, [[-26, -9], [26, -9], [26, 9], [-26, 9]], { fill: "#e8e0c8", seed: 187, line: 1, amp: 0.3 }),
-    v.text("FLAVOR: YES", { x: 0, y: 0 }, { size: 6.5, fill: "#3a2a20", align: "center", valign: "middle", style: "bold" }),
+    v.text("FLAVOR: YES", { x: 0, y: 0 }, { fontSize: 6.5, fill: "#3a2a20", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
   return out;
 }
@@ -209,7 +209,7 @@ function sofa(v: View, rim: Rim): Drawing {
     out.push(blob(v, [[a + 4, 616], [b - 4, 616], [b, 522], [(a + b) / 2, 508], [a, 522]], { fill: "#7a5c34", light: "#93703f", dark: "#4a3820", seed: 241 + a, shadeSide: "right", rim }));
   }
   out.push(blob(v, [[640, 572], [672, 570], [670, 598], [642, 600]], { fill: "#5a6a4a", seed: 245, line: 1.4 }));
-  for (let i = 0; i < 7; i++) out.push(v.line(640 + i * 5, 571, 641 + i * 5, 575, { stroke: "#e8dcc0", weight: 1 }));
+  for (let i = 0; i < 7; i++) out.push(v.line(640 + i * 5, 571, 641 + i * 5, 575, { stroke: "#e8dcc0", strokeWidth: 1 }));
   for (const lx of [560, 830]) out.push(blob(v, roundRectPts(lx, 614, 12, 10, 3), { fill: "#2a1e14", seed: 246 + lx, line: 1.2, amp: 0.3 }));
   return out;
 }
@@ -219,8 +219,8 @@ function sitter(v: View, rim: Rim): Drawing {
   return v.clip([[0, 0], [1280, 0], [1280, 494], [0, 494]], [
     blob(v, ellipsePts(664, 486, 44, 28), { fill: "#1e2436", light: "#2c3550", seed: 230, line: 2.4, rim }),
     blob(v, ellipsePts(668, 446, 20, 23), { fill: "#1a120e", light: "#2a1e16", seed: 231, line: 2.4, rim }),
-    stroke(v, [[660, 425], [656, 416]], { seed: 232, weight: 2 }),
-    stroke(v, [[668, 423], [669, 413]], { seed: 233, weight: 2 }),
+    stroke(v, [[660, 425], [656, 416]], { seed: 232, strokeWidth: 2 }),
+    stroke(v, [[668, 423], [669, 413]], { seed: 233, strokeWidth: 2 }),
   ]);
 }
 
@@ -265,7 +265,7 @@ function picture(v: View, tl: Telly, i: number, t: number): Drawing {
       if (st.error) {
         drawn.push(v.rect(x, y, w, h, { fill: "#5a0a0a" }));
         drawn.push(v.roundRect(x + w * 0.1, y + h * 0.3, w * 0.8, h * 0.4, 3, { fill: col }));
-        drawn.push(v.text("ERROR", { x: x + w / 2, y: y + h / 2 }, { size: Math.max(7, h * 0.2), fill: "#2a0000", align: "center", valign: "middle", style: "bold" }));
+        drawn.push(v.text("ERROR", { x: x + w / 2, y: y + h / 2 }, { fontSize: Math.max(7, h * 0.2), fill: "#2a0000", align: "center", valign: "middle", fontWeight: "bold" }));
         return drawn;
       }
       drawn.push(v.rect(x, y, w, h, { fill: rgba([st.rgb[0] * 0.12, st.rgb[1] * 0.12, st.rgb[2] * 0.12], 1) }));
@@ -281,7 +281,7 @@ function picture(v: View, tl: Telly, i: number, t: number): Drawing {
         case "scope": {
           const pts: Vec2[] = [];
           for (let k = 0; k <= 30; k++) pts.push([x + (k / 30) * w, y + h * (0.5 + Math.sin((k / 30) * 13 + t * 0.25) * 0.3)]);
-          drawn.push(v.curve(pts, false, { stroke: col, weight: 1.8 }));
+          drawn.push(v.curve(pts, false, { stroke: col, strokeWidth: 1.8 }));
           break;
         }
         case "roll":
@@ -299,28 +299,28 @@ function picture(v: View, tl: Telly, i: number, t: number): Drawing {
         }
         case "map": {
           const ang = t * 0.09;
-          drawn.push(v.line(x + w / 2, y + h / 2, x + w / 2 + Math.cos(ang) * w * 0.55, y + h / 2 + Math.sin(ang) * h * 0.55, { stroke: col, weight: 1.4 }));
+          drawn.push(v.line(x + w / 2, y + h / 2, x + w / 2 + Math.cos(ang) * w * 0.55, y + h / 2 + Math.sin(ang) * h * 0.55, { stroke: col, strokeWidth: 1.4 }));
           for (let b = 0; b < 4; b++) drawn.push(v.circle(x + w * (0.2 + hash(i, b, 3) * 0.6), y + h * (0.2 + hash(i, b, 4) * 0.6), 1.8, { fill: col }));
           break;
         }
       }
-      for (let yy = y; yy < y + h; yy += 2.5) drawn.push(v.line(x, yy, x + w, yy, { stroke: "rgba(0,0,0,0.25)", weight: 0.8 }));
-      drawn.push(v.rect(x, y, w, h, { fill: v.ellipseGradient(x + w / 2, y + h / 2, w * 0.62, h * 0.62, [[0.55, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0.6)"]]) }));
+      for (let yy = y; yy < y + h; yy += 2.5) drawn.push(v.line(x, yy, x + w, yy, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 0.8 }));
+      drawn.push(v.rect(x, y, w, h, { fill: v.radialGradient(x + w / 2, y + h / 2, w * 0.62, h * 0.62, [[0.55, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0.6)"]]) }));
       drawn.push(v.rect(x, y, w, h, { fill: `rgba(0,0,0,${(0.9 - Math.min(0.9, st.level * 0.8)).toFixed(3)})` }));
       return drawn;
     })()),
-    v.ellipse(x + w / 2, y + h / 2, w * 0.95, h * 0.95, { fill: v.ellipseGradient(x + w / 2, y + h / 2, w * 0.95, h * 0.95, [[0, rgba(st.rgb, 0.28 * st.level)], [1, rgba(st.rgb, 0)]]), blend: "screen" }),
+    v.ellipse(x + w / 2, y + h / 2, w * 0.95, h * 0.95, { fill: v.radialGradient(x + w / 2, y + h / 2, w * 0.95, h * 0.95, [[0, rgba(st.rgb, 0.28 * st.level)], [1, rgba(st.rgb, 0)]]), blend: "screen" }),
   ];
 }
 
 function reels(v: View, t: number): Drawing {
-  return v.at({ translate: [280, FLOOR], rotate: -0.025 }, v.at({ translate: [-280, -FLOOR] }, ((): Drawing => {
+  return v.at({ translate: [280, FLOOR], rotate: -0.025 * (180 / Math.PI) }, v.at({ translate: [-280, -FLOOR] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     for (const [k, cx] of [228, 300].entries()) {
       const turn = (Math.floor(t / 3) * 0.45 + k) * (k === 0 ? 1 : -1);
       for (let s = 0; s < 3; s++) {
         const a = turn + (s / 3) * Math.PI * 2;
-        drawn.push(v.line(cx, 486, cx + Math.cos(a) * 22, 486 + Math.sin(a) * 22, { stroke: "#9a9488", weight: 3 }));
+        drawn.push(v.line(cx, 486, cx + Math.cos(a) * 22, 486 + Math.sin(a) * 22, { stroke: "#9a9488", strokeWidth: 3 }));
       }
       drawn.push(v.circle(cx, 486, 5, { fill: "#c8c0b0" }));
       drawn.push(v.circle(cx, 486, 5, ink(950 + k, 1)));
@@ -347,7 +347,7 @@ function vendingWindow(v: View, t: number): Drawing {
       for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) drawn.push(v.roundRect(vx - 22 + c * 18, 396 + r * 18, 12, 13, 3, { fill: drinks[(r * 2 + c) % drinks.length] ?? "#fff" }));
       return drawn;
     })()),
-    v.ellipse(vx - 8, 436, 130, 110, { fill: v.ellipseGradient(vx - 8, 436, 130, 110, [[0, rgba([190, 220, 255], 0.2 * hum)], [1, rgba([190, 220, 255], 0)]]), blend: "screen" }),
+    v.ellipse(vx - 8, 436, 130, 110, { fill: v.radialGradient(vx - 8, 436, 130, 110, [[0, rgba([190, 220, 255], 0.2 * hum)], [1, rgba([190, 220, 255], 0)]]), blend: "screen" }),
   ];
 }
 
@@ -358,7 +358,7 @@ function wallPieces(v: View): Drawing {
   out.push(pipe(v, [[0, 2.8], [1.1, 2.78], [1.9, 2.82], [2.1, 2.6], [2.15, 2.25], [2.3, 2.15], [6.0, 2.15], [6.15, 2.0], [8.8, 2.0]], { seed: 6000 }));
   const [gx, gy] = at(5.6, 2.15, 0);
   out.push(blob(v, ellipsePts(gx, gy - 24, 14, 14), { fill: "#d8ccb0", seed: 6001, line: 2 }));
-  out.push(v.line(gx, gy - 24, gx + 9, gy - 32, { stroke: "#8a2e22", weight: 1.6 }));
+  out.push(v.line(gx, gy - 24, gx + 9, gy - 32, { stroke: "#8a2e22", strokeWidth: 1.6 }));
   out.push(poster(v, 7.75, "trust", { h: 1.5 }));
   out.push(amaSpeaker(v, 7.15, 2.6));
   out.push(placed(v, PLACES.shelves, () => shelves(v, rimFor(PLACES.shelves))));
@@ -377,7 +377,7 @@ function furniture(v: View): Drawing {
   const [rx, ry] = at(4.5, 0, 1.25);
   return [
     blob(v, ellipsePts(rx, ry, m(1.75), 24, 30), { fill: "#6e3d36", light: "#8a5246", dark: "#4a2622", seed: 6100, amp: 1.5 }),
-    v.curve(wobble(ellipsePts(rx, ry, m(1.55), 17, 28), { seed: 6101, amp: 1 }), true, { stroke: "#b8925c", weight: 2.2, brush: { preset: "chalk", opacity: 0.7 }, gesture: { seed: 6101 } }),
+    v.curve(wobble(ellipsePts(rx, ry, m(1.55), 17, 28), { seed: 6101, amp: 1 }), true, { stroke: "#b8925c", strokeWidth: 2.2, brush: { preset: "chalk", opacity: 0.7 }, gesture: { seed: 6101 } }),
     placed(v, PLACES.sofa, () => sofa(v, rimFor(PLACES.sofa))),
   ];
 }
@@ -407,7 +407,7 @@ export const ARCHIVE_LOUNGE: RoomSpec = {
       const s = screenOf(tl);
       const [gx, gy] = onScreen(PLACES.tellies, [s.x + s.w / 2, s.y + s.h / 2 + 60]);
       const r = (160 + tl.w) * PLACES.tellies.s;
-      out.push(v.ellipse(gx, gy, r, r * 0.8, { fill: v.ellipseGradient(gx, gy, r, r * 0.8, [[0, rgba(st.rgb, 0.2 * st.level)], [1, rgba(st.rgb, 0)]]), blend: "screen" }));
+      out.push(v.ellipse(gx, gy, r, r * 0.8, { fill: v.radialGradient(gx, gy, r, r * 0.8, [[0, rgba(st.rgb, 0.2 * st.level)], [1, rgba(st.rgb, 0)]]), blend: "screen" }));
     }
     out.push(placed(v, PLACES.tellies, () => {
       const drawn: Drawing[] = [];

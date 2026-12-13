@@ -44,8 +44,8 @@ export function wobble(pts: readonly Vec2[], a: { seed: number; amp?: number; st
 }
 
 export const INK = "#241c17";
-export function ink(seed: number, weight = 2.2): Style {
-  return { stroke: INK, weight, brush: { preset: "ink", thinning: 0.55 }, gesture: { wobble: 0.8, seed, pressure: [[0, 0.6], [0.3, 1], [0.7, 0.85], [1, 0.6]] } };
+export function ink(seed: number, strokeWidth = 2.2): Style {
+  return { stroke: INK, strokeWidth, brush: { preset: "ink", thinning: 0.55 }, gesture: { wobble: 0.8, seed, pressure: [[0, 0.6], [0.3, 1], [0.7, 0.85], [1, 0.6]] } };
 }
 const WASH: BrushPreset = { preset: "wash", opacity: 0.35 };
 const HATCH: BrushPreset = { preset: "pencil", opacity: 0.5 };
@@ -74,7 +74,7 @@ export function blob(v: View, pts: readonly Vec2[], a: { fill: string; light?: s
       const y = y0 + (y1 - y0) * (0.15 + hash(a.seed, i, 1) * 0.7);
       const tone = i % 2 === 0 ? a.light : a.dark;
       if (tone === undefined) continue;
-      drawn.push(v.line(x0 - 4, y + (hash(a.seed, i, 2) - 0.5) * 10, x1 + 4, y + (hash(a.seed, i, 3) - 0.5) * 10, { stroke: tone, weight: Math.max(8, (y1 - y0) * 0.35), brush: WASH, gesture: { seed: a.seed + i, wobble: 3, faint: true } }));
+      drawn.push(v.line(x0 - 4, y + (hash(a.seed, i, 2) - 0.5) * 10, x1 + 4, y + (hash(a.seed, i, 3) - 0.5) * 10, { stroke: tone, strokeWidth: Math.max(8, (y1 - y0) * 0.35), brush: WASH, gesture: { seed: a.seed + i, wobble: 3, faint: true } }));
     }
     // Hatching on the side away from the light.
     if (a.shadeSide !== undefined && a.dark !== undefined) {
@@ -88,7 +88,7 @@ export function blob(v: View, pts: readonly Vec2[], a: { fill: string; light?: s
         const top = a.shadeSide === "bottom" ? y0 + (y1 - y0) * 0.55 : y0;
         hatch.push(["M", x, y1 + 2], ["L", x + (y1 - top) * 0.55, top]);
       }
-      if (hatch.length > 0) drawn.push(v.path(hatch, { stroke: a.dark, weight: 1, brush: HATCH, gesture: { seed: a.seed, faint: true } }));
+      if (hatch.length > 0) drawn.push(v.path(hatch, { stroke: a.dark, strokeWidth: 1, brush: HATCH, gesture: { seed: a.seed, faint: true } }));
     }
     return drawn;
   })()));
@@ -118,15 +118,15 @@ export function rimLight(v: View, outline: readonly Vec2[], rim: Rim): Drawing {
     const facing = (nx * lx + ny * ly) / d;
     const k = facing * Math.max(0, 1 - d / rim.reach);
     if (k < 0.12) continue;
-    drawn.push(v.line(p[0] - nx * 1.8, p[1] - ny * 1.8, q[0] - nx * 1.8, q[1] - ny * 1.8, { stroke: rim.color, weight: 2.6, blend: "screen", brush: { preset: "chalk", opacity: Math.min(1, k * 1.4) }, gesture: { seed: i, faint: true } }));
+    drawn.push(v.line(p[0] - nx * 1.8, p[1] - ny * 1.8, q[0] - nx * 1.8, q[1] - ny * 1.8, { stroke: rim.color, strokeWidth: 2.6, blend: "screen", brush: { preset: "chalk", opacity: Math.min(1, k * 1.4) }, gesture: { seed: i, faint: true } }));
   }
   return drawn;
 }
 
 /** A line drawn by hand: a cable, a pipe edge, a crack. */
-export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; weight?: number; color?: string; amp?: number }): Drawing {
+export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; strokeWidth?: number; color?: string; amp?: number }): Drawing {
   const line = a.amp === 0 ? [...pts] : wobble(pts, { seed: a.seed, amp: a.amp ?? 1, closed: false, step: 10 });
-  return v.curve(line, false, { ...ink(a.seed, a.weight ?? 2), stroke: a.color ?? INK });
+  return v.curve(line, false, { ...ink(a.seed, a.strokeWidth ?? 2), stroke: a.color ?? INK });
 }
 
 /** A rivet: a dot with a highlight. */

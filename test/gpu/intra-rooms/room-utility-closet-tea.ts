@@ -19,8 +19,8 @@ function junk(v: View, kind: number, x: number, y: number, seed: number): { draw
     case 0: // A wrench, lying down.
       return {
         drawing: [
-          stroke(v, [[x, y - 4], [x + 40, y - 6]], { seed, weight: 5, color: "#8a8e94" }),
-          v.arc(x + 44, y - 7, 6, -2.4, 2.4, { stroke: "#8a8e94", weight: 4 }),
+          stroke(v, [[x, y - 4], [x + 40, y - 6]], { seed, strokeWidth: 5, color: "#8a8e94" }),
+          v.arc(x + 44, y - 7, 6, -2.4 * (180 / Math.PI), 2.4 * (180 / Math.PI), { stroke: "#8a8e94", strokeWidth: 4 }),
         ],
         w: 54,
       };
@@ -28,26 +28,26 @@ function junk(v: View, kind: number, x: number, y: number, seed: number): { draw
       return {
         drawing: [
           blob(v, [[x, y], [x + 26, y], [x + 26, y - 30], [x, y - 30]], { fill: "#8a7a5a", dark: "#4a3a2a", seed, line: 1.6, shadeSide: "right" }),
-          stroke(v, [[x + 8, y - 30], [x + 9, y - 14]], { seed: seed + 1, weight: 4, color: "#5a8ac8" }),
+          stroke(v, [[x + 8, y - 30], [x + 9, y - 14]], { seed: seed + 1, strokeWidth: 4, color: "#5a8ac8" }),
         ],
         w: 32,
       };
     case 2: // A coil of frayed wire.
       return {
         drawing: [
-          [0, 1, 2].map((k) => v.ellipse(x + 16, y - 10, 15 - k * 2, 9 - k, { stroke: k === 1 ? "#a85a2a" : "#2a2420", weight: 2 })),
-          stroke(v, [[x + 28, y - 8], [x + 36, y - 2], [x + 40, y - 4]], { seed, weight: 1.6, color: "#c87a3a" }),
+          [0, 1, 2].map((k) => v.ellipse(x + 16, y - 10, 15 - k * 2, 9 - k, { stroke: k === 1 ? "#a85a2a" : "#2a2420", strokeWidth: 2 })),
+          stroke(v, [[x + 28, y - 8], [x + 36, y - 2], [x + 40, y - 4]], { seed, strokeWidth: 1.6, color: "#c87a3a" }),
         ],
         w: 42,
       };
     case 3: // A hammer handle with no head.
-      return { drawing: v.at({ translate: [x + 4, y - 3], rotate: -0.1 }, blob(v, roundRectPts(0, -4, 44, 7, 3), { fill: "#a8804a", seed, line: 1.4, amp: 0.3 })), w: 50 };
+      return { drawing: v.at({ translate: [x + 4, y - 3], rotate: -0.1 * (180 / Math.PI) }, blob(v, roundRectPts(0, -4, 44, 7, 3), { fill: "#a8804a", seed, line: 1.4, amp: 0.3 })), w: 50 };
     case 4: // A cracked jar of screws.
       return {
         drawing: [
           blob(v, roundRectPts(x, y - 30, 22, 30, 5), { fill: "rgba(200,220,210,0.5)", seed, line: 1.4 }),
           [0, 1, 2, 3, 4, 5].map((k) => v.circle(x + 5 + hash(k, 0, seed) * 12, y - 4 - hash(k, 1, seed) * 10, 2, { fill: "#6a6a6e" })),
-          stroke(v, [[x + 14, y - 28], [x + 10, y - 18], [x + 15, y - 10]], { seed: seed + 1, weight: 1 }),
+          stroke(v, [[x + 14, y - 28], [x + 10, y - 18], [x + 15, y - 10]], { seed: seed + 1, strokeWidth: 1 }),
           blob(v, roundRectPts(x - 1, y - 34, 24, 6, 2), { fill: "#8a3a2a", seed: seed + 2, line: 1.2 }),
         ],
         w: 28,
@@ -57,7 +57,7 @@ function junk(v: View, kind: number, x: number, y: number, seed: number): { draw
         drawing: [
           blob(v, [[x, y], [x + 36, y], [x + 36, y - 22], [x, y - 22]], { fill: "#c8a868", dark: "#7a5a30", seed, line: 1.6 }),
           blob(v, [[x, y - 22], [x + 16, y - 22], [x + 4, y - 36]], { fill: "#d8b878", seed: seed + 1, line: 1.2 }),
-          v.text("FUSES", { x: x + 18, y: y - 10 }, { size: 6, fill: "#3a2a10", align: "center", valign: "middle", style: "bold" }),
+          v.text("FUSES", { x: x + 18, y: y - 10 }, { fontSize: 6, fill: "#3a2a10", align: "center", valign: "middle", fontWeight: "bold" }),
         ],
         w: 40,
       };
@@ -65,7 +65,7 @@ function junk(v: View, kind: number, x: number, y: number, seed: number): { draw
       return {
         drawing: [
           blob(v, roundRectPts(x, y - 12, 46, 11, 3), { fill: "#7a6650", dark: "#3a2e24", seed, line: 1.4 }),
-          stroke(v, [[x + 22, y - 12], [x + 26, y - 6], [x + 22, y - 1]], { seed: seed + 1, weight: 1.2 }),
+          stroke(v, [[x + 22, y - 12], [x + 26, y - 6], [x + 22, y - 1]], { seed: seed + 1, strokeWidth: 1.2 }),
         ],
         w: 50,
       };
@@ -78,7 +78,7 @@ function shelves(v: View): Drawing {
     if (i === 3) {
       // The lunchbox on the top shelf.
       drawn.push(blob(v, roundRectPts(x0 + 4, y - 34, 56, 34, 5), { fill: "#3a6ab8", light: "#5a8ad8", seed: 5050, line: 1.8 }));
-      drawn.push(stroke(v, [[x0 + 20, y - 34], [x0 + 24, y - 44], [x0 + 40, y - 44], [x0 + 44, y - 34]], { seed: 5051, weight: 2.4, color: "#8a8e94" }));
+      drawn.push(stroke(v, [[x0 + 20, y - 34], [x0 + 24, y - 44], [x0 + 40, y - 44], [x0 + 44, y - 34]], { seed: 5051, strokeWidth: 2.4, color: "#8a8e94" }));
       drawn.push(mascot(v, [x0 + 28, y - 17], 9, 5052));
       let x = x0 + 70;
       while (x < x1 - 30) {
@@ -116,12 +116,12 @@ function sentraPanel(v: View): Drawing {
     out.push(rivet(v, x0 + 8 + k * ((w - 16) / 4), y0 + m(PANEL.h1 - PANEL.h0) - 8));
   }
   out.push(blob(v, roundRectPts(x0 + 14, y0 + 18, w - 28, 24, 3), { fill: "#1a1a1e", seed: 5201, line: 1.6 }));
-  out.push(v.text("SENTRA", { x: x0 + w / 2, y: y0 + 30 }, { size: 13, fill: "#e8b83a", align: "center", valign: "middle", style: "bold", font: "Courier New, monospace" }));
+  out.push(v.text("SENTRA", { x: x0 + w / 2, y: y0 + 30 }, { fontSize: 13, fill: "#e8b83a", align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Courier New, monospace" }));
   // Two dials.
   for (const [k, dx] of [0.3, 0.7].entries()) {
     const cx = x0 + w * dx, cy = y0 + 70;
     out.push(blob(v, ellipsePts(cx, cy, 16, 16), { fill: "#e8e0c8", seed: 5202 + k, line: 1.8 }));
-    out.push(v.line(cx, cy, cx + Math.cos(-2.6 + k * 2.2) * 12, cy + Math.sin(-2.6 + k * 2.2) * 12, { stroke: "#c82a1a", weight: 1.6 }));
+    out.push(v.line(cx, cy, cx + Math.cos(-2.6 + k * 2.2) * 12, cy + Math.sin(-2.6 + k * 2.2) * 12, { stroke: "#c82a1a", strokeWidth: 1.6 }));
   }
   // The socket and the big plug in it, its cable thick and black.
   const [sx, sy] = plugPoint();
@@ -137,16 +137,16 @@ function sentraPanel(v: View): Drawing {
     return drawn;
   })()));
   // The note, taped to the wall beside it.
-  out.push(v.at({ translate: [x0 - 34, at(0, 1.45, 0)[1]], rotate: -0.08 }, ((): Drawing => {
+  out.push(v.at({ translate: [x0 - 34, at(0, 1.45, 0)[1]], rotate: -0.08 * (180 / Math.PI) }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[-28, -18], [28, -18], [28, 18], [-28, 18]], { fill: "#f4f0c8", seed: 5220, line: 1.2, amp: 0.4 }));
-    for (const [i, l] of ["IF YOU CAN", "READ THIS YOU", "ARE NOT CLEARED", "TO READ THIS"].entries()) drawn.push(v.text(l, { x: 0, y: -12 + i * 8 }, { size: 5.5, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }));
+    for (const [i, l] of ["IF YOU CAN", "READ THIS YOU", "ARE NOT CLEARED", "TO READ THIS"].entries()) drawn.push(v.text(l, { x: 0, y: -12 + i * 8 }, { fontSize: 5.5, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }));
     return drawn;
   })()));
   // The cable from the plug down the wall, across the floor and off to the left,
   // stripped bare where it crosses the conduit.
   const run: Vec2[] = [[sx, sy + 18], [sx - 6, sy + 60], at(2.7, 0.08, 0.2), at(1.9, 0.02, 0.3), at(0.9, 0.05, 0.25), at(0, 0.04, 0.3)];
-  out.push(cable(v, run, { seed: 5230, weight: 6, frayAt: 1 }));
+  out.push(cable(v, run, { seed: 5230, strokeWidth: 6, frayAt: 1 }));
   return out;
 }
 
@@ -154,12 +154,12 @@ function sentraPanel(v: View): Drawing {
 function cleaning(v: View): Drawing {
   const out: Drawing[] = [];
   const [bx, by] = at(2.6, 0, 0.75);
-  out.push(stroke(v, [[bx + 10, by - 40], [bx + 70, by - m(1.5)]], { seed: 5300, weight: 5, color: "#a8804a" }));
-  out.push(stroke(v, [[bx - 30, by - 20], [bx - 10, by - m(1.35)]], { seed: 5301, weight: 4, color: "#c8a868" }));
+  out.push(stroke(v, [[bx + 10, by - 40], [bx + 70, by - m(1.5)]], { seed: 5300, strokeWidth: 5, color: "#a8804a" }));
+  out.push(stroke(v, [[bx - 30, by - 20], [bx - 10, by - m(1.35)]], { seed: 5301, strokeWidth: 4, color: "#c8a868" }));
   out.push(blob(v, [[bx - 44, by - 18], [bx - 14, by - 22], [bx - 24, by + 2], [bx - 50, by]], { fill: "#c8b080", seed: 5302, line: 1.6 }));
   out.push(blob(v, [[bx - 30, by], [bx + 34, by], [bx + 40, by - 50], [bx - 36, by - 50]], { fill: "#e8b83a", light: "#f8d860", dark: "#8a6a20", seed: 5303, line: 2.2, shadeSide: "right" }));
   out.push(v.ellipse(bx + 2, by - 50, 38, 6, { fill: "#4a5a4a" }));
-  out.push(v.ellipse(bx + 2, by - 50, 38, 6, { stroke: "#241c17", weight: 1.6 }));
+  out.push(v.ellipse(bx + 2, by - 50, 38, 6, { stroke: "#241c17", strokeWidth: 1.6 }));
   out.push(blob(v, [[bx + 2, by - 52], [bx + 14, by - 60], [bx + 30, by - 50], [bx + 18, by - 44]], { fill: "#c8c0a8", seed: 5304, line: 1.4 }));
   // Bottles on an upturned crate.
   out.push(slab(v, { x0: 3.0, x1: 3.5, h0: 0, h1: 0.32, depth: 0.85 }, { fill: "#6a5034", seed: 5310, shade: true }));
@@ -168,7 +168,7 @@ function cleaning(v: View): Drawing {
   for (const [i, [c, label]] of bottles.entries()) {
     const x = cx + i * 22, h = 44 + (i % 2) * 10;
     out.push(blob(v, [[x, cy], [x + 18, cy], [x + 18, cy - h], [x + 12, cy - h - 8], [x + 6, cy - h - 8], [x, cy - h]], { fill: c, light: mixHex(c, "#ffffff", 0.3), seed: 5311 + i, line: 1.6 }));
-    if (label !== "") out.push(v.at({ translate: [x + 9, cy - h / 2], rotate: -Math.PI / 2 }, v.text(label, { x: 0, y: 0 }, { size: 6, fill: "#1a1a1a", align: "center", valign: "middle", style: "bold" })));
+    if (label !== "") out.push(v.at({ translate: [x + 9, cy - h / 2], rotate: -90 }, v.text(label, { x: 0, y: 0 }, { fontSize: 6, fill: "#1a1a1a", align: "center", valign: "middle", fontWeight: "bold" })));
   }
   return out;
 }
@@ -180,7 +180,7 @@ function wallPieces(v: View): Drawing {
   out.push(pipe(v, [[0.3, 0.45], [0.3, 1.5], [0.5, 1.6], [2.4, 1.6], [2.5, 2.18]], { width: 0.07, seed: 5410, color: "#5a6a5a" }));
   const [rx, ry] = at(1.95, 2.18, 0);
   out.push(blob(v, [[rx - 14, ry - 12], [rx + 14, ry - 10], [rx + 12, ry + 12], [rx - 12, ry + 10]], { fill: "#a89878", seed: 5420, line: 1.4 }));
-  out.push(stroke(v, [[rx + 14, ry + 4], [rx + 20, ry + 20]], { seed: 5421, weight: 2, color: "#a89878" }));
+  out.push(stroke(v, [[rx + 14, ry + 4], [rx + 20, ry + 20]], { seed: 5421, strokeWidth: 2, color: "#a89878" }));
   out.push(amaSpeaker(v, 2.15, 2.0));
   out.push(shelves(v));
   out.push(sentraPanel(v));

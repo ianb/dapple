@@ -2,6 +2,7 @@
 // so every stroked primitive also describes itself as contours: polylines with
 // a `closed` flag. A path with two `M` commands is two contours, so a brush
 // never bridges the gap between them.
+import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { PathCommand, Vec2 } from "./paint.js";
 
@@ -139,9 +140,9 @@ export function pathContours(commands: readonly PathCommand[], step: number): Co
   return contours;
 }
 
-/** Clockwise sweep. Whole nonzero turns in either direction close the circle. */
+/** Clockwise sweep in degrees. Whole nonzero turns in either direction close the circle. */
 export function arcSweep(start: number, end: number): { sweep: number; full: boolean } {
-  const turn = Math.PI * 2;
+  const turn = 360;
   const raw = end - start;
   const turns = Math.round(raw / turn);
   if (raw >= turn || (turns !== 0 && Math.abs(raw / turn - turns) < 1e-9)) return { sweep: turn, full: true };
@@ -159,11 +160,13 @@ export function ellipseContour(args: {
   step: number;
 }): Contour {
   const { sweep, full } = arcSweep(args.start, args.end);
-  const n = Math.max(8, segmentsFor(Math.abs(sweep) * Math.max(args.rx, args.ry), args.step));
+  const start = radians(args.start);
+  const span = radians(sweep);
+  const n = Math.max(8, segmentsFor(Math.abs(span) * Math.max(args.rx, args.ry), args.step));
   const points: Vec2[] = [];
   const count = full ? n : n + 1;
   for (let i = 0; i < count; i += 1) {
-    const a = args.start + (sweep * i) / n;
+    const a = start + (span * i) / n;
     points.push([args.x + args.rx * Math.cos(a), args.y + args.ry * Math.sin(a)]);
   }
   return { points, closed: full };

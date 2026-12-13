@@ -111,7 +111,7 @@ export function draw(v: View, model: Model): RootDrawing {
       const shown = upTo(s.stroke.points, f * s.length);
       if (f <= 0 || shown.length < 2) return null;
       const gesture = { seed: i + 1, pressure: pressureUpTo(s.stroke.pressure, f) };
-      return v.curve(shown.map(at), false, { brush: "oil", weight: 11, stroke: PAINT[scheme], gesture });
+      return v.curve(shown.map(at), false, { brush: "oil", strokeWidth: 11, stroke: PAINT[scheme], gesture });
     });
   // Once written, the word is a picture: its strokes are laid once, not every frame.
   const word = model.t >= DONE ? v.place(v.picture({ key: `word-${scheme}`, width: v.width, height: v.height }, written), 0, 0) : written();

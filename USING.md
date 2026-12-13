@@ -364,7 +364,7 @@ const KEY = "my-sketch-params";
 function PersistedFigure() {
   const [params, setParams] = useState(() => {
     const saved = localStorage.getItem(KEY);
-    return saved ? JSON.parse(saved) : { brush: "ink", weight: 6 };
+    return saved ? JSON.parse(saved) : { brush: "ink", strokeWidth: 6 };
   });
   const onParamsChange = useCallback((values) => {
     setParams(values);

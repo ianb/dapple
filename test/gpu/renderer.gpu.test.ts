@@ -179,7 +179,7 @@ test("effects follow an axis-aligned non-uniform scale; rotated non-uniform scal
   if (handle !== undefined) await anisotropicEffects(handle);
 });
 
-onGpu("a blur with two radii follows axis-aligned transforms and quarter turns, and is refused in a picture body", twoRadiiBlur);
+onGpu("a blur with two standard deviations follows axis-aligned transforms and quarter turns, and is refused in a picture body", twoRadiiBlur);
 
 test("a failed frame closes its error scopes and frees its resources", async (t) => {
   const handle = needGpu(t);
@@ -355,8 +355,8 @@ onGpu("off the canvas: only what is off on every frame warns, once; unboxed text
         // Off the canvas, but its glow reaches 30 px in.
         v.group({ effects: { glow: { blur: 10, color: "#ffd166" } } }, v.rect(-30, 10, 25, 10, fill)),
         // A boxed label wraps inside its box; it is not checked for crossing.
-        v.text("a long boxed label", { x: 60, y: 30, w: 15 }, { size: 10 }),
-        v.text("Period: 2.00 s", { x: 60, y: 10 }, { size: 12 }),
+        v.text("a long boxed label", { x: 60, y: 30, w: 15 }, { fontSize: 10 }),
+        v.text("Period: 2.00 s", { x: 60, y: 10 }, { fontSize: 12 }),
       ];
     },
   });
@@ -379,7 +379,7 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
       for (let i = 0; i < m.t; i++) drawn.push(v.rect(i === 0 ? 200 : 10, 10, 10, 10, fill));
       const p = v.picture({ key: "badge", width: 20, height: 10 }, () => v.rect(0, 0, 20, 10, fill));
       drawn.push(v.place(p, 1000, 1000));
-      drawn.push(v.arc(150, 30, 100, -0.2, 0.2, { stroke: "#000000", weight: 2 }));
+      drawn.push(v.arc(150, 30, 100, -0.2 * (180 / Math.PI), 0.2 * (180 / Math.PI), { stroke: "#000000", strokeWidth: 2 }));
       return drawn;
     },
   });

@@ -39,7 +39,7 @@ function bloom(v: View, c: P, r: number, seed: number, col: string): Drawing {
   return [
     v.polygon(edge, { fill: col.replace("A", "0.20") }),
     // tide lines: where the water stopped, pigment piled up
-    [0, 1, 2].map((k) => v.polygon(noisy(c, r * (1 - k * 0.16), seed + k * 3, 0.2 - k * 0.03), { stroke: col.replace("A", (0.55 - k * 0.15).toFixed(2)), weight: 4 - k })),
+    [0, 1, 2].map((k) => v.polygon(noisy(c, r * (1 - k * 0.16), seed + k * 3, 0.2 - k * 0.03), { stroke: col.replace("A", (0.55 - k * 0.15).toFixed(2)), strokeWidth: 4 - k })),
     // blotches inside
     Array.from({ length: 5 }, (_, k) => v.polygon(noisy([c[0] + (hash(seed, k) - 0.5) * r, c[1] + (hash(seed, k + 9) - 0.5) * r], r * (0.12 + hash(seed, k + 4) * 0.2), seed + k * 7, 0.3), { fill: col.replace("A", "0.18") })),
   ];
@@ -50,7 +50,7 @@ function ring(v: View, c: P, r: number, seed: number, col: string): Drawing {
   return pts.map((p, i) => {
     const q = pts[(i + 1) % pts.length]!, a = (i / pts.length) * TAU;
     const w = 2 + 7 * Math.max(0, Math.cos(a - hash(seed, 3) * TAU)) * (hash(seed + i, 5) > 0.08 ? 1 : 0);
-    return v.line(p[0], p[1], q[0], q[1], { stroke: col.replace("A", "0.6"), weight: w, cap: "round" });
+    return v.line(p[0], p[1], q[0], q[1], { stroke: col.replace("A", "0.6"), strokeWidth: w, strokeLinecap: "round" });
   });
 }
 function spatter(v: View, c: P, seed: number, col: string): Drawing {

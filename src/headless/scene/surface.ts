@@ -323,9 +323,9 @@ export class SceneSurface implements FrameSurface {
         const first = points[0];
         if (first === undefined) return null;
         return [
-          v.polygon(points, { stroke: OUTLINE_COLORS[kind], weight: 1.5 }),
+          v.polygon(points, { stroke: OUTLINE_COLORS[kind], strokeWidth: 1.5 }),
           v.rect(first[0], first[1] - 12, label.length * 5.6 + 6, 12, { fill: "rgba(0,0,0,0.35)" }),
-          v.text(label, { x: first[0] + 3, y: first[1] - 11 }, { size: 10, fill: "#ffffff" }),
+          v.text(label, { x: first[0] + 3, y: first[1] - 11 }, { fontSize: 10, fill: "#ffffff" }),
         ];
       }),
     ).scene.children;
@@ -336,13 +336,13 @@ export class SceneSurface implements FrameSurface {
     const t0 = performance.now();
     const size = { width: this.#o.width, height: this.#o.height };
     const map = { ...hitGrid(scene, size), width: Math.max(0, Math.ceil(size.width)), height: Math.max(0, Math.ceil(size.height)) };
-    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { size: 10 }) + 6 });
+    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { fontSize: 10 }) + 6 });
     // Each frame's image is a new version: the frame is in its deps.
     const nodes = this.#overlay.record((v) => [
       ...chunks.map((c) => v.place(v.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),
       ...labels.map((l) => [
-        v.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, weight: 1 }),
-        v.text(l.text, { x: l.x + 3, y: l.y + 1 }, { size: 10, fill: "#ffffff" }),
+        v.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, strokeWidth: 1 }),
+        v.text(l.text, { x: l.x + 3, y: l.y + 1 }, { fontSize: 10, fill: "#ffffff" }),
       ]),
     ]).scene.children;
     return { nodes, line };

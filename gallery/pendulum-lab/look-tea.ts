@@ -13,7 +13,7 @@ export const GOOD = "#2f8a4a";
 export const ACCENT = "#7a3fc2";
 
 export interface Say {
-  size: number;
+  fontSize: number;
   fill?: string;
   bold?: boolean;
   align?: "left" | "center" | "right";
@@ -21,17 +21,12 @@ export interface Say {
   italic?: boolean;
 }
 
-function fontStyle(o: Say): "normal" | "bold" | "italic" | "bold italic" {
-  if (o.bold === true) return o.italic === true ? "bold italic" : "bold";
-  return o.italic === true ? "italic" : "normal";
-}
-
 /** One line of text in the page font; (x, y) is on the baseline unless `valign` says otherwise. */
 export function say(v: View, s: string, at: { x: number; y: number }, o: Say): Drawing {
   return v.text(s, at, {
-    size: o.size,
-    font: FONT,
-    style: fontStyle(o),
+    fontSize: o.fontSize,
+    fontFamily: FONT,
+    fontWeight: o.bold === true ? "bold" : 400, fontStyle: o.italic === true ? "italic" : "normal",
     fill: o.fill ?? INK,
     align: o.align ?? "left",
     valign: o.valign ?? "baseline",
@@ -39,12 +34,12 @@ export function say(v: View, s: string, at: { x: number; y: number }, o: Say): D
 }
 
 export function sayWidth(v: View, s: string, o: Say): number {
-  return v.textWidth(s, { size: o.size, font: FONT, style: fontStyle(o) });
+  return v.textWidth(s, { fontSize: o.fontSize, fontFamily: FONT, fontWeight: o.bold === true ? "bold" : 400, fontStyle: o.italic === true ? "italic" : "normal" });
 }
 
 export function card(v: View, box: { x: number; y: number; w: number; h: number }): Drawing {
   return [
     v.roundRect(box.x + 2, box.y + 3, box.w, box.h, 12, { fill: "rgba(80, 60, 30, 0.08)" }),
-    v.roundRect(box.x, box.y, box.w, box.h, 12, { fill: CARD, stroke: CARD_EDGE, weight: 1.25 }),
+    v.roundRect(box.x, box.y, box.w, box.h, 12, { fill: CARD, stroke: CARD_EDGE, strokeWidth: 1.25 }),
   ];
 }

@@ -25,7 +25,7 @@
   text: |
     ```ts
     v.at({ translate: [150, 200], name: "pan-left" }, [
-      v.arc(0, 0, 60, 0, Math.PI, { fill: "transparent", stroke: INK, weight: 3 }),
+      v.arc(0, 0, 60, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
       model.left.map((w, i) => v.circle(-30 + 20 * i, 12, 9, { fill: GOLD, name: `weight-${w.id}` })),
     ]),
     v.text("Left", { x: 150, y: 290 }, LABEL),        // unnamed: does not block the pan

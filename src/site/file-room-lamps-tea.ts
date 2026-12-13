@@ -21,10 +21,10 @@ const BANKER = { w: 50, h: 38 };
 function shadeOutline(v: View, kind: "pendant" | "banker"): Picture {
   const { w, h } = kind === "pendant" ? PENDANT : BANKER;
   return v.picture({ key: `shade-${kind}`, paper: { scale: 3, contrast: 0.6, seed: 5 } }, () => [
-    v.curve(DOME(w, h), false, { stroke: INK, weight: 3, brush: { preset: "ink", thinning: 0.35 }, gesture: { wobble: 0.8, seed: kind === "pendant" ? 3 : 4 } }),
-    penLine(v, { a: [-w - 3, 0], b: [w + 3, 0], seed: kind === "pendant" ? 11 : 12, weight: 3.6 }),
-    kind === "pendant" && [penLine(v, { a: [-6, -h - 8], b: [6, -h - 8], seed: 13, weight: 4 }), penLine(v, { a: [0, -h - 8], b: [0, -h - 170], seed: 15, weight: 2.6 }), penLine(v, { a: [-10, -h - 170], b: [10, -h - 170], seed: 16, weight: 3.4 })],
-    kind === "banker" && penLine(v, { a: [-w * 0.6, -h * 0.55], b: [-w * 0.2, -h * 0.9], seed: 14, weight: 1.6, color: "rgba(255,255,255,0.4)" }),
+    v.curve(DOME(w, h), false, { stroke: INK, strokeWidth: 3, brush: { preset: "ink", thinning: 0.35 }, gesture: { wobble: 0.8, seed: kind === "pendant" ? 3 : 4 } }),
+    penLine(v, { a: [-w - 3, 0], b: [w + 3, 0], seed: kind === "pendant" ? 11 : 12, strokeWidth: 3.6 }),
+    kind === "pendant" && [penLine(v, { a: [-6, -h - 8], b: [6, -h - 8], seed: 13, strokeWidth: 4 }), penLine(v, { a: [0, -h - 8], b: [0, -h - 170], seed: 15, strokeWidth: 2.6 }), penLine(v, { a: [-10, -h - 170], b: [10, -h - 170], seed: 16, strokeWidth: 3.4 })],
+    kind === "banker" && penLine(v, { a: [-w * 0.6, -h * 0.55], b: [-w * 0.2, -h * 0.9], seed: 14, strokeWidth: 1.6, color: "rgba(255,255,255,0.4)" }),
   ]);
 }
 

@@ -1,4 +1,4 @@
-// `style.dash` for plain strokes, with Canvas2D semantics (`setLineDash`,
+// `style.strokeDasharray` for plain strokes, with Canvas2D semantics (`setLineDash`,
 // `lineDashOffset`): lengths on, off, on, … in the shape's own coordinates;
 // an odd list is repeated to make it even; the pattern starts again at the
 // start of each subpath, `offset` along it; a closed subpath is dashed along its
@@ -18,8 +18,8 @@ export interface Dot {
 }
 
 /** The dash list as Canvas2D uses it: an odd list repeated once. */
-function pattern(dash: readonly number[]): readonly number[] {
-  return dash.length % 2 === 1 ? [...dash, ...dash] : dash;
+function pattern(strokeDasharray: readonly number[]): readonly number[] {
+  return strokeDasharray.length % 2 === 1 ? [...strokeDasharray, ...strokeDasharray] : strokeDasharray;
 }
 
 /** The pattern entry `offset` lands in (modulo the pattern's length) and what is left of it. */
@@ -61,8 +61,8 @@ function collapsedDots(poly: Poly, index: number): Dot[] {
 }
 
 /** One subpath split into dashes, the pattern starting `offset` along it (Canvas2D `lineDashOffset`). */
-export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: number }): { pieces: Poly[]; dots: Dot[] } {
-  const pat = pattern(along.dash);
+export function dashPolys(poly: Poly, along: { strokeDasharray: readonly number[]; offset: number }): { pieces: Poly[]; dots: Dot[] } {
+  const pat = pattern(along.strokeDasharray);
   const start = startOf(pat, along.offset);
   const pts = poly.pts;
   const n = pts.length / 2;

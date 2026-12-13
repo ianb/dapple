@@ -44,7 +44,7 @@ const RIDGE = Array.from({ length: 60 }, (_, i): Vec2 => {
 
 // The night's geometry, continued across the plate as pencil construction lines.
 function construction(v: View): Drawing {
-  const pencil: Style = { stroke: "#6a5a7a", weight: 1.2, brush: { preset: "pencil", grain: 0.4 }, gesture: { pressure: "even" } };
+  const pencil: Style = { stroke: "#6a5a7a", strokeWidth: 1.2, brush: { preset: "pencil", grain: 0.4 }, gesture: { pressure: "even" } };
   const lines: Drawing[] = [];
   for (let k = 1; k < 18; k++) {
     const y = HORIZON + Math.pow(k, 1.9) * 2.2;
@@ -53,12 +53,12 @@ function construction(v: View): Drawing {
   }
   for (let k = -24; k <= 24; k++) lines.push(v.line(SUN_C[0] + k * 8, HORIZON, SUN_C[0] + k * 150, H + 40, pencil));
   const fade = v.ellipse(HOLE_C[0], HOLE_C[1] + 40, 560, 420, {
-    fill: v.ellipseGradient(HOLE_C[0], HOLE_C[1] + 40, 560, 420, [[0, "rgba(0,0,0,0.75)"], [0.4, "rgba(0,0,0,0.6)"], [1, "rgba(0,0,0,0)"]]),
+    fill: v.radialGradient(HOLE_C[0], HOLE_C[1] + 40, 560, 420, [[0, "rgba(0,0,0,0.75)"], [0.4, "rgba(0,0,0,0.6)"], [1, "rgba(0,0,0,0)"]]),
   });
   return v.mask(fade, [
-    v.line(0, HORIZON, W, HORIZON, { ...pencil, weight: 1.6 }),
+    v.line(0, HORIZON, W, HORIZON, { ...pencil, strokeWidth: 1.6 }),
     v.curve(RIDGE, false, { ...pencil, stroke: "#4f6a7a" }),
-    v.circle(SUN_C[0], SUN_C[1], SUN_R + 14, { ...pencil, fill: "transparent", weight: 1 }),
+    v.circle(SUN_C[0], SUN_C[1], SUN_R + 14, { ...pencil, fill: "transparent", strokeWidth: 1 }),
     v.clip([[0, HORIZON], [W, HORIZON], [W, H], [0, H]], lines),
   ]);
 }
@@ -69,10 +69,10 @@ function night(v: View): Drawing {
   for (let k = 1; k < 18; k++) {
     const y = HORIZON + Math.pow(k, 1.9) * 2.2;
     if (y > H) break;
-    grid.push(v.line(0, y, W, y, { stroke: "#ff3fc8", weight: 1 + k * 0.12 }));
+    grid.push(v.line(0, y, W, y, { stroke: "#ff3fc8", strokeWidth: 1 + k * 0.12 }));
   }
   for (let k = -24; k <= 24; k++) {
-    grid.push(v.line(vx + k * 8, HORIZON, vx + k * 150, H + 40, { stroke: "#ff3fc8", weight: 1.4 }));
+    grid.push(v.line(vx + k * 8, HORIZON, vx + k * 150, H + 40, { stroke: "#ff3fc8", strokeWidth: 1.4 }));
   }
   const stripes: Drawing[] = [];
   for (let k = 0; k < 8; k++) {
@@ -89,8 +89,8 @@ function night(v: View): Drawing {
     }),
     STARS.map((s) => v.circle(s.x, s.y, s.r, { fill: `rgba(255,235,255,${s.a.toFixed(2)})` })),
     // airbrushed haze bands
-    v.line(-40, HORIZON - 60, W + 40, HORIZON - 70, { stroke: "#ff5fa0", weight: 70, brush: { preset: "airbrush", opacity: 0.35 } }),
-    v.line(-40, HORIZON - 150, W + 40, HORIZON - 140, { stroke: "#9a2fd0", weight: 90, brush: { preset: "airbrush", opacity: 0.3 } }),
+    v.line(-40, HORIZON - 60, W + 40, HORIZON - 70, { stroke: "#ff5fa0", strokeWidth: 70, brush: { preset: "airbrush", opacity: 0.35 } }),
+    v.line(-40, HORIZON - 150, W + 40, HORIZON - 140, { stroke: "#9a2fd0", strokeWidth: 90, brush: { preset: "airbrush", opacity: 0.3 } }),
     // the sun
     v.group({ effects: { glow: { blur: 40, color: "#ff3f8f", strength: 2.5 } } }, [
       v.circle(SUN_C[0], SUN_C[1], SUN_R, {
@@ -100,11 +100,11 @@ function night(v: View): Drawing {
     ]),
     // far mountains: dark with a cyan edge
     v.polygon([...far, [W, HORIZON + 2], [0, HORIZON + 2]], { fill: "#1a0634" }),
-    v.group({ effects: { glow: { blur: 5, color: "#3ff0ff", strength: 2 } } }, v.curve(far, false, { stroke: "#5ff6ff", weight: 1.6 })),
+    v.group({ effects: { glow: { blur: 5, color: "#3ff0ff", strength: 2 } } }, v.curve(far, false, { stroke: "#5ff6ff", strokeWidth: 1.6 })),
     // ground and grid
     v.rect(0, HORIZON, W, H - HORIZON, { fill: v.linearGradient(0, HORIZON, 0, H, [[0, "#2a0640"], [1, "#07010f"]]) }),
     v.group({ effects: { glow: { blur: 6, color: "#ff2fd0", strength: 3 } } }, v.clip([[0, HORIZON], [W, HORIZON], [W, H], [0, H]], grid)),
-    v.line(0, HORIZON, W, HORIZON, { stroke: "#ffd0f0", weight: 2, effects: { glow: { blur: 10, color: "#ff5fd0", strength: 3 } } }),
+    v.line(0, HORIZON, W, HORIZON, { stroke: "#ffd0f0", strokeWidth: 2, effects: { glow: { blur: 10, color: "#ff5fd0", strength: 3 } } }),
   ];
 }
 
@@ -116,27 +116,27 @@ const SERIF = "Baskerville, 'Times New Roman', Georgia, serif";
 
 function plateInk(v: View): Drawing {
   const t = (s: string, x: number, y: number, size: number, style: "normal" | "italic" | "bold" = "normal", align: "left" | "center" | "right" = "left", fill = INK): Drawing =>
-    v.text(s, { x, y }, { size, font: SERIF, style, align, fill, valign: "baseline" });
+    v.text(s, { x, y }, { fontSize: size, fontFamily: SERIF, fontWeight: style === "bold" ? "bold" : 400, fontStyle: style === "italic" ? "italic" : "normal", align, fill, valign: "baseline" });
   const arrow = (pts: Vec2[], seed: number): Drawing => {
     const [a, b] = [pts.at(-2), pts.at(-1)];
     if (a === undefined || b === undefined) return null;
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     const head = (d: number): Vec2 => [b[0] - 10 * Math.cos(ang + d), b[1] - 10 * Math.sin(ang + d)];
-    const ink: Style = { stroke: SEPIA, weight: 1.6, brush: "ink", gesture: { wobble: 1.2, seed } };
+    const ink: Style = { stroke: SEPIA, strokeWidth: 1.6, brush: "ink", gesture: { wobble: 1.2, seed } };
     return [v.curve(pts, false, ink), v.line(...head(0.45), ...b, ink), v.line(...head(-0.45), ...b, ink)];
   };
-  const fine: Style = { stroke: INK, weight: 1, fill: "transparent" };
+  const fine: Style = { stroke: INK, strokeWidth: 1, fill: "transparent" };
   return [
     // engraved border
-    v.rect(22, 22, W - 44, H - 44, { stroke: INK, weight: 2.2, fill: "transparent" }),
+    v.rect(22, 22, W - 44, H - 44, { stroke: INK, strokeWidth: 2.2, fill: "transparent" }),
     v.rect(30, 30, W - 60, H - 60, fine),
     [[30, 30], [W - 30, 30], [30, H - 30], [W - 30, H - 30]].map(([x, y]) => [
-      v.circle(x ?? 0, y ?? 0, 5, { stroke: INK, weight: 1, fill: "#efe6d2" }),
+      v.circle(x ?? 0, y ?? 0, 5, { stroke: INK, strokeWidth: 1, fill: "#efe6d2" }),
       v.circle(x ?? 0, y ?? 0, 2, { fill: INK }),
     ]),
     // title
     t("F L O R A   N O C T U R N A   E L E C T R I C A", 56, 72, 19, "normal"),
-    v.line(56, 82, 470, 82, { stroke: INK, weight: 0.8 }),
+    v.line(56, 82, 470, 82, { stroke: INK, strokeWidth: 0.8 }),
     t("Plate XIV.  Specimens collected beneath the grid, summer of 1987.", 56, 100, 12.5, "italic", "left", SEPIA),
     // figure labels
     t("Fig. 1.", 150, 718, 13, "bold"),
@@ -157,16 +157,16 @@ function plateInk(v: View): Drawing {
     t("gives way", 318, 420, 13, "italic", "left", SEPIA),
     arrow([[386, 414], [430, 410], [470, 392]], 3),
     // scale bar
-    v.line(820, 690, 980, 690, { stroke: INK, weight: 1.4 }),
+    v.line(820, 690, 980, 690, { stroke: INK, strokeWidth: 1.4 }),
     [0, 1, 2, 3, 4].map((i) => [
-      v.line(820 + i * 40, 684, 820 + i * 40, 696, { stroke: INK, weight: 1 }),
+      v.line(820 + i * 40, 684, 820 + i * 40, 696, { stroke: INK, strokeWidth: 1 }),
       t(String(i), 820 + i * 40, 711, 11, "normal", "center"),
     ]),
     t("cm", 994, 694, 11, "italic"),
     // herbarium stamp
-    v.at({ rotate: -0.18, pivot: [990, 620] }, v.group({ opacity: 0.72 }, [
-      v.circle(990, 620, 44, { stroke: "#a3352b", weight: 2.4, fill: "transparent", brush: { preset: "chalk", grain: 0.6 } }),
-      v.circle(990, 620, 37, { stroke: "#a3352b", weight: 1, fill: "transparent" }),
+    v.at({ rotate: -0.18 * (180 / Math.PI), pivot: [990, 620] }, v.group({ opacity: 0.72 }, [
+      v.circle(990, 620, 44, { stroke: "#a3352b", strokeWidth: 2.4, fill: "transparent", brush: { preset: "chalk", grain: 0.6 } }),
+      v.circle(990, 620, 37, { stroke: "#a3352b", strokeWidth: 1, fill: "transparent" }),
       t("HERB.", 990, 609, 11, "bold", "center", "#a3352b"),
       t("NOCT.", 990, 626, 11, "bold", "center", "#a3352b"),
       t("No 0417", 990, 641, 9, "normal", "center", "#a3352b"),
@@ -388,13 +388,13 @@ function leafOutline(base: Vec2, tip: Vec2, width: number, lobes: number, salt: 
   return [...side(1), ...side(-1).slice(1)];
 }
 
-const PENCIL: Style = { stroke: "#4a3f35", weight: 2.2, brush: { preset: "pencil", grain: 0.6 } };
-const STEM: Style = { stroke: INK, weight: 3, brush: "ink", gesture: { wobble: 0.6 } };
-const LEAF_OUT: Style = { stroke: INK, weight: 1.8, brush: "ink", gesture: { wobble: 0.5, pressure: "even" } };
+const PENCIL: Style = { stroke: "#4a3f35", strokeWidth: 2.2, brush: { preset: "pencil", grain: 0.6 } };
+const STEM: Style = { stroke: INK, strokeWidth: 3, brush: "ink", gesture: { wobble: 0.6 } };
+const LEAF_OUT: Style = { stroke: INK, strokeWidth: 1.8, brush: "ink", gesture: { wobble: 0.5, pressure: "even" } };
 
 function leaves(v: View, list: readonly (readonly Vec2[])[], ribs: readonly (readonly Vec2[])[]): Drawing {
   return [
-    v.group({ effects: { hatching: { amount: 1, spacing: 4, color: "#3e3226", angle: Math.PI / 3 } } },
+    v.group({ effects: { hatching: { amount: 1, spacing: 4, color: "#3e3226", angle: 60 } } },
       list.map((pts) => {
         const xs = pts.map((p) => p[0]);
         const ys = pts.map((p) => p[1]);
@@ -403,7 +403,7 @@ function leaves(v: View, list: readonly (readonly Vec2[])[], ribs: readonly (rea
         });
       })),
     list.map((pts) => v.curve(pts, true, LEAF_OUT)),
-    ribs.map((pts) => v.curve(pts, false, { ...LEAF_OUT, weight: 1.1 })),
+    ribs.map((pts) => v.curve(pts, false, { ...LEAF_OUT, strokeWidth: 1.1 })),
   ];
 }
 
@@ -420,7 +420,7 @@ function linework(v: View, id: string): Drawing {
       return [
         v.curve(stem, false, STEM),
         v.curve(stem.map(([x, y]): Vec2 => [x + 4, y]), false, PENCIL),
-        v.curve(budStem, false, { ...STEM, weight: 2.2 }),
+        v.curve(budStem, false, { ...STEM, strokeWidth: 2.2 }),
         leaves(v, [...lv, Array.from({ length: 14 }, (_, k) => polar([158, 376], k < 7 ? 16 : 13, (k / 14) * Math.PI * 2)).map(([x, y]): Vec2 => [x, y + (y > 376 ? 0 : -(376 - y) * 0.6)])], [
           [[212, 660], [160, 628], [104, 600]], [[210, 630], [264, 596], [318, 566]],
         ]),
@@ -428,7 +428,7 @@ function linework(v: View, id: string): Drawing {
         Array.from({ length: 16 }, (_, k) => {
           const y = 680 - k * 24;
           const x = 208 + (k % 2 === 0 ? -1 : 6) + (y < 470 ? 22 * (1 - y / 470) : 0);
-          return v.line(x, y, x + (k % 2 === 0 ? -6 : 6), y - 5, { stroke: "#4a3f35", weight: 1, brush: "pencil" });
+          return v.line(x, y, x + (k % 2 === 0 ? -6 : 6), y - 5, { stroke: "#4a3f35", strokeWidth: 1, brush: "pencil" });
         }),
       ];
     }
@@ -436,12 +436,12 @@ function linework(v: View, id: string): Drawing {
       const stem: Vec2[] = [[560, 700], [556, 650], [550, 600]];
       return [
         leaves(v, [leafOutline([560, 700], [470, 610], 9, 0, 7), leafOutline([562, 700], [640, 640], 8, 0, 8)], []),
-        v.curve(stem, false, { ...STEM, weight: 3.6 }),
+        v.curve(stem, false, { ...STEM, strokeWidth: 3.6 }),
         v.curve(stem.map(([x, y]): Vec2 => [x - 3, y]), false, PENCIL),
         // bract
-        v.curve([[540, 612], [548, 640], [562, 612]], false, { ...LEAF_OUT, weight: 1.2 }),
+        v.curve([[540, 612], [548, 640], [562, 612]], false, { ...LEAF_OUT, strokeWidth: 1.2 }),
         // pedicels: fine pencil rays under the florets
-        FLORETS.filter((_, i) => i % 3 === 0).map((f) => v.line(ALLIUM_C[0], ALLIUM_C[1] + 30, f.p[0], f.p[1], { stroke: "#5a4f40", weight: 1, brush: "pencil" })),
+        FLORETS.filter((_, i) => i % 3 === 0).map((f) => v.line(ALLIUM_C[0], ALLIUM_C[1] + 30, f.p[0], f.p[1], { stroke: "#5a4f40", strokeWidth: 1, brush: "pencil" })),
       ];
     }
     case "punica": {
@@ -458,9 +458,9 @@ function linework(v: View, id: string): Drawing {
         leafOutline([1000, 46], [1040, -10], 10, 0, 27),
       ];
       return [
-        v.curve(branch, false, { ...STEM, weight: 5, gesture: { pressure: "taper-out", wobble: 0.8 } }),
+        v.curve(branch, false, { ...STEM, strokeWidth: 5, gesture: { pressure: "taper-out", wobble: 0.8 } }),
         v.curve(branch.map(([x, y]): Vec2 => [x, y + 5]), false, PENCIL),
-        twigs.map((tw) => v.curve(tw, false, { ...STEM, weight: 2.2 })),
+        twigs.map((tw) => v.curve(tw, false, { ...STEM, strokeWidth: 2.2 })),
         leaves(v, lv, []),
       ];
     }
@@ -482,10 +482,10 @@ function paint(v: View, s: Specimen, medium: Medium): Drawing {
     case "chalk": {
       const style = (m: Mark, i: number): Style => {
         const c = roleColor(s, m.role);
-        if (m.role === "rim") return { stroke: oklch(c), weight: m.w, brush: medium === "oil" ? { preset: "oil", pickup: 0 } : "chalk", gesture: { seed: 90 + i } };
+        if (m.role === "rim") return { stroke: oklch(c), strokeWidth: m.w, brush: medium === "oil" ? { preset: "oil", pickup: 0 } : "chalk", gesture: { seed: 90 + i } };
         return medium === "oil"
-          ? { stroke: oklch(c), weight: m.w, brush: { preset: "oil", lightJitter: 0.05, hueJitter: 5 }, gesture: { pressure: "press", seed: i + 1 } }
-          : { stroke: oklch(shift(c, { l: 0.04, c: 0.02 })), weight: Math.max(4, m.w * 0.9), brush: { preset: "chalk", hueJitter: 8, lightJitter: 0.06, grain: 0.5 }, gesture: { seed: i + 1 } };
+          ? { stroke: oklch(c), strokeWidth: m.w, brush: { preset: "oil", lightJitter: 0.05, hueJitter: 5 }, gesture: { pressure: "press", seed: i + 1 } }
+          : { stroke: oklch(shift(c, { l: 0.04, c: 0.02 })), strokeWidth: Math.max(4, m.w * 0.9), brush: { preset: "chalk", hueJitter: 8, lightJitter: 0.06, grain: 0.5 }, gesture: { seed: i + 1 } };
       };
       // consecutive marks with the same clip paint together inside it
       const runs: { clip: number | undefined; marks: { m: Mark; i: number }[] }[] = [];
@@ -510,9 +510,9 @@ function paint(v: View, s: Specimen, medium: Medium): Drawing {
       return [
         s.shapes.map((pts) => v.curve(pts, true, { fill: oklch(flat(roleColor(s, "base"))) })),
         byRole(["light", "accent", "eye"]).map((m, i) => v.curve(m.pts, false, {
-          stroke: oklch(flat(roleColor(s, m.role))), weight: m.w * 1.2, brush: "gouache", gesture: { seed: i + 1, pressure: "even" },
+          stroke: oklch(flat(roleColor(s, m.role))), strokeWidth: m.w * 1.2, brush: "gouache", gesture: { seed: i + 1, pressure: "even" },
         })),
-        byRole(["rim"]).map((m, i) => v.curve(m.pts, false, { stroke: oklch(roleColor(s, "rim")), weight: m.w * 1.4, brush: "gouache", gesture: { seed: 70 + i } })),
+        byRole(["rim"]).map((m, i) => v.curve(m.pts, false, { stroke: oklch(roleColor(s, "rim")), strokeWidth: m.w * 1.4, brush: "gouache", gesture: { seed: 70 + i } })),
       ];
     }
     case "ink wash": {
@@ -520,10 +520,10 @@ function paint(v: View, s: Specimen, medium: Medium): Drawing {
       return [
         v.group({ effects: { wash: { edges: 0.85, blotch: 0.5, granulate: 0.7, bleed: 2 } } }, [
           s.shapes.map((pts) => v.curve(pts, true, { fill: dilute(0.6, 0.8) })),
-          byRole(["under", "accent"]).filter((m) => m.w > 6).slice(0, 16).map((m) => v.curve(m.pts, false, { stroke: dilute(0.3, 0.75), weight: m.w * 0.45, brush: "wash" })),
+          byRole(["under", "accent"]).filter((m) => m.w > 6).slice(0, 16).map((m) => v.curve(m.pts, false, { stroke: dilute(0.3, 0.75), strokeWidth: m.w * 0.45, brush: "wash" })),
         ]),
-        s.shapes.map((pts) => v.curve(pts, true, { stroke: "#1c1a2a", weight: 1.4, brush: "ink", gesture: { wobble: 1.1, pressure: "taper" } })),
-        s.veins.map((pts) => v.curve(pts, false, { stroke: "#1c1a2a", weight: 0.9, brush: "ink" })),
+        s.shapes.map((pts) => v.curve(pts, true, { stroke: "#1c1a2a", strokeWidth: 1.4, brush: "ink", gesture: { wobble: 1.1, pressure: "taper" } })),
+        s.veins.map((pts) => v.curve(pts, false, { stroke: "#1c1a2a", strokeWidth: 0.9, brush: "ink" })),
       ];
     }
     case "neon": {
@@ -536,10 +536,10 @@ function paint(v: View, s: Specimen, medium: Medium): Drawing {
       return [
         s.id !== "punica" && v.circle(cx, cy, rr, { fill: v.radialGradient(cx, cy, rr, [[0, "rgba(16,2,34,0.96)"], [0.78, "rgba(16,2,34,0.93)"], [0.9, "rgba(16,2,34,0.45)"], [1, "rgba(16,2,34,0)"]]) }),
         v.group({ effects: { glow: { blur: 9, color: a, strength: 4 } } }, [
-          s.shapes.map((pts) => v.curve(pts, true, { stroke: a, weight: 4 })),
-          s.veins.map((pts) => v.curve(pts, false, { stroke: b, weight: 2 })),
+          s.shapes.map((pts) => v.curve(pts, true, { stroke: a, strokeWidth: 4 })),
+          s.veins.map((pts) => v.curve(pts, false, { stroke: b, strokeWidth: 2 })),
         ]),
-        s.shapes.map((pts) => v.curve(pts, true, { stroke: "#fff4fb", weight: 1.3 })),
+        s.shapes.map((pts) => v.curve(pts, true, { stroke: "#fff4fb", strokeWidth: 1.3 })),
       ];
     }
   }
@@ -675,8 +675,8 @@ function tornSheet(v: View, paperPic: Picture, hole: Vec2[]): Drawing {
       v.place(paperPic, 0, 0),
       v.polygon(hole, { fill: "#000", erase: true }),
     ]),
-    v.polygon(hole, { stroke: "#f6eedd", weight: 3, fill: "transparent", brush: { preset: "chalk", grain: 0.5 } }),
-    v.polygon(hole, { stroke: "#ff4fb0", weight: 50, fill: "transparent", brush: { preset: "airbrush", opacity: 0.22 }, blend: "screen" }),
+    v.polygon(hole, { stroke: "#f6eedd", strokeWidth: 3, fill: "transparent", brush: { preset: "chalk", grain: 0.5 } }),
+    v.polygon(hole, { stroke: "#ff4fb0", strokeWidth: 50, fill: "transparent", brush: { preset: "airbrush", opacity: 0.22 }, blend: "screen" }),
   ];
 }
 
@@ -698,7 +698,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
     const u = st.changedAt === null || st.changedAt < 0 ? 1 : clamp((model.t - st.changedAt) / FADE, 0, 1);
     const fading = st.prev !== null && u < 1;
     const angle = swayAngle(st, model.t, i * 1.7);
-    return v.at({ rotate: angle, pivot: s.pivot, name: `spec-${s.id}` }, [
+    return v.at({ rotate: angle * (180 / Math.PI), pivot: s.pivot, name: `spec-${s.id}` }, [
       v.place(line, 0, 0),
       fading && st.prev !== null && v.place(bloom(st.prev), 0, 0, { opacity: 1 - smoothstep(0.45, 1, u) }),
       v.place(bloom(st.medium), 0, 0, { opacity: fading ? ease("out-quad", u) : 1 }),

@@ -15,7 +15,7 @@ import { checkHitPad, checkKeys, checkName } from "./options.js";
 import { checkGeom, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
-const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name", "hitPad"];
+const STYLE_KEYS = ["fill", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
 const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip"];
 const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
@@ -44,6 +44,7 @@ function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
 
 /** Resolve SVG gradient rules once, before any renderer or picture cache sees the paint. */
 export function copyPaint(paint: Paint | undefined, where: string): Paint | undefined {
+  if (paint === "none") return undefined;
   if (paint === undefined || typeof paint === "string") return paint;
   const { x1, y1, x2, y2 } = paint;
   checkNumbers(where, { values: { x1, y1, x2, y2 } });
@@ -128,21 +129,22 @@ export function copyEffects(effects: Effects | undefined, where: string): Effect
   return structuredClone(effects);
 }
 
-/** `style.dash`, checked as the Canvas2D painter checked it, and copied; a brushed stroke cannot be dashed. */
+/** Copy a nonzero dash pattern. SVG treats an all-zero list as solid. */
 function copyDash(style: Style, call: string): readonly number[] | undefined {
-  const { dash } = style;
-  if (dash === undefined) return undefined;
-  const ok = Array.isArray(dash) && dash.length > 0 && dash.every((n) => Number.isFinite(n) && n >= 0) && dash.some((n) => n > 0);
-  if (!ok) throw new SketchUsageError({ detail: `${call}: style.dash must be lengths ≥ 0, at least one over 0 (got ${JSON.stringify(dash)})` });
-  if (style.brush !== undefined) throw new SketchUsageError({ detail: `${call}: style.dash works on plain strokes; a brushed stroke cannot be dashed, so draw each dash as its own line or curve with the brush` });
-  return [...dash];
+  const { strokeDasharray } = style;
+  if (strokeDasharray === undefined) return undefined;
+  const ok = Array.isArray(strokeDasharray) && strokeDasharray.length > 0 && strokeDasharray.every((n) => Number.isFinite(n) && n >= 0);
+  if (!ok) throw new SketchUsageError({ detail: `${call}: style.strokeDasharray must be a nonempty list of lengths ≥ 0 (got ${JSON.stringify(strokeDasharray)})` });
+  if (strokeDasharray.every((n) => n === 0)) return undefined;
+  if (style.brush !== undefined) throw new SketchUsageError({ detail: `${call}: style.strokeDasharray works on plain strokes; a brushed stroke cannot be dashed, so draw each dash as its own line or curve with the brush` });
+  return [...strokeDasharray];
 }
 
-/** A fading ink stroke is a union of round capsules: `cap`, `join` and `miterLimit` are refused on it. */
+/** A fading ink stroke is a union of round capsules: `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` are refused on it. */
 function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call: string }): void {
   const b = at.brush?.brush;
   if (b?.kind !== "ink" || !((b.opacityByPressure ?? 0) > 0)) return;
-  const given = (["cap", "join", "miterLimit"] as const).filter((k) => style[k] !== undefined);
+  const given = (["strokeLinecap", "strokeLinejoin", "strokeMiterlimit"] as const).filter((k) => style[k] !== undefined);
   if (given.length > 0) throw new SketchUsageError({ detail: `${at.call}: a fading ink stroke has round ends and corners; drop ${given.join("/")}` });
 }
 
@@ -150,26 +152,26 @@ function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call
 export function resolveStyle(style: Style, at: { call: string; paper: PaperSettings }): ShapeStyle {
   const { call } = at;
   checkKeys(call, { options: style, keys: STYLE_KEYS, what: "style key" });
-  const { weight, cap, join } = style;
-  if (weight !== undefined && !(Number.isFinite(weight) && weight >= 0)) throw new SketchUsageError({ detail: `${call}: style.weight must be a number ≥ 0 (got ${String(weight)})` });
+  const { strokeWidth, strokeLinecap, strokeLinejoin } = style;
+  if (strokeWidth !== undefined && !(Number.isFinite(strokeWidth) && strokeWidth >= 0)) throw new SketchUsageError({ detail: `${call}: style.strokeWidth must be a number ≥ 0 (got ${String(strokeWidth)})` });
   compositeOp(style.blend ?? "normal");
   const effects = copyEffects(style.effects, call);
-  const dash = copyDash(style, call);
-  const { dashOffset, miterLimit } = style;
-  if (dashOffset !== undefined && !Number.isFinite(dashOffset)) throw new SketchUsageError({ detail: `${call}: style.dashOffset must be a finite number (got ${String(dashOffset)})` });
-  if (dashOffset !== undefined && dash === undefined) throw new SketchUsageError({ detail: `${call}: style.dashOffset needs dash: it says where the dash pattern starts` });
-  if (miterLimit !== undefined && !(Number.isFinite(miterLimit) && miterLimit > 0)) throw new SketchUsageError({ detail: `${call}: style.miterLimit must be a number > 0 (got ${String(miterLimit)})` });
-  const brush = resolveBrushStroke(style, at);
+  const strokeDasharray = copyDash(style, call);
+  const { strokeDashoffset, strokeMiterlimit } = style;
+  if (strokeDashoffset !== undefined && !Number.isFinite(strokeDashoffset)) throw new SketchUsageError({ detail: `${call}: style.strokeDashoffset must be a finite number (got ${String(strokeDashoffset)})` });
+  if (strokeDashoffset !== undefined && style.strokeDasharray === undefined) throw new SketchUsageError({ detail: `${call}: style.strokeDashoffset needs strokeDasharray: it says where the dash pattern starts` });
+  if (strokeMiterlimit !== undefined && !(Number.isFinite(strokeMiterlimit) && strokeMiterlimit > 0)) throw new SketchUsageError({ detail: `${call}: style.strokeMiterlimit must be a number > 0 (got ${String(strokeMiterlimit)})` });
+  const brush = style.stroke === "none" ? undefined : resolveBrushStroke(style, at);
   checkFadingInk(style, { brush, call });
   return {
     fill: copyPaint(style.fill, call),
     stroke: copyPaint(style.stroke, call),
-    weight: weight ?? 1,
-    cap: cap ?? "butt",
-    join: join ?? "miter",
-    dash,
-    dashOffset: dashOffset ?? 0,
-    miterLimit: miterLimit ?? 10,
+    strokeWidth: strokeWidth ?? 1,
+    strokeLinecap: strokeLinecap ?? "butt",
+    strokeLinejoin: strokeLinejoin ?? "miter",
+    strokeDasharray,
+    strokeDashoffset: strokeDashoffset ?? 0,
+    strokeMiterlimit: strokeMiterlimit ?? 4,
     blend: style.blend ?? "normal",
     erase: style.erase ?? false,
     effects,

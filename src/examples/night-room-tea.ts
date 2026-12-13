@@ -41,7 +41,7 @@ function room(v: View): Drawing {
     v.rect(0, 92, 640, 4, { fill: "#6d6458" }),
     v.rect(0, FLOOR - 14, 640, 14, { fill: "#5d5247", material: { bevel: 3 } }),
     v.rect(0, FLOOR, 640, 62, { fill: "#6a4d38" }),
-    BOARDS.map((x) => v.line(x, FLOOR + 2, x + 40, 380, { stroke: "rgba(30,20,14,0.35)", weight: 1 })),
+    BOARDS.map((x) => v.line(x, FLOOR + 2, x + 40, 380, { stroke: "rgba(30,20,14,0.35)", strokeWidth: 1 })),
     v.ellipse(330, 346, 170, 16, { fill: "#5a2f2c" }),
   ];
 }
@@ -70,8 +70,8 @@ function plant(v: View, cast: Caster): Drawing {
   const m = { castsShadow: cast(40) };
   return [
     v.path("M176 318 L206 318 L210 284 L172 284 Z", { fill: "#7a4a32", material: { bevel: 4, castsShadow: cast(40) } }),
-    v.line(190, 286, 190, 196, { stroke: "#2c3a22", weight: 3, material: m }),
-    LEAVES.map(([x, y, a, len]) => v.at({ translate: [x, y], rotate: a }, v.ellipse(0, -len / 2, 7, len / 2, { fill: "#3f5a30", material: m }))),
+    v.line(190, 286, 190, 196, { stroke: "#2c3a22", strokeWidth: 3, material: m }),
+    LEAVES.map(([x, y, a, len]) => v.at({ translate: [x, y], rotate: a * (180 / Math.PI) }, v.ellipse(0, -len / 2, 7, len / 2, { fill: "#3f5a30", material: m }))),
   ];
 }
 
@@ -140,7 +140,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
       v.place(furnished, 0, 0),
       lampTable(v, cast, { x: p.lampX, flicker }),
       // Moonlight through the window: low, cool, raking to the right.
-      v.light({ kind: "spot", at: [92, 130], height: 40, direction: 0.35, cone: 0.55, color: "#8fa6d8", energy: 0.35, reach: 520 }),
+      v.light({ kind: "spot", at: [92, 130], height: 40, direction: 0.35 * (180 / Math.PI), cone: 0.55 * (180 / Math.PI), color: "#8fa6d8", energy: 0.35, reach: 520 }),
     ]),
   ];
 }

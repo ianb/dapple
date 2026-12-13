@@ -72,6 +72,6 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
     exitGlows(v, r, t),
     r.live?.(v, t),
   ]));
-  out.push(v.rect(0, 0, VIEW_W, VIEW_H, { fill: v.ellipseGradient(VIEW_W / 2, VIEW_H * 0.5, VIEW_W * 0.68, VIEW_H * 0.7, [[0.65, "rgba(8,6,12,0)"], [1, "rgba(8,6,12,0.55)"]]) }));
+  out.push(v.rect(0, 0, VIEW_W, VIEW_H, { fill: v.radialGradient(VIEW_W / 2, VIEW_H * 0.5, VIEW_W * 0.68, VIEW_H * 0.7, [[0.65, "rgba(8,6,12,0)"], [1, "rgba(8,6,12,0.55)"]]) }));
   return out;
 }

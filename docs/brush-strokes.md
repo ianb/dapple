@@ -14,7 +14,7 @@ import type { RootDrawing, Style, View } from "@ianb/dapple";
 
 const INK: Style = {
   stroke: "#1d2a44",
-  weight: 4,                                   // stroke width in pixels, at full pressure
+  strokeWidth: 4,                                   // stroke width in pixels, at full pressure
   brush: "ink",                                // strokes are ink marks
   gesture: { pressure: "taper", wobble: 1 },
 };
@@ -24,7 +24,7 @@ export function draw(v: View): RootDrawing {
     v.background("#f6f2e7"),
     v.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
     v.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
-    v.line(40, 120, 300, 120, { stroke: "#1d2a44", weight: 4 }),  // no brush: a plain stroke
+    v.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
   ];
 }
 ```
@@ -34,7 +34,7 @@ drawing.
 
 A style's `brush` is a preset name or a preset with fields changed. The presets:
 
-| Name | Kind | Looks like | Typical `weight` |
+| Name | Kind | Looks like | Typical `strokeWidth` |
 | --- | --- | --- | --- |
 | `ink` | ink | smooth ink line; pressure thins it | 2–8 |
 | `marker` | ink | broad, flat, translucent; multiplies over what is under it | 8–24 |
@@ -106,7 +106,7 @@ stroke shows its grooves.
 - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
 
 ```ts
-v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", weight: 14, brush: "oil" })
+v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
 ```
 
 An `oil` stroke drags the color under its start along its bristle
@@ -175,7 +175,7 @@ point first, with `opacityByPressure` and a pressure that rises to the head:
 const [first, ...rest] = model.history; // oldest first
 first !== undefined && rest.length > 0 &&
   v.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
-    stroke: "#ffb040", weight: 4,
+    stroke: "#ffb040", strokeWidth: 4,
     brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
     gesture: { pressure: [[0, 0], [1, 1]] },
   })
@@ -187,13 +187,13 @@ first !== undefined && rest.length > 0 &&
   open mark tapers at both ends, so it also fades at both ends.
 - It is one stroke: one draw in `--timing`'s count. Where the trail
   crosses itself, the brighter, newer part shows, with no darkening. Its
-  ends and corners are round: `cap`, `join` and `miterLimit` on a fading
+  ends and corners are round: `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` on a fading
   ink stroke are errors.
 - `opacity` fades the whole mark; `opacityByPressure` fades it where the
   pressure is low.
 - Keep the history in the model and cap its length: sampling it is the
   sketch's job.
-- A click hits a brushed stroke on a band of `weight / 2` along its whole
+- A click hits a brushed stroke on a band of `strokeWidth / 2` along its whole
   length, faint tail included. Name a trail only when a click on its tail
   should count.
 
@@ -206,7 +206,7 @@ on a bristle brush, `hueJitter: 10` on chalk. Large values read as confetti.
 They need a solid stroke color, not a gradient.
 
 ```ts
-v.curve(STEM, false, { stroke: "#4f7a3a", weight: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
+v.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
 ```
 
 Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — jittered bristle hills and pencil grass.
@@ -230,8 +230,8 @@ what they should mix with.
   stroke color.
 
 ```ts
-v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", weight: 14, brush: "smudge" }), // blend two areas
-v.curve(SKY_STREAK, false, { stroke: "#f1c40f", weight: 18, brush: "wet" }),       // a glaze that mixes in
+v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
+v.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
 ```
 
 Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.

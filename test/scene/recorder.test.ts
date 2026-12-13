@@ -45,7 +45,7 @@ test("scopes nest as nodes; at composes its matrix and toCanvas composes the sco
   let nested: Vec2 = [0, 0];
   const rec = recorder().record((v) => {
     corner = v.toCanvas([1, 1], [{ translate: [10, 20], scale: 2 }]);
-    nested = v.toCanvas([1, 0], [{ translate: [10, 20] }, { rotate: Math.PI / 2 }]);
+    nested = v.toCanvas([1, 0], [{ translate: [10, 20] }, { rotate: 90 }]);
     return [
       v.at({ translate: [10, 20], scale: 2 }, v.group({ opacity: 0.5, name: "g", clip: [[0, 0], [5, 0], [0, 5]] }, v.clip([[[0, 0], [4, 0], [0, 4]], [[1, 1], [3, 1], [1, 3]]], v.circle(0, 0, 3, { fill: "red" })))),
       v.mask(v.rect(0, 0, 5, 5, { fill: "#000" }), v.rect(0, 0, 5, 5, { fill: "blue" })),
@@ -83,8 +83,8 @@ test("log, snapshot, cursor and debugBox are kept beside the scene", () => {
 
 test("a call or option the recorder does not support yet throws, naming it", () => {
   const cases: [string, (v: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]) => Drawing][] = [
-    // style.dash was here until the drawing-round fixes; a blur under a skew is the one left.
-    ["group effects under a rotated non-uniform scale or a skew", (v) => v.at({ skew: [0.4, 0] }, v.group({ effects: { blur: 2 } }, v.rect(0, 0, 1, 1, { fill: "#000" })))],
+    // style.strokeDasharray was here until the drawing-round fixes; a blur under a skew is the one left.
+    ["group effects under a rotated non-uniform scale or a skew", (v) => v.at({ skew: [0.4 * (180 / Math.PI), 0] }, v.group({ effects: { blur: 2 } }, v.rect(0, 0, 1, 1, { fill: "#000" })))],
   ];
   for (const [call, draw] of cases) {
     assert.throws(() => recorder().record(draw), (e: unknown) => e instanceof UnsupportedCallError && e.call === call && e.message.includes("not supported yet"), call);
@@ -107,7 +107,7 @@ test("misuse fails at the call, as today", () => {
 test("a number that is not finite, or a negative radius, is an error naming the call's argument", () => {
   const cases: readonly [(v: View) => Drawing, RegExp][] = [
     [(v) => v.line(0, 0, Number.NaN, 4, { stroke: "#000" }), /line: x2 must be a finite number, got NaN/],
-    [(v) => v.triangle(0, 0, 1, 1, 2, Infinity, { fill: "#000" }), /triangle: y3 must be a finite number, got Infinity/],
+    [(v) => v.polygon([[0, 0], [1, 1], [2, Infinity]], { fill: "#000" }), /polygon: points\[2] must be .*finite numbers/],
     [(v) => v.path([["M", 0, 0], ["L", 1, Number.NaN]], { stroke: "#000" }), /path: command 1 \(L\) must hold finite numbers/],
     // A command with an extra element is kept whole, so the bad number is still reported.
     // @ts-expect-error -- a line command with three numbers
@@ -162,11 +162,18 @@ test("paths and both kinds of clips reject malformed geometry at the call", () =
 
 test("text, measurement options and boxes reject misspellings with corrections", () => {
   const box = { x: 0, y: 0, width: 20 };
-  const options = { fill: "red", fontSize: 44 };
-  const anchor = { size: 10, textAnchor: "middle" };
-  assert.throws(() => recorder().record((v) => v.text("a", { x: 0, y: 0 }, options)), /fontSize.*size/);
+  const options = { fill: "red", size: 44 };
+  const anchor = { fontSize: 10, textAnchor: "middle" };
+  assert.throws(() => recorder().record((v) => v.text("a", { x: 0, y: 0 }, options)), /size.*fontSize/);
   assert.throws(() => recorder().record((v) => { v.textWidth("a", anchor); return []; }), /textAnchor.*align/);
   assert.throws(() => recorder().record((v) => { v.textBounds("a", box); return []; }), /width.*w/);
+});
+
+test("radialGradient uses one representation for circles, even when an ellipse becomes round", () => {
+  const v = recorder();
+  const stops = [[0, "red"], [1, "blue"]] as const;
+  assert.deepEqual(v.radialGradient(1, 2, 3, 3, stops), v.radialGradient(1, 2, 3, stops));
+  assert.equal(v.radialGradient(1, 2, 3, 6, stops).scaleY, 2);
 });
 
 test("recorded paints already follow SVG stop ordering, empty and degenerate gradient rules", () => {
@@ -175,9 +182,9 @@ test("recorded paints already follow SVG stop ordering, empty and degenerate gra
     v.background(v.linearGradient(0, 0, 10, 0, stops)),
     v.rect(1, 1, 10, 10, { fill: v.linearGradient(0, 0, 1, 0, []), stroke: v.radialGradient(0, 0, 4, []) }),
     v.background(v.radialGradient(0, 0, 0, stops)),
-    v.background(v.ellipseGradient(0, 0, 0, 2, stops)),
-    v.background(v.ellipseGradient(0, 0, 2, 0, stops)),
-    v.background(v.ellipseGradient(0, 0, 0, 0, stops)),
+    v.background(v.radialGradient(0, 0, 0, 2, stops)),
+    v.background(v.radialGradient(0, 0, 2, 0, stops)),
+    v.background(v.radialGradient(0, 0, 0, 0, stops)),
   ]).scene.children;
   const [bg, rect, ...flat] = nodes;
   assert.ok(bg?.kind === "background" && typeof bg.paint !== "string");

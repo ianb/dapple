@@ -42,6 +42,13 @@ test("a noisy circle becomes a few curves that keep every point within the toler
   for (const p of pts) assert.ok(nearest(p, curve) <= 2.2, `point ${p} is ${nearest(p, curve)} from the curve`);
 });
 
+test("cornerAngle compares the turn in degrees", () => {
+  const points = square(5, 5);
+  const fit = (cornerAngle: number) => sample(fitCurve(points, { closed: true, cornerAngle, tolerance: 100 })).beziers;
+  assert.equal(fit(80), 4);
+  assert.ok(fit(100) < 4);
+});
+
 test("a square keeps its four corners, evenly or unevenly sampled", () => {
   for (const [step, step2] of [[2, 2], [1, 6]] as const) {
     const { ends } = sample(fitCurve(square(step, step2), { closed: true }));

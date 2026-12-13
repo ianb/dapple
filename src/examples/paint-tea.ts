@@ -63,7 +63,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
 }
 
 function paint(v: View, stroke: DeepReadonly<Stroke>, seed: number): Drawing {
-  return stroke.points.length > 1 && v.curve(stroke.points, false, { stroke: stroke.color, weight: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
+  return stroke.points.length > 1 && v.curve(stroke.points, false, { stroke: stroke.color, strokeWidth: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
 }
 
 /** The paper and the first `count` strokes: the picture before it, plus one stroke. */

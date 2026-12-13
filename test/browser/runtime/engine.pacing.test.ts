@@ -11,7 +11,7 @@ import type { Scene } from "../../../src/scene/nodes.js";
 import { rafState } from "../../fake-dom.js";
 
 const EMPTY: Scene = { width: 10, height: 10, children: [] };
-const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, size: 0, overflow: false }) };
+const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, fontSize: 0, overflow: false }) };
 const module: PlaygroundModule = {
   canvas: { width: 10, height: 10 },
   init: () => 0,

@@ -63,7 +63,7 @@ test("a refusal found after draw, through a helper called from two lines, names 
   let caller = 0;
   const draw = (v: View): Drawing => {
     const plain = helper(v);
-    const skewed = v.at({ skew: [0.4, 0] }, helper(v)); caller = here();
+    const skewed = v.at({ skew: [0.4 * (180 / Math.PI), 0] }, helper(v)); caller = here();
     return [plain, skewed];
   };
   assert.throws(() => new SceneRecorder({ width: 100, height: 80 }, { audit: true }).record(draw), (e: unknown) => {

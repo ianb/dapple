@@ -658,7 +658,7 @@ function crownBack(v: View, g: Grown, ink: Ink): Drawing {
   const pal = g.species === "blossom" ? BLOSSOM_LEAF : PALETTES[g.species];
   const twigs = g.limbs.filter((l) => l.twig);
   return [
-    twigs.length > 0 && v.path(twigs.flatMap((l): PathCommand[] => l.pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]])), { stroke: ink(pal.twig ?? pal.bark), weight: 1.3 }),
+    twigs.length > 0 && v.path(twigs.flatMap((l): PathCommand[] => l.pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]])), { stroke: ink(pal.twig ?? pal.bark), strokeWidth: 1.3 }),
     back(v, g.leaves, pal, ink),
     // Oak and beech limbs run through the shaded mass, seen in the crown's gap.
     OPEN.has(g.species) && g.limbs.filter((l) => !l.twig && !l.trunk).map((l) => v.path(taper(l.pts, { width: l.w * 0.9, profile: LIMB }), { fill: ink(PALETTES[g.species].bark) })),

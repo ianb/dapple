@@ -119,12 +119,12 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
     v.background("#e2e8f0"),
     v.at({ translate: [-model.x * model.zoom, -model.y * model.zoom], scale: model.zoom }, [
       v.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f8fafc" }),
-      ...Array.from({ length: WORLD.w / 100 + 1 }, (_, i) => v.line(i * 100, 0, i * 100, WORLD.h, { stroke: "#cbd5e1", weight: 1 })),
-      ...Array.from({ length: WORLD.h / 100 + 1 }, (_, i) => v.line(0, i * 100, WORLD.w, i * 100, { stroke: "#cbd5e1", weight: 1 })),
+      ...Array.from({ length: WORLD.w / 100 + 1 }, (_, i) => v.line(i * 100, 0, i * 100, WORLD.h, { stroke: "#cbd5e1", strokeWidth: 1 })),
+      ...Array.from({ length: WORLD.h / 100 + 1 }, (_, i) => v.line(0, i * 100, WORLD.w, i * 100, { stroke: "#cbd5e1", strokeWidth: 1 })),
       ...BLOCKS.map(([x, y, w, h]) => v.roundRect(x, y, w, h, 8, { fill: "#94a3b8" })),
-      v.roundRect(PARK.x, PARK.y, PARK.w, PARK.h, 16, { fill: model.picked ? "#16a34a" : "#86efac", stroke: "#15803d", weight: 3, name: "park" }),
-      v.text("Park", { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 }, { size: 22, fill: "#14532d", align: "center", valign: "middle" }),
+      v.roundRect(PARK.x, PARK.y, PARK.w, PARK.h, 16, { fill: model.picked ? "#16a34a" : "#86efac", stroke: "#15803d", strokeWidth: 3, name: "park" }),
+      v.text("Park", { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 }, { fontSize: 22, fill: "#14532d", align: "center", valign: "middle" }),
     ]),
-    v.text(`zoom ${model.zoom.toFixed(2)}`, { x: 10, y: 10 }, { size: 13, fill: "#334155" }),
+    v.text(`zoom ${model.zoom.toFixed(2)}`, { x: 10, y: 10 }, { fontSize: 13, fill: "#334155" }),
   ];
 }

@@ -47,10 +47,10 @@ function raised(v: View, light: P, h: number, d: (style: { fill: string }) => Dr
   ];
 }
 // Incised: the reverse, a groove.
-function incised(v: View, light: P, d: (style: { stroke: string; weight: number; cap: "round" }) => Drawing): Drawing {
+function incised(v: View, light: P, d: (style: { stroke: string; strokeWidth: number; strokeLinecap: "round" }) => Drawing): Drawing {
   return [
-    v.at({ translate: [light[0] * 1.2, light[1] * 1.2] }, d({ stroke: DARK, weight: 3.2, cap: "round" })),
-    v.at({ translate: [-light[0] * 1.4, -light[1] * 1.4] }, d({ stroke: LIGHT, weight: 1.6, cap: "round" })),
+    v.at({ translate: [light[0] * 1.2, light[1] * 1.2] }, d({ stroke: DARK, strokeWidth: 3.2, strokeLinecap: "round" })),
+    v.at({ translate: [-light[0] * 1.4, -light[1] * 1.4] }, d({ stroke: LIGHT, strokeWidth: 1.6, strokeLinecap: "round" })),
   ];
 }
 const hash = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -102,11 +102,11 @@ export function draw(v: View, m: DeepReadonly<Model>, p: ParamValues<typeof para
     // forearms ending in claws
     raised(v, L, 2.4, (s) => [v.polygon([[210, 236], [176, 262], [168, 286], [182, 284], [190, 266], [216, 252]], s), v.polygon([[312, 234], [344, 258], [356, 284], [342, 282], [332, 262], [306, 250]], s)]),
     incised(v, L, (st) => [v.line(168, 286, 160, 296, st), v.line(175, 286, 170, 298, st), v.line(356, 284, 364, 294, st), v.line(349, 284, 354, 297, st)]),
-    Array.from({ length: 18 }, (_, i) => incised(v, L, (st) => v.arc(214 + (i % 6) * 18, 222 + Math.floor(i / 6) * 22, 7, 0.2, Math.PI - 0.2, st))),
+    Array.from({ length: 18 }, (_, i) => incised(v, L, (st) => v.arc(214 + (i % 6) * 18, 222 + Math.floor(i / 6) * 22, 7, 0.2 * (180 / Math.PI), (Math.PI - 0.2) * (180 / Math.PI), st))),
     // head
     raised(v, L, 3.5, (s) => v.polygon(head, s)),
     incised(v, L, (st) => [v.line(236, 150, 248, 153, st), v.line(270, 153, 282, 149, st), v.curve([[226, 118], [256, 108], [290, 120]], false, st)]),
-    feelers.map((f) => raised(v, L, 1.6, (s) => v.curve(f, false, { stroke: s.fill, weight: 5, cap: "round" }))),
+    feelers.map((f) => raised(v, L, 1.6, (s) => v.curve(f, false, { stroke: s.fill, strokeWidth: 5, strokeLinecap: "round" }))),
     glyphs.map((row) => row.map((g) => g.map((seg) => incised(v, L, (st) => v.line(seg[0]![0], seg[0]![1], seg[1]![0], seg[1]![1], st))))),
     // it darkens as if wet, the further in you read
     v.polygon(slab, { fill: `rgba(20,30,24,${(wet * 0.35).toFixed(3)})` }),

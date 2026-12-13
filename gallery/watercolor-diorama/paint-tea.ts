@@ -59,8 +59,8 @@ function sky(v: View): Drawing {
   return [
     v.rect(L, L, R - L, B - L, { fill: v.linearGradient(0, -20, 0, 300, [[0, ok(0.78, 0.07, 236)], [0.55, ok(0.88, 0.045, 220)], [1, ok(0.95, 0.04, 75)]]) }),
     // Loose horizontal wash strokes in the sky, like a wet-in-wet first pass.
-    strokes(v, { x0: L, x1: R, y0: -30, y1: 150, n: 6, seed: 3 }, { stroke: ok(0.74, 0.08, 238), weight: 46, brush: { preset: "wash", opacity: 0.35 } }),
-    strokes(v, { x0: L, x1: R, y0: 150, y1: 240, n: 3, seed: 4 }, { stroke: ok(0.93, 0.06, 70), weight: 40, brush: { preset: "wash", opacity: 0.5 } }),
+    strokes(v, { x0: L, x1: R, y0: -30, y1: 150, n: 6, seed: 3 }, { stroke: ok(0.74, 0.08, 238), strokeWidth: 46, brush: { preset: "wash", opacity: 0.35 } }),
+    strokes(v, { x0: L, x1: R, y0: 150, y1: 240, n: 3, seed: 4 }, { stroke: ok(0.93, 0.06, 70), strokeWidth: 40, brush: { preset: "wash", opacity: 0.5 } }),
   ];
 }
 
@@ -77,7 +77,7 @@ function farMountains(v: View): Drawing {
       ([[205, 168, 290], [110, 200, 160], [300, 186, 380]] as const).map(([x, y, x1], i) =>
         v.path(poly([[x, y], [x1, 320], [x + 8, 320]], 20 + i, 2), { fill: ok(0.7, 0.05, 275, 0.6) }),
       ),
-      strokes(v, { x0: L, x1: 640, y0: 200, y1: 320, n: 4, seed: 5 }, { stroke: ok(0.72, 0.05, 270), weight: 30, brush: { preset: "wash", opacity: 0.4 } }),
+      strokes(v, { x0: L, x1: 640, y0: 200, y1: 320, n: 4, seed: 5 }, { stroke: ok(0.72, 0.05, 270), strokeWidth: 30, brush: { preset: "wash", opacity: 0.4 } }),
     ]),
     snow.map((s, i) => v.path(poly(s, 30 + i, 1), { fill: ok(0.97, 0.012, 240) })),
   ];
@@ -93,10 +93,10 @@ function volcano(v: View): Drawing {
       // The lit left flank and dark right flank, then gullies down the cone.
       v.path(poly([[736, 152], [758, 154], [800, 200], [860, 330], [740, 330]], 41, 3), { fill: ok(0.55, 0.05, 295, 0.7) }),
       [0, 1, 2, 3, 4, 5].map((i) =>
-        v.curve([[700 + i * 14, 168 + i * 2], [690 + i * 22, 220], [670 + i * 34, 300]], false, { stroke: ok(0.5, 0.05, 300), weight: 5, brush: { preset: "bristle", load: 0.4, lightJitter: 0.06 }, gesture: { pressure: "taper-out", wobble: 3, seed: 50 + i } }),
+        v.curve([[700 + i * 14, 168 + i * 2], [690 + i * 22, 220], [670 + i * 34, 300]], false, { stroke: ok(0.5, 0.05, 300), strokeWidth: 5, brush: { preset: "bristle", load: 0.4, lightJitter: 0.06 }, gesture: { pressure: "taper-out", wobble: 3, seed: 50 + i } }),
       ),
       v.path(poly([[712, 160], [736, 152], [758, 154], [752, 166], [728, 168]], 42, 1), { fill: ok(0.62, 0.16, 40) }),
-      v.curve([[718, 160], [730, 172], [726, 192]], false, { stroke: ok(0.66, 0.17, 45), weight: 4, brush: "ink", gesture: { pressure: "taper-out", seed: 43 } }),
+      v.curve([[718, 160], [730, 172], [726, 192]], false, { stroke: ok(0.66, 0.17, 45), strokeWidth: 4, brush: "ink", gesture: { pressure: "taper-out", seed: 43 } }),
     ]),
   ];
 }
@@ -118,7 +118,7 @@ function keep(v: View): Drawing {
     v.rect(322, 246, 62, 6, { fill: shade }),
     tower(316, 212, 16, 40, 62),
     tower(368, 198, 20, 54, 64),
-    v.line(378, 171, 378, 160, { stroke: ok(0.3, 0.02, 60), weight: 1 }),
+    v.line(378, 171, 378, 160, { stroke: ok(0.3, 0.02, 60), strokeWidth: 1 }),
     v.path("M378 160 L390 163 L378 166 Z", { fill: ok(0.62, 0.16, 85) }),
   ];
 }
@@ -128,7 +128,7 @@ function nearHills(v: View): Drawing {
   return [
     v.path(shape, { fill: ok(0.68, 0.07, 195) }),
     v.clip(shape, [
-      strokes(v, { x0: L, x1: R, y0: 270, y1: 340, n: 4, seed: 6 }, { stroke: ok(0.6, 0.07, 200), weight: 24, brush: BRISTLE(8, 0.05) }),
+      strokes(v, { x0: L, x1: R, y0: 270, y1: 340, n: 4, seed: 6 }, { stroke: ok(0.6, 0.07, 200), strokeWidth: 24, brush: BRISTLE(8, 0.05) }),
       // Far trees on the ridge, as dabs.
       Array.from({ length: 26 }, (_, i) => {
         const x = 20 + i * 36 + ((i * 53) % 17);
@@ -170,7 +170,7 @@ function fields(v: View): Drawing {
       patch([[790, 336], [R, 340], [R, 420], [880, 410], [820, 380]], ok(0.7, 0.11, 135), 74),
       patch([[380, 410], [570, 392], [640, 470], [420, 520]], ok(0.8, 0.1, 118), 75),
       // Long bristle strokes following the fields' slope.
-      strokes(v, { x0: L, x1: R, y0: 300, y1: 640, n: 10, seed: 7 }, { stroke: ok(0.66, 0.11, 132), weight: 26, brush: { preset: "bristle", load: 0.6, hueJitter: 14, lightJitter: 0.07, opacity: 0.55 } }),
+      strokes(v, { x0: L, x1: R, y0: 300, y1: 640, n: 10, seed: 7 }, { stroke: ok(0.66, 0.11, 132), strokeWidth: 26, brush: { preset: "bristle", load: 0.6, hueJitter: 14, lightJitter: 0.07, opacity: 0.55 } }),
       // Hedgerows between the fields.
       ([
         [[200, 304], [240, 330], [262, 344]],
@@ -178,7 +178,7 @@ function fields(v: View): Drawing {
         [[380, 410], [470, 402], [570, 392]],
         [[760, 336], [840, 334], [R, 340]],
         [[790, 336], [820, 380], [880, 410]],
-      ] as const).map((h, i) => v.curve(h, false, { stroke: ok(0.5, 0.09, 150), weight: 6, brush: { preset: "bristle", load: 0.9, lightJitter: 0.06 }, gesture: { pressure: "even", wobble: 2, seed: 80 + i } })),
+      ] as const).map((h, i) => v.curve(h, false, { stroke: ok(0.5, 0.09, 150), strokeWidth: 6, brush: { preset: "bristle", load: 0.9, lightJitter: 0.06 }, gesture: { pressure: "even", wobble: 2, seed: 80 + i } })),
     ]),
   ];
 }
@@ -189,10 +189,10 @@ function river(v: View): Drawing {
   return [
     v.path(outline, { fill: ok(0.74, 0.08, 228) }),
     v.clip(outline, [
-      v.curve(RIVER, false, { stroke: ok(0.64, 0.09, 236), weight: 50, brush: { preset: "wash", opacity: 0.6 }, gesture: { pressure: [[0, 0.1], [1, 1]], seed: 90 } }),
-      v.curve(shine, false, { stroke: ok(0.95, 0.03, 220), weight: 8, brush: { preset: "bristle", load: 0.5 }, gesture: { pressure: "taper", wobble: 4, seed: 91 } }),
+      v.curve(RIVER, false, { stroke: ok(0.64, 0.09, 236), strokeWidth: 50, brush: { preset: "wash", opacity: 0.6 }, gesture: { pressure: [[0, 0.1], [1, 1]], seed: 90 } }),
+      v.curve(shine, false, { stroke: ok(0.95, 0.03, 220), strokeWidth: 8, brush: { preset: "bristle", load: 0.5 }, gesture: { pressure: "taper", wobble: 4, seed: 91 } }),
     ]),
-    v.path(outline, { stroke: ok(0.48, 0.07, 160), weight: 3, brush: { preset: "bristle", load: 0.6, opacity: 0.6 }, gesture: { pressure: 0.6, wobble: 1.5, seed: 92 } }),
+    v.path(outline, { stroke: ok(0.48, 0.07, 160), strokeWidth: 3, brush: { preset: "bristle", load: 0.6, opacity: 0.6 }, gesture: { pressure: 0.6, wobble: 1.5, seed: 92 } }),
   ];
 }
 
@@ -208,10 +208,10 @@ function bridge(v: View): Drawing {
     v.path(arch(x0 + span * 0.34, 46), { fill: dark }),
     v.path(arch(x0 + span * 0.72, 38), { fill: dark }),
     // Reflections of the arches, broken by the current.
-    [0, 1, 2].map((i) => v.line(x0 + 24 + i * 40, y + 42 + i * 3, x0 + 46 + i * 40, y + 42 + i * 3, { stroke: ok(0.55, 0.06, 240), weight: 3, brush: "ink", gesture: { seed: 95 + i } })),
-    v.curve([[x0 - 10, y + 9], [x0 + span / 2, y - 7], [x1 + 10, y + 9]], false, { stroke: ok(0.55, 0.04, 60), weight: 3.5, brush: { preset: "ink" }, gesture: { pressure: "taper", wobble: 1, seed: 94 } }),
+    [0, 1, 2].map((i) => v.line(x0 + 24 + i * 40, y + 42 + i * 3, x0 + 46 + i * 40, y + 42 + i * 3, { stroke: ok(0.55, 0.06, 240), strokeWidth: 3, brush: "ink", gesture: { seed: 95 + i } })),
+    v.curve([[x0 - 10, y + 9], [x0 + span / 2, y - 7], [x1 + 10, y + 9]], false, { stroke: ok(0.55, 0.04, 60), strokeWidth: 3.5, brush: { preset: "ink" }, gesture: { pressure: "taper", wobble: 1, seed: 94 } }),
     // Stone courses.
-    [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => v.line(x0 + i * 17, y + 14 - Math.sin((i / 8) * Math.PI) * 10, x0 + i * 17 + 8, y + 14 - Math.sin(((i + 0.4) / 8) * Math.PI) * 10, { stroke: ok(0.6, 0.03, 60), weight: 1.5, brush: "pencil", gesture: { seed: 100 + i } })),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => v.line(x0 + i * 17, y + 14 - Math.sin((i / 8) * Math.PI) * 10, x0 + i * 17 + 8, y + 14 - Math.sin(((i + 0.4) / 8) * Math.PI) * 10, { stroke: ok(0.6, 0.03, 60), strokeWidth: 1.5, brush: "pencil", gesture: { seed: 100 + i } })),
   ];
 }
 
@@ -236,9 +236,9 @@ function tree(v: View, a: { x: number; y: number; s: number; tall: boolean; seed
     : [[x, y - s * 2.1], [x + s, y - s * 1.5], [x + s * 0.8, y - s * 0.6], [x - s * 0.8, y - s * 0.6], [x - s, y - s * 1.4]];
   return [
     v.ellipse(x + s * 0.5, y, s * 0.9, s * 0.2, { fill: ok(0.55, 0.08, 150, 0.5) }),
-    v.line(x, y, x, y - s, { stroke: ok(0.4, 0.05, 50), weight: 2 }),
+    v.line(x, y, x, y - s, { stroke: ok(0.4, 0.05, 50), strokeWidth: 2 }),
     v.curve(crown, true, { fill: leaf }),
-    v.curve(crown.map(([px, py]): Vec2 => [px + s * 0.25, py + s * 0.2]), true, { stroke: ok(0.45, 0.1, 150), weight: s * 0.7, brush: { preset: "bristle", load: 0.5, hueJitter: 10, opacity: 0.6 }, gesture: { seed: a.seed } }),
+    v.curve(crown.map(([px, py]): Vec2 => [px + s * 0.25, py + s * 0.2]), true, { stroke: ok(0.45, 0.1, 150), strokeWidth: s * 0.7, brush: { preset: "bristle", load: 0.5, hueJitter: 10, opacity: 0.6 }, gesture: { seed: a.seed } }),
   ];
 }
 
@@ -269,11 +269,11 @@ export function paintMiddle(v: View): Drawing {
     bridge(v),
     // The road from below the traveller's ledge, winding down to the village.
     v.path(v.tube(ROAD, { width: 18, profile: [[0, 1], [1, 0.3]] }), { fill: ok(0.86, 0.05, 78) }),
-    v.curve(ROAD, false, { stroke: ok(0.9, 0.04, 82), weight: 22, brush: { preset: "bristle", load: 0.9, lightJitter: 0.04 }, gesture: { pressure: [[0, 1], [1, 0.3]], wobble: 3, seed: 172 } }),
-    v.curve(ROAD.map(([x, y]): Vec2 => [x + 8, y + 3]), false, { stroke: ok(0.7, 0.05, 70), weight: 4, brush: { preset: "bristle", load: 0.5, opacity: 0.6 }, gesture: { pressure: [[0, 1], [1, 0.3]], wobble: 3, seed: 173 } }),
+    v.curve(ROAD, false, { stroke: ok(0.9, 0.04, 82), strokeWidth: 22, brush: { preset: "bristle", load: 0.9, lightJitter: 0.04 }, gesture: { pressure: [[0, 1], [1, 0.3]], wobble: 3, seed: 172 } }),
+    v.curve(ROAD.map(([x, y]): Vec2 => [x + 8, y + 3]), false, { stroke: ok(0.7, 0.05, 70), strokeWidth: 4, brush: { preset: "bristle", load: 0.5, opacity: 0.6 }, gesture: { pressure: [[0, 1], [1, 0.3]], wobble: 3, seed: 173 } }),
     // The road from the village across the bridge.
-    v.curve([[525, 425], [590, 452], [632, 452]], false, { stroke: ok(0.86, 0.05, 80), weight: 8, brush: { preset: "bristle", load: 0.8 }, gesture: { pressure: "taper-in", seed: 170 } }),
-    v.curve([[798, 452], [850, 470], [900, 520], [940, 600]], false, { stroke: ok(0.86, 0.05, 80), weight: 12, brush: { preset: "bristle", load: 0.8 }, gesture: { pressure: "taper-in", seed: 171 } }),
+    v.curve([[525, 425], [590, 452], [632, 452]], false, { stroke: ok(0.86, 0.05, 80), strokeWidth: 8, brush: { preset: "bristle", load: 0.8 }, gesture: { pressure: "taper-in", seed: 170 } }),
+    v.curve([[798, 452], [850, 470], [900, 520], [940, 600]], false, { stroke: ok(0.86, 0.05, 80), strokeWidth: 12, brush: { preset: "bristle", load: 0.8 }, gesture: { pressure: "taper-in", seed: 171 } }),
     windmillBody(v),
     // Haze over the far fields.
     v.rect(L, 290, R - L, 110, { fill: v.linearGradient(0, 292, 0, 400, [[0, ok(0.93, 0.03, 225, 0.3)], [1, ok(0.93, 0.03, 225, 0)]]) }),
@@ -303,8 +303,8 @@ export function paintForeground(v: View): Drawing {
         [[20, 470], [90, 500], [170, 510], [260, 530]],
         [[0, 540], [80, 560], [180, 580], [300, 600]],
         [[60, 610], [160, 630], [260, 650]],
-      ] as const).map((p, i) => v.curve(p, false, { stroke: ok(0.42, 0.04, 280), weight: 10, brush: { preset: "bristle", load: 0.5, lightJitter: 0.08 }, gesture: { pressure: "taper", wobble: 4, seed: 183 + i } })),
-      ([[200, 520], [240, 560], [290, 600]] as const).map(([x, y], i) => v.line(x, y, x + 30, y + 40, { stroke: ok(0.38, 0.04, 280), weight: 3, brush: "ink", gesture: { pressure: "taper", wobble: 2, seed: 190 + i } })),
+      ] as const).map((p, i) => v.curve(p, false, { stroke: ok(0.42, 0.04, 280), strokeWidth: 10, brush: { preset: "bristle", load: 0.5, lightJitter: 0.08 }, gesture: { pressure: "taper", wobble: 4, seed: 183 + i } })),
+      ([[200, 520], [240, 560], [290, 600]] as const).map(([x, y], i) => v.line(x, y, x + 30, y + 40, { stroke: ok(0.38, 0.04, 280), strokeWidth: 3, brush: "ink", gesture: { pressure: "taper", wobble: 2, seed: 190 + i } })),
       // Grass across the top of the ledge.
       v.path(poly([[L, 416], [30, 406], [80, 436], [150, 456], [250, 462], [310, 474], [316, 486], [250, 480], [150, 476], [80, 456], [L, 440]], 186, 3), { fill: grass }),
     ]),
@@ -313,15 +313,15 @@ export function paintForeground(v: View): Drawing {
       const x = -30 + i * 19;
       const y = i < 4 ? 418 + i * 6 : i < 9 ? 440 + (i - 4) * 4 : 462 + (i - 9) * 1.6;
       return [-1, 0, 1].map((k) =>
-        v.curve([[x + k * 3, y + 6], [x + k * 6, y - 6], [x + k * 12 + 4, y - 14 - (i % 3) * 4]], false, { stroke: i % 2 === 0 ? ok(0.52, 0.13, 135) : ok(0.7, 0.13, 115), weight: 4, brush: "ink", gesture: { pressure: "taper-out", seed: 200 + i * 3 + k } }),
+        v.curve([[x + k * 3, y + 6], [x + k * 6, y - 6], [x + k * 12 + 4, y - 14 - (i % 3) * 4]], false, { stroke: i % 2 === 0 ? ok(0.52, 0.13, 135) : ok(0.7, 0.13, 115), strokeWidth: 4, brush: "ink", gesture: { pressure: "taper-out", seed: 200 + i * 3 + k } }),
       );
     }),
     // A flowering bush on the rock's shoulder.
     ([[318, 488, 16], [338, 498, 14], [326, 470, 13], [346, 480, 11], [306, 476, 10]] as const).map(([x, y, r], i) => v.circle(x, y, r, { fill: i % 2 === 0 ? ok(0.52, 0.12, 140) : ok(0.6, 0.13, 130) })),
-    v.curve([[300, 486], [322, 472], [346, 486]], false, { stroke: ok(0.42, 0.1, 150), weight: 10, brush: { preset: "bristle", load: 0.5, lightJitter: 0.08 }, gesture: { seed: 231 } }),
+    v.curve([[300, 486], [322, 472], [346, 486]], false, { stroke: ok(0.42, 0.1, 150), strokeWidth: 10, brush: { preset: "bristle", load: 0.5, lightJitter: 0.08 }, gesture: { seed: 231 } }),
     ([[312, 470], [330, 462], [340, 476], [322, 484], [348, 492], [306, 482], [334, 494]] as const).map(([x, y], i) => v.circle(x, y, 2.6, { fill: i % 3 === 0 ? ok(0.95, 0.03, 90) : ok(0.78, 0.12, 355) })),
     // Small pebbles and flowers on the ledge.
-    ([[96, 450, 8], [118, 456, 5], [290, 474, 7]] as const).map(([x, y, r], i) => v.ellipse(x, y, r, r * 0.6, { fill: ok(0.72, 0.03, 60), stroke: ok(0.45, 0.04, 280), weight: 1.5, brush: "ink", gesture: { seed: 240 + i } })),
+    ([[96, 450, 8], [118, 456, 5], [290, 474, 7]] as const).map(([x, y, r], i) => v.ellipse(x, y, r, r * 0.6, { fill: ok(0.72, 0.03, 60), stroke: ok(0.45, 0.04, 280), strokeWidth: 1.5, brush: "ink", gesture: { seed: 240 + i } })),
     ([[40, 420], [62, 428], [176, 458], [262, 466], [304, 476]] as const).map(([x, y], i) => v.circle(x, y, 3, { fill: i % 2 === 0 ? ok(0.88, 0.12, 95) : ok(0.8, 0.09, 350) })),
   ]);
 }
@@ -339,9 +339,9 @@ export function paintBranch(v: View): Drawing {
     return { x, y, by, a, s: 13 + r() * 9, c: r() };
   });
   return v.group({ effects: { wash: { granulate: 0.5, edges: 0.7, blotch: 0.5 }, paper: 0.4 } }, [
-    v.path(v.tube([[L, 30], [40, 40], [130, 56], [210, 50], [262, 62]], { width: 14, profile: [[0, 1], [1, 0.25]] }), { fill: ok(0.42, 0.05, 50), stroke: ok(0.3, 0.04, 40), weight: 2, brush: "ink", gesture: { wobble: 1, seed: 250 } }),
+    v.path(v.tube([[L, 30], [40, 40], [130, 56], [210, 50], [262, 62]], { width: 14, profile: [[0, 1], [1, 0.25]] }), { fill: ok(0.42, 0.05, 50), stroke: ok(0.3, 0.04, 40), strokeWidth: 2, brush: "ink", gesture: { wobble: 1, seed: 250 } }),
     leaves.map((l, i) => [
-      v.at({ translate: [l.x, l.y], rotate: l.a }, v.path([["M", 0, 0], ["Q", l.s * 0.5, -l.s * 0.4, l.s * 1.4, 0], ["Q", l.s * 0.5, l.s * 0.4, 0, 0], ["Z"]], { fill: l.c < 0.5 ? ok(0.5, 0.12, 140) : ok(0.62, 0.13, 125), stroke: ok(0.42, 0.1, 145), weight: 1.2, brush: "ink", gesture: { seed: 260 + i } })),
+      v.at({ translate: [l.x, l.y], rotate: l.a * (180 / Math.PI) }, v.path([["M", 0, 0], ["Q", l.s * 0.5, -l.s * 0.4, l.s * 1.4, 0], ["Q", l.s * 0.5, l.s * 0.4, 0, 0], ["Z"]], { fill: l.c < 0.5 ? ok(0.5, 0.12, 140) : ok(0.62, 0.13, 125), stroke: ok(0.42, 0.1, 145), strokeWidth: 1.2, brush: "ink", gesture: { seed: 260 + i } })),
     ]),
   ]);
 }

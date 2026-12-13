@@ -95,7 +95,7 @@ function point(at: Vec2 | undefined, kind: string): Vec2 {
 
 /**
  * `v.light`, checked, with defaults: height 80, white, energy 1, reach 400,
- * pointing down (+y, π/2), a spot's cone half-angle π/6.
+ * pointing down (+y, 90°), a spot's cone half-angle 30°.
  */
 export function resolveLight(light: Light): LightRec {
   if (typeof light !== "object") throw fail("light", "takes { kind, at, height, color, energy, reach, direction, cone }");
@@ -106,7 +106,7 @@ export function resolveLight(light: Light): LightRec {
   optNum(light.energy, { where: "light energy", range: NON_NEGATIVE });
   optNum(light.reach, { where: "light reach", range: [1e-6, Infinity] });
   optNum(light.direction, { where: "light direction", range: [-Infinity, Infinity] });
-  optNum(light.cone, { where: "light cone", range: [1e-6, Math.PI] });
+  optNum(light.cone, { where: "light cone", range: [1e-6, 180] });
   return {
     kind: light.kind,
     at: point(light.at, light.kind),
@@ -114,8 +114,8 @@ export function resolveLight(light: Light): LightRec {
     color: light.color ?? "#ffffff",
     energy: light.energy ?? 1,
     reach: light.reach ?? 400,
-    direction: light.direction ?? Math.PI / 2,
-    cone: light.cone ?? Math.PI / 6,
+    direction: light.direction ?? 90,
+    cone: light.cone ?? 30,
   };
 }
 

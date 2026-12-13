@@ -20,12 +20,12 @@ function heightChart(v: View): Drawing {
   for (let h = 0.5; h <= 2.5; h += 0.1) {
     const [, y] = at(0, h, 0);
     const major = Math.abs(h * 2 - Math.round(h * 2)) < 0.01;
-    out.push(v.line(x0 - 16, y, x0 - 16 + (major ? 14 : 7), y, { stroke: "#3a2a20", weight: 1 }));
+    out.push(v.line(x0 - 16, y, x0 - 16 + (major ? 14 : 7), y, { stroke: "#3a2a20", strokeWidth: 1 }));
   }
   const [, ly] = at(0, 2.2, 0);
-  out.push(v.line(x0 - 22, ly, x0 + 22, ly, { stroke: "#c02a1a", weight: 3 }));
+  out.push(v.line(x0 - 22, ly, x0 + 22, ly, { stroke: "#c02a1a", strokeWidth: 3 }));
   out.push(placard(v, x0 + 64, ly, ["YOU MUST BE", "THIS TALL", "TO SIT"], { w: 78, size: 8, bg: "#c02a1a", ink: "#f8f0e0", seed: 6001, rot: 0.03 }));
-  out.push(stroke(v, [[x0 + 24, ly], [x0 + 18, ly - 4], [x0 + 24, ly], [x0 + 18, ly + 4]], { seed: 6002, weight: 2, color: "#c02a1a", amp: 0 }));
+  out.push(stroke(v, [[x0 + 24, ly], [x0 + 18, ly - 4], [x0 + 24, ly], [x0 + 18, ly + 4]], { seed: 6002, strokeWidth: 2, color: "#c02a1a", amp: 0 }));
   return out;
 }
 
@@ -44,7 +44,7 @@ function lamp(v: View): Drawing {
   const [, top] = at(LAMP_X, 3.12, 0.6);
   return [
     blob(v, ellipsePts(px, py - 3, 20, 5), { fill: "#3a3a3e", seed: 6100, line: 1.6 }),
-    stroke(v, [[px, py - 4], [px + 4, py - m(1.0)], [px + 16, py - m(1.8)], [px + 30, top + 40]], { seed: 6101, weight: 4, color: "#c8a050", amp: 0.3 }),
+    stroke(v, [[px, py - 4], [px + 4, py - m(1.0)], [px + 16, py - m(1.8)], [px + 30, top + 40]], { seed: 6101, strokeWidth: 4, color: "#c8a050", amp: 0.3 }),
     blob(v, [[px + 2, top + 44], [px + 58, top + 44], [px + 50, top], [px + 10, top]], { fill: "#e8b86a", light: "#f8d89a", dark: "#a87a3a", seed: 6102, line: 2, shadeSide: "right" }),
     // Scorch where the shade has been cooking the ceiling.
     v.ellipse(px + 30, top - 2, 34, 8, { fill: "rgba(40,20,10,0.35)" }),
@@ -64,7 +64,7 @@ function furniture(v: View): Drawing {
   const [tx, ty] = at(TABLE_X, TABLE_H, TABLE_D);
   for (const dx of [-16, 14]) {
     drawn.push(blob(v, roundRectPts(tx + dx - 6, ty - 18, 12, 14, 2), { fill: "#e86a3a", seed: 6240 + dx, line: 1.4 }));
-    drawn.push(v.arc(tx + dx + 7, ty - 11, 4, -Math.PI / 2, Math.PI / 2, { stroke: "#241c17", weight: 1.4 }));
+    drawn.push(v.arc(tx + dx + 7, ty - 11, 4, -90, 90, { stroke: "#241c17", strokeWidth: 1.4 }));
   }
   // A second table, too tall for its two little stools.
   drawn.push(tulipTable(v, 2.95, 2.15, { w: 0.5, h: 0.95, color: "#7aaa4a", seed: 6250 }));
@@ -101,7 +101,7 @@ export const ILL_FITTING_LOUNGE: RoomSpec = {
     const tip = Math.max(0, Math.sin(t * 0.09)) * 0.07;
     out.push(v.at({ translate: [0, -m(tip)] }, citizen(v, { x: TABLE_X - 0.36, depth: TABLE_D + 0.25, facing: 1, pose: "stand", suit: "#3a6a8a", collar: "#22c55e", number: "17", hair: "#d8b060" }, t)));
     const [ax, ay] = at(TABLE_X - 0.2, 1.42 + tip * 1.5, TABLE_D + 0.25);
-    out.push(stroke(v, [[ax - 12, ay + 40], [ax, ay]], { seed: 6300, weight: 5, color: "#33607e", amp: 0 }));
+    out.push(stroke(v, [[ax - 12, ay + 40], [ax, ay]], { seed: 6300, strokeWidth: 5, color: "#33607e", amp: 0 }));
     if (Math.floor(t / 120) % 2 === 0) out.push(speech(v, ax + 10, ay - 30, "nearly...", 0.85, { size: 10 }));
     // Someone on the sofa, knees up, feet over the arm.
     out.push(citizen(v, { x: 6.05, depth: 0.85, facing: 1, pose: "sit", suit: "#8a4a6a", collar: "#22c55e", number: "06", hair: "#3a2a20" }, t));

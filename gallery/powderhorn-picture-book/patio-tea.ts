@@ -6,8 +6,8 @@ import type { Detail } from "@ianb/dapple/regions";
 
 const ink = "#39283e", paper = "#fff5cf", gold = "#ffca48", rose = "#fa6179";
 const jade = "#39b996", sky = "#6ed3ed", dusk = "#193355";
-const outline = { stroke: ink, weight: 3, join: "round" } as const;
-const line = (stroke: string, weight: number) => ({ stroke, weight, cap: "round" as const });
+const outline = { stroke: ink, strokeWidth: 3, strokeLinejoin: "round" } as const;
+const line = (stroke: string, strokeWidth: number) => ({ stroke, strokeWidth, strokeLinecap: "round" as const });
 const series = (n: number, fn: (k: number) => Drawing): Drawing => Array.from({ length: n }, (_, i) => fn(i));
 const palette = [gold, rose, sky, jade, paper];
 function star(v: View, x: number, y: number, r: number, fill = gold): Drawing {
@@ -15,14 +15,14 @@ function star(v: View, x: number, y: number, r: number, fill = gold): Drawing {
 }
 function flower(v: View, x: number, y: number, r: number, fill: string): Drawing {
   return v.at({ translate: [x, y], scale: r }, [
-    series(6, k => v.at({ rotate: k * Math.PI / 3 }, v.ellipse(0, -.57, .31, .51, { fill }))),
+    series(6, k => v.at({ rotate: (k * Math.PI / 3) * (180 / Math.PI) }, v.ellipse(0, -.57, .31, .51, { fill }))),
     v.circle(0, 0, .42, { fill: ink }), v.circle(-.04, -.06, .29, { fill: gold }),
   ]);
 }
 function faces(v: View): Drawing {
   return [
     [84, 215].map((x, i) => v.at({ translate: [x, 63] }, [
-      v.ellipse(0, 0, 57, 33, { stroke: ink, weight: 4 }),
+      v.ellipse(0, 0, 57, 33, { stroke: ink, strokeWidth: 4 }),
       [-20, 20].map(dx => [
         v.ellipse(dx, -2, 15, 14, { fill: gold, ...outline }),
         v.circle(dx + (i ? -3 : 3), -1, 8, { fill: ink }), v.circle(dx + (i ? -5 : 1), -4, 3, { fill: paper }),
@@ -43,7 +43,7 @@ function faces(v: View): Drawing {
     v.roundRect(323, 58, 28, 40, 8, { fill: dusk, ...outline }),
     v.line(337, 59, 337, 97, line(paper, 2)), v.line(324, 77, 350, 77, line(paper, 2)),
     v.circle(352, 115, 5, { fill: gold, ...outline }),
-    v.rect(324, 114, 20, 28, { stroke: "#bc2759", weight: 3 }),
+    v.rect(324, 114, 20, 28, { stroke: "#bc2759", strokeWidth: 3 }),
   ];
 }
 // The roof becomes a nocturnal pond, edged in scalloped courses.
@@ -66,11 +66,11 @@ function pond(v: View): Drawing {
     v.circle(154, 259, 7, { fill: gold }), v.circle(155, 259, 4, { fill: ink }),
     [0, 1].map(i => v.path([["M", 145, 249], ["Q", 116, 239, 88 - i * 12, 275 + i * 16]], line(paper, 4))),
     series(4, i => v.path([["M", 149 - i * 6, 354 + i * 6], ["Q", 117, 345 + i * 9, 75 + i * 5, 390 + i]], line("#72bec5", 4))),
-    series(4, i => v.ellipse(160, 457 + i * 10, 34 + i * 11, 4, { stroke: i % 2 ? sky : jade, weight: 2.5 })),
-    [42, 57, 74, 199, 211, 226].map((x, i) => v.at({ translate: [x, 540], rotate: i < 3 ? -.1 : .13 }, [
+    series(4, i => v.ellipse(160, 457 + i * 10, 34 + i * 11, 4, { stroke: i % 2 ? sky : jade, strokeWidth: 2.5 })),
+    [42, 57, 74, 199, 211, 226].map((x, i) => v.at({ translate: [x, 540], rotate: (i < 3 ? -.1 : .13) * (180 / Math.PI) }, [
       v.line(0, 0, 0, -79 + i % 3 * 15, line(jade, 4)),
       v.line(0, -99 + i % 3 * 15, 0, -77 + i % 3 * 15, line(i % 2 ? rose : gold, 9)),
-      [-1, 1].map(d => v.at({ rotate: d * .45 }, v.ellipse(0, -25, 5, 31, { fill: jade }))),
+      [-1, 1].map(d => v.at({ rotate: (d * .45) * (180 / Math.PI) }, v.ellipse(0, -25, 5, 31, { fill: jade }))),
     ])),
     series(17, i => star(v, 43 + (i * 89) % 196, 179 + (i * 31) % 55, 3 + i % 4 * 1.6, i % 2 ? paper : sky)),
     flower(v, 102, 516, 15, rose), flower(v, 160, 530, 10, paper),
@@ -80,7 +80,7 @@ function pond(v: View): Drawing {
 function pot(v: View, x: number, y: number, scale: number): Drawing {
   return v.at({ translate: [x, y], scale }, [
     v.ellipse(9, 25, 51, 13, { fill: "rgba(63,39,56,0.22)" }),
-    series(9, i => v.at({ rotate: (i - 4) * .33 }, [
+    series(9, i => v.at({ rotate: ((i - 4) * .33) * (180 / Math.PI) }, [
       v.ellipse(0, -43 - i % 3 * 10, 10, 38, { fill: i % 2 ? "#19826b" : jade, ...outline }),
       v.line(0, -13, 0, -61 - i % 3 * 10, line("#b9df80", 2.5)),
     ])),
@@ -101,14 +101,14 @@ function courtyard(v: View): Drawing {
       return [v.line(x, y, x, y + 69, line("#b3a999", 3)), v.line(x + 4, y, x + 4, y + 69, line("#e1d9c6", 2))];
     })),
     [-117, 108].map((x, i) => v.at({ translate: [x, i ? 81 : -63] }, [
-      [-90, 90, 0].map((dx, j) => v.at({ translate: [dx, j === 2 ? -90 : 0], rotate: j === 2 ? 0 : j === 0 ? -Math.PI / 2 : Math.PI / 2 }, [
+      [-90, 90, 0].map((dx, j) => v.at({ translate: [dx, j === 2 ? -90 : 0], rotate: (j === 2 ? 0 : j === 0 ? -Math.PI / 2 : Math.PI / 2) * (180 / Math.PI) }, [
         v.roundRect(-27, -29, 54, 56, 10, { fill: (i ? ["#60b5d5", paper, rose] : [paper, "#60b5d5", "#ead9b3"])[j]!, ...outline }),
         series(4, k => v.line(-17, -11 + k * 10, 17, -11 + k * 10, line("#42354688", 3))),
         v.roundRect(-29, -34, 58, 9, 4, { fill: ink }),
       ])),
       v.circle(0, 0, 53, { fill: i ? "#235168" : "#64c5de", ...outline }),
-      v.circle(0, 0, 46, { stroke: paper, weight: 2 }),
-      series(20, k => v.at({ rotate: k * Math.PI / 10 }, v.circle(0, -49, 1.6, { fill: paper }))),
+      v.circle(0, 0, 46, { stroke: paper, strokeWidth: 2 }),
+      series(20, k => v.at({ rotate: (k * Math.PI / 10) * (180 / Math.PI) }, v.circle(0, -49, 1.6, { fill: paper }))),
     ])),
     series(15, k => v.polygon([[-258, 211 - k * 26], [-258, 194 - k * 26], [-250, 187 - k * 26], [-242, 194 - k * 26], [-242, 211 - k * 26]], { fill: paper, ...outline })),
     pot(v, -145, 151, 1.15), pot(v, 164, -100, .84),
@@ -123,7 +123,7 @@ function courtyard(v: View): Drawing {
 function coffee(v: View, x: number, y: number, col: string): Drawing {
   return v.at({ translate: [x, y] }, [
     v.circle(2, 4, 17, { fill: ink }), v.circle(0, 0, 17, { fill: col, ...outline }),
-    v.circle(12, 0, 6, { stroke: paper, weight: 4 }), v.circle(0, 0, 12, { fill: paper }),
+    v.circle(12, 0, 6, { stroke: paper, strokeWidth: 4 }), v.circle(0, 0, 12, { fill: paper }),
     v.circle(0, 0, 9, { fill: "#994830" }),
     v.path("M0 6 C-14 -7 -1 -7 0 -2 C3 -9 12 -4 0 6", { fill: paper }),
   ]);
@@ -131,19 +131,19 @@ function coffee(v: View, x: number, y: number, col: string): Drawing {
 function paintBreak(v: View): Drawing {
   return [
     coffee(v, -138, -51, rose), coffee(v, -96, -75, gold),
-    v.at({ translate: [-126, -88], rotate: -.3 }, [v.ellipse(0, 0, 13, 8, { fill: "#cd6935", ...outline }),
+    v.at({ translate: [-126, -88], rotate: -.3 * (180 / Math.PI) }, [v.ellipse(0, 0, 13, 8, { fill: "#cd6935", ...outline }),
     [-6, 0, 6].map(x => v.line(x - 1, -4, x + 2, 3, line(paper, 2)))]),
-    v.at({ translate: [108, 81], rotate: .19 }, [
+    v.at({ translate: [108, 81], rotate: .19 * (180 / Math.PI) }, [
       v.rect(-34, -25, 68, 42, { fill: rose, ...outline }),
-      [-30, 0].map(x => v.rect(x, -27, 30, 39, { fill: paper, stroke: ink, weight: 1.6 })),
+      [-30, 0].map(x => v.rect(x, -27, 30, 39, { fill: paper, stroke: ink, strokeWidth: 1.6 })),
       flower(v, -16, -9, 10, rose), star(v, 15, -13, 10, dusk),
       [-1, 4].map(y => v.line(7, y, 21, y, line(ink, 1.4))),
-      series(6, i => v.circle(-24 + i * 9, 25, 4.5, { fill: palette[i % 5]!, stroke: ink, weight: 1.4 })),
+      series(6, i => v.circle(-24 + i * 9, 25, 4.5, { fill: palette[i % 5]!, stroke: ink, strokeWidth: 1.4 })),
       v.line(31, 10, 21, -29, line(gold, 3)), v.line(21, -29, 20, -35, line(rose, 4)),
     ]),
     // Fallen petals and two sets of sparrow tracks.
-    series(14, i => v.at({ translate: [-186 + (i * 59) % 369, 172 + (i * 31) % 42], rotate: i * 1.7 }, v.ellipse(0, 0, 5, 2.6, { fill: i % 2 ? rose : paper }))),
-    series(5, i => v.at({ translate: [-49 + i * 22, 154 - i * 6 + (i % 2) * 13], rotate: .9 }, [-.65, 0, .65].map(a => v.line(0, 0, 8 * Math.sin(a), -8 * Math.cos(a), line("#715448", 2.2))))),
+    series(14, i => v.at({ translate: [-186 + (i * 59) % 369, 172 + (i * 31) % 42], rotate: (i * 1.7) * (180 / Math.PI) }, v.ellipse(0, 0, 5, 2.6, { fill: i % 2 ? rose : paper }))),
+    series(5, i => v.at({ translate: [-49 + i * 22, 154 - i * 6 + (i % 2) * 13], rotate: .9 * (180 / Math.PI) }, [-.65, 0, .65].map(a => v.line(0, 0, 8 * Math.sin(a), -8 * Math.cos(a), line("#715448", 2.2))))),
   ];
 }
 

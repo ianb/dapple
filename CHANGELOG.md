@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking. SVG names and degrees.** `weight` → `strokeWidth`, `cap` →
+  `strokeLinecap`, `join` → `strokeLinejoin`, `miterLimit` → `strokeMiterlimit`
+  (default 4), `dash` → `strokeDasharray` (all zeros draw solid), `dashOffset`
+  → `strokeDashoffset`. Text `size` → `fontSize`, `font` → `fontFamily`, `style`
+  → `fontWeight` and `fontStyle`. `triangle` → `polygon`, `ellipseGradient` →
+  `radialGradient`. Angles use degrees. `"none"` turns off fill or stroke.
+
 - **SVG path strings.** `v.path("M10 20 C30 0 50 0 70 20 Z", style)`,
   `v.clip`, a group's `clip` and `inPath` read SVG path data, arcs included.
   **Breaking** for computed paths. The five `PathCommand` tags are now

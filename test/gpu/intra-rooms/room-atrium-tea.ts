@@ -18,14 +18,14 @@ function statue(v: View, x: number, pose: number, seed: number): Drawing {
   const top = py - m(0.42);
   const robe: Vec2[] = [[px - m(0.27), top], [px + m(0.27), top], [px + m(0.22), top - h * 0.55], [px + m(0.2), top - h * 0.68], [px + m(0.08), top - h * 0.72], [px - m(0.08), top - h * 0.72], [px - m(0.2), top - h * 0.68], [px - m(0.22), top - h * 0.55]];
   out.push(blob(v, robe, { fill: "#c6a07a", light: "#e0c09a", dark: "#7a5a46", seed: seed + 1, line: 2.2, shadeSide: "right" }));
-  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - m(0.16) + i * m(0.08), top - h * 0.4], [px - m(0.17) + i * m(0.08), top - 4]], { seed: seed + 2 + i, weight: 1.6, color: "#8a6a50", amp: 0.8 }));
+  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - m(0.16) + i * m(0.08), top - h * 0.4], [px - m(0.17) + i * m(0.08), top - 4]], { seed: seed + 2 + i, strokeWidth: 1.6, color: "#8a6a50", amp: 0.8 }));
   const headY = top - h * 0.8;
   if (pose === 2) out.push(blob(v, [[px - m(0.14), top - h * 0.7], [px - m(0.12), headY - m(0.14)], [px + m(0.04), headY - m(0.18)], [px + m(0.14), headY - m(0.06)], [px + m(0.14), top - h * 0.7]], { fill: "#bc9670", light: "#dcb890", seed: seed + 8, line: 2.2 }));
   else out.push(blob(v, ellipsePts(px, headY, m(0.1), m(0.13)), { fill: "#c6a07a", light: "#e8c8a2", seed: seed + 8, line: 2.2 }));
   if (pose === 1) out.push(blob(v, [[px + m(0.16), top - h * 0.66], [px + m(0.24), top - h * 0.66], [px + m(0.26), top - h * 1.02], [px + m(0.18), top - h * 1.02]], { fill: "#c6a07a", light: "#e0c09a", seed: seed + 9, line: 2 }));
   // Dust on the shoulders and head.
-  for (const [dx, dy] of [[-0.14, h * 0.69], [0.12, h * 0.69]] as const) out.push(stroke(v, [[px + m(dx) - 10, top - dy], [px + m(dx) + 10, top - dy]], { seed: seed + 20 + dx * 10, weight: 2.5, color: "#e8dcc8", amp: 0.5 }));
-  if (pose !== 2) out.push(stroke(v, [[px - 8, headY - m(0.12)], [px + 8, headY - m(0.12)]], { seed: seed + 30, weight: 2.5, color: "#e8dcc8", amp: 0.4 }));
+  for (const [dx, dy] of [[-0.14, h * 0.69], [0.12, h * 0.69]] as const) out.push(stroke(v, [[px + m(dx) - 10, top - dy], [px + m(dx) + 10, top - dy]], { seed: seed + 20 + dx * 10, strokeWidth: 2.5, color: "#e8dcc8", amp: 0.5 }));
+  if (pose !== 2) out.push(stroke(v, [[px - 8, headY - m(0.12)], [px + 8, headY - m(0.12)]], { seed: seed + 30, strokeWidth: 2.5, color: "#e8dcc8", amp: 0.4 }));
   return out;
 }
 
@@ -38,8 +38,8 @@ function wallPieces(v: View): Drawing {
   // Citizen of the Month: every month crossed out.
   const [px, py] = at(4.5, 0.21, 0.5);
   drawn.push(blob(v, [[px - 46, py - 12], [px + 46, py - 12], [px + 46, py + 12], [px - 46, py + 12]], { fill: "#c8a85a", seed: 1100, line: 1.6 }));
-  drawn.push(v.text("CITIZEN OF THE MONTH", { x: px, y: py - 4 }, { size: 7, fill: "#3a2a10", align: "center", valign: "middle", style: "bold" }));
-  for (let i = 0; i < 6; i++) drawn.push(v.line(px - 40 + i * 14, py + 4, px - 32 + i * 14, py + 8, { stroke: "#8a1a1a", weight: 1.4 }));
+  drawn.push(v.text("CITIZEN OF THE MONTH", { x: px, y: py - 4 }, { fontSize: 7, fill: "#3a2a10", align: "center", valign: "middle", fontWeight: "bold" }));
+  for (let i = 0; i < 6; i++) drawn.push(v.line(px - 40 + i * 14, py + 4, px - 32 + i * 14, py + 8, { stroke: "#8a1a1a", strokeWidth: 1.4 }));
   drawn.push(poster(v, 6.3, "smile", { h: 1.5 }));
   drawn.push(amaSpeaker(v, 8.3, 2.7));
   drawn.push(plant(v, 0.75, 0.6, { h: 1.0, leaf: "#e05a3a" }));

@@ -58,7 +58,7 @@ test("effects under a skew are refused after draw, naming the node path; in test
   const draw = (v: View): Drawing => {
     return [
       v.rect(0, 0, 1, 1, { fill: "#000" }),
-      v.at({ skew: [0.4, 0] }, [
+      v.at({ skew: [0.4 * (180 / Math.PI), 0] }, [
         v.clip([[0, 0], [5, 0], [5, 5]], ((): Drawing => {
           const drawn: Drawing[] = [];
           drawn.push(v.circle(0, 0, 1, { fill: "#000" }));
@@ -81,7 +81,7 @@ test("effects under a skew are refused after draw, naming the node path; in test
   assert.throws(() => testing().record(draw), refused(true));
   assert.throws(() => new SceneRecorder({ width: 100, height: 80 }).record(draw), refused(false), "no line outside testing mode");
   assert.throws(
-    () => testing().record((v) => v.at({ skew: [0.4, 0] }, v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))),
+    () => testing().record((v) => v.at({ skew: [0.4 * (180 / Math.PI), 0] }, v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))),
     (e: unknown) => e instanceof UnsupportedCallError && e.call === "rect effects under a rotated non-uniform scale or a skew" && e.message.endsWith(" in at #1 > rect #1"),
   );
 });
@@ -105,7 +105,7 @@ function textsOf(nodes: readonly SceneNode[]): TextNode[] {
 }
 
 test("keepInside text is laid out by the walk under its transform", () => {
-  const options = { size: 16, keepInside: true } as const;
+  const options = { fontSize: 16, keepInside: true } as const;
   let width = 0;
   const { scene } = testing({ width: 200, height: 100 }).record((v) => {
     width = v.textWidth("Label", options);
@@ -119,12 +119,12 @@ test("keepInside text is laid out by the walk under its transform", () => {
 });
 
 test("keepInside text in a picture body keeps inside the picture's box; changing the options after the call moves nothing", () => {
-  const options: { size: number; keepInside: true } = { size: 12, keepInside: true };
+  const options: { fontSize: number; keepInside: true } = { fontSize: 12, keepInside: true };
   const { scene } = testing({ width: 200, height: 100 }).record((v) => {
     const card = v.picture({ key: "card", width: 60, height: 30 }, () => {
       const parts: Drawing[] = [];
       parts.push(v.text("Off the edge", { x: 55, y: 0 }, options));
-      options.size = 40;
+      options.fontSize = 40;
       return parts;
     });
     return v.place(card, 0, 0);
@@ -133,7 +133,7 @@ test("keepInside text in a picture body keeps inside the picture's box; changing
   assert.ok(placed?.kind === "place" && placed.picture.kind === "picture");
   const [node] = textsOf(placed.picture.children);
   assert.ok(node !== undefined);
-  assert.equal(node.size, 12, "laid out with the options as they were at the call");
+  assert.equal(node.fontSize, 12, "laid out with the options as they were at the call");
   assert.ok((node.lines[0]?.xs[0] ?? Number.NaN) < 55 - 20, `slid back inside the 60 px box: ${node.lines[0]?.xs[0]}`);
 });
 
@@ -142,7 +142,7 @@ test("an effects-scale error inside a picture body names the picture first", () 
     const out: Drawing[] = [];
     for (const key of ["a", "b"]) {
       const skew = key === "b" ? 0.4 : 0;
-      out.push(v.place(v.picture({ key, width: 10, height: 10, deps: [skew] }, () => v.at({ skew: [skew, 0] }, v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))), 0, 0));
+      out.push(v.place(v.picture({ key, width: 10, height: 10, deps: [skew] }, () => v.at({ skew: [(skew) * (180 / Math.PI), 0] }, v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))), 0, 0));
     }
     return out;
   };

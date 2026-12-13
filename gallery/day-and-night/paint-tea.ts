@@ -11,10 +11,10 @@ export function hash(n: number): number {
 }
 
 /** Ink outline style: brushed ink, even pressure, a little hand wobble. No fill. */
-export function ink(weight = 2.2, seed?: number): Style {
+export function ink(strokeWidth = 2.2, seed?: number): Style {
   return {
     stroke: INK,
-    weight,
+    strokeWidth,
     brush: { preset: "ink", thinning: 0.35 },
     gesture:
       seed === undefined
@@ -24,8 +24,8 @@ export function ink(weight = 2.2, seed?: number): Style {
 }
 
 /** A flat fill outlined in ink. */
-export function inked(fill: string, weight = 2.2): Style {
-  return { fill, ...ink(weight) };
+export function inked(fill: string, strokeWidth = 2.2): Style {
+  return { fill, ...ink(strokeWidth) };
 }
 
 /** A soft wash shadow inside a closed outline. */
@@ -73,9 +73,9 @@ export function label(
     text,
     { x, y },
     {
-      size,
-      font: '"Trebuchet MS", Verdana, sans-serif',
-      style: "bold",
+      fontSize: size,
+      fontFamily: '"Trebuchet MS", Verdana, sans-serif',
+      fontWeight: "bold",
       fill: color,
       align: "center",
       valign: "middle",
@@ -135,7 +135,7 @@ const BODY: readonly Vec2[] = [
 
 const HATCH: Style = {
   stroke: "rgba(40,20,40,0.6)",
-  weight: 1.6,
+  strokeWidth: 1.6,
   brush: { preset: "pencil", opacity: 0.8 },
   gesture: { pressure: "taper", wobble: 0.4 },
 };
@@ -440,7 +440,7 @@ function scarf(v: View, color: string): Drawing {
       ),
       inked(color, 1.6),
     ),
-    v.line(36, 76, 41, 76, { stroke: "rgba(255,255,255,0.7)", weight: 1.4 }),
+    v.line(36, 76, 41, 76, { stroke: "rgba(255,255,255,0.7)", strokeWidth: 1.4 }),
   ];
 }
 
@@ -463,7 +463,7 @@ export function paintBust(v: View, f: Folk, top: Topper): Drawing {
     [52, 78],
   ];
   out.push(v.curve(shoulders, true, inked(f.shirt, 1.8)));
-  out.push(v.line(18, 66, 46, 66, { stroke: f.trim, weight: 4 }));
+  out.push(v.line(18, 66, 46, 66, { stroke: f.trim, strokeWidth: 4 }));
   out.push(ears(v, f));
   const head = ellipsePts(HEAD[0], HEAD[1], HEAD_R + 1, HEAD_R, 12);
   out.push(v.curve(head, true, inked(f.fur, 2)));
@@ -472,8 +472,8 @@ export function paintBust(v: View, f: Folk, top: Topper): Drawing {
   const [hx, hy] = HEAD;
   switch (top) {
     case "bow":
-      out.push(v.triangle(hx + 6, hy - 13, hx + 16, hy - 20, hx + 16, hy - 8, inked("#e84a6a", 1.4)));
-      out.push(v.triangle(hx + 6, hy - 13, hx - 4, hy - 20, hx - 4, hy - 8, inked("#e84a6a", 1.4)));
+      out.push(v.polygon([[hx + 6, hy - 13], [hx + 16, hy - 20], [hx + 16, hy - 8]], inked("#e84a6a", 1.4)));
+      out.push(v.polygon([[hx + 6, hy - 13], [hx - 4, hy - 20], [hx - 4, hy - 8]], inked("#e84a6a", 1.4)));
       out.push(v.circle(hx + 6, hy - 14, 2.5, inked("#ff8aa0", 1.2)));
       break;
     case "tuft":
@@ -587,7 +587,7 @@ export function paintCat(v: View, mode: "sit" | "arch"): Drawing {
     out.push(v.circle(20, hy - 2, 1.5, { fill: INK }));
     out.push(v.circle(30, hy - 2, 1.5, { fill: INK }));
   }
-  out.push(v.triangle(23.5, hy + 3, 26.5, hy + 3, 25, hy + 5, { fill: "#e88a9a" }));
+  out.push(v.polygon([[23.5, hy + 3], [26.5, hy + 3], [25, hy + 5]], { fill: "#e88a9a" }));
   for (const s of [-1, 1]) {
     out.push(v.line(25 + s * 4, hy + 4, 25 + s * 13, hy + 2, ink(0.9)));
     out.push(v.line(25 + s * 4, hy + 5, 25 + s * 13, hy + 7, ink(0.9)));
@@ -665,7 +665,7 @@ export function paintOwlWindow(v: View, awake: boolean): Drawing {
   out.push(v.curve(owl, true, inked("#9b7653", 1.8)));
   out.push(v.ellipse(27, 42, 8, 8, { fill: "#d8bf98" }));
   for (const s of [-1, 1])
-    out.push(v.triangle(27 + s * 6, 20, 27 + s * 13, 13, 27 + s * 12, 24, {
+    out.push(v.polygon([[27 + s * 6, 20], [27 + s * 13, 13], [27 + s * 12, 24]], {
       fill: "#9b7653",
     }));
   if (awake) {
@@ -703,7 +703,7 @@ export function paintOwlWindow(v: View, awake: boolean): Drawing {
     ));
     out.push(v.circle(46, 8, 3, { fill: "#ffffff" }));
   }
-  out.push(v.triangle(25, 32, 29, 32, 27, 37, { fill: "#f29a2e" }));
+  out.push(v.polygon([[25, 32], [29, 32], [27, 37]], { fill: "#f29a2e" }));
   out.push(v.line(27, 4, 27, 54, ink(2.6)));
   out.push(v.rect(0, 52, 54, 6, inked("#b4553a", 1.8)));
   return out;
@@ -725,7 +725,7 @@ export function paintPigeon(v: View, mode: "stand" | "flap" | "sleep"): Drawing 
     out.push(v.circle(18, 10, 4.5, inked("#9aa3b5", 1.4)));
     out.push(v.ellipse(16, 14, 3.5, 2, { fill: "#7c5fa8" }));
     out.push(v.line(18, 9.5, 21, 9.5, ink(1)));
-    out.push(v.triangle(22, 10, 24.5, 11, 22, 12, { fill: "#f29a2e" }));
+    out.push(v.polygon([[22, 10], [24.5, 11], [22, 12]], { fill: "#f29a2e" }));
     out.push(v.curve(
       [
         [6, 14],
@@ -750,7 +750,7 @@ export function paintPigeon(v: View, mode: "stand" | "flap" | "sleep"): Drawing 
   out.push(v.circle(20, 8, 4.5, inked("#9aa3b5", 1.4)));
   out.push(v.ellipse(18, 12, 3, 2, { fill: "#7c5fa8" }));
   out.push(v.circle(21, 7, 1, { fill: INK }));
-  out.push(v.triangle(24, 7, 26, 8.5, 24, 9.5, { fill: "#f29a2e" }));
+  out.push(v.polygon([[24, 7], [26, 8.5], [24, 9.5]], { fill: "#f29a2e" }));
   if (flap) {
     out.push(v.polygon(
       [

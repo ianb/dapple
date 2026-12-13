@@ -603,7 +603,7 @@ function busWindows(v: View, lit: boolean): Drawing {
   people.push(v.at({ translate: [176, 8], scale: 0.55 }, paintFolk(v, { ...DRIVER, plain: true })));
   if (!lit)
     for (const [a] of PANES)
-      people.push(v.line(a + 6, 44, a + 16, 18, { stroke: "rgba(255,255,255,0.55)", weight: 2 }));
+      people.push(v.line(a + 6, 44, a + 16, 18, { stroke: "rgba(255,255,255,0.55)", strokeWidth: 2 }));
   out.push(v.clip(
     [
       [12, 14],

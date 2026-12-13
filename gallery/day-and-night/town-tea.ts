@@ -26,8 +26,8 @@ function sky(v: View): Drawing {
     [690, 90, 160],
     [300, 140, 80],
   ] as const) {
-    out.push(v.line(x, y, x + w, y + 4, { ...cloud, weight: 34 }));
-    out.push(v.line(x + w * 0.2, y - 16, x + w * 0.7, y - 14, { ...cloud, weight: 26 }));
+    out.push(v.line(x, y, x + w, y + 4, { ...cloud, strokeWidth: 34 }));
+    out.push(v.line(x + w * 0.2, y - 16, x + w * 0.7, y - 14, { ...cloud, strokeWidth: 26 }));
   }
   // distant hills and rooftops
   out.push(v.curve(
@@ -48,7 +48,7 @@ function sky(v: View): Drawing {
     const x = i * 75 + hash(i) * 30;
     const h = 60 + hash(i + 9) * 70;
     out.push(v.rect(x, 330 - h, 46, h + 220, { fill: "#b9b3d4" }));
-    out.push(v.triangle(x - 4, 330 - h, x + 50, 330 - h, x + 23, 300 - h, {
+    out.push(v.polygon([[x - 4, 330 - h], [x + 50, 330 - h], [x + 23, 300 - h]], {
       fill: "#b9b3d4",
     }));
   }
@@ -71,10 +71,10 @@ function win(
 ): Drawing {
   return [
     v.rect(x, y, w, h, inked("#cfe7f2", 2.2)),
-    v.triangle(x + 2, y + 2, x + w * 0.35, y + 2, x + 2, y + h * 0.7, {
+    v.polygon([[x + 2, y + 2], [x + w * 0.35, y + 2], [x + 2, y + h * 0.7]], {
       fill: curtain,
     }),
-    v.triangle(x + w - 2, y + 2, x + w * 0.65, y + 2, x + w - 2, y + h * 0.7, {
+    v.polygon([[x + w - 2, y + 2], [x + w * 0.65, y + 2], [x + w - 2, y + h * 0.7]], {
       fill: curtain,
     }),
     v.line(x + w / 2, y, x + w / 2, y + h, ink(1.6)),
@@ -108,8 +108,8 @@ function facade(
           gesture: { pressure: "even", wobble: 2 },
         };
         return [
-          v.line(x + w - 4, y, x + w - 4, y + h, { ...wash, weight: 26 }),
-          v.line(x, y + 6, x + w, y + 6, { ...wash, weight: 30 }),
+          v.line(x + w - 4, y, x + w - 4, y + h, { ...wash, strokeWidth: 26 }),
+          v.line(x, y + 6, x + w, y + 6, { ...wash, strokeWidth: 30 }),
         ];
       })(),
     ),
@@ -131,7 +131,7 @@ function bricks(
     const by = y + hash(seed + i * 3 + 1) * (h - 10);
     out.push(v.rect(bx, by, 18, 8, {
       stroke: color,
-      weight: 2.6,
+      strokeWidth: 2.6,
       brush: { preset: "pencil", opacity: 0.85 },
       gesture: { pressure: "even", seed: seed + i },
     }));
@@ -151,7 +151,7 @@ function boards(
   const out: Drawing[] = [];
   const pencil: Style = {
     stroke: o.color,
-    weight: 2.4,
+    strokeWidth: 2.4,
     brush: { preset: "pencil", opacity: 0.85 },
     gesture: { pressure: "taper", wobble: 0.8 },
   };
@@ -250,7 +250,7 @@ function bakery(v: View): Drawing {
       const drawn: Drawing[] = [];
       const stripe: Style = {
         stroke: "#8e3328",
-        weight: 14,
+        strokeWidth: 14,
         brush: { preset: "bristle", load: 0.5 },
         gesture: { pressure: "press", wobble: 1.5 },
       };
@@ -299,7 +299,7 @@ function paintersHouse(v: View): Drawing {
   out.push(v.rect(422, 218, 100, STREET - 220, { fill: "#f7d65c" }));
   const swipe: Style = {
     stroke: "#f7d65c",
-    weight: 22,
+    strokeWidth: 22,
     brush: { preset: "bristle", load: 0.6 },
     gesture: { pressure: "press", wobble: 2 },
   };
@@ -423,7 +423,7 @@ function street(v: View): Drawing {
   // the shops' shadow along the back of the sidewalk
   out.push(v.line(-10, STREET + 6, W + 10, STREET + 6, {
     stroke: "rgba(90,70,80,0.5)",
-    weight: 16,
+    strokeWidth: 16,
     brush: { preset: "wash", opacity: 0.55 },
     gesture: { pressure: "even", wobble: 2 },
   }));
@@ -431,7 +431,7 @@ function street(v: View): Drawing {
   out.push(v.rect(0, CURB + 2, W, ROAD_END - CURB - 2, { fill: "#6d6c78" }));
   const chalk: Style = {
     stroke: "rgba(255,255,255,0.4)",
-    weight: 14,
+    strokeWidth: 14,
     brush: { preset: "chalk", opacity: 0.6 },
     gesture: { pressure: "even", wobble: 1 },
   };
@@ -451,7 +451,7 @@ function street(v: View): Drawing {
   out.push(v.rect(0, ROAD_END, W, H - ROAD_END, { fill: "#8fc278" }));
   const grass: Style = {
     stroke: "#6fa85a",
-    weight: 16,
+    strokeWidth: 16,
     brush: { preset: "bristle", load: 0.7 },
     gesture: { pressure: "taper", wobble: 2 },
   };
@@ -528,7 +528,7 @@ function crosswalk(v: View): Drawing {
   // wear: road color dabbed over the paint
   const wear: Style = {
     stroke: "rgba(109,108,120,0.55)",
-    weight: 3,
+    strokeWidth: 3,
     brush: { preset: "chalk", opacity: 0.7 },
     gesture: { pressure: "taper", wobble: 1 },
   };
@@ -538,7 +538,7 @@ function crosswalk(v: View): Drawing {
     out.push(v.line(wx, wy, wx + 8 + hash(i + 920) * 14, wy + 1, wear));
   }
   // stop lines
-  const stop = { stroke: "rgba(242,236,220,0.85)", weight: 3 };
+  const stop = { stroke: "rgba(242,236,220,0.85)", strokeWidth: 3 };
   out.push(v.line(CROSS_L - 26, top, CROSS_L - 26 - (bottom - top) * lean, bottom, stop));
   out.push(v.line(CROSS_R + 26, top, CROSS_R + 26 - (bottom - top) * lean, bottom, stop));
   return out;

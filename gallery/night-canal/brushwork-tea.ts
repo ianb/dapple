@@ -70,7 +70,7 @@ export function field(s: FieldSpec): Mark[] {
 }
 
 export function paint(v: View, ms: readonly Mark[], base: Style): Drawing {
-  return ms.map((m) => v.curve(m.pts, false, { ...base, stroke: m.c, weight: m.w, gesture: { ...base.gesture, seed: m.seed } }));
+  return ms.map((m) => v.curve(m.pts, false, { ...base, stroke: m.c, strokeWidth: m.w, gesture: { ...base.gesture, seed: m.seed } }));
 }
 
 function chord(m: Mark): number {
@@ -91,15 +91,15 @@ export const TEXTURE: Style = { brush: { preset: "bristle", bristles: 12, flow: 
 
 export function paintLayered(v: View, ms: readonly Mark[], body: Style, lift: number): Drawing {
   return ms.map((m) => [
-    v.curve(m.pts, false, { ...body, stroke: m.c, weight: m.w, gesture: { ...body.gesture, seed: m.seed } }),
-    m.w >= 6 && chord(m) >= m.w * 1.5 && v.curve(m.pts, false, { ...TEXTURE, stroke: tone(m.c, lift), weight: m.w * 0.85, gesture: { ...TEXTURE.gesture, seed: m.seed + 1 } }),
+    v.curve(m.pts, false, { ...body, stroke: m.c, strokeWidth: m.w, gesture: { ...body.gesture, seed: m.seed } }),
+    m.w >= 6 && chord(m) >= m.w * 1.5 && v.curve(m.pts, false, { ...TEXTURE, stroke: tone(m.c, lift), strokeWidth: m.w * 0.85, gesture: { ...TEXTURE.gesture, seed: m.seed + 1 } }),
   ]);
 }
 
 export interface LineSpec {
   readonly seed: number;
   /** Mean stroke width; each piece varies around it. */
-  readonly weight: number;
+  readonly strokeWidth: number;
   /** Ink color at a piece's middle. */
   readonly color: (x: number, y: number, r: () => number) => string;
   /** Length of one piece, px. */
@@ -144,7 +144,7 @@ export function brokenLine(v: View, pts: readonly Vec2[], s: LineSpec): Drawing 
       out.push(
         v.curve(samples, false, {
           stroke: s.color(mid[0], mid[1], r),
-          weight: s.weight * (0.65 + r() * 0.7),
+          strokeWidth: s.strokeWidth * (0.65 + r() * 0.7),
           brush: { preset: "ink", thinning: 0.6, opacity: (s.opacity ?? 0.9) * (0.75 + r() * 0.25) },
           gesture: { pressure: r() < 0.5 ? "taper" : "taper-out", wobble: 1.2, seed: s.seed * 1000 + k },
         }),

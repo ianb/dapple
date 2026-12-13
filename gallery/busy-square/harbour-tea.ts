@@ -61,10 +61,10 @@ function setting(v: View): Drawing {
       Array.from({ length: 14 }, (_, i) => v.line(-40, HORIZON + 14 + i * 20, W + 40, HORIZON + 10 + i * 21, wash(40 + i, i % 2 === 0 ? [0.85, 0.05, 210] : [0.45, 0.08, 220], 6 + i, 0.22))),
       // A breakwater with the lighthouse on it, far off.
       v.polygon(wobble([[560, HORIZON + 10], [920, HORIZON + 2], [920, HORIZON + 12], [560, HORIZON + 18]], { seed: 9, amp: 0.6 }), { fill: ok([0.62, 0.03, 70]) }),
-      v.polygon(wobble([[880, HORIZON + 4], [900, HORIZON + 4], [896, 50], [884, 50]], { seed: 10, amp: 0.4, step: 5 }), { fill: v.linearGradient(880, 0, 900, 0, [[0, ok([0.97, 0.01, 90])], [1, ok([0.78, 0.02, 90])]]), stroke: ok(INK, 0.6), weight: 0.8 }),
+      v.polygon(wobble([[880, HORIZON + 4], [900, HORIZON + 4], [896, 50], [884, 50]], { seed: 10, amp: 0.4, step: 5 }), { fill: v.linearGradient(880, 0, 900, 0, [[0, ok([0.97, 0.01, 90])], [1, ok([0.78, 0.02, 90])]]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
       [60, 80, 100].map((yy) => v.rect(882, yy - 6, 16, 6, { fill: ok([0.6, 0.18, 25]) })),
-      v.rect(881, 40, 18, 10, { fill: ok([0.85, 0.12, 95]), stroke: ok(INK, 0.6), weight: 0.7 }),
-      v.triangle(878, 40, 902, 40, 890, 30, { fill: ok([0.4, 0.1, 25]) }),
+      v.rect(881, 40, 18, 10, { fill: ok([0.85, 0.12, 95]), stroke: ok(INK, 0.6), strokeWidth: 0.7 }),
+      v.polygon([[878, 40], [902, 40], [890, 30]], { fill: ok([0.4, 0.1, 25]) }),
       // Hills across the bay.
       v.path([["M", 0, HORIZON], ["Q", 120, HORIZON - 40, 260, HORIZON - 18], ["Q", 380, HORIZON - 44, 520, HORIZON], ["Z"]], { fill: ok([0.66, 0.06, 150]) }),
       [40, 90, 140, 200, 300, 350].map((hx, i) => v.rect(hx, HORIZON - 14 - (i % 3) * 5, 10, 10 + (i % 3) * 5, { fill: ok([0.85, 0.04, 60 + i * 30]) })),
@@ -73,11 +73,11 @@ function setting(v: View): Drawing {
       setts,
       // Its edge: a wall of big stones down to the water, and a kerb.
       v.rect(0, QUAY - 10, W, 12, { fill: lit(v, 0, W, [0.66, 0.03, 70]) }),
-      Array.from({ length: 30 }, (_, i) => v.line(i * 42, QUAY - 10, i * 42, QUAY + 2, { stroke: ok([0.45, 0.03, 70]), weight: 0.8 })),
-      v.rect(0, QUAY + 2, W, 7, { fill: ok([0.86, 0.02, 85]), stroke: ok(INK, 0.4), weight: 0.6 }),
+      Array.from({ length: 30 }, (_, i) => v.line(i * 42, QUAY - 10, i * 42, QUAY + 2, { stroke: ok([0.45, 0.03, 70]), strokeWidth: 0.8 })),
+      v.rect(0, QUAY + 2, W, 7, { fill: ok([0.86, 0.02, 85]), stroke: ok(INK, 0.4), strokeWidth: 0.6 }),
       v.line(0, QUAY - 10, W, QUAY - 10, ink(11, 1.4)),
       // Steps down to the water.
-      [0, 1, 2, 3].map((k) => v.rect(700 + k * 6, QUAY - 10 - k * 7, 52 - k * 12, 7, { fill: ok(shift(STONE, -k * 0.03)), stroke: ok(INK, 0.4), weight: 0.5 })),
+      [0, 1, 2, 3].map((k) => v.rect(700 + k * 6, QUAY - 10 - k * 7, 52 - k * 12, 7, { fill: ok(shift(STONE, -k * 0.03)), stroke: ok(INK, 0.4), strokeWidth: 0.5 })),
       // The pier: planks out to the ferry's mooring.
       v.polygon([[PIER.x0, PIER.y0], [PIER.x1, PIER.y0], [PIER.endX1, PIER.endY], [PIER.endX0, PIER.endY]], { fill: lit(v, PIER.x0, PIER.x1, [0.6, 0.07, 60]) }),
       Array.from({ length: 26 }, (_, i) => {
@@ -85,19 +85,19 @@ function setting(v: View): Drawing {
         const yy = PIER.y0 + (PIER.endY - PIER.y0) * t;
         const xa = PIER.x0 + (PIER.endX0 - PIER.x0) * t;
         const xb = PIER.x1 + (PIER.endX1 - PIER.x1) * t;
-        return v.line(xa, yy, xb, yy, { stroke: ok([0.4, 0.06, 55], 0.7), weight: 0.8 });
+        return v.line(xa, yy, xb, yy, { stroke: ok([0.4, 0.06, 55], 0.7), strokeWidth: 0.8 });
       }),
       [0.25, 0.5, 0.75, 1].map((t) => [PIER.x0 + (PIER.endX0 - PIER.x0) * t - 2, PIER.x1 + (PIER.endX1 - PIER.x1) * t + 2].map((px) => v.rect(px - 2, PIER.y0 + (PIER.endY - PIER.y0) * t, 4, 14 * (1 - t * 0.3), { fill: ok([0.35, 0.05, 55]) }))),
-      v.polygon([[PIER.x0, PIER.y0], [PIER.x1, PIER.y0], [PIER.endX1, PIER.endY], [PIER.endX0, PIER.endY]], { stroke: ok(INK, 0.6), weight: 1 }),
+      v.polygon([[PIER.x0, PIER.y0], [PIER.x1, PIER.y0], [PIER.endX1, PIER.endY], [PIER.endX0, PIER.endY]], { stroke: ok(INK, 0.6), strokeWidth: 1 }),
       // The jetty Biscuit jumps off: a short stub of planks.
-      v.polygon([[150, QUAY], [196, QUAY], [194, 330], [154, 330]], { fill: lit(v, 150, 196, [0.58, 0.07, 60]), stroke: ok(INK, 0.6), weight: 0.9 }),
-      Array.from({ length: 8 }, (_, i) => v.line(152, QUAY - i * 8, 196, QUAY - i * 8, { stroke: ok([0.4, 0.06, 55], 0.6), weight: 0.7 })),
+      v.polygon([[150, QUAY], [196, QUAY], [194, 330], [154, 330]], { fill: lit(v, 150, 196, [0.58, 0.07, 60]), stroke: ok(INK, 0.6), strokeWidth: 0.9 }),
+      Array.from({ length: 8 }, (_, i) => v.line(152, QUAY - i * 8, 196, QUAY - i * 8, { stroke: ok([0.4, 0.06, 55], 0.6), strokeWidth: 0.7 })),
       // Sheds.
       SHEDS.map((s) => shed(v, s)),
       // Lobster pots and nets.
       [[60, 470], [92, 478], [76, 452]].map(([px, py]) => lobsterPot(v, px ?? 0, py ?? 0)),
-      v.path(wobble(oval(860, 690, 50, 14, 14), { seed: 4, amp: 3 }).map((p, i): ["M" | "L", number, number] => [i === 0 ? "M" : "L", p[0], p[1]]), { fill: ok([0.55, 0.1, 160], 0.6), stroke: ok([0.35, 0.08, 160]), weight: 0.6 }),
-      Array.from({ length: 10 }, (_, i) => v.line(815 + i * 9, 680, 820 + i * 9, 700, { stroke: ok([0.3, 0.08, 160], 0.5), weight: 0.5 })),
+      v.path(wobble(oval(860, 690, 50, 14, 14), { seed: 4, amp: 3 }).map((p, i): ["M" | "L", number, number] => [i === 0 ? "M" : "L", p[0], p[1]]), { fill: ok([0.55, 0.1, 160], 0.6), stroke: ok([0.35, 0.08, 160]), strokeWidth: 0.6 }),
+      Array.from({ length: 10 }, (_, i) => v.line(815 + i * 9, 680, 820 + i * 9, 700, { stroke: ok([0.3, 0.08, 160], 0.5), strokeWidth: 0.5 })),
     ]);
   }), 0, 0);
 }
@@ -105,23 +105,23 @@ function setting(v: View): Drawing {
 function shed(v: View, s: (typeof SHEDS)[number]): Drawing {
   const top = QUAY - s.h;
   return [
-    v.polygon(wobble([[s.x - 6, top + 2], [s.x + s.w + 6, top + 2], [s.x + s.w - 8, top - 30], [s.x + 8, top - 30]], { seed: s.x, amp: 0.8 }), { fill: lit(v, s.x, s.x + s.w, s.roof), stroke: ok(INK, 0.6), weight: 1 }),
-    v.polygon(wobble(box(s.x, top, s.w, s.h), { seed: s.x + 1, amp: 0.8 }), { fill: lit(v, s.x, s.x + s.w, s.wall), stroke: ok(INK, 0.7), weight: 1.2 }),
+    v.polygon(wobble([[s.x - 6, top + 2], [s.x + s.w + 6, top + 2], [s.x + s.w - 8, top - 30], [s.x + 8, top - 30]], { seed: s.x, amp: 0.8 }), { fill: lit(v, s.x, s.x + s.w, s.roof), stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    v.polygon(wobble(box(s.x, top, s.w, s.h), { seed: s.x + 1, amp: 0.8 }), { fill: lit(v, s.x, s.x + s.w, s.wall), stroke: ok(INK, 0.7), strokeWidth: 1.2 }),
     // Boards.
-    Array.from({ length: Math.floor(s.w / 12) }, (_, i) => v.line(s.x + 6 + i * 12, top + 4, s.x + 6 + i * 12, QUAY - 2, { stroke: ok(shift(s.wall, -0.1), 0.6), weight: 0.8 })),
+    Array.from({ length: Math.floor(s.w / 12) }, (_, i) => v.line(s.x + 6 + i * 12, top + 4, s.x + 6 + i * 12, QUAY - 2, { stroke: ok(shift(s.wall, -0.1), 0.6), strokeWidth: 0.8 })),
     // A big door, open on the fish market.
-    v.polygon(wobble(box(s.x + s.w * 0.22, QUAY - 96, s.w * 0.56, 96), { seed: s.x + 2, amp: 0.5 }), { fill: ok([0.28, 0.04, 40]), stroke: ok(INK, 0.6), weight: 1 }),
-    v.rect(s.x + 14, top + 22, 34, 26, { fill: ok([0.5, 0.06, 230]), stroke: ok(INK, 0.6), weight: 0.8 }),
-    v.rect(s.x + s.w - 48, top + 22, 34, 26, { fill: ok([0.5, 0.06, 230]), stroke: ok(INK, 0.6), weight: 0.8 }),
-    v.rect(s.x + 16, top + 66, s.w - 32, 18, { fill: ok([0.95, 0.03, 90]), stroke: ok(INK, 0.6), weight: 0.8 }),
-    v.text(s.sign, { x: s.x + s.w / 2, y: top + 75 }, { size: 10, align: "center", valign: "middle", font: "Georgia, serif", style: "bold", fill: ok(shift(s.wall, -0.3)) }),
+    v.polygon(wobble(box(s.x + s.w * 0.22, QUAY - 96, s.w * 0.56, 96), { seed: s.x + 2, amp: 0.5 }), { fill: ok([0.28, 0.04, 40]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    v.rect(s.x + 14, top + 22, 34, 26, { fill: ok([0.5, 0.06, 230]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    v.rect(s.x + s.w - 48, top + 22, 34, 26, { fill: ok([0.5, 0.06, 230]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    v.rect(s.x + 16, top + 66, s.w - 32, 18, { fill: ok([0.95, 0.03, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    v.text(s.sign, { x: s.x + s.w / 2, y: top + 75 }, { fontSize: 10, align: "center", valign: "middle", fontFamily: "Georgia, serif", fontWeight: "bold", fill: ok(shift(s.wall, -0.3)) }),
   ];
 }
 
 function lobsterPot(v: View, x: number, y: number): Drawing {
   return [
-    v.ellipse(x, y, 13, 8, { fill: ok([0.55, 0.08, 60], 0.7), stroke: ok(INK, 0.6), weight: 0.7 }),
-    Array.from({ length: 5 }, (_, i) => v.line(x - 10 + i * 5, y - 7, x - 10 + i * 5, y + 7, { stroke: ok([0.35, 0.06, 55]), weight: 0.6 })),
+    v.ellipse(x, y, 13, 8, { fill: ok([0.55, 0.08, 60], 0.7), stroke: ok(INK, 0.6), strokeWidth: 0.7 }),
+    Array.from({ length: 5 }, (_, i) => v.line(x - 10 + i * 5, y - 7, x - 10 + i * 5, y + 7, { stroke: ok([0.35, 0.06, 55]), strokeWidth: 0.6 })),
   ];
 }
 
@@ -131,7 +131,7 @@ function water(v: View, frame: number): Drawing {
     const y = HORIZON + 16 + ((i * 37) % (QUAY - HORIZON - 30));
     const x = ((i * 211 + frame * (0.15 + (i % 4) * 0.05)) % (SHEDS_X + 60)) - 30;
     const len = 10 + (i % 5) * 6 * depth(y);
-    return v.line(x, y, x + len, y + Math.sin(frame / 30 + i) * 0.6, { stroke: ok([0.95, 0.03, 200], 0.55), weight: 1.1, cap: "round" });
+    return v.line(x, y, x + len, y + Math.sin(frame / 30 + i) * 0.6, { stroke: ok([0.95, 0.03, 200], 0.55), strokeWidth: 1.1, strokeLinecap: "round" });
   });
 }
 
@@ -141,17 +141,17 @@ function boat(v: View, a: { x: number; y: number; w: number; hull: Lch; frame: n
   const bob = Math.sin(a.frame / 38 + a.i * 1.7) * 1.4;
   const tilt = Math.sin(a.frame / 51 + a.i) * 0.02;
   const h = a.w * 0.24;
-  return v.at({ translate: [a.x, a.y + bob], rotate: tilt }, [
+  return v.at({ translate: [a.x, a.y + bob], rotate: tilt * (180 / Math.PI) }, [
     v.ellipse(0, 3, a.w * 0.58, h * 0.4, { fill: ok([0.35, 0.08, 220], 0.3) }),
     // The hull's side, and the deck inside it seen from above.
-    v.path([["M", -a.w / 2, -h], ["Q", -a.w * 0.45, 0, -a.w * 0.2, 2], ["L", a.w * 0.3, 2], ["Q", a.w * 0.5, 0, a.w * 0.56, -h * 1.15], ["Z"]], { fill: lit(v, -a.w / 2, a.w / 2, a.hull), stroke: ok(INK, 0.7), weight: 1 }),
-    v.ellipse(a.w * 0.03, -h, a.w * 0.52, h * 0.45, { fill: ok([0.62, 0.08, 60]), stroke: ok(INK, 0.6), weight: 0.8 }),
-    v.line(-a.w / 2, -h * 0.55, a.w * 0.53, -h * 0.65, { stroke: ok([0.95, 0.02, 90], 0.8), weight: 1.4 }),
-    a.name !== undefined && v.text(a.name, { x: a.w * 0.12, y: -h * 0.3 }, { size: 6.5, align: "center", valign: "middle", fill: ok([0.95, 0.02, 90]), font: "Georgia, serif", style: "italic" }),
+    v.path([["M", -a.w / 2, -h], ["Q", -a.w * 0.45, 0, -a.w * 0.2, 2], ["L", a.w * 0.3, 2], ["Q", a.w * 0.5, 0, a.w * 0.56, -h * 1.15], ["Z"]], { fill: lit(v, -a.w / 2, a.w / 2, a.hull), stroke: ok(INK, 0.7), strokeWidth: 1 }),
+    v.ellipse(a.w * 0.03, -h, a.w * 0.52, h * 0.45, { fill: ok([0.62, 0.08, 60]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    v.line(-a.w / 2, -h * 0.55, a.w * 0.53, -h * 0.65, { stroke: ok([0.95, 0.02, 90], 0.8), strokeWidth: 1.4 }),
+    a.name !== undefined && v.text(a.name, { x: a.w * 0.12, y: -h * 0.3 }, { fontSize: 6.5, align: "center", valign: "middle", fill: ok([0.95, 0.02, 90]), fontFamily: "Georgia, serif", fontStyle: "italic" }),
     a.mast === true && [
-      v.line(0, -h, 0, -h - a.w * 0.9, { stroke: ok([0.4, 0.06, 55]), weight: 1.6 }),
-      v.polygon([[2, -h - a.w * 0.85], [2, -h - 6], [a.w * 0.36, -h - 8]], { fill: ok([0.95, 0.03, 85]), stroke: ok(INK, 0.5), weight: 0.6 }),
-      v.path([["M", 0, -h - a.w * 0.9], ["L", -a.w * 0.45, -h + 2]], { stroke: ok(INK, 0.4), weight: 0.4 }),
+      v.line(0, -h, 0, -h - a.w * 0.9, { stroke: ok([0.4, 0.06, 55]), strokeWidth: 1.6 }),
+      v.polygon([[2, -h - a.w * 0.85], [2, -h - 6], [a.w * 0.36, -h - 8]], { fill: ok([0.95, 0.03, 85]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+      v.path([["M", 0, -h - a.w * 0.9], ["L", -a.w * 0.45, -h + 2]], { stroke: ok(INK, 0.4), strokeWidth: 0.4 }),
     ],
   ]);
 }
@@ -172,8 +172,8 @@ function sails(v: View, frame: number): Drawing {
     const s = 0.5 + i * 0.15;
     return v.at({ translate: [x, y], scale: s }, [
       v.path("M-16 0 L16 0 L12 5 L-12 5 Z", { fill: ok([0.4, 0.06, 40]) }),
-      v.polygon([[0, -2], [0, -34], [18, -4]], { fill: ok([0.97, 0.02, 90]), stroke: ok(INK, 0.4), weight: 0.6 }),
-      v.polygon([[-2, -4], [-2, -26], [-14, -4]], { fill: ok(i === 1 ? [0.62, 0.18, 25] : [0.9, 0.04, 90]), stroke: ok(INK, 0.4), weight: 0.6 }),
+      v.polygon([[0, -2], [0, -34], [18, -4]], { fill: ok([0.97, 0.02, 90]), stroke: ok(INK, 0.4), strokeWidth: 0.6 }),
+      v.polygon([[-2, -4], [-2, -26], [-14, -4]], { fill: ok(i === 1 ? [0.62, 0.18, 25] : [0.9, 0.04, 90]), stroke: ok(INK, 0.4), strokeWidth: 0.6 }),
     ]);
   });
 }
@@ -197,16 +197,16 @@ function ferryHull(v: View, x: number, y: number, frame: number): Drawing {
   const w = FERRY_W;
   return v.at({ translate: [x, y + bob], scale: s }, [
     v.ellipse(0, 4, w * 0.56, 12, { fill: ok([0.35, 0.08, 220], 0.3) }),
-    v.path([["M", -w / 2, -30], ["Q", -w * 0.46, 0, -w * 0.3, 4], ["L", w * 0.36, 4], ["Q", w * 0.5, 0, w * 0.56, -34], ["Z"]], { fill: lit(v, -w / 2, w / 2, [0.3, 0.06, 250]), stroke: ok(INK, 0.8), weight: 1.2 }),
-    v.line(-w / 2 + 2, -18, w * 0.54, -20, { stroke: ok([0.62, 0.18, 25]), weight: 4 }),
-    v.text("BAY FERRY", { x: 10, y: -8 }, { size: 9, align: "center", valign: "middle", fill: ok([0.96, 0.02, 90]), font: "Georgia, serif", style: "bold" }),
+    v.path([["M", -w / 2, -30], ["Q", -w * 0.46, 0, -w * 0.3, 4], ["L", w * 0.36, 4], ["Q", w * 0.5, 0, w * 0.56, -34], ["Z"]], { fill: lit(v, -w / 2, w / 2, [0.3, 0.06, 250]), stroke: ok(INK, 0.8), strokeWidth: 1.2 }),
+    v.line(-w / 2 + 2, -18, w * 0.54, -20, { stroke: ok([0.62, 0.18, 25]), strokeWidth: 4 }),
+    v.text("BAY FERRY", { x: 10, y: -8 }, { fontSize: 9, align: "center", valign: "middle", fill: ok([0.96, 0.02, 90]), fontFamily: "Georgia, serif", fontWeight: "bold" }),
     // The deck.
-    v.ellipse(4, -32, w * 0.52, 12, { fill: ok([0.7, 0.06, 65]), stroke: ok(INK, 0.6), weight: 0.8 }),
+    v.ellipse(4, -32, w * 0.52, 12, { fill: ok([0.7, 0.06, 65]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
     // The cabin and funnel, toward the stern (left).
-    v.rect(-w * 0.38, -62, w * 0.36, 30, { fill: lit(v, -w * 0.38, -w * 0.02, [0.95, 0.02, 90]), stroke: ok(INK, 0.7), weight: 1 }),
-    Array.from({ length: 4 }, (_, i) => v.rect(-w * 0.36 + 4 + i * 17, -56, 11, 10, { fill: ok([0.55, 0.07, 230]), stroke: ok(INK, 0.5), weight: 0.5 })),
-    v.rect(-w * 0.4, -66, w * 0.4, 5, { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), weight: 0.7 }),
-    v.rect(-w * 0.26, -92, 16, 28, { fill: lit(v, -w * 0.26, -w * 0.26 + 16, [0.84, 0.14, 95]), stroke: ok(INK, 0.7), weight: 0.9 }),
+    v.rect(-w * 0.38, -62, w * 0.36, 30, { fill: lit(v, -w * 0.38, -w * 0.02, [0.95, 0.02, 90]), stroke: ok(INK, 0.7), strokeWidth: 1 }),
+    Array.from({ length: 4 }, (_, i) => v.rect(-w * 0.36 + 4 + i * 17, -56, 11, 10, { fill: ok([0.55, 0.07, 230]), stroke: ok(INK, 0.5), strokeWidth: 0.5 })),
+    v.rect(-w * 0.4, -66, w * 0.4, 5, { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.7 }),
+    v.rect(-w * 0.26, -92, 16, 28, { fill: lit(v, -w * 0.26, -w * 0.26 + 16, [0.84, 0.14, 95]), stroke: ok(INK, 0.7), strokeWidth: 0.9 }),
     v.rect(-w * 0.26, -92, 16, 6, { fill: ok([0.25, 0.02, 260]) }),
     // Smoke.
     [0, 1, 2].map((k) => {
@@ -214,7 +214,7 @@ function ferryHull(v: View, x: number, y: number, frame: number): Drawing {
       return v.circle(-w * 0.26 + 8 - u * 30, -98 - u * 40, 5 + u * 10, { fill: ok([0.9, 0.01, 260], 0.5 * (1 - u)) });
     }),
     // Rail.
-    v.curve([[-w * 0.02, -44], [w * 0.25, -46], [w * 0.5, -44]], false, { stroke: ok([0.95, 0.02, 90]), weight: 1 }),
+    v.curve([[-w * 0.02, -44], [w * 0.25, -46], [w * 0.5, -44]], false, { stroke: ok([0.95, 0.02, 90]), strokeWidth: 1 }),
   ]);
 }
 
@@ -329,7 +329,7 @@ function ferryFigs(figs: Figure[], frame: number): void {
   const zs = aboard(ZAZA, frame).size;
   const zaza = personFig(aboard(ZAZA, frame), still(zp[0], zp[1]), { g: { armsUp: 0.35 }, says: docked ? "All aboard for the bay! Tonight, the park bandstand!" : "Juggling on a boat is twice as hard!", find: "zaza" });
   figs.push({ ...zaza, y: deckY + 0.02, draw: (v) => [zaza.draw(v), cascade(zp, aboard(ZAZA, frame), frame, { n: 3, beat: 17, height: 11 }).map((b, i) => {
-    return v.circle(b.x, b.y, 2.6 * zs, { fill: ok(([[0.65, 0.2, 25], [0.84, 0.15, 95], [0.6, 0.15, 255]] as const)[i] ?? [0.65, 0.2, 25]), stroke: ok(INK, 0.5), weight: 0.4 });
+    return v.circle(b.x, b.y, 2.6 * zs, { fill: ok(([[0.65, 0.2, 25], [0.84, 0.15, 95], [0.6, 0.15, 255]] as const)[i] ?? [0.65, 0.2, 25]), stroke: ok(INK, 0.5), strokeWidth: 0.4 });
   })] });
 
   // Pip waits at the end of the pier, then boards and goes with the ferry.
@@ -432,14 +432,14 @@ function fishing(v: View, frame: number, lift: number, what: "boot" | "fish" | "
   const bob = Math.sin(frame / 15) * 1.5;
   const end: Vec2 = lift > 0 ? [tip[0], tip[1] + 40 - lift * 10] : [x + 40, QUAY - 40 + bob];
   return [
-    v.line(hand[0], hand[1], tip[0], tip[1], { stroke: ok([0.45, 0.07, 55]), weight: 1.3 }),
-    v.curve([tip, [(tip[0] + end[0]) / 2 + 3, (tip[1] + end[1]) / 2], end], false, { stroke: ok(INK, 0.5), weight: 0.4 }),
-    lift === 0 && v.circle(end[0], end[1], 1.8, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.4), weight: 0.3 }),
+    v.line(hand[0], hand[1], tip[0], tip[1], { stroke: ok([0.45, 0.07, 55]), strokeWidth: 1.3 }),
+    v.curve([tip, [(tip[0] + end[0]) / 2 + 3, (tip[1] + end[1]) / 2], end], false, { stroke: ok(INK, 0.5), strokeWidth: 0.4 }),
+    lift === 0 && v.circle(end[0], end[1], 1.8, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.4), strokeWidth: 0.3 }),
     lift > 0 && (what === "boot"
-      ? v.path([["M", end[0] - 3, end[1]], ["L", end[0] + 2, end[1]], ["L", end[0] + 2, end[1] + 8], ["L", end[0] + 8, end[1] + 9], ["L", end[0] + 8, end[1] + 12], ["L", end[0] - 3, end[1] + 12], ["Z"]], { fill: ok([0.35, 0.05, 50]), stroke: ok(INK, 0.6), weight: 0.5 })
+      ? v.path([["M", end[0] - 3, end[1]], ["L", end[0] + 2, end[1]], ["L", end[0] + 2, end[1] + 8], ["L", end[0] + 8, end[1] + 9], ["L", end[0] + 8, end[1] + 12], ["L", end[0] - 3, end[1] + 12], ["Z"]], { fill: ok([0.35, 0.05, 50]), stroke: ok(INK, 0.6), strokeWidth: 0.5 })
       : what === "fish"
-        ? v.path([["M", end[0], end[1]], ["Q", end[0] + 3, end[1] + 6, end[0], end[1] + 12], ["L", end[0] - 3, end[1] + 15], ["L", end[0] + 3, end[1] + 15], ["L", end[0], end[1] + 12], ["Q", end[0] - 3, end[1] + 6, end[0], end[1]], ["Z"]], { fill: ok([0.72, 0.06, 210]), stroke: ok(INK, 0.6), weight: 0.5 })
-        : v.curve([end, [end[0] + 3, end[1] + 6], [end[0] - 2, end[1] + 12]], false, { stroke: ok([0.5, 0.12, 140]), weight: 2.4, cap: "round" })),
+        ? v.path([["M", end[0], end[1]], ["Q", end[0] + 3, end[1] + 6, end[0], end[1] + 12], ["L", end[0] - 3, end[1] + 15], ["L", end[0] + 3, end[1] + 15], ["L", end[0], end[1] + 12], ["Q", end[0] - 3, end[1] + 6, end[0], end[1]], ["Z"]], { fill: ok([0.72, 0.06, 210]), stroke: ok(INK, 0.6), strokeWidth: 0.5 })
+        : v.curve([end, [end[0] + 3, end[1] + 6], [end[0] - 2, end[1] + 12]], false, { stroke: ok([0.5, 0.12, 140]), strokeWidth: 2.4, strokeLinecap: "round" })),
   ];
 }
 
@@ -447,27 +447,27 @@ function benchAt(v: View, p: Vec2): Drawing {
   const s = depth(p[1]);
   const w = 64 * s;
   return [
-    v.rect(p[0] - w / 2, p[1] - 16 * s, w, 5 * s, { fill: lit(v, p[0] - w / 2, p[0] + w / 2, WOOD), stroke: ok(INK, 0.6), weight: 0.8 }),
-    v.rect(p[0] - w / 2, p[1] - 9 * s, w, 4 * s, { fill: lit(v, p[0] - w / 2, p[0] + w / 2, shift(WOOD, 0.08)), stroke: ok(INK, 0.6), weight: 0.8 }),
-    [-1, 1].map((k) => v.line(p[0] + k * (w / 2 - 4), p[1] - 5 * s, p[0] + k * (w / 2 - 4), p[1], { stroke: ok([0.25, 0.02, 250]), weight: 2 })),
+    v.rect(p[0] - w / 2, p[1] - 16 * s, w, 5 * s, { fill: lit(v, p[0] - w / 2, p[0] + w / 2, WOOD), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    v.rect(p[0] - w / 2, p[1] - 9 * s, w, 4 * s, { fill: lit(v, p[0] - w / 2, p[0] + w / 2, shift(WOOD, 0.08)), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    [-1, 1].map((k) => v.line(p[0] + k * (w / 2 - 4), p[1] - 5 * s, p[0] + k * (w / 2 - 4), p[1], { stroke: ok([0.25, 0.02, 250]), strokeWidth: 2 })),
   ];
 }
 
 function fishStall(v: View, frame: number, short: number): Drawing {
   const [x, y] = FISH_STALL;
-  const fish = (fx: number, fy: number, c: Lch, i: number): Drawing => v.path([["M", fx, fy], ["Q", fx + 7, fy - 3, fx + 14, fy], ["L", fx + 18, fy - 3], ["L", fx + 18, fy + 3], ["L", fx + 14, fy], ["Q", fx + 7, fy + 3, fx, fy], ["Z"]], { fill: v.linearGradient(fx, fy - 3, fx, fy + 3, [[0, ok(shift(c, 0.12))], [1, ok(c)]]), stroke: ok(INK, 0.5), weight: 0.4, ...(i < 0 ? {} : {}) });
+  const fish = (fx: number, fy: number, c: Lch, i: number): Drawing => v.path([["M", fx, fy], ["Q", fx + 7, fy - 3, fx + 14, fy], ["L", fx + 18, fy - 3], ["L", fx + 18, fy + 3], ["L", fx + 14, fy], ["Q", fx + 7, fy + 3, fx, fy], ["Z"]], { fill: v.linearGradient(fx, fy - 3, fx, fy + 3, [[0, ok(shift(c, 0.12))], [1, ok(c)]]), stroke: ok(INK, 0.5), strokeWidth: 0.4, ...(i < 0 ? {} : {}) });
   return [
     v.place(v.picture({ key: "fish-stall" }, () => v.group({ effects: { wash: WASH_FX } }, [
       v.ellipse(x, y + 2, 80, 10, { fill: ok([0.3, 0.04, 250], 0.2) }),
       v.polygon([[x - 70, y - 30], [x + 70, y - 30], [x + 76, y - 14], [x - 76, y - 14]], { fill: ok([0.92, 0.03, 220]) }),
-      v.polygon(wobble(box(x - 76, y - 14, 152, 16), { seed: 3, amp: 0.4, step: 6 }), { fill: lit(v, x - 76, x + 76, [0.55, 0.12, 255]), stroke: ok(INK, 0.6), weight: 0.9 }),
+      v.polygon(wobble(box(x - 76, y - 14, 152, 16), { seed: 3, amp: 0.4, step: 6 }), { fill: lit(v, x - 76, x + 76, [0.55, 0.12, 255]), stroke: ok(INK, 0.6), strokeWidth: 0.9 }),
       // Crushed ice.
-      Array.from({ length: 40 }, (_, i) => v.circle(x - 66 + (i % 20) * 7, y - 26 + Math.floor(i / 20) * 7, 2.4, { fill: ok([0.97, 0.02, 220]), stroke: ok([0.8, 0.03, 220]), weight: 0.3 })),
+      Array.from({ length: 40 }, (_, i) => v.circle(x - 66 + (i % 20) * 7, y - 26 + Math.floor(i / 20) * 7, 2.4, { fill: ok([0.97, 0.02, 220]), stroke: ok([0.8, 0.03, 220]), strokeWidth: 0.3 })),
       // Lemons.
       [-60, 60].map((lx) => v.ellipse(x + lx, y - 22, 3, 2.2, { fill: ok([0.88, 0.15, 100]) })),
       // Sign.
-      v.rect(x - 28, y - 10, 56, 10, { fill: ok([0.96, 0.02, 90]), stroke: ok(INK, 0.5), weight: 0.5 }),
-      v.text("FRESH FISH", { x, y: y - 5 }, { size: 7, align: "center", valign: "middle", font: "Georgia, serif", style: "bold", fill: ok([0.4, 0.1, 250]) }),
+      v.rect(x - 28, y - 10, 56, 10, { fill: ok([0.96, 0.02, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }),
+      v.text("FRESH FISH", { x, y: y - 5 }, { fontSize: 7, align: "center", valign: "middle", fontFamily: "Georgia, serif", fontWeight: "bold", fill: ok([0.4, 0.1, 250]) }),
     ])), 0, 0),
     // The fish, one fewer after Mitts has been.
     Array.from({ length: 8 - short }, (_, i) => fish(x - 62 + i * 15, y - 23 + (i % 2) * 4, i % 3 === 0 ? [0.6, 0.06, 230] : i % 3 === 1 ? [0.68, 0.1, 30] : [0.72, 0.04, 200], i)),
@@ -478,10 +478,10 @@ function rowingBoat(v: View): Drawing {
   return v.place(v.picture({ key: "rowing-boat" }, () => [
     v.ellipse(122, 500, 70, 10, { fill: ok([0.3, 0.04, 250], 0.25) }),
     // Upturned on the slip: we see its curved bottom.
-    v.path("M56 496 Q120 452 190 494 Q122 506 56 496 Z", { fill: lit(v, 56, 190, [0.6, 0.12, 25]), stroke: ok(INK, 0.8), weight: 1.1 }),
-    v.curve([[62, 494], [122, 466], [184, 492]], false, { stroke: ok([0.95, 0.02, 90], 0.7), weight: 1.4 }),
-    v.curve([[60, 495], [120, 482], [188, 493]], false, { stroke: ok([0.4, 0.1, 25], 0.6), weight: 0.8 }),
-    v.line(100, 508, 168, 486, { stroke: ok([0.55, 0.08, 60]), weight: 3, cap: "round" }),
+    v.path("M56 496 Q120 452 190 494 Q122 506 56 496 Z", { fill: lit(v, 56, 190, [0.6, 0.12, 25]), stroke: ok(INK, 0.8), strokeWidth: 1.1 }),
+    v.curve([[62, 494], [122, 466], [184, 492]], false, { stroke: ok([0.95, 0.02, 90], 0.7), strokeWidth: 1.4 }),
+    v.curve([[60, 495], [120, 482], [188, 493]], false, { stroke: ok([0.4, 0.1, 25], 0.6), strokeWidth: 0.8 }),
+    v.line(100, 508, 168, 486, { stroke: ok([0.55, 0.08, 60]), strokeWidth: 3, strokeLinecap: "round" }),
   ]), 0, 0);
 }
 
@@ -497,15 +497,15 @@ function crane(v: View, frame: number): Drawing {
   return [
     v.place(v.picture({ key: "crane-base" }, () => [
       v.ellipse(x, y + 2, 26, 6, { fill: ok([0.3, 0.04, 250], 0.25) }),
-      v.rect(x - 18, y - 14, 36, 16, { fill: lit(v, x - 18, x + 18, [0.45, 0.04, 250]), stroke: ok(INK, 0.7), weight: 1 }),
-      v.polygon([[x - 8, y - 14], [x + 8, y - 14], [x + 5, y - 150], [x - 5, y - 150]], { fill: lit(v, x - 8, x + 8, [0.84, 0.15, 95]), stroke: ok(INK, 0.7), weight: 1 }),
-      Array.from({ length: 9 }, (_, i) => v.line(x - 7 + i * 0.3, y - 20 - i * 14, x + 7 - i * 0.3, y - 34 - i * 14, { stroke: ok([0.45, 0.1, 80]), weight: 0.8 })),
-      v.rect(x - 12, y - 160, 24, 14, { fill: ok([0.84, 0.15, 95]), stroke: ok(INK, 0.7), weight: 0.9 }),
+      v.rect(x - 18, y - 14, 36, 16, { fill: lit(v, x - 18, x + 18, [0.45, 0.04, 250]), stroke: ok(INK, 0.7), strokeWidth: 1 }),
+      v.polygon([[x - 8, y - 14], [x + 8, y - 14], [x + 5, y - 150], [x - 5, y - 150]], { fill: lit(v, x - 8, x + 8, [0.84, 0.15, 95]), stroke: ok(INK, 0.7), strokeWidth: 1 }),
+      Array.from({ length: 9 }, (_, i) => v.line(x - 7 + i * 0.3, y - 20 - i * 14, x + 7 - i * 0.3, y - 34 - i * 14, { stroke: ok([0.45, 0.1, 80]), strokeWidth: 0.8 })),
+      v.rect(x - 12, y - 160, 24, 14, { fill: ok([0.84, 0.15, 95]), stroke: ok(INK, 0.7), strokeWidth: 0.9 }),
     ]), 0, 0),
-    v.line(x, y - 152, tip[0], tip[1], { stroke: ok([0.75, 0.15, 90]), weight: 5, cap: "round" }),
-    v.line(x, y - 152, tip[0], tip[1], { stroke: ok(INK, 0.6), weight: 0.8 }),
-    v.line(tip[0], tip[1], tip[0], hookY, { stroke: ok(INK, 0.7), weight: 0.6 }),
-    loaded ? [v.rect(tip[0] - 11, hookY, 22, 14, { fill: lit(v, tip[0] - 11, tip[0] + 11, WOOD), stroke: ok(INK, 0.7), weight: 0.8 }), [0, 1, 2].map((k) => v.ellipse(tip[0] - 6 + k * 6, hookY + 2, 3, 1.4, { fill: ok([0.72, 0.05, 220]) }))] : v.curve([[tip[0], hookY], [tip[0] + 3, hookY + 4], [tip[0] - 1, hookY + 6]], false, { stroke: ok(INK, 0.8), weight: 1 }),
+    v.line(x, y - 152, tip[0], tip[1], { stroke: ok([0.75, 0.15, 90]), strokeWidth: 5, strokeLinecap: "round" }),
+    v.line(x, y - 152, tip[0], tip[1], { stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+    v.line(tip[0], tip[1], tip[0], hookY, { stroke: ok(INK, 0.7), strokeWidth: 0.6 }),
+    loaded ? [v.rect(tip[0] - 11, hookY, 22, 14, { fill: lit(v, tip[0] - 11, tip[0] + 11, WOOD), stroke: ok(INK, 0.7), strokeWidth: 0.8 }), [0, 1, 2].map((k) => v.ellipse(tip[0] - 6 + k * 6, hookY + 2, 3, 1.4, { fill: ok([0.72, 0.05, 220]) }))] : v.curve([[tip[0], hookY], [tip[0] + 3, hookY + 4], [tip[0] - 1, hookY + 6]], false, { stroke: ok(INK, 0.8), strokeWidth: 1 }),
   ];
 }
 
@@ -514,8 +514,8 @@ function crates(v: View): Drawing {
   return v.place(v.picture({ key: "crates" }, () => [
     v.ellipse(x, y + 2, 50, 7, { fill: ok([0.3, 0.04, 250], 0.2) }),
     [[-30, 0], [0, 0], [30, 0], [-15, -16], [15, -16], [0, -32]].map(([cx, cy], i) => [
-      v.polygon(wobble(box(x + (cx ?? 0) - 14, y + (cy ?? 0) - 16, 28, 16), { seed: i + 30, amp: 0.4, step: 6 }), { fill: lit(v, x + (cx ?? 0) - 14, x + (cx ?? 0) + 14, WOOD), stroke: ok(INK, 0.6), weight: 0.8 }),
-      v.line(x + (cx ?? 0) - 12, y + (cy ?? 0) - 8, x + (cx ?? 0) + 12, y + (cy ?? 0) - 8, { stroke: ok(shift(WOOD, -0.15)), weight: 0.6 }),
+      v.polygon(wobble(box(x + (cx ?? 0) - 14, y + (cy ?? 0) - 16, 28, 16), { seed: i + 30, amp: 0.4, step: 6 }), { fill: lit(v, x + (cx ?? 0) - 14, x + (cx ?? 0) + 14, WOOD), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
+      v.line(x + (cx ?? 0) - 12, y + (cy ?? 0) - 8, x + (cx ?? 0) + 12, y + (cy ?? 0) - 8, { stroke: ok(shift(WOOD, -0.15)), strokeWidth: 0.6 }),
     ]),
   ]), 0, 0);
 }
@@ -526,10 +526,10 @@ function swimmer(v: View, p: { x: number; y: number }, frame: number, age: numbe
   return v.at({ translate: [p.x, p.y], scale: s }, [
     splash > 0 && Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI - Math.PI;
-      return v.line(Math.cos(a) * 3, -2, Math.cos(a) * (6 + 10 * (1 - splash)), -2 + Math.sin(a) * 12 * (1 - splash) * splash * 3, { stroke: ok([0.95, 0.03, 210], splash), weight: 1.2, cap: "round" });
+      return v.line(Math.cos(a) * 3, -2, Math.cos(a) * (6 + 10 * (1 - splash)), -2 + Math.sin(a) * 12 * (1 - splash) * splash * 3, { stroke: ok([0.95, 0.03, 210], splash), strokeWidth: 1.2, strokeLinecap: "round" });
     }),
-    [0, 1].map((k) => v.ellipse(0, 0, 8 + k * 4 + Math.sin(frame / 6 + k) * 1, 2 + k, { stroke: ok([0.95, 0.03, 210], 0.6 - k * 0.25), weight: 0.6 })),
-    v.ellipse(5, -2.5, 2.5, 2.2, { fill: ok([0.58, 0.09, 55]), stroke: ok(INK, 0.5), weight: 0.4 }),
+    [0, 1].map((k) => v.ellipse(0, 0, 8 + k * 4 + Math.sin(frame / 6 + k) * 1, 2 + k, { stroke: ok([0.95, 0.03, 210], 0.6 - k * 0.25), strokeWidth: 0.6 })),
+    v.ellipse(5, -2.5, 2.5, 2.2, { fill: ok([0.58, 0.09, 55]), stroke: ok(INK, 0.5), strokeWidth: 0.4 }),
     v.ellipse(3.6, -3.6, 1, 1.6, { fill: ok([0.4, 0.07, 50]) }),
     v.circle(6.4, -3, 0.35, { fill: ok(INK) }),
     v.ellipse(-1, -0.5, 4, 1.2, { fill: ok([0.5, 0.08, 55], 0.6) }),
@@ -573,7 +573,7 @@ export const HARBOUR: Scene = {
   front: (v, frame) => {
     const [x, y] = ruby(frame);
     return [
-      v.curve([[x, y + 10], [x - 4 + Math.sin(frame / 9) * 3, y + 22], [x - 2, y + 34]], false, { stroke: ok(INK, 0.6), weight: 0.6 }),
+      v.curve([[x, y + 10], [x - 4 + Math.sin(frame / 9) * 3, y + 22], [x - 2, y + 34]], false, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
       balloonAt(v, x, y, 0.9),
     ];
   },

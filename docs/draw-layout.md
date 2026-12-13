@@ -7,9 +7,9 @@ This file covers scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout
 
 Each scope takes its children as its last argument and returns one node.
 
-- `v.at({ translate?: [x, y], rotate?: radians, scale?: n | [sx, sy], skew?:
+- `v.at({ translate?: [x, y], rotate?: degrees, scale?: n | [sx, sy], skew?:
   [x, y], matrix?: [a, b, c, d, e, f], pivot?: [x, y] }, children)` transforms
-  its children. The options apply as Canvas2D calls in the order matrix,
+  its children. Both skew angles are in degrees. The order is matrix,
   translate, rotate, skew, scale, so `scale` acts on the points first. `pivot`
   is a point in the children's coordinates that `rotate`, `skew` and `scale`
   keep in place (CSS `transform-origin`); `translate` still moves it. A needle
@@ -45,7 +45,7 @@ Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflecti
 when it draws nothing. Measure a component's result instead of writing a
 second function that computes its size.
 
-- A shape is its geometry (a path by its curve) plus half its stroke weight.
+- A shape is its geometry (a path by its curve) plus half its stroke width.
   Miter spikes, brush wobble and effects are not counted.
 - Text is exactly what `textBounds` gives. `baseline` is the first text's
   alphabetic baseline y, or `null` when the drawing has no text or a rotation

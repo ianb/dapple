@@ -41,7 +41,7 @@ function shapeBox(n: ShapeNode): LBox | null {
   if (n.style.erase) return null;
   const box = outlineBox(n.geom);
   if (box === null) return null;
-  const d = n.style.stroke === undefined && n.style.brush === undefined ? 0 : n.style.weight / 2;
+  const d = n.style.stroke === undefined && n.style.brush === undefined ? 0 : n.style.strokeWidth / 2;
   return { ...pad(box, d), baseline: null };
 }
 

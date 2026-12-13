@@ -115,7 +115,7 @@ export function draw(v: View, model: Model): RootDrawing {
     });
     // A seed keeps each stroke's bristles the same as its points move.
     const gesture = { seed: i + 1 };
-    const brush = { brush: "bristle", gesture, weight: 16, stroke } as const;
+    const brush = { brush: "bristle", gesture, strokeWidth: 16, stroke } as const;
     return v.curve(points, false, brush);
   });
   const paper = { effects: { paper: 0.25 } };

@@ -168,9 +168,9 @@ export function field(time: Evening, lamp: number, goat: number): Effects {
 
 
 function cloud(v: View, x: number, y: number, w: number, body: string, rim: string): Drawing {
-  const wash = (stroke: string, weight: number): Style => ({
+  const wash = (stroke: string, strokeWidth: number): Style => ({
     stroke,
-    weight,
+    strokeWidth,
     brush: { preset: "wash", opacity: 0.85 },
     gesture: { pressure: "swell", wobble: 3, faint: true },
   });
@@ -204,7 +204,7 @@ function farTown(v: View, hill: string, roof: string, lit: number): Drawing {
     const x = i * 75 + hash(i) * 30;
     const h = 60 + hash(i + 9) * 70;
     out.push(v.rect(x, 330 - h, 46, h + 220, { fill: roof }));
-    out.push(v.triangle(x - 4, 330 - h, x + 50, 330 - h, x + 23, 300 - h, { fill: roof }));
+    out.push(v.polygon([[x - 4, 330 - h], [x + 50, 330 - h], [x + 23, 300 - h]], { fill: roof }));
     for (let j = 0; j < 3; j += 1) {
       if (hash(i * 7 + j) > lit) continue;
       out.push(v.rect(x + 8 + j * 12, 330 - h + 14 + (j % 2) * 16, 6, 8, { fill: "#ffcf7a" }));
@@ -240,7 +240,7 @@ function nightSky(v: View): Drawing {
     out.push(v.circle(x, y, r, { fill: `rgba(255,250,225,${f(a)})` }));
     if (i % 9 === 0) {
       // a twinkle
-      const s = { stroke: `rgba(255,250,225,${f(a * 0.7)})`, weight: 0.8 };
+      const s = { stroke: `rgba(255,250,225,${f(a * 0.7)})`, strokeWidth: 0.8 };
       out.push(v.line(x - 5, y, x + 5, y, s), v.line(x, y - 5, x, y + 5, s));
     }
   }
@@ -362,9 +362,9 @@ export function paintMoon(v: View, cx: number, cy: number, r: number, fade = 1):
   ] as const) {
     // a crater: a shaded bowl, lit on the rim away from the sun
     seas.push(v.circle(cx + x * r, cy + y * r, s * r, { fill: `rgba(150,145,160,${a(0.45)})` }));
-    seas.push(v.arc(cx + x * r, cy + y * r, s * r, Math.PI * 0.6, Math.PI * 1.4, {
+    seas.push(v.arc(cx + x * r, cy + y * r, s * r, 108, 252, {
       stroke: `rgba(255,255,245,${a(0.75)})`,
-      weight: 0.9,
+      strokeWidth: 0.9,
     }));
   }
   const [tx, ty] = [cx - 0.05 * r, cy + 0.72 * r];
@@ -372,7 +372,7 @@ export function paintMoon(v: View, cx: number, cy: number, r: number, fade = 1):
     const t = (i / 7) * Math.PI * 2 + 0.3;
     seas.push(v.line(tx, ty, tx + Math.cos(t) * r * 0.35, ty + Math.sin(t) * r * 0.35, {
       stroke: `rgba(255,255,248,${a(0.35)})`,
-      weight: 1,
+      strokeWidth: 1,
     }));
   }
   seas.push(v.circle(tx, ty, 1.6, { fill: `rgba(255,255,250,${a(0.95)})` }));
@@ -451,7 +451,7 @@ function inside(v: View, p: Pane, lit: number): Drawing {
         [-8, -13, -1.1],
         [8, -13, 1.1],
       ] as const)
-        out.push(v.at({ translate: [x + w * 0.4 + dx * 0.4, y + h - 12], rotate: rot }, v.ellipse(0, dy * 0.5, 3, 8, leaf)));
+        out.push(v.at({ translate: [x + w * 0.4 + dx * 0.4, y + h - 12], rotate: rot * (180 / Math.PI) }, v.ellipse(0, dy * 0.5, 3, 8, leaf)));
       break;
     }
     case "fox": {
@@ -461,9 +461,9 @@ function inside(v: View, p: Pane, lit: number): Drawing {
       const sil = { fill: "rgba(120,55,30,0.72)" };
       out.push(v.ellipse(cx, y + h + 2, 14, 14, sil));
       out.push(v.circle(cx, cy, 8.5, sil));
-      out.push(v.triangle(cx - 7, cy - 4, cx - 6, cy - 16, cx - 1, cy - 7, sil));
-      out.push(v.triangle(cx + 2, cy - 7, cx + 7, cy - 16, cx + 8, cy - 4, sil));
-      out.push(v.triangle(cx + 6, cy - 2, cx + 17, cy + 3, cx + 6, cy + 6, sil));
+      out.push(v.polygon([[cx - 7, cy - 4], [cx - 6, cy - 16], [cx - 1, cy - 7]], sil));
+      out.push(v.polygon([[cx + 2, cy - 7], [cx + 7, cy - 16], [cx + 8, cy - 4]], sil));
+      out.push(v.polygon([[cx + 6, cy - 2], [cx + 17, cy + 3], [cx + 6, cy + 6]], sil));
       out.push(v.ellipse(cx - 2, cy - 8, 9, 3, sil));
       out.push(v.rect(cx + 9, cy + 9, 7, 8, sil));
       out.push(v.path(
@@ -471,7 +471,7 @@ function inside(v: View, p: Pane, lit: number): Drawing {
           ["M", cx + 16, cy + 11],
           ["Q", cx + 20, cy + 13, cx + 16, cy + 16],
         ],
-        { stroke: "rgba(120,55,30,0.72)", weight: 1.4 },
+        { stroke: "rgba(120,55,30,0.72)", strokeWidth: 1.4 },
       ));
       for (let i = 0; i < 2; i += 1)
         out.push(v.curve(
@@ -481,12 +481,12 @@ function inside(v: View, p: Pane, lit: number): Drawing {
             [cx + 12 + i * 3, cy - 1],
           ],
           false,
-          { stroke: "rgba(255,255,255,0.75)", weight: 1 },
+          { stroke: "rgba(255,255,255,0.75)", strokeWidth: 1 },
         ));
       break;
     }
     case "fish":
-      out.push(v.circle(366, 372, 13, { fill: "rgba(170,220,235,0.8)", stroke: shadow, weight: 1.2 }));
+      out.push(v.circle(366, 372, 13, { fill: "rgba(170,220,235,0.8)", stroke: shadow, strokeWidth: 1.2 }));
       out.push(v.ellipse(368, 374, 5, 3, { fill: "#f29a2e" }));
       break;
     case "parcels":
@@ -527,8 +527,8 @@ export function litPane(v: View, p: Pane, lit: number): Drawing {
   if (p.bars === "cross" || p.inside === "curtains") {
     // curtains, warm with the light behind them
     const c = { fill: alpha(p.curtain, 0.55) };
-    out.push(v.triangle(x + 2, y + 2, x + w * 0.35, y + 2, x + 2, y + h * 0.7, c));
-    out.push(v.triangle(x + w - 2, y + 2, x + w * 0.65, y + 2, x + w - 2, y + h * 0.7, c));
+    out.push(v.polygon([[x + 2, y + 2], [x + w * 0.35, y + 2], [x + 2, y + h * 0.7]], c));
+    out.push(v.polygon([[x + w - 2, y + 2], [x + w * 0.65, y + 2], [x + w - 2, y + h * 0.7]], c));
   }
   out.push(v.clip(
     [
@@ -579,13 +579,13 @@ export function shopWindow(v: View, lit: boolean): Drawing {
   for (let i = 0; i < 4; i += 1) {
     const lx = x + 16 + i * 25;
     out.push(v.ellipse(lx, 482, 10, 6.5, { fill: crust, ...ink(1.2) }));
-    out.push(v.line(lx - 4, 479, lx + 1, 485, { stroke: dark, weight: 1.2 }));
-    out.push(v.line(lx + 1, 478, lx + 5, 484, { stroke: dark, weight: 1.2 }));
+    out.push(v.line(lx - 4, 479, lx + 1, 485, { stroke: dark, strokeWidth: 1.2 }));
+    out.push(v.line(lx + 1, 478, lx + 5, 484, { stroke: dark, strokeWidth: 1.2 }));
   }
   // lower shelf: baguettes leaning in a basket, croissants
   out.push(v.rect(x + 8, 500, 26, 12, { fill: "#c9a46a", ...ink(1.2) }));
   for (let i = 0; i < 3; i += 1)
-    out.push(v.at({ translate: [x + 14 + i * 7, 500], rotate: -0.25 + i * 0.2 }, v.ellipse(0, -9, 3, 12, { fill: crust, ...ink(1) })));
+    out.push(v.at({ translate: [x + 14 + i * 7, 500], rotate: (-0.25 + i * 0.2) * (180 / Math.PI) }, v.ellipse(0, -9, 3, 12, { fill: crust, ...ink(1) })));
   for (let i = 0; i < 3; i += 1) {
     const cx = x + 50 + i * 18;
     out.push(v.path(
@@ -607,7 +607,7 @@ export function shopWindow(v: View, lit: boolean): Drawing {
       ["M", x + 70, 518],
       ["Q", x + 84, 492, x + 98, 518],
     ],
-    { stroke: "rgba(255,255,255,0.7)", weight: 1.2 },
+    { stroke: "rgba(255,255,255,0.7)", strokeWidth: 1.2 },
   ));
   if (lit) {
     // a hanging lamp
@@ -623,8 +623,8 @@ export function shopWindow(v: View, lit: boolean): Drawing {
     out.push(v.circle(x + w / 2, y + 23, 3, { fill: "#fffbe6" }));
   } else {
     // glass shine
-    out.push(v.line(x + 12, y + 60, x + 30, y + 22, { stroke: "rgba(255,255,255,0.7)", weight: 3 }));
-    out.push(v.line(x + 22, y + 64, x + 36, y + 36, { stroke: "rgba(255,255,255,0.5)", weight: 2 }));
+    out.push(v.line(x + 12, y + 60, x + 30, y + 22, { stroke: "rgba(255,255,255,0.7)", strokeWidth: 3 }));
+    out.push(v.line(x + 22, y + 64, x + 36, y + 36, { stroke: "rgba(255,255,255,0.5)", strokeWidth: 2 }));
   }
   // transom with lettering, an upright, and the frame
   out.push(v.rect(x, y, w, 11, { fill: lit ? "rgba(90,40,20,0.35)" : "rgba(255,255,255,0.4)" }));
@@ -639,7 +639,7 @@ export function shopWindow(v: View, lit: boolean): Drawing {
 function moonRims(v: View): Drawing {
   const rim: Style = {
     stroke: "rgba(190,210,255,0.8)",
-    weight: 3.5,
+    strokeWidth: 3.5,
     brush: { preset: "chalk", opacity: 0.8 },
     gesture: { pressure: "taper", wobble: 0.6 },
     blend: "screen",
@@ -764,7 +764,7 @@ export function nightProps(v: View, time: Evening): Drawing {
   for (let i = 0; i < 5; i += 1)
     out.push(v.line(634 + i * 18, 524 - Math.sin((i + 0.5) / 5 * Math.PI) * 8, 636 + i * 18, 560, {
       stroke: "#86b07e",
-      weight: 5,
+      strokeWidth: 5,
     }));
   if (time !== "night") return out;
   // moon shadows of the posts, falling toward us and to the right

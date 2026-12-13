@@ -20,7 +20,7 @@ export function cloud(v: View, s: number): Drawing {
   const pic = v.picture({ key: "cloud", deps: [s] }, () =>
     v.group({ effects: { wash: { granulate: 0.3, edges: 0.35, blotch: 0.5, bleed: 3 } } }, [
       ([[-60, 0, 34], [-20, -16, 36], [22, -10, 32], [58, 2, 26], [0, 6, 40]] as const).map(([x, y, r]) => v.ellipse(x * s, y * s, r * s, r * s * 0.7, { fill: ok(0.985, 0.01, 85) })),
-      v.curve([[-80 * s, 14 * s], [0, 20 * s], [80 * s, 12 * s]], false, { stroke: ok(0.86, 0.025, 260), weight: 14 * s, brush: { preset: "wash", opacity: 0.6 }, gesture: { pressure: "swell", seed: 300 } }),
+      v.curve([[-80 * s, 14 * s], [0, 20 * s], [80 * s, 12 * s]], false, { stroke: ok(0.86, 0.025, 260), strokeWidth: 14 * s, brush: { preset: "wash", opacity: 0.6 }, gesture: { pressure: "swell", seed: 300 } }),
     ]),
   );
   return v.place(pic, 0, 0);
@@ -40,7 +40,7 @@ export function birds(v: View, t: number): Drawing {
     const y = 120 + i * 9 + Math.sin(t * 0.4 + i) * 6 + (i % 2) * 6;
     const flap = wave(t, 0.55 + i * 0.07, { phase: i * 0.3 });
     const wy = -4 - flap * 4;
-    return v.path([["M", x - 7, y + wy], ["Q", x - 3, y - 2, x, y + 1], ["Q", x + 3, y - 2, x + 7, y + wy]], { stroke: ok(0.35, 0.03, 260), weight: 1.6, cap: "round", join: "round" });
+    return v.path([["M", x - 7, y + wy], ["Q", x - 3, y - 2, x, y + 1], ["Q", x + 3, y - 2, x + 7, y + wy]], { stroke: ok(0.35, 0.03, 260), strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" });
   });
 }
 
@@ -81,13 +81,13 @@ export function windmillSails(v: View, t: number): Drawing {
   const [x, y] = WINDMILL;
   const cloth = ok(0.96, 0.02, 85);
   const wood = ok(0.4, 0.05, 50);
-  return v.at({ translate: [x, y + 2], rotate: t * 0.9 }, [
+  return v.at({ translate: [x, y + 2], rotate: (t * 0.9) * (180 / Math.PI) }, [
     [0, 1, 2, 3].map((k) =>
-      v.at({ rotate: (k * Math.PI) / 2 }, [
-        v.line(0, 0, 0, -36, { stroke: wood, weight: 2 }),
-        v.rect(1, -35, 8, 27, { fill: cloth, stroke: wood, weight: 1 }),
-        v.line(1, -26, 9, -26, { stroke: wood, weight: 0.8 }),
-        v.line(1, -17, 9, -17, { stroke: wood, weight: 0.8 }),
+      v.at({ rotate: ((k * Math.PI) / 2) * (180 / Math.PI) }, [
+        v.line(0, 0, 0, -36, { stroke: wood, strokeWidth: 2 }),
+        v.rect(1, -35, 8, 27, { fill: cloth, stroke: wood, strokeWidth: 1 }),
+        v.line(1, -26, 9, -26, { stroke: wood, strokeWidth: 0.8 }),
+        v.line(1, -17, 9, -17, { stroke: wood, strokeWidth: 0.8 }),
       ]),
     ),
     v.circle(0, 0, 2.5, { fill: wood }),
@@ -108,10 +108,10 @@ const SHEEP: readonly { at: Vec2; dir: 1 | -1; s: number }[] = [
 function fleece(v: View): Drawing {
   const pic = v.picture({ key: "fleece" }, () => [
     v.ellipse(0, 1, 11, 2.5, { fill: ok(0.55, 0.08, 145, 0.45) }),
-    v.line(-5, -2, -5, 2, { stroke: ok(0.3, 0.02, 60), weight: 2 }),
-    v.line(5, -2, 5, 2, { stroke: ok(0.3, 0.02, 60), weight: 2 }),
+    v.line(-5, -2, -5, 2, { stroke: ok(0.3, 0.02, 60), strokeWidth: 2 }),
+    v.line(5, -2, 5, 2, { stroke: ok(0.3, 0.02, 60), strokeWidth: 2 }),
     ([[-6, -6, 5], [0, -8, 5.5], [6, -6, 5], [-2, -4, 6], [4, -3, 5]] as const).map(([x, y, r]) => v.circle(x, y, r, { fill: ok(0.97, 0.015, 90) })),
-    v.curve([[-9, -4], [-3, -1], [4, -1], [9, -4]], false, { stroke: ok(0.82, 0.02, 270), weight: 3, brush: { preset: "wash", opacity: 0.7 }, gesture: { seed: 310 } }),
+    v.curve([[-9, -4], [-3, -1], [4, -1], [9, -4]], false, { stroke: ok(0.82, 0.02, 270), strokeWidth: 3, brush: { preset: "wash", opacity: 0.7 }, gesture: { seed: 310 } }),
   ]);
   return v.place(pic, 0, 0);
 }
@@ -161,31 +161,31 @@ export function traveller(v: View, t: number): Drawing {
   return [
     v.ellipse(x, y + 2, 36, 5, { fill: ok(0.3, 0.04, 280, 0.25) }),
     // Staff, from the hand up past the hook.
-    v.line(x + 18, y - 52, hook[0] + 3, hook[1] - 6, { stroke: ok(0.4, 0.06, 55), weight: 3.5, cap: "round", brush: "ink", gesture: { pressure: 0.9, seed: 400 } }),
+    v.line(x + 18, y - 52, hook[0] + 3, hook[1] - 6, { stroke: ok(0.4, 0.06, 55), strokeWidth: 3.5, strokeLinecap: "round", brush: "ink", gesture: { pressure: 0.9, seed: 400 } }),
     v.path(v.tube(scarf, { width: 9, profile: [[0, 1], [0.5, 0.85], [1, 1.15]] }), { fill: SCARF }),
-    v.curve(scarf.slice(1), false, { stroke: ok(0.62, 0.13, 70), weight: 2, brush: "ink", gesture: { pressure: "taper", seed: 401 } }),
+    v.curve(scarf.slice(1), false, { stroke: ok(0.62, 0.13, 70), strokeWidth: 2, brush: "ink", gesture: { pressure: "taper", seed: 401 } }),
     // Bedroll on the back.
     v.ellipse(x - 18, y - 68 - rise, 9, 15, { fill: ok(0.6, 0.08, 150) }),
-    v.line(x - 26, y - 66 - rise, x - 10, y - 70 - rise, { stroke: ok(0.4, 0.05, 50), weight: 2 }),
+    v.line(x - 26, y - 66 - rise, x - 10, y - 70 - rise, { stroke: ok(0.4, 0.05, 50), strokeWidth: 2 }),
     // Boots and the cloak's bell, hood with a drooping point.
     v.ellipse(x - 8, y - 2, 7, 4, { fill: INK }),
     v.ellipse(x + 8, y - 2, 7, 4, { fill: INK }),
     v.path([["M", x - 4, y - 92 - rise], ["Q", x - 22, y - 50, x - 26, y - 4], ["Q", x, y + 2, x + 24, y - 6], ["Q", x + 20, y - 50, x + 10, y - 92 - rise], ["Z"]], { fill: CLOAK }),
     v.path([["M", x - 4, y - 90 - rise], ["Q", x - 20, y - 50, x - 26, y - 4], ["Q", x - 14, y - 1, x - 6, y - 2], ["Q", x - 10, y - 50, x - 4, y - 90 - rise], ["Z"]], { fill: CLOAK_DARK }),
-    v.curve([[x - 20, y - 20], [x - 4, y - 10], [x + 20, y - 14]], false, { stroke: CLOAK_DARK, weight: 3, brush: { preset: "bristle", load: 0.6 }, gesture: { pressure: "taper", seed: 402 } }),
+    v.curve([[x - 20, y - 20], [x - 4, y - 10], [x + 20, y - 14]], false, { stroke: CLOAK_DARK, strokeWidth: 3, brush: { preset: "bristle", load: 0.6 }, gesture: { pressure: "taper", seed: 402 } }),
     // Arm reaching to the staff.
-    v.curve([[x + 6, y - 78 - rise], [x + 16, y - 64], [x + 18, y - 54]], false, { stroke: CLOAK_DARK, weight: 8, cap: "round" }),
+    v.curve([[x + 6, y - 78 - rise], [x + 16, y - 64], [x + 18, y - 54]], false, { stroke: CLOAK_DARK, strokeWidth: 8, strokeLinecap: "round" }),
     v.circle(x + 18, y - 53, 3.6, { fill: SKIN }),
     // The hood and the face peeking out to the right.
     v.path([["M", x - 16, y - 92 - rise], ["Q", tip[0] + 6, tip[1] + 4, tip[0], tip[1]], ["Q", x - 4, y - 124 - rise, x + 14, y - 106 - rise], ["Q", x + 20, y - 88 - rise, x + 6, y - 80 - rise], ["Q", x - 10, y - 78 - rise, x - 16, y - 92 - rise], ["Z"]], { fill: CLOAK }),
     v.ellipse(x + 7, y - 96 - rise, 8, 9, { fill: SKIN }),
     v.ellipse(x + 10, y - 97 - rise, 1.6, 2.1 * (1 - shut) + 0.25, { fill: INK }),
     v.ellipse(x + 9, y - 91 - rise, 2.4, 1.4, { fill: ok(0.75, 0.1, 20, 0.7) }),
-    v.path([["M", x - 1, y - 86 - rise], ["Q", x - 3, y - 108 - rise, x + 15, y - 102 - rise]], { stroke: CLOAK_DARK, weight: 2.5, cap: "round" }),
+    v.path([["M", x - 1, y - 86 - rise], ["Q", x - 3, y - 108 - rise, x + 15, y - 102 - rise]], { stroke: CLOAK_DARK, strokeWidth: 2.5, strokeLinecap: "round" }),
     // The lantern on its chain.
-    v.line(hook[0], hook[1], lamp[0], lamp[1], { stroke: INK, weight: 1.2 }),
-    v.at({ translate: lamp, rotate: -Math.atan2(lamp[0] - hook[0], lamp[1] - hook[1]) }, [
-      v.rect(-6, 2, 12, 14, { fill: ok(0.93, 0.12, 85), stroke: INK, weight: 1.4 }),
+    v.line(hook[0], hook[1], lamp[0], lamp[1], { stroke: INK, strokeWidth: 1.2 }),
+    v.at({ translate: lamp, rotate: (-Math.atan2(lamp[0] - hook[0], lamp[1] - hook[1])) * (180 / Math.PI) }, [
+      v.rect(-6, 2, 12, 14, { fill: ok(0.93, 0.12, 85), stroke: INK, strokeWidth: 1.4 }),
       v.path("M-7 2 L0 -3 L7 2 Z", { fill: INK }),
       v.rect(-7, 16, 14, 2.5, { fill: INK }),
     ]),
@@ -198,7 +198,7 @@ export function lanternGlow(v: View, t: number): Drawing {
   const flick = 0.85 + 0.15 * v.noise(t * 3, 7);
   const c: Vec2 = [lamp[0] + (lamp[0] - hook[0]) * 0.55, lamp[1] + 9];
   return [
-    v.ellipse(c[0], c[1], 70 * flick, 60 * flick, { fill: v.ellipseGradient(c[0], c[1], 70 * flick, 60 * flick, [[0, ok(0.95, 0.12, 80, 0.5)], [0.4, ok(0.9, 0.1, 75, 0.18)], [1, ok(0.9, 0.1, 75, 0)]]), blend: "screen" }),
+    v.ellipse(c[0], c[1], 70 * flick, 60 * flick, { fill: v.radialGradient(c[0], c[1], 70 * flick, 60 * flick, [[0, ok(0.95, 0.12, 80, 0.5)], [0.4, ok(0.9, 0.1, 75, 0.18)], [1, ok(0.9, 0.1, 75, 0)]]), blend: "screen" }),
     v.circle(c[0], c[1] - 2, 3.5, { fill: ok(0.98, 0.1, 90), effects: { glow: { blur: 5, color: ok(0.85, 0.16, 70), strength: 4 } } }),
   ];
 }
@@ -217,14 +217,14 @@ export function dog(v: View, t: number, cheer: number): Drawing {
   return [
     v.ellipse(x0, y0 + 1, 20 - (y0 - y) * 0.6, 4, { fill: ok(0.3, 0.04, 280, 0.25) }),
     // Tail behind, wagging.
-    v.at({ translate: [x - 14, y - 10], rotate: -0.9 + wag }, v.path("M0 0 Q-4 -10 2 -16", { stroke: fur, weight: 5, cap: "round" })),
+    v.at({ translate: [x - 14, y - 10], rotate: (-0.9 + wag) * (180 / Math.PI) }, v.path("M0 0 Q-4 -10 2 -16", { stroke: fur, strokeWidth: 5, strokeLinecap: "round" })),
     // Sitting body and front legs.
     v.ellipse(x - 4, y - 10, 15, 12, { fill: fur }),
     v.ellipse(x - 10, y - 12, 6, 6, { fill: patch }),
-    v.line(x + 4, y - 8, x + 5, y - 1, { stroke: fur, weight: 4.5, cap: "round" }),
-    v.line(x + 9, y - 8, x + 10, y - 1, { stroke: fur, weight: 4.5, cap: "round" }),
+    v.line(x + 4, y - 8, x + 5, y - 1, { stroke: fur, strokeWidth: 4.5, strokeLinecap: "round" }),
+    v.line(x + 9, y - 8, x + 10, y - 1, { stroke: fur, strokeWidth: 4.5, strokeLinecap: "round" }),
     // Head, tilting as it watches the valley.
-    v.at({ translate: [x + 8, y - 26], rotate: tilt }, [
+    v.at({ translate: [x + 8, y - 26], rotate: tilt * (180 / Math.PI) }, [
       v.path("M-8 -4 Q-14 4 -9 10 Q-5 4 -4 -4 Z", { fill: patch }),
       v.ellipse(0, 0, 10, 9, { fill: fur }),
       v.ellipse(8, 3, 5, 3.6, { fill: fur }),

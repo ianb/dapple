@@ -220,14 +220,14 @@ export class Lowering {
 
   #stroke(s: ShapeNode["style"]): Attrs {
     if (s.brush !== undefined) return {};
-    if (s.stroke === undefined || s.weight <= 0) return {};
+    if (s.stroke === undefined || s.strokeWidth <= 0) return {};
     return {
       ...this.defs.paint(s.stroke, "stroke"),
-      "stroke-width": num(s.weight),
-      ...(s.cap === "butt" ? {} : { "stroke-linecap": s.cap }),
-      ...(s.join === "miter" ? {} : { "stroke-linejoin": s.join }),
-      ...(s.join === "miter" && s.miterLimit !== 4 ? { "stroke-miterlimit": num(s.miterLimit) } : {}),
-      ...(s.dash === undefined ? {} : { "stroke-dasharray": s.dash.map(num).join(" "), ...(s.dashOffset === 0 ? {} : { "stroke-dashoffset": num(s.dashOffset) }) }),
+      "stroke-width": num(s.strokeWidth),
+      ...(s.strokeLinecap === "butt" ? {} : { "stroke-linecap": s.strokeLinecap }),
+      ...(s.strokeLinejoin === "miter" ? {} : { "stroke-linejoin": s.strokeLinejoin }),
+      ...(s.strokeLinejoin === "miter" && s.strokeMiterlimit !== 4 ? { "stroke-miterlimit": num(s.strokeMiterlimit) } : {}),
+      ...(s.strokeDasharray === undefined ? {} : { "stroke-dasharray": s.strokeDasharray.map(num).join(" "), ...(s.strokeDashoffset === 0 ? {} : { "stroke-dashoffset": num(s.strokeDashoffset) }) }),
     };
   }
 
@@ -291,11 +291,11 @@ export class Lowering {
         ? n.lines.filter((l) => l.glyphs.length > 0).map((l) => el("tspan", { x: l.xs.map(num).join(" "), y: num(base(l.y)) }, [l.glyphs.join("")]))
         : n.runs
             .filter((r) => r.to > r.from)
-            .map((r) => el("tspan", { x: first.xs.slice(r.from, r.to).map(num).join(" "), y: num(base(first.y) + r.dy), ...fontAttrs(n.family, r.size, r.style) }, [first.glyphs.slice(r.from, r.to).join("")]));
+            .map((r) => el("tspan", { x: first.xs.slice(r.from, r.to).map(num).join(" "), y: num(base(first.y) + r.dy), ...fontAttrs(n.fontFamily, r) }, [first.glyphs.slice(r.from, r.to).join("")]));
     if (spans.length === 0) return [];
     // A halo is a band around the letters, under them: a round-joined stroke painted first (gpu/glyphs.ts).
     const halo: Attrs = n.halo === undefined ? {} : { ...this.defs.paint(n.halo.paint, "stroke"), "stroke-width": num(n.halo.width), "stroke-linejoin": "round", "paint-order": "stroke" };
-    const t = el("text", { ...named(n.name), ...fontAttrs(n.family, n.size, n.style), ...this.defs.paint(n.fill, "fill"), ...halo, style: style({ "white-space": "pre", "mix-blend-mode": blendCss(n.blend) }) }, spans);
+    const t = el("text", { ...named(n.name), ...fontAttrs(n.fontFamily, n), ...(n.fill === undefined ? { fill: "none" } : this.defs.paint(n.fill, "fill")), ...halo, style: style({ "white-space": "pre", "mix-blend-mode": blendCss(n.blend) }) }, spans);
     return [this.#clipped(t, here)];
   }
 

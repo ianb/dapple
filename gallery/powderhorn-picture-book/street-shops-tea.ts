@@ -17,7 +17,7 @@ import { SHOP_IDS, SHOP_PTS } from "./street-sim-tea.js";
 
 const INK = "#3a2b3f"; // street-art-tea's LINE
 const FONT = "'Arial Rounded MT Bold', 'Avenir Next', 'Trebuchet MS', sans-serif"; // street-art-tea's ROUND
-const OUT = { stroke: INK, weight: 1.2, join: "round" as const, cap: "round" as const };
+const OUT = { stroke: INK, strokeWidth: 1.2, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 const CARS = ["#e63946", "#2ea3db", "#f6c445", "#3fb27f", "#ffffff", "#4a4e69", "#7b61c9"];
 
 export type ShopKind = "clinic" | "fireArts" | "tacoTaxi" | "mosque" | "ramp" | "bahai";
@@ -119,20 +119,20 @@ function clinic(v: View, b: Bld): Drawing {
     shadow(v, b),
     v.path(wallsPath(ws, CLINIC_H), { fill: "#e3e6ea", ...OUT }),
     tiles.map((t, k) => t.length > 0 && v.path(t, { fill: TILES[k] ?? "#f28c28" })),
-    v.path(panelLines, { stroke: "#c3c8cf", weight: 0.35 }),
-    v.path(glass, { fill: "#4f6d86", stroke: "#2f3e4f", weight: 0.3 }),
+    v.path(panelLines, { stroke: "#c3c8cf", strokeWidth: 0.35 }),
+    v.path(glass, { fill: "#4f6d86", stroke: "#2f3e4f", strokeWidth: 0.3 }),
     cornerGlass.map((q) => [
-      v.polygon(q, { fill: "#a9dcec", stroke: "#2f3e4f", weight: 0.4 }),
-      v.clip(q, [0, 1, 2].map((k) => v.line((q[0]?.[0] ?? 0) - 2 + k * 2.6, q[0]?.[1] ?? 0, (q[0]?.[0] ?? 0) + 1.5 + k * 2.6, (q[3]?.[1] ?? 0), { stroke: "rgba(255,255,255,0.7)", weight: 0.5 }))),
+      v.polygon(q, { fill: "#a9dcec", stroke: "#2f3e4f", strokeWidth: 0.4 }),
+      v.clip(q, [0, 1, 2].map((k) => v.line((q[0]?.[0] ?? 0) - 2 + k * 2.6, q[0]?.[1] ?? 0, (q[0]?.[0] ?? 0) + 1.5 + k * 2.6, (q[3]?.[1] ?? 0), { stroke: "rgba(255,255,255,0.7)", strokeWidth: 0.5 }))),
     ]),
     // a door under the canopy
-    v.polygon(quad(main, c0 + 4.5, c0 + 8.5, 0, 3.9), { fill: "#8fc4d8", stroke: "#2f3e4f", weight: 0.35 }),
-    v.polygon(canopy, { fill: "#23262e", stroke: INK, weight: 0.5 }),
-    v.text("SOUTHSIDE", { x: (p0[0] + p1[0]) / 2, y: (p0[1] + p1[1]) / 2 + drop / 2 + 0.1 }, { size: 1.85, font: FONT, style: "bold", fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    v.polygon(quad(main, c0 + 4.5, c0 + 8.5, 0, 3.9), { fill: "#8fc4d8", stroke: "#2f3e4f", strokeWidth: 0.35 }),
+    v.polygon(canopy, { fill: "#23262e", stroke: INK, strokeWidth: 0.5 }),
+    v.text("SOUTHSIDE", { x: (p0[0] + p1[0]) / 2, y: (p0[1] + p1[1]) / 2 + drop / 2 + 0.1 }, { fontSize: 1.85, fontFamily: FONT, fontWeight: "bold", fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
     v.polygon(roof, { fill: "#c9ced6", ...OUT }),
-    v.polygon(v.offset(roof, -1.1), { stroke: "rgba(255,255,255,0.65)", weight: 0.7, fill: "transparent" }),
-    v.roundRect(rc[0] - 5, rc[1] - 3, 4.5, 3, 0.6, { fill: "#a4aab4", stroke: INK, weight: 0.4 }),
-    v.roundRect(rc[0] + 2, rc[1] + 1, 3.4, 2.4, 0.6, { fill: "#a4aab4", stroke: INK, weight: 0.4 }),
+    v.polygon(v.offset(roof, -1.1), { stroke: "rgba(255,255,255,0.65)", strokeWidth: 0.7, fill: "transparent" }),
+    v.roundRect(rc[0] - 5, rc[1] - 3, 4.5, 3, 0.6, { fill: "#a4aab4", stroke: INK, strokeWidth: 0.4 }),
+    v.roundRect(rc[0] + 2, rc[1] + 1, 3.4, 2.4, 0.6, { fill: "#a4aab4", stroke: INK, strokeWidth: 0.4 }),
   ];
 }
 
@@ -169,9 +169,9 @@ function solar(v: View, z: number): Drawing {
   for (let x = x0 + 1.6; x < x1 - 0.4; x += 1.6) grid.push(["M", x, y0], ["L", x, y1]);
   for (let y = y0 + (y1 - y0) / 3; y < y1 - 0.4; y += (y1 - y0) / 3) grid.push(["M", x0, y], ["L", x1, y]);
   return [
-    v.rect(x0, y0, x1 - x0, y1 - y0, { fill: "#2c3e6b", stroke: "#1b2540", weight: 0.35 }),
-    v.path(grid, { stroke: "rgba(170,195,235,0.7)", weight: 0.15 }),
-    v.line(x0 + 0.3, y0 + 0.3, x1 - 0.3, y0 + 0.3, { stroke: "rgba(255,255,255,0.45)", weight: 0.25 }),
+    v.rect(x0, y0, x1 - x0, y1 - y0, { fill: "#2c3e6b", stroke: "#1b2540", strokeWidth: 0.35 }),
+    v.path(grid, { stroke: "rgba(170,195,235,0.7)", strokeWidth: 0.15 }),
+    v.line(x0 + 0.3, y0 + 0.3, x1 - 0.3, y0 + 0.3, { stroke: "rgba(255,255,255,0.45)", strokeWidth: 0.25 }),
   ];
 }
 // Note: /_content/map/notes/Fire_Arts_Center.doc.card
@@ -216,7 +216,7 @@ function fireArts(v: View, b: Bld): Drawing {
       );
     } else {
       const r = 1.05;
-      mural.push(v.polygon(Array.from({ length: 6 }, (_, j): Vec2 => [cx + Math.cos((j / 6) * Math.PI * 2) * r, cy + Math.sin((j / 6) * Math.PI * 2) * r]), { fill: HEX_COLS[(k * 3 + Math.floor(hash(b.i, k, 8) * 4)) % HEX_COLS.length] ?? "#2ea3db", stroke: INK, weight: 0.25 }));
+      mural.push(v.polygon(Array.from({ length: 6 }, (_, j): Vec2 => [cx + Math.cos((j / 6) * Math.PI * 2) * r, cy + Math.sin((j / 6) * Math.PI * 2) * r]), { fill: HEX_COLS[(k * 3 + Math.floor(hash(b.i, k, 8) * 4)) % HEX_COLS.length] ?? "#2ea3db", stroke: INK, strokeWidth: 0.25 }));
     }
   }
   const hm = at(main, (ws0 + ws1) / 2, WING_H - 1.3);
@@ -225,30 +225,30 @@ function fireArts(v: View, b: Bld): Drawing {
     // the wing: white-painted brick, a lower roof
     v.clip(wingBox, [
       v.polygon(quad(main, ws0, ws1, 0, WING_H), { fill: "#f6f3ec", ...OUT }),
-      v.path(whiteBrick, { stroke: "#e0dbcf", weight: 0.25 }),
+      v.path(whiteBrick, { stroke: "#e0dbcf", strokeWidth: 0.25 }),
       mural,
       v.polygon(lift(b.ring, WING_H), { fill: "#b9b3a6", ...OUT }),
       solar(v, WING_H),
     ]),
-    v.text("HOTHOUSE", { x: hm[0], y: hm[1] }, { size: 2.1, font: FONT, style: "bold", fill: "#2b2140", align: "center", valign: "middle", overlay: true }),
-    door && v.polygon(door.q, { fill: "#2a1a14", stroke: INK, weight: 0.4 }),
+    v.text("HOTHOUSE", { x: hm[0], y: hm[1] }, { fontSize: 2.1, fontFamily: FONT, fontWeight: "bold", fill: "#2b2140", align: "center", valign: "middle", overlay: true }),
+    door && v.polygon(door.q, { fill: "#2a1a14", stroke: INK, strokeWidth: 0.4 }),
     // the brick front
     v.clip(frontBox, [
       v.polygon(quad(main, fs0, fs1, 0, FRONT_H), { fill: "#5a3628", ...OUT }),
       v.polygon(lift(b.ring, FRONT_H), { fill: "#7a5240", ...OUT }),
       solar(v, FRONT_H),
     ]),
-    v.path(brick, { stroke: "#704634", weight: 0.25 }),
-    v.polygon(parapet, { fill: "#5a3628", stroke: INK, weight: 0.6, join: "round" }),
-    v.path(steps.map(([s, z], k): PathCommand => (k === 0 ? ["M", ...at(main, s, z - 0.45)] : ["L", ...at(main, s, z - 0.45)])), { stroke: "#d8b27a", weight: 0.35 }),
+    v.path(brick, { stroke: "#704634", strokeWidth: 0.25 }),
+    v.polygon(parapet, { fill: "#5a3628", stroke: INK, strokeWidth: 0.6, strokeLinejoin: "round" }),
+    v.path(steps.map(([s, z], k): PathCommand => (k === 0 ? ["M", ...at(main, s, z - 0.45)] : ["L", ...at(main, s, z - 0.45)])), { stroke: "#d8b27a", strokeWidth: 0.35 }),
     [fs0 + 1.5, fm, fs1 - 1.5].map((s) => {
       const [dx, dy] = at(main, s, FRONT_H + (s === fm ? 2.4 : 1.2) - 0.2);
       return v.polygon([[dx, dy - 0.5], [dx + 0.5, dy], [dx, dy + 0.5], [dx - 0.5, dy]], { fill: "#e9c88f" });
     }),
-    panels.map((q) => v.polygon(q, { fill: "#3a241b", stroke: "#a77b58", weight: 0.35 })),
-    v.polygon(band, { fill: "#efe0c2", stroke: INK, weight: 0.35 }),
-    v.text("CHICAGO AVENUE", { x: bc[0], y: bc[1] - 0.68 }, { size: 1.15, font: FONT, style: "bold", fill: "#4a2a1c", align: "center", valign: "middle", overlay: true }),
-    v.text("FIRE ARTS CENTER", { x: bc[0], y: bc[1] + 0.68 }, { size: 1.15, font: FONT, style: "bold", fill: "#4a2a1c", align: "center", valign: "middle", overlay: true }),
+    panels.map((q) => v.polygon(q, { fill: "#3a241b", stroke: "#a77b58", strokeWidth: 0.35 })),
+    v.polygon(band, { fill: "#efe0c2", stroke: INK, strokeWidth: 0.35 }),
+    v.text("CHICAGO AVENUE", { x: bc[0], y: bc[1] - 0.68 }, { fontSize: 1.15, fontFamily: FONT, fontWeight: "bold", fill: "#4a2a1c", align: "center", valign: "middle", overlay: true }),
+    v.text("FIRE ARTS CENTER", { x: bc[0], y: bc[1] + 0.68 }, { fontSize: 1.15, fontFamily: FONT, fontWeight: "bold", fill: "#4a2a1c", align: "center", valign: "middle", overlay: true }),
   ];
 }
 
@@ -273,10 +273,10 @@ function tacoFront(b: Bld): Wall | null {
 function beetle(v: View, body: string, trim: string): Drawing {
   const shell: Vec2[] = [[-3.5, -0.9], [-3.4, -1.9], [-2.6, -2.8], [-1.4, -3.7], [0.4, -3.8], [1.6, -3.2], [2.6, -2.1], [3.5, -1.6], [3.6, -0.9]];
   return [
-    v.curve(shell, true, { fill: body, stroke: trim, weight: 0.35 }),
-    v.polygon([[-1.3, -3.35], [0.3, -3.4], [1.4, -2.3], [-1.9, -2.3]], { fill: "#cfeefa", stroke: trim, weight: 0.25 }),
-    v.line(-0.2, -3.4, -0.2, -2.3, { stroke: body, weight: 0.3 }),
-    [-2.1, 2.2].map((x) => v.circle(x, -0.55, 0.85, { fill: "#2b2b2b", stroke: trim, weight: 0.2 })),
+    v.curve(shell, true, { fill: body, stroke: trim, strokeWidth: 0.35 }),
+    v.polygon([[-1.3, -3.35], [0.3, -3.4], [1.4, -2.3], [-1.9, -2.3]], { fill: "#cfeefa", stroke: trim, strokeWidth: 0.25 }),
+    v.line(-0.2, -3.4, -0.2, -2.3, { stroke: body, strokeWidth: 0.3 }),
+    [-2.1, 2.2].map((x) => v.circle(x, -0.55, 0.85, { fill: "#2b2b2b", stroke: trim, strokeWidth: 0.2 })),
     [-2.1, 2.2].map((x) => v.circle(x, -0.55, 0.32, { fill: "#d8d8d8" })),
   ];
 }
@@ -298,7 +298,7 @@ function tacoFrontArt(v: View): Drawing {
   if (!f) return null;
   const letters = (text: string, z: number, fill: string): Drawing => {
     const [x, y] = at(f, f.len / 2, z);
-    return v.text(text, { x, y }, { size: 3.6, font: FONT, style: "bold", fill, align: "center", valign: "middle", halo: "rgba(255,255,255,0.9)", overlay: true });
+    return v.text(text, { x, y }, { fontSize: 3.6, fontFamily: FONT, fontWeight: "bold", fill, align: "center", valign: "middle", halo: "rgba(255,255,255,0.9)", overlay: true });
   };
   const awn: Drawing[] = [];
   const n = Math.max(3, Math.round(f.len / 1.6));
@@ -308,8 +308,8 @@ function tacoFrontArt(v: View): Drawing {
     const p = at(f, s0, TT_H);
     const q = at(f, s1, TT_H);
     const col = k % 2 === 0 ? "#fbf1d6" : "#efdfb4";
-    awn.push(v.polygon([p, q, [q[0], q[1] + 1.7], [p[0], p[1] + 1.7]], { fill: col, stroke: INK, weight: 0.3 }));
-    awn.push(v.arc((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 1.7, (s1 - s0) / 2, 0, Math.PI, { fill: col, stroke: INK, weight: 0.3 }));
+    awn.push(v.polygon([p, q, [q[0], q[1] + 1.7], [p[0], p[1] + 1.7]], { fill: col, stroke: INK, strokeWidth: 0.3 }));
+    awn.push(v.arc((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 1.7, (s1 - s0) / 2, 0, 180, { fill: col, stroke: INK, strokeWidth: 0.3 }));
   }
   const mural = at(f, f.len / 2, TT_H + 0.9);
   return [
@@ -386,15 +386,15 @@ function ramp(v: View, b: Bld): Drawing {
   return [
     shadow(v, b),
     ws.length > 0 && v.path(wallsPath(ws, RAMP_H), { fill: "#d9d6cf", ...OUT }),
-    v.path(stripes, { stroke: stripe, weight: 0.3 }),
+    v.path(stripes, { stroke: stripe, strokeWidth: 0.3 }),
     gaps.length > 0 && v.path(gaps, { fill: "#30343f" }),
-    bodies.map((c, k) => c.length > 0 && v.path(c, { fill: CARS[k] ?? "#fff", stroke: "#1d1f26", weight: 0.2 })),
-    glass.length > 0 && v.path(glass, { fill: "#7d93a8", stroke: "#1d1f26", weight: 0.15 }),
+    bodies.map((c, k) => c.length > 0 && v.path(c, { fill: CARS[k] ?? "#fff", stroke: "#1d1f26", strokeWidth: 0.2 })),
+    glass.length > 0 && v.path(glass, { fill: "#7d93a8", stroke: "#1d1f26", strokeWidth: 0.15 }),
     lamps,
-    lips.length > 0 && v.path(lips, { stroke: "#9a9890", weight: 0.3 }),
+    lips.length > 0 && v.path(lips, { stroke: "#9a9890", strokeWidth: 0.3 }),
     // the plain concrete roof inside a parapet rim, and a stair hut at the back corner
     v.polygon(roof, { fill: "#d2cfc7", ...OUT }),
-    v.polygon(v.offset(roof, -1.6), { fill: "#c2bfb7", stroke: "rgba(90,88,80,0.35)", weight: 0.4, join: "round" }),
+    v.polygon(v.offset(roof, -1.6), { fill: "#c2bfb7", stroke: "rgba(90,88,80,0.35)", strokeWidth: 0.4, strokeLinejoin: "round" }),
     roofPoles(v, roof),
     backHut(v, roof),
     t && rampTowerArt(v, t),
@@ -409,10 +409,10 @@ function rampTowerArt(v: View, t: { w: Wall; s0: number; s1: number }): Drawing 
     v.polygon([a, c, [c[0], c[1] - D], [a[0], a[1] - D]], { fill: "#b9b5ab", ...OUT }),
     v.polygon(quad(w, s0, s1, 0, TOWER_H), { fill: "#cfcabf", ...OUT }),
     // the elevator's glass shaft and the stair windows
-    v.polygon(quad(w, s0 + 0.8, s0 + 2.3, 0.4, TOWER_H - 5.6), { fill: "#8fc3d4", stroke: "#2f3e4f", weight: 0.3 }),
-    v.line(...at(w, s0 + 1.55, 0.4), ...at(w, s0 + 1.55, TOWER_H - 5.6), { stroke: "rgba(255,255,255,0.6)", weight: 0.25 }),
-    Array.from({ length: LEVELS }, (_, k) => v.polygon(quad(w, s0 + 3, s1 - 0.7, k * (RAMP_H / LEVELS) + 1.4, k * (RAMP_H / LEVELS) + 2.6), { fill: "#5d6f80", stroke: "#2f3e4f", weight: 0.25 })),
-    v.polygon(quad(w, s0 + 0.7, s0 + 2.4, 0, 2.4), { fill: "#5d6f80", stroke: INK, weight: 0.3 }),
+    v.polygon(quad(w, s0 + 0.8, s0 + 2.3, 0.4, TOWER_H - 5.6), { fill: "#8fc3d4", stroke: "#2f3e4f", strokeWidth: 0.3 }),
+    v.line(...at(w, s0 + 1.55, 0.4), ...at(w, s0 + 1.55, TOWER_H - 5.6), { stroke: "rgba(255,255,255,0.6)", strokeWidth: 0.25 }),
+    Array.from({ length: LEVELS }, (_, k) => v.polygon(quad(w, s0 + 3, s1 - 0.7, k * (RAMP_H / LEVELS) + 1.4, k * (RAMP_H / LEVELS) + 2.6), { fill: "#5d6f80", stroke: "#2f3e4f", strokeWidth: 0.25 })),
+    v.polygon(quad(w, s0 + 0.7, s0 + 2.4, 0, 2.4), { fill: "#5d6f80", stroke: INK, strokeWidth: 0.3 }),
   ];
 }
 // Light poles standing on the roof deck, about 28 px apart.
@@ -425,10 +425,10 @@ function roofPoles(v: View, roof: readonly Vec2[]): Drawing {
       if (!inPoly([x, y], v.offset(roof, -4))) continue;
       out.push(
         v.ellipse(x + 1.2, y + 0.3, 1.4, 0.5, { fill: "rgba(40,40,40,0.18)" }),
-        v.line(x, y, x, y - 6, { stroke: "#6d7280", weight: 0.5 }),
-        v.line(x - 1.2, y - 6, x + 1.2, y - 6, { stroke: "#6d7280", weight: 0.5, cap: "round" }),
-        v.circle(x - 1.2, y - 5.8, 0.4, { fill: "#f2f0e6", stroke: INK, weight: 0.15 }),
-        v.circle(x + 1.2, y - 5.8, 0.4, { fill: "#f2f0e6", stroke: INK, weight: 0.15 }),
+        v.line(x, y, x, y - 6, { stroke: "#6d7280", strokeWidth: 0.5 }),
+        v.line(x - 1.2, y - 6, x + 1.2, y - 6, { stroke: "#6d7280", strokeWidth: 0.5, strokeLinecap: "round" }),
+        v.circle(x - 1.2, y - 5.8, 0.4, { fill: "#f2f0e6", stroke: INK, strokeWidth: 0.15 }),
+        v.circle(x + 1.2, y - 5.8, 0.4, { fill: "#f2f0e6", stroke: INK, strokeWidth: 0.15 }),
       );
     }
   }
@@ -441,9 +441,9 @@ function backHut(v: View, roof: readonly Vec2[]): Drawing {
   const y = c[1] + 9;
   return [
     v.rect(x + 0.8, y + 0.6, 6, 1.4, { fill: "rgba(40,40,40,0.2)" }),
-    v.rect(x, y - 4, 6, 4.5, { fill: "#cfcabf", stroke: INK, weight: 0.6 }),
-    v.polygon([[x, y - 4], [x + 6, y - 4], [x + 6, y - 7], [x, y - 7]], { fill: "#b9b5ab", stroke: INK, weight: 0.6 }),
-    v.rect(x + 2.2, y - 2.6, 1.6, 3.1, { fill: "#5d6f80", stroke: INK, weight: 0.3 }),
+    v.rect(x, y - 4, 6, 4.5, { fill: "#cfcabf", stroke: INK, strokeWidth: 0.6 }),
+    v.polygon([[x, y - 4], [x + 6, y - 4], [x + 6, y - 7], [x, y - 7]], { fill: "#b9b5ab", stroke: INK, strokeWidth: 0.6 }),
+    v.rect(x + 2.2, y - 2.6, 1.6, 3.1, { fill: "#5d6f80", stroke: INK, strokeWidth: 0.3 }),
   ];
 }
 // The P sign standing on top of the stair tower.
@@ -453,10 +453,10 @@ function rampSign(v: View, b: Bld): Drawing {
   const [x, y] = at(t.w, (t.s0 + t.s1) / 2, TOWER_H);
   const S = 7;
   return [
-    v.line(x, y - 2, x, y - 3.5, { stroke: INK, weight: 0.8 }),
-    v.roundRect(x - S / 2, y - 3.5 - S, S, S, 1.4, { fill: "#2e86de", stroke: "#ffffff", weight: 0.7 }),
-    v.roundRect(x - S / 2, y - 3.5 - S, S, S, 1.4, { stroke: INK, weight: 0.35, fill: "transparent" }),
-    v.text("P", { x, y: y - 3.5 - S / 2 + 0.3 }, { size: 5.6, font: FONT, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    v.line(x, y - 2, x, y - 3.5, { stroke: INK, strokeWidth: 0.8 }),
+    v.roundRect(x - S / 2, y - 3.5 - S, S, S, 1.4, { fill: "#2e86de", stroke: "#ffffff", strokeWidth: 0.7 }),
+    v.roundRect(x - S / 2, y - 3.5 - S, S, S, 1.4, { stroke: INK, strokeWidth: 0.35, fill: "transparent" }),
+    v.text("P", { x, y: y - 3.5 - S / 2 + 0.3 }, { fontSize: 5.6, fontFamily: FONT, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
   ];
 }
 
@@ -472,7 +472,7 @@ function nineStar(v: View, x: number, y: number, r: number, fill: string): Drawi
     const a = (k / 18) * Math.PI * 2 - Math.PI / 2;
     const rr = k % 2 === 0 ? r : r * 0.55;
     return [x + Math.cos(a) * rr, y + Math.sin(a) * rr];
-  }), { fill, stroke: "#1f5f3a", weight: 0.12 });
+  }), { fill, stroke: "#1f5f3a", strokeWidth: 0.12 });
 }
 function georgian(v: View, b: Bld): Drawing {
   // The footprint is irregular; the house is drawn on its bounding box, a
@@ -505,7 +505,7 @@ function georgian(v: View, b: Bld): Drawing {
   const faces = eave.map((p, i) => {
     const q = eave[(i + 1) % eave.length] ?? p;
     const south = q[0] < p[0]; // a clockwise ring runs east to west along its south side
-    return v.polygon([p, q, ridge[(i + 1) % ridge.length] ?? q, ridge[i] ?? p], { fill: south ? "#6b7380" : "#56606c", stroke: INK, weight: 0.4, join: "round" });
+    return v.polygon([p, q, ridge[(i + 1) % ridge.length] ?? q, ridge[i] ?? p], { fill: south ? "#6b7380" : "#56606c", stroke: INK, strokeWidth: 0.4, strokeLinejoin: "round" });
   });
   const cols = [m - 3.9, m - 1.3, m + 1.3, m + 3.9];
   const chim = main.ux > 0 ? 1 : main.len - 2.6;
@@ -513,33 +513,33 @@ function georgian(v: View, b: Bld): Drawing {
   return [
     v.polygon(ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
     v.path(wallsPath(ws, GEO_H), { fill: BRICK, ...OUT }),
-    v.path(courses, { stroke: "#9c4431", weight: 0.2 }),
-    ws.map((w) => v.polygon(quad(w, 0, w.len, GEO_H - 0.8, GEO_H), { fill: TRIM, stroke: INK, weight: 0.3 })),
+    v.path(courses, { stroke: "#9c4431", strokeWidth: 0.2 }),
+    ws.map((w) => v.polygon(quad(w, 0, w.len, GEO_H - 0.8, GEO_H), { fill: TRIM, stroke: INK, strokeWidth: 0.3 })),
     // arched windows below, sash windows above (behind the portico too)
-    sides.map((s) => v.polygon(arch(s), { fill: "#3d5566", stroke: TRIM, weight: 0.45, join: "round" })),
+    sides.map((s) => v.polygon(arch(s), { fill: "#3d5566", stroke: TRIM, strokeWidth: 0.45, strokeLinejoin: "round" })),
     [...sides, m - 2.6, m + 2.6].map((s) => [
-      v.polygon(quad(main, s - 0.8, s + 0.8, 5.6, 8.1), { fill: "#3d5566", stroke: TRIM, weight: 0.45 }),
-      v.line(...at(main, s - 0.8, 6.85), ...at(main, s + 0.8, 6.85), { stroke: TRIM, weight: 0.25 }),
+      v.polygon(quad(main, s - 0.8, s + 0.8, 5.6, 8.1), { fill: "#3d5566", stroke: TRIM, strokeWidth: 0.45 }),
+      v.line(...at(main, s - 0.8, 6.85), ...at(main, s + 0.8, 6.85), { stroke: TRIM, strokeWidth: 0.25 }),
     ]),
     // the white door with a fanlight
-    v.polygon(quad(main, m - 1, m + 1, 0, 3.2), { fill: "#fbfaf6", stroke: INK, weight: 0.35 }),
-    v.arc(...at(main, m, 3.2), 1, Math.PI, Math.PI * 2, { fill: "#cfe3ea", stroke: INK, weight: 0.3 }),
-    v.line(...at(main, m, 0.2), ...at(main, m, 3.1), { stroke: "#d9d4c8", weight: 0.25 }),
+    v.polygon(quad(main, m - 1, m + 1, 0, 3.2), { fill: "#fbfaf6", stroke: INK, strokeWidth: 0.35 }),
+    v.arc(...at(main, m, 3.2), 1, 180, 360, { fill: "#cfe3ea", stroke: INK, strokeWidth: 0.3 }),
+    v.line(...at(main, m, 0.2), ...at(main, m, 3.1), { stroke: "#d9d4c8", strokeWidth: 0.25 }),
     faces,
-    v.polygon(ridge, { fill: "#6b7380", stroke: INK, weight: 0.4, join: "round" }),
+    v.polygon(ridge, { fill: "#6b7380", stroke: INK, strokeWidth: 0.4, strokeLinejoin: "round" }),
     // the chimney at the side
-    v.polygon(quad(main, chim, chim + 1.6, GEO_H - 1, GEO_H + 7), { fill: "#a84a35", stroke: INK, weight: 0.5 }),
-    v.polygon(quad(main, chim - 0.25, chim + 1.85, GEO_H + 7, GEO_H + 7.7), { fill: TRIM, stroke: INK, weight: 0.35 }),
+    v.polygon(quad(main, chim, chim + 1.6, GEO_H - 1, GEO_H + 7), { fill: "#a84a35", stroke: INK, strokeWidth: 0.5 }),
+    v.polygon(quad(main, chim - 0.25, chim + 1.85, GEO_H + 7, GEO_H + 7.7), { fill: TRIM, stroke: INK, strokeWidth: 0.35 }),
     // the portico: floor, columns, entablature and pediment
-    v.polygon([at(main, m - 4.7, 0.6), at(main, m + 4.7, 0.6), fwd(m + 4.7, 0.6), fwd(m - 4.7, 0.6)], { fill: "#ece8df", stroke: INK, weight: 0.3 }),
-    v.polygon(fq(m - 4.7, m + 4.7, 0, 0.6), { fill: "#d8d3c8", stroke: INK, weight: 0.3 }),
+    v.polygon([at(main, m - 4.7, 0.6), at(main, m + 4.7, 0.6), fwd(m + 4.7, 0.6), fwd(m - 4.7, 0.6)], { fill: "#ece8df", stroke: INK, strokeWidth: 0.3 }),
+    v.polygon(fq(m - 4.7, m + 4.7, 0, 0.6), { fill: "#d8d3c8", stroke: INK, strokeWidth: 0.3 }),
     cols.map((s) => [
-      v.polygon(fq(s - 0.45, s + 0.45, 0.6, 7.6), { fill: "#ffffff", stroke: INK, weight: 0.3 }),
+      v.polygon(fq(s - 0.45, s + 0.45, 0.6, 7.6), { fill: "#ffffff", stroke: INK, strokeWidth: 0.3 }),
       v.polygon(fq(s + 0.1, s + 0.45, 0.6, 7.6), { fill: "#e3ddd2" }),
-      v.polygon(fq(s - 0.65, s + 0.65, 7.2, 7.6), { fill: "#ffffff", stroke: INK, weight: 0.25 }),
+      v.polygon(fq(s - 0.65, s + 0.65, 7.2, 7.6), { fill: "#ffffff", stroke: INK, strokeWidth: 0.25 }),
     ]),
-    v.polygon(fq(m - 4.8, m + 4.8, 7.6, 8.6), { fill: TRIM, stroke: INK, weight: 0.35 }),
-    v.polygon([fwd(m - 5.1, 8.6), fwd(m + 5.1, 8.6), fwd(m, 11.4)], { fill: TRIM, stroke: INK, weight: 0.4, join: "round" }),
+    v.polygon(fq(m - 4.8, m + 4.8, 7.6, 8.6), { fill: TRIM, stroke: INK, strokeWidth: 0.35 }),
+    v.polygon([fwd(m - 5.1, 8.6), fwd(m + 5.1, 8.6), fwd(m, 11.4)], { fill: TRIM, stroke: INK, strokeWidth: 0.4, strokeLinejoin: "round" }),
     v.polygon([fwd(m - 3.8, 8.95), fwd(m + 3.8, 8.95), fwd(m, 10.85)], { fill: "#ebe6db" }),
     nineStar(v, ...fwd(m, 9.65), 0.62, "#2e9e5b"),
     // steps down to the walk, and low shrubs along the front
@@ -547,11 +547,11 @@ function georgian(v: View, b: Bld): Drawing {
       const hw = 2.2 + k * 0.45;
       const [x0, y] = fwd(m - hw, 0, F + 0.55 * (k + 1));
       const [x1] = fwd(m + hw, 0, F + 0.55 * (k + 1));
-      return v.polygon([[x0, y - (0.6 - k * 0.2)], [x1, y - (0.6 - k * 0.2)], [x1, y], [x0, y]], { fill: k % 2 === 0 ? "#d8d3c8" : "#e8e4dc", stroke: INK, weight: 0.25 });
+      return v.polygon([[x0, y - (0.6 - k * 0.2)], [x1, y - (0.6 - k * 0.2)], [x1, y], [x0, y]], { fill: k % 2 === 0 ? "#d8d3c8" : "#e8e4dc", stroke: INK, strokeWidth: 0.25 });
     }),
     shrubs.map((s) => {
       const [x, y] = fwd(s, 0, 0.9);
-      return v.ellipse(x, y - 0.5, 1.15, 0.85, { fill: "#4f9e3a", stroke: INK, weight: 0.3 });
+      return v.ellipse(x, y - 0.5, 1.15, 0.85, { fill: "#4f9e3a", stroke: INK, strokeWidth: 0.3 });
     }),
   ];
 }
@@ -589,7 +589,7 @@ function crescent(v: View, r: number, fill: string): Drawing {
     const a = Math.PI * 0.12 + ((14 - k) / 14) * Math.PI * 0.76;
     return [-Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.6 - r * 0.12];
   });
-  return v.polygon([...outer, ...inner], { fill, stroke: "#8a6414", weight: 0.2, join: "round" });
+  return v.polygon([...outer, ...inner], { fill, stroke: "#8a6414", strokeWidth: 0.2, strokeLinejoin: "round" });
 }
 
 export function shopDecor(v: View, b: Bld): Drawing {
@@ -609,13 +609,13 @@ export function shopDecor(v: View, b: Bld): Drawing {
       const base = corner[1] - b.h;
       const mh = 15;
       return [
-        v.path(trim, { stroke: gold, weight: 0.7 }),
-        v.polygon(lift(b.ring, b.h).map(([x, y]): Vec2 => [x, y]), { stroke: "rgba(236,196,90,0.85)", weight: 0.6, fill: "transparent", join: "round" }),
-        v.rect(mx - 1.2, base - mh, 2.4, mh + 1.5, { fill: "#f5ecda", stroke: INK, weight: 0.6 }),
-        [0.35, 0.7].map((t) => v.rect(mx - 1.4, base - mh * t - 0.4, 2.8, 0.8, { fill: gold, stroke: INK, weight: 0.3 })),
+        v.path(trim, { stroke: gold, strokeWidth: 0.7 }),
+        v.polygon(lift(b.ring, b.h).map(([x, y]): Vec2 => [x, y]), { stroke: "rgba(236,196,90,0.85)", strokeWidth: 0.6, fill: "transparent", strokeLinejoin: "round" }),
+        v.rect(mx - 1.2, base - mh, 2.4, mh + 1.5, { fill: "#f5ecda", stroke: INK, strokeWidth: 0.6 }),
+        [0.35, 0.7].map((t) => v.rect(mx - 1.4, base - mh * t - 0.4, 2.8, 0.8, { fill: gold, stroke: INK, strokeWidth: 0.3 })),
         v.rect(mx - 0.35, base - mh * 0.5 - 2, 0.7, 1.4, { fill: "#6b4f2a" }),
-        v.polygon([[mx - 1.1, base - mh], [mx, base - mh - 2.6], [mx + 1.1, base - mh]], { fill: gold, stroke: INK, weight: 0.4, join: "round" }),
-        v.line(mx, base - mh - 2.6, mx, base - mh - 3.6, { stroke: "#8a6414", weight: 0.35 }),
+        v.polygon([[mx - 1.1, base - mh], [mx, base - mh - 2.6], [mx + 1.1, base - mh]], { fill: gold, stroke: INK, strokeWidth: 0.4, strokeLinejoin: "round" }),
+        v.line(mx, base - mh - 2.6, mx, base - mh - 3.6, { stroke: "#8a6414", strokeWidth: 0.35 }),
         v.at({ translate: [mx, base - mh - 4.4] }, crescent(v, 1.25, "#f2c14e")),
       ];
     }
@@ -692,23 +692,23 @@ function truckBody(v: View, x: number, y: number, look: TruckLook): Drawing {
   return [
     v.ellipse(x + 1, y + 0.3, TRUCK_W * 0.6, 1.4, { fill: "rgba(30,40,30,0.3)" }),
     // body, the cab at the west end
-    v.roundRect(l + 3.2, top, TRUCK_W - 3.2, TRUCK_H - 0.8, 1.2, { fill: look.body, stroke: INK, weight: 0.6 }),
-    v.path([["M", l + 3.4, y - 0.8], ["L", l, y - 0.8], ["L", l, top + 3.6], ["L", l + 1.2, top + 2], ["L", l + 3.4, top + 2], ["Z"]], { fill: look.cab, stroke: INK, weight: 0.6, join: "round" }),
-    v.polygon([[l + 0.5, top + 3.6], [l + 1.4, top + 2.5], [l + 2.9, top + 2.5], [l + 2.9, top + 3.8]], { fill: "#cfeefa", stroke: INK, weight: 0.3 }),
+    v.roundRect(l + 3.2, top, TRUCK_W - 3.2, TRUCK_H - 0.8, 1.2, { fill: look.body, stroke: INK, strokeWidth: 0.6 }),
+    v.path([["M", l + 3.4, y - 0.8], ["L", l, y - 0.8], ["L", l, top + 3.6], ["L", l + 1.2, top + 2], ["L", l + 3.4, top + 2], ["Z"]], { fill: look.cab, stroke: INK, strokeWidth: 0.6, strokeLinejoin: "round" }),
+    v.polygon([[l + 0.5, top + 3.6], [l + 1.4, top + 2.5], [l + 2.9, top + 2.5], [l + 2.9, top + 3.8]], { fill: "#cfeefa", stroke: INK, strokeWidth: 0.3 }),
     // a magenta stripe and painted stars
     v.rect(l + 3.2, y - 2.6, TRUCK_W - 3.2, 0.9, { fill: look.stripe }),
     [0, 1, 2].map((k) => v.circle(l + 5 + k * 3.6, y - 1.5, 0.35, { fill: "#ffd23f" })),
     // the serving window with a striped awning
-    v.rect(l + 5.2, top + 1.8, 6.4, 2.6, { fill: "#fff6d8", stroke: INK, weight: 0.35 }),
-    [0, 1, 2, 3].map((k) => v.polygon([[l + 5 + k * 1.7, top + 1.6], [l + 6.7 + k * 1.7, top + 1.6], [l + 7 + k * 1.7, top + 2.6], [l + 5.3 + k * 1.7, top + 2.6]], { fill: k % 2 === 0 ? "#e63946" : "#ffffff", stroke: INK, weight: 0.2 })),
-    v.rect(l + 5.2, top + 4.4, 6.4, 0.5, { fill: "#c58b4a", stroke: INK, weight: 0.2 }),
+    v.rect(l + 5.2, top + 1.8, 6.4, 2.6, { fill: "#fff6d8", stroke: INK, strokeWidth: 0.35 }),
+    [0, 1, 2, 3].map((k) => v.polygon([[l + 5 + k * 1.7, top + 1.6], [l + 6.7 + k * 1.7, top + 1.6], [l + 7 + k * 1.7, top + 2.6], [l + 5.3 + k * 1.7, top + 2.6]], { fill: k % 2 === 0 ? "#e63946" : "#ffffff", stroke: INK, strokeWidth: 0.2 })),
+    v.rect(l + 5.2, top + 4.4, 6.4, 0.5, { fill: "#c58b4a", stroke: INK, strokeWidth: 0.2 }),
     // a menu board
-    v.rect(r - 2.2, top + 1.8, 1.6, 2.4, { fill: "#2b2140", stroke: INK, weight: 0.2 }),
-    [0, 1, 2].map((k) => v.line(r - 2, top + 2.3 + k * 0.6, r - 0.8, top + 2.3 + k * 0.6, { stroke: "#ffffff", weight: 0.15 })),
+    v.rect(r - 2.2, top + 1.8, 1.6, 2.4, { fill: "#2b2140", stroke: INK, strokeWidth: 0.2 }),
+    [0, 1, 2].map((k) => v.line(r - 2, top + 2.3 + k * 0.6, r - 0.8, top + 2.3 + k * 0.6, { stroke: "#ffffff", strokeWidth: 0.15 })),
     // string lights along the roof
-    v.path([["M", l + 3.2, top + 0.2], ["L", r, top + 0.2]], { stroke: "#4a3f45", weight: 0.2 }),
+    v.path([["M", l + 3.2, top + 0.2], ["L", r, top + 0.2]], { stroke: "#4a3f45", strokeWidth: 0.2 }),
     Array.from({ length: 6 }, (_, k) => v.circle(l + 4 + k * 1.9, top + 0.5, 0.35, { fill: lights[k % lights.length] ?? "#ffd23f" })),
-    [l + 2.4, r - 2.6].map((wx) => [v.circle(wx, y - 0.5, 1, { fill: "#2b2b2b", stroke: INK, weight: 0.3 }), v.circle(wx, y - 0.5, 0.4, { fill: "#d8d8d8" })]),
+    [l + 2.4, r - 2.6].map((wx) => [v.circle(wx, y - 0.5, 1, { fill: "#2b2b2b", stroke: INK, strokeWidth: 0.3 }), v.circle(wx, y - 0.5, 0.4, { fill: "#d8d8d8" })]),
   ];
 }
 
@@ -725,7 +725,7 @@ function taxiBeetle(v: View): Drawing {
     beetle(v, "#ffd400", INK),
     v.rect(-3.1, -1.75, 6.24, 0.84, { fill: "#ffffff" }),
     checks,
-    v.roundRect(-1.1, -4.6, 2, 0.85, 0.3, { fill: "#fff7b0", stroke: INK, weight: 0.25 }),
+    v.roundRect(-1.1, -4.6, 2, 0.85, 0.3, { fill: "#fff7b0", stroke: INK, strokeWidth: 0.25 }),
   ]);
 }
 
@@ -776,9 +776,9 @@ function midtownNight(v: View): Drawing {
   const b = BLDS.find((x) => x.sp === "midtown");
   if (!b) return null;
   const { mx, topY } = midtownTower(b);
-  const o = { size: MIDTOWN_SIGN.size, font: MIDTOWN_SIGN.font, align: "center" as const, valign: "baseline" as const, overlay: true };
+  const o = { fontSize: MIDTOWN_SIGN.fontSize, fontFamily: MIDTOWN_SIGN.fontFamily, align: "center" as const, valign: "baseline" as const, overlay: true };
   const w = v.textWidth(MIDTOWN_SIGN.text, o);
-  const cy = topY - 2 - MIDTOWN_SIGN.size * 0.35;
+  const cy = topY - 2 - MIDTOWN_SIGN.fontSize * 0.35;
   const fx = mx + 2; // the flag: pole top at (fx, fy), 8 x 4.4 px
   const fy = topY - 12;
   const beam = (sx: number, sy: number): Drawing => v.polygon([[sx - 0.4, sy], [fx - 0.5, fy - 1.2], [fx + 8.6, fy + 5.2], [sx + 0.4, sy]], {
@@ -809,8 +809,8 @@ export function shopNight(v: View): Drawing {
       glow(v, corner[0], corner[1], 22, "255,80,200", 0.75),
       glow(v, tilesMid[0], tilesMid[1], 30, "150,80,255", 0.55),
       glow(v, can[0], can[1] + 3, 16, "60,235,255", 0.8),
-      v.path([["M", ...at(clw, clw.len - 21, 4.6)], ["L", ...at(clw, clw.len - 8, 4.6)]], { stroke: "rgba(120,245,255,0.95)", weight: 0.6 }),
-      v.path([["M", ...at(clw, 0, CLINIC_H - 0.4)], ["L", ...at(clw, clw.len, CLINIC_H - 0.4)]], { stroke: "rgba(255,110,220,0.9)", weight: 0.5 }),
+      v.path([["M", ...at(clw, clw.len - 21, 4.6)], ["L", ...at(clw, clw.len - 8, 4.6)]], { stroke: "rgba(120,245,255,0.95)", strokeWidth: 0.6 }),
+      v.path([["M", ...at(clw, 0, CLINIC_H - 0.4)], ["L", ...at(clw, clw.len, CLINIC_H - 0.4)]], { stroke: "rgba(255,110,220,0.9)", strokeWidth: 0.5 }),
     );
   }
   // the ramps' open levels, lit from inside

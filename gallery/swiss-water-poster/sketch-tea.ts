@@ -56,8 +56,8 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
   void p;
   // the stretches below all end by 0.8
   const t = model.t * 0.8;
-  const T = (s: string, x: number, y: number, size: number, o: { style?: "normal" | "bold"; fill?: string; w?: number; align?: "left" | "center" | "right"; valign?: "top" | "baseline"; lineHeight?: number; a?: number } = {}) =>
-    (o.a ?? 1) < 0.01 ? null : v.text(s, o.w ? { x, y, w: o.w } : { x, y }, { size, font: FONT, style: o.style ?? "normal", fill: alpha(o.fill ?? INK, o.a ?? 1), overlay: (o.a ?? 1) < 1, align: o.align ?? "left", valign: o.valign ?? "baseline", lineHeight: o.lineHeight ?? 1.25 });
+  const T = (s: string, x: number, y: number, size: number, o: { fontWeight?: number | "bold"; fill?: string; w?: number; align?: "left" | "center" | "right"; valign?: "top" | "baseline"; lineHeight?: number; a?: number } = {}) =>
+    (o.a ?? 1) < 0.01 ? null : v.text(s, o.w ? { x, y, w: o.w } : { x, y }, { fontSize: size, fontFamily: FONT, fontWeight: o.fontWeight ?? 400, fill: alpha(o.fill ?? INK, o.a ?? 1), overlay: (o.a ?? 1) < 1, align: o.align ?? "left", valign: o.valign ?? "baseline", lineHeight: o.lineHeight ?? 1.25 });
   // the flows shrink into the air: each arc's center, base and radius go to the air's speck
   const fl = seg(t, 0, 0.55), flowA = 1 - seg(t, 0, 0.25), storeA = seg(t, 0.45, 0.8);
   // the ring stays, small, as a circle round the air's speck
@@ -65,7 +65,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
     const rr = lerp(r, end, fl), x = lerp(cx, AIR.x, fl), y = lerp(BASE, AIR.y, fl), w = lerp(flow * K, 1.5, fl);
     if (rr < 1.5) return null;
     if (end && fl > 0.999) color = BLUE;
-    return v.arc(x, y, rr, top ? Math.PI : 0, top ? 2 * Math.PI : Math.PI, { stroke: color, weight: Math.min(w, rr * 2), cap: "butt" });
+    return v.arc(x, y, rr, top ? 180 : 0, top ? 2 * 180 : 180, { stroke: color, strokeWidth: Math.min(w, rr * 2), strokeLinecap: "butt" });
   };
   // the sea: a ruled block that grows from the strip below the waterline into its square
   const sg = seg(t, 0.15, 0.7);
@@ -75,18 +75,18 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
   const gl = seg(t, 0.25, 0.75), gs = side(GROUND.vol), is = side(ICE.vol) * seg(t, 0.4, 0.8);
   const land = { x: lerp(COAST, GROUND.x, gl), y: lerp(BASE, FLOOR - gs, gl), w: lerp(M + span(6) - COAST, gs, gl), h: lerp(6, gs, gl) };
   const ringA = 1 - seg(t, 0, 0.15);
-  v.control("view", { x: colX(4), y: 470, w: span(1), h: 30, size: 15 });
+  v.control("view", { x: colX(4), y: 470, w: span(1), h: 30, fontSize: 15 });
   return [
     v.background(PAPER),
     // title block
-    T("Water", M - 8, 262, 252, { style: "bold" }),
-    T("goes round.", M, 352, 60, { style: "bold", fill: BLUE, a: 1 - seg(t, 0.1, 0.35) }),
-    T("stays put.", M, 352, 60, { style: "bold", fill: BLUE, a: seg(t, 0.35, 0.6) }),
+    T("Water", M - 8, 262, 252, { fontWeight: "bold" }),
+    T("goes round.", M, 352, 60, { fontWeight: "bold", fill: BLUE, a: 1 - seg(t, 0.1, 0.35) }),
+    T("stays put.", M, 352, 60, { fontWeight: "bold", fill: BLUE, a: seg(t, 0.35, 0.6) }),
     T("Every year about 486 000 km³ of water evaporates from the sea and the land. All of it falls again as rain or snow. Most of it never leaves the place it rose from.", colX(4), 318, 17, { w: span(2), lineHeight: 1.35, valign: "top", a: 1 - seg(t, 0.05, 0.3) }),
     T("Almost all of it sits in the sea. The air holds only 13 000 km³ at a time, about nine days of rain, yet all 486 000 km³ a year pass through it.", colX(4), 318, 17, { w: span(2), lineHeight: 1.35, valign: "top", a: seg(t, 0.3, 0.6) }),
     sea,
     v.rect(land.x, land.y, land.w, land.h, { fill: INK }),
-    is > 1 ? v.rect(ICE.x + (side(ICE.vol) - is) / 2, FLOOR - is, is, is, { stroke: BLUE, weight: 2 }) : null,
+    is > 1 ? v.rect(ICE.x + (side(ICE.vol) - is) / 2, FLOOR - is, is, is, { stroke: BLUE, strokeWidth: 2 }) : null,
     // the flows
     arc(seaLoop.x, seaLoop.r, SEA_LOOP, true, BLUE),
     arc(landLoop.x, landLoop.r, LAND_LOOP, true, INK),
@@ -94,25 +94,25 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
     arc(COAST, R, BACK, false, INK, 14),
     // which way the ring turns: down onto the land, up out of the ground into the sea
     ringA > 0.01 ? [
-      v.triangle(COAST + R - 13, BASE - 30, COAST + R + 13, BASE - 30, COAST + R, BASE - 6, { fill: alpha(BLUE, ringA) }),
-      v.triangle(COAST - R - 13, BASE + 30, COAST - R + 13, BASE + 30, COAST - R, BASE + 8, { fill: alpha(INK, ringA) }),
+      v.polygon([[COAST + R - 13, BASE - 30], [COAST + R + 13, BASE - 30], [COAST + R, BASE - 6]], { fill: alpha(BLUE, ringA) }),
+      v.polygon([[COAST - R - 13, BASE + 30], [COAST - R + 13, BASE + 30], [COAST - R, BASE + 8]], { fill: alpha(INK, ringA) }),
     ] : null,
     // the numbers on the flows
-    T("373", seaLoop.x, BASE - 26, 46, { style: "bold", fill: BLUE, align: "center", a: flowA }),
-    T("73", landLoop.x, BASE - 18, 32, { style: "bold", align: "center", a: flowA }),
-    T("40", COAST, BASE - R - 28, 46, { style: "bold", fill: BLUE, align: "center", a: flowA }),
-    T("40", COAST + 170, BASE + R - 70, 46, { style: "bold", align: "center", a: flowA }),
+    T("373", seaLoop.x, BASE - 26, 46, { fontWeight: "bold", fill: BLUE, align: "center", a: flowA }),
+    T("73", landLoop.x, BASE - 18, 32, { fontWeight: "bold", align: "center", a: flowA }),
+    T("40", COAST, BASE - R - 28, 46, { fontWeight: "bold", fill: BLUE, align: "center", a: flowA }),
+    T("40", COAST + 170, BASE + R - 70, 46, { fontWeight: "bold", align: "center", a: flowA }),
     // the captions, in the outer columns
     T("40 is carried inland by the wind.", colX(0), BASE - R - 34, 15, { w: COL, valign: "top", lineHeight: 1.3, a: flowA }),
     T("373 rises from the sea and falls back into it.", colX(0), BASE - 300, 15, { w: COL, valign: "top", lineHeight: 1.3, a: flowA }),
     T("73 rises from soil, lakes and leaves, and falls on land again.", colX(5), BASE - 300, 15, { w: COL, valign: "top", lineHeight: 1.3, a: flowA }),
     T("40 goes back to the sea by river and under the ground.", colX(5), BASE + 230, 15, { w: COL, valign: "top", lineHeight: 1.3, a: flowA }),
     // the stores' labels
-    T("1 338 000", M, SEA_SQ.y - 18, 46, { style: "bold", fill: BLUE, a: storeA }),
+    T("1 338 000", M, SEA_SQ.y - 18, 46, { fontWeight: "bold", fill: BLUE, a: storeA }),
     T("in the sea", M + 230, SEA_SQ.y - 18, 15, { a: storeA }),
-    T("23 400", GROUND.x, FLOOR - gs - 30, 15, { style: "bold", a: storeA }),
+    T("23 400", GROUND.x, FLOOR - gs - 30, 15, { fontWeight: "bold", a: storeA }),
     T("ground", GROUND.x, FLOOR - gs - 12, 13, { a: storeA }),
-    T("24 100", ICE.x, FLOOR - side(ICE.vol) - 30, 15, { style: "bold", fill: BLUE, a: storeA }),
+    T("24 100", ICE.x, FLOOR - side(ICE.vol) - 30, 15, { fontWeight: "bold", fill: BLUE, a: storeA }),
     T("ice, snow", ICE.x, FLOOR - side(ICE.vol) - 12, 13, { a: storeA }),
     T("Each square's area is the water it holds, in thousands of km³.", colX(5), 836, 13, { w: COL, valign: "top", lineHeight: 1.35, a: storeA }),
     SMALL.map((it) => {
@@ -124,11 +124,11 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
     }),
     // footer: three columns of facts on the grid
     v.rect(M, 1268, span(6), 2, { fill: INK }),
-    T("Where the water is", colX(0), 1294, 13, { style: "bold", valign: "top" }),
+    T("Where the water is", colX(0), 1294, 13, { fontWeight: "bold", valign: "top" }),
     T("Sea 96.5 %\nIce and snow 1.7 %\nUnder the ground 1.7 %\nLakes, rivers, air 0.1 %", colX(0), 1314, 13, { w: span(2), valign: "top", lineHeight: 1.35 }),
-    T("How long a drop stays", colX(2), 1294, 13, { style: "bold", valign: "top" }),
+    T("How long a drop stays", colX(2), 1294, 13, { fontWeight: "bold", valign: "top" }),
     T("In the air 9 days\nIn a river a few months\nIn the sea 3 000 years", colX(2), 1314, 13, { w: span(2), valign: "top", lineHeight: 1.35 }),
-    T("Figures", colX(4), 1294, 13, { style: "bold", valign: "top" }),
+    T("Figures", colX(4), 1294, 13, { fontWeight: "bold", valign: "top" }),
     T("Thousands of km³ a year, rounded. Flows after Trenberth et al. 2007; stores after Shiklomanov 1993.", colX(4), 1314, 13, { w: span(2), valign: "top", lineHeight: 1.35 }),
   ];
 }

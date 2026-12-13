@@ -5,8 +5,8 @@
 // join, a cap per end, each convex), each point kept as an anchor on the
 // outline plus an offset `hw·u`, so the vertex shader can widen a stroke
 // thinner than a device pixel (the minimum drawn width) about the outline.
-// The anchors come from making the pieces twice, at the weight and at twice
-// the weight with half the flattening scale (round joins and caps get the
+// The anchors come from making the pieces twice, at the stroke width and at twice
+// the stroke width with half the flattening scale (round joins and caps get the
 // same number of points): R₁ = P + hw·u, R₂ = P + 2hw·u.
 import { polylines } from "../scene/geometry/flatten.js";
 import { ringArea } from "../scene/geometry/ring.js";
@@ -135,7 +135,7 @@ export function fillTris(g: Geom, a: { m: Mat; scale: number }): Tris[] | null |
 export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale: number }]): Tris[] | undefined {
   const polys = polylines(g, a.scale);
   const one = plainStrokeRings(polys, { style: a.style, scale: a.scale });
-  const two = plainStrokeRings(polys, { style: { ...a.style, weight: a.style.weight * 2 }, scale: a.scale / 2 });
+  const two = plainStrokeRings(polys, { style: { ...a.style, strokeWidth: a.style.strokeWidth * 2 }, scale: a.scale / 2 });
   const same = one.length === two.length && one.every((r, i) => r.length === two[i]?.length);
   const out: Tris[] = [];
   const m = a.m;

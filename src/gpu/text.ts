@@ -4,6 +4,7 @@
 // the cell, rasterized at the rotation (to `TURN_STEP`), lands on whole device
 // pixels, so the glyph is copied unresampled; under skew or a mirror it is
 // resampled bilinearly.
+import { fontPrefix } from "../core/text/measure.js";
 import type { Mat, TextLine, TextNode, TextRunSpan } from "../scene/nodes.js";
 import type { GlyphCache } from "./glyphs.js";
 import { TURN_STEP } from "./glyphs.js";
@@ -26,7 +27,7 @@ export function lineQuads(n: TextNode, a: { line: TextLine; halo: boolean; matri
   const turn = aligned ? Math.round(Math.atan2(m[1], m[0]) / TURN_STEP) * TURN_STEP : 0;
   // A runs text takes each glyph's size, style and baseline move from its run.
   const runOf = (i: number): TextRunSpan | undefined => n.runs?.find((r) => i >= r.from && i < r.to);
-  const fontOf = (run: TextRunSpan | undefined): string => `${run?.style ?? n.style} ${Math.round((run?.size ?? n.size) * s * 64) / 64}px ${n.family}`;
+  const fontOf = (run: TextRunSpan | undefined): string => `${fontPrefix(run ?? n)} ${Math.round((run ?? n).fontSize * s * 64) / 64}px ${n.fontFamily}`;
   const halo = a.halo && n.halo !== undefined ? n.halo.width * s : 0;
   // Device → texels of the cell, relative to the pen: s · M⁻¹ (linear).
   const k = s / (m[0] * m[3] - m[1] * m[2]);

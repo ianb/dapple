@@ -1,4 +1,5 @@
 // 2D affine matrices in Canvas2D order, `[a, b, c, d, e, f]`.
+import { radians } from "../core/angles.js";
 import type { Vec2 } from "../core/paint.js";
 import type { AtOptions } from "../core/tea.js";
 import type { Mat } from "./nodes.js";
@@ -77,11 +78,11 @@ export function matrixOf(at: AtOptions): Mat {
   const pivot = at.pivot;
   if (pivot !== undefined) m = mul(m, [1, 0, 0, 1, pivot[0], pivot[1]]);
   if (at.rotate !== undefined) {
-    const c = Math.cos(at.rotate);
-    const s = Math.sin(at.rotate);
+    const c = Math.cos(radians(at.rotate));
+    const s = Math.sin(radians(at.rotate));
     m = mul(m, [c, s, -s, c, 0, 0]);
   }
-  if (at.skew !== undefined) m = mul(m, [1, Math.tan(at.skew[1]), Math.tan(at.skew[0]), 1, 0, 0]);
+  if (at.skew !== undefined) m = mul(m, [1, Math.tan(radians(at.skew[1])), Math.tan(radians(at.skew[0])), 1, 0, 0]);
   if (at.scale !== undefined) {
     const [sx, sy] = typeof at.scale === "number" ? [at.scale, at.scale] : at.scale;
     m = mul(m, [sx, 0, 0, sy, 0, 0]);
@@ -110,11 +111,11 @@ export function axisScales(m: Mat, where: string): { readonly x: number; readonl
   throw new UnsupportedCallError({ call: `${where} effects under a rotated non-uniform scale or a skew`, detail: "effects follow axis-aligned scales and rotations with a uniform scale only" });
 }
 
-/** The two radii of `blur: [x, y]` are equal, so it is a round blur. */
+/** The two standard deviations of `blur: [x, y]` are equal, so it is a round blur. */
 export const roundBlur = (blur: number | readonly [number, number]): number | undefined => (typeof blur === "number" ? blur : blur[0] === blur[1] ? blur[0] : undefined);
 
 /**
- * Device pixels per unit along each device axis for a blur with two radii, and whether the effect's axes lie across
+ * Device pixels per unit along each device axis for a blur with two standard deviations, and whether the effect's axes lie across
  * the device's (a quarter turn). Only an axis-aligned transform or a quarter turn has one; the test is relative to
  * the transform's own scale with no floor, so the recorder (canvas units) and lowering (device pixels) agree.
  */
@@ -125,5 +126,5 @@ export function axisMap(m: Mat, where: string): { readonly x: number; readonly y
   const q = 1e-9 * (c * c + d * d);
   if (b * b <= p && c * c <= q) return { x: Math.abs(a), y: Math.abs(d), swapped: false };
   if (a * a <= p && d * d <= q) return { x: Math.abs(c), y: Math.abs(b), swapped: true };
-  throw new UnsupportedCallError({ call: `${where} blur: [x, y] with two radii under a turn or skew`, detail: "a blur with two radii follows axis-aligned transforms and quarter turns only" });
+  throw new UnsupportedCallError({ call: `${where} blur: [x, y] with two standard deviations under a turn or skew`, detail: "a blur with two standard deviations follows axis-aligned transforms and quarter turns only" });
 }

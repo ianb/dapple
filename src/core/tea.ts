@@ -19,7 +19,7 @@ export interface ControlBox {
   w: number;
   h?: number;
   /** The input's text size in logical pixels (default 14). */
-  size?: number;
+  fontSize?: number;
   /** The input's text alignment (default left). */
   align?: "left" | "center" | "right";
   /** Bold input text. */
@@ -37,7 +37,6 @@ export type { Instrument } from "./sound/instruments.js";
 export type { SampleName } from "./sound/library/catalog.js";
 export type { ScaleName } from "./sound/notes.js";
 
-export type { TextStyle } from "./paint.js";
 /** Pointer shapes for `cursor`. */
 export type CursorKind = "default" | "pointer" | "grab" | "grabbing" | "crosshair" | "move" | "text" | "not-allowed";
 
@@ -339,7 +338,7 @@ export interface View {
   /** An ellipse with radii `rx` (across) and `ry` (down) around (x, y). */
   ellipse(x: number, y: number, rx: number, ry: number, style: Style): DrawingNode;
   line(x1: number, y1: number, x2: number, y2: number, style: Style): DrawingNode;
-  triangle(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, style: Style): DrawingNode;
+  /** Clockwise from startAngle to endAngle, in degrees from +x. */
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number, style: Style): DrawingNode;
   /** Closed polygon through `points`. */
   polygon(points: readonly Vec2[], style: Style): DrawingNode;
@@ -356,12 +355,13 @@ export interface View {
   /** Build a linear-gradient handle usable anywhere a `Paint` is accepted. */
   linearGradient(x1: number, y1: number, x2: number, y2: number, stops: readonly ColorStop[]): LinearGradient;
   /** Build a concentric radial-gradient handle (center→radius) usable as a `Paint`. */
-  radialGradient(x: number, y: number, radius: number, stops: readonly ColorStop[]): RadialGradient;
+  radialGradient(x: number, y: number, r: number, stops: readonly ColorStop[]): RadialGradient;
   /** A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`. */
-  ellipseGradient(x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]): RadialGradient;
+  radialGradient(x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]): RadialGradient;
   /**
    * Write text at a point (`{x, y}`) or in a box (`{x, y, w, h}`: wrap, align,
-   * valign, fit). Options left out take the defaults: size 12, sans-serif,
+   * valign, fit). With `w`, `x` is the left edge. Otherwise `align` anchors
+   * the text at `x`. Options left out take the defaults: fontSize 12, sans-serif,
    * black, left, top. To place a label by its size, measure it first with
    * `textBounds` or `textWidth`.
    */

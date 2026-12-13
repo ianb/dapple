@@ -205,7 +205,7 @@ function water(cx: Ctx): Drawing {
   const ripples = Array.from({ length: 10 }, (_, k) => {
     const u = (hash(k, 4) + cx.t * 8) % 1;
     const c: P = [10 + hash(k, 5) * 280, 6 + hash(k, 6) * 112];
-    return u < 0.6 ? v.ellipse(c[0], c[1], 1 + u * 7, 0.6 + u * 3, { stroke: gray(0.9, 0.9 - u), weight: 1 }) : [];
+    return u < 0.6 ? v.ellipse(c[0], c[1], 1 + u * 7, 0.6 + u * 3, { stroke: gray(0.9, 0.9 - u), strokeWidth: 1 }) : [];
   });
   return mat(cx, "water", 0.06, [
     v.rect(0, 0, WALL_X, SHORE, { fill: gray(0.56) }),
@@ -225,7 +225,7 @@ function boats(cx: Ctx): Drawing {
     mat(cx, "hull", 0.04, still(v, "hulls", () => both.map(([x, y, w, h]) => [
       v.polygon(hullShape(x, y, w, h), { fill: gray(0.45) }),
       v.polygon(hullShape(x, y, w, h * 0.35), { fill: gray(0.62) }),
-      v.line(x, y + h - 2, x + w + 2, y + h - 2, { stroke: gray(0.2), weight: 2 }),
+      v.line(x, y + h - 2, x + w + 2, y + h - 2, { stroke: gray(0.2), strokeWidth: 2 }),
     ]))),
     mat(cx, "cabin", 0.05, still(v, "cabins", () => both.map(([x, y, w]) => [
       v.rect(x, y - 2, w - 36, 16, { fill: gray(0.55) }),
@@ -242,8 +242,8 @@ function quay(cx: Ctx): Drawing {
   const area = box(0, SHORE, WALL_X, PROM - SHORE);
   const stones = still(v, "quay", () => {
     const seams: Drawing[] = [];
-    for (let y = SHORE + 5; y < PROM; y += 4) seams.push(v.line(0, y, WALL_X, y, { stroke: gray(0.3, 0.35), weight: 1 }));
-    for (let y = SHORE + 5, r = 0; y < PROM; y += 4, r++) for (let x = (r % 2) * 3; x < WALL_X; x += 6) seams.push(v.line(x, y, x, y + 4, { stroke: gray(0.3, 0.25), weight: 1 }));
+    for (let y = SHORE + 5; y < PROM; y += 4) seams.push(v.line(0, y, WALL_X, y, { stroke: gray(0.3, 0.35), strokeWidth: 1 }));
+    for (let y = SHORE + 5, r = 0; y < PROM; y += 4, r++) for (let x = (r % 2) * 3; x < WALL_X; x += 6) seams.push(v.line(x, y, x, y + 4, { stroke: gray(0.3, 0.25), strokeWidth: 1 }));
     return [v.rect(0, SHORE, WALL_X, PROM - SHORE, { fill: gray(0.6) }), v.rect(0, SHORE, WALL_X, 3, { fill: gray(0.85) }), seams];
   });
   const ws = walkers(cx).filter((w) => w.y < PROM && w.x < WALL_X);
@@ -290,9 +290,9 @@ function puddles(cx: Ctx): Drawing {
     return [
       v.ellipse(x, y, rx, ry, { fill: gray(0.44) }),
       v.ellipse(x - rx * 0.3, y - 1, rx * 0.4, 0.8, { fill: gray(0.68) }),
-      u < 0.7 ? v.ellipse(x + rx * 0.2, y, 1 + u * rx * 0.6, 0.5 + u * rx * 0.22, { stroke: gray(0.95, 1 - u), weight: 1 }) : [],
+      u < 0.7 ? v.ellipse(x + rx * 0.2, y, 1 + u * rx * 0.6, 0.5 + u * rx * 0.22, { stroke: gray(0.95, 1 - u), strokeWidth: 1 }) : [],
       // A step in the puddle: a ring that spreads across it, and a few drops thrown up.
-      v.clip(ellipsePts(x, y, rx + 0.5, ry + 0.5), hits.map(({ p, age }) => [v.ellipse(p[0], p[1], 1 + age * 0.85, 0.5 + age * 0.34, { stroke: gray(1, Math.max(0, 1 - age / 16)), weight: 1.2 }), age > 3 ? v.ellipse(p[0], p[1], age * 0.45, age * 0.18, { stroke: gray(0.4, Math.max(0, 0.8 - age / 16)), weight: 1 }) : []])),
+      v.clip(ellipsePts(x, y, rx + 0.5, ry + 0.5), hits.map(({ p, age }) => [v.ellipse(p[0], p[1], 1 + age * 0.85, 0.5 + age * 0.34, { stroke: gray(1, Math.max(0, 1 - age / 16)), strokeWidth: 1.2 }), age > 3 ? v.ellipse(p[0], p[1], age * 0.45, age * 0.18, { stroke: gray(0.4, Math.max(0, 0.8 - age / 16)), strokeWidth: 1 }) : []])),
       hits.filter(({ age }) => age < 4).map(({ p, age }) => [-1.2, -0.4, 0.5, 1.3].map((a) => v.circle(p[0] + a * age * 1.3, p[1] - age * (4 - age) * 0.9, 0.7, { fill: gray(1) }))),
     ];
   }), WATER_WAVE);
@@ -396,7 +396,7 @@ function person(cx: Ctx, w: Walker): Drawing {
   const foot = (k: number): P => (side ? [x + k * 0.8, y + w.dy * k * swing * 0.7] : [x + w.dx * k * swing * reach, y + (k > 0 ? 0.3 : -0.3)]);
   const legs = mat(cx, w.legs ?? "charcoal", 0.0, [1, -1].map((k) => {
     const f = foot(k);
-    return [v.line(x + (side ? k * 0.7 : 0), hipY, f[0], f[1], { stroke: gray(k > 0 ? 0.55 : 0.35), weight: 1.15 }), v.ellipse(f[0] + w.dx * 0.4, f[1], 0.8, 0.45, { fill: gray(0.2) })];
+    return [v.line(x + (side ? k * 0.7 : 0), hipY, f[0], f[1], { stroke: gray(k > 0 ? 0.55 : 0.35), strokeWidth: 1.15 }), v.ellipse(f[0] + w.dx * 0.4, f[1], 0.8, 0.45, { fill: gray(0.2) })];
   }));
   const coatPts: P[] = [[x - 1.6, y - 9.2 + bob], [x + 1.6, y - 9.2 + bob], [x + 2.1, hipY + 0.6], [x - 2.1, hipY + 0.6]];
   const holding = w.umbrella !== null;
@@ -406,7 +406,7 @@ function person(cx: Ctx, w: Walker): Drawing {
   const coat = mat(cx, w.coat, 0.04, [
     v.polygon(coatPts, { fill: gray(0.5) }),
     v.polygon([[x - 1.6, y - 9.2 + bob], [x - 0.2, y - 9.2 + bob], [x - 0.6, hipY + 0.6], [x - 2.1, hipY + 0.6]], { fill: gray(0.66) }),
-    arms.map((h, i) => v.line(x + (i === 0 ? -1.4 : 1.4) * (side ? 1 : 0.4), y - 8.4 + bob, h[0], h[1], { stroke: gray(i === 0 ? 0.62 : 0.42), weight: 1.1 })),
+    arms.map((h, i) => v.line(x + (i === 0 ? -1.4 : 1.4) * (side ? 1 : 0.4), y - 8.4 + bob, h[0], h[1], { stroke: gray(i === 0 ? 0.62 : 0.42), strokeWidth: 1.1 })),
     w.hood ? v.circle(x - w.dx * 0.3, y - 10.8 + bob, 1.85, { fill: gray(0.45) }) : [],
   ]);
   const head = w.hood
@@ -417,7 +417,7 @@ function person(cx: Ctx, w: Walker): Drawing {
       ];
   const umb = w.umbrella
     ? [
-        mat(cx, "charcoal", 0.0, [v.line(umbHand[0], umbHand[1], x + w.dx * 0.6, y - 13 + bob, { stroke: gray(0.3), weight: 0.8 })]),
+        mat(cx, "charcoal", 0.0, [v.line(umbHand[0], umbHand[1], x + w.dx * 0.6, y - 13 + bob, { stroke: gray(0.3), strokeWidth: 0.8 })]),
         mat(cx, w.umbrella, 0.0, [
           v.ellipse(x + w.dx * 0.6, y - 14 + bob, 5.6, 3.3, { fill: gray(0.45) }),
           v.ellipse(x + w.dx * 0.6 - 1, y - 14.9 + bob, 3.6, 1.9, { fill: gray(0.64) }),
@@ -436,13 +436,13 @@ function dog(cx: Ctx, w: Walker, hand: P): Drawing {
   const by = w.y - 1.8 - Math.abs(Math.sin(s)) * 0.4;
   const neck: P = [bx + w.dx * 2, by - 1];
   return [
-    mat(cx, "charcoal", 0.0, [v.curve([hand, [(hand[0] + neck[0]) / 2, (hand[1] + neck[1]) / 2 + 1.2], neck], false, { stroke: gray(0.3), weight: 0.7 })]),
+    mat(cx, "charcoal", 0.0, [v.curve([hand, [(hand[0] + neck[0]) / 2, (hand[1] + neck[1]) / 2 + 1.2], neck], false, { stroke: gray(0.3), strokeWidth: 0.7 })]),
     mat(cx, "camel", 0.02, [
-      [-1, 1].map((k) => [0, 1].map((j) => v.line(bx + k * 1.3, by + 0.6, bx + k * 1.3 + w.dx * Math.sin(s + j * Math.PI) * 0.9, w.y, { stroke: gray(0.4), weight: 0.8 }))),
+      [-1, 1].map((k) => [0, 1].map((j) => v.line(bx + k * 1.3, by + 0.6, bx + k * 1.3 + w.dx * Math.sin(s + j * Math.PI) * 0.9, w.y, { stroke: gray(0.4), strokeWidth: 0.8 }))),
       v.ellipse(bx, by, 2.2, 1.15, { fill: gray(0.55) }),
       v.ellipse(bx - 0.4, by - 0.4, 1.4, 0.5, { fill: gray(0.72) }),
       v.circle(bx + w.dx * 2.3, by - 1.1, 1, { fill: gray(0.6) }),
-      v.line(bx - w.dx * 2, by - 0.4, bx - w.dx * 3, by - 1.6 + Math.sin(s * 2) * 0.5, { stroke: gray(0.5), weight: 0.8 }),
+      v.line(bx - w.dx * 2, by - 0.4, bx - w.dx * 3, by - 1.6 + Math.sin(s * 2) * 0.5, { stroke: gray(0.5), strokeWidth: 0.8 }),
     ]),
   ];
 }
@@ -453,7 +453,7 @@ function gull(cx: Ctx): Drawing {
   const x = -10 + cx.t * (WALL_X + 20);
   const y = 52 + Math.sin(cx.t * TAU * 2) * 5;
   const flap = Math.sin(cx.t * TAU * 24) * 2.2;
-  return mat(cx, "steel", 0.0, [v.curve([[x - 5, y - flap], [x - 2, y], [x, y + 0.6], [x + 2, y], [x + 5, y - flap]], false, { stroke: gray(0.92), weight: 1.2 })]);
+  return mat(cx, "steel", 0.0, [v.curve([[x - 5, y - flap], [x - 2, y], [x, y + 0.6], [x + 2, y], [x + 5, y - flap]], false, { stroke: gray(0.92), strokeWidth: 1.2 })]);
 }
 
 // Rain: solid one-pixel streaks in the lightest steel step; splashes are a pixel or two.
@@ -465,7 +465,7 @@ function rain(cx: Ctx): Drawing {
     const len = near ? 7 : 4;
     const y = ((hash(k, 22) + cx.t * (near ? 14 : 10)) % 1) * (H + 20) - 10;
     const x = hash(k, 21) * (W + 40) - (y + 10) * 0.16;
-    out.push(v.line(x, y, x - len * 0.16, y + len, { stroke: near ? "rgba(235,242,240,0.5)" : "rgba(225,235,235,0.3)", weight: 1 }));
+    out.push(v.line(x, y, x - len * 0.16, y + len, { stroke: near ? "rgba(235,242,240,0.5)" : "rgba(225,235,235,0.3)", strokeWidth: 1 }));
   }
   return out;
 }

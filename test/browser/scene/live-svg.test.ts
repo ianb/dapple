@@ -50,11 +50,11 @@ test("a picture is built once and kept; a frame that moves its placement changes
 test("the body follows added, replaced and removed drawings", async () => {
   const { svg, frame } = await live();
   frame((v) => [v.rect(0, 0, 10, 10, { fill: "#f00" }), v.circle(50, 50, 5, { fill: "#00f" })]);
-  frame((v) => [v.circle(5, 5, 5, { fill: "#f00" }), v.circle(50, 50, 5, { fill: "#00f" }), v.text("hi", { x: 1, y: 1 }, { size: 10 })]);
+  frame((v) => [v.circle(5, 5, 5, { fill: "#f00" }), v.circle(50, 50, 5, { fill: "#00f" }), v.text("hi", { x: 1, y: 1 }, { fontSize: 10 })]);
   // The first layer's first child is the definitions.
   const body = (): string[] => [...(svg.layers[0]?.children ?? [])].slice(1).map((e) => e.tagName.toLowerCase());
   assert.deepEqual(body(), ["ellipse", "ellipse", "text"]);
-  frame((v) => [v.text("ho", { x: 1, y: 1 }, { size: 10 })]);
+  frame((v) => [v.text("ho", { x: 1, y: 1 }, { fontSize: 10 })]);
   assert.deepEqual(body(), ["text"]);
   assert.equal(svg.layers[0]?.lastElementChild?.textContent, "ho");
 });
@@ -152,7 +152,7 @@ test("a list where something blends is not split: a blend reads only its own <sv
 test("a pan moves the layers inside the camera by CSS, and the DOM's camera follows when it holds still", async () => {
   const { svg, frame } = await live();
   svg.setBox(200, 160);
-  const cam = (...[v, x, carX]: [View, number, number]): Drawing => [v.rect(0, 0, 100, 80, { fill: "#fff" }), v.at({ matrix: [1, 0, 0, 1, x, 0] }, [map(v, carX)]), v.text("UI", { x: 2, y: 2 }, { size: 8 })];
+  const cam = (...[v, x, carX]: [View, number, number]): Drawing => [v.rect(0, 0, 100, 80, { fill: "#fff" }), v.at({ matrix: [1, 0, 0, 1, x, 0] }, [map(v, carX)]), v.text("UI", { x: 2, y: 2 }, { fontSize: 8 })];
   for (let i = 0; i < 6; i++) frame((v) => cam(v, 0, 10 + i));
   const camera = (l: SVGSVGElement): string | null => [...l.children].find((c) => c.tagName.toLowerCase() === "g")?.getAttribute("transform") ?? null;
   const moving = (): SVGSVGElement[] => svg.layers.filter((l) => camera(l) !== null);

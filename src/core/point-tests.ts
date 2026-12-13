@@ -86,12 +86,12 @@ function toSegment(...[p, a, b]: [Vec2, Vec2, Vec2]): number {
   return Math.hypot(p[0] - (a[0] + d[0] * u), p[1] - (a[1] + d[1] * u));
 }
 
-/** Whether `p` is within `weight / 2` of the line through `points` (closed: back to the first), so its ends are round. */
-export function onStroke(p: Vec2, line: { readonly points: readonly Vec2[]; readonly weight: number; readonly closed?: boolean }): boolean {
-  const { points, weight } = line;
+/** Whether `p` is within `strokeWidth / 2` of the line through `points` (closed: back to the first), so its ends are round. */
+export function onStroke(p: Vec2, line: { readonly points: readonly Vec2[]; readonly strokeWidth: number; readonly closed?: boolean }): boolean {
+  const { points, strokeWidth } = line;
   const first = points[0];
   if (first === undefined) return false;
-  const reach = weight / 2;
+  const reach = strokeWidth / 2;
   if (points.length === 1) return toSegment(p, first, first) <= reach;
   const last = line.closed === true ? points.length : points.length - 1;
   for (let i = 0; i < last; i++) {

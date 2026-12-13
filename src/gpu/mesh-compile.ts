@@ -275,7 +275,7 @@ function left(nodes: readonly SceneNode[]): Extract<Cmd, { k: "left" }> {
   return { k: "left", nodes, box: ink === null ? undefined : pad(ink, grow) };
 }
 
-const textSizes = (nodes: readonly SceneNode[]): number[] => nodes.flatMap((n) => (n.kind === "text" ? [n.size + (n.halo?.width ?? 0)] : n.kind === "at" || n.kind === "clip" || n.kind === "group" ? textSizes(n.children).map((s) => s * (n.kind === "at" ? maxScale(n.matrix) : 1)) : []));
+const textSizes = (nodes: readonly SceneNode[]): number[] => nodes.flatMap((n) => (n.kind === "text" ? [n.fontSize + (n.halo?.width ?? 0)] : n.kind === "at" || n.kind === "clip" || n.kind === "group" ? textSizes(n.children).map((s) => s * (n.kind === "at" ? maxScale(n.matrix) : 1)) : []));
 
 /** One chunk's nodes at `step`: triangles, paints and commands in paint order. */
 export function compileChunk(...[nodes, a]: [readonly SceneNode[], CompileOptions]): Chunk {
@@ -355,7 +355,7 @@ function shape(...[n, a]: [ShapeNode, { b: Builder; ctx: Ctx }]): void {
   const { b, ctx } = a;
   const s = n.style;
   const scale = b.step * maxScale(ctx.m);
-  const stroke = s.weight > 0 ? s.stroke : undefined;
+  const stroke = s.strokeWidth > 0 ? s.stroke : undefined;
   const outline = stroke !== undefined ? strokeTris(n.geom, { style: s, m: ctx.m, scale }) : [];
   const tris = s.fill === undefined ? null : fillTris(n.geom, { m: ctx.m, scale });
   if (tris === undefined || outline === undefined) {
@@ -370,6 +370,6 @@ function shape(...[n, a]: [ShapeNode, { b: Builder; ctx: Ctx }]): void {
   }
   if (stroke === undefined) return;
   // The half-width in list units (the minimum drawn width's fade at anchors, where a piece has no offset).
-  const paint = b.paintOf(stroke, { m: ctx.m, hw: (s.weight / 2) * Math.sqrt(Math.abs(det(ctx.m))) });
+  const paint = b.paintOf(stroke, { m: ctx.m, hw: (s.strokeWidth / 2) * Math.sqrt(Math.abs(det(ctx.m))) });
   if (paint !== undefined) b.shape(outline, paint);
 }

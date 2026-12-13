@@ -51,7 +51,7 @@ export interface Gesture {
 /** People are drawn this many times their local units, before depth. */
 export const PERSON_SCALE = 2.25;
 
-const OUTLINE = (a = 0.75): { stroke: string; weight: number; join: "round" } => ({ stroke: ok(INK, a), weight: 0.42, join: "round" });
+const OUTLINE = (a = 0.75): { stroke: string; strokeWidth: number; strokeLinejoin: "round" } => ({ stroke: ok(INK, a), strokeWidth: 0.42, strokeLinejoin: "round" });
 
 function litFill(v: View, c: Lch, x0: number, x1: number): ReturnType<View["linearGradient"]> {
   return v.linearGradient(x0, 0, x1, 0, [[0, ok(shift(c, 0.09))], [0.5, ok(c)], [1, ok(shift(c, -0.1, 0.01))]]);
@@ -114,7 +114,7 @@ function personBody(v: View, a: { look: Look; f: Facing; g: Gesture; s: number }
         const fx = k * 1.3 + (sideOn ? k * swing * 2 * side : 0);
         const fy = sideOn ? 0 : k * swing * 0.6;
         return [
-          v.line(k * 1.3, -6, fx, fy - 0.6, { stroke: ok(look.pants), weight: 2, cap: "round" }),
+          v.line(k * 1.3, -6, fx, fy - 0.6, { stroke: ok(look.pants), strokeWidth: 2, strokeLinecap: "round" }),
           v.ellipse(fx + (sideOn ? side * 0.6 : 0), fy - 0.2, 1.3, 0.7, { fill: ok([0.25, 0.03, 40]) }),
         ];
       });
@@ -122,7 +122,7 @@ function personBody(v: View, a: { look: Look; f: Facing; g: Gesture; s: number }
     const hx = k * handX + (sideOn ? -swing * k * side * 1.8 : 0);
     const hy = handY + (sideOn ? 0 : swing * k * 0.8);
     return [
-      v.curve([[k * 2.9, -11.2], [k * (3.6 + up), -9.5 - up * 3], [hx, hy]], false, { stroke: ok(shift(look.shirt, -0.04)), weight: 1.6, cap: "round" }),
+      v.curve([[k * 2.9, -11.2], [k * (3.6 + up), -9.5 - up * 3], [hx, hy]], false, { stroke: ok(shift(look.shirt, -0.04)), strokeWidth: 1.6, strokeLinecap: "round" }),
       v.circle(hx, hy, 0.85, { fill: ok(look.skin) }),
     ];
   };
@@ -135,39 +135,39 @@ function personBody(v: View, a: { look: Look; f: Facing; g: Gesture; s: number }
       arm(-side),
       v.path(coatPath(look.skirt === true ? 1.2 : 0.4, -12.4, hem), { fill: litFill(v, look.shirt, -4, 4), ...OUTLINE() }),
       // A fold down the coat.
-      v.line(0.4, -11.5, 0.8, hem + 0.6, { stroke: ok(shift(look.shirt, -0.12), 0.5), weight: 0.4 }),
+      v.line(0.4, -11.5, 0.8, hem + 0.6, { stroke: ok(shift(look.shirt, -0.12), 0.5), strokeWidth: 0.4 }),
       look.apron === true && v.path("M-2.4 -10.5 L2.4 -10.5 L2.8 -4.6 L-2.8 -4.6 Z", { fill: ok([0.97, 0.01, 90]), ...OUTLINE(0.5) }),
-      look.bag !== undefined && [v.line(-side * 2, -11.6, side * 3.4, -7.4, { stroke: ok(shift(look.bag, -0.1)), weight: 0.5 }), v.ellipse(side * 3.8, -6.8, 1.7, 1.9, { fill: litFill(v, look.bag, side * 3.8 - 2, side * 3.8 + 2), ...OUTLINE(0.6) })],
+      look.bag !== undefined && [v.line(-side * 2, -11.6, side * 3.4, -7.4, { stroke: ok(shift(look.bag, -0.1)), strokeWidth: 0.5 }), v.ellipse(side * 3.8, -6.8, 1.7, 1.9, { fill: litFill(v, look.bag, side * 3.8 - 2, side * 3.8 + 2), ...OUTLINE(0.6) })],
       head(v, look, { facingAway, side }),
       look.scarf !== undefined && [
         v.path("M-2.8 -12.9 Q0 -11.3 2.8 -12.9 L2.6 -11.6 Q0 -10.2 -2.6 -11.6 Z", { fill: ok(look.scarf), ...OUTLINE(0.6) }),
         // Its tail streams behind a walk and hangs when standing.
-        v.curve([[side * 1.4, -12], [-side * (1.4 + (a.f.moving ? 2.4 : 0.2)), -10.2 + swing * 0.3], [-side * (1.6 + (a.f.moving ? 4.6 : 0.4)), -7.6 - swing * 0.8]], false, { stroke: ok(look.scarf), weight: 1.4, cap: "round" }),
+        v.curve([[side * 1.4, -12], [-side * (1.4 + (a.f.moving ? 2.4 : 0.2)), -10.2 + swing * 0.3], [-side * (1.6 + (a.f.moving ? 4.6 : 0.4)), -7.6 - swing * 0.8]], false, { stroke: ok(look.scarf), strokeWidth: 1.4, strokeLinecap: "round" }),
       ],
       arm(side),
-      g.holding === "map" && [v.path("M-3.4 -10.4 L0 -9.6 L3.4 -10.4 L3.2 -6.6 L0 -6 L-3.2 -6.6 Z", { fill: ok([0.94, 0.05, 95]), ...OUTLINE(0.5) }), v.line(-1.8, -8.4, 1.6, -8, { stroke: ok([0.6, 0.12, 25]), weight: 0.4 })],
+      g.holding === "map" && [v.path("M-3.4 -10.4 L0 -9.6 L3.4 -10.4 L3.2 -6.6 L0 -6 L-3.2 -6.6 Z", { fill: ok([0.94, 0.05, 95]), ...OUTLINE(0.5) }), v.line(-1.8, -8.4, 1.6, -8, { stroke: ok([0.6, 0.12, 25]), strokeWidth: 0.4 })],
       g.holding === "basket" && [
         v.ellipse(side * 4, -7.4, 3.2, 1.9, { fill: litFill(v, [0.62, 0.08, 70], side * 4 - 3, side * 4 + 3), ...OUTLINE(0.6) }),
         [0, 1, 2].map((k) => v.circle(side * 4 + (k - 1) * 1.5, -8.2, 1.05, { fill: ok(ORANGE) })),
-        v.path([["M", side * 4 - 2.6, -7.8], ["Q", side * 4, -12, side * 4 + 2.6, -7.8]], { stroke: ok([0.45, 0.07, 60]), weight: 0.5 }),
+        v.path([["M", side * 4 - 2.6, -7.8], ["Q", side * 4, -12, side * 4 + 2.6, -7.8]], { stroke: ok([0.45, 0.07, 60]), strokeWidth: 0.5 }),
       ],
       g.holding === "flowers" && [
-        v.line(side * 3.6, -8, side * 4.6, -13, { stroke: ok([0.5, 0.12, 140]), weight: 0.6 }),
-        v.line(side * 3.6, -8, side * 3.2, -13.4, { stroke: ok([0.5, 0.12, 140]), weight: 0.6 }),
+        v.line(side * 3.6, -8, side * 4.6, -13, { stroke: ok([0.5, 0.12, 140]), strokeWidth: 0.6 }),
+        v.line(side * 3.6, -8, side * 3.2, -13.4, { stroke: ok([0.5, 0.12, 140]), strokeWidth: 0.6 }),
         v.path([["M", side * 2.6, -10], ["L", side * 5.4, -10], ["L", side * 4, -7], ["Z"]], { fill: ok([0.95, 0.03, 90]), ...OUTLINE(0.5) }),
         [[4.6, -13.4, 340], [3.2, -13.8, 95], [4, -12.4, 25], [5.2, -12.4, 300]].map(([fx, fy, hue]) => v.circle(side * (fx ?? 0), fy ?? 0, 0.95, { fill: ok([0.72, 0.18, hue ?? 0]) })),
       ],
       g.holding === "present" && [
         v.rect(-2.6, -10.6, 5.2, 4.2, { fill: litFill(v, [0.6, 0.18, 25], -3, 3), ...OUTLINE(0.6) }),
-        v.line(0, -10.6, 0, -6.4, { stroke: ok([0.88, 0.14, 95]), weight: 0.8 }),
-        v.line(-2.6, -8.5, 2.6, -8.5, { stroke: ok([0.88, 0.14, 95]), weight: 0.8 }),
+        v.line(0, -10.6, 0, -6.4, { stroke: ok([0.88, 0.14, 95]), strokeWidth: 0.8 }),
+        v.line(-2.6, -8.5, 2.6, -8.5, { stroke: ok([0.88, 0.14, 95]), strokeWidth: 0.8 }),
         v.ellipse(-0.8, -11.1, 0.9, 0.6, { fill: ok([0.88, 0.14, 95]) }),
         v.ellipse(0.8, -11.1, 0.9, 0.6, { fill: ok([0.88, 0.14, 95]) }),
       ],
       g.holding === "fish" && v.path([["M", side * 1.5, -8.5], ["Q", side * 4.5, -10, side * 7.5, -8.4], ["L", side * 9, -9.6], ["L", side * 9, -7.2], ["L", side * 7.5, -8.4], ["Q", side * 4.5, -6.8, side * 1.5, -8.5], ["Z"]], { fill: litFill(v, [0.72, 0.05, 220], -9, 9), ...OUTLINE(0.6) }),
-      g.holding === "net" && [v.line(side * 4.4, -8, side * 7, -22, { stroke: ok([0.5, 0.08, 60]), weight: 0.6 }), v.ellipse(side * 7.4, -23.5, 2.2, 1.6, { stroke: ok(INK, 0.6), weight: 0.4, fill: ok([0.95, 0.02, 90], 0.4) })],
-      look.stick === true && v.line(side * 4.6, -8, side * 5.6, 0, { stroke: ok([0.4, 0.07, 55]), weight: 0.7, cap: "round" }),
-      g.holding === "cone" && [v.triangle(side * 3.6, -8.6, side * 5.2, -8.6, side * 4.4, -5.6, { fill: ok([0.78, 0.1, 75]), ...OUTLINE(0.5) }), v.circle(side * 4.4, -9.4, 1.2, { fill: ok([0.85, 0.1, 350]), ...OUTLINE(0.5) })],
+      g.holding === "net" && [v.line(side * 4.4, -8, side * 7, -22, { stroke: ok([0.5, 0.08, 60]), strokeWidth: 0.6 }), v.ellipse(side * 7.4, -23.5, 2.2, 1.6, { stroke: ok(INK, 0.6), strokeWidth: 0.4, fill: ok([0.95, 0.02, 90], 0.4) })],
+      look.stick === true && v.line(side * 4.6, -8, side * 5.6, 0, { stroke: ok([0.4, 0.07, 55]), strokeWidth: 0.7, strokeLinecap: "round" }),
+      g.holding === "cone" && [v.polygon([[side * 3.6, -8.6], [side * 5.2, -8.6], [side * 4.4, -5.6]], { fill: ok([0.78, 0.1, 75]), ...OUTLINE(0.5) }), v.circle(side * 4.4, -9.4, 1.2, { fill: ok([0.85, 0.1, 350]), ...OUTLINE(0.5) })],
       g.holding === "apple" && v.circle(side * 4.4, -8, 1.1, { fill: ok([0.6, 0.2, 25]), ...OUTLINE(0.5) }),
       g.holding === "tray" && [v.ellipse(side * 3, -17.6 + 7, 4, 1.2, { fill: ok([0.8, 0.02, 250]), ...OUTLINE(0.5) }), v.rect(side * 3 - 1.6, -12.2, 1.2, 1.6, { fill: ok([0.95, 0.02, 90]) }), v.rect(side * 3 + 0.6, -12, 1.2, 1.4, { fill: ok([0.5, 0.1, 55]) })],
     ]),
@@ -194,7 +194,7 @@ function head(v: View, look: Look, f: { facingAway: boolean; side: number }): Dr
         ? v.ellipse(0, -15, 2.75, 2.85, { fill: hairC })
         : v.path([["M", -2.8, -14.6], ["Q", -3, -17.9, 0, -17.8], ["Q", 3, -17.9, 2.8, -14.6], ["Q", 1.8 * -f.side, -16.6, -2.8, -14.6], ["Z"]], { fill: hairC }),
     look.hairStyle === "bun" && v.circle(0, -18, 1.2, { fill: hairC }),
-    look.glasses === true && !back && [v.circle(f.side * 0.5 - 0.95, -14.8, 0.75, { stroke: ok(INK, 0.8), weight: 0.25 }), v.circle(f.side * 0.5 + 0.95, -14.8, 0.75, { stroke: ok(INK, 0.8), weight: 0.25 })],
+    look.glasses === true && !back && [v.circle(f.side * 0.5 - 0.95, -14.8, 0.75, { stroke: ok(INK, 0.8), strokeWidth: 0.25 }), v.circle(f.side * 0.5 + 0.95, -14.8, 0.75, { stroke: ok(INK, 0.8), strokeWidth: 0.25 })],
     hat(v, look),
   ];
 }
@@ -227,8 +227,8 @@ export function dog(v: View, p: Pose, sausage: boolean, frame: number): Drawing 
   return v.at({ translate: [p.x, p.y], scale: s }, [
     v.ellipse(0, 0.6, 7, 1.8, { fill: ok([0.25, 0.04, 260], 0.3) }),
     v.at({ translate: [0, -Math.abs(run) * 1.2], scale: [flip, 1] }, [
-      v.curve([[-5.5, -5], [-8, -7 - run], [-9, -9 - run * 2]], false, { stroke: ok(fur), weight: 1.3, cap: "round" }),
-      [-3.5, 3].map((lx, i) => v.line(lx, -4, lx + (i === 0 ? run : -run) * 2, 0, { stroke: ok(dark), weight: 1.4, cap: "round" })),
+      v.curve([[-5.5, -5], [-8, -7 - run], [-9, -9 - run * 2]], false, { stroke: ok(fur), strokeWidth: 1.3, strokeLinecap: "round" }),
+      [-3.5, 3].map((lx, i) => v.line(lx, -4, lx + (i === 0 ? run : -run) * 2, 0, { stroke: ok(dark), strokeWidth: 1.4, strokeLinecap: "round" })),
       v.ellipse(0, -5, 6, 3, { fill: litFill(v, fur, -6, 6), ...OUTLINE(0.6) }),
       v.ellipse(1, -6.5, 2.6, 1.4, { fill: ok(dark, 0.5) }),
       v.ellipse(6.4, -7.4, 2.6, 2.3, { fill: litFill(v, fur, 4, 9), ...OUTLINE(0.6) }),
@@ -236,7 +236,7 @@ export function dog(v: View, p: Pose, sausage: boolean, frame: number): Drawing 
       v.circle(9.6, -7, 0.5, { fill: ok(INK) }),
       v.ellipse(5.2, -8.4, 1, 1.8, { fill: ok(dark) }),
       v.circle(7, -8, 0.35, { fill: ok(INK) }),
-      sausage && v.curve([[8.8, -6.2], [10.5, -7], [12.5, -5.8], [14, -6.6]], false, { stroke: ok([0.55, 0.15, 25]), weight: 1.8, cap: "round" }),
+      sausage && v.curve([[8.8, -6.2], [10.5, -7], [12.5, -5.8], [14, -6.6]], false, { stroke: ok([0.55, 0.15, 25]), strokeWidth: 1.8, strokeLinecap: "round" }),
     ]),
   ]);
 }
@@ -256,32 +256,32 @@ export function cat(v: View, p: Pose, frame: number, o: { fish?: boolean; asleep
           // Curled up asleep, nose under the tail.
           v.ellipse(0, -2.2, 4.8, 2.6, { fill: litFill(v, CAT_GRAY, -5, 5), ...OUTLINE(0.6) }),
           v.circle(3.2, -2.6, 1.8, { fill: gray, ...OUTLINE(0.5) }),
-          v.triangle(2.4, -3.8, 3, -5.6, 3.8, -4.2, { fill: gray }),
-          v.curve([[-4.4, -1.4], [-1, 0.6], [3, -0.6]], false, { stroke: ok([0.5, 0.012, 260]), weight: 1.2, cap: "round" }),
+          v.polygon([[2.4, -3.8], [3, -5.6], [3.8, -4.2]], { fill: gray }),
+          v.curve([[-4.4, -1.4], [-1, 0.6], [3, -0.6]], false, { stroke: ok([0.5, 0.012, 260]), strokeWidth: 1.2, strokeLinecap: "round" }),
           v.circle(1.8, -0.4, 0.8, { fill: white }),
-          v.text("z", { x: 5 + Math.sin(frame / 30) * 1.5, y: -9 - ((frame / 3) % 6) }, { size: 3.5, fill: ok(INK, 0.6), overlay: true }),
+          v.text("z", { x: 5 + Math.sin(frame / 30) * 1.5, y: -9 - ((frame / 3) % 6) }, { fontSize: 3.5, fill: ok(INK, 0.6), overlay: true }),
         ]
       : v.at({ scale: [flip, 1] }, p.moving
       ? [
-          v.curve([[-4.5, -3.5], [-7.5, -6], [-8, -9]], false, { stroke: gray, weight: 1.2, cap: "round" }),
-          [-3, 2.8].map((lx, i) => [v.line(lx, -2.5, lx + (i === 0 ? step : -step), 0, { stroke: gray, weight: 1.1, cap: "round" }), v.circle(lx + (i === 0 ? step : -step), -0.2, 0.7, { fill: white })]),
+          v.curve([[-4.5, -3.5], [-7.5, -6], [-8, -9]], false, { stroke: gray, strokeWidth: 1.2, strokeLinecap: "round" }),
+          [-3, 2.8].map((lx, i) => [v.line(lx, -2.5, lx + (i === 0 ? step : -step), 0, { stroke: gray, strokeWidth: 1.1, strokeLinecap: "round" }), v.circle(lx + (i === 0 ? step : -step), -0.2, 0.7, { fill: white })]),
           v.ellipse(0, -3.4, 4.6, 2, { fill: litFill(v, CAT_GRAY, -5, 5), ...OUTLINE(0.6) }),
           v.circle(4.6, -4.8, 2, { fill: gray, ...OUTLINE(0.6) }),
-          v.triangle(3.4, -6, 4.2, -8.2, 5.2, -6.4, { fill: gray }),
-          v.triangle(5, -6.4, 6.4, -8, 6.4, -5.6, { fill: gray }),
+          v.polygon([[3.4, -6], [4.2, -8.2], [5.2, -6.4]], { fill: gray }),
+          v.polygon([[5, -6.4], [6.4, -8], [6.4, -5.6]], { fill: gray }),
           v.circle(5.6, -5, 0.3, { fill: ok([0.7, 0.15, 130]) }),
           o.fish === true && v.path("M6 -3.6 Q8 -4.4 10 -3.4 L11 -4.4 L11 -2.4 L10 -3.4 Q8 -2.4 6 -3.6 Z", { fill: ok([0.75, 0.05, 220]), ...OUTLINE(0.5) }),
         ]
       : [
           // Sitting upright, tail round its white paws.
-          v.curve([[-1.6, -0.2], [-4.6, -1], [-3.2, 1.2], [1.8, 1.2]], false, { stroke: gray, weight: 1.2, cap: "round" }),
+          v.curve([[-1.6, -0.2], [-4.6, -1], [-3.2, 1.2], [1.8, 1.2]], false, { stroke: gray, strokeWidth: 1.2, strokeLinecap: "round" }),
           v.path("M-2.6 0 Q-3.6 -6 -0.4 -7 Q3 -6 2.6 0 Z", { fill: litFill(v, CAT_GRAY, -3, 3), ...OUTLINE(0.6) }),
           v.ellipse(0, -2.4, 1.2, 2, { fill: white }),
           v.circle(-0.9, 0, 0.8, { fill: white }),
           v.circle(0.9, 0, 0.8, { fill: white }),
           v.circle(0, -8, 2.1, { fill: gray, ...OUTLINE(0.6) }),
-          v.triangle(-1.9, -9, -1.4, -11.2, -0.2, -9.8, { fill: gray }),
-          v.triangle(0.2, -9.8, 1.4, -11.2, 1.9, -9, { fill: gray }),
+          v.polygon([[-1.9, -9], [-1.4, -11.2], [-0.2, -9.8]], { fill: gray }),
+          v.polygon([[0.2, -9.8], [1.4, -11.2], [1.9, -9]], { fill: gray }),
           v.circle(-0.7, -8.2, 0.3, { fill: ok([0.7, 0.15, 130]) }),
           v.circle(0.7, -8.2, 0.3, { fill: ok([0.7, 0.15, 130]) }),
           o.fish === true && v.path("M-1 -6.6 Q1 -7.4 3 -6.4 L4 -7.4 L4 -5.4 L3 -6.4 Q1 -5.4 -1 -6.6 Z", { fill: ok([0.75, 0.05, 220]), ...OUTLINE(0.5) }),
@@ -308,11 +308,11 @@ export function pigeon(v: View, at: Vec2, scare: number, f: { frame: number; i: 
 
 export function goldenKey(v: View, at: Vec2, scale = 1): Drawing {
   const gold = ok([0.8, 0.14, 88]);
-  return v.at({ translate: at, rotate: 0.5, scale: 1.6 * scale }, [
-    v.circle(-3, 0, 2, { stroke: gold, weight: 1.2 }),
-    v.line(-1, 0, 4, 0, { stroke: gold, weight: 1.1 }),
-    v.line(3, 0, 3, 1.6, { stroke: gold, weight: 1 }),
-    v.line(4, 0, 4, 1.2, { stroke: gold, weight: 1 }),
+  return v.at({ translate: at, rotate: 0.5 * (180 / Math.PI), scale: 1.6 * scale }, [
+    v.circle(-3, 0, 2, { stroke: gold, strokeWidth: 1.2 }),
+    v.line(-1, 0, 4, 0, { stroke: gold, strokeWidth: 1.1 }),
+    v.line(3, 0, 3, 1.6, { stroke: gold, strokeWidth: 1 }),
+    v.line(4, 0, 4, 1.2, { stroke: gold, strokeWidth: 1 }),
     v.circle(-3.6, -0.8, 0.5, { fill: ok([0.98, 0.05, 95]) }),
   ]);
 }
@@ -332,12 +332,12 @@ export function gull(v: View, at: Vec2, f: { frame: number; i: number; flying: b
       ]
     : [
         v.ellipse(0, 0.4, 3, 0.9, { fill: ok([0.25, 0.04, 260], 0.25) }),
-        v.line(-0.6, -2, -0.6, 0, { stroke: ok([0.7, 0.12, 60]), weight: 0.5 }),
-        v.line(0.6, -2, 0.6, 0, { stroke: ok([0.7, 0.12, 60]), weight: 0.5 }),
+        v.line(-0.6, -2, -0.6, 0, { stroke: ok([0.7, 0.12, 60]), strokeWidth: 0.5 }),
+        v.line(0.6, -2, 0.6, 0, { stroke: ok([0.7, 0.12, 60]), strokeWidth: 0.5 }),
         v.ellipse(0, -3.4, 3.2, 1.8, { fill: white, ...OUTLINE(0.5) }),
         v.ellipse(-0.8, -3.8, 2.4, 1.1, { fill: wing }),
         v.circle(2.6, -5, 1.2, { fill: white, ...OUTLINE(0.5) }),
-        v.triangle(3.6, -5.2, 5.2, -4.8, 3.6, -4.6, { fill: ok([0.8, 0.15, 90]) }),
+        v.polygon([[3.6, -5.2], [5.2, -4.8], [3.6, -4.6]], { fill: ok([0.8, 0.15, 90]) }),
         v.circle(2.9, -5.3, 0.25, { fill: ok(INK) }),
       ]);
 }
@@ -348,10 +348,10 @@ export function duck(v: View, at: Vec2, f: { frame: number; i: number; flip?: bo
   const bob = Math.sin(f.frame / 20 + f.i) * 0.3;
   const body: Lch = f.duckling === true ? [0.88, 0.13, 95] : f.i % 2 === 0 ? [0.55, 0.05, 60] : [0.72, 0.04, 70];
   return v.at({ translate: [at[0], at[1] + bob], scale: [f.flip === true ? -s : s, s] }, [
-    v.ellipse(0, 0.2, 4.4, 1, { stroke: ok([0.95, 0.03, 210], 0.6), weight: 0.4 }),
+    v.ellipse(0, 0.2, 4.4, 1, { stroke: ok([0.95, 0.03, 210], 0.6), strokeWidth: 0.4 }),
     v.path("M-3.6 -1.6 Q-2 0.4 2.6 0 Q3.4 -1.6 2 -2.4 L-2.6 -2.4 L-4.2 -3.2 Z", { fill: litFill(v, body, -4, 4), ...OUTLINE(0.5) }),
     v.circle(2.4, -3.6, 1.3, { fill: ok(f.duckling === true || f.i % 2 !== 0 ? body : [0.45, 0.12, 155]), ...OUTLINE(0.5) }),
-    v.triangle(3.4, -3.8, 5, -3.4, 3.4, -3, { fill: ok([0.75, 0.15, 65]) }),
+    v.polygon([[3.4, -3.8], [5, -3.4], [3.4, -3]], { fill: ok([0.75, 0.15, 65]) }),
     v.circle(2.7, -3.9, 0.25, { fill: ok(INK) }),
   ]);
 }
@@ -367,9 +367,9 @@ export function magpie(v: View, at: Vec2, f: { frame: number; flying: boolean; k
     v.ellipse(0, -2.8, 3, 1.9, { fill: black }),
     v.ellipse(-0.4, -2.2, 1.8, 1, { fill: white }),
     v.circle(2.6, -4, 1.3, { fill: black }),
-    v.triangle(3.6, -4.3, 5.2, -4, 3.6, -3.6, { fill: ok(INK) }),
-    !f.flying && [v.line(-0.4, -1, -0.6, 0.6, { stroke: black, weight: 0.4 }), v.line(0.6, -1, 0.6, 0.6, { stroke: black, weight: 0.4 })],
-    f.key === true && v.at({ translate: [6, -3.6], scale: 0.35 }, [v.circle(-3, 0, 2, { stroke: ok([0.8, 0.14, 88]), weight: 1.4 }), v.line(-1, 0, 4, 0, { stroke: ok([0.8, 0.14, 88]), weight: 1.3 })]),
+    v.polygon([[3.6, -4.3], [5.2, -4], [3.6, -3.6]], { fill: ok(INK) }),
+    !f.flying && [v.line(-0.4, -1, -0.6, 0.6, { stroke: black, strokeWidth: 0.4 }), v.line(0.6, -1, 0.6, 0.6, { stroke: black, strokeWidth: 0.4 })],
+    f.key === true && v.at({ translate: [6, -3.6], scale: 0.35 }, [v.circle(-3, 0, 2, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.4 }), v.line(-1, 0, 4, 0, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.3 })]),
   ]);
 }
 

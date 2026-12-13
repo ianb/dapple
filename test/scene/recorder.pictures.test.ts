@@ -299,7 +299,7 @@ test("a picture without a size sizes itself to everything its drawing paints, an
     const pic = v.picture({ key: "tree", deps: [1] }, () => {
       runs++;
       return [
-        v.line(0, 0, 0, -40, { stroke: "#000", weight: 6 }),
+        v.line(0, 0, 0, -40, { stroke: "#000", strokeWidth: 6 }),
         v.circle(10, -40, 10, { fill: "#0a0", effects: { glow: { blur: 4, color: "#ff0", strength: 1 } } }),
         v.light({ kind: "point", at: [500, 500] }),
       ];
@@ -342,7 +342,7 @@ test("a self-sizing picture is its own version; it has no size to read, no backg
   // A brush tip under a squashing scale is weight × √|det| wide (12 here), not weight × the largest stretch (1200).
   const squashed: number[] = [];
   rec.record((v) => {
-    const pic = v.picture({ key: "squashed" }, () => v.at({ scale: [0.01, 100] }, v.line(0, 0, 0, 1, { stroke: "#000", weight: 12, brush: "ink" })));
+    const pic = v.picture({ key: "squashed" }, () => v.at({ scale: [0.01, 100] }, v.line(0, 0, 0, 1, { stroke: "#000", strokeWidth: 12, brush: "ink" })));
     squashed.push(pic.width, pic.height);
     return [v.place(pic, 0, 0)];
   });

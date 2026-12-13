@@ -20,11 +20,11 @@ const image = (v: View, key: string): Drawing => v.place(v.pixels({ key, width: 
 
 const scene = (v: View, x: number): Drawing => [
   v.background("#fff"),
-  v.rect(10 + x, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] }, stroke: "#000", weight: 2 }),
+  v.rect(10 + x, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] }, stroke: "#000", strokeWidth: 2 }),
   v.group({ effects: { blur: 3 } }, v.circle(150 + x, 40, 20, { fill: "#3a3" })),
   v.clip([[0, 70], [200, 70], [200, 110], [0, 110]], v.circle(60 + x, 90, 30, { fill: "#a3a" })),
   v.at({ translate: [170 + x, 80], scale: 2 }, image(v, "top")),
-  v.at({ translate: [x, 0] }, v.place(v.picture({ key: "map", width: 200, height: 120 }, () => [v.rect(120, 70, 60, 40, { fill: "#cc8" }), v.text("Main St", { x: 150, y: 95 }, { size: 12, fill: "#222" }), v.at({ translate: [100, 20], scale: 2 }, image(v, "inside"))]), 0, 0)),
+  v.at({ translate: [x, 0] }, v.place(v.picture({ key: "map", width: 200, height: 120 }, () => [v.rect(120, 70, 60, 40, { fill: "#cc8" }), v.text("Main St", { x: 150, y: 95 }, { fontSize: 12, fill: "#222" }), v.at({ translate: [100, 20], scale: 2 }, image(v, "inside"))]), 0, 0)),
 ];
 
 test("a warm frame makes no bind groups, and draws what an uncached renderer draws", async (t) => {

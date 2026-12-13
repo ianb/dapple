@@ -84,7 +84,7 @@ function bedrock(v: View, r: RoomSpec): Drawing {
   out.push(v.rect(-300, -20, w + 600, VIEW_H + 40, { fill: "#141118" }));
   for (let i = 0; i < 40; i++) {
     const x = -280 + hash(i, 0, 3) * (w + 560), y = hash(i, 1, 4) * VIEW_H;
-    out.push(stroke(v, [[x, y], [x + 40 + hash(i, 2, 5) * 80, y + (hash(i, 3, 6) - 0.5) * 20]], { seed: 10 + i, weight: 1.2, color: "#24202a", amp: 2 }));
+    out.push(stroke(v, [[x, y], [x + 40 + hash(i, 2, 5) * 80, y + (hash(i, 3, 6) - 0.5) * 20]], { seed: 10 + i, strokeWidth: 1.2, color: "#24202a", amp: 2 }));
   }
   return out;
 }
@@ -97,14 +97,14 @@ function wall(v: View, r: RoomSpec): Drawing {
   // Stains from the ceiling, cracks, a patch of filler.
   for (let i = 0; i < Math.ceil(r.width * 1.2); i++) {
     const x = 40 + hash(i, 0, 21) * (w - 80);
-    out.push(stroke(v, [[x, top + 4], [x + 3, top + 50 + hash(i, 1, 22) * 140]], { seed: 30 + i, weight: 8, color: "rgba(40,40,40,0.22)", amp: 2.5 }));
+    out.push(stroke(v, [[x, top + 4], [x + 3, top + 50 + hash(i, 1, 22) * 140]], { seed: 30 + i, strokeWidth: 8, color: "rgba(40,40,40,0.22)", amp: 2.5 }));
   }
   for (let i = 0; i < Math.ceil(r.width / 2.5); i++) {
     const x = 80 + hash(i, 2, 23) * (w - 160), y = top + 80 + hash(i, 3, 24) * 180;
-    out.push(stroke(v, [[x, y], [x + 14, y + 20], [x + 6, y + 38], [x + 20, y + 58]], { seed: 50 + i, weight: 1.2, amp: 1.2 }));
+    out.push(stroke(v, [[x, y], [x + 14, y + 20], [x + 6, y + 38], [x + 20, y + 58]], { seed: 50 + i, strokeWidth: 1.2, amp: 1.2 }));
     if (i % 2 === 0) {
       // Tape across the crack.
-      out.push(v.at({ translate: [x + 10, y + 30], rotate: 0.5 }, v.rect(-14, -4, 28, 8, { fill: "rgba(230,220,180,0.75)" })));
+      out.push(v.at({ translate: [x + 10, y + 30], rotate: 0.5 * (180 / Math.PI) }, v.rect(-14, -4, 28, 8, { fill: "rgba(230,220,180,0.75)" })));
     }
   }
   // A dado rail in the trim color.
@@ -115,7 +115,7 @@ function wall(v: View, r: RoomSpec): Drawing {
     const { from, to, color } = r.freshPaint;
     const y0 = BACK_FOOT_Y - m(1.6), y1 = BACK_FOOT_Y - m(1.2);
     out.push(blob(v, [[m(from), y1], [m(to), y1], [m(to) + 6, (y0 + y1) / 2], [m(to) - 4, y0], [m(from), y0]], { fill: color, seed: 61, line: 0.6, amp: 2 }));
-    for (let i = 0; i < 4; i++) out.push(stroke(v, [[m(to) - 10 - i * 14, y1], [m(to) - 10 - i * 14, y1 + 10 + hash(i, 0, 62) * 20]], { seed: 63 + i, weight: 3, color, amp: 0.5 }));
+    for (let i = 0; i < 4; i++) out.push(stroke(v, [[m(to) - 10 - i * 14, y1], [m(to) - 10 - i * 14, y1 + 10 + hash(i, 0, 62) * 20]], { seed: 63 + i, strokeWidth: 3, color, amp: 0.5 }));
   }
   // Riveted plates along the bottom.
   const plate = mixHex("#6a5446", r.wall, 0.15);
@@ -126,7 +126,7 @@ function wall(v: View, r: RoomSpec): Drawing {
       out.push(rivet(v, rx, BACK_FOOT_Y - m(0.5) + 7));
       out.push(rivet(v, rx, BACK_FOOT_Y - 7));
     }
-    out.push(stroke(v, [[x + 22, BACK_FOOT_Y - m(0.5) + 8], [x + 24, BACK_FOOT_Y - m(0.5) + 34]], { seed: 80 + x, weight: 4, color: "rgba(122,58,30,0.45)", amp: 0.6 }));
+    out.push(stroke(v, [[x + 22, BACK_FOOT_Y - m(0.5) + 8], [x + 24, BACK_FOOT_Y - m(0.5) + 34]], { seed: 80 + x, strokeWidth: 4, color: "rgba(122,58,30,0.45)", amp: 0.6 }));
   }
   return out;
 }
@@ -153,8 +153,8 @@ function ceiling(v: View, r: RoomSpec): Drawing {
     out.push(blob(v, [[a - 6, y0 - 8], [b + 6, y0 - 8], [b + 6, y1 + 8], [(a + b) / 2, y1 + 8 + sag], [a - 6, y1 + 8]], { fill: "#3a363e", seed: 91 + i, line: 2.4, amp: 1.2 }));
     out.push(blob(v, [[a, y0], [b, y0], [b, y1], [(a + b) / 2, y1 + sag], [a, y1]], { fill: "#0e1018", seed: 100 + i, line: 1.6, amp: 0.8 }));
     if (r.dead?.includes(i) === true) {
-      out.push(stroke(v, [[a + 40, y0 + 4], [a + 90, y0 + 30], [a + 76, y0 + 48], [a + 130, y1 - 2]], { seed: 110 + i, weight: 1.6, color: "#6a7080" }));
-      out.push(stroke(v, [[a + 90, y0 + 30], [a + 150, y0 + 18], [b - 30, y0 + 40]], { seed: 120 + i, weight: 1.2, color: "#6a7080" }));
+      out.push(stroke(v, [[a + 40, y0 + 4], [a + 90, y0 + 30], [a + 76, y0 + 48], [a + 130, y1 - 2]], { seed: 110 + i, strokeWidth: 1.6, color: "#6a7080" }));
+      out.push(stroke(v, [[a + 90, y0 + 30], [a + 150, y0 + 18], [b - 30, y0 + 40]], { seed: 120 + i, strokeWidth: 1.2, color: "#6a7080" }));
     }
   }
   return out;
@@ -169,7 +169,7 @@ function shag(v: View, r: RoomSpec, base: string, y0: number, y1: number): Drawi
   const w = m(r.width), dark = mixHex(base, "#000000", 0.45);
   for (let i = 0; i < r.width * 60; i++) {
     const x = hash(i, 0, 160) * w, y = y0 + 4 + hash(i, 1, 161) * (y1 - y0 - 8);
-    out.push(v.line(x, y, x + (hash(i, 2, 162) - 0.5) * 4, y - 3 - hash(i, 3, 163) * 3, { stroke: hash(i, 4, 164) < 0.5 ? dark : mixHex(base, "#ffffff", 0.2), weight: 1.2 }));
+    out.push(v.line(x, y, x + (hash(i, 2, 162) - 0.5) * 4, y - 3 - hash(i, 3, 163) * 3, { stroke: hash(i, 4, 164) < 0.5 ? dark : mixHex(base, "#ffffff", 0.2), strokeWidth: 1.2 }));
   }
   return out;
 }
@@ -180,7 +180,7 @@ function terrazzo(v: View, r: RoomSpec, y0: number, y1: number, lines: readonly 
     const x = hash(i, 0, 170) * w, y = y0 + 3 + hash(i, 1, 171) * (y1 - y0 - 6);
     out.push(v.ellipse(x, y, 1 + hash(i, 2, 172) * 2, 0.6 + hash(i, 3, 173), { fill: ["#c8b090", "#5a5450", "#e8e0d0", "#8a6a50"][i % 4] ?? "#fff" }));
   }
-  for (const y of lines.slice(1, 3)) out.push(stroke(v, [[0, y], [w, y]], { seed: 174 + y, weight: 1, color: dark, amp: 0.6 }));
+  for (const y of lines.slice(1, 3)) out.push(stroke(v, [[0, y], [w, y]], { seed: 174 + y, strokeWidth: 1, color: dark, amp: 0.6 }));
   return out;
 }
 
@@ -202,10 +202,10 @@ function floorPattern(v: View, r: RoomSpec, base: string, y0: number, y1: number
   switch (r.floor) {
     case "planks":
     case "lino":
-      for (const [i, y] of lines.entries()) out.push(stroke(v, [[0, y], [w / 2, y + (hash(i, 0, 131) - 0.5) * 4], [w, y]], { seed: 132 + i, weight: 1.2, color: dark, amp: 1.2 }));
+      for (const [i, y] of lines.entries()) out.push(stroke(v, [[0, y], [w / 2, y + (hash(i, 0, 131) - 0.5) * 4], [w, y]], { seed: 132 + i, strokeWidth: 1.2, color: dark, amp: 1.2 }));
       for (let i = 0; i < r.width * 2; i++) {
         const x = hash(i, 0, 133) * w, row = Math.floor(hash(i, 1, 134) * 4);
-        out.push(stroke(v, [[x, lines[row] ?? y0], [x + 2, lines[row + 1] ?? y1]], { seed: 140 + i, weight: 1, color: dark, amp: 0.3 }));
+        out.push(stroke(v, [[x, lines[row] ?? y0], [x + 2, lines[row + 1] ?? y1]], { seed: 140 + i, strokeWidth: 1, color: dark, amp: 0.3 }));
       }
       break;
     case "tiles":
@@ -214,7 +214,7 @@ function floorPattern(v: View, r: RoomSpec, base: string, y0: number, y1: number
         const tw = 34 + row * 8;
         for (let x = (row % 2) * tw; x < w; x += tw * 2) out.push(v.polygon([[x, ya], [x + tw, ya], [x + tw + 2, yb], [x + 2, yb]], { fill: mixHex(base, "#e8c890", 0.35) }));
       }
-      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 150 + y, weight: 1, color: dark, amp: 0.8 }));
+      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 150 + y, strokeWidth: 1, color: dark, amp: 0.8 }));
       break;
     case "carpet": out.push(shag(v, r, base, y0, y1)); break;
     case "terrazzo": out.push(terrazzo(v, r, y0, y1, lines, dark)); break;
@@ -222,8 +222,8 @@ function floorPattern(v: View, r: RoomSpec, base: string, y0: number, y1: number
       for (let i = 0; i < r.width * 30; i++) out.push(v.circle(hash(i, 0, 180) * w, y0 + 4 + hash(i, 1, 181) * (y1 - y0 - 8), 1.6, { fill: dark }));
       break;
     case "grate":
-      for (let x = 0; x < w; x += 14) out.push(stroke(v, [[x, y0], [x + 6, y1]], { seed: 190 + x, weight: 1.4, color: dark, amp: 0.3 }));
-      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 195 + y, weight: 1.6, color: dark, amp: 0.3 }));
+      for (let x = 0; x < w; x += 14) out.push(stroke(v, [[x, y0], [x + 6, y1]], { seed: 190 + x, strokeWidth: 1.4, color: dark, amp: 0.3 }));
+      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 195 + y, strokeWidth: 1.6, color: dark, amp: 0.3 }));
       break;
   }
   return out;
@@ -245,13 +245,13 @@ function ends(v: View, r: RoomSpec): Drawing {
 // --- Exits ----------------------------------------------------------------------------------
 
 function sign(v: View, x: number, y: number, text: string, seed: number): Drawing {
-  return v.at({ translate: [x, y], rotate: (hash(seed, 0, 1) - 0.5) * 0.08 }, ((): Drawing => {
+  return v.at({ translate: [x, y], rotate: ((hash(seed, 0, 1) - 0.5) * 0.08) * (180 / Math.PI) }, ((): Drawing => {
     const tw = Math.max(70, text.length * 7.4 + 18);
     return [
-      stroke(v, [[-tw / 2 + 8, -26], [-tw / 2 + 12, -12]], { seed, weight: 1.2 }),
-      stroke(v, [[tw / 2 - 8, -26], [tw / 2 - 12, -12]], { seed: seed + 1, weight: 1.2 }),
+      stroke(v, [[-tw / 2 + 8, -26], [-tw / 2 + 12, -12]], { seed, strokeWidth: 1.2 }),
+      stroke(v, [[tw / 2 - 8, -26], [tw / 2 - 12, -12]], { seed: seed + 1, strokeWidth: 1.2 }),
       blob(v, roundRectPts(-tw / 2, -13, tw, 24, 4), { fill: "#e8dcc0", seed: seed + 2, line: 1.8, amp: 0.6 }),
-      v.text(text.toUpperCase(), { x: 0, y: 0 }, { size: 11, fill: "#3a2a20", align: "center", valign: "middle", style: "bold" }),
+      v.text(text.toUpperCase(), { x: 0, y: 0 }, { fontSize: 11, fill: "#3a2a20", align: "center", valign: "middle", fontWeight: "bold" }),
     ];
   })());
 }
@@ -274,18 +274,18 @@ function backDoor(v: View, e: Exit, seed: number, foot = BACK_FOOT_Y): Drawing {
     for (let i = 0; i < 12; i++) out.push(rivet(v, x + Math.cos((i / 12) * Math.PI * 2) * (rx + 7), cy + Math.sin((i / 12) * Math.PI * 2) * (ry + 7)));
     out.push(blob(v, ellipsePts(x, cy, rx, ry, 22), { fill: "#1a161c", seed: seed + 1, line: 2 }));
     // The wheel on the open hatch, swung aside.
-    out.push(v.circle(x + rx + 30, cy, 14, { stroke: "#8a2e22", weight: 3 }));
+    out.push(v.circle(x + rx + 30, cy, 14, { stroke: "#8a2e22", strokeWidth: 3 }));
   } else if (style === "closed") {
     // A closed door with its nameplate and an access keypad (its light is drawn per frame).
     const half = m(0.45), h = m(2.1);
     out.push(blob(v, roundRectPts(x - half - 10, foot - h - 10, half * 2 + 20, h + 10, 14), { fill: "#5a5650", light: "#7a766e", seed, line: 2.4 }));
     out.push(blob(v, roundRectPts(x - half, foot - h, half * 2, h, 10), { fill: "#9aa49a", light: "#c0c8bc", dark: "#5a645a", seed: seed + 1, line: 2.2, shadeSide: "right" }));
-    for (const y of [0.35, 0.65]) out.push(stroke(v, [[x - half + 10, foot - h * y], [x + half - 10, foot - h * y]], { seed: seed + 2 + y * 10, weight: 1.4, amp: 0.4 }));
+    for (const y of [0.35, 0.65]) out.push(stroke(v, [[x - half + 10, foot - h * y], [x + half - 10, foot - h * y]], { seed: seed + 2 + y * 10, strokeWidth: 1.4, amp: 0.4 }));
     out.push(blob(v, roundRectPts(x + half + 14, foot - m(1.3), 20, 30, 3), { fill: "#3a3a40", seed: seed + 4, line: 1.4 }));
     for (let k = 0; k < 6; k++) out.push(v.rect(x + half + 17 + (k % 3) * 5, foot - m(1.3) + 12 + Math.floor(k / 3) * 6, 3, 3, { fill: "#a8a8b0" }));
     if (e.label !== undefined) {
       out.push(blob(v, roundRectPts(x - 34, foot - h * 0.86 - 10, 68, 20, 3), { fill: "#e8dcc0", seed: seed + 5, line: 1.4 }));
-      out.push(v.text(e.label.toUpperCase(), { x, y: foot - h * 0.86 }, { size: 10, fill: "#2a2018", align: "center", valign: "middle", style: "bold" }));
+      out.push(v.text(e.label.toUpperCase(), { x, y: foot - h * 0.86 }, { fontSize: 10, fill: "#2a2018", align: "center", valign: "middle", fontWeight: "bold" }));
     }
     return out;
   } else {
@@ -296,7 +296,7 @@ function backDoor(v: View, e: Exit, seed: number, foot = BACK_FOOT_Y): Drawing {
     if (style === "slide") {
       out.push(blob(v, roundRectPts(x - half, foot - h, half * 1.1, h, 14), { fill: "#b8a888", light: "#d8ccb0", dark: "#6a5e4e", seed: seed + 2, line: 2.2 }));
       out.push(blob(v, ellipsePts(x - half * 0.45, foot - h * 0.68, 13, 13), { fill: "#2a3a48", seed: seed + 3, line: 2 }));
-      out.push(v.line(x - half + 4, foot - h * 0.4, x - half * 0.1, foot - h * 0.4, { stroke: "#e8e0d0", weight: 3 }));
+      out.push(v.line(x - half + 4, foot - h * 0.4, x - half * 0.1, foot - h * 0.4, { stroke: "#e8e0d0", strokeWidth: 3 }));
     }
   }
   if (e.label !== undefined) out.push(sign(v, x, foot - m(2.45), e.label, seed + 10));
@@ -329,10 +329,10 @@ function stairs(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
     const lx = x + n * run, ly = BACK_FOOT_Y - n * rise;
     pts.push([lx + m(1.0), ly], [lx + m(1.0), BACK_FOOT_Y]);
     drawn.push(blob(v, pts, { fill: "#6a5a4a", light: "#8a7660", dark: "#3a2e24", seed, line: 2.4 }));
-    for (let i = 0; i < n; i++) drawn.push(stroke(v, [[x + i * run, BACK_FOOT_Y - (i + 1) * rise], [x + (i + 1) * run, BACK_FOOT_Y - (i + 1) * rise]], { seed: seed + i, weight: 3, color: "#c9a46a", amp: 0.3 }));
+    for (let i = 0; i < n; i++) drawn.push(stroke(v, [[x + i * run, BACK_FOOT_Y - (i + 1) * rise], [x + (i + 1) * run, BACK_FOOT_Y - (i + 1) * rise]], { seed: seed + i, strokeWidth: 3, color: "#c9a46a", amp: 0.3 }));
     // Railing, then the door on the landing.
-    drawn.push(stroke(v, [[x + 8, BACK_FOOT_Y - m(0.9)], [lx + 4, ly - m(0.9)], [lx + m(0.9), ly - m(0.9)]], { seed: seed + 20, weight: 3, color: "#9a9a9e" }));
-    for (let i = 0; i <= n; i += 2) drawn.push(stroke(v, [[x + i * run + 8, BACK_FOOT_Y - i * rise - rise], [x + i * run + 8, BACK_FOOT_Y - i * rise - m(0.9)]], { seed: seed + 30 + i, weight: 1.8, color: "#9a9a9e" }));
+    drawn.push(stroke(v, [[x + 8, BACK_FOOT_Y - m(0.9)], [lx + 4, ly - m(0.9)], [lx + m(0.9), ly - m(0.9)]], { seed: seed + 20, strokeWidth: 3, color: "#9a9a9e" }));
+    for (let i = 0; i <= n; i += 2) drawn.push(stroke(v, [[x + i * run + 8, BACK_FOOT_Y - i * rise - rise], [x + i * run + 8, BACK_FOOT_Y - i * rise - m(0.9)]], { seed: seed + 30 + i, strokeWidth: 1.8, color: "#9a9a9e" }));
     drawn.push(backDoor(v, { to: e.to, kind: "door", x: (lx + m(0.5)) / m(1), style: e.style ?? "slide" }, seed + 40, ly));
     // The landing's sign hangs beside its door, clear of the ceiling.
     if (e.label !== undefined) drawn.push(sign(v, lx + m(1.4), ly - m(1.7), e.label, seed + 50));
@@ -346,11 +346,11 @@ function stairs(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
       const sx = x + wide - 30 - i * 34, sy = a + 6 + i * 7;
       drawn.push(blob(v, [[sx - 34, sy], [sx, sy], [sx, b - 2], [sx - 34, b - 2]], { fill: i === 0 ? "#5a4a40" : "#3a3030", dark: "#1a1418", seed: seed + 1 + i, line: 1.6 }));
     }
-    const rail = (pts: Vec2[]): Drawing => stroke(v, pts, { seed: seed + 20 + pts.length, weight: 4, color: "#a8a8ae" });
+    const rail = (pts: Vec2[]): Drawing => stroke(v, pts, { seed: seed + 20 + pts.length, strokeWidth: 4, color: "#a8a8ae" });
     drawn.push(rail([[x - 4, a - m(0.9)], [x + wide + 4, a - m(0.9)]]));
     drawn.push(rail([[x + wide + 4, a - m(0.9)], [x + wide + 4, b - m(0.9)]]));
-    for (const px of [x - 4, x + wide / 2, x + wide + 4]) drawn.push(stroke(v, [[px, a], [px, a - m(0.9)]], { seed: seed + 30 + px, weight: 3, color: "#a8a8ae" }));
-    drawn.push(stroke(v, [[x + wide + 4, b], [x + wide + 4, b - m(0.9)]], { seed: seed + 40, weight: 3, color: "#a8a8ae" }));
+    for (const px of [x - 4, x + wide / 2, x + wide + 4]) drawn.push(stroke(v, [[px, a], [px, a - m(0.9)]], { seed: seed + 30 + px, strokeWidth: 3, color: "#a8a8ae" }));
+    drawn.push(stroke(v, [[x + wide + 4, b], [x + wide + 4, b - m(0.9)]], { seed: seed + 40, strokeWidth: 3, color: "#a8a8ae" }));
     if (e.label !== undefined) drawn.push(sign(v, x + wide / 2, a - m(1.15), `v ${e.label}`, seed + 50));
   }
   return drawn;
@@ -359,8 +359,8 @@ function stairs(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
 function ladder(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
   const out: Drawing[] = [];
   const x = m(e.x ?? 1), top = BACK_FOOT_Y - m(ceilingOf(r));
-  for (const dx of [-16, 16]) out.push(stroke(v, [[x + dx, BACK_FOOT_Y + 4], [x + dx, top - 30]], { seed: seed + dx, weight: 3.5, color: "#8a8a90" }));
-  for (let y = BACK_FOOT_Y - 20; y > top - 20; y -= 34) out.push(stroke(v, [[x - 16, y], [x + 16, y]], { seed: seed + y, weight: 2.6, color: "#8a8a90", amp: 0.3 }));
+  for (const dx of [-16, 16]) out.push(stroke(v, [[x + dx, BACK_FOOT_Y + 4], [x + dx, top - 30]], { seed: seed + dx, strokeWidth: 3.5, color: "#8a8a90" }));
+  for (let y = BACK_FOOT_Y - 20; y > top - 20; y -= 34) out.push(stroke(v, [[x - 16, y], [x + 16, y]], { seed: seed + y, strokeWidth: 2.6, color: "#8a8a90", amp: 0.3 }));
   out.push(blob(v, ellipsePts(x, top - 34, 34, 10), { fill: "#2a2228", seed: seed + 3, line: 2.2 }));
   if (e.label !== undefined) out.push(sign(v, x + 100, top + 60, `^ ${e.label}`, seed + 50));
   return out;
@@ -373,10 +373,10 @@ function tube(v: View, room: RoomSpec, e: Exit, seed: number): Drawing {
     blob(v, roundRectPts(x - r - 10, BACK_FOOT_Y - 14, r * 2 + 20, 14, 5), { fill: "#9a9ea4", light: "#c8ccd0", seed, line: 2 }),
     blob(v, roundRectPts(x - r - 10, BACK_FOOT_Y - h - 6, r * 2 + 20, 16, 5), { fill: "#9a9ea4", light: "#c8ccd0", seed: seed + 1, line: 2 }),
     blob(v, [[x - r, BACK_FOOT_Y - 14], [x + r, BACK_FOOT_Y - 14], [x + r, BACK_FOOT_Y - h + 10], [x - r, BACK_FOOT_Y - h + 10]], { fill: "rgba(170,220,230,0.25)", seed: seed + 2, line: 2.2 }),
-    stroke(v, [[x - r + 10, BACK_FOOT_Y - h + 20], [x - r + 14, BACK_FOOT_Y - 30]], { seed: seed + 3, weight: 3, color: "rgba(255,255,255,0.5)" }),
-    stroke(v, [[x, BACK_FOOT_Y - h - 6], [x, BACK_FOOT_Y - m(ceilingOf(room))]], { seed: seed + 4, weight: m(0.3), color: "#6a6e72" }),
+    stroke(v, [[x - r + 10, BACK_FOOT_Y - h + 20], [x - r + 14, BACK_FOOT_Y - 30]], { seed: seed + 3, strokeWidth: 3, color: "rgba(255,255,255,0.5)" }),
+    stroke(v, [[x, BACK_FOOT_Y - h - 6], [x, BACK_FOOT_Y - m(ceilingOf(room))]], { seed: seed + 4, strokeWidth: m(0.3), color: "#6a6e72" }),
     sign(v, x, BACK_FOOT_Y - h - 40, e.label ?? "Transit", seed + 10),
-    v.text("KEEP LIMBS INSIDE", { x, y: BACK_FOOT_Y - m(1.4) }, { size: 8, fill: "#e8e0d0", align: "center", valign: "middle" }),
+    v.text("KEEP LIMBS INSIDE", { x, y: BACK_FOOT_Y - m(1.4) }, { fontSize: 8, fill: "#e8e0d0", align: "center", valign: "middle" }),
   ];
 }
 
@@ -437,7 +437,7 @@ export function hexRgb(h: string): [number, number, number] {
 export function glow(v: View, x: number, y: number, a: { rx: number; ry?: number; color: string; alpha: number }): Drawing {
   const ry = a.ry ?? a.rx;
   const c = hexRgb(a.color);
-  return v.ellipse(x, y, a.rx, ry, { fill: v.ellipseGradient(x, y, a.rx, ry, [[0, rgba(c, a.alpha)], [1, rgba(c, 0)]]), blend: "screen" });
+  return v.ellipse(x, y, a.rx, ry, { fill: v.radialGradient(x, y, a.rx, ry, [[0, rgba(c, a.alpha)], [1, rgba(c, 0)]]), blend: "screen" });
 }
 
 /** The light from exits: each doorway glows with the room beyond. */

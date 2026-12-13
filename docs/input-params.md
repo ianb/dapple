@@ -26,7 +26,7 @@ Example: [`orbit`](../src/examples/orbit-tea.ts) — every param kind but `text`
 
 ## Inputs over the canvas
 
-`v.control(name, { x, y, w, h?, size?, align?, bold? })` in `draw` puts the
+`v.control(name, { x, y, w, h?, fontSize?, align?, bold? })` in `draw` puts the
 param's native input over the canvas at that box (logical pixels) for this
 frame: a slider or number field, checkbox, text box or button, or for a select a
 row of toggle buttons that fills the box (each button its text's width plus an

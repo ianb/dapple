@@ -62,8 +62,8 @@ export function wobble(pts: readonly Vec2[], a: { seed: number; amp?: number; st
 }
 
 export const INK = "#2b2020";
-export function ink(seed: number, weight = 2, color = INK): Style {
-  return { stroke: color, weight, brush: { preset: "ink", thinning: 0.55 }, gesture: { wobble: 0.6, seed, pressure: [[0, 0.55], [0.25, 1], [0.75, 0.9], [1, 0.5]] } };
+export function ink(seed: number, strokeWidth = 2, color = INK): Style {
+  return { stroke: color, strokeWidth, brush: { preset: "ink", thinning: 0.55 }, gesture: { wobble: 0.6, seed, pressure: [[0, 0.55], [0.25, 1], [0.75, 0.9], [1, 0.5]] } };
 }
 const WASH: BrushPreset = { preset: "wash", opacity: 0.4 };
 
@@ -80,7 +80,7 @@ export function blob(v: View, pts: readonly Vec2[], a: { fill: string; light?: s
     const tone = i === 1 ? a.dark : a.light;
     if (tone === undefined) return null;
     const y = y0 + (y1 - y0) * (0.2 + hash(a.seed, i, 1) * 0.6);
-    return v.line(x0 - 4, y + (hash(a.seed, i, 2) - 0.5) * 8, x1 + 4, y + (hash(a.seed, i, 3) - 0.5) * 8, { stroke: tone, weight: Math.max(6, (y1 - y0) * 0.4), brush: WASH, gesture: { seed: a.seed + i, wobble: 3, faint: true } });
+    return v.line(x0 - 4, y + (hash(a.seed, i, 2) - 0.5) * 8, x1 + 4, y + (hash(a.seed, i, 3) - 0.5) * 8, { stroke: tone, strokeWidth: Math.max(6, (y1 - y0) * 0.4), brush: WASH, gesture: { seed: a.seed + i, wobble: 3, faint: true } });
   }));
   const line = a.line ?? 2;
   return [
@@ -91,9 +91,9 @@ export function blob(v: View, pts: readonly Vec2[], a: { fill: string; light?: s
 }
 
 /** A hand-drawn line through points. */
-export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; weight?: number; color?: string; amp?: number }): Drawing {
+export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; strokeWidth?: number; color?: string; amp?: number }): Drawing {
   const line = a.amp === 0 ? [...pts] : wobble(pts, { seed: a.seed, amp: a.amp ?? 0.8, closed: false, step: 10 });
-  return v.curve(line, false, ink(a.seed, a.weight ?? 1.6, a.color));
+  return v.curve(line, false, ink(a.seed, a.strokeWidth ?? 1.6, a.color));
 }
 
 export function rectPts(x: number, y: number, w: number, h: number): Vec2[] {

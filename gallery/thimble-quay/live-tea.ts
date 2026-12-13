@@ -57,15 +57,15 @@ function reacting(model: DeepReadonly<Model>, who: Who): number | null {
 /** A happy hop at the start of a reaction. */
 const hop = (t: number | null): number => (t !== null && t < 24 ? Math.sin((Math.PI * t) / 24) * 9 : 0);
 
-const SAY: TextOptions = { overlay: true, size: 12, font: "Georgia, serif", style: "bold italic", fill: "#3a2418", halo: "rgba(255,248,228,0.95)", align: "center", valign: "bottom" };
+const SAY: TextOptions = { overlay: true, fontSize: 12, fontFamily: "Georgia, serif", fontWeight: "bold", fontStyle: "italic", fill: "#3a2418", halo: "rgba(255,248,228,0.95)", align: "center", valign: "bottom" };
 
 function note(v: View, x: number, y: number, a: number): Drawing {
   const c = `rgba(58,36,24,${a.toFixed(3)})`;
-  return [v.ellipse(x, y, 3.2, 2.4, { fill: c }), v.line(x + 3, y, x + 3, y - 11, { stroke: c, weight: 1.4 }), v.line(x + 3, y - 11, x + 7, y - 8, { stroke: c, weight: 1.4 })];
+  return [v.ellipse(x, y, 3.2, 2.4, { fill: c }), v.line(x + 3, y, x + 3, y - 11, { stroke: c, strokeWidth: 1.4 }), v.line(x + 3, y - 11, x + 7, y - 8, { stroke: c, strokeWidth: 1.4 })];
 }
 function heart(v: View, x: number, y: number, a: number): Drawing {
   const c = `rgba(220,60,70,${a.toFixed(3)})`;
-  return [v.circle(x - 2.6, y, 3, { fill: c }), v.circle(x + 2.6, y, 3, { fill: c }), v.triangle(x - 5.4, y + 1, x + 5.4, y + 1, x, y + 7, { fill: c })];
+  return [v.circle(x - 2.6, y, 3, { fill: c }), v.circle(x + 2.6, y, 3, { fill: c }), v.polygon([[x - 5.4, y + 1], [x + 5.4, y + 1], [x, y + 7]], { fill: c })];
 }
 
 /** The little show over someone's head when clicked: words, notes, hearts, letters, dust. */
@@ -77,7 +77,7 @@ function reaction(v: View, who: Who, t: number, at: { x: number; head: number; f
       return [0, 1, 2].map((i) => {
         const s = Math.max(0, t - i * 6);
         const x = at.x + at.dir * (8 + s * 0.6) + Math.sin(s * 0.2 + i) * 6, y = at.head + 20 + s * 0.45;
-        return v.at({ translate: [x, y], rotate: Math.sin(s * 0.15 + i) * 0.6 }, [v.rect(-5, -3.5, 10, 7, { fill: rgba([250, 244, 228], a), stroke: rgba([90, 60, 40], a), weight: 0.8 }), v.path("M-5 -3.5 L0 0.5 L5 -3.5", { stroke: rgba([90, 60, 40], a), weight: 0.7 })]);
+        return v.at({ translate: [x, y], rotate: (Math.sin(s * 0.15 + i) * 0.6) * (180 / Math.PI) }, [v.rect(-5, -3.5, 10, 7, { fill: rgba([250, 244, 228], a), stroke: rgba([90, 60, 40], a), strokeWidth: 0.8 }), v.path("M-5 -3.5 L0 0.5 L5 -3.5", { stroke: rgba([90, 60, 40], a), strokeWidth: 0.7 })]);
       });
     case "goose": return say("Honk!");
     case "mole": return say("Extra! Extra!");
@@ -93,7 +93,7 @@ function reaction(v: View, who: Who, t: number, at: { x: number; head: number; f
     case "cart": {
       // An apple jumps off the cart and rolls along ahead of it.
       const x = at.x + at.dir * (30 + t * 1.1), bounce = Math.abs(Math.sin(t * 0.18)) * Math.max(0, 14 - t * 0.2);
-      return v.at({ translate: [x, at.feet - 4 - bounce] }, [v.circle(0, 0, 4, { fill: rgba([214, 64, 54], a), stroke: rgba([43, 32, 32], a), weight: 0.8 }), v.line(0, -4, 1, -7, { stroke: rgba([90, 60, 30], a), weight: 1 })]);
+      return v.at({ translate: [x, at.feet - 4 - bounce] }, [v.circle(0, 0, 4, { fill: rgba([214, 64, 54], a), stroke: rgba([43, 32, 32], a), strokeWidth: 0.8 }), v.line(0, -4, 1, -7, { stroke: rgba([90, 60, 30], a), strokeWidth: 1 })]);
     }
   }
 }
@@ -154,15 +154,15 @@ function belfry(v: View, model: DeepReadonly<Model>, night: number): Drawing {
   const bx = TOWER.x + TOWER.w / 2, by = TOWER.top + 22;
   const awake = t !== null;
   return [
-    v.at({ translate: [bx, by], rotate: swing }, [
-      v.polygon([[-9, 22], [-7, 6], [-4, 1], [4, 1], [7, 6], [9, 22]], { fill: "#c99a3a", stroke: INK, weight: 1.2 }),
+    v.at({ translate: [bx, by], rotate: swing * (180 / Math.PI) }, [
+      v.polygon([[-9, 22], [-7, 6], [-4, 1], [4, 1], [7, 6], [9, 22]], { fill: "#c99a3a", stroke: INK, strokeWidth: 1.2 }),
       v.circle(0, 23, 2.5, { fill: "#7a5a2a" }),
     ]),
     // The owl wakes when the bell rings at night.
     night > 0.5 && [
-      v.ellipse(bx + 16, by + 20, 6, 8, { fill: "#8a6a4a", stroke: INK, weight: 1 }),
+      v.ellipse(bx + 16, by + 20, 6, 8, { fill: "#8a6a4a", stroke: INK, strokeWidth: 1 }),
       awake ? [v.circle(bx + 13.5, by + 17, 2.2, { fill: "#f6d24a" }), v.circle(bx + 18.5, by + 17, 2.2, { fill: "#f6d24a" }), v.circle(bx + 13.5, by + 17, 0.9, { fill: INK }), v.circle(bx + 18.5, by + 17, 0.9, { fill: INK })]
-        : [v.line(bx + 12, by + 17, bx + 15, by + 17, { stroke: INK, weight: 1 }), v.line(bx + 17, by + 17, bx + 20, by + 17, { stroke: INK, weight: 1 })],
+        : [v.line(bx + 12, by + 17, bx + 15, by + 17, { stroke: INK, strokeWidth: 1 }), v.line(bx + 17, by + 17, bx + 20, by + 17, { stroke: INK, strokeWidth: 1 })],
     ],
   ];
 }
@@ -170,10 +170,10 @@ function belfry(v: View, model: DeepReadonly<Model>, night: number): Drawing {
 function clockHands(v: View, clock: number): Drawing {
   const h = ((clock % 12) / 12) * Math.PI * 2 - Math.PI / 2;
   const m = (clock % 1) * Math.PI * 2 - Math.PI / 2;
-  const hand = { stroke: "#2a1a10", cap: "round" } as const;
+  const hand = { stroke: "#2a1a10", strokeLinecap: "round" } as const;
   return [
-    v.line(CLOCK.x, CLOCK.y, CLOCK.x + Math.cos(h) * 11, CLOCK.y + Math.sin(h) * 11, { ...hand, weight: 2.6 }),
-    v.line(CLOCK.x, CLOCK.y, CLOCK.x + Math.cos(m) * 16, CLOCK.y + Math.sin(m) * 16, { ...hand, weight: 1.6 }),
+    v.line(CLOCK.x, CLOCK.y, CLOCK.x + Math.cos(h) * 11, CLOCK.y + Math.sin(h) * 11, { ...hand, strokeWidth: 2.6 }),
+    v.line(CLOCK.x, CLOCK.y, CLOCK.x + Math.cos(m) * 16, CLOCK.y + Math.sin(m) * 16, { ...hand, strokeWidth: 1.6 }),
     v.circle(CLOCK.x, CLOCK.y, 1.8, { fill: "#2a1a10" }),
   ];
 }
@@ -190,7 +190,7 @@ function sails(v: View, angle: number): Drawing {
       const ca = Math.cos(a), sa = Math.sin(a);
       const at = (r: number, side: number): [number, number] => [size / 2 + ca * r - sa * side, size / 2 + sa * r + ca * side];
       return [
-        v.line(size / 2, size / 2, at(MILL.r, 0)[0], at(MILL.r, 0)[1], { stroke: "#5a4030", weight: 2 }),
+        v.line(size / 2, size / 2, at(MILL.r, 0)[0], at(MILL.r, 0)[1], { stroke: "#5a4030", strokeWidth: 2 }),
         v.polygon([at(10, 1), at(MILL.r, 1), at(MILL.r, 9), at(12, 7)], { fill: "rgba(250,244,228,0.92)", ...ink(600 + j, 1.1) }),
       ];
     }).concat([v.circle(size / 2, size / 2, 3.5, { fill: "#5a4030" })]);
@@ -249,17 +249,17 @@ function cafe(v: View, model: DeepReadonly<Model>, o: Opts): Drawing {
   const t = since(model.cafe, f, LASTS.cafe);
   const tables = v.picture({ key: "tables", width: 200, height: 50 }, () => [470, 540].map((x) => [
     blob(v, ellipsePts(x - 400, 14, 18, 4, 12), { fill: "#f6f1e6", seed: x, line: 1.2, amp: 0.3 }),
-    v.line(x - 400, 16, x - 400, 40, { stroke: INK, weight: 1.8 }),
-    v.line(x - 410, 40, x - 390, 40, { stroke: INK, weight: 1.8 }),
+    v.line(x - 400, 16, x - 400, 40, { stroke: INK, strokeWidth: 1.8 }),
+    v.line(x - 410, 40, x - 390, 40, { stroke: INK, strokeWidth: 1.8 }),
     [-26, 26].map((dx) => [
-      v.line(x - 400 + dx, 22, x - 400 + dx, 40, { stroke: "#5a3a2a", weight: 1.6 }),
-      v.line(x - 400 + dx * 1.2, 4, x - 400 + dx * 1.2, 40, { stroke: "#5a3a2a", weight: 1.6 }),
-      v.line(x - 400 + dx, 24, x - 400 + dx * 1.2, 24, { stroke: "#5a3a2a", weight: 2.2 }),
+      v.line(x - 400 + dx, 22, x - 400 + dx, 40, { stroke: "#5a3a2a", strokeWidth: 1.6 }),
+      v.line(x - 400 + dx * 1.2, 4, x - 400 + dx * 1.2, 40, { stroke: "#5a3a2a", strokeWidth: 1.6 }),
+      v.line(x - 400 + dx, 24, x - 400 + dx * 1.2, 24, { stroke: "#5a3a2a", strokeWidth: 2.2 }),
     ]),
   ]));
   const waiter = t !== null && folkAt(v, folkSheet(v, "otter", carryOf("otter", o.weather)), { k: 0, x: 506, feet: BACK_FEET - 2, scale: 0.6, dir: t > LASTS.cafe / 2 ? -1 : 1 });
   const cups = t !== null && t > 30 && [470, 540].map((x) => [
-    v.rect(x - 4, BACK_FEET - 39, 7, 5, { fill: "#fbf8f0", stroke: INK, weight: 0.8 }),
+    v.rect(x - 4, BACK_FEET - 39, 7, 5, { fill: "#fbf8f0", stroke: INK, strokeWidth: 0.8 }),
     [0, 1].map((i) => {
       const u = ((f + i * 30) % 60) / 60;
       return v.circle(x + Math.sin(f * 0.08 + i * 2) * 2, BACK_FEET - 42 - u * 18, 1.5 + u * 2.5, { fill: `rgba(255,255,255,${(0.55 * (1 - u)).toFixed(3)})` });
@@ -276,7 +276,7 @@ function balloon(v: View, model: DeepReadonly<Model>): Drawing {
   const pic = v.picture({ key: "balloon", width: 30, height: 36 }, () => [
     blob(v, ellipsePts(15, 15, 11, 13, 16), { fill: "#e0443a", light: "#f07a6a", seed: 700, line: 1.4, amp: 0.4, curve: true }),
     v.ellipse(11, 9, 3, 4.5, { fill: "rgba(255,255,255,0.6)" }),
-    v.triangle(12, 30, 15, 27, 18, 30, { fill: "#c0342a" }),
+    v.polygon([[12, 30], [15, 27], [18, 30]], { fill: "#c0342a" }),
   ]);
   const t = model.balloon === null ? null : f - model.balloon;
   const held = balloonHeld(model) || t === null;
@@ -287,7 +287,7 @@ function balloon(v: View, model: DeepReadonly<Model>): Drawing {
   return [
     folkAt(v, mousePic, { k: 0, x: MOUSE.x, feet: BACK_FEET, scale, dir: 1 }),
     !popped && [
-      v.curve(held ? [hand, [hand[0] + 4, hand[1] - 18], [bxy[0], bxy[1] + 14]] : [[bxy[0] - 4, bxy[1] + 50], [bxy[0] + Math.sin(f * 0.1) * 4, bxy[1] + 32], [bxy[0], bxy[1] + 14]], false, { stroke: "#4a3a3a", weight: 0.8 }),
+      v.curve(held ? [hand, [hand[0] + 4, hand[1] - 18], [bxy[0], bxy[1] + 14]] : [[bxy[0] - 4, bxy[1] + 50], [bxy[0] + Math.sin(f * 0.1) * 4, bxy[1] + 32], [bxy[0], bxy[1] + 14]], false, { stroke: "#4a3a3a", strokeWidth: 0.8 }),
       v.place(pic, Math.round(bxy[0] - 15), Math.round(bxy[1] - 15)),
     ],
     popped && s < 60 && Array.from({ length: 14 }, (_, i) => {
@@ -339,13 +339,13 @@ function canal(v: View, model: DeepReadonly<Model>, night: number): Drawing {
     const u = fishT / LASTS.fish;
     const x = 600 + u * 90, y = 566 - Math.sin(Math.PI * u) * 44;
     const ang = Math.atan2(-Math.cos(Math.PI * u) * 44 * Math.PI, 90);
-    return v.at({ translate: [x, y], rotate: ang }, [
-      v.ellipse(0, 0, 11, 4.5, { fill: "#9fb4c4", stroke: INK, weight: 1 }),
-      v.triangle(-10, 0, -17, -5, -17, 5, { fill: "#9fb4c4", stroke: INK, weight: 1 }),
+    return v.at({ translate: [x, y], rotate: ang * (180 / Math.PI) }, [
+      v.ellipse(0, 0, 11, 4.5, { fill: "#9fb4c4", stroke: INK, strokeWidth: 1 }),
+      v.polygon([[-10, 0], [-17, -5], [-17, 5]], { fill: "#9fb4c4", stroke: INK, strokeWidth: 1 }),
       v.circle(6, -1, 1, { fill: INK }),
     ]);
   })();
-  const splash = (x: number, t: number): Drawing => t >= 0 && t < 30 && v.ellipse(x, 566, 6 + t * 0.8, 2 + t * 0.2, { stroke: `rgba(230,245,245,${(0.8 * (1 - t / 30)).toFixed(3)})`, weight: 1.4 });
+  const splash = (x: number, t: number): Drawing => t >= 0 && t < 30 && v.ellipse(x, 566, 6 + t * 0.8, 2 + t * 0.2, { stroke: `rgba(230,245,245,${(0.8 * (1 - t / 30)).toFixed(3)})`, strokeWidth: 1.4 });
   const glints: PathCommand[] = Array.from({ length: 22 }, (_, i): PathCommand[] => {
     const x = (hash(i, 1, 81) * W + f * (0.2 + hash(i, 2, 81) * 0.3)) % W;
     const y = CANAL_TOP + 10 + hash(i, 3, 81) * (H - CANAL_TOP - 14);
@@ -353,10 +353,10 @@ function canal(v: View, model: DeepReadonly<Model>, night: number): Drawing {
     return [["M", x, y], ["L", x + len, y]];
   }).flat();
   return [
-    v.path(glints, { stroke: night > 0.5 ? "rgba(160,190,220,0.35)" : "rgba(230,248,248,0.55)", weight: 1.4, cap: "round" }),
+    v.path(glints, { stroke: night > 0.5 ? "rgba(160,190,220,0.35)" : "rgba(230,248,248,0.55)", strokeWidth: 1.4, strokeLinecap: "round" }),
     ducks,
     // A wake behind the boat.
-    [1, 2, 3].map((k) => v.line(bx - dir * (54 + k * 14), BOAT_Y + 2 + k, bx - dir * (66 + k * 18), BOAT_Y + 2 + k, { stroke: "rgba(230,248,248,0.5)", weight: 1.2 })),
+    [1, 2, 3].map((k) => v.line(bx - dir * (54 + k * 14), BOAT_Y + 2 + k, bx - dir * (66 + k * 18), BOAT_Y + 2 + k, { stroke: "rgba(230,248,248,0.5)", strokeWidth: 1.2 })),
     standing(v, { x: bx, feet: BOAT_Y + Math.round(Math.sin(f / 30) * 1.5), scale: 0.9, dir }, cell(v, boatPic, { k: pose, x: -61, y: -54 })),
     fish,
     fishT !== null && [splash(600, fishT), splash(690, fishT - LASTS.fish + 6)],
@@ -409,12 +409,12 @@ function precipitation(v: View, f: number, w: Weather, night: number): Drawing {
     }).flat();
     const rings = Array.from({ length: Math.round(16 * w.amount) }, (_, i) => {
       const t = (f + i * 7) % 40;
-      return v.ellipse(hash(i, Math.floor((f + i * 7) / 40), 72) * W, CANAL_TOP + 10 + hash(i, 5, 72) * 60, 2 + t * 0.35, 0.8 + t * 0.09, { stroke: `rgba(220,235,240,${(0.7 * (1 - t / 40)).toFixed(3)})`, weight: 1 });
+      return v.ellipse(hash(i, Math.floor((f + i * 7) / 40), 72) * W, CANAL_TOP + 10 + hash(i, 5, 72) * 60, 2 + t * 0.35, 0.8 + t * 0.09, { stroke: `rgba(220,235,240,${(0.7 * (1 - t / 40)).toFixed(3)})`, strokeWidth: 1 });
     });
     return [
-      v.path(streaks(240, { salt: 76, speed: 13, len: 14 }), { stroke: far, weight: 1.2, cap: "round" }),
-      v.path(streaks(240, { salt: 71, speed: 19, len: 26 }), { stroke: near, weight: 2, cap: "round" }),
-      v.path(splashes, { stroke: rgba(mix([120, 140, 170], [210, 225, 240], night), 0.8), weight: 1.1, cap: "round" }),
+      v.path(streaks(240, { salt: 76, speed: 13, len: 14 }), { stroke: far, strokeWidth: 1.2, strokeLinecap: "round" }),
+      v.path(streaks(240, { salt: 71, speed: 19, len: 26 }), { stroke: near, strokeWidth: 2, strokeLinecap: "round" }),
+      v.path(splashes, { stroke: rgba(mix([120, 140, 170], [210, 225, 240], night), 0.8), strokeWidth: 1.1, strokeLinecap: "round" }),
       rings,
     ];
   }
@@ -423,7 +423,7 @@ function precipitation(v: View, f: number, w: Weather, night: number): Drawing {
     const y = (hash(i, 2, 73) * H + f * (0.6 + hash(i, 3, 73) * 0.8)) % H;
     return [["M", x, y], ["L", x + 0.1, y]];
   }).flat();
-  return v.path(flakes, { stroke: "rgba(255,255,255,0.9)", weight: 3, cap: "round" });
+  return v.path(flakes, { stroke: "rgba(255,255,255,0.9)", strokeWidth: 3, strokeLinecap: "round" });
 }
 
 /** Rain and snow clouds: they race in from both sides with a bounce, and race off again. */
@@ -451,12 +451,12 @@ function lightning(v: View, model: DeepReadonly<Model>): Drawing {
   const bolt: [number, number][] = Array.from({ length: 9 }, (_, i) => [x0 + (hash(model.thunder ?? 0, i, 80) - 0.5) * 40 + i * 3, i * 26]);
   return [
     flash > 0 && v.rect(0, 0, W, H, { fill: `rgba(235,240,255,${flash})`, blend: "add" }),
-    (t < 3 || (t >= 6 && t < 9)) && v.group({ blend: "add", effects: { glow: { blur: 10, color: "#bcd4ff", strength: 3 } } }, [v.path(bolt.map(([x, y], i): PathCommand => [i === 0 ? "M" : "L", x, y]), { stroke: "#f4f8ff", weight: 2.4, join: "round" })]),
+    (t < 3 || (t >= 6 && t < 9)) && v.group({ blend: "add", effects: { glow: { blur: 10, color: "#bcd4ff", strength: 3 } } }, [v.path(bolt.map(([x, y], i): PathCommand => [i === 0 ? "M" : "L", x, y]), { stroke: "#f4f8ff", strokeWidth: 2.4, strokeLinejoin: "round" })]),
   ];
 }
 
 function snowcaps(v: View): Drawing {
-  const white = { stroke: "#fbfbff", weight: 6, brush: { preset: "chalk", opacity: 0.95 }, gesture: { seed: 7 } } as const;
+  const white = { stroke: "#fbfbff", strokeWidth: 6, brush: { preset: "chalk", opacity: 0.95 }, gesture: { seed: 7 } } as const;
   return [
     BUILDINGS.map((b) => {
       if (b.roof === "gable" || b.roof === "steep") {
@@ -467,7 +467,7 @@ function snowcaps(v: View): Drawing {
       return v.line(b.x - 4, top, b.x + b.w + 4, top, white);
     }),
     v.path([["M", TOWER.x - 6, TOWER.top], ["L", TOWER.x + TOWER.w / 2, TOWER.top - TOWER.spire - 40], ["L", TOWER.x + TOWER.w + 6, TOWER.top]], white),
-    WINDOWS.map((w) => v.line(w.x - 4, w.y + w.h, w.x + w.w + 4, w.y + w.h, { ...white, weight: 3 })),
+    WINDOWS.map((w) => v.line(w.x - 4, w.y + w.h, w.x + w.w + 4, w.y + w.h, { ...white, strokeWidth: 3 })),
     v.rect(0, BASE, W, ROAD_TOP - BASE, { fill: "rgba(250,250,255,0.6)" }),
     v.rect(0, ROAD_BOT, W, CANAL_TOP - ROAD_BOT - 6, { fill: "rgba(250,250,255,0.6)" }),
   ];
@@ -539,22 +539,22 @@ function paintHotAir(v: View): Drawing {
   const gore = (s: number): [number, number][] => ys.map((y): [number, number] => [30 + s * envelopeHalf(y), y]);
   return [
     // Ropes from the skirt to the basket.
-    [[24, 66, 25, 80], [36, 66, 35, 80], [28, 66, 28.5, 80], [32, 66, 31.5, 80]].map(([x1 = 0, y1 = 0, x2 = 0, y2 = 0]) => v.line(x1, y1, x2, y2, { stroke: "#4a3a2a", weight: 0.8 })),
+    [[24, 66, 25, 80], [36, 66, 35, 80], [28, 66, 28.5, 80], [32, 66, 31.5, 80]].map(([x1 = 0, y1 = 0, x2 = 0, y2 = 0]) => v.line(x1, y1, x2, y2, { stroke: "#4a3a2a", strokeWidth: 0.8 })),
     v.curve([...ENVELOPE], true, { fill: "#f2c94c" }),
     v.clip(v.curvePath([...ENVELOPE], true), [
-      [-0.78, -0.26, 0.26, 0.78].map((s, i) => v.curve(gore(s), false, { stroke: i % 2 === 0 ? "#d0443a" : "#3f6fb0", weight: 7, brush: { preset: "bristle", load: 0.9, lightJitter: 0.05 }, gesture: { seed: 730 + i, pressure: "even" } })),
-      [-0.52, 0, 0.52].map((s, i) => v.curve(gore(s), false, { stroke: "rgba(90,50,30,0.45)", weight: 0.8, brush: "ink", gesture: { seed: 740 + i, pressure: "even", faint: true } })),
+      [-0.78, -0.26, 0.26, 0.78].map((s, i) => v.curve(gore(s), false, { stroke: i % 2 === 0 ? "#d0443a" : "#3f6fb0", strokeWidth: 7, brush: { preset: "bristle", load: 0.9, lightJitter: 0.05 }, gesture: { seed: 730 + i, pressure: "even" } })),
+      [-0.52, 0, 0.52].map((s, i) => v.curve(gore(s), false, { stroke: "rgba(90,50,30,0.45)", strokeWidth: 0.8, brush: "ink", gesture: { seed: 740 + i, pressure: "even", faint: true } })),
       // Light from the upper left, shade on the right.
       v.ellipse(20, 20, 12, 16, { fill: "rgba(255,255,240,0.35)" }),
-      v.line(52, 10, 46, 60, { stroke: "rgba(60,30,40,0.3)", weight: 14, brush: { preset: "wash", opacity: 0.6 }, gesture: { seed: 745, faint: true } }),
+      v.line(52, 10, 46, 60, { stroke: "rgba(60,30,40,0.3)", strokeWidth: 14, brush: { preset: "wash", opacity: 0.6 }, gesture: { seed: 745, faint: true } }),
     ]),
     v.curve([...ENVELOPE], true, ink(746, 1.5)),
     blob(v, rectPts(23, 64, 14, 4), { fill: "#8a3a2a", seed: 747, line: 1, amp: 0.2 }),
     // A wicker basket.
     blob(v, [[23, 80], [37, 80], [36, 92], [24, 92]], { fill: "#b07a42", dark: "#7a4e28", seed: 748, line: 1.3, amp: 0.3 }),
-    v.path("M24 84 L36 84 M24 88 L36 88 M27 80 L27.5 92 M31 80 L31 92 M34 80 L33.5 92", { stroke: "#6a4220", weight: 0.7 }),
+    v.path("M24 84 L36 84 M24 88 L36 88 M27 80 L27.5 92 M31 80 L31 92 M34 80 L33.5 92", { stroke: "#6a4220", strokeWidth: 0.7 }),
     blob(v, rectPts(22, 79, 16, 3), { fill: "#8a5a32", seed: 749, line: 1, amp: 0.2 }),
-    v.circle(28, 77, 2.4, { fill: "#d8c2a6", stroke: INK, weight: 0.7 }),
+    v.circle(28, 77, 2.4, { fill: "#d8c2a6", stroke: INK, strokeWidth: 0.7 }),
   ];
 }
 
@@ -595,9 +595,9 @@ function litWindows(v: View, model: DeepReadonly<Model>): Drawing {
     return [
       v.rect(w.x, w.y, w.w, w.h, { fill: v.linearGradient(w.x, w.y, w.x, w.y + w.h, [[0, "#ffe9a8"], [1, "#f6b45a"]]) }),
       someone && v.clip(rectPts(w.x, w.y, w.w, w.h), [v.circle(w.x + w.w * 0.4, w.y + w.h * 0.55, w.w * 0.18, { fill: "rgba(90,50,40,0.75)" }), v.ellipse(w.x + w.w * 0.4, w.y + w.h, w.w * 0.32, w.h * 0.25, { fill: "rgba(90,50,40,0.75)" })]),
-      v.line(w.x + w.w / 2, w.y, w.x + w.w / 2, w.y + w.h, { stroke: "#5a3a26", weight: 2 }),
-      v.line(w.x, w.y + w.h * 0.45, w.x + w.w, w.y + w.h * 0.45, { stroke: "#5a3a26", weight: 2 }),
-      v.rect(w.x - 3, w.y - 3, w.w + 6, w.h + 6, { stroke: "rgba(60,40,30,0.8)", weight: 3 }),
+      v.line(w.x + w.w / 2, w.y, w.x + w.w / 2, w.y + w.h, { stroke: "#5a3a26", strokeWidth: 2 }),
+      v.line(w.x, w.y + w.h * 0.45, w.x + w.w, w.y + w.h * 0.45, { stroke: "#5a3a26", strokeWidth: 2 }),
+      v.rect(w.x - 3, w.y - 3, w.w + 6, w.h + 6, { stroke: "rgba(60,40,30,0.8)", strokeWidth: 3 }),
     ];
   }));
   // The light itself, screened onto the scene: haloes round the windows, the shop
@@ -611,7 +611,7 @@ function litWindows(v: View, model: DeepReadonly<Model>): Drawing {
       const sw = shopWindow(b);
       return sw && [
         v.rect(sw.x, sw.y, sw.w, sw.h, { fill: v.linearGradient(0, sw.y, 0, sw.y + sw.h, [[0, "rgba(255,176,86,0.62)"], [1, "rgba(240,130,60,0.5)"]]), effects: { glow: { blur: 5, color: "#ff9a30", strength: 2.5 } } }),
-        v.ellipse(sw.x + sw.w / 2, BASE + 8, sw.w * 0.75, 16, { fill: v.ellipseGradient(sw.x + sw.w / 2, BASE + 8, sw.w * 0.75, 16, [[0, "rgba(255,180,100,0.5)"], [1, "rgba(255,180,100,0)"]]) }),
+        v.ellipse(sw.x + sw.w / 2, BASE + 8, sw.w * 0.75, 16, { fill: v.radialGradient(sw.x + sw.w / 2, BASE + 8, sw.w * 0.75, 16, [[0, "rgba(255,180,100,0.5)"], [1, "rgba(255,180,100,0)"]]) }),
       ];
     }),
     occluders(v, CUT),
@@ -630,7 +630,7 @@ function lampLight(v: View, model: DeepReadonly<Model>, town: Picture): Drawing 
       LAMPS.map((l, i) => on[i] === true && v.light({ kind: "point", at: [l.x, l.foot - LAMP_H], height: 40, energy: 0.5, color: "#ffc77a", reach: 115 })),
     ]),
     // Their reflections in the canal.
-    LAMPS.map((l, i) => on[i] === true && i >= 3 && v.ellipse(l.x, CANAL_TOP + 34, 8, 30, { fill: v.ellipseGradient(l.x, CANAL_TOP + 34, 8, 30, [[0, "rgba(255,200,120,0.55)"], [1, "rgba(255,200,120,0)"]]) })),
+    LAMPS.map((l, i) => on[i] === true && i >= 3 && v.ellipse(l.x, CANAL_TOP + 34, 8, 30, { fill: v.radialGradient(l.x, CANAL_TOP + 34, 8, 30, [[0, "rgba(255,200,120,0.55)"], [1, "rgba(255,200,120,0)"]]) })),
   ]);
   return v.place(pic, 0, 0, { blend: "screen" });
 }
@@ -657,7 +657,7 @@ function sparks(v: View, model: DeepReadonly<Model>): Drawing {
   const x = tramX(model.frame) + 124, y = RAIL_Y + 4 - 72 - 62;
   return v.group({ blend: "add", effects: { glow: { blur: 8, color: "#7ac8ff", strength: 3 } } }, Array.from({ length: 8 }, (_, i) => {
     const a = hash(i, t, 5) * Math.PI * 2, d = 4 + hash(i, t, 6) * 12;
-    return v.line(x, y, x + Math.cos(a) * d, y + Math.sin(a) * d + 3, { stroke: "#d8f0ff", weight: 1.4 });
+    return v.line(x, y, x + Math.cos(a) * d, y + Math.sin(a) * d + 3, { stroke: "#d8f0ff", strokeWidth: 1.4 });
   }));
 }
 
@@ -681,7 +681,7 @@ function fireworks(v: View, model: DeepReadonly<Model>): Drawing {
     if (t < CLIMB) {
       const u = 1 - (1 - t / CLIMB) ** 2;
       const y = 330 + (r.y - 330) * u;
-      return [v.line(r.x, y, r.x - 1, y + 14, { stroke: "rgba(255,220,170,0.8)", weight: 1.6 }), v.circle(r.x, y, 2, { fill: "#fff2d0" })];
+      return [v.line(r.x, y, r.x - 1, y + 14, { stroke: "rgba(255,220,170,0.8)", strokeWidth: 1.6 }), v.circle(r.x, y, 2, { fill: "#fff2d0" })];
     }
     const s = t - CLIMB, fade = 1 - s / (LASTS.rocket - CLIMB);
     const col = rgba(mix(hsl(r.hue, 0.65), [255, 255, 255], 0.3 * fade), fade);
@@ -692,7 +692,7 @@ function fireworks(v: View, model: DeepReadonly<Model>): Drawing {
       const p0 = Math.max(0, s - 6);
       return [["M", r.x + Math.cos(a) * d(p0), r.y + Math.sin(a) * d(p0) + p0 * p0 * 0.006], ["L", r.x + Math.cos(a) * d(s), r.y + Math.sin(a) * d(s) + s * s * 0.006]];
     }).flat();
-    return v.path(cmds, { stroke: col, weight: 2, cap: "round" });
+    return v.path(cmds, { stroke: col, strokeWidth: 2, strokeLinecap: "round" });
   });
   return [flash, v.group({ blend: "add", effects: { glow: { blur: 10, color: "#ffffff", strength: 2 } } }, marks)];
 }
@@ -712,13 +712,13 @@ function hover(v: View, model: DeepReadonly<Model>, o: Opts): Drawing {
       const ang = (k / 8) * Math.PI * 2 - Math.PI / 2, rr = k % 2 === 0 ? r : r * 0.42;
       return [x + Math.cos(ang) * rr, y + Math.sin(ang) * rr];
     });
-    return v.polygon(star, { fill: `rgba(255,236,150,${a.toFixed(3)})`, stroke: `rgba(120,80,20,${(a * 0.8).toFixed(3)})`, weight: 0.8 });
+    return v.polygon(star, { fill: `rgba(255,236,150,${a.toFixed(3)})`, stroke: `rgba(120,80,20,${(a * 0.8).toFixed(3)})`, strokeWidth: 0.8 });
   });
   if (!hit || hit.hint === "") return marks;
   return [
     marks,
-    hit.r > 0 && v.circle(hit.x, hit.y, hit.r + pulse, { stroke: "rgba(255,240,170,0.95)", weight: 2.5, brush: { preset: "chalk", opacity: 0.9 }, gesture: { seed: 5 } }),
-    o.hints && m && v.text(hit.hint, { x: m[0] + 16, y: m[1] + 14 }, { size: 14, font: "Georgia, serif", style: "italic", fill: "#3a2418", halo: "rgba(255,248,228,0.95)", keepInside: true, overlay: true }),
+    hit.r > 0 && v.circle(hit.x, hit.y, hit.r + pulse, { stroke: "rgba(255,240,170,0.95)", strokeWidth: 2.5, brush: { preset: "chalk", opacity: 0.9 }, gesture: { seed: 5 } }),
+    o.hints && m && v.text(hit.hint, { x: m[0] + 16, y: m[1] + 14 }, { fontSize: 14, fontFamily: "Georgia, serif", fontStyle: "italic", fill: "#3a2418", halo: "rgba(255,248,228,0.95)", keepInside: true, overlay: true }),
   ];
 }
 
