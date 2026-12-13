@@ -27,7 +27,6 @@ import {
   EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, roofSign, tree, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
 import type { Bld, Box, TreeP } from "./street-art-tea.js";
-import { dockDetails, mapleDetails, MAPLE } from "./park-stories-tea.js";
 import { muralDetails } from "./patio-tea.js";
 import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } from "./street-key-tea.js";
 
@@ -54,9 +53,6 @@ export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll t
 export const images = { ...MURAL_IMAGES };
 
 export const params = {
-  patio: { type: "trigger", label: "Visit the mural patio" },
-  maple: { type: "trigger", label: "Visit the silver maple" },
-  dock: { type: "trigger", label: "Visit the dock" },
   highlight: { type: "text", default: "none", label: "Highlight", panel: false },
   favourites: { type: "boolean", default: false, label: "Local favorites", panel: false },
   favourite: { type: "text", default: "", label: "Open a favorite", panel: false },
@@ -769,13 +765,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "tick":
       return onTick(m, msg, u);
     case "key":
+    case "trigger":
       return m;
-    case "trigger": {
-      if (msg.name !== "patio" && msg.name !== "maple" && msg.name !== "dock") return m;
-      u.handled(msg.name);
-      const [cx, cy] = msg.name === "maple" ? [MAPLE.x, MAPLE.y - MAPLE.r * .7] : msg.name === "dock" ? DOCK : [782, 1455];
-      return { ...m, glide: null, pinch: null, hover: null, press: null, sel: null, cam: clampCam({ z: MAX_ZOOM, cx, cy }, m.cam) };
-    }
     case "param":
       return onParam(m, msg);
     case "html":
@@ -968,11 +959,10 @@ const all = rect([-450, -160, 1600, 2400]);
 
 // Only the seasonal layers take a season dependency. The camera, night
 // tint and highlights change placements, never the recorded art.
-const DOCK = toPx(PIERS[0]![0]! / 2, PIERS[0]![1]! / 2); // junction of the two runs
 const land = regions<[Season]>({ key: "land" }, [
   { key: "ground", box: all, draw: ground },
   { key: "park", box: park, draw: parkGround },
-  { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)], width: 10, details: dockDetails(DOCK) },
+  { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)] },
   { key: "hills", box: all, draw: hills },
   { key: "canopy", box: all, draw: canopy },
 ]);
@@ -1006,7 +996,6 @@ function standingLayer(close: boolean) {
     ...TREES_P.map((t): Subject => ({
       key: `tree-${t.i}`, y: t.y, box: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
       draw: (v, s) => tree(v, t, s),
-      ...(close && t === MAPLE ? { width: t.r * 2, details: mapleDetails(t) } : {}),
     })),
   ];
   return regions<[Season]>(close ? { key: "nearby", maxSpan: 48 } : { key: "standing", maxSpan: 164 },

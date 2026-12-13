@@ -162,8 +162,8 @@ export function beamPic(v: View): Picture {
 export function vehicles(v: View, cars: readonly Car[], buses: readonly Bus[], mul: string | null): Drawing {
   const o = (name: string) => (mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   return [
-    cars.map((c) => v.at({ translate: [c.x, c.y], rotate: (Math.atan2(c.hy, c.hx)) * (180 / Math.PI) }, v.place(carPic(v, c.col), 0, 0, o(`car-${c.id}`)))),
-    buses.map((b) => v.at({ translate: [b.x, b.y], rotate: (Math.atan2(b.hy, b.hx)) * (180 / Math.PI) }, v.place(busPic(v, LINES[b.r]?.ref ?? ""), 0, 0, o(`bus-${b.id}`)))),
+    cars.map((c) => v.at({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, v.place(carPic(v, c.col), 0, 0, o(`car-${c.id}`)))),
+    buses.map((b) => v.at({ translate: [b.x, b.y], rotate: Math.atan2(b.hy, b.hx) * (180 / Math.PI) }, v.place(busPic(v, LINES[b.r]?.ref ?? ""), 0, 0, o(`bus-${b.id}`)))),
   ];
 }
 // `riders`: only the Greenway riders (drawn over the buildings beside the trench), or everyone else
@@ -183,7 +183,7 @@ export function people(v: View, ps: readonly Person[], _active: number, mul: str
       let r = p.fl ? p.ha - Math.PI : p.ha;
       r -= Math.round(r / (Math.PI * 2)) * Math.PI * 2;
       r = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, r));
-      return v.at({ translate: [Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2], rotate: (Math.round(r * 16 / Math.PI) * Math.PI / 16) * (180 / Math.PI) }, v.place(pic, 0, 0, o));
+      return v.at({ translate: [Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2], rotate: Math.round(r * 16 / Math.PI) * 11.25 }, v.place(pic, 0, 0, o));
     }
     const pic = personPic(v, p, pose, p.hx < 0);
     return v.place(pic, Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
@@ -193,8 +193,8 @@ export function people(v: View, ps: readonly Person[], _active: number, mul: str
 export function headlights(v: View, cars: readonly Car[], buses: readonly Bus[], nt: number): Drawing {
   const b = beamPic(v);
   return v.group({ blend: "screen", opacity: nt }, [
-    cars.map((c) => v.at({ translate: [c.x, c.y], rotate: (Math.atan2(c.hy, c.hx)) * (180 / Math.PI) }, v.place(b, 0, 0))),
-    buses.map((c) => v.at({ translate: [c.x, c.y], rotate: (Math.atan2(c.hy, c.hx)) * (180 / Math.PI), scale: 1.4 }, v.place(b, 0, 0))),
+    cars.map((c) => v.at({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, v.place(b, 0, 0))),
+    buses.map((c) => v.at({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI), scale: 1.4 }, v.place(b, 0, 0))),
   ]);
 }
 

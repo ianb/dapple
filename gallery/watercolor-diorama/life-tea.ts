@@ -83,7 +83,7 @@ export function windmillSails(v: View, t: number): Drawing {
   const wood = ok(0.4, 0.05, 50);
   return v.at({ translate: [x, y + 2], rotate: (t * 0.9) * (180 / Math.PI) }, [
     [0, 1, 2, 3].map((k) =>
-      v.at({ rotate: ((k * Math.PI) / 2) * (180 / Math.PI) }, [
+      v.at({ rotate: k * 90 }, [
         v.line(0, 0, 0, -36, { stroke: wood, strokeWidth: 2 }),
         v.rect(1, -35, 8, 27, { fill: cloth, stroke: wood, strokeWidth: 1 }),
         v.line(1, -26, 9, -26, { stroke: wood, strokeWidth: 0.8 }),

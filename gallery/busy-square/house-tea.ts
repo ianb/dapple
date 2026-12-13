@@ -813,7 +813,7 @@ function outside(v: View): Drawing {
     Array.from({ length: 22 }, (_, i) => v.path([["M", 1004 + i * 9, LV.ground - 18], ["L", 1004 + i * 9, LV.ground - 46], ["L", 1008 + i * 9, LV.ground - 50], ["L", 1012 + i * 9, LV.ground - 46], ["L", 1012 + i * 9, LV.ground - 18]], { fill: ok([0.95, 0.02, 90]), stroke: ok(INK, 0.4), strokeWidth: 0.4 })),
     v.path([["M", 1080, LV.ground - 18], ["Q", 1084, LV.ground - 120, 1072, LV.ground - 200], ["L", 1086, LV.ground - 200], ["Q", 1094, LV.ground - 120, 1094, LV.ground - 18], ["Z"]], { fill: ok([0.42, 0.07, 45]) }),
     Array.from({ length: 26 }, () => v.circle(1080 + (r() - 0.5) * 140, LV.ground - 220 + (r() - 0.5) * 90, 14 + r() * 14, { fill: ok(shift(BLOSSOM, (r() - 0.5) * 0.08, r() * 0.04), 0.85) })),
-    [1016, 1034, 1052].map((x, i) => [v.line(x, LV.ground - 18, x, LV.ground - 70 - i * 6, { stroke: ok([0.45, 0.1, 140]), strokeWidth: 1.6 }), Array.from({ length: 10 }, (_, k) => v.at({ translate: [x, LV.ground - 72 - i * 6], rotate: ((k / 10) * Math.PI * 2) * (180 / Math.PI) }, v.ellipse(0, -6, 2.4, 4, { fill: ok([0.85, 0.16, 85]) }))), v.circle(x, LV.ground - 72 - i * 6, 4, { fill: ok([0.4, 0.08, 55]) })]),
+    [1016, 1034, 1052].map((x, i) => [v.line(x, LV.ground - 18, x, LV.ground - 70 - i * 6, { stroke: ok([0.45, 0.1, 140]), strokeWidth: 1.6 }), Array.from({ length: 10 }, (_, k) => v.at({ translate: [x, LV.ground - 72 - i * 6], rotate: k * 36 }, v.ellipse(0, -6, 2.4, 4, { fill: ok([0.85, 0.16, 85]) }))), v.circle(x, LV.ground - 72 - i * 6, 4, { fill: ok([0.4, 0.08, 55]) })]),
     garland(v, [HX1 + 30, LV.ground - 140], [1150, LV.ground - 126], 12, 7, "flags"),
   ];
 }
@@ -1093,8 +1093,8 @@ function fire(v: View, x: number, y: number, f: number): Drawing {
     tongue(-5, 16, 3.6, [0.85, 0.15, 85], 3),
     tongue(4, 18, 3.6, [0.88, 0.14, 90], 4),
     // Logs across the grate.
-    v.at({ translate: [x, y - 4], rotate: 0.18 * (180 / Math.PI) }, v.rect(-14, -3, 28, 6, { fill: ok([0.38, 0.07, 50]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
-    v.at({ translate: [x, y - 4], rotate: -0.2 * (180 / Math.PI) }, v.rect(-13, -3, 26, 6, { fill: ok([0.42, 0.07, 55]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
+    v.at({ translate: [x, y - 4], rotate: 10.313 }, v.rect(-14, -3, 28, 6, { fill: ok([0.38, 0.07, 50]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
+    v.at({ translate: [x, y - 4], rotate: -11.459 }, v.rect(-13, -3, 26, 6, { fill: ok([0.42, 0.07, 55]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
     v.circle(x - 13, y - 6, 2.4, { fill: ok([0.65, 0.17, 45]) }),
     f % 50 < 20 && v.circle(x + Math.sin(f) * 6, y - 30 - (f % 50), 0.9, { fill: ok([0.9, 0.15, 85], 1 - (f % 50) / 20) }),
   ];
@@ -1535,7 +1535,7 @@ function sock(v: View, x: number, y: number): Drawing {
 }
 
 function postcard(v: View, x: number, y: number): Drawing {
-  return v.at({ translate: [x, y], rotate: -0.12 * (180 / Math.PI) }, [v.rect(-9, -6, 18, 12, { fill: ok([0.97, 0.03, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.5 }), v.rect(-8, -5, 8, 10, { fill: ok([0.65, 0.12, 230]) }), v.circle(-4, -1, 2, { fill: ok([0.9, 0.14, 90]) }), [0, 1, 2].map((i) => v.line(2, -3 + i * 3, 7, -3 + i * 3, { stroke: ok(INK, 0.5), strokeWidth: 0.4 }))]);
+  return v.at({ translate: [x, y], rotate: -6.875 }, [v.rect(-9, -6, 18, 12, { fill: ok([0.97, 0.03, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.5 }), v.rect(-8, -5, 8, 10, { fill: ok([0.65, 0.12, 230]) }), v.circle(-4, -1, 2, { fill: ok([0.9, 0.14, 90]) }), [0, 1, 2].map((i) => v.line(2, -3 + i * 3, 7, -3 + i * 3, { stroke: ok(INK, 0.5), strokeWidth: 0.4 }))]);
 }
 
 const KEY_HOOK: Vec2 = [208, ceiling(LV.ground) + 40];

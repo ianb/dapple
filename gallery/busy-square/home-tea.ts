@@ -893,7 +893,7 @@ export function mouseDraw(v: View, p: ReturnType<typeof pose>, frame: number): D
   const vertical = Math.abs(p.dy) > Math.abs(p.dx) * 2;
   const flip = p.dx < 0 ? -1 : 1;
   const gray = ok([0.6, 0.02, 40]);
-  return v.at({ translate: [p.x, p.y], rotate: (vertical ? (p.dy < 0 ? -Math.PI / 2 : Math.PI / 2) : 0) * (180 / Math.PI), scale: [flip, 1] }, [
+  return v.at({ translate: [p.x, p.y], rotate: vertical ? (p.dy < 0 ? -90 : 90) : 0, scale: [flip, 1] }, [
     v.curve([[-4, -2], [-9, -1 + Math.sin(frame / 4)], [-12, -4]], false, { stroke: ok([0.7, 0.06, 20]), strokeWidth: 0.6 }),
     v.ellipse(0, -2.5, 4.4, 2.6, { fill: gray, stroke: ok(INK, 0.5), strokeWidth: 0.4 }),
     v.circle(3.6, -3.4, 1.8, { fill: gray }),
@@ -1001,7 +1001,7 @@ function tv(v: View, x: number, y: number, frame: number): Drawing {
 function telescope(v: View, x: number, y: number): Drawing {
   return [
     [-8, 0, 8].map((k) => v.line(x, y - 22, x + k, y, { stroke: ok(INK, 0.8), strokeWidth: 1 })),
-    v.at({ translate: [x, y - 24], rotate: -0.6 * (180 / Math.PI) }, [v.rect(-14, -3.4, 30, 6.8, { fill: lit(v, -14, 16, [0.55, 0.1, 250]), stroke: ok(INK, 0.7), strokeWidth: 0.7 }), v.rect(16, -4.4, 4, 8.8, { fill: ok([0.75, 0.12, 88]) })]),
+    v.at({ translate: [x, y - 24], rotate: -34.377 }, [v.rect(-14, -3.4, 30, 6.8, { fill: lit(v, -14, 16, [0.55, 0.1, 250]), stroke: ok(INK, 0.7), strokeWidth: 0.7 }), v.rect(16, -4.4, 4, 8.8, { fill: ok([0.75, 0.12, 88]) })]),
   ];
 }
 

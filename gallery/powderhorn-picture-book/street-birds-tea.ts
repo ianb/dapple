@@ -294,7 +294,7 @@ function flyingPic(v: View, sp: Who, pose: number): Drawing {
   const flap = pose % 2;
   // the big birds in flight (gulls, and the others flying to or from a roost)
   const fc = flyCol(sp);
-  const turn = v.at({ rotate: ((Math.floor(pose / 2) * Math.PI) / 4) * (180 / Math.PI) }, sp !== "treeswallow" && sp !== "barnswallow" ? [
+  const turn = v.at({ rotate: Math.floor(pose / 2) * 45 }, sp !== "treeswallow" && sp !== "barnswallow" ? [
     [-1, 1].map((s) => v.polygon([[0.8, s * 0.5], [-0.4 - flap * 1.4, s * (5.6 - flap * 0.8)], [-1.8 - flap * 1.2, s * (5.2 - flap * 0.8)], [-1, s * 0.5]], { fill: fc[0], ...W2, strokeLinejoin: "round" })),
     sp === "gull" && [-1, 1].map((s) => v.polygon([[-0.4 - flap * 1.4, s * (5.6 - flap * 0.8)], [-1.8 - flap * 1.2, s * (5.2 - flap * 0.8)], [-1 - flap * 1.3, s * (4.2 - flap * 0.6)]], { fill: "#1e1e1e" })),
     v.ellipse(0, 0, 2.4, 0.85, { fill: fc[1], ...W2 }),

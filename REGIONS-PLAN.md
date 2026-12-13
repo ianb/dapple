@@ -15,13 +15,13 @@ subject a rectangle and add details as it grows on screen. The helper
 selects visible subjects and keeps their paint order. Existing sketches
 need no edits. The GPU skips distant
 parts of large pictures and uses smaller temporary surfaces for small
-ones. Live SVG (scalable vector graphics in the browser) now limits how
-many shapes and groups it keeps for reuse.
+ones. Live SVG (scalable vector graphics in the browser) drops definitions
+after 600 frames without use.
 
 **For Powderhorn.** Whole buildings and trees replace square tiles.
-Maximum zoom rises from 5.66× to 45.25×. Names fade away by 11.31×,
-windows gain curtains and three places get stories. A late scroll no
-longer cancels a drag.
+Maximum zoom rises from 5.66× to 45.25×. Names fade away by 11.31×.
+Windows gain curtains and plants, and the murals and shared patio on
+East 35th Street come into focus. A late scroll no longer cancels a drag.
 
 Frames shown per second in Chrome, rounded median of three runs.
 Higher is smoother. Compare [main's tiles](SVG-PLAN.md#stage-4-layers)
@@ -60,15 +60,15 @@ market frames matched round 7, with one and three warnings respectively.
 
 **Owner decisions**
 
-- The invented patio and pond, maple nest, paper boats and window details
-  at real places: the owner saw them (13 December) and would probably not
-  publish them, since they are not real stories. Split them into a commit
-  of their own that `main` can leave out.
-- Keep the quieter whole-map view, with names and roof decorations waiting
-  until 0.6×? Not yet answered.
-- The 70,000-element budget per live SVG stays until a stress scene that
-  passes it is timed headed with and without it (`?renderer=svg&defs=all`
-  on the live page lifts it).
+- On 13 December the owner decided to remove the invented stories at real
+  places. Round 16 removed them and their visit controls. The murals and
+  shared patio come from local knowledge. Generic house details stay.
+- Whether to keep the quieter whole-map view, with names and roof
+  decorations waiting until 0.6×, remains unanswered.
+- A Chrome test across four seasons and four views measured the 70,000-element
+  limit on live SVG definitions. It saved 17–20 MB of JavaScript heap but
+  raised long-task time on a return to a season from 0.4–0.5 s to 1.2–1.3 s.
+  With the owner's approval, `39a0b2b` removed the limit on 13 December.
 
 **After the review (rounds 11–13).** A review of the whole library after
 regions found bugs, moot machinery and duplicated helpers; the owner
@@ -105,10 +105,9 @@ in `beebox/`:
 
 ## The problem
 
-A house on the Powderhorn map is 6.65 map units wide. At the old closest
-view it gets 38 pixels. A little farther in, the painted faces could have
-expressions. By 300 pixels there is room for a story about the people who
-left their coffees on the patio.
+The mural house on the Powderhorn map is 6.65 map units wide. At the old
+closest view it gets 38 pixels. At 300 pixels the reader can see the
+expressions on the masks and the tentacles of each jellyfish.
 
 The extra work should start when someone goes there. The person drawing the
 house should be able to add a painting without finding out which squares of
@@ -262,12 +261,12 @@ past that clip. Allow for those extents, the reach of joins on roofs,
 shifted lettering and the winter hay. Use the experiment's 164-unit
 grouping limit for the standing layer.
 
-Then extend the camera to 32√2. Four additions use the mural facade's
-width. Faces start at 54 px, courtyard at 96, pond at 120 and coffee and
-sketchbook at 205. The pond gets 110 px to come up over the dark roof.
+Then extend the camera to 32√2. Two additions use the mural facade's
+width. The faces and jellyfish fade in from 54 to 72 px and the patio
+from 96 to 128 px. Both are fully visible by 19.25×. At 22.63×, 32×
+and 45.25× the reader can inspect the same details at larger sizes.
 Reverie's board and posts were the first to fade on approach. Its
-awning stays. The imagined painting needs the owner's approval before
-publication.
+awning stays.
 
 **Checks here.** Node recorder and SVG lowering, 1440 × 900, seed 42,
 rasterized with Sharp. At opening, fit, the old mural limit, the northwest
@@ -276,7 +275,7 @@ difference from the tiled version was 0.016% of full scale. Inspect the
 pictures too, since a missing small subject could pass that comparison.
 A whole-map audit with lights in all four seasons and a mural visit caught
 undersized boxes. A separate approach recorded no detail at the old limit
-or far away at 45×, four additions in all and none anew on immediate return.
+or far away at 45× and none anew on immediate return.
 This checks neither browser composition nor GPU output.
 
 ## Round 4, what to draw at each scale
@@ -289,14 +288,14 @@ the next mark will have somewhere to go.
 |---|---|---|
 | Fit (0.42×) | Where is the park in the city? | The lake, open lawns, continuous streets, rows of roofs in the year colors. Hold street names and the roof decoration pass until 0.6×. |
 | 2–4× | Which block am I on? | Names, shop signs, steeples, the rhythm of windows and doors, tree silhouettes. Leave the glass blank. |
-| 8–16× | Which house or tree? | Curtains, pots and door lights. A fork in one maple and grain in the dock boards give the eye a place to stop. |
-| Toward 45× | What just happened here? | A worm between beaks, blue yarn in the nest, paper folds that match boats on the water. Give a few places a story and leave their neighbors quiet. |
+| 8–16× | Which house am I looking at? | Curtains, window plants, door panes and the painted masks on East 35th Street. |
+| Toward 45× | What can I make out up close? | The jellyfish below the masks, the slats in the patio chairs and the panes in neighborhood windows. |
 
 Measure the part carrying the mark. A 1.8-unit window at 12 px gives a
 0.16-unit sash just over a pixel. Try either side of that size and back
 out again. Give a bigger change in silhouette or color a longer fade.
-Use a tight detail box for a single subject, such as the dock on the
-much larger shore. Keep marks that must tuck under an eave inside the
+Use a tight detail box for a single subject, such as the painted band
+on the mural house. Keep marks that must tuck under an eave inside the
 house drawing. When those marks arrive together across thousands of
 houses, switch between two grouped layers in the same order. The near
 one records smaller neighborhoods (48 units across instead of 164).
@@ -305,8 +304,8 @@ distant groups intact. The existing helper covers both cases.
 
 **Round 5, when to lose the names.** At 5.66× the reader can already
 read the street and the place. Fade street names and roof name boards
-linearly from there to 11.31×. A smaller board would still sit over the
-birds by the dock. Keep the architecture, including awnings, clocks and
+linearly from there to 11.31×. Even a smaller board can cover nearby
+details. Keep the architecture, including awnings, clocks and
 letters on the building itself. At street scale record each board with
 its roof. On approach place it separately just after that roof, posts
 and all. At zero opacity request neither boards nor street names.
@@ -344,6 +343,9 @@ identical warnings before and after the label changes.
 
 ### What the extra ink costs
 
+The close-up measurements here and in later rounds predate the round 16
+art changes. The maple and dock identify camera positions in those runs.
+
 Node replay against 36e7192, summer, seed 42, 1440 × 900, ratio 1.89028.
 Start at opening, then visit the rows in order. Three draws per camera,
 simulation held still. Medians over five fresh processes per version.
@@ -367,8 +369,8 @@ pixels or time on the GPU.
 
 With street names and roof decorations restored at fit, three control
 runs gave 825 ms with exactly the old shape counts, 852 compiled chunks
-and 32,355,920 upload bytes. Neither new scene nor any trim recorded
-there. Some lettering now waits until 4× in this tour. Both versions
+and 32,355,920 upload bytes. No close-up detail recorded there.
+Some lettering now waits until 4× in this tour. Both versions
 compiled and uploaded nothing on return. Loading the bundle itself
 rose from 170 to 182 ms and Node heap after collection from 21.5 to
 24.3 MB (seven imports each in fresh processes).
@@ -531,6 +533,9 @@ These numbers do not establish headed parity.
 
 ### SVG definitions
 
+This round 2 experiment predates the browser measurements and removal
+of the count limit in `39a0b2b`.
+
 The first branch held 63,453 elements after the headed standard script.
 A whole-map tour in Node with linkedom, from opening to fit, to the mural,
 back to fit and through four seasons, grew from 33,971 definition elements
@@ -656,9 +661,9 @@ Recording includes the view. Rendering includes lowering and encoding.
 | Winter, 3.9 s | 67 | 139 | 91 | 44 |
 
 Preparation peaked at 0.2 ms. The regions helper already queries the
-camera before asking for pictures. A new season at the maple needs
-five land recordings, seven nearby batches, two park-top batches and
-the visible detail. The expensive work was inside the land recordings.
+camera before asking for pictures. In this run a new season at the maple
+needed five land recordings, seven nearby batches, two park-top batches
+and the visible detail. The expensive work was inside the land recordings.
 
 - **The same pixels under a new tint.** `canopy-piece` took 191 of
   the 200 ms spent recording land over the three switches. It generates
@@ -862,7 +867,6 @@ on both renderers before drawing conclusions about displayed frames.
   lettering, clip edges, overlapping roofs, highlights, partial bands,
   dusk and return visits. The saved first-branch captures against main
   differ by at most 0.4741% at more than 24/255 in any channel.
-- Decide whether the extra multisample storage and the SVG season rebuild
-  cost are worth the savings on the owner's machine. Check a whole-map
-  season tour as well as standard. Keep publication of the map pending
-  GPU evidence and approval of the imagined mural.
+- Decide whether the extra multisample storage is worth the savings on
+  the owner's machine. Keep publication of the map pending GPU evidence
+  and owner approval.

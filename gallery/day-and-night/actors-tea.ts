@@ -17,7 +17,7 @@ export interface Scene extends Clock {
 /** A soft shadow cast by the moon, falling toward us and to the right of someone standing at x. */
 function moonShadow(v: View, s: Scene, x: number, w = 22): Drawing {
   if (!s.night) return null;
-  return v.at({ translate: [x + w * 0.7, FEET + 4], rotate: 0.22 * (180 / Math.PI) }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
+  return v.at({ translate: [x + w * 0.7, FEET + 4], rotate: 12.605 }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
 }
 
 interface Place {

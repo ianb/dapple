@@ -794,7 +794,7 @@ function caterpillar(v: View): Drawing {
       v.circle(0, -3.9, 3.3, { fill: "#7ed957", stroke: LINE, strokeWidth: 0.6 }),
       v.circle(-1, -4, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }), v.circle(1, -4, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }),
       v.circle(-0.9, -3.9, 0.28, { fill: LINE }), v.circle(1.1, -3.9, 0.28, { fill: LINE }),
-      v.arc(0, -2.8, 1.1, 0.4 * (180 / Math.PI), (Math.PI - 0.4) * (180 / Math.PI), { stroke: LINE, strokeWidth: 0.35 }),
+      v.arc(0, -2.8, 1.1, 22.918, 157.082, { stroke: LINE, strokeWidth: 0.35 }),
       v.circle(-1.8, -2.6, 0.45, { fill: "rgba(255,120,150,0.7)" }), v.circle(1.8, -2.6, 0.45, { fill: "rgba(255,120,150,0.7)" }),
     ]),
     [...segs].reverse().map(([x, y], k) => {

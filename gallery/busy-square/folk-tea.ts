@@ -308,7 +308,7 @@ export function pigeon(v: View, at: Vec2, scare: number, f: { frame: number; i: 
 
 export function goldenKey(v: View, at: Vec2, scale = 1): Drawing {
   const gold = ok([0.8, 0.14, 88]);
-  return v.at({ translate: at, rotate: 0.5 * (180 / Math.PI), scale: 1.6 * scale }, [
+  return v.at({ translate: at, rotate: 28.648, scale: 1.6 * scale }, [
     v.circle(-3, 0, 2, { stroke: gold, strokeWidth: 1.2 }),
     v.line(-1, 0, 4, 0, { stroke: gold, strokeWidth: 1.1 }),
     v.line(3, 0, 3, 1.6, { stroke: gold, strokeWidth: 1 }),

@@ -478,7 +478,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const hit = [58, 102, 164].find((h) => f >= h && f < h + 6);
   const shake: P = hit === undefined ? [0, 0] : [((f - hit) / 2) % 2 ? -12 : 12, ((f - hit) / 2) % 2 ? 6 : -8];
   return v.group({ effects: { paper: 0.55 } }, [
-    v.at({ translate: add([800, 450], shake) }, v.at({ rotate: -0.22 * (180 / Math.PI) }, v.at({ scale: 1.32 }, v.at({ translate: [-830, -560] }, [
+    v.at({ translate: add([800, 450], shake) }, v.at({ rotate: -12.60507149287811 }, v.at({ scale: 1.32 }, v.at({ translate: [-830, -560] }, [
       room(v, f),
       m.back,
       table(v),

@@ -1388,7 +1388,7 @@ export function person(v: View, x: number, y: number, body: string, hair: string
     v.circle(0, -9.4, 2.6, { fill: "#f2c29b", stroke: LINE, strokeWidth: 0.8 }),
     v.arc(0, -9.8, 2.7, 180, 360, { fill: hair, stroke: LINE, strokeWidth: 0.6 }),
     v.circle(-0.9, -9.2, 0.35, { fill: LINE }), v.circle(0.9, -9.2, 0.35, { fill: LINE }),
-    v.arc(0, -8.6, 1.1, 0.3 * (180 / Math.PI), (Math.PI - 0.3) * (180 / Math.PI), { stroke: LINE, strokeWidth: 0.5 }),
+    v.arc(0, -8.6, 1.1, 17.189, 162.811, { stroke: LINE, strokeWidth: 0.5 }),
   ]);
 }
 
@@ -1539,7 +1539,7 @@ function lot(v: View, r: Vec2[], seed: number): Drawing {
         if (hsh < 0.35 && s + STALL < best.len - 1) {
           const mx = bx + ux * STALL / 2 + nx * DEPTH * dir * 0.5;
           const my = by + uy * STALL / 2 + ny * DEPTH * dir * 0.5;
-          cars.push(v.at({ translate: [mx, my], rotate: (Math.atan2(ny, nx)) * (180 / Math.PI) }, v.roundRect(-2.1, -1.1, 4.2, 2.2, 0.8, { fill: PARK_CARS[Math.floor(hash(seed, s, 9) * PARK_CARS.length)] ?? "#fff", stroke: LINE, strokeWidth: 0.4 })));
+          cars.push(v.at({ translate: [mx, my], rotate: Math.atan2(ny, nx) * (180 / Math.PI) }, v.roundRect(-2.1, -1.1, 4.2, 2.2, 0.8, { fill: PARK_CARS[Math.floor(hash(seed, s, 9) * PARK_CARS.length)] ?? "#fff", stroke: LINE, strokeWidth: 0.4 })));
         }
       }
     }
@@ -1611,7 +1611,7 @@ export function sunPuppet(v: View): Drawing {
     v.circle(0, -24, 5.2, { fill: "#ffcf4a", stroke: LINE, strokeWidth: 0.8 }),
     v.arc(-1.8, -24.6, 0.9, 0, 180, { stroke: LINE, strokeWidth: 0.5 }),
     v.arc(1.8, -24.6, 0.9, 0, 180, { stroke: LINE, strokeWidth: 0.5 }),
-    v.arc(0, -23, 2, 0.4 * (180 / Math.PI), (Math.PI - 0.4) * (180 / Math.PI), { stroke: LINE, strokeWidth: 0.6 }),
+    v.arc(0, -23, 2, 22.918, 157.082, { stroke: LINE, strokeWidth: 0.6 }),
   ];
 }
 export function moonPuppet(v: View): Drawing {
@@ -1634,7 +1634,7 @@ export function moonPuppet(v: View): Drawing {
     }), { fill: "#ffe14d" })),
     v.arc(-1.6, -24, 0.9, 0, 180, { stroke: "#0d2a52", strokeWidth: 0.5 }),
     v.arc(1.6, -24, 0.9, 0, 180, { stroke: "#0d2a52", strokeWidth: 0.5 }),
-    v.arc(0, -22.6, 1.8, 0.4 * (180 / Math.PI), (Math.PI - 0.4) * (180 / Math.PI), { stroke: "#0d2a52", strokeWidth: 0.6 }),
+    v.arc(0, -22.6, 1.8, 22.918, 157.082, { stroke: "#0d2a52", strokeWidth: 0.6 }),
   ];
 }
 

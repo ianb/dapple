@@ -212,7 +212,7 @@ export function quill(v: View, p: QuillPose): Drawing {
 export function quillAsleep(v: View, at: Vec2, frame: number, scale = 1): Drawing {
   const breathe = breath(frame / 60, { seed: 2, period: 4.5 }) * 2 - 1;
   return v.at({ translate: at, scale }, [
-    v.at({ rotate: -0.25 * (180 / Math.PI) }, [
+    v.at({ rotate: -14.324 }, [
       quillHead(v, "sleep", frame, 1),
       v.path("M-12 -6 Q-4 -22 14 -20 Q20 -18 24 -10 Q8 -14 10 -6 Z", { fill: ok([0.6, 0.13, 250]), ...OUT }),
       v.circle(25, -9, 3, { fill: ok(HAIR) }),

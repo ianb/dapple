@@ -367,7 +367,7 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
         v.path("M-6.9 -17.6 Q-5.6 -19.6 -4.3 -17.6 L-4.6 -16 L-6.6 -16 Z", { fill: "#2b2d3a" }), // the hood
         chain(-5), chain(-4),
         // the pullers, leaning into their harnesses
-        pullers.map((x, k) => v.at({ translate: [x, 0], skew: [-0.18 * (180 / Math.PI), 0] }, [
+        pullers.map((x, k) => v.at({ translate: [x, 0], skew: [-10.31324, 0] }, [
           figure(v, { ...look, col: (look.col + k * 2) % 7 }, (pose + k) % 2, 0.95),
           v.line(-1.4, -5, 1.4, -3, { stroke: "#e63946", strokeWidth: 0.5 }), v.line(1.4, -5, -1.4, -3, { stroke: "#e63946", strokeWidth: 0.5 }),
         ])),

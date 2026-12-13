@@ -102,7 +102,7 @@ export function draw(v: View, m: DeepReadonly<Model>, p: ParamValues<typeof para
     // forearms ending in claws
     raised(v, L, 2.4, (s) => [v.polygon([[210, 236], [176, 262], [168, 286], [182, 284], [190, 266], [216, 252]], s), v.polygon([[312, 234], [344, 258], [356, 284], [342, 282], [332, 262], [306, 250]], s)]),
     incised(v, L, (st) => [v.line(168, 286, 160, 296, st), v.line(175, 286, 170, 298, st), v.line(356, 284, 364, 294, st), v.line(349, 284, 354, 297, st)]),
-    Array.from({ length: 18 }, (_, i) => incised(v, L, (st) => v.arc(214 + (i % 6) * 18, 222 + Math.floor(i / 6) * 22, 7, 0.2 * (180 / Math.PI), (Math.PI - 0.2) * (180 / Math.PI), st))),
+    Array.from({ length: 18 }, (_, i) => incised(v, L, (st) => v.arc(214 + (i % 6) * 18, 222 + Math.floor(i / 6) * 22, 7, 11.459, 168.541, st))),
     // head
     raised(v, L, 3.5, (s) => v.polygon(head, s)),
     incised(v, L, (st) => [v.line(236, 150, 248, 153, st), v.line(270, 153, 282, 149, st), v.curve([[226, 118], [256, 108], [290, 120]], false, st)]),

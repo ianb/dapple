@@ -2,13 +2,11 @@ A picture-book map of Powderhorn Park in Minneapolis and the blocks around it, f
 
 It opens in summer. Click a building, tree, bird, bus or mural for its card. Scroll to pan and pinch to zoom. The buttons turn on night, step through the seasons, start the MayDay Parade or the Art Fair (spring and summer) or the Art Sled Rally (winter), open the key, and show the local favorites.
 
-Zoom in on the mural house beside Reverie on East 35th Street. The masks and jellyfish come into focus, then the courtyard, the egret on the roof and a pair of coffees. These close-up details imagine a break from painting. They are inventions, including the pond.
-
-There are two more stories in the park. Look in the silver maple beside the southwest path for a nest. Come back in a different season. At the T-shaped dock by the Recreation Center, follow the paper boats back to the folding instructions. The stories and the curtains and plants in the neighborhood windows are made up.
+Zoom in on the mural house beside Reverie on East 35th Street. Look for the masks and jellyfish below the rainbow eye, then the round tables and mismatched chairs on the shared patio. The murals and patio come from local knowledge. Elsewhere on the map, the curtains and plants in the windows are generic details.
 
 This is the largest piece in the gallery by far, and most of what is notable about it is its size and complexity:
 
-- **Code:** 21 TypeScript modules, about 10,800 lines (640 KB): the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
+- **Code** spans 19 TypeScript modules, about 10,300 lines (608 KB). They cover the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
 - **Data:** 9 data modules, 1.35 MB: building footprints, streets, trees, canopy outlines, elevation, bus routes, signals and the events' wording. A build step on the author's computer wrote most of them from open data; they are kept here as written. The map holds 3,471 buildings and 1,433 trees.
 - **Photos:** 25 mural photos, 0.95 MB.
 - **What it took:** 149 requests, corrections and answers from the author over four days, kept in 41 notes on the map. Many of the changes were to make it run at all; the next sections list them.
@@ -67,7 +65,7 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. The mural house gets four more pictures as its front grows on screen. The maple and the dock each get three. Each fades in by changing the opacity of its placement. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
+- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more pictures fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
 - `v.pixels`: one image for hill shading and another for tree-canopy outlines.
 - `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.

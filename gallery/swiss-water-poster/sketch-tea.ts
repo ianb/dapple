@@ -65,7 +65,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
     const rr = lerp(r, end, fl), x = lerp(cx, AIR.x, fl), y = lerp(BASE, AIR.y, fl), w = lerp(flow * K, 1.5, fl);
     if (rr < 1.5) return null;
     if (end && fl > 0.999) color = BLUE;
-    return v.arc(x, y, rr, top ? 180 : 0, top ? 2 * 180 : 180, { stroke: color, strokeWidth: Math.min(w, rr * 2), strokeLinecap: "butt" });
+    return v.arc(x, y, rr, top ? 180 : 0, top ? 360 : 180, { stroke: color, strokeWidth: Math.min(w, rr * 2), strokeLinecap: "butt" });
   };
   // the sea: a ruled block that grows from the strip below the waterline into its square
   const sg = seg(t, 0.15, 0.7);

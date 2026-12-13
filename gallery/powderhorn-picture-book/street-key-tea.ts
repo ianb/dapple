@@ -153,7 +153,7 @@ export function leafIcon(v: View, kind: LeafKind, col: string, x: number, y: num
   const parts = LEAF[kind].map((p): Drawing => {
     if ("e" in p) {
       const [cx, cy, rx, ry, deg] = p.e;
-      return v.at({ translate: [cx, cy], rotate: ((deg * Math.PI) / 180) * (180 / Math.PI) }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
+      return v.at({ translate: [cx, cy], rotate: deg }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
     }
     if ("c" in p) {
       const [cx, cy, r] = p.c;

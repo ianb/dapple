@@ -164,7 +164,7 @@ function plateInk(v: View): Drawing {
     ]),
     t("cm", 994, 694, 11, "italic"),
     // herbarium stamp
-    v.at({ rotate: -0.18 * (180 / Math.PI), pivot: [990, 620] }, v.group({ opacity: 0.72 }, [
+    v.at({ rotate: -10.31324, pivot: [990, 620] }, v.group({ opacity: 0.72 }, [
       v.circle(990, 620, 44, { stroke: "#a3352b", strokeWidth: 2.4, fill: "transparent", brush: { preset: "chalk", grain: 0.6 } }),
       v.circle(990, 620, 37, { stroke: "#a3352b", strokeWidth: 1, fill: "transparent" }),
       t("HERB.", 990, 609, 11, "bold", "center", "#a3352b"),
