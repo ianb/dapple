@@ -176,6 +176,67 @@ undersized boxes. A separate approach recorded no detail at the old limit
 or far away at 45×, four additions in all and none anew on immediate return.
 This checks neither browser composition nor GPU output.
 
+## Round 4, what to draw at each scale
+
+Start with what the reader should find. At each step keep a shape they
+can follow into the next view. Leave enough plain color around it that
+the next mark will have somewhere to go.
+
+| Camera | What to look for | What earns ink |
+|---|---|---|
+| Fit (0.42×) | Where is the park in the city? | The lake, open lawns, continuous streets, rows of roofs in the year colors. Hold street names and the roof decoration pass until 0.6×. |
+| 2–4× | Which block am I on? | Names, shop signs, steeples, the rhythm of windows and doors, tree silhouettes. Leave the glass blank. |
+| 8–16× | Which house or tree? | Curtains, pots and door lights. A fork in one maple and grain in the dock boards give the eye a place to stop. |
+| Toward 45× | What just happened here? | A worm between beaks, blue yarn in the nest, paper folds that match boats on the water. Give a few places a story and leave their neighbors quiet. |
+
+Measure the part carrying the mark. A 1.8-unit window at 12 px gives a
+0.16-unit sash just over a pixel. Try either side of that size and back
+out again. Give a bigger change in silhouette or color a longer fade.
+Use a tight detail box for a single subject, such as the dock on the
+much larger shore. Keep marks that must tuck under an eave inside the
+house drawing. When those marks arrive together across thousands of
+houses, switch between two grouped layers in the same order. The near
+one records smaller neighborhoods (48 units across instead of 164).
+This costs a second index and some first-visit work, and keeps the
+distant groups intact. The existing helper covers both cases.
+
+### What the extra ink costs
+
+Node replay against 36e7192, summer, seed 42, 1440 × 900, ratio 1.89028.
+Start at opening, then visit the rows in order. Three draws per camera,
+simulation held still. Medians over five fresh processes per version.
+Preparation sums recording, lowering and encoding on the stub device.
+New shapes count drawing leaves in the frame and newly recorded pictures,
+excluding placements. Placed shapes expand every picture in the frame,
+including offscreen members of selected groups. Neither measures visible
+pixels or time on the GPU.
+
+| First draw | Preparation ms, before → after | New shapes | Placed shapes |
+|---|---:|---:|---:|
+| Fit | 832 → 726 | 14,593 → 13,864 | 31,096 → 30,163 |
+| 4× (210, 1700) | 12.6 → 16.9 | 25 → 69 | 4,412 → 4,412 |
+| 8× same block | 66.3 → 71.8 | 2 → 1,065 | 3,091 → 3,109 |
+| 16× same block | 66.1 → 69.3 | 2 → 2 | 2,229 → 2,245 |
+| 45.25× mural (782, 1455) | 231.7 → 230.5 | 837 → 938 | 3,120 → 2,982 |
+| 45.25× maple (410.45, 1351.25) | 14.0 → 25.6 | 205 → 393 | 3,795 → 3,204 |
+| 45.25× dock (601.4, 1250.65) | 223.7 → 232.1 | 205 → 430 | 3,380 → 3,270 |
+| 8× (785, 635) | 45.0 → 50.0 | 18 → 612 | 2,617 → 2,665 |
+| Back to fit | 16.8 → 12.1 | 8 → 8 | 31,096 → 30,163 |
+
+With street names and roof decorations restored at fit, three control
+runs gave 825 ms with exactly the old shape counts, 852 compiled chunks
+and 32,355,920 upload bytes. Neither new scene nor any trim recorded
+there. Some lettering now waits until 4× in this tour. Both versions
+compiled and uploaded nothing on return. Loading the bundle itself
+rose from 170 to 182 ms and Node heap after collection from 21.5 to
+24.3 MB (seven imports each in fresh processes).
+
+At the first 8× block, 608 of the 1,065 new shapes are trim. The rest
+include the bases recorded in the new groups. A trial reusing the wide
+groups with a near/far dependency recorded 2,193 shapes there and needed
+1.43 MB of uploads on return. The smaller groups cost more placements.
+Check the switch at 6.67× and close panning in both live renderers.
+
 ## Stage 3, work for the renderers
 
 ### Where the time went

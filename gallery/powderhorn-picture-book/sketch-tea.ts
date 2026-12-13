@@ -27,6 +27,7 @@ import {
   EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, reverieSign, shortName, tree, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
 import type { Bld, Box, TreeP } from "./street-art-tea.js";
+import { dockDetails, mapleDetails, MAPLE } from "./park-stories-tea.js";
 import { muralDetails } from "./patio-tea.js";
 import { plainBld } from "./street-front-tea.js";
 import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } from "./street-key-tea.js";
@@ -58,6 +59,8 @@ export const images = { ...MURAL_IMAGES };
 
 export const params = {
   patio: { type: "trigger", label: "Visit the mural patio" },
+  maple: { type: "trigger", label: "Visit the silver maple" },
+  dock: { type: "trigger", label: "Visit the dock" },
   highlight: { type: "text", default: "none", label: "Highlight", panel: false },
   favourites: { type: "boolean", default: false, label: "Local favorites", panel: false },
   favourite: { type: "text", default: "", label: "Open a favorite", panel: false },
@@ -765,10 +768,12 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       return onTick(m, msg, u);
     case "key":
       return m;
-    case "trigger":
-      if (msg.name !== "patio") return m;
-      u.handled("patio");
-      return { ...m, glide: null, pinch: null, hover: null, press: null, sel: null, cam: clampCam({ z: MAX_ZOOM, cx: 782, cy: 1455 }, m.cam) };
+    case "trigger": {
+      if (msg.name !== "patio" && msg.name !== "maple" && msg.name !== "dock") return m;
+      u.handled(msg.name);
+      const [cx, cy] = msg.name === "maple" ? [MAPLE.x, MAPLE.y - MAPLE.r * .7] : msg.name === "dock" ? DOCK : [782, 1455];
+      return { ...m, glide: null, pinch: null, hover: null, press: null, sel: null, cam: clampCam({ z: MAX_ZOOM, cx, cy }, m.cam) };
+    }
     case "param":
       return onParam(m, msg);
     case "html":
@@ -958,16 +963,19 @@ const all = rect([-450, -160, 1600, 2400]);
 
 // Only the seasonal layers take a season dependency. The camera, night
 // tint and highlights change placements, never the recorded art.
+const DOCK = toPx(PIERS[0]![0]! / 2, PIERS[0]![1]! / 2); // junction of the two runs
 const land = regions<[Season]>({ key: "land" }, [
   { key: "ground", box: all, draw: (v, s) => ground(v, true, s) },
   { key: "park", box: park, draw: parkGround },
-  { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)] },
+  { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)], width: 10, details: dockDetails(DOCK) },
   { key: "hills", box: all, draw: hills },
   { key: "canopy", box: all, draw: (v, s) => canopy(v, s) },
 ]);
 const roads = regions({ key: "roads" }, [
   { key: "streets", box: all, draw: (v) => streets(v, parkingLots(v)) },
   { key: "square", box: square, draw: (v) => gfsGround(v) },
+]);
+const lettering = regions({ key: "lettering" }, [
   { key: "names", box: all, draw: (v) => streetNames(v) },
 ]);
 
@@ -976,19 +984,27 @@ const roads = regions({ key: "roads" }, [
 const houseBox = (b: Bld): Rect => plainBld(b)
   ? rect([b.box[0], b.box[1] - b.h, b.box[2], b.box[3]], 6)
   : rect([b.box[0] - 30, b.box[1] - b.h - 60, b.box[2] + 30, b.box[3] + 8]);
+// Front windows are 1.8 units across all over town. At 12 px give
+// just the nearby blocks a second recording. Both sort by the same feet.
 type Subject = Region<[Season]> & { y: number };
-const subjects: Subject[] = [
-  ...PARK_STANDING_EXTRAS.map((e, i) => ({ key: `park-${i}`, y: e.y, box: rect(e.box, 1), draw: e.d })),
-  ...BLDS.map((b): Subject => ({
-    key: `house-${b.i}`, y: b.box[3], box: houseBox(b), draw: (v, s) => houseInk(v, b, s),
-    ...(isMuralHouse(b.i) ? { width: b.box[2] - b.box[0], details: muralDetails(b) } : {}),
-  })),
-  ...TREES_P.map((t): Subject => ({
-    key: `tree-${t.i}`, y: t.y, box: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
-    draw: (v, s) => tree(v, t, s),
-  })),
-];
-const standing = regions<[Season]>({ key: "standing", maxSpan: 164 }, subjects.toSorted((a, b) => a.y - b.y));
+function standingLayer(close: boolean) {
+  const subjects: Subject[] = [
+    ...PARK_STANDING_EXTRAS.map((e, i) => ({ key: `park-${i}`, y: e.y, box: rect(e.box, 1), draw: e.d })),
+    ...BLDS.map((b): Subject => ({
+      key: `house-${b.i}`, y: b.box[3], box: houseBox(b), draw: (v, s) => houseInk(v, b, s, close),
+      ...(isMuralHouse(b.i) ? { width: b.box[2] - b.box[0], details: muralDetails(b) } : {}),
+    })),
+    ...TREES_P.map((t): Subject => ({
+      key: `tree-${t.i}`, y: t.y, box: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
+      draw: (v, s) => tree(v, t, s),
+      ...(close && t === MAPLE ? { width: t.r * 2, details: mapleDetails(t) } : {}),
+    })),
+  ];
+  return regions<[Season]>(close ? { key: "nearby", maxSpan: 48 } : { key: "standing", maxSpan: 164 },
+    subjects.toSorted((a, b) => a.y - b.y));
+}
+const standing = standingLayer(false);
+const nearby = standingLayer(true);
 // Keep the Reverie sign in its original place in the roof pass. Fade
 // only the board and posts as we approach the mural, leaving the awning.
 const roofline = BLDS.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b.box[3]);
@@ -1140,23 +1156,26 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const cam = model.cam;
   const season = model.season;
   const camera = { view: rect(viewBox(cam, 0)), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
+  const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
+  const subjects = cam.z * 1.8 >= 12 ? nearby : standing;
   const buildings = (fade: boolean): Drawing => {
     const c = fade ? { ...camera, place: { ...camera.place, tint: FADE } } : camera;
+    const base = subjects(v, c, season);
+    if (calm) return base;
     const opacity = Math.min(1, (2 * STREET_ZOOM - cam.z) / STREET_ZOOM);
     return [
-      standing(v, c, season), roofsBehind(v, c),
+      base, roofsBehind(v, c),
       opacity > 0 && reverie(v, { ...c, place: { ...c.place, opacity } }),
       roofsInFront(v, c),
     ];
   };
-  const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
   const active = activeOf(model.nt, model.season);
   const running = runningAt(model.events, model.t);
   const shut = trafficOf(running);
   const evCtx = { view: viewOf(cam), z: cam.z, mul, calm };
   const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
   return [
-    land(v, camera, season), roads(v, camera),
+    land(v, camera, season), roads(v, camera), !calm && lettering(v, camera),
     vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
     // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)
     running.length === 0 && !calm && dino && dinoLive(v, model.t, model.nt, mul),

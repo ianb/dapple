@@ -1044,11 +1044,12 @@ function wallColors(b: Bld, rgb: readonly number[]): { roofCol: string; wallCol:
   };
 }
 // the walls that face the street, with their windows and doors
-function wallParts(b: Bld, garage: boolean, big: boolean): { walls: Vec2[][]; windows: PathCommand[]; doors: PathCommand[] } {
+function wallParts(v: View, b: Bld, garage: boolean, big: boolean, close: boolean): { walls: Vec2[][]; windows: PathCommand[]; doors: PathCommand[]; trim: Drawing[] } {
   const h = b.h;
   const walls: Vec2[][] = [];
   const windows: PathCommand[] = [];
   const doors: PathCommand[] = [];
+  const trim: Drawing[] = [];
   for (const [i, a] of b.ring.entries()) {
     const c = b.ring[(i + 1) % b.ring.length] ?? a;
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -1065,6 +1066,7 @@ function wallParts(b: Bld, garage: boolean, big: boolean): { walls: Vec2[][]; wi
       const cx = a[0] + ux * len * t;
       const cy = a[1] + uy * len * t - h * 0.55;
       const door = !big && k === Math.floor(n / 2) && n >= 2 && hash(b.i, 3) > 0.3;
+      if (close) trim.push(joinery(v, b.i, cx, cy, door));
       if (door) {
         doors.push(["move", cx - 0.9, a[1] + uy * len * t], ["line", cx - 0.9, cy - 0.9], ["line", cx + 0.9, cy - 0.9], ["line", cx + 0.9, a[1] + uy * len * t], ["close"]);
       } else {
@@ -1073,7 +1075,7 @@ function wallParts(b: Bld, garage: boolean, big: boolean): { walls: Vec2[][]; wi
       }
     }
   }
-  return { walls, windows, doors };
+  return { walls, windows, doors, trim };
 }
 // a pale highlight along the roof's edges that face the light
 function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
@@ -1086,7 +1088,33 @@ function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
     return nx + ny < -0.5 ? [["move", a[0] + nx * -1.1, a[1] + ny * -1.1], ["line", c[0] + nx * -1.1, c[1] + ny * -1.1]] : [];
   }), { stroke: "rgba(255,255,255,0.6)", weight: 1, cap: "round" });
 }
-export function building(v: View, b: Bld): Drawing {
+// Keep the trim inside the original openings. A projecting roof or the next
+// house on the block can hide part of a window, especially on a corner lot.
+function joinery(v: View, i: number, x: number, y: number, door: boolean): Drawing {
+  const cream = "#fff4ce";
+  const bright = hash(i, 62) > 0.5;
+  if (door) return [
+    v.roundRect(x - .43, y - .42, .86, .86, .16, { fill: bright ? "#85d9df" : cream, stroke: LINE, weight: .12 }),
+    v.line(x, y - .42, x, y + .44, { stroke: LINE, weight: .1 }),
+    v.circle(x + .34, y + .82, .18, { fill: "#ffcc50", stroke: LINE, weight: .09 }),
+  ];
+  const curtain = hash(x, y, 63);
+  return [
+    v.rect(x - .65, y - .65, 1.3, 1.3, { fill: bright ? "#99ddea" : "#a5c1e0" }),
+    curtain < .6 && v.path([
+      ["move", x - .65, y - .65], ["quad", x - .11, y - .15, x - .65, y + .48], ["close"],
+      ["move", x + .65, y - .65], ["quad", x + .11, y - .15, x + .65, y + .48], ["close"],
+    ], { fill: curtain < .3 ? "#dc5158" : "#216e79" }),
+    v.line(x - .65, y - .1, x + .65, y - .1, { stroke: cream, weight: .16 }),
+    v.line(x, y - .65, x, y + .65, { stroke: cream, weight: .14 }),
+    curtain > .68 && [
+      v.ellipse(x - .21, y + .17, .19, .27, { fill: "#357539" }),
+      v.ellipse(x + .07, y + .24, .17, .19, { fill: "#579539" }),
+      v.polygon([[x - .39, y + .31], [x + .22, y + .31], [x + .14, y + .65], [x - .3, y + .65]], { fill: "#bb5030" }),
+    ],
+  ];
+}
+export function building(v: View, b: Bld, close = false): Drawing {
   if (b.i === BARN_BUILDING) return barn(v, b);
   if (shopKind(b) !== null && shopKind(b) !== "mosque") return shopFacade(v, b); // street-shops-tea.ts
   if (b.sp === "rec") return recCenter(v, toPx, b.ring, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall); // street-rec-tea.ts
@@ -1098,7 +1126,7 @@ export function building(v: View, b: Bld): Drawing {
   const mat = MAT_BY.get(b.i);
   if (mat?.wall === "mural") return muralHouse(v, b);
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - h]);
-  const { walls, windows, doors } = wallParts(b, garage, big);
+  const { walls, windows, doors, trim } = wallParts(v, b, garage, big, close && isHouse(b));
   const church = mat !== undefined && b.sp === "church";
   return [
     v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
@@ -1106,6 +1134,7 @@ export function building(v: View, b: Bld): Drawing {
     mat && walls.length > 0 && brickFace(v, walls, h, church),
     windows.length > 0 && !church && v.path(windows, { fill: "#fffbe8", stroke: LINE, weight: 0.5 }),
     doors.length > 0 && v.path(doors, { fill: "#8a4b2a", stroke: LINE, weight: 0.5 }),
+    trim,
     v.polygon(roof, { fill: mat ? (MAT_ROOF[mat.roof] ?? roofCol) : roofCol, ...OUT }),
     mat?.ivy === 1 && ivy(v, b, walls),
     !garage && roofGlints(v, roof),
@@ -1416,8 +1445,8 @@ function roofSnow(v: View, b: Bld): Drawing {
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - b.h]);
   return v.polygon(v.offset(roof, -0.5), { fill: "rgba(246,250,253,0.92)", stroke: "rgba(200,214,226,0.9)", weight: 0.5, join: "round" });
 }
-export function houseInk(v: View, b: Bld, season: Season): Drawing {
-  return besideGreenway(v, b, season === WINTER ? [building(v, b), roofSnow(v, b)] : building(v, b));
+export function houseInk(v: View, b: Bld, season: Season, close: boolean): Drawing {
+  return besideGreenway(v, b, [building(v, b, close), season === WINTER && roofSnow(v, b)]);
 }
 export function roofDecor(v: View, b: Bld): Drawing {
   return specialDecor(v, b, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall);

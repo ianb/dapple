@@ -4,9 +4,11 @@ It opens in summer. Click a building, tree, bird, bus or mural for its card. Scr
 
 Zoom in on the mural house beside Reverie on East 35th Street. The masks and jellyfish come into focus, then the courtyard, the egret on the roof and a pair of coffees. These close-up details imagine a break from painting. They are inventions, including the pond.
 
+There are two more stories in the park. Look in the silver maple beside the southwest path for a nest. Come back in a different season. At the T-shaped dock by the Recreation Center, follow the paper boats back to the folding instructions. The stories and the curtains and plants in the neighborhood windows are made up.
+
 This is the largest piece in the gallery by far, and most of what is notable about it is its size and complexity:
 
-- **Code:** 20 TypeScript modules, about 10,400 lines (620 KB): the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
+- **Code:** 21 TypeScript modules, about 10,800 lines (640 KB): the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
 - **Data:** 9 data modules, 1.35 MB: building footprints, streets, trees, canopy outlines, elevation, bus routes, signals and the events' wording. A build step on the author's computer wrote most of them from open data; they are kept here as written. The map holds 3,471 buildings and 1,433 trees.
 - **Photos:** 25 mural photos, 0.95 MB.
 - **What it took:** 149 requests, corrections and answers from the author over four days, kept in 41 notes on the map. Many of the changes were to make it run at all; the next sections list them.
@@ -48,7 +50,7 @@ What it has, beyond the streets and houses:
 ### Making it pan and zoom
 
 - **Tiles.** Panning stalled for 90-250 ms: all buildings and trees sat in one picture of about 40,000 drawing steps, re-processed whenever a new part scrolled in. Tiles and a raster canopy brought the longest stall under 30 ms. Later, drawing only the tiles on screen halved the drawing at the opening view (131,000 nodes to 64,000).
-- **Only what is in view.** Cars, people, birds and the events keep moving everywhere but are drawn only on screen. Zoomed all the way out, the map is calm: no people, birds or games, and half the cars.
+- **Only what is in view.** Cars, people, birds and the events keep moving everywhere but are drawn only on screen. At the widest view the map leaves out street names, roof decorations, walkers, moving birds, games and half the cars.
 - **Animation yields.** While the camera moves, cars, people and birds step at a third of the frame rate.
 - **Renderer fixes.** Picture lookup by `deps` (draw time 4.0 to 1.0 ms a frame), lazy hit tests, and an HTML layer that writes only changed styles.
 - **Meshes.** A PixiJS redraw for comparison answered a zoom press in 2-7 ms, against dapple's 210-390 ms. dapple then drew flat pictures from triangle meshes kept on the GPU: the `+` press fell from 277 to 28 ms, and GPU memory to about 236 MB.
@@ -82,7 +84,7 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. The house gets four more pictures as its front grows on screen. Each fades in by changing the opacity of its placement.
+- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. The mural house gets four more pictures as its front grows on screen. The maple and the dock each get three. Each fades in by changing the opacity of its placement. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
 - `v.pixels`: hill shading and tree-canopy outlines, filled into images per tile.
 - `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.
