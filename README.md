@@ -145,9 +145,9 @@ the detail. CHECK each link target before publishing.
 - **Motion**: springs, walks, waves, creatures that blink and breathe.
   [docs/motion.md](./docs/motion.md)
 - **Large drawings**: pictures recorded once and placed each frame, and
-  prerendered tiles for maps that pan and zoom.
+  regions that select visible subjects and add detail as you zoom.
   [Powderhorn picture-book map](https://ianb.github.io/dapple/gallery/powderhorn-picture-book.html),
-  [docs/draw-pictures.md](./docs/draw-pictures.md), [docs/stills.md](./docs/stills.md)
+  [docs/draw-pictures.md](./docs/draw-pictures.md), [docs/regions.md](./docs/regions.md)
 - **Input and controls**: clicks that hit drawings by name, keys, wheel and
   pinch, and a panel generated from declared params.
   [docs/input-messages.md](./docs/input-messages.md), [docs/input-params.md](./docs/input-params.md)

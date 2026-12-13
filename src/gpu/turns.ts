@@ -33,19 +33,8 @@ export const TURN_AREA = 8 * 1024 * 1024;
  */
 export const TURN_FRAME_BYTES = 128 * 1024 * 1024;
 export const TURN_FRAME_STORES = 16;
-/**
- * New picture tiles and whole layers one frame may draw on the grid path (their raster copies, padded): the lesser of
- * this and `GRID_FRAME_STORES` canvas backing stores, but never less than `GRID_FRAME_FLOOR`, four full 2048 px tiles
- * (what one picture over even a small canvas can need: tiles are whole grid cells). A tile past it is not drawn that
- * frame, and its picture is named.
- */
-export const GRID_FRAME_BYTES = 256 * 1024 * 1024;
-export const GRID_FRAME_STORES = 64;
-export const GRID_FRAME_FLOOR = 64 * 1024 * 1024;
 
 const mb = (bytes: number): number => Math.round(bytes / 1024 / 1024);
-/** A new raster's bytes: its rect and one texel round it. */
-const rasterBytes = (rect: R): number => (isEmpty(rect) ? 0 : (widthOf(rect) + 2) * (heightOf(rect) + 2) * 4);
 /** Device pixels past the scene's conservative box: the renderer's own reach rounding (an effect's ⌈3σ⌉ + 1, a smear's patch and edge, a mark's edge). */
 const PAD = 16;
 
@@ -124,47 +113,20 @@ function compositeOf(...[rect, at]: [R, { m: Mat; scale: number }]): { box: R; w
 export class TurnedLayers {
   readonly #ratio: number;
   readonly #work: WorkTally;
-  /** This frame's working-memory budgets: optional layers (admission), and new grid tiles. */
+  /** This frame's working-memory budget for optional turned and fixed layers. */
   readonly #budget: number;
-  readonly #gridBudget: number;
-  #gridBytes = 0;
   readonly #used = new Map<PictureVersion, Set<string>>();
   /** Kept textures and smear buffers, summed; pooled working storage, the largest per pool size. */
   #summed = 0;
   readonly #pooled = new Map<string, number>();
   /** Canonical layers drawn afresh and reused, target pixels composited through them, placements refused one, and fixed whole layers drawn afresh (`fixedWindow`). */
-  readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0, tilesRefused: 0 };
-  /** Whether a tile past the budget waits for a later present (a browser frame) or is drawn anyway. */
-  readonly #defer: boolean;
+  readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0 };
 
-  constructor(a: { ratio: number; work: WorkTally; canvas: R; defer: boolean }) {
-    this.#defer = a.defer;
+  constructor(a: { ratio: number; work: WorkTally; canvas: R }) {
     this.#ratio = a.ratio;
     this.#work = a.work;
     const store = widthOf(a.canvas) * heightOf(a.canvas) * 4;
     this.#budget = Math.min(TURN_FRAME_BYTES, TURN_FRAME_STORES * store);
-    this.#gridBudget = Math.max(GRID_FRAME_FLOOR, Math.min(GRID_FRAME_BYTES, GRID_FRAME_STORES * store));
-  }
-
-  /**
-   * Whether a new raster of `v` over `rect` (a top-level tile's whole grid cell, asked before it is lowered) fits
-   * this frame's new-raster budget; false names the picture and counts the refusal. Nothing is charged.
-   */
-  fits(...[v, rect]: [PictureVersion, R]): boolean {
-    // The frame's first new raster is admitted whatever its size, so every present makes progress.
-    if (this.#gridBytes === 0 || this.#gridBytes + rasterBytes(rect) <= this.#gridBudget) return true;
-    const detail = `its new raster (${widthOf(rect)}×${heightOf(rect)} device px) would take this frame's new picture rasters past ${mb(this.#gridBudget)} MB`;
-    const kind = this.#defer ? "raster" : "late";
-    if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind });
-    // A frame that must be complete (a capture, a browser's last retry) draws it anyway, named.
-    if (!this.#defer) return true;
-    this.stats.tilesRefused++;
-    return false;
-  }
-
-  /** Count a new raster over `rect` against the budget, never refusing (a nested tile, or a cell already admitted). */
-  charge(rect: R): void {
-    this.#gridBytes += rasterBytes(rect);
   }
 
   /** How placement `m` (device transform, translation snapped) of `v` draws, judged before anything is drawn. */

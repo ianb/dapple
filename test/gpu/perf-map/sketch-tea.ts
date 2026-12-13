@@ -2,10 +2,8 @@
 // map shaped like a heavy real one. A 2880 × 1800 world under a camera the
 // wheel pans and a pinch zooms (zoom levels on the renderer's 2^(1/4) steps),
 // drawn as two big kept pictures: ground (blocks, streets, a lake) and
-// standing art (about 36,000 calls: houses with roofs, trees, labels). The
-// `tiled` param splits the standing art into 256-px tile pictures, each
-// holding only what reaches into it, as the real map does to keep panning
-// cheap. 600 walkers move every frame; a click opens a Markdown card
+// standing art (about 36,000 calls: houses with roofs, trees, labels).
+// 600 walkers move every frame. A click opens a Markdown card
 // (`v.popup`) at that spot; the `cmd` text param stands in for a page that
 // streams params.
 //

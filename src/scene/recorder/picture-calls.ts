@@ -80,13 +80,11 @@ export function regionLayers(scope: () => PictureScope): RegionLayer {
 /** Public calls cannot stand in for an internal picture in the version table. */
 function checkPublicKey(key: string, call: "picture" | "pixels"): void {
   if (key.startsWith("regions:") || key.startsWith("detail:")) throw new SketchUsageError({ detail: `${call} key ${JSON.stringify(key)}: regions reserves "regions:" and "detail:". Give it another key.` });
-  if (key.startsWith("still:")) throw new SketchUsageError({ detail: `${call} key ${JSON.stringify(key)}: keys starting "still:" belong to v.still; give the ${call === "picture" ? "picture" : "image"} another key` });
 }
 
-/** `v.picture`; `still` for a declared still's own version (`v.still`), whose key is in the `still:` namespace. */
-export function recordPicture(s: PictureScope, a: { options: PictureOptions; body: () => unknown; still?: true; region?: true }): PictureHandle {
+export function recordPicture(s: PictureScope, a: { options: PictureOptions; body: () => unknown; region?: true }): PictureHandle {
   const { key, size } = checkPictureOptions(a.options, "picture");
-  if (a.still !== true && a.region !== true) checkPublicKey(key, "picture");
+  if (a.region !== true) checkPublicKey(key, "picture");
   const deps = copyDeps(a.options.deps, key);
   const paper = a.options.paper === undefined ? DEFAULT_PAPER : resolvePaper(a.options.paper);
   const found = s.table.find({ kind: "picture", key, size, deps, paper });

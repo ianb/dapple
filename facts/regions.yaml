@@ -1,7 +1,7 @@
 - id: regions-index
   kind: api
   tier: index
-  why: "An illustrator looking for zoom-dependent detail needs to find the helper before dividing the drawing into tiles."
+  why: "An illustrator looking for zoom-dependent detail needs to find the helper when planning a large drawing."
   source: new
   text: |
     `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail`

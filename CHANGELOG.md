@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Stills, the per-frame tile limit and the square-tile recipe are gone.**
+  `v.still`, `export const stills` and the backdrop example are removed;
+  draw a backdrop as an ordinary picture, and group a big drawing's subjects
+  with `regions` (docs/regions.md). A frame now draws every raster tile it
+  needs. Bee Box drops its stills support when it next updates.
 - **`--scene` outlines are complete, with source lines.** A line now holds
   stroke weight (and cap, join, miter limit, dash when not the default), a
   polygon's or path's first points with a hash of all of them, a line's
@@ -47,13 +52,6 @@ us more. Every change lands here — hand-written and terse.
   center, gray and -ize. No API name changes; the `paint` example's param is
   `color` and its events file names it so. CSS color names in British
   spelling still parse.
-- **Stills.** `export const stills = { name: { width, height, scale?, draw } }`
-  declares a part of the scene that depends on nothing; `v.still(name)` is
-  its picture. `v.place(v.still(name), x, y, { under: true })` puts it
-  beneath everything the canvas draws, in a frame of one fixed shape
-  (background, the placement alone in its `v.at`, one plain `v.group`), so a
-  host can show it as an image; every headless run draws it live.
-  docs/stills.md; example `backdrop`.
 - **`v.control` in `<SketchFigure>` and the playground.** Both now place
   the input over the canvas and leave it out of the panel, as `mountSketch`
   does; the playground's Answer box example takes typed answers.

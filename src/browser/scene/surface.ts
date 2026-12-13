@@ -7,7 +7,7 @@
 // one is drawing collapse to the newest.
 import { SketchMountError } from "../../scene/errors.js";
 import type { DrawSurface } from "../runtime/engine.js";
-import { CostWatch, GpuRenderer, TileRetries } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
 import type { Scene } from "../../scene/nodes.js";
 import type { FrameRecord } from "../../scene/recorder/frame.js";
 import type { GpuHandle } from "../../device/open.js";
@@ -16,15 +16,9 @@ import { leaseGpu, noteShaderRan, shaderLoss, shadersOffOnPage } from "./shared-
 import { setDensity } from "../density.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import { probe, probedRenderer } from "../perf-probe.js";
-import { UnderScenes } from "../../scene/stills/under-frame.js";
-import type { SubmittedUnder } from "../../scene/stills/under-frame.js";
 import { RecordingSurface, type RecordingDeps } from "./recording-surface.js";
 
 export interface SceneSurfaceDeps extends RecordingDeps {
-  /** Stills the host shows as an image beneath the canvas (with `onUnder`): a frame that places one `under: true` presents only its foreground. */
-  readonly stillImages?: ReadonlySet<string>;
-  /** As each presented frame is submitted: its under still shown as an image, with the size it was drawn at, or `undefined` for none. */
-  readonly onUnder?: (under: SubmittedUnder | undefined) => void;
   readonly lease: GpuLease;
   /** Opens a new lease after a lost device (default: the page's shared device). */
   readonly openLease?: LeaseGpu;
@@ -56,7 +50,6 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
   #state: State = "awake";
   /** Each recorded scene's HTML nodes, handed on when that scene is presented. */
   readonly #htmlFor = new WeakMap<Scene, readonly HtmlPlaced[]>();
-  readonly #under: UnderScenes;
   /** The simulation frame the kept record was drawn for. */
   #keptFrame = 0;
   #want: { readonly scene: Scene; readonly frame: number } | undefined;
@@ -67,7 +60,6 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
   /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
   readonly #watch: CostWatch | undefined;
   presents = 0;
-  readonly #retries = new TileRetries();
   /** The device was lost; the figure shows `message` until it wakes. */
   onLost: (message: string) => void = () => {};
   #markDrawn: () => void = () => {};
@@ -87,7 +79,6 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#under = new UnderScenes({ images: d.stillImages, onUnder: d.onUnder });
     this.#attach();
   }
 
@@ -120,12 +111,10 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
   }
 
   protected submit(rec: FrameRecord, frame: number): void {
-    // The probe tracks the presented foreground. Hit testing uses the complete scene.
-    const shown = this.#under.shown(rec);
-    probe?.drew(shown, rec.pictures);
-    this.#htmlFor.set(shown, rec.html);
+    probe?.drew(rec.scene, rec.pictures);
+    this.#htmlFor.set(rec.scene, rec.html);
     this.#keptFrame = frame;
-    this.#show({ scene: shown, frame });
+    this.#show({ scene: rec.scene, frame });
   }
 
   /** Bytes and counts the renderer holds between frames (zero while asleep). */
@@ -171,11 +160,9 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     try {
       // New shader effects compile before the canvas texture is taken: it is valid only until this task yields.
       const prepared = await renderer.prepare(scene);
-      // Failed, torn down or asleep while preparing: no frame is submitted, so nothing shows the under layer again.
       if (this.#renderer !== renderer || this.#state !== "awake") return;
       for (const w of this.#watch === undefined ? [] : prepared) this.log([`warning: ${w}`], { frame: at.frame, level: "warn" });
-      const complete = this.#retries.takeComplete();
-      await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), complete, submitted: this.#under.submitted });
+      await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture() });
       // A loss while presenting drops the renderer: a frame it then finishes is not on screen.
       if (this.#renderer !== renderer) return;
       if (renderer.stats.pictures.length > 0) this.costs?.lowered(renderer.stats.pictures);
@@ -183,9 +170,6 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
       const cold = this.#cold || at.cold === true;
       this.#cold = false;
       for (const w of this.#watch?.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold }) ?? []) this.log([`warning: ${w}`], { frame: at.frame, level: "warn" });
-      // A tile refused for this frame's new-raster budget draws on a later present: present the same scene again
-      // until none is refused (each present keeps what it drew), unless a newer scene is already waiting.
-      if (this.#retries.after({ refused: renderer.stats.turns.tilesRefused > 0, complete }) && this.#want === undefined) this.#show({ scene, frame: at.frame });
     } catch (error) {
       // A lost device fails its frames; the loss is reported once, by `onLost`.
       if (this.#state === "awake" && this.#renderer === renderer) this.#d.onError(error);
@@ -218,7 +202,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
       if (this.#ended() || this.#renderer === undefined) return;
       this.#state = "awake";
       this.#applySize();
-      if (this.kept !== undefined) await this.#present(this.#under.shown(this.kept), { cold: true, frame: this.#keptFrame });
+      if (this.kept !== undefined) await this.#present(this.kept.scene, { cold: true, frame: this.#keptFrame });
     });
   }
 
@@ -234,7 +218,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     this.#wanted = ratio;
     return this.#enqueue(async () => {
       if (this.#state !== "awake" || !this.#applySize()) return;
-      if (this.kept !== undefined) await this.#present(this.#under.shown(this.kept), { cold: true, frame: this.#keptFrame });
+      if (this.kept !== undefined) await this.#present(this.kept.scene, { cold: true, frame: this.#keptFrame });
     });
   }
 

@@ -7,8 +7,7 @@
 // the canvas below.
 //
 // A prototype: what SVG cannot draw (brushed strokes, effects, lighting,
-// erase) is left out with one warning per kind, and stills drawn under the
-// canvas as images are drawn live instead.
+// erase) is left out with one warning per kind.
 import type { Scene, PixelsVersion } from "../../scene/nodes.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import type { FrameRecord } from "../../scene/recorder/frame.js";

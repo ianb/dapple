@@ -16,7 +16,7 @@ import { checkShaderEffect } from "../shader-source.js";
 
 const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name", "hitPad"];
 const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip"];
-const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply", "under"];
+const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
 function copyPoints(points: readonly Vec2[]): Vec2[] {
   return points.map((p): Vec2 => [p[0], p[1]]);

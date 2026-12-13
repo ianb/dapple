@@ -20,7 +20,6 @@ import * as looks from "../../examples/looks-tea.js";
 import * as effects from "../../examples/effects-tea.js";
 import * as shader from "../../examples/shader-tea.js";
 import * as nightRoom from "../../examples/night-room-tea.js";
-import * as backdrop from "../../examples/backdrop-tea.js";
 import * as images from "../../examples/images-tea.js";
 import * as panZoom from "../../examples/pan-zoom-tea.js";
 import * as regions from "../../examples/regions-tea.js";
@@ -45,7 +44,6 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "effects", label: "Effects", module: asPlaygroundModule(effects) },
   { id: "shader", label: "Your own shader", module: asPlaygroundModule(shader) },
   { id: "night-room", label: "Night room", module: asPlaygroundModule(nightRoom) },
-  { id: "backdrop", label: "Backdrop", module: asPlaygroundModule(backdrop) },
   { id: "images", label: "Images", module: asPlaygroundModule(images) },
   { id: "pan-zoom", label: "Pan and zoom", module: asPlaygroundModule(panZoom) },
   { id: "regions", label: "Regions", module: asPlaygroundModule(regions) },

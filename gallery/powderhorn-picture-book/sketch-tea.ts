@@ -51,9 +51,6 @@ export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll t
 // box's version also had a full-screen button, honored by its mount factory;
 // a gallery page mounts the module directly, so the button is gone.
 // the mural photos (street-murals-tea.ts), for the mural tiles and cards.
-// The overview pictures (overview/, bbx trick map-overview) are no longer shown:
-// zoomed all the way out, the still picture below covers the map the same way.
-// Note: /_content/map/notes/Flat_Map.doc.card
 export const images = { ...MURAL_IMAGES };
 
 export const params = {

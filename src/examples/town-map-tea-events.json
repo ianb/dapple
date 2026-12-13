@@ -9,8 +9,7 @@
   { "frame": 70, "type": "html", "event": "link", "key": "card-market", "msg": "boathouse" },
   { "frame": 80, "type": "html", "event": "link", "key": "card-boathouse", "msg": "mill" },
   { "frame": 85, "type": "html", "event": "close", "key": "card-mill" },
-  { "frame": 90, "type": "param", "name": "tiles", "value": true },
   { "frame": 100, "type": "html", "event": "press", "key": "zoom-out" },
   { "frame": 105, "type": "html", "event": "press", "key": "zoom-out" },
-  { "frame": 110, "type": "snapshot", "label": "tiles shown, zoomed out to the next level" }
+  { "frame": 110, "type": "snapshot", "label": "zoomed out two steps" }
 ]

@@ -31,8 +31,6 @@ import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
-import { UnderLayer } from "./stills/layer.js";
-import type { StillImage } from "./stills/layer.js";
 import { localToday } from "../core/today.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
@@ -69,12 +67,6 @@ export interface AttachSketchOptions {
   initialParams?: ParamOverrides;
   /** `u.today`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
   today?: string;
-  /**
-   * Still name → `{ tiles }`, the URL of the tile directory (ending in `/`) the host built of that still:
-   * `<tiles><k>/<col>-<row>.webp` (plan:dapple-tiles-phase2.subplan). A frame that places one of them
-   * `under: true` shows its tiles beneath a transparent canvas (`.dapple-under`). Absent: every still draws live.
-   */
-  stillImages?: Readonly<Record<string, StillImage>>;
   onFrame: (frame: number) => void;
   /** Streams each recorded input entry as it is dispatched. */
   onEvent?: (entry: EmittedEvent) => void;
@@ -127,7 +119,7 @@ export interface AttachedSketch {
  * and again whenever that changes.
  */
 export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOptions): AttachedSketch {
-  const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined; under: UnderLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined, under: undefined };
+  const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
   const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
   // The date the figure opens on, read now: the device can take a while, past midnight.
@@ -138,7 +130,6 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const inform = (error: unknown): void => {
     state.keys?.stopped();
     state.layer?.setInert(true);
-    state.under?.hide();
     if (state.reported || state.torn) return;
     state.reported = true;
     if (opts.onError === undefined) console.error("dapple: figure failed", error);
@@ -173,15 +164,12 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     state.layer = layer;
     // A lost device stops the figure's keys; its recovery (no message) starts them again.
     const keysNotice = noticeWithKeys(() => state.keys, opts.onNotice);
-    // A still the host has an image of shows beneath the canvas; a lost device hides it until a frame draws again.
-    const under = (state.under = UnderLayer.of(canvas, { stills: opts.module.stills, images: opts.stillImages }));
     const onNotice = (message: string | undefined): void => {
       layer.setInert(message !== undefined);
-      if (message !== undefined) under?.hide();
       keysNotice(message);
     };
     const started = await startFigure(canvas, {
-      opts: { ...opts, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html), ...(under === undefined ? {} : { under: { images: under.names, submitted: (u) => under.submitted(u) } }) },
+      opts: { ...opts, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
@@ -236,7 +224,6 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       state.stopBuilding?.();
       state.started?.teardown();
       state.layer?.remove();
-      state.under?.remove();
       state.runtime = undefined;
     },
   };
@@ -255,8 +242,6 @@ export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"
   seed?: number;
   /** `u.today`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
   today?: string;
-  /** Still name → its tile directory, shown beneath the canvas (`AttachSketchOptions.stillImages`). Default none: stills draw live. */
-  stillImages?: Readonly<Record<string, StillImage>>;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
@@ -349,7 +334,6 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     paused: !(opts.autoplay ?? true),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
     ...(opts.today === undefined ? {} : { today: opts.today }),
-    ...(opts.stillImages === undefined ? {} : { stillImages: opts.stillImages }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     collectPictureCosts: opts.collectPictureCosts === true,

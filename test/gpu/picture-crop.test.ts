@@ -8,6 +8,7 @@ import { Lowering } from "../../src/gpu/lower.js";
 import { RasterCache } from "../../src/gpu/rasters.js";
 import { WorkTally } from "../../src/gpu/work.js";
 import { BrushExpander } from "../../src/scene/brush/expand.js";
+import type { Scene } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 function plan(scale: number, mixed?: boolean) {
@@ -22,11 +23,15 @@ function plan(scale: number, mixed?: boolean) {
     return v.clip([[10, 20], [110, 20], [110, 90], [10, 90]],
       v.at({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, v.place(picture, 0, 0, { multiply: "#a3f" })));
   }).scene;
+  return lower(scene);
+}
+
+function lower(scene: Scene) {
   const work = new WorkTally();
   // eslint-disable-next-line no-restricted-syntax -- lowering never allocates a GPU texture
   const rasters = new RasterCache({} as GPUDevice, { enabled: false, tile: undefined, turns: true });
   const lowering = new Lowering({
-    ...size, work, rasters, ratio: 1, defer: true, meshes: undefined,
+    width: scene.width, height: scene.height, work, rasters, ratio: 1, meshes: undefined,
     colors: () => [0, 0, 1, 1], expander: new BrushExpander(), kept: new KeptValues(false),
     glyphs: new GlyphCache(() => assert.fail()), brushLimit: Infinity, shaderOk: () => true,
   });
@@ -38,9 +43,8 @@ test("an oversized colored image keeps both layers in snapped raster space, only
   // At 10.8 the exact extent fits but the next padded ladder step exceeds
   // the area limit. At 32 the transform is already on the ladder.
   for (const scale of [10.8, 32, 45.2548]) {
-    const { root, jobs, turns, work } = plan(scale);
+    const { root, jobs, work } = plan(scale);
     assert.deepEqual(work.refusedTurns, []);
-    assert.equal(turns.tilesRefused, 0);
     assert.equal(jobs.length, 3);
     for (const j of jobs.slice(0, -1)) {
       assert.deepEqual(j.rect, { x0: 2010, y0: 2020, x1: 2110, y1: 2090 });
@@ -67,4 +71,15 @@ test("a fitting canonical image still resamples, and mixed art keeps its tiles a
   const mixed = plan(45.2548, true);
   assert.equal(mixed.turns.refused, 1);
   assert.ok(mixed.jobs.some((j) => j.keep !== undefined));
+});
+
+test("a cold frame lowers every visible picture even with 72 MB of new rasters", () => {
+  const size = { width: 400, height: 300 };
+  const scene = new SceneRecorder(size).record((v) => Array.from({ length: 150 }, (_, i) =>
+    v.place(v.picture({ key: `sheet-${i}`, ...size }, () => v.rect(0, 0, 400, 300, { fill: "#123" })), 0, 0),
+  )).scene;
+  const { jobs, root, work } = lower(scene);
+  assert.equal(root.items.length, 150);
+  assert.equal(jobs.filter((j) => j.keep !== undefined).length, 150);
+  assert.deepEqual(work.refusedTurns, []);
 });

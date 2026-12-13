@@ -25,9 +25,6 @@ import { clipBox, fillRings } from "./rings.js";
 import { TurnedLayers, fixedWindow } from "./turns.js";
 import type { WorkTally } from "./work.js";
 
-/** A box rounded out to whole pixels: an estimate of a tile's raster before it is lowered (bounds.ts boxes are conservative for most kinds). */
-const reachRect = (b: { x0: number; y0: number; x1: number; y1: number }): R => ({ x0: Math.floor(b.x0) - 1, y0: Math.floor(b.y0) - 1, x1: Math.ceil(b.x1) + 1, y1: Math.ceil(b.y1) + 1 });
-
 export const modeOf = (b: BlendMode): number => BLEND_MODES.indexOf(b);
 
 /** A single axis-aligned image that the mesh path cannot color. Its source
@@ -79,12 +76,12 @@ export class PicturePlacer<H extends PlaceTarget> {
   /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
   readonly #cost = new Map<string, { key: string; tiles: number; ms: number }>();
 
-  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R; defer: boolean }) {
+  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R }) {
     this.#rasters = a.rasters;
     this.#ratio = a.ratio;
     this.#colors = a.colors;
     this.#lower = a.lower;
-    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas, defer: a.defer });
+    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas });
   }
 
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */
@@ -184,14 +181,8 @@ export class PicturePlacer<H extends PlaceTarget> {
     }
     const drawing = this.#drawing.get(v)?.get(key);
     if (drawing !== undefined) return drawing;
-    // A top-level grid tile whose whole cell is past the frame's budget for new rasters is refused before it is
-    // lowered (named): its placements skip it this frame, nothing is kept, and it is not shared with a nested
-    // placement of the same tile, which draws its own. A nested tile is always drawn, so no kept tile misses a part.
-    if (!canonical && a.here.top && !this.#turned.fits(v, inter(a.region.visible, reachRect(versionReach(v, a.rm))))) return { name: `refused tile ${key} of "${v.key}"`, rect: EMPTY, items: [], clips: [], fx: undefined };
     const t0 = performance.now();
-    const lowered = this.#lower(v, a);
-    if (!canonical && !isEmpty(lowered.rect)) this.#turned.charge(lowered.rect);
-    const job = lowered;
+    const job = this.#lower(v, a);
     if (canonical && !isEmpty(job.rect)) {
       job.rect = pad(job.rect, 1);
       if (turned) this.#turned.stats.drawn++;

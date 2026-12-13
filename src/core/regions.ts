@@ -29,7 +29,7 @@ export interface Region<D extends readonly unknown[] = []> extends Art<D> {
 interface Camera {
   readonly view: Rect;
   readonly scale: number;
-  readonly place?: Omit<PlaceOptions, "under"> | undefined;
+  readonly place?: PlaceOptions | undefined;
 }
 
 // Optional recorder hook, private to dapple. The helper also works with

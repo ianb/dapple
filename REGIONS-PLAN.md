@@ -60,14 +60,48 @@ market frames matched round 7, with one and three warnings respectively.
 
 **Owner decisions**
 
-- Publish the invented patio and pond, maple nest, paper boats and window
-  details at real places? The gallery text identifies them as inventions.
+- The invented patio and pond, maple nest, paper boats and window details
+  at real places: the owner saw them (13 December) and would probably not
+  publish them, since they are not real stories. Split them into a commit
+  of their own that `main` can leave out.
 - Keep the quieter whole-map view, with names and roof decorations waiting
-  until 0.6×?
-- Keep the 70,000-element budget per live SVG? The current drawing always
-  stays. On a four-season tour in Node, peak memory fell from 477 to 333 MB,
-  but revisiting a discarded season took 211–462 milliseconds instead of
-  about 3. Check that trade on the owner's machine.
+  until 0.6×? Not yet answered.
+- The 70,000-element budget per live SVG stays until a stress scene that
+  passes it is timed headed with and without it (`?renderer=svg&defs=all`
+  on the live page lifts it).
+
+**After the review (rounds 11–13).** A review of the whole library after
+regions found bugs, moot machinery and duplicated helpers; the owner
+decided to remove stills, the per-frame tile limit and the square-tile
+recipe, to move every angle to degrees and to adopt SVG's stroke and font
+names. Round 11 fixed the bugs, round 12 removed what was moot and merged
+duplicates, round 13 removed stills and the tile limit. Each round left
+every GPU frame of Powderhorn and the gallery unchanged.
+
+**Bee Box, when it next updates its pinned dapple.** Stills are gone, so
+in `beebox/`:
+
+- CLI: delete `src/cli/commands/figure/{stills,stills-one}.ts` and their
+  registrations and help in `command.ts`.
+- Cache: delete `src/core/figure-stills-cache.ts` and
+  `src/shared/figure-stills.ts`; drop the `_tmp/figure-stills/` sweep in
+  `src/core/housekeeping.ts`.
+- Compiler: drop stills fingerprints in
+  `src/webapp/views/compiler/{sources,compile}.ts` and the then-unused
+  `dappleRoots()` in `dapple-helpers.ts`.
+- Module route: drop `stillsExportFor` and the `bbx:stills` export in
+  `src/webapp/routes/figure.ts`.
+- Frontend: drop `FigureStills`, `moduleStills` and the tile wiring in
+  `src/frontend/src/lib/figure-dapple.ts` and
+  `components/FigureView/{view,FigureMount}.tsx`.
+- Guidance: update `src/schemas/figure.ts`, the package docs
+  `bbx-commands-figure` and `dapple-doc`, and `docs/box-layout.md`
+  (regions instead of stills); retire the `figure-dapple-stills` audit,
+  the `docs/plans/dapple-tiles*` plans and the stills note in
+  `docs/box/agent-changes.md`.
+- Tests: delete the stills CLI, cache and compiler tests; drop stills
+  cases from the housekeeping, figure-route and `figure-dapple` tests.
+- Any box sketch that calls `v.still` draws an ordinary picture instead.
 
 ## The problem
 

@@ -527,23 +527,9 @@ function frontEdge(b: Bld): [Vec2, Vec2] {
 
 const AWNING: Record<string, [string, string]> = { food: ["#e63946", "#ffffff"], shop: ["#2ea3db", "#ffffff"], arts: ["#7b61c9", "#ffd23f"], other: ["#3fb27f", "#ffffff"], rec: ["#f28f3b", "#ffffff"] };
 
-// The flattened map draws the buildings and trees of its still picture twice:
-// into the picture through a view that drops text and the signs sized to their
-// text (a still cannot measure text), and onto the canvas through a view that
-// draws only text, whose `full` view draws those signs whole.
-// Note: /_content/map/notes/Flat_Map.doc.card
-export interface LayerPart { readonly part: "still" | "text"; readonly full?: View }
-const isLayerPart = (m: unknown): m is LayerPart => typeof m === "object" && m !== null && "part" in m && (m.part === "still" || m.part === "text");
-export const partOf = (v: View): LayerPart | null => {
-  const m: unknown = Reflect.get(v, "mapPart");
-  return isLayerPart(m) ? m : null;
-};
 // The board and both posts leave together. Lettering on the building itself
 // (the Midtown tower, for instance) stays with its architecture.
-export function roofSign(vv: View, b: Bld, { x, y, text, spot }: RoofSign): Drawing {
-  const part = partOf(vv);
-  if (part?.part === "still") return null; // sized by its text: drawn on the canvas (Note: /_content/map/notes/Flat_Map.doc.card)
-  const v = part?.full ?? vv;
+export function roofSign(v: View, b: Bld, { x, y, text, spot }: RoofSign): Drawing {
   const kind = shopKind(b);
   const bulbs = b.sp === "arts" || kind === "fireArts";
   const bg = bulbs ? "#2b2140" : kind === "mosque" ? "#fff3cf" : b.sp === "rec" ? "#ffd23f" : b.sp === "school" ? "#fff6dc" : "#fffbe8";

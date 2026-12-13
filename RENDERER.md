@@ -236,11 +236,6 @@ six views at four bytes per device pixel, with a 16 MiB floor and ceilings
 of 128 MiB for meshes and 256 MiB for rasters. Each keeps the latest
 frame's working set even when it exceeds that budget.
 
-The separate allowance for new grid rasters in a frame is the lesser of
-256 MiB and 64 RGBA canvas backing stores, with a 64 MiB floor. The first
-raster can always draw. Nested tiles count toward the allowance and
-always draw.
-
 A dropped version is recorded again when asked for. Cache keys
 are 64-bit hashes of recorded data; a collision is the accepted risk. A
 picture that measured text is recorded again when fonts finish loading
@@ -248,11 +243,8 @@ picture that measured text is recorded again when fonts finish loading
 
 **Cache equivalence.** Within one runtime on one machine, a frame rendered
 with caches, without caches, and after waking gives the same bytes, headless
-and in the browser, including after a new GPU device. The one exception is a
-browser frame past its budget for new picture tiles: a refused tile draws on a
-later present (the browser presents the scene again until none is refused;
-after 30 such presents the next one draws everything still missing, whatever
-the budget). A capture (`cli run`, `render`) always draws every tile.
+and in the browser, including after a new GPU device. Every frame draws
+all the visible tiles it needs, even on a cold cache.
 
 ## Sleep (browser)
 

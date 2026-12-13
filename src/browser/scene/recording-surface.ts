@@ -1,6 +1,6 @@
 // Browser recording shared by live SVG and WebGPU. Hit-test redraws only
 // record. A displayed draw also updates the watch, logs, costs and cursor.
-import type { ParamsDecl, ParamValues, StillsDecl } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import type { TextMeasure, TextMeasurer } from "../../core/text/measure.js";
 import type { ColorParser } from "../../scene/colors.js";
@@ -26,7 +26,6 @@ export interface RecordingDeps {
   readonly text: TextMeasurer;
   readonly colors: ColorParser;
   readonly images?: DecodedImages;
-  readonly stills?: StillsDecl;
   readonly collectPictureCosts?: boolean;
   /** Development pages watch for repeated drawings. */
   readonly costWarnings?: boolean;
@@ -46,13 +45,13 @@ export abstract class RecordingSurface {
   #kept: FrameRecord | undefined;
   records = 0;
 
-  protected constructor(d: RecordingDeps & { stillImages?: ReadonlySet<string> }) {
+  protected constructor(d: RecordingDeps) {
     this.#d = d;
     if (d.collectPictureCosts === true) this.costs = new PictureCosts();
     this.#same = d.costWarnings === true ? new SameDrawingWatch(PAGE_LIMITS) : undefined;
     // `v.warn` reaches the console as it is called, once per key (the engine), whichever redraw (hit test, paused) made it.
     const onNote: NoteSink = (note) => note.sketch !== undefined && this.log([`warning: ${note.message}`], { level: "warn", once: note.sketch.key });
-    this.recorder = new SceneRecorder(d.size, { onNote, text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }), ...(d.stills === undefined ? {} : { stills: d.stills }), ...(d.stillImages === undefined ? {} : { stillImages: d.stillImages }) });
+    this.recorder = new SceneRecorder(d.size, { onNote, text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }) });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,

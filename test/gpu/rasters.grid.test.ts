@@ -1,6 +1,6 @@
 // The kept-raster tile grid (rasters.ts) centers a picture's reach in a tile when it fits: its phase stays in
 // [0, TILE) whatever the coordinates, a small picture drawn across its origin is one tile, and tile enumeration ends
-// however far out the view is; a renderer's own tile size (the stills build's 512) cuts the same way.
+// however far out the view is; a renderer's own tile size cuts the same way.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TILE, gridPhase, tilesOver } from "../../src/gpu/rasters.js";

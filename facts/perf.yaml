@@ -109,7 +109,7 @@
   kind: cost
   tier: topic
   why: "measured with cli perf on the benchmark map (2026-11-28); issue 2026-11-27-dapple-large-picture-pan-cost asked the docs to say it plainly until the runtime culls; the mesh path (plan dapple-zoom-and-tile-cost, Track 4) removed the re-raster for flat pictures."
-  evidence: ["audit: (2026-11-28) cli perf on test/gpu/perf-map: one 36,000-call picture 54 ms of lowering per new 2048-px tile, 230-430 ms per zoom step; 256-px tile pictures no long frame while panning", "audit: (2026-11-28) after the mesh path: cli run --timing sweep of the same picture, 5-14 ms CPU and 2-7 ms GPU per zoom step; cli perf no long frame"]
+  evidence: ["audit: (2026-11-28) cli perf on test/gpu/perf-map: one 36,000-call picture 54 ms of lowering per new 2048-px tile, 230-430 ms per zoom step", "audit: (2026-11-28) after the mesh path: cli run --timing sweep of the same picture, 5-14 ms CPU and 2-7 ms GPU per zoom step; cli perf no long frame"]
   source: new
   text: |
     - Flat pictures with fills, plain strokes, gradients, simple clips, text
@@ -119,9 +119,9 @@
     - Brushes, effects, masks, lighting or blends can put a picture on the
       raster path. The GPU saves pixels in tiles up to 2048 device pixels
       across or in a single layer for effects that need their surroundings.
-      Each new tile can walk the entire recording. If this slows a pan or
-      zoom, split the drawing into smaller pictures by subject and try fewer
-      zoom steps. Use `run --tiles` to compare with meshes disabled.
+      Each new tile can walk the entire recording. For a large drawing,
+      use [regions](regions.md) to select the subjects in view and add
+      detail as you zoom in. Use `run --tiles` to compare with meshes disabled.
 
 - id: faint-marks-mark-whose-strongest
   kind: cost
@@ -258,12 +258,10 @@
     captured frame after frames a run did not render)
     is not judged on brush preparations or picture tiles, and a picture's first
     paint is not judged on the frame it is first drawn; a picture drawn again (a
-    new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
-    the frame's budget for turned layers) is named once, with its size. New
-    picture tiles a frame draws are capped too (the lesser of 256 MB and 64
-    backing stores, at least 64 MB): one past it waits for a later frame, named
-    once. `examples:check` fails
-    on these warnings like any other.
+    new version, a new scale step) is, and so is one replayed in a lit group.
+    If a turned picture is too large for one layer or exceeds the frame's
+    budget for turned layers, the warning names it once and gives its size.
+    `examples:check` fails on these warnings like any other.
 
 - id: cost-warnings-draw
   kind: rule

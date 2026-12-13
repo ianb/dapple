@@ -26,9 +26,9 @@ art in a picture) are in [start.md](start.md#performance).
 - Brushes, effects, masks, lighting or blends can put a picture on the
   raster path. The GPU saves pixels in tiles up to 2048 device pixels
   across or in a single layer for effects that need their surroundings.
-  Each new tile can walk the entire recording. If this slows a pan or
-  zoom, split the drawing into smaller pictures by subject and try fewer
-  zoom steps. Use `run --tiles` to compare with meshes disabled.
+  Each new tile can walk the entire recording. For a large drawing,
+  use [regions](regions.md) to select the subjects in view and add
+  detail as you zoom in. Use `run --tiles` to compare with meshes disabled.
 
 ## Measuring in a browser
 
@@ -171,12 +171,10 @@ blurs). A frame that refills emptied caches (the first, a figure waking, or a
 captured frame after frames a run did not render)
 is not judged on brush preparations or picture tiles, and a picture's first
 paint is not judged on the frame it is first drawn; a picture drawn again (a
-new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
-the frame's budget for turned layers) is named once, with its size. New
-picture tiles a frame draws are capped too (the lesser of 256 MB and 64
-backing stores, at least 64 MB): one past it waits for a later frame, named
-once. `examples:check` fails
-on these warnings like any other.
+new version, a new scale step) is, and so is one replayed in a lit group.
+If a turned picture is too large for one layer or exceeds the frame's
+budget for turned layers, the warning names it once and gives its size.
+`examples:check` fails on these warnings like any other.
 
 Two more warnings compare each drawing with earlier ones, on every frame of a
 run and in the same development figures. A redraw counts only when the model

@@ -1,15 +1,8 @@
-// HTML over a tiled map (docs/html-layer.md): a small town to drag, scroll
-// and pinch, whose landmarks open Markdown cards, and whose "Show tiles"
-// param shows the tiles a host cuts the map's backdrop into.
+// HTML over a moving map (docs/html-layer.md). Drag, scroll or pinch the
+// town and click a landmark to open its Markdown card.
 //
-//   - the ground, river, pond, park, streets and buildings are one still
-//     (docs/stills.md): `export const stills` declares it, and `draw` returns
-//     the frame shape an under placement needs: the background, the still
-//     alone in the camera's `v.at`, then one `v.group` with everything else.
-//     Its river banks and pond shore are inked with a brush, so a live run
-//     draws it as a picture in raster tiles too (docs/perf.md). The zoom
-//     moves in quarter-octave steps, so the still draws at its own scale.
-//   - names, landmarks and their hit shapes are on the canvas, in the group.
+//   - the streets and buildings share one picture under the camera.
+//   - names, landmarks and their hit shapes follow the camera too.
 //     Each is drawn at a world point inside the camera and scaled by
 //     `1 / zoom`, so it keeps its size on screen while the map zooms.
 //   - a click on a landmark (named by its id; a press that did not move)
@@ -20,45 +13,24 @@
 //     that card, and `event: "close"` closes it.
 //   - `v.buttons` puts "+", "−", "Reset" and a "Labels" toggle in the top
 //     right corner; each press is `{ type: "html", event: "press", key }`.
-//   - "Show tiles" outlines the tiles of the still's built image, from the
-//     numbers the host uses (src/scene/stills/decl.ts, tile-view.ts): 512
-//     texels a side, at the level nearest the zoom. A level halves the one
-//     before, so the tiles stay about the same size on screen as the map
-//     zooms, and a zoom step that crosses a level changes every label.
-//     A sketch cannot read the screen's pixel ratio, so "Pixel ratio" says it.
 //
 // The events file drags and scrolls the map, pinches in on the market, opens
 // its card, follows its links to the boathouse and the mill, closes the card,
-// turns on the tiles and zooms out two steps, to the next level.
-import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, StillView, StillsDecl, Util, View } from "@ianb/dapple";
+// and zooms out two steps.
+import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
 import { rng } from "@ianb/dapple/random";
 
 export const canvas = { width: 480, height: 320 };
 
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Drag or scroll to move, pinch to zoom" };
 
-export const params = {
-  tiles: { type: "boolean", default: false, label: "Show tiles", hint: "Outline the tiles of the map's built image at the level this zoom loads" },
-  ratio: { type: "select", options: ["1", "2", "3"] as const, default: "2", label: "Pixel ratio", hint: "Device pixels per CSS pixel on your screen: it picks the level" },
-} as const satisfies ParamsDecl;
-
 /** The town's size in world units: one unit is a meter. */
 const WORLD = { w: 1600, h: 1100 } as const;
-/**
- * Zoom moves in quarter-octave steps, `2 ** (step / 4)`: the renderer's scale
- * ladder (src/scene/turns.ts), at which the still draws at its own scale
- * through kept tiles. Between steps it would be drawn into one layer, and
- * this still is too large for one.
- */
+/** Quarter-octave steps match the renderer's scale ladder. */
 const STEPS = { min: -7, max: 5 } as const;
 const zoomOf = (m: DeepReadonly<Model>): number => 2 ** (Math.round(m.steps) / 4);
 /** A press that moves farther than this, in canvas pixels, is a drag, not a click. */
 const CLICK_SLOP = 4;
-
-/** Image texels per world unit in the built still (docs/stills.md: `scale`, default 2). */
-const STILL_SCALE = 4;
-/** A built still's tile side in texels: `TILE` in src/scene/stills/decl.ts. */
-const TILE_TEXELS = 512;
 
 // ── The town ─────────────────────────────────────────────────────────
 
@@ -149,7 +121,7 @@ const TREES: readonly (readonly [number, number, number])[] = (() => {
 
 const INK = { brush: "ink", gesture: { pressure: "even", wobble: 0.6 } } as const;
 
-function town(v: StillView): RootDrawing {
+function town(v: View): RootDrawing {
   const h = STREETS.filter((s) => s.axis === "h");
   const vert = STREETS.filter((s) => s.axis === "v");
   const streetLine = (s: Street, style: { stroke: string; weight: number }): RootDrawing =>
@@ -180,10 +152,6 @@ function town(v: StillView): RootDrawing {
     }),
   ];
 }
-
-export const stills = {
-  town: { width: WORLD.w, height: WORLD.h, scale: STILL_SCALE, draw: town },
-} satisfies StillsDecl;
 
 // ── Landmarks and their cards ────────────────────────────────────────
 
@@ -270,7 +238,7 @@ export function init(): Model {
   return clamp({ x: 290, y: 235, steps: -3, open: undefined, labels: true, drag: undefined });
 }
 
-function onHtml(model: Model, msg: HtmlMsg, u: Util<typeof params>): Model {
+function onHtml(model: Model, msg: HtmlMsg, u: Util): Model {
   switch (msg.event) {
     case "link":
       if (!isPlace(msg.msg)) return model;
@@ -293,7 +261,7 @@ function onHtml(model: Model, msg: HtmlMsg, u: Util<typeof params>): Model {
  * released without moving is a click: on a landmark it opens the card, on
  * the map it closes an open one. A release the browser took is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model {
   switch (msg.phase) {
     case "down": {
       const on = msg.targets.find(isPlace);
@@ -329,7 +297,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
   switch (msg.type) {
     case "html":
       return onHtml(model, msg, u);
@@ -347,102 +315,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "trigger":
       return model;
   }
-}
-
-// ── The tiles of the built still ─────────────────────────────────────
-
-interface Level {
-  readonly k: number;
-  /** The level's raster, in texels. */
-  readonly width: number;
-  readonly height: number;
-  readonly cols: number;
-  readonly rows: number;
-  /** World units per texel at this level. */
-  readonly unit: number;
-}
-
-/** The still's levels, finest first, as `stillLevels` in src/scene/stills/decl.ts cuts them: each halves the last, down to the first that fits one tile. */
-const LEVELS: readonly Level[] = (() => {
-  const out: Level[] = [];
-  const [w0, h0] = [Math.ceil(WORLD.w * STILL_SCALE), Math.ceil(WORLD.h * STILL_SCALE)];
-  for (let k = 0; ; k++) {
-    const [width, height] = [Math.ceil(w0 / 2 ** k), Math.ceil(h0 / 2 ** k)];
-    out.push({ k, width, height, cols: Math.ceil(width / TILE_TEXELS), rows: Math.ceil(height / TILE_TEXELS), unit: 2 ** k / STILL_SCALE });
-    if (width <= TILE_TEXELS && height <= TILE_TEXELS) return out;
-  }
-})();
-
-/** The level a host shows: the one whose texels per unit are nearest, in log2, the device pixels per unit (`levelFor` in src/scene/stills/tile-view.ts). */
-function levelAt(zoom: number, ratio: number): Level {
-  const k = Math.round(Math.log2(STILL_SCALE / (zoom * ratio)));
-  const last = LEVELS.length - 1;
-  return LEVELS[Math.max(0, Math.min(last, k))] ?? LEVELS[last] ?? { k: 0, width: 1, height: 1, cols: 1, rows: 1, unit: 1 };
-}
-
-interface TileInView {
-  readonly col: number;
-  readonly row: number;
-  /** The tile in world units, and its part in view. */
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-  readonly seen: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-}
-
-/** The tiles of `level` that the view touches: 512 texels a side, cut short at the still's right and bottom edges. */
-function tilesInView(model: DeepReadonly<Model>, level: Level): TileInView[] {
-  const z = zoomOf(model);
-  const view = { x0: model.x, y0: model.y, x1: model.x + canvas.width / z, y1: model.y + canvas.height / z };
-  const side = TILE_TEXELS * level.unit;
-  const out: TileInView[] = [];
-  for (let row = Math.max(0, Math.floor(view.y0 / side)); row < Math.min(level.rows, Math.ceil(view.y1 / side)); row++) {
-    for (let col = Math.max(0, Math.floor(view.x0 / side)); col < Math.min(level.cols, Math.ceil(view.x1 / side)); col++) {
-      const x = col * side, y = row * side;
-      const w = Math.min(TILE_TEXELS, level.width - col * TILE_TEXELS) * level.unit;
-      const h = Math.min(TILE_TEXELS, level.height - row * TILE_TEXELS) * level.unit;
-      const [sx, sy] = [Math.max(x, view.x0), Math.max(y, view.y0)];
-      out.push({ col, row, x, y, w, h, seen: { x: sx, y: sy, w: Math.min(x + w, view.x1) - sx, h: Math.min(y + h, view.y1) - sy } });
-    }
-  }
-  return out;
-}
-
-/** Each tile in view tinted in a checkerboard and outlined. */
-function tileGrid(v: View, model: DeepReadonly<Model>, level: Level): RootDrawing {
-  const z = zoomOf(model);
-  return tilesInView(model, level).map((t) =>
-    v.rect(t.x, t.y, t.w, t.h, { fill: (t.col + t.row) % 2 === 0 ? "rgba(37, 99, 235, 0.10)" : "rgba(234, 88, 12, 0.09)", stroke: "#1d4ed8", weight: 2 / z }),
-  );
-}
-
-/** A tag at the top left of each tile's part in view, over the landmarks: its level, column and row. */
-function tileTags(v: View, model: DeepReadonly<Model>, level: Level): RootDrawing {
-  const z = zoomOf(model);
-  const style = { size: 11, style: "bold", fill: "#ffffff", overlay: true } as const;
-  return tilesInView(model, level)
-    .filter((t) => t.seen.w * z > 90 && t.seen.h * z > 30 && !underReadout({ x: (t.seen.x - model.x) * z, y: (t.seen.y - model.y) * z }))
-    .map((t) => {
-      const tag = `level ${level.k} · ${t.col},${t.row}`;
-      return pin(v, model, { x: t.seen.x, y: t.seen.y }, [
-        v.roundRect(4, 4, v.textWidth(tag, style) + 12, 18, 9, { fill: "#1d4ed8" }),
-        v.text(tag, { x: 10, y: 13 }, { ...style, valign: "middle" }),
-      ]);
-    });
-}
-
-/** The readout's box, bottom left; a tag that would start inside it (or just above it) is left out. */
-const READOUT = { x: 8, y: canvas.height - 58, w: 300, h: 50 } as const;
-const underReadout = (at: { x: number; y: number }): boolean => at.x < READOUT.x + READOUT.w && at.y > READOUT.y - 22;
-
-function tileReadout(v: View, level: Level, ratio: number): RootDrawing {
-  const last = LEVELS.length - 1;
-  const lines = `The built image's tiles at the level a ${ratio}× screen loads here: level ${level.k} of 0–${last}, ${level.cols}×${level.rows} tiles, each ${TILE_TEXELS} texels = ${TILE_TEXELS * level.unit} m. A tag reads level · column,row.`;
-  return [
-    v.roundRect(READOUT.x, READOUT.y, READOUT.w, READOUT.h, 6, { fill: "#ffffffeb", stroke: "#1d4ed8", weight: 1 }),
-    v.text(lines, { x: READOUT.x + 8, y: READOUT.y + 4, w: READOUT.w - 16 }, { size: 11, fill: "#1e3a8a", overlay: true }),
-  ];
 }
 
 // ── Drawing ──────────────────────────────────────────────────────────
@@ -496,33 +368,29 @@ function scaleBar(v: View, zoom: number): RootDrawing {
   ];
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   v.cursor(model.drag === undefined ? "grab" : "grabbing");
   const z = zoomOf(model);
   const camera = { translate: [-model.x * z, -model.y * z], scale: z } as const;
   const open = model.open === undefined ? undefined : PLACES[model.open];
-  const ratio = Number(p.ratio);
-  const level = levelAt(z, ratio);
+  const map = v.picture({ key: "town", width: WORLD.w, height: WORLD.h }, () =>
+    v.clip([[0, 0], [WORLD.w, 0], [WORLD.w, WORLD.h], [0, WORLD.h]], town(v)),
+  );
   return [
     v.background("#f4efe3"),
-    v.at(camera, v.place(v.still("town"), 0, 0, { under: true })),
-    v.group({}, [
-      v.at(camera, [
-        p.tiles && tileGrid(v, model, level),
-        model.labels && z >= 0.4 && areaNames(v, model),
-        model.labels && z >= 0.5 && streetNames(v, model),
-        IDS.map((id) => landmark(v, model, id)),
-        p.tiles && tileTags(v, model, level),
-        model.open !== undefined && open !== undefined && v.popup(`card-${model.open}`, { x: open.x, y: open.y - 10 / z }, open.card, { side: "top", maxWidth: 240, close: true }),
-      ]),
-      p.tiles && tileReadout(v, level, ratio),
-      scaleBar(v, z),
-      v.buttons("zoom", { x: canvas.width - 8, y: 8, corner: "top-right" }, [
-        { key: "zoom-in", label: "+", disabled: Math.round(model.steps) >= STEPS.max },
-        { key: "zoom-out", label: "−", disabled: Math.round(model.steps) <= STEPS.min },
-        { key: "reset", label: "Reset" },
-        { key: "labels", label: "Labels", pressed: model.labels },
-      ]),
+    v.at(camera, [
+      v.place(map, 0, 0),
+      model.labels && z >= 0.4 && areaNames(v, model),
+      model.labels && z >= 0.5 && streetNames(v, model),
+      IDS.map((id) => landmark(v, model, id)),
+      model.open !== undefined && open !== undefined && v.popup(`card-${model.open}`, { x: open.x, y: open.y - 10 / z }, open.card, { side: "top", maxWidth: 240, close: true }),
+    ]),
+    scaleBar(v, z),
+    v.buttons("zoom", { x: canvas.width - 8, y: 8, corner: "top-right" }, [
+      { key: "zoom-in", label: "+", disabled: Math.round(model.steps) >= STEPS.max },
+      { key: "zoom-out", label: "−", disabled: Math.round(model.steps) <= STEPS.min },
+      { key: "reset", label: "Reset" },
+      { key: "labels", label: "Labels", pressed: model.labels },
     ]),
   ];
 }

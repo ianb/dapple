@@ -252,8 +252,7 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
 | [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (the `gestures` export), clamped at the map's edges; a click that skips a cancelled release |
 | [`regions`](./src/examples/regions-tea.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
-| [`town-map`](./src/examples/town-map-tea.ts) | a small town map to drag, scroll and pinch: HTML over the drawing (`v.popup` Markdown cards that follow a pan, a `#msg:` link back into `update`, `v.buttons` with a toggle) over a `stills` backdrop, with a "Show tiles" param that outlines the tiles of its built image |
-| [`backdrop`](./src/examples/backdrop-tea.ts) | a `stills` backdrop placed `under: true`: the frame shape (background, the still alone in the camera's `v.at`, one plain group), with a moving boat and a bridge on the canvas |
+| [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one picture, with `v.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `v.buttons` for zoom and labels |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |

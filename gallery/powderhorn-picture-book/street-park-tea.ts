@@ -1214,7 +1214,7 @@ function winterPeople(v: View, t: number): Drawing {
 }
 
 // The pergola stands among the shore pines, so it sorts with the trees in the
-// standing tiles (street-tea.ts) and the pines south of it cover it.
+// standing layer and the pines south of it cover it.
 export const PARK_STANDING_EXTRAS: StandingExtra[] = [
   { y: PERGOLA[1] + 4, box: [PERGOLA[0] - 30, PERGOLA[1] - 45, PERGOLA[0] + 30, PERGOLA[1] + 20], d: (v: View, season: Season) => pergola(v, season) },
   // Note: /_content/map/notes/Seasons.doc.card
