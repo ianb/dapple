@@ -6,7 +6,7 @@
 // body (the scene outside picture definitions: for a map, its placements and
 // what moves) is lowered each frame and patched into the DOM element by
 // element against the last frame's, so a moving car changes one transform.
-// Drop unused definitions by age and, under pressure, by element count.
+// Drop definitions no frame has used for a while (KEEP_FRAMES).
 //
 // Hit testing and the HTML layer stay dapple's (the runtime's own walk of the
 // scene); the <svg> takes no pointer events. SVG-PLAN.md, stage 3; the lowering is svg/lower.ts.
@@ -20,9 +20,6 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /** Frames a definition stays in the DOM after the last frame that used it (a toggled layer comes back at once). */
 const KEEP_FRAMES = 600;
 /** About two seasons of the whole Powderhorn map. A live frame always fits. */
-let defElements = 70_000;
-/** No count limit: definitions leave only by age. The live page's `?defs=all`, to compare against the limit. */
-export const keepAllDefs = (): void => void (defElements = Infinity);
 /** How often (in frames) unused definitions are looked for. */
 const SWEEP_EVERY = 60;
 
@@ -82,7 +79,6 @@ export class LiveSvg {
   #prev: (El | string)[][] = [];
   readonly #heat = new Heat();
   readonly #kept = new Map<string, Kept>();
-  readonly #limit: number;
   #elements = 0;
   #frame = 0;
   #changes = 0;
@@ -95,8 +91,7 @@ export class LiveSvg {
   #moves: boolean[] = [];
   #css: string | undefined;
 
-  constructor(...[host, d, limit = defElements]: [host: Element, d: SvgDeps, limit?: number]) {
-    this.#limit = limit;
+  constructor(...[host, d]: [host: Element, d: SvgDeps]) {
     this.host = host;
     this.#lowering = new Lowering(d);
     this.#defs = document.createElementNS(SVG_NS, "defs");
@@ -159,7 +154,7 @@ export class LiveSvg {
     this.#move(pan.css);
     this.#bodyElements = body.reduce((n, e) => n + (typeof e === "string" ? 0 : countEls(e)), 0);
     this.#mark(body);
-    const dropped = this.#frame % SWEEP_EVERY === 0 || this.#elements > this.#limit ? this.#sweep() : 0;
+    const dropped = this.#frame % SWEEP_EVERY === 0 ? this.#sweep() : 0;
     const t2 = performance.now();
     return { lowerMs: t1 - t0, patchMs: t2 - t1, made: made.length, dropped, changes: this.#changes, layers: layers.length };
   }
@@ -270,19 +265,8 @@ export class LiveSvg {
 
   #sweep(): number {
     // Marking follows references, so a dependency was used at least as
-    // recently as its parent. Drop complete frames of last use together
-    // (including ties) to leave every retained definition reusable.
-    let cutoff = this.#frame - KEEP_FRAMES;
-    if (this.#elements > this.#limit) {
-      const byFrame = new Map<number, number>();
-      for (const k of this.#kept.values()) if (k.used < this.#frame) byFrame.set(k.used, (byFrame.get(k.used) ?? 0) + k.elements);
-      let left = this.#elements;
-      for (const [frame, count] of [...byFrame].toSorted(([a], [b]) => a - b)) {
-        cutoff = Math.max(cutoff, frame + 1);
-        left -= count;
-        if (left <= this.#limit) break;
-      }
-    }
+    // recently as its parent: an age cutoff leaves every retained definition reusable.
+    const cutoff = this.#frame - KEEP_FRAMES;
     let n = 0;
     for (const [id, k] of this.#kept) {
       if (k.used >= cutoff) continue;

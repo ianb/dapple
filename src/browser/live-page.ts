@@ -5,7 +5,6 @@
 // and calls `livePage`. Script added to the page drives the figure through
 // `exposeFigure`'s handle.
 import { mountSketch } from "./mount.js";
-import { keepAllDefs } from "./scene/live-svg.js";
 import { SvgSurface } from "./scene/svg-surface.js";
 import type { MountedSketch, SceneFigure } from "./mount.js";
 
@@ -49,24 +48,18 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     if (entry === chosen) a.setAttribute("aria-current", "page");
     nav.append(a);
   }
-  // How the figure draws: `?renderer=svg` as live SVG (SVG-PLAN.md stage 3), and
-  // `&defs=all` with no limit on the definitions it keeps.
+  // How the figure draws: `?renderer=svg` as live SVG (SVG-PLAN.md stage 3).
   const svg = query.get("renderer") === "svg";
-  const allDefs = svg && query.get("defs") === "all";
-  if (allDefs) keepAllDefs();
   query.set("s", chosen?.key ?? "");
   const ways = document.createElement("span");
   ways.className = "ways";
-  for (const [label, renderer, defs, current] of [
-    ["GPU", undefined, undefined, !svg],
-    ["SVG", "svg", undefined, svg && !allDefs],
-    ["SVG, no definition count limit", "svg", "all", allDefs],
+  for (const [label, renderer, current] of [
+    ["GPU", undefined, !svg],
+    ["SVG", "svg", svg],
   ] as const) {
     const q = new URLSearchParams(query);
     if (renderer === undefined) q.delete("renderer");
     else q.set("renderer", renderer);
-    if (defs === undefined) q.delete("defs");
-    else q.set("defs", defs);
     const a = document.createElement("a");
     a.href = `?${q.toString()}`;
     a.textContent = label;

@@ -18,8 +18,8 @@ us more. Every change lands here — hand-written and terse.
   The placement cache reuses a layer while its transform and visible
   area stay fixed.
 - **Live SVG** keeps placed pictures' `<use>` elements across layer splits.
-  Above 70,000 definition elements it drops the least recently used first,
-  keeping everything the frame or a live `<use>` needs.
+  It drops a definition no frame has used for 600 frames, and keeps no
+  count limit: in Chrome a limit only made revisits slower.
 - **Errors at the sketch call.** Shapes, clips and text options are checked
   there. Negative corner radii are refused. Picture keys starting with
   `regions:` or `detail:` are reserved, and two region layers cannot

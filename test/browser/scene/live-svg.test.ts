@@ -21,12 +21,12 @@ Object.assign(globalThis, { window, document, Node: window.Node, HTMLElement: wi
 // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
 const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D);
 
-async function live(limit?: number): Promise<{ svg: LiveSvg; frame: (draw: (v: View) => Drawing) => ReturnType<LiveSvg["show"]> }> {
+async function live(): Promise<{ svg: LiveSvg; frame: (draw: (v: View) => Drawing) => ReturnType<LiveSvg["show"]> }> {
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors, text: await openTextMeasurer() });
   const host = document.createElement("div");
   document.body.append(host);
   // eslint-disable-next-line no-restricted-syntax -- linkedom's element stands in for the browser's
-  const svg = new LiveSvg(host as unknown as Element, { colors, png: () => "data:image/png;base64," }, limit);
+  const svg = new LiveSvg(host as unknown as Element, { colors, png: () => "data:image/png;base64," });
   return { svg, frame: (draw) => svg.show(rec.record(draw).scene) };
 }
 
@@ -70,8 +70,8 @@ test("a definition no frame has used for a while is removed, and made again if i
   assert.equal(back.made, 1);
 });
 
-test("definition pressure protects nested uses and drops the lookup and recorder hold together", async () => {
-  const { svg, frame } = await live(1);
+test("a nested picture lives as long as its parent, and an aged-out pair drops the lookup and recorder hold together", async () => {
+  const { svg, frame } = await live();
   const grove = (v: View): Drawing => {
     const child = tree(v);
     const p = v.picture({ key: "grove" }, () => [v.place(child, 4, 0), v.place(child, 16, 0)]);
@@ -94,9 +94,10 @@ test("definition pressure protects nested uses and drops the lookup and recorder
     assert.equal(svg.held.elements, svg.host.querySelectorAll("defs *").length + svg.held.bodyElements);
   };
   assert.equal(svg.show(scene).made, 2);
-  assert.equal(svg.show(scene).dropped, 0, "live definitions can exceed the limit");
   check();
-  assert.equal(frame((v) => v.rect(0, 0, 1, 1, { fill: "#fff" })).dropped, 2);
+  let dropped = 0;
+  for (let i = 0; i < 700; i++) dropped += frame((v) => v.rect(0, 0, 1, 1, { fill: "#fff" })).dropped;
+  assert.equal(dropped, 2);
   assert.ok(!svg.holds(root.picture) && !svg.holds(child.picture));
   assert.equal(svg.show(scene).made, 2);
   check();
