@@ -1,5 +1,62 @@
 # Drawing a place at many scales
 
+## Before merging
+
+Pushing to `main` publishes the gallery. **The biggest gain is the return
+from the mural to the whole map.** The longest frame using the graphics
+processor (GPU) fell from 1,417 to 33 milliseconds. The first whole-map
+view can still pause for about 400 milliseconds.
+
+**For sketch authors.** With the optional `regions` helper, give each
+subject a rectangle and add details as it grows on screen. The helper
+selects visible subjects and keeps their paint order. Existing sketches
+need no edits. Two changes apply to all sketches. The GPU skips distant
+parts of large pictures and uses smaller temporary surfaces for small
+ones. Live SVG (scalable vector graphics in the browser) now limits how
+many shapes and groups it keeps for reuse.
+
+**For Powderhorn.** Whole buildings and trees replace square tiles.
+Maximum zoom rises from 5.66× to 45.25×. Names fade away by 11.31×,
+windows gain curtains and three places get stories. A late scroll no
+longer cancels a drag.
+
+Frames shown per second in Chrome, rounded median of three runs.
+Higher is smoother. Compare [main's tiles](SVG-PLAN.md#stage-4-layers)
+with round 5 and, for the mural trip, round 4. These measurements predate
+round 6. The mural trip requests 45×, beyond main's normal limit of 5.66×.
+
+| Action | GPU, main | GPU, regions | SVG, main | SVG, regions |
+|---|---:|---:|---:|---:|
+| Watch traffic | 26 | 42 | 60 | 60 |
+| Scroll to pan | 23 | 39 | 19 | 28 |
+| Drag to pan | 28 | 43 | 32 | 29 |
+| Change season | 8 | 22 | 40 | 51 |
+| Zoom to mural | 48 | 50 | 59 | 59 |
+| Return to whole map | 0 | 34 | 26 | 47 |
+
+**Risks and coverage.** SVG drag varied from 29 to 45, so the difference
+is inconclusive. The GPU may use up to 29.5 MB more temporary storage.
+Skipping the wrong shapes could leave gaps in any sketch. Round 2 GPU
+tests checked edges, overlaps, text and moving crops pixel by pixel.
+The examples passed, with separate day, night and mural renders of the map.
+After the memory fix, 344 captures of the other 19 gallery pieces and 20
+shared examples matched main in saved and live SVG in Node (JavaScript
+outside the browser). SVG omits some effects and brushwork. Compare the
+gallery on the GPU before publishing.
+
+**Owner decisions**
+
+- Publish the invented patio and pond, maple nest, paper boats and window
+  details at real places? The gallery text identifies them as inventions.
+- Keep the quieter whole-map view, with names and roof decorations waiting
+  until 0.6×?
+- Keep the 70,000-element budget per live SVG? The current drawing always
+  stays. On a four-season tour in Node, peak memory fell from 477 to 333 MB,
+  but revisiting a discarded season took 211–462 milliseconds instead of
+  about 3. Check that trade on the owner's machine.
+
+## The problem
+
 A house on the Powderhorn map is 6.65 map units wide. At the old closest
 view it gets 38 pixels. A little farther in, the painted faces could have
 expressions. By 300 pixels there is room for a story about the people who
@@ -205,6 +262,37 @@ birds by the dock. Keep the architecture, including awnings, clocks and
 letters on the building itself. At street scale record each board with
 its roof. On approach place it separately just after that roof, posts
 and all. At zero opacity request neither boards nor street names.
+
+**Round 6, lettering audit.** Both “Listen 2 Us Studio” and “The People's
+Way” were painted with the George Floyd Square memorial. The market board
+was painted with street furniture. Each set of names now fades in its
+original position in the paint order. This includes the cemetery pointer
+and its backing. The memorial, wall paintings and shop fronts stay.
+
+Approximate type sizes in canvas pixels at the two zoom stops, rounded.
+Lettering attached to an object scales with it. In particular the green
+MIDTOWN letters and their night lighting belong to the tower. They can
+fill the width of the view, as can a long parade banner.
+
+| Pass | 11.31× | 45.25× |
+|---|---:|---:|
+| Streets, roof name boards and posts, square names, Midtown Global Market board | absent | absent |
+| Local favorites, pin numbers (hit radius stays at 42 px) | 45 | 45 |
+| Hover, parade speech, sled announcer | 12, 11, 12 | 12, 11, 12 |
+| Key, buttons, cards, mural thumbnails | screen size | screen size |
+| Fire Arts, Hothouse, Southside, Taco Taxi, warming house | 11–41 | 43–163 |
+| Tower MIDTOWN by day and night, parking P | 72, 63 | 290, 253 |
+| Bus route badges and stop T symbols | 29, up to 25 | 118, up to 99 |
+| Parade signs and banners, fair signs and notes, sled lettering | 9–34 | 37–136 |
+
+In Node, the captured SVGs for the Fire Arts approach show the square
+labels at half opacity at 8.49× and gone in frames 18 and 19. The
+separate market visit gave the same fade and restored the board on
+return. This checks the drawing instructions. The saved round 5 GPU
+close-up transcript and the round 6 replay both report the same four
+cost warnings at frames 10, 11, 12 and 15. The market visit warns on
+frames 14, 16 and 17 about the size and redraw cost of buildings, with
+identical warnings before and after the label changes.
 
 ### What the extra ink costs
 

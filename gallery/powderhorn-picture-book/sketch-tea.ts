@@ -13,7 +13,7 @@ import { clockOf, inSeason, mergeTraffic } from "./street-events-tea.js";
 import type { EventClock, EventRun, EventTraffic, EventView, MapEvent } from "./street-events-tea.js";
 import { SPECIES_SAY, BIRDS, island, lakeLife, reeds } from "./street-birds-tea.js";
 import { MURAL_IMAGES, WALLS, muralBands, muralById, muralMd, muralTiles, muralsOf, placeTiles } from "./street-murals-art-tea.js";
-import { GFS_CARDS, gfs, gfsAt, gfsGround, gfsKeepClear } from "./street-gfs-tea.js";
+import { GFS_CARDS, gfs, gfsAt, gfsGround, gfsKeepClear, gfsLabels } from "./street-gfs-tea.js";
 import { shopNight, shopSignReqs, shopsAt, shopsLive, shopsStanding } from "./street-shops-tea.js";
 import type { GfsFeature } from "./street-gfs-tea.js";
 import { PIERS } from "./street-local-tea.js";
@@ -238,7 +238,9 @@ for (let pass = 0; pass < 6; pass++) {
   }
 }
 for (const l of LMS) l.my = Math.max(MAP.y + 9, l.my);
-const lmAt = (x: number, y: number): LmP | null => LMS.find((l) => Math.hypot(l.mx - x, l.my - y) < 7.5) ?? null;
+// The numbered pins are controls. Keep their street-scale size and hit radius.
+const pinScale = (z: number): number => Math.min(1, STREET_ZOOM / z);
+const lmAt = (x: number, y: number, z: number): LmP | null => LMS.find((l) => Math.hypot(l.mx - x, l.my - y) < 7.5 * pinScale(z)) ?? null;
 // at night most people go home: the streets are nearly empty late
 // fewer people out in winter (Note: /_content/map/notes/Seasons.doc.card)
 const activeOf = (nt: number, season: Season = SUMMER): number => Math.round((N_PEOPLE + N_GW) * (1 - 0.85 * nt) * (season === WINTER ? 0.45 : 1));
@@ -452,11 +454,11 @@ function movingAt(m: DeepReadonly<Model>, targets: readonly string[]): MovingThi
   }
   return null;
 }
-function hoverText(x: number, y: number, lm: boolean, sx: number, sy: number, vp: Vp): { s: string; x: number; y: number } | null {
+function hoverText(x: number, y: number, lm: boolean, sx: number, sy: number, vp: Cam): { s: string; x: number; y: number } | null {
   if (!inMapArea(sx, sy, vp)) return null;
   if (lm) {
-    const l = lmAt(x, y);
-    if (l) return { s: l.n, x: l.mx, y: l.my - 7 };
+    const l = lmAt(x, y, vp.z);
+    if (l) return { s: l.n, x: l.mx, y: l.my - 7 * pinScale(vp.z) };
   }
   const gf = gfsAt(x, y);
   if (gf) return { s: GFS_CARDS[gf].title, x, y: y - 8 };
@@ -518,7 +520,7 @@ function clickAt(m: Model, x: number, y: number, targets: readonly string[], u: 
   if (w) return openCard(m, { k: "mural", id: w.m.id, x: (w.a[0] + w.c[0]) / 2, y: (w.a[1] + w.c[1]) / 2 }, u);
   if (m.lm) {
     const [lx, ly] = toMap(x, y, cam);
-    const l = lmAt(lx, ly);
+    const l = lmAt(lx, ly, cam.z);
     if (l) return openCard(m, { k: "lm", i: l.i }, u);
   }
   if (!inMapArea(x, y, cam)) return m;
@@ -840,8 +842,9 @@ const LAKE_Y = (() => {
   return pts.reduce((a, p) => a + p[1], 0) / Math.max(1, pts.length);
 })();
 // The taco crawl: from each stop out to its Lake Street sidewalk, along it, and in to the next.
-function tacoRoute(v: View): Drawing {
-  const stops = LMS.slice(0, TACO_COUNT);
+const stops = LMS.slice(0, TACO_COUNT);
+const routeBox = boxOf(stops.flatMap(({ x, y }): Vec2[] => [[x, y], [x, LAKE_Y - 9], [x, LAKE_Y + 9]]));
+function tacoRoute(v: View, scale: number): Drawing {
   const side = (p: LmP): number => (p.y < LAKE_Y ? LAKE_Y - 9 : LAKE_Y + 9);
   const cmds: PathCommand[] = [];
   for (const [k, p] of stops.entries()) {
@@ -858,20 +861,24 @@ function tacoRoute(v: View): Drawing {
     cmds.push(["line", nx.x, sb], ["line", nx.x, nx.y]);
   }
   return [
-    v.path(cmds, { stroke: "#ffffff", weight: 4.2, cap: "round", join: "round" }),
-    v.path(cmds, { stroke: "#f28f3b", weight: 2.4, dash: [0.1, 4.4], cap: "round", join: "round" }),
+    v.path(cmds, { stroke: "#ffffff", weight: 4.2 * scale, cap: "round", join: "round" }),
+    v.path(cmds, { stroke: "#f28f3b", weight: 2.4 * scale, dash: [0.1 * scale, 4.4 * scale], cap: "round", join: "round" }),
   ];
 }
-function marker(v: View, l: LmP, k: number, on: boolean): Drawing {
+function marker(v: View, l: LmP, scale: number, view?: Box): Drawing {
+  const pin = meets([l.mx, l.my, l.mx, l.my], view, 9 * scale);
+  const foot = meets([l.x, l.y - 2, l.x, l.y - 2], view, 1.4 * scale);
+  if (!pin && !foot && !meets(boxOf([[l.x, l.y - 2], [l.mx, l.my]]), view, scale)) return null;
   const c = LM_COL[l.c] ?? "#e63946";
   return [
-    v.line(l.x, l.y - 2, l.mx, l.my + 5, { stroke: LINE, weight: 0.9 }),
-    v.circle(l.x, l.y - 2, 1.4, { fill: LINE }),
-    on && v.circle(l.mx, l.my, 10.5, { stroke: "#ffd23f", weight: 3, fill: "transparent" }),
-    v.circle(l.mx + 0.8, l.my + 1, 7, { fill: "rgba(0,0,0,0.25)" }),
-    v.circle(l.mx, l.my, 7, { fill: c, stroke: "#ffffff", weight: 1.6 }),
-    v.circle(l.mx, l.my, 7.9, { stroke: LINE, weight: 0.8, fill: "transparent" }),
-    v.text(String(k + 1), { x: l.mx, y: l.my + 0.6 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    v.line(l.x, l.y - 2, l.mx, l.my + 5 * scale, { stroke: LINE, weight: 0.9 * scale }),
+    foot && v.circle(l.x, l.y - 2, 1.4 * scale, { fill: LINE }),
+    pin && v.at({ translate: [l.mx, l.my], scale }, [
+      v.circle(0.8, 1, 7, { fill: "rgba(0,0,0,0.25)" }),
+      v.circle(0, 0, 7, { fill: c, stroke: "#ffffff", weight: 1.6 }),
+      v.circle(0, 0, 7.9, { stroke: LINE, weight: 0.8, fill: "transparent" }),
+      v.text(String(l.i + 1), { x: 0, y: 0.6 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    ]),
   ];
 }
 function bubble(v: View, s: string, x: number, y: number, vp: Vp): Drawing {
@@ -1034,10 +1041,20 @@ const parkTop = regions<[Season]>({ key: "park-top" }, [
 const above = regions({ key: "above" }, [
   { key: "shops", box: rect([400, 475, 780, 528]), draw: (v) => shopsStanding(v) },
   { key: "square", box: square, draw: (v) => gfs(v) },
-  { key: "fixtures", box: all, draw: (v) => [
-    furniture(v), stopSigns(v), folk(v),
-    market && marketDecor(v, market.x, market.y - (MGM?.h ?? 7.5) - 2), muralBands(v),
-  ] },
+]);
+// Keep the square's labels below the street furniture and the market board
+// above it, with the wall paintings still in front of both.
+const squareNames = regions({ key: "square-names" }, [
+  { key: "square", box: square, draw: gfsLabels },
+]);
+const fixtures = regions({ key: "fixtures" }, [
+  { key: "fixtures", box: all, draw: (v) => [furniture(v), stopSigns(v), folk(v)] },
+]);
+const marketName = regions({ key: "market-name" }, [
+  { key: "market", box: rect([100, 430, 280, 480]), draw: (v) => market && marketDecor(v, market.x, market.y - (MGM?.h ?? 7.5) - 2) },
+]);
+const murals = regions({ key: "murals" }, [
+  { key: "bands", box: all, draw: (v) => muralBands(v) },
 ]);
 const lights = regions({ key: "night" }, [
   { key: "lamps", box: all, draw: (v) => [nightLights(v), shopNight(v)] },
@@ -1105,11 +1122,19 @@ export function keyLayer(v: View, model: DeepReadonly<Model>): Drawing {
 
 // the favourites' markers and taco route over the map, and a ring on the chosen one
 function favOverlay(v: View, model: DeepReadonly<Model>): Drawing {
-  const selLm = model.sel?.k === "lm" ? model.sel.i : -1;
-  return model.lm ? [
-    v.place(v.picture({ key: "favourites" }, () => [tacoRoute(v), LMS.map((l, k) => marker(v, l, k, false))]), 0, 0),
-    selLm >= 0 && v.circle(LMS[selLm]?.mx ?? 0, LMS[selLm]?.my ?? 0, 10.5, { stroke: "#ffd23f", weight: 3, fill: "transparent" }),
-  ] : null;
+  if (!model.lm) return null;
+  const scale = pinScale(model.cam.z);
+  const sel = model.sel?.k === "lm" ? LMS[model.sel.i] : undefined;
+  // During a pinch draw just the nearby pins instead of keeping a new
+  // picture for each fractional zoom.
+  const pins = (s: number, view?: Box): Drawing => [
+    meets(routeBox, view, 2.1 * s) && tacoRoute(v, s),
+    LMS.map((l) => marker(v, l, s, view)),
+  ];
+  return [
+    scale === 1 ? v.place(v.picture({ key: "favourites" }, () => pins(1)), 0, 0) : pins(scale, viewBox(model.cam, 0)),
+    sel && v.circle(sel.mx, sel.my, 10.5 * scale, { stroke: "#ffd23f", weight: 3 * scale, fill: "transparent" }),
+  ];
 }
 // the open card: a ring on its place and a Markdown popup that follows the camera
 function cardLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing {
@@ -1164,6 +1189,7 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const visible = viewBox(cam, 0);
   const camera = { view: rect(visible), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
   const opacity = labelOpacity(cam.z);
+  const labels = opacity === 0 ? null : opacity === 1 ? camera : { ...camera, place: { ...camera.place, opacity } };
   const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
   const subjects = cam.z * 1.8 >= 12 ? nearby : standing;
   const buildings = (fade: boolean): Drawing => {
@@ -1187,7 +1213,7 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
   return [
     land(v, camera, season), roads(v, camera),
-    opacity > 0 && lettering(v, opacity === 1 ? camera : { ...camera, place: { ...camera.place, opacity } }),
+    labels && lettering(v, labels),
     vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
     // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)
     running.length === 0 && !calm && dino && dinoLive(v, model.t, model.nt, mul),
@@ -1199,7 +1225,8 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
     ],
     // the top layer: the park's structures, bus stops, signs and the mural bands
     // (on the canvas: cars pass behind them, and they stand on the buildings in front)
-    parkTop(v, camera, season), above(v, camera),
+    parkTop(v, camera, season), above(v, camera), labels && squareNames(v, labels),
+    fixtures(v, camera), labels && marketName(v, labels), murals(v, camera),
     !calm && meets(PARK_BOX, view) && parkKids(v, model.t, model.nt, mul, season),
     !calm && meets(PARK_BOX, view) && parkGames(v, model.t, model.nt, season),
     // Greenway riders over the buildings that stand beside the trench

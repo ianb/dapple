@@ -341,8 +341,6 @@ export function gfs(v: View): Drawing {
     }
   }
   const keepers = [[-8, 7], [7, 8], [-3, 11], [10, -2], [-10, -1]];
-  const pc = PW ? centre(PW.ring) : FIST;
-  const cc = centre(CEMETERY);
   return [
     flowers,
     stones,
@@ -353,7 +351,13 @@ export function gfs(v: View): Drawing {
     // the store wall's mural is drawn as a band on its wall (street-murals-art-tea.ts)
     // a few people standing quietly at the memorial
     keepers.map(([dx, dy], j) => v.at({ translate: [FIST[0] + (dx ?? 0), FIST[1] + (dy ?? 0)] }, figure(v, { kind: "walk", col: j + 2, skin: [6, 4, 2, 5, 1][j] ?? 3, look: [0, 3, 1, 4, 5][j] ?? 0, elder: j === 2 }, 0, 1))),
-    // quiet labels
+  ];
+}
+
+export function gfsLabels(v: View): Drawing {
+  const pc = PW ? centre(PW.ring) : FIST;
+  const cc = centre(CEMETERY);
+  return [
     v.text("George Floyd Square", { x: FIST[0], y: FIST[1] + 17 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", halo: "#4a3f45", overlay: true }),
     v.text("Listen 2 Us Studio", { x: LISTEN[0], y: LISTEN[1] }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
     LOT.length > 2 && v.text("Paved lot", { x: centre(LOT)[0] - 2, y: centre(LOT)[1] + 8 }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),

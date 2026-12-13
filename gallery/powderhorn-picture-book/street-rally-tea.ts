@@ -14,7 +14,7 @@ import type { Drawing, Vec2, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { PLAYGROUNDS_M } from "./street-park-data-tea.js";
 import { LINE, ROUND, toPx } from "./street-art-tea.js";
-import type { EventCard, MapEvent } from "./street-events-tea.js";
+import type { EventCard, EventDrawCtx, MapEvent } from "./street-events-tea.js";
 import { SNOW, seasonOf } from "./street-season-tea.js";
 import { figure } from "./street-live-tea.js";
 import type { Look } from "./street-live-tea.js";
@@ -290,14 +290,15 @@ const FANS: Fan[] = Array.from({ length: 28 }, (_, k) => {
   return { home, from: [home[0] + Math.cos(a) * 40, home[1] + Math.sin(a) * 40], look: { kind: "walk", col: (k * 3) % 7, skin: Math.floor(hash(k, 305) * 7), look: Math.floor(hash(k, 306) * 6), elder: hash(k, 307) < 0.12 }, k };
 });
 
-function speech(v: View, x: number, y: number, text: string): Drawing {
+function speech(v: View, em: Vec2, text: string, z: number): Drawing {
   const fs = 2;
   const w = text.length * fs * 0.56 + 2;
-  return [
-    v.roundRect(x - w / 2, y - 3.2, w, 3, 1.2, { fill: "#ffffff", stroke: LINE, weight: 0.25 }),
-    v.polygon([[x - 0.6, y - 0.3], [x + 0.6, y - 0.3], [x, y + 0.8]], { fill: "#ffffff" }),
-    v.text(text, { x, y: y - 1.7 }, { size: fs, font: ROUND, fill: LINE, align: "center", valign: "middle" }),
-  ];
+  // Keep the whole announcement together at a maximum of 12 px type.
+  return v.at({ translate: [em[0], em[1] - 9], scale: Math.min(1, 12 / (fs * z)) }, [
+    v.roundRect(-w / 2, -3.2, w, 3, 1.2, { fill: "#ffffff", stroke: LINE, weight: 0.25 }),
+    v.polygon([[-0.6, -0.3], [0.6, -0.3], [0, 0.8]], { fill: "#ffffff" }),
+    v.text(text, { x: 0, y: -1.7 }, { size: fs, font: ROUND, fill: LINE, align: "center", valign: "middle" }),
+  ]);
 }
 
 // Only what is in view (with a margin) is drawn: the track and its bales are
@@ -381,7 +382,7 @@ function ribbonPost(v: View): Drawing {
   return [v.line(p[0], p[1], p[0], p[1] - 8, { stroke: "#5d6478", weight: 0.3 }), v.circle(p[0], p[1] - 8.6, 1.2, { fill: "#2e6db4", stroke: LINE, weight: 0.25 }), v.polygon([[p[0] - 0.6, p[1] - 7.6], [p[0] - 1, p[1] - 5.6], [p[0], p[1] - 6.4], [p[0] + 1, p[1] - 5.6], [p[0] + 0.6, p[1] - 7.6]], { fill: "#2e6db4" })];
 }
 
-function rally(v: View, c: RallyClock, mul: string | null, box: Box, calm: boolean): Drawing {
+function rally(v: View, c: RallyClock, { mul, view: box, calm, z }: EventDrawCtx): Drawing {
   const { s, stopS } = c;
   const fade = 1 - clamp01((stopS - SEC.leave * 0.6) / (SEC.leave * 0.4));
   const setup = clamp01(s / 4);
@@ -405,7 +406,7 @@ function rally(v: View, c: RallyClock, mul: string | null, box: Box, calm: boole
     sorted.map((it) => it.d),
     awards && confetti(v, s),
     awards && ribbonPost(v),
-    say !== null && emSeen && speech(v, em[0], em[1] - 9, say),
+    say !== null && emSeen && speech(v, em, say, z),
   ]);
 }
 
@@ -430,7 +431,7 @@ const event: MapEvent = {
   button: (c) => ({ label: c === null ? L.start : c.stopS >= 0 ? L.ending : L.stop, pressed: c !== null, disabled: c !== null && c.stopS >= 0 }),
   onStop: (c) => (c.stopS < 0 ? "wind-down" : "ignore"),
   over: (c) => c.stopS > SEC.leave,
-  draw: (v, c, ctx) => rally(v, c, ctx.mul, ctx.view, ctx.calm),
+  draw: rally,
   hover: (target, c) => {
     const [kind, id] = target.split("-");
     if (kind !== "rs") return null;
