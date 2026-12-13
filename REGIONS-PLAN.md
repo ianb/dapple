@@ -41,8 +41,14 @@ tests checked edges, overlaps, text and moving crops pixel by pixel.
 The examples passed, with separate day, night and mural renders of the map.
 After the memory fix, 344 captures of the other 19 gallery pieces and 20
 shared examples matched main in saved and live SVG in Node (JavaScript
-outside the browser). SVG omits some effects and brushwork. Compare the
-gallery on the GPU before publishing.
+outside the browser). SVG omits some effects and brushwork. On the real
+GPU, all frames of the other 19 gallery pieces matched main in round 6
+except one pixel in `silhouette-theatre`, different by 20/255.
+
+Round 7 crops oversized tinted images to the visible area. In a replay
+on a stub device, winter maple fell from 27.9 to 9.5 million composited
+pixels. Check the [new path](#round-7-season-changes-up-close) for exact
+GPU pixels and measure the cost of holding still in winter.
 
 **Owner decisions**
 
@@ -531,6 +537,67 @@ and shape IDs without allocating upload arrays. A failed frame drops new
 ones along with its uploads. Unused commands age out after 120 frames.
 On a stub device both cache checks failed before the fix and passed after.
 The Powderhorn replay still compiled and uploaded nothing on return to fit.
+
+### Round 7, season changes up close
+
+The map places several pictures under the same key, `regions:land`.
+Two are each a single image inside a transform. In `street-art-tea.ts`,
+spring and fall tint the canopy. Winter tints both canopy and hillshade.
+Summer uses opacity alone. The night multiplier and the map clip go on
+the outside. `mesh-place.ts` can apply those after querying visible runs.
+But `placeRefusal` in `mesh-compile.ts` rejects a tint or multiply **inside**
+the picture before that query. A pixel image with opacity alone can draw
+as a textured rectangle.
+
+The requested 45.2548× is just off the scale ladder. At the next step
+the canopy would need 43,477 × 88,687 device pixels. `turns.ts` refused
+that layer at frame 10. It was never allocated. `place-pictures.ts` drew
+each 2,048 × 2,048 cell touching the view at the exact scale. The maple
+view fits one canopy cell but crosses both grid lines for the hillshade.
+Each cell draws the image into its own layer (`lower.ts`), then colors it
+over the cell. `draws.ts` counts that inner composite as unattributed.
+At frame 12 that accounts for all 5 × 2,048² = 20,971,520 unattributed
+pixels. Laying the land pictures onto the map costs another 3,888,000.
+
+For a top-level picture containing just one axis-aligned tinted or
+multiplied image, `place-pictures.ts` now draws a temporary crop when the
+whole layer exceeds the size limits. It keeps the exact tile coordinates,
+both color passes and their rounding. The clip box limits the crop and
+the actual clip still applies once outside. The source texture serves
+each new view. No partial cell enters the cache. Smaller layers, mixed
+drawings, rotations and the warning budgets keep their old rules.
+
+Node replay of `r4-close`, seed 42, 1440 × 900, ratio 1. The stub device
+reproduced all four reported warnings before the change. Counts below
+are millions of device pixels, before → after, including work that
+`budget.ts` exempts on a picture key's first paint.
+
+| Frame | Land tiles drawn | Whole frame composited |
+|---|---:|---:|
+| 10 spring maple | 4.19 → 0 | 11.16 → 8.26 |
+| 11 fall maple | 4.19 → 0 | 11.15 → 8.25 |
+| 12 winter maple | 20.97 → 0 | 27.89 → 9.51 |
+| 13 winter dock | 25.17 → 0 | 31.24 → 8.66 |
+| 14 winter homes | 12.58 → 0 | 18.63 → 8.64 |
+| 15 highlight homes | 0 → 0 | 8.09 → 10.68 |
+
+Only frame 15 still warns. On the second identical view, `mesh-still.ts`
+keeps the streets for reuse. `renderer.ts` charges every saved raster to
+tile area, including that 1440 × 900 mesh layer. Its first save at frame
+11 is exempt. Roads have no season dependency. Frame 15 also shows the
+tradeoff for land. With the old cells already warm, sampling two crops
+costs 2.59 million extra composited pixels. Check winter idle and pan
+in Chrome. These counts measure neither GPU time nor image agreement.
+
+**Market visit.** All three `r6-labels` warnings remain in the replay.
+`besideGreenway` cuts a hole for the trench. These clips have two rings
+and `clipRing` accepts one simple ring. Frame 14 saves 3.22 million
+pixels for houses 8 and 5 at 11.31×. At 45.2548×, house 5 exceeds the
+layer limit (4,053 × 9,228) and draws 6.73 million pixels in two tiles
+at frame 16. Frame 17 saves 1.27 million pixels across four standing
+groups on the return to 5.66×. These are real costs when changing scale.
+They predate the lettering changes and give no reason to drop the clip.
+Check a live zoom here if it stalls.
 
 ### Open before shipping
 
