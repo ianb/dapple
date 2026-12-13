@@ -63,6 +63,14 @@ export interface FrameStats {
   meshes: { placements: number; still: number; compiled: number; uploaded: number };
 }
 
+/** A batch normally draws over earlier items. With replace it supplies
+ * the entire isolated layer, with the same rectangle as the batch. */
+export interface MeshDestination {
+  readonly tex: GPUTexture;
+  readonly rect: R;
+  readonly replace?: boolean;
+}
+
 export interface Frame {
   readonly device: GPUDevice;
   readonly enc: GPUCommandEncoder;
@@ -94,7 +102,7 @@ export interface Frame {
   /** Tests: every glow, shadow and blur at full resolution (fx.ts), to compare the reduced-resolution path with. */
   readonly fullBlur: boolean;
   /** Draws a mesh batch over a layer, in its place among the layer's items (meshes.ts). */
-  readonly mesh: (job: Job, into: { tex: GPUTexture; rect: R }) => void;
+  readonly mesh: (job: Job, into: MeshDestination) => void;
 }
 
 export function emptyStats(): FrameStats {

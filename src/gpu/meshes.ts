@@ -3,8 +3,8 @@
 // (mesh-pass.ts), and a placer per frame (mesh-place.ts). Off (`meshes:
 // false`), every picture takes the tile path, for tests of that path.
 import type { ColorParser } from "../scene/colors.js";
-import type { Frame } from "./frame.js";
-import type { Job, R } from "./jobs.js";
+import type { Frame, MeshDestination } from "./frame.js";
+import type { Job } from "./jobs.js";
 import type { GlyphCache, GlyphCell } from "./glyphs.js";
 import { MeshCache } from "./mesh-cache.js";
 import { MeshPass } from "./mesh-pass.js";
@@ -53,7 +53,7 @@ export class Meshes {
   }
 
   /** Draw mesh batch `job` over `into.tex`, in its place among that layer's items (draws.ts). */
-  inline(...[job, into]: [Job, { f: Frame; tex: GPUTexture; rect: R }]): void {
+  inline(...[job, into]: [Job, MeshDestination & { f: Frame }]): void {
     this.#pass.encodeInto(job, { ...into, cache: this.#cache });
   }
 

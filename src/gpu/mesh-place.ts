@@ -27,7 +27,7 @@ import type { GlyphCache, GlyphCell } from "./glyphs.js";
 import { lineQuads } from "./text.js";
 import type { Kept, MeshCache } from "./mesh-cache.js";
 import type { Program } from "./mesh-compile.js";
-import { chunkClipsFit, stepOf, versionProgram } from "./mesh-compile.js";
+import { chunkClipsFit, stepOf, versionProgram, visitRuns } from "./mesh-compile.js";
 import type { MeshDraws, Op } from "./mesh-pass.js";
 import { clipBox } from "./rings.js";
 import { modeOf } from "./place-pictures.js";
@@ -105,8 +105,10 @@ export class MeshPlacer {
       return false;
     }
     this.stats.placements++;
-    // A large picture draws into a layer of its own, which a still frame keeps (mesh-still.ts).
-    const still = isLarge(a.version) ? stillKey(a.m, a.here.visible) : undefined;
+    // R7 applies the actual clip once at composite. Only its box narrows
+    // the query, and must also narrow the still layer's reuse key.
+    const visible = clipBox(a.here.clip, a.here.visible);
+    const still = isLarge(a.version) ? stillKey(a.m, visible) : undefined;
     const kept = still === undefined ? undefined : this.#rasters.kept(a.version, still);
     if (still !== undefined && kept !== undefined) {
       this.stats.still++;
@@ -117,13 +119,13 @@ export class MeshPlacer {
     const keep = still !== undefined && this.#memo.still.again(a.version, still);
     const plain = still === undefined && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
     const target: Job = plain ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
-    const walk: Walk = { target, cull: a.here.visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
+    const walk: Walk = { target, cull: visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
     this.#program(p, { walk, m: a.m, version: a.version, vm: a.m, wrap: (ns) => ns });
     if (still !== undefined) this.#memo.still.drawn(a.version, still, walk);
     if (target === a.here.job) return true;
     let rect = EMPTY;
     for (const it of target.items) if (!it.erase) rect = union(rect, it.box);
-    target.rect = inter(rect, a.here.visible);
+    target.rect = inter(rect, visible);
     if (keep) {
       this.#memo.still.kept(a.version, still);
       if (isEmpty(target.rect)) this.#rasters.store(a.version, { key: still, rect: EMPTY, tex: undefined });
@@ -204,13 +206,15 @@ export class MeshPlacer {
     const w = a.walk;
     const step = stepOf(maxScale(a.m));
     for (const e of p.entries) {
-      if (e.box !== undefined && isEmpty(this.#device(a.m, e.box, w))) continue;
       if (e.k === "chunk") {
-        const kept = this.#cache.chunk(e.nodes, { step, colors: this.#colors });
-        w.used.push(kept);
-        this.#chunk(kept, a);
+        visitRuns(e, { step, visible: (box) => !isEmpty(this.#device(a.m, box, w)), visit: (nodes) => {
+          const kept = this.#cache.chunk(nodes, { step, colors: this.#colors });
+          w.used.push(kept);
+          this.#chunk(kept, a);
+        } });
         continue;
       }
+      if (e.box !== undefined && isEmpty(this.#device(a.m, e.box, w))) continue;
       const clip = e.clip === undefined ? undefined : this.#cache.clip(e.clip, { step, colors: this.#colors });
       if (clip !== undefined) w.used.push(clip);
       const cbox = e.clip === undefined ? undefined : e.clip.map(geomBox).reduce((u, b) => ({ x0: Math.min(u.x0, b.x0), y0: Math.min(u.y0, b.y0), x1: Math.max(u.x1, b.x1), y1: Math.max(u.y1, b.y1) }));
@@ -223,11 +227,16 @@ export class MeshPlacer {
   /** Whether `p` under `m` holds left-over nodes at its steps (nested pictures' included); decided per step, whatever can be seen. */
   #leaves(...[p, m]: [Program, Mat]): boolean {
     const step = stepOf(maxScale(m));
+    // Nested placements must decide this for the whole version, including
+    // hidden parts. Visit the same leaves so drawing reuses their geometry.
+    const leaves = (nodes: readonly SceneNode[]): boolean => {
+      const cmds = this.#cache.chunk(nodes, { step, colors: this.#colors }).chunk.cmds;
+      return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
+    };
     // Keyed by the whole linear part: nested pictures' steps follow their own scales under it.
     return remember(this.#memo.leaving, { p, key: linearKey(m) }, () => p.entries.some((e) => {
       if (e.k === "scope") return this.#leaves(e.body, mul(m, e.m));
-      const cmds = this.#cache.chunk(e.nodes, { step, colors: this.#colors }).chunk.cmds;
-      return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
+      return visitRuns(e, { step, visit: leaves });
     }));
   }
 

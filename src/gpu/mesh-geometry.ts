@@ -38,9 +38,21 @@ function signedArea(r: readonly number[]): number {
   return a / 2;
 }
 
-function inside(r: readonly number[], a: { p: number; t: readonly [number, number, number]; s: number }): boolean {
-  const [i, j, k] = a.t;
-  return cross(r, [i, j, a.p]) * a.s >= 0 && cross(r, [j, k, a.p]) * a.s >= 0 && cross(r, [k, i, a.p]) * a.s >= 0;
+/** A surviving point in the ear, excluding doubled bridge corners. Test the three sides
+ * in place: on long flattened curves this loop dominates even offscreen clip checks. */
+function blocked(...[r, left, corners, s]: [readonly number[], readonly number[], readonly [number, number, number], number]): boolean {
+  const [a, b, c] = corners;
+  const ax = r[2 * a] ?? 0, ay = r[2 * a + 1] ?? 0;
+  const bx = r[2 * b] ?? 0, by = r[2 * b + 1] ?? 0;
+  const cx = r[2 * c] ?? 0, cy = r[2 * c + 1] ?? 0;
+  for (const p of left) {
+    const x = r[2 * p] ?? 0, y = r[2 * p + 1] ?? 0;
+    if ((x === ax && y === ay) || (x === bx && y === by) || (x === cx && y === cy)) continue;
+    if (((bx - ax) * (y - ay) - (by - ay) * (x - ax)) * s >= 0 &&
+        ((cx - bx) * (y - by) - (cy - by) * (x - bx)) * s >= 0 &&
+        ((ax - cx) * (y - cy) - (ay - cy) * (x - cx)) * s >= 0) return true;
+  }
+  return false;
 }
 
 /** Triangles over one simple ring (indices into its points); undefined when ear clipping finds no ear. */
@@ -72,9 +84,7 @@ export function triangulate(r: readonly number[]): number[] | undefined {
         break;
       }
       if (turn < 0) continue;
-      // A point at a corner's position (a bridge's doubled vertex) does not block the ear.
-      const same = (p: number, q: number): boolean => r[2 * p] === r[2 * q] && r[2 * p + 1] === r[2 * q + 1];
-      if (left.some((p) => p !== a && p !== b && p !== c && !same(p, a) && !same(p, b) && !same(p, c) && inside(r, { p, t: [a, b, c], s }))) continue;
+      if (blocked(r, left, [a, b, c], s)) continue;
       out.push(a, b, c);
       left.splice(k, 1);
       cut = true;

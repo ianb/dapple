@@ -9,7 +9,8 @@
 // list becomes a program: chunks of consecutive nodes, cut where a node's
 // first-seen serial is a multiple of 128 (so lists sharing a run of nodes
 // share its chunks whatever precedes it), and scopes for containers too big
-// to bake into one chunk. A chunk is compiled per flattening step, in its
+// to bake into one chunk. Wide runs split again by extent at the flattening
+// step (visitRuns). A chunk is compiled per flattening step, in its
 // list's own coordinates: triangles, a paint table, and commands in paint
 // order. Chunk boundaries change no pixel: chunks draw in order in the same
 // batches.
@@ -35,8 +36,14 @@ const BAKE = 512;
 /** Nodes past which a chunk ends even without a serial boundary. */
 const CHUNK_MAX = 512;
 
+interface Run {
+  readonly k: "chunk";
+  readonly nodes: readonly SceneNode[];
+  readonly box: Box | undefined;
+}
+
 export type Entry =
-  | { readonly k: "chunk"; readonly nodes: readonly SceneNode[]; readonly box: Box | undefined }
+  | Run
   | { readonly k: "scope"; readonly m: Mat; readonly clip: readonly Geom[] | undefined; readonly wrap: (nodes: SceneNode[]) => SceneNode; readonly body: Program; readonly box: Box | undefined };
 
 export interface Program {
@@ -153,10 +160,43 @@ function check(nodes: readonly SceneNode[]): string | undefined {
   return undefined;
 }
 
-/** Whether `nodes` hold anything whose box `inkBox` cannot bound as drawn: a background (it fills the placed picture's box), text (bearings), a placement (its translation snaps on the device). */
-const unbounded = (nodes: readonly SceneNode[]): boolean => nodes.some((n) => n.kind === "background" || n.kind === "text" || n.kind === "place" || ((n.kind === "at" || n.kind === "group" || n.kind === "clip") && unbounded(n.children)));
+/** Whether `inkBox` can miss ink in this node: a background (fills the placed picture's box), text (bearings) or a placement (its translation snaps on the device). */
+const unbounded = (n: SceneNode): boolean => n.kind === "background" || n.kind === "text" || n.kind === "place" || ((n.kind === "at" || n.kind === "group" || n.kind === "clip") && n.children.some(unbounded));
 
-const boxOfNodes = (nodes: readonly SceneNode[]): Box | undefined => (unbounded(nodes) ? undefined : (inkBox(nodes) ?? undefined));
+const boxOfNodes = (nodes: readonly SceneNode[]): Box | undefined => (nodes.some(unbounded) ? undefined : (inkBox(nodes) ?? undefined));
+
+// Query a lazy tree of contiguous halves before compiling. The split depends
+// only on the run and step, never the camera position. A node with unknown
+// reach stays in order and cannot make either sibling unbounded. At most
+// 2n-1 ranges per run, shared across all steps. Never cut inside a node.
+const halves = new WeakMap<Run, readonly Run[] | null>();
+
+function subruns(...[run, step]: [Run, number]): readonly Run[] | undefined {
+  if (run.nodes.length < 2) return undefined;
+  const b = run.box;
+  // The minimum step includes zoomed-out views. Allow twice the span
+  // there to avoid a buffer upload per small subject at fit.
+  const limit = step === MIN_STEP ? 4096 : 2048;
+  if (b !== undefined && Math.max(b.x1 - b.x0, b.y1 - b.y0) * step <= limit) return undefined;
+  const hit = halves.get(run);
+  if (hit !== undefined) return hit ?? undefined;
+  if (b === undefined && run.nodes.every(unbounded)) {
+    halves.set(run, null);
+    return undefined;
+  }
+  const mid = Math.floor(run.nodes.length / 2);
+  const pair = [run.nodes.slice(0, mid), run.nodes.slice(mid)].map((nodes): Run => ({ k: "chunk", nodes, box: boxOfNodes(nodes) }));
+  halves.set(run, pair);
+  return pair;
+}
+
+/** Visit in paint order until a visitor returns true. Omit visible for
+ * decisions (nested left-overs) that must inspect even hidden ranges. */
+export function visitRuns(...[run, a]: [Run, { step: number; visible?: (box: Box) => boolean; visit: (nodes: readonly SceneNode[]) => boolean | void }]): boolean {
+  if (run.box !== undefined && a.visible?.(run.box) === false) return false;
+  const pair = subruns(run, a.step);
+  return pair === undefined ? a.visit(run.nodes) === true : pair.some((part) => visitRuns(part, a));
+}
 
 function build(list: readonly SceneNode[]): Program | string {
   const why = check(list);

@@ -1,0 +1,98 @@
+// Compare the isolated placement shortcut with the ordinary mesh pass over
+// a transparent group, and a spatially queried picture with just its near art.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { openTextMeasurer } from "../../src/device/open.js";
+import { GpuRenderer } from "../../src/gpu/renderer.js";
+import { sharedGpu } from "../../src/headless/scene/surface.js";
+import { SceneRecorder } from "../../src/scene/recorder/view.js";
+
+test("an isolated mesh resolves like a transparent group, through the last partial band", async (t) => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
+  const renderer = new GpuRenderer(gpu);
+  const rec = new SceneRecorder({ width: 680, height: 690 });
+  const at = (side: number, group: boolean) => rec.record((v) => {
+    const art = v.picture({ key: "art", deps: [side] }, () => [
+      v.rect(1, 1, side, side, { fill: "#52a8" }),
+      v.clip([[0, 0], [side, 0], [side, side]], v.circle(side / 2, side / 2, side / 2, { fill: "#da58" })),
+      v.line(2, side - 1, side, side - 1, { stroke: "#0df", weight: 2 }),
+    ]);
+    const options = { opacity: 0.61 };
+    return [v.background("#fd9"), group ? v.group(options, v.place(art, 11, 17)) : v.place(art, 11, 17, options)];
+  }).scene;
+  try {
+    for (const side of [610, 43, 260, 610]) {
+      const reference = await renderer.render(at(side, true), 1);
+      const passes = renderer.stats.passes;
+      const area = renderer.stats.work.totals.composited;
+      const actual = await renderer.render(at(side, false), 1);
+      assert.deepEqual(actual.data, reference.data);
+      assert.ok(renderer.stats.passes < passes);
+      assert.ok(renderer.stats.work.totals.composited < area);
+      assert.equal(renderer.stats.copies, side === 610 ? 2 : 0);
+    }
+    renderer.release();
+    assert.equal(renderer.held.meshTargets, 0);
+  } finally {
+    renderer.destroy();
+  }
+});
+
+test("distant ink in a shared run leaves the visible clip, overlaps and text unchanged across steps", async (t) => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
+  const rec = new SceneRecorder({ width: 250, height: 160 }, { text: await openTextMeasurer() });
+  const warm = new GpuRenderer(gpu);
+  const cold = new GpuRenderer(gpu, { caches: false });
+  const at = (...[scale, pan, full]: [number, number, boolean]) => rec.record((v) => {
+    const art = v.picture({ key: full ? "world" : "near" }, () => [
+      v.rect(0, 0, 9, 7, { fill: "#58d8" }),
+      full && v.circle(3000, 3, 3, { fill: "#f00" }),
+      v.clip([[1, 1], [9, 1], [7, 6], [5, 3], [1, 6]], v.circle(5, 4, 4, { fill: "#f538" })),
+      full && v.circle(-3000, 3, 3, { fill: "#0f0" }),
+      v.text("A", { x: 2, y: 5 }, { size: 3, fill: "#fff" }),
+    ]);
+    return v.clip([[2, 4], [222, 4], [240, 142], [2, 150]],
+      v.at({ scale, translate: [pan, 3.2] }, v.place(art, 0, 0, { opacity: 0.75 })));
+  }).scene;
+  try {
+    for (const scale of [7.99, 8.01, 16.01, 32.01, 8.01]) {
+      for (const pan of [11.49, 11.51]) {
+        const wanted = await cold.render(at(scale, pan, false), 1);
+        const got = await warm.render(at(scale, pan, true), 1);
+        assert.deepEqual(got.data, wanted.data);
+        assert.equal(warm.stats.meshes.placements, 1);
+        if (pan === 11.51) assert.equal(warm.stats.meshes.compiled, 0);
+      }
+    }
+  } finally {
+    warm.destroy();
+    cold.destroy();
+  }
+});
+
+test("a still layer follows the visible clip when only the clip changes", async (t) => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
+  const rec = new SceneRecorder({ width: 240, height: 120 });
+  const renderer = new GpuRenderer(gpu);
+  const at = (x: number) => rec.record((v) => {
+    const art = v.picture({ key: "dots" }, () => Array.from({ length: 1024 }, (_, i) =>
+      v.rect((i % 64) * 4, Math.floor(i / 64) * 7, 3, 5, { fill: "#d62" })));
+    return v.clip([[x, 0], [x + 100, 0], [x + 100, 120], [x, 120]], v.place(art, 0, 0));
+  }).scene;
+  try {
+    const first = await renderer.render(at(0), 1);
+    await renderer.render(at(0), 1);
+    assert.deepEqual((await renderer.render(at(0), 1)).data, first.data);
+    assert.equal(renderer.stats.meshes.still, 1);
+    const moved = await renderer.render(at(130), 1);
+    assert.equal(renderer.stats.meshes.still, 0);
+    assert.notDeepEqual(moved.data, first.data);
+    renderer.release();
+    assert.deepEqual((await renderer.render(at(130), 1)).data, moved.data);
+  } finally {
+    renderer.destroy();
+  }
+});

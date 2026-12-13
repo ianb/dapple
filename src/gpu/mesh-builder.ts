@@ -63,7 +63,7 @@ export interface ChunkArrays {
 }
 
 export interface Chunk {
-  /** Its arrays until its upload's frame has validated (mesh-cache.ts), then undefined. */
+  /** Arrays until the upload validates (mesh-cache.ts). A chunk with only commands never needs them. */
   cpu: ChunkArrays | undefined;
   readonly indexCount: number;
   /** Shape ids the chunk uses: 0 … shapes − 1. */
@@ -194,6 +194,9 @@ export class Builder {
 
   finish(): Chunk {
     this.#close();
+    // A run can hold just text, a background, nested placements or left-overs.
+    // They draw from elsewhere, so even the minimum paint and stop tables go unused.
+    if (this.#i.length === 0) return { cpu: undefined, indexCount: 0, shapes: this.#shapes, cmds: this.cmds, bytes: 0 };
     const n = this.#v.length / VERTEX_FLOATS;
     const vertices = new ArrayBuffer(n * VERTEX_BYTES);
     const f32 = new Float32Array(vertices);

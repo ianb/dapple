@@ -11,6 +11,7 @@ import { GpuRenderError } from "../scene/errors.js";
 import type { Item, Job } from "./jobs.js";
 import type { Source } from "./work.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
+import { resolveSize } from "./mesh-pass.js";
 import type { ItemPipe } from "./pipelines.js";
 import type { Rec } from "./records.js";
 import { itemRecs, pack } from "./records.js";
@@ -105,6 +106,23 @@ function interruptOf(...[it, a]: [Item, { f: Frame; tex: GPUTexture; rect: Job["
   return undefined;
 }
 
+function resolvePlacement(job: Job, f: Frame): boolean {
+  const w = widthOf(job.rect);
+  const h = heightOf(job.rect);
+  // An isolated placement consisting solely of one mesh batch has no
+  // backdrop, effects or other sources. Its resolve covers the entire layer.
+  // Keep the final placement composite (clip, opacity, tint, blend) intact.
+  const only = job.items.length === 1 ? job.items[0] : undefined;
+  if (job.picture !== undefined && only?.k === "layer" && only.job.mesh !== undefined && job.fx === undefined && job.light === undefined && job.bevel === undefined) {
+    const size = resolveSize(w, h);
+    const tex = f.pool.acquire({ ...(size ?? { w, h }), format: "rgba8unorm", exact: size !== undefined });
+    f.mesh(only.job, { tex, rect: job.rect, replace: true });
+    job.tex = tex;
+    return true;
+  }
+  return false;
+}
+
 /** Encode `job` (its sources already encoded) and leave its finished layer in `job.tex`. */
 export function encodeJob(job: Job, f: Frame): void {
   f.stats.jobs++;
@@ -112,6 +130,7 @@ export function encodeJob(job: Job, f: Frame): void {
   const h = heightOf(job.rect);
   const most = f.device.limits.maxTextureDimension2D;
   if (w > most || h > most) throw new GpuRenderError({ detail: `the layer for ${job.name} is ${w}×${h} device px, larger than this GPU's largest texture (${most} px a side)` });
+  if (resolvePlacement(job, f)) return;
   const tex = f.pool.acquire({ w, h, format: "rgba8unorm" });
   const peakOf = (it: Item): number | undefined => f.peaks?.slots.get(it);
   // A mesh batch has no records: it is drawn by its own passes in its place (`interruptOf`).
