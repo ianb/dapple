@@ -201,7 +201,7 @@ export function foreground(v: View): Picture {
       for (const spread of [-0.55, 0, 0.5]) frond({ base: [f.x, 134], ang: f.lean + spread, len: f.h * (spread === 0 ? 1 : 0.8), curl: f.curl * (spread < 0 ? -1 : 1), depth: 2 }, out);
       const deep: Lch = [0.3, 0.09, 170];
       const lit: Lch = toward([0.5, 0.14, 150], [0.78, 0.17, 118], f.tone);
-      return [2, 1, 0].map((d) => v.path(out.lines.filter((l) => l[2] === d).flatMap(([a, b]): PathCommand[] => [["move", a[0], a[1]], ["line", b[0], b[1]]]), { stroke: ok(d === 2 ? deep : toward(deep, lit, d === 1 ? 0.55 : 1)), weight: d === 2 ? 1.8 : d === 1 ? 1.2 : 1.6, cap: "round" }));
+      return [2, 1, 0].map((d) => v.path(out.lines.filter((l) => l[2] === d).flatMap(([a, b]): PathCommand[] => [["M", a[0], a[1]], ["L", b[0], b[1]]]), { stroke: ok(d === 2 ? deep : toward(deep, lit, d === 1 ? 0.55 : 1)), weight: d === 2 ? 1.8 : d === 1 ? 1.2 : 1.6, cap: "round" }));
     }),
     FORE.map((g, i) => v.curve([[g.x, 132], [g.x + g.lean * 0.4, 132 - g.h * 0.55], [g.x + g.lean, 132 - g.h]], false, {
       stroke: ok(toward([0.4, 0.12, 152], [0.82, 0.17, 115], g.tone)), weight: 3.2, brush: "ink", gesture: { pressure: "taper-out", seed: i },

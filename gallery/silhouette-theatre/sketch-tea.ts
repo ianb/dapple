@@ -227,9 +227,9 @@ function proscenium(v: View, opening: readonly Vec2[]): Drawing {
     Array.from({ length: 9 }, (_, i) => { const x = STAGE.x0 + 50 + i * ((STAGE.x1 - STAGE.x0 - 100) / 8); return [v.circle(x, STAGE.y1 + 4, 26, { fill: v.radialGradient(x, STAGE.y1 + 4, 26, [[0, "rgba(255,214,140,0.55)"], [1, "rgba(255,214,140,0)"]]) }), v.ellipse(x, STAGE.y1 + 6, 9, 5, { fill: "#f3d088" })]; }),
     // the proscenium: red paper with gilt edging, scallops along the arch, a medallion at the top
     v.path([
-      ["move", 0, 0], ["line", 1200, 0], ["line", 1200, 800], ["line", 0, 800], ["close"],
+      ["M", 0, 0], ["L", 1200, 0], ["L", 1200, 800], ["L", 0, 800], ["Z"],
       // the opening, the other way round, so it is cut out of the frame
-      ...opening.slice().reverse().map((p, i): ["move" | "line", number, number] => [i === 0 ? "move" : "line", p[0], p[1]]), ["close"],
+      ...opening.slice().reverse().map((p, i): ["M" | "L", number, number] => [i === 0 ? "M" : "L", p[0], p[1]]), ["Z"],
     ], { fill: "#6d1a26" }),
     v.curve(opening.slice(1, -1), false, { stroke: "#d6a84a", weight: 5 }),
     v.line(STAGE.x0, opening[1]![1], STAGE.x0, STAGE.y1, { stroke: "#d6a84a", weight: 5 }), v.line(STAGE.x1, opening[1]![1], STAGE.x1, STAGE.y1, { stroke: "#d6a84a", weight: 5 }),

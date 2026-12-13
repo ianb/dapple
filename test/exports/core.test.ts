@@ -18,7 +18,7 @@ test("core values are usable through the package name (self-reference)", () => {
   const b = new SeededRandom(42);
   assert.equal(a.next(), b.next(), "seeded PRNG is deterministic");
   assert.equal(formatArgs(["x", 1, true]), "x 1 true", "formatArgs joins args");
-  assert.equal(isPathShape([["move", 0, 0]]), true, "isPathShape tells a path from a polygon");
+  assert.equal(isPathShape([["M", 0, 0]]), true, "isPathShape tells a path from a polygon");
 });
 
 // Probe a subpath in a bare process and report which heavy deps its import

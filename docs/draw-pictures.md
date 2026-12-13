@@ -110,7 +110,7 @@ each frame:
 - Each drawing call costs CPU time of its own, even a three-pixel leaf: it
   is recorded, lowered and encoded on its own. A crown
   of a thousand leaves in a few colors is cheaper as one `v.path` per
-  color, each leaf a closed subpath (`move`, `line`s, `close`): in a
+  color, each leaf a closed subpath (`M`, `L`s, `Z`): in a
   55-tree scene that took a frame's draws from 103,000 to 6,000 and its new
   leaf versions from about 100 ms to 8 ms each to record.
 - `--timing` reports CPU time by key for recording new versions and preparing

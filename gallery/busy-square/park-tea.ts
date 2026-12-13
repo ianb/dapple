@@ -158,9 +158,9 @@ function bandstandFront(v: View, frame: number): Drawing {
         const a1 = Math.PI + ((i + 1) / 12) * Math.PI;
         return v.polygon([[x, y - 200], [x + Math.cos(a0) * 124, y - 118 - Math.sin(a0) * -26 + 26], [x + Math.cos(a1) * 124, y - 118 - Math.sin(a1) * -26 + 26]], { fill: ok(i % 2 === 0 ? [0.55, 0.14, 150] : [0.96, 0.02, 90]), stroke: ok(INK, 0.5), weight: 0.6 });
       }),
-      v.path(Array.from({ length: 25 }, (_, i): ["move" | "line", number, number] => {
+      v.path(Array.from({ length: 25 }, (_, i): ["M" | "L", number, number] => {
         const a = (i / 24) * Math.PI;
-        return [i === 0 ? "move" : "line", x - Math.cos(a) * 124, y - 118 + 26 + Math.sin(a) * 26 - 26 + 26 * 0 + 0];
+        return [i === 0 ? "M" : "L", x - Math.cos(a) * 124, y - 118 + 26 + Math.sin(a) * 26 - 26 + 26 * 0 + 0];
       }), { stroke: ok(INK, 0.6), weight: 1 }),
       v.line(x, y - 200, x, y - 216, { stroke: ok(INK, 0.8), weight: 1.4 }),
       v.circle(x, y - 218, 3, { fill: ok([0.85, 0.14, 90]) }),
@@ -449,7 +449,7 @@ function toyBoat(v: View, p: Vec2, frame: number): Drawing {
   const bob = Math.sin(frame / 18) * 0.6;
   return v.at({ translate: [p[0], p[1] + bob] }, [
     v.ellipse(0, 1, 10, 2, { stroke: ok([0.95, 0.03, 210], 0.6), weight: 0.6 }),
-    v.path([["move", -8, -2], ["line", 8, -2], ["line", 5, 2], ["line", -5, 2], ["close"]], { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), weight: 0.5 }),
+    v.path("M-8 -2 L8 -2 L5 2 L-5 2 Z", { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), weight: 0.5 }),
     v.line(0, -2, 0, -18, { stroke: ok(INK, 0.7), weight: 0.6 }),
     v.polygon([[1, -17], [1, -4], [9, -4]], { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), weight: 0.4 }),
   ]);
@@ -518,7 +518,7 @@ function grill(v: View, frame: number): Drawing {
   return [
     v.ellipse(x, y + 2, 20, 5, { fill: ok([0.2, 0.04, 260], 0.25) }),
     [-1, 1].map((k) => v.line(x + k * 10, y - 14, x + k * 14, y, { stroke: ok([0.25, 0.02, 260]), weight: 1.6 })),
-    v.path([["move", x - 18, y - 22], ["quad", x, y - 4, x + 18, y - 22], ["close"]], { fill: lit(v, x - 18, x + 18, [0.3, 0.02, 260]), stroke: ok(INK, 0.7), weight: 0.8 }),
+    v.path([["M", x - 18, y - 22], ["Q", x, y - 4, x + 18, y - 22], ["Z"]], { fill: lit(v, x - 18, x + 18, [0.3, 0.02, 260]), stroke: ok(INK, 0.7), weight: 0.8 }),
     v.ellipse(x, y - 22, 18, 5, { fill: ok([0.55, 0.15, 35]) }),
     [0, 1, 2, 3].map((i) => v.line(x - 12 + i * 7, y - 23, x - 7 + i * 7, y - 21, { stroke: ok([0.5, 0.13, 30]), weight: 2.6, cap: "round" })),
     [0, 1, 2].map((k) => {

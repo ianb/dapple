@@ -90,7 +90,7 @@ function skyBirds(v: View, a: SkyArea, _kind: SkyKind): Drawing {
       by += Math.sin(t * 0.08 + i) * 10;
     }
     const flap = Math.sin(t * 0.4 + i) * 3;
-    out.push(v.path([["move", bx - 6, by - flap], ["line", bx, by], ["line", bx + 6, by - flap]], { stroke: "#1e293b", weight: 1.4 }));
+    out.push(v.path([["M", bx - 6, by - flap], ["L", bx, by], ["L", bx + 6, by - flap]], { stroke: "#1e293b", weight: 1.4 }));
   }
   return out;
 }

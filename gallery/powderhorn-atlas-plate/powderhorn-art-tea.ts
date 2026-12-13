@@ -49,8 +49,8 @@ function decodeBld(enc: readonly number[]): Vec2[] {
 const pathOf = (rings: readonly (readonly Vec2[])[], closed: boolean): PathCommand[] => {
   const cmds: PathCommand[] = [];
   for (const r of rings) {
-    for (const [i, [x, y]] of r.entries()) cmds.push(i === 0 ? ["move", x, y] : ["line", x, y]);
-    if (closed) cmds.push(["close"]);
+    for (const [i, [x, y]] of r.entries()) cmds.push(i === 0 ? ["M", x, y] : ["L", x, y]);
+    if (closed) cmds.push(["Z"]);
   }
   return cmds;
 };
@@ -95,9 +95,9 @@ export function segDist(p: Vec2, a: Vec2, b: Vec2): number {
 export function paper(v: View): Drawing {
   const fox = Array.from({ length: 22 }, (_, i) => ({ x: hash(i, 31) * W, y: hash(i, 32) * H, r: 5 + hash(i, 33) * 24 }));
   const laid: PathCommand[] = [];
-  for (let y = 1; y < H; y += 2.2) laid.push(["move", 0, y], ["line", W, y]);
+  for (let y = 1; y < H; y += 2.2) laid.push(["M", 0, y], ["L", W, y]);
   const chain: PathCommand[] = [];
-  for (let x = 18; x < W; x += 46) chain.push(["move", x, 0], ["line", x, H]);
+  for (let x = 18; x < W; x += 46) chain.push(["M", x, 0], ["L", x, H]);
   return v.group({ effects: { paper: 0.4 } }, [
     v.rect(0, 0, W, H, { fill: v.radialGradient(W * 0.47, H * 0.46, 820, [[0, "#f4ebd3"], [0.6, "#eee2c3"], [0.88, "#e2cfa6"], [1, "#cdb486"]]) }),
     v.path(laid, { stroke: "rgba(120,90,50,0.05)", weight: 0.6 }),
@@ -178,7 +178,7 @@ function groundsInk(v: View): Drawing {
     for (let y = Math.min(...ys) + 3; y < Math.max(...ys); y += 4.2) {
       for (let x = Math.min(...xs) + 3; x < Math.max(...xs); x += 3.6) {
         if (!inPoly([x, y], r) || hash(x, y, 3) < 0.25) continue;
-        crosses.push(["move", x, y - 1.1], ["line", x, y + 1.1], ["move", x - 0.7, y - 0.4], ["line", x + 0.7, y - 0.4]);
+        crosses.push(["M", x, y - 1.1], ["L", x, y + 1.1], ["M", x - 0.7, y - 0.4], ["L", x + 0.7, y - 0.4]);
       }
     }
   }
@@ -189,7 +189,7 @@ function groundsInk(v: View): Drawing {
     const ys = r.map((p) => p[1]);
     for (let y = Math.min(...ys) + 1.2; y < Math.max(...ys); y += 1.6) {
       for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.2) {
-        if (inPoly([x, y], r) && inPoly([x + 1.2, y], r)) rows.push(["move", x, y], ["line", x + 1.2, y]);
+        if (inPoly([x, y], r) && inPoly([x + 1.2, y], r)) rows.push(["M", x, y], ["L", x + 1.2, y]);
       }
     }
   }
@@ -199,7 +199,7 @@ function groundsInk(v: View): Drawing {
     const w = HACHURES[k + 4] ?? 0;
     const a = pt(HACHURES, k);
     const b = pt(HACHURES, k + 2);
-    (hach[w < 2 ? 0 : w < 5 ? 1 : 2] ?? []).push(["move", a[0], a[1]], ["line", b[0], b[1]]);
+    (hach[w < 2 ? 0 : w < 5 ? 1 : 2] ?? []).push(["M", a[0], a[1]], ["L", b[0], b[1]]);
   }
   return [
     hach.map((h, i) => v.path(h, { stroke: INK, weight: [0.35, 0.55, 0.8][i] ?? 0.5, cap: "round" })),
@@ -226,11 +226,11 @@ function buildingsInk(v: View): Drawing {
       if (len < 0.4) continue;
       const nx = (b[1] - a[1]) / len;
       const ny = -(b[0] - a[0]) / len;
-      if ((nx + ny) / Math.SQRT2 > 0.3) shadow.push(["move", a[0], a[1]], ["line", b[0], b[1]]);
+      if ((nx + ny) / Math.SQRT2 > 0.3) shadow.push(["M", a[0], a[1]], ["L", b[0], b[1]]);
     }
   }
   const hatch: PathCommand[] = [];
-  for (let k = -H; k < W; k += 1.35) hatch.push(["move", X0 + k, Y0], ["line", X0 + k + (Y1 - Y0), Y1]);
+  for (let k = -H; k < W; k += 1.35) hatch.push(["M", X0 + k, Y0], ["L", X0 + k + (Y1 - Y0), Y1]);
   return [
     v.path(fills, { fill: BLD_FILL }),
     v.mask(v.path(fills, { fill: "#000" }), v.path(hatch, { stroke: INK, weight: 0.42 })),
@@ -264,9 +264,9 @@ function treesInk(v: View): Drawing {
     for (let j = 0; j <= n; j++) {
       const a = (j / n) * Math.PI * 2;
       const c: Vec2 = [cx + Math.cos(a) * t.r * 1.05, cy + Math.sin(a) * t.r * 0.5];
-      shadows.push(j === 0 ? ["move", ...c] : ["line", ...c]);
+      shadows.push(j === 0 ? ["M", ...c] : ["L", ...c]);
     }
-    shadows.push(["close"]);
+    shadows.push(["Z"]);
   }
   return [
     v.path(shadows, { fill: "rgba(70,45,25,0.22)" }),
@@ -283,10 +283,10 @@ function treesInk(v: View): Drawing {
         for (let j = 0; j < nPts; j += 2) {
           const a = (j / nPts) * Math.PI * 2 + hash(t.i, 9) * 0.8;
           if (Math.cos(a - 0.8) < -0.1) continue;
-          spokes.push(["move", t.x, t.y], ["line", t.x + Math.cos(a) * t.r * 0.95, t.y + Math.sin(a) * t.r * 0.95]);
+          spokes.push(["M", t.x, t.y], ["L", t.x + Math.cos(a) * t.r * 0.95, t.y + Math.sin(a) * t.r * 0.95]);
         }
         return [
-          v.path([...pts.map((p, j): PathCommand => (j === 0 ? ["move", p[0], p[1]] : ["line", p[0], p[1]])), ["close"]], { fill: CROWN, stroke: INK, weight: 0.45, join: "round" }),
+          v.path([...pts.map((p, j): PathCommand => (j === 0 ? ["M", p[0], p[1]] : ["L", p[0], p[1]])), ["Z"]], { fill: CROWN, stroke: INK, weight: 0.45, join: "round" }),
           v.path(spokes, { stroke: INK, weight: 0.4 }),
         ];
       }
@@ -298,7 +298,7 @@ function treesInk(v: View): Drawing {
         for (let j = 0; j <= 6; j++) {
           const a = a0 + ((a1 - a0) * j) / 6;
           const c: Vec2 = [t.x + t.r * 0.05 + Math.cos(a) * rr, t.y + Math.sin(a) * rr];
-          shade.push(j === 0 ? ["move", ...c] : ["line", ...c]);
+          shade.push(j === 0 ? ["M", ...c] : ["L", ...c]);
         }
       }
       return [
@@ -348,9 +348,9 @@ function streetTreeSpots(parks: readonly (readonly Vec2[])[]): PathCommand[] {
     if (parks.some((r) => inPoly(p, r))) continue;
     for (let j = 0; j <= 8; j++) {
       const a = (j / 8) * Math.PI * 2;
-      out.push(j === 0 ? ["move", p[0] + Math.cos(a) * 4.2, p[1] + Math.sin(a) * 4.2] : ["line", p[0] + Math.cos(a) * 4.2, p[1] + Math.sin(a) * 4.2]);
+      out.push(j === 0 ? ["M", p[0] + Math.cos(a) * 4.2, p[1] + Math.sin(a) * 4.2] : ["L", p[0] + Math.cos(a) * 4.2, p[1] + Math.sin(a) * 4.2]);
     }
-    out.push(["close"]);
+    out.push(["Z"]);
   }
   return out;
 }

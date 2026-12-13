@@ -77,7 +77,7 @@ function reaction(v: View, who: Who, t: number, at: { x: number; head: number; f
       return [0, 1, 2].map((i) => {
         const s = Math.max(0, t - i * 6);
         const x = at.x + at.dir * (8 + s * 0.6) + Math.sin(s * 0.2 + i) * 6, y = at.head + 20 + s * 0.45;
-        return v.at({ translate: [x, y], rotate: Math.sin(s * 0.15 + i) * 0.6 }, [v.rect(-5, -3.5, 10, 7, { fill: rgba([250, 244, 228], a), stroke: rgba([90, 60, 40], a), weight: 0.8 }), v.path([["move", -5, -3.5], ["line", 0, 0.5], ["line", 5, -3.5]], { stroke: rgba([90, 60, 40], a), weight: 0.7 })]);
+        return v.at({ translate: [x, y], rotate: Math.sin(s * 0.15 + i) * 0.6 }, [v.rect(-5, -3.5, 10, 7, { fill: rgba([250, 244, 228], a), stroke: rgba([90, 60, 40], a), weight: 0.8 }), v.path("M-5 -3.5 L0 0.5 L5 -3.5", { stroke: rgba([90, 60, 40], a), weight: 0.7 })]);
       });
     case "goose": return say("Honk!");
     case "mole": return say("Extra! Extra!");
@@ -350,7 +350,7 @@ function canal(v: View, model: DeepReadonly<Model>, night: number): Drawing {
     const x = (hash(i, 1, 81) * W + f * (0.2 + hash(i, 2, 81) * 0.3)) % W;
     const y = CANAL_TOP + 10 + hash(i, 3, 81) * (H - CANAL_TOP - 14);
     const len = 6 + 10 * Math.abs(Math.sin(f * 0.02 + i));
-    return [["move", x, y], ["line", x + len, y]];
+    return [["M", x, y], ["L", x + len, y]];
   }).flat();
   return [
     v.path(glints, { stroke: night > 0.5 ? "rgba(160,190,220,0.35)" : "rgba(230,248,248,0.55)", weight: 1.4, cap: "round" }),
@@ -398,14 +398,14 @@ function precipitation(v: View, f: number, w: Weather, night: number): Drawing {
     const streaks = (n: number, a: { salt: number; speed: number; len: number }): PathCommand[] => Array.from({ length: Math.round(n * w.amount) }, (_, i): PathCommand[] => {
       const x = (hash(i, 1, a.salt) * (W + 120) + f * a.speed * 0.3) % (W + 120) - 60;
       const y = (hash(i, 2, a.salt) * (H + 40) + f * a.speed * (1 + hash(i, 3, a.salt) * 0.3)) % (H + 40) - 20;
-      return [["move", x, y], ["line", x - a.len * 0.3, y + a.len]];
+      return [["M", x, y], ["L", x - a.len * 0.3, y + a.len]];
     }).flat();
     const near = rgba(mix([60, 78, 112], [214, 226, 244], night), 0.8);
     const far = rgba(mix([86, 102, 132], [170, 186, 210], night), 0.55);
     const splashes: PathCommand[] = Array.from({ length: Math.round(36 * w.amount) }, (_, i): PathCommand[] => {
       const s = Math.floor((f + i * 3) / 7);
       const x = hash(i, s, 74) * W, y = i % 2 === 0 ? BASE + 4 + hash(i, s, 75) * 18 : ROAD_BOT + 4 + hash(i, s, 75) * 20;
-      return [["move", x - 3, y - 2], ["line", x - 1, y], ["move", x + 3, y - 2], ["line", x + 1, y]];
+      return [["M", x - 3, y - 2], ["L", x - 1, y], ["M", x + 3, y - 2], ["L", x + 1, y]];
     }).flat();
     const rings = Array.from({ length: Math.round(16 * w.amount) }, (_, i) => {
       const t = (f + i * 7) % 40;
@@ -421,7 +421,7 @@ function precipitation(v: View, f: number, w: Weather, night: number): Drawing {
   const flakes: PathCommand[] = Array.from({ length: Math.round(170 * w.amount) }, (_, i): PathCommand[] => {
     const x = (hash(i, 1, 73) * W + Math.sin(f * 0.02 + i) * 14 + f * 0.3) % W;
     const y = (hash(i, 2, 73) * H + f * (0.6 + hash(i, 3, 73) * 0.8)) % H;
-    return [["move", x, y], ["line", x + 0.1, y]];
+    return [["M", x, y], ["L", x + 0.1, y]];
   }).flat();
   return v.path(flakes, { stroke: "rgba(255,255,255,0.9)", weight: 3, cap: "round" });
 }
@@ -451,7 +451,7 @@ function lightning(v: View, model: DeepReadonly<Model>): Drawing {
   const bolt: [number, number][] = Array.from({ length: 9 }, (_, i) => [x0 + (hash(model.thunder ?? 0, i, 80) - 0.5) * 40 + i * 3, i * 26]);
   return [
     flash > 0 && v.rect(0, 0, W, H, { fill: `rgba(235,240,255,${flash})`, blend: "add" }),
-    (t < 3 || (t >= 6 && t < 9)) && v.group({ blend: "add", effects: { glow: { blur: 10, color: "#bcd4ff", strength: 3 } } }, [v.path(bolt.map(([x, y], i): PathCommand => [i === 0 ? "move" : "line", x, y]), { stroke: "#f4f8ff", weight: 2.4, join: "round" })]),
+    (t < 3 || (t >= 6 && t < 9)) && v.group({ blend: "add", effects: { glow: { blur: 10, color: "#bcd4ff", strength: 3 } } }, [v.path(bolt.map(([x, y], i): PathCommand => [i === 0 ? "M" : "L", x, y]), { stroke: "#f4f8ff", weight: 2.4, join: "round" })]),
   ];
 }
 
@@ -461,12 +461,12 @@ function snowcaps(v: View): Drawing {
     BUILDINGS.map((b) => {
       if (b.roof === "gable" || b.roof === "steep") {
         const peak = b.roof === "gable" ? b.top - 54 : b.top - 78;
-        return v.path([["move", b.x - 8, b.top], ["line", b.x + b.w / 2, peak], ["line", b.x + b.w + 8, b.top]], white);
+        return v.path([["M", b.x - 8, b.top], ["L", b.x + b.w / 2, peak], ["L", b.x + b.w + 8, b.top]], white);
       }
       const top = b.roof === "mansard" ? b.top - 16 : b.roof === "flat" ? b.top - 10 : b.top - 2;
       return v.line(b.x - 4, top, b.x + b.w + 4, top, white);
     }),
-    v.path([["move", TOWER.x - 6, TOWER.top], ["line", TOWER.x + TOWER.w / 2, TOWER.top - TOWER.spire - 40], ["line", TOWER.x + TOWER.w + 6, TOWER.top]], white),
+    v.path([["M", TOWER.x - 6, TOWER.top], ["L", TOWER.x + TOWER.w / 2, TOWER.top - TOWER.spire - 40], ["L", TOWER.x + TOWER.w + 6, TOWER.top]], white),
     WINDOWS.map((w) => v.line(w.x - 4, w.y + w.h, w.x + w.w + 4, w.y + w.h, { ...white, weight: 3 })),
     v.rect(0, BASE, W, ROAD_TOP - BASE, { fill: "rgba(250,250,255,0.6)" }),
     v.rect(0, ROAD_BOT, W, CANAL_TOP - ROAD_BOT - 6, { fill: "rgba(250,250,255,0.6)" }),
@@ -552,7 +552,7 @@ function paintHotAir(v: View): Drawing {
     blob(v, rectPts(23, 64, 14, 4), { fill: "#8a3a2a", seed: 747, line: 1, amp: 0.2 }),
     // A wicker basket.
     blob(v, [[23, 80], [37, 80], [36, 92], [24, 92]], { fill: "#b07a42", dark: "#7a4e28", seed: 748, line: 1.3, amp: 0.3 }),
-    v.path([["move", 24, 84], ["line", 36, 84], ["move", 24, 88], ["line", 36, 88], ["move", 27, 80], ["line", 27.5, 92], ["move", 31, 80], ["line", 31, 92], ["move", 34, 80], ["line", 33.5, 92]], { stroke: "#6a4220", weight: 0.7 }),
+    v.path("M24 84 L36 84 M24 88 L36 88 M27 80 L27.5 92 M31 80 L31 92 M34 80 L33.5 92", { stroke: "#6a4220", weight: 0.7 }),
     blob(v, rectPts(22, 79, 16, 3), { fill: "#8a5a32", seed: 749, line: 1, amp: 0.2 }),
     v.circle(28, 77, 2.4, { fill: "#d8c2a6", stroke: INK, weight: 0.7 }),
   ];
@@ -690,7 +690,7 @@ function fireworks(v: View, model: DeepReadonly<Model>): Drawing {
       const sp = 1.8 + hash(k, r.at, 4) * 0.8;
       const d = (q: number): number => sp * 40 * (1 - Math.exp(-q / 30));
       const p0 = Math.max(0, s - 6);
-      return [["move", r.x + Math.cos(a) * d(p0), r.y + Math.sin(a) * d(p0) + p0 * p0 * 0.006], ["line", r.x + Math.cos(a) * d(s), r.y + Math.sin(a) * d(s) + s * s * 0.006]];
+      return [["M", r.x + Math.cos(a) * d(p0), r.y + Math.sin(a) * d(p0) + p0 * p0 * 0.006], ["L", r.x + Math.cos(a) * d(s), r.y + Math.sin(a) * d(s) + s * s * 0.006]];
     }).flat();
     return v.path(cmds, { stroke: col, weight: 2, cap: "round" });
   });

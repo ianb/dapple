@@ -85,7 +85,7 @@ function bell(v: View, model: DeepReadonly<Model>): Drawing {
     v.rect(BELL[0] - 30, BELL[1] - 24, 60, 6, { fill: "#1d1b22" }),
     v.at({ name: "bell", translate: BELL, rotate: angle }, [
       v.rect(-26, -4, 52, 56, { fill: "transparent" }),
-      v.path([["move", -16, 34], ["quad", -16, 0, 0, 0], ["quad", 16, 0, 16, 34], ["close"]], { fill: "#d4a640" }),
+      v.path("M-16 34 Q-16 0 0 0 Q16 0 16 34 Z", { fill: "#d4a640" }),
       v.circle(0, 38, 4, { fill: "#8a6a20" }),
     ]),
     ringing && v.at({ translate: [BELL[0] + 40, BELL[1] - 2], scale: spring(since, POP) }, v.text("dong", { x: 0, y: 0 }, { size: 14, align: "center", valign: "middle", fill: "#f3e9c6", style: "italic" })),

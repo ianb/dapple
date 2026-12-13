@@ -78,7 +78,7 @@ function drawArrow(v: View, x: number, y: number, color: string): Drawing {
   const style: Style = { stroke: color, weight: 3.5 };
   return [
     v.line(x, y, x + 34, y, style),
-    v.path([["move", x + 24, y - 9], ["line", x + 35, y], ["line", x + 24, y + 9]], style),
+    v.path([["M", x + 24, y - 9], ["L", x + 35, y], ["L", x + 24, y + 9]], style),
   ];
 }
 
@@ -347,7 +347,7 @@ function drawBar(v: View, at: { y: number; count: number; other: number; unit: n
 }
 
 function drawCheck(v: View, x: number, y: number): Drawing {
-  return v.path([["move", x, y], ["line", x + 6, y + 6], ["line", x + 17, y - 7]], { stroke: GOOD, weight: 3.5 });
+  return v.path([["M", x, y], ["L", x + 6, y + 6], ["L", x + 17, y - 7]], { stroke: GOOD, weight: 3.5 });
 }
 
 function drawCross(v: View, x: number, y: number): Drawing {

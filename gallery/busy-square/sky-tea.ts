@@ -179,7 +179,7 @@ function moon(v: View, frame: number): Drawing {
       v.ellipse(-12, -20, 2.4, 8, { fill: gray }),
       v.ellipse(-7, -21, 2.4, 8, { fill: gray }),
       v.circle(12, 4, 3.5, { fill: gray }),
-      v.path([["move", 22, 4], ["line", 40, 4], ["line", 36, 12], ["line", 26, 12], ["close"]], { fill: gray }),
+      v.path("M22 4 L40 4 L36 12 L26 12 Z", { fill: gray }),
       v.at({ translate: [4, -4], rotate: -0.9 * pound }, [v.line(0, 0, 24, 0, { stroke: gray, weight: 2.5 }), v.rect(22, -4, 7, 8, { fill: gray })]),
     ]),
   ];
@@ -250,7 +250,7 @@ function ufo(v: View, frame: number): Drawing {
   const wave = Math.sin(frame / 5) * 0.6;
   const green = ok([0.75, 0.2, 145]);
   return v.at({ translate: [x, y], rotate: Math.sin(frame / 11) * 0.12 }, [
-    v.path([["move", -12, -4], ["quad", 0, -26, 12, -4], ["close"]], { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), weight: 1 }),
+    v.path("M-12 -4 Q0 -26 12 -4 Z", { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), weight: 1 }),
     v.circle(0, -10, 5, { fill: green }),
     v.circle(-2, -11, 1.2, { fill: ok(INK) }),
     v.circle(2, -11, 1.2, { fill: ok(INK) }),
@@ -307,7 +307,7 @@ function comet(v: View, frame: number): Drawing {
   return [
     Array.from({ length: 5 }, (_, i) => {
       const s = Math.sin(frame / 30 + i) * 4;
-      return v.path([["move", x, y], ["quad", x - 90, y + 20 + s, x - 220 - i * 10, y + 60 + i * 8 + s], ["line", x - 210 - i * 10, y + 70 + i * 8], ["quad", x - 90, y + 30, x, y + 4], ["close"]], { fill: ok([0.9, 0.06, 200], 0.08) });
+      return v.path([["M", x, y], ["Q", x - 90, y + 20 + s, x - 220 - i * 10, y + 60 + i * 8 + s], ["L", x - 210 - i * 10, y + 70 + i * 8], ["Q", x - 90, y + 30, x, y + 4], ["Z"]], { fill: ok([0.9, 0.06, 200], 0.08) });
     }),
     v.circle(x, y, 14, { fill: v.radialGradient(x, y, 14, [[0, ok([0.98, 0.04, 200], 0.9)], [1, ok([0.9, 0.06, 200], 0)]]) }),
     v.circle(x, y, 3, { fill: ok([0.99, 0.02, 200]) }),
@@ -332,7 +332,7 @@ function bats(v: View, frame: number): Drawing {
     const x = BATS[0] + Math.cos(a) * (60 + i * 12);
     const y = BATS[1] + Math.sin(a * 1.7) * (25 + i * 4);
     const flap = Math.sin(frame / 2.5 + i) * 6;
-    return v.at({ translate: [x, y], scale: 2 }, v.at({ translate: [-x, -y] }, v.path([["move", x - 10, y - flap], ["quad", x - 5, y - 2, x, y], ["quad", x + 5, y - 2, x + 10, y - flap], ["quad", x + 5, y + 2, x, y + 3], ["quad", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
+    return v.at({ translate: [x, y], scale: 2 }, v.at({ translate: [-x, -y] }, v.path([["M", x - 10, y - flap], ["Q", x - 5, y - 2, x, y], ["Q", x + 5, y - 2, x + 10, y - flap], ["Q", x + 5, y + 2, x, y + 3], ["Q", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
   });
 }
 

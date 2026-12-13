@@ -24,7 +24,7 @@ import { parity } from "./compare.js";
 import { CASE_NAMES, drawDraft, fixtures } from "./fixtures.js";
 import { brushBlends, brushParity, frozen, brushStability, expansionCache, paperScopes } from "./brush-cases.js";
 import { pictureBackground, pictureSpill, pixelImages, placeMultiply, placeOptions, placementReplays } from "./picture-cases.js";
-import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, twoRadiiBlur } from "./renderer-cases.js";
+import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, svgPaths, twoRadiiBlur } from "./renderer-cases.js";
 import { rotatedText, subRun, textParity, turnedTextStrength } from "./text-cases.js";
 import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigmentMoves, washCanvasEdge } from "./paint-cases.js";
 import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
@@ -166,6 +166,8 @@ test("shapes off the canvas are culled or cut, never aborting the frame", async 
   const handle = needGpu(t);
   if (handle !== undefined) await offscreenShapes(handle);
 });
+
+onGpu("SVG paths: corrected and rotated arcs, holes, mixed clips and a magnified picture", svgPaths);
 
 test("a clip union is the geometric union: repeats, shared edges, overlaps, holes", async (t) => {
   const handle = needGpu(t);

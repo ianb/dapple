@@ -40,7 +40,7 @@ export function birds(v: View, t: number): Drawing {
     const y = 120 + i * 9 + Math.sin(t * 0.4 + i) * 6 + (i % 2) * 6;
     const flap = wave(t, 0.55 + i * 0.07, { phase: i * 0.3 });
     const wy = -4 - flap * 4;
-    return v.path([["move", x - 7, y + wy], ["quad", x - 3, y - 2, x, y + 1], ["quad", x + 3, y - 2, x + 7, y + wy]], { stroke: ok(0.35, 0.03, 260), weight: 1.6, cap: "round", join: "round" });
+    return v.path([["M", x - 7, y + wy], ["Q", x - 3, y - 2, x, y + 1], ["Q", x + 3, y - 2, x + 7, y + wy]], { stroke: ok(0.35, 0.03, 260), weight: 1.6, cap: "round", join: "round" });
   });
 }
 
@@ -170,23 +170,23 @@ export function traveller(v: View, t: number): Drawing {
     // Boots and the cloak's bell, hood with a drooping point.
     v.ellipse(x - 8, y - 2, 7, 4, { fill: INK }),
     v.ellipse(x + 8, y - 2, 7, 4, { fill: INK }),
-    v.path([["move", x - 4, y - 92 - rise], ["quad", x - 22, y - 50, x - 26, y - 4], ["quad", x, y + 2, x + 24, y - 6], ["quad", x + 20, y - 50, x + 10, y - 92 - rise], ["close"]], { fill: CLOAK }),
-    v.path([["move", x - 4, y - 90 - rise], ["quad", x - 20, y - 50, x - 26, y - 4], ["quad", x - 14, y - 1, x - 6, y - 2], ["quad", x - 10, y - 50, x - 4, y - 90 - rise], ["close"]], { fill: CLOAK_DARK }),
+    v.path([["M", x - 4, y - 92 - rise], ["Q", x - 22, y - 50, x - 26, y - 4], ["Q", x, y + 2, x + 24, y - 6], ["Q", x + 20, y - 50, x + 10, y - 92 - rise], ["Z"]], { fill: CLOAK }),
+    v.path([["M", x - 4, y - 90 - rise], ["Q", x - 20, y - 50, x - 26, y - 4], ["Q", x - 14, y - 1, x - 6, y - 2], ["Q", x - 10, y - 50, x - 4, y - 90 - rise], ["Z"]], { fill: CLOAK_DARK }),
     v.curve([[x - 20, y - 20], [x - 4, y - 10], [x + 20, y - 14]], false, { stroke: CLOAK_DARK, weight: 3, brush: { preset: "bristle", load: 0.6 }, gesture: { pressure: "taper", seed: 402 } }),
     // Arm reaching to the staff.
     v.curve([[x + 6, y - 78 - rise], [x + 16, y - 64], [x + 18, y - 54]], false, { stroke: CLOAK_DARK, weight: 8, cap: "round" }),
     v.circle(x + 18, y - 53, 3.6, { fill: SKIN }),
     // The hood and the face peeking out to the right.
-    v.path([["move", x - 16, y - 92 - rise], ["quad", tip[0] + 6, tip[1] + 4, tip[0], tip[1]], ["quad", x - 4, y - 124 - rise, x + 14, y - 106 - rise], ["quad", x + 20, y - 88 - rise, x + 6, y - 80 - rise], ["quad", x - 10, y - 78 - rise, x - 16, y - 92 - rise], ["close"]], { fill: CLOAK }),
+    v.path([["M", x - 16, y - 92 - rise], ["Q", tip[0] + 6, tip[1] + 4, tip[0], tip[1]], ["Q", x - 4, y - 124 - rise, x + 14, y - 106 - rise], ["Q", x + 20, y - 88 - rise, x + 6, y - 80 - rise], ["Q", x - 10, y - 78 - rise, x - 16, y - 92 - rise], ["Z"]], { fill: CLOAK }),
     v.ellipse(x + 7, y - 96 - rise, 8, 9, { fill: SKIN }),
     v.ellipse(x + 10, y - 97 - rise, 1.6, 2.1 * (1 - shut) + 0.25, { fill: INK }),
     v.ellipse(x + 9, y - 91 - rise, 2.4, 1.4, { fill: ok(0.75, 0.1, 20, 0.7) }),
-    v.path([["move", x - 1, y - 86 - rise], ["quad", x - 3, y - 108 - rise, x + 15, y - 102 - rise]], { stroke: CLOAK_DARK, weight: 2.5, cap: "round" }),
+    v.path([["M", x - 1, y - 86 - rise], ["Q", x - 3, y - 108 - rise, x + 15, y - 102 - rise]], { stroke: CLOAK_DARK, weight: 2.5, cap: "round" }),
     // The lantern on its chain.
     v.line(hook[0], hook[1], lamp[0], lamp[1], { stroke: INK, weight: 1.2 }),
     v.at({ translate: lamp, rotate: -Math.atan2(lamp[0] - hook[0], lamp[1] - hook[1]) }, [
       v.rect(-6, 2, 12, 14, { fill: ok(0.93, 0.12, 85), stroke: INK, weight: 1.4 }),
-      v.path([["move", -7, 2], ["line", 0, -3], ["line", 7, 2], ["close"]], { fill: INK }),
+      v.path("M-7 2 L0 -3 L7 2 Z", { fill: INK }),
       v.rect(-7, 16, 14, 2.5, { fill: INK }),
     ]),
   ];
@@ -217,7 +217,7 @@ export function dog(v: View, t: number, cheer: number): Drawing {
   return [
     v.ellipse(x0, y0 + 1, 20 - (y0 - y) * 0.6, 4, { fill: ok(0.3, 0.04, 280, 0.25) }),
     // Tail behind, wagging.
-    v.at({ translate: [x - 14, y - 10], rotate: -0.9 + wag }, v.path([["move", 0, 0], ["quad", -4, -10, 2, -16]], { stroke: fur, weight: 5, cap: "round" })),
+    v.at({ translate: [x - 14, y - 10], rotate: -0.9 + wag }, v.path("M0 0 Q-4 -10 2 -16", { stroke: fur, weight: 5, cap: "round" })),
     // Sitting body and front legs.
     v.ellipse(x - 4, y - 10, 15, 12, { fill: fur }),
     v.ellipse(x - 10, y - 12, 6, 6, { fill: patch }),
@@ -225,12 +225,12 @@ export function dog(v: View, t: number, cheer: number): Drawing {
     v.line(x + 9, y - 8, x + 10, y - 1, { stroke: fur, weight: 4.5, cap: "round" }),
     // Head, tilting as it watches the valley.
     v.at({ translate: [x + 8, y - 26], rotate: tilt }, [
-      v.path([["move", -8, -4], ["quad", -14, 4, -9, 10], ["quad", -5, 4, -4, -4], ["close"]], { fill: patch }),
+      v.path("M-8 -4 Q-14 4 -9 10 Q-5 4 -4 -4 Z", { fill: patch }),
       v.ellipse(0, 0, 10, 9, { fill: fur }),
       v.ellipse(8, 3, 5, 3.6, { fill: fur }),
       v.circle(12.5, 2, 1.8, { fill: INK }),
       v.ellipse(4, -1, 1.3, 1.5 * (1 - shut) + 0.2, { fill: INK }),
-      v.path([["move", 1, -7], ["quad", 4, -16, 8, -6], ["close"]], { fill: patch }),
+      v.path("M1 -7 Q4 -16 8 -6 Z", { fill: patch }),
     ]),
   ];
 }

@@ -68,7 +68,7 @@ function brickHints(v: View, b: Building): Drawing {
     const x = b.x + 8 + hash(b.x, k, 11) * (b.w - 30), y = b.top + 30 + hash(b.x, k, 12) * (BASE - b.top - 140);
     for (let r = 0; r < 3; r++) {
       const off = r % 2 === 0 ? 0 : 5;
-      cmds.push(["move", x + off, y + r * 5], ["line", x + off + 9, y + r * 5]);
+      cmds.push(["M", x + off, y + r * 5], ["L", x + off + 9, y + r * 5]);
     }
   }
   return v.path(cmds, { stroke: shade(b.wall, -0.35), weight: 1, brush: PENCIL, gesture: { seed: b.x, faint: true } });
@@ -242,9 +242,9 @@ function hallAndTower(v: View): Drawing {
   const stone = "#ddd0b6";
   const blocks: PathCommand[] = [];
   for (let y = t.top + 20; y < hl.top; y += 12) {
-    blocks.push(["move", t.x + 3, y], ["line", t.x + t.w - 3, y]);
+    blocks.push(["M", t.x + 3, y], ["L", t.x + t.w - 3, y]);
     const off = (y / 12) % 2 < 1 ? 0 : 10;
-    for (let x = t.x + 10 + off; x < t.x + t.w - 4; x += 20) blocks.push(["move", x, y], ["line", x, y + 12]);
+    for (let x = t.x + 10 + off; x < t.x + t.w - 4; x += 20) blocks.push(["M", x, y], ["L", x, y + 12]);
   }
   const spire: Vec2[] = [[t.x - 6, t.top + 2], [t.x + t.w / 2, t.top - t.spire - 40], [t.x + t.w + 6, t.top + 2]];
   return [
@@ -281,8 +281,8 @@ function hallAndTower(v: View): Drawing {
 
 function street(v: View): Drawing {
   const flags: PathCommand[] = [];
-  for (let x = 0; x < W; x += 34) flags.push(["move", x + 6, BASE + 2], ["line", x, ROAD_TOP - 2]);
-  for (let x = 0; x < W; x += 30) flags.push(["move", x + 3, ROAD_BOT + 4], ["line", x, CANAL_TOP - 6]);
+  for (let x = 0; x < W; x += 34) flags.push(["M", x + 6, BASE + 2], ["L", x, ROAD_TOP - 2]);
+  for (let x = 0; x < W; x += 30) flags.push(["M", x + 3, ROAD_BOT + 4], ["L", x, CANAL_TOP - 6]);
   const cobbles = Array.from({ length: 220 }, (_, i): Drawing => {
     const x = hash(i, 1, 41) * W, y = ROAD_TOP + 6 + hash(i, 2, 41) * (ROAD_BOT - ROAD_TOP - 10);
     return v.ellipse(x, y, 5 + hash(i, 3, 41) * 3, 2.4, { fill: hash(i, 4, 41) < 0.5 ? "#9a9086" : "#8a8076" });

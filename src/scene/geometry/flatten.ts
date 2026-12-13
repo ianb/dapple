@@ -49,7 +49,7 @@ function cubic(out: number[], c: { x0: number; y0: number; c: readonly [number, 
   }
 }
 
-/** Path commands as polylines, with Canvas2D's rules for a subpath begun without `move`. */
+/** Path commands as polylines, with Canvas2D's rules for a subpath begun without `M`. */
 function pathPolys(commands: readonly PathCommand[], scale: number): Poly[] {
   const out: Poly[] = [];
   let cur: number[] = [];
@@ -68,28 +68,28 @@ function pathPolys(commands: readonly PathCommand[], scale: number): Poly[] {
   };
   for (const c of commands) {
     switch (c[0]) {
-      case "move":
+      case "M":
         end(false);
         start = [c[1], c[2]];
         cur.push(c[1], c[2]);
         break;
-      case "line":
+      case "L":
         from(c[1], c[2]);
         cur.push(c[1], c[2]);
         break;
-      case "quad": {
+      case "Q": {
         const [x0, y0] = from(c[1], c[2]);
         // Elevate to a cubic so one flattener serves both.
         const k = [x0 + ((c[1] - x0) * 2) / 3, y0 + ((c[2] - y0) * 2) / 3, c[3] + ((c[1] - c[3]) * 2) / 3, c[4] + ((c[2] - c[4]) * 2) / 3, c[3], c[4]] as const;
         cubic(cur, { x0, y0, c: k, scale });
         break;
       }
-      case "bezier": {
+      case "C": {
         const [x0, y0] = from(c[1], c[2]);
         cubic(cur, { x0, y0, c: [c[1], c[2], c[3], c[4], c[5], c[6]], scale });
         break;
       }
-      case "close": {
+      case "Z": {
         const p = start;
         end(true);
         // After close the current point is the subpath's start.

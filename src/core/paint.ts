@@ -170,15 +170,15 @@ export type Vec2 = readonly [number, number];
  * One step of a `path`, a tagged tuple so the whole path is a JSON array literal
  * (the discriminant is element 0, so a switch narrows cleanly):
  *
- *   [["move", x, y], ["line", x, y], ["quad", cx, cy, x, y],
- *    ["bezier", c1x, c1y, c2x, c2y, x, y], ["close"]]
+ *   [["M", x, y], ["L", x, y], ["Q", cx, cy, x, y],
+ *    ["C", c1x, c1y, c2x, c2y, x, y], ["Z"]]
  */
 export type PathCommand =
-  | readonly ["move", number, number]
-  | readonly ["line", number, number]
-  | readonly ["quad", number, number, number, number]
-  | readonly ["bezier", number, number, number, number, number, number]
-  | readonly ["close"];
+  | readonly ["M", number, number]
+  | readonly ["L", number, number]
+  | readonly ["Q", number, number, number, number]
+  | readonly ["C", number, number, number, number, number, number]
+  | readonly ["Z"];
 
 /** A gradient color stop, `[offset0to1, cssColor]`. */
 export type ColorStop = readonly [number, string];
@@ -377,16 +377,10 @@ export type Gradient = LinearGradient | RadialGradient;
 /** What `fill`/`stroke`/`background` accept: a CSS color string or a gradient handle. */
 export type Paint = string | Gradient;
 
-/**
- * A clip region: either a polygon (point array) or a path (command array). The
- * two are distinguishable at compile time (a `PathCommand`'s element 0 is a
- * string, a `Vec2`'s is a number) and at runtime the same way.
- */
-export type ClipShape = readonly Vec2[] | readonly PathCommand[];
+/** A clip region is a polygon, SVG path data or computed path commands. */
+export type ClipShape = readonly Vec2[] | string | readonly PathCommand[];
 
-// ── data → ctx (the one crossing point) ──────────────────────────────
-/** A `ClipShape` whose first element is a `PathCommand` (its element 0 is a string). */
-export function isPathShape(shape: ClipShape): shape is readonly PathCommand[] {
-  const first = shape[0];
-  return typeof first?.[0] === "string";
+/** A path has a string or a command letter where a polygon has a coordinate. */
+export function isPathShape(shape: ClipShape): shape is string | readonly PathCommand[] {
+  return typeof shape === "string" || typeof shape[0]?.[0] === "string";
 }

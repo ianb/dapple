@@ -9,8 +9,8 @@ import type { Geom } from "../../src/scene/nodes.js";
 
 test("a clip keeps the opposite winding island with its own shape through cutting", () => {
   const shape: Geom = { kind: "path", commands: [
-    ["move", 0, 0], ["line", 50, 0], ["line", 50, 50], ["line", 0, 50], ["close"],
-    ["move", 60, 10], ["line", 60, 30], ["line", 80, 30], ["line", 80, 10], ["close"],
+    ["M", 0, 0], ["L", 50, 0], ["L", 50, 50], ["L", 0, 50], ["Z"],
+    ["M", 60, 10], ["L", 60, 30], ["L", 80, 30], ["L", 80, 10], ["Z"],
   ] };
   const rect: Geom = { kind: "rect", x: 70, y: 10, w: 20, h: 20 };
   const geo = new ShapeGeometry(new KeptValues(true));

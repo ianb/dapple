@@ -256,8 +256,8 @@ const flame = (v: View, x: number, y: number, h: number, f: number): Drawing => 
   const hh = h * (0.75 + ((f * 7) % 3) * 0.17);
   const w = h * 0.32;
   return [
-    v.path([["move", x - w, y], ["quad", x - w * 1.2, y - hh * 0.5, x + (f % 2 ? 0.6 : -0.6), y - hh], ["quad", x + w * 1.2, y - hh * 0.5, x + w, y], ["close"]], { fill: "#ff7a1a", stroke: "#c2410c", weight: 0.3 }),
-    v.path([["move", x - w * 0.5, y], ["quad", x - w * 0.6, y - hh * 0.35, x, y - hh * 0.62], ["quad", x + w * 0.6, y - hh * 0.35, x + w * 0.5, y], ["close"]], { fill: "#ffd23f" }),
+    v.path([["M", x - w, y], ["Q", x - w * 1.2, y - hh * 0.5, x + (f % 2 ? 0.6 : -0.6), y - hh], ["Q", x + w * 1.2, y - hh * 0.5, x + w, y], ["Z"]], { fill: "#ff7a1a", stroke: "#c2410c", weight: 0.3 }),
+    v.path([["M", x - w * 0.5, y], ["Q", x - w * 0.6, y - hh * 0.35, x, y - hh * 0.62], ["Q", x + w * 0.6, y - hh * 0.35, x + w * 0.5, y], ["Z"]], { fill: "#ffd23f" }),
   ];
 };
 const rivets = (v: View, x0: number, x1: number, y: number): Drawing => Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 2.4)) }, (_, k) => v.circle(x0 + 1 + k * 2.4, y, 0.28, { fill: "#3a2b3f" }));
@@ -266,7 +266,7 @@ const wheel = (v: View, x: number, r: number): Drawing => [v.circle(x, -r, r, { 
 // A cartoon T-rex, feet at (0, 0), facing right, ~11 px tall: green sculpture, bolted on.
 function trex(v: View, col: string): Drawing {
   return [
-    v.path([["move", -6, -4], ["quad", -3, -7.5, 1, -7], ["quad", 3, -7.2, 3.5, -9.5], ["line", 7.4, -10.4], ["quad", 8.4, -8.8, 7, -8], ["line", 4.8, -7.8], ["quad", 4.6, -5, 2, -3.6], ["line", 1.6, 0], ["line", 0.2, 0], ["line", 0.2, -3], ["line", -2, -3], ["line", -2.2, 0], ["line", -3.6, 0], ["line", -3.4, -3.4], ["quad", -6, -3.6, -9, -2.5], ["close"]], { fill: col, stroke: LINE, weight: 0.4, join: "round" }),
+    v.path("M-6 -4 Q-3 -7.5 1 -7 Q3 -7.2 3.5 -9.5 L7.4 -10.4 Q8.4 -8.8 7 -8 L4.8 -7.8 Q4.6 -5 2 -3.6 L1.6 0 L0.2 0 L0.2 -3 L-2 -3 L-2.2 0 L-3.6 0 L-3.4 -3.4 Q-6 -3.6 -9 -2.5 Z", { fill: col, stroke: LINE, weight: 0.4, join: "round" }),
     v.circle(5.4, -9.4, 0.45, { fill: "#ffd23f", stroke: LINE, weight: 0.15 }),
     v.line(5, -8.3, 7.2, -8.6, { stroke: "#ffffff", weight: 0.3, dash: [0.4, 0.3] }),
     v.line(2.6, -5.6, 3.8, -4.6, { stroke: LINE, weight: 0.5, cap: "round" }),
@@ -275,7 +275,7 @@ function trex(v: View, col: string): Drawing {
 // A long-neck, head and neck only, out of a window; base at (0, 0).
 function longNeck(v: View, col: string, bob: number): Drawing {
   return [
-    v.path([["move", -1.2, 0], ["quad", -1.4, -6, 2 + bob * 0.4, -9.5], ["quad", 4.4, -10.6, 5.4, -9.4], ["quad", 4.6, -8.2, 2.8, -8.2], ["quad", 1, -5, 1.2, 0], ["close"]], { fill: col, stroke: LINE, weight: 0.4, join: "round" }),
+    v.path([["M", -1.2, 0], ["Q", -1.4, -6, 2 + bob * 0.4, -9.5], ["Q", 4.4, -10.6, 5.4, -9.4], ["Q", 4.6, -8.2, 2.8, -8.2], ["Q", 1, -5, 1.2, 0], ["Z"]], { fill: col, stroke: LINE, weight: 0.4, join: "round" }),
     v.circle(3.9, -9.6, 0.35, { fill: LINE }),
   ];
 }
@@ -340,7 +340,7 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
           return [
             v.line(x, y, x, y + 1.4, { stroke: IRON, weight: 0.4 }),
             v.at({ translate: [x, y + 4.2] }, figure(v, { ...look, col: look.col + k }, 0, 0.6)),
-            v.path([["move", x - 2.2, y + 1.4], ["line", x - 2.2, y + 4.2], ["line", x + 2.2, y + 4.2], ["line", x + 2.2, y + 1.4]], { stroke: IRON, weight: 0.45 }),
+            v.path([["M", x - 2.2, y + 1.4], ["L", x - 2.2, y + 4.2], ["L", x + 2.2, y + 4.2], ["L", x + 2.2, y + 1.4]], { stroke: IRON, weight: 0.45 }),
             v.line(x - 2.2, y + 2.8, x + 2.2, y + 2.8, { stroke: IRON, weight: 0.3 }),
           ];
         }),
@@ -364,7 +364,7 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
         v.rect(-8.6, -12.2, 6, 4.6, { fill: "#8d8a80", stroke: LINE, weight: 0.4 }),
         [-11.2, -10.2, -9.2].map((y) => v.line(-8.6, y, -2.6, y, { stroke: "#6d6a62", weight: 0.3 })),
         v.at({ translate: [-5.6, -12.2] }, figure(v, { ...look, col: 6 }, 0, 0.85)),
-        v.path([["move", -6.9, -17.6], ["quad", -5.6, -19.6, -4.3, -17.6], ["line", -4.6, -16], ["line", -6.6, -16], ["close"]], { fill: "#2b2d3a" }), // the hood
+        v.path("M-6.9 -17.6 Q-5.6 -19.6 -4.3 -17.6 L-4.6 -16 L-6.6 -16 Z", { fill: "#2b2d3a" }), // the hood
         chain(-5), chain(-4),
         // the pullers, leaning into their harnesses
         pullers.map((x, k) => v.at({ translate: [x, 0], skew: [-0.18, 0] }, [
@@ -386,7 +386,7 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
           v.at({ translate: [x, -5.4 + ((f + k) % 2) * 0.3] }, figure(v, { ...look, col: (look.col + k) % 7 }, (f + k) % 2, 0.8)),
           v.circle(x + 0.6, -3.2, 0.9, { stroke: STEEL2, weight: 0.3 }), // the pedals' crank
         ]),
-        v.path([["move", -13, -16], ["line", 13, -16], ["line", 12, -14.4], ["line", -12, -14.4], ["close"]], { fill: "#3a3a40", stroke: LINE, weight: 0.4 }),
+        v.path("M-13 -16 L13 -16 L12 -14.4 L-12 -14.4 Z", { fill: "#3a3a40", stroke: LINE, weight: 0.4 }),
         [-9, -3, 3, 9].map((x) => v.line(x, -14.4, x + 1.2, -14.4, { stroke: RUST, weight: 0.5 })),
       ];
     }
@@ -401,7 +401,7 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
         v.rect(-12, -6, 24, 2.4, { fill: RUST, stroke: LINE, weight: 0.45 }),
         [-7, 7].map((x) => [v.circle(x, -2, 2, { fill: "#2b2d3a" }), v.circle(x, -2, 0.8, { fill: STEEL })]),
         // the ramp: a wooden quarter-pipe at the back end
-        v.path([["move", -11.6, -6], ["line", -11.6, -15], ["quad", -11, -7, -3, -6], ["close"]], { fill: "#7a5a3a", stroke: LINE, weight: 0.45 }),
+        v.path("M-11.6 -6 L-11.6 -15 Q-11 -7 -3 -6 Z", { fill: "#7a5a3a", stroke: LINE, weight: 0.45 }),
         [-13, -10.5, -8].map((y) => v.line(-11.6, y, -11.6 + (y + 15) * 0.5, y, { stroke: "#5a4028", weight: 0.25 })),
         v.rect(-3, -6.8, 15, 0.8, { fill: "#e0c060", stroke: LINE, weight: 0.2 }), // the deck
         // two skaters: one in the air off the ramp, one rolling
@@ -431,7 +431,7 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
       return [
         v.ellipse(0, 0, 12, 1.5, { fill: "rgba(30,20,10,0.3)" }),
         wheel(v, -7, 2.3), wheel(v, 7, 2.3),
-        v.path([["move", -11, -9], ["line", 11, -9], ["quad", 11, -3, 8, -2], ["line", -9, -2], ["quad", -11, -4, -11, -9], ["close"]], { fill: "#e63946", stroke: LINE, weight: 0.5 }),
+        v.path("M-11 -9 L11 -9 Q11 -3 8 -2 L-9 -2 Q-11 -4 -11 -9 Z", { fill: "#e63946", stroke: LINE, weight: 0.5 }),
         v.rect(-11, -9, 22, 1.6, { fill: "#ffffff", stroke: LINE, weight: 0.3 }), rivets(v, -9, 9, -5),
         v.rect(-6, -15, 9, 6, { fill: "#efe6cf", stroke: LINE, weight: 0.4 }), v.rect(-4.8, -13.8, 2.4, 2, { fill: "#bfe6fa" }), v.rect(-1.4, -13.8, 2.4, 2, { fill: "#bfe6fa" }),
         v.rect(4.5, -18, 2.6, 9, { fill: "#2b2d3a", stroke: LINE, weight: 0.3 }), v.rect(4.5, -17, 2.6, 1.2, { fill: "#f6c445" }),
@@ -453,8 +453,8 @@ function beast(v: View, look: Look, pose: number, f: number): Drawing {
     v.ellipse(0, 0, 14, 2, { fill: "rgba(20,20,20,0.35)" }),
     [-9, -3, 3, 9].map((x, k) => [v.line(x, -9, x, -2, { stroke: "#5b4636", weight: 0.6 }), v.at({ translate: [x, 0] }, figure(v, { ...look, col: k + 3, look: 0 }, (pose + k) % 2, 0.95)), v.circle(x, -7.6, 1.2, { fill: "#6b6f6a", stroke: LINE, weight: 0.3 })]),
     v.curve(body, true, { fill: "#4b5a4a", stroke: "#1f2a20", weight: 0.7 }),
-    [-6, 0, 6].map((x, k) => v.path([["move", x - 2.5, -13 + k], ["quad", x, -14.5 + k, x + 2.5, -13 + k]], { stroke: "#7c8a5a", weight: 0.5 })), // oily ripples
-    [-8, 3, 8].map((x, k) => v.path([["move", x - 0.6, -9], ["quad", x, -6.5 - k * 0.5, x + 0.6, -9]], { fill: "#1f2a20" })), // drips
+    [-6, 0, 6].map((x, k) => v.path([["M", x - 2.5, -13 + k], ["Q", x, -14.5 + k, x + 2.5, -13 + k]], { stroke: "#7c8a5a", weight: 0.5 })), // oily ripples
+    [-8, 3, 8].map((x, k) => v.path([["M", x - 0.6, -9], ["Q", x, -6.5 - k * 0.5, x + 0.6, -9]], { fill: "#1f2a20" })), // drips
     v.rect(-10, -26, 2.2, 6, { fill: "#5b5d63", stroke: LINE, weight: 0.3 }), v.rect(7.8, -25, 2.2, 5, { fill: "#5b5d63", stroke: LINE, weight: 0.3 }), // smokestacks
     v.circle(0, -24, 5, { fill: "#efeadf", stroke: LINE, weight: 0.5 }), v.rect(-2.6, -21, 5.2, 2.6, { fill: "#efeadf", stroke: LINE, weight: 0.4 }),
     v.polygon([[-3.2, -26.5], [-0.8, -24.8], [-3.6, -24]], { fill: "#d7263d" }), v.polygon([[3.2, -26.5], [0.8, -24.8], [3.6, -24]], { fill: "#d7263d" }), // angry eyes
@@ -609,7 +609,7 @@ function bubble(v: View, b: Say, z: number): Drawing {
   const fs = 11 / z;
   const [bx, by, w, h] = sayRect(b, z);
   return [
-    v.path([["move", bx + w * 0.22, by + h - 0.1], ["line", x, y - fs * 0.15], ["line", bx + w * 0.42, by + h - 0.1], ["close"]], { fill: "#ffffff", stroke: LINE, weight: 0.9 / z }),
+    v.path([["M", bx + w * 0.22, by + h - 0.1], ["L", x, y - fs * 0.15], ["L", bx + w * 0.42, by + h - 0.1], ["Z"]], { fill: "#ffffff", stroke: LINE, weight: 0.9 / z }),
     v.roundRect(bx, by, w, h, h * 0.45, { fill: "#ffffff", stroke: LINE, weight: 0.9 / z }),
     v.rect(bx + w * 0.2, by + h - 1.2 / z, w * 0.26, 1.6 / z, { fill: "#ffffff" }),
     v.text(text, { x: bx + w / 2, y: by + h / 2 }, { size: fs, font: ROUND, fill: LINE, align: "center", valign: "middle" }),

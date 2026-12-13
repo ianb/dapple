@@ -89,7 +89,7 @@ test("roundRect radii: [r] is the number r; Canvas2D order; a negative size swap
   assert.deepEqual([cut(flippedY, [1.5, 38.5]), cut(flippedY, [38.5, 38.5])], [true, false]);
   // [30, 30, 30, 30] on a 40-wide box: each side's two radii (60) scale to 40, so every radius is 20 and the box is round.
   const pill = commandsOf((v) => v.roundRect(0, 0, 40, 40, [30, 30, 30, 30], fill));
-  assert.deepEqual(pill.slice(0, 2), [["move", 20, 0], ["line", 20, 0]]);
+  assert.deepEqual(pill.slice(0, 2), [["M", 20, 0], ["L", 20, 0]]);
 });
 
 test("stroke details are checked at the call", () => {

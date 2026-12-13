@@ -187,8 +187,8 @@ export interface FitCurveOptions {
 }
 
 /**
- * Few smooth cubic curves through dense points, as path commands for `v.path` or a clip: a `move`, then
- * `bezier`s, then `close` for a closed outline. Every input point ends within `tolerance` of the curve.
+ * Few smooth cubic curves through dense points, as path commands for `v.path` or a clip: an `M`, then
+ * `C`s, then `Z` for a closed outline. Every input point ends within `tolerance` of the curve.
  * Unusable and repeated points are dropped first; fewer than two points left give no commands, two give a
  * straight segment.
  */
@@ -197,14 +197,14 @@ export function fitCurve(points: readonly Vec2[], options?: FitCurveOptions): Pa
   const p = cleanPoints(points, closed);
   if (p.length < 2) return [];
   const a = pt(p, 0), b = pt(p, 1);
-  if (p.length === 2) return closed ? [["move", a[0], a[1]], ["line", b[0], b[1]], ["close"]] : [["move", a[0], a[1]], ["line", b[0], b[1]]];
+  if (p.length === 2) return closed ? [["M", a[0], a[1]], ["L", b[0], b[1]], ["Z"]] : [["M", a[0], a[1]], ["L", b[0], b[1]]];
   const cs = corners(p, closed, reach, cornerAngle);
   // a closed outline with no corner has a seam where it starts: give both ends the same tangent so it stays smooth there
   const seam = unit(sub(pt(p, 1), pt(p, p.length - 1)));
   const cubics = closed && cs.length === 0 ? fitRun([...p, a], tol, seam, mul(seam, -1)) : runsBetween(p, closed, cs).flatMap((r) => fitRun(r, tol));
   const start = cubics[0]?.[0] ?? a;
-  const cmds: PathCommand[] = [["move", start[0], start[1]]];
-  for (const c of cubics) cmds.push(["bezier", c[1][0], c[1][1], c[2][0], c[2][1], c[3][0], c[3][1]]);
-  if (closed) cmds.push(["close"]);
+  const cmds: PathCommand[] = [["M", start[0], start[1]]];
+  for (const c of cubics) cmds.push(["C", c[1][0], c[1][1], c[2][0], c[2][1], c[3][0], c[3][1]]);
+  if (closed) cmds.push(["Z"]);
   return cmds;
 }

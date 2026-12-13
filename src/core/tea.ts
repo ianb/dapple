@@ -343,8 +343,8 @@ export interface View {
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number, style: Style): DrawingNode;
   /** Closed polygon through `points`. */
   polygon(points: readonly Vec2[], style: Style): DrawingNode;
-  /** Render a data-encoded `PathCommand` list. */
-  path(commands: readonly PathCommand[], style: Style): DrawingNode;
+  /** Draw SVG path data or a computed list of absolute commands. */
+  path(commands: string | readonly PathCommand[], style: Style): DrawingNode;
   /** A smooth curve through every point (Catmull-Rom). */
   curve(points: readonly Vec2[], closed: boolean, style: Style): DrawingNode;
   /** The path commands `curve` would draw, for `clip(...)` or `path(...)`. */

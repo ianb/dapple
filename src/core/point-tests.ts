@@ -2,6 +2,7 @@
 // hit and collision maths a sketch does in `update` (the "./geometry" export).
 // Arguments follow the `View` call of the same shape, with the point first;
 // a negative `w` or `h` means the box from `x` to `x + w`, as `v.rect` draws it.
+import { parsePath } from "./svg-path.js";
 import { pathContours } from "./contours.js";
 import type { PathCommand, Vec2 } from "./paint.js";
 import { cross, dot, sub } from "./vector.js";
@@ -70,7 +71,8 @@ export function inPolygon(p: Vec2, points: readonly Vec2[]): boolean {
 }
 
 /** Whether `p` is inside a path's fill: every subpath taken closed, nonzero winding summed, so an inner subpath drawn the other way round is a hole. */
-export function inPath(p: Vec2, commands: readonly PathCommand[]): boolean {
+export function inPath(p: Vec2, path: string | readonly PathCommand[]): boolean {
+  const commands = typeof path === "string" ? parsePath(path, "inPath") : path;
   let w = 0;
   for (const c of pathContours(commands, 0.5)) w += winding(p, c.points);
   return w !== 0;

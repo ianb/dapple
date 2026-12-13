@@ -267,7 +267,7 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
           case "rug": {
             const flap = Math.sin(frame / 6);
             return [
-              v.path([["move", r.x - 2, by], ["line", r.x + r.w + 2, by], ["line", r.x + r.w + 4 + flap * 2, by + 26], ["line", r.x - 4 + flap * 2, by + 26], ["close"]], { fill: ok([0.55, 0.15, 25]), stroke: ok(INK, 0.6), weight: 0.6 }),
+              v.path([["M", r.x - 2, by], ["L", r.x + r.w + 2, by], ["L", r.x + r.w + 4 + flap * 2, by + 26], ["L", r.x - 4 + flap * 2, by + 26], ["Z"]], { fill: ok([0.55, 0.15, 25]), stroke: ok(INK, 0.6), weight: 0.6 }),
               v.rect(r.x + 2 + flap * 2, by + 8, r.w - 4, 3, { fill: ok([0.85, 0.12, 90]) }),
               Array.from({ length: 6 }, (_, k) => {
                 const u = ((frame / 80 + k / 6) % 1);

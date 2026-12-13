@@ -53,7 +53,7 @@ test("a padded stroke grows by the pad around what it draws: dash gaps stay gaps
 });
 
 test("an open filled path is padded along its closing edge; an erasing shape takes no padded hit", () => {
-  const open = record((v) => v.path([["move", 100, 50], ["line", 150, 100], ["line", 50, 100]], { fill: "#000", name: "wedge", hitPad: 5 })).scene;
+  const open = record((v) => v.path([["M", 100, 50], ["L", 150, 100], ["L", 50, 100]], { fill: "#000", name: "wedge", hitPad: 5 })).scene;
   // The closing edge runs from (50, 100) to (100, 50); (72, 72) is about 4.2 px outside it.
   assert.equal(targetAt(open, [72, 72]), "wedge");
   const erasing = record((v) => v.group({ name: "g" }, [v.rect(0, 0, 300, 200, { fill: "#000" }), v.circle(100, 100, 6, { fill: "#000", erase: true, hitPad: 14 })])).scene;

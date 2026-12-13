@@ -424,7 +424,7 @@ const ink = (w: number, seed: number, color = GALL): Style => ({ stroke: color, 
 const pathOf = (pts: readonly Vec2[], close = true): PathCommand[] => {
   const [first, ...rest] = pts;
   if (first === undefined) return [];
-  return [["move", first[0], first[1]], ...rest.map((p): PathCommand => ["line", p[0], p[1]]), ...(close ? [["close"] satisfies PathCommand] : [])];
+  return [["M", first[0], first[1]], ...rest.map((p): PathCommand => ["L", p[0], p[1]]), ...(close ? [["Z"] satisfies PathCommand] : [])];
 };
 
 // A leaf in white-line engraving: pale body, dark midrib and side veins.
@@ -673,8 +673,8 @@ export function saucer(v: View, phase: number, dead: boolean, wear = 0): Drawing
     v.circle(2.8, -12.5, 1.1, { fill: GALL }),
     v.path(pathOf(dome), { fill: v.linearGradient(-13, -21, 13, -6, [[0, "rgba(226,232,250,0.55)"], [1, "rgba(110,110,150,0.6)"]]), stroke: GALL, weight: 1.4 }),
     v.curve([[-9, -11], [-7, -17], [-2, -19.5]], false, { stroke: "rgba(255,255,255,0.85)", weight: 1.6, brush: "ink", gesture: { pressure: "taper", seed: 9 } }),
-    (dead || wear >= 2) && v.path([["move", 3, -20], ["line", 6, -14], ["line", 4, -11], ["line", 8, -7]], { stroke: GALL, weight: 0.9 }),
-    wear >= 3 && v.path([["move", -10, -15], ["line", -6, -12], ["line", -7, -8]], { stroke: GALL, weight: 0.8 }),
+    (dead || wear >= 2) && v.path("M3 -20 L6 -14 L4 -11 L8 -7", { stroke: GALL, weight: 0.9 }),
+    wear >= 3 && v.path("M-10 -15 L-6 -12 L-7 -8", { stroke: GALL, weight: 0.8 }),
     // rim band
     v.ellipse(0, 1, 34, 4.2, { fill: dead ? "#7a7680" : "#d6d8de", stroke: GALL, weight: 1.6 }),
     v.group({ effects: dead ? {} : { glow: { blur: 4, color: "#ffc35a", strength: 2.5 } } }, lights),

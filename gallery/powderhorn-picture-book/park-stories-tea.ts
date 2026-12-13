@@ -16,12 +16,12 @@ function fork(v: View, s: Season): Drawing {
   const wood = "#9e5d39";
   return [
     [LINE, wood].map((color, i) => [
-      v.path([["move", 165, 207], ["quad", 120, 123, -82, 114], ["quad", -173, 108, -251, 31]], pen(color, i ? 34 : 46)),
-      v.path([["move", 113, 154], ["quad", 209, 87, 249, -73]], pen(color, i ? 20 : 30)),
+      v.path("M165 207 Q120 123 -82 114 Q-173 108 -251 31", pen(color, i ? 34 : 46)),
+      v.path("M113 154 Q209 87 249 -73", pen(color, i ? 20 : 30)),
       v.line(-146, 97, -238, 106, pen(color, i ? 14 : 24)),
     ]),
-    v.path([["move", 144, 199], ["quad", 97, 141, -49, 126]], pen("#713d35", 8)),
-    v.path([["move", 143, 132], ["quad", 202, 75, 226, -25]], pen("#e99c54", 5)),
+    v.path("M144 199 Q97 141 -49 126", pen("#713d35", 8)),
+    v.path("M143 132 Q202 75 226 -25", pen("#e99c54", 5)),
     v.ellipse(60, 136, 18, 10, { stroke: "#6c3930", weight: 4 }),
     v.ellipse(60, 136, 9, 4, { fill: "#703930" }),
     s !== WINTER && [
@@ -32,7 +32,7 @@ function fork(v: View, s: Season): Drawing {
       v.line(0, 14, 0, -44, pen(LINE, 3)), [-1, 1].map(d => v.line(0, -5, d * 20, -25, pen(LINE, 3))),
     ])),
     // The empty nest stays on the branch after the young have flown.
-    v.path([["move", -191, 23], ["quad", -192, 122, -77, 112], ["quad", 2, 105, 7, 23], ["close"]], { fill: "#af6939", ...edge }),
+    v.path("M-191 23 Q-192 122 -77 112 Q2 105 7 23 Z", { fill: "#af6939", ...edge }),
     v.ellipse(-92, 22, 100, 28, { fill: "#623c3a", stroke: LINE, weight: 6 }),
     s === WINTER && v.ellipse(-93, 15, 99, 23, { fill: "#f3fbff", ...edge }),
   ];
@@ -45,7 +45,7 @@ function chick(v: View, x: number, y: number, turn: number): Drawing {
     v.polygon([[21, 2], [61, -15], [50, 9], [60, 30]], { fill: "#e45639", ...edge }),
     v.line(20, 2, 59, -16, pen(gold, 8)), v.line(20, 2, 59, 30, pen(gold, 8)),
     v.circle(2, -8, 10, { fill: LINE }), v.circle(5, -11, 3, { fill: cream }),
-    [-12, 0].map(dx => v.path([["move", dx, -35], ["quad", dx - 3, -51, dx - 16, -51]], pen(LINE, 4))),
+    [-12, 0].map(dx => v.path([["M", dx, -35], ["Q", dx - 3, -51, dx - 16, -51]], pen(LINE, 4))),
   ]);
 }
 function breakfast(v: View, s: Season): Drawing {
@@ -61,19 +61,19 @@ function breakfast(v: View, s: Season): Drawing {
     v.polygon([[154, 14], [269, 99], [242, 127], [124, 57]], { fill: blue, ...edge }),
     v.ellipse(117, 0, 88, 89, { fill: cream, ...edge }),
     v.ellipse(104, -5, 77, 76, { fill: red }),
-    v.path([["move", 92, -64], ["quad", 180, -110, 224, 64], ["quad", 164, 56, 127, 21], ["quad", 96, -9, 92, -64]], { fill: blue, ...edge }),
-    row(3, i => v.path([["move", 137 + i * 11, -38], ["quad", 147 + i * 16, -5, 178 + i * 10, 28]], pen("#93bacb", 5))),
+    v.path("M92 -64 Q180 -110 224 64 Q164 56 127 21 Q96 -9 92 -64", { fill: blue, ...edge }),
+    row(3, i => v.path([["M", 137 + i * 11, -38], ["Q", 147 + i * 16, -5, 178 + i * 10, 28]], pen("#93bacb", 5))),
     v.circle(66, -86, 63, { fill: "#334056", ...edge }),
-    v.path([["move", 16, -58], ["quad", 41, -24, 78, -31]], pen(cream, 13)),
+    v.path("M16 -58 Q41 -24 78 -31", pen(cream, 13)),
     v.circle(44, -98, 18, { fill: cream }), v.circle(39, -95, 13, { fill: LINE }), v.circle(41, -101, 4, { fill: cream }),
     v.polygon([[16, -91], [-33, -74], [18, -69]], { fill: gold, ...edge }),
-    [LINE, "#ff9b9a"].map((c, i) => v.path([["move", -30, -94], ["bezier", -19, -120, -6, -89, -19, -73],
-      ["quad", -28, -60, -12, -57]], pen(c, i ? 7 : 14))),
+    [LINE, "#ff9b9a"].map((c, i) => v.path([["M", -30, -94], ["C", -19, -120, -6, -89, -19, -73],
+      ["Q", -28, -60, -12, -57]], pen(c, i ? 7 : 14))),
   ];
 }
 function weave(v: View, s: Season): Drawing {
   return [
-    row(5, i => v.path([["move", -192 + i * 9, 22 + i * 12], ["quad", -90, 80 + i * 13, 8 - i * 9, 23 + i * 12]],
+    row(5, i => v.path([["M", -192 + i * 9, 22 + i * 12], ["Q", -90, 80 + i * 13, 8 - i * 9, 23 + i * 12]],
       pen(i % 2 ? "#754235" : "#ffbd60", 9))),
     row(13, i => {
       const x = -188 + 15 * i, y = 38 + 38 * Math.sin(i * Math.PI / 12);
@@ -81,8 +81,8 @@ function weave(v: View, s: Season): Drawing {
     }),
     s !== WINTER && [
       // A length of blue yarn caught in the twigs.
-      v.path([["move", -163, 55], ["bezier", -129, 59, -211, 164, -157, 157],
-        ["bezier", -124, 150, -160, 121, -173, 164], ["quad", -184, 191, -147, 197]], pen("#4ed4ee", 7)),
+      v.path([["M", -163, 55], ["C", -129, 59, -211, 164, -157, 157],
+        ["C", -124, 150, -160, 121, -173, 164], ["Q", -184, 191, -147, 197]], pen("#4ed4ee", 7)),
       v.line(-166, 53, -138, 61, pen("#834733", 6)),
     ],
   ];
@@ -104,8 +104,8 @@ function boards(v: View): Drawing {
     [-46, 46].map(y => [
       v.circle(0, y, 4, { fill: "#78503b" }), v.circle(-1, y - 1, 2, { fill: "#f3dbaa" }),
     ]),
-    v.path([["move", -12, -51], ["quad", (i % 3 - 1) * 14, -25, -10, 5], ["quad", -16, 27, -11, 49]], pen("#ae7949", 2)),
-    v.path([["move", 11, -41], ["quad", 4, 10, 13, 36]], pen("#ebc487", 3)),
+    v.path([["M", -12, -51], ["Q", (i % 3 - 1) * 14, -25, -10, 5], ["Q", -16, 27, -11, 49]], pen("#ae7949", 2)),
+    v.path("M11 -41 Q4 10 13 36", pen("#ebc487", 3)),
     i % 3 === 0 && v.ellipse(5, -11, 4, 11, { stroke: "#996234", weight: 2 }),
   ]);
   return [
@@ -116,7 +116,7 @@ function boards(v: View): Drawing {
 function boat(v: View, x: number, y: number, scale: number, turn: number, color: string): Drawing {
   return v.at({ translate: [x, y], scale }, [
     v.ellipse(6, 39, 108, 16, { fill: "#267ac2" }),
-    [-1, 1].map(d => v.path([["move", d * 48, 59], ["quad", d * 170, 43, d * 122, 11]], pen("#c6f7fd", 5))),
+    [-1, 1].map(d => v.path([["M", d * 48, 59], ["Q", d * 170, 43, d * 122, 11]], pen("#c6f7fd", 5))),
     v.at({ rotate: turn }, [
       v.polygon([[-114, -23], [0, -49], [114, -23], [0, 33]], { fill: blue, ...edge }),
       v.polygon([[-68, 12], [0, -96], [68, 12]], { fill: cream, ...edge }),
@@ -143,7 +143,7 @@ function instructions(v: View): Drawing {
       [-65, 0].map(x => v.rect(x, -47, 65, 94, { fill: cream, stroke: LINE, weight: 3 })),
       row(5, i => v.line(-5, i * 18 - 36, 5, i * 18 - 36, pen(LINE, 4))),
       v.rect(-53, -32, 40, 29, fold),
-      v.path([["move", -53, -13], ["line", -33, -32], ["line", -13, -13]], { ...fold, dash: [4, 3] }),
+      v.path("M-53 -13 L-33 -32 L-13 -13", { ...fold, dash: [4, 3] }),
       v.polygon([[-54, 30], [-33, 9], [-12, 30]], fold),
       v.line(-54, 36, -12, 36, pen(red, 5)),
       v.polygon([[12, -17], [32, -34], [52, -17], [32, -1]], fold),

@@ -20,7 +20,7 @@ interface Cell {
 }
 
 const zigzag: Vec2[] = [[15, 95], [45, 25], [75, 95], [105, 25], [140, 90]];
-const sharp: PathCommand[] = [["move", 20, 100], ["line", 80, 20], ["line", 95, 100], ["line", 110, 30], ["line", 140, 34]];
+const sharp: PathCommand[] = [["M", 20, 100], ["L", 80, 20], ["L", 95, 100], ["L", 110, 30], ["L", 140, 34]];
 const pentagram: Vec2[] = Array.from({ length: 5 }, (_, i): Vec2 => [80 + 50 * Math.cos(-Math.PI / 2 + (i * 4 * Math.PI) / 5), 62 + 50 * Math.sin(-Math.PI / 2 + (i * 4 * Math.PI) / 5)]);
 const loop: Vec2[] = [[20, 30], [140, 95], [140, 30], [20, 95]];
 
@@ -52,7 +52,7 @@ const CELLS: readonly Cell[] = [
     ];
   } },
   { name: "join-round", pen: { join: "round" }, body: (v, pen) => v.polygon(zigzag.slice(0, 4), { stroke: "#2a9d8f", weight: 12, ...pen }) },
-  { name: "join-bevel", pen: { join: "bevel" }, body: (v, pen) => v.path(zigzag.map(([x, y], i): PathCommand => [i === 0 ? "move" : "line", x, y]), { stroke: "#9b2226", weight: 12, ...pen }) },
+  { name: "join-bevel", pen: { join: "bevel" }, body: (v, pen) => v.path(zigzag.map(([x, y], i): PathCommand => [i === 0 ? "M" : "L", x, y]), { stroke: "#9b2226", weight: 12, ...pen }) },
   { name: "gradient-stroke", body: (v) => v.curve(zigzag, false, { stroke: v.linearGradient(15, 0, 140, 0, [[0, "#3a86ff"], [0.5, "rgba(255,0,110,0.5)"], [1, "#ffbe0b"]]), weight: 10 }) },
   { name: "radial", body: (v) => v.rect(10, 10, 140, 100, { fill: v.radialGradient(70, 55, 60, [[0, "#ffffff"], [0.4, "#ffd166"], [1, "rgba(6,214,160,0.2)"]]) }) },
   { name: "rotate-scale", matrix: matrixOf({ translate: [80, 60], rotate: 0.4, scale: [1.6, 0.6] }), body: (v) => {

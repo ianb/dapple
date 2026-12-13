@@ -91,11 +91,11 @@ export function figure(v: View, p: Look, pose: number, s: number): Drawing {
     switch (p.look % 6) {
       case 3: // head scarf / hijab, framing the face and falling to the shoulders
         return [
-          v.path([["move", -1.9, -5.6], ["quad", -2.3, -9.4, 0, -9.1], ["quad", 2.3, -9.4, 1.9, -5.6], ["close"]], { fill: SCARVES[(p.col * 3 + p.skin) % SCARVES.length] ?? "#7b61c9", stroke: LINE, weight: 0.45 }),
+          v.path("M-1.9 -5.6 Q-2.3 -9.4 0 -9.1 Q2.3 -9.4 1.9 -5.6 Z", { fill: SCARVES[(p.col * 3 + p.skin) % SCARVES.length] ?? "#7b61c9", stroke: LINE, weight: 0.45 }),
           v.ellipse(0, -7.1, 1.05, 1.25, { fill: skin }),
         ];
       case 1:
-        return [v.path([["move", -1.6, -5.9], ["line", -1.7, -7.3], ["quad", 0, -9.3, 1.7, -7.3], ["line", 1.6, -5.9]], { fill: hair }), v.circle(0, -7, 1.4, { fill: skin, stroke: LINE, weight: 0.45 }), v.arc(0, -7.3, 1.5, Math.PI, Math.PI * 2, { fill: hair })];
+        return [v.path("M-1.6 -5.9 L-1.7 -7.3 Q0 -9.3 1.7 -7.3 L1.6 -5.9", { fill: hair }), v.circle(0, -7, 1.4, { fill: skin, stroke: LINE, weight: 0.45 }), v.arc(0, -7.3, 1.5, Math.PI, Math.PI * 2, { fill: hair })];
       case 2:
         return [v.circle(0, -7, 1.5, { fill: skin, stroke: LINE, weight: 0.45 }), v.arc(0, -7.3, 1.55, Math.PI, Math.PI * 2, { fill: hair }), v.circle(0, -8.9, 0.8, { fill: hair })];
       case 4:
@@ -128,10 +128,10 @@ export function personPic(v: View, p: Look, pose: number, flip: boolean): Pictur
         v.ellipse(0, 0.3, 4, 0.9, { fill: "rgba(30,50,20,0.3)" }),
         v.circle(-2.6, -1.6, 1.6, { stroke: LINE, weight: 0.6, fill: "transparent" }),
         v.circle(2.6, -1.6, 1.6, { stroke: LINE, weight: 0.6, fill: "transparent" }),
-        v.path([["move", -2.6, -1.6], ["line", 0, -1.6], ["line", 1.2, -3.8], ["line", -1.4, -3.8], ["close"], ["move", 1.2, -3.8], ["line", 2.6, -1.6]], { stroke: shirt, weight: 0.6, fill: "transparent" }),
+        v.path("M-2.6 -1.6 L0 -1.6 L1.2 -3.8 L-1.4 -3.8 Z M1.2 -3.8 L2.6 -1.6", { stroke: shirt, weight: 0.6, fill: "transparent" }),
         v.roundRect(-1.6, -7.2, 2.4, 3.6, 1, { fill: shirt, stroke: LINE, weight: 0.5 }),
         p.look === 3
-          ? v.path([["move", -1.6, -7.2], ["quad", -2, -10.2, -0.2, -10], ["quad", 1.6, -10.2, 1.2, -7.2], ["close"]], { fill: SCARVES[(p.col * 3 + p.skin) % SCARVES.length] ?? "#7b61c9", stroke: LINE, weight: 0.4 })
+          ? v.path("M-1.6 -7.2 Q-2 -10.2 -0.2 -10 Q1.6 -10.2 1.2 -7.2 Z", { fill: SCARVES[(p.col * 3 + p.skin) % SCARVES.length] ?? "#7b61c9", stroke: LINE, weight: 0.4 })
           : [v.circle(-0.2, -8.4, 1.4, { fill: skin, stroke: LINE, weight: 0.5 }), v.arc(-0.2, -8.8, 1.5, Math.PI, Math.PI * 2, { fill: "#3d7fd6" })],
         p.look === 3 && v.ellipse(-0.1, -8.4, 0.9, 1.05, { fill: skin }),
       ]);
@@ -234,7 +234,7 @@ export function signals(v: View, state: string, night: boolean, view?: Box): Dra
             return [
               // Note: /_content/map/notes/Traffic.doc.card
               // each lens bulges out of the housing's face under its visor; the lit one glows
-              v.path([["move", x + dx * 0.5, cy - 0.7], ["quad", x + dx * 1.35, cy - 0.7, x + dx * 1.35, cy], ["quad", x + dx * 1.35, cy + 0.7, x + dx * 0.5, cy + 0.7], ["close"]], { fill: sl === L ? LIT[sl] : "#4a4c5a", stroke: LINE, weight: 0.2 }),
+              v.path([["M", x + dx * 0.5, cy - 0.7], ["Q", x + dx * 1.35, cy - 0.7, x + dx * 1.35, cy], ["Q", x + dx * 1.35, cy + 0.7, x + dx * 0.5, cy + 0.7], ["Z"]], { fill: sl === L ? LIT[sl] : "#4a4c5a", stroke: LINE, weight: 0.2 }),
               sl === L && v.circle(x + dx * 1.0, cy - 0.25, 0.22, { fill: "rgba(255,255,255,0.8)" }),
               v.line(x + dx * 0.55, cy - 0.8, x + dx * 1.9, cy - 0.5, { stroke: "#2b2d3a", weight: 0.45, cap: "round" }),
               sl === L && night && v.circle(x + dx * 1.4, cy, 2.4, { fill: v.radialGradient(x + dx * 1.4, cy, 2.4, [[0, `${LIT[sl]}66`], [1, `${LIT[sl]}00`]]) }),
@@ -334,7 +334,7 @@ export function nightLights(v: View): Drawing {
     if (hash(b.i, 41) > (b.kind === 0 ? 0.45 : 0.7)) continue;
     for (const [x, y] of windowSpots(b)) {
       if (hash(x, y, 42) > 0.6) continue;
-      wins.push(["move", x - 1, y - 1], ["line", x + 1, y - 1], ["line", x + 1, y + 1], ["line", x - 1, y + 1], ["close"]);
+      wins.push(["M", x - 1, y - 1], ["L", x + 1, y - 1], ["L", x + 1, y + 1], ["L", x - 1, y + 1], ["Z"]);
     }
   }
   return [

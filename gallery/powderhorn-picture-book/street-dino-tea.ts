@@ -29,8 +29,8 @@ export function dinoVehicle(v: View, f: number, riders: boolean, look?: Look): D
     // the chassis: a welded ladder frame with a rusty claw bumper and hanging steps
     v.rect(-14, -6.2, 27, 2, { fill: IRON, stroke: LINE, weight: 0.45 }),
     v.rect(-14, -6.2, 27, 0.6, { fill: RUST }),
-    v.path([["move", 13, -6.2], ["quad", 16.5, -7, 16.4, -3.2], ["line", 15.2, -3.2], ["quad", 15, -5.4, 13, -4.8], ["close"]], { fill: RUST, stroke: LINE, weight: 0.4 }),
-    v.path([["move", 13, -4.6], ["quad", 15.6, -4.4, 15.6, -1.6], ["line", 14.6, -1.6], ["quad", 14.4, -3.4, 13, -3.4], ["close"]], { fill: RUST, stroke: LINE, weight: 0.35 }),
+    v.path("M13 -6.2 Q16.5 -7 16.4 -3.2 L15.2 -3.2 Q15 -5.4 13 -4.8 Z", { fill: RUST, stroke: LINE, weight: 0.4 }),
+    v.path("M13 -4.6 Q15.6 -4.4 15.6 -1.6 L14.6 -1.6 Q14.4 -3.4 13 -3.4 Z", { fill: RUST, stroke: LINE, weight: 0.35 }),
     v.polygon([[-1.5, -4.2], [1.5, -4.2], [2.4, -1.2], [-0.6, -1.2]], { fill: "#7a3b22", stroke: LINE, weight: 0.3 }),
     v.line(-1, -2.7, 2, -2.7, { stroke: LINE, weight: 0.3 }),
     // a lawn chair and a fire extinguisher on the back deck
@@ -38,18 +38,18 @@ export function dinoVehicle(v: View, f: number, riders: boolean, look?: Look): D
     v.rect(4.2, -8.6, 0.9, 2.4, { fill: "#e63946", stroke: LINE, weight: 0.2 }),
     tire(-9.5, 3), tire(-6.6, 3), tire(9, 3),
     // the T. rex: tail out behind, body on two thick legs, a big head with an open jaw
-    v.path([["move", -4, -12.2], ["quad", -10, -12.6 + sway, -18, -10.8 + sway * 1.6], ["quad", -10, -10.4 + sway, -3.6, -9.2], ["close"]], { fill: HIDE, stroke: LINE, weight: 0.45, join: "round" }),
-    v.path([["move", -1.8, -9.6], ["line", -2.4, -6.2], ["line", 0.6, -6.2], ["line", 1.2, -9.4], ["close"]], { fill: HIDE_D, stroke: LINE, weight: 0.4 }),
-    v.path([["move", 3, -9.6], ["line", 3.4, -6.2], ["line", 6.2, -6.2], ["line", 5.6, -10], ["close"]], { fill: HIDE, stroke: LINE, weight: 0.4 }),
+    v.path([["M", -4, -12.2], ["Q", -10, -12.6 + sway, -18, -10.8 + sway * 1.6], ["Q", -10, -10.4 + sway, -3.6, -9.2], ["Z"]], { fill: HIDE, stroke: LINE, weight: 0.45, join: "round" }),
+    v.path("M-1.8 -9.6 L-2.4 -6.2 L0.6 -6.2 L1.2 -9.4 Z", { fill: HIDE_D, stroke: LINE, weight: 0.4 }),
+    v.path("M3 -9.6 L3.4 -6.2 L6.2 -6.2 L5.6 -10 Z", { fill: HIDE, stroke: LINE, weight: 0.4 }),
     v.ellipse(1.4, -12.4, 6.6, 3.9, { fill: HIDE, stroke: LINE, weight: 0.5 }),
-    v.path([["move", 5.6, -14.6], ["quad", 7.6, -16.4, 8.6, -17.8], ["line", 10.6, -15.6], ["quad", 9, -13.4, 6.8, -11]], { fill: HIDE, stroke: LINE, weight: 0.45, join: "round" }),
+    v.path("M5.6 -14.6 Q7.6 -16.4 8.6 -17.8 L10.6 -15.6 Q9 -13.4 6.8 -11", { fill: HIDE, stroke: LINE, weight: 0.45, join: "round" }),
     v.line(6.2, -11.6, 8.2, -10.2, { stroke: HIDE_D, weight: 0.7, cap: "round" }), // a little arm
     // the head: skull and upper jaw, lower jaw hinged open
-    v.path([["move", 7.6, -18.6], ["quad", 9.8, -21.6, 14.6, -20.2], ["line", 17.2, -18.6], ["line", 16.8, -17.2], ["line", 9.6, -16.4], ["quad", 7.8, -16.8, 7.6, -18.6], ["close"]], { fill: HIDE, stroke: LINE, weight: 0.5, join: "round" }),
-    v.path([["move", 9.6, -16.4], ["line", 16.4, -17 + jaw], ["line", 16, -15.6 + jaw], ["quad", 12, -14.4 + jaw * 0.6, 9.4, -15.2], ["close"]], { fill: HIDE_D, stroke: LINE, weight: 0.45, join: "round" }),
+    v.path("M7.6 -18.6 Q9.8 -21.6 14.6 -20.2 L17.2 -18.6 L16.8 -17.2 L9.6 -16.4 Q7.8 -16.8 7.6 -18.6 Z", { fill: HIDE, stroke: LINE, weight: 0.5, join: "round" }),
+    v.path([["M", 9.6, -16.4], ["L", 16.4, -17 + jaw], ["L", 16, -15.6 + jaw], ["Q", 12, -14.4 + jaw * 0.6, 9.4, -15.2], ["Z"]], { fill: HIDE_D, stroke: LINE, weight: 0.45, join: "round" }),
     v.line(10.4, -16.6, 16.6, -17.4, { stroke: "#ffffff", weight: 0.45, dash: [0.45, 0.35] }),
     v.line(10.4, -15.8, 16, -16.4 + jaw, { stroke: "#ffffff", weight: 0.4, dash: [0.45, 0.35] }),
-    v.path([["move", 10.6, -16.5], ["line", 16.4, -17.2], ["line", 16.2, -16.3 + jaw], ["line", 10.4, -15.6], ["close"]], { fill: "#b5383f" }),
+    v.path([["M", 10.6, -16.5], ["L", 16.4, -17.2], ["L", 16.2, -16.3 + jaw], ["L", 10.4, -15.6], ["Z"]], { fill: "#b5383f" }),
     v.circle(11.4, -19, 0.55, { fill: "#ffd23f", stroke: LINE, weight: 0.2 }),
     v.line(8.4, -19.8, 12.4, -20.6, { stroke: HIDE_L, weight: 0.4 }),
     v.ellipse(-1, -14.2, 4.6, 1.2, { fill: "rgba(255,255,255,0.18)" }),
@@ -57,7 +57,7 @@ export function dinoVehicle(v: View, f: number, riders: boolean, look?: Look): D
     v.line(-5.2, -15.4, 4.4, -15.4, { stroke: IRON_L, weight: 0.5 }),
     [-4.2, -0.8, 2.6].map((x, k) => [
       rider(x + 0.4, -15.2, k),
-      v.path([["move", x - 1.2, -15.4], ["line", x + 1.2, -15.4], ["line", x + 1.4, -17], ["line", x - 0.9, -20.2], ["line", x - 1.8, -19.8], ["line", x - 0.8, -17], ["close"]], { fill: "#1f1e23", stroke: LINE, weight: 0.3, join: "round" }),
+      v.path([["M", x - 1.2, -15.4], ["L", x + 1.2, -15.4], ["L", x + 1.4, -17], ["L", x - 0.9, -20.2], ["L", x - 1.8, -19.8], ["L", x - 0.8, -17], ["Z"]], { fill: "#1f1e23", stroke: LINE, weight: 0.3, join: "round" }),
     ]),
     v.line(-5.6, -15.4, -6.4, -21, { stroke: IRON_L, weight: 0.4 }), v.line(4.8, -15.4, 5.4, -20.4, { stroke: IRON_L, weight: 0.4 }),
   ];

@@ -34,7 +34,7 @@ const area = (r: readonly Vec2[]): number => r.reduce((a, p, i) => {
 }, 0) / 2;
 const cw = (r: Vec2[]): Vec2[] => (area(r) >= 0 ? r : [...r].reverse());
 const up = (r: readonly Vec2[], h: number): Vec2[] => r.map(([x, y]): Vec2 => [x, y - h]);
-const poly = (r: readonly Vec2[]): PathCommand[] => [...r.map(([x, y], i): PathCommand => [i === 0 ? "move" : "line", x, y]), ["close"]];
+const poly = (r: readonly Vec2[]): PathCommand[] => [...r.map(([x, y], i): PathCommand => [i === 0 ? "M" : "L", x, y]), ["Z"]];
 const OUT = { stroke: LINE, weight: 1.1, join: "round" as const, cap: "round" as const };
 
 // A flat-roofed wing: south walls with a row of windows, the roof raised by h.
@@ -88,10 +88,10 @@ function hipWing(v: View, at: ToPx, wallCol: string): Drawing {
   const shade: PathCommand[] = [];
   for (let d = 1; d < hw - 0.3; d += 1) {
     const h = z(d);
-    courses.push(["move", x0 + d, y0 + d * k - h], ["line", x0 + d, y1 - d * k - h]); // west
-    courses.push(["move", x1 - d, y0 + d * k - h], ["line", x1 - d, y1 - d * k - h]); // east
-    courses.push(["move", x0 + d, y1 - d * k - h], ["line", x1 - d, y1 - d * k - h]); // south
-    shade.push(["move", x0 + d, y0 + d * k - h], ["line", x1 - d, y0 + d * k - h]); // north
+    courses.push(["M", x0 + d, y0 + d * k - h], ["L", x0 + d, y1 - d * k - h]); // west
+    courses.push(["M", x1 - d, y0 + d * k - h], ["L", x1 - d, y1 - d * k - h]); // east
+    courses.push(["M", x0 + d, y1 - d * k - h], ["L", x1 - d, y1 - d * k - h]); // south
+    shade.push(["M", x0 + d, y0 + d * k - h], ["L", x1 - d, y0 + d * k - h]); // north
   }
   return [
     // the south wall under the eaves, with windows
@@ -106,8 +106,8 @@ function hipWing(v: View, at: ToPx, wallCol: string): Drawing {
     v.path(courses, { stroke: "rgba(70,74,88,0.42)", weight: 0.3, dash: [1.5, 0.35] }),
     v.path(shade, { stroke: "rgba(70,74,88,0.35)", weight: 0.3, dash: [1.5, 0.35] }),
     // hips and ridge: dark lines with a light cap
-    v.path([["move", nw[0], nw[1]], ["line", rn[0], rn[1]], ["line", ne[0], ne[1]], ["move", sw[0], sw[1]], ["line", rs[0], rs[1]], ["line", se[0], se[1]], ["move", rn[0], rn[1]], ["line", rs[0], rs[1]]], { stroke: "#5d6272", weight: 0.9, cap: "round", join: "round" }),
-    v.path([["move", sw[0] + 0.3, sw[1] - 0.4], ["line", rs[0], rs[1] - 0.5], ["line", rn[0], rn[1] - 0.5]], { stroke: "rgba(255,255,255,0.6)", weight: 0.45, cap: "round", join: "round" }),
+    v.path([["M", nw[0], nw[1]], ["L", rn[0], rn[1]], ["L", ne[0], ne[1]], ["M", sw[0], sw[1]], ["L", rs[0], rs[1]], ["L", se[0], se[1]], ["M", rn[0], rn[1]], ["L", rs[0], rs[1]]], { stroke: "#5d6272", weight: 0.9, cap: "round", join: "round" }),
+    v.path([["M", sw[0] + 0.3, sw[1] - 0.4], ["L", rs[0], rs[1] - 0.5], ["L", rn[0], rn[1] - 0.5]], { stroke: "rgba(255,255,255,0.6)", weight: 0.45, cap: "round", join: "round" }),
     v.polygon([nw, ne, se, sw], { stroke: LINE, weight: 1.1, join: "round" }),
   ];
 }

@@ -351,9 +351,9 @@ function hat(v: View, f: Folk): Drawing {
     case "cap":
       out.push(v.path(
         [
-          ["move", hx - 13, hy - 9],
-          ["quad", hx, hy - 26, hx + 13, hy - 9],
-          ["close"],
+          ["M", hx - 13, hy - 9],
+          ["Q", hx, hy - 26, hx + 13, hy - 9],
+          ["Z"],
         ],
         inked(f.trim, 1.8),
       ));
@@ -500,9 +500,9 @@ export function paintBust(v: View, f: Folk, top: Topper): Drawing {
     case "beanie":
       out.push(v.path(
         [
-          ["move", hx - 14, hy - 10],
-          ["quad", hx, hy - 33, hx + 14, hy - 10],
-          ["close"],
+          ["M", hx - 14, hy - 10],
+          ["Q", hx, hy - 33, hx + 14, hy - 10],
+          ["Z"],
         ],
         inked(f.trim, 1.8),
       ));
@@ -830,7 +830,7 @@ export function paintMole(v: View): Drawing {
     v.circle(15, 20, 1.5, { fill: INK }),
     v.circle(25, 20, 1.5, { fill: INK }),
     v.path(
-      [["move", 6, 15], ["quad", 20, -2, 34, 15], ["close"]],
+      [["M", 6, 15], ["Q", 20, -2, 34, 15], ["Z"]],
       inked("#f2c84b", 1.8),
     ),
     v.rect(3, 13, 34, 4, inked("#f2c84b", 1.4)),

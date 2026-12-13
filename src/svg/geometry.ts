@@ -13,29 +13,10 @@ import { el, num } from "./el.js";
  * line or curve, which then starts at its first point (scene/geometry/flatten.ts), so that moveto is written.
  */
 export function pathData(cmds: readonly PathCommand[]): string {
-  let current = false;
-  return cmds
-    .map((c) => {
-      const lead = !current && c[0] !== "move" && c[0] !== "close" ? `M${num(c[1])} ${num(c[2])}` : "";
-      current = c[0] !== "close" || current;
-      return lead + commandData(c);
-    })
-    .join("");
-}
-
-function commandData(c: PathCommand): string {
-      switch (c[0]) {
-        case "move":
-          return `M${num(c[1])} ${num(c[2])}`;
-        case "line":
-          return `L${num(c[1])} ${num(c[2])}`;
-        case "quad":
-          return `Q${num(c[1])} ${num(c[2])} ${num(c[3])} ${num(c[4])}`;
-        case "bezier":
-          return `C${num(c[1])} ${num(c[2])} ${num(c[3])} ${num(c[4])} ${num(c[5])} ${num(c[6])}`;
-        case "close":
-          return "Z";
-      }
+  const first = cmds[0];
+  const lead = first && first[0] !== "M" && first[0] !== "Z" ? `M${first[1]} ${first[2]}` : "";
+  // Keep all digits. Rounding a small curve here is visible after zooming.
+  return lead + cmds.map(([op, ...args]) => op + args.join(" ")).join("");
 }
 
 /** Canvas2D's clockwise `arc` as path data: the stroke is the open arc; a fill closes the chord, as SVG fills do. */

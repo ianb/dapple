@@ -33,18 +33,18 @@ function svgPath(d: string): PathCommand[] {
     switch (op.toUpperCase()) {
       case "M": {
         x = ox + num(); y = oy + num(); sx = x; sy = y;
-        out.push(["move", x, y]);
+        out.push(["M", x, y]);
         op = rel ? "l" : "L"; c2 = null;
         break;
       }
-      case "L": x = ox + num(); y = oy + num(); out.push(["line", x, y]); c2 = null; break;
-      case "H": x = (rel ? x : 0) + num(); out.push(["line", x, y]); c2 = null; break;
-      case "V": y = (rel ? y : 0) + num(); out.push(["line", x, y]); c2 = null; break;
+      case "L": x = ox + num(); y = oy + num(); out.push(["L", x, y]); c2 = null; break;
+      case "H": x = (rel ? x : 0) + num(); out.push(["L", x, y]); c2 = null; break;
+      case "V": y = (rel ? y : 0) + num(); out.push(["L", x, y]); c2 = null; break;
       case "C": {
         const a: Vec2 = [ox + num(), oy + num()];
         const b: Vec2 = [ox + num(), oy + num()];
         x = ox + num(); y = oy + num();
-        out.push(["bezier", a[0], a[1], b[0], b[1], x, y]);
+        out.push(["C", a[0], a[1], b[0], b[1], x, y]);
         c2 = b;
         break;
       }
@@ -52,18 +52,18 @@ function svgPath(d: string): PathCommand[] {
         const a: Vec2 = c2 ? [2 * x - c2[0], 2 * y - c2[1]] : [x, y];
         const b: Vec2 = [ox + num(), oy + num()];
         x = ox + num(); y = oy + num();
-        out.push(["bezier", a[0], a[1], b[0], b[1], x, y]);
+        out.push(["C", a[0], a[1], b[0], b[1], x, y]);
         c2 = b;
         break;
       }
       case "Q": {
         const a: Vec2 = [ox + num(), oy + num()];
         x = ox + num(); y = oy + num();
-        out.push(["quad", a[0], a[1], x, y]);
+        out.push(["Q", a[0], a[1], x, y]);
         c2 = null;
         break;
       }
-      case "Z": out.push(["close"]); x = sx; y = sy; c2 = null; break;
+      case "Z": out.push(["Z"]); x = sx; y = sy; c2 = null; break;
       default: i++;
     }
   }
@@ -102,10 +102,10 @@ const PINE: readonly Part[] = (() => {
     const sn = Math.sin(ang);
     const vx = ux * c - uy * sn;
     const vy = ux * sn + uy * c;
-    needles.push(["move", px, py], ["line", px + vx * len, py + vy * len]);
+    needles.push(["M", px, py], ["L", px + vx * len, py + vy * len]);
   }
   return [
-    { d: [["move", a[0], a[1]], ["line", b[0], b[1]]], fill: "none", stroke: "#7a5230", w: 1.4 },
+    { d: [["M", a[0], a[1]], ["L", b[0], b[1]]], fill: "none", stroke: "#7a5230", w: 1.4 },
     { d: needles, fill: "none", stroke: "#2f8f5b", w: 0.9, cap: "round" },
   ];
 })();

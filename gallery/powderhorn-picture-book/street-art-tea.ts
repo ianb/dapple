@@ -37,8 +37,8 @@ const inMap = (p: Vec2, pad = 0): boolean => p[0] > MAP.x - pad && p[0] < MAP.x 
 const pathOf = (rings: readonly (readonly Vec2[])[], closed: boolean): PathCommand[] => {
   const cmds: PathCommand[] = [];
   for (const r of rings) {
-    for (const [i, [x, y]] of r.entries()) cmds.push(i === 0 ? ["move", x, y] : ["line", x, y]);
-    if (closed) cmds.push(["close"]);
+    for (const [i, [x, y]] of r.entries()) cmds.push(i === 0 ? ["M", x, y] : ["L", x, y]);
+    if (closed) cmds.push(["Z"]);
   }
   return cmds;
 };
@@ -325,7 +325,7 @@ export function ground(v: View, season: Season = SUMMER): Drawing {
         Array.from({ length: 9 }, (_, k) => {
           const c: Vec2 = [LAKE_C[0] + (hash(k, 51) - 0.5) * 140, LAKE_C[1] + (hash(k, 52) - 0.5) * 200];
           const a = hash(k, 53) * Math.PI;
-          return v.path([["move", c[0], c[1]], ["line", c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 6], ["line", c[0] + Math.cos(a + 0.6) * 16, c[1] + Math.sin(a + 0.6) * 11]], { stroke: "rgba(140,185,215,0.6)", weight: 0.5, cap: "round" });
+          return v.path([["M", c[0], c[1]], ["L", c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 6], ["L", c[0] + Math.cos(a + 0.6) * 16, c[1] + Math.sin(a + 0.6) * 11]], { stroke: "rgba(140,185,215,0.6)", weight: 0.5, cap: "round" });
         }),
       ])
       : [5, 11, 18].map((d, k) => v.clip(v.curvePath(lake, true), v.curve(v.offset(lake, -d), true, { stroke: "rgba(255,255,255,0.55)", weight: 1.6 - k * 0.3, dash: [7, 5], cap: "round" }))),
@@ -772,12 +772,12 @@ function mountOlive(v: View, b: Bld): Drawing {
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - h]);
   const [x0, y0, x1, y1] = b.box;
   const tiles: PathCommand[] = [];
-  for (let y = y0 - h + 2; y < y1 - h; y += 2.2) tiles.push(["move", x0, y], ["line", x1, y]);
+  for (let y = y0 - h + 2; y < y1 - h; y += 2.2) tiles.push(["M", x0, y], ["L", x1, y]);
   // the south face's arched doorways, in the wings either side of the gable
-  const door = (x: number, gy: number): Drawing => v.path([["move", x - 1.2, gy], ["line", x - 1.2, gy - 2.6], ["quad", x, gy - 4.4, x + 1.2, gy - 2.6], ["line", x + 1.2, gy], ["close"]], { fill: GLOW, stroke: STONE_D, weight: 0.35 });
+  const door = (x: number, gy: number): Drawing => v.path([["M", x - 1.2, gy], ["L", x - 1.2, gy - 2.6], ["Q", x, gy - 4.4, x + 1.2, gy - 2.6], ["L", x + 1.2, gy], ["Z"]], { fill: GLOW, stroke: STONE_D, weight: 0.35 });
   const gx0 = 73, gx1 = 84, gy = y1 - 2.8 - h; // the gable stands on the nave's south end
   const tx0 = x0 + 0.2, tx1 = x0 + 8.6, tb = y0 + 24, tt = tb - 34; // the tower: a square base by the north-west corner, 34 px tall
-  const arch = (x: number, top: number, w: number, len: number, fill: string): Drawing => v.path([["move", x - w / 2, top + len], ["line", x - w / 2, top + w * 0.6], ["quad", x, top - w * 0.5, x + w / 2, top + w * 0.6], ["line", x + w / 2, top + len], ["close"]], { fill, stroke: STONE_D, weight: 0.3 });
+  const arch = (x: number, top: number, w: number, len: number, fill: string): Drawing => v.path([["M", x - w / 2, top + len], ["L", x - w / 2, top + w * 0.6], ["Q", x, top - w * 0.5, x + w / 2, top + w * 0.6], ["L", x + w / 2, top + len], ["Z"]], { fill, stroke: STONE_D, weight: 0.3 });
   return [
     v.polygon(roof, { fill: TILE, stroke: LINE, weight: 0.9, join: "round" }),
     v.clip(roof, v.path(tiles, { stroke: TILE_D, weight: 0.35 })),
@@ -786,7 +786,7 @@ function mountOlive(v: View, b: Bld): Drawing {
     // the steep stone gable with its big window
     v.polygon([[gx0, gy + h], [gx0, gy], [(gx0 + gx1) / 2, gy - 11], [gx1, gy], [gx1, gy + h]], { fill: STONE, stroke: LINE, weight: 0.8, join: "round" }),
     arch((gx0 + gx1) / 2, gy - 6.5, 5, 8.5, "#e9d8a6"),
-    v.path([["move", (gx0 + gx1) / 2, gy - 6.4], ["line", (gx0 + gx1) / 2, gy + 2], ["move", (gx0 + gx1) / 2 - 2.5, gy - 2], ["line", (gx0 + gx1) / 2 + 2.5, gy - 2]], { stroke: STONE_D, weight: 0.35 }),
+    v.path([["M", (gx0 + gx1) / 2, gy - 6.4], ["L", (gx0 + gx1) / 2, gy + 2], ["M", (gx0 + gx1) / 2 - 2.5, gy - 2], ["L", (gx0 + gx1) / 2 + 2.5, gy - 2]], { stroke: STONE_D, weight: 0.35 }),
     // the bell tower
     v.rect(tx0, tt, tx1 - tx0, tb - tt, { fill: STONE, stroke: LINE, weight: 0.9 }),
     v.rect(tx1 - 1.6, tt, 1.6, tb - tt, { fill: STONE_D }),
@@ -808,13 +808,13 @@ function brickChurch(v: View, b: Bld, top: Vec2): Drawing {
   const pick: PathCommand[] = [];
   for (let s = len * 0.45; s < len - 1; s += 1.2) {
     const x = a[0] + ((c[0] - a[0]) * s) / len + nx * 2.2, y = a[1] + ((c[1] - a[1]) * s) / len + ny * 2.2;
-    pick.push(["move", x, y], ["line", x, y - 2.6]);
+    pick.push(["M", x, y], ["L", x, y - 2.6]);
   }
   const f0: Vec2 = [a[0] + (c[0] - a[0]) * 0.45 + nx * 2.2, a[1] + (c[1] - a[1]) * 0.45 + ny * 2.2 - 2.4];
   const f1: Vec2 = [c[0] + nx * 2.2, c[1] + ny * 2.2 - 2.4];
   const bx = tx - 3.6, by = ty - 16;
   const mortar: PathCommand[] = [];
-  for (let y = by + 2.6; y < ty; y += 0.9) mortar.push(["move", bx, y], ["line", bx + 7.2, y]);
+  for (let y = by + 2.6; y < ty; y += 0.9) mortar.push(["M", bx, y], ["L", bx + 7.2, y]);
   return [
     v.path(pick, { stroke: "#1e1e22", weight: 0.3 }),
     v.line(f0[0], f0[1], f1[0], f1[1], { stroke: "#1e1e22", weight: 0.4 }),
@@ -997,10 +997,10 @@ function wallParts(v: View, b: Bld, garage: boolean, big: boolean, close: boolea
       const door = !big && k === Math.floor(n / 2) && n >= 2 && hash(b.i, 3) > 0.3;
       if (close) trim.push(joinery(v, b.i, cx, cy, door));
       if (door) {
-        doors.push(["move", cx - 0.9, a[1] + uy * len * t], ["line", cx - 0.9, cy - 0.9], ["line", cx + 0.9, cy - 0.9], ["line", cx + 0.9, a[1] + uy * len * t], ["close"]);
+        doors.push(["M", cx - 0.9, a[1] + uy * len * t], ["L", cx - 0.9, cy - 0.9], ["L", cx + 0.9, cy - 0.9], ["L", cx + 0.9, a[1] + uy * len * t], ["Z"]);
       } else {
         const s = big ? 1.2 : 0.9;
-        windows.push(["move", cx - s, cy - s], ["line", cx + s, cy - s], ["line", cx + s, cy + s], ["line", cx - s, cy + s], ["close"]);
+        windows.push(["M", cx - s, cy - s], ["L", cx + s, cy - s], ["L", cx + s, cy + s], ["L", cx - s, cy + s], ["Z"]);
       }
     }
   }
@@ -1014,7 +1014,7 @@ function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
     if (len < 2) return [];
     const ny = -(c[0] - a[0]) / len;
     const nx = (c[1] - a[1]) / len;
-    return nx + ny < -0.5 ? [["move", a[0] + nx * -1.1, a[1] + ny * -1.1], ["line", c[0] + nx * -1.1, c[1] + ny * -1.1]] : [];
+    return nx + ny < -0.5 ? [["M", a[0] + nx * -1.1, a[1] + ny * -1.1], ["L", c[0] + nx * -1.1, c[1] + ny * -1.1]] : [];
   }), { stroke: "rgba(255,255,255,0.6)", weight: 1, cap: "round" });
 }
 // Keep the trim inside the original openings. A projecting roof or the next
@@ -1031,8 +1031,8 @@ function joinery(v: View, i: number, x: number, y: number, door: boolean): Drawi
   return [
     v.rect(x - .65, y - .65, 1.3, 1.3, { fill: bright ? "#99ddea" : "#a5c1e0" }),
     curtain < .6 && v.path([
-      ["move", x - .65, y - .65], ["quad", x - .11, y - .15, x - .65, y + .48], ["close"],
-      ["move", x + .65, y - .65], ["quad", x + .11, y - .15, x + .65, y + .48], ["close"],
+      ["M", x - .65, y - .65], ["Q", x - .11, y - .15, x - .65, y + .48], ["Z"],
+      ["M", x + .65, y - .65], ["Q", x + .11, y - .15, x + .65, y + .48], ["Z"],
     ], { fill: curtain < .3 ? "#dc5158" : "#216e79" }),
     v.line(x - .65, y - .1, x + .65, y - .1, { stroke: cream, weight: .16 }),
     v.line(x, y - .65, x, y + .65, { stroke: cream, weight: .14 }),
@@ -1089,7 +1089,7 @@ function muralHouse(v: View, b: Bld): Drawing {
     walls.push([a, c, [c[0], c[1] - h], [a[0], a[1] - h]]);
   }
   const stripes: PathCommand[][] = [[], [], []];
-  for (let k = 0, y = 0.4; y < h; y += 0.7, k++) for (const w of walls) { const [a, c] = [w[0] ?? [0, 0], w[1] ?? [0, 0]]; stripes[k % 3]?.push(["move", a[0], a[1] - y], ["line", c[0], c[1] - y]); }
+  for (let k = 0, y = 0.4; y < h; y += 0.7, k++) for (const w of walls) { const [a, c] = [w[0] ?? [0, 0], w[1] ?? [0, 0]]; stripes[k % 3]?.push(["M", a[0], a[1] - y], ["L", c[0], c[1] - y]); }
   const ny = y0 - h; // the north eave
   // the painted street front, shown as the gable end at the roof's north edge:
   // a gray wall with two masks, the jellyfish band below them, the portrait
@@ -1107,7 +1107,7 @@ function muralHouse(v: View, b: Bld): Drawing {
   return [
     // the patio: pavers, two round tables, chairs in mismatched colours
     v.roundRect(pcx - 5.5, pcy - 4, 11, 9, 1.2, { fill: "#cfc6b6", stroke: "#a99f8e", weight: 0.4 }),
-    v.path(Array.from({ length: 5 }, (_, k): PathCommand[] => [["move", pcx - 5.5, pcy - 4 + (k + 1) * 1.8], ["line", pcx + 5.5, pcy - 4 + (k + 1) * 1.8]]).flat(), { stroke: "rgba(150,140,120,0.5)", weight: 0.2 }),
+    v.path(Array.from({ length: 5 }, (_, k): PathCommand[] => [["M", pcx - 5.5, pcy - 4 + (k + 1) * 1.8], ["L", pcx + 5.5, pcy - 4 + (k + 1) * 1.8]]).flat(), { stroke: "rgba(150,140,120,0.5)", weight: 0.2 }),
     [[-2.6, -1.4], [2.4, 1.8]].map(([dx, dy], k) => [
       v.circle(pcx + (dx ?? 0), pcy + (dy ?? 0), 1.3, { fill: k ? "#2b2d3a" : "#5bc0eb", stroke: LINE, weight: 0.3 }),
       chair(pcx + (dx ?? 0) - 2, pcy + (dy ?? 0), ["#fff6c8", "#5bc0eb"][k] ?? "#fff"), chair(pcx + (dx ?? 0) + 2, pcy + (dy ?? 0), ["#5bc0eb", "#fff6c8"][k] ?? "#fff"), chair(pcx + (dx ?? 0), pcy + (dy ?? 0) - 2, ["#e8e2d0", "#e63946"][k] ?? "#fff"),
@@ -1125,7 +1125,7 @@ function muralHouse(v: View, b: Bld): Drawing {
     v.rect(x1 + 0.2, fy + 0.8, 1.3, 2.6, { fill: "#ff3d8f", stroke: LINE, weight: 0.3 }),
     v.polygon([[x1 - 0.4, fy + 1], [x1 + 0.85, fy - 0.6], [x1 + 2.1, fy + 1]], { fill: "#3a3d45", stroke: LINE, weight: 0.3 }),
     // a picket fence along the patio's west and north edges
-    v.path([["move", pcx - 5.5, pcy + 5], ["line", pcx - 5.5, pcy - 4], ["line", pcx + 1, pcy - 4]], { stroke: "#efe9dc", weight: 0.45 }),
+    v.path([["M", pcx - 5.5, pcy + 5], ["L", pcx - 5.5, pcy - 4], ["L", pcx + 1, pcy - 4]], { stroke: "#efe9dc", weight: 0.45 }),
   ];
 }
 
@@ -1136,13 +1136,13 @@ function brickFace(v: View, walls: readonly Vec2[][], h: number, arches: boolean
   for (const w of walls) {
     const [a, c] = [w[0] ?? [0, 0], w[1] ?? [0, 0]];
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    for (let d = 0.9; d < h - 0.2; d += 0.9) mortar.push(["move", a[0], a[1] - d], ["line", c[0], c[1] - d]);
+    for (let d = 0.9; d < h - 0.2; d += 0.9) mortar.push(["M", a[0], a[1] - d], ["L", c[0], c[1] - d]);
     if (!arches || len < 4) continue;
     const n = Math.max(1, Math.floor(len / 3.4));
     for (let k = 0; k < n; k++) {
       const u = (k + 0.5) / n;
       const x = a[0] + (c[0] - a[0]) * u, y = a[1] + (c[1] - a[1]) * u;
-      recess.push(["move", x - 0.8, y - 0.6], ["line", x - 0.8, y - h * 0.72], ["quad", x, y - h * 0.86, x + 0.8, y - h * 0.72], ["line", x + 0.8, y - 0.6], ["close"]);
+      recess.push(["M", x - 0.8, y - 0.6], ["L", x - 0.8, y - h * 0.72], ["Q", x, y - h * 0.86, x + 0.8, y - h * 0.72], ["L", x + 0.8, y - 0.6], ["Z"]);
     }
   }
   return [
@@ -1164,7 +1164,7 @@ function ivy(v: View, b: Bld, walls: readonly Vec2[][]): Drawing {
       for (let d = 0.6; d < top; d += 1.1) {
         const r = 0.55 + hash(b.i * 997 + Math.floor(s * 3), Math.floor(d * 3), 63) * 0.4;
         const lx = x + (hash(b.i * 991 + Math.floor(s * 5), Math.floor(d * 5), 64) - 0.5) * 0.8, ly = y - d;
-        leaves.push(["move", lx + r, ly], ["quad", lx + r, ly - r, lx, ly - r], ["quad", lx - r, ly - r, lx - r, ly], ["quad", lx - r, ly + r, lx, ly + r], ["quad", lx + r, ly + r, lx + r, ly], ["close"]);
+        leaves.push(["M", lx + r, ly], ["Q", lx + r, ly - r, lx, ly - r], ["Q", lx - r, ly - r, lx - r, ly], ["Q", lx - r, ly + r, lx, ly + r], ["Q", lx + r, ly + r, lx + r, ly], ["Z"]);
       }
     }
   }
@@ -1181,7 +1181,7 @@ export function bareTree(v: View, t: { x: number; y: number; r: number; i: numbe
   const fan: PathCommand[] = [];
   for (let j = 0; j < n; j++) {
     const u = j / (n - 1) - 0.5;
-    fan.push(["move", t.x, t.y + 0.4], ["line", cx + u * r * 1.25 + (hash(t.i, j, 21) - 0.5) * r * 0.15, cy - r * 0.72 + Math.abs(u) * r * 0.5]);
+    fan.push(["M", t.x, t.y + 0.4], ["L", cx + u * r * 1.25 + (hash(t.i, j, 21) - 0.5) * r * 0.15, cy - r * 0.72 + Math.abs(u) * r * 0.5]);
   }
   return [
     shadow,
@@ -1194,14 +1194,14 @@ function flatCurve(cmds: readonly PathCommand[], n: number): Vec2[] {
   const out: Vec2[] = [];
   let p: Vec2 = [0, 0];
   for (const c of cmds) {
-    if (c[0] === "move" || c[0] === "line") { p = [c[1], c[2]]; out.push(p); } else if (c[0] === "bezier") {
+    if (c[0] === "M" || c[0] === "L") { p = [c[1], c[2]]; out.push(p); } else if (c[0] === "C") {
       const [, x1, y1, x2, y2, x3, y3] = c;
       for (let k = 1; k <= n; k++) {
         const u = k / n, w = 1 - u;
         out.push([w * w * w * p[0] + 3 * w * w * u * x1 + 3 * w * u * u * x2 + u * u * u * x3, w * w * w * p[1] + 3 * w * w * u * y1 + 3 * w * u * u * y2 + u * u * u * y3]);
       }
       p = [x3, y3];
-    } else if (c[0] === "quad") {
+    } else if (c[0] === "Q") {
       const [, x1, y1, x2, y2] = c;
       for (let k = 1; k <= n; k++) {
         const u = k / n, w = 1 - u;
@@ -1305,11 +1305,11 @@ export function willow(v: View, t: TreeP, season: Season = SUMMER): Drawing {
     const w = u - 0.5;
     const x0 = cx + w * R * 1.5, y0 = top + R * 0.28 + w * w * R * 1.2 + hash(t.i, k, seed + 1) * 0.8;
     const x1 = x0 + w * R * 0.75, y1 = by - 0.4 - hash(t.i, k, seed + 2) * R * 0.55;
-    return [["move", x0, y0], ["quad", x0 + w * R * 0.85, y0 + 0.4, x1, y1]];
+    return [["M", x0, y0], ["Q", x0 + w * R * 0.85, y0 + 0.4, x1, y1]];
   }).flat();
   return [
     shadow,
-    v.path([["move", bx - 1.1, by + 0.4], ["quad", bx - 0.6, by - 4, bx + 0.3, by - R * 1.1], ["line", bx + 1.5, by - R * 1.1], ["quad", bx + 0.9, by - 4, bx + 1.2, by + 0.4], ["close"]], { fill: "#7a5235", stroke: LINE, weight: 0.5, join: "round" }),
+    v.path([["M", bx - 1.1, by + 0.4], ["Q", bx - 0.6, by - 4, bx + 0.3, by - R * 1.1], ["L", bx + 1.5, by - R * 1.1], ["Q", bx + 0.9, by - 4, bx + 1.2, by + 0.4], ["Z"]], { fill: "#7a5235", stroke: LINE, weight: 0.5, join: "round" }),
     // the strands at the back, the crown, then the strands in front
     v.path(strands(16, 31), { stroke: c2, weight: 0.85, cap: "round" }),
     [[-0.35, 0.1, 0.55, 0.34], [0.25, 0, 0.6, 0.36], [0, -0.12, 0.5, 0.3]].map(([ox, oy, rx, ry]) => v.ellipse(cx + (ox ?? 0) * R, top + R * (0.4 + (oy ?? 0)), R * (rx ?? 0.5), R * (ry ?? 0.3), { fill: c1 })),
@@ -1353,14 +1353,14 @@ function besideGreenway(v: View, b: Bld, d: Drawing): Drawing {
   if (rings.length === 0) return d;
   // the outer box runs clockwise; each trench ring the other way cuts a hole
   const x0 = b.box[0] - 60, y0 = b.box[1] - b.h - 80, x1 = b.box[2] + 60, y1 = b.box[3] + 60;
-  const cmds: PathCommand[] = [["move", x0, y0], ["line", x1, y0], ["line", x1, y1], ["line", x0, y1], ["close"]];
+  const cmds: PathCommand[] = [["M", x0, y0], ["L", x1, y0], ["L", x1, y1], ["L", x0, y1], ["Z"]];
   for (const r0 of rings) {
     // only the part of the trench inside the box, so the clip stays small
     const r = clipToBox(r0, x0, y0, x1, y1);
     if (r.length < 3) continue;
     const ring = area2(r) > 0 ? [...r].reverse() : r;
-    for (const [i, p] of ring.entries()) cmds.push([i === 0 ? "move" : "line", p[0], p[1]]);
-    cmds.push(["close"]);
+    for (const [i, p] of ring.entries()) cmds.push([i === 0 ? "M" : "L", p[0], p[1]]);
+    cmds.push(["Z"]);
   }
   return v.clip(cmds, d);
 }
@@ -1534,7 +1534,7 @@ function lot(v: View, r: Vec2[], seed: number): Drawing {
         const bx = best.a[0] + ux * s + nx * o0;
         const by = best.a[1] + uy * s + ny * o0;
         const dir = side === 0 ? 1 : -1;
-        lines.push(["move", bx, by], ["line", bx + nx * DEPTH * dir, by + ny * DEPTH * dir]);
+        lines.push(["M", bx, by], ["L", bx + nx * DEPTH * dir, by + ny * DEPTH * dir]);
         const hsh = hash(seed, Math.round(s * 10), row * 2 + side);
         if (hsh < 0.35 && s + STALL < best.len - 1) {
           const mx = bx + ux * STALL / 2 + nx * DEPTH * dir * 0.5;
@@ -1571,7 +1571,7 @@ const HOTEL_LOT: Vec2[] = HOTEL_BLD ? [[63, HOTEL_BLD.box[3] + 2], [140.5, HOTEL
 function frontage(v: View): Drawing {
   const plaza: Vec2[] = MGM_BLD ? [[MGM_BLD.box[0] - 5, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] + 5.4], [MGM_BLD.box[0] - 5, MGM_BLD.box[3] + 5.4]] : [];
   const joints: PathCommand[] = [];
-  if (plaza.length === 4) for (let x = plaza[0]![0] + 3; x < plaza[1]![0]; x += 3.2) joints.push(["move", x, plaza[0]![1]], ["line", x, plaza[2]![1]]);
+  if (plaza.length === 4) for (let x = plaza[0]![0] + 3; x < plaza[1]![0]; x += 3.2) joints.push(["M", x, plaza[0]![1]], ["L", x, plaza[2]![1]]);
   return [
     HOTEL_LOT.length > 2 && lot(v, HOTEL_LOT, 106),
     plaza.length > 2 && [v.polygon(plaza, { fill: WALK }), v.clip(plaza, v.path(joints, { stroke: "rgba(170,160,140,0.35)", weight: 0.25 }))],
@@ -1602,8 +1602,8 @@ export function sunPuppet(v: View): Drawing {
     v.polygon([[-3, -16], [3, -16], [6.5, 0], [-6.5, 0]], { fill: "#e63946", stroke: LINE, weight: 0.8, join: "round" }),
     v.polygon([[-2.2, -16], [2.2, -16], [4, 0], [-4, 0]], { fill: "#f28f3b" }),
     v.polygon([[-1.2, -16], [1.2, -16], [1.6, 0], [-1.6, 0]], { fill: "#ffd23f" }),
-    v.path([["move", -2.6, -15], ["quad", -7, -18, -9, -23]], { stroke: "#ffd23f", weight: 2.2, cap: "round" }),
-    v.path([["move", 2.6, -15], ["quad", 7, -18, 9, -23]], { stroke: "#ffd23f", weight: 2.2, cap: "round" }),
+    v.path("M-2.6 -15 Q-7 -18 -9 -23", { stroke: "#ffd23f", weight: 2.2, cap: "round" }),
+    v.path("M2.6 -15 Q7 -18 9 -23", { stroke: "#ffd23f", weight: 2.2, cap: "round" }),
     v.circle(-9.3, -24, 1.9, { fill: "#ffd23f", stroke: LINE, weight: 0.6 }),
     v.circle(9.3, -24, 1.9, { fill: "#ffd23f", stroke: LINE, weight: 0.6 }),
     [-3, 0, 3].map((x, k) => v.line(x, -18, x + (k - 1) * 0.6, -12, { stroke: ["#e63946", "#ffd23f", "#f28f3b"][k] ?? "#fff", weight: 0.7 })),
@@ -1620,8 +1620,8 @@ export function moonPuppet(v: View): Drawing {
     v.polygon([[-3, -16], [3, -16], [6.5, 0], [-6.5, 0]], { fill: "#1d6fb8", stroke: LINE, weight: 0.8, join: "round" }),
     v.polygon([[-2, -16], [2, -16], [3.6, 0], [-3.6, 0]], { fill: "#2ec4b6" }),
     v.polygon([[-0.8, -16], [0.8, -16], [1.2, 0], [-1.2, 0]], { fill: "#7b61c9" }),
-    v.path([["move", -2.6, -15], ["quad", -7, -15.5, -10.5, -14]], { stroke: "#2ec4b6", weight: 2.2, cap: "round" }),
-    v.path([["move", 2.6, -15], ["quad", 7, -15.5, 10.5, -14]], { stroke: "#2ec4b6", weight: 2.2, cap: "round" }),
+    v.path("M-2.6 -15 Q-7 -15.5 -10.5 -14", { stroke: "#2ec4b6", weight: 2.2, cap: "round" }),
+    v.path("M2.6 -15 Q7 -15.5 10.5 -14", { stroke: "#2ec4b6", weight: 2.2, cap: "round" }),
     v.circle(-10.8, -14, 1.7, { fill: "#2e86de", stroke: LINE, weight: 0.6 }),
     v.circle(10.8, -14, 1.7, { fill: "#2e86de", stroke: LINE, weight: 0.6 }),
     v.circle(0, -23.5, 7.4, { fill: "#e9f1ff", stroke: LINE, weight: 0.8 }),
@@ -1701,7 +1701,7 @@ export function furniture(v: View): Drawing {
         v.roundRect(x - 9, y - 2.2, 18, 4.4, 0.8, { fill: "#e4e2dc", stroke: LINE, weight: 0.5 }),
         v.rect(x - 9, y + 1.4, 18, 0.8, { fill: "#f2c230" }),
         v.rect(x - 6, y - 7.2, 9, 5.4, { fill: "rgba(190,225,240,0.55)", stroke: "#6b7380", weight: 0.4 }),
-        v.path([["move", x - 7, y - 7.4], ["quad", x - 1.5, y - 10.6, x + 4, y - 7.4], ["line", x + 4, y - 6.6], ["quad", x - 1.5, y - 9.6, x - 7, y - 6.6], ["close"]], { fill: "#b9bec6", stroke: LINE, weight: 0.45 }),
+        v.path([["M", x - 7, y - 7.4], ["Q", x - 1.5, y - 10.6, x + 4, y - 7.4], ["L", x + 4, y - 6.6], ["Q", x - 1.5, y - 9.6, x - 7, y - 6.6], ["Z"]], { fill: "#b9bec6", stroke: LINE, weight: 0.45 }),
         v.rect(x - 5.2, y - 6.2, 7.4, 0.8, { fill: MT_BLUE }), v.rect(x - 5.2, y - 5.4, 7.4, 0.5, { fill: "#f2c230" }),
         v.rect(x + 5.6, y - 12, 1.8, 11, { fill: MT_BLUE, stroke: LINE, weight: 0.4 }),
         tMark(x + 6.5, y - 12.4, 1.7),

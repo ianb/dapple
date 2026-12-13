@@ -70,10 +70,10 @@ function filledPixels(...args: [path: readonly PathCommand[], size: [number, num
   const ctx = canvas.getContext("2d");
   const p = new Path2D();
   for (const c of path) {
-    if (c[0] === "move") p.moveTo(c[1], c[2]);
-    else if (c[0] === "line") p.lineTo(c[1], c[2]);
-    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-    else if (c[0] === "close") p.closePath();
+    if (c[0] === "M") p.moveTo(c[1], c[2]);
+    else if (c[0] === "L") p.lineTo(c[1], c[2]);
+    else if (c[0] === "C") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Z") p.closePath();
   }
   ctx.fillStyle = "#000";
   ctx.fill(p, "nonzero");
@@ -228,10 +228,10 @@ test("a one-pixel hole stays in the outline", async () => {
   const ctx = canvas.getContext("2d");
   const p = new Path2D();
   for (const c of path) {
-    if (c[0] === "move") p.moveTo(c[1], c[2]);
-    else if (c[0] === "line") p.lineTo(c[1], c[2]);
-    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-    else if (c[0] === "close") p.closePath();
+    if (c[0] === "M") p.moveTo(c[1], c[2]);
+    else if (c[0] === "L") p.lineTo(c[1], c[2]);
+    else if (c[0] === "C") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Z") p.closePath();
   }
   ctx.fill(p, "nonzero");
   assert.equal(ctx.getImageData(20, 20, 1, 1).data[3], 0, "the hole is empty");
@@ -301,10 +301,10 @@ function outlineAlphas(...args: [path: readonly PathCommand[], size: [number, nu
   const ctx = new Canvas(w, h).getContext("2d");
   const p = new Path2D();
   for (const c of path) {
-    if (c[0] === "move") p.moveTo(c[1], c[2]);
-    else if (c[0] === "line") p.lineTo(c[1], c[2]);
-    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
-    else if (c[0] === "close") p.closePath();
+    if (c[0] === "M") p.moveTo(c[1], c[2]);
+    else if (c[0] === "L") p.lineTo(c[1], c[2]);
+    else if (c[0] === "C") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Z") p.closePath();
   }
   ctx.fill(p, "nonzero");
   return (x, y) => ctx.getImageData(x, y, 1, 1).data[3] ?? 0;

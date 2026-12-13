@@ -30,9 +30,10 @@ Each scope takes its children as its last argument and returns one node.
   union of an array of them.
 - `v.paper(settings, children)` sets the paper grain for the brushes and
   effects in its children (see [brush-gestures.md](brush-gestures.md)).
-- `v.clip(shape, children)`: `shape` is a `ClipShape`, either a polygon as
-  `Vec2` points (`[[x, y], …]`) or `path` commands (`[["move", x, y],
-  ["line", x, y], …, ["close"]]`), or an array of these for their union.
+- `v.clip(shape, children)` and `v.group({ clip: shape }, children)` take
+  one `ClipShape` or an array of them for their union. Each shape can be a
+  polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
+  (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
   `v.curvePath(points, closed?)` gives a smooth outline as path commands.
 
 Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflection out with a gradient.

@@ -213,11 +213,11 @@ function door(v: View, x: number, y: number, w: number, color: string): Drawing 
   return [
     v.path(
       [
-        ["move", x, STREET],
-        ["line", x, y + w / 2],
-        ["quad", x + w / 2, y - 6, x + w, y + w / 2],
-        ["line", x + w, STREET],
-        ["close"],
+        ["M", x, STREET],
+        ["L", x, y + w / 2],
+        ["Q", x + w / 2, y - 6, x + w, y + w / 2],
+        ["L", x + w, STREET],
+        ["Z"],
       ],
       inked(color, 2.4),
     ),
@@ -550,11 +550,11 @@ function jokes(v: View): Drawing {
   return [
     v.path(
       [
-        ["move", 140, STREET],
-        ["line", 140, 532],
-        ["quad", 147, 522, 154, 532],
-        ["line", 154, STREET],
-        ["close"],
+        ["M", 140, STREET],
+        ["L", 140, 532],
+        ["Q", 147, 522, 154, 532],
+        ["L", 154, STREET],
+        ["Z"],
       ],
       { fill: "#2a1f1c" },
     ),
@@ -569,14 +569,14 @@ function jokes(v: View): Drawing {
     label(v, "sock", 574, 482, 7),
     v.path(
       [
-        ["move", 884, 336],
-        ["line", 884, 322],
-        ["line", 892, 322],
-        ["line", 892, 332],
-        ["line", 900, 336],
-        ["line", 898, 342],
-        ["line", 884, 342],
-        ["close"],
+        ["M", 884, 336],
+        ["L", 884, 322],
+        ["L", 892, 322],
+        ["L", 892, 332],
+        ["L", 900, 336],
+        ["L", 898, 342],
+        ["L", 884, 342],
+        ["Z"],
       ],
       inked("#d8443a", 1.2),
     ),

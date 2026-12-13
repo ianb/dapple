@@ -15,7 +15,7 @@ export function drawFocused(v: View): Drawing {
   drawn.push(v.rect(20, 20, 30, 15, { stroke: "#000", weight: 3, brush: "pencil", gesture: { wobble: 0 } }));
   drawn.push(v.polygon([[60, 20], [60, 20], [90, 22], [80, 40], [80, 40], [80, 40]], { stroke: "#000", weight: 2, brush: "chalk" }));
   drawn.push(v.polygon([[100, 20], [130, 25], [115, 45], [100, 20]], { stroke: "#000", weight: 2, brush: "ink", gesture: { wobble: 1.5 } }));
-  drawn.push(v.path([["move", 140, 20], ["line", 150, 30], ["line", 150, 30], ["line", 170, 20]], { stroke: "#000", weight: 2, brush: "ink" }));
+  drawn.push(v.path([["M", 140, 20], ["L", 150, 30], ["L", 150, 30], ["L", 170, 20]], { stroke: "#000", weight: 2, brush: "ink" }));
   // Pencil at weight 1 steps 0.3: 2.85 long gives 11 samples by the loop, 10 by ceil(total / step − 0.5) + 1.
   // (A translation leaves brush space alone; 12.85 − 10 would not be 2.85.)
   drawn.push(v.at({ translate: [10, 60] }, v.line(0, 0, 2.85, 0, { stroke: "#000", weight: 1, brush: "pencil", gesture: { wobble: 0 } })));
@@ -29,7 +29,7 @@ export function drawFocused(v: View): Drawing {
     v.ellipse(0, 10, 12, 5, { stroke: "#000", weight: 1.5, brush: "airbrush" }),
   ]));
   // A sample exactly at a corner (1.8 = 6 × 0.3 on the CPU; f32 arithmetic lands past the f32 corner): it takes the incoming segment's normal.
-  drawn.push(v.at({ translate: [150, 60] }, v.path([["move", 0, 0], ["line", 1.8, 0], ["line", 1.8, 3]], { stroke: "#000", weight: 1, brush: "pencil", gesture: { wobble: 1, seed: 42 } })));
+  drawn.push(v.at({ translate: [150, 60] }, v.path([["M", 0, 0], ["L", 1.8, 0], ["L", 1.8, 3]], { stroke: "#000", weight: 1, brush: "pencil", gesture: { wobble: 1, seed: 42 } })));
   // No points: no samples, beside the others in one batch.
   drawn.push(v.polygon([], { stroke: "#000", weight: 1, brush: "pencil" }));
   // A closed dot with wobble: one sample, its wobble read at 0.

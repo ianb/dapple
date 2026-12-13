@@ -26,16 +26,16 @@ function faces(v: View): Drawing {
       [-20, 20].map(dx => [
         v.ellipse(dx, -2, 15, 14, { fill: gold, ...outline }),
         v.circle(dx + (i ? -3 : 3), -1, 8, { fill: ink }), v.circle(dx + (i ? -5 : 1), -4, 3, { fill: paper }),
-        v.path([["move", dx - 13, -17], ["quad", dx, -27, dx + 13, -17]], line(paper, 3)),
+        v.path([["M", dx - 13, -17], ["Q", dx, -27, dx + 13, -17]], line(paper, 3)),
         v.circle(dx * 2, 10, 5, { fill: i ? rose : paper }),
       ]),
-      v.path([["move", -9, 16], ["quad", 0, i ? 9 : 26, 9, 16]], line(ink, 4)),
+      v.path([["M", -9, 16], ["Q", 0, i ? 9 : 26, 9, 16]], line(ink, 4)),
       [-1, 1].map(d => star(v, d * 46, -5, 7, paper)),
     ])),
     v.circle(150, 9, 12, { fill: ink }), v.circle(154, 4, 4, { fill: paper }),
     series(7, i => v.at({ translate: [22.5 + i * 40.5, 109] }, [
-      [-7, 0, 7].map((x, j) => v.path([["move", x, 0], ["bezier", x + 9, 13, x - 12, 17, x + 1, 25 + (i + j) % 3 * 4]], line(palette[i % 5]!, 3.5))),
-      v.path([["move", -16, 2], ["bezier", -16, -24, 16, -24, 16, 2], ["quad", 10, 8, 5, 2], ["quad", 0, 8, -5, 2], ["quad", -10, 8, -16, 2], ["close"]], { fill: palette[i % 5]!, ...outline }),
+      [-7, 0, 7].map((x, j) => v.path([["M", x, 0], ["C", x + 9, 13, x - 12, 17, x + 1, 25 + (i + j) % 3 * 4]], line(palette[i % 5]!, 3.5))),
+      v.path("M-16 2 C-16 -24 16 -24 16 2 Q10 8 5 2 Q0 8 -5 2 Q-10 8 -16 2 Z", { fill: palette[i % 5]!, ...outline }),
       [-5, 5].map(dx => v.circle(dx, -5, 2, { fill: ink })),
     ])),
     v.line(308, 45, 367, 45, line(gold, 5)),
@@ -53,19 +53,19 @@ function pond(v: View): Drawing {
     v.polygon(shore, { fill: dusk }),
     series(14, j => series(9, k => {
       const x = 19 + 34 * k + (j % 2) * 17, y = 165 + 29 * j;
-      return v.path([["move", x - 17, y], ["quad", x, y + 21, x + 17, y]], line(j < 8 ? "#305179" : "#227882", 2.5));
+      return v.path([["M", x - 17, y], ["Q", x, y + 21, x + 17, y]], line(j < 8 ? "#305179" : "#227882", 2.5));
     })),
     v.circle(177, 269, 70, { fill: "#f58f59" }), v.circle(177, 265, 63, { fill: gold }),
     series(4, i => v.line(102 + i * 6, 287 + i * 12, 254 - i * 6, 287 + i * 12, line(dusk, 4 + i))),
     [0, 1].map(i => v.line(148 + i * 16, 372, 143 + i * 16, 457, line(gold, 4))),
     // One wading egret with a tucked neck and a pair of windblown plumes.
-    v.path([["move", 54, 407], ["quad", 76, 337, 133, 349], ["bezier", 175, 357, 103, 311, 124, 263],
-    ["quad", 132, 238, 156, 248], ["quad", 177, 251, 177, 268], ["quad", 164, 279, 148, 271],
-    ["bezier", 124, 298, 210, 329, 191, 373], ["quad", 177, 408, 99, 393], ["line", 54, 407], ["close"]], { fill: paper, ...outline }),
-    v.path([["move", 168, 259], ["line", 232, 278], ["line", 169, 272], ["close"]], { fill: "#fa8e3b", ...outline }),
+    v.path([["M", 54, 407], ["Q", 76, 337, 133, 349], ["C", 175, 357, 103, 311, 124, 263],
+    ["Q", 132, 238, 156, 248], ["Q", 177, 251, 177, 268], ["Q", 164, 279, 148, 271],
+    ["C", 124, 298, 210, 329, 191, 373], ["Q", 177, 408, 99, 393], ["L", 54, 407], ["Z"]], { fill: paper, ...outline }),
+    v.path("M168 259 L232 278 L169 272 Z", { fill: "#fa8e3b", ...outline }),
     v.circle(154, 259, 7, { fill: gold }), v.circle(155, 259, 4, { fill: ink }),
-    [0, 1].map(i => v.path([["move", 145, 249], ["quad", 116, 239, 88 - i * 12, 275 + i * 16]], line(paper, 4))),
-    series(4, i => v.path([["move", 149 - i * 6, 354 + i * 6], ["quad", 117, 345 + i * 9, 75 + i * 5, 390 + i]], line("#72bec5", 4))),
+    [0, 1].map(i => v.path([["M", 145, 249], ["Q", 116, 239, 88 - i * 12, 275 + i * 16]], line(paper, 4))),
+    series(4, i => v.path([["M", 149 - i * 6, 354 + i * 6], ["Q", 117, 345 + i * 9, 75 + i * 5, 390 + i]], line("#72bec5", 4))),
     series(4, i => v.ellipse(160, 457 + i * 10, 34 + i * 11, 4, { stroke: i % 2 ? sky : jade, weight: 2.5 })),
     [42, 57, 74, 199, 211, 226].map((x, i) => v.at({ translate: [x, 540], rotate: i < 3 ? -.1 : .13 }, [
       v.line(0, 0, 0, -79 + i % 3 * 15, line(jade, 4)),
@@ -113,7 +113,7 @@ function courtyard(v: View): Drawing {
     series(15, k => v.polygon([[-258, 211 - k * 26], [-258, 194 - k * 26], [-250, 187 - k * 26], [-242, 194 - k * 26], [-242, 211 - k * 26]], { fill: paper, ...outline })),
     pot(v, -145, 151, 1.15), pot(v, 164, -100, .84),
     [-234, 175].map(x => v.line(x, -260, x, -171, line(ink, 6))),
-    v.path([["move", -234, -260], ["quad", -30, -133, 175, -260]], line(ink, 4)),
+    v.path("M-234 -260 Q-30 -133 175 -260", line(ink, 4)),
     series(13, k => {
       const t = (k + .5) / 13, x = -234 + 408 * t + t * t, y = -260 + 254 * t * (1 - t);
       return [v.line(x, y, x, y + 9, line(ink, 4)), v.circle(x, y + 15, 8, { fill: palette[k % 5]!, ...outline }), v.circle(x - 2, y + 13, 2, { fill: "#fff" })];
@@ -125,7 +125,7 @@ function coffee(v: View, x: number, y: number, col: string): Drawing {
     v.circle(2, 4, 17, { fill: ink }), v.circle(0, 0, 17, { fill: col, ...outline }),
     v.circle(12, 0, 6, { stroke: paper, weight: 4 }), v.circle(0, 0, 12, { fill: paper }),
     v.circle(0, 0, 9, { fill: "#994830" }),
-    v.path([["move", 0, 6], ["bezier", -14, -7, -1, -7, 0, -2], ["bezier", 3, -9, 12, -4, 0, 6]], { fill: paper }),
+    v.path("M0 6 C-14 -7 -1 -7 0 -2 C3 -9 12 -4 0 6", { fill: paper }),
   ]);
 }
 function paintBreak(v: View): Drawing {

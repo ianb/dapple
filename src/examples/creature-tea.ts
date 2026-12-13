@@ -70,7 +70,7 @@ function walker(v: View, w: Walk, i: number, t: number): Drawing {
     const target: Vec2 = [hip[0] + f.x * dir, p[1] - 3 - f.lift * 6];
     const { joint, end } = twoBone(hip, target, { upper: 14, lower: 14, bend: dir > 0 ? -1 : 1 });
     return [
-      v.path([["move", hip[0], hip[1]], ["line", joint[0], joint[1]], ["line", end[0], end[1]]], { stroke: shade, weight: 4.5, cap: "round", join: "round" }),
+      v.path([["M", hip[0], hip[1]], ["L", joint[0], joint[1]], ["L", end[0], end[1]]], { stroke: shade, weight: 4.5, cap: "round", join: "round" }),
       v.ellipse(end[0] + 3 * dir, end[1] + 1.5, 5, 2.4, { fill: "#2a2b40" }),
     ];
   };
@@ -78,14 +78,14 @@ function walker(v: View, w: Walk, i: number, t: number): Drawing {
     const a = Math.PI / 2 - s * 0.6 * dir;
     const elbow: Vec2 = [shoulder[0] + Math.cos(a) * 10, shoulder[1] + Math.sin(a) * 10];
     const hand: Vec2 = [elbow[0] + Math.cos(a - 0.4 * dir) * 9, elbow[1] + Math.sin(a - 0.4 * dir) * 9];
-    return [v.path([["move", shoulder[0], shoulder[1]], ["line", elbow[0], elbow[1]], ["line", hand[0], hand[1]]], { stroke: shade, weight: 3.5, cap: "round", join: "round" }), v.circle(hand[0], hand[1], 2.2, { fill: "#f2d3b0" })];
+    return [v.path([["M", shoulder[0], shoulder[1]], ["L", elbow[0], elbow[1]], ["L", hand[0], hand[1]]], { stroke: shade, weight: 3.5, cap: "round", join: "round" }), v.circle(hand[0], hand[1], 2.2, { fill: "#f2d3b0" })];
   };
   const coat = COATS[i] ?? "#888";
   return [
     v.ellipse(p[0], p[1] + 1, 13, 3, { fill: "rgba(0,0,0,0.15)" }),
     leg(1, "#4a4552"),
     arm(g.arms[1], "#8a5a4a"),
-    v.path([["move", hip[0] - 7, hip[1] + 2], ["line", shoulder[0] - 7, shoulder[1]], ["line", shoulder[0] + 7, shoulder[1]], ["line", hip[0] + 7, hip[1] + 2], ["close"]], { fill: coat }),
+    v.path([["M", hip[0] - 7, hip[1] + 2], ["L", shoulder[0] - 7, shoulder[1]], ["L", shoulder[0] + 7, shoulder[1]], ["L", hip[0] + 7, hip[1] + 2], ["Z"]], { fill: coat }),
     leg(0, "#3a3542"),
     arm(g.arms[0], "#a86a5a"),
     face(v, { x: shoulder[0] + dir, y: shoulder[1] - 11, t, seed: 10 + i, dir }),

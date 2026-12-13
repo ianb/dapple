@@ -61,7 +61,7 @@ function viewCell(v: View, c: Cell): Drawing {
     return v.roundRect(x, y, w, h, c.radii, c.dash === undefined ? { fill: "#000" } : { stroke: "#000", weight: 2, dash: c.dash });
   }
   const style: Style = { stroke: "#000", weight: c.weight ?? 4, cap: "butt", join: "miter", ...(c.dash === undefined ? {} : { dash: c.dash, dashOffset: c.dashOffset ?? 0 }), ...(c.miterLimit === undefined ? {} : { miterLimit: c.miterLimit }) };
-  return c.closed ? v.polygon(c.points, style) : v.path(c.points.map(([x, y], i) => [i === 0 ? "move" : "line", x, y] as const), style);
+  return c.closed ? v.polygon(c.points, style) : v.path(c.points.map(([x, y], i) => [i === 0 ? "M" : "L", x, y] as const), style);
 }
 
 function canvasCell(ctx: SKRSContext2D, c: Cell): void {
@@ -126,7 +126,7 @@ test("a change of miterLimit or dashOffset alone draws again: the stroke cache k
   const handle = needGpu(t);
   if (handle === undefined) return;
   const one = { width: CELL, height: CELL };
-  const draw = (style: Style) => (v: View): Drawing => v.path([["move", 5, 40 - half], ["line", 50, 40], ["line", 5, 40 + half]], { stroke: "#000", weight: 4, ...style });
+  const draw = (style: Style) => (v: View): Drawing => v.path([["M", 5, 40 - half], ["L", 50, 40], ["L", 5, 40 + half]], { stroke: "#000", weight: 4, ...style });
   const fresh = async (style: Style): Promise<Uint8Array> => {
     const r = new GpuRenderer(handle);
     try {

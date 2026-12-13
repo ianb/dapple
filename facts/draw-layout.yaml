@@ -50,9 +50,10 @@
   evidence: ["seen: stage A music box 2, stage C music box 1 and 2 searched src for ClipShape after reading Scopes", "audit: src/core/paint.ts:363 ClipShape = readonly Vec2[] | readonly PathCommand[]; src/core/tea.ts:282", "seen: stage D music box 2 and E music box 2 searched src for ClipShape after opening draw-layout.md; C music box 3 searched src for it; D music box 1 rewrote its first clip shape argument"]
   source: new
   text: |
-    - `v.clip(shape, children)`: `shape` is a `ClipShape`, either a polygon as
-      `Vec2` points (`[[x, y], …]`) or `path` commands (`[["move", x, y],
-      ["line", x, y], …, ["close"]]`), or an array of these for their union.
+    - `v.clip(shape, children)` and `v.group({ clip: shape }, children)` take
+      one `ClipShape` or an array of them for their union. Each shape can be a
+      polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
+      (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
       `v.curvePath(points, closed?)` gives a smooth outline as path commands.
 
 - id: scopes-effects

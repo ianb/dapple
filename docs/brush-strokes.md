@@ -174,7 +174,7 @@ point first, with `opacityByPressure` and a pressure that rises to the head:
 ```ts
 const [first, ...rest] = model.history; // oldest first
 first !== undefined && rest.length > 0 &&
-  v.path([["move", ...first], ...rest.map(([x, y]) => ["line", x, y] as const)], {
+  v.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
     stroke: "#ffb040", weight: 4,
     brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
     gesture: { pressure: [[0, 0], [1, 1]] },

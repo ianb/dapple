@@ -101,9 +101,9 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
   switch (kind) {
     case "narwhal": return [
       rider(v, -1.6, -1.2, 1), rider(v, 0.6, -1.2, 2),
-      v.path([["move", -4.6, -1.6], ["quad", -4, -4.6, 0, -4.4], ["quad", 3.8, -4.2, 4.4, -1.6], ["quad", 0, 0.2, -4.6, -1.6], ["close"]], { fill: "#7d93b0", stroke: LINE, weight: 0.35 }),
-      v.path([["move", -3.6, -1.4], ["quad", 0, -0.2, 3.6, -1.6]], { stroke: "#e9eef5", weight: 0.7 }),
-      v.path([["move", -4.6, -2.2], ["line", -6.2, -3.6], ["line", -6, -1.2], ["close"]], { fill: "#7d93b0", stroke: LINE, weight: 0.3 }),
+      v.path("M-4.6 -1.6 Q-4 -4.6 0 -4.4 Q3.8 -4.2 4.4 -1.6 Q0 0.2 -4.6 -1.6 Z", { fill: "#7d93b0", stroke: LINE, weight: 0.35 }),
+      v.path("M-3.6 -1.4 Q0 -0.2 3.6 -1.6", { stroke: "#e9eef5", weight: 0.7 }),
+      v.path("M-4.6 -2.2 L-6.2 -3.6 L-6 -1.2 Z", { fill: "#7d93b0", stroke: LINE, weight: 0.3 }),
       v.line(4.2, -3.2, 8.2, -4.4, { stroke: "#f4ecd6", weight: 0.6, cap: "round" }),
       v.circle(2.8, -3, 0.3, { fill: LINE }),
     ];
@@ -159,7 +159,7 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
         ]),
         v.ellipse(3.2, -1.8, 2, 1.4, { fill: "#3fb27f", stroke: LINE, weight: 0.35 }),
         v.circle(3.8, -2.4, 0.3, { fill: LINE }),
-        v.path([["move", 5.1, -1.6], ["line", 6.4, -1.5], ["line", 6.8, -1.9], ["move", 6.4, -1.5], ["line", 6.8, -1.1]], { stroke: "#e63946", weight: 0.25 }),
+        v.path("M5.1 -1.6 L6.4 -1.5 L6.8 -1.9 M6.4 -1.5 L6.8 -1.1", { stroke: "#e63946", weight: 0.25 }),
       ];
     }
     case "ball": return [
@@ -173,7 +173,7 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
     // Note: /_content/map/notes/Art_Sled_Rally.doc.card
     case "deicer": return [
       // a giant jug of de-icer on a ski, its label "DE-ICER / ICE OUT" over a little loon
-      v.path([["move", -4.6, -0.3], ["line", 3.8, -0.3], ["quad", 5, -0.3, 5, -1.5]], { stroke: "#5d6478", weight: 0.5, cap: "round" }),
+      v.path("M-4.6 -0.3 L3.8 -0.3 Q5 -0.3 5 -1.5", { stroke: "#5d6478", weight: 0.5, cap: "round" }),
       [-2.4, 2.4].map((x) => v.line(x, -0.3, x, -1.2, { stroke: "#5d6478", weight: 0.4 })),
       v.polygon([[-3.8, -10], [-1.7, -12.2], [1.7, -12.2], [3.8, -10]], { fill: "#a9dcef", stroke: LINE, weight: 0.3, join: "round" }),
       v.rect(-1.3, -13.5, 2.6, 1.4, { fill: "#f4f7fb", stroke: LINE, weight: 0.25 }),
@@ -195,8 +195,8 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
       return [
         rider(v, -4.2, -0.6, 7, 0.6),
         ice.map((ch, k) => v.at({ translate: [-10 + k * 2.2, -0.9 - (k % 2) * 0.3], rotate: (k - 1) * 0.25 + (f ? 0.06 : -0.06) }, word(v, ch, 0, 0, 2, "#bfe4f6", flip, "#4f86b5"))),
-        v.path([["move", 0.5, -0.4], ["quad", -4.6, -4.4, -4.1, -7.8], ["quad", -3.5, -10.8, -0.8, -10.4], ["quad", 0.2, -10.2, 0.5, -8.8], ["quad", 0.8, -10.2, 1.8, -10.4], ["quad", 4.5, -10.8, 5.1, -7.8], ["quad", 5.6, -4.4, 0.5, -0.4], ["close"]], { fill: "#f48fb1", stroke: LINE, weight: 0.35, join: "round" }),
-        v.path([["move", -3.1, -4.3], ["line", 4.1, -4.3], ["quad", 2.6, -2, 0.5, -0.4], ["quad", -1.6, -2, -3.1, -4.3], ["close"]], { fill: "#cfe8f7", stroke: LINE, weight: 0.25, join: "round" }),
+        v.path("M0.5 -0.4 Q-4.6 -4.4 -4.1 -7.8 Q-3.5 -10.8 -0.8 -10.4 Q0.2 -10.2 0.5 -8.8 Q0.8 -10.2 1.8 -10.4 Q4.5 -10.8 5.1 -7.8 Q5.6 -4.4 0.5 -0.4 Z", { fill: "#f48fb1", stroke: LINE, weight: 0.35, join: "round" }),
+        v.path("M-3.1 -4.3 L4.1 -4.3 Q2.6 -2 0.5 -0.4 Q-1.6 -2 -3.1 -4.3 Z", { fill: "#cfe8f7", stroke: LINE, weight: 0.25, join: "round" }),
         word(v, "LOVE", 0.5, -7.2, 2.2, "#2b2140", flip),
         word(v, "MELTS", 0.5, -3.2, 1, "#2b2140", flip),
       ];
@@ -209,7 +209,7 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
       v.roundRect(-8.4, -12.4, 7.4, 4.2, 0.4, { fill: "#ffffff", stroke: LINE, weight: 0.3 }),
       word(v, "ICE OUT", -4.7, -11, 1.6, "#c8102e", flip),
       word(v, "MSP", -4.7, -9.2, 1.2, "#2b2140", flip),
-      v.path([["move", -5, -0.2], ["line", 3.6, -0.2], ["quad", 5, -0.2, 5, -1.6]], { stroke: "#a50d24", weight: 0.6, cap: "round" }),
+      v.path("M-5 -0.2 L3.6 -0.2 Q5 -0.2 5 -1.6", { stroke: "#a50d24", weight: 0.6, cap: "round" }),
       v.rect(-5, -1.4, 8.6, 1.2, { fill: "#e63946", stroke: LINE, weight: 0.25 }),
       v.polygon([[-2.4, -5.2], [-4, -7.6], [-1.8, -6.8]], { fill: "#fbf7ee", stroke: LINE, weight: 0.3, join: "round" }),
       v.ellipse(0.6, -4.2, 3.4, 2.6, { fill: "#fbf7ee", stroke: LINE, weight: 0.35 }),
@@ -219,7 +219,7 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
       v.ellipse(4.6, -6.4, 0.35, 0.6, { fill: "#e63946" }),
       v.polygon([[4.8, -7.9], [6.1, -7.5], [4.8, -7.1]], { fill: "#f6a531", stroke: LINE, weight: 0.15 }),
       v.circle(3.9, -8, 0.25, { fill: LINE }),
-      v.path([["move", 2.4, -6.6], ["quad", 2.8, -5.2, 3.8, -5.3]], { stroke: LINE, weight: 0.15 }),
+      v.path("M2.4 -6.6 Q2.8 -5.2 3.8 -5.3", { stroke: LINE, weight: 0.15 }),
       v.roundRect(3.7, -5.7, 1.7, 0.8, 0.35, { fill: "#f6a531", stroke: LINE, weight: 0.2 }),
       loud && [-0.5, 0, 0.5].map((a) => { const r0 = 0.6, r1 = 1.5 + f * 0.6; return v.line(5.6 + Math.cos(a) * r0, -5.3 + Math.sin(a) * r0, 5.6 + Math.cos(a) * r1, -5.3 + Math.sin(a) * r1, { stroke: "#f6a531", weight: 0.3, cap: "round" }); }),
     ];

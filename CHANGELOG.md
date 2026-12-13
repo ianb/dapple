@@ -5,6 +5,32 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **SVG path strings.** `v.path("M10 20 C30 0 50 0 70 20 Z", style)`,
+  `v.clip`, a group's `clip` and `inPath` read SVG path data, arcs included.
+  **Breaking** for computed paths. The five `PathCommand` tags are now
+  `M`, `L`, `Q`, `C`, `Z` in place of `move`, `line`, `quad`, `bezier`,
+  `close`. Regenerate old `cli partmap` data. SVG keeps path coordinates
+  at full precision for deep zoom.
+- **`@ianb/dapple/regions`.** Declare bounded drawings in paint order.
+  `regions` draws those in view and adds detail by on-screen width, with
+  an optional fade. Testing checks the bounds (docs/regions.md).
+- **Large pictures on the GPU.** Only visible runs compile and draw.
+  The placement cache reuses a layer while its transform and visible
+  area stay fixed.
+- **Live SVG** keeps placed pictures' `<use>` elements across layer splits.
+  Above 70,000 definition elements it drops the least recently used first,
+  keeping everything the frame or a live `<use>` needs.
+- **Errors at the sketch call.** Shapes, clips and text options are checked
+  there. Negative corner radii are refused. Picture keys starting with
+  `regions:` or `detail:` are reserved, and two region layers cannot
+  declare the same key in one recorder.
+- **SVG drawing rules on both renderers.** Gradient offsets clamp and
+  never decrease. Empty gradients paint nothing and coincident endpoints
+  or a zero outer radius give the last color. Zero-length strokes show
+  round and square caps. Negative-size rounded boxes mirror their corners.
+- **Internal renames.** `core/region-layer.ts` is now `core/regions.ts`,
+  the point tests moved to `core/point-tests.ts`, and `StillLayers` in
+  `gpu/mesh-still.ts` became `PlacementCache` in `gpu/placement-cache.ts`.
 - **Stills, the per-frame tile limit and the square-tile recipe are gone.**
   `v.still`, `export const stills` and the backdrop example are removed;
   draw a backdrop as an ordinary picture, and group a big drawing's subjects

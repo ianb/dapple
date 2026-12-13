@@ -166,9 +166,9 @@ function shopfront(v: View, b: Building): Drawing {
 function scallops(x: number, y: number, w: number, d: number): PathCommand[] {
   const n = Math.max(3, Math.round(w / 14));
   const step = w / n;
-  const cmds: PathCommand[] = [["move", x, y]];
-  for (let i = 0; i < n; i++) cmds.push(["quad", x + (i + 0.5) * step, y + d * 2, x + (i + 1) * step, y]);
-  cmds.push(["line", x, y]);
+  const cmds: PathCommand[] = [["M", x, y]];
+  for (let i = 0; i < n; i++) cmds.push(["Q", x + (i + 0.5) * step, y + d * 2, x + (i + 1) * step, y]);
+  cmds.push(["L", x, y]);
   return cmds;
 }
 
@@ -194,7 +194,7 @@ function hall(v: View, b: Building): Drawing {
       const a = (i / 12) * Math.PI * 2;
       return v.line(CLOCK[0] + Math.cos(a) * (CLOCK_R - 4), CLOCK[1] + Math.sin(a) * (CLOCK_R - 4), CLOCK[0] + Math.cos(a) * (CLOCK_R - 1), CLOCK[1] + Math.sin(a) * (CLOCK_R - 1), { stroke: ok(INK), weight: 1 });
     }),
-    v.path([["move", tx + 18, top + 4], ["line", tx + 18, top - 26], ["quad", CLOCK[0], top - 52, tx + tw - 18, top - 26], ["line", tx + tw - 18, top + 4], ["close"]], { fill: ok([0.2, 0.04, 250]) }),
+    v.path([["M", tx + 18, top + 4], ["L", tx + 18, top - 26], ["Q", CLOCK[0], top - 52, tx + tw - 18, top - 26], ["L", tx + tw - 18, top + 4], ["Z"]], { fill: ok([0.2, 0.04, 250]) }),
     // A flag on the hall.
     v.line(b.x + b.w - 26, top - 6, b.x + b.w - 26, top - 46, { stroke: ok(INK), weight: 1.4 }),
   ];
@@ -248,7 +248,7 @@ function building(v: View, b: Building): Drawing {
           b.kind === "house" || b.kind === "balcony"
             ? [
                 v.rect(b.x + b.w / 2 - 14, BASE - 52, 28, 52, { fill: lit(v, b.x + b.w / 2 - 14, b.x + b.w / 2 + 14, b.trim), stroke: ok(INK, 0.6), weight: 0.8 }),
-                v.path([["move", b.x + b.w / 2 - 14, BASE - 52], ["quad", b.x + b.w / 2, BASE - 66, b.x + b.w / 2 + 14, BASE - 52]], { stroke: ok(INK, 0.6), weight: 0.8, fill: ok(shift(b.wall, 0.06)) }),
+                v.path([["M", b.x + b.w / 2 - 14, BASE - 52], ["Q", b.x + b.w / 2, BASE - 66, b.x + b.w / 2 + 14, BASE - 52]], { stroke: ok(INK, 0.6), weight: 0.8, fill: ok(shift(b.wall, 0.06)) }),
                 windowAt(v, b, b.x + 16, BASE - 52, b.x + 3),
                 b.w > 120 && windowAt(v, b, b.x + b.w - 38, BASE - 52, b.x + 4),
               ]
@@ -434,7 +434,7 @@ export function fountain(v: View, frame: number): Drawing {
       const dx = (1 - drop) ** 2 * rx + 2 * (1 - drop) * drop * ctrl[0] + drop ** 2 * lx;
       const dy = (1 - drop) ** 2 * ry + 2 * (1 - drop) * drop * ctrl[1] + drop ** 2 * ly;
       return [
-        v.path([["move", rx, ry], ["quad", ctrl[0], ctrl[1], lx, ly]], { stroke: ok([0.96, 0.03, 210], 0.28), weight: 1.1, cap: "round" }),
+        v.path([["M", rx, ry], ["Q", ctrl[0], ctrl[1], lx, ly]], { stroke: ok([0.96, 0.03, 210], 0.28), weight: 1.1, cap: "round" }),
         v.circle(dx, dy, 0.9, { fill: ok([0.99, 0.02, 210], 0.7) }),
         v.ellipse(lx, ly + 1, 3 + Math.sin(frame / 7 + i) * 0.8, 1.2, { fill: ok([0.97, 0.03, 210], 0.45) }),
       ];
@@ -644,7 +644,7 @@ function stallExtras(v: View, s: Stall, a: { half: number; topY: number; roofY: 
     case "sausage":
       return [
         // Hams hang in a row; a chopping block.
-        [0, 1, 2, 3].map((k) => hanging(k, (x, y) => v.path([["move", x - 3, y - 4], ["quad", x - 6, y + 5, x, y + 8], ["quad", x + 6, y + 5, x + 3, y - 4], ["close"]], { fill: v.linearGradient(x - 5, 0, x + 5, 0, [[0, ok([0.62, 0.14, 35])], [1, ok([0.45, 0.12, 30])]]), stroke: ok(INK, 0.5), weight: 0.5 }), 1)),
+        [0, 1, 2, 3].map((k) => hanging(k, (x, y) => v.path([["M", x - 3, y - 4], ["Q", x - 6, y + 5, x, y + 8], ["Q", x + 6, y + 5, x + 3, y - 4], ["Z"]], { fill: v.linearGradient(x - 5, 0, x + 5, 0, [[0, ok([0.62, 0.14, 35])], [1, ok([0.45, 0.12, 30])]]), stroke: ok(INK, 0.5), weight: 0.5 }), 1)),
         v.ellipse(s.x - half + 22, topY - 24, 10, 4, { fill: ok([0.7, 0.08, 70]), stroke: ok(INK, 0.5), weight: 0.6 }),
         v.line(s.x - half + 20, topY - 26, s.x - half + 28, topY - 32, { stroke: ok([0.7, 0.02, 250]), weight: 1.8 }),
         board(s.x + half + 22, s.y + 6, ["BANGERS", "PIES", "HAM"]),
@@ -656,12 +656,12 @@ function stallExtras(v: View, s: Stall, a: { half: number; topY: number; roofY: 
           const x = s.x - half + 14 + k * ((s.w - 28) / 3);
           return [
             v.line(x, roofY + 6, x, roofY + 14, { stroke: ok([0.5, 0.06, 70]), weight: 0.8 }),
-            v.path([["move", x - 8, roofY + 14], ["quad", x, roofY + 26, x + 8, roofY + 14], ["close"]], { fill: ok([0.55, 0.08, 60]), stroke: ok(INK, 0.5), weight: 0.5 }),
+            v.path([["M", x - 8, roofY + 14], ["Q", x, roofY + 26, x + 8, roofY + 14], ["Z"]], { fill: ok([0.55, 0.08, 60]), stroke: ok(INK, 0.5), weight: 0.5 }),
             Array.from({ length: 7 }, (_, i) => v.circle(x - 7 + i * 2.3, roofY + 13 - (i % 2) * 2, 2, { fill: ok(shift([0.72, 0.2, 340], 0, 0, i * 50)) })),
             Array.from({ length: 3 }, (_, i) => v.curve([[x - 5 + i * 5, roofY + 18], [x - 6 + i * 5, roofY + 26], [x - 4 + i * 5, roofY + 32]], false, { stroke: ok([0.5, 0.12, 140]), weight: 0.9 })),
           ];
         }),
-        v.path([["move", s.x - half - 30, s.y - 2], ["line", s.x - half - 18, s.y - 2], ["line", s.x - half - 19, s.y - 14], ["line", s.x - half - 29, s.y - 14], ["close"]], { fill: lit(v, s.x - half - 30, s.x - half - 18, [0.6, 0.12, 150]), stroke: ok(INK, 0.5), weight: 0.6 }),
+        v.path([["M", s.x - half - 30, s.y - 2], ["L", s.x - half - 18, s.y - 2], ["L", s.x - half - 19, s.y - 14], ["L", s.x - half - 29, s.y - 14], ["Z"]], { fill: lit(v, s.x - half - 30, s.x - half - 18, [0.6, 0.12, 150]), stroke: ok(INK, 0.5), weight: 0.6 }),
         v.line(s.x - half - 19, s.y - 10, s.x - half - 10, s.y - 18, { stroke: ok([0.6, 0.12, 150]), weight: 1.6 }),
       ];
   }

@@ -121,7 +121,7 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
     const y = box.y + (h - side) / 2;
     return [
       v.roundRect(x + 0.5, y + 0.5, side - 1, side - 1, 3, FIELD),
-      model.value && v.path([["move", x + side * 0.22, y + side * 0.52], ["line", x + side * 0.42, y + side * 0.72], ["line", x + side * 0.78, y + side * 0.28]], MARK),
+      model.value && v.path([["M", x + side * 0.22, y + side * 0.52], ["L", x + side * 0.42, y + side * 0.72], ["L", x + side * 0.78, y + side * 0.28]], MARK),
     ];
   }
   if (model.kind === "number" && model.control === "slider") return drawSlider(v, { box, model, h, size });

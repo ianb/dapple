@@ -16,7 +16,7 @@ const garden = regions({ key: "garden" }, [
   {
     key: "leaf", box: { x: -230, y: -160, w: 460, h: 320 },
     draw: (v) => [
-      v.path([["move", -210, 100], ["quad", -130, -145, 210, -100], ["quad", 120, 145, -210, 100]], { fill: "#61aa72" }),
+      v.path("M-210 100 Q-130 -145 210 -100 Q120 145 -210 100", { fill: "#61aa72" }),
       v.line(-210, 100, 210, -100, { stroke: "#abd574", weight: 4 }),
       [-120, -60, 0, 60, 120].map((x) => [-1, 1].map((s) => {
         const length = 60 - Math.abs(x) / 5;

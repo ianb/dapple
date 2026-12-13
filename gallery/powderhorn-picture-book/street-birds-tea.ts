@@ -324,13 +324,13 @@ function waterPose(v: View, sp: WaterSp, f: number, pose: number): Drawing {
     case "heron": return v.at({ scale: [f, 1] }, [
       v.line(-0.3, 0, -0.3, -3, { stroke: "#6b6b70", weight: 0.4 }), v.line(0.4, 0, 0.4, -3, { stroke: "#6b6b70", weight: 0.4 }),
       v.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, weight: 0.35 }),
-      v.path([["move", 0.6, -5.6], ["quad", 1.8, -7, 0.8, -8.4]], { stroke: "#7d8fa6", weight: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, weight: 0.3 }),
+      v.path("M0.6 -5.6 Q1.8 -7 0.8 -8.4", { stroke: "#7d8fa6", weight: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, weight: 0.3 }),
       v.line(1.4, -8.6, 3.2, -8.3, { stroke: "#f2b134", weight: 0.4 }),
     ]);
     case "egret": return v.at({ scale: [f, 1] }, [
       v.line(-0.3, 0, -0.3 + (pose ? 0.4 : 0), -3, { stroke: "#1e1e1e", weight: 0.4 }), v.line(0.4, 0, 0.4, -3, { stroke: "#1e1e1e", weight: 0.4 }),
       v.ellipse(0, -4.1, 1.5, 2, { fill: "#ffffff", stroke: LINE, weight: 0.35 }),
-      v.path([["move", 0.6, -5.5], ["quad", 1.6, -7, 0.7, -8.3]], { stroke: "#ffffff", weight: 0.8 }), v.circle(0.8, -8.5, 0.65, { fill: "#ffffff", stroke: LINE, weight: 0.3 }),
+      v.path("M0.6 -5.5 Q1.6 -7 0.7 -8.3", { stroke: "#ffffff", weight: 0.8 }), v.circle(0.8, -8.5, 0.65, { fill: "#ffffff", stroke: LINE, weight: 0.3 }),
       v.line(1.3, -8.5, 3.1, -8.2, { stroke: "#f2c230", weight: 0.45 }),
     ]);
     case "merganser": return v.at({ scale: [f, 1] }, [
@@ -356,7 +356,7 @@ function waterPose(v: View, sp: WaterSp, f: number, pose: number): Drawing {
 function landPose(v: View, sp: LandSp, f: number, pose: number): Drawing {
   switch (sp) {
     case "kingfisher": return v.at({ scale: [f, 1] }, pose >= 2 ? [
-      v.path([["move", -0.6, -1.2], ["quad", -1.6, pose === 2 ? -4 : 1.6, -2.8, pose === 2 ? -3.6 : 1.2], ["line", 0.4, -1]], { fill: "#3f6fa3", stroke: LINE, weight: 0.3 }),
+      v.path([["M", -0.6, -1.2], ["Q", -1.6, pose === 2 ? -4 : 1.6, -2.8, pose === 2 ? -3.6 : 1.2], ["L", 0.4, -1]], { fill: "#3f6fa3", stroke: LINE, weight: 0.3 }),
       v.ellipse(0, -1, 2, 0.9, { fill: "#4a7fb5", stroke: LINE, weight: 0.3 }), v.ellipse(0.4, -0.6, 1.1, 0.4, { fill: "#ffffff" }),
       v.circle(2, -1.3, 0.95, { fill: "#4a7fb5", stroke: LINE, weight: 0.3 }), v.polygon([[2.7, -1.5], [4.4, -1.2], [2.7, -1]], { fill: "#2a2a2a" }),
     ] : [
@@ -396,13 +396,13 @@ function landPose(v: View, sp: LandSp, f: number, pose: number): Drawing {
     // A red-tail seen from above, head up the sprite (-y): brown wings
     // with darker tips, a pale body, and only the fanned tail brick-red.
     case "hawk": return [
-      v.path([["move", -7, -1 + pose], ["quad", -3, -3, 0, -0.4], ["quad", 3, -3, 7, -1 + pose], ["quad", 3, 0.5, 0, 1.2], ["quad", -3, 0.5, -7, -1 + pose]], { fill: "#7a5434", stroke: LINE, weight: 0.4 }),
-      [-1, 1].map((sd) => v.path([["move", sd * 7, -1 + pose], ["line", sd * 5.4, -1.6 + pose * 0.6], ["line", sd * 5.6, -0.3 + pose * 0.6], ["close"]], { fill: "#4a3220" })),
-      v.path([["move", -1.1, 1.6], ["line", 1.1, 1.6], ["line", 1.7, 4.2], ["quad", 0, 4.8, -1.7, 4.2], ["close"]], { fill: "#b5532c", stroke: LINE, weight: 0.3 }),
+      v.path([["M", -7, -1 + pose], ["Q", -3, -3, 0, -0.4], ["Q", 3, -3, 7, -1 + pose], ["Q", 3, 0.5, 0, 1.2], ["Q", -3, 0.5, -7, -1 + pose]], { fill: "#7a5434", stroke: LINE, weight: 0.4 }),
+      [-1, 1].map((sd) => v.path([["M", sd * 7, -1 + pose], ["L", sd * 5.4, -1.6 + pose * 0.6], ["L", sd * 5.6, -0.3 + pose * 0.6], ["Z"]], { fill: "#4a3220" })),
+      v.path("M-1.1 1.6 L1.1 1.6 L1.7 4.2 Q0 4.8 -1.7 4.2 Z", { fill: "#b5532c", stroke: LINE, weight: 0.3 }),
       v.ellipse(0, 0.4, 1.15, 2, { fill: "#e9dcc5", stroke: "rgba(58,43,63,0.5)", weight: 0.25 }),
       v.circle(0, -1.7, 0.95, { fill: "#5e3f26" }), v.polygon([[-0.3, -2.5], [0.3, -2.5], [0, -3.1]], { fill: "#e0b040" }),
     ];
-    case "crow": return [v.path([["move", -3.4, -0.4 + pose * 0.8], ["quad", -1.5, -1.6, 0, 0], ["quad", 1.5, -1.6, 3.4, -0.4 + pose * 0.8], ["quad", 0, 1, -3.4, -0.4 + pose * 0.8]], { fill: "#1e1e1e" }), v.circle(0, -0.6, 0.7, { fill: "#1e1e1e" })];
+    case "crow": return [v.path([["M", -3.4, -0.4 + pose * 0.8], ["Q", -1.5, -1.6, 0, 0], ["Q", 1.5, -1.6, 3.4, -0.4 + pose * 0.8], ["Q", 0, 1, -3.4, -0.4 + pose * 0.8]], { fill: "#1e1e1e" }), v.circle(0, -0.6, 0.7, { fill: "#1e1e1e" })];
   }
 }
 function birdPic(v: View, sp: Who, flip: boolean, pose: number, air = false): Picture {
@@ -567,7 +567,7 @@ export function island(v: View, season: Season = SUMMER): Drawing {
       v.circle(c.p[0] - c.r * 0.35, c.p[1] - 1.5 - c.r * 0.35, c.r * 0.25, { fill: "rgba(255,255,255,0.45)" }),
     ]),
     birdHere("cormorant", season) && perch.map((c) => v.at({ translate: [c.p[0], c.p[1] - c.r - 1.5] }, [
-      v.path([["move", -3, -1.5], ["line", 0, 0], ["line", 3, -1.5], ["line", 2.6, 0.2], ["line", -2.6, 0.2], ["close"]], { fill: "#2b2d3a" }),
+      v.path("M-3 -1.5 L0 0 L3 -1.5 L2.6 0.2 L-2.6 0.2 Z", { fill: "#2b2d3a" }),
       v.circle(0, -0.8, 0.6, { fill: "#2b2d3a" }),
     ])),
     // Note: /_content/map/notes/Trees.doc.card
@@ -575,7 +575,7 @@ export function island(v: View, season: Season = SUMMER): Drawing {
     birdHere("heron", season) && v.at({ translate: [edge[0] + 1, edge[1] + 1] }, [
       v.line(0, 0, 0, -3, { stroke: "#6b6b70", weight: 0.4 }),
       v.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, weight: 0.35 }),
-      v.path([["move", 0.6, -5.6], ["quad", 1.8, -7, 0.8, -8.4]], { stroke: "#7d8fa6", weight: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, weight: 0.3 }),
+      v.path("M0.6 -5.6 Q1.8 -7 0.8 -8.4", { stroke: "#7d8fa6", weight: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, weight: 0.3 }),
     ]),
   ];
 }
@@ -600,11 +600,11 @@ export function reeds(v: View, season: Season = SUMMER): Drawing {
       const p: Vec2 = [base[0] + (hash(k, 22) - 0.5) * 1.2, base[1] + d];
       if (!onWater(p)) continue;
       const h = 3 + hash(k, 23) * 3;
-      (hash(k, 25) < 0.5 ? dark : light).push(["move", p[0], p[1]], ["line", p[0] + (hash(k, 24) - 0.5) * 1.4, p[1] - h]);
+      (hash(k, 25) < 0.5 ? dark : light).push(["M", p[0], p[1]], ["L", p[0] + (hash(k, 24) - 0.5) * 1.4, p[1] - h]);
       if (hash(k, 26) < 0.3) {
         const cx = p[0] + (hash(k, 24) - 0.5) * 1.2;
         const cy = p[1] - h + 0.6;
-        tails.push(["move", cx, cy - 1.1], ["quad", cx + 0.6, cy, cx, cy + 1.1], ["quad", cx - 0.6, cy, cx, cy - 1.1], ["close"]);
+        tails.push(["M", cx, cy - 1.1], ["Q", cx + 0.6, cy, cx, cy + 1.1], ["Q", cx - 0.6, cy, cx, cy - 1.1], ["Z"]);
       }
     }
   }

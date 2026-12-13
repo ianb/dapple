@@ -6,7 +6,7 @@ import { inCircle, inEllipse, inPath, inPolygon, inRect, inRoundRect, onStroke, 
 
 const square = (...[x, y, s, clockwise]: [number, number, number, boolean]): PathCommand[] => {
   const corners: [number, number][] = clockwise ? [[x, y], [x + s, y], [x + s, y + s], [x, y + s]] : [[x, y], [x, y + s], [x + s, y + s], [x + s, y]];
-  return [["move", ...corners[0] ?? [0, 0]], ...corners.slice(1).map(([px, py]): PathCommand => ["line", px, py]), ["close"]];
+  return [["M", ...corners[0] ?? [0, 0]], ...corners.slice(1).map(([px, py]): PathCommand => ["L", px, py]), ["Z"]];
 };
 
 test("inPath: an inner square drawn the other way round is a hole; drawn the same way it is filled", () => {

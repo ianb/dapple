@@ -69,7 +69,7 @@ const LEAVES: readonly [number, number, number, number][] = [[190, 250, 0.2, 34]
 function plant(v: View, cast: Caster): Drawing {
   const m = { castsShadow: cast(40) };
   return [
-    v.path([["move", 176, 318], ["line", 206, 318], ["line", 210, 284], ["line", 172, 284], ["close"]], { fill: "#7a4a32", material: { bevel: 4, castsShadow: cast(40) } }),
+    v.path("M176 318 L206 318 L210 284 L172 284 Z", { fill: "#7a4a32", material: { bevel: 4, castsShadow: cast(40) } }),
     v.line(190, 286, 190, 196, { stroke: "#2c3a22", weight: 3, material: m }),
     LEAVES.map(([x, y, a, len]) => v.at({ translate: [x, y], rotate: a }, v.ellipse(0, -len / 2, 7, len / 2, { fill: "#3f5a30", material: m }))),
   ];
@@ -98,7 +98,7 @@ function lampTable(v: View, cast: Caster, at: { x: number; flicker: number }): D
     // The lamp itself casts nothing: the light is in front of it, in the room.
     v.rect(x - 3, 226, 6, 32, { fill: "#2b2622", material: { shine: 0.5 } }),
     v.ellipse(x, 256, 13, 4, { fill: "#2b2622", material: { shine: 0.5 } }),
-    v.path([["move", x - 16, 196], ["line", x + 16, 196], ["line", x + 25, 228], ["line", x - 25, 228], ["close"]], { fill: "#f2c47c", material: { emissive: Math.min(1, 0.85 * flicker) } }),
+    v.path([["M", x - 16, 196], ["L", x + 16, 196], ["L", x + 25, 228], ["L", x - 25, 228], ["Z"]], { fill: "#f2c47c", material: { emissive: Math.min(1, 0.85 * flicker) } }),
     v.light({ kind: "point", at: [x, 214], height: 150, color: "#ffc98a", energy: 3 * flicker, reach: 460 }),
   ];
 }

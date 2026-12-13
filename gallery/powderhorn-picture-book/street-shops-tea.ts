@@ -51,7 +51,7 @@ const at = (w: Wall, s: number, z: number): Vec2 => [w.a[0] + w.ux * s, w.a[1] +
 const quad = (w: Wall, s0: number, s1: number, z0: number, z1: number): Vec2[] => [at(w, s0, z0), at(w, s1, z0), at(w, s1, z1), at(w, s0, z1)];
 const quadCmds = (w: Wall, s0: number, s1: number, z0: number, z1: number): PathCommand[] => {
   const q = quad(w, s0, s1, z0, z1);
-  return [["move", q[0]?.[0] ?? 0, q[0]?.[1] ?? 0], ...q.slice(1).map((p): PathCommand => ["line", p[0], p[1]]), ["close"]];
+  return [["M", q[0]?.[0] ?? 0, q[0]?.[1] ?? 0], ...q.slice(1).map((p): PathCommand => ["L", p[0], p[1]]), ["Z"]];
 };
 const lift = (r: readonly Vec2[], z: number): Vec2[] => r.map(([x, y]): Vec2 => [x, y - z]);
 const shadow = (v: View, b: Bld): Drawing => v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" });
@@ -95,8 +95,8 @@ function clinic(v: View, b: Bld): Drawing {
         tiles[k]?.push(...quadCmds(w, s, Math.min(w.len, s + T), z, Math.min(CLINIC_H - 0.5, z + T)));
       }
     }
-    for (let s = 3.2; s < w.len - 1; s += 3.2) panelLines.push(["move", ...at(w, s, 0.2)], ["line", ...at(w, s, CLINIC_TOP)]);
-    panelLines.push(["move", ...at(w, 0, 4.7)], ["line", ...at(w, w.len, 4.7)]);
+    for (let s = 3.2; s < w.len - 1; s += 3.2) panelLines.push(["M", ...at(w, s, 0.2)], ["L", ...at(w, s, CLINIC_TOP)]);
+    panelLines.push(["M", ...at(w, 0, 4.7)], ["L", ...at(w, w.len, 4.7)]);
     // ribbon windows on the two lower floors
     if (w.len > 8) {
       glass.push(...quadCmds(w, 1.2, w.len - 1.2, 1.4, 3.9), ...quadCmds(w, 1.2, w.len - 1.2, 6.0, 8.4));
@@ -166,8 +166,8 @@ function solar(v: View, z: number): Drawing {
   const ys = r.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs) + 0.6, Math.max(...xs) - 0.6, Math.min(...ys) + 0.6, Math.max(...ys) - 0.6];
   const grid: PathCommand[] = [];
-  for (let x = x0 + 1.6; x < x1 - 0.4; x += 1.6) grid.push(["move", x, y0], ["line", x, y1]);
-  for (let y = y0 + (y1 - y0) / 3; y < y1 - 0.4; y += (y1 - y0) / 3) grid.push(["move", x0, y], ["line", x1, y]);
+  for (let x = x0 + 1.6; x < x1 - 0.4; x += 1.6) grid.push(["M", x, y0], ["L", x, y1]);
+  for (let y = y0 + (y1 - y0) / 3; y < y1 - 0.4; y += (y1 - y0) / 3) grid.push(["M", x0, y], ["L", x1, y]);
   return [
     v.rect(x0, y0, x1 - x0, y1 - y0, { fill: "#2c3e6b", stroke: "#1b2540", weight: 0.35 }),
     v.path(grid, { stroke: "rgba(170,195,235,0.7)", weight: 0.15 }),
@@ -188,9 +188,9 @@ function fireArts(v: View, b: Bld): Drawing {
   const wingBox: Vec2[] = west ? [[xb, y0 - 30], [x1 + 3, y0 - 30], [x1 + 3, y1 + 3], [xb, y1 + 3]] : [[x0 - 3, y0 - 30], [xb, y0 - 30], [xb, y1 + 3], [x0 - 3, y1 + 3]];
   // brick coursing
   const brick: PathCommand[] = [];
-  for (let z = 0.9; z < FRONT_H; z += 0.9) brick.push(["move", ...at(main, fs0, z)], ["line", ...at(main, fs1, z)]);
+  for (let z = 0.9; z < FRONT_H; z += 0.9) brick.push(["M", ...at(main, fs0, z)], ["L", ...at(main, fs1, z)]);
   const whiteBrick: PathCommand[] = [];
-  for (let z = 0.8; z < WING_H; z += 0.8) whiteBrick.push(["move", ...at(main, ws0, z)], ["line", ...at(main, ws1, z)]);
+  for (let z = 0.8; z < WING_H; z += 0.8) whiteBrick.push(["M", ...at(main, ws0, z)], ["L", ...at(main, ws1, z)]);
   // the stepped parapet, rising above the front's roof
   const fm = (fs0 + fs1) / 2;
   const steps: [number, number][] = [[fs0, FRONT_H + 0.8], [fs0 + 3, FRONT_H + 0.8], [fs0 + 3, FRONT_H + 2], [fm - 2.4, FRONT_H + 2], [fm - 2.4, FRONT_H + 3.4], [fm + 2.4, FRONT_H + 3.4], [fm + 2.4, FRONT_H + 2], [fs1 - 3, FRONT_H + 2], [fs1 - 3, FRONT_H + 0.8], [fs1, FRONT_H + 0.8]];
@@ -240,7 +240,7 @@ function fireArts(v: View, b: Bld): Drawing {
     ]),
     v.path(brick, { stroke: "#704634", weight: 0.25 }),
     v.polygon(parapet, { fill: "#5a3628", stroke: INK, weight: 0.6, join: "round" }),
-    v.path(steps.map(([s, z], k): PathCommand => (k === 0 ? ["move", ...at(main, s, z - 0.45)] : ["line", ...at(main, s, z - 0.45)])), { stroke: "#d8b27a", weight: 0.35 }),
+    v.path(steps.map(([s, z], k): PathCommand => (k === 0 ? ["M", ...at(main, s, z - 0.45)] : ["L", ...at(main, s, z - 0.45)])), { stroke: "#d8b27a", weight: 0.35 }),
     [fs0 + 1.5, fm, fs1 - 1.5].map((s) => {
       const [dx, dy] = at(main, s, FRONT_H + (s === fm ? 2.4 : 1.2) - 0.2);
       return v.polygon([[dx, dy - 0.5], [dx + 0.5, dy], [dx, dy + 0.5], [dx - 0.5, dy]], { fill: "#e9c88f" });
@@ -367,7 +367,7 @@ function ramp(v: View, b: Bld): Drawing {
   const lamps: Drawing[] = [];
   for (const [n, [w, s0, s1, z0, z1]] of slots.entries()) {
     gaps.push(...quadCmds(w, s0, s1, z0, z1));
-    lips.push(["move", ...at(w, s0, z0)], ["line", ...at(w, s1, z0)]);
+    lips.push(["M", ...at(w, s0, z0)], ["L", ...at(w, s1, z0)]);
     // car fronts parked nose-out, sitting on the deck
     for (let s = s0 + 0.3; s + 2.4 < s1; s += 2.8) {
       const hh = hash(b.i, n, Math.round(s * 10));
@@ -380,7 +380,7 @@ function ramp(v: View, b: Bld): Drawing {
       lamps.push(v.circle(p[0], p[1], 0.2, { fill: "#fff6c8" }), v.circle(q[0], q[1], 0.2, { fill: "#fff6c8" }));
     }
   }
-  const stripes: PathCommand[] = ws.flatMap((w) => Array.from({ length: LEVELS }, (_, k): PathCommand[] => [["move", ...at(w, 0, k * L + SLOT0 * 0.45)], ["line", ...at(w, w.len, k * L + SLOT0 * 0.45)]]).flat());
+  const stripes: PathCommand[] = ws.flatMap((w) => Array.from({ length: LEVELS }, (_, k): PathCommand[] => [["M", ...at(w, 0, k * L + SLOT0 * 0.45)], ["L", ...at(w, w.len, k * L + SLOT0 * 0.45)]]).flat());
   const roof = lift(b.ring, RAMP_H);
   const t = rampTower(b);
   return [
@@ -489,7 +489,7 @@ function georgian(v: View, b: Bld): Drawing {
   };
   const fq = (s0: number, s1: number, z0: number, z1: number, f = F): Vec2[] => [fwd(s0, z0, f), fwd(s1, z0, f), fwd(s1, z1, f), fwd(s0, z1, f)];
   const courses: PathCommand[] = [];
-  for (const w of ws) for (let z = 0.8; z < GEO_H - 0.7; z += 0.8) courses.push(["move", ...at(w, 0, z)], ["line", ...at(w, w.len, z)]);
+  for (const w of ws) for (let z = 0.8; z < GEO_H - 0.7; z += 0.8) courses.push(["M", ...at(w, 0, z)], ["L", ...at(w, w.len, z)]);
   const sides = [7, 10.5].flatMap((d) => [m - d, m + d]).filter((s) => s > 1.4 && s < main.len - 1.4);
   const arch = (s: number): Vec2[] => [
     at(main, s - 0.8, 1), at(main, s + 0.8, 1),
@@ -603,7 +603,7 @@ export function shopDecor(v: View, b: Bld): Drawing {
       // warm gold trim along the top of the walls, and a slim minaret with a crescent finial
       const ws = walls(b);
       const gold = "#d9a93a";
-      const trim: PathCommand[] = ws.flatMap((w): PathCommand[] => [["move", ...at(w, 0, b.h - 0.9)], ["line", ...at(w, w.len, b.h - 0.9)]]);
+      const trim: PathCommand[] = ws.flatMap((w): PathCommand[] => [["M", ...at(w, 0, b.h - 0.9)], ["L", ...at(w, w.len, b.h - 0.9)]]);
       const corner = b.ring.reduce((m, p) => (p[0] - p[1] * 0.3 < m[0] - m[1] * 0.3 ? p : m), b.ring[0] ?? [0, 0]);
       const mx = corner[0] + 3;
       const base = corner[1] - b.h;
@@ -693,7 +693,7 @@ function truckBody(v: View, x: number, y: number, look: TruckLook): Drawing {
     v.ellipse(x + 1, y + 0.3, TRUCK_W * 0.6, 1.4, { fill: "rgba(30,40,30,0.3)" }),
     // body, the cab at the west end
     v.roundRect(l + 3.2, top, TRUCK_W - 3.2, TRUCK_H - 0.8, 1.2, { fill: look.body, stroke: INK, weight: 0.6 }),
-    v.path([["move", l + 3.4, y - 0.8], ["line", l, y - 0.8], ["line", l, top + 3.6], ["line", l + 1.2, top + 2], ["line", l + 3.4, top + 2], ["close"]], { fill: look.cab, stroke: INK, weight: 0.6, join: "round" }),
+    v.path([["M", l + 3.4, y - 0.8], ["L", l, y - 0.8], ["L", l, top + 3.6], ["L", l + 1.2, top + 2], ["L", l + 3.4, top + 2], ["Z"]], { fill: look.cab, stroke: INK, weight: 0.6, join: "round" }),
     v.polygon([[l + 0.5, top + 3.6], [l + 1.4, top + 2.5], [l + 2.9, top + 2.5], [l + 2.9, top + 3.8]], { fill: "#cfeefa", stroke: INK, weight: 0.3 }),
     // a magenta stripe and painted stars
     v.rect(l + 3.2, y - 2.6, TRUCK_W - 3.2, 0.9, { fill: look.stripe }),
@@ -706,7 +706,7 @@ function truckBody(v: View, x: number, y: number, look: TruckLook): Drawing {
     v.rect(r - 2.2, top + 1.8, 1.6, 2.4, { fill: "#2b2140", stroke: INK, weight: 0.2 }),
     [0, 1, 2].map((k) => v.line(r - 2, top + 2.3 + k * 0.6, r - 0.8, top + 2.3 + k * 0.6, { stroke: "#ffffff", weight: 0.15 })),
     // string lights along the roof
-    v.path([["move", l + 3.2, top + 0.2], ["line", r, top + 0.2]], { stroke: "#4a3f45", weight: 0.2 }),
+    v.path([["M", l + 3.2, top + 0.2], ["L", r, top + 0.2]], { stroke: "#4a3f45", weight: 0.2 }),
     Array.from({ length: 6 }, (_, k) => v.circle(l + 4 + k * 1.9, top + 0.5, 0.35, { fill: lights[k % lights.length] ?? "#ffd23f" })),
     [l + 2.4, r - 2.6].map((wx) => [v.circle(wx, y - 0.5, 1, { fill: "#2b2b2b", stroke: INK, weight: 0.3 }), v.circle(wx, y - 0.5, 0.4, { fill: "#d8d8d8" })]),
   ];
@@ -809,8 +809,8 @@ export function shopNight(v: View): Drawing {
       glow(v, corner[0], corner[1], 22, "255,80,200", 0.75),
       glow(v, tilesMid[0], tilesMid[1], 30, "150,80,255", 0.55),
       glow(v, can[0], can[1] + 3, 16, "60,235,255", 0.8),
-      v.path([["move", ...at(clw, clw.len - 21, 4.6)], ["line", ...at(clw, clw.len - 8, 4.6)]], { stroke: "rgba(120,245,255,0.95)", weight: 0.6 }),
-      v.path([["move", ...at(clw, 0, CLINIC_H - 0.4)], ["line", ...at(clw, clw.len, CLINIC_H - 0.4)]], { stroke: "rgba(255,110,220,0.9)", weight: 0.5 }),
+      v.path([["M", ...at(clw, clw.len - 21, 4.6)], ["L", ...at(clw, clw.len - 8, 4.6)]], { stroke: "rgba(120,245,255,0.95)", weight: 0.6 }),
+      v.path([["M", ...at(clw, 0, CLINIC_H - 0.4)], ["L", ...at(clw, clw.len, CLINIC_H - 0.4)]], { stroke: "rgba(255,110,220,0.9)", weight: 0.5 }),
     );
   }
   // the ramps' open levels, lit from inside

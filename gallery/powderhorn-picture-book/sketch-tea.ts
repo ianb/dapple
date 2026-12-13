@@ -843,17 +843,17 @@ function tacoRoute(v: View, scale: number): Drawing {
   const side = (p: LmP): number => (p.y < LAKE_Y ? LAKE_Y - 9 : LAKE_Y + 9);
   const cmds: PathCommand[] = [];
   for (const [k, p] of stops.entries()) {
-    if (k === 0) cmds.push(["move", p.x, p.y]);
+    if (k === 0) cmds.push(["M", p.x, p.y]);
     const nx = stops[k + 1];
     if (!nx) continue;
     const sa = side(p);
     const sb = side(nx);
-    cmds.push(["line", p.x, sa]);
+    cmds.push(["L", p.x, sa]);
     if (sa !== sb) {
       const mid = (p.x + nx.x) / 2;
-      cmds.push(["line", mid, sa], ["line", mid, sb]);
+      cmds.push(["L", mid, sa], ["L", mid, sb]);
     }
-    cmds.push(["line", nx.x, sb], ["line", nx.x, nx.y]);
+    cmds.push(["L", nx.x, sb], ["L", nx.x, nx.y]);
   }
   return [
     v.path(cmds, { stroke: "#ffffff", weight: 4.2 * scale, cap: "round", join: "round" }),
@@ -906,7 +906,7 @@ const cw = (r: Vec2[]): Vec2[] => {
   for (const [i, p] of r.entries()) { const q = r[(i + 1) % r.length] ?? p; a += p[0] * q[1] - q[0] * p[1]; }
   return a >= 0 ? r : [...r].reverse();
 };
-const ringCmds = (r: Vec2[]): PathCommand[] => [...cw(r).map((p, i): PathCommand => [i === 0 ? "move" : "line", p[0], p[1]]), ["close"]];
+const ringCmds = (r: Vec2[]): PathCommand[] => [...cw(r).map((p, i): PathCommand => [i === 0 ? "M" : "L", p[0], p[1]]), ["Z"]];
 function bldMask(b: Bld): PathCommand[] {
   const up = b.h + (b.sp !== "" ? 24 : 1.5);
   const out: PathCommand[] = [...ringCmds(b.ring), ...ringCmds(b.ring.map(([x, y]): Vec2 => [x, y - up]))];
@@ -938,7 +938,7 @@ function highlightMask(hl: HL): PathCommand[] {
 function piers(v: View): Drawing {
   return PIERS.map((f) => {
     const pts = Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2));
-    const cmds: PathCommand[] = pts.map((p, i) => [i === 0 ? "move" : "line", p[0], p[1]]);
+    const cmds: PathCommand[] = pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]]);
     return [
       v.path(cmds, { stroke: LINE, weight: 3.6, cap: "butt", join: "miter" }),
       v.path(cmds, { stroke: "#c9a06b", weight: 2.6, cap: "butt", join: "miter" }),

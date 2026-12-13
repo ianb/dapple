@@ -76,9 +76,9 @@ function rings(...[n, a]: [number, { cx: number; cy: number; r: number; dir: 1 |
     const oy = Math.cos(k * 0.7) * 0.41;
     for (let i = 0; i < a.sides; i++) {
       const th = turn + (a.dir * i * 2 * Math.PI) / a.sides;
-      out.push([i === 0 ? "move" : "line", a.cx + ox + a.r * Math.cos(th), a.cy + oy + a.r * Math.sin(th)]);
+      out.push([i === 0 ? "M" : "L", a.cx + ox + a.r * Math.cos(th), a.cy + oy + a.r * Math.sin(th)]);
     }
-    out.push(["close"]);
+    out.push(["Z"]);
   }
   return out;
 }

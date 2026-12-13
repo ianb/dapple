@@ -69,8 +69,8 @@
         then the `View` call's arguments: `inRect(p, x, y, w, h)`,
         `inCircle(p, x, y, r)`, `inEllipse(p, x, y, rx, ry)`,
         `inRoundRect(p, x, y, w, h, radius)` (one radius), `inPolygon(p, points)`,
-        `inPath(p, commands)` (nonzero winding over every subpath, so a subpath
-        drawn the other way round is a hole, as fills are) and
+        `inPath(p, data)` (an SVG path string or path commands, as in `v.path`,
+        with nonzero winding so a reversed inner subpath cuts a hole) and
         `onStroke(p, { points, weight, closed? })` (within `weight / 2`, round
         ends). Rectangles are `Rect`, `{ x, y, w, h }`, as `v.bounds` returns:
         `rectUnion(a, b)`, and `rectOverlap(a, b)`, the overlap or `undefined`

@@ -273,7 +273,7 @@ function water(v: View): Drawing {
     v.roundRect(-1.4, -2.9, 1.2, 1.6, 0.4, { fill: "#46b4ef", stroke: LINE, weight: 0.2 }),
     v.roundRect(0.2, -2.9, 1.2, 1.6, 0.4, { fill: "#46b4ef", stroke: LINE, weight: 0.2 }),
     v.line(2.4, -0.2, 2.4, -4.4, { stroke: "#8a5a35", weight: 0.25 }),
-    v.path([["move", 2.4, -6.3], ["quad", 1.4, -4.9, 2.4, -4.4], ["quad", 3.4, -4.9, 2.4, -6.3], ["close"]], { fill: "#2e86de", stroke: "#ffffff", weight: 0.2 }),
+    v.path("M2.4 -6.3 Q1.4 -4.9 2.4 -4.4 Q3.4 -4.9 2.4 -6.3 Z", { fill: "#2e86de", stroke: "#ffffff", weight: 0.2 }),
   ];
 }
 // A larger canopy with a coloured valance and a sign.

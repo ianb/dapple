@@ -335,7 +335,7 @@ function markers(v: View, m: Model): Drawing {
   const full = (p: Pt, extra: number): boolean => (occ.get(key(p)) ?? 0) + extra > CAP;
   const cross = (p: Pt, r: number): Drawing => {
     const [x, y] = at(p);
-    return v.path([["move", x - r, y - r], ["line", x + r, y + r], ["move", x + r, y - r], ["line", x - r, y + r]], { stroke: "#e23b3b", weight: 2.2, cap: "round" });
+    return v.path([["M", x - r, y - r], ["L", x + r, y + r], ["M", x + r, y - r], ["L", x - r, y + r]], { stroke: "#e23b3b", weight: 2.2, cap: "round" });
   };
   if (a !== null && isStrand(a.mat)) {
     for (const p of reach(a)) {

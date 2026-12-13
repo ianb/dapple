@@ -45,6 +45,28 @@ export async function offscreenShapes(handle: GpuHandle): Promise<void> {
   await assert.rejects(render(handle, { size: { width: 9000, height: 4 }, draw: (v) => v.rect(0, 0, 9000, 4, { fill: "#000" }) }), (e: unknown) => e instanceof GpuRenderError && /the canvas 9000×4 .* larger than this GPU's largest texture/.test(e.message));
 }
 
+export async function svgPaths(handle: GpuHandle): Promise<void> {
+  const size = { width: 100, height: 100 };
+  const ring = "M10 50a1 2 90 0180 0 1 2 90 01-80 0z M40 40v20h20v-20z";
+  // Both arcs must grow to radii 40 horizontally and 20 vertically.
+  for (const draw of [
+    (v: View) => v.path(ring, { fill: "#000" }),
+    (v: View) => v.clip(ring, v.rect(0, 0, 100, 100, { fill: "#000" })),
+    (v: View) => v.group({ clip: [ring, [[0, 0], [3, 0], [0, 3]]] }, v.rect(0, 0, 100, 100, { fill: "#000" })),
+  ]) {
+    const px = await render(handle, { size, draw });
+    for (const p of [[12, 50], [50, 32], [50, 68], [87, 50]] as const) assert.equal(alpha(px, p), 255);
+    for (const p of [[50, 50], [50, 28], [50, 72], [8, 50]] as const) assert.equal(alpha(px, p), 0);
+  }
+  const zoom = await render(handle, { size, draw: (v) => {
+    const pic = v.picture({ key: "disk" }, () => v.path("M.0001 .0005a.0004 .0004 0 01.0008 0 .0004 .0004 0 01-.0008 0z", { fill: "#000" }));
+    return v.at({ scale: 100000 }, v.place(pic, 0, 0));
+  } });
+  assert.equal(alpha(zoom, [50, 50]), 255);
+  assert.equal(alpha(zoom, [50, 11]), 255);
+  assert.equal(alpha(zoom, [50, 8]), 0);
+}
+
 export async function clipUnions(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 90 };
   const clipped = (shapes: readonly (readonly Vec2[] | readonly PathCommand[])[]) => (v: View): Drawing => {
@@ -66,9 +88,9 @@ export async function clipUnions(handle: GpuHandle): Promise<void> {
   const outline = maxDiff(overlap, await render(handle, { size, draw: clipped([ell]) }));
   assert.ok(outline <= 2, `overlapping shapes clip as their outline (largest difference ${outline})`);
   // A path with a hole keeps the hole; another shape in the union fills part of it.
-  const ring: PathCommand[] = [["move", 10, 10], ["line", 110, 10], ["line", 110, 80], ["line", 10, 80], ["close"], ["move", 30, 25], ["line", 30, 65], ["line", 90, 65], ["line", 90, 25], ["close"]];
-  const islands: PathCommand[] = [["move", 0, 0], ["line", 50, 0], ["line", 50, 50], ["line", 0, 50], ["close"],
-    ["move", 60, 10], ["line", 60, 30], ["line", 80, 30], ["line", 80, 10], ["close"]];
+  const ring: PathCommand[] = [["M", 10, 10], ["L", 110, 10], ["L", 110, 80], ["L", 10, 80], ["Z"], ["M", 30, 25], ["L", 30, 65], ["L", 90, 65], ["L", 90, 25], ["Z"]];
+  const islands: PathCommand[] = [["M", 0, 0], ["L", 50, 0], ["L", 50, 50], ["L", 0, 50], ["Z"],
+    ["M", 60, 10], ["L", 60, 30], ["L", 80, 30], ["L", 80, 10], ["Z"]];
   const mixed = await render(handle, { size, draw: clipped([islands, rect(70, 10, 90, 30)]) });
   for (const x of [65, 75, 85]) assert.equal(mixed.data[(20 * size.width + x) * 4], 0, "the opposite winding island and its overlap stay black");
   const holed = await render(handle, { size, draw: clipped([ring, rect(35, 30, 55, 60)]) });

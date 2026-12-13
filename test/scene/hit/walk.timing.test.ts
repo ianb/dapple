@@ -27,9 +27,9 @@ function big(v: View): Drawing {
         case 2:
           return v.text("ab", { x, y: -4 }, { size: 8, name });
         case 3:
-          return v.path([["move", x, -4], ["line", x + 4, 4], ["line", x + 8, -4]], { stroke: "#000", weight: 2, name });
+          return v.path([["M", x, -4], ["L", x + 4, 4], ["L", x + 8, -4]], { stroke: "#000", weight: 2, name });
         default:
-          return v.path([["move", x, 0], ["bezier", x + 2, -6, x + 6, 6, x + 8, 0]], { fill: "#888", name });
+          return v.path([["M", x, 0], ["C", x + 2, -6, x + 6, 6, x + 8, 0]], { fill: "#888", name });
       }
     })),
   );
@@ -62,7 +62,7 @@ async function record(draw: (v: View) => Drawing, size?: { width: number; height
 
 // The hit grid (`hitGrid`, `--hits`) on one frame: a regression guard on large and awkward scenes, not a budget
 // promise. In this file, so its work does not run beside the timing above.
-const wiggle: PathCommand[] = Array.from({ length: 600 }, (_, i): PathCommand => [i === 0 ? "move" : "line", 20 + i * 0.5, 200 + 80 * Math.sin(i / 9)]);
+const wiggle: PathCommand[] = Array.from({ length: 600 }, (_, i): PathCommand => [i === 0 ? "M" : "L", 20 + i * 0.5, 200 + 80 * Math.sin(i / 9)]);
 const blob = Array.from({ length: 600 }, (_, i): [number, number] => [320 + (300 + 8 * Math.sin(i / 3)) * Math.cos((i / 600) * 2 * Math.PI), 210 + (200 + 8 * Math.sin(i / 3)) * Math.sin((i / 600) * 2 * Math.PI)]);
 const TIMED: Record<string, (v: View) => Drawing> = {
   "the 2,000-node timing scene": big,

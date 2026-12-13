@@ -117,15 +117,15 @@ function put(x: number): void {
 /** A path command's name as a number, or -1 for a name outside the layout. */
 function commandCode(name: unknown): number {
   switch (name) {
-    case "move":
+    case "M":
       return 1;
-    case "line":
+    case "L":
       return 2;
-    case "quad":
+    case "Q":
       return 3;
-    case "bezier":
+    case "C":
       return 4;
-    case "close":
+    case "Z":
       return 5;
     default:
       return -1;

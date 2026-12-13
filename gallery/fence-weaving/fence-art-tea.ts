@@ -66,10 +66,10 @@ function runs(): Run[] {
       out.push({
         front: Q.v[0] > P.v[0],
         cmds: [
-          ["move", tipP[0], tipP[1]],
-          ["bezier", tipP[0], tipP[1] + TAN, aP[0] - u[0], aP[1] - u[1], aP[0], aP[1]],
-          ["line", aQ[0], aQ[1]],
-          ["bezier", aQ[0] + u[0], aQ[1] + u[1], tipQ[0], tipQ[1] - TAN, tipQ[0], tipQ[1]],
+          ["M", tipP[0], tipP[1]],
+          ["C", tipP[0], tipP[1] + TAN, aP[0] - u[0], aP[1] - u[1], aP[0], aP[1]],
+          ["L", aQ[0], aQ[1]],
+          ["C", aQ[0] + u[0], aQ[1] + u[1], tipQ[0], tipQ[1] - TAN, tipQ[0], tipQ[1]],
         ],
         mid: [aP, aQ],
       });
@@ -80,7 +80,7 @@ function runs(): Run[] {
 const RUNS = runs();
 const part = (r: Run, t0: number, t1: number, dx = 0, dy = 0): PathCommand[] => {
   const [a, b] = r.mid;
-  return [["move", a[0] + (b[0] - a[0]) * t0 + dx, a[1] + (b[1] - a[1]) * t0 + dy], ["line", a[0] + (b[0] - a[0]) * t1 + dx, a[1] + (b[1] - a[1]) * t1 + dy]];
+  return [["M", a[0] + (b[0] - a[0]) * t0 + dx, a[1] + (b[1] - a[1]) * t0 + dy], ["L", a[0] + (b[0] - a[0]) * t1 + dx, a[1] + (b[1] - a[1]) * t1 + dy]];
 };
 const allCmds = (front: boolean | null): PathCommand[] => RUNS.filter((r) => front === null || r.front === front).flatMap((r) => r.cmds);
 
@@ -91,7 +91,7 @@ function railArt(v: View): Drawing {
     v.rect(0, y, W, 16, { fill: v.linearGradient(0, y, 0, y + 16, [[0, "#6d757c"], [0.25, "#eef2f4"], [0.45, "#b9c1c7"], [1, "#545b62"]]) }),
     ...Array.from({ length: 12 }, (_, n) => {
       const x = 40 + n * 80;
-      return v.path([["move", x - 3, y + 2], ["line", x + 3, y + 14], ["move", x + 3, y + 2], ["line", x - 3, y + 14]], { stroke: "#7d868d", weight: 1.6, cap: "round" });
+      return v.path([["M", x - 3, y + 2], ["L", x + 3, y + 14], ["M", x + 3, y + 2], ["L", x - 3, y + 14]], { stroke: "#7d868d", weight: 1.6, cap: "round" });
     }),
   ];
 }
@@ -125,7 +125,7 @@ export function meshArt(v: View): Drawing {
  */
 export function meshShadowArt(v: View): Drawing {
   // Plain zig-zags: blurred, they read the same as the full runs and lower far faster.
-  const all = WIRES.flatMap((bends) => bends.map((b, n): PathCommand => [n === 0 ? "move" : "line", b.v[0] + b.dir * TIP * 0.5, b.v[1]]));
+  const all = WIRES.flatMap((bends) => bends.map((b, n): PathCommand => [n === 0 ? "M" : "L", b.v[0] + b.dir * TIP * 0.5, b.v[1]]));
   return [
     v.group({ effects: { blur: 2.5 } }, v.at({ translate: [-1.5, -1.5] }, v.path(all, { stroke: "rgba(6,8,14,0.4)", weight: 7, cap: "round", join: "round" }))),
     v.group({ effects: { blur: 0.9 } }, v.path(all, { stroke: "rgba(6,8,14,0.78)", weight: 3.4, cap: "round", join: "round" })),
@@ -174,7 +174,7 @@ function groundShadowArt(v: View): Drawing {
       if (a === undefined || b === undefined || a[1] < 30) continue;
       const pa = groundShadow(a);
       const pb = groundShadow(b);
-      cmds.push(["move", pa[0], pa[1]], ["line", pb[0], pb[1]]);
+      cmds.push(["M", pa[0], pa[1]], ["L", pb[0], pb[1]]);
     }
   }
   const top = groundShadow([0, 34])[1];
@@ -207,7 +207,7 @@ export function lotArt(v: View): Drawing {
     v.curve([[180, FENCE_H], [330, 430], [470, 310], [540, HORIZON + 6]], false, { stroke: "rgba(70,55,40,0.3)", weight: 8 }),
     tones.map((tone, n) =>
       v.path(
-        GRAVEL.filter((g) => g.tone === n).flatMap((g): PathCommand[] => [["move", g.x - g.r, g.y], ["line", g.x, g.y - g.r * 0.7], ["line", g.x + g.r, g.y], ["line", g.x, g.y + g.r * 0.6], ["close"]]),
+        GRAVEL.filter((g) => g.tone === n).flatMap((g): PathCommand[] => [["M", g.x - g.r, g.y], ["L", g.x, g.y - g.r * 0.7], ["L", g.x + g.r, g.y], ["L", g.x, g.y + g.r * 0.6], ["Z"]]),
         { fill: tone },
       ),
     ),

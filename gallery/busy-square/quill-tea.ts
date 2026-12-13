@@ -77,7 +77,7 @@ export function quillHead(v: View, expr: Expr, frame: number, look = 1): Drawing
       case "sing":
         return expr === "sing"
           ? v.ellipse(x, y + 0.6, 1.8, 2.2 + Math.sin(frame / 5) * 0.6, { fill: ok([0.45, 0.14, 20]) })
-          : v.path([["move", x - 4, y - 0.6], ["quad", x, y + 5.4, x + 4, y - 0.6], ["close"]], { fill: ok([0.45, 0.14, 20]), stroke: ok(LINE), weight: 0.8 });
+          : v.path([["M", x - 4, y - 0.6], ["Q", x, y + 5.4, x + 4, y - 0.6], ["Z"]], { fill: ok([0.45, 0.14, 20]), stroke: ok(LINE), weight: 0.8 });
       case "smile":
         return v.curve([[x - 3.2, y], [x, y + 2.2], [x + 3.2, y]], false, { stroke: ok(LINE), weight: 1.1, cap: "round" });
       case "flat":
@@ -113,7 +113,7 @@ export function quillHead(v: View, expr: Expr, frame: number, look = 1): Drawing
     // Nose and moustache.
     v.ellipse(ex * 0.9 + 0.6, 3.2, 2.2, 1.9, { fill: ok(shift(skin, -0.04, 0.03, -15)), stroke: ok(LINE, 0.5), weight: 0.6 }),
     mouth(),
-    v.path([["move", ex * 0.8 - 5, 6.2], ["quad", ex * 0.8 - 2.6, 3.6, ex * 0.8, 5.2], ["quad", ex * 0.8 + 2.6, 3.6, ex * 0.8 + 5, 6.2], ["quad", ex * 0.8 + 2.4, 7.2, ex * 0.8, 6], ["quad", ex * 0.8 - 2.4, 7.2, ex * 0.8 - 5, 6.2]], { fill: ok(HAIR), stroke: ok(HAIR_SHADE), weight: 0.6 }),
+    v.path([["M", ex * 0.8 - 5, 6.2], ["Q", ex * 0.8 - 2.6, 3.6, ex * 0.8, 5.2], ["Q", ex * 0.8 + 2.6, 3.6, ex * 0.8 + 5, 6.2], ["Q", ex * 0.8 + 2.4, 7.2, ex * 0.8, 6], ["Q", ex * 0.8 - 2.4, 7.2, ex * 0.8 - 5, 6.2]], { fill: ok(HAIR), stroke: ok(HAIR_SHADE), weight: 0.6 }),
   ];
 }
 
@@ -122,7 +122,7 @@ function held(v: View, h: Holding, frame: number): Drawing {
     case "paper":
       return [v.rect(-2, -9, 16, 18, { fill: ok([0.96, 0.02, 90]), stroke: ok(LINE, 0.7), weight: 0.7 }), [0, 1, 2, 3, 4].map((i) => v.line(0, -6 + i * 3, 12, -6 + i * 3, { stroke: ok(LINE, 0.35), weight: 0.6 }))];
     case "basket":
-      return [v.path([["move", -10, -6], ["line", 10, -6], ["line", 8, 6], ["line", -8, 6], ["close"]], { fill: ok([0.65, 0.1, 70]), stroke: ok(LINE, 0.7), weight: 0.7 }), v.ellipse(-3, -7, 5, 3, { fill: ok([0.95, 0.02, 90]) }), v.ellipse(4, -7, 4, 3, { fill: ok([0.6, 0.13, 250]) })];
+      return [v.path("M-10 -6 L10 -6 L8 6 L-8 6 Z", { fill: ok([0.65, 0.1, 70]), stroke: ok(LINE, 0.7), weight: 0.7 }), v.ellipse(-3, -7, 5, 3, { fill: ok([0.95, 0.02, 90]) }), v.ellipse(4, -7, 4, 3, { fill: ok([0.6, 0.13, 250]) })];
     case "cake":
       return [v.ellipse(0, 4, 11, 3, { fill: "white", stroke: ok(LINE, 0.5), weight: 0.6 }), v.rect(-8, -6, 16, 10, { fill: ok([0.62, 0.1, 55]), stroke: ok(LINE, 0.6), weight: 0.6 }), v.rect(-8, -8, 16, 4, { fill: ok([0.95, 0.05, 350]) }), v.circle(0, -10, 2.4, { fill: ok([0.6, 0.2, 25]) })];
     case "can":
@@ -132,7 +132,7 @@ function held(v: View, h: Holding, frame: number): Drawing {
     case "wrench":
       return [v.line(-2, 6, 6, -6, { stroke: ok([0.55, 0.02, 260]), weight: 2.4, cap: "round" }), v.circle(7, -7, 2.6, { stroke: ok([0.55, 0.02, 260]), weight: 2 })];
     case "phone":
-      return v.path([["move", -2, -10], ["quad", -6, 0, -2, 10], ["line", 1, 8], ["line", 0, -8], ["close"]], { fill: ok([0.3, 0.02, 0]) });
+      return v.path("M-2 -10 Q-6 0 -2 10 L1 8 L0 -8 Z", { fill: ok([0.3, 0.02, 0]) });
     case "toothbrush":
       return [v.line(-4, 0, 6, -3, { stroke: ok([0.6, 0.15, 25]), weight: 1.8, cap: "round" }), v.rect(4, -6, 4, 3, { fill: "white" })];
     case "hammer":
@@ -195,8 +195,8 @@ export function quill(v: View, p: QuillPose): Drawing {
           }),
       arm(-1),
       // Shirt and cardigan: a soft pear.
-      v.path([["move", -10, bodyTop + 4], ["quad", -14, hip + 2, -8, hip + 1], ["line", 8, hip + 1], ["quad", 14, hip + 2, 10, bodyTop + 4], ["quad", 0, bodyTop - 3, -10, bodyTop + 4]], { fill: v.linearGradient(-12, 0, 12, 0, [[0, ok(shift(CARDIGAN, 0.05))], [1, ok(shift(CARDIGAN, -0.08))]]), ...OUT }),
-      v.path([["move", -1, bodyTop + 1], ["line", 5, bodyTop + 1], ["line", 2.4, hip + 1], ["close"]], { fill: ok(SHIRT) }),
+      v.path([["M", -10, bodyTop + 4], ["Q", -14, hip + 2, -8, hip + 1], ["L", 8, hip + 1], ["Q", 14, hip + 2, 10, bodyTop + 4], ["Q", 0, bodyTop - 3, -10, bodyTop + 4]], { fill: v.linearGradient(-12, 0, 12, 0, [[0, ok(shift(CARDIGAN, 0.05))], [1, ok(shift(CARDIGAN, -0.08))]]), ...OUT }),
+      v.path([["M", -1, bodyTop + 1], ["L", 5, bodyTop + 1], ["L", 2.4, hip + 1], ["Z"]], { fill: ok(SHIRT) }),
       [0, 1, 2].map((i) => v.circle(-0.6, bodyTop + 8 + i * 5.4, 1, { fill: ok([0.45, 0.08, 60]) })),
       // A patch on the elbow side and a pocket with a pencil.
       v.rect(-9, hip - 9, 6, 5, { fill: ok(shift(CARDIGAN, -0.08, 0, -20)), stroke: ok(LINE, 0.4), weight: 0.5 }),
@@ -214,11 +214,11 @@ export function quillAsleep(v: View, at: Vec2, frame: number, scale = 1): Drawin
   return v.at({ translate: at, scale }, [
     v.at({ rotate: -0.25 }, [
       quillHead(v, "sleep", frame, 1),
-      v.path([["move", -12, -6], ["quad", -4, -22, 14, -20], ["quad", 20, -18, 24, -10], ["quad", 8, -14, 10, -6], ["close"]], { fill: ok([0.6, 0.13, 250]), ...OUT }),
+      v.path("M-12 -6 Q-4 -22 14 -20 Q20 -18 24 -10 Q8 -14 10 -6 Z", { fill: ok([0.6, 0.13, 250]), ...OUT }),
       v.circle(25, -9, 3, { fill: ok(HAIR) }),
     ]),
     // The patchwork quilt, rising and falling.
-    v.path([["move", 6, 6], ["quad", 40, -4 - breathe, 90, 2], ["line", 92, 18], ["line", 4, 18], ["close"]], { fill: ok([0.7, 0.12, 20]), ...OUT }),
+    v.path([["M", 6, 6], ["Q", 40, -4 - breathe, 90, 2], ["L", 92, 18], ["L", 4, 18], ["Z"]], { fill: ok([0.7, 0.12, 20]), ...OUT }),
     Array.from({ length: 5 }, (_, i) => v.rect(14 + i * 15, 4 - breathe * 0.5, 10, 10, { fill: ok(([[0.8, 0.1, 90], [0.65, 0.1, 150], [0.75, 0.1, 250], [0.85, 0.08, 40], [0.65, 0.12, 330]] as const)[i] ?? [0.8, 0, 0], 0.75) })),
   ]);
 }

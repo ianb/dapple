@@ -86,7 +86,7 @@ export function blob(v: View, pts: readonly Vec2[], a: { fill: string; light?: s
         const frac = a.shadeSide === "left" ? 1 - (x - x0) / (x1 - x0) : a.shadeSide === "right" ? (x - x0) / (x1 - x0) : 0.6;
         if (frac < 0.55 || hash(Math.round(x), a.seed, 4) > frac) continue;
         const top = a.shadeSide === "bottom" ? y0 + (y1 - y0) * 0.55 : y0;
-        hatch.push(["move", x, y1 + 2], ["line", x + (y1 - top) * 0.55, top]);
+        hatch.push(["M", x, y1 + 2], ["L", x + (y1 - top) * 0.55, top]);
       }
       if (hatch.length > 0) drawn.push(v.path(hatch, { stroke: a.dark, weight: 1, brush: HATCH, gesture: { seed: a.seed, faint: true } }));
     }

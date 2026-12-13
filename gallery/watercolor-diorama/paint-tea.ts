@@ -25,7 +25,7 @@ const BRISTLE = (hueJitter: number, lightJitter: number): BrushPreset => ({ pres
 export function land(v: View, ridge: readonly Vec2[], bottom: number): PathCommand[] {
   const first = ridge[0] ?? [0, 0];
   const last = ridge[ridge.length - 1] ?? [0, 0];
-  return [...v.curvePath(ridge, false), ["line", last[0], bottom], ["line", first[0], bottom], ["close"]];
+  return [...v.curvePath(ridge, false), ["L", last[0], bottom], ["L", first[0], bottom], ["Z"]];
 }
 
 /** A closed polygon with a hand's wobble, as path commands. */
@@ -33,7 +33,7 @@ function poly(points: readonly Vec2[], seed: number, amp = 1.5): PathCommand[] {
   const pts = wobble(points, { seed, amp, step: 8 });
   const [h, ...rest] = pts;
   if (h === undefined) return [];
-  return [["move", h[0], h[1]], ...rest.map((p): PathCommand => ["line", p[0], p[1]]), ["close"]];
+  return [["M", h[0], h[1]], ...rest.map((p): PathCommand => ["L", p[0], p[1]]), ["Z"]];
 }
 
 /** Horizontal strokes of paint over a band, alternating direction, for texture inside a clip. */
@@ -119,7 +119,7 @@ function keep(v: View): Drawing {
     tower(316, 212, 16, 40, 62),
     tower(368, 198, 20, 54, 64),
     v.line(378, 171, 378, 160, { stroke: ok(0.3, 0.02, 60), weight: 1 }),
-    v.path([["move", 378, 160], ["line", 390, 163], ["line", 378, 166], ["close"]], { fill: ok(0.62, 0.16, 85) }),
+    v.path("M378 160 L390 163 L378 166 Z", { fill: ok(0.62, 0.16, 85) }),
   ];
 }
 
@@ -201,8 +201,8 @@ function bridge(v: View): Drawing {
   const stone = ok(0.82, 0.03, 70);
   const dark = ok(0.4, 0.04, 260);
   const span = x1 - x0;
-  const top: PathCommand[] = [["move", x0 - 10, y + 10], ["quad", x0 + span / 2, y - 22, x1 + 10, y + 10], ["line", x1 + 10, y + 34], ["line", x0 - 10, y + 34], ["close"]];
-  const arch = (cx: number, w: number): PathCommand[] => [["move", cx - w / 2, y + 34], ["quad", cx - w / 2, y + 6, cx, y + 4], ["quad", cx + w / 2, y + 6, cx + w / 2, y + 34], ["close"]];
+  const top: PathCommand[] = [["M", x0 - 10, y + 10], ["Q", x0 + span / 2, y - 22, x1 + 10, y + 10], ["L", x1 + 10, y + 34], ["L", x0 - 10, y + 34], ["Z"]];
+  const arch = (cx: number, w: number): PathCommand[] => [["M", cx - w / 2, y + 34], ["Q", cx - w / 2, y + 6, cx, y + 4], ["Q", cx + w / 2, y + 6, cx + w / 2, y + 34], ["Z"]];
   return [
     v.path(top, { fill: stone }),
     v.path(arch(x0 + span * 0.34, 46), { fill: dark }),
@@ -341,7 +341,7 @@ export function paintBranch(v: View): Drawing {
   return v.group({ effects: { wash: { granulate: 0.5, edges: 0.7, blotch: 0.5 }, paper: 0.4 } }, [
     v.path(v.tube([[L, 30], [40, 40], [130, 56], [210, 50], [262, 62]], { width: 14, profile: [[0, 1], [1, 0.25]] }), { fill: ok(0.42, 0.05, 50), stroke: ok(0.3, 0.04, 40), weight: 2, brush: "ink", gesture: { wobble: 1, seed: 250 } }),
     leaves.map((l, i) => [
-      v.at({ translate: [l.x, l.y], rotate: l.a }, v.path([["move", 0, 0], ["quad", l.s * 0.5, -l.s * 0.4, l.s * 1.4, 0], ["quad", l.s * 0.5, l.s * 0.4, 0, 0], ["close"]], { fill: l.c < 0.5 ? ok(0.5, 0.12, 140) : ok(0.62, 0.13, 125), stroke: ok(0.42, 0.1, 145), weight: 1.2, brush: "ink", gesture: { seed: 260 + i } })),
+      v.at({ translate: [l.x, l.y], rotate: l.a }, v.path([["M", 0, 0], ["Q", l.s * 0.5, -l.s * 0.4, l.s * 1.4, 0], ["Q", l.s * 0.5, l.s * 0.4, 0, 0], ["Z"]], { fill: l.c < 0.5 ? ok(0.5, 0.12, 140) : ok(0.62, 0.13, 125), stroke: ok(0.42, 0.1, 145), weight: 1.2, brush: "ink", gesture: { seed: 260 + i } })),
     ]),
   ]);
 }

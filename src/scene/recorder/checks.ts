@@ -43,7 +43,7 @@ export function checkPoints(call: string, points: readonly Vec2[]): void {
   }
 }
 
-const ARGS: Record<PathCommand[0], number> = { move: 2, line: 2, quad: 4, bezier: 6, close: 0 };
+const ARGS: Record<PathCommand[0], number> = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
 
 /** Validate before copying so extra arguments and unknown commands cannot disappear. */
 export function checkCommands(call: string, commands: readonly PathCommand[]): void {
@@ -52,9 +52,9 @@ export function checkCommands(call: string, commands: readonly PathCommand[]): v
     i++;
     const tuple: unknown = c;
     if (!Array.isArray(tuple) || typeof c[0] !== "string" || !Object.hasOwn(ARGS, c[0])) {
-      throw new SketchUsageError({ detail: `${call}: unknown command ${i} "${String(Array.isArray(tuple) ? c[0] : tuple)}". Use move, line, quad, bezier (cubic curve) or close.` });
+      throw new SketchUsageError({ detail: `${call}: unknown command ${i} "${String(Array.isArray(tuple) ? c[0] : tuple)}". Use M, L, Q, C (cubic curve) or Z.` });
     }
-    if (i === 0 && c[0] === "close") throw new SketchUsageError({ detail: `${call}: cannot start with close. Start the path with ["move", x, y].` });
+    if (i === 0 && c[0] === "Z") throw new SketchUsageError({ detail: `${call}: cannot start with Z. Start the path with ["M", x, y].` });
     if (commandFinite(c)) {
       const count = ARGS[c[0]];
       if (c.length !== count + 1) throw new SketchUsageError({ detail: `${call}: command ${i} (${c[0]}) needs ${count} numeric arguments, got ${c.length - 1}` });

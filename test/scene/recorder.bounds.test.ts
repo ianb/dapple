@@ -80,7 +80,7 @@ test("an ellipse under a rotated at is the box around the rotated box's corners,
 });
 
 test("a path with a bezier is bounded by its curve, not its control points", () => {
-  const got = measured((v) => v.bounds(v.path([["move", 0, 0], ["bezier", 0, 100, 100, 100, 100, 0]], { fill: "#000" })));
+  const got = measured((v) => v.bounds(v.path([["M", 0, 0], ["C", 0, 100, 100, 100, 100, 0]], { fill: "#000" })));
   // The curve peaks at y = 75 (3/4 of the control height) at t = 0.5.
   near(got, { x: 0, y: 0, w: 100, h: 75, tol: 0.1 });
 });

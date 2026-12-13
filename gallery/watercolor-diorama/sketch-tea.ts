@@ -220,7 +220,7 @@ const TORN: PathCommand[] = (() => {
     return [x + (cx / d) * fray, y + (cy / d) * fray];
   });
   const [h, ...rest] = pts;
-  return h === undefined ? [] : [["move", h[0], h[1]], ...rest.map((p): PathCommand => ["line", p[0], p[1]]), ["close"]];
+  return h === undefined ? [] : [["M", h[0], h[1]], ...rest.map((p): PathCommand => ["L", p[0], p[1]]), ["Z"]];
 })();
 
 function paper(v: View): Drawing {

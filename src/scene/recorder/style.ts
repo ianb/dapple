@@ -4,6 +4,7 @@
 import { compositeOp } from "../../core/compose.js";
 import { SketchUsageError, assertUnit } from "../../core/errors.js";
 import type { BlendMode, ClipShape, Paint, PathCommand, Vec2 } from "../../core/paint.js";
+import { parsePath } from "../../core/svg-path.js";
 import { isPathShape } from "../../core/paint.js";
 import type { Effects, GroupOptions, Material, PlaceOptions, Style } from "../../core/tea.js";
 import { UnsupportedCallError } from "../errors.js";
@@ -25,14 +26,14 @@ function copyPoints(points: readonly Vec2[]): Vec2[] {
 /** Fast copy after validation, without a structuredClone per command. */
 function copyCommand(c: PathCommand): PathCommand {
   switch (c[0]) {
-    case "move":
-    case "line":
+    case "M":
+    case "L":
       return [c[0], c[1], c[2]];
-    case "quad":
+    case "Q":
       return [c[0], c[1], c[2], c[3], c[4]];
-    case "bezier":
+    case "C":
       return [c[0], c[1], c[2], c[3], c[4], c[5], c[6]];
-    case "close":
+    case "Z":
       return [c[0]];
   }
 }
@@ -179,25 +180,30 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
 }
 
 /** Validate the original tuples before taking ownership of caller-supplied arrays. */
-export function captureGeom(call: string, g: Geom): Geom {
+export function captureGeom(call: string, g: Geom | string): Geom {
+  if (typeof g === "string") return { kind: "path", commands: parsePath(g, call) };
   checkGeom(call, g);
   if (g.kind === "path" && (call === "path" || call === "clip")) return { ...g, commands: copyCommands(g.commands) };
   if (g.kind === "poly" && (call === "polygon" || call === "clip")) return { ...g, points: copyPoints(g.points) };
   return g;
 }
 
-function clipGeom(shape: ClipShape): Geom {
-  return captureGeom("clip", isPathShape(shape) ? { kind: "path", commands: shape } : { kind: "poly", points: shape, closed: true });
-}
-
-/** A list of shapes, as opposed to one shape: its first element's first element is itself an array. */
+/** A list starts with a string or a nested array (possibly an empty shape). */
 function isShapeList(shape: ClipShape | readonly ClipShape[]): shape is readonly ClipShape[] {
-  return Array.isArray(shape[0]?.[0]);
+  if (typeof shape === "string") return false;
+  const first = shape[0];
+  return typeof first === "string" || first?.length === 0 || Array.isArray(first?.[0]);
 }
 
 /** A clip shape or a list of them (their union), as geometry. */
-export function clipGeoms(shape: ClipShape | readonly ClipShape[]): Geom[] {
-  return (isShapeList(shape) ? shape : [shape]).map((s) => clipGeom(s));
+export function clipGeoms(shape: ClipShape | readonly ClipShape[], where?: string): Geom[] {
+  const geoms: Geom[] = [];
+  // Keep the sketch call within V8's first ten frames even for a missing coordinate in a group clip.
+  for (const s of isShapeList(shape) ? shape : [shape]) {
+    if (typeof s === "string") geoms.push({ kind: "path", commands: parsePath(s, where ?? "clip") });
+    else geoms.push(captureGeom("clip", isPathShape(s) ? { kind: "path", commands: s } : { kind: "poly", points: s, closed: true }));
+  }
+  return geoms;
 }
 
 /** Group options, checked and copied. */
@@ -207,7 +213,7 @@ export function resolveGroup(options: GroupOptions): { name: string | undefined;
   assertUnit(opacity, "group opacity");
   const blend = options.blend ?? "normal";
   compositeOp(blend);
-  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip) };
+  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip, "group clip") };
 }
 
 /** Placement options (R7), checked and copied. */
@@ -248,10 +254,10 @@ function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: 
   const right = x + b.w;
   const bottom = y + b.h;
   return [
-    ["move", x + tl * sx, y], ["line", right - tr * sx, y], ["quad", right, y, right, y + tr * sy],
-    ["line", right, bottom - br * sy], ["quad", right, bottom, right - br * sx, bottom],
-    ["line", x + bl * sx, bottom], ["quad", x, bottom, x, bottom - bl * sy],
-    ["line", x, y + tl * sy], ["quad", x, y, x + tl * sx, y], ["close"],
+    ["M", x + tl * sx, y], ["L", right - tr * sx, y], ["Q", right, y, right, y + tr * sy],
+    ["L", right, bottom - br * sy], ["Q", right, bottom, right - br * sx, bottom],
+    ["L", x + bl * sx, bottom], ["Q", x, bottom, x, bottom - bl * sy],
+    ["L", x, y + tl * sy], ["Q", x, y, x + tl * sx, y], ["Z"],
   ];
 }
 

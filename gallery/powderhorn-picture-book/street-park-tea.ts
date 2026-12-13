@@ -129,9 +129,9 @@ function backstop(v: View, d: Diamond): Drawing {
         return v.line(m[0], m[1], m[0], m[1] - H, { stroke: "rgba(90,98,118,0.55)", weight: 0.2 });
       });
     }),
-    [0.33, 0.66].map((t) => v.path(base.map(([x, y], k): ["move" | "line", number, number] => [k === 0 ? "move" : "line", x, y - H * t]), { stroke: "rgba(90,98,118,0.55)", weight: 0.2 })),
+    [0.33, 0.66].map((t) => v.path(base.map(([x, y], k): ["M" | "L", number, number] => [k === 0 ? "M" : "L", x, y - H * t]), { stroke: "rgba(90,98,118,0.55)", weight: 0.2 })),
     base.map(([x, y]) => v.line(x, y, x, y - H, { stroke: "#5d6478", weight: 0.45, cap: "round" })),
-    v.path(top.map(([x, y], k): ["move" | "line", number, number] => [k === 0 ? "move" : "line", x, y]), { stroke: LINE, weight: 0.6, cap: "round", join: "round" }),
+    v.path(top.map(([x, y], k): ["M" | "L", number, number] => [k === 0 ? "M" : "L", x, y]), { stroke: LINE, weight: 0.6, cap: "round", join: "round" }),
   ];
 }
 
@@ -258,7 +258,7 @@ function recGround(v: View, season: Season): Drawing {
 // Note: /_content/map/notes/Parking.doc.card
 export const REC_DRIVE: Vec2[] = ringM([101.0, 99.0, 94.0, 99.0, 79.0, 98.0, 72.0, 94.0, 66.0, 88.0]);
 function recDrive(v: View): Drawing {
-  const cmds: PathCommand[] = REC_DRIVE.map(([x, y], k) => [k === 0 ? "move" : "line", x, y]);
+  const cmds: PathCommand[] = REC_DRIVE.map(([x, y], k) => [k === 0 ? "M" : "L", x, y]);
   return [
     v.path(cmds, { stroke: "#6f7286", weight: 6.6, cap: "round", join: "round" }),
     v.path(cmds, { stroke: "#9da3b4", weight: 5.6, cap: "round", join: "round" }),
@@ -313,7 +313,7 @@ function fountain(v: View): Drawing {
   return [
     ([["#3fa7cf", 1.5], ["#ffffff", 0.8]] as const).map(([c, w]) => [
       v.line(x, y, x, y - 5.6, { stroke: c, weight: w, cap: "round" }),
-      [-1, 1].map((s) => v.path([["move", x, y - 5.4], ["quad", x + s * 2, y - 6.8, x + s * 2.6, y - 0.6]], { stroke: c, weight: w * 0.6, cap: "round" })),
+      [-1, 1].map((s) => v.path([["M", x, y - 5.4], ["Q", x + s * 2, y - 6.8, x + s * 2.6, y - 0.6]], { stroke: c, weight: w * 0.6, cap: "round" })),
     ]),
     [-1.6, -0.8, 0.8, 1.6].map((o, k) => v.circle(x + o * 1.3, y - 1.4 - (k % 2) * 0.8, 0.3, { fill: "#ffffff" })),
     v.ellipse(x, y, 2.2, 0.7, { stroke: "rgba(255,255,255,0.8)", weight: 0.35 }),
@@ -439,7 +439,7 @@ function kit(v: View, k: Kit, x: number, y: number, seed: number): Drawing {
         v.line(x - 2.6, y, x - 2.6, y - 6, { stroke: LINE, weight: 0.6 }), v.line(x - 0.6, y, x - 0.6, y - 6, { stroke: LINE, weight: 0.6 }),
         [1, 2, 3, 4, 5].map((r) => v.line(x - 2.6, y - r * 1.1, x - 0.6, y - r * 1.1, { stroke: LINE, weight: 0.35 })),
         v.rect(x - 3.1, y - 6.6, 3, 1, { fill: col2, stroke: LINE, weight: 0.4 }),
-        v.path([["move", x - 0.4, y - 6.4], ["quad", x + 1.5, y - 5.8, x + 2.5, y - 2], ["line", x + 4, y - 0.2], ["line", x + 2.8, y + 0.3], ["line", x + 1.4, y - 1.6], ["quad", x + 0.6, y - 4.6, x - 0.4, y - 5.2], ["close"]], { fill: col, stroke: LINE, weight: 0.45, join: "round" }),
+        v.path([["M", x - 0.4, y - 6.4], ["Q", x + 1.5, y - 5.8, x + 2.5, y - 2], ["L", x + 4, y - 0.2], ["L", x + 2.8, y + 0.3], ["L", x + 1.4, y - 1.6], ["Q", x + 0.6, y - 4.6, x - 0.4, y - 5.2], ["Z"]], { fill: col, stroke: LINE, weight: 0.45, join: "round" }),
       ];
     case "swings":
       return [
@@ -567,12 +567,12 @@ const bar = (v: View, a: Vec2, b: Vec2, col: string, w: number): Drawing => [
 ];
 // a slide chute from its top to its foot, curving out and flattening at the bottom
 function chute(v: View, top: Vec2, foot: Vec2, w = 1.3): Drawing {
-  const cmds: PathCommand[] = [["move", top[0], top[1]], ["quad", top[0] + (foot[0] - top[0]) * 0.35, foot[1] - 0.6, foot[0], foot[1] - 0.4]];
+  const cmds: PathCommand[] = [["M", top[0], top[1]], ["Q", top[0] + (foot[0] - top[0]) * 0.35, foot[1] - 0.6, foot[0], foot[1] - 0.4]];
   return [
     v.path(cmds, { stroke: LINE, weight: w + 0.6, cap: "round" }),
     v.path(cmds, { stroke: SLIDE_GD, weight: w + 0.2, cap: "round" }),
     v.path(cmds, { stroke: SLIDE_G, weight: w * 0.75, cap: "round" }),
-    v.path(cmds.map((c): PathCommand => (c[0] === "move" ? ["move", c[1], c[2] - 0.25] : c[0] === "quad" ? ["quad", c[1], c[2] - 0.25, c[3], c[4] - 0.25] : c)), { stroke: "rgba(255,255,255,0.55)", weight: 0.25, cap: "round" }),
+    v.path(cmds.map((c): PathCommand => (c[0] === "M" ? ["M", c[1], c[2] - 0.25] : c[0] === "Q" ? ["Q", c[1], c[2] - 0.25, c[3], c[4] - 0.25] : c)), { stroke: "rgba(255,255,255,0.55)", weight: 0.25, cap: "round" }),
   ];
 }
 const chutePt = (top: Vec2, foot: Vec2, k: number): Vec2 => {
@@ -612,7 +612,7 @@ function westClimber(v: View): Drawing {
   // a rope ring at height h: its front or back half
   const ringE = (h: number, front: boolean): Drawing => {
     const k = 1 - h / H;
-    const pts = Array.from({ length: 9 }, (_, j): PathCommand => { const a = (front ? 0 : Math.PI) + (j / 8) * Math.PI; return [j === 0 ? "move" : "line", x + Math.cos(a) * rx * k, y - h + Math.sin(a) * ry * k]; });
+    const pts = Array.from({ length: 9 }, (_, j): PathCommand => { const a = (front ? 0 : Math.PI) + (j / 8) * Math.PI; return [j === 0 ? "M" : "L", x + Math.cos(a) * rx * k, y - h + Math.sin(a) * ry * k]; });
     return v.path(pts, { stroke: front ? "#4d525e" : "rgba(107,111,124,0.75)", weight: front ? 0.5 : 0.4 });
   };
   return [
@@ -662,7 +662,7 @@ function westSlide(v: View): Drawing {
 function boatHull(v: View): Drawing {
   const [x, y] = K_BOAT;
   return [
-    v.path([["move", x - 4.3, y - 2.6], ["line", x + 4.9, y - 3.4], ["quad", x + 3.6, y - 0.2, x + 2.4, y], ["line", x - 3, y], ["quad", x - 4, y - 1, x - 4.3, y - 2.6], ["close"]], { fill: "#e63946", stroke: LINE, weight: 0.5, join: "round" }),
+    v.path([["M", x - 4.3, y - 2.6], ["L", x + 4.9, y - 3.4], ["Q", x + 3.6, y - 0.2, x + 2.4, y], ["L", x - 3, y], ["Q", x - 4, y - 1, x - 4.3, y - 2.6], ["Z"]], { fill: "#e63946", stroke: LINE, weight: 0.5, join: "round" }),
     v.line(x - 3.9, y - 1.6, x + 4.1, y - 2.2, { stroke: "#ffffff", weight: 0.45 }),
     v.circle(x + 2.2, y - 1.3, 0.45, { fill: "#8fd0ff", stroke: LINE, weight: 0.2 }),
   ];
@@ -710,11 +710,11 @@ function recClimber(v: View): Drawing {
   const net: PathCommand[] = [];
   for (let k = 0; k <= 6; k++) {
     const fx = x - w + (k / 6) * w * 2;
-    net.push(["move", fx, y], ["line", Math.min(x + w, fx + 1.6), y - H], ["move", fx, y], ["line", Math.max(x - w, fx - 1.6), y - H]);
+    net.push(["M", fx, y], ["L", Math.min(x + w, fx + 1.6), y - H], ["M", fx, y], ["L", Math.max(x - w, fx - 1.6), y - H]);
   }
   const web: PathCommand[] = [];
-  for (let k = 1; k <= 3; k++) web.push(["move", x - w, y - H - k * 1.0], ["line", x + w, y - H - k * 1.0]);
-  web.push(["move", x - w, y - P], ["line", x + w, y - H], ["move", x + w, y - P], ["line", x - w, y - H]);
+  for (let k = 1; k <= 3; k++) web.push(["M", x - w, y - H - k * 1.0], ["L", x + w, y - H - k * 1.0]);
+  web.push(["M", x - w, y - P], ["L", x + w, y - H], ["M", x + w, y - P], ["L", x - w, y - H]);
   return [
     shadow(v, x, y, 5.5),
     poleTops(-d, 0.6).map((p) => bar(v, [p[0], y - d], p, REC_BLUE_C, 0.55)),
@@ -886,7 +886,7 @@ function playMoving(v: View, t: number, day: boolean): { d: Drawing; kids: Drawi
     out.push(s2.d);
     if (day) {
       kid([s2.seat[0], s2.seat[1] + 0.9], 23);
-      kids.push(v.path([["move", s2.seat[0] - 1.9, s2.seat[1] + 0.1], ["quad", s2.seat[0], s2.seat[1] + 1.6, s2.seat[0] + 1.9, s2.seat[1] + 0.1]], { fill: "#1f77c0", stroke: LINE, weight: 0.35 }));
+      kids.push(v.path([["M", s2.seat[0] - 1.9, s2.seat[1] + 0.1], ["Q", s2.seat[0], s2.seat[1] + 1.6, s2.seat[0] + 1.9, s2.seat[1] + 0.1]], { fill: "#1f77c0", stroke: LINE, weight: 0.35 }));
     }
   }
   // the play house's small swing
@@ -1099,12 +1099,12 @@ function tennisFence(v: View): Drawing {
     const q = ring[(i + 1) % ring.length] ?? p;
     if (i === gi) {
       const m0: Vec2 = [p[0] + (q[0] - p[0]) * 0.44, p[1] + (q[1] - p[1]) * 0.44], m1: Vec2 = [p[0] + (q[0] - p[0]) * 0.56, p[1] + (q[1] - p[1]) * 0.56];
-      cmds.push(["move", p[0], p[1]], ["line", m0[0], m0[1]], ["move", m1[0], m1[1]], ["line", q[0], q[1]]);
-    } else cmds.push(["move", p[0], p[1]], ["line", q[0], q[1]]);
+      cmds.push(["M", p[0], p[1]], ["L", m0[0], m0[1]], ["M", m1[0], m1[1]], ["L", q[0], q[1]]);
+    } else cmds.push(["M", p[0], p[1]], ["L", q[0], q[1]]);
   }
   return [
     v.path(cmds, { stroke: "rgba(120,124,134,0.85)", weight: 0.7, cap: "round" }),
-    v.path(cmds.map((c): PathCommand => (c[0] === "move" || c[0] === "line" ? [c[0], c[1], c[2] - 2] : c)), { stroke: "rgba(150,154,164,0.6)", weight: 0.4, cap: "round" }),
+    v.path(cmds.map((c): PathCommand => (c[0] === "M" || c[0] === "L" ? [c[0], c[1], c[2] - 2] : c)), { stroke: "rgba(150,154,164,0.6)", weight: 0.4, cap: "round" }),
   ];
 }
 
@@ -1124,7 +1124,7 @@ function rink(v: View): Drawing {
     v.curve(rinkPts(1.12), true, { fill: "#ffffff", stroke: SNOW_SHADE, weight: 1.2 }),
     v.curve(rinkPts(1), true, { fill: "#c6e6f6", stroke: "#a9cfe4", weight: 0.6 }),
     // skate marks and the shine
-    Array.from({ length: 10 }, (_, k) => { const a = hash(k, 141) * Math.PI * 2, r = 0.3 + hash(k, 142) * 0.6; const x = RINK_C[0] + Math.cos(a) * RINK_R[0] * r, y = RINK_C[1] + Math.sin(a) * RINK_R[1] * r; return v.path([["move", x - 3, y], ["quad", x, y - 1, x + 3, y + 0.3]], { stroke: "rgba(255,255,255,0.8)", weight: 0.3 }); }),
+    Array.from({ length: 10 }, (_, k) => { const a = hash(k, 141) * Math.PI * 2, r = 0.3 + hash(k, 142) * 0.6; const x = RINK_C[0] + Math.cos(a) * RINK_R[0] * r, y = RINK_C[1] + Math.sin(a) * RINK_R[1] * r; return v.path([["M", x - 3, y], ["Q", x, y - 1, x + 3, y + 0.3]], { stroke: "rgba(255,255,255,0.8)", weight: 0.3 }); }),
     v.ellipse(RINK_C[0] - 6, RINK_C[1] - 3, 5, 1.2, { fill: "rgba(255,255,255,0.45)" }),
   ];
 }

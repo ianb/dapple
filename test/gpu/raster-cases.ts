@@ -96,7 +96,7 @@ export async function tilePlacedTwice(handle: GpuHandle): Promise<void> {
 export async function overlappingContourClip(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 90 };
   const pts: Vec2[] = Array.from({ length: 24 }, (_, i): Vec2 => [60 + 37.3 * Math.cos((i * Math.PI) / 12), 45 + 31.7 * Math.sin((i * Math.PI) / 12)]);
-  const contour = (): PathCommand[] => [["move", ...(pts[0] ?? [0, 0])], ...pts.slice(1).map((p): PathCommand => ["line", ...p]), ["close"]];
+  const contour = (): PathCommand[] => [["M", ...(pts[0] ?? [0, 0])], ...pts.slice(1).map((p): PathCommand => ["L", ...p]), ["Z"]];
   const clipped = (path: PathCommand[]) => (v: View): Drawing => {
     return [
       v.background("#ffffff"),

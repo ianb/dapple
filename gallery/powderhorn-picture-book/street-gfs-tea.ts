@@ -219,8 +219,8 @@ export function gfsGround(v: View): Drawing {
     const gy0 = GARDEN.length > 2 ? Math.min(...GARDEN.map((p) => p[1])) - 1 : y1;
     const gy1 = GARDEN.length > 2 ? Math.max(...GARDEN.map((p) => p[1])) + 1 : y1;
     const lane = (dx: number, a: number, b: number): Drawing[] => b - a < 1 ? [] : [
-      v.path([["move", chicagoX(a) + dx, a], ["line", chicagoX(b) + dx, b]], { stroke: "#7cc48a", weight: 1.3, cap: "butt" }),
-      v.path([["move", chicagoX(a) + dx - Math.sign(dx) * 0.8, a], ["line", chicagoX(b) + dx - Math.sign(dx) * 0.8, b]], { stroke: "rgba(255,255,255,0.85)", weight: 0.22, cap: "butt" }),
+      v.path([["M", chicagoX(a) + dx, a], ["L", chicagoX(b) + dx, b]], { stroke: "#7cc48a", weight: 1.3, cap: "butt" }),
+      v.path([["M", chicagoX(a) + dx - Math.sign(dx) * 0.8, a], ["L", chicagoX(b) + dx - Math.sign(dx) * 0.8, b]], { stroke: "rgba(255,255,255,0.85)", weight: 0.22, cap: "butt" }),
     ];
     const bl = w / 2 - 0.75;
     out.push(lane(-bl, y0 - 8, y1 + 2), lane(bl, y0 - 8, gy0), lane(bl, gy1, y1 + 2));
@@ -232,15 +232,15 @@ export function gfsGround(v: View): Drawing {
       const len = Math.min(y1 - y, 2.6 + hash(k, 41) * 2.2);
       const x = chicagoX(y + len / 2);
       const col = (k + Math.floor(hash(k, 42) * 3)) % PASTELS.length;
-      fills[col]?.push(["move", x - NW / 2, y], ["line", x + NW / 2, y], ["line", x + NW / 2, y + len - 0.25], ["line", x - NW / 2, y + len - 0.25], ["close"]);
+      fills[col]?.push(["M", x - NW / 2, y], ["L", x + NW / 2, y], ["L", x + NW / 2, y + len - 0.25], ["L", x - NW / 2, y + len - 0.25], ["Z"]);
       for (const cx of [x - 0.8, x + 0.8]) {
         for (let gy = y + 0.45, j = 0; gy < y + len - 0.75; gy += 0.55, j++) {
           const h = hash(k, j, cx > x ? 7 : 8);
           if (h < 0.14) continue; // a space between words
           const sx = cx + (hash(k, j, 9) - 0.5) * 0.25;
           // each glyph: one or two strokes across the row (the names read along the street)
-          marks.push(["move", sx - 0.45, gy], ["line", sx + 0.45, gy + (h - 0.5) * 0.2]);
-          if (h > 0.55) marks.push(["move", sx - 0.1 + (h - 0.7) * 0.6, gy - 0.18], ["line", sx - 0.1 + (h - 0.7) * 0.6, gy + 0.2]);
+          marks.push(["M", sx - 0.45, gy], ["L", sx + 0.45, gy + (h - 0.5) * 0.2]);
+          if (h > 0.55) marks.push(["M", sx - 0.1 + (h - 0.7) * 0.6, gy - 0.18], ["L", sx - 0.1 + (h - 0.7) * 0.6, gy + 0.2]);
         }
       }
       y += len;
@@ -303,8 +303,8 @@ function garden(v: View): Drawing {
       const px = x + (hash(k, 31) - 0.5) * 0.4;
       const py = y + (hash(k, 32) - 0.5) * 0.4;
       const col = Math.floor(hash(k, 33) * FLOWER_COLS.length);
-      leaves.push(["move", px + 0.15, py + 0.35], ["line", px + 0.45, py + 0.15]);
-      dots[col]?.push(["move", px, py - 0.34], ["line", px + 0.3, py], ["line", px, py + 0.34], ["line", px - 0.3, py], ["close"]);
+      leaves.push(["M", px + 0.15, py + 0.35], ["L", px + 0.45, py + 0.15]);
+      dots[col]?.push(["M", px, py - 0.34], ["L", px + 0.3, py], ["L", px, py + 0.34], ["L", px - 0.3, py], ["Z"]);
     }
   }
   const extras = [0.2, 0.45, 0.7].map((t, j) => {

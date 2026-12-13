@@ -88,8 +88,8 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
   await both(handle, { name: "dashes", size, draw: (v) => v.place(v.picture({ key: "dash", width: 200, height: 120 }, () => [v.curve([[10, 20], [100, 90], [190, 30]], false, { stroke: "#234", weight: 3, dash: [8, 5], cap: "round" }), v.rect(20, 40, 60, 50, { stroke: "#a33", weight: 2, dash: [4, 3] })]), 0, 0) });
   await both(handle, { name: "a crossing ring (left to the ordinary path)", size, draw: (v) => v.place(v.picture({ key: "star", width: 200, height: 120 }, () => v.polygon([0, 2, 4, 1, 3].map((k): Vec2 => [100 + 50 * Math.sin((k * 2 * Math.PI) / 5), 60 - 50 * Math.cos((k * 2 * Math.PI) / 5)]), { fill: "#c33" })), 0, 0) });
   await both(handle, { name: "rings with a hole and rings wound one way", size, draw: (v) => v.place(v.picture({ key: "holes", width: 200, height: 120 }, () => [
-    v.path([["move", 10, 10], ["line", 90, 10], ["line", 90, 90], ["line", 10, 90], ["close"], ["move", 30, 30], ["line", 30, 70], ["line", 70, 70], ["line", 70, 30], ["close"]], { fill: "#363" }),
-    v.path([["move", 110, 20], ["line", 160, 20], ["line", 160, 70], ["line", 110, 70], ["close"], ["move", 140, 50], ["line", 190, 50], ["line", 190, 100], ["line", 140, 100], ["close"]], { fill: "rgba(40,60,160,0.6)" }),
+    v.path([["M", 10, 10], ["L", 90, 10], ["L", 90, 90], ["L", 10, 90], ["Z"], ["M", 30, 30], ["L", 30, 70], ["L", 70, 70], ["L", 70, 30], ["Z"]], { fill: "#363" }),
+    v.path([["M", 110, 20], ["L", 160, 20], ["L", 160, 70], ["L", 110, 70], ["Z"], ["M", 140, 50], ["L", 190, 50], ["L", 190, 100], ["L", 140, 100], ["Z"]], { fill: "rgba(40,60,160,0.6)" }),
   ]), 0, 0) });
   await both(handle, { name: "a pixels image at opacity", size, draw: (v) => {
     const img = v.pixels({ key: "checker", width: 4, height: 4 }, (im) => {
@@ -126,7 +126,7 @@ export async function meshClips(handle: GpuHandle): Promise<void> {
   await both(handle, { name: "a union clip", size, draw: (v) => v.place(v.picture({ key: "union", width: 200, height: 120 }, () => v.clip([[[20, 10], [120, 10], [120, 80], [20, 80]], [[80, 40], [180, 40], [180, 110], [80, 110]]], v.rect(0, 0, 200, 120, { fill: "rgba(30,90,200,0.5)" }))), 0, 0) });
   const disjoint = await both(handle, { name: "disjoint nested clips", size, draw: (v) => v.place(v.picture({ key: "gap", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([[0, 10], [200, 10], [200, 40], [0, 40]], v.clip([[0, 70], [200, 70], [200, 100], [0, 100]], fillAll(v)))]), 0, 0) });
   assert.deepEqual(rgbaAt(disjoint.mesh, [200, 110]).slice(0, 3), [255, 255, 255], "nothing is drawn between disjoint clips");
-  const hole = await both(handle, { name: "a clip with a hole", meshed: false, size, draw: (v) => v.place(v.picture({ key: "holed", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([["move", 10, 10], ["line", 190, 10], ["line", 190, 110], ["line", 10, 110], ["close"], ["move", 80, 40], ["line", 80, 80], ["line", 120, 80], ["line", 120, 40], ["close"]], fillAll(v))]), 0, 0) });
+  const hole = await both(handle, { name: "a clip with a hole", meshed: false, size, draw: (v) => v.place(v.picture({ key: "holed", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([["M", 10, 10], ["L", 190, 10], ["L", 190, 110], ["L", 10, 110], ["Z"], ["M", 80, 40], ["L", 80, 80], ["L", 120, 80], ["L", 120, 40], ["Z"]], fillAll(v))]), 0, 0) });
   assert.deepEqual(rgbaAt(hole.mesh, [200, 120]).slice(0, 3), [255, 255, 255], "inside the hole is clear");
   // An unrelated text between two clipped fills ends a batch: the clip edge still matches the tile path's.
   await both(handle, { name: "a batch split inside nested clips", size, draw: (v) => v.place(v.picture({ key: "split", width: 200, height: 120 }, () => [

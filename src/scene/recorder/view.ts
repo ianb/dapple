@@ -165,7 +165,7 @@ export class SceneRecorder extends PureHelpers implements View {
     if (this.#again === 0) this.#made?.set(made, call);
     return made;
   }
-  #shape(call: string, args: { geom: Geom; style: Style }): ShapeNode & DrawingNode {
+  #shape(call: string, args: { geom: Geom | string; style: Style }): ShapeNode & DrawingNode {
     this.#notes.live(call);
     const geom = captureGeom(call, args.geom);
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
@@ -194,7 +194,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly triangle = (...[x1, y1, x2, y2, x3, y3, style]: [number, number, number, number, number, number, Style]): DrawingNode => this.#shape("triangle", { geom: { kind: "poly", points: [[x1, y1], [x2, y2], [x3, y3]], closed: true }, style });
   readonly arc = (...[x, y, r, start, end, style]: [number, number, number, number, number, Style]): DrawingNode => this.#shape("arc", { geom: { kind: "arc", x, y, r, start, end }, style });
   readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points, closed: true }, style });
-  readonly path = (commands: readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: { kind: "path", commands }, style });
+  readonly path = (commands: string | readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: typeof commands === "string" ? commands : { kind: "path", commands }, style });
   curve(...[points, closed, style]: [readonly Vec2[], boolean, Style]): DrawingNode {
     checkPoints("curve", points);
     return this.#shape("curve", { geom: { kind: "path", commands: curveCommands(points, closed) }, style });

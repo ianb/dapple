@@ -132,7 +132,7 @@ export function wantsPickup(n: ShapeNode): boolean {
 export function startOf(n: ShapeNode, m: Mat): Vec2 | undefined {
   const g = n.geom;
   // A polygon or path starts at its first point; other shapes where their flattening starts.
-  const head = g.kind === "poly" ? g.points[0] : g.kind === "path" && g.commands[0]?.[0] === "move" ? ([g.commands[0][1], g.commands[0][2]] as const) : undefined;
+  const head = g.kind === "poly" ? g.points[0] : g.kind === "path" && g.commands[0]?.[0] === "M" ? ([g.commands[0][1], g.commands[0][2]] as const) : undefined;
   const first = head ?? geomContours(g, Math.max(1, n.style.weight / 8) / Math.max(scaleOf(m), 1e-9))[0]?.points[0];
   return first === undefined ? undefined : apply(m, first);
 }

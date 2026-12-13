@@ -13,7 +13,7 @@ const recorder = (): SceneRecorder => new SceneRecorder({ width: 100, height: 80
 
 test("arguments are captured by value: changing them after the call changes nothing recorded", () => {
   const points: Vec2[] = [[0, 0], [10, 0], [10, 10]];
-  const commands: PathCommand[] = [["move", 0, 0], ["line", 5, 5]];
+  const commands: PathCommand[] = [["M", 0, 0], ["L", 5, 5]];
   const stops: [number, string][] = [[0, "#000"], [1, "#fff"]];
   const gradient: LinearGradient = { kind: "linear-gradient", x1: 0, y1: 0, x2: 10, y2: 0, stops };
   const effects: { blur: number } = { blur: 2 };
@@ -25,7 +25,7 @@ test("arguments are captured by value: changing them after the call changes noth
     ];
   }).scene;
   points[0] = [99, 99];
-  commands[1] = ["line", 50, 50];
+  commands[1] = ["L", 50, 50];
   stops[0] = [0, "#123456"];
   style.fill = "#00ff00";
   effects.blur = 9;
@@ -35,7 +35,7 @@ test("arguments are captured by value: changing them after the call changes noth
   assert.equal(poly.style.fill, "#ff0000");
   assert.deepEqual(poly.style.effects, { blur: 2 });
   assert.ok(path?.kind === "shape" && path.geom.kind === "path");
-  assert.deepEqual(path.geom.commands[1], ["line", 5, 5]);
+  assert.deepEqual(path.geom.commands[1], ["L", 5, 5]);
   assert.ok(typeof path.style.stroke === "object");
   assert.deepEqual(path.style.stroke.stops[0], [0, "#000"]);
 });
@@ -108,10 +108,10 @@ test("a number that is not finite, or a negative radius, is an error naming the 
   const cases: readonly [(v: View) => Drawing, RegExp][] = [
     [(v) => v.line(0, 0, Number.NaN, 4, { stroke: "#000" }), /line: x2 must be a finite number, got NaN/],
     [(v) => v.triangle(0, 0, 1, 1, 2, Infinity, { fill: "#000" }), /triangle: y3 must be a finite number, got Infinity/],
-    [(v) => v.path([["move", 0, 0], ["line", 1, Number.NaN]], { stroke: "#000" }), /path: command 1 \(line\) must hold finite numbers/],
+    [(v) => v.path([["M", 0, 0], ["L", 1, Number.NaN]], { stroke: "#000" }), /path: command 1 \(L\) must hold finite numbers/],
     // A command with an extra element is kept whole, so the bad number is still reported.
     // @ts-expect-error -- a line command with three numbers
-    [(v) => v.path([["move", 0, 0], ["line", 1, 2, Number.NaN]], { stroke: "#000" }), /path: command 1 \(line\) must hold finite numbers, got \[line, 1, 2, NaN]/],
+    [(v) => v.path([["M", 0, 0], ["L", 1, 2, Number.NaN]], { stroke: "#000" }), /path: command 1 \(L\) must hold finite numbers, got \[L, 1, 2, NaN]/],
     [(v) => v.ellipse(0, 0, 3, -1, { fill: "#000" }), /ellipse: ry must be ≥ 0, got -1 \(a size computed from time or input can go below 0.*Math\.max\(0, …\)/],
     [(v) => v.circle(10, 10, -3, { fill: "#000" }), /circle: radius must be ≥ 0, got -3 /],
     [(v) => v.at({ scale: [1, Number.NaN] }, []), /at: scale\[1] must be a finite number, got NaN/],
@@ -145,10 +145,10 @@ test("at: every list key must have exactly its length, at the call and in toCanv
 
 test("paths and both kinds of clips reject malformed geometry at the call", () => {
   const bad: [string, RegExp][] = [
-    ['[["cubic",0,0,1,1,2,2]]', /cubic.*bezier/],
-    ['[["line",5]]', /line.*2/],
-    ['[["move",0,0,1]]', /move.*2/],
-    ['[["close"]]', /close.*move/],
+    ['[["cubic",0,0,1,1,2,2]]', /cubic.*C/],
+    ['[["L",5]]', /L.*2/],
+    ['[["M",0,0,1]]', /M.*2/],
+    ['[["Z"]]', /Z.*M/],
   ];
   for (const [data, fix] of bad) {
     const path: PathCommand[] = JSON.parse(data);
@@ -157,7 +157,7 @@ test("paths and both kinds of clips reject malformed geometry at the call", () =
     assert.throws(() => recorder().record((v) => v.group({ clip: [path] }, [])), fix);
   }
   assert.throws(() => recorder().record((v) => v.clip([[0, 0], [NaN, 3]], [])), /clip.*finite/);
-  assert.throws(() => recorder().record((v) => v.group({ clip: [["move", 0, Infinity]] }, [])), /clip.*finite/);
+  assert.throws(() => recorder().record((v) => v.group({ clip: [["M", 0, Infinity]] }, [])), /clip.*finite/);
 });
 
 test("text, measurement options and boxes reject misspellings with corrections", () => {

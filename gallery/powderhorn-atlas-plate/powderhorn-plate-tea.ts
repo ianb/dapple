@@ -263,7 +263,7 @@ function rose(v: View): Drawing {
   for (let d = 0; d < 360; d += 5) {
     const a = (d * Math.PI) / 180;
     const r0 = d % 45 === 0 ? R * 0.74 : d % 15 === 0 ? R * 0.78 : R * 0.8;
-    ticks.push(["move", cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], ["line", cx + Math.cos(a) * R * 0.84, cy + Math.sin(a) * R * 0.84]);
+    ticks.push(["M", cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], ["L", cx + Math.cos(a) * R * 0.84, cy + Math.sin(a) * R * 0.84]);
   }
   // fleur-de-lis above north
   const fx = cx;
@@ -276,9 +276,9 @@ function rose(v: View): Drawing {
     v.path(ticks, { stroke: INK, weight: 0.45 }),
     pts,
     v.circle(cx, cy, 2.6, { fill: RED, stroke: INK, weight: 0.6 }),
-    v.path([["move", fx, fy - 9], ["bezier", fx + 3.5, fy - 5, fx + 3, fy - 1, fx, fy + 2], ["bezier", fx - 3, fy - 1, fx - 3.5, fy - 5, fx, fy - 9], ["close"]], pen),
-    v.path([["move", fx - 1.5, fy + 1], ["bezier", fx - 4, fy - 6, fx - 9, fy - 4, fx - 7, fy + 0.5], ["bezier", fx - 6, fy + 2, fx - 4, fy + 1.5, fx - 3.5, fy]], { stroke: INK, weight: 0.9 }),
-    v.path([["move", fx + 1.5, fy + 1], ["bezier", fx + 4, fy - 6, fx + 9, fy - 4, fx + 7, fy + 0.5], ["bezier", fx + 6, fy + 2, fx + 4, fy + 1.5, fx + 3.5, fy]], { stroke: INK, weight: 0.9 }),
+    v.path([["M", fx, fy - 9], ["C", fx + 3.5, fy - 5, fx + 3, fy - 1, fx, fy + 2], ["C", fx - 3, fy - 1, fx - 3.5, fy - 5, fx, fy - 9], ["Z"]], pen),
+    v.path([["M", fx - 1.5, fy + 1], ["C", fx - 4, fy - 6, fx - 9, fy - 4, fx - 7, fy + 0.5], ["C", fx - 6, fy + 2, fx - 4, fy + 1.5, fx - 3.5, fy]], { stroke: INK, weight: 0.9 }),
+    v.path([["M", fx + 1.5, fy + 1], ["C", fx + 4, fy - 6, fx + 9, fy - 4, fx + 7, fy + 0.5], ["C", fx + 6, fy + 2, fx + 4, fy + 1.5, fx + 3.5, fy]], { stroke: INK, weight: 0.9 }),
     v.rect(fx - 4.5, fy + 2, 9, 1.6, { fill: INK }),
     v.line(fx, fy + 3.6, fx, fy + 7, { stroke: INK, weight: 1 }),
     v.text("E", { x: cx + R + 7, y: cy }, { size: 9, font: CAPS, fill: INK, align: "center", valign: "middle" }),
@@ -322,7 +322,7 @@ function initial(v: View, x: number, y: number, s: number): Drawing {
       const t = j / 14;
       const r = s * 0.09 * (1 - t * 0.8);
       const b = a + t * 5.5;
-      vine.push(j === 0 ? ["move", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["line", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
+      vine.push(j === 0 ? ["M", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["L", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
     }
   }
   return [
@@ -348,7 +348,7 @@ function cartouche(v: View): Drawing {
       const t = j / 24;
       const r = 9 * (1 - t * 0.85);
       const b = dir * (t * 9.5) + (dir > 0 ? Math.PI : 0);
-      p.push(j === 0 ? ["move", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["line", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
+      p.push(j === 0 ? ["M", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["L", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
     }
     return v.path(p, { stroke: INK, weight: 0.9 });
   };

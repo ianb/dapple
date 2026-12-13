@@ -468,8 +468,8 @@ function inside(v: View, p: Pane, lit: number): Drawing {
       out.push(v.rect(cx + 9, cy + 9, 7, 8, sil));
       out.push(v.path(
         [
-          ["move", cx + 16, cy + 11],
-          ["quad", cx + 20, cy + 13, cx + 16, cy + 16],
+          ["M", cx + 16, cy + 11],
+          ["Q", cx + 20, cy + 13, cx + 16, cy + 16],
         ],
         { stroke: "rgba(120,55,30,0.72)", weight: 1.4 },
       ));
@@ -590,10 +590,10 @@ export function shopWindow(v: View, lit: boolean): Drawing {
     const cx = x + 50 + i * 18;
     out.push(v.path(
       [
-        ["move", cx - 8, 510],
-        ["quad", cx, 496, cx + 8, 510],
-        ["quad", cx, 504, cx - 8, 510],
-        ["close"],
+        ["M", cx - 8, 510],
+        ["Q", cx, 496, cx + 8, 510],
+        ["Q", cx, 504, cx - 8, 510],
+        ["Z"],
       ],
       { fill: "#e0a050", ...ink(1) },
     ));
@@ -604,8 +604,8 @@ export function shopWindow(v: View, lit: boolean): Drawing {
   out.push(v.circle(x + 84, 506, 2.5, { fill: "#d8443a" }));
   out.push(v.path(
     [
-      ["move", x + 70, 518],
-      ["quad", x + 84, 492, x + 98, 518],
+      ["M", x + 70, 518],
+      ["Q", x + 84, 492, x + 98, 518],
     ],
     { stroke: "rgba(255,255,255,0.7)", weight: 1.2 },
   ));
@@ -614,9 +614,9 @@ export function shopWindow(v: View, lit: boolean): Drawing {
     out.push(v.line(x + w / 2, y, x + w / 2, y + 16, ink(1)));
     out.push(v.path(
       [
-        ["move", x + w / 2 - 9, y + 22],
-        ["quad", x + w / 2, y + 10, x + w / 2 + 9, y + 22],
-        ["close"],
+        ["M", x + w / 2 - 9, y + 22],
+        ["Q", x + w / 2, y + 10, x + w / 2 + 9, y + 22],
+        ["Z"],
       ],
       { fill: "#3f6a4a", ...ink(1) },
     ));
@@ -753,11 +753,11 @@ export function nightProps(v: View, time: Evening): Drawing {
   // the grocer's cloth over the fruit crates
   out.push(v.path(
     [
-      ["move", 624, 562],
-      ["line", 626, 528],
-      ["quad", 668, 508, 716, 526],
-      ["line", 718, 562],
-      ["close"],
+      ["M", 624, 562],
+      ["L", 626, 528],
+      ["Q", 668, 508, 716, 526],
+      ["L", 718, 562],
+      ["Z"],
     ],
     { fill: "#3f7a4a", ...ink(2) },
   ));

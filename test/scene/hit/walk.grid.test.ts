@@ -33,9 +33,9 @@ const SCENES: Record<string, (v: View, p: Pad) => Drawing> = {
   ],
   "text and a dashed stroke with hitPad": (v, p) => [
     v.text("Hit me", { x: 8, y: 6 }, { size: 14, name: "label", hitPad: p(2) }),
-    v.path([["move", 10, 60], ["line", 110, 40], ["line", 100, 80]], { stroke: "#000", weight: 2, dash: [6, 5], name: "dashes", hitPad: p(2) }),
+    v.path([["M", 10, 60], ["L", 110, 40], ["L", 100, 80]], { stroke: "#000", weight: 2, dash: [6, 5], name: "dashes", hitPad: p(2) }),
   ],
-  "a ring with a hole": (v) => v.path([["move", 20, 10], ["line", 100, 10], ["line", 100, 80], ["line", 20, 80], ["close"], ["move", 40, 30], ["line", 40, 60], ["line", 80, 60], ["line", 80, 30], ["close"]], { fill: "#888", stroke: "#000", weight: 3, name: "ring" }),
+  "a ring with a hole": (v) => v.path([["M", 20, 10], ["L", 100, 10], ["L", 100, 80], ["L", 20, 80], ["Z"], ["M", 40, 30], ["L", 40, 60], ["L", 80, 60], ["L", 80, 30], ["Z"]], { fill: "#888", stroke: "#000", weight: 3, name: "ring" }),
   "a brushed stroke under a non-uniform scale": (v, p) => v.at({ scale: [2.5, 0.5] }, v.curve([[5, 20], [20, 150], [40, 40]], false, { stroke: "#000", weight: 6, brush: "ink", name: "brushed", hitPad: p(2) })),
   "a placed picture with a named background, a pixels placement": (v, p) => {
     const card = v.picture({ key: "card", width: 40, height: 30 }, () => [v.at({ translate: [5, 5], name: "card-ground" }, v.background("#eee")), v.circle(20, 15, 6, { fill: "#888", name: "pip" })]);

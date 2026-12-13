@@ -68,7 +68,7 @@ function heron(v: View, phase: number): Drawing {
     stroke(v, [[38, 46], [26, 70]], { seed: 4, weight: 1.2, amp: 0 }),
     part(v, rectPts(18, 64, 14, 12), "#9b5a32", 5, false),
     v.rect(21, 67, 9, 6, { fill: "#f4e4c0" }),
-    v.path([["move", 21, 67], ["line", 25.5, 70.5], ["line", 30, 67]], { stroke: "#9b5a32", weight: 0.8 }),
+    v.path("M21 67 L25.5 70.5 L30 67", { stroke: "#9b5a32", weight: 0.8 }),
     // A long neck and a small head with a long beak.
     v.path(v.tube([[38, 48], [34, 34], [40, 22], [44, 16]], { width: 6, profile: [[0, 1.3], [1, 0.9]] }), { fill: "#c7d0d8", ...ink(6, LINE) }),
     part(v, ellipsePts(46, 14, 7, 5.5, 12), "#d6dde3", 7),
