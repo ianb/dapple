@@ -1,7 +1,8 @@
 // A resolved Scene (scene/nodes.ts) as SVG elements: the second reader of a
 // scene, beside gpu/lower.ts. It follows the lowering contract (RENDERER.md,
 // R1–R9) where SVG can say the same thing, and skips what it cannot (brushed
-// strokes, effects, lighting, erase), once per kind, with a line saying so.
+// strokes, most effects, lighting, erase), once per kind, with a line saying so;
+// blur and paper are filters (svg/effects.ts).
 //
 // Isolation is the delicate part. In SVG an element with `clip-path`, `mask`,
 // `opacity` or `filter` composites as an isolated group, while dapple's `clip`
@@ -12,7 +13,8 @@
 // mask (R6) are isolated, as the contract says.
 //
 // The plan is SVG-PLAN.md at the repository root.
-import type { PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
+import type { Effects } from "../core/compose.js";
+import type { PaperSettings, PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
 import { inkBox, versionBox, versionRect } from "../scene/bounds.js";
 import type { Rgba } from "../scene/colors.js";
@@ -20,6 +22,7 @@ import { Defs, regionOf } from "./defs.js";
 import type { Attrs, El } from "./el.js";
 import { blendCss, countEls, el, fontAttrs, isIdentity, LAYER, matAttr, named, num, style } from "./el.js";
 import { geomEl, snapped } from "./geometry.js";
+import { effectsFilter } from "./effects.js";
 
 export type { El } from "./el.js";
 export { pathData } from "./geometry.js";
@@ -69,7 +72,7 @@ interface Here {
 
 const SKIPS = {
   erase: "erasing shapes are skipped in SVG",
-  effects: "effects (blur, glow, shadow, wash, hatching, paper, shader, color adjustments) are skipped in SVG: the shapes and groups draw without them",
+  effects: "effects other than blur and paper (glow, shadow, wash, hatching, shader, color adjustments) are skipped in SVG: the shapes and groups draw without them",
   brush: "brushed strokes are skipped in SVG (their shapes' fills still draw)",
   lighting: "lights and lit groups (R8) are not drawn in SVG: lit groups draw unlit",
 } as const;
@@ -216,7 +219,6 @@ export class Lowering {
       this.#skip("erase", n);
       return [];
     }
-    if (s.effects !== undefined) this.#skip("effects", n);
     if (s.brush !== undefined) this.#skip("brush", n);
     const stroke = this.#stroke(s);
     const stroked = Object.keys(stroke).length > 0;
@@ -230,20 +232,31 @@ export class Lowering {
       return [at({ ...fill, style: `mix-blend-mode:${blend}` }), at({ fill: "none", ...stroke, style: `mix-blend-mode:${blend}` })];
     }
     // R2: a shape with effects is one layer (its fill and stroke together), composited once with its blend.
-    if (s.effects !== undefined) return [this.#clipped(el("g", { style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
+    if (s.effects !== undefined) {
+      const fx = this.#effects(s.effects, s.effectsPaper, [n], n);
+      return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
+    }
     return [at({ ...fill, ...stroke, style: style({ "mix-blend-mode": blend }) })];
   }
 
   #group(n: GroupNode, here: Here): El[] {
     if (n.lighting !== undefined) this.#skip("lighting", n);
-    if (n.effects !== undefined) this.#skip("effects", n);
+    const fx = this.#effects(n.effects, n.paper, n.children, n);
     const kids = this.nodes(n.children, { ...here, clips: [] });
     if (kids.length === 0 || n.opacity <= 0) return [];
-    const g = el("g", { ...named(n.name), ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}), style: style({ isolation: "isolate", "mix-blend-mode": blendCss(n.blend) }) }, kids);
+    const g = el("g", { ...named(n.name), ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}), ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blendCss(n.blend) }) }, kids);
     // R5: the group's own clip cuts its finished layer before opacity and blend. It joins the chain of outer clips
     // on the same <g> (in the same coordinates), so no wrapper isolates the group's blend from what is below.
     const own: readonly PendingClip[] = n.clip === undefined ? [] : [pending(n.clip, here.m)];
     return [this.#clipped(g, { ...here, clips: [...here.clips, ...own] })];
+  }
+
+  /** The filter attribute for `effects` on `drawn` (svg/effects.ts); an effect SVG cannot draw is skipped, once a kind. */
+  #effects(...[effects, paper, drawn, n]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode]): Attrs {
+    if (effects === undefined) return {};
+    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#d.ratio ?? 1, box: inkBox(drawn), png: this.#d.png });
+    if (fx.skipped) this.#skip("effects", n);
+    return fx.id === undefined ? {} : { filter: `url(#${fx.id})` };
   }
 
   #text(n: TextNode, here: Here): El[] {

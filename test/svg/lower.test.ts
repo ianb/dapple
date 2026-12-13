@@ -199,3 +199,23 @@ test("a blend inside a clip reads what is below the clip (R4); the same blend in
   assert.match(def?.attrs["style"] ?? "", /isolation:isolate/);
   assert.ok(def !== undefined && all(def, "g").some((g) => /mix-blend-mode:multiply/.test(g.attrs["style"] ?? "")));
 });
+
+test("effects: blur and paper as one filter on the group or shape layer; other effects skipped", async () => {
+  const { root, skipped } = await svgOf((v) => [
+    v.group({ effects: { blur: 2, paper: 0.5 } }, v.rect(10, 10, 20, 10, { fill: "#f00" })),
+    v.rect(40, 10, 20, 10, { fill: "#0f0", effects: { blur: [3, 1] } }),
+    v.group({ effects: { glow: { blur: 2, color: "#fff" } } }, v.rect(70, 10, 20, 10, { fill: "#00f" })),
+  ]);
+  const filters = all(root, "filter");
+  assert.equal(filters.length, 2);
+  const [both, xy] = filters;
+  assert.deepEqual(
+    both?.children.map((c) => (typeof c === "string" ? c : c.tag)),
+    ["feGaussianBlur", "feImage", "feTile", "feComposite"],
+  );
+  assert.equal(all(xy ?? root, "feGaussianBlur")[0]?.attrs.stdDeviation, "3 1");
+  const users = all(root, "g").filter((g) => g.attrs.filter !== undefined);
+  assert.equal(users.length, 2);
+  assert.equal(skipped.length, 1);
+  assert.match(skipped[0] ?? "", /^effects other than blur and paper/);
+});

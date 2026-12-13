@@ -1,6 +1,6 @@
 # An SVG backend for dapple
 
-A plan; stages 1 to 3 are done, stage 4 is under way. Written with Astra 6.3 (gpt-6.3-astra), which proposed
+A plan; stages 1 to 4 are done and stage 5 has begun. Written with Astra 6.3 (gpt-6.3-astra), which proposed
 much of the design and the list of what SVG expresses better, and reviewed the
 draft.
 
@@ -43,7 +43,7 @@ it; in the browser, recordings carry call sites only when auditing is on
 | `debug` | only in outline mode. |
 | `light`, lit groups (R8) | skipped: the group draws unlit. |
 | brushes | the first version skips brushed strokes (and warns); later, the expanded outline as a plain path, without grain. |
-| effects | `saturation`/color adjustments → `feColorMatrix`; `blur` → `feGaussianBlur`; `glow` and `shadow` from `SourceAlpha`, under the art, matching the strength curve in `gpu/shader-fx.ts`, filter regions grown by `effectsReach()` (`scene/bounds.ts`). `wash`, `hatching`, `paper`, `shader` skipped. |
+| effects | done: `blur` → `feGaussianBlur`; `paper` → a tile of the paper's texture multiplied in (stage 5 below). Still to do: color adjustments → `feColorMatrix`; `glow` and `shadow` from `SourceAlpha`, under the art, matching the strength curve in `gpu/shader-fx.ts`, filter regions grown by `effectsReach()` (`scene/bounds.ts`). `wash`, `hatching`, `shader` skipped. |
 | `smudge`, `wet`, `erase` | skipped at first. Erase can later be a mask over everything drawn before it in its target, respecting clips and isolation boundaries. |
 
 Colors go through `scene/colors.ts` to sRGB, so dapple's perceptual colors
@@ -267,7 +267,7 @@ panning slower: measure in a headed browser before believing either.
 static SVG (or the image of it) from the build, until the live drawing takes
 over: the map would appear at once. `cli run --svg` already writes it.
 
-## Stage 4, layers (in progress)
+## Stage 4, layers
 
 **Measured headed first.** In a headed Chrome (`cli perf --headed`), the GPU
 page beat SVG on almost every step, against the headless numbers and the
@@ -358,6 +358,46 @@ tiles are recorded again (the recorder lets go of a picture not drawn for a
 while) and, as new versions, lowered again: up to 75 ms of lowering in one
 frame. Keeping a version's lowering by its content, or the recorder keeping
 tiles that leave the view a little longer, would help both renderers.
+
+**Thinning, measured and not built.** How much would a renderer save by
+leaving out what is off screen or under a pixel? The Powderhorn SVG
+frames, every `<use>` followed into its picture, at 1440×900 (scale 2):
+
+| Zoom | Shapes drawn | Off screen | Under 1 px | Under ½ px |
+| --- | ---: | ---: | ---: | ---: |
+| 0.35 (fit all) | 50,673 | 0% | 17% | 5% |
+| 1 | 35,658 | 15% | 2% | 0% |
+| 2.83 | 13,134 | 31% | 0% | 0% |
+
+The tiled map already leaves out most of what is off screen; what is left
+is the tile margin. The small shapes are numerous only at fit-all, and
+most of them are inside shared picture bodies, which are the same at every
+zoom, so a renderer could only drop a whole `<use>`, not the dots in it.
+At fit-all half the shapes are under 3 px and 93% under 10 px: the map's
+cost there is many small shapes that do show, which thinning does not
+touch and detail by zoom (a drawing choice) would.
+
+## Stage 5, coverage (begun)
+
+**Blur and paper as filters** (`svg/effects.ts`). A group or a shape with
+effects gets one `<filter>`: `feGaussianBlur` for `blur` (one deviation, or
+x and y), then for `paper` an `feImage` of one tile of the paper's texture,
+`feTile` to cover the region, and an arithmetic `feComposite` that
+multiplies the colors by it (premultiplied, so alpha stays): the GPU's
+`color × (1 − 0.18 · amount · valley)`. Both in sRGB, as the GPU works.
+Other effects still draw without them, with the warning naming them.
+
+**The GPU's paper changed to repeat.** The texture was value noise over an
+unbounded lattice; it now wraps every 256 paper pixels (lattice cells a
+period rounded to whole numbers, `scene/paper.ts`, and the same in
+`gpu/shader-paper.ts`), so one 256×256 tile is all of it, and the SVG's
+tile lines up with the GPU's grain pixel for pixel at the same pixel
+ratio. Brush grain reads the same function: the same size and strength,
+a different random pattern. GPU tests and examples pass unchanged.
+
+The paper follows the coordinates the effect is called in (a turned group
+turns its grain), on both. Pole-to-pole now draws its paper and blurs in
+SVG; what still differs there is the inked coastline, a brushed stroke.
 
 ## Stages
 
