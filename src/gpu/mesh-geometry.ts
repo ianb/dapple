@@ -11,8 +11,10 @@
 import { dashPolys } from "../scene/geometry/dash.js";
 import type { Poly } from "../scene/geometry/flatten.js";
 import { polylines } from "../scene/geometry/flatten.js";
+import { maxScale } from "../scene/mat.js";
 import { dotRings, strokeRings } from "../scene/geometry/stroke.js";
 import type { Geom, Mat, ShapeStyle } from "../scene/nodes.js";
+import { isSimpleRing } from "./rings.js";
 import { ringsTris } from "./mesh-fill.js";
 
 /** Triangles over points `pts` (x, y pairs) with offsets `off` (zero for fills): indices into the points. */
@@ -107,6 +109,31 @@ export function under(m: Mat, r: readonly number[]): number[] {
   return o;
 }
 
+// A long outline can clip several layers, or recur in new versions with
+// different paint. Keep one successful triangulation per renderer. Compare
+// the actual list-space coordinates, including flattening and transforms.
+// Skip small clips and bound storage to 8,192 points and 8,190 triangles.
+export interface ClipMemo {
+  last: Tris | undefined;
+}
+
+/** A clip member's triangles under `m` in list coordinates, flattened at `step` times `m`'s scale; undefined unless it is one simple ring. */
+export function clipRing(...[g, a]: [Geom, { m: Mat; step: number; clips: ClipMemo | undefined }]): Tris | undefined {
+  const rings = polylines(g, a.step * maxScale(a.m)).map((p) => p.pts).filter((r) => r.length >= 6);
+  const ring = rings.length === 1 ? rings[0] : undefined;
+  if (ring === undefined) return undefined;
+  const pts = under(a.m, ring);
+  const memo = pts.length >= 2 * 256 && pts.length <= 2 * 8192 ? a.clips : undefined;
+  const hit = memo?.last;
+  if (hit !== undefined && hit.pts.length === pts.length && pts.every((x, i) => Object.is(x, hit.pts[i]))) return hit;
+  if (!isSimpleRing(pts)) return undefined;
+  const idx = triangulate(pts);
+  if (idx === undefined) return undefined;
+  const tris = { pts, off: undefined, idx };
+  if (memo !== undefined) memo.last = tris;
+  return tris;
+}
+
 /**
  * A fill under `m` as triangles: a rect, ellipse or arc directly; any other outline through `ringsTris` (simple rings
  * that do not meet, by the nonzero rule, checked by area). Null when there is nothing to fill; undefined when the
@@ -141,24 +168,33 @@ export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale:
   const one = pieces(polys, { style: a.style, scale: a.scale });
   const two = pieces(polys, { style: { ...a.style, weight: a.style.weight * 2 }, scale: a.scale / 2 });
   const same = one.length === two.length && one.every((r, i) => r.length === two[i]?.length);
-  const lin: Mat = [a.m[0], a.m[1], a.m[2], a.m[3], 0, 0];
-  const packable = { ok: true };
-  const out = one.flatMap((r, i): Tris[] => {
-    if (r.length < 6) return [];
-    const idx = Array.from({ length: r.length / 2 - 2 }, (_, k) => [0, k + 1, k + 2]).flat();
+  const out: Tris[] = [];
+  const m = a.m;
+  for (const [i, r] of one.entries()) {
+    if (r.length < 6) continue;
+    const idx: number[] = [];
+    for (let k = 2; k < r.length / 2; k++) idx.push(0, k - 1, k);
     const r2 = two[i];
-    if (!same || r2 === undefined) return [{ pts: under(a.m, r), off: undefined, idx }];
-    // P = 2·R₁ − R₂, hw·u = R₂ − R₁, both under m (the offset under its linear part).
-    const anchor = r.map((v, k) => 2 * v - (r2[k] ?? 0));
-    const off = r.map((v, k) => (r2[k] ?? 0) - v);
-    // Offsets are packed as half floats, as transformed here: one past their range, or a nonzero one too small for its
-    // direction to survive, leaves the stroke to the ordinary path.
-    const packed = under(lin, off);
-    for (let k = 0; k + 1 < packed.length; k += 2) {
-      const [x, y] = [packed[k] ?? 0, packed[k + 1] ?? 0];
-      if (Math.abs(x) > 60_000 || Math.abs(y) > 60_000 || ((x !== 0 || y !== 0) && Math.hypot(x, y) < 1e-4)) packable.ok = false;
+    if (!same || r2 === undefined) {
+      out.push({ pts: under(m, r), off: undefined, idx });
+      continue;
     }
-    return [{ pts: under(a.m, anchor), off: packed, idx }];
-  });
-  return packable.ok ? out : undefined;
+    // Transform P = 2·R₁ − R₂ and hw·u = R₂ − R₁ in one pass. Only
+    // the anchor takes the translation. Keep the arithmetic order of under.
+    const pts: number[] = [];
+    const off: number[] = [];
+    for (let k = 0; k + 1 < r.length; k += 2) {
+      const x1 = r[k] ?? 0, y1 = r[k + 1] ?? 0;
+      const x2 = r2[k] ?? 0, y2 = r2[k + 1] ?? 0;
+      const ax = 2 * x1 - x2, ay = 2 * y1 - y2;
+      const dx = x2 - x1, dy = y2 - y1;
+      const x = m[0] * dx + m[2] * dy + 0, y = m[1] * dx + m[3] * dy + 0;
+      // An offset out of half-float range or too small to keep its direction needs the ordinary path.
+      if (Math.abs(x) > 60_000 || Math.abs(y) > 60_000 || ((x !== 0 || y !== 0) && Math.hypot(x, y) < 1e-4)) return undefined;
+      pts.push(m[0] * ax + m[2] * ay + m[4], m[1] * ax + m[3] * ay + m[5]);
+      off.push(x, y);
+    }
+    out.push({ pts, off, idx });
+  }
+  return out;
 }

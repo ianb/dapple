@@ -378,15 +378,29 @@ test("dataKey is equal wherever sameData is: holes, extra array properties, key 
   assert.notEqual(dataKey([1, 2]), dataKey({ 0: 1, 1: 2 }));
 });
 
-test("a nested pixels version dropped while its picture is kept is the same version when the audit records it again, unless it draws differently", () => {
-  // A 2,100 px square image (about 17 MB) inside a kept picture: its body does not run between audits, so the image
-  // is not asked for and passes the idle budget; the audit at frame 32 records it again as a new version object.
+test("a new parent version reuses a live nested image past the idle budget, then both can be evicted", () => {
+  const rec = new SceneRecorder({ width: 10, height: 10 });
+  let fills = 0;
+  const draw = (season: string) => (v: View): Drawing => v.place(v.picture({ key: "land", deps: [season] }, () => {
+    const image = v.pixels({ key: "big", width: 2100, height: 2100 }, () => { fills++; });
+    return v.at({ scale: 0.01 }, v.place(image, 0, 0, { tint: season }));
+  }), 0, 0);
+  for (let i = 0; i < 5; i++) rec.record(draw("green"));
+  rec.record(draw("orange"));
+  assert.equal(fills, 1);
+  for (let i = 0; i < 3; i++) rec.record(() => null);
+  rec.record(draw("orange"));
+  assert.equal(fills, 2, "an idle wrapper cannot keep a 17 MB child alive outside the budget");
+});
+
+test("a nested pixels version in a live picture is still audited after the first frames", () => {
+  // The parent keeps the image findable between audits. Report the stale fill at its source.
   const rec = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
   const draw = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(200)), 0, 0))), 0, 0);
   const warnings: string[] = [];
   for (let frame = 0; frame <= 40; frame++) warnings.push(...rec.record(draw).warnings);
   assert.deepEqual(warnings, []);
-  // The same, its fill reading a value not in deps that changes at frame 10: recorded again, it differs, and warns.
+  // The fill reads a value missing from deps that changes at frame 10.
   const stale = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
   let shade = 200;
   const drawStale = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(shade)), 0, 0))), 0, 0);
@@ -395,5 +409,5 @@ test("a nested pixels version dropped while its picture is kept is the same vers
     if (frame === 10) shade = 100;
     seen.push(...stale.record(drawStale).warnings);
   }
-  assert.ok(seen.some((w) => /picture "ground" drew differently from its kept version/.test(w)), seen.join("\n"));
+  assert.ok(seen.some((w) => /pixels "big" filled differently/.test(w)), seen.join("\n"));
 });

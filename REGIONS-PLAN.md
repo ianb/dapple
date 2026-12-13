@@ -10,7 +10,7 @@ view can still pause for about 400 milliseconds.
 **For sketch authors.** With the optional `regions` helper, give each
 subject a rectangle and add details as it grows on screen. The helper
 selects visible subjects and keeps their paint order. Existing sketches
-need no edits. Two changes apply to all sketches. The GPU skips distant
+need no edits. The GPU skips distant
 parts of large pictures and uses smaller temporary surfaces for small
 ones. Live SVG (scalable vector graphics in the browser) now limits how
 many shapes and groups it keeps for reuse.
@@ -45,10 +45,12 @@ outside the browser). SVG omits some effects and brushwork. On the real
 GPU, all frames of the other 19 gallery pieces matched main in round 6
 except one pixel in `silhouette-theatre`, different by 20/255.
 
-Round 7 crops oversized tinted images to the visible area. In a replay
-on a stub device, winter maple fell from 27.9 to 9.5 million composited
-pixels. Check the [new path](#round-7-season-changes-up-close) for exact
-GPU pixels and measure the cost of holding still in winter.
+Round 7 crops oversized tinted images to the visible area. On the GPU
+the close and market frames matched round 6 byte for byte. Worst winter
+pan input to present fell from 83 to 34 ms in Chrome. Both winter still
+views showed 60 frames/s. Switching seasons at the maple still took
+257 ms at the median. [Round 8](#round-8-changing-seasons) cuts the CPU
+work in a Node replay. Headed timings and GPU pixels still need checking.
 
 **Owner decisions**
 
@@ -598,6 +600,96 @@ at frame 16. Frame 17 saves 1.27 million pixels across four standing
 groups on the return to 5.66×. These are real costs when changing scale.
 They predate the lettering changes and give no reason to drop the clip.
 Check a live zoom here if it stalls.
+
+### Round 8, changing seasons
+
+**At the maple.** In the round 7 headed GPU run, the three switches
+took 257 ms input to present at the median and 285 ms at worst. Phase
+times from the corresponding long frames in the median run, in ms.
+The first switch lands on the boundary that the report calls summer.
+Recording includes the view. Rendering includes lowering and encoding.
+
+| Switch | Record | Render | Of which lower | Of which encode |
+|---|---:|---:|---:|---:|
+| Spring, 1.5 s | 80 | 209 | 126 | 77 |
+| Fall, 2.7 s | 74 | 174 | 122 | 48 |
+| Winter, 3.9 s | 67 | 139 | 91 | 44 |
+
+Preparation peaked at 0.2 ms. The regions helper already queries the
+camera before asking for pictures. A new season at the maple needs
+five land recordings, seven nearby batches, two park-top batches and
+the visible detail. The expensive work was inside the land recordings.
+
+- **The same pixels under a new tint.** `canopy-piece` took 191 of
+  the 200 ms spent recording land over the three switches. It generates
+  1,920 × 3,918 pixels in JavaScript. No file is decoded. The season
+  changes the placement inside the enclosing picture. While that picture
+  was reused, its body never asked for the image again. At 30,090,240
+  bytes the image alone exceeded the 16 MiB idle recording budget.
+  The table forgot it even though the parent still held the bytes.
+  The next season refilled both canopy and hillshade and gave the GPU
+  cache new identities. In Node, premultiplying and issuing stub writes
+  for the canopy took 43–77 ms of encoding per switch.
+- **The same lake outline.** Before culling, the mesh path checks every
+  clip in a new version. At flattening step 128 the shore has 4,886
+  points. Spring and fall each triangulated it three times for the
+  ripples, even offscreen. Winter checked it once and compiled it again
+  with the ice. Ground alone took 99–120 ms to lower in Node.
+
+**Changes for all sketches.** No new regions API. The recorder gathers
+direct placements as it counts nodes. Each frame it visits recordings
+in reverse creation order, passing the parent's last use to its children.
+This reaches nested pictures without walking their drawing again. Each
+idle recording counts once. On ties parents leave first, so a tiny
+idle wrapper cannot retain a dropped image. Testing mode can now name
+a stale nested fill directly. The idle budget and audit schedule stand.
+
+The mesh cache keeps one successful clip triangulation of 256 to 8,192
+points per renderer. Eligibility and compilation can share it only when
+every transformed, flattened coordinate matches exactly. A changed ring
+still has to pass the full check. The numeric payload costs at most
+320 KiB, counted in `meshCpu`, and goes on full release. A different
+large clip can displace it. Ground now takes 0.9 ms in spring and fall
+and 7.1 ms in winter, including the ice drawing.
+
+**At street scale.** The round 5 headed standard GPU run spent 279–342 ms
+lowering and 55–111 ms encoding on the long render frames. In the Node
+replay 163 visible standing batches change on each new season. Their
+mesh chunks alone took 212–291 ms. Stroke compilation now emits triangle
+indices directly and transforms anchors and offsets together, avoiding
+temporary arrays per segment. Vertex packing reads the six values
+directly. The same batches took 161–205 ms. These new versions still
+need 22–28 MB of mesh uploads per switch across the scene. On returning
+to summer, 112 standing batches recorded again. There is no guarantee
+that four seasons fit.
+
+**Node replay.** Median of three runs per build, seed 42, 1440 × 900,
+ratio 1.89028. The maple sequence starts at 45.2548× after opening.
+The standard gestures sampled in Node settled at 1.1892× around
+(500, 1626). Switches are 72 and 60 ticks apart respectively.
+Times in ms on the first changed frame, round 7 → round 8. Total is
+the median sum of record, lower and encode on a stub device. It excludes
+real GPU execution, browser scheduling and presentation.
+
+| View and season | Record | Lower | Encode | Total |
+|---|---:|---:|---:|---:|
+| Maple spring | 56 → 4 | 139 → 9 | 78 → 0.4 | 274 → 13 |
+| Maple fall | 56 → 3 | 136 → 8 | 45 → 0.2 | 239 → 11 |
+| Maple winter | 54 → 3 | 107 → 12 | 45 → 0.2 | 205 → 15 |
+| Standard winter | 99 → 28 | 260 → 193 | 82 → 4 | 441 → 225 |
+| Standard spring | 107 → 42 | 353 → 242 | 47 → 3 | 507 → 287 |
+| Standard fall | 101 → 40 | 337 → 229 | 47 → 3 | 484 → 271 |
+| Standard summer | 96 → 20 | 341 → 121 | 47 → 2 | 484 → 142 |
+
+Image uploads fell from 30,309,624 bytes to zero on every switch in
+both replays. A renderer that releases an idle texture can still need
+another upload. Live SVG already holds versions through its definitions.
+The round 5 standard SVG run spent about 40 ms recording and 36 ms
+each lowering and patching on spring and fall. Expect those costs to
+remain. Serialized live SVG matched at the switches in Node. For the
+16 close and 23 market frames, mesh array hashes, work counters and
+warnings matched round 7 in the stub replay. Check actual PNGs and
+both headed scripts on GPU and SVG.
 
 ### Open before shipping
 

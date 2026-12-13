@@ -203,13 +203,13 @@ export class Builder {
     const u16 = new Uint16Array(vertices);
     const u32 = new Uint32Array(vertices);
     for (let i = 0; i < n; i++) {
-      const v = (k: number): number => this.#v[i * VERTEX_FLOATS + k] ?? 0;
-      f32[i * 5] = v(0);
-      f32[i * 5 + 1] = v(1);
-      u16[i * 10 + 4] = half(v(2));
-      u16[i * 10 + 5] = half(v(3));
-      u32[i * 5 + 3] = v(4);
-      u32[i * 5 + 4] = v(5);
+      const j = i * VERTEX_FLOATS;
+      f32[i * 5] = this.#v[j] ?? 0;
+      f32[i * 5 + 1] = this.#v[j + 1] ?? 0;
+      u16[i * 10 + 4] = half(this.#v[j + 2] ?? 0);
+      u16[i * 10 + 5] = half(this.#v[j + 3] ?? 0);
+      u32[i * 5 + 3] = this.#v[j + 4] ?? 0;
+      u32[i * 5 + 4] = this.#v[j + 5] ?? 0;
     }
     const paints = new Float32Array(Math.max(PAINT_FLOATS, this.#p.length));
     const pu = new Uint32Array(paints.buffer);

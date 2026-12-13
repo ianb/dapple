@@ -88,6 +88,37 @@ test("a hidden crossing clip still refuses the whole program", () => {
   assert.ok(p.entries.some((e) => e.k === "chunk" && !chunkClipsFit(e.nodes, 64)));
 });
 
+test("a long clip shares triangles across recordings only for the exact transformed ring", () => {
+  // eslint-disable-next-line no-restricted-syntax -- no device calls before upload
+  const device = {} as GPUDevice;
+  const cache = new MeshCache(device, true);
+  const ring = Array.from({ length: 300 }, (_, i): [number, number] => {
+    const a = i * Math.PI / 150;
+    return [50 + 45 * Math.cos(a), 50 + 45 * Math.sin(a)];
+  });
+  const record = (x: number, points?: typeof ring) => query(program((v) =>
+    v.at({ translate: [x, 0] }, v.clip(points ?? ring, v.rect(0, 0, 100, 100, { fill: "#abc" })))), 8).flat();
+  const first = record(0);
+  assert.ok(chunkClipsFit(first, 8, cache.clips));
+  const original = cache.clips?.last;
+  assert.ok(original);
+  assert.ok(chunkClipsFit(record(0), 8, cache.clips));
+  assert.equal(cache.clips?.last, original);
+  const crossed = ring.slice();
+  crossed.splice(200, 2, ...ring.slice(200, 202).toReversed());
+  assert.equal(chunkClipsFit(record(0, crossed), 8, cache.clips), false);
+  const moved = record(1);
+  const options = { step: 8, colors: (): [number, number, number, number] => [0, 0, 0, 1] };
+  const compiled = cache.chunk(moved, options);
+  assert.notEqual(cache.clips?.last, original);
+  const cold = new MeshCache(device, false);
+  assert.deepEqual(compiled.chunk.cpu, cold.chunk(moved, options).chunk.cpu);
+  assert.equal(cold.held.meshCpu, 0);
+  cache.release();
+  assert.equal(cache.held.meshCpu, 0);
+  assert.equal(cache.clips?.last, undefined);
+});
+
 test("ear clipping keeps doubled bridge vertices around a hole and rejects crossings", () => {
   const outer = [0, 0, 20, 0, 20, 20, 0, 20];
   const hole = [4, 4, 4, 16, 16, 16, 16, 4];

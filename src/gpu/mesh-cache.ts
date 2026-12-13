@@ -14,6 +14,7 @@ import type { Geom, SceneNode } from "../scene/nodes.js";
 import { GpuRenderError } from "../scene/errors.js";
 import type { Slice } from "./arena.js";
 import type { Chunk } from "./mesh-builder.js";
+import type { ClipMemo } from "./mesh-geometry.js";
 import { clipChunk, compileChunk } from "./mesh-compile.js";
 import { viewBudget } from "./view-budget.js";
 
@@ -48,6 +49,7 @@ interface Slot {
 export class MeshCache {
   readonly #device: GPUDevice;
   readonly #enabled: boolean;
+  readonly clips: ClipMemo | undefined;
   #byFirst = new WeakMap<SceneNode, Slot[]>();
   /** Every kept chunk, least recently drawn first. */
   readonly #lru = new Map<Kept, { slot: Slot; step: number }>();
@@ -61,11 +63,13 @@ export class MeshCache {
   constructor(device: GPUDevice, enabled: boolean) {
     this.#device = device;
     this.#enabled = enabled;
+    this.clips = enabled ? { last: undefined } : undefined;
   }
 
   get held(): { meshBuffers: number; meshCpu: number; meshChunks: number } {
     let gpu = 0;
-    let cpu = 0;
+    const clip = this.clips?.last;
+    let cpu = clip === undefined ? 0 : (clip.pts.length + clip.idx.length) * 8;
     for (const k of this.#lru.keys()) {
       gpu += k.gpu?.bytes ?? 0;
       cpu += k.chunk.cpu === undefined ? 0 : k.chunk.bytes;
@@ -138,7 +142,7 @@ export class MeshCache {
       return hit;
     }
     this.compiled++;
-    return this.#keep(compileChunk(nodes, a), { slot, step: a.step });
+    return this.#keep(compileChunk(nodes, { ...a, clips: this.clips }), { slot, step: a.step });
   }
 
   #keep(...[chunk, where]: [Chunk, { slot: Slot; step: number }]): Kept {
@@ -173,7 +177,7 @@ export class MeshCache {
       this.touch(hit);
       return hit;
     }
-    const chunk = clipChunk(shapes, a);
+    const chunk = clipChunk(shapes, { ...a, clips: this.clips });
     return chunk === undefined ? undefined : this.#keep(chunk, { slot, step: a.step });
   }
 
@@ -218,7 +222,10 @@ export class MeshCache {
   release(options?: { keepCpu?: boolean }): void {
     this.#pending = [];
     for (const [k, where] of [...this.#lru]) if (options?.keepCpu !== true || k.gpu !== undefined || k.chunk.cpu === undefined) this.#drop(k, where);
-    if (options?.keepCpu !== true) this.#byFirst = new WeakMap();
+    if (options?.keepCpu !== true) {
+      this.#byFirst = new WeakMap();
+      if (this.clips !== undefined) this.clips.last = undefined;
+    }
   }
 }
 

@@ -148,7 +148,7 @@ export class MeshPlacer {
     return remember(this.#memo.fitting, { p, key: linearKey(m) }, () => p.entries.every((e) => {
       const step = stepOf(maxScale(m));
       if (e.k === "scope") return (e.clip === undefined || this.#cache.clip(e.clip, { step, colors: this.#colors }) !== undefined) && this.#fits(e.body, mul(m, e.m));
-      if (!chunkClipsFit(e.nodes, step)) return false;
+      if (!chunkClipsFit(e.nodes, step, this.#cache.clips)) return false;
       return nestedOf(e.nodes, m).every(([v, vm]) => {
         const q = versionProgram(v);
         return typeof q !== "string" && this.#fits(q, vm);

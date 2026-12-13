@@ -17,14 +17,12 @@
 import type { Box } from "../scene/bounds.js";
 import { inkBox } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
-import { polylines } from "../scene/geometry/flatten.js";
 import { IDENTITY, det, maxScale, mul } from "../scene/mat.js";
 import type { Geom, Mat, PictureVersion, PlaceNode, SceneNode, ShapeNode } from "../scene/nodes.js";
-import type { Tris } from "./mesh-geometry.js";
+import type { ClipMemo, Tris } from "./mesh-geometry.js";
 import type { Chunk, Cmd } from "./mesh-builder.js";
 import { Builder } from "./mesh-builder.js";
-import { fillTris, strokeTris, triangulate, under } from "./mesh-geometry.js";
-import { isSimpleRing } from "./rings.js";
+import { clipRing, fillTris, strokeTris, under } from "./mesh-geometry.js";
 
 /** The coarsest flattening step, in device px per unit. */
 export const MIN_STEP = 8;
@@ -231,13 +229,13 @@ const fits = new WeakMap<readonly SceneNode[], Map<number, boolean>>();
  * Whether every clip in a chunk's `nodes` (not inside nested pictures, which are their own programs) flattens at
  * `step` (under the `at` scales around it, as `compileChunk` flattens it) to simple rings the stencil can fill.
  */
-export function chunkClipsFit(...[nodes, step]: [readonly SceneNode[], number]): boolean {
+export function chunkClipsFit(...[nodes, step, clips]: [readonly SceneNode[], number, (ClipMemo | undefined)?]): boolean {
   const memo = fits.get(nodes) ?? new Map<number, boolean>();
   fits.set(nodes, memo);
   const hit = memo.get(step);
   if (hit !== undefined) return hit;
   const walk = (ns: readonly SceneNode[], m: Mat): boolean => ns.every((n) => {
-    if (n.kind === "clip") return n.shapes.every((g) => clipRing(g, { m, step }) !== undefined) && walk(n.children, m);
+    if (n.kind === "clip") return n.shapes.every((g) => clipRing(g, { m, step, clips }) !== undefined) && walk(n.children, m);
     if (n.kind === "at") return walk(n.children, mul(m, n.matrix));
     return n.kind === "group" ? walk(n.children, m) : true;
   });
@@ -246,24 +244,19 @@ export function chunkClipsFit(...[nodes, step]: [readonly SceneNode[], number]):
   return ok;
 }
 
+interface CompileOptions {
+  readonly step: number;
+  readonly colors: ColorParser;
+  readonly clips?: ClipMemo | undefined;
+}
+
 /** A scope's clip members as stencil triangles in its list's coordinates at `step`; undefined unless each is one simple ring. */
-export function clipChunk(...[shapes, a]: [readonly Geom[], { step: number; colors: ColorParser }]): Chunk | undefined {
-  const tris = shapes.map((g) => clipRing(g, { m: IDENTITY, step: a.step }));
+export function clipChunk(...[shapes, a]: [readonly Geom[], CompileOptions]): Chunk | undefined {
+  const tris = shapes.map((g) => clipRing(g, { m: IDENTITY, step: a.step, clips: a.clips }));
   if (!tris.every((t) => t !== undefined)) return undefined;
   const b = new Builder(a.colors, a.step);
   b.stencil(tris);
   return b.finish();
-}
-
-/** A clip member's triangles under `m` in list coordinates, flattened at `step` times `m`'s scale; undefined unless it is one simple ring. */
-function clipRing(...[g, a]: [Geom, { m: Mat; step: number }]): Tris | undefined {
-  const rings = polylines(g, a.step * maxScale(a.m)).map((p) => p.pts).filter((r) => r.length >= 6);
-  const ring = rings.length === 1 ? rings[0] : undefined;
-  if (ring === undefined) return undefined;
-  const pts = under(a.m, ring);
-  if (!isSimpleRing(pts)) return undefined;
-  const idx = triangulate(pts);
-  return idx === undefined ? undefined : { pts, off: undefined, idx };
 }
 
 interface Ctx {
@@ -282,17 +275,23 @@ function left(nodes: readonly SceneNode[]): Extract<Cmd, { k: "left" }> {
 const textSizes = (nodes: readonly SceneNode[]): number[] => nodes.flatMap((n) => (n.kind === "text" ? [n.size + (n.halo?.width ?? 0)] : n.kind === "at" || n.kind === "clip" || n.kind === "group" ? textSizes(n.children).map((s) => s * (n.kind === "at" ? maxScale(n.matrix) : 1)) : []));
 
 /** One chunk's nodes at `step`: triangles, paints and commands in paint order. */
-export function compileChunk(...[nodes, a]: [readonly SceneNode[], { step: number; colors: ColorParser }]): Chunk {
+export function compileChunk(...[nodes, a]: [readonly SceneNode[], CompileOptions]): Chunk {
   const b = new Builder(a.colors, a.step);
-  emit(nodes, { b, ctx: { m: IDENTITY, wrap: (ns) => ns } });
+  emit(nodes, { b, clips: a.clips, ctx: { m: IDENTITY, wrap: (ns) => ns } });
   return b.finish();
 }
 
-function emit(...[nodes, a]: [readonly SceneNode[], { b: Builder; ctx: Ctx }]): void {
+interface Emit {
+  readonly b: Builder;
+  readonly ctx: Ctx;
+  readonly clips: ClipMemo | undefined;
+}
+
+function emit(...[nodes, a]: [readonly SceneNode[], Emit]): void {
   for (const n of nodes) node(n, a);
 }
 
-function node(...[n, a]: [SceneNode, { b: Builder; ctx: Ctx }]): void {
+function node(...[n, a]: [SceneNode, Emit]): void {
   const { b, ctx } = a;
   switch (n.kind) {
     case "shape":
@@ -302,17 +301,17 @@ function node(...[n, a]: [SceneNode, { b: Builder; ctx: Ctx }]): void {
       b.cmd({ k: "background", paint: n.paint, id: b.reserve() });
       return;
     case "at":
-      emit(n.children, { b, ctx: { m: mul(ctx.m, n.matrix), wrap: (ns) => ctx.wrap([{ kind: "at", name: undefined, hitPad: 0, matrix: n.matrix, children: ns }]) } });
+      emit(n.children, { b, clips: a.clips, ctx: { m: mul(ctx.m, n.matrix), wrap: (ns) => ctx.wrap([{ kind: "at", name: undefined, hitPad: 0, matrix: n.matrix, children: ns }]) } });
       return;
     case "group":
       emit(n.children, a);
       return;
     case "clip": {
       // clipsFit (checked per version and step before drawing) proved every member one simple ring.
-      const tris = n.shapes.map((g) => clipRing(g, { m: ctx.m, step: b.step })).filter((t): t is Tris => t !== undefined);
+      const tris = n.shapes.map((g) => clipRing(g, { m: ctx.m, step: b.step, clips: a.clips })).filter((t): t is Tris => t !== undefined);
       const s = b.stencil(tris);
       const enter = b.cmd({ k: "enter", first: s.first, count: s.count, box: s.box, leave: -1 });
-      emit(n.children, { b, ctx: { m: ctx.m, wrap: (ns) => ctx.wrap([{ kind: "clip", shapes: n.shapes, children: ns }]) } });
+      emit(n.children, { b, clips: a.clips, ctx: { m: ctx.m, wrap: (ns) => ctx.wrap([{ kind: "clip", shapes: n.shapes, children: ns }]) } });
       const leave = b.cmd({ k: "leave", first: s.first, count: s.count });
       const e = b.cmds[enter];
       if (e?.k === "enter") b.cmds[enter] = { ...e, leave };

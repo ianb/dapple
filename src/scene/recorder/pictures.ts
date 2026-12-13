@@ -1,8 +1,8 @@
 // Picture versions (draft section 5): identified by key, width, height, the
 // values of `deps` (plain data, compared deeply) and its paper option (R9).
-// The table lives across frames. Versions not asked for in the last two
-// frames stay while their recordings fit in about 16 MB, least recently asked
-// for dropped first, so a pose a walk cycle shows again is not recorded again;
+// The table lives across frames. Versions not used directly or through a
+// parent in the last two frames stay while they fit in about 16 MB, least
+// recently used dropped first. A walk cycle can reuse a kept pose while
 // a dropped version is recorded again when asked for. In testing mode the
 // recorder re-records an asked-for version and compares (`firstDifference`)
 // when an audit is due (`auditDue`): in the frame that made it, in the next
@@ -10,7 +10,7 @@
 // more after the last comparison.
 import { SketchUsageError } from "../../core/errors.js";
 import type { PaperSettings, PictureVersion, PixelsVersion } from "../nodes.js";
-import { weightOf } from "../weight.js";
+import { recordingOf } from "../weight.js";
 
 type Version = PictureVersion | PixelsVersion;
 
@@ -127,6 +127,7 @@ interface Entry {
   readonly use: Use;
   /** About how many bytes the recording holds. */
   readonly weight: number;
+  readonly nested: readonly Version[];
   /** Dropped from the table (its version may still be held by a scene). */
   gone: boolean;
 }
@@ -145,9 +146,9 @@ export const AUDIT_EVERY = 30;
 
 /** The versions a sketch's pictures have recorded, across frames. */
 export class PictureTable {
-  readonly #entries = new Map<string, Entry[]>();
+  #entries: Entry[] = [];
   /** The same entries by key and `dataKey` of their deps, and by version. */
-  #buckets = new Map<string, Entry[]>();
+  readonly #buckets = new Map<string, Entry[]>();
   readonly #byVersion = new WeakMap<Version, Entry>();
   /** Per key: the last frame a new version was added, how many frames running had one, and the uses of the versions added in the run's last `REUSE_WINDOW + 3` frames. */
   readonly #runs = new Map<string, { frame: number; run: number; uses: Use[] }>();
@@ -167,27 +168,38 @@ export class PictureTable {
   /** A new frame: drop the least recently asked-for versions while those not asked for in the last two frames, and not held by a renderer, weigh more than `IDLE_BUDGET`. */
   beginFrame(): void {
     this.#frame++;
-    const idle = [...this.#entries.values()].flat().filter((e) => e.lastAsked < this.#frame - 2 && !this.#held(e.version));
-    let weight = idle.reduce((n, e) => n + e.weight, 0);
+    // A cached body does not ask for its children again, but still owns
+    // them. A parent is recorded after everything it places. Walk backwards
+    // to propagate use through the whole graph, charging shared children
+    // once. On ties the stable sort evicts parents before their children.
+    const idle: Entry[] = [];
+    let weight = 0;
+    for (let i = this.#entries.length - 1; i >= 0; i--) {
+      const e = this.#entries[i];
+      if (e === undefined) continue;
+      const held = e.lastAsked < this.#frame - 2 && this.#held(e.version);
+      const last = held ? this.#frame - 1 : e.lastAsked;
+      for (const v of e.nested) {
+        const child = this.#kept(v);
+        if (child !== undefined && child.lastAsked < last) child.lastAsked = last;
+      }
+      if (last < this.#frame - 2) {
+        idle.push(e);
+        weight += e.weight;
+      }
+    }
     if (weight <= IDLE_BUDGET) return;
-    const drop = new Set<Entry>();
     for (const e of idle.toSorted((a, b) => a.lastAsked - b.lastAsked)) {
       if (weight <= IDLE_BUDGET) break;
       weight -= e.weight;
       e.gone = true;
-      drop.add(e);
     }
-    for (const [key, list] of this.#entries) {
-      const keep = list.filter((e) => !drop.has(e));
-      if (keep.length === 0) this.#entries.delete(key);
-      else this.#entries.set(key, keep);
-    }
-    const buckets = new Map<string, Entry[]>();
+    this.#entries = this.#entries.filter((e) => !e.gone);
     for (const [bucket, list] of this.#buckets) {
-      const keep = list.filter((e) => !drop.has(e));
-      if (keep.length > 0) buckets.set(bucket, keep);
+      const keep = list.filter((e) => !e.gone);
+      if (keep.length === 0) this.#buckets.delete(bucket);
+      else this.#buckets.set(bucket, keep);
     }
-    this.#buckets = buckets;
   }
 
   /** The version for these values, if recorded and kept. */
@@ -214,10 +226,8 @@ export class PictureTable {
    */
   add(version: Version): number | undefined {
     const use: Use = { made: this.#frame, again: false };
-    const entry: Entry = { version, made: this.#frame, lastAsked: this.#frame, audited: this.#frame, use, weight: weightOf(version), gone: false };
-    const list = this.#entries.get(version.key) ?? [];
-    list.push(entry);
-    this.#entries.set(version.key, list);
+    const entry: Entry = { version, made: this.#frame, lastAsked: this.#frame, audited: this.#frame, use, ...recordingOf(version), gone: false };
+    this.#entries.push(entry);
     const bucket = `${version.key}\u0000${dataKey(version.deps)}`;
     const inBucket = this.#buckets.get(bucket) ?? [];
     inBucket.push(entry);
@@ -261,16 +271,14 @@ export class PictureTable {
 
   /** Forget every version, so each picture records again (a web font loaded). */
   clear(): void {
-    for (const list of this.#entries.values()) for (const e of list) e.gone = true;
-    this.#entries.clear();
+    for (const e of this.#entries) e.gone = true;
+    this.#entries = [];
     this.#buckets.clear();
   }
 
   /** How many versions are kept (for transcripts and tests). */
   get size(): number {
-    let n = 0;
-    for (const list of this.#entries.values()) n += list.length;
-    return n;
+    return this.#entries.length;
   }
 }
 
