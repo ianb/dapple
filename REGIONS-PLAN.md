@@ -178,53 +178,181 @@ This checks neither browser composition nor GPU output.
 
 ## Stage 3, work for the renderers
 
-**GPU, split before compiling.** `src/gpu/mesh-compile.ts` already gives
-runs of nodes an ink box when possible. `MeshPlacer.#program` tests that
-box before asking the cache for triangles. Serial and count boundaries can
-put distant streets in one run. Text, placements and backgrounds can leave
-a whole run unbounded. One road path can span the map on its own. First
-count these cases separately in the streets and parking picture.
+### Where the time went
 
-1. Keep a version's program in its own coordinates. Split long runs of
-   bounded nodes by spatial extent as well as count. Isolate unbounded
-   entries. Keep a conservative bound for each slice and an index of
-   ranges in paint order. Start with contiguous runs. For interleaved
-   geography try a tree over small runs with original ordinals. Query
-   under the actual transform and active clip, with the existing device
-   padding. Emit each matching range once in order, even if several
-   cells hit it.
-2. Cache compiled geometry by stable slice and flattening step. Keep the
-   picture identity, outer composite and eviction accounting intact.
-   Re-enter scopes around their original children. Preserve clip
-   eligibility across the whole program at a step. Audit both `#fits`
-   and `#leaves` for work they force on hidden slices. A change in
-   visibility must never switch the rendering path for the same scale.
-3. For a single huge path start with independent subpaths only where
-   winding, stroke joins, dash phase and translucent overlap are preserved.
-   Leave uncertain cases whole. Avoid cutting a stroke or filling the
-   same antialiased edge twice. Keep masks, filters, lights and destination
-   reads together. The raster fallback can later query the same bounds
-   per tile with its effect margins.
-4. Compare old and new pixels at fractional pans, scale boundaries,
-   translucent overlaps, holes, clips, text, highlights and night.
-   Measure cold and warm prepares, triangles, uploads, cache bytes,
-   evictions and worst frame time on the headed approach, return and
-   whole-map runs. Watch for a regression at fit from too many small
-   batches. Defer scheduling or progressive display until this is measured.
+On the first regions branch (2cadf82), the headed standard run showed
+17.3 frames/s steady against 26.3 with sketch tiles. Across the run the
+median present took 57.2 ms against 36.7. Lowering took 2.3 vs 1.8,
+encoding 4.6 vs 3.1 and atlas preparation 0.8 vs 0.7. That leaves most
+of the gap outside the CPU phases. On the first deep approach, by
+contrast, 1,498 of a 1,521 ms present went into lowering.
 
-**SVG, keep fewer definitions.** Keep one definition per picture version.
-The helper already avoids copying a crossing house into several tiles or
-making a new base for every threshold. Keep GPU slices private. Live SVG
-currently ages definitions after 600 frames and the recorder can recover
-what the renderer holds. Measure retained elements and heap after a tour
-through seasons and deep spots. Try an element budget in addition to age,
-protecting the current frame and every definition transitively referenced
-by a live use. Release lookup entries and recorder holds together. Test
-return trips for duplicate definitions, broken links and time spent
-rebuilding evicted art. Pick the budget from those measurements.
+The outer map clip makes every placement an isolated layer (R7). Only
+pictures with at least 1,024 recorded nodes can keep their layer after
+two identical views. At opening only one mesh placement reused a layer
+on frame three. A warm cache of triangles still draws those triangles.
+Two things made that expensive.
 
-**Decision before shipping.** Compare the pure region map and the hybrid
-with the same headed scripts as stage 4 of the SVG plan. If the GPU stalls
-remain, keep the gallery change pending or retain ground and top tiles
-until subdivision earns their removal. The helper and example can ship
-independently.
+- The standing art alone went from 48 mesh batches to 142 at opening.
+  At fit it went from 104 to 360. The old mesh pass used its **widest**
+  multisampled color and depth targets, 512 rows tall, for every band.
+  Even a bird a few pixels across cleared and resolved a whole attachment.
+  A viewport restricts drawing, but the resolve covers the attachment.
+- The old path cleared a placement texture, drew each mesh band into
+  separate targets, composited the resolve over the empty texture, then
+  composited that placement through the map clip. The map-wide layers
+  made the extra composite particularly expensive. The frame-0 warning
+  at ratio 1 charged 11 M of 21 M pixels to unattributed work, which
+  includes these band composites.
+
+The table counts commands sent to a **stub device** by the Node renderer
+at 1440 × 900, ratio 1.89028, seed 42. Opening and then fit, third identical
+frame of each, with the same camera and artwork as the comparison runs.
+Attachment area sums each multisample pass's width × height before the
+4× sample factor. It measures the size requested, not physical traffic
+or time on the GPU. Passes count all renderer passes.
+
+| View | Version | Passes | Attachment area, M px | Composited, M px | Indexed triangles, M |
+|---|---|---:|---:|---:|---:|
+| Opening | Sketch tiles | 687 | 94 | 23.6 | 1.81 |
+| Opening | First regions | 1,051 | 428 | 68.0 | 1.22 |
+| Opening | Round 2 | 280 | 56 | 36.4 | 1.15 |
+| Fit | Sketch tiles | 938 | 123 | 6.0 | 2.69 |
+| Fit | First regions | 2,189 | 875 | 23.1 | 1.81 |
+| Fit | Round 2 | 571 | 42 | 11.9 | 1.73 |
+
+### One mesh batch can supply a placement layer
+
+In `draws.ts` and `mesh-pass.ts`, an isolated picture made of exactly
+one mesh batch can resolve directly into its pooled layer. Up to 512 px
+on each axis we keep matching multisample attachments in 64, 128, 256
+and 512 px buckets per axis. Larger placements copy each band's resolved
+rows into the layer (23 copies at warm opening). Every pixel, including
+transparent gaps, comes from the cleared band. The layer still composites
+once with the placement's clip, opacity, tint, multiply, erase and blend.
+A batch among other drawing still blends over its target as before.
+The clip's bounding rectangle narrows both the geometry query and the
+still-layer key. The exact clip remains on the outer composite.
+
+The extra attachments cost at most 29.5 MB by the renderer's accounting,
+age out like the bands and go on release. The opening run held 79.3 MB
+of mesh targets against 56.6 MB before. At ratio 1 the opening frame
+charged 10.6 M composited pixels against the unchanged 15 M budget.
+There is still more layer area than with sketch tiles. Check copy cost
+and actual frame rate before deciding whether this is enough.
+
+Replaying the six camera events through CostWatch on the stub device
+still gave two warnings at ratio 1. Frame 3 redrew 2.0 M tile pixels
+for standing art, as before. Frame 4 composited 25 M pixels on the
+winter switch. The earlier frame-0 warning used to suppress this one
+because the same entry topped both lists. Winter land contains tinted
+pixel pictures that take the ordinary tile path. Its first paint includes
+about 16 M pixels of unattributed layer work. This patch leaves that
+fallback, the warning thresholds and the accounting unchanged.
+
+### A first visit at a new scale
+
+At 45×, two runs of 118 and 69 nodes brought in distant parking lots
+with the streets. Compiling those runs took about 690 ms. An even larger
+cost was invisible to the chunk timer. Three offscreen lake clips took
+about 850 ms to check at flattening step 128. Each flattened curve has
+many more vertices than its 45 path commands suggest. The ear clipping
+loop tested each candidate triangle against points still in the ring,
+allocating temporary arrays and objects for the tests.
+
+- `mesh-geometry.ts` tests the same three oriented sides in place, keeping
+  the same ear order, including doubled corners of bridges across holes.
+  The three clip checks took about 110 ms in the same isolated probe.
+- `mesh-compile.ts` lazily bisects a wide run in paint order. Stop at one
+  node, a run of entirely unknown reach, or a box spanning at most 2,048 px
+  at the flattening step (4,096 at the minimum step to keep longer runs at
+  fit). Mixed runs separate around text, backgrounds and placements.
+  The same tree serves every view and step. No stroke, fill, dash, scope
+  or individual path is cut.
+- `mesh-place.ts` visits matching leaves under the actual transform and
+  clip boxes with the existing two-device-pixel margin. The existing mesh
+  cache keys geometry by node sequence and step and charges the same
+  buffers. Clip eligibility still sees the whole program. A nested
+  picture's fallback decision still inspects hidden leaves when necessary,
+  using the same chunks the draw will reuse. No new raster reuse policy.
+
+Node replay as above, then the four approach scales, away, back and fit.
+Single runs, rounded CPU lowering ms and requested mesh uploads. A stub
+does not measure validation, queue time, copy speed or the displayed result.
+
+| First view | Before, ms | Round 2, ms | Upload before, MB | Upload now, MB |
+|---|---:|---:|---:|---:|
+| Fit after opening | 623 | 723 | 25.9 | 32.4 |
+| 5.66× | 561 | 151 | 19.2 | 5.8 |
+| 11.31× | 757 | 102 | 21.8 | 3.2 |
+| 22.63× | 1,236 | 153 | 28.7 | 5.0 |
+| 45.25× | 1,971 | 235 | 37.4 | 6.6 |
+| Return to fit | 1,630 | 26 | 75.5 | 0 |
+
+Opening shifted from 1,363 to 1,048 ms. More of the map now waits until
+the first fit, which compiled 852 chunks against 418. The return compiled
+zero against 625. In a separate replay with ticks and a close pan, the
+first 45× took 239 ms and the return to fit took 27 ms, also zero uploads.
+These numbers do not establish headed parity.
+
+### SVG definitions
+
+The first branch held 63,453 elements after the headed standard script.
+A whole-map tour in Node with linkedom, from opening to fit, to the mural,
+back to fit and through four seasons, grew from 33,971 definition elements
+at first fit to 126,755. Try 70,000 **definition elements** per live SVG,
+about two whole seasons. Count each tree once at creation. Keep the
+600-frame age limit too. Mark every reference from the body transitively.
+Drop the oldest frames of last use together, including ties, until under
+budget or only the current frame remains. A dependency is as recent as
+every parent that needs it. Removal releases the DOM node, key lookup
+and recorder hold together.
+
+The same tour peaked at 69,671 definition elements. Peak Node heap after
+forced collection fell from 477 to 333 MB. Returning to a retained season
+took about 3 ms to lower and patch. Returning to an evicted one cost
+211–462 ms. Browser DOM memory and timing need a separate measurement.
+An element count does not bound the bytes of a long path or embedded image.
+
+### Round 2 on the GPU
+
+Powderhorn, headed, median of three runs. Frames shown per second
+with the worst frame in milliseconds in parentheses where recorded.
+
+| Step | Tiles | Round 1 | Round 2 |
+|---|---:|---:|---:|
+| Steady animation | 26 | 17 | 44 (24) |
+| Wheel pan | 23 | 16 | 42 (18) |
+| Drag pan | 28 | 18 | 45 |
+| Settle out | 27 | 16 | 44 |
+| Season change | 8 (933) | 8 (517) | 26 (375) |
+| Highlight | 24 | 15 | 36 |
+| Journey, out to whole | 26–27 | 18 | 38 |
+| Approach the mural | 48 (458) | 5 (1508) | 50 (175) |
+| Back to fit from mural | 0 (1417) | 1 (983) | 27 (34) |
+
+All comparison renders were within 0.06% of round 1. `examples:check`
+passed. SVG was unchanged on the standard script, which stayed below
+the definition budget.
+
+### Round 3, chunks without triangles
+
+Subdivision isolated a background and a label. Each retained 80 bytes
+of paint and 16 of stops for an upload that never happens. The background
+draws a fresh quad and the label uses glyph buffers. Neither test scene
+placed a nested picture. Chunks without indices now keep their commands
+and shape IDs without allocating upload arrays. A failed frame drops new
+ones along with its uploads. Unused commands age out after 120 frames.
+On a stub device both cache checks failed before the fix and passed after.
+The Powderhorn replay still compiled and uploaded nothing on return to fit.
+
+### Open before shipping
+
+- Verify the fix on the GPU. Compare captures with main and inspect
+  lettering, clip edges, overlapping roofs, highlights, partial bands,
+  dusk and return visits. The saved first-branch captures against main
+  differ by at most 0.4741% at more than 24/255 in any channel.
+- Decide whether the extra multisample storage and the SVG season rebuild
+  cost are worth the savings on the owner's machine. Check a whole-map
+  season tour as well as standard. Keep publication of the map pending
+  GPU evidence and approval of the imagined mural.
