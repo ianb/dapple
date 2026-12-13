@@ -5,6 +5,8 @@
 // and calls `livePage`. Script added to the page drives the figure through
 // `exposeFigure`'s handle.
 import { mountSketch } from "./mount.js";
+import { keepAllDefs } from "./scene/live-svg.js";
+import { SvgSurface } from "./scene/svg-surface.js";
 import type { MountedSketch, SceneFigure } from "./mount.js";
 
 /** What page script may call on a live page's figure: `mountSketch`'s own `setParam` and `trigger`. */
@@ -47,6 +49,31 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     if (entry === chosen) a.setAttribute("aria-current", "page");
     nav.append(a);
   }
+  // How the figure draws: `?renderer=svg` as live SVG (SVG-PLAN.md stage 3), and
+  // `&defs=all` with no limit on the definitions it keeps.
+  const svg = query.get("renderer") === "svg";
+  const allDefs = svg && query.get("defs") === "all";
+  if (allDefs) keepAllDefs();
+  query.set("s", chosen?.key ?? "");
+  const ways = document.createElement("span");
+  ways.className = "ways";
+  for (const [label, renderer, defs, current] of [
+    ["GPU", undefined, undefined, !svg],
+    ["SVG", "svg", undefined, svg && !allDefs],
+    ["SVG, all definitions kept", "svg", "all", allDefs],
+  ] as const) {
+    const q = new URLSearchParams(query);
+    if (renderer === undefined) q.delete("renderer");
+    else q.set("renderer", renderer);
+    if (defs === undefined) q.delete("defs");
+    else q.set("defs", defs);
+    const a = document.createElement("a");
+    a.href = `?${q.toString()}`;
+    a.textContent = label;
+    if (current) a.setAttribute("aria-current", "page");
+    ways.append(a);
+  }
+  nav.append(ways);
   const fps = document.createElement("span");
   fps.className = "fps";
   fps.textContent = "starting…";
@@ -80,8 +107,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       costWarnings: true,
       // The figure is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
-      // `?renderer=svg`: drawn as live SVG (SVG-PLAN.md stage 3).
-      ...(new URLSearchParams(location.search).get("renderer") === "svg" ? { renderer: "svg" as const } : {}),
+      ...(svg ? { renderer: "svg" as const } : {}),
       onError: (e) => {
         failed = true;
         fps.textContent = "stopped";
@@ -105,7 +131,8 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     const now = performance.now();
     const seconds = (now - last.at) / 1000;
     const presents = figure.surface.presents;
-    fps.textContent = `${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
+    const held = figure.surface instanceof SvgSurface ? figure.surface.held : undefined;
+    fps.textContent = `${held === undefined ? "" : `${(held.elements / 1000).toFixed(0)}k SVG elements · `}${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
     last = { at: now, presents };
     // pictureCosts() is the cost since the last read; the timer can fire late, so divide by the time that passed.
     const list = figure.surface.pictureCosts().toSorted((a, b) => b.recordMs + b.rasterMs - (a.recordMs + a.rasterMs));

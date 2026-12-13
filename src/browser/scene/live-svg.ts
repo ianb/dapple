@@ -24,7 +24,9 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /** Frames a definition stays in the DOM after the last frame that used it (a toggled layer comes back at once). */
 const KEEP_FRAMES = 600;
 /** About two seasons of the whole Powderhorn map. A live frame always fits. */
-const DEF_ELEMENTS = 70_000;
+let defElements = 70_000;
+/** No count limit: definitions leave only by age. The live page's `?defs=all`, to compare against the limit. */
+export const keepAllDefs = (): void => void (defElements = Infinity);
 /** How often (in frames) unused definitions are looked for. */
 const SWEEP_EVERY = 60;
 
@@ -97,7 +99,7 @@ export class LiveSvg {
   #moves: boolean[] = [];
   #css: string | undefined;
 
-  constructor(...[host, d, limit = DEF_ELEMENTS]: [host: Element, d: SvgDeps, limit?: number]) {
+  constructor(...[host, d, limit = defElements]: [host: Element, d: SvgDeps, limit?: number]) {
     this.#limit = limit;
     this.host = host;
     this.#lowering = new Lowering(d);
