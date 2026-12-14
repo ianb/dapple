@@ -124,8 +124,16 @@ first version managed only 1.19× on strokes: the cost of crossing between
 JavaScript and WASM decided the result. Against Chrome profiles of the
 same scripts, the saving is about 2.9% of sampled JavaScript time on the
 standard script and 5.2% on the visit, roughly 50 ms of a 200 ms season
-change. Uploading glyphs took 674 ms of the standard run, more than all
-the ported geometry.
+change. Glyph readback and upload took 674 ms of the standard run, more
+than all the ported geometry.
+
+**Round 19 attribution of the same run.** Grouping the standard trace's
+V8 self samples by caller gives 470.4 ms in `getImageData` under glyph
+rasterization and 203.4 ms in `writeTexture` under the glyph page builder.
+The first may include canvas work deferred until the read. The second
+is CPU time issuing individual cell writes, including cached cells.
+Neither figure measures GPU execution. The separate glyph measurements
+for `measureText`, `fillText` and `strokeText` were 76.4, 9.8 and 3.6 ms.
 
 **Decision.** Not pursued. Dapple stays TypeScript; a shared WASM geometry
 module stays possible if geometry becomes the bottleneck.

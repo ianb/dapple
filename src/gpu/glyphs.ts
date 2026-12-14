@@ -43,6 +43,35 @@ export interface GlyphCell {
 
 const CACHE_LIMIT = 20_000;
 
+// EXPERIMENT (round 19). Same raster cells and slots, one write per used
+// page instead of one per cell. Both arms count from page load. No timers
+// or staging allocations on the ordinary path.
+function glyphExperiment() {
+  const location: unknown = Reflect.get(globalThis, "location");
+  if (typeof location !== "object" || location === null) return;
+  const arm = new URLSearchParams(String(Reflect.get(location, "search"))).get("exp");
+  if (arm !== "control" && arm !== "glyphpages") return;
+  const stats = {
+    arm, hits: 0, misses: 0, flushes: 0, reads: 0, readBytes: 0, rasterMs: 0, readMs: 0,
+    frames: 0, cells: 0, pages: 0, cellBytes: 0, writes: 0, uploadBytes: 0,
+    packMs: 0, stageMs: 0, writeMs: 0, buildMs: 0,
+  };
+  Reflect.set(globalThis, "__dappleExp", stats);
+  return stats;
+}
+
+const exp = glyphExperiment();
+
+function stagePage(cells: readonly GlyphCell[], a: { page: number; w: number; h: number }): Uint8Array<ArrayBuffer> {
+  const data = new Uint8Array(a.w * a.h);
+  for (const c of cells) {
+    const s = c.slot;
+    if (s?.page !== a.page) continue;
+    for (let y = 0; y < c.h; y++) data.set(c.alpha.subarray(y * c.w, (y + 1) * c.w), (s.y + y) * a.w + s.x);
+  }
+  return data;
+}
+
 export class GlyphCache {
   readonly #make: MakeRaster;
   #ctx: RasterCtx | undefined;
@@ -73,9 +102,20 @@ export class GlyphCache {
   cell(key: GlyphKey): GlyphCell | undefined {
     const id = `${key.font}\n${key.ch}\n${key.baseline}\n${key.halo}\n${key.fx}\n${key.fy}\n${key.turn}`;
     const hit = this.#cells.get(id);
-    if (hit !== undefined) return hit ?? undefined;
-    if (this.#cells.size >= CACHE_LIMIT) this.#cells.clear();
+    if (hit !== undefined) {
+      if (exp !== undefined) exp.hits++;
+      return hit ?? undefined;
+    }
+    if (this.#cells.size >= CACHE_LIMIT) {
+      this.#cells.clear();
+      if (exp !== undefined) exp.flushes++;
+    }
+    const start = exp === undefined ? 0 : performance.now();
     const cell = this.#raster(key);
+    if (exp !== undefined) {
+      exp.misses++;
+      exp.rasterMs += performance.now() - start;
+    }
     this.#cells.set(id, cell ?? null);
     return cell;
   }
@@ -110,7 +150,13 @@ export class GlyphCache {
     ctx.setTransform(cos, sin, -sin, cos, ax, ay);
     this.#ink(ctx, key);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const start = exp === undefined ? 0 : performance.now();
     const rgba = ctx.getImageData(0, 0, w, h).data;
+    if (exp !== undefined) {
+      exp.readMs += performance.now() - start;
+      exp.reads++;
+      exp.readBytes += rgba.byteLength;
+    }
     const alpha = new Uint8Array(w * h);
     for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3] ?? 0;
     return { w, h, ax, ay, alpha, box: { x0: 0, y0: 0, x1: w, y1: h } };
@@ -131,15 +177,41 @@ export class GlyphCache {
 
   /** Pack this frame's cells onto r8 pages and upload them (pool textures the caller releases). */
   build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
+    const start = exp === undefined ? 0 : performance.now();
     const sizes = shelfPack(cells, Math.max(1024, ...cells.map((c) => c.w + 1)));
-    return sizes.map((size, page) => {
-      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm", exact: true });
-      for (const c of cells) {
-        if (c.slot?.page !== page) continue;
-        f.device.queue.writeTexture({ texture: tex, origin: [c.slot.x, c.slot.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
+    if (exp !== undefined) {
+      exp.packMs += performance.now() - start;
+      exp.frames++;
+      exp.cells += cells.length;
+      exp.pages += sizes.length;
+      const bytes = cells.reduce((n, c) => n + c.alpha.byteLength, 0);
+      exp.cellBytes += bytes;
+      if (exp.arm === "control") {
+        exp.writes += cells.length;
+        exp.uploadBytes += bytes;
       }
+    }
+    const pages = sizes.map((size, page) => {
+      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm", exact: true });
+      let t = exp === undefined ? 0 : performance.now();
+      if (exp?.arm === "glyphpages") {
+        const data = stagePage(cells, { page, ...size });
+        exp.stageMs += performance.now() - t;
+        exp.writes++;
+        exp.uploadBytes += data.byteLength;
+        t = performance.now();
+        f.device.queue.writeTexture({ texture: tex }, data, { bytesPerRow: size.w }, [size.w, size.h]);
+      } else {
+        for (const c of cells) {
+          if (c.slot?.page !== page) continue;
+          f.device.queue.writeTexture({ texture: tex, origin: [c.slot.x, c.slot.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
+        }
+      }
+      if (exp !== undefined) exp.writeMs += performance.now() - t;
       return { tex, width: tex.width, height: tex.height };
     });
+    if (exp !== undefined) exp.buildMs += performance.now() - start;
+    return pages;
   }
 }
 
