@@ -3,17 +3,17 @@
 # Lighting
 <!-- Produced from dapple/facts/light.yaml at threshold topic; edit the base, not this file. -->
 
-`lighting` on a group, `v.light`, `material` (`bevel`, `shine`, `castsShadow`).
+`lighting` on a group, `d.light`, `material` (`bevel`, `shine`, `castsShadow`).
 
 ## Lit groups
 
 A group with `lighting` is lit by the lights inside it:
 
 ```ts
-v.group({ lighting: { ambient: "#2e3448", shadows: "soft" } }, [
-  v.rect(0, 0, 480, 300, { fill: "#d8cbb3" }),                                  // a floor
-  v.rect(200, 180, 60, 40, { fill: "#8b5a2b", material: { castsShadow: 40, bevel: 4 } }),
-  v.light({ kind: "point", at: [240, 110], height: 120, energy: 1.5 }),
+d.group({ lighting: { ambient: "#2e3448", shadows: "soft" } }, [
+  d.rect(0, 0, 480, 300, { fill: "#d8cbb3" }),                                  // a floor
+  d.rect(200, 180, 60, 40, { fill: "#8b5a2b", material: { castsShadow: 40, bevel: 4 } }),
+  d.light({ kind: "point", at: [240, 110], height: 120, energy: 1.5 }),
 ])
 ```
 
@@ -21,7 +21,7 @@ v.group({ lighting: { ambient: "#2e3448", shadows: "soft" } }, [
   `shadows` (`"none"`, `"hard"`, `"soft"`, default soft), `exposure` (−16 to 16 stops,
   default 0), `toneCurve` (0..1, default 0: lit color clips at white; toward
   1, deeper shadows and highlights that roll off).
-- **`v.light({ kind, at?, height?, color?, energy?, reach?, direction?, cone? })`:**
+- **`d.light({ kind, at?, height?, color?, energy?, reach?, direction?, cone? })`:**
   `kind` is `"point"`, `"spot"` or `"directional"`. Point and spot lights require
   `at: [x, y]` in the current coordinates. Only directional lights may omit it. `height` above the page (default 80): higher
   gives a wider, softer pool and shorter shadows. `energy` default 1,
@@ -38,13 +38,13 @@ v.group({ lighting: { ambient: "#2e3448", shadows: "soft" } }, [
   how far the surface rises), `shine` (highlights, 0..1), `emissive` (0..1),
   `castsShadow` (`true` stands 32 pixels above the page, or a height up to
   1024: taller casts longer), `receivesShadow: false` (no shadow falls on it:
-  a sky behind a figure in a side view). A shape with no material is flat
+  a sky behind a character in a side view). A shape with no material is flat
   matte. Outside a lit group, materials are ignored.
 - A light lights only the nearest lit group around it, including inside
   pictures placed there: a picture holding a lamp brings its light. A light
   outside any lit group, or in mask art, does nothing and warns. A lit group
   with no light warns.
-- `v.place(picture, x, y, { material })` gives that material to the
+- `d.place(picture, x, y, { material })` gives that material to the
   picture's shapes that have none, so an unlit drawing can cast shadows.
 - A lit group inside a lit group is lit only by its own lights; to the outer
   group its result counts as emissive.

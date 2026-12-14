@@ -24,7 +24,7 @@ export interface RunResult {
   warnLines: string[];
   /** Every `error` log line of the transcript (the sketch's `console.error`), in order, as `frame N: message`. */
   errorLines: string[];
-  /** One line per `u.warn`/`v.warn` warning: its key, the frames it fired on and how many, and its line (also the last lines of the transcript). */
+  /** One line per `u.warn`/`d.warn` warning: its key, the frames it fired on and how many, and its line (also the last lines of the transcript). */
   warnSummary: string[];
   /** One per captured frame, in order: its snapshot labels and its image file in `outDir`, `unchanged` when it reuses an earlier frame's file. */
   captures: CapturedFrame[];
@@ -98,9 +98,9 @@ export class FrameRecorder implements SketchHost {
     if (entry.quiet !== true) this.#frameHadLog = true;
   }
 
-  /** A `u.warn`/`v.warn` call: the first one for its key and line (any column) is a `warn:` line that does not make the frame captured; every one counts its frame. */
+  /** A `u.warn`/`d.warn` call: the first one for its key and line (any column) is a `warn:` line that does not make the frame captured; every one counts its frame. */
   recordSketchWarning(entry: { key: string; at: string; message: string }): void {
-    // One identity, whichever of `u.warn` and `v.warn` raised it: the key and the sketch's file and line (not its column).
+    // One identity, whichever of `u.warn` and `d.warn` raised it: the key and the sketch's file and line (not its column).
     const id = `${entry.key}${entry.at.replace(/:\d+\)$/u, ")")}`;
     const seen = this.#sketchWarnings.get(id);
     if (seen === undefined) {

@@ -4,25 +4,25 @@
 // screen until reload. page-build.ts writes an entry that imports the sketches
 // and calls `livePage`. Script added to the page drives the figure through
 // `exposeFigure`'s handle.
-import { mountSketch } from "./mount.js";
+import { mountFigure } from "./mount.js";
 import { SvgSurface } from "./scene/svg-surface.js";
-import type { MountedSketch, SceneFigure } from "./mount.js";
+import type { MountHandle, SceneFigure } from "./mount.js";
 
-/** What page script may call on a live page's figure: `mountSketch`'s own `setParam` and `trigger`. */
-export type PageFigure = Readonly<Pick<MountedSketch, "setParam" | "trigger">>;
+/** What page script may call on a live page's figure: `mountFigure`'s own `setParam` and `press`. */
+export type PageFigure = Readonly<Pick<MountHandle, "setParam" | "press">>;
 
-/** The bubbling event a live page's `.dapple-figure` element dispatches once its `figure` is set; `detail` is the handle. */
-export const FIGURE_READY = "dapple-figure-ready";
+/** The bubbling event a live page's `.dapple-figure` element dispatches once its `dappleHandle` is set; `detail` is the handle. */
+export const HANDLE_READY = "dapple-handle-ready";
 
 /**
- * Put the figure's page handle on its `.dapple-figure` element as `figure`, then
- * dispatch {@link FIGURE_READY} from it. Both happen as the figure mounts,
+ * Put the figure's page handle on its `.dapple-figure` element as `dappleHandle`, then
+ * dispatch {@link HANDLE_READY} from it. Both happen as the figure mounts,
  * before it runs: a call made then waits and applies when it starts.
  */
-export function exposeFigure(container: HTMLElement, mounted: MountedSketch): PageFigure {
-  const figure: PageFigure = Object.freeze({ setParam: mounted.setParam, trigger: mounted.trigger });
-  Object.defineProperty(container, "figure", { value: figure, enumerable: true });
-  container.dispatchEvent(new CustomEvent(FIGURE_READY, { bubbles: true, detail: figure }));
+export function exposeFigure(container: HTMLElement, mounted: MountHandle): PageFigure {
+  const figure: PageFigure = Object.freeze({ setParam: mounted.setParam, press: mounted.press });
+  Object.defineProperty(container, "dappleHandle", { value: figure, enumerable: true });
+  container.dispatchEvent(new CustomEvent(HANDLE_READY, { bubbles: true, detail: figure }));
   return figure;
 }
 
@@ -92,9 +92,9 @@ export function livePage(entries: readonly LivePageEntry[]): void {
 
   let figure: SceneFigure | undefined;
   let failed = false;
-  let mounted: MountedSketch;
+  let mounted: MountHandle;
   try {
-    mounted = mountSketch(host, {
+    mounted = mountFigure(host, {
       module: chosen.module,
       panel: true,
       costWarnings: true,
@@ -115,7 +115,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     keep(`mount failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
     return;
   }
-  // mountSketch appended its `.dapple-figure` container to the host.
+  // mountFigure appended its `.dapple-figure` container to the host.
   const container = host.querySelector(":scope > .dapple-figure");
   if (container instanceof HTMLElement) exposeFigure(container, mounted);
   else keep("no .dapple-figure element to hold the page handle");

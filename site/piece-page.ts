@@ -3,7 +3,7 @@
 // over the figure until its first frame is on screen (a large drawing can
 // take seconds to prepare). Without WebGPU, or when the figure fails, the
 // page keeps showing the still with a note, so a visitor always sees the piece.
-import { mountSketch } from "../src/browser/mount.js";
+import { mountFigure } from "../src/browser/mount.js";
 
 function fallBack(reason: string): void {
   document.body.classList.add("no-live");
@@ -36,11 +36,11 @@ function fillStage(host: HTMLElement, a: { size: { width: number; height: number
   return () => observer.disconnect();
 }
 
-function canvasOf(module: unknown): { width: number; height: number } | undefined {
-  if (typeof module !== "object" || module === null || !("canvas" in module)) return undefined;
-  const { canvas } = module;
-  if (typeof canvas !== "object" || canvas === null || !("width" in canvas) || !("height" in canvas)) return undefined;
-  return typeof canvas.width === "number" && typeof canvas.height === "number" ? { width: canvas.width, height: canvas.height } : undefined;
+function sizeOf(module: unknown): { width: number; height: number } | undefined {
+  if (typeof module !== "object" || module === null || !("size" in module)) return undefined;
+  const { size } = module;
+  if (typeof size !== "object" || size === null || !("width" in size) || !("height" in size)) return undefined;
+  return typeof size.width === "number" && typeof size.height === "number" ? { width: size.width, height: size.height } : undefined;
 }
 
 export function piecePage(module: unknown, opts: { fill: boolean }): void {
@@ -51,7 +51,7 @@ export function piecePage(module: unknown, opts: { fill: boolean }): void {
     return;
   }
   try {
-    const mounted = mountSketch(host, {
+    const mounted = mountFigure(host, {
       module,
       // The piece is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
@@ -66,7 +66,7 @@ export function piecePage(module: unknown, opts: { fill: boolean }): void {
       },
     });
     document.body.classList.add("live");
-    const size = canvasOf(module);
+    const size = sizeOf(module);
     if (opts.fill && size !== undefined) fillStage(host, { size, setViewport: (value) => mounted.setParam("viewport", value) });
     // Leaving the page stops the figure, its loop and its sound: a browser may
     // keep a page it left in its back/forward cache, where the figure would

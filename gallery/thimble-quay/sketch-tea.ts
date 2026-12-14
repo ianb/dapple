@@ -7,7 +7,7 @@
 //
 // The still town is painted once into pictures (town-tea.ts); the folk are pose
 // pictures (folk-tea.ts); live-tea.ts places it all each frame.
-import type { DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, Util, View, Voice } from "@ianb/dapple";
+import type { DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 import { BALLOON_AT_REST, H, LAMPS, W, WINDOWS, burn, stepBalloon } from "./layout-tea.js";
 import { paintScene } from "./live-tea.js";
 import { CLIMB, LASTS, type Model, type Sky, type Target, type Who, hitId, hitTest, nightOf } from "./model-tea.js";
@@ -18,15 +18,15 @@ export const params = {
   weather: { type: "select", options: ["fair", "rain", "snow"] as const, default: "fair", label: "Weather" },
   folk: { type: "number", min: 0, max: 9, step: 1, default: 9, label: "Townsfolk out" },
   hints: { type: "boolean", default: true, label: "Show what to click" },
-  fireworks: { type: "trigger", label: "Fireworks!" },
+  fireworks: { type: "button", label: "Fireworks!" },
 } as const satisfies ParamsDecl;
 type P = typeof params;
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 const SKIES: readonly Sky[] = params.weather.options;
 export type { Model };
 
-export function init(u: Util<P>): Model {
+export function init(u: UpdateTools<P>): Model {
   return {
     frame: 0,
     clock: u.params.hour,
@@ -74,7 +74,7 @@ function hear(model: DeepReadonly<Model>, sounds: readonly Sound[]): Pick<Model,
 
 const idle = (start: number | null, frame: number, lasts: number): boolean => start === null || frame - start >= lasts;
 
-function launch(model: DeepReadonly<Model>, u: Util<P>, at: { x: number; y: number; delay: number }): Pick<Model, "rockets" | "voices" | "count"> {
+function launch(model: DeepReadonly<Model>, u: UpdateTools<P>, at: { x: number; y: number; delay: number }): Pick<Model, "rockets" | "voices" | "count"> {
   const r = { at: model.frame + 1 + at.delay, x: at.x, y: at.y, hue: Math.floor(u.random() * 360) };
   return {
     rockets: [...model.rockets.filter((k) => model.frame - k.at < LASTS.rocket), r],
@@ -86,7 +86,7 @@ function launch(model: DeepReadonly<Model>, u: Util<P>, at: { x: number; y: numb
 }
 
 /** What each of the folk says when clicked. */
-function folkSounds(who: Who, u: Util<P>): Sound[] {
+function folkSounds(who: Who, u: UpdateTools<P>): Sound[] {
   switch (who) {
     case "heron": return [{ name: "page", variant: 0, gain: 0.3 }, { name: "page", variant: 1, gain: 0.25, delay: 8 }];
     case "goose": return [{ name: "question", variant: 0, gain: 0.3, rate: 0.6 }, { name: "question", variant: 1, gain: 0.28, rate: 0.55, delay: 12 }];
@@ -101,7 +101,7 @@ function folkSounds(who: Who, u: Util<P>): Sound[] {
 }
 
 // eslint-disable-next-line complexity -- one case per thing in the town; each is a line or two
-function press(model: DeepReadonly<Model>, target: Target, u: Util<P>): Model {
+function press(model: DeepReadonly<Model>, target: Target, u: UpdateTools<P>): Model {
   const f = model.frame;
   const m: Model = { ...model, flipped: [...model.flipped], lampFlipped: [...model.lampFlipped], rockets: [...model.rockets], voices: [...model.voices] };
   switch (target.kind) {
@@ -160,7 +160,7 @@ function press(model: DeepReadonly<Model>, target: Target, u: Util<P>): Model {
   }
 }
 
-function tick(model: DeepReadonly<Model>, frame: number, u: Util<P>): Model {
+function tick(model: DeepReadonly<Model>, frame: number, u: UpdateTools<P>): Model {
   const pace = u.params.pace;
   const clock = (model.clock + pace / 600 + 24) % 24;
   const wind = u.params.weather === "rain" ? 0.03 : 0.012;
@@ -172,7 +172,7 @@ function tick(model: DeepReadonly<Model>, frame: number, u: Util<P>): Model {
 }
 
 /** While it rains: a soft hiss of rain, a patter of drops, and now and then lightning and thunder. */
-function rainSounds(model: Model, frame: number, u: Util<P>): Model {
+function rainSounds(model: Model, frame: number, u: UpdateTools<P>): Model {
   if (model.sky.kind !== "rain" || frame - model.sky.at < 30) return model;
   const sounds: Sound[] = [];
   if (frame % 40 === 0) sounds.push({ noise: 1.6, gain: 0.05 });
@@ -186,7 +186,7 @@ function rainSounds(model: Model, frame: number, u: Util<P>): Model {
   return sounds.length === 0 ? next : { ...next, ...hear(next, sounds) };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<P>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P>): Model {
   switch (msg.phase) {
     case "move":
       return { ...model, mouse: [msg.x, msg.y] };
@@ -205,7 +205,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<P>): Mod
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
   switch (msg.type) {
     case "tick":
       return tick(model, msg.frame, u);
@@ -226,7 +226,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model 
         return { ...model, sky: { kind, prev: model.sky.kind, at: stays ? model.sky.at : model.frame } };
       }
       return model;
-    case "trigger": {
+    case "button": {
       if (msg.name !== "fireworks") return model;
       u.handled("fireworks");
       let next = model;
@@ -240,6 +240,6 @@ export function sound(model: DeepReadonly<Model>): readonly Voice[] {
   return model.voices;
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {
-  return paintScene(v, model, { weather: p.weather, folk: p.folk, hints: p.hints });
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {
+  return paintScene(d, model, { weather: p.weather, folk: p.folk, hints: p.hints });
 }

@@ -4,7 +4,7 @@
 // generated/events.ts. street-tea.ts drives every event through this contract
 // alone: a button each, a start time and a stop time in the model, and the
 // hooks below. events/AGENTS.md says how to add one.
-import type { Drawing, View } from "@ianb/dapple";
+import type { Drawing, DrawTools } from "@ianb/dapple";
 
 /** the view, in map px */
 export interface EventView { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
@@ -29,7 +29,7 @@ export interface EventHover { readonly say: string; readonly x: number; readonly
 export interface EventDrawCtx { readonly view: EventView; readonly z: number; readonly mul: string | null; readonly calm: boolean }
 
 export interface MapEvent {
-  /** the button key and the activity key */
+  /** the button key and the summary key */
   readonly id: string;
   /** drawn under the animated shop extras (layerLive) or over them */
   readonly layer: "under-live" | "over-live";
@@ -41,17 +41,17 @@ export interface MapEvent {
   onStop(c: EventClock): "end" | "wind-down" | "ignore";
   /** true once it is over; the driver then removes it */
   over(c: EventClock): boolean;
-  draw(v: View, c: EventClock, ctx: EventDrawCtx): Drawing;
+  draw(d: DrawTools, c: EventClock, ctx: EventDrawCtx): Drawing;
   /** road closures while running, or null */
   traffic?(c: EventClock): EventTraffic | null;
-  /** a hit target the event placed (v.place name), at hover point (hx, hy) */
+  /** a hit target the event placed (d.place name), at hover point (hx, hy) */
   hover?(target: string, c: EventClock, hx: number, hy: number): EventHover | null;
   /** the card for a hover's card index */
   card?(i: number): EventCard | null;
   /** a fixed thing at map point (x, y) */
   at?(x: number, y: number, c: EventClock): EventCard | null;
-  /** the value under activity()[id] */
-  activity?(c: EventClock | null): unknown;
+  /** the value under summary()[id] */
+  summary?(c: EventClock | null): unknown;
   /**
    * The seasons it happens in (street-season-tea.ts: 0 spring, 1 summer,
    * 2 fall, 3 winter); left out, every season. Out of its seasons its button

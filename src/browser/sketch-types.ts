@@ -3,24 +3,24 @@
 // dynamically-loaded) modules. A sketch's own `update`/`draw` are typed against
 // `DeepReadonly<Model>`; the runtime treats the model as opaque `unknown`, so the
 // registry adapts each module across that one variance boundary (see registry.ts).
-import type { CanvasSize, GesturesDecl, KeysDecl, Msg, ParamsDecl, ParamValues, Util, View, Voice } from "../core/tea.js";
+import type { CanvasSize, GesturesDecl, KeysDecl, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
 
-/** A sketch module as the runtime folds it: params/canvas optional, model opaque. */
+/** A sketch module as the runtime folds it: params/size optional, model opaque. */
 export interface PlaygroundModule {
   params?: ParamsDecl;
-  canvas?: CanvasSize;
-  /** The keys the sketch uses in a page; validated again by `attachSketch`. */
+  size?: CanvasSize;
+  /** The keys the sketch uses in a page; validated again by `attachFigure`. */
   keys?: KeysDecl;
-  /** The wheel and pinch gestures the sketch takes in a page; validated again by `attachSketch`. */
+  /** The wheel and pinch gestures the sketch takes in a page; validated again by `attachFigure`. */
   gestures?: GesturesDecl;
-  /** Image files `v.image` draws, as bytes; checked and decoded before `init`. */
+  /** Image files `d.image` draws, as bytes; checked and decoded before `init`. */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: Util<ParamsDecl>): unknown;
-  update(model: unknown, msg: Msg, u: Util<ParamsDecl>): unknown;
-  draw(v: View, model: unknown, p: ParamValues<ParamsDecl>): unknown;
+  init(u: UpdateTools<ParamsDecl>): unknown;
+  update(model: unknown, msg: Msg, u: UpdateTools<ParamsDecl>): unknown;
+  draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
   sound?(model: unknown, p: ParamValues<ParamsDecl>): readonly Voice[];
   /** What the state means now, as data; added to handled events (see core/activity.ts). */
-  activity?(model: unknown): Record<string, unknown>;
+  summary?(model: unknown): Record<string, unknown>;
 }
 
 /** One selectable sketch in the playground's tab bar. */

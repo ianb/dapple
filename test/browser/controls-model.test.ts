@@ -23,7 +23,7 @@ test("a field sends only valid, in-range values (whole numbers for a step of 1)"
   for (const bad of ["", "abc", "0", "13", "2.5"]) assert.equal(parseField(bad, model), undefined, JSON.stringify(bad));
 });
 
-test("loading a module keeps a number param's control (the path mountSketch takes)", () => {
+test("loading a module keeps a number param's control (the path mountFigure takes)", () => {
   const loaded = toTeaModule({ params: decl, init: () => ({}), update: (m: unknown) => m, draw: () => null });
   const [field] = controlModels({ decl: loaded.params ?? {}, values: {} });
   assert.equal(field?.kind === "number" ? field.control : undefined, "field");

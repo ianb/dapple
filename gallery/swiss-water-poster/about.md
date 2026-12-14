@@ -11,10 +11,10 @@ The request was an open brief: try a Swiss-style poster that explains something.
 - The author saw the first poster and asked for a control that morphs into a second view, and for the agent to work out what that morph would look like. The Stores view and its morph came from that request.
 
 ## What it uses
-- `params` with a `select` and `v.control("view", ...)`: the Flows/Stores switch is a native control placed inside the drawing.
+- `params` with a `select` and `d.control("view", ...)`: the Flows/Stores switch is a native control placed inside the drawing.
 - `update` on `param` and `tick` messages: a model value `t` moves toward 0 (Flows) or 1 (Stores) a little each tick, so the morph is deterministic and can be run backward.
 - `@ianb/dapple/motion` (`clamp`, `ease`, `lerp`): easing for each stage of the morph.
-- `v.arc`, `v.rect`, `v.triangle`, `v.text`, `v.background`: all drawing is flat shapes on one six-column grid with one sans-serif. There are no brushes, effects or pictures.
+- `d.arc`, `d.rect`, `d.polygon`, `d.text`, `d.background`: all drawing is flat shapes on one six-column grid with one sans-serif. There are no brushes, effects or pictures.
 
 ## Terms
 - **Swiss / International Typographic Style**: a grid layout with one typeface and few colors.

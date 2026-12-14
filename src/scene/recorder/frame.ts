@@ -25,7 +25,7 @@ export interface FrameRecord {
   readonly snapshots: readonly (string | undefined)[];
   readonly debugBoxes: readonly DebugBox[];
   readonly cursor: CursorKind | undefined;
-  /** `v.control` calls in call order (section 8): DOM inputs in the browser. */
+  /** `d.control` calls in call order (section 8): DOM inputs in the browser. */
   readonly controls: readonly ControlPlacement[];
   /** `popup` and `buttons` nodes the drawing returned, in draw order, each with its anchor in canvas pixels (html.ts). */
   readonly html: readonly HtmlPlaced[];

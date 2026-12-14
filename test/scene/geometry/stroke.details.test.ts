@@ -7,7 +7,7 @@ import type { PathCommand, Vec2 } from "../../../src/core/paint.js";
 import { arcSweep } from "../../../src/scene/geometry/flatten.js";
 import { ellipseContour } from "../../../src/core/contours.js";
 import { inPath, inRoundRect } from "../../../src/core/point-tests.js";
-import type { Drawing, View } from "../../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../../src/core/tea.js";
 import { dashPolys } from "../../../src/scene/geometry/dash.js";
 import type { Poly } from "../../../src/scene/geometry/flatten.js";
 import { strokeRings } from "../../../src/scene/geometry/stroke.js";
@@ -58,17 +58,17 @@ const recorder = (): SceneRecorder => new SceneRecorder({ width: 200, height: 20
 
 test("a sizeless picture holds a thin ellipse's miter tips at strokeMiterlimit 20", () => {
   let width = 0;
-  recorder().record((v) => {
-    const pic = v.picture({ key: "thin" }, () => v.ellipse(0, 0, 100, 0.25, { stroke: "#000", strokeWidth: 2, strokeMiterlimit: 20 }));
+  recorder().record((d) => {
+    const pic = d.picture({ key: "thin" }, () => d.ellipse(0, 0, 100, 0.25, { stroke: "#000", strokeWidth: 2, strokeMiterlimit: 20 }));
     width = pic.width;
-    return v.place(pic, 100, 100);
+    return d.place(pic, 100, 100);
   });
   // The tip's miter is about 12.6 widths long, so it reaches about 12.6 px past x = ±100; the old reach was 2 px.
   assert.ok(width > 2 * 112, `picture width ${width}`);
 });
 
 /** The commands of the one shape `draw` records. */
-function commandsOf(draw: (v: View) => Drawing): readonly PathCommand[] {
+function commandsOf(draw: (d: DrawTools) => Drawing): readonly PathCommand[] {
   const node = recorder().record(draw).scene.children[0];
   assert.ok(node?.kind === "shape" && node.geom.kind === "path");
   return node.geom.commands;
@@ -76,41 +76,41 @@ function commandsOf(draw: (v: View) => Drawing): readonly PathCommand[] {
 
 test("roundRect radii: [r] is the number r; Canvas2D order; a negative size swaps the corners; overlaps scale down", () => {
   const fill = { fill: "#000" };
-  assert.deepEqual(commandsOf((v) => v.roundRect(10, 10, 60, 40, [8], fill)), commandsOf((v) => v.roundRect(10, 10, 60, 40, 8, fill)));
+  assert.deepEqual(commandsOf((d) => d.roundRect(10, 10, 60, 40, [8], fill)), commandsOf((d) => d.roundRect(10, 10, 60, 40, 8, fill)));
   const cut = (commands: readonly PathCommand[], p: Vec2): boolean => !inPath(p, commands);
   // [0, 12, 0, 12]: the top-left corner is square, the top-right round.
-  const tab = commandsOf((v) => v.roundRect(0, 0, 40, 40, [0, 12, 0, 12], fill));
+  const tab = commandsOf((d) => d.roundRect(0, 0, 40, 40, [0, 12, 0, 12], fill));
   assert.deepEqual([cut(tab, [0.5, 0.5]), cut(tab, [39.5, 0.5])], [false, true]);
   // [8, 2, 4, 6] with a negative width: the 8 is on the top right and the 2 top left; with a negative height, the 8
   // is on the bottom left and the 2 bottom right. A quadratic corner of radius r crosses its diagonal r / 4 in.
-  const flippedX = commandsOf((v) => v.roundRect(40, 0, -40, 40, [8, 2, 4, 6], fill));
+  const flippedX = commandsOf((d) => d.roundRect(40, 0, -40, 40, [8, 2, 4, 6], fill));
   assert.deepEqual([cut(flippedX, [38.5, 1.5]), cut(flippedX, [1.5, 1.5])], [true, false]);
-  const flippedY = commandsOf((v) => v.roundRect(0, 40, 40, -40, [8, 2, 4, 6], fill));
+  const flippedY = commandsOf((d) => d.roundRect(0, 40, 40, -40, [8, 2, 4, 6], fill));
   assert.deepEqual([cut(flippedY, [1.5, 38.5]), cut(flippedY, [38.5, 38.5])], [true, false]);
   // [30, 30, 30, 30] on a 40-wide box: each side's two radii (60) scale to 40, so every radius is 20 and the box is round.
-  const pill = commandsOf((v) => v.roundRect(0, 0, 40, 40, [30, 30, 30, 30], fill));
+  const pill = commandsOf((d) => d.roundRect(0, 0, 40, 40, [30, 30, 30, 30], fill));
   assert.deepEqual(pill.slice(0, 2), [["M", 20, 0], ["L", 20, 0]]);
 });
 
 test("stroke details are checked at the call", () => {
   const usage = (message: RegExp) => (e: unknown): boolean => e instanceof SketchUsageError && message.test(e.message);
-  const cases: readonly [(v: View) => Drawing, RegExp][] = [
-    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", strokeMiterlimit: 0 }), /line: style\.strokeMiterlimit must be a number > 0 \(got 0\)/],
-    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", strokeDashoffset: 3 }), /line: style\.strokeDashoffset needs strokeDasharray/],
-    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", strokeDasharray: [2, 2], strokeDashoffset: Number.NaN }), /line: style\.strokeDashoffset must be a finite number/],
-    [(v) => v.roundRect(0, 0, 9, 9, [-1], { fill: "#000" }), /roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order \(got \[-1]\)/],
-    [(v) => v.roundRect(0, 0, 9, 9, [], { fill: "#000" }), /roundRect: radius must be .*\(got \[]\)/],
-    [(v) => v.roundRect(0, 0, 9, 9, [1, 2, 3, 4, 5], { fill: "#000" }), /roundRect: radius must be .*\(got \[1, 2, 3, 4, 5]\)/],
+  const cases: readonly [(d: DrawTools) => Drawing, RegExp][] = [
+    [(d) => d.line(0, 0, 9, 9, { stroke: "#000", strokeMiterlimit: 0 }), /line: style\.strokeMiterlimit must be a number > 0 \(got 0\)/],
+    [(d) => d.line(0, 0, 9, 9, { stroke: "#000", strokeDashoffset: 3 }), /line: style\.strokeDashoffset needs strokeDasharray/],
+    [(d) => d.line(0, 0, 9, 9, { stroke: "#000", strokeDasharray: [2, 2], strokeDashoffset: Number.NaN }), /line: style\.strokeDashoffset must be a finite number/],
+    [(d) => d.roundRect(0, 0, 9, 9, [-1], { fill: "#000" }), /roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order \(got \[-1]\)/],
+    [(d) => d.roundRect(0, 0, 9, 9, [], { fill: "#000" }), /roundRect: radius must be .*\(got \[]\)/],
+    [(d) => d.roundRect(0, 0, 9, 9, [1, 2, 3, 4, 5], { fill: "#000" }), /roundRect: radius must be .*\(got \[1, 2, 3, 4, 5]\)/],
   ];
   for (const [draw, message] of cases) assert.throws(() => recorder().record(draw), usage(message));
 });
 
 test("a stroked circle in a sizeless picture keeps its size: only an ellipse sharper than a weight at its tips takes the miter reach", () => {
   let widths: number[] = [];
-  recorder().record((v) => {
-    const ring = v.picture({ key: "ring" }, () => v.circle(0, 0, 10, { stroke: "#000", strokeWidth: 2 }));
+  recorder().record((d) => {
+    const ring = d.picture({ key: "ring" }, () => d.circle(0, 0, 10, { stroke: "#000", strokeWidth: 2 }));
     widths = [ring.width];
-    return v.row({}, [v.place(ring, 0, 0), v.rect(0, 0, 5, 5, { fill: "#000" })]);
+    return d.row({}, [d.place(ring, 0, 0), d.rect(0, 0, 5, 5, { fill: "#000" })]);
   });
   assert.deepEqual(widths, [24], "10 radius each side, and a weight");
 });
@@ -126,10 +126,10 @@ test("a closed dash that ends exactly at the seam joins the first dash, as one t
 
 test("a small circle stays un-cornered, and a repeated closing vertex keeps the seam join", () => {
   let width = 0;
-  recorder().record((v) => {
-    const dot = v.picture({ key: "dot" }, () => v.circle(0, 0, 1, { stroke: "#000", strokeWidth: 2 }));
+  recorder().record((d) => {
+    const dot = d.picture({ key: "dot" }, () => d.circle(0, 0, 1, { stroke: "#000", strokeWidth: 2 }));
     width = dot.width;
-    return v.place(dot, 10, 10);
+    return d.place(dot, 10, 10);
   });
   assert.equal(width, 6);
   const repeated: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38, 20, 20], closed: true };
@@ -138,7 +138,7 @@ test("a small circle stays un-cornered, and a repeated closing vertex keeps the 
 
 test("negative round rect sizes mirror both forms and point tests follow the quadratic", () => {
   for (const [w, h] of [[-40, 40], [40, -40], [-40, -40], [40, 40]] as const) {
-    const path = (r: number | number[]) => commandsOf((v) => v.roundRect(0, 0, w, h, r, { fill: "red" }));
+    const path = (r: number | number[]) => commandsOf((d) => d.roundRect(0, 0, w, h, r, { fill: "red" }));
     assert.deepEqual(path(20), path([20]));
     for (const d of [4.9, 5.4, 10]) {
       const p: Vec2 = [Math.sign(w) * d, Math.sign(h) * d];

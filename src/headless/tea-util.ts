@@ -1,4 +1,4 @@
-// The `Util` a headless run hands to `init` and `update`: the run's seeded
+// The `UpdateTools` a headless run hands to `init` and `update`: the run's seeded
 // random stream, a live view of the params, the run's date (`u.today`), `log`,
 // engagement names (`u.handled`), and text measured as the run's `draw` lays it
 // out. No drawing surface and no GPU object: `update` cannot paint.
@@ -8,7 +8,7 @@ import type { SeededRandom } from "../core/prng.js";
 import { recordOf } from "../core/records.js";
 import { scaleNote } from "../core/sound/notes.js";
 import type { ScaleName } from "../core/sound/notes.js";
-import type { ParamsDecl, ParamValues, Util } from "../core/tea.js";
+import type { ParamsDecl, ParamValues, UpdateTools } from "../core/tea.js";
 import { SketchUsageError } from "./errors.js";
 import { atSketchLine } from "../scene/call-site.js";
 
@@ -18,7 +18,7 @@ export interface UtilText {
   bounds(...args: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds;
 }
 
-export class TeaUtil<D extends ParamsDecl> implements Util<D> {
+export class TeaUtil<D extends ParamsDecl> implements UpdateTools<D> {
   readonly #random: SeededRandom;
   readonly #getParams: () => ParamValues<D>;
   readonly #onHandled: (name: string) => void;

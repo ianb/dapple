@@ -2,7 +2,7 @@
 // list the node owns, so changing the sketch's array afterwards changes
 // nothing. Nested lists are walked; `null`, `undefined` and `false` are
 // skipped, as React skips them. Anything else is refused at the call, so the
-// stack names the sketch's line: a number (`count && v.rect(…)` with count 0),
+// stack names the sketch's line: a number (`count && d.rect(…)` with count 0),
 // a string, `true`, a plain object, a node from an earlier frame, and a
 // function (the retired body form).
 import { SketchUsageError } from "../../core/errors.js";
@@ -19,10 +19,10 @@ function isNode(x: object): x is SceneNode & { readonly [MADE_IN]: object } {
 const SCOPES = new Set(["group", "clip", "mask", "paper"]);
 
 function described(x: unknown): string {
-  if (typeof x === "number") return `the number ${String(x)} (a condition like \`count && v.rect(…)\` gives 0 when count is 0; write \`count > 0 && …\`)`;
-  if (typeof x === "string") return `the string ${JSON.stringify(x.slice(0, 24))} (draw text with v.text)`;
-  if (x === true) return "true (a condition like `ok || v.rect(…)` gives true; use `ok ? null : v.rect(…)`)";
-  if (typeof x === "object") return "an object that is not a drawing (a drawing is what a v call returns)";
+  if (typeof x === "number") return `the number ${String(x)} (a condition like \`count && d.rect(…)\` gives 0 when count is 0; write \`count > 0 && …\`)`;
+  if (typeof x === "string") return `the string ${JSON.stringify(x.slice(0, 24))} (draw text with d.text)`;
+  if (x === true) return "true (a condition like `ok || d.rect(…)` gives true; use `ok ? null : d.rect(…)`)";
+  if (typeof x === "object") return "an object that is not a drawing (a drawing is what a d call returns)";
   return `a ${typeof x}`;
 }
 
@@ -46,7 +46,7 @@ export class Children {
     return out;
   }
 
-  /** As `list`, but the nodes are not taken: a measure (`v.bounds`) does not count as returning them. */
+  /** As `list`, but the nodes are not taken: a measure (`d.bounds`) does not count as returning them. */
   look(call: string, children: unknown): SceneNode[] {
     const out: SceneNode[] = [];
     this.#add(children, { call, out, frame: this.#d.frame(), take: false });
@@ -60,7 +60,7 @@ export class Children {
       return;
     }
     if (typeof x === "function") {
-      if (SCOPES.has(a.call)) throw new RemovedCallError({ call: `${a.call}(${a.call === "mask" ? "mask art" : "options"}, body function)`, replacement: `${a.call} takes its children as a list: v.${a.call}(…, [v.rect(…), …])` });
+      if (SCOPES.has(a.call)) throw new RemovedCallError({ call: `${a.call}(${a.call === "mask" ? "mask art" : "options"}, body function)`, replacement: `${a.call} takes its children as a list: d.${a.call}(…, [d.rect(…), …])` });
       throw new SketchUsageError({ detail: `${a.call}: a function is not a drawing; call it and use what it returns` });
     }
     if (typeof x === "object" && isNode(x)) {
@@ -69,6 +69,6 @@ export class Children {
       a.out.push(x);
       return;
     }
-    throw new SketchUsageError({ detail: `${a.call}: a child must be a drawing (what a v call returns), a list of them, or null, undefined or false for nothing; got ${described(x)}` });
+    throw new SketchUsageError({ detail: `${a.call}: a child must be a drawing (what a d call returns), a list of them, or null, undefined or false for nothing; got ${described(x)}` });
   }
 }

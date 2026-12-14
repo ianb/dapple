@@ -17,20 +17,20 @@ art in a picture) are in [start.md](start.md#performance).
 - Prefer a clip with one simple outline. The GPU can reuse its coverage
   or draw it as triangles. Complex clips can require testing every edge
   at every pixel of the clip box. For a complex outline that stays put,
-  try a `v.mask` with the outline in a picture and measure both versions.
+  try a `d.mask` with the outline in a picture and measure both versions.
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.
 - Flat pictures with fills, plain strokes, gradients, simple clips, text
-  or images can reuse meshes (triangles) on the GPU. Panning draws the
-  visible parts again from those meshes. Zooming may need finer triangles.
+  or images can reuse triangles on the GPU. Panning draws the
+  visible parts again from those triangles. Zooming may need finer triangles.
   Zoom steps on a 36,000-call picture took 5 to 14 ms.
 - Brushes, effects, masks, lighting or blends can put a picture on the
-  raster path. The GPU saves pixels in tiles up to 2048 device pixels
-  across or in a single layer for effects that need their surroundings.
-  Each new tile can walk the entire recording. For a large drawing,
+  raster path. The GPU saves pixels in blocks up to 2048 device pixels
+  across or in a single image for effects that need their surroundings.
+  Each new block can walk the entire recording. For a large drawing,
   use [regions](regions.md) to select the subjects in view and add
-  detail as you zoom in. Use `run --tiles` to compare with meshes disabled.
+  detail as you zoom in. Use `run --tiles` to compare with triangle reuse disabled.
 
 ## Measuring in a browser
 
@@ -49,7 +49,7 @@ runtime's phases by time (`update:<type>`, `freeze`, `draw.view` (your
 `render.lower`, `render.encode`, `present.html`, …), the picture keys
 recorded and drawn afresh, and the longest frames with what ran in
 them. Phases nest: `draw.view` runs inside `draw.record` and inside
-`hit.record` (a scene recorded again for a hit test), and `render.*`
+`hit.record` (a drawing recorded again for a hit test), and `render.*`
 inside `present.render`. It writes `perf.json` and `summary.txt` to `--out`
 (`perf-out`); `--trace` also writes a Chrome trace per run (open it in
 the DevTools Performance panel) and adds garbage-collection time and
@@ -69,7 +69,7 @@ pixels in all, one event every `every` ms, 16 by default),
 `{ "do": "pinch", "at", "scale", "ms" }`,
 `{ "do": "drag", "from", "to", "ms" }`, `{ "do": "click", "at" }`,
 `{ "do": "param", "name", "values", "ms"?, "every"? }` (`{i}` in a text
-value is the send's number) and `{ "do": "trigger", "name" }`, each
+value is the send's number) and `{ "do": "press", "name" }`, each
 with an optional `"label"`. Without a script it idles, pinches in,
 pans by the wheel, drags and pinches out, using only the gestures the
 sketch takes. `test/gpu/perf-map/` holds a heavy benchmark map and
@@ -97,10 +97,10 @@ const OUTLINE: Style = { stroke: "#1f2a1f", strokeWidth: 3, brush: "ink" };
 const ROWS = Array.from({ length: 20 }, (_, i) => i);
 
 return [
-  v.curve(BODY, true, { fill: "#7ccf6a" }),                                   // 1. flat base color
-  v.clip(v.curvePath(BODY, true),                                             // 2. marks, kept inside the shape
-    ROWS.map((i) => v.line(100 + i * 8, 300, 140 + i * 8, 200, HATCH))),
-  v.curve(BODY, true, OUTLINE),                                               // 3. the outline, last
+  d.curve(BODY, true, { fill: "#7ccf6a" }),                                   // 1. flat base color
+  d.clip(d.curvePath(BODY, true),                                             // 2. marks, kept inside the shape
+    ROWS.map((i) => d.line(100 + i * 8, 300, 140 + i * 8, 200, HATCH))),
+  d.curve(BODY, true, OUTLINE),                                               // 3. the outline, last
 ];
 ```
 
@@ -133,7 +133,7 @@ return [
   a zoom is a candidate for drawing less at that zoom.
 - `run --outline` draws over every captured frame the box of each placed
   picture (magenta, labelled with its key), each clip region (cyan), and each
-  `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
+  `d.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
   areas). Without the flag, `debugBox` draws nothing.
 - `run --hits` draws where each named drawing takes a click, `hitPad`
   included, over every captured frame, from the hit test itself
@@ -151,10 +151,10 @@ return [
 
 Every run judges each frame it renders by the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
-pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
+pixels, pixels redrawn for pictures, clip edge tests (a clip that is not one
 simple shape tests every edge of its outline at every pixel of its box),
-texel reads by lighting, and pixels composited from layers (isolated groups and
-picture placements laid over one another). A bristle stroke's dab pixels count
+texel reads by lighting, and pixels composited from isolated groups and
+picture placements laid over one another. A bristle stroke's dab pixels count
 about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
 different picture keys warns once: a key made new each frame defeats the
 kept raster. A frame over budget writes a warning
@@ -170,14 +170,14 @@ It names up to three drawings (by `name`, else by call and position) and the
 change that fixes them, at most twice per counter in a run. Without `--timing`
 only captured frames are judged; with it, every frame. Ratio 1 and ratio 2
 have budgets of their own; other ratios use ratio 2's. A lit group is judged
-by its own counter (its layer's pixels times its lights, and its bevels'
+by its own counter (its pixel count times its lights, and its bevels'
 blurs). A frame that refills emptied caches (the first, a figure waking, or a
 captured frame after frames a run did not render)
-is not judged on brush preparations or picture tiles, and a picture's first
+is not judged on brush preparations or redrawing picture pixels, and a picture's first
 paint is not judged on the frame it is first drawn; a picture drawn again (a
 new version, a new scale step) is, and so is one replayed in a lit group.
-If a turned picture is too large for one layer or exceeds the frame's
-budget for turned layers, the warning names it once and gives its size.
+If a turned picture is too large for one image or exceeds the frame's
+budget for turned images, the warning names it once and gives its size.
 `examples:check` fails on these warnings like any other.
 
 Two more warnings compare each drawing with earlier ones, on every frame of a

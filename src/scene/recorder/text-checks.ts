@@ -112,7 +112,7 @@ function overlapOf([a, b]: readonly [TextRect, TextRect], reported: Set<string>)
 /** The warning for one reported pair, or for the cap. */
 export function overlapMessage(o: Overlap | "more"): string {
   if (o === "more") return `text: more than ${MAX_PAIRS} pairs of texts overlap; no more overlaps are reported this run`;
-  return `text ${quote(o.second.content)} overlaps text ${quote(o.first.content)} near (${Math.round(o.at[0])}, ${Math.round(o.at[1])}); move one, or place them with v.textBounds first; for text that floats over others on purpose (a tooltip, a hover hint), give it overlay: true`;
+  return `text ${quote(o.second.content)} overlaps text ${quote(o.first.content)} near (${Math.round(o.at[0])}, ${Math.round(o.at[1])}); move one, or place them with d.textBounds first; for text that floats over others on purpose (a tooltip, a hover hint), give it overlay: true`;
 }
 
 /** The warning for a character `char` font `font` has no glyph for. */

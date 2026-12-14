@@ -18,7 +18,7 @@ fn shade(px: Pixel) -> vec3f {
   let grain = hash(floor(px.pos / 1.5));
   return mix(px.color.rgb, px.color.rgb * inputs.tint, inputs.dusk) - 0.05 * grain;
 }`;
-v.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.55, 0.45, 0.8] } } } }, scene)
+d.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.55, 0.45, 0.8] } } } }, drawing)
 ```
 
 ## Pixels, inputs and limits
@@ -43,4 +43,4 @@ v.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.
 - The work counters count one pass; the shader's own cost shows in
   `--timing` (`effect` GPU time).
 
-Example: [`shader`](../src/examples/shader-tea.ts) — paper and pigment over a washed dusk scene.
+Example: [`shader`](../src/examples/shader-tea.ts) — paper and pigment over a washed dusk sky.

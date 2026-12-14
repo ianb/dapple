@@ -1,6 +1,6 @@
 /*
- * Figure styles shared by BOTH figure surfaces: the imperative `mountSketch`
- * DOM (src/browser/mount.ts) and the React <SketchFigure> component (src/react/).
+ * Figure styles shared by BOTH figure surfaces: the imperative `mountFigure`
+ * DOM (src/browser/mount.ts) and the React <DappleFigure> component (src/react/).
  * Shipped as a real stylesheet the consumer imports
  * (`@ianb/dapple/browser/figure.css`) rather than a runtime-injected
  * <style> tag, so a host with a strict CSP style-src (no inline styles at
@@ -59,8 +59,8 @@
 .dapple-range-holder { display: flex; align-items: center; gap: 8px; }
 .dapple-range-holder input { flex: 1; }
 .dapple-param-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: #2563eb; }
-.dapple-trigger-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.dapple-trigger-btn { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
+.dapple-button-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dapple-param-button { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
 .dapple-choices { display: flex; flex-wrap: wrap; gap: 4px; }
 .dapple-choice { position: relative; padding: 2px 9px; border: 1px solid #c7d2fe; border-radius: 5px; background: #ffffff; color: #1e293b; cursor: pointer; user-select: none; }
 .dapple-choice:hover { background: #eef2ff; }

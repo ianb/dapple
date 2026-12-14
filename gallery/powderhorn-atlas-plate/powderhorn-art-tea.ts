@@ -1,7 +1,7 @@
 // Engraved plate of the Powderhorn Park neighborhood, Minneapolis, drawn from
 // OpenStreetMap data (powderhorn-data-tea.ts): ink plate, then a watercolor
 // wash laid over it slightly off register, then lettering, frame and cartouche.
-import type { Drawing, PathCommand, Style, TextOptions, Vec2, View } from "@ianb/dapple";
+import type { Drawing, PathCommand, Style, TextOptions, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import {
   BOUNDARY, BUILDINGS, CEMETERY, HACHURES, GARDENS, GREENWAY, GREENWAY_TRAIL, ISLET, LAKE, NEIGHBORS, PARKS, PATHS, PITCHES,
@@ -92,17 +92,17 @@ export function segDist(p: Vec2, a: Vec2, b: Vec2): number {
 
 // ── paper ────────────────────────────────────────────────────────────────────
 
-export function paper(v: View): Drawing {
+export function paper(d: DrawTools): Drawing {
   const fox = Array.from({ length: 22 }, (_, i) => ({ x: hash(i, 31) * W, y: hash(i, 32) * H, r: 5 + hash(i, 33) * 24 }));
   const laid: PathCommand[] = [];
   for (let y = 1; y < H; y += 2.2) laid.push(["M", 0, y], ["L", W, y]);
   const chain: PathCommand[] = [];
   for (let x = 18; x < W; x += 46) chain.push(["M", x, 0], ["L", x, H]);
-  return v.group({ effects: { paper: 0.4 } }, [
-    v.rect(0, 0, W, H, { fill: v.radialGradient(W * 0.47, H * 0.46, 820, [[0, "#f4ebd3"], [0.6, "#eee2c3"], [0.88, "#e2cfa6"], [1, "#cdb486"]]) }),
-    v.path(laid, { stroke: "rgba(120,90,50,0.05)", strokeWidth: 0.6 }),
-    v.path(chain, { stroke: "rgba(120,90,50,0.07)", strokeWidth: 1.1 }),
-    fox.map((f) => v.circle(f.x, f.y, f.r, { fill: v.radialGradient(f.x, f.y, f.r, [[0, "rgba(150,100,50,0.14)"], [1, "rgba(150,100,50,0)"]]) })),
+  return d.group({ effects: { paper: 0.4 } }, [
+    d.rect(0, 0, W, H, { fill: d.radialGradient(W * 0.47, H * 0.46, 820, [[0, "#f4ebd3"], [0.6, "#eee2c3"], [0.88, "#e2cfa6"], [1, "#cdb486"]]) }),
+    d.path(laid, { stroke: "rgba(120,90,50,0.05)", strokeWidth: 0.6 }),
+    d.path(chain, { stroke: "rgba(120,90,50,0.07)", strokeWidth: 1.1 }),
+    fox.map((f) => d.circle(f.x, f.y, f.r, { fill: d.radialGradient(f.x, f.y, f.r, [[0, "rgba(150,100,50,0.14)"], [1, "rgba(150,100,50,0)"]]) })),
   ]);
 }
 
@@ -115,55 +115,55 @@ const RULE = [1.25, 1.05, 0.7, 0.5];
 const engr = (strokeWidth: number, seed: number, ink = INK, wobble = 0.25): Style =>
   ({ stroke: ink, strokeWidth, brush: "ink", gesture: { pressure: "even", wobble, seed } });
 
-function streetsInk(v: View): Drawing {
+function streetsInk(d: DrawTools): Drawing {
   const by = [0, 1, 2].map((c) => STREET_LINES.filter((s) => s.c === c).map((s) => s.pts));
   const alleys = STREET_LINES.filter((s) => s.c === 3).map((s) => s.pts);
   const rb = ROUNDABOUTS.map(ringOf);
   return [
-    v.path(pathOf(alleys, false), { stroke: FAINT, strokeWidth: 0.5, strokeDasharray: [3, 1.6] }),
-    [2, 1, 0].map((c) => v.path(pathOf(by[c] ?? [], false), engr((GAP[c] ?? 0) + 2 * (RULE[c] ?? 0), 10 + c))),
-    v.path(pathOf(rb, false), engr(G1 + 2 * R1, 14)),
+    d.path(pathOf(alleys, false), { stroke: FAINT, strokeWidth: 0.5, strokeDasharray: [3, 1.6] }),
+    [2, 1, 0].map((c) => d.path(pathOf(by[c] ?? [], false), engr((GAP[c] ?? 0) + 2 * (RULE[c] ?? 0), 10 + c))),
+    d.path(pathOf(rb, false), engr(G1 + 2 * R1, 14)),
     // the paper between the rules
-    [2, 1, 0].map((c) => v.path(pathOf(by[c] ?? [], false), { stroke: "#000", strokeWidth: GAP[c] ?? 0, erase: true, strokeLinecap: "round", strokeLinejoin: "round" })),
-    v.path(pathOf(rb, false), { stroke: "#000", strokeWidth: G1, erase: true, strokeLinecap: "round", strokeLinejoin: "round" }),
+    [2, 1, 0].map((c) => d.path(pathOf(by[c] ?? [], false), { stroke: "#000", strokeWidth: GAP[c] ?? 0, erase: true, strokeLinecap: "round", strokeLinejoin: "round" })),
+    d.path(pathOf(rb, false), { stroke: "#000", strokeWidth: G1, erase: true, strokeLinecap: "round", strokeLinejoin: "round" }),
   ];
 }
 
-export function streetGapPath(v: View, shrink: number): Drawing {
-  return [0, 1, 2].map((c) => v.path(pathOf(STREET_LINES.filter((s) => s.c === c).map((s) => s.pts), false),
+export function streetGapPath(d: DrawTools, shrink: number): Drawing {
+  return [0, 1, 2].map((c) => d.path(pathOf(STREET_LINES.filter((s) => s.c === c).map((s) => s.pts), false),
     { stroke: "#000", strokeWidth: Math.max(0, (GAP[c] ?? 0) - shrink), erase: true, strokeLinecap: "round", strokeLinejoin: "round" }));
 }
 
 // Banks of the sunken greenway, hachured downward into the cut.
-function greenwayInk(v: View): Drawing {
+function greenwayInk(d: DrawTools): Drawing {
   const edges: Vec2[][] = GREENWAY.map((f) => clockwise(ringOf(f)));
   const trail = GREENWAY_TRAIL.map(ringOf);
   return [
-    v.path(pathOf(edges, true), engr(0.8, 21)),
-    v.path(pathOf(trail, false), { stroke: SEPIA, strokeWidth: 0.5, strokeDasharray: [4, 2] }),
+    d.path(pathOf(edges, true), engr(0.8, 21)),
+    d.path(pathOf(trail, false), { stroke: SEPIA, strokeWidth: 0.5, strokeDasharray: [4, 2] }),
   ];
 }
 
-function waterInk(v: View): Drawing {
+function waterInk(d: DrawTools): Drawing {
   const hole: PathCommand[] = [...pathOf([LAKE_R], true), ...pathOf([reversed(ISLET_R)], true)];
   const inner = [1.7, 3.3, 5.0, 6.9, 9.0, 11.4, 14.1, 17.2, 20.8, 25];
   const outer = [1.5, 3.0, 4.7, 6.6];
   const ponds = PONDS.map(ringOf);
   return [
-    v.clip(hole, [
-      inner.map((d, k) => v.path(pathOf([v.offset(LAKE_R, -d)], true), engr(Math.max(0.32, 0.72 - k * 0.045), 30 + k, SEPIA, 0.15))),
-      outer.map((d, k) => v.path(pathOf([v.offset(ISLET_R, d)], true), engr(Math.max(0.35, 0.65 - k * 0.08), 50 + k, SEPIA, 0.15))),
+    d.clip(hole, [
+      inner.map((offset, k) => d.path(pathOf([d.offset(LAKE_R, -offset)], true), engr(Math.max(0.32, 0.72 - k * 0.045), 30 + k, SEPIA, 0.15))),
+      outer.map((offset, k) => d.path(pathOf([d.offset(ISLET_R, offset)], true), engr(Math.max(0.35, 0.65 - k * 0.08), 50 + k, SEPIA, 0.15))),
     ]),
-    v.path(pathOf([LAKE_R], true), engr(1.35, 60)),
-    v.path(pathOf([ISLET_R], true), engr(1.0, 61)),
+    d.path(pathOf([LAKE_R], true), engr(1.35, 60)),
+    d.path(pathOf([ISLET_R], true), engr(1.0, 61)),
     ponds.map((r, i) => [
-      v.clip(r, [1.4, 2.8].map((d, k) => v.path(pathOf([v.offset(clockwise(r), -d)], true), engr(0.4, 70 + i * 4 + k, SEPIA, 0.1)))),
-      v.path(pathOf([r], true), engr(0.9, 80 + i)),
+      d.clip(r, [1.4, 2.8].map((offset, k) => d.path(pathOf([d.offset(clockwise(r), -offset)], true), engr(0.4, 70 + i * 4 + k, SEPIA, 0.1)))),
+      d.path(pathOf([r], true), engr(0.9, 80 + i)),
     ]),
   ];
 }
 
-function groundsInk(v: View): Drawing {
+function groundsInk(d: DrawTools): Drawing {
   const parks = PARKS.map((p) => ringOf(p.ring));
   const pitches = PITCHES.map((p) => ringOf(p.ring));
   const plays = PLAYGROUNDS.map(ringOf);
@@ -202,20 +202,20 @@ function groundsInk(v: View): Drawing {
     (hach[w < 2 ? 0 : w < 5 ? 1 : 2] ?? []).push(["M", a[0], a[1]], ["L", b[0], b[1]]);
   }
   return [
-    hach.map((h, i) => v.path(h, { stroke: INK, strokeWidth: [0.35, 0.55, 0.8][i] ?? 0.5, strokeLinecap: "round" })),
-    v.path(pathOf(parks, true), { stroke: INK, strokeWidth: 0.9, strokeDasharray: [0.01, 1.9], strokeLinecap: "round" }),
-    v.path(pathOf(cem, true), { stroke: INK, strokeWidth: 0.6 }),
-    v.path(crosses, { stroke: INK, strokeWidth: 0.45 }),
-    v.path(rows, { stroke: SEPIA, strokeWidth: 0.4 }),
-    v.path(pathOf(gardens, true), { stroke: SEPIA, strokeWidth: 0.5 }),
-    v.path(pathOf(pitches, true), { stroke: SEPIA, strokeWidth: 0.5 }),
-    v.path(pathOf(plays, true), { stroke: SEPIA, strokeWidth: 0.45, strokeDasharray: [1.2, 1] }),
-    v.path(pathOf(paths, false), { stroke: SEPIA, strokeWidth: 0.55, strokeDasharray: [2.2, 1.4] }),
+    hach.map((h, i) => d.path(h, { stroke: INK, strokeWidth: [0.35, 0.55, 0.8][i] ?? 0.5, strokeLinecap: "round" })),
+    d.path(pathOf(parks, true), { stroke: INK, strokeWidth: 0.9, strokeDasharray: [0.01, 1.9], strokeLinecap: "round" }),
+    d.path(pathOf(cem, true), { stroke: INK, strokeWidth: 0.6 }),
+    d.path(crosses, { stroke: INK, strokeWidth: 0.45 }),
+    d.path(rows, { stroke: SEPIA, strokeWidth: 0.4 }),
+    d.path(pathOf(gardens, true), { stroke: SEPIA, strokeWidth: 0.5 }),
+    d.path(pathOf(pitches, true), { stroke: SEPIA, strokeWidth: 0.5 }),
+    d.path(pathOf(plays, true), { stroke: SEPIA, strokeWidth: 0.45, strokeDasharray: [1.2, 1] }),
+    d.path(pathOf(paths, false), { stroke: SEPIA, strokeWidth: 0.55, strokeDasharray: [2.2, 1.4] }),
   ];
 }
 
 // Buildings: hatched blocks, a heavier rule on the sides away from the light.
-function buildingsInk(v: View): Drawing {
+function buildingsInk(d: DrawTools): Drawing {
   const fills = pathOf(BLDS, true);
   const shadow: PathCommand[] = [];
   for (const r of BLDS) {
@@ -232,10 +232,10 @@ function buildingsInk(v: View): Drawing {
   const hatch: PathCommand[] = [];
   for (let k = -H; k < W; k += 1.35) hatch.push(["M", X0 + k, Y0], ["L", X0 + k + (Y1 - Y0), Y1]);
   return [
-    v.path(fills, { fill: BLD_FILL }),
-    v.mask(v.path(fills, { fill: "#000" }), v.path(hatch, { stroke: INK, strokeWidth: 0.42 })),
-    v.path(fills, { stroke: INK, strokeWidth: 0.45 }),
-    v.path(shadow, { stroke: INK, strokeWidth: 1.0, strokeLinecap: "round" }),
+    d.path(fills, { fill: BLD_FILL }),
+    d.mask(d.path(fills, { fill: "#000" }), d.path(hatch, { stroke: INK, strokeWidth: 0.42 })),
+    d.path(fills, { stroke: INK, strokeWidth: 0.45 }),
+    d.path(shadow, { stroke: INK, strokeWidth: 1.0, strokeLinecap: "round" }),
   ];
 }
 
@@ -253,7 +253,7 @@ export const TREE_LIST: Tree[] = Array.from({ length: TREES.length / 4 }, (_, n)
   return { x, y, g: TREES[k + 2] ?? 0, dbh, r: crownMetres(dbh) / 2, i: n };
 });
 
-function treesInk(v: View): Drawing {
+function treesInk(d: DrawTools): Drawing {
   const list = TREE_LIST.map((t) => ({ ...t, r: Math.max(1.3, t.r * PX_PER_M) }));
   list.sort((a, b) => a.y - b.y);
   const shadows: PathCommand[] = [];
@@ -269,7 +269,7 @@ function treesInk(v: View): Drawing {
     shadows.push(["Z"]);
   }
   return [
-    v.path(shadows, { fill: "rgba(70,45,25,0.22)" }),
+    d.path(shadows, { fill: "rgba(70,45,25,0.22)" }),
     list.map((t) => {
       const conifer = t.g === CONIFER;
       const nPts = conifer ? 14 : 8;
@@ -286,8 +286,8 @@ function treesInk(v: View): Drawing {
           spokes.push(["M", t.x, t.y], ["L", t.x + Math.cos(a) * t.r * 0.95, t.y + Math.sin(a) * t.r * 0.95]);
         }
         return [
-          v.path([...pts.map((p, j): PathCommand => (j === 0 ? ["M", p[0], p[1]] : ["L", p[0], p[1]])), ["Z"]], { fill: CROWN, stroke: INK, strokeWidth: 0.45, strokeLinejoin: "round" }),
-          v.path(spokes, { stroke: INK, strokeWidth: 0.4 }),
+          d.path([...pts.map((p, j): PathCommand => (j === 0 ? ["M", p[0], p[1]] : ["L", p[0], p[1]])), ["Z"]], { fill: CROWN, stroke: INK, strokeWidth: 0.45, strokeLinejoin: "round" }),
+          d.path(spokes, { stroke: INK, strokeWidth: 0.4 }),
         ];
       }
       const shade: PathCommand[] = [];
@@ -302,30 +302,30 @@ function treesInk(v: View): Drawing {
         }
       }
       return [
-        v.curve(pts, true, { fill: CROWN, stroke: INK, strokeWidth: 0.5 }),
-        v.path(shade, { stroke: INK, strokeWidth: 0.4 }),
+        d.curve(pts, true, { fill: CROWN, stroke: INK, strokeWidth: 0.5 }),
+        d.path(shade, { stroke: INK, strokeWidth: 0.4 }),
       ];
     }),
   ];
 }
 
-function boundaryInk(v: View): Drawing {
+function boundaryInk(d: DrawTools): Drawing {
   const nb = NEIGHBORS.flatMap((n) => n.lines.map(ringOf));
   return [
-    v.path(pathOf(nb, false), { stroke: SEPIA, strokeWidth: 0.8, strokeDasharray: [0.01, 2.6], strokeLinecap: "round" }),
-    v.path(pathOf([BOUND], true), { stroke: INK, strokeWidth: 1.5, strokeDasharray: [8, 2.4, 1.3, 2.4], strokeLinecap: "butt" }),
+    d.path(pathOf(nb, false), { stroke: SEPIA, strokeWidth: 0.8, strokeDasharray: [0.01, 2.6], strokeLinecap: "round" }),
+    d.path(pathOf([BOUND], true), { stroke: INK, strokeWidth: 1.5, strokeDasharray: [8, 2.4, 1.3, 2.4], strokeLinecap: "butt" }),
   ];
 }
 
-export function inkPlate(v: View): Drawing {
-  return v.clip(MAP_RECT, v.group({ effects: { paper: 0.25 } }, [
-    groundsInk(v),
-    greenwayInk(v),
-    streetsInk(v),
-    waterInk(v),
-    buildingsInk(v),
-    treesInk(v),
-    boundaryInk(v),
+export function inkPlate(d: DrawTools): Drawing {
+  return d.clip(MAP_RECT, d.group({ effects: { paper: 0.25 } }, [
+    groundsInk(d),
+    greenwayInk(d),
+    streetsInk(d),
+    waterInk(d),
+    buildingsInk(d),
+    treesInk(d),
+    boundaryInk(d),
   ]));
 }
 
@@ -355,20 +355,20 @@ function streetTreeSpots(parks: readonly (readonly Vec2[])[]): PathCommand[] {
   return out;
 }
 
-export function washes(v: View): Drawing {
+export function washes(d: DrawTools): Drawing {
   const parks = PARKS.map((p) => ringOf(p.ring));
-  return v.clip(MAP_RECT, v.group({ blend: "multiply", effects: { wash: { granulate: 0.6, edges: 0.5, blotch: 0.22, bleed: 1.6 }, paper: 0.5 } },
-    v.group({ translate: [1.2, 0.9] }, [
-      v.polygon(BOUND, { fill: WASH.land }),
-      v.clip(BOUND, v.polygon(BOUND, { stroke: WASH.band, strokeWidth: 20, fill: "transparent", strokeLinejoin: "round" })),
-      parks.map((r) => v.polygon(r, { fill: WASH.park })),
-      GARDENS.map((g) => v.polygon(ringOf(g.ring), { fill: WASH.garden })),
-      CEMETERY.map((c) => v.polygon(ringOf(c.ring), { fill: WASH.cemetery })),
-      GREENWAY.map((g) => v.polygon(ringOf(g), { fill: WASH.greenway })),
-      v.path([...pathOf([LAKE_R], true), ...pathOf([reversed(ISLET_R)], true)], { fill: WASH.lake }),
-      PONDS.map((p) => v.polygon(ringOf(p), { fill: WASH.lake })),
-      v.path(streetTreeSpots(parks), { fill: WASH.park }),
-      streetGapPath(v, 1.2),
+  return d.clip(MAP_RECT, d.group({ blend: "multiply", effects: { wash: { granulate: 0.6, edges: 0.5, blotch: 0.22, bleed: 1.6 }, paper: 0.5 } },
+    d.group({ translate: [1.2, 0.9] }, [
+      d.polygon(BOUND, { fill: WASH.land }),
+      d.clip(BOUND, d.polygon(BOUND, { stroke: WASH.band, strokeWidth: 20, fill: "transparent", strokeLinejoin: "round" })),
+      parks.map((r) => d.polygon(r, { fill: WASH.park })),
+      GARDENS.map((g) => d.polygon(ringOf(g.ring), { fill: WASH.garden })),
+      CEMETERY.map((c) => d.polygon(ringOf(c.ring), { fill: WASH.cemetery })),
+      GREENWAY.map((g) => d.polygon(ringOf(g), { fill: WASH.greenway })),
+      d.path([...pathOf([LAKE_R], true), ...pathOf([reversed(ISLET_R)], true)], { fill: WASH.lake }),
+      PONDS.map((p) => d.polygon(ringOf(p), { fill: WASH.lake })),
+      d.path(streetTreeSpots(parks), { fill: WASH.park }),
+      streetGapPath(d, 1.2),
     ])));
 }
 
@@ -377,8 +377,8 @@ export function washes(v: View): Drawing {
 export const lettering = (size: number, o: Partial<TextOptions> = {}): TextOptions =>
   ({ fontSize: size, fontFamily: SERIF, fontStyle: "italic", fill: INK, align: "center", valign: "middle", ...o });
 
-export function textAt(v: View, s: string, x: number, y: number, angle: number, o: TextOptions): Drawing {
-  return v.group({ translate: [x, y], rotate: angle * (180 / Math.PI) }, v.text(s, { x: 0, y: 0 }, o));
+export function textAt(d: DrawTools, s: string, x: number, y: number, angle: number, o: TextOptions): Drawing {
+  return d.group({ translate: [x, y], rotate: angle * (180 / Math.PI) }, d.text(s, { x: 0, y: 0 }, o));
 }
 
 export { WINDOW };

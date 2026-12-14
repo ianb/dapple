@@ -1,4 +1,4 @@
-// The recorder's bookkeeping for messages: whether `draw` is running (a View
+// The recorder's bookkeeping for messages: whether `draw` is running (DrawTools
 // kept past `draw` must refuse to record), the frame's identity (a Picture
 // handle from another frame is refused by `place`), and testing-mode warnings,
 // each naming the sketch's line and given once per run, and performance hints.
@@ -13,7 +13,7 @@ const UNRETURNED_PER_FRAME = 8;
 /** Where a recorder gives each log, warning and hint as it happens. */
 export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string; sketch?: SketchWarning }) => void;
 
-/** A warning the sketch raised (`u.warn`, `v.warn`), given to the sink on every call: the sink decides which calls it names and which it only counts. */
+/** A warning the sketch raised (`u.warn`, `d.warn`), given to the sink on every call: the sink decides which calls it names and which it only counts. */
 export interface SketchWarning {
   readonly key: string;
   /** ` (at file:line:col)`, or "". */
@@ -48,12 +48,12 @@ export class RecorderNotes {
     return { warnings: this.#warnings, hints: this.#hints };
   }
 
-  /** Throw unless `draw` is running: a View kept past `draw` (in the model, a module variable or a timer) records nothing. */
+  /** Throw unless `draw` is running: DrawTools kept past `draw` (in the model, a module variable or a timer) record nothing. */
   live(call: string): void {
-    if (!this.#drawing) throw new SketchUsageError({ detail: `v.${call} called outside draw: the View records only while draw runs; keep what you need in the model and draw it from draw` });
+    if (!this.#drawing) throw new SketchUsageError({ detail: `d.${call} called outside draw: DrawTools record only while draw runs; keep what you need in the model and draw it from draw` });
   }
 
-  /** A `v.log` line, given to the sink as it happens; returns it. */
+  /** A `d.log` line, given to the sink as it happens; returns it. */
   log(message: string): string {
     this.#sink?.({ kind: "log", message });
     return message;
@@ -64,10 +64,10 @@ export class RecorderNotes {
     this.#note(this.#warnings, { once, message, kind: "warn" });
   }
 
-  /** A warning the sketch raised (`v.warn`, `u.warn`), given to the sink on every call (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands). */
+  /** A warning the sketch raised (`d.warn`, `u.warn`), given to the sink on every call (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands). */
   sketchWarn(a: { key: string; message: string; site?: string }): void {
     const at = a.site ?? atSketchLine();
-    this.#sink?.({ kind: "warn", message: `${a.key}: ${a.message}${at} (docs/draw-basics.md#other-view-members)`, sketch: { key: a.key, at } });
+    this.#sink?.({ kind: "warn", message: `${a.key}: ${a.message}${at} (docs/draw-basics.md#other-drawtools-members)`, sketch: { key: a.key, at } });
   }
 
   /** A warning found after the call that made it (at the frame's end), naming the line `line` that call kept; once per run, as `warn`. Returns whether it was given. */
@@ -95,14 +95,14 @@ export class RecorderNotes {
     return true;
   }
 
-  /** Testing mode: one warning per line for nodes made this frame (`made`, with their call) that no scope, picture body or `draw` returned. */
+  /** Testing mode: one warning per line for nodes made this frame (`made`, with their call) that no container, picture body or `draw` returned. */
   warnUnreturned(made: ReadonlyMap<SceneNode, string> | undefined, sites: WeakMap<SceneNode, CallSite> | undefined): void {
     if (made === undefined || made.size === 0) return;
     let given = 0;
     for (const [node, call] of made) {
       const line = sites?.get(node)?.line;
       // A line warned before (this frame or an earlier one) gives nothing and does not count.
-      if (this.warnAt(`unreturned ${call}`, { message: `v.${call} made a drawing that was not returned; put it in the list draw returns, or in a scope's children (docs/draw-basics.md#mistakes-and-what-you-see)`, line })) given++;
+      if (this.warnAt(`unreturned ${call}`, { message: `d.${call} made a drawing that was not returned; put it in the list draw returns, or in a container's children (docs/draw-basics.md#mistakes-and-what-you-see)`, line })) given++;
       if (given === UNRETURNED_PER_FRAME) break;
     }
   }

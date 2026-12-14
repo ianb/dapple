@@ -1,9 +1,9 @@
 [Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
 
-# Messages, activity and engagement
+# Messages, summary and engagement
 <!-- Produced from dapple/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)`.
+Covers `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)`.
 
 ## Message types
 
@@ -96,31 +96,31 @@ export does not declare fails the run (a key line it does not declare only
 warns). Transcript lines read `wheel (400,300) dy 120 on park → pan` and
 `pinch (410,110) ×1.5 on park → zoom`.
 
-## Activity
+## Summary
 
-An optional `activity(model)` export turns the state into a small data
+An optional `summary(model)` export turns the state into a small data
 object, the way `draw` turns it into pixels:
 
 ```ts
-export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
   return { molecules: model.molecules.map(formula), openBonds: openBonds(model) };
 }
 ```
 
 After an input `update` handled (it called `u.handled`) or a param change,
-the runtime calls it on the new model and adds the result as `activity` to
+the runtime calls it on the new model and adds the result as `summary` to
 the event it streams to the host (`onEvent`). Headless transcripts show it as
-an `activity {…}` line. Keep it pure and small: what the state means, not
+a `summary {…}` line. Keep it pure and small: what the state means, not
 the whole model. If it throws or returns a non-object, the event goes without
 it and the console warns once; the sketch keeps running. What the host does
 with it is the host's business: a beebox figure logs it as the person's
-activity for the chat agent.
+actions for the chat agent.
 
-Example: [`answer-box`](../src/examples/answer-box-tea.ts) — `activity` after each handled input.
+Example: [`answer-box`](../src/examples/answer-box-tea.ts) — `summary` after each handled input.
 
 ## Engagement verdicts
 
-Scripted pointer, key, wheel, pinch, trigger and HTML interactions get
+Scripted pointer, key, wheel, pinch, button and HTML interactions get
 engagement verdicts. Repeated unhandled inputs of the same kind and target
 path fold into a summary. Check the counts when testing a sequence.
 

@@ -22,7 +22,7 @@
 // white, blended with `multiply`, then darkens it everywhere except where a
 // lamp's point light reaches. (Lighting the cached pictures directly would
 // replay all their shapes every frame.)
-import type { DeepReadonly, Drawing, Msg, Picture, ParamValues, ParamsDecl, RootDrawing, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, Picture, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { actAt } from "./file-room-act-tea.js";
 import { clerk } from "./file-room-clerk-tea.js";
 import { openDrawer } from "./file-room-drawer-tea.js";
@@ -37,7 +37,7 @@ export const params = {
   cycle: { type: "number", min: 0, max: 99, step: 1, default: 0, label: "Cycle offset", hint: "added to the loop count when `auto` chooses" },
 } as const satisfies ParamsDecl;
 
-export const canvas = { width: WIDTH, height: HEIGHT };
+export const size = { width: WIDTH, height: HEIGHT };
 
 export interface Model {
   /** Frame within the loop, 0 .. LOOP - 1. */
@@ -58,28 +58,28 @@ const LEVEL_LIST = Array.from({ length: LEVELS }, (_, k) => k);
 /** Color an unlit level's pictures are drawn in: nearly black, with just enough edge to sense. */
 const DARK = "rgba(1,1,3,0.985)";
 
-function levelScene(v: View, spec: { k: number }): Drawing {
+function levelScene(d: DrawTools, spec: { k: number }): Drawing {
   const { k } = spec;
   return [
-    v.place(floorPicture(v), 0, levelFloor(k) - 80),
-    v.place(platformPicture(v), 0, levelFloor(k)),
-    [2 * k, 2 * k + 1].map((i) => v.group({ translate: [cabAt(i).x, cabBase(i)], scale: K }, v.place(cabinetPicture(v, cabAt(i).variant), 0, 0))),
+    d.place(floorPicture(d), 0, levelFloor(k) - 80),
+    d.place(platformPicture(d), 0, levelFloor(k)),
+    [2 * k, 2 * k + 1].map((i) => d.group({ translate: [cabAt(i).x, cabBase(i)], scale: K }, d.place(cabinetPicture(d, cabAt(i).variant), 0, 0))),
   ];
 }
 
 /** The whole archive at rest, drawn once: every level, ladder, cabinet and unlit lamp. */
-function worldPicture(v: View): Picture {
-  return v.picture({ key: "world", width: WIDTH, height: HEIGHT }, () => [
-    LEVEL_LIST.slice(0, -1).map((k) => Object.values(LADDER_X).map((x) => v.place(ladderPicture(v, LEVEL_GAP + GROUND_OFF + 30), x, levelFloor(k) - 30))),
-    LEVEL_LIST.map((k) => levelScene(v, { k })),
-    CABS.map((_, cab) => lampShade(v, { cab, level: 0 })),
+function worldPicture(d: DrawTools): Picture {
+  return d.picture({ key: "world", width: WIDTH, height: HEIGHT }, () => [
+    LEVEL_LIST.slice(0, -1).map((k) => Object.values(LADDER_X).map((x) => d.place(ladderPicture(d, LEVEL_GAP + GROUND_OFF + 30), x, levelFloor(k) - 30))),
+    LEVEL_LIST.map((k) => levelScene(d, { k })),
+    CABS.map((_, cab) => lampShade(d, { cab, level: 0 })),
   ]);
 }
 
 const bandOf = (y: number): number => Math.max(0, Math.min(LEVELS - 1, LEVEL_LIST.findLast((k) => y >= bandTop(k)) ?? 0));
 
 // eslint-disable-next-line max-params -- TEA contract signature
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const { frame } = model;
   const plan = planFor(model.loop + p.cycle, p.variation);
   const state = beeAt(frame, plan.egg === "drop");
@@ -92,27 +92,27 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
   const active = LEVEL_LIST.map((k) => clerkBand === k || lamps.some((l) => cabAt(l.cab).level === k && l.level > 0.004));
 
   return [
-    v.background("#000000"),
-    v.place(worldPicture(v), 0, 0, { tint: DARK }),
+    d.background("#000000"),
+    d.place(worldPicture(d), 0, 0, { tint: DARK }),
     LEVEL_LIST.map((k) => {
       if (!active[k]) return null;
       const top = bandTop(k);
       const height = bandBottom(k) - top;
       return [
-        v.group({ effects: { brightness: 2, paper: 0.3 } }, [
-          levelScene(v, { k }),
-          state.stop >= 0 && cabAt(stop.cab).level === k && openDrawer(v, { stop, open: act.open, gap: act.gap }),
-          clerkBand === k && clerk(v, { state, act, frame }),
+        d.group({ effects: { brightness: 2, paper: 0.3 } }, [
+          levelScene(d, { k }),
+          state.stop >= 0 && cabAt(stop.cab).level === k && openDrawer(d, { stop, open: act.open, gap: act.gap }),
+          clerkBand === k && clerk(d, { state, act, frame }),
         ]),
-        v.group({ blend: "multiply", lighting: { ambient: "#020204", shadows: "none", exposure: 0, toneCurve: 0.5 } }, [
-          v.rect(0, top, WIDTH, height, { fill: "#ffffff" }),
-          v.light({ kind: "point", at: [800, top + height], height: 200, color: "#6f86c8", energy: 0.05, reach: 900 }),
-          lamps.filter((l) => cabAt(l.cab).level === k).map((spec) => lampLight(v, spec)),
+        d.group({ blend: "multiply", lighting: { ambient: "#020204", shadows: "none", exposure: 0, toneCurve: 0.5 } }, [
+          d.rect(0, top, WIDTH, height, { fill: "#ffffff" }),
+          d.light({ kind: "point", at: [800, top + height], height: 200, color: "#6f86c8", energy: 0.05, reach: 900 }),
+          lamps.filter((l) => cabAt(l.cab).level === k).map((spec) => lampLight(d, spec)),
         ]),
       ];
     }),
-    lamps.filter((l) => l.level > 0.004 || active[cabAt(l.cab).level]).map((spec) => lampShade(v, spec)),
-    lamps.map((spec) => lampHalo(v, spec)),
-    plan.egg === "moth" && moth(v, { cab: mothCab, level: lampLevel(mothCab, frame), frame }),
+    lamps.filter((l) => l.level > 0.004 || active[cabAt(l.cab).level]).map((spec) => lampShade(d, spec)),
+    lamps.map((spec) => lampHalo(d, spec)),
+    plan.egg === "moth" && moth(d, { cab: mothCab, level: lampLevel(mothCab, frame), frame }),
   ];
 }

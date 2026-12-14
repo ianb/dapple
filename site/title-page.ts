@@ -1,14 +1,14 @@
 // The browser side of the front page's title (site/title-tea.ts): mount the
 // sketch over its still, in the page's color scheme, and follow the scheme
 // when it changes. Without WebGPU, or if the figure fails, the still stays.
-import { mountSketch } from "../src/browser/mount.js";
+import { mountFigure } from "../src/browser/mount.js";
 
 export function mountTitle(module: unknown): void {
   const host = document.getElementById("title-figure");
   if (host === null || !("gpu" in navigator)) return;
   const scheme = matchMedia("(prefers-color-scheme: dark)");
   try {
-    const mounted = mountSketch(host, {
+    const mounted = mountFigure(host, {
       module,
       panel: false,
       initialParams: { dark: scheme.matches },

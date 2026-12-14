@@ -114,7 +114,7 @@ export function guardParams(decl: ParamsDecl, values: ParamValues<ParamsDecl>): 
 /**
  * The params the first frame sees: each declared default, or its starting
  * value. A name the sketch does not declare is an error; so is a value
- * `checkParam` would refuse or adjust (a clamped number, a trigger), so a run
+ * `checkParam` would refuse or adjust (a clamped number, a button), so a run
  * never reports success on a value the figure would not show.
  */
 export function startParams(decl: ParamsDecl, initial: Readonly<Record<string, number | boolean | string>>): ParamValues<ParamsDecl> {
@@ -126,6 +126,6 @@ export function startParams(decl: ParamsDecl, initial: Readonly<Record<string, n
     if (check.note !== undefined) throw new SketchUsageError({ detail: `initial param "${name}": refused, since it would be ${check.note}` });
   }
   const values: Record<string, number | boolean | string> = {};
-  for (const [name, p] of Object.entries(decl)) if (p.type !== "trigger") values[name] = initial[name] ?? p.default;
+  for (const [name, p] of Object.entries(decl)) if (p.type !== "button") values[name] = initial[name] ?? p.default;
   return values;
 }

@@ -4,7 +4,7 @@
 // is not real here: a test fires "focus" itself where the browser would.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch } from "@ianb/dapple/browser";
+import { attachFigure } from "@ianb/dapple/browser";
 import type { GesturesDecl, KeysDecl } from "@ianb/dapple";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { LINE_PX, wheelGesture } from "../../../src/browser/keys/wheel.js";
@@ -65,7 +65,7 @@ function wheel(more: { dy?: number; ctrl?: boolean }): Wheel {
 
 async function attach(decl: { gestures?: GesturesDecl; keys?: KeysDecl }, opts?: { throwOnWheel?: boolean }): Promise<{ canvas: FakeElement; types: () => string[]; errors: unknown[]; teardown: () => void }> {
   const raw = {
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     ...decl,
     init: (): null => null,
     update: (model: null, msg: { type: string }): null => {
@@ -81,7 +81,7 @@ async function attach(decl: { gestures?: GesturesDecl; keys?: KeysDecl }, opts?:
   canvas.height = 50;
   parent.append(canvas);
   const errors: unknown[] = [];
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
   const runtime = await attached.ready;
   const types = (): string[] => {
     const log: unknown = JSON.parse(runtime.eventsJSON());
@@ -178,5 +178,5 @@ test("a figure that fails gives the wheel and the pinch back to the page", async
 
 test("both exports setting the hint is an error naming the fix", () => {
   const raw = { init: () => null, update: (m: null) => m, draw: () => null, keys: { use: ["a"], hint: "A" }, gestures: { use: ["wheel"], hint: "B" } };
-  assert.throws(() => attachSketch(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() }), /write it once, in keys or in gestures/u);
+  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() }), /write it once, in keys or in gestures/u);
 });

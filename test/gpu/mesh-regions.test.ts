@@ -1,7 +1,7 @@
 // Program queries and clip eligibility, before a GPU is involved.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { Builder, half, VERTEX_BYTES } from "../../src/gpu/mesh-builder.js";
 import { MeshCache } from "../../src/gpu/mesh-cache.js";
 import type { Program } from "../../src/gpu/mesh-compile.js";
@@ -13,9 +13,9 @@ import { RasterCache } from "../../src/gpu/rasters.js";
 import type { SceneNode } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
-function program(body: (v: View) => Drawing): Program {
+function program(body: (d: DrawTools) => Drawing): Program {
   const rec = new SceneRecorder({ width: 100, height: 100 });
-  const [n] = rec.record((v) => v.place(v.picture({ key: "map", width: 100, height: 100 }, () => body(v)), 0, 0)).scene.children;
+  const [n] = rec.record((d) => d.place(d.picture({ key: "map", width: 100, height: 100 }, () => body(d)), 0, 0)).scene.children;
   assert.ok(n?.kind === "place" && n.picture.kind === "picture");
   const p = versionProgram(n.picture);
   assert.ok(typeof p !== "string");
@@ -34,13 +34,13 @@ function query(...[p, step, x]: [Program, number, number?]): (readonly SceneNode
 }
 
 test("a spatial query keeps interleaved paint order, spill, unbounded entries and stable runs", () => {
-  const p = program((v) => [
-    v.background("#ccc"),
-    v.rect(9000, 0, 4, 4, { fill: "#eee" }),
-    v.group({ translate: [-4, 0] }, v.rect(0, 0, 8, 4, { fill: "#e00" })),
-    v.circle(5000, 0, 2, { fill: "#f00" }),
-    v.line(2, 0, 2, 4, { stroke: "#0e0", strokeWidth: 8 }),
-    v.circle(-5000, 0, 2, { fill: "#00e" }),
+  const p = program((d) => [
+    d.background("#ccc"),
+    d.rect(9000, 0, 4, 4, { fill: "#eee" }),
+    d.group({ translate: [-4, 0] }, d.rect(0, 0, 8, 4, { fill: "#e00" })),
+    d.circle(5000, 0, 2, { fill: "#f00" }),
+    d.line(2, 0, 2, 4, { stroke: "#0e0", strokeWidth: 8 }),
+    d.circle(-5000, 0, 2, { fill: "#00e" }),
   ]);
   for (const step of [8, 32, 128]) {
     const all = query(p, step).flat();
@@ -52,7 +52,7 @@ test("a spatial query keeps interleaved paint order, spill, unbounded entries an
 });
 
 test("mesh chunks follow the run array and step, including after release", () => {
-  const p = program((v) => Array.from({ length: 257 }, (_, x) => v.rect(x, 0, 1, 1, { fill: "#aaa" })));
+  const p = program((d) => Array.from({ length: 257 }, (_, x) => d.rect(x, 0, 1, 1, { fill: "#aaa" })));
   const runs = query(p, 8);
   assert.deepEqual(runs.map((r) => r.length), [128, 128, 1]);
   const [first] = runs;
@@ -76,7 +76,7 @@ test("mesh chunks follow the run array and step, including after release", () =>
 });
 
 test("an isolated background keeps its command without upload arrays and follows frame validation", () => {
-  const p = program((v) => [v.background("#ccc"), v.rect(9000, 0, 4, 4, { fill: "#eee" })]);
+  const p = program((d) => [d.background("#ccc"), d.rect(9000, 0, 4, 4, { fill: "#eee" })]);
   const [nodes] = query(p, 8, 0);
   assert.ok(nodes?.length === 1 && nodes[0]?.kind === "background");
   // eslint-disable-next-line no-restricted-syntax -- no device calls before upload
@@ -107,9 +107,9 @@ test("an isolated background keeps its command without upload arrays and follows
 });
 
 test("a hidden crossing clip still refuses the whole program", () => {
-  const p = program((v) => [
-    v.circle(0, 0, 1, { fill: "#444" }),
-    v.clip([[9000, 0], [9010, 10], [9010, 0], [9000, 10]], v.rect(9000, 0, 10, 10, { fill: "#bbb" })),
+  const p = program((d) => [
+    d.circle(0, 0, 1, { fill: "#444" }),
+    d.clip([[9000, 0], [9010, 10], [9010, 0], [9000, 10]], d.rect(9000, 0, 10, 10, { fill: "#bbb" })),
   ]);
   assert.equal(query(p, 64, 0).flat().length, 1);
   assert.ok(p.entries.some((e) => e.k === "chunk" && !chunkClipsFit(e.nodes, 64)));
@@ -123,8 +123,8 @@ test("a long clip shares triangles across recordings only for the exact transfor
     const a = i * Math.PI / 150;
     return [50 + 45 * Math.cos(a), 50 + 45 * Math.sin(a)];
   });
-  const record = (x: number, points?: typeof ring) => query(program((v) =>
-    v.group({ translate: [x, 0] }, v.clip(points ?? ring, v.rect(0, 0, 100, 100, { fill: "#abc" })))), 8).flat();
+  const record = (x: number, points?: typeof ring) => query(program((d) =>
+    d.group({ translate: [x, 0] }, d.clip(points ?? ring, d.rect(0, 0, 100, 100, { fill: "#abc" })))), 8).flat();
   const first = record(0);
   assert.ok(chunkClipsFit(first, 8, cache.clips));
   const original = cache.clips?.last;
@@ -185,8 +185,8 @@ test("growing packed vertex buffers retain anchors, half offsets, paint and shap
 
 test("compact layer saves are bounded per frame and in total until the placements leave", () => {
   const rec = new SceneRecorder({ width: 200, height: 200 });
-  const [node] = rec.record((v) => v.place(v.picture({ key: "dots" }, () =>
-    Array.from({ length: 32 }, (_, i) => v.circle(i, 0, 2, { fill: "#888" }))), 0, 0)).scene.children;
+  const [node] = rec.record((d) => d.place(d.picture({ key: "dots" }, () =>
+    Array.from({ length: 32 }, (_, i) => d.circle(i, 0, 2, { fill: "#888" }))), 0, 0)).scene.children;
   assert.ok(node?.kind === "place" && node.picture.kind === "picture");
   const version = node.picture;
   const still = new PlacementCache();
@@ -210,7 +210,7 @@ test("compact layer saves are bounded per frame and in total until the placement
 
 test("even-odd fill and stencil bridge a same-direction hole and keep the island", () => {
   const data = "M0 0H40V40H0 M5 5H35V35H5 M10 10H30V30H10";
-  const nodes = query(program((v) => v.clip(data, v.path(data, { fill: "red", fillRule: "evenodd" }), { clipRule: "evenodd" })), 8).flat();
+  const nodes = query(program((d) => d.clip(data, d.path(data, { fill: "red", fillRule: "evenodd" }), { clipRule: "evenodd" })), 8).flat();
   assert.ok(chunkClipsFit(nodes, 8));
   const opts = { step: 8, colors: (): [number, number, number, number] => [1, 0, 0, 1] };
   const chunk = compileChunk(nodes, opts);

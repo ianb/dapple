@@ -1,8 +1,8 @@
 // The front page's code sample. The site build renders it, so the code shown
 // is code that runs.
-import type { Msg, RootDrawing, View } from "@ianb/dapple";
+import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 480, height: 240 };
+export const size = { width: 480, height: 240 };
 
 interface Model {
   t: number;
@@ -18,7 +18,7 @@ export function update(model: Model, msg: Msg): Model {
 
 const INKS = ["#1d2a44", "#b0563a", "#2f6b3a"];
 
-export function draw(v: View, model: Model): RootDrawing {
+export function draw(d: DrawTools, model: Model): RootDrawing {
   const waves = INKS.map((stroke, i) => {
     const y = 70 + i * 50;
     const points = [0, 1, 2, 3, 4].map((k): [number, number] => {
@@ -28,8 +28,8 @@ export function draw(v: View, model: Model): RootDrawing {
     // A seed keeps each stroke's bristles the same as its points move.
     const gesture = { seed: i + 1 };
     const brush = { brush: "bristle", gesture, strokeWidth: 16, stroke } as const;
-    return v.curve(points, false, brush);
+    return d.curve(points, false, brush);
   });
   const paper = { effects: { paper: 0.25 } };
-  return v.group({ ...paper, isolate: true }, [v.background("#f4efe2"), waves]);
+  return d.group({ ...paper, isolate: true }, [d.background("#f4efe2"), waves]);
 }

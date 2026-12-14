@@ -52,7 +52,7 @@ What it has, beyond the streets and houses:
 - **Animation yields.** While the camera moves, cars, people and birds step at a third of the frame rate.
 - **Renderer fixes.** Picture lookup by `deps` (draw time 4.0 to 1.0 ms a frame), lazy hit tests, and an HTML layer that writes only changed styles.
 - **Meshes.** A PixiJS redraw for comparison answered a zoom press in 2-7 ms, against dapple's 210-390 ms. dapple then drew flat pictures from triangle meshes kept on the GPU: the `+` press fell from 277 to 28 ms, and GPU memory to about 236 MB.
-- **Regions.** A region is a drawing with a box around all its ink. The map asks for pictures whose boxes reach the view. Nearby houses and trees can share one picture. Each house is recorded once, even if only part of it is on screen. The streets span the map, so a new zoom can still be expensive on the GPU.
+- **Regions.** A region is a drawing with a cull box around all its ink. The map asks for pictures whose cull boxes reach the view. Nearby houses and trees can share one picture. Each house is recorded once, even if only part of it is on screen. The streets span the map, so a new zoom can still be expensive on the GPU.
 
 ### Measurements of the earlier version, before regions
 
@@ -65,12 +65,12 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more pictures fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
-- `v.pixels` draws the hill shading and a distant view of the tree canopy. Zoom in and the original canopy polygons take over. One translucent group keeps overlapping patches the same shade.
-- `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
+- `regions` uses `d.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more pictures fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
+- `d.pixels` draws the hill shading and a distant view of the tree canopy. Zoom in and the original canopy polygons take over. One translucent group keeps overlapping patches the same shade.
+- `d.place` with `multiply`, `tint` and `blend: "screen"`, and `d.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.
-- `gestures` (wheel and pinch) and `v.buttons`: pan, zoom, night, seasons, the events, the key and the favorites.
-- `v.popup`: a Markdown card in the HTML layer, anchored to the clicked place.
+- `gestures` (wheel and pinch) and `d.buttons`: pan, zoom, night, seasons, the events, the key and the favorites.
+- `d.popup`: a Markdown card in the HTML layer, anchored to the clicked place.
 - `params` with `panel: false`: hooks for the highlight, the favorites, the season and the view.
 - `images`: mural photos from public sources.
 

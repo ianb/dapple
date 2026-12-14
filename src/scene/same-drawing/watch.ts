@@ -303,7 +303,7 @@ export class SameDrawingWatch {
         ? `${fieldText(idle)} When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep`
         : " Keep";
     return [
-      `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`v.picture\` (docs/perf.md#cost-warnings).`,
+      `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`d.picture\` (docs/perf.md#cost-warnings).`,
     ];
   }
 
@@ -332,7 +332,7 @@ export class SameDrawingWatch {
     this.#saidStatic = true;
     this.#run.still = undefined;
     return [
-      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`v.picture\`: reuse the recording each frame (docs/perf.md#cost-warnings).`,
+      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`d.picture\`: reuse the recording each frame (docs/perf.md#cost-warnings).`,
     ];
   }
 
@@ -346,7 +346,7 @@ export class SameDrawingWatch {
       out.push(`idle: ${r.idle} of ${r.redraws} redraws drew the same drawing (longest run ${r.longest.count}, frames ${r.longest.from}–${r.longest.to})${what}.`);
     }
     if (r.still !== undefined) {
-      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (frames ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`v.picture\` keeps them.`);
+      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (frames ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`d.picture\` keeps them.`);
     }
     return out;
   }

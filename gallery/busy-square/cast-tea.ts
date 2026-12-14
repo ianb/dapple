@@ -78,16 +78,16 @@ export function personFig(look: Look, p: Pose, a: { g?: Gesture; says: string; f
   return {
     y: p.y,
     hit: { x: p.x, y: p.y - h * 0.5, r: Math.max(14, h * 0.55), says: a.says, ...(a.find === undefined ? {} : { find: a.find }) },
-    draw: (v) => person(v, look, p, a.g ?? {}),
+    draw: (d) => person(d, look, p, a.g ?? {}),
   };
 }
 
 export function dogFig(p: Pose, a: { sausage?: boolean; frame: number; says: string; find?: string }): Figure {
-  return { y: p.y, hit: { x: p.x, y: p.y - 10 * depth(p.y), r: 20, says: a.says, ...(a.find === undefined ? {} : { find: a.find }) }, draw: (v) => dog(v, p, a.sausage === true, a.frame) };
+  return { y: p.y, hit: { x: p.x, y: p.y - 10 * depth(p.y), r: 20, says: a.says, ...(a.find === undefined ? {} : { find: a.find }) }, draw: (d) => dog(d, p, a.sausage === true, a.frame) };
 }
 
 export function catFig(p: Pose, a: { frame: number; says: string; find?: string; fish?: boolean; asleep?: boolean }): Figure {
-  return { y: p.y, hit: { x: p.x, y: p.y - 8 * depth(p.y), r: 18, says: a.says, ...(a.find === undefined ? {} : { find: a.find }) }, draw: (v) => cat(v, p, a.frame, { fish: a.fish === true, asleep: a.asleep === true }) };
+  return { y: p.y, hit: { x: p.x, y: p.y - 8 * depth(p.y), r: 18, says: a.says, ...(a.find === undefined ? {} : { find: a.find }) }, draw: (d) => cat(d, p, a.frame, { fish: a.fish === true, asleep: a.asleep === true }) };
 }
 
 /** A crowd of `n` wanderers on `floor`; `seed` makes each scene's crowd its own. */

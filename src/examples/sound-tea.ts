@@ -7,9 +7,9 @@
 // only when the drawing changes: while a ball falls, on a hit, and when a bar
 // stops ringing; otherwise `tick` returns it unchanged. Linked from
 // docs/sound-samples.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, View, Voice } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 
-export const canvas = { width: 400, height: 260 };
+export const size = { width: 400, height: 260 };
 
 const BARS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 const FLOOR = 230;
@@ -48,7 +48,7 @@ export interface Model {
 /** Frames a bar shows gold after it is hit. */
 const RING = 10;
 
-export function init(_u: Util): Model {
+export function init(_u: UpdateTools): Model {
   return { frame: 0, count: 0, heard: [], asked: [], played: [], balls: [] };
 }
 
@@ -58,7 +58,7 @@ function hear(model: DeepReadonly<Model>, a: { asked: Asked; at: number }): Mode
   return { ...model, count: model.count + 1, heard };
 }
 
-function playBar(model: DeepReadonly<Model>, bar: number, u: Util): Model {
+function playBar(model: DeepReadonly<Model>, bar: number, u: UpdateTools): Model {
   const played = model.played.includes(bar) ? model.played : [...model.played, bar];
   const asked: Asked[] = [...model.asked, { kind: "bar", bar, note: u.scaleNote(bar) }];
   const finished = played.length === BARS.length && model.played.length < BARS.length;
@@ -76,7 +76,7 @@ function tick(model: DeepReadonly<Model>, frame: number): Model {
   return { ...heard, frame };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "tick":
       return tick(model, msg.frame);
@@ -96,7 +96,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "wheel":
     case "pinch":
     case "html":
-    case "trigger":
+    case "button":
       return model;
   }
 }
@@ -116,24 +116,24 @@ export function sound(model: DeepReadonly<Model>): readonly Voice[] {
 }
 
 /** One marimba bar, shorter to the right: gold while it rings, darker once played. */
-function drawBar(v: View, i: number, model: DeepReadonly<Model>): Drawing {
+function drawBar(d: DrawTools, i: number, model: DeepReadonly<Model>): Drawing {
   const ringing = model.heard.some((h) => h.kind === "bar" && h.bar === i && model.frame - h.at < RING);
   const fill = ringing ? "#f2b84b" : model.played.includes(i) ? "#b5793a" : "#8a5a2b";
   const height = 80 - i * 6;
-  return v.roundRect(30 + i * 43, FLOOR - height, 40, height, 4, { fill, name: `bar-${i}` });
+  return d.roundRect(30 + i * 43, FLOOR - height, 40, height, 4, { fill, name: `bar-${i}` });
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   // The words and the floor never change: a picture records them once.
-  const still = v.picture({ key: "still" }, () => [
-    v.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { fontSize: 13, align: "center", valign: "middle", fill: "#5a5040" }),
-    v.rect(0, FLOOR, 400, 30, { fill: "#6b4a2b" }),
+  const still = d.picture({ key: "still" }, () => [
+    d.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { fontSize: 13, align: "center", valign: "middle", fill: "#5a5040" }),
+    d.rect(0, FLOOR, 400, 30, { fill: "#6b4a2b" }),
   ]);
   return [
-    v.background("#f4efe4"),
-    v.rect(0, 0, 400, FLOOR, { fill: "transparent", name: "sky" }),
-    v.place(still, 0, 0),
-    BARS.map((i) => drawBar(v, i, model)),
-    model.balls.map((ball) => v.circle(ball.x, ball.y, 5, { fill: "#3b6ea8" })),
+    d.background("#f4efe4"),
+    d.rect(0, 0, 400, FLOOR, { fill: "transparent", name: "sky" }),
+    d.place(still, 0, 0),
+    BARS.map((i) => drawBar(d, i, model)),
+    model.balls.map((ball) => d.circle(ball.x, ball.y, 5, { fill: "#3b6ea8" })),
   ];
 }

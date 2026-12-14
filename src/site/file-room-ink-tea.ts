@@ -1,7 +1,7 @@
 // Hand-drawn marks for the file room: ink lines that overshoot their corners,
 // wobble and thin out; rectangles whose corners are a little off; pencil
 // hatching clipped to a shape. Every mark has a fixed seed, so it never boils.
-import type { BrushPreset, Drawing, Style, Vec2, View } from "@ianb/dapple";
+import type { BrushPreset, Drawing, Style, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "./file-room-layout-tea.js";
 
 export const INK = "#17110d";
@@ -41,14 +41,14 @@ export interface LineSpec {
 }
 
 /** One ink stroke from a to b that overshoots both ends a little, as a hand does. */
-export function penLine(v: View, spec: LineSpec): Drawing {
+export function penLine(d: DrawTools, spec: LineSpec): Drawing {
   const { a, b, seed, strokeWidth = 2.4, color = INK } = spec;
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const len = Math.hypot(dx, dy) || 1;
   const o1 = 1.5 + hash(seed) * 2.5;
   const o2 = 1.5 + hash(seed + 5) * 2.5;
-  return v.line(a[0] - (dx / len) * o1, a[1] - (dy / len) * o1, b[0] + (dx / len) * o2, b[1] + (dy / len) * o2, {
+  return d.line(a[0] - (dx / len) * o1, a[1] - (dy / len) * o1, b[0] + (dx / len) * o2, b[1] + (dy / len) * o2, {
     stroke: color,
     strokeWidth,
     brush: PEN,
@@ -57,11 +57,11 @@ export function penLine(v: View, spec: LineSpec): Drawing {
 }
 
 /** A rectangle drawn as four separate ink strokes, with the corners crossing slightly. */
-export function penBox(v: View, spec: BoxSpec & { strokeWidth?: number; color?: string }): Drawing {
+export function penBox(d: DrawTools, spec: BoxSpec & { strokeWidth?: number; color?: string }): Drawing {
   const c = corners(spec);
   const { seed, strokeWidth, color } = spec;
   const sides: [Vec2, Vec2][] = [[c[0] ?? [0, 0], c[1] ?? [0, 0]], [c[1] ?? [0, 0], c[2] ?? [0, 0]], [c[2] ?? [0, 0], c[3] ?? [0, 0]], [c[3] ?? [0, 0], c[0] ?? [0, 0]]];
-  return sides.map(([a, b], i) => penLine(v, { a, b, seed: seed * 4 + i, strokeWidth, color }));
+  return sides.map(([a, b], i) => penLine(d, { a, b, seed: seed * 4 + i, strokeWidth, color }));
 }
 
 export interface HatchSpec {
@@ -78,15 +78,15 @@ export interface HatchSpec {
 }
 
 /** Slanted pencil lines over a box, clipped to a shape: shadow tone drawn by hand. */
-export function pencilHatch(v: View, spec: HatchSpec): Drawing {
+export function pencilHatch(d: DrawTools, spec: HatchSpec): Drawing {
   const { clip, x, y, w, h, seed, spacing = 6, color = "rgba(15,10,12,0.55)", strokeWidth = 1.6 } = spec;
   const style: Style = { stroke: color, strokeWidth, brush: { preset: "pencil", opacity: 0.8 } };
   const n = Math.ceil((w + h) / spacing);
-  return v.clip(
+  return d.clip(
     clip,
     Array.from({ length: n }, (_, i) => {
       const s = i * spacing + 1.5 * jit(seed, i);
-      return v.line(x + s, y, x + s - h * 0.6, y + h, { ...style, gesture: { wobble: 0.7, seed: seed * 50 + i, faint: true } });
+      return d.line(x + s, y, x + s - h * 0.6, y + h, { ...style, gesture: { wobble: 0.7, seed: seed * 50 + i, faint: true } });
     }),
   );
 }

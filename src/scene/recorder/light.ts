@@ -1,4 +1,4 @@
-// Lighting at the call (R8): `group({ lighting })`, `v.light` and
+// Lighting at the call (R8): `group({ lighting })`, `d.light` and
 // `style.material`, checked and copied with their defaults filled in, and the
 // painterly effects' options (`wash`, `hatching`, `paper`). Colors are parsed
 // by the renderer; here a color must be a non-empty string.
@@ -94,7 +94,7 @@ function point(at: Vec2 | undefined, kind: string): Vec2 {
 }
 
 /**
- * `v.light`, checked, with defaults: height 80, white, energy 1, reach 400,
+ * `d.light`, checked, with defaults: height 80, white, energy 1, reach 400,
  * pointing down (+y, 90°), a spot's cone half-angle 30°.
  */
 export function resolveLight(light: Light): LightRec {
@@ -128,7 +128,7 @@ export function lightWarning(where: "mask" | "unlit", what: string): string {
 
 /** The warning for a lit group with no light inside it (R8). */
 export function noLightWarning(name: string | undefined, lighting: LightingRec): string {
-  return `lit group${name === undefined ? "" : ` "${name}"`} has no light inside it, so only its ambient (${lighting.ambient}) lights it: a lit group is lit only by the lights drawn inside it; add v.light({ kind: "point", at: [x, y] }) inside the group (docs/light.md#lit-groups)`;
+  return `lit group${name === undefined ? "" : ` "${name}"`} has no light inside it, so only its ambient (${lighting.ambient}) lights it: a lit group is lit only by the lights drawn inside it; add d.light({ kind: "point", at: [x, y] }) inside the group (docs/light.md#lit-groups)`;
 }
 
 /** A placed picture's answer to `holdsNonReceiving`, kept per picture body: a picture is placed many times. */

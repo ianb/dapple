@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { FAINT, faintState, faintWarnings, markCenter } from "../../../src/headless/scene/faint.js";
-import type { Drawing, View } from "../../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../../src/core/tea.js";
 import type { SceneNode, ShapeNode } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
@@ -50,9 +50,9 @@ test("a faint mark says where it is: on the canvas at the top level, in its pict
 test("the recorder keeps each brushed mark's transform: its center lands under the translates around it, and a picture body's starts at the picture's origin", () => {
   const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true });
   const brushed = { stroke: "#000", strokeWidth: 4, brush: "ink" } as const;
-  const frame = rec.record((v: View): Drawing => [
-    v.group({ translate: [100, 20] }, v.line(0, 0, 10, 0, brushed)),
-    v.group({ translate: [50, 50] }, v.place(v.picture({ key: "tuft", width: 40, height: 40 }, () => v.group({ translate: [5, 5] }, v.line(0, 0, 0, 10, brushed))), 30, 0)),
+  const frame = rec.record((d: DrawTools): Drawing => [
+    d.group({ translate: [100, 20] }, d.line(0, 0, 10, 0, brushed)),
+    d.group({ translate: [50, 50] }, d.place(d.picture({ key: "tuft", width: 40, height: 40 }, () => d.group({ translate: [5, 5] }, d.line(0, 0, 0, 10, brushed))), 30, 0)),
   ]);
   const shapes: ShapeNode[] = [];
   const walk = (nodes: readonly SceneNode[]): void => {

@@ -20,12 +20,12 @@ export interface Capture {
 }
 
 export interface FrameSurface {
-  /** Text measured as `draw` lays it out, for the run's `Util`. */
+  /** Text measured as `draw` lays it out, for the run's `UpdateTools`. */
   readonly text: UtilText;
   /** The GPU adapter, for the transcript header. */
   readonly adapter: string | undefined;
-  /** Run one frame's `draw` against this surface's View; its logs, warnings and snapshots go to the host. Synchronous. */
-  draw(paint: (v: unknown) => unknown): void;
+  /** Run one frame's `draw` against this surface's DrawTools; its logs, warnings and snapshots go to the host. Synchronous. */
+  draw(paint: (d: unknown) => unknown): void;
   /** The last `draw`, of frame `frame` from `model` and `params` (`sounded` when the frame's model started a sound), judged for a drawing rebuilt unchanged (scene/same-drawing/watch.ts): its warnings. */
   sameDrawing(drawn: { frame: number; model: unknown; params: unknown; sounded: boolean }): readonly string[];
   /** The scene the last `draw` recorded, which pointer messages are hit-tested against; undefined before the first. */

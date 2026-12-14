@@ -8,7 +8,7 @@ test("transcriptProblems finds framed warnings, errors and unhandled inputs, and
   const text = [
     "# dapple transcript",
     "- events: `bounce-tea-events.json`",
-    "**[frame 3]** warn: v.circle made a drawing that was not returned",
+    "**[frame 3]** warn: d.circle made a drawing that was not returned",
     "**[frame 4]** mousedown (180,216) on ball → grab",
     "**[frame 5]** mousedown (200,150) → (unhandled)",
     "**[frame 6]** keydown r → Δmodel",
@@ -17,7 +17,7 @@ test("transcriptProblems finds framed warnings, errors and unhandled inputs, and
     "**[frame 120]** log: mousemove: 3 more unhandled (not listed)",
   ].join("\n");
   assert.deepEqual(transcriptProblems(text), [
-    "**[frame 3]** warn: v.circle made a drawing that was not returned",
+    "**[frame 3]** warn: d.circle made a drawing that was not returned",
     "**[frame 5]** mousedown (200,150) → (unhandled)",
     "**[frame 8]** error: console.error from the sketch",
   ]);

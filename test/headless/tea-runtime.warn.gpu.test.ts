@@ -1,4 +1,4 @@
-// `u.warn` and `v.warn`: one warning per key and call line with the sketch's line, counted with its frames, and no extra frame captures.
+// `u.warn` and `d.warn`: one warning per key and call line with the sketch's line, counted with its frames, and no extra frame captures.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
@@ -12,15 +12,15 @@ interface Warner {
 
 function sketch(warns: boolean): ReturnType<typeof toTeaModule> {
   return toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({ frame: 0 }),
     update: (...[model, msg, u]: [{ frame: number }, Msg, Warner]) => {
       if (warns && msg.type === "tick" && msg.frame >= 3) u.warn("prob-sum", "probabilities sum to more than 1");
       return msg.type === "tick" ? { frame: msg.frame } : model;
     },
-    draw: (v: Warner & { background: (c: string) => unknown }, model: { frame: number }) => {
-      if (warns && model.frame >= 5 && model.frame < 8) v.warn("too-dark", "the background is nearly black");
-      return v.background(model.frame % 2 === 0 ? "#000000" : "#101010");
+    draw: (d: Warner & { background: (c: string) => unknown }, model: { frame: number }) => {
+      if (warns && model.frame >= 5 && model.frame < 8) d.warn("too-dark", "the background is nearly black");
+      return d.background(model.frame % 2 === 0 ? "#000000" : "#101010");
     },
   });
 }
@@ -31,7 +31,7 @@ test("a warning raised every frame is one line with its sketch line, a count and
   const quiet = await teaRun(teaRunOptions(sketch(false), { outDir: tmpDir(), frames: 12 }));
   assert.equal(result.errors.length, 0);
   assert.equal(result.warnLines.length, 2, result.warnLines.join("\n"));
-  assert.match(result.warnLines[0] ?? "", /^frame 3: prob-sum: probabilities sum to more than 1 \(at .*warn\.gpu\.test\.ts:\d+:\d+\) \(docs\/draw-basics\.md#other-view-members\)$/u);
+  assert.match(result.warnLines[0] ?? "", /^frame 3: prob-sum: probabilities sum to more than 1 \(at .*warn\.gpu\.test\.ts:\d+:\d+\) \(docs\/draw-basics\.md#other-drawtools-members\)$/u);
   assert.match(result.warnLines[1] ?? "", /^frame 5: too-dark: /u);
   assert.equal(result.warnSummary.length, 2);
   assert.match(result.warnSummary[0] ?? "", /^prob-sum: frames 3–11, 9 frames \(at /u);
@@ -48,16 +48,16 @@ test("one helper warning from both update and draw is one line and one count per
   const both = (api: Warner): void => api.warn("same", "raised in a helper");
   const twice = (api: Warner): void => void [api.warn("pair", "first"), api.warn("pair", "second")];
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({ frame: 0 }),
     update: (...[model, msg, u]: [{ frame: number }, Msg, Warner]) => {
       both(u);
       return msg.type === "tick" ? { frame: msg.frame } : model;
     },
-    draw: (v: Warner & { background: (c: string) => unknown }, model: { frame: number }) => {
-      both(v);
-      twice(v);
-      return v.background(model.frame % 2 === 0 ? "#000000" : "#101010");
+    draw: (d: Warner & { background: (c: string) => unknown }, model: { frame: number }) => {
+      both(d);
+      twice(d);
+      return d.background(model.frame % 2 === 0 ? "#000000" : "#101010");
     },
   });
   const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 4 }));

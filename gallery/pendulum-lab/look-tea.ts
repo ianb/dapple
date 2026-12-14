@@ -1,5 +1,5 @@
 // Shared look: palette, fonts and a one-line text helper.
-import type { Drawing, View } from "@ianb/dapple";
+import type { Drawing, DrawTools } from "@ianb/dapple";
 
 export const FONT = "Avenir Next, Helvetica Neue, Helvetica, Arial, sans-serif";
 export const PAGE = "#f3efe6";
@@ -22,8 +22,8 @@ export interface Say {
 }
 
 /** One line of text in the page font; (x, y) is on the baseline unless `valign` says otherwise. */
-export function say(v: View, s: string, at: { x: number; y: number }, o: Say): Drawing {
-  return v.text(s, at, {
+export function say(d: DrawTools, s: string, at: { x: number; y: number }, o: Say): Drawing {
+  return d.text(s, at, {
     fontSize: o.fontSize,
     fontFamily: FONT,
     fontWeight: o.bold === true ? "bold" : 400, fontStyle: o.italic === true ? "italic" : "normal",
@@ -33,13 +33,13 @@ export function say(v: View, s: string, at: { x: number; y: number }, o: Say): D
   });
 }
 
-export function sayWidth(v: View, s: string, o: Say): number {
-  return v.textWidth(s, { fontSize: o.fontSize, fontFamily: FONT, fontWeight: o.bold === true ? "bold" : 400, fontStyle: o.italic === true ? "italic" : "normal" });
+export function sayWidth(d: DrawTools, s: string, o: Say): number {
+  return d.textWidth(s, { fontSize: o.fontSize, fontFamily: FONT, fontWeight: o.bold === true ? "bold" : 400, fontStyle: o.italic === true ? "italic" : "normal" });
 }
 
-export function card(v: View, box: { x: number; y: number; w: number; h: number }): Drawing {
+export function card(d: DrawTools, box: { x: number; y: number; w: number; h: number }): Drawing {
   return [
-    v.roundRect(box.x + 2, box.y + 3, box.w, box.h, 12, { fill: "rgba(80, 60, 30, 0.08)" }),
-    v.roundRect(box.x, box.y, box.w, box.h, 12, { fill: CARD, stroke: CARD_EDGE, strokeWidth: 1.25 }),
+    d.roundRect(box.x + 2, box.y + 3, box.w, box.h, 12, { fill: "rgba(80, 60, 30, 0.08)" }),
+    d.roundRect(box.x, box.y, box.w, box.h, 12, { fill: CARD, stroke: CARD_EDGE, strokeWidth: 1.25 }),
   ];
 }

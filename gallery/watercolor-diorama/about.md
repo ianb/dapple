@@ -15,9 +15,9 @@ This piece is based on [a watercolor diorama example](https://motion.dev/example
 
 ## What it uses
 
-- `v.picture` (a drawing recorded once and placed each frame): the three still layers (sky and far mountains, valley, foreground rocks) and the finished brush strokes are each kept. The torn-paper edge is a kept mask, not a clip.
-- Brush presets through `brush` and `gesture`: `bristle`, `wash`, `chalk`, `pencil` and `ink`, with `v.paper` and `effects: { wash }` (granulation, edge darkening and bleed) for the pigment look.
-- `v.mask` for the paint-in reveal, and `effects: { blur }` plus saturation and brightness for the unfocused layers.
+- `d.picture` (a drawing recorded once and placed each frame): the three still layers (sky and far mountains, valley, foreground rocks) and the finished brush strokes are each kept. The torn-paper edge is a kept mask, not a clip.
+- Brush presets through `brush` and `gesture`: `bristle`, `wash`, `chalk`, `pencil` and `ink`, with `d.paper` and `effects: { wash }` (granulation, edge darkening and bleed) for the pigment look.
+- `d.mask` for the paint-in reveal, and `effects: { blur }` plus saturation and brightness for the unfocused layers.
 - `@ianb/dapple/motion`: `spring` and `springStep` (a spring stored in the model) drive the layer shift and the focus.
 - `@ianb/dapple/creature` (`blink`, `breath`, `sway`) and `wave` for the traveler, lantern, clouds, birds, smoke, sheep and windmill.
 - Parallax (layers moving by different amounts as the pointer moves) is eased by `springStep`. A click on a layer brings it into focus.

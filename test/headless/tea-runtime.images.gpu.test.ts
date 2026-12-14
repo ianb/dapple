@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { loadImage, Canvas } from "@napi-rs/canvas";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import type { View } from "../../src/core/tea.js";
+import type { DrawTools } from "../../src/core/tea.js";
 import { teaRunOptions, tmpDir } from "../helpers.js";
 import { writePng } from "../images/png-write.js";
 
@@ -26,14 +26,14 @@ async function framePixels(file: string): Promise<(x: number, y: number) => numb
   return (x, y) => [...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];
 }
 
-test("a declared PNG is drawn where v.place puts it, with its own pixels", async () => {
+test("a declared PNG is drawn where d.place puts it, with its own pixels", async () => {
   const bytes = new Uint8Array(writePng({ width: 4, height: 4, rgba: quads() }));
   const sketch = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     images: { quads: bytes },
     init: () => ({}),
     update: (model: object) => model,
-    draw: (v: View) => [v.background("#ffffff"), v.place(v.image("quads"), 8, 6)],
+    draw: (d: DrawTools) => [d.background("#ffffff"), d.place(d.image("quads"), 8, 6)],
   });
   const outDir = tmpDir();
   const result = await teaRun(teaRunOptions(sketch, { outDir, frames: 1, every: 1 }));

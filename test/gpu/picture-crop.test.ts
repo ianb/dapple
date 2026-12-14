@@ -13,15 +13,15 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 function plan(scale: number, mixed?: boolean) {
   const size = { width: 360, height: 260 };
-  const scene = new SceneRecorder(size).record((v) => {
-    const picture = v.picture({ key: "map" }, () => [
-      v.group({ translate: [0.5, 0.25], scale: 2 }, v.place(
-        v.pixels({ key: "relief", width: 128, height: 128 }, () => {}),
+  const scene = new SceneRecorder(size).record((d) => {
+    const picture = d.picture({ key: "map" }, () => [
+      d.group({ translate: [0.5, 0.25], scale: 2 }, d.place(
+        d.pixels({ key: "relief", width: 128, height: 128 }, () => {}),
         0, 0, { opacity: 0.5, tint: "#3df8" })),
-      mixed && v.circle(2, 2, 1, { fill: "#444" }),
+      mixed && d.circle(2, 2, 1, { fill: "#444" }),
     ]);
-    return v.clip([[10, 20], [110, 20], [110, 90], [10, 90]],
-      v.group({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, v.place(picture, 0, 0, { multiply: "#a3f" })));
+    return d.clip([[10, 20], [110, 20], [110, 90], [10, 90]],
+      d.group({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, d.place(picture, 0, 0, { multiply: "#a3f" })));
   }).scene;
   return lower(scene);
 }
@@ -75,8 +75,8 @@ test("a fitting canonical image still resamples, and mixed art keeps its tiles a
 
 test("a cold frame lowers every visible picture even with 72 MB of new rasters", () => {
   const size = { width: 400, height: 300 };
-  const scene = new SceneRecorder(size).record((v) => Array.from({ length: 150 }, (_, i) =>
-    v.place(v.picture({ key: `sheet-${i}`, ...size }, () => v.rect(0, 0, 400, 300, { fill: "#123" })), 0, 0),
+  const scene = new SceneRecorder(size).record((d) => Array.from({ length: 150 }, (_, i) =>
+    d.place(d.picture({ key: `sheet-${i}`, ...size }, () => d.rect(0, 0, 400, 300, { fill: "#123" })), 0, 0),
   )).scene;
   const { jobs, root, work } = lower(scene);
   assert.equal(root.items.length, 150);
@@ -85,8 +85,8 @@ test("a cold frame lowers every visible picture even with 72 MB of new rasters",
 });
 
 test("a complex evenodd fill takes the winding mask through a crop, without clipping its stroke to the fill", () => {
-  const scene = new SceneRecorder({ width: 60, height: 60 }).record((v) => v.clip("M0 0H52V50H0Z",
-    v.path("M-10 2H70V58H-10 M20 10H40V30H20", { fill: "red", stroke: "blue", fillRule: "evenodd" }))).scene;
+  const scene = new SceneRecorder({ width: 60, height: 60 }).record((d) => d.clip("M0 0H52V50H0Z",
+    d.path("M-10 2H70V58H-10 M20 10H40V30H20", { fill: "red", stroke: "blue", fillRule: "evenodd" }))).scene;
   const { root } = lower(scene);
   const [fill, stroke] = root.items;
   assert.ok(fill?.k === "shape" && stroke?.k === "shape" && fill.clip && stroke.clip);

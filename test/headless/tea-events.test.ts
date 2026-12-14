@@ -8,21 +8,22 @@ const decl: ParamsDecl = {
   speed: { type: "number", min: 0, max: 5, default: 1 },
   trails: { type: "boolean", default: false },
   palette: { type: "select", options: ["warm", "cool"], default: "warm" },
-  burst: { type: "trigger" },
+  burst: { type: "button" },
 };
 
-test("valid param and trigger events parse against the declaration", () => {
+test("valid param and button events parse against the declaration", () => {
   const events = parseTeaEvents(
     [
       { frame: 1, type: "param", name: "speed", value: 2.5 },
       { frame: 2, type: "param", name: "trails", value: true },
       { frame: 3, type: "param", name: "palette", value: "cool" },
-      { frame: 4, type: "trigger", name: "burst" },
+      { frame: 4, type: "button", name: "burst" },
       { frame: 5, type: "mousedown", x: 10, y: 20 },
     ],
     decl,
   );
   assert.equal(events.length, 5);
+  assert.deepEqual(events[3], { frame: 4, type: "button", name: "burst" });
   assert.deepEqual(events[0], { frame: 1, type: "param", name: "speed", value: 2.5 });
 });
 
@@ -47,17 +48,17 @@ test("a select value outside its options is a clear error", () => {
   );
 });
 
-test("setting a value on a trigger param is a clear error", () => {
+test("setting a value on a button param is a clear error", () => {
   assert.throws(
     () => parseTeaEvents([{ frame: 0, type: "param", name: "burst", value: 1 }], decl),
-    (e: unknown) => e instanceof EventScriptError && e.message.includes("is a trigger"),
+    (e: unknown) => e instanceof EventScriptError && e.message.includes("is a button"),
   );
 });
 
-test("triggering a non-trigger param is a clear error", () => {
+test("pressing a non-button param is a clear error", () => {
   assert.throws(
-    () => parseTeaEvents([{ frame: 0, type: "trigger", name: "speed" }], decl),
-    (e: unknown) => e instanceof EventScriptError && e.message.includes('param "speed" is a number, not a trigger'),
+    () => parseTeaEvents([{ frame: 0, type: "button", name: "speed" }], decl),
+    (e: unknown) => e instanceof EventScriptError && e.message.includes('param "speed" is a number, not a button'),
   );
 });
 
@@ -116,4 +117,8 @@ test("mouse entries take modifier keys, a pointer type and, on a press or releas
   bad({ frame: 1, type: "mousemove", x: 1, y: 2, button: "left" }, '"button" is for a mousedown or mouseup');
   // An event a browser emitted, saved by its host, parses: its verdict fields are ignored.
   assert.deepEqual(parseTeaEvents([{ frame: 1, type: "mousedown", x: 1, y: 2, handled: ["knob"], changed: true, targets: ["knob"] }], decl), [{ frame: 1, type: "mousedown", x: 1, y: 2 }]);
+});
+
+test("old button presses name the new event type", () => {
+  assert.throws(() => parseTeaEvents([{ frame: 0, type: "trigger", name: "burst" }], decl), /"trigger" was renamed to "button"/u);
 });

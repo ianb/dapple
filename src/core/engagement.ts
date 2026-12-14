@@ -75,7 +75,7 @@ const short = (n: number, none: number): string => {
   return rounded === none && n !== none ? String(n) : String(rounded);
 };
 
-/** Human description of an interaction for the transcript (`pointer down (297,288) shift ×2 on weight-2 in pan-left`, `wheel (400,300) dy 120 on park`, `key down ArrowUp`, `trigger reset`). */
+/** Human description of an interaction for the transcript (`pointer down (297,288) shift ×2 on weight-2 in pan-left`, `wheel (400,300) dy 120 on park`, `key down ArrowUp`, `button reset`). */
 export function describeInput(msg: InteractionMsg): string {
   switch (msg.type) {
     case "pointer":
@@ -88,8 +88,8 @@ export function describeInput(msg: InteractionMsg): string {
       return `pinch (${msg.x},${msg.y}) ×${short(msg.scale, 1)}${onText(msg)}`;
     case "key":
       return `key ${msg.phase} ${msg.key}`;
-    case "trigger":
-      return `trigger ${msg.name}`;
+    case "button":
+      return `button ${msg.name}`;
     case "html":
       return msg.event === "link" ? `html link ${msg.key} ${JSON.stringify(msg.msg)}` : `html ${msg.event} ${msg.key}`;
   }

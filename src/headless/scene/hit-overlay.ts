@@ -44,7 +44,7 @@ export interface HitOverlay {
 export const LABEL_HEIGHT = 12;
 /** A label box's width without a text measurer, as `--outline`'s labels: about 5.6 px a character at size 10, and 3 px each side. */
 export const labelWidth = (text: string): number => text.length * 5.6 + 6;
-/** The largest side of one `pixels` image the overlay draws (`v.pixels` takes 1..4096). */
+/** The largest side of one `pixels` image the overlay draws (`d.pixels` takes 1..4096). */
 const CHUNK = 2048;
 /** Alphas: a point the first pass hits (0.30), and an edge point (0.85). */
 export const TINT = 77;

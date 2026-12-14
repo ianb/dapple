@@ -3,10 +3,10 @@
 // stroke starts slowly, speeds up and slows to its end, and the pen pauses
 // between strokes. The site build renders the last frame as the still a page
 // shows without WebGPU.
-import type { Msg, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
+import type { Msg, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { STROKES, type P, type PenStroke } from "./title-strokes-tea.js";
 
-export const canvas = { width: 366, height: 178 };
+export const size = { width: 366, height: 178 };
 
 export const params = {
   // The page sets it from the reader's color scheme; the sketch can't see the page.
@@ -91,7 +91,7 @@ interface Model {
   dark: boolean;
 }
 
-export function init(u: Util<typeof params>): Model {
+export function init(u: UpdateTools<typeof params>): Model {
   return { t: 0, dark: u.params.dark };
 }
 
@@ -101,7 +101,7 @@ export function update(model: Model, msg: Msg): Model {
   return { ...model, t: Math.min(msg.t, DONE) };
 }
 
-export function draw(v: View, model: Model): RootDrawing {
+export function draw(d: DrawTools, model: Model): RootDrawing {
   const scheme = model.dark ? "dark" : "light";
   const at = (q: P): P => [ORIGIN[0] + q[0], ORIGIN[1] + q[1]];
   const written = (): RootDrawing =>
@@ -111,10 +111,10 @@ export function draw(v: View, model: Model): RootDrawing {
       const shown = upTo(s.stroke.points, f * s.length);
       if (f <= 0 || shown.length < 2) return null;
       const gesture = { seed: i + 1, pressure: pressureUpTo(s.stroke.pressure, f) };
-      return v.curve(shown.map(at), false, { brush: "oil", strokeWidth: 11, stroke: PAINT[scheme], gesture });
+      return d.curve(shown.map(at), false, { brush: "oil", strokeWidth: 11, stroke: PAINT[scheme], gesture });
     });
   // Once written, the word is a picture: its strokes are laid once, not every frame.
-  const word = model.t >= DONE ? v.place(v.picture({ key: `word-${scheme}`, width: v.width, height: v.height }, written), 0, 0) : written();
+  const word = model.t >= DONE ? d.place(d.picture({ key: `word-${scheme}`, width: d.width, height: d.height }, written), 0, 0) : written();
   // The paper's tooth shows in the paint only: the background matches the page, edge to edge.
-  return [v.background(PAPER[scheme]), v.group({ effects: { paper: 0.2 } }, word)];
+  return [d.background(PAPER[scheme]), d.group({ effects: { paper: 0.2 } }, word)];
 }

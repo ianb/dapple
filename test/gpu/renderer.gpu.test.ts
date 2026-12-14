@@ -73,7 +73,7 @@ test("compositing fixtures match today's Skia renderer (1280×760)", async (t) =
   const list = fixtures(names, 6);
   const size = { width: 1280, height: 760 };
   const nodes = list.flatMap((f) => f.nodes);
-  const scene = new SceneRecorder(size).record((v) => drawDraft(v, nodes)).scene;
+  const scene = new SceneRecorder(size).record((d) => drawDraft(d, nodes)).scene;
   const gpuPx = await renderTwice(scene, handle);
   const refPx = await frozen("compositing", size);
   const rows = list.map((f) => ({ name: f.name, ...parity({ ref: refPx, gpu: gpuPx }, { ...size, rect: f.rect }) }));
@@ -85,7 +85,7 @@ test("shapes, strokes, dashes, gradients and transforms match today's Skia rende
   const handle = needGpu(t);
   if (handle === undefined) return;
   const size = { width: 640, height: 600 };
-  const scene = new SceneRecorder(size).record((v) => drawShapesDraft(v));
+  const scene = new SceneRecorder(size).record((d) => drawShapesDraft(d));
   const gpuPx = await renderTwice(scene.scene, handle);
   const refPx = await frozen("shapes", size);
   const rows = SHAPE_CELLS.map((c) => ({ name: c.name, ...parity({ ref: refPx, gpu: gpuPx }, { ...size, rect: c.rect }) }));
@@ -97,7 +97,7 @@ test("shapes, strokes, dashes, gradients and transforms match today's Skia rende
 
 const sceneSketch = toTeaModule(sceneSketchModule);
 
-test("runs a scene-View sketch, renders only captured frames, and repeats exactly", async (t) => {
+test("runs a sketch using DrawTools, renders only captured frames, and repeats exactly", async (t) => {
   if (needGpu(t) === undefined) return;
   const events = [{ frame: 4, type: "snapshot" as const }, { frame: 4, type: "param" as const, name: "speed", value: 2 }];
   const options = { frames: 7, every: 3, seed: 1, scene: true, timing: true, events };
@@ -148,8 +148,8 @@ test("--outline draws debug boxes, clips and placed pictures over the frame; wit
 test("a group just above the canvas still casts its shadow onto it (R5 bounds)", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const scene = new SceneRecorder({ width: 120, height: 80 }).record((v) => {
-    return v.group({ effects: { shadow: { x: 0, y: 50, blur: 4, color: "#000000" } } }, v.rect(30, -40, 60, 32, { fill: "#6d597a" }));
+  const scene = new SceneRecorder({ width: 120, height: 80 }).record((d) => {
+    return d.group({ effects: { shadow: { x: 0, y: 50, blur: 4, color: "#000000" } } }, d.rect(30, -40, 60, 32, { fill: "#6d597a" }));
   }).scene;
   const renderer = new GpuRenderer(handle);
   try {
@@ -349,15 +349,15 @@ onGpu("off the canvas: only what is off on every frame warns, once; unboxed text
     channel: "warning",
     names: [],
     frames: 3,
-    draw: (v, m) => {
+    draw: (d, m) => {
       // On the canvas on frames 0 and 1, off it on frame 2: moving, so not reported.
       return [
-        v.circle(m.t * 40 - 20, 30, 5, fill),
+        d.circle(m.t * 40 - 20, 30, 5, fill),
         // Off the canvas, but its glow reaches 30 px in.
-        v.group({ effects: { glow: { blur: 10, color: "#ffd166" } } }, v.rect(-30, 10, 25, 10, fill)),
+        d.group({ effects: { glow: { blur: 10, color: "#ffd166" } } }, d.rect(-30, 10, 25, 10, fill)),
         // A boxed label wraps inside its box; it is not checked for crossing.
-        v.text("a long boxed label", { x: 60, y: 30, w: 15 }, { fontSize: 10 }),
-        v.text("Period: 2.00 s", { x: 60, y: 10 }, { fontSize: 12 }),
+        d.text("a long boxed label", { x: 60, y: 30, w: 15 }, { fontSize: 10 }),
+        d.text("Period: 2.00 s", { x: 60, y: 10 }, { fontSize: 12 }),
       ];
     },
   });
@@ -374,13 +374,13 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
     channel: "warning",
     names: [],
     frames: 3,
-    draw: (v, m) => {
+    draw: (d, m) => {
       const drawn: Drawing[] = [];
       // Frame 0: one rect, off the canvas; then a second one on it, from the same line.
-      for (let i = 0; i < m.t; i++) drawn.push(v.rect(i === 0 ? 200 : 10, 10, 10, 10, fill));
-      const p = v.picture({ key: "badge", width: 20, height: 10 }, () => v.rect(0, 0, 20, 10, fill));
-      drawn.push(v.place(p, 1000, 1000));
-      drawn.push(v.arc(150, 30, 100, -0.2 * (180 / Math.PI), 0.2 * (180 / Math.PI), { stroke: "#000000", strokeWidth: 2 }));
+      for (let i = 0; i < m.t; i++) drawn.push(d.rect(i === 0 ? 200 : 10, 10, 10, 10, fill));
+      const p = d.picture({ key: "badge", width: 20, height: 10 }, () => d.rect(0, 0, 20, 10, fill));
+      drawn.push(d.place(p, 1000, 1000));
+      drawn.push(d.arc(150, 30, 100, -0.2 * (180 / Math.PI), 0.2 * (180 / Math.PI), { stroke: "#000000", strokeWidth: 2 }));
       return drawn;
     },
   });

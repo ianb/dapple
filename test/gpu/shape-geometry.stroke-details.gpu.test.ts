@@ -6,7 +6,7 @@ import { before, test } from "node:test";
 import type { TestContext } from "node:test";
 import { createCanvas } from "@napi-rs/canvas";
 import type { SKRSContext2D } from "@napi-rs/canvas";
-import type { Drawing, Style, View } from "../../src/core/tea.js";
+import type { Drawing, Style, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
@@ -55,13 +55,13 @@ const CELLS: readonly Cell[] = [
 const origin = (i: number): Pt => [(i % COLUMNS) * CELL, Math.floor(i / COLUMNS) * CELL];
 const size = { width: COLUMNS * CELL, height: Math.ceil(CELLS.length / COLUMNS) * CELL };
 
-function viewCell(v: View, c: Cell): Drawing {
+function viewCell(d: DrawTools, c: Cell): Drawing {
   if (c.kind === "round") {
     const [x, y, w, h] = c.box ?? [10, 15, 60, 50];
-    return v.roundRect(x, y, w, h, c.radii, c.strokeDasharray === undefined ? { fill: "#000" } : { stroke: "#000", strokeWidth: 2, strokeDasharray: c.strokeDasharray });
+    return d.roundRect(x, y, w, h, c.radii, c.strokeDasharray === undefined ? { fill: "#000" } : { stroke: "#000", strokeWidth: 2, strokeDasharray: c.strokeDasharray });
   }
   const style: Style = { stroke: "#000", strokeWidth: c.strokeWidth ?? 4, strokeLinecap: "butt", strokeLinejoin: "miter", ...(c.strokeDasharray === undefined ? {} : { strokeDasharray: c.strokeDasharray, strokeDashoffset: c.strokeDashoffset ?? 0 }), ...(c.strokeMiterlimit === undefined ? {} : { strokeMiterlimit: c.strokeMiterlimit }) };
-  return c.closed ? v.polygon(c.points, style) : v.path(c.points.map(([x, y], i) => [i === 0 ? "M" : "L", x, y] as const), style);
+  return c.closed ? d.polygon(c.points, style) : d.path(c.points.map(([x, y], i) => [i === 0 ? "M" : "L", x, y] as const), style);
 }
 
 function canvasCell(ctx: SKRSContext2D, c: Cell): void {
@@ -105,7 +105,7 @@ function reference(): Uint8Array {
   return premultiplied(ctx.getImageData(0, 0, size.width, size.height).data);
 }
 
-const sheet = (v: View): Drawing => CELLS.map((c, i) => v.group({ translate: origin(i) }, viewCell(v, c)));
+const sheet = (d: DrawTools): Drawing => CELLS.map((c, i) => d.group({ translate: origin(i) }, viewCell(d, c)));
 
 test("strokeDashoffset, strokeMiterlimit and roundRect radii match Canvas2D cell by cell", async (t) => {
   const handle = needGpu(t);
@@ -126,7 +126,7 @@ test("a change of strokeMiterlimit or strokeDashoffset alone draws again: the st
   const handle = needGpu(t);
   if (handle === undefined) return;
   const one = { width: CELL, height: CELL };
-  const draw = (style: Style) => (v: View): Drawing => v.path([["M", 5, 40 - half], ["L", 50, 40], ["L", 5, 40 + half]], { stroke: "#000", strokeWidth: 4, ...style });
+  const draw = (style: Style) => (d: DrawTools): Drawing => d.path([["M", 5, 40 - half], ["L", 50, 40], ["L", 5, 40 + half]], { stroke: "#000", strokeWidth: 4, ...style });
   const fresh = async (style: Style): Promise<Uint8Array> => {
     const r = new GpuRenderer(handle);
     try {
@@ -153,7 +153,7 @@ test("radii that overlap on a side scale down: [30, 30, 30, 30] on a 40-wide box
   if (handle === undefined) return;
   const r = new GpuRenderer(handle);
   try {
-    const px = await r.render(new SceneRecorder({ width: 60, height: 60 }).record((v) => v.roundRect(10, 10, 40, 40, [30, 30, 30, 30], { fill: "#000" })).scene, 1);
+    const px = await r.render(new SceneRecorder({ width: 60, height: 60 }).record((d) => d.roundRect(10, 10, 40, 40, [30, 30, 30, 30], { fill: "#000" })).scene, 1);
     // The quadratic corners of radius 20 cross the diagonal 5 px in from the box corner.
     assert.equal(alphaAt(px, [12, 12]), 0, "the corner is cut");
     assert.equal(alphaAt(px, [30, 11]), 255, "the top edge's middle is filled");

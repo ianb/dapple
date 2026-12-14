@@ -34,8 +34,8 @@ test("runs: as wide as each run in its own font; dy moves sub down and sup up", 
 });
 
 test("runs: the box is a plain text's line box, for a point and with fit", () => {
-  const v = new SceneRecorder({ width: 400, height: 200 }, { text: measurer() });
-  v.record((view) => {
+  const d = new SceneRecorder({ width: 400, height: 200 }, { text: measurer() });
+  d.record((view) => {
     const runs = view.textBounds(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" });
     const plain = view.textBounds("HO", { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" });
     assert.deepEqual([runs.y, runs.h, runs.lines], [plain.y, plain.h, 1]);
@@ -47,15 +47,15 @@ test("runs: the box is a plain text's line box, for a point and with fit", () =>
 });
 
 test("runs that a text cannot draw throw, naming the call", () => {
-  const v = new SceneRecorder({ width: 100, height: 100 }, { text: measurer() });
+  const d = new SceneRecorder({ width: 100, height: 100 }, { text: measurer() });
   const m = measurer();
   const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: { width: 100, height: 100 } };
   const bounds: UtilText["bounds"] = (...[content, box, options]) => m.place(content, { box, options: options ?? {}, where }).bounds;
   const u = new TeaUtil({ random: new SeededRandom(1), getParams: () => ({}), today: "2026-01-01", onHandled: () => {}, log: () => {}, warn: () => {}, text: { width: m.width.bind(m), bounds } });
-  v.record((view) => {
-    assert.throws(() => view.textBounds(["a", "b\nc"], { x: 0, y: 0 }), /v\.textBounds: runs are one line/);
-    assert.throws(() => view.textBounds(WATER, { x: 0, y: 0, w: 50 }, { wrap: true }), /v\.textBounds: runs are one line and do not wrap/);
-    assert.throws(() => view.textWidth([{ text: "2", sub: true, sup: true }]), /v\.textWidth: a run is sub or sup, not both/);
+  d.record((view) => {
+    assert.throws(() => view.textBounds(["a", "b\nc"], { x: 0, y: 0 }), /d\.textBounds: runs are one line/);
+    assert.throws(() => view.textBounds(WATER, { x: 0, y: 0, w: 50 }, { wrap: true }), /d\.textBounds: runs are one line and do not wrap/);
+    assert.throws(() => view.textWidth([{ text: "2", sub: true, sup: true }]), /d\.textWidth: a run is sub or sup, not both/);
     return null;
   });
   // A key kept in a variable passes TypeScript's excess-property check.

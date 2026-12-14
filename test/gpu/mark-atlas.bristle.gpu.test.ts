@@ -250,7 +250,7 @@ const scene = (size: { width: number; height: number }, draw: Parameters<SceneRe
 test("the bristles entry writes the brush sheet's and the focused bristle strips as the CPU did, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (v) => drawSheet(v)), "sheet"], ["focused", scene(BRISTLES_SIZE, drawBristles), "focused"]] as const;
+  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (d) => drawSheet(d)), "sheet"], ["focused", scene(BRISTLES_SIZE, drawBristles), "focused"]] as const;
   for (const [what, s, golden] of cases) {
     for (const ratio of [1, 2]) {
       const w = await compareStrips(handle, { reqs: brushRequests(s, handle.colors), ratio, golden: `${golden}-r${ratio}` });
@@ -279,7 +279,7 @@ function bristleLimit(jobs: readonly BrushJob[]): number {
 test("with the buffer limit forced small, bristle batches split only between bristles and write the same bytes", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const reqs = [...brushRequests(scene({ width: 640, height: 480 }, (v) => drawSheet(v)), handle.colors), ...brushRequests(scene(BRISTLES_SIZE, drawBristles), handle.colors)];
+  const reqs = [...brushRequests(scene({ width: 640, height: 480 }, (d) => drawSheet(d)), handle.colors), ...brushRequests(scene(BRISTLES_SIZE, drawBristles), handle.colors)];
   for (const ratio of [1, 2]) {
     const jobs = placeBristles(reqs, ratio).map((p) => p.job);
     const limit = bristleLimit(jobs);
@@ -318,7 +318,7 @@ test("with the buffer limit forced small, bristle batches split only between bri
 test("with the buffer limit forced small, bristle frames draw the same pixels over several batches", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (v) => drawSheet(v))], ["focused", scene(BRISTLES_SIZE, drawBristles)], ["jitter", scene(BRISTLES_SIZE, drawBristleJitter)]] as const;
+  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (d) => drawSheet(d))], ["focused", scene(BRISTLES_SIZE, drawBristles)], ["jitter", scene(BRISTLES_SIZE, drawBristleJitter)]] as const;
   for (const [what, s] of cases) {
     const reqs = brushRequests(s, handle.colors);
     const limit = Math.max(bristleLimit(placeBristles(reqs, 2).map((p) => p.job)), 1024);
@@ -343,10 +343,10 @@ test("with the buffer limit forced small, bristle frames draw the same pixels ov
 test("a bristle larger than one buffer fails, naming its call", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const s = scene({ width: 600, height: 40 }, (v) => {
+  const s = scene({ width: 600, height: 40 }, (d) => {
     return [
-      v.line(4, 10, 12, 10, { stroke: "#000", strokeWidth: 4, brush: "bristle" }),
-      v.line(10, 20, 590, 30, { stroke: "#000", strokeWidth: 4, brush: "bristle" }),
+      d.line(4, 10, 12, 10, { stroke: "#000", strokeWidth: 4, brush: "bristle" }),
+      d.line(10, 20, 590, 30, { stroke: "#000", strokeWidth: 4, brush: "bristle" }),
     ];
   });
   const renderer = new GpuRenderer(handle, { brushLimit: 16384 });
@@ -367,7 +367,7 @@ test("a one-sample bristle dot far below 0.05 brush px is drawn at a high pixel 
   const handle = needGpu(t);
   if (handle === undefined) return;
   // Weight 0.1, even pressure: radius 0.05 brush px, 1.6 device px at ratio 32. The stamp rule would skip it.
-  const draw = (v: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]): Drawing => v.line(5, 5, 5, 5, { stroke: "#000", strokeWidth: 0.1, brush: "bristle", gesture: { pressure: "even" } });
+  const draw = (d: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]): Drawing => d.line(5, 5, 5, 5, { stroke: "#000", strokeWidth: 0.1, brush: "bristle", gesture: { pressure: "even" } });
   const s = scene({ width: 10, height: 10 }, draw);
   const w = await compareStrips(handle, { reqs: brushRequests(s, handle.colors), ratio: 32, golden: "dot-r32" });
   reportStrips(t, { w, what: "dot, ratio 32" });

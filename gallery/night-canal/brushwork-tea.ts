@@ -1,6 +1,6 @@
 // Shared stroke-field generator for the night-canal demo: fills a region with
 // short directional marks, each a 3-point curve that follows a direction field.
-import type { Drawing, Style, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Style, Vec2, DrawTools } from "@ianb/dapple";
 import { rng } from "@ianb/dapple/random";
 
 const CANVAS: Vec2 = [1080, 864];
@@ -69,8 +69,8 @@ export function field(s: FieldSpec): Mark[] {
   return out;
 }
 
-export function paint(v: View, ms: readonly Mark[], base: Style): Drawing {
-  return ms.map((m) => v.curve(m.pts, false, { ...base, stroke: m.c, strokeWidth: m.w, gesture: { ...base.gesture, seed: m.seed } }));
+export function paint(d: DrawTools, ms: readonly Mark[], base: Style): Drawing {
+  return ms.map((m) => d.curve(m.pts, false, { ...base, stroke: m.c, strokeWidth: m.w, gesture: { ...base.gesture, seed: m.seed } }));
 }
 
 function chord(m: Mark): number {
@@ -89,10 +89,10 @@ export function tone(hex: string, k: number): string {
 /** Bristle texture over a wet body: the same marks again, lighter, narrower, half opaque. */
 export const TEXTURE: Style = { brush: { preset: "bristle", bristles: 12, flow: 0.8, spread: 0.6, load: 1.5, opacity: 0.6, lightJitter: 0.12 }, gesture: { pressure: "even" } };
 
-export function paintLayered(v: View, ms: readonly Mark[], body: Style, lift: number): Drawing {
+export function paintLayered(d: DrawTools, ms: readonly Mark[], body: Style, lift: number): Drawing {
   return ms.map((m) => [
-    v.curve(m.pts, false, { ...body, stroke: m.c, strokeWidth: m.w, gesture: { ...body.gesture, seed: m.seed } }),
-    m.w >= 6 && chord(m) >= m.w * 1.5 && v.curve(m.pts, false, { ...TEXTURE, stroke: tone(m.c, lift), strokeWidth: m.w * 0.85, gesture: { ...TEXTURE.gesture, seed: m.seed + 1 } }),
+    d.curve(m.pts, false, { ...body, stroke: m.c, strokeWidth: m.w, gesture: { ...body.gesture, seed: m.seed } }),
+    m.w >= 6 && chord(m) >= m.w * 1.5 && d.curve(m.pts, false, { ...TEXTURE, stroke: tone(m.c, lift), strokeWidth: m.w * 0.85, gesture: { ...TEXTURE.gesture, seed: m.seed + 1 } }),
   ]);
 }
 
@@ -110,7 +110,7 @@ export interface LineSpec {
 }
 
 /** A painted outline: the polyline redrawn as overlapping, tapered ink pieces of varied width and color, with an occasional break. */
-export function brokenLine(v: View, pts: readonly Vec2[], s: LineSpec): Drawing {
+export function brokenLine(d: DrawTools, pts: readonly Vec2[], s: LineSpec): Drawing {
   const r = rng(s.seed);
   const cum: number[] = [0];
   for (let i = 1; i < pts.length; i++) {
@@ -119,14 +119,14 @@ export function brokenLine(v: View, pts: readonly Vec2[], s: LineSpec): Drawing 
     cum.push((cum[i - 1] ?? 0) + (a === undefined || b === undefined ? 0 : Math.hypot(b[0] - a[0], b[1] - a[1])));
   }
   const total = cum[cum.length - 1] ?? 0;
-  const at = (d: number): Vec2 => {
+  const at = (distance: number): Vec2 => {
     let i = 1;
-    while (i < pts.length - 1 && (cum[i] ?? 0) < d) i++;
+    while (i < pts.length - 1 && (cum[i] ?? 0) < distance) i++;
     const a = pts[i - 1] ?? [0, 0];
     const b = pts[i] ?? a;
     const d0 = cum[i - 1] ?? 0;
     const span = (cum[i] ?? d0) - d0;
-    const u = span > 0 ? Math.min(1, Math.max(0, (d - d0) / span)) : 0;
+    const u = span > 0 ? Math.min(1, Math.max(0, (distance - d0) / span)) : 0;
     return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
   };
   const [p0, p1] = s.piece ?? [34, 80];
@@ -142,7 +142,7 @@ export function brokenLine(v: View, pts: readonly Vec2[], s: LineSpec): Drawing 
       const samples = Array.from({ length: n + 1 }, (_, i) => at(a + ((b - a) * i) / n));
       const mid = at((a + b) / 2);
       out.push(
-        v.curve(samples, false, {
+        d.curve(samples, false, {
           stroke: s.color(mid[0], mid[1], r),
           strokeWidth: s.strokeWidth * (0.65 + r() * 0.7),
           brush: { preset: "ink", thinning: 0.6, opacity: (s.opacity ?? 0.9) * (0.75 + r() * 0.25) },

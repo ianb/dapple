@@ -15,11 +15,11 @@ const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2
 
 test("shapes by line, a picture's per placement, off the canvas and under a pixel", async () => {
   const rec = new SceneRecorder({ width: 100, height: 100 }, { colors, text: await openTextMeasurer(), audit: true });
-  const { scene, sites } = rec.record((v) => {
-    const dot = v.picture({ key: "dot" }, () => v.circle(0, 0, 0.2, { fill: "#000" }));
+  const { scene, sites } = rec.record((d) => {
+    const dot = d.picture({ key: "dot" }, () => d.circle(0, 0, 0.2, { fill: "#000" }));
     return [
-      v.rect(10, 10, 20, 20, { fill: "#f00" }),
-      [10, 20, 30, 500].map((x) => v.place(dot, x, 50)),
+      d.rect(10, 10, 20, 20, { fill: "#f00" }),
+      [10, 20, 30, 500].map((x) => d.place(dot, x, 50)),
     ];
   });
   const text = detailReport(scene, { sites, ratio: 2 });

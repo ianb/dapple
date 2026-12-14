@@ -4,17 +4,17 @@
 // yellow glaze mixes into the orange. The hills and grass jitter each
 // bristle's and dab's color. Linked from docs/brush-strokes.md
 // and docs/brush-gestures.md.
-import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Msg, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 420, height: 280 };
+export const size = { width: 420, height: 280 };
 
 type Model = Record<string, never>;
 
-export function init(_u: Util): Model {
+export function init(_u: UpdateTools): Model {
   return {};
 }
 
-export function update(model: Model, _msg: Msg, _u: Util): Model {
+export function update(model: Model, _msg: Msg, _u: UpdateTools): Model {
   return model;
 }
 
@@ -28,29 +28,29 @@ const SEAM = Array.from({ length: 60 }, (_, i): Vec2 => [i * 7.5 - 10 + 3 * Math
 const RIDGE: readonly Vec2[] = [[-20, 200], [80, 168], [170, 190], [260, 160], [340, 185], [440, 170]];
 const BLADES = Array.from({ length: 40 }, (_, i) => ({ x: 6 + i * 10.5, lean: ((i * 7) % 5) - 2, top: 250 - (i % 4) * 5 }));
 
-function sky(v: View): Drawing {
+function sky(d: DrawTools): Drawing {
   return [
-    v.rect(0, 0, 420, 100, { fill: "#2f5b9a" }),
-    v.rect(0, 100, 420, 120, { fill: "#e0855a" }),
-    v.curve(SEAM, false, SMUDGE),
-    v.circle(310, 140, 18, { fill: "#fbe3a1" }),
+    d.rect(0, 0, 420, 100, { fill: "#2f5b9a" }),
+    d.rect(0, 100, 420, 120, { fill: "#e0855a" }),
+    d.curve(SEAM, false, SMUDGE),
+    d.circle(310, 140, 18, { fill: "#fbe3a1" }),
     // A wet glaze along the horizon mixes yellow into the orange and the blue edge.
-    v.curve([[180, 150], [300, 128], [420, 138]], false, GLAZE),
+    d.curve([[180, 150], [300, 128], [420, 138]], false, GLAZE),
   ];
 }
 
-function hills(v: View): Drawing {
+function hills(d: DrawTools): Drawing {
   return [
-    v.polygon([...RIDGE, [440, 280], [-20, 280]], { fill: "#3d6230" }),
-    [0, 1, 2].map((row) => v.curve(RIDGE.map(([x, y]): Vec2 => [x, y + 6 + row * 16]), false, HILL)),
-    BLADES.map((b) => v.line(b.x, 276, b.x + b.lean * 3, b.top, GRASS)),
+    d.polygon([...RIDGE, [440, 280], [-20, 280]], { fill: "#3d6230" }),
+    [0, 1, 2].map((row) => d.curve(RIDGE.map(([x, y]): Vec2 => [x, y + 6 + row * 16]), false, HILL)),
+    BLADES.map((b) => d.line(b.x, 276, b.x + b.lean * 3, b.top, GRASS)),
   ];
 }
 
-export function draw(v: View, _model: Model): RootDrawing {
-  return v.paper({ scale: 3, contrast: 0.6 }, [
-    v.background("#f3ede0"),
-    sky(v),
-    hills(v),
+export function draw(d: DrawTools, _model: Model): RootDrawing {
+  return d.paper({ scale: 3, contrast: 0.6 }, [
+    d.background("#f3ede0"),
+    sky(d),
+    hills(d),
   ]);
 }

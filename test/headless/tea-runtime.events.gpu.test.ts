@@ -8,7 +8,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 test("mouse and key events reach update as msgs in script order, with their coordinates and keys", async () => {
   const logged: string[] = [];
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
       const line = msg.type === "key" ? `key ${msg.phase}(${msg.key})` : msg.type === "pointer" ? `pointer ${msg.phase}(${"x" in msg ? msg.x : ""},${"y" in msg ? msg.y : ""})` : undefined;
@@ -40,7 +40,7 @@ test("mouse and key events reach update as msgs in script order, with their coor
 
 test("events within one frame are logged in file order", async () => {
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg) => {
       if (msg.type === "pointer" && msg.phase === "down") console.log("down");
@@ -71,7 +71,7 @@ test("events within one frame are logged in file order", async () => {
 test("each tick carries its time in seconds: frame over the run's frame rate", async () => {
   const times: [number, number][] = [];
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
       if (msg.type === "tick") times.push([msg.frame, msg.t]);

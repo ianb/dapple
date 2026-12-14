@@ -1,7 +1,7 @@
 import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseFigureInputs } from "./gestures-decl.js";
-import type { Voice, CanvasSize, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
+import type { Voice, CanvasSize, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
  * A TEA sketch module after validation; the model is opaque to the runtime.
@@ -12,18 +12,18 @@ import type { Voice, CanvasSize, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsD
  */
 export interface LoadedTeaModule {
   params: ParamsDecl;
-  canvas: CanvasSize | undefined;
+  size: CanvasSize | undefined;
   /** The keys the sketch uses in a page (`undefined`: none). */
   keys?: KeysDecl;
   /** The wheel and pinch gestures the sketch takes in a page (`undefined`: none). */
   gestures?: GesturesDecl;
-  /** The image files `v.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
+  /** The image files `d.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: Util<ParamsDecl>): unknown;
-  update(model: unknown, msg: Msg, u: Util<ParamsDecl>): unknown;
-  draw(v: View, model: unknown, p: ParamValues<ParamsDecl>): unknown;
+  init(u: UpdateTools<ParamsDecl>): unknown;
+  update(model: unknown, msg: Msg, u: UpdateTools<ParamsDecl>): unknown;
+  draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
   sound?: (model: unknown, p: ParamValues<ParamsDecl>) => readonly Voice[];
-  activity?: (model: unknown) => Record<string, unknown>;
+  summary?: (model: unknown) => Record<string, unknown>;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -131,9 +131,11 @@ function parseParamKind(raw: Record<string, unknown>, where: string): ParamDecl 
     case "text":
       return textParam(raw, where);
     case "trigger":
-      return { type: "trigger" };
+      throw new CliError({ detail: `${where}: type "trigger" was renamed to "button"` });
+    case "button":
+      return { type: "button" };
     default:
-      throw new CliError({ detail: `${where}: "type" must be number|boolean|select|text|trigger` });
+      throw new CliError({ detail: `${where}: "type" must be number|boolean|select|text|button` });
   }
 }
 
@@ -147,41 +149,48 @@ function parseParamsDecl(raw: unknown): ParamsDecl {
   return decl;
 }
 
-function parseCanvas(raw: unknown): CanvasSize | undefined {
+function parseSize(raw: unknown): CanvasSize | undefined {
   if (raw === undefined) return undefined;
-  if (!isRecord(raw)) throw new CliError({ detail: '"canvas" export must be { width, height }' });
+  if (!isRecord(raw)) throw new CliError({ detail: '"size" export must be { width, height }' });
   return {
-    width: requireFiniteNumber({ record: raw, key: "width", where: "canvas" }),
-    height: requireFiniteNumber({ record: raw, key: "height", where: "canvas" }),
+    width: requireFiniteNumber({ record: raw, key: "width", where: "size" }),
+    height: requireFiniteNumber({ record: raw, key: "height", where: "size" }),
   };
+}
+
+/** Typed callers can bypass the loader. Catch old optional exports before a host silently ignores them. */
+export function checkExportNames(mod: object): void {
+  if (Object.hasOwn(mod, "canvas")) throw new CliError({ detail: "the canvas export was renamed to size" });
+  if (Object.hasOwn(mod, "activity")) throw new CliError({ detail: "the activity export was renamed to summary" });
 }
 
 /** Validate a dynamically-imported module against the TEA contract. */
 export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
+  checkExportNames(mod);
   if (typeof mod["setup"] === "function") {
-    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA sketch: export canvas, init(u), update(model, msg, u) and draw(v, model, p) (dapple docs, start)" });
+    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA sketch: export size, init(u), update(model, msg, u) and draw(d, model, p) (dapple docs, start)" });
   }
   const init = readFn<LoadedTeaModule["init"]>(mod, "init");
   const update = readFn<LoadedTeaModule["update"]>(mod, "update");
   const draw = readFn<LoadedTeaModule["draw"]>(mod, "draw");
   if (init === undefined || update === undefined || draw === undefined) {
-    throw new CliError({ detail: "TEA sketch must export init(u), update(model, msg, u), and draw(v, model, p)" });
+    throw new CliError({ detail: "TEA sketch must export init(u), update(model, msg, u), and draw(d, model, p)" });
   }
   if (mod["sound"] !== undefined && typeof mod["sound"] !== "function") {
     throw new CliError({ detail: "the \"sound\" export must be a function sound(model, p) returning voices" });
   }
   const sound = readFn<NonNullable<LoadedTeaModule["sound"]>>(mod, "sound");
-  if (mod["activity"] !== undefined && typeof mod["activity"] !== "function") {
-    throw new CliError({ detail: "the \"activity\" export must be a function activity(model) returning an object" });
+  if (mod["summary"] !== undefined && typeof mod["summary"] !== "function") {
+    throw new CliError({ detail: "the \"summary\" export must be a function summary(model) returning an object" });
   }
-  const activity = readFn<NonNullable<LoadedTeaModule["activity"]>>(mod, "activity");
+  const summary = readFn<NonNullable<LoadedTeaModule["summary"]>>(mod, "summary");
   const read = readImagesExport(mod["images"]);
   if ("problem" in read) throw new CliError({ detail: read.problem });
   const { images } = read;
   const { keys, gestures } = parseFigureInputs(mod["keys"], mod["gestures"]);
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
   return {
-    params: parseParamsDecl(mod["params"]), canvas: parseCanvas(mod["canvas"]), init, update, draw,
-    ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }), ...(images === undefined ? {} : { images }),
+    params: parseParamsDecl(mod["params"]), size: parseSize(mod["size"]), init, update, draw,
+    ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(summary === undefined ? {} : { summary }), ...(images === undefined ? {} : { images }),
   };
 }

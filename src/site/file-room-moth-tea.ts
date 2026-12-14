@@ -1,5 +1,5 @@
 // A small easter egg: a moth circles a lit lamp.
-import type { Drawing, View } from "@ianb/dapple";
+import type { Drawing, DrawTools } from "@ianb/dapple";
 import { TAU, lampLightAt, smooth } from "./file-room-layout-tea.js";
 import { LOOP } from "./file-room-path-tea.js";
 
@@ -10,7 +10,7 @@ export interface MothSpec {
 }
 
 /** The moth: a body and two flapping wings on a looping path round the lamp's light. */
-export function moth(v: View, spec: MothSpec): Drawing {
+export function moth(d: DrawTools, spec: MothSpec): Drawing {
   const alpha = smooth(spec.level * 1.6 - 0.5);
   if (alpha <= 0.01) return null;
   const [cx, cy] = lampLightAt(spec.cab);
@@ -20,8 +20,8 @@ export function moth(v: View, spec: MothSpec): Drawing {
   const flap = 0.35 + 0.65 * Math.abs(Math.sin((TAU * 300 * spec.frame) / LOOP));
   const wing = `rgba(238,228,204,${(0.95 * alpha).toFixed(2)})`;
   return [
-    v.ellipse(x - 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, strokeWidth: 1 }),
-    v.ellipse(x + 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, strokeWidth: 1 }),
-    v.ellipse(x, y, 3.2, 8, { fill: `rgba(96,76,54,${alpha.toFixed(2)})` }),
+    d.ellipse(x - 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, strokeWidth: 1 }),
+    d.ellipse(x + 7, y - 4, 10, 8 * flap, { fill: wing, stroke: `rgba(90,76,58,${alpha.toFixed(2)})`, strokeWidth: 1 }),
+    d.ellipse(x, y, 3.2, 8, { fill: `rgba(96,76,54,${alpha.toFixed(2)})` }),
   ];
 }

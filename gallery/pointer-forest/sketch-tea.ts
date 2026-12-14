@@ -10,7 +10,7 @@
 // a tree dying back fades across every fourth level. The wind
 // moves the two crown layers by a pixel or so, which reuses their kept
 // images. Far bands are hazed toward the air in the pictures' own colors.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, Vec2, View, Voice } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { type Lch, ok, rng, toward } from "./color-tea.js";
 import { H, HORIZON, W, foreground, glaze, haze, landPicture } from "./land-tea.js";
 import { HEIGHT, LEVELS, PALETTES, PLANS, SPECIES, type Species, VARIANTS, heightAt, treePicture } from "./tree-tea.js";
@@ -20,7 +20,7 @@ export const params = {
 } as const satisfies ParamsDecl;
 type P = typeof params;
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 interface Band { readonly y0: number; readonly y1: number; readonly scale: number; readonly n: number; readonly haze: number }
 const BANDS: readonly Band[] = [
@@ -83,7 +83,7 @@ const R_IN = 40;
 const R_OUT = 120;
 const FPS = 60;
 
-function pickSpecies(u: Util<P>, band: number): Species {
+function pickSpecies(u: UpdateTools<P>, band: number): Species {
   // Firs and poplars gather at the back, blossom at the front.
   const weights: Record<Species, number> = { oak: 3, birch: 2.2, fir: band < 2 ? 2.6 : 1, blossom: band >= 2 ? 1.6 : 0.6, beech: 0.6, poplar: band < 3 ? 1.4 : 0.5 };
   const total = SPECIES.reduce((a, s) => a + weights[s], 0);
@@ -95,7 +95,7 @@ function pickSpecies(u: Util<P>, band: number): Species {
   return "oak";
 }
 
-export function init(u: Util<P>): Model {
+export function init(u: UpdateTools<P>): Model {
   const trees: Tree[] = [];
   for (const [band, b] of BANDS.entries()) {
     for (let i = 0; i < b.n; i++) {
@@ -133,7 +133,7 @@ const AUTUMN: readonly Lch[] = [[0.74, 0.16, 75], [0.6, 0.18, 45], [0.82, 0.15, 
 
 interface Step { trees: Tree[]; spawn: { x: number; y: number; floor: number; s: number; species: Species }[]; voices: Voice[]; matured: number }
 
-function stepTree(u: Util<P>, model: DeepReadonly<Model>, t: DeepReadonly<Tree>, out: Step): void {
+function stepTree(u: UpdateTools<P>, model: DeepReadonly<Model>, t: DeepReadonly<Tree>, out: Step): void {
   const frame = model.frame + 1;
   const s = BANDS[t.band]?.scale ?? 1;
   const near = model.pointer === null ? 0 : 1 - smooth(R_IN, R_OUT, distTo(t, model.pointer));
@@ -166,7 +166,7 @@ function stepTree(u: Util<P>, model: DeepReadonly<Model>, t: DeepReadonly<Tree>,
   out.trees.push({ ...t, growth, species, variant, fear, calm, owed, growing: growth > t.growth });
 }
 
-function stepLeaves(u: Util<P>, model: DeepReadonly<Model>, spawn: Step["spawn"]): { leaves: FallingLeaf[]; nextId: number } {
+function stepLeaves(u: UpdateTools<P>, model: DeepReadonly<Model>, spawn: Step["spawn"]): { leaves: FallingLeaf[]; nextId: number } {
   const wind = 0.35 + 0.3 * Math.sin(model.frame / 230);
   const p = model.pointer;
   const moved = model.leaves.flatMap((l): FallingLeaf[] => {
@@ -197,7 +197,7 @@ function stepLeaves(u: Util<P>, model: DeepReadonly<Model>, spawn: Step["spawn"]
 }
 
 /** Wind through the wood every few seconds, and a soft pad note now and then. */
-function ambience(u: Util<P>, frame: number): Voice[] {
+function ambience(u: UpdateTools<P>, frame: number): Voice[] {
   const out: Voice[] = [];
   if (frame % 240 === 1) out.push({ id: `gust-${frame}`, at: frame, kind: "noise", color: "brown", duration: 3.6 + u.random(1.5), attack: 1.2 + u.random(0.8), gain: 0.14 + u.random(0.08) });
   if (frame % 600 === 1) {
@@ -219,7 +219,7 @@ function fewRustles(kept: readonly DeepReadonly<Voice>[], fresh: readonly Voice[
   });
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
   switch (msg.type) {
     case "pointer":
       if (msg.phase === "move") {
@@ -243,7 +243,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model 
     case "pinch":
     case "html":
     case "param":
-    case "trigger":
+    case "button":
       return model;
   }
 }
@@ -258,23 +258,23 @@ const TUFTS = Array.from({ length: 4 }, () => Array.from({ length: 9 }, () => ({
 const FLOWERS = Array.from({ length: 4 }, () => Array.from({ length: 6 }, () => ({ x: (TUFT_R() - 0.5) * 40, y: (TUFT_R() - 0.5) * 8, h: 5 + TUFT_R() * 9, hue: TUFT_R() })));
 
 /** Grass at a tree's foot, drawn around the foot. */
-function tuft(v: View, k: number): Drawing {
+function tuft(d: DrawTools, k: number): Drawing {
   const blades = TUFTS[k % TUFTS.length] ?? [];
-  return v.place(v.picture({ key: "tuft", deps: [k % TUFTS.length] }, () =>
-    blades.map((b, i) => v.line(b.x, 0, b.x + b.lean, -b.h, { stroke: ok(toward([0.46, 0.13, 150], [0.8, 0.17, 118], b.tone)), strokeWidth: 2.2, brush: "ink", gesture: { pressure: "taper-out", seed: i + (k % TUFTS.length) * 20 } })),
+  return d.place(d.picture({ key: "tuft", deps: [k % TUFTS.length] }, () =>
+    blades.map((b, i) => d.line(b.x, 0, b.x + b.lean, -b.h, { stroke: ok(toward([0.46, 0.13, 150], [0.8, 0.17, 118], b.tone)), strokeWidth: 2.2, brush: "ink", gesture: { pressure: "taper-out", seed: i + (k % TUFTS.length) * 20 } })),
   ), 0, 2);
 }
 
 /** Meadow flowers where a tree has gone. */
-function flowers(v: View, k: number, opacity: number): Drawing {
+function flowers(d: DrawTools, k: number, opacity: number): Drawing {
   const fl = FLOWERS[k % FLOWERS.length] ?? [];
-  return v.place(v.picture({ key: "flowers", deps: [k % FLOWERS.length] }, () => [
-    fl.map((f, i) => v.line(f.x, f.y, f.x + 1, f.y - f.h, { stroke: ok([0.52, 0.13, 140]), strokeWidth: 1.4, brush: "ink", gesture: { seed: i + 40 * (k % FLOWERS.length) } })),
-    fl.map((f) => v.circle(f.x + 1, f.y - f.h, 2.4, { fill: FLOWER_COLORS[Math.floor(f.hue * FLOWER_COLORS.length)] ?? "#fff" })),
+  return d.place(d.picture({ key: "flowers", deps: [k % FLOWERS.length] }, () => [
+    fl.map((f, i) => d.line(f.x, f.y, f.x + 1, f.y - f.h, { stroke: ok([0.52, 0.13, 140]), strokeWidth: 1.4, brush: "ink", gesture: { seed: i + 40 * (k % FLOWERS.length) } })),
+    fl.map((f) => d.circle(f.x + 1, f.y - f.h, 2.4, { fill: FLOWER_COLORS[Math.floor(f.hue * FLOWER_COLORS.length)] ?? "#fff" })),
   ]), 0, 0, { opacity });
 }
 
-function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
+function drawTree(d: DrawTools, t: DeepReadonly<Tree>, frame: number): Drawing {
   const band = BANDS[t.band] ?? BANDS[0];
   const plan = PLANS[t.species][t.variant] ?? PLANS.oak[0];
   if (band === undefined || plan === undefined) return null;
@@ -285,50 +285,50 @@ function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
   const lo = Math.min(top, t.growing ? Math.floor(at + 1e-6) : Math.floor(at / 4 + 1e-6) * 4);
   const hi = Math.min(top, lo + (t.growing ? 1 : 4));
   const fade = hi > lo ? (at - lo) / (hi - lo) : 0;
-  const size = Math.min(1, t.growth * 1.4);
+  const growth = Math.min(1, t.growth * 1.4);
   const scale = band.scale;
-  const crown = HEIGHT[t.species] * scale * 0.3 * size;
+  const crown = HEIGHT[t.species] * scale * 0.3 * growth;
   // Wind: a slow swell travelling across the wood, and a shiver when the pointer is near. In screen pixels.
   const swell = Math.sin(frame / 95 - t.x / 160 + t.phase * 0.3) * 0.6 + Math.sin(frame / 37 + t.phase) * 0.35;
-  const sway = (1.2 + 1.6 * band.scale) * swell * size + t.fear * Math.sin(frame * 0.9 + t.phase) * 1.6;
+  const sway = (1.2 + 1.6 * band.scale) * swell * growth + t.fear * Math.sin(frame * 0.9 + t.phase) * 1.6;
   // The evening air with distance is in the pictures' colors (`haze`). A troubled tree shows it by dropping leaves and shrinking, not by a wash of color.
   const part = (p: "wood" | "back" | "front", dx: number): Drawing => [
-    lo > 0 && v.place(treePicture(v, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
-    fade > 0.01 && v.place(treePicture(v, plan, { part: p, level: hi, haze: band.haze }), dx / scale, 0, { opacity: fade }),
+    lo > 0 && d.place(treePicture(d, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
+    fade > 0.01 && d.place(treePicture(d, plan, { part: p, level: hi, haze: band.haze }), dx / scale, 0, { opacity: fade }),
   ];
-  return v.group({ translate: [Math.round(t.x), Math.round(t.y)] }, [
-    t.growth < 1 / 3 && flowers(v, t.id, Math.min(1, 1 - t.growth * 3)),
+  return d.group({ translate: [Math.round(t.x), Math.round(t.y)] }, [
+    t.growth < 1 / 3 && flowers(d, t.id, Math.min(1, 1 - t.growth * 3)),
     t.growth > 0 && [
       // A long shadow away from the low sun on the left.
-      v.ellipse(crown * 1.8, 3, crown * 2.4, crown * 0.26, {
-        fill: v.radialGradient(crown * 1.4, 3, crown * 2.6, crown * 0.26, [[0, ok([0.34, 0.1, 265], 0.42)], [0.6, ok([0.34, 0.1, 265], 0.2)], [1, ok([0.34, 0.1, 265], 0)]]),
+      d.ellipse(crown * 1.8, 3, crown * 2.4, crown * 0.26, {
+        fill: d.radialGradient(crown * 1.4, 3, crown * 2.6, crown * 0.26, [[0, ok([0.34, 0.1, 265], 0.42)], [0.6, ok([0.34, 0.1, 265], 0.2)], [1, ok([0.34, 0.1, 265], 0)]]),
         blend: "multiply",
       }),
-      v.group({ scale }, [part("wood", 0), part("back", sway * 0.55), part("front", sway)]),
+      d.group({ scale }, [part("wood", 0), part("back", sway * 0.55), part("front", sway)]),
     ],
-    v.group({ scale: band.scale }, tuft(v, t.id)),
+    d.group({ scale: band.scale }, tuft(d, t.id)),
   ]);
 }
 
-function drawLeaf(v: View, l: DeepReadonly<FallingLeaf>): Drawing {
+function drawLeaf(d: DrawTools, l: DeepReadonly<FallingLeaf>): Drawing {
   // A landed leaf shrinks into the grass.
   const fade = l.landed < 0 ? 1 : Math.max(0, 1 - l.landed / 120);
-  return v.group({ translate: [l.x, l.y], rotate: l.rot * (180 / Math.PI) }, v.ellipse(0, 0, l.size * fade, l.size * 0.5 * fade, { fill: l.color }));
+  return d.group({ translate: [l.x, l.y], rotate: l.rot * (180 / Math.PI) }, d.ellipse(0, 0, l.size * fade, l.size * 0.5 * fade, { fill: l.color }));
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {
   return [
-    v.place(landPicture(v), 0, 0),
+    d.place(landPicture(d), 0, 0),
     BANDS.map((b, i) => [
-      model.trees.filter((t) => t.band === i).map((t) => drawTree(v, t, model.frame)),
-      b.haze > 0 && haze(v, b.haze * 0.5),
+      model.trees.filter((t) => t.band === i).map((t) => drawTree(d, t, model.frame)),
+      b.haze > 0 && haze(d, b.haze * 0.5),
     ]),
-    model.leaves.map((l) => drawLeaf(v, l)),
-    v.place(foreground(v), 0, H - 130),
-    glaze(v),
+    model.leaves.map((l) => drawLeaf(d, l)),
+    d.place(foreground(d), 0, H - 130),
+    glaze(d),
     p.marker && model.pointer !== null && [
-      v.circle(model.pointer[0], model.pointer[1], R_IN, { stroke: "rgba(255,255,255,0.5)", strokeWidth: 1.5, strokeDasharray: [5, 5] }),
-      v.circle(model.pointer[0], model.pointer[1], 4, { fill: "rgba(40,30,60,0.8)", stroke: "#fff", strokeWidth: 1.5 }),
+      d.circle(model.pointer[0], model.pointer[1], R_IN, { stroke: "rgba(255,255,255,0.5)", strokeWidth: 1.5, strokeDasharray: [5, 5] }),
+      d.circle(model.pointer[0], model.pointer[1], 4, { fill: "rgba(40,30,60,0.8)", stroke: "#fff", strokeWidth: 1.5 }),
     ],
   ];
 }

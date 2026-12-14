@@ -6,7 +6,7 @@ import { renderToString } from "react-dom/server";
 // export resolves for a consumer and that a server render never touches a
 // canvas. JSX is avoided here (plain `createElement`) so the test runs under
 // tsx regardless of the ambient jsx runtime config.
-import { SketchFigure } from "@ianb/dapple/react";
+import { DappleFigure } from "@ianb/dapple/react";
 import { asPlaygroundModule } from "../src/browser/sketch-types.js";
 import * as orbit from "../src/examples/orbit-tea.js";
 import * as brushes from "../src/examples/brushes-tea.js";
@@ -25,10 +25,10 @@ test("the test environment has no DOM (server-only render is a real test)", () =
   assert.equal("HTMLCanvasElement" in globalThis, false, "no canvas constructor in the test env");
 });
 
-test("renderToString(<SketchFigure/>) does not throw and does not render a canvas", () => {
+test("renderToString(<DappleFigure/>) does not throw and does not render a canvas", () => {
   let html = "";
   assert.doesNotThrow(() => {
-    html = renderToString(createElement(SketchFigure, { module: orbitModule }));
+    html = renderToString(createElement(DappleFigure, { module: orbitModule }));
   }, "server render must not touch window/document/canvas");
   assert.match(html, /dapple-placeholder/, "server render emits the placeholder div");
   assert.doesNotMatch(html, /<canvas/, "server render must not emit a canvas element");
@@ -37,7 +37,7 @@ test("renderToString(<SketchFigure/>) does not throw and does not render a canva
 test("renderToString is safe with controls, recorder, and controlled params enabled", () => {
   assert.doesNotThrow(() => {
     renderToString(
-      createElement(SketchFigure, {
+      createElement(DappleFigure, {
         module: brushesModule,
         showControls: true,
         showRecorder: true,
@@ -76,5 +76,5 @@ test("controlModels resolves the declaration into typed control descriptors", ()
   assert.equal(byName.get("speed-scale")?.kind, "number", "a number param yields a number control");
   assert.equal(byName.get("show-orbits")?.kind, "boolean", "a boolean param yields a checkbox control");
   assert.equal(byName.get("focus")?.kind, "select", "a select param yields a select control");
-  assert.equal(byName.get("reset")?.kind, "trigger", "a trigger param yields a button control");
+  assert.equal(byName.get("reset")?.kind, "button", "a button param yields a button control");
 });

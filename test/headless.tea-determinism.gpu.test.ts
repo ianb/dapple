@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { toTeaModule } from "../src/headless/tea-load.js";
-import type { View } from "../src/core/tea.js";
+import type { DrawTools } from "../src/core/tea.js";
 import { parseTeaScript, runToday } from "../src/headless/events-file.js";
 import { teaRun } from "../src/headless/tea-runtime/runner.js";
 import * as orbitTea from "../src/examples/orbit-tea.js";
@@ -35,7 +35,7 @@ test("two TEA runs of the same sketch produce byte-identical output", async () =
 test("a run that calls u.handled() is still byte-identical across two runs", async () => {
   const module = {
     params: {},
-    canvas: undefined,
+    size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model: { n: number }, msg: { type: string; phase?: string }, u: { handled: (name: string) => void }) => {
@@ -78,13 +78,13 @@ test("param changes are logged and selection hit-tests land on moving planets", 
 
 test("a different seed changes the output", async () => {
   const module = toTeaModule({
-    canvas: { width: 60, height: 20 },
+    size: { width: 60, height: 20 },
     init: (u: { random: (min: number, max: number) => number }) => ({ x: u.random(5, 55) }),
     update: (model: { x: number }) => model,
-    draw: (v: View, model: { x: number }) => {
+    draw: (d: DrawTools, model: { x: number }) => {
       return [
-        v.background("#000000"),
-        v.circle(model.x, 10, 4, { fill: "#ffffff" }),
+        d.background("#000000"),
+        d.circle(model.x, 10, 4, { fill: "#ffffff" }),
       ];
     },
   });

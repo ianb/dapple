@@ -36,13 +36,13 @@ use them too.
     `project(a, [0, 0])` are `[0, 0]`; `reflect` normalizes `normal` itself
     and returns `a` for a zero one.
   - Point tests for collisions and snapping in `update`, the point first and
-    then the `View` call's arguments: `inRect(p, x, y, w, h)`,
+    then the `DrawTools` call's arguments: `inRect(p, x, y, w, h)`,
     `inCircle(p, x, y, r)`, `inEllipse(p, x, y, rx, ry)`,
     `inRoundRect(p, x, y, w, h, radius)` (one radius), `inPolygon(p, points, fillRule?)`,
     `inPath(p, data, fillRule?)` (an SVG path string or path commands, as in
-    `v.path`). Both take `"nonzero"` (default) or `"evenodd"`. Use
+    `d.path`). Both take `"nonzero"` (default) or `"evenodd"`. Use
     `onStroke(p, { points, strokeWidth, closed? })` (within `strokeWidth / 2`, round
-    ends). Rectangles are `Rect`, `{ x, y, w, h }`, as `v.bounds` returns:
+    ends). Rectangles are `Rect`, `{ x, y, w, h }`, as `d.bounds` returns:
     `rectUnion(a, b)`, and `rectOverlap(a, b)`, the overlap or `undefined`
     (touching rectangles give a zero-width one).
   - `segmentIntersection(a1, a2, b1, b2)`: where two segments cross, ends
@@ -72,25 +72,25 @@ use them too.
   (an arm raised when an errand starts), ease into it with
   `spring(t - changedAt)` from `/motion`.
 
-## Curves from traced points, and posed figures
+## Curves from traced points, and posed characters
 
-More in **`/geometry`**, for outlines traced from images and figures cut into pieces:
+More in **`/geometry`**, for outlines traced from images and characters cut into pieces:
 - `fitCurve(points, { closed?, tolerance?, reach?, cornerAngle? })`: dense
   points (a traced outline, sampled data) as few smooth curves, path
-  commands for `v.path` or a clip. It splits where the outline really turns
+  commands for `d.path` or a clip. It splits where the outline really turns
   (a turn above `cornerAngle` degrees, default about 51.57, judged `reach` pixels
   before and after, default 14) and keeps every point within `tolerance`
   pixels (default 2.5), so small bumps never become lines. Repeated points
   are dropped; fewer than two points give no commands.
-- `poseRig(rig, { angles?, offset? })`: a figure made of pieces on a parent
+- `poseRig(rig, { angles?, offset? })`: a character made of pieces on a parent
   tree (`{ id, parent, pivot }`, one piece with parent `null`) posed by
   angles in degrees, each relative to its parent and turning about its
   pivot; the root turns about its own pivot, then everything moves by
   `offset`. It returns the pieces in the rig's order, each with its matrix
-  for `v.group({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,
+  for `d.group({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,
   angles the shorter way round. `rigPoint(matrix, p)` is where point `p`
   of a piece (source pixels) lands posed: hang a prop on a hand, or root a
   `twoBone` limb at a hip. In a checkout, `cli partmap` cuts a
-  figure from a part map and measures its rig.
+  character from a part map and measures its rig.
 
 Example: [`creature`](../src/examples/creature-tea.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.

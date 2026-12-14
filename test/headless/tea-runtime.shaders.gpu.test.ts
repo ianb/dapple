@@ -4,7 +4,7 @@
 // in a batch, or in batches far apart, do not.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
@@ -13,10 +13,10 @@ const code = (k: number): string => `fn shade(px: Pixel) -> vec3f {\n  return px
 
 function sketch(shaders: (frame: number) => readonly string[]): ReturnType<typeof toTeaModule> {
   return toTeaModule({
-    canvas: { width: 30, height: 30 },
+    size: { width: 30, height: 30 },
     init: () => ({ frame: 0 }),
     update: (model: { frame: number }, msg: { type: string; frame?: number }) => (msg.type === "tick" ? { frame: msg.frame ?? 0 } : model),
-    draw: (v: View, model: { frame: number }): Drawing => shaders(model.frame).map((c, i) => v.group({ name: `g${i}`, effects: { shader: { code: c } } }, v.rect(i, i, 10, 10, { fill: "#888" }))),
+    draw: (d: DrawTools, model: { frame: number }): Drawing => shaders(model.frame).map((c, i) => d.group({ name: `g${i}`, effects: { shader: { code: c } } }, d.rect(i, i, 10, 10, { fill: "#888" }))),
   });
 }
 

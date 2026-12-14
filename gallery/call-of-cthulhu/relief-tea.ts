@@ -1,12 +1,12 @@
 // Wilcox's clay bas-relief. Raking light follows the pointer, so moving across
 // it brings out the carving. The figure's feelers only move while nobody is
 // looking at it: hover over the tablet and they stop.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
 
 export const params = {
   progress: { type: "number", min: 0, max: 1, default: 0, step: 0.001, panel: false },
 } as const satisfies ParamsDecl;
-export const canvas = { width: 520, height: 420 };
+export const size = { width: 520, height: 420 };
 
 type P = readonly [number, number];
 const TAU = Math.PI * 2;
@@ -31,7 +31,7 @@ export function update(model: Model, msg: Msg): Model {
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
@@ -39,23 +39,23 @@ export function update(model: Model, msg: Msg): Model {
 
 const CLAY = "#8d7058", LIGHT = "#d9bf9c", DARK = "#2e2117";
 // A raised piece: shadow on the side away from the light, a bright rim toward it.
-function raised(v: View, light: P, h: number, d: (style: { fill: string }) => Drawing, body = CLAY): Drawing {
+function raised(d: DrawTools, light: P, h: number, paint: (style: { fill: string }) => Drawing, body = CLAY): Drawing {
   return [
-    v.group({ translate: [-light[0] * h * 1.6, -light[1] * h * 1.6] }, v.group({ opacity: 0.75 }, d({ fill: DARK }))),
-    v.group({ translate: [light[0] * h * 0.7, light[1] * h * 0.7] }, v.group({ opacity: 0.85 }, d({ fill: LIGHT }))),
-    d({ fill: body }),
+    d.group({ translate: [-light[0] * h * 1.6, -light[1] * h * 1.6] }, d.group({ opacity: 0.75 }, paint({ fill: DARK }))),
+    d.group({ translate: [light[0] * h * 0.7, light[1] * h * 0.7] }, d.group({ opacity: 0.85 }, paint({ fill: LIGHT }))),
+    paint({ fill: body }),
   ];
 }
 // Incised: the reverse, a groove.
-function incised(v: View, light: P, d: (style: { stroke: string; strokeWidth: number; strokeLinecap: "round" }) => Drawing): Drawing {
+function incised(d: DrawTools, light: P, paint: (style: { stroke: string; strokeWidth: number; strokeLinecap: "round" }) => Drawing): Drawing {
   return [
-    v.group({ translate: [light[0] * 1.2, light[1] * 1.2] }, d({ stroke: DARK, strokeWidth: 3.2, strokeLinecap: "round" })),
-    v.group({ translate: [-light[0] * 1.4, -light[1] * 1.4] }, d({ stroke: LIGHT, strokeWidth: 1.6, strokeLinecap: "round" })),
+    d.group({ translate: [light[0] * 1.2, light[1] * 1.2] }, paint({ stroke: DARK, strokeWidth: 3.2, strokeLinecap: "round" })),
+    d.group({ translate: [-light[0] * 1.4, -light[1] * 1.4] }, paint({ stroke: LIGHT, strokeWidth: 1.6, strokeLinecap: "round" })),
   ];
 }
 const hash = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-export function draw(v: View, m: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, m: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const L = m.light, t = m.unseen;
   const slab: P[] = [[24, 30], [492, 18], [500, 396], [16, 404]];
   // cyclopean buildings behind the figure, at angles that do not agree
@@ -89,26 +89,26 @@ export function draw(v: View, m: DeepReadonly<Model>, p: ParamValues<typeof para
   }));
   const wet = p.progress;
   return [
-    v.background("rgba(0,0,0,0)"),
-    v.polygon(slab.map(([x, y]): P => [x + 8, y + 12]), { fill: "rgba(0,0,0,0.45)" }),
-    v.polygon(slab, { fill: CLAY }),
+    d.background("rgba(0,0,0,0)"),
+    d.polygon(slab.map(([x, y]): P => [x + 8, y + 12]), { fill: "rgba(0,0,0,0.45)" }),
+    d.polygon(slab, { fill: CLAY }),
     // clay tooth and fingerprints
-    Array.from({ length: 160 }, (_, i) => v.circle(30 + hash(i, 3) * 460, 30 + hash(i, 4) * 360, 1 + hash(i, 5) * 2.5, { fill: hash(i, 6) > 0.5 ? "rgba(255,230,200,0.12)" : "rgba(30,20,10,0.18)" })),
-    blocks.map((b) => raised(v, L, 1.2, (s) => v.polygon(b, s), "#836650")),
+    Array.from({ length: 160 }, (_, i) => d.circle(30 + hash(i, 3) * 460, 30 + hash(i, 4) * 360, 1 + hash(i, 5) * 2.5, { fill: hash(i, 6) > 0.5 ? "rgba(255,230,200,0.12)" : "rgba(30,20,10,0.18)" })),
+    blocks.map((b) => raised(d, L, 1.2, (s) => d.polygon(b, s), "#836650")),
     // wings
-    raised(v, L, 2, (s) => [v.polygon([[208, 214], [150, 168], [160, 190], [128, 176], [146, 204], [118, 206], [178, 246]], s), v.polygon([[312, 212], [372, 160], [362, 186], [394, 170], [374, 200], [404, 198], [346, 244]], s)]),
+    raised(d, L, 2, (s) => [d.polygon([[208, 214], [150, 168], [160, 190], [128, 176], [146, 204], [118, 206], [178, 246]], s), d.polygon([[312, 212], [372, 160], [362, 186], [394, 170], [374, 200], [404, 198], [346, 244]], s)]),
     // body: scaly, crouched
-    raised(v, L, 3, (s) => v.polygon([[220, 198], [300, 196], [318, 240], [338, 298], [292, 286], [262, 300], [226, 288], [184, 300], [204, 240]], s)),
+    raised(d, L, 3, (s) => d.polygon([[220, 198], [300, 196], [318, 240], [338, 298], [292, 286], [262, 300], [226, 288], [184, 300], [204, 240]], s)),
     // forearms ending in claws
-    raised(v, L, 2.4, (s) => [v.polygon([[210, 236], [176, 262], [168, 286], [182, 284], [190, 266], [216, 252]], s), v.polygon([[312, 234], [344, 258], [356, 284], [342, 282], [332, 262], [306, 250]], s)]),
-    incised(v, L, (st) => [v.line(168, 286, 160, 296, st), v.line(175, 286, 170, 298, st), v.line(356, 284, 364, 294, st), v.line(349, 284, 354, 297, st)]),
-    Array.from({ length: 18 }, (_, i) => incised(v, L, (st) => v.arc(214 + (i % 6) * 18, 222 + Math.floor(i / 6) * 22, 7, 11.459, 168.541, st))),
+    raised(d, L, 2.4, (s) => [d.polygon([[210, 236], [176, 262], [168, 286], [182, 284], [190, 266], [216, 252]], s), d.polygon([[312, 234], [344, 258], [356, 284], [342, 282], [332, 262], [306, 250]], s)]),
+    incised(d, L, (st) => [d.line(168, 286, 160, 296, st), d.line(175, 286, 170, 298, st), d.line(356, 284, 364, 294, st), d.line(349, 284, 354, 297, st)]),
+    Array.from({ length: 18 }, (_, i) => incised(d, L, (st) => d.arc(214 + (i % 6) * 18, 222 + Math.floor(i / 6) * 22, 7, 11.459, 168.541, st))),
     // head
-    raised(v, L, 3.5, (s) => v.polygon(head, s)),
-    incised(v, L, (st) => [v.line(236, 150, 248, 153, st), v.line(270, 153, 282, 149, st), v.curve([[226, 118], [256, 108], [290, 120]], false, st)]),
-    feelers.map((f) => raised(v, L, 1.6, (s) => v.curve(f, false, { stroke: s.fill, strokeWidth: 5, strokeLinecap: "round" }))),
-    glyphs.map((row) => row.map((g) => g.map((seg) => incised(v, L, (st) => v.line(seg[0]![0], seg[0]![1], seg[1]![0], seg[1]![1], st))))),
+    raised(d, L, 3.5, (s) => d.polygon(head, s)),
+    incised(d, L, (st) => [d.line(236, 150, 248, 153, st), d.line(270, 153, 282, 149, st), d.curve([[226, 118], [256, 108], [290, 120]], false, st)]),
+    feelers.map((f) => raised(d, L, 1.6, (s) => d.curve(f, false, { stroke: s.fill, strokeWidth: 5, strokeLinecap: "round" }))),
+    glyphs.map((row) => row.map((g) => g.map((seg) => incised(d, L, (st) => d.line(seg[0]![0], seg[0]![1], seg[1]![0], seg[1]![1], st))))),
     // it darkens as if wet, the further in you read
-    v.polygon(slab, { fill: `rgba(20,30,24,${(wet * 0.35).toFixed(3)})` }),
+    d.polygon(slab, { fill: `rgba(20,30,24,${(wet * 0.35).toFixed(3)})` }),
   ];
 }

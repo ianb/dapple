@@ -10,7 +10,7 @@ import { openTextMeasurer } from "../../src/device/open.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import type { SceneNode } from "../../src/scene/nodes.js";
 import { TeaUtil } from "../../src/headless/tea-util.js";
-import { canvas, draw, init, sound, update } from "../../src/examples/sound-tea.js";
+import { size, draw, init, sound, update } from "../../src/examples/sound-tea.js";
 import type { Model } from "../../src/examples/sound-tea.js";
 
 const util = new TeaUtil({
@@ -30,7 +30,7 @@ before(async () => {
 
 /** The fill of the bar named `name` in the model's drawing. */
 function fillOf(model: Model, name: string): string {
-  const { scene } = new SceneRecorder(canvas, { text: text ?? assert.fail("no text measurer") }).record((v) => draw(v, model));
+  const { scene } = new SceneRecorder(size, { text: text ?? assert.fail("no text measurer") }).record((d) => draw(d, model));
   const find = (nodes: readonly SceneNode[]): SceneNode | undefined => {
     for (const node of nodes) {
       if (node.kind === "shape" && node.name === name) return node;

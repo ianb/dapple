@@ -1,6 +1,6 @@
 // Drawing by hand: wobbly outlines, inked edges, washes inside shapes, and a few
 // small numeric helpers shared by the town, the folk and the live layer.
-import type { BrushPreset, Drawing, Style, Vec2, View } from "@ianb/dapple";
+import type { BrushPreset, Drawing, Style, Vec2, DrawTools } from "@ianb/dapple";
 
 export function hash(x: number, y: number, salt = 0): number {
   let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(salt | 0, 2147483587);
@@ -69,31 +69,31 @@ const WASH: BrushPreset = { preset: "wash", opacity: 0.4 };
 
 /** A filled shape drawn by hand: flat color, a few washes of lighter and darker
  * paint inside it, and an inked outline (unless `line` is 0). */
-export function blob(v: View, pts: readonly Vec2[], a: { fill: string; light?: string; dark?: string; seed: number; line?: number; amp?: number; lineColor?: string; curve?: boolean }): Drawing {
+export function blob(d: DrawTools, pts: readonly Vec2[], a: { fill: string; light?: string; dark?: string; seed: number; line?: number; amp?: number; lineColor?: string; curve?: boolean }): Drawing {
   const outline = a.amp === 0 ? [...pts] : wobble(pts, { seed: a.seed, amp: a.amp ?? 1.2 });
   const curve = a.curve ?? false;
-  const shape = curve ? v.curve(outline, true, { fill: a.fill }) : v.polygon(outline, { fill: a.fill });
+  const shape = curve ? d.curve(outline, true, { fill: a.fill }) : d.polygon(outline, { fill: a.fill });
   const xs = outline.map((p) => p[0]), ys = outline.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const clipShape = curve ? v.curvePath(outline, true) : outline;
-  const washes = (a.light !== undefined || a.dark !== undefined) && v.clip(clipShape, [0, 1, 2].map((i): Drawing => {
+  const clipShape = curve ? d.curvePath(outline, true) : outline;
+  const washes = (a.light !== undefined || a.dark !== undefined) && d.clip(clipShape, [0, 1, 2].map((i): Drawing => {
     const tone = i === 1 ? a.dark : a.light;
     if (tone === undefined) return null;
     const y = y0 + (y1 - y0) * (0.2 + hash(a.seed, i, 1) * 0.6);
-    return v.line(x0 - 4, y + (hash(a.seed, i, 2) - 0.5) * 8, x1 + 4, y + (hash(a.seed, i, 3) - 0.5) * 8, { stroke: tone, strokeWidth: Math.max(6, (y1 - y0) * 0.4), brush: WASH, gesture: { seed: a.seed + i, wobble: 3, faint: true } });
+    return d.line(x0 - 4, y + (hash(a.seed, i, 2) - 0.5) * 8, x1 + 4, y + (hash(a.seed, i, 3) - 0.5) * 8, { stroke: tone, strokeWidth: Math.max(6, (y1 - y0) * 0.4), brush: WASH, gesture: { seed: a.seed + i, wobble: 3, faint: true } });
   }));
   const line = a.line ?? 2;
   return [
     shape,
     washes,
-    line > 0 && (curve ? v.curve(outline, true, ink(a.seed, line, a.lineColor)) : v.polygon(outline, ink(a.seed, line, a.lineColor))),
+    line > 0 && (curve ? d.curve(outline, true, ink(a.seed, line, a.lineColor)) : d.polygon(outline, ink(a.seed, line, a.lineColor))),
   ];
 }
 
 /** A hand-drawn line through points. */
-export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; strokeWidth?: number; color?: string; amp?: number }): Drawing {
+export function stroke(d: DrawTools, pts: readonly Vec2[], a: { seed: number; strokeWidth?: number; color?: string; amp?: number }): Drawing {
   const line = a.amp === 0 ? [...pts] : wobble(pts, { seed: a.seed, amp: a.amp ?? 0.8, closed: false, step: 10 });
-  return v.curve(line, false, ink(a.seed, a.strokeWidth ?? 1.6, a.color));
+  return d.curve(line, false, ink(a.seed, a.strokeWidth ?? 1.6, a.color));
 }
 
 export function rectPts(x: number, y: number, w: number, h: number): Vec2[] {

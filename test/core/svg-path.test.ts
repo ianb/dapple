@@ -82,11 +82,11 @@ const recorder = (): SceneRecorder => new SceneRecorder({ width: 100, height: 10
 
 test("inPath, named shapes in regions and both kinds of clips agree on the hole and curved edge", () => {
   const data = "M10 50a40 40 0 0180 0 40 40 0 01-80 0z M40 40v20h20v-20z";
-  const layer = regions({ key: "test" }, [{ key: "ring", box, draw: (v) => v.path(data, { name: "ring", fill: "red" }) }]);
+  const layer = regions({ key: "test" }, [{ key: "ring", cullBox: box, draw: (d) => d.path(data, { name: "ring", fill: "red" }) }]);
   const scenes = [
-    recorder().record((v) => layer(v, { view: box, scale: 1 })).scene,
-    recorder().record((v) => v.clip(data, v.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
-    recorder().record((v) => v.group({ clip: data, isolate: true }, v.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
+    recorder().record((d) => layer(d, { view: box, scale: 1 })).scene,
+    recorder().record((d) => d.clip(data, d.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
+    recorder().record((d) => d.group({ clip: data, isolate: true }, d.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
   ];
   const checks: [Vec2, boolean][] = [[[50, 50], false], [[50, 11], true], [[89, 50], true], [[11, 11], false]];
   for (const [p, inside] of checks) {
@@ -100,7 +100,7 @@ test("a clip union can begin with a string, an empty shape, a polygon or command
   const polygon: Vec2[] = [[20, 0], [30, 0], [30, 10], [20, 10]];
   const last = read("M40 0h10v10H40Z");
   for (const clip of [[first, polygon, last], [[], polygon, last, first], [polygon, first, last], [last, polygon, first]]) {
-    const { scene } = recorder().record((v) => v.clip(clip, v.rect(0, 0, 100, 100, { fill: "red", name: "union" })));
+    const { scene } = recorder().record((d) => d.clip(clip, d.rect(0, 0, 100, 100, { fill: "red", name: "union" })));
     assert.deepEqual([5, 15, 25, 35, 45].map((x) => hitTest(scene, [x, 5]).target), ["union", undefined, "union", undefined, "union"]);
   }
 });
@@ -120,9 +120,9 @@ test("syntax errors name the call, zero-based position and expected argument", (
       assert.match(sketchFrames(e.stack)[0] ?? "", /svg-path\.test\.ts:\d+:\d+$/, e.stack);
       return true;
     };
-    assert.throws(() => recorder().record((v) => v.path(data, { fill: "red" })), check("path"), data);
-    assert.throws(() => recorder().record((v) => v.clip(data, [])), check("clip"), data);
-    assert.throws(() => recorder().record((v) => v.group({ clip: [data] }, [])), check("group clip"), data);
+    assert.throws(() => recorder().record((d) => d.path(data, { fill: "red" })), check("path"), data);
+    assert.throws(() => recorder().record((d) => d.clip(data, [])), check("clip"), data);
+    assert.throws(() => recorder().record((d) => d.group({ clip: [data] }, [])), check("group clip"), data);
     assert.throws(() => inPath([0, 0], data), check("inPath"), data);
   }
 });

@@ -2,11 +2,11 @@
 // a runs text keeps its joined content and its runs over line 0's glyphs, and
 // its line sits on the alphabetic baseline, so `["H"]` lands where `"H"` does
 // for every valign, boxed or not, and with fit. `keepInside` keeps the runs;
-// `v.bounds` and the hit walk read its box.
+// `d.bounds` and the hit walk read its box.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TextBox, TextOptions, TextRun } from "../../src/core/paint.js";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { hitTest } from "../../src/scene/hit/walk.js";
@@ -18,13 +18,13 @@ before(async () => {
   text = await openTextMeasurer();
 });
 
-function scene(draw: (v: View) => Drawing): Scene {
+function scene(draw: (d: DrawTools) => Drawing): Scene {
   if (text === undefined) throw new Error("no text measurer");
   return new SceneRecorder({ width: 300, height: 200 }, { text }).record(draw).scene;
 }
 
 function textAt(content: string | readonly TextRun[], at: { box: TextBox; options: TextOptions }): TextNode {
-  const n = scene((v) => v.text(content, at.box, at.options)).children[0];
+  const n = scene((d) => d.text(content, at.box, at.options)).children[0];
   assert.ok(n?.kind === "text");
   return n;
 }
@@ -50,7 +50,7 @@ test("runs: the node keeps the joined content and each run's glyphs, size and mo
   assert.deepEqual(n.runs, [{ from: 0, to: 1, fontSize: 20, fontWeight: 400, fontStyle: "normal", dy: 0 }, { from: 1, to: 2, fontSize: 14, fontWeight: 400, fontStyle: "normal", dy: 4.4 }, { from: 2, to: 3, fontSize: 20, fontWeight: 400, fontStyle: "normal", dy: 0 }]);
   assert.equal(textAt("H2O", { box: { x: 0, y: 0 }, options: {} }).runs, undefined, "plain text has no runs");
   const red = { text: "2", fill: "red" };
-  assert.throws(() => textAt(["H", red], { box: { x: 0, y: 0 }, options: {} }), /v\.text: unknown run key "fill"/);
+  assert.throws(() => textAt(["H", red], { box: { x: 0, y: 0 }, options: {} }), /d\.text: unknown run key "fill"/);
 });
 
 test("runs: a w box aligns the one line and does not wrap", () => {
@@ -65,7 +65,7 @@ test("runs: a w box aligns the one line and does not wrap", () => {
 
 test("runs: keepInside under an at keeps the run sizes and the box", () => {
   const formula = ["CH", { text: "3", sub: true }, "COOH"];
-  const [at] = scene((v) => v.group({ translate: [280, 10] }, v.text(formula, { x: 0, y: 0 }, { fontSize: 20, keepInside: true, name: "acid" }))).children;
+  const [at] = scene((d) => d.group({ translate: [280, 10] }, d.text(formula, { x: 0, y: 0 }, { fontSize: 20, keepInside: true, name: "acid" }))).children;
   assert.ok(at?.kind === "at" && at.children[0]?.kind === "text");
   const kept = at.children[0];
   assert.ok(kept.box.x + 280 < 300 - 3.9, `moved back inside: ${kept.box.x}`);
@@ -74,12 +74,12 @@ test("runs: keepInside under an at keeps the run sizes and the box", () => {
   assert.equal(kept.name, "acid");
 });
 
-test("runs: v.bounds is the text's box and baseline; a click on it names it", () => {
+test("runs: d.bounds is the text's box and baseline; a click on it names it", () => {
   let got: unknown;
-  const s = scene((v) => {
-    const t = v.text(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline", name: "water" });
-    const b = v.textBounds(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" });
-    got = [v.bounds(t), { x: b.x, y: b.y, w: b.w, h: b.h, baseline: 80 }];
+  const s = scene((d) => {
+    const t = d.text(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline", name: "water" });
+    const b = d.textBounds(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" });
+    got = [d.bounds(t), { x: b.x, y: b.y, w: b.w, h: b.h, baseline: 80 }];
     return t;
   });
   assert.ok(Array.isArray(got));

@@ -21,7 +21,7 @@ pnpm cli run src/examples/orbit-tea.ts \
 
 ## Contract details
 
-A sketch without `params` writes `Util` (no type argument) and leaves out `p`.
+A sketch without `params` writes `UpdateTools` (no type argument) and leaves out `p`.
 
 `cli run` type-checks the sketch and the files it imports, and checks its
 exports against this contract, before it runs: `update` and `draw` must take
@@ -34,7 +34,7 @@ two-parameter rule exempts examples, gallery sketches and GPU fixtures.
 Every param may also carry `label` (the words its control shows; default: the
 param's name) and `hint` (a short line shown with it).
 
-`Util` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
+`UpdateTools` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
 `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
 tuples as tuples, so `Vec2` points can live in a `Model`.
 
@@ -49,7 +49,7 @@ argumentless `new Date()`, during sketch calls. Explicit date arguments
 work. Module import runs before the guards. `draw` has no `u`, so keep the date in
 the model. In a browser it is the viewer's local date when the figure
 mounts, fixed for the figure's life: it does not change at midnight, and
-a restart keeps it. A host may pin it with `mountSketch`'s `today`.
+a restart keeps it. A host may pin it with `mountFigure`'s `today`.
 Headless, `cli run --date YYYY-MM-DD` sets it (default `2026-01-01`), so
 a transcript does not change from day to day; the transcript header names
 it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
@@ -62,7 +62,7 @@ For each headless frame N, the runtime does the following.
 
 1. dispatches scripted inputs for frame N **in file order** as messages
    (a `param` event updates the runtime's param store *and* becomes a `param`
-   msg; a `trigger` event becomes a `trigger` msg),
+   msg; a `button` event becomes a `button` msg),
 2. then dispatches `{ type: "tick", frame: N, t: N / fps }`,
 3. folding each through `update` in that order,
 4. then calls `draw` **once** with the resulting model.
@@ -108,7 +108,7 @@ typescript-eslint setup, and a sketch must be in a tsconfig project.
 [`src/examples/orbit-tea.ts`](../src/examples/orbit-tea.ts) +
 [`src/examples/orbit-tea-events.json`](../src/examples/orbit-tea-events.json): a sun with
 three orbiting planets. It declares every param type but `text` (`speed-scale` number,
-`show-orbits` boolean, `focus` select, `reset` trigger), keeps a mode union
+`show-orbits` boolean, `focus` select, `reset` button), keeps a mode union
 (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
 a click on a *moving* planet selects it by name with no position math in
 `update`; ArrowUp and ArrowDown change the selected planet's speed. The
@@ -119,11 +119,11 @@ the mode turns on, and a small component per planet:
 
 ```ts
 return [
-  v.background("#0b1020"),
-  p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
-  v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
-  model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
-  v.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
+  d.background("#0b1020"),
+  p["show-orbits"] && model.planets.map((pl) => d.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
+  d.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
+  model.planets.map((pl) => drawPlanet(d, { planet: pl, at: position(pl), selected: pl.name === selected })),
+  d.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
 ];
 ```
 
@@ -146,7 +146,7 @@ the runtime's store, model is the sketch's.
 ## Types to import
 
 - `@ianb/dapple` (types only, `import type`) exports the
-  contract types (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+  contract types (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`,
   `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
   `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
   `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`), sound

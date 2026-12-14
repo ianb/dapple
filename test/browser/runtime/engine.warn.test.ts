@@ -1,11 +1,11 @@
-// `u.warn` and `v.warn` in the browser runtime: one console line per key, however many times and from whichever of
-// `update` and `draw` (a surface logs `v.warn` with the key as `once`), and a redraw that is not shown loses none.
+// `u.warn` and `d.warn` in the browser runtime: one console line per key, however many times and from whichever of
+// `update` and `draw` (a surface logs `d.warn` with the key as `once`), and a redraw that is not shown loses none.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Runtime } from "../../../src/browser/runtime/engine.js";
 import type { DrawSurface, RuntimeLog, SurfaceLog } from "../../../src/browser/runtime/engine.js";
 import type { PlaygroundModule } from "../../../src/browser/sketch-types.js";
-import type { Msg, Util } from "../../../src/core/tea.js";
+import type { Msg, UpdateTools } from "../../../src/core/tea.js";
 import type { Scene } from "../../../src/scene/nodes.js";
 import { rafState } from "../../fake-dom.js";
 
@@ -22,10 +22,10 @@ function step(): void {
 test("a warning key reaches the log once, from update and from the surface's draw alike", () => {
   const lines: RuntimeLog[] = [];
   const mod: PlaygroundModule = {
-    canvas: { width: 10, height: 10 },
+    size: { width: 10, height: 10 },
     init: () => 0,
     // eslint-disable-next-line max-params -- TEA contract signature
-    update: (model: unknown, msg: Msg, u: Util) => {
+    update: (model: unknown, msg: Msg, u: UpdateTools) => {
       u.warn("x", "from update");
       u.warn("z", "update only");
       return msg.type === "tick" ? 1 : model;
@@ -49,7 +49,7 @@ test("a warning key reaches the log once, from update and from the surface's dra
   step();
   runtime.stop();
   const warned = lines.filter((l) => l.level === "warn").map((l) => l.message);
-  assert.ok(warned.some((m) => m.includes("update only (docs/draw-basics.md#other-view-members)")));
+  assert.ok(warned.some((m) => m.includes("update only (docs/draw-basics.md#other-drawtools-members)")));
   assert.equal(warned.filter((m) => m.includes(" x:")).length, 1, warned.join("\n"));
   assert.equal(warned.filter((m) => m.includes(" y:")).length, 1, warned.join("\n"));
 });

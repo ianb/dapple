@@ -1,7 +1,7 @@
 # Dapple
 
 A drawing library for AI agents: interactive figures, explainers, toys and
-maps, and pictures that look painted, with brushes, paper, light, motion and
+maps, and images that look painted, with brushes, paper, light, motion and
 sound, on WebGPU.
 
 Dapple was written by AI coding agents and is meant to be used by them. A
@@ -28,7 +28,7 @@ rarely show the same moment. Dapple makes that loop easy:
   inline as images, which the agent reads like any other file.
 - **Deterministic.** Sketches follow [the Elm Architecture](https://guide.elm-lang.org/architecture/):
   a model, an `update` that folds in each message, and a `draw` that turns
-  the model into a picture. Fixed time steps and seeded randomness let you
+  the model into an image. Fixed time steps and seeded randomness let you
   replay the same inputs. The examples checker compares two runs.
 - **Tools for the loop.** Scripted clicks, drags and keys, with the
   transcript saying what each one hit and did; contact sheets of chosen
@@ -48,12 +48,12 @@ embedded in an app.
 
 A sketch is three functions in the style of the Elm Architecture: `init`
 builds a model, `update` folds each message (a tick of time, a click, a key)
-into a new model, and `draw` returns the picture of the model.
+into a new model, and `draw` returns a drawing of the model.
 
 ```ts
-import type { Msg, RootDrawing, View } from "@ianb/dapple";
+import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 480, height: 240 };
+export const size = { width: 480, height: 240 };
 
 interface Model {
   t: number;
@@ -69,7 +69,7 @@ export function update(model: Model, msg: Msg): Model {
 
 const INKS = ["#1d2a44", "#b0563a", "#2f6b3a"];
 
-export function draw(v: View, model: Model): RootDrawing {
+export function draw(d: DrawTools, model: Model): RootDrawing {
   const waves = INKS.map((stroke, i) => {
     const y = 70 + i * 50;
     const points = [0, 1, 2, 3, 4].map((k): [number, number] => {
@@ -79,10 +79,10 @@ export function draw(v: View, model: Model): RootDrawing {
     // A seed keeps each stroke's bristles the same as its points move.
     const gesture = { seed: i + 1 };
     const brush = { brush: "bristle", gesture, strokeWidth: 16, stroke } as const;
-    return v.curve(points, false, brush);
+    return d.curve(points, false, brush);
   });
   const paper = { effects: { paper: 0.25 } };
-  return v.group({ ...paper, isolate: true }, [v.background("#f4efe2"), waves]);
+  return d.group({ ...paper, isolate: true }, [d.background("#f4efe2"), waves]);
 }
 ```
 
@@ -112,8 +112,8 @@ export function draw(v: View, model: Model): RootDrawing {
   plays one for each thing you find and gives each townsperson a voice.
   [docs/sound-voices.md](./docs/sound-voices.md)
 - **HTML over the canvas**: a canvas is a poor place for typing, selecting
-  and reading text. `v.control` places inputs at absolute canvas coordinates.
-  Buttons (`v.buttons`) and Markdown cards (`v.popup`) follow transformed
+  and reading text. `d.control` places inputs at absolute canvas coordinates.
+  Buttons (`d.buttons`) and Markdown cards (`d.popup`) follow transformed
   anchors. Their events come back to `update` as messages, like a click.
   [Pendulum lab](https://dappledraw.dev/gallery/pendulum-lab.html) takes
   its settings in typed fields; the [Powderhorn map](https://dappledraw.dev/gallery/powderhorn-picture-book.html)
@@ -187,8 +187,8 @@ shows how to link a local clone.
 ## Putting a sketch on a page
 
 The simplest page is the one `cli page` builds. Inside an app with its own
-build, a sketch mounts with `<SketchFigure module={sketch} />` from
-`@ianb/dapple/react`, or `mountSketch(element, { module })` from
+build, a sketch mounts with `<DappleFigure module={sketch} />` from
+`@ianb/dapple/react`, or `mountFigure(element, { module })` from
 `@ianb/dapple/browser` without React. Details:
 [USING.md](./USING.md#react-figure-react).
 
@@ -203,12 +203,12 @@ in [history/](./history/).
 
 **Head-to-head, it has not shown a clear advantage.** In November 2026,
 fresh agents built the same five small pieces (a worksheet, a Fourier
-drawing, a stacking game, a walking creature and a watercolor dusk scene)
+drawing, a stacking game, a walking creature and a watercolor dusk landscape)
 in Dapple and in D3, p5.js and PixiJS. Every build finished and ran at 60
 frames per second. Dapple cost more on every piece: 1.4 to 2.7 times the
 tokens, since the models already know the other libraries and Dapple's docs
 must be read each time. A blind judge from another model family ranked
-Dapple first on none of the pieces; viewed live, the painterly dusk scene
+Dapple first on none of the pieces; viewed live, the painterly dusk landscape
 was judged at least as good as PixiJS's and better than p5.js's. Reading
 the code, Dapple's helpers (input, clock, sound, gait, paint) made three of
 the five pieces the easiest to build well. The full write-up is

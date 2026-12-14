@@ -6,6 +6,6 @@
   { "frame": 70, "type": "param", "name": "speed-scale", "value": 2.5 },
   { "frame": 85, "type": "param", "name": "show-orbits", "value": false },
   { "frame": 100, "type": "mousedown", "target": "planet-Earth" },
-  { "frame": 110, "type": "trigger", "name": "reset" },
+  { "frame": 110, "type": "button", "name": "reset" },
   { "frame": 119, "type": "snapshot", "label": "after reset: params kept" }
 ]

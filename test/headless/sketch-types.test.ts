@@ -17,11 +17,11 @@ import type { SketchTypeError } from "../../src/headless/sketch-types.js";
 const dir = mkdtempSync(join(tmpdir(), "dapple-sketch-types-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = 'import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";\n';
+const HEAD = 'import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";\n';
 const PARAMS = 'export const params = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const satisfies ParamsDecl;\n';
 const INIT_UPDATE = [
-  "export function init(_u: Util<typeof params>): { n: number } { return { n: 0 }; }",
-  "export function update(model: DeepReadonly<{ n: number }>, _msg: Msg, _u: Util<typeof params>): { n: number } { return { n: model.n + 1 }; }",
+  "export function init(_u: UpdateTools<typeof params>): { n: number } { return { n: 0 }; }",
+  "export function update(model: DeepReadonly<{ n: number }>, _msg: Msg, _u: UpdateTools<typeof params>): { n: number } { return { n: model.n + 1 }; }",
   "",
 ].join("\n");
 
@@ -31,15 +31,15 @@ function sketch(name: string, body: { draw: string; imports?: string }): string 
   return path;
 }
 
-const clean = sketch("clean-tea.ts", { draw: "export function draw(v: View, model: DeepReadonly<{ n: number }>, p: ParamValues<typeof params>): RootDrawing {\n  return [v.background(\"#fff\"), model.n > 2 && v.circle(10, 10, p.speed, { fill: \"#000\" })];\n}" });
+const clean = sketch("clean-tea.ts", { draw: "export function draw(d: DrawTools, model: DeepReadonly<{ n: number }>, p: ParamValues<typeof params>): RootDrawing {\n  return [d.background(\"#fff\"), model.n > 2 && d.circle(10, 10, p.speed, { fill: \"#000\" })];\n}" });
 const cases = {
   // An unannotated draw: its inferred return type is checked at the boundary.
-  zero: sketch("zero-tea.ts", { draw: "export function draw(v: View, model: DeepReadonly<{ n: number }>) {\n  return model.n && v.rect(0, 0, 1, 1, { fill: \"#000\" });\n}" }),
-  nothing: sketch("nothing-tea.ts", { draw: "export function draw(v: View) {\n  v.background(\"#fff\");\n}" }),
+  zero: sketch("zero-tea.ts", { draw: "export function draw(d: DrawTools, model: DeepReadonly<{ n: number }>) {\n  return model.n && d.rect(0, 0, 1, 1, { fill: \"#000\" });\n}" }),
+  nothing: sketch("nothing-tea.ts", { draw: "export function draw(d: DrawTools) {\n  d.background(\"#fff\");\n}" }),
   // A model that init does not return. As a method comparison this passes (the parameter is compared both ways).
-  model: sketch("model-tea.ts", { draw: "export function draw(v: View, model: DeepReadonly<{ n: number; label: string }>): RootDrawing {\n  return v.text(model.label, { x: 0, y: 0 });\n}" }),
-  param: sketch("param-tea.ts", { draw: "export function draw(v: View, _model: unknown, p: { speed: number; size: number }): RootDrawing {\n  return v.circle(10, 10, p.speed, { fill: \"#000\" });\n}" }),
-  helper: sketch("helper-tea.ts", { draw: "export function draw(v: View): RootDrawing {\n  return v.circle(10, 10, radius(), { fill: \"#000\" });\n}", imports: 'import { radius } from "./helper.js";\n' }),
+  model: sketch("model-tea.ts", { draw: "export function draw(d: DrawTools, model: DeepReadonly<{ n: number; label: string }>): RootDrawing {\n  return d.text(model.label, { x: 0, y: 0 });\n}" }),
+  param: sketch("param-tea.ts", { draw: "export function draw(d: DrawTools, _model: unknown, p: { speed: number; size: number }): RootDrawing {\n  return d.circle(10, 10, p.speed, { fill: \"#000\" });\n}" }),
+  helper: sketch("helper-tea.ts", { draw: "export function draw(d: DrawTools): RootDrawing {\n  return d.circle(10, 10, radius(), { fill: \"#000\" });\n}", imports: 'import { radius } from "./helper.js";\n' }),
 };
 writeFileSync(join(dir, "helper.ts"), 'export function radius(): number {\n  const r: number = "4";\n  return r;\n}\n');
 
@@ -62,7 +62,7 @@ test("one check over several sketches: each case fails where it should, and the 
 
 test("a sketch without init names the missing export", async () => {
   const path = join(dir, "no-init-tea.ts");
-  writeFileSync(path, `${HEAD}export function draw(v: View): RootDrawing {\n  return v.background("#fff");\n}\n`);
+  writeFileSync(path, `${HEAD}export function draw(d: DrawTools): RootDrawing {\n  return d.background("#fff");\n}\n`);
   const errors = await checkSketchTypes([path]);
   assert.ok(errors.some((e) => e.file === path && e.message.startsWith('the export "init" does not fit') && e.message.includes("init")), JSON.stringify(errors));
 });
@@ -73,29 +73,29 @@ test("a sketch exporting only init, update and draw has no errors", async () => 
   assert.deepEqual(await checkSketchTypes([path]), []);
 });
 
-test("a removed View member gets what replaces it, as the recorder's RemovedCallError would say", async () => {
-  const path = sketch("cache-tea.ts", { draw: "export function draw(v: View): RootDrawing {\n  return v.cache(\"k\", 10, 10, () => null);\n}" });
+test("a removed DrawTools member gets what replaces it, as the recorder's RemovedCallError would say", async () => {
+  const path = sketch("cache-tea.ts", { draw: "export function draw(d: DrawTools): RootDrawing {\n  return d.cache(\"k\", 10, 10, () => null);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => [e.line, e.code, e.message]), [
-    [6, 2339, "Property 'cache' does not exist on type 'View'.\n  v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (dapple docs, draw-pictures)"],
+    [6, 2339, "Property 'cache' does not exist on type 'DrawTools'.\n  d.cache was removed: use d.picture({ key, width, height, deps }, body) and d.place(picture, x, y) (dapple docs, draw-pictures)"],
   ]);
 });
 
 test("a draw that returns a component's Drawing is told to wrap it in a list", async () => {
-  const path = sketch("component-tea.ts", { imports: 'import type { Drawing } from "@ianb/dapple";\n', draw: "function tree(v: View): Drawing {\n  return v.circle(5, 5, 4, { fill: \"#000\" });\n}\nexport function draw(v: View): RootDrawing {\n  return tree(v);\n}" });
+  const path = sketch("component-tea.ts", { imports: 'import type { Drawing } from "@ianb/dapple";\n', draw: "function tree(d: DrawTools): Drawing {\n  return d.circle(5, 5, 4, { fill: \"#000\" });\n}\nexport function draw(d: DrawTools): RootDrawing {\n  return tree(d);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.equal(errors.length, 1, JSON.stringify(errors));
-  assert.ok(errors[0]?.message.endsWith("\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(v, model)]"), errors[0]?.message);
+  assert.ok(errors[0]?.message.endsWith("\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(d, model)]"), errors[0]?.message);
 });
 
 test("a draw that returns nothing gets the statement-draw replacement, as the recorder's RemovedCallError would say", async () => {
   const errors = errorsIn(await checkSketchTypes([cases.nothing]), cases.nothing);
   assert.equal(errors.length, 1, JSON.stringify(errors));
-  assert.ok(errors[0]?.message.endsWith("\n  drawing calls as statements was removed: return the drawing from draw: return [v.rect(…), v.group(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
+  assert.ok(errors[0]?.message.endsWith("\n  drawing calls as statements was removed: return the drawing from draw: return [d.rect(…), d.group(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
 });
 
 test("dom adds the DOM library, for a box figure's factory; packageRoot names the package", async () => {
-  const path = sketch("figure-tea.ts", { draw: 'export function draw(v: View): RootDrawing {\n  return v.background("#fff");\n}\nexport const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;' });
+  const path = sketch("figure-tea.ts", { draw: 'export function draw(d: DrawTools): RootDrawing {\n  return d.background("#fff");\n}\nexport const reduced = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;' });
   assert.deepEqual((await checkSketchTypes([path])).map((e) => e.message), ["Cannot find name 'matchMedia'."]);
   // From a bundle this module's own URL is elsewhere, so the caller names the package directory.
   const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -105,7 +105,7 @@ test("dom adds the DOM library, for a box figure's factory; packageRoot names th
 test("paths adds module mappings, as a box maps @/ to its root", async () => {
   mkdirSync(join(dir, "box", "src", "lib"), { recursive: true });
   writeFileSync(join(dir, "box", "src", "lib", "radius.ts"), "export function radius(): number {\n  return 4;\n}\n");
-  const path = sketch("aliased-tea.ts", { draw: "export function draw(v: View): RootDrawing {\n  return v.circle(10, 10, radius(), { fill: \"#000\" });\n}", imports: 'import { radius } from "@/src/lib/radius.ts";\n' });
+  const path = sketch("aliased-tea.ts", { draw: "export function draw(d: DrawTools): RootDrawing {\n  return d.circle(10, 10, radius(), { fill: \"#000\" });\n}", imports: 'import { radius } from "@/src/lib/radius.ts";\n' });
   assert.deepEqual((await checkSketchTypes([path])).map((e) => e.code), [2307]);
   assert.deepEqual(await checkSketchTypes([path], { paths: { "@/*": [join(dir, "box", "*")] } }), []);
 });
@@ -186,29 +186,44 @@ test("examples check fails when it finds no examples", async () => {
   assert.deepEqual(result, { entries: [{ name: "(examples)", ok: false, detail: `no *-tea.ts files in ${examples}/` }], ok: false });
 });
 
-test("View hints cover group transforms, reusable artwork and positional shape arguments", async () => {
-  const path = sketch("group-tea.ts", { draw: `export function draw(v: View): RootDrawing {
+test("DrawTools hints cover group transforms, reusable artwork and positional shape arguments", async () => {
+  const path = sketch("group-tea.ts", { draw: `export function draw(d: DrawTools): RootDrawing {
     const box = { x: 0, y: 0, width: 10, height: 10 };
     const other = { rect: (x: number, y: number) => x + y };
     return [
-      v.at({ translate: [2, 3] }, []),
-      v.group({ transform: "rotate(30 80 60)" }, []),
-      v.symbol("badge", []), v.use("badge", 0, 0),
-      v.rect({ x: 0, y: 0, width: 10, height: 10 }),
-      v.circle(box, { fill: "red" }),
-      v.path({ d: "M0 0" }, {}),
-      v.rect(0), v.circle(other.rect(box), 0, 2, {})
+      d.at({ translate: [2, 3] }, []),
+      d.group({ transform: "rotate(30 80 60)" }, []),
+      d.symbol("badge", []), d.use("badge", 0, 0),
+      d.rect({ x: 0, y: 0, width: 10, height: 10 }),
+      d.circle(box, { fill: "red" }),
+      d.path({ d: "M0 0" }, {}),
+      d.rect(0), d.circle(other.rect(box), 0, 2, {})
     ];
   }` });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => e.message.split("\n")[1]?.trim()), [
-    "v.at was removed: use v.group({ translate: [x, y] }, children) with the same transform fields",
-    "use structured fields translate, rotate, scale, skew, matrix and pivot, for example v.group({ rotate: 30, pivot: [80, 60] }, children)",
-    "use v.picture({ key }, () => children) to record reusable artwork",
-    "use v.place(picture, x, y) to draw a recorded picture",
-    "use positional arguments: v.rect(x, y, w, h, style)",
-    "use positional arguments: v.circle(x, y, radius, style)",
-    "use positional arguments: v.path(commands, style)",
+    "d.at was removed: use d.group({ translate: [x, y] }, children) with the same transform fields",
+    "use structured fields translate, rotate, scale, skew, matrix and pivot, for example d.group({ rotate: 30, pivot: [80, 60] }, children)",
+    "use d.picture({ key }, () => children) to record reusable artwork",
+    "use d.place(picture, x, y) to draw a recorded picture",
+    "use positional arguments: d.rect(x, y, w, h, style)",
+    "use positional arguments: d.circle(x, y, radius, style)",
+    "use positional arguments: d.path(commands, style)",
     undefined, undefined,
   ]);
+});
+
+test("retired names get migration hints, including otherwise unchecked optional exports", async () => {
+  const path = sketch("names-tea.ts", {
+    imports: 'import type { View, Util } from "@ianb/dapple";\nimport { regions } from "@ianb/dapple/regions";\n',
+    draw: `export const canvas = { width: 40, height: 20 };
+export function activity() { return {}; }
+const controls = { reset: { type: "trigger" } } as const satisfies ParamsDecl;
+const map = regions({ key: "town" }, [{ key: "house", box: { x: 0, y: 0, w: 1, h: 1 }, draw: () => null }]);
+export function draw() { return null; }`,
+  });
+  const messages = (await checkSketchTypes([path])).map((e) => e.message).join("\n");
+  for (const name of ["DrawTools", "UpdateTools", "size", "summary", '"button"', "cullBox"]) {
+    assert.ok(messages.includes(`renamed to ${name}`), messages);
+  }
 });

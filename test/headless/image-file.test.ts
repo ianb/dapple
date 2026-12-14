@@ -23,13 +23,13 @@ function sketchDir(importLine: string): { dir: string; file: string } {
   writeFileSync(
     file,
     [
-      'import type { RootDrawing, View } from "@ianb/dapple";',
+      'import type { RootDrawing, DrawTools } from "@ianb/dapple";',
       importLine,
       "export const images = { dot };",
       "export const SIZE: number = dot.length;",
       "export function init(): object { return {}; }",
       "export function update(m: object): object { return m; }",
-      'export function draw(v: View): RootDrawing { return [v.place(v.image("dot"), 0, 0)]; }',
+      'export function draw(d: DrawTools): RootDrawing { return [d.place(d.image("dot"), 0, 0)]; }',
     ].join("\n"),
   );
   return { dir, file };

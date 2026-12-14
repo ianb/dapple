@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import type { Drawing, Msg, View } from "../../src/core/tea.js";
+import type { Drawing, Msg, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
@@ -17,15 +17,15 @@ interface Model {
 const ticks = { init: (): Model => ({ frame: 0 }), update: (model: Model, msg: Msg): Model => (msg.type === "tick" ? { frame: msg.frame } : model) };
 
 /** 24 sparks in a grid, each drawn by `spark`, from frame `from` on. */
-function sparks(spark: (v: View, at: { x: number; y: number; i: number }) => Drawing, from?: number): ReturnType<typeof toTeaModule> {
+function sparks(spark: (d: DrawTools, at: { x: number; y: number; i: number }) => Drawing, from?: number): ReturnType<typeof toTeaModule> {
   return toTeaModule({
-    canvas: { width: 480, height: 320 },
+    size: { width: 480, height: 320 },
     ...ticks,
-    draw: (v: View, model: Model) => [v.background("#101018"), model.frame < (from ?? 0) ? null : Array.from({ length: 24 }, (_, i) => spark(v, { x: 40 + (i % 6) * 80, y: 50 + Math.floor(i / 6) * 70, i }))],
+    draw: (d: DrawTools, model: Model) => [d.background("#101018"), model.frame < (from ?? 0) ? null : Array.from({ length: 24 }, (_, i) => spark(d, { x: 40 + (i % 6) * 80, y: 50 + Math.floor(i / 6) * 70, i }))],
   });
 }
 
-const glowing = sparks((v, at) => v.circle(at.x, at.y, 8, { fill: "#ffd84a", name: `spark-${at.i}`, effects: { glow: { blur: 12, color: "#ff9a2e", strength: 3 } } }));
+const glowing = sparks((d, at) => d.circle(at.x, at.y, 8, { fill: "#ffd84a", name: `spark-${at.i}`, effects: { glow: { blur: 12, color: "#ff9a2e", strength: 3 } } }));
 
 test("24 shapes with large glows warn, naming them and the fix", async () => {
   const dir = tmpDir();
@@ -39,17 +39,17 @@ test("24 shapes with large glows warn, naming them and the fix", async () => {
 });
 
 test("the same sparks with radial-gradient glows stay quiet", async () => {
-  const soft = sparks((v, at) => v.circle(at.x, at.y, 30, { name: `spark-${at.i}`, fill: v.radialGradient(at.x, at.y, 30, [[0, "#ffd84a"], [0.27, "#ffd84a"], [0.3, "rgba(255,154,46,0.6)"], [1, "rgba(255,154,46,0)"]]) }));
+  const soft = sparks((d, at) => d.circle(at.x, at.y, 30, { name: `spark-${at.i}`, fill: d.radialGradient(at.x, at.y, 30, [[0, "#ffd84a"], [0.27, "#ffd84a"], [0.3, "rgba(255,154,46,0.6)"], [1, "rgba(255,154,46,0)"]]) }));
   const result = await teaRun(teaRunOptions(soft, { outDir: tmpDir(), frames: 3, ratio: 2 }));
   assert.deepEqual(result.warnings, []);
 });
 
 test("brushed strokes prepared afresh every frame warn from the second frame", async () => {
   const boiling = toTeaModule({
-    canvas: { width: 400, height: 300 },
+    size: { width: 400, height: 300 },
     ...ticks,
     // Each stroke's points move every frame, so each frame prepares every stroke again.
-    draw: (v: View, model: Model) => Array.from({ length: 130 }, (_, i) => v.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.frame], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", strokeWidth: 2, name: `line-${i}` })),
+    draw: (d: DrawTools, model: Model) => Array.from({ length: 130 }, (_, i) => d.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.frame], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", strokeWidth: 2, name: `line-${i}` })),
   });
   const result = await teaRun(teaRunOptions(boiling, { outDir: tmpDir(), frames: 3, every: 1 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
@@ -58,11 +58,11 @@ test("brushed strokes prepared afresh every frame warn from the second frame", a
 
 test("one large picture turned every frame warns by the tile pixels it redraws", async () => {
   const turning = toTeaModule({
-    canvas: { width: 900, height: 700 },
+    size: { width: 900, height: 700 },
     ...ticks,
-    draw: (v: View, model: Model) => {
-      const big = v.picture({ key: "big", width: 800, height: 600 }, () => [v.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), v.circle(400, 300, 200, { fill: "#a03020" })]);
-      return v.group({ translate: [450, 350], rotate: (model.frame * 0.05) * (180 / Math.PI) }, v.place(big, -400, -300));
+    draw: (d: DrawTools, model: Model) => {
+      const big = d.picture({ key: "big", width: 800, height: 600 }, () => [d.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), d.circle(400, 300, 200, { fill: "#a03020" })]);
+      return d.group({ translate: [450, 350], rotate: (model.frame * 0.05) * (180 / Math.PI) }, d.place(big, -400, -300));
     },
   });
   const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2, tiles: true }));
@@ -78,9 +78,9 @@ test("a clip by a long self-crossing outline over the canvas warns by its edge t
     return [450 + r * Math.cos(a), 350 + r * 0.8 * Math.sin(a)];
   });
   const wiped = toTeaModule({
-    canvas: { width: 900, height: 700 },
+    size: { width: 900, height: 700 },
     ...ticks,
-    draw: (v: View, model: Model) => v.clip(outline, v.rect(0, 0, 900, 700, { fill: model.frame % 2 === 0 ? "#335" : "#353" })),
+    draw: (d: DrawTools, model: Model) => d.clip(outline, d.rect(0, 0, 900, 700, { fill: model.frame % 2 === 0 ? "#335" : "#353" })),
   });
   const result = await teaRun(teaRunOptions(wiped, { outDir: tmpDir(), frames: 2, ratio: 2 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
@@ -89,12 +89,12 @@ test("a clip by a long self-crossing outline over the canvas warns by its edge t
 
 test("a lit group of thirty large bevels under four lights warns by its lighting reads", async () => {
   const bevels = toTeaModule({
-    canvas: { width: 900, height: 700 },
+    size: { width: 900, height: 700 },
     ...ticks,
-    draw: (v: View) => v.group({ lighting: { ambient: "#202020", shadows: "soft" } }, [
-      v.rect(0, 0, 900, 700, { fill: "#556" }),
-      Array.from({ length: 30 }, (_, i) => v.rect(20 + (i % 6) * 145, 20 + Math.floor(i / 6) * 135, 130, 120, { fill: "#a86", material: { bevel: 24 } })),
-      [0, 1, 2, 3].map((k) => v.light({ kind: "point", at: [150 + k * 200, 350], height: 120, color: "#fff", energy: 1, reach: 600 })),
+    draw: (d: DrawTools) => d.group({ lighting: { ambient: "#202020", shadows: "soft" } }, [
+      d.rect(0, 0, 900, 700, { fill: "#556" }),
+      Array.from({ length: 30 }, (_, i) => d.rect(20 + (i % 6) * 145, 20 + Math.floor(i / 6) * 135, 130, 120, { fill: "#a86", material: { bevel: 24 } })),
+      [0, 1, 2, 3].map((k) => d.light({ kind: "point", at: [150 + k * 200, 350], height: 120, color: "#fff", energy: 1, reach: 600 })),
     ]),
   });
   const result = await teaRun(teaRunOptions(bevels, { outDir: tmpDir(), frames: 1, ratio: 2 }));
@@ -104,9 +104,9 @@ test("a lit group of thirty large bevels under four lights warns by its lighting
 
 test("a blur widened past the device-space ceiling by a scale-up is drawn cut to it, once", async () => {
   const wide = toTeaModule({
-    canvas: { width: 300, height: 200 },
+    size: { width: 300, height: 200 },
     ...ticks,
-    draw: (v: View) => v.group({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(10, 10, 20, 20, { fill: "#888" }))),
+    draw: (d: DrawTools) => d.group({ scale: 4 }, d.group({ effects: { blur: 100 }, name: "fog" }, d.rect(10, 10, 20, 20, { fill: "#888" }))),
   });
   const result = await teaRun(teaRunOptions(wide, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2 }));
   assert.deepEqual(result.errors, []);
@@ -118,15 +118,15 @@ test("a blur widened past the device-space ceiling by a scale-up is drawn cut to
 
 test("drawings named alike in different pictures stay apart in the warning", async () => {
   const rims = toTeaModule({
-    canvas: { width: 600, height: 400 },
+    size: { width: 600, height: 400 },
     ...ticks,
     // Pictures unturned in frame 0 and turned in frame 1 are drawn again in frame 1, through their canonical layers, so
     // their rims' effects are that frame's work.
-    draw: (v: View, model: Model) => {
-      const rim = (x: number, y: number): Drawing => v.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
-      const a = v.picture({ key: "A" }, () => rim(10, 10));
-      const b = v.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
-      return [v.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(a, 40, 40)), v.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(b, 200, 60))];
+    draw: (d: DrawTools, model: Model) => {
+      const rim = (x: number, y: number): Drawing => d.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
+      const a = d.picture({ key: "A" }, () => rim(10, 10));
+      const b = d.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
+      return [d.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, d.place(a, 40, 40)), d.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, d.place(b, 200, 60))];
     },
   });
   const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
@@ -138,9 +138,9 @@ test("drawings named alike in different pictures stay apart in the warning", asy
 
 test("a widened blur clipped out of sight draws nothing and says nothing", async () => {
   const hidden = toTeaModule({
-    canvas: { width: 300, height: 200 },
+    size: { width: 300, height: 200 },
     ...ticks,
-    draw: (v: View) => v.clip([[250, 150], [260, 150], [260, 160], [250, 160]], v.group({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(-200, -200, 5, 5, { fill: "#888" })))),
+    draw: (d: DrawTools) => d.clip([[250, 150], [260, 150], [260, 160], [250, 160]], d.group({ scale: 4 }, d.group({ effects: { blur: 100 }, name: "fog" }, d.rect(-200, -200, 5, 5, { fill: "#888" })))),
   });
   const result = await teaRun(teaRunOptions(hidden, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
   assert.deepEqual(result.warnings.filter((w) => w.includes("reach past")), []);
@@ -151,9 +151,9 @@ test("brush dabs are counted as the atlas lays them: erasers past a group's ink 
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
-    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.group({ isolate: true }, [
-      v.rect(10, 10, 10, 10, { fill: "#000" }),
-      Array.from({ length: 8 }, (_, i) => v.line(100, 40 + i * 30, 380, 40 + i * 30, { stroke: "#000", strokeWidth: 24, brush: "ink", erase: true })),
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((d) => d.group({ isolate: true }, [
+      d.rect(10, 10, 10, 10, { fill: "#000" }),
+      Array.from({ length: 8 }, (_, i) => d.line(100, 40 + i * 30, 380, 40 + i * 30, { stroke: "#000", strokeWidth: 24, brush: "ink", erase: true })),
     ])).scene;
     await renderer.render(scene, 1);
     assert.equal(renderer.stats.markPages, 0, "no mark is laid");
@@ -165,11 +165,11 @@ test("brush dabs are counted as the atlas lays them: erasers past a group's ink 
 
 test("one large picture placed fifty times over itself warns by the pixels composited", async () => {
   const stacked = toTeaModule({
-    canvas: { width: 800, height: 600 },
+    size: { width: 800, height: 600 },
     ...ticks,
-    draw: (v: View) => {
-      const card = v.picture({ key: "card", width: 760, height: 560 }, () => v.rect(0, 0, 760, 560, { fill: "rgba(200,180,120,0.05)" }));
-      return Array.from({ length: 50 }, (_, i) => v.place(card, 10 + (i % 5), 10 + (i % 7)));
+    draw: (d: DrawTools) => {
+      const card = d.picture({ key: "card", width: 760, height: 560 }, () => d.rect(0, 0, 760, 560, { fill: "rgba(200,180,120,0.05)" }));
+      return Array.from({ length: 50 }, (_, i) => d.place(card, 10 + (i % 5), 10 + (i % 7)));
     },
   });
   const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2, tiles: true }));
@@ -184,9 +184,9 @@ test("twelve large washed pictures share one frame's budget for fixed layers; th
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
-    const scene = new SceneRecorder({ width: 1280, height: 800 }).record((v) => Array.from({ length: 12 }, (_, i) => {
-      const pic = v.picture({ key: `wash-${i}` }, () => v.group({ effects: { wash: { bleed: 1 } } }, v.rect(0, 0, 1500, 1000, { fill: "#48c" })));
-      return v.place(pic, -i * 10, -i * 10);
+    const scene = new SceneRecorder({ width: 1280, height: 800 }).record((d) => Array.from({ length: 12 }, (_, i) => {
+      const pic = d.picture({ key: `wash-${i}` }, () => d.group({ effects: { wash: { bleed: 1 } } }, d.rect(0, 0, 1500, 1000, { fill: "#48c" })));
+      return d.place(pic, -i * 10, -i * 10);
     })).scene;
     await renderer.render(scene, 1);
     // A 1280×800 canvas gets 16 backing stores (62.5 MB); each fixed layer is about 6 MB kept and 31 MB of working
@@ -204,7 +204,7 @@ test("a washed picture wholly off the canvas draws nothing", async () => {
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
-    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.place(v.picture({ key: "far" }, () => v.group({ effects: { wash: {} } }, v.rect(0, 0, 3000, 1800, { fill: "#48c" }))), 5000, 0)).scene;
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((d) => d.place(d.picture({ key: "far" }, () => d.group({ effects: { wash: {} } }, d.rect(0, 0, 3000, 1800, { fill: "#48c" }))), 5000, 0)).scene;
     await renderer.render(scene, 1);
     assert.equal(renderer.stats.tilesDrawn, 0);
     assert.equal(renderer.held.tiles, 0);
@@ -215,7 +215,7 @@ test("a washed picture wholly off the canvas draws nothing", async () => {
 
 test("with --timing a warning between captures is written without capturing that frame", async () => {
   const dir = tmpDir();
-  const late = sparks((v, at) => v.circle(at.x, at.y, 8, { fill: "#ffd84a", effects: { glow: { blur: 12, color: "#ff9a2e" } } }), 3);
+  const late = sparks((d, at) => d.circle(at.x, at.y, 8, { fill: "#ffd84a", effects: { glow: { blur: 12, color: "#ff9a2e" } } }), 3);
   const result = await teaRun(teaRunOptions(late, { outDir: dir, frames: 6, every: 0, timing: true }));
   assert.equal(result.warnings.length, 1);
   assert.match(result.warnings[0] ?? "", /^slow frame 3: .*Inspected: every frame \(--timing\)\.$/u);

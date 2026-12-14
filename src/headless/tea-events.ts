@@ -4,7 +4,7 @@ import { pinchProblem, wheelProblem } from "./gestures-decl.js";
 import type { PointerDetails } from "../core/clicks.js";
 import type { HtmlMsg, MouseButton, ParamDecl, ParamsDecl, PointerType } from "../core/tea.js";
 
-/** One entry in a TEA events script: scripted input, a param edit, a trigger, or a snapshot. */
+/** One entry in a TEA events script: scripted input, a param edit, a button, or a snapshot. */
 export type TeaScriptEvent =
   | ({ frame: number; type: "mousedown" | "mouseup" | "mousemove"; x?: number; y?: number; target?: string; quiet?: true; cancelled?: true } & PointerDetails)
   | { frame: number; type: "wheel"; x?: number; y?: number; target?: string; dx: number; dy: number }
@@ -12,7 +12,7 @@ export type TeaScriptEvent =
   | { frame: number; type: "mouseleave" }
   | { frame: number; type: "keydown" | "keyup"; key?: string }
   | { frame: number; type: "param"; name: string; value: number | boolean | string }
-  | { frame: number; type: "trigger"; name: string }
+  | { frame: number; type: "button"; name: string }
   | { frame: number; type: "snapshot"; label?: string }
   | ({ frame: number } & HtmlMsg);
 
@@ -68,9 +68,9 @@ function lookupParam(params: { decl: ParamsDecl; name: string; where: string }):
 function validateParamValue(params: { param: ParamDecl; name: string; value: unknown; where: string }): number | boolean | string {
   const { param, name, value, where } = params;
   switch (param.type) {
-    case "trigger":
+    case "button":
       throw new EventScriptError({
-        detail: `${where}: "${name}" is a trigger — use { "type": "trigger", "name": "${name}" }, not a param value`,
+        detail: `${where}: "${name}" is a button — use { "type": "button", "name": "${name}" }, not a param value`,
       });
     case "number":
       if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -105,14 +105,14 @@ function parseParamEvent(params: { record: Record<string, unknown>; frame: numbe
   return { frame, type: "param", name, value };
 }
 
-function parseTriggerEvent(params: { record: Record<string, unknown>; frame: number; decl: ParamsDecl; where: string }): TeaScriptEvent {
+function parseButtonEvent(params: { record: Record<string, unknown>; frame: number; decl: ParamsDecl; where: string }): TeaScriptEvent {
   const { record, frame, decl, where } = params;
   const name = readName(record, where);
   const param = lookupParam({ decl, name, where });
-  if (param.type !== "trigger") {
-    throw new EventScriptError({ detail: `${where}: param "${name}" is a ${param.type}, not a trigger` });
+  if (param.type !== "button") {
+    throw new EventScriptError({ detail: `${where}: param "${name}" is a ${param.type}, not a button` });
   }
-  return { frame, type: "trigger", name };
+  return { frame, type: "button", name };
 }
 
 type MouseType = "mousedown" | "mouseup" | "mousemove";
@@ -228,7 +228,7 @@ function parseHtmlEvent(params: { record: Record<string, unknown>; frame: number
   if (event === undefined) throw new EventScriptError({ detail: `${where}: an html line's "event" must be ${HTML_EVENTS.map((e) => `"${e}"`).join(", ")}` });
   const key = record["key"];
   if (typeof key !== "string" || key.length === 0) throw new EventScriptError({ detail: `${where}: an html line needs "key", the popup or button it acts on` });
-  const allowed = ["frame", "type", "event", "key", ...(event === "link" ? ["msg"] : []), "handled", "changed", "activity"];
+  const allowed = ["frame", "type", "event", "key", ...(event === "link" ? ["msg"] : []), "handled", "changed", "summary"];
   const extra = Object.keys(record).filter((k) => !allowed.includes(k));
   if (extra.length > 0) throw new EventScriptError({ detail: `${where}: an html ${event} line takes "frame", "type", "event", "key"${event === "link" ? ', "msg"' : ""}; got ${extra.map((k) => `"${k}"`).join(", ")}` });
   if (event !== "link") return { frame, type: "html", event, key };
@@ -305,11 +305,10 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (raw["type"] === "today") return [];
   const frame = readFrame(raw, where);
   const type = raw["type"];
-  if (typeof type !== "string") {
-    throw new EventScriptError({ detail: `${where}: "type" must be a string` });
-  }
+  if (typeof type !== "string") throw new EventScriptError({ detail: `${where}: "type" must be a string` });
   if (type === "param") return parseParamEvent({ record: raw, frame, decl, where });
-  if (type === "trigger") return parseTriggerEvent({ record: raw, frame, decl, where });
+  if (type === "trigger") throw new EventScriptError({ detail: `${where}: type "trigger" was renamed to "button"` });
+  if (type === "button") return parseButtonEvent({ record: raw, frame, decl, where });
   if (type === "snapshot") return parseSnapshotEvent({ record: raw, frame, where });
   if (type === "mouseleave") return parseLeaveEvent({ record: raw, frame, where });
   if (type === "mousepath") return parsePathEvent({ record: raw, frame, where });
@@ -318,7 +317,7 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (type === "wheel" || type === "pinch") return parseGestureEvent({ record: raw, frame, type, where });
   if (type === "html") return parseHtmlEvent({ record: raw, frame, where });
   throw new EventScriptError({
-    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|trigger|snapshot|today`,
+    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|button|snapshot|today`,
   });
 }
 

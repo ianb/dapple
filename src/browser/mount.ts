@@ -1,15 +1,15 @@
 // The imperative browser figure API — the `@ianb/dapple/browser`
-// subpath. `mountSketch(mount, opts)` builds a complete figure (canvas +
+// subpath. `mountFigure(mount, opts)` builds a complete figure (canvas +
 // optional transport toolbar + optional declaration-generated param panel)
 // inside a host element and returns its teardown, which also carries the
-// host's `setParam`/`trigger` (`MountedSketch`); `attachSketch(canvas, opts)`
+// host's `setParam`/`press` (`MountHandle`); `attachFigure(canvas, opts)`
 // is the shared lower layer (runtime, scene surface, input wiring, sleep and
-// teardown on a given canvas) that both `mountSketch` and the React
-// `<SketchFigure>` delegate to — one implementation of the lifecycle.
+// teardown on a given canvas) that both `mountFigure` and the React
+// `<DappleFigure>` delegate to — one implementation of the lifecycle.
 //
 // Figures draw with WebGPU. The GPU code (`scene/figure.ts`, the renderer) is
 // loaded on the first attach, and the device opens asynchronously: the figure
-// draws when both are ready (`AttachedSketch.ready`). Without WebGPU a figure
+// draws when both are ready (`FigureAttachment.ready`). Without WebGPU a figure
 // reports `NoWebGpuError`, without an adapter `NoGpuAdapterError`, through
 // `onError`, once.
 //
@@ -27,6 +27,7 @@ import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start
 import type { PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
+import { checkExportNames } from "../headless/tea-load.js";
 import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
@@ -47,20 +48,20 @@ export { coerceModule } from "./coerce-module.js";
 // definition lives in param-validate.ts, shared with Runtime.setParam).
 export { sanitizeInitialParams } from "./param-validate.js";
 
-/** Default drawing surface when a sketch declares no `canvas`. */
-export const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
+/** Default logical size when a sketch declares no `size`. */
+export const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 
 const DEFAULT_SEED = 42;
 
-/** Options for {@link attachSketch} — the runtime-on-a-canvas layer. */
-export interface AttachSketchOptions {
+/** Options for {@link attachFigure} on an existing canvas. */
+export interface AttachFigureOptions {
   module: PlaygroundModule;
   seed: number;
   /** Start paused (renders frame 0 and waits). */
   paused: boolean;
   /**
    * Partial override of declared param defaults. Validated here (the single
-   * enforcement point both `mountSketch` and `<SketchFigure>` share): an unknown
+   * enforcement point both `mountFigure` and `<DappleFigure>` share): an unknown
    * name or type-mismatched/non-finite value warns and falls back to the
    * default; an out-of-range number is clamped.
    */
@@ -78,9 +79,9 @@ export interface AttachSketchOptions {
    * are freed. Default: `console.error`.
    */
   onError?: (error: unknown) => void;
-  /** After each draw: where `v.control` placed param inputs this frame. */
+  /** After each draw: where `d.control` placed param inputs this frame. */
   onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
-  /** The log (`v.log`, warnings, replay verdicts), frame-tagged. Default: the console. */
+  /** The log (`d.log`, warnings, replay verdicts), frame-tagged. Default: the console. */
   onLog?: (entry: RuntimeLog) => void;
   /** The device was lost (`message`; the figure redraws when it next comes into view), or `undefined` once it draws again. Default: `console.warn`. */
   onNotice?: (message: string | undefined) => void;
@@ -102,7 +103,7 @@ export interface AttachSketchOptions {
   engage?: "press" | "page";
 }
 
-export interface AttachedSketch {
+export interface FigureAttachment {
   /** The runtime, once `ready` resolved; undefined before. */
   readonly runtime: Runtime | undefined;
   /** Resolves with the runtime once the device opened and frame 0 is on screen. Never settles if the figure fails first (see `onError`) or is torn down first. */
@@ -113,14 +114,15 @@ export interface AttachedSketch {
 
 /**
  * Start a figure on an existing canvas element: open the GPU device, then
- * build the runtime and the scene surface and wire pointer/key input into it.
+ * build the runtime and the drawing surface and wire pointer/key input into it.
  * The caller owns the element and its CSS size; the figure sets its
  * width/height attributes (the backing store) from the width it is shown at,
  * and again whenever that changes.
  */
-export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOptions): AttachedSketch {
+export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOptions): FigureAttachment {
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
-  // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
+  // Validated here too: the playground and the React figure reach attachFigure without coerceModule.
+  checkExportNames(opts.module);
   const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
   // The date the figure opens on, read now: the device can take a while, past midnight.
   const today = opts.today ?? localToday();
@@ -153,7 +155,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // a teardown meanwhile starts no further decode and closes the one in flight unread.
     const images = await preloadImages(opts.module.images, { decode: decodeInBrowser, stopped: torn });
     if (images === undefined || torn()) return;
-    const size = opts.module.canvas ?? DEFAULT_CANVAS;
+    const size = opts.module.size ?? DEFAULT_SIZE;
     // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;
     setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
@@ -229,11 +231,11 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   };
 }
 
-/** Options for {@link mountSketch}. */
-export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer" | "costWarnings" | "collectPictureCosts" | "inspect" | "gpu"> {
+/** Options for {@link mountFigure}. */
+export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer" | "costWarnings" | "collectPictureCosts" | "inspect" | "gpu"> {
   /**
    * The TEA sketch module: an object with `init`/`update`/`draw` (+ optional
-   * `params`, `canvas`). Untrusted — validated against the TEA contract; an
+   * `params`, `size`). Untrusted — validated against the TEA contract; an
    * invalid value throws a typed error (CliError from the shared validator,
    * SketchMountError for a non-object).
    */
@@ -248,7 +250,7 @@ export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"
   panel?: boolean;
   /** Show the play/pause + restart toolbar. Default false — embeds are frameless. */
   transport?: boolean;
-  /** How a figure with `keys` engages (`AttachSketchOptions.engage`). Default `"press"`; a page that is the figure passes `"page"`. */
+  /** How a figure with `keys` engages (`AttachFigureOptions.engage`). Default `"press"`; a page that is the figure passes `"page"`. */
   engage?: "press" | "page";
   /**
    * Partial override of declared param defaults. Validated against the
@@ -260,16 +262,16 @@ export interface MountSketchOptions extends Pick<AttachSketchOptions, "renderer"
   onParamsChange?: (values: ParamOverrides) => void;
   /** Streams each recorded input entry (the events-file line). */
   onEvent?: (entry: EmittedEvent) => void;
-  /** Called once if the figure fails (see `AttachSketchOptions.onError`). Default: `console.error`. */
+  /** Called once if the figure fails (see `AttachFigureOptions.onError`). Default: `console.error`. */
   onError?: (error: unknown) => void;
 }
 
 /**
- * What {@link mountSketch} returns: the teardown, callable as before, with the
- * host's controls on it. The page pushes values in with `setParam`/`trigger`
+ * What {@link mountFigure} returns: the teardown, callable as before, with the
+ * host's controls on it. The page pushes values in with `setParam`/`press`
  * and hears them out through `onParamsChange`.
  */
-export interface MountedSketch {
+export interface MountHandle {
   /** Same as `dispose()`. */
   (): void;
   /**
@@ -280,22 +282,22 @@ export interface MountedSketch {
    * before the figure runs waits and applies when it starts.
    */
   setParam: (name: string, value: number | boolean | string) => void;
-  /** Fire a declared trigger param from the host page (a user gesture, like the panel's button). An undeclared name warns and is ignored. */
-  trigger: (name: string) => void;
+  /** Press a declared button from the host page (a user gesture, like the panel's button). An undeclared name warns and is ignored. */
+  press: (name: string) => void;
   /** Stop the loop, free the GPU resources, detach listeners and remove everything the figure added. Idempotent; later calls do nothing. */
   dispose: () => void;
 }
 
 /**
- * Mount a complete figure into a host element; returns a {@link MountedSketch}:
- * a teardown function that also carries `setParam`, `trigger` and `dispose`.
+ * Mount a complete figure into a host element; returns a {@link MountHandle}:
+ * a teardown function that also carries `setParam`, `press` and `dispose`.
  * A bad module throws; failures after that go to `onError` once. The panel and
  * transport appear once the figure runs.
  */
-export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): MountedSketch {
+export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): MountHandle {
   const module = coerceModule(opts.module);
   const decl = module.params ?? {};
-  const size = module.canvas ?? DEFAULT_CANVAS;
+  const size = module.size ?? DEFAULT_SIZE;
   const shell = buildShell(size);
   // Over-canvas inputs. The first draw runs before `ready`, so the latest placements are kept and synced after.
   let placed: ReadonlyMap<string, ControlBox> = new Map();
@@ -312,15 +314,15 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     attached.runtime?.enableSound();
     attached.runtime?.setParam(name, value);
   };
-  const onTrigger = (name: string): void => {
+  const onPress = (name: string): void => {
     attached.runtime?.enableSound();
-    attached.runtime?.trigger(name);
+    attached.runtime?.press(name);
   };
   const overlay = new ControlOverlay({
     stage: shell.stage,
     size,
     decl,
-    handlers: { onParam, onTrigger },
+    handlers: { onParam, onPress },
     onShownChange: (names) => {
       excluded = names;
       renderPanel();
@@ -328,7 +330,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
   });
   const notice = buildNotice(shell.stage, () => void figure?.setOnScreen(true));
   mount.append(shell.container);
-  const attached = attachSketch(shell.canvas, {
+  const attached = attachFigure(shell.canvas, {
     module,
     seed: opts.seed ?? DEFAULT_SEED,
     paused: !(opts.autoplay ?? true),
@@ -373,7 +375,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
       if (torn) return;
       const showPanel = opts.panel ?? Object.keys(decl).length > 0;
       // No panel shown: nothing to rebuild when a param changes.
-      renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "dapple-", exclude: excluded })) : (): void => {};
+      renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onPress, classPrefix: "dapple-", exclude: excluded })) : (): void => {};
       // A restart resets the params: the host hears the reset values, as it hears any change.
       const restarted = (): void => {
         // The restart dropped any host write still waiting for a frame.
@@ -425,14 +427,14 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     if (param !== undefined && checkParam(param, value).ok) hostPending.add(name);
     whenRunning(() => attached.runtime?.setParam(name, value));
   };
-  const trigger = (name: string): void => {
+  const press = (name: string): void => {
     if (torn) return;
     unlock();
-    if (!Object.hasOwn(decl, name) || decl[name]?.type !== "trigger") {
-      console.warn(`dapple: ignoring trigger "${name}" — the sketch declares no such trigger param (docs/embed-html.md#controls-from-the-page)`);
+    if (!Object.hasOwn(decl, name) || decl[name]?.type !== "button") {
+      console.warn(`dapple: ignoring button "${name}" — the sketch declares no such button param (docs/embed-html.md#controls-from-the-page)`);
       return;
     }
-    whenRunning(() => attached.runtime?.trigger(name));
+    whenRunning(() => attached.runtime?.press(name));
   };
-  return Object.assign(() => dispose(), { setParam, trigger, dispose });
+  return Object.assign(() => dispose(), { setParam, press, dispose });
 }

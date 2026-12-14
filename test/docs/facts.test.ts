@@ -114,14 +114,14 @@ test("threshold topic: each index line points at its own topic file", (t) => {
   }
 });
 
-test("v.<name> and u.<name> on index lines are View and Util members", (t) => {
+test("d.<name> and u.<name> on index lines are DrawTools and UpdateTools members", (t) => {
   if (declared === "core") return t.skip("threshold core has no index");
   const tea = read("src/core/tea.ts");
-  const members = { v: new Set(memberNames(interfaceBody(tea, "View"))), u: new Set(memberNames(interfaceBody(tea, "Util"))) };
+  const members = { d: new Set(memberNames(interfaceBody(tea, "DrawTools"))), u: new Set(memberNames(interfaceBody(tea, "UpdateTools"))) };
   for (const [name, line] of indexLines()) {
-    for (const [, side = "", member = ""] of line.matchAll(/\b([vu])\.(\w+)/gu)) {
-      const known = side === "v" ? members.v : members.u;
-      assert.ok(known.has(member), `index line ${name}: ${side}.${member} is not a member of ${side === "v" ? "View" : "Util"}`);
+    for (const [, side = "", member = ""] of line.matchAll(/\b([du])\.(\w+)/gu)) {
+      const known = side === "d" ? members.d : members.u;
+      assert.ok(known.has(member), `index line ${name}: ${side}.${member} is not a member of ${side === "d" ? "DrawTools" : "UpdateTools"}`);
     }
   }
 });
@@ -201,7 +201,7 @@ test("the sketch index routes common tasks", (t) => {
   })) {
     for (const word of words) assert.ok(indexLines().get(name)?.includes(word), `${name} needs ${word}`);
   }
-  assert.match(start, /React and SketchFigure[^\n]*\n?\[USING.md\]/u);
+  assert.match(start, /React and DappleFigure[^\n]*\n?\[USING.md\]/u);
 });
 
 test("USING's examples table covers the browser registry", () => {

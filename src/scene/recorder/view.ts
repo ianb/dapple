@@ -1,6 +1,6 @@
-// The recorder: a draft 2.11 `View` whose drawing calls return nodes, and
-// whose scopes take their children as values; `draw` returns the frame's
-// drawing. Arguments are captured by value at the call, and a scope copies its
+// The recorder: a draft 2.11 `DrawTools` whose drawing calls return nodes, and
+// whose containers take their children as values; `draw` returns the frame's
+// drawing. Arguments are captured by value at the call, and a container copies its
 // children into a list it owns. Each node is stamped with its frame; a node
 // from an earlier frame is refused. Checks that need a node's ancestors (its
 // transform, paper, lit groups) run in the resolve walk (resolve.ts) once
@@ -17,7 +17,7 @@ import type { Bounds, ClipOptions, ClipShape, ImageBox, Drawing, DrawingNode, Fl
 import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
-import type { GroupOptions, Light, Paper, Picture, PictureOptions, PlaceOptions, Style, View } from "../../core/tea.js";
+import type { GroupOptions, Light, Paper, Picture, PictureOptions, PlaceOptions, Style, DrawTools } from "../../core/tea.js";
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
@@ -51,7 +51,7 @@ import { checkHitPad, checkKeys, checkName } from "./options.js";
 /** Deep equality of recorded nodes, picture versions by identity: what the same-drawing watch compares frames with. */
 export { sameData } from "./pictures.js";
 
-export class SceneRecorder extends PureHelpers implements View {
+export class SceneRecorder extends PureHelpers implements DrawTools {
   readonly auditRegion?: RegionAudit;
   readonly regionLayer = regionLayers(() => this.#scope("regions"));
   readonly #canvas: { width: number; height: number };
@@ -68,7 +68,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly #resolver: Resolver;
   /** Each text node's facts for the walk: kept for `keepInside`, and in testing mode for its checks. */
   readonly #texts = new WeakMap<TextNode, TextFacts>();
-  /** The paper of each `v.paper` scope: an identity `at` node the walk replaces with its children. */
+  /** The paper of each `d.paper` container: an identity `at` node the walk replaces with its children. */
   readonly #papers = new WeakMap<SceneNode, PaperSettings>();
   /** HTML nodes (`popup`, `buttons`): their specs, and the frame's gathered list (html.ts). */
   readonly #html = new HtmlCollector();
@@ -76,7 +76,7 @@ export class SceneRecorder extends PureHelpers implements View {
   /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map for the recorder's life (`#frameSites`: a cached picture's nodes keep their sites), none in a re-record. */
   #sites: WeakMap<SceneNode, CallSite> | undefined;
   #frameSites: WeakMap<SceneNode, CallSite> | undefined;
-  /** Testing mode: the nodes made this frame and not yet put in a scope, a picture body or the root, with their call. */
+  /** Testing mode: the nodes made this frame and not yet put in a container, a picture body or the root, with their call. */
   #made: Map<SceneNode, string> | undefined;
   /** How many testing-mode re-records of kept pictures are running: their nodes are not counted as made, but may still take nodes that were. */
   #again = 0;
@@ -108,12 +108,12 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites, html: this.#html });
   }
 
-  /** The canvas size, or the picture's inside a sized picture's body (section 5); a self-sizing picture's body has none, and `sizeToRead` refuses it. */
+  /** The logical size, or the picture's inside a sized picture's body (section 5); a self-sizing picture's body has none, and `sizeToRead` refuses it. */
   get width(): number {
-    return sizeToRead(this.#size, { call: "v.width", picture: this.#picture }).width;
+    return sizeToRead(this.#size, { call: "d.width", picture: this.#picture }).width;
   }
   get height(): number {
-    return sizeToRead(this.#size, { call: "v.height", picture: this.#picture }).height;
+    return sizeToRead(this.#size, { call: "d.height", picture: this.#picture }).height;
   }
 
   /** After a run (testing mode): drawings off the canvas, or unboxed text crossing its edge, on every frame. */
@@ -127,7 +127,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly holdPictures = (held: (v: PictureVersion | PixelsVersion) => boolean): void => this.#table.holdWhile(held);
 
   /** Run `draw`, resolve the drawing it returns, and return the frame. A `draw` that returns `undefined` is the retired statement form. */
-  record(draw: (v: View) => unknown): FrameRecord {
+  record(draw: (d: DrawTools) => unknown): FrameRecord {
     const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], pictures: [] };
     ({ size: this.#size, picture: this.#picture, out: this.#out } = { size: this.#canvas, picture: undefined, out });
     this.#sites = this.#frameSites = this.#audit === undefined ? undefined : (this.#frameSites ?? new WeakMap());
@@ -176,14 +176,14 @@ export class SceneRecorder extends PureHelpers implements View {
   /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a picture body. */
   #output(call: string): FrameOutputs {
     this.#notes.live(call);
-    if (this.#picture !== undefined) throw new SketchUsageError({ detail: `v.${call} inside the body of ${this.#picture}: a body runs only when its version records, so ${call} would come and go with the cache (draft section 8)` });
+    if (this.#picture !== undefined) throw new SketchUsageError({ detail: `d.${call} inside the body of ${this.#picture}: a body runs only when its version records, so ${call} would come and go with the cache (draft section 8)` });
     return this.#out;
   }
 
   // ── shapes ──
   background(paint: Paint): DrawingNode {
     this.#notes.live("background");
-    sizeToRead(this.#size, { call: "v.background (it fills the picture's box)", picture: this.#picture });
+    sizeToRead(this.#size, { call: "d.background (it fills the picture's box)", picture: this.#picture });
     return this.#stamp({ kind: "background", paint: copyPaint(paint, "background") ?? "transparent" }, "background");
   }
   readonly rect = (...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
@@ -204,7 +204,7 @@ export class SceneRecorder extends PureHelpers implements View {
 
   // ── text (section 7) ──
   #measurer(call: string): TextMeasurer {
-    if (this.#text === undefined) throw new UnsupportedCallError({ call: `v.${call}`, detail: "this recorder was made without the runtime's text measurer" });
+    if (this.#text === undefined) throw new UnsupportedCallError({ call: `d.${call}`, detail: "this recorder was made without the runtime's text measurer" });
     return this.#text;
   }
   /** `content` laid out where no transform moves it, kept inside the canvas or the picture's box (only keepInside reads that size). */
@@ -216,17 +216,17 @@ export class SceneRecorder extends PureHelpers implements View {
   /** Text laid out where no transform moves it; a `keepInside` node is laid out again by the walk under its transform. */
   text(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): DrawingNode {
     this.#notes.live("text");
-    const { node, bounds } = this.#layText(content, { box, options, call: "v.text" });
+    const { node, bounds } = this.#layText(content, { box, options, call: "d.text" });
     const made = this.#stamp(node, "text");
     const keepInside = options?.keepInside === true;
     if (keepInside || this.#audit !== undefined) this.#texts.set(made, { bounds, unboxed: box.w === undefined && !keepInside, overlay: options?.overlay === true, keep: keepInside ? { content: structuredClone(content), box: { ...box }, options: structuredClone({ ...options }) } : undefined });
     return made;
   }
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
-    return this.#layText(content, { box, options, call: "v.textBounds" }).bounds;
+    return this.#layText(content, { box, options, call: "d.textBounds" }).bounds;
   }
   textWidth(content: string | readonly TextRun[], options?: TextOptions): number {
-    checkContent(content, { call: "v.textWidth", options });
+    checkContent(content, { call: "d.textWidth", options });
     return this.#measurer("textWidth").width(content, options);
   }
   bounds(drawing: Drawing): Bounds | null {
@@ -234,7 +234,7 @@ export class SceneRecorder extends PureHelpers implements View {
     return layoutBox(this.#children.look("bounds", drawing));
   }
 
-  // ── scopes ──
+  // ── containers ──
   group(options: GroupOptions, children: unknown): DrawingNode {
     this.#notes.live("group");
     const kids = this.#children.list("group", children);
@@ -273,7 +273,7 @@ export class SceneRecorder extends PureHelpers implements View {
   /** R9 (draft 2.11): the paper for every brushed stroke and effect in `children`. */
   paper(...args: [Paper, unknown] | [Paper]): DrawingNode {
     this.#notes.live("paper");
-    if (args.length === 1) throw new RemovedCallError({ call: "v.paper(settings) as a statement", replacement: "v.paper(settings, children) sets the paper for the drawing it holds" });
+    if (args.length === 1) throw new RemovedCallError({ call: "d.paper(settings) as a statement", replacement: "d.paper(settings, children) sets the paper for the drawing it holds" });
     const [settings, children] = args;
     const kids = this.#children.list("paper", children);
     const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: kids }, "paper");
@@ -363,7 +363,7 @@ export class SceneRecorder extends PureHelpers implements View {
     return node;
   }
 
-  /** Section 8: a kept placement, in canvas coordinates whatever scope it is called in; headless stand-ins draw above the scene. */
+  /** Section 8: a kept placement, in canvas coordinates whatever container it is called in; headless stand-ins draw above the scene. */
   control(name: string, box: ControlBox): void {
     this.#output("control").controls.push(placeControl(name, box, this.#params));
   }

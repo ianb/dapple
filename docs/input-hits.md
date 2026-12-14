@@ -3,16 +3,16 @@
 # Names and hits
 <!-- Produced from dapple/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `msg.targets`, where a shape hits, `hitPad`, names built from model ids, `v.clip` and `v.mask` named through `v.group`, `--scene` names.
+This file covers `msg.targets`, where a shape hits, `hitPad`, names built from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names.
 
 ## Naming a drawing
 
 ```ts
-v.group({ translate: [150, 200], name: "pan-left" }, [
-  v.arc(0, 0, 60, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
-  model.left.map((w, i) => v.circle(-30 + 20 * i, 12, 9, { fill: GOLD, name: `weight-${w.id}` })),
+d.group({ translate: [150, 200], name: "pan-left" }, [
+  d.arc(0, 0, 60, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
+  model.left.map((w, i) => d.circle(-30 + 20 * i, 12, 9, { fill: GOLD, name: `weight-${w.id}` })),
 ]),
-v.text("Left", { x: 150, y: 290 }, LABEL),        // unnamed: does not block the pan
+d.text("Left", { x: 150, y: 290 }, LABEL),        // unnamed: does not block the pan
 ```
 
 ```ts
@@ -37,9 +37,9 @@ case "pointer": {
   every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
   `targets.includes(…)` for a name that can hold named drawings.
 - `hitPad` (canvas pixels, 0..64) goes wherever `name` goes: a style and the
-  options of `v.text`, `v.group`, `v.place`, boxed `v.image`, `v.row` and `v.column`. A
+  options of `d.text`, `d.group`, `d.place`, boxed `d.image`, `d.row` and `d.column`. A
   point that hits no named drawing is tried again with the pads: each hit area
-  grows by its drawing's pad, or by the largest pad on a scope around it,
+  grows by its drawing's pad, or by the largest pad on a container around it,
   measured on the canvas, so a dash gap wider than twice the pad stays a gap.
   A point on a drawing's paint goes to that drawing first, so a pad never takes
   a hit from a neighbor. A pad draws nothing, and one with no name on, around
@@ -56,9 +56,9 @@ case "pointer": {
   interactive. Use it for an invisible button. Omit the drawing to disable
   it. Pixel images hit throughout their rectangles, including clear pixels.
   Erasing shapes, text and placements take no hits.
-- `v.clip` accepts `clipRule` in its third argument. Neither `v.clip` nor
-  `v.mask` takes `name`. Wrap them in `v.group({ name }, …)`.
-- The hit scene is the last frame drawn before the message: the first event
+- `d.clip` accepts `clipRule` in its third argument. Neither `d.clip` nor
+  `d.mask` takes `name`. Wrap them in `d.group({ name }, …)`.
+- Hit testing uses the last frame drawn before the message: the first event
   of frame N hits frame N−1's drawing, as an events file sees it. At frame 0
   nothing is drawn, so `targets` is empty. A replay gives the same targets.
 - `--scene` outlines print each node's name, so you can read the names a

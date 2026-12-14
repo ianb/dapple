@@ -4,7 +4,7 @@
 // The site's loader (site/room.ts) imports this bundle after the page has
 // loaded and calls `mountFileRoom`.
 import * as fileRoom from "../site/file-room-tea.js";
-import { attachSketch } from "./mount.js";
+import { attachFigure } from "./mount.js";
 import { coerceModule } from "./coerce-module.js";
 
 const SEED = 1;
@@ -26,7 +26,7 @@ export interface MountedRoom {
  */
 export function mountFileRoom(): MountedRoom {
   const module = coerceModule(fileRoom);
-  const size = module.canvas ?? { width: 1600, height: 1500 };
+  const size = module.size ?? { width: 1600, height: 1500 };
   const canvas = document.createElement("canvas");
   canvas.className = "site-room";
   canvas.setAttribute("aria-hidden", "true");
@@ -57,7 +57,7 @@ export function mountFileRoom(): MountedRoom {
     if (raf === 0 && !done) raf = requestAnimationFrame(place);
   };
 
-  const attached = attachSketch(canvas, {
+  const attached = attachFigure(canvas, {
     module,
     seed: SEED,
     paused: false,

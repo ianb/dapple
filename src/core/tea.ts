@@ -1,5 +1,5 @@
 // The Elm-Architecture (TEA) sketch contract: the *only* module a TEA sketch
-// imports. Everything here is a type — capability objects (View, Util) are
+// imports. Everything here is a type — capability objects (DrawTools, UpdateTools) are
 // constructed by the runtime and handed in, never imported. See docs/start.md.
 // Drawing-data types, re-exported (below) so a sketch, which imports only this
 // module, can name them.
@@ -50,7 +50,7 @@ export type CursorKind = "default" | "pointer" | "grab" | "grabbing" | "crosshai
 export interface ParamText {
   label?: string;
   hint?: string;
-  /** `false`: no input in the side panel; the param shows only where `v.control` places it. */
+  /** `false`: no input in the side panel; the param shows only where `d.control` places it. */
   panel?: boolean;
 }
 export interface NumberParam extends ParamText {
@@ -86,18 +86,18 @@ export interface TextParam extends ParamText {
   /** The longest value accepted; the box stops typing there and a longer value is rejected. */
   maxLength?: number;
 }
-/** A fire-and-forget button — no value, arrives only as a `trigger` Msg. */
-export interface TriggerParam extends ParamText {
-  type: "trigger";
+/** A fire-and-forget button — no value, arrives only as a `button` Msg. */
+export interface ButtonParam extends ParamText {
+  type: "button";
 }
-export type ParamDecl = NumberParam | BooleanParam | SelectParam | TextParam | TriggerParam;
+export type ParamDecl = NumberParam | BooleanParam | SelectParam | TextParam | ButtonParam;
 
 /** A sketch's `params` export: a record of named parameter declarations. */
 export type ParamsDecl = Record<string, ParamDecl>;
 
 // Value type for a single declaration: number→number, boolean→boolean,
 // select→the union of its options (literal when declared `as const`), text→string, and
-// triggers carry no value (filtered out of ParamValues below).
+// buttons carry no value (filtered out of ParamValues below).
 type ParamValue<P extends ParamDecl> = P extends NumberParam
   ? number
   : P extends BooleanParam
@@ -110,11 +110,11 @@ type ParamValue<P extends ParamDecl> = P extends NumberParam
 
 /**
  * The resolved parameter values a sketch reads: `u.params` in `update` and the
- * `p` argument to `draw`. Triggers are omitted (they have no value); a select
+ * `p` argument to `draw`. Buttons are omitted (they have no value); a select
  * declared `as const` narrows to the union of its options.
  */
 export type ParamValues<D extends ParamsDecl> = {
-  [K in keyof D as D[K] extends TriggerParam ? never : K]: ParamValue<D[K]>;
+  [K in keyof D as D[K] extends ButtonParam ? never : K]: ParamValue<D[K]>;
 };
 
 // ── Deep readonly ────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
 export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
 
 /**
- * A person acted on an HTML node the sketch drew (`v.popup`, `v.buttons`):
+ * A person acted on an HTML node the sketch drew (`d.popup`, `d.buttons`):
  * `press` on a button item (its `key`), `link` on a `#msg:` link in a popup
  * (`msg` is the text after `#msg:`), `close` on a popup's close button or
  * Esc inside it. Events files record the same shape.
@@ -206,7 +206,7 @@ export type HtmlMsg =
 /** Which side of its anchor a popup opens on; it flips to the other side, then shifts, to fit the figure. */
 export type PopupSide = "top" | "bottom" | "left" | "right";
 
-/** How `v.popup` places its card. */
+/** How `d.popup` places its card. */
 export interface PopupOptions {
   /** Default `"top"`. */
   side?: PopupSide;
@@ -216,7 +216,7 @@ export interface PopupOptions {
   close?: boolean;
 }
 
-/** One button of `v.buttons`. `pressed` makes it a toggle (`aria-pressed`); a `disabled` one takes no press. */
+/** One button of `d.buttons`. `pressed` makes it a toggle (`aria-pressed`); a `disabled` one takes no press. */
 export interface ButtonItem {
   key: string;
   label: string;
@@ -230,7 +230,7 @@ export interface Vec2Like {
   y: number;
 }
 
-/** Where `v.buttons` sits: its `corner` (default `"top-left"`) on the point, its buttons in a row (default) or a column. */
+/** Where `d.buttons` sits: its `corner` (default `"top-left"`) on the point, its buttons in a row (default) or a column. */
 export interface ButtonsAnchor {
   x: number;
   y: number;
@@ -241,7 +241,7 @@ export interface ButtonsAnchor {
 /**
  * The runtime-defined discriminated union folded through `update`, one member
  * per kind of input: time (`tick`), the pointer, keys, the wheel, a pinch,
- * parameter edits, triggers and HTML actions. Switch exhaustively on `msg.type`, with
+ * parameter edits, buttons and HTML actions. Switch exhaustively on `msg.type`, with
  * grouped cases returning the model for kinds the sketch does not take. In a
  * page, keys arrive only for a sketch that exports `keys` (replay delivers
  * every key and warns), and the wheel and pinch only for one that exports
@@ -256,7 +256,7 @@ export type Msg =
   | WheelMsg
   | PinchMsg
   | { type: "param"; name: string; value: number | boolean | string }
-  | { type: "trigger"; name: string }
+  | { type: "button"; name: string }
   | HtmlMsg;
 
 // ── Injected capabilities ────────────────────────────────────────────
@@ -265,7 +265,7 @@ export type Msg =
  * resolved parameter values, today's date, and `log`. No drawing — `update` cannot paint.
  * @see docs/contract.md
  */
-export interface Util<D extends ParamsDecl = ParamsDecl> {
+export interface UpdateTools<D extends ParamsDecl = ParamsDecl> {
   /**
    * Seeded random in [0, 1) — or scaled to [0, max) / [min, max).
    * @see docs/contract.md
@@ -327,15 +327,15 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
    */
   scaleNote(step: number, options?: { root?: string; scale?: ScaleName }): string;
   /**
-   * The width `v.text` gives `content` with these options, measured without
+   * The width `d.text` gives `content` with these options, measured without
    * drawing (cached), so hit areas and layout in `update` match what `draw` shows.
    * @see docs/draw-text.md
    */
   textWidth(content: string | readonly TextRun[], options?: TextOptions): number;
   /**
-   * The bounds `v.text(content, box, options)` would draw, measured without
+   * The bounds `d.text(content, box, options)` would draw, measured without
    * drawing: wrapping, `fit` and `keepInside` included, as for text drawn
-   * without a `v.group` transform.
+   * without a `d.group` transform.
    * @see docs/draw-text.md
    */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
@@ -351,7 +351,7 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
  * only describe it.
  * @see docs/start.md
  */
-export interface View {
+export interface DrawTools {
   readonly width: number;
   readonly height: number;
   /**
@@ -537,7 +537,7 @@ export interface View {
    * `point` in canvas coordinates, under the group transforms listed outermost first (Canvas2D `getTransform` applied to it).
    * @see docs/draw-layout.md
    */
-  toCanvas(point: Vec2, scopes: readonly GroupOptions[]): Vec2;
+  toCanvas(point: Vec2, containers: readonly GroupOptions[]): Vec2;
   /**
    * Seeded value noise of coordinates, 0..1: a pure function, as p5 `noise`.
    * @see docs/draw-basics.md
@@ -595,7 +595,7 @@ export interface View {
   snapshot(label?: string): void;
 }
 
-/** Optional `canvas` export: the drawing surface size (default 400×300). */
+/** Optional `size` export: the logical size (default 400×300). */
 export interface CanvasSize {
   width: number;
   height: number;
@@ -612,7 +612,7 @@ export interface CanvasSize {
 export interface KeysDecl {
   use: readonly string[] | "all";
   hint?: string;
-  /** Which corner of the canvas the key hint sits in (default `"bottom-left"`); move it off a `v.control` input there. */
+  /** Which corner of the canvas the key hint sits in (default `"bottom-left"`); move it off a `d.control` input there. */
   hintCorner?: KeysCorner;
 }
 
@@ -641,7 +641,7 @@ export interface GesturesDecl {
 export interface TeaModule<D extends ParamsDecl, M> {
   /** @see docs/input-params.md */
   params?: D;
-  canvas?: CanvasSize;
+  size?: CanvasSize;
   /**
    * Optional: the keys the sketch uses in a page, and the hint shown for them.
    * @see docs/embed-html.md
@@ -652,11 +652,11 @@ export interface TeaModule<D extends ParamsDecl, M> {
    * @see docs/input-messages.md
    */
   gestures?: GesturesDecl;
-  /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
+  /** Optional: image files the sketch draws with `d.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: Util<D>): M;
-  update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
-  draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
+  init(u: UpdateTools<D>): M;
+  update(model: DeepReadonly<M>, msg: Msg, u: UpdateTools<D>): M;
+  draw(d: DrawTools, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
   /**
    * Optional: the sounds the model holds, as voices. Called after every tick.
    * A voice is one occurrence (a new id for each new sound), starting at its
@@ -668,5 +668,5 @@ export interface TeaModule<D extends ParamsDecl, M> {
    * Optional: what the state means now, as data; added to handled events.
    * @see docs/input-messages.md
    */
-  activity?(model: DeepReadonly<M>): Record<string, unknown>;
+  summary?(model: DeepReadonly<M>): Record<string, unknown>;
 }

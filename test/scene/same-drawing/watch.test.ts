@@ -2,21 +2,21 @@
 // every redraw while the rest moves.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Drawing, View } from "../../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../../src/core/tea.js";
 import { PAGE_LIMITS, RUN_LIMITS, SameDrawingWatch } from "../../../src/scene/same-drawing/watch.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 const IDLE = RUN_LIMITS.idleRedraws;
 
-/** Frames 0..frames-1 drawn by `draw(v, frame)`, each with a new model (`model(frame)`, default `{ frame }`) unless `sameModel`; every warning by frame. */
-function run(a: { frames: number; draw: (v: View, frame: number) => Drawing; sameModel?: boolean; model?: (frame: number) => unknown; sounded?: (frame: number) => boolean; watch?: SameDrawingWatch; controls?: (frame: number) => unknown[] }): { frame: number; text: string }[] {
+/** Frames 0..frames-1 drawn by `draw(d, frame)`, each with a new model (`model(frame)`, default `{ frame }`) unless `sameModel`; every warning by frame. */
+function run(a: { frames: number; draw: (d: DrawTools, frame: number) => Drawing; sameModel?: boolean; model?: (frame: number) => unknown; sounded?: (frame: number) => boolean; watch?: SameDrawingWatch; controls?: (frame: number) => unknown[] }): { frame: number; text: string }[] {
   const rec = new SceneRecorder({ width: 400, height: 300 });
   const watch = a.watch ?? new SameDrawingWatch(RUN_LIMITS);
   const params = {};
   const kept = {};
   const out: { frame: number; text: string }[] = [];
   for (let frame = 0; frame < a.frames; frame++) {
-    const { scene, controls } = rec.record((v) => a.draw(v, frame));
+    const { scene, controls } = rec.record((d) => a.draw(d, frame));
     const model = a.sameModel === true ? kept : (a.model?.(frame) ?? { frame });
     for (const text of watch.drew({ frame, scene, controls: a.controls?.(frame) ?? controls, model, params, sounded: a.sounded?.(frame) ?? false })) out.push({ frame, text });
   }
@@ -24,12 +24,12 @@ function run(a: { frames: number; draw: (v: View, frame: number) => Drawing; sam
 }
 
 /** A closed outline of `n` points: heavy enough alone to count as static art. */
-function hills(v: View, n: number): Drawing {
-  return v.polygon(Array.from({ length: n }, (_, i): [number, number] => [i * (400 / n), 200 + (i % 7) * 3]), { fill: "#4a6", name: "hills" });
+function hills(d: DrawTools, n: number): Drawing {
+  return d.polygon(Array.from({ length: n }, (_, i): [number, number] => [i * (400 / n), 200 + (i % 7) * 3]), { fill: "#4a6", name: "hills" });
 }
 
 test("an unchanged drawing from a model that changes every frame warns once, after the limit's idle redraws", () => {
-  const draw = (v: View): Drawing => [v.background("#fff"), v.circle(100, 100, 20, { fill: "#c33" })];
+  const draw = (d: DrawTools): Drawing => [d.background("#fff"), d.circle(100, 100, 20, { fill: "#c33" })];
   assert.deepEqual(run({ frames: IDLE, draw }), []);
   const warned = run({ frames: 300, draw });
   assert.equal(warned.length, 1);
@@ -38,36 +38,36 @@ test("an unchanged drawing from a model that changes every frame warns once, aft
 });
 
 test("redraws from the same model object are not counted", () => {
-  assert.deepEqual(run({ frames: 300, sameModel: true, draw: (v) => v.circle(100, 100, 20, { fill: "#c33" }) }), []);
+  assert.deepEqual(run({ frames: 300, sameModel: true, draw: (d) => d.circle(100, 100, 20, { fill: "#c33" }) }), []);
 });
 
 test("an ease that never quite arrives counts as unchanged once it is within a billionth", () => {
   // x += (0 - x) * 0.22 from 1: below 1e-9 after about 84 frames, never exactly 0 in 300.
   const xs: number[] = [1];
   for (let i = 1; i < 300; i++) xs.push((xs[i - 1] ?? 0) * 0.78);
-  const warned = run({ frames: 300, draw: (v, f) => v.group({ rotate: (xs[f] ?? 0) * (180 / Math.PI) }, v.rect(0, 0, 50, 10, { fill: "#333" })) });
+  const warned = run({ frames: 300, draw: (d, f) => d.group({ rotate: (xs[f] ?? 0) * (180 / Math.PI) }, d.rect(0, 0, 50, 10, { fill: "#333" })) });
   assert.equal(warned.length, 1);
   assert.ok((warned[0]?.frame ?? 0) > 84 + IDLE - 5);
 });
 
 test("motion far below a pixel in local units, under a large scale, is not idle", () => {
-  const warned = run({ frames: 300, draw: (v, f) => v.group({ scale: 10_000 }, v.rect((f % 2) * 0.00009, 0, 0.01, 0.01, { fill: "#333" })) });
+  const warned = run({ frames: 300, draw: (d, f) => d.group({ scale: 10_000 }, d.rect((f % 2) * 0.00009, 0, 0.01, 0.01, { fill: "#333" })) });
   assert.deepEqual(warned, []);
 });
 
 test("a drawing that changes every frame never warns, even beside small static art", () => {
-  const warned = run({ frames: 300, draw: (v, f) => [v.background("#fff"), hills(v, 50), v.circle(f, 100, 20, { fill: "#c33" })] });
+  const warned = run({ frames: 300, draw: (d, f) => [d.background("#fff"), hills(d, 50), d.circle(f, 100, 20, { fill: "#c33" })] });
   assert.deepEqual(warned, []);
 });
 
 test("large static art rebuilt while something else moves warns, naming it; in a picture it does not", () => {
-  const warned = run({ frames: 300, draw: (v, f) => [v.background("#fff"), hills(v, 500), v.circle(f, 100, 20, { fill: "#c33" })] });
+  const warned = run({ frames: 300, draw: (d, f) => [d.background("#fff"), hills(d, 500), d.circle(f, 100, 20, { fill: "#c33" })] });
   assert.equal(warned.length, 1);
   assert.match(warned[0]?.text ?? "", /polygon "hills"/u);
-  assert.match(warned[0]?.text ?? "", /v\.picture/u);
+  assert.match(warned[0]?.text ?? "", /d\.picture/u);
   const pictured = run({
     frames: 300,
-    draw: (v, f) => [v.background("#fff"), v.place(v.picture({ key: "hills" }, () => hills(v, 500)), 0, 0), v.circle(f, 100, 20, { fill: "#c33" })],
+    draw: (d, f) => [d.background("#fff"), d.place(d.picture({ key: "hills" }, () => hills(d, 500)), 0, 0), d.circle(f, 100, 20, { fill: "#c33" })],
   });
   assert.deepEqual(pictured, []);
 });
@@ -75,9 +75,9 @@ test("large static art rebuilt while something else moves warns, naming it; in a
 test("two large parts that take turns changing are not static art", () => {
   const warned = run({
     frames: 300,
-    draw: (v, f) => [
-      v.group({ isolate: true }, hills(v, 500 + Math.floor(f / 2) * 2)),
-      v.group({ isolate: true }, hills(v, 500 + Math.floor((f + 1) / 2) * 2)),
+    draw: (d, f) => [
+      d.group({ isolate: true }, hills(d, 500 + Math.floor(f / 2) * 2)),
+      d.group({ isolate: true }, hills(d, 500 + Math.floor((f + 1) / 2) * 2)),
     ],
   });
   assert.deepEqual(warned, []);
@@ -86,9 +86,9 @@ test("two large parts that take turns changing are not static art", () => {
 test("many placements of a kept picture beside a moving shape are not static art", () => {
   const warned = run({
     frames: 300,
-    draw: (v, f) => {
-      const dot = v.picture({ key: "dot" }, () => v.circle(2, 2, 2, { fill: "#000" }));
-      return [Array.from({ length: 600 }, (_, i) => v.place(dot, (i % 30) * 10, Math.floor(i / 30) * 10)), v.circle(f, 100, 20, { fill: "#c33" })];
+    draw: (d, f) => {
+      const dot = d.picture({ key: "dot" }, () => d.circle(2, 2, 2, { fill: "#000" }));
+      return [Array.from({ length: 600 }, (_, i) => d.place(dot, (i % 30) * 10, Math.floor(i / 30) * 10)), d.circle(f, 100, 20, { fill: "#c33" })];
     },
   });
   assert.deepEqual(warned, []);
@@ -96,19 +96,19 @@ test("many placements of a kept picture beside a moving shape are not static art
 
 test("a shader input that changes is not idle, however small the change", () => {
   const code = "fn shade(px: Pixel) -> vec3f { return vec3f(inputs.level * 1e9, 0.0, 0.0); }";
-  const warned = run({ frames: 200, draw: (v, f) => v.group({ effects: { shader: { code, inputs: { level: (f % 60) * 1e-11 } } } }, v.rect(0, 0, 50, 50, { fill: "#fff" })) });
+  const warned = run({ frames: 200, draw: (d, f) => d.group({ effects: { shader: { code, inputs: { level: (f % 60) * 1e-11 } } } }, d.rect(0, 0, 50, 50, { fill: "#fff" })) });
   assert.deepEqual(warned, []);
 });
 
 test("a control that moves over still art is not idle", () => {
-  const warned = run({ frames: 200, draw: (v) => v.rect(0, 0, 50, 50, { fill: "#333" }), controls: (f) => [{ name: "answer", box: { x: f, y: 0, w: 40, h: 20 } }] });
+  const warned = run({ frames: 200, draw: (d) => d.rect(0, 0, 50, 50, { fill: "#333" }), controls: (f) => [{ name: "answer", box: { x: f, y: 0, w: 40, h: 20 } }] });
   assert.deepEqual(warned, []);
 });
 
 test("static art beside a sibling that changes now and then still warns", () => {
   const warned = run({
     frames: 200,
-    draw: (v, f) => [v.group({ isolate: true }, [hills(v, 500), v.circle(Math.floor(f / 30), 50, 5, { fill: "#000" })]), v.circle(f, 100, 20, { fill: "#c33" })],
+    draw: (d, f) => [d.group({ isolate: true }, [hills(d, 500), d.circle(Math.floor(f / 30), 50, 5, { fill: "#000" })]), d.circle(f, 100, 20, { fill: "#c33" })],
   });
   assert.equal(warned.length, 1);
   assert.match(warned[0]?.text ?? "", /polygon "hills"/u);
@@ -116,7 +116,7 @@ test("static art beside a sibling that changes now and then still warns", () => 
 
 test("a frame number that goes back (a restart) starts a new run, and the warning can come again", () => {
   const watch = new SameDrawingWatch(RUN_LIMITS);
-  const draw = (v: View): Drawing => v.circle(100, 100, 20, { fill: "#c33" });
+  const draw = (d: DrawTools): Drawing => d.circle(100, 100, 20, { fill: "#c33" });
   assert.deepEqual(run({ frames: IDLE, draw, watch }), []);
   const again = run({ frames: 200, draw, watch });
   assert.equal(again.length, 1);
@@ -129,15 +129,15 @@ test("redraws only for new params warn without the advice about tick", () => {
   const model = {};
   const out: string[] = [];
   for (let frame = 0; frame <= IDLE; frame++) {
-    const { scene, controls } = rec.record((v) => v.circle(100, 100, 20, { fill: "#c33" }));
+    const { scene, controls } = rec.record((d) => d.circle(100, 100, 20, { fill: "#c33" }));
     out.push(...watch.drew({ frame, scene, controls, model, params: { unused: frame }, sounded: false }));
   }
   assert.equal(out.length, 1);
   assert.doesNotMatch(out[0] ?? "", /tick|[Cc]hanging/u);
-  assert.match(out[0] ?? "", /Keep the drawing in a `v\.picture`/u);
+  assert.match(out[0] ?? "", /Keep the drawing in a `d\.picture`/u);
 });
 
-const still = (v: View): Drawing => v.circle(100, 100, 20, { fill: "#c33" });
+const still = (d: DrawTools): Drawing => d.circle(100, 100, 20, { fill: "#c33" });
 
 test("page limits stay quiet at 59 idle redraws where run limits warn at 10", () => {
   assert.deepEqual(run({ frames: 60, draw: still, watch: new SameDrawingWatch(PAGE_LIMITS) }), []);
@@ -188,13 +188,13 @@ test("the summary counts idle redraws after both warnings fired, with their fiel
   const watch = new SameDrawingWatch(RUN_LIMITS, { summary: true });
   // Moving for 20 frames, still with a ticking `t` for 30, moving again, still again for 30.
   const x = (f: number): number => (f < 20 ? f : f < 50 ? 20 : f < 60 ? f - 30 : 30);
-  const warned = run({ frames: 90, draw: (v, f) => v.circle(x(f), 100, 20, { fill: "#c33" }), model: (f) => ({ t: f }), watch });
+  const warned = run({ frames: 90, draw: (d, f) => d.circle(x(f), 100, 20, { fill: "#c33" }), model: (f) => ({ t: f }), watch });
   assert.equal(warned.length, 1);
   assert.deepEqual(watch.summary(), ["idle: 59 of 89 redraws drew the same drawing (longest run 30, frames 20–50); changing: `t` (59)."]);
 });
 
 test("the summary names static parts that stayed for a while without warning", () => {
   const watch = new SameDrawingWatch(RUN_LIMITS, { summary: true });
-  assert.deepEqual(run({ frames: 12, draw: (v, f) => [hills(v, 150), v.circle(f, 100, 20, { fill: "#c33" })], watch }), []);
-  assert.match(watch.summary().join("\n"), /^static: 151 nodes, glyphs and points stayed the same for 11 redraws \(frames 0–11\), most in polygon "hills"; a `v\.picture` keeps them\.$/u);
+  assert.deepEqual(run({ frames: 12, draw: (d, f) => [hills(d, 150), d.circle(f, 100, 20, { fill: "#c33" })], watch }), []);
+  assert.match(watch.summary().join("\n"), /^static: 151 nodes, glyphs and points stayed the same for 11 redraws \(frames 0–11\), most in polygon "hills"; a `d\.picture` keeps them\.$/u);
 });

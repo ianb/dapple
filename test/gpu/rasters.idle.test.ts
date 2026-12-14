@@ -6,10 +6,10 @@ import type { PictureVersion } from "../../src/scene/nodes.js";
 
 function retained(...[mib, parents, tiles, shared]: [number, number, number, boolean]): number {
   const rec = new SceneRecorder({ width: 16, height: 16 });
-  const scene = rec.record((v) => Array.from({ length: parents }, (_, i) => {
-    const child = v.pixels({ key: shared ? "one" : String(i), width: 4096, height: mib * 64 }, () => {});
-    const p = v.picture({ key: "parent" + String(i) }, () => v.place(child, 0, 0));
-    return v.place(p, 0, 0);
+  const scene = rec.record((d) => Array.from({ length: parents }, (_, i) => {
+    const child = d.pixels({ key: shared ? "one" : String(i), width: 4096, height: mib * 64 }, () => {});
+    const p = d.picture({ key: "parent" + String(i) }, () => d.place(child, 0, 0));
+    return d.place(p, 0, 0);
   })).scene;
   // eslint-disable-next-line no-restricted-syntax -- no texture creation in this CPU cache test
   const cache = new RasterCache({} as GPUDevice, { enabled: true, tile: undefined, turns: undefined });

@@ -20,7 +20,7 @@ export type ControlModel =
   | (ControlText & { kind: "boolean"; value: boolean })
   | (ControlText & { kind: "select"; options: readonly string[]; value: string })
   | (ControlText & { kind: "text"; value: string; placeholder: string | undefined; multiline: boolean; maxLength: number | undefined })
-  | (ControlText & { kind: "trigger" });
+  | (ControlText & { kind: "button" });
 
 function modelFor(deps: { name: string; param: ParamDecl; value: number | boolean | string | undefined }): ControlModel {
   const { name, param, value } = deps;
@@ -49,8 +49,8 @@ function modelFor(deps: { name: string; param: ParamDecl; value: number | boolea
         multiline: param.multiline ?? false,
         maxLength: param.maxLength,
       };
-    case "trigger":
-      return { kind: "trigger", ...text };
+    case "button":
+      return { kind: "button", ...text };
   }
 }
 

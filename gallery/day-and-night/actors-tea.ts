@@ -1,5 +1,5 @@
 // Every moving thing, drawn each frame from sprites and a few cheap marks.
-import type { BlendMode, Drawing, Picture, View } from "@ianb/dapple";
+import type { BlendMode, Drawing, Picture, DrawTools } from "@ianb/dapple";
 import type { Clock, Id, Time } from "./things-tea.js";
 import { BUS_Y, FEET, IDS, W, act, boxOf, busX, snailX } from "./things-tea.js";
 import * as S from "./folk-tea.js";
@@ -15,9 +15,9 @@ export interface Scene extends Clock {
 }
 
 /** A soft shadow cast by the moon, falling toward us and to the right of someone standing at x. */
-function moonShadow(v: View, s: Scene, x: number, w = 22): Drawing {
+function moonShadow(d: DrawTools, s: Scene, x: number, w = 22): Drawing {
   if (!s.night) return null;
-  return v.group({ translate: [x + w * 0.7, FEET + 4], rotate: 12.605 }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
+  return d.group({ translate: [x + w * 0.7, FEET + 4], rotate: 12.605 }, d.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
 }
 
 interface Place {
@@ -33,16 +33,16 @@ interface Place {
 }
 
 /** Draw a sprite with its pivot (px, py) at (x, y), turned, flipped and scaled about the pivot. */
-export function put(v: View, s: Picture, at: Place): Drawing {
+export function put(d: DrawTools, s: Picture, at: Place): Drawing {
   const k = at.scale ?? 1;
   const scaled = at.flip === true || at.scale !== undefined;
-  return v.group(
+  return d.group(
     {
       translate: [at.x, at.y],
       ...(at.rot === undefined ? {} : { rotate: at.rot * (180 / Math.PI) }),
       ...(scaled ? { scale: [at.flip === true ? -k : k, k] as const } : {}),
     },
-    v.place(s, -at.px, -at.py, {
+    d.place(s, -at.px, -at.py, {
         opacity: at.alpha ?? 1,
         ...(at.blend === undefined ? {} : { blend: at.blend }),
       }),
@@ -63,17 +63,17 @@ function wiggle(s: Scene, id: Id): number {
     : 0;
 }
 
-function puff(v: View, x: number, y: number, r: number, alpha: number): Drawing {
-  return v.circle(x, y, r, { fill: `rgba(250,250,250,${alpha.toFixed(3)})` });
+function puff(d: DrawTools, x: number, y: number, r: number, alpha: number): Drawing {
+  return d.circle(x, y, r, { fill: `rgba(250,250,250,${alpha.toFixed(3)})` });
 }
 
 function drops(
-  v: View,
+  d: DrawTools,
   color: string,
   pts: readonly (readonly [number, number])[],
 ): Drawing {
   const out: Drawing[] = [];
-  for (const [x, y] of pts) out.push(v.ellipse(x, y, 2, 3, { fill: color }));
+  for (const [x, y] of pts) out.push(d.ellipse(x, y, 2, 3, { fill: color }));
   return out;
 }
 
@@ -82,16 +82,16 @@ const bell = (t: number, a: number, b: number): number =>
 
 // ── Bakery row ─────────────────────────────────────────────────────
 
-export function chimney(v: View, s: Scene): Drawing {
+export function chimney(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "chimney");
   const shake =
     t === null ? wiggle(s, "chimney") : Math.sin(t * 60) * 0.08 * (1 - t);
-  out.push(put(v, S.chimney(v), { x: 185, y: 252, px: 17, py: 56, rot: shake }));
+  out.push(put(d, S.chimney(d), { x: 185, y: 252, px: 17, py: 56, rot: shake }));
   for (let i = 0; i < 6; i += 1) {
     const age = ((s.frame + i * 20) % 120) / 120;
     out.push(puff(
-      v,
+      d,
       186 + Math.sin(age * 5 + i) * 8 + age * 30,
       196 - age * 90,
       5 + age * 12,
@@ -102,7 +102,7 @@ export function chimney(v: View, s: Scene): Drawing {
     for (let i = 0; i < 3; i += 1) {
       const k = t * 1.6 - i * 0.25;
       if (k <= 0 || k >= 1) continue;
-      out.push(v.ellipse(186 + k * 20, 190 - k * 150, (18 + k * 50) / 2, (8 + k * 20) / 2, {
+      out.push(d.ellipse(186 + k * 20, 190 - k * 150, (18 + k * 50) / 2, (8 + k * 20) / 2, {
         stroke: `rgba(90,80,90,${(0.8 * (1 - k)).toFixed(3)})`,
         strokeWidth: 5 * (1 - k) + 1,
       }));
@@ -111,7 +111,7 @@ export function chimney(v: View, s: Scene): Drawing {
   return out;
 }
 
-export function windowAndGoat(v: View, s: Scene): Drawing {
+export function windowAndGoat(d: DrawTools, s: Scene): Drawing {
   const drawn: Drawing[] = [];
   const t = act(s, "window");
   const open = t !== null && t > 0.04 && t < 0.94;
@@ -119,9 +119,9 @@ export function windowAndGoat(v: View, s: Scene): Drawing {
   const y = 282 + hop(s, "window");
   if (open) {
     const rise = Math.min(1, (t - 0.04) / 0.12) * Math.min(1, (0.94 - t) / 0.1);
-    drawn.push(put(v, S.windowSprite(v, true), { x, y, px: 0, py: 0 }));
+    drawn.push(put(d, S.windowSprite(d, true), { x, y, px: 0, py: 0 }));
     const gy = y + 120 - rise * 36;
-    drawn.push(v.clip(
+    drawn.push(d.clip(
       [
         [x + 16, y + 6],
         [x + 64, y + 6],
@@ -129,23 +129,23 @@ export function windowAndGoat(v: View, s: Scene): Drawing {
         [x + 16, y + 66],
       ],
       [
-        put(v, S.folk(v, "goat-water"), { x: x + 40, y: gy, px: 32, py: 96 }),
+        put(d, S.folk(d, "goat-water"), { x: x + 40, y: gy, px: 32, py: 96 }),
       ],
     ));
-    drawn.push(v.clip(
+    drawn.push(d.clip(
       [
         [x, y + 64],
         [x + 80, y + 64],
         [x + 80, y + 86],
         [x, y + 86],
       ],
-      put(v, S.windowSprite(v, true), { x, y, px: 0, py: 0 }),
+      put(d, S.windowSprite(d, true), { x, y, px: 0, py: 0 }),
     ));
     const pour = t > 0.18 && t < 0.8;
     const tilt = pour ? 0.55 + Math.sin(s.frame * 0.2) * 0.08 : 0;
     // the can pokes out over the sill, held at the goat's hands
     if (rise > 0.6)
-      drawn.push(put(v, S.wateringCan(v), {
+      drawn.push(put(d, S.wateringCan(d), {
         x: x + 66,
         y: gy - 38,
         px: 6,
@@ -165,10 +165,10 @@ export function windowAndGoat(v: View, s: Scene): Drawing {
         const k = ((s.frame * 1.5 + i * 13) % 52) / 52;
         if (t > 0.3) pts.push([x + 28 + (i % 2) * 8, y + 82 + k * 40]);
       }
-      drawn.push(drops(v, "rgba(110,170,230,0.85)", pts));
+      drawn.push(drops(d, "rgba(110,170,230,0.85)", pts));
     }
   } else {
-    drawn.push(put(v, S.windowSprite(v, false), { x, y, px: 0, py: 0 }));
+    drawn.push(put(d, S.windowSprite(d, false), { x, y, px: 0, py: 0 }));
   }
   // flowers in the box: they sway, and grow while watered
   const grow = t !== null && t > 0.18 ? Math.min(1, (t - 0.18) / 0.5) : 0;
@@ -177,19 +177,19 @@ export function windowAndGoat(v: View, s: Scene): Drawing {
   for (let i = 0; i < 5; i += 1) {
     const fx = x + 16 + i * 12;
     const sway = Math.sin(s.frame * 0.05 + i) * 2;
-    drawn.push(v.line(fx, y + 67, fx + sway, y + 67 - tall, {
+    drawn.push(d.line(fx, y + 67, fx + sway, y + 67 - tall, {
       stroke: "#3f7a3a",
       strokeWidth: 2,
     }));
-    drawn.push(v.circle(fx + sway, y + 67 - tall, (9 + grow * 3 + s.bloom) / 2, {
+    drawn.push(d.circle(fx + sway, y + 67 - tall, (9 + grow * 3 + s.bloom) / 2, {
       fill: colors[i] ?? "#e84a6a",
     }));
-    drawn.push(v.circle(fx + sway, y + 67 - tall, 1.5, { fill: "#fff3b0" }));
+    drawn.push(d.circle(fx + sway, y + 67 - tall, 1.5, { fill: "#fff3b0" }));
   }
   return drawn;
 }
 
-export function cat(v: View, s: Scene): Drawing {
+export function cat(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "cat");
   const leap = t === null ? 0 : Math.sin(Math.min(1, t / 0.7) * Math.PI) * 46;
@@ -203,7 +203,7 @@ export function cat(v: View, s: Scene): Drawing {
       : 0;
   const tail = { stroke: "#8e8a9a", strokeWidth: 6 };
   if (mode === "sit") {
-    out.push(v.curve(
+    out.push(d.curve(
       [
         [x + 36, y + 50],
         [x + 50, y + 56],
@@ -214,7 +214,7 @@ export function cat(v: View, s: Scene): Drawing {
       tail,
     ));
   } else {
-    out.push(v.curve(
+    out.push(d.curve(
       [
         [x + 42, y + 34],
         [x + 50, y + 20],
@@ -224,11 +224,11 @@ export function cat(v: View, s: Scene): Drawing {
       tail,
     ));
   }
-  out.push(put(v, S.cat(v, mode), { x, y, px: 0, py: 0 }));
+  out.push(put(d, S.cat(d, mode), { x, y, px: 0, py: 0 }));
   return out;
 }
 
-export function baker(v: View, s: Scene): Drawing {
+export function baker(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "baker");
   const x = 114;
@@ -239,16 +239,16 @@ export function baker(v: View, s: Scene): Drawing {
         ? "baker-reach"
         : "baker-up";
   const bob = Math.sin(s.frame * 0.07) * 1.2 + hop(s, "baker");
-  out.push(moonShadow(v, s, x));
+  out.push(moonShadow(d, s, x));
   const idle = t === null || t > 0.82;
   if (s.night && idle) {
     // the night baker, off to bake tomorrow's bread, lantern in hand
-    out.push(put(v, S.folk(v, "baker-lantern"), { x, y: FEET + bob, px: 32, py: 96 }));
-    out.push(put(v, S.lantern(v), { x: BAKER_LANTERN[0], y: BAKER_LANTERN[1] - 15 + bob, px: 8, py: 0, rot: Math.sin(s.frame * 0.05) * 0.06 }));
+    out.push(put(d, S.folk(d, "baker-lantern"), { x, y: FEET + bob, px: 32, py: 96 }));
+    out.push(put(d, S.lantern(d), { x: BAKER_LANTERN[0], y: BAKER_LANTERN[1] - 15 + bob, px: 8, py: 0, rot: Math.sin(s.frame * 0.05) * 0.06 }));
     return out;
   }
-  if (s.night) out.push(put(v, S.lantern(v), { x: 154, y: FEET - 26, px: 8, py: 0 }));
-  out.push(put(v, S.folk(v, pose), { x, y: FEET + bob, px: 32, py: 96 }));
+  if (s.night) out.push(put(d, S.lantern(d), { x: 154, y: FEET - 26, px: 8, py: 0 }));
+  out.push(put(d, S.folk(d, pose), { x, y: FEET + bob, px: 32, py: 96 }));
   if (t === null || t > 0.82) return out;
   let lx: number;
   let ly: number;
@@ -256,16 +256,16 @@ export function baker(v: View, s: Scene): Drawing {
     const k = t / 0.28;
     lx = 200 - k * 58;
     ly = 520 - k * 12;
-    out.push(v.line(lx + 26, ly + 2, 142, 543, { stroke: "#8a5a3a", strokeWidth: 3 }));
+    out.push(d.line(lx + 26, ly + 2, 142, 543, { stroke: "#8a5a3a", strokeWidth: 3 }));
   } else {
     lx = x;
     ly = FEET - 92 + bob;
   }
-  out.push(put(v, S.loaf(v), { x: lx, y: ly, px: 22, py: 14 }));
+  out.push(put(d, S.loaf(d), { x: lx, y: ly, px: 22, py: 14 }));
   for (let i = 0; i < 6; i += 1) {
     const age = ((s.frame * 1.3 + i * 11) % 66) / 66;
     out.push(puff(
-      v,
+      d,
       lx + Math.sin(age * 6 + i * 2) * 7,
       ly - 8 - age * 46,
       3 + age * 8,
@@ -277,7 +277,7 @@ export function baker(v: View, s: Scene): Drawing {
 
 // ── Post office ────────────────────────────────────────────────────
 
-export function mailCarrier(v: View, s: Scene): Drawing {
+export function mailCarrier(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "mail");
   const x = 292;
@@ -286,23 +286,23 @@ export function mailCarrier(v: View, s: Scene): Drawing {
     t === null
       ? Math.abs(Math.sin(s.frame * 0.05)) * -2
       : Math.sin(t * Math.PI * 4) * -4;
-  out.push(moonShadow(v, s, x));
+  out.push(moonShadow(d, s, x));
   if (s.night) {
     // off duty: no cap, a scarf, out for an evening stroll with a lantern; a click raises it
     const up = t !== null && t < 0.7;
-    out.push(put(v, S.folk(v, up ? "mail-night-up" : "mail-night"), { x, y: FEET + bob, px: 32, py: 96 }));
+    out.push(put(d, S.folk(d, up ? "mail-night-up" : "mail-night"), { x, y: FEET + bob, px: 32, py: 96 }));
     const [lx, ly] = mailLantern(s);
-    out.push(put(v, S.lantern(v), { x: lx, y: ly - 15, px: 8, py: 0, rot: Math.sin(s.frame * 0.06) * 0.08 }));
+    out.push(put(d, S.lantern(d), { x: lx, y: ly - 15, px: 8, py: 0, rot: Math.sin(s.frame * 0.06) * 0.08 }));
     return out;
   }
-  out.push(put(v, S.folk(v, pose), { x, y: FEET + bob, px: 32, py: 96 }));
+  out.push(put(d, S.folk(d, pose), { x, y: FEET + bob, px: 32, py: 96 }));
   if (t === null || t > 0.62) return out;
   for (let i = 0; i < 3; i += 1) {
     const k = (t - i * 0.12) / 0.4;
     if (k <= 0 || k >= 1) continue;
     const lx = 318 + k * 46;
     const ly = 506 - Math.sin(k * Math.PI) * 60 + k * 18;
-    out.push(put(v, S.letter(v), { x: lx, y: ly, px: 9, py: 6, rot: k * 6 }));
+    out.push(put(d, S.letter(d), { x: lx, y: ly, px: 9, py: 6, rot: k * 6 }));
   }
   return out;
 }
@@ -322,12 +322,12 @@ function bakerLantern(s: Scene): readonly [number, number] {
   return [BAKER_LANTERN[0], BAKER_LANTERN[1] + Math.sin(s.frame * 0.07) * 1.2 + hop(s, "baker")];
 }
 
-export function mailbox(v: View, s: Scene): Drawing {
+export function mailbox(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "mailbox");
   const open = t !== null && t > 0.1 && t < 0.8;
   const jig = t === null ? 0 : Math.sin(t * 50) * 0.07 * (1 - t);
-  out.push(put(v, S.mailbox(v, open), {
+  out.push(put(d, S.mailbox(d, open), {
     x: 380,
     y: 570 + hop(s, "mailbox"),
     px: 20,
@@ -339,7 +339,7 @@ export function mailbox(v: View, s: Scene): Drawing {
     const k = (t - 0.12 - i * 0.05) / 0.62;
     if (k <= 0 || k >= 1) continue;
     const up = Math.sin(k * Math.PI) * (50 + i * 12);
-    out.push(put(v, S.letter(v), {
+    out.push(put(d, S.letter(d), {
       x: 380 + Math.sin(k * 9 + i) * (10 + i * 5),
       y: 524 - up,
       px: 9,
@@ -352,23 +352,23 @@ export function mailbox(v: View, s: Scene): Drawing {
 
 // ── Painter's house ────────────────────────────────────────────────
 
-export function owl(v: View, s: Scene): Drawing {
+export function owl(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "owl");
   // an owl keeps owl hours: asleep by day, awake at night
   const roused = t !== null && t > 0.05 && t < 0.85;
   const awake = s.night ? !roused || Math.floor(s.frame / 6) % 2 === 0 : roused;
-  out.push(put(v, S.owl(v, awake), { x: 441, y: 237 + hop(s, "owl"), px: 0, py: 0 }));
-  if (!awake && t === null) out.push(snore(v, s.frame, 490, 240));
+  out.push(put(d, S.owl(d, awake), { x: 441, y: 237 + hop(s, "owl"), px: 0, py: 0 }));
+  if (!awake && t === null) out.push(snore(d, s.frame, 490, 240));
   return out;
 }
 
 /** Rising z's from someone asleep at (x, y). */
-function snore(v: View, frame: number, x: number, y: number): Drawing {
+function snore(d: DrawTools, frame: number, x: number, y: number): Drawing {
   const out: Drawing[] = [];
   for (let i = 0; i < 3; i += 1) {
     const k = ((frame + i * 40) % 120) / 120;
-    out.push(v.text(
+    out.push(d.text(
       "z",
       { x: x + k * 22 + Math.sin(k * 8) * 4, y: y - k * 34 },
       {
@@ -384,7 +384,7 @@ function snore(v: View, frame: number, x: number, y: number): Drawing {
   return out;
 }
 
-export function painter(v: View, s: Scene): Drawing {
+export function painter(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "painter");
   const wob =
@@ -394,26 +394,26 @@ export function painter(v: View, s: Scene): Drawing {
   const hang = t !== null && t < 0.8;
   if (s.night) {
     // gone home: the ladder waits against the wall; a click wobbles it and she leans out upstairs
-    out.push(put(v, S.ladder(v, "empty"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
+    out.push(put(d, S.ladder(d, "empty"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
     if (t !== null && t < 0.9) {
       const lean = Math.min(1, t / 0.1) * Math.min(1, (0.9 - t) / 0.1);
-      out.push(v.clip(
+      out.push(d.clip(
         [
           [550, 244],
           [592, 244],
           [592, 296],
           [550, 296],
         ],
-        put(v, S.folk(v, "painter-hang"), { x: 571, y: 336 - lean * 40, px: 32, py: 96 }),
+        put(d, S.folk(d, "painter-hang"), { x: 571, y: 336 - lean * 40, px: 32, py: 96 }),
       ));
     }
     return out;
   }
-  out.push(put(v, S.ladder(v, hang ? "hang" : "paint"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
+  out.push(put(d, S.ladder(d, hang ? "hang" : "paint"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
   if (!hang) {
     // idle: the brush arm dabs, leaving a dab of yellow on the wall
     const dab = Math.sin(s.frame * 0.12);
-    out.push(v.ellipse(592 + dab * 2, 382 + dab * 7, 3.5, 5, {
+    out.push(d.ellipse(592 + dab * 2, 382 + dab * 7, 3.5, 5, {
       fill: "rgba(247,214,92,0.9)",
     }));
   }
@@ -424,12 +424,12 @@ export function painter(v: View, s: Scene): Drawing {
       const k = (t - 0.1 - i * 0.08) / 0.35;
       if (k > 0 && k < 1) pts.push([584 + i * 3, 360 + k * k * 196]);
     }
-    out.push(drops(v, "#f2c43a", pts));
+    out.push(drops(d, "#f2c43a", pts));
   }
   return out;
 }
 
-export function bucket(v: View, s: Scene): Drawing {
+export function bucket(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "bucket");
   const tip = t === null ? wiggle(s, "bucket") : bell(t, 0, 0.7) * 1.1;
@@ -438,23 +438,23 @@ export function bucket(v: View, s: Scene): Drawing {
     const k = Math.min(1, (t - 0.12) / 0.2);
     const fade = t > 0.75 ? 1 - (t - 0.75) / 0.25 : 1;
     const splash = { fill: `rgba(247,214,92,${(0.95 * fade).toFixed(3)})` };
-    out.push(v.ellipse(618, 580, (10 + k * 56) / 2, (6 + k * 12) / 2, splash));
+    out.push(d.ellipse(618, 580, (10 + k * 56) / 2, (6 + k * 12) / 2, splash));
     for (let i = 0; i < 6; i += 1)
-      out.push(v.circle(
+      out.push(d.circle(
         600 + i * 8 + k * 10,
         572 - Math.sin(i * 2.1) * 6 * k,
         (4 + (i % 2) * 2) / 2,
         splash,
       ));
   }
-  out.push(put(v, S.bucket(v), { x: 600, y: 582 + jump, px: 16, py: 32, rot: tip }));
+  out.push(put(d, S.bucket(d), { x: 600, y: 582 + jump, px: 16, py: 32, rot: tip }));
   return out;
 }
 
-export function hydrant(v: View, s: Scene): Drawing {
+export function hydrant(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "hydrant");
-  out.push(put(v, S.hydrant(v), {
+  out.push(put(d, S.hydrant(d), {
     x: 434,
     y: 576 + hop(s, "hydrant"),
     px: 14,
@@ -471,11 +471,11 @@ export function hydrant(v: View, s: Scene): Drawing {
       552 - Math.sin(k * Math.PI) * 40 + k * 16 + Math.sin(i * 3) * 2,
     ]);
   }
-  out.push(drops(v, "rgba(120,180,235,0.85)", pts));
+  out.push(drops(d, "rgba(120,180,235,0.85)", pts));
   return out;
 }
 
-export function dog(v: View, s: Scene): Drawing {
+export function dog(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "dog");
   const hy = act(s, "hydrant");
@@ -487,12 +487,12 @@ export function dog(v: View, s: Scene): Drawing {
   const begging = t !== null && act(s, "baker") !== null;
   if (begging) {
     // sits up on its hind legs for the bread
-    out.push(v.group(
+    out.push(d.group(
       {
         translate: [x - 19, 584],
         rotate: (-0.55 + Math.sin(s.frame * 0.3) * 0.05) * (180 / Math.PI),
       },
-      v.place(S.dog(v, "stand"), -18, -50),
+      d.place(S.dog(d, "stand"), -18, -50),
     ));
     return out;
   }
@@ -503,14 +503,14 @@ export function dog(v: View, s: Scene): Drawing {
     rot = Math.sin(t * Math.PI * 6) * 0.15;
   }
   const wag = Math.sin(s.frame * (t === null ? 0.4 : 1.2)) * 6;
-  out.push(v.group(
+  out.push(d.group(
     {
       translate: [x, 586 + lift],
       rotate: rot * (180 / Math.PI),
       ...(flip ? { scale: [-1, 1] as const } : {}),
     },
     [
-      v.curve(
+      d.curve(
         [
           [-22, -22],
           [-30, -28],
@@ -520,18 +520,18 @@ export function dog(v: View, s: Scene): Drawing {
         false,
         { stroke: "#d9a25f", strokeWidth: 5 },
       ),
-      v.place(S.dog(v, wet ? "wet" : "stand"), -37, -52),
+      d.place(S.dog(d, wet ? "wet" : "stand"), -37, -52),
     ],
   ));
   return out;
 }
 
-export function lamp(v: View, s: Scene): Drawing {
+export function lamp(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "lamp");
   const on = s.evening || t !== null;
   const flick = t !== null && t < 0.15 ? Math.floor(t * 60) % 2 === 0 : on;
-  out.push(put(v, S.lamp(v, flick), {
+  out.push(put(d, S.lamp(d, flick), {
     x: 609,
     y: 574,
     px: 15,
@@ -540,12 +540,12 @@ export function lamp(v: View, s: Scene): Drawing {
   }));
   if (!flick) return out;
   if (!s.evening) {
-    out.push(v.place(S.glow(v), 609 - 80, 400 - 80, { opacity: 0.7, blend: "screen" }));
+    out.push(d.place(S.glow(d), 609 - 80, 400 - 80, { opacity: 0.7, blend: "screen" }));
   }
   if (t !== null) {
     for (let i = 0; i < 2; i += 1) {
       const a = s.frame * 0.15 + i * Math.PI;
-      out.push(v.ellipse(
+      out.push(d.ellipse(
         609 + Math.cos(a) * (18 + i * 6),
         398 + Math.sin(a * 1.3) * 12,
         2.5,
@@ -559,25 +559,25 @@ export function lamp(v: View, s: Scene): Drawing {
 
 // ── Grocer and town hall ───────────────────────────────────────────
 
-export function grocer(v: View, s: Scene): Drawing {
+export function grocer(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "grocer");
   const x = 762;
   const juggling = t !== null && t < 0.9;
-  out.push(moonShadow(v, s, x));
+  out.push(moonShadow(d, s, x));
   if (!juggling && s.evening) {
     // closing time: packing the fruit away, crate by crate
     const step = Math.sin(s.frame * 0.08);
-    out.push(put(v, S.folk(v, "grocer-crate"), { x, y: FEET + Math.abs(step) * -2 + hop(s, "grocer"), px: 32, py: 96 }));
-    out.push(put(v, S.crate(v), { x, y: FEET - 18 + Math.abs(step) * -2 + hop(s, "grocer"), px: 17, py: 12 }));
+    out.push(put(d, S.folk(d, "grocer-crate"), { x, y: FEET + Math.abs(step) * -2 + hop(s, "grocer"), px: 32, py: 96 }));
+    out.push(put(d, S.crate(d), { x, y: FEET - 18 + Math.abs(step) * -2 + hop(s, "grocer"), px: 17, py: 12 }));
     return out;
   }
   if (!juggling) {
     // sweeping: the broom swings about the hands
     const sw = Math.sin(s.frame * 0.1) * 0.35;
-    out.push(v.group({ translate: [x - 16, FEET - 14], rotate: (0.35 + sw) * (180 / Math.PI) }, [
-      v.line(0, -16, -6, 22, { stroke: "#8a5a3a", strokeWidth: 3 }),
-      v.polygon(
+    out.push(d.group({ translate: [x - 16, FEET - 14], rotate: (0.35 + sw) * (180 / Math.PI) }, [
+      d.line(0, -16, -6, 22, { stroke: "#8a5a3a", strokeWidth: 3 }),
+      d.polygon(
         [
           [-14, 20],
           [2, 20],
@@ -587,7 +587,7 @@ export function grocer(v: View, s: Scene): Drawing {
         { fill: "#d9b45a" },
       ),
     ]));
-    out.push(put(v, S.folk(v, "grocer-sweep"), {
+    out.push(put(d, S.folk(d, "grocer-sweep"), {
       x,
       y: FEET + hop(s, "grocer"),
       px: 32,
@@ -595,7 +595,7 @@ export function grocer(v: View, s: Scene): Drawing {
     }));
     return out;
   }
-  out.push(put(v, S.folk(v, "grocer-juggle"), {
+  out.push(put(d, S.folk(d, "grocer-juggle"), {
     x,
     y: FEET + Math.sin(t * 40) * 1.5,
     px: 32,
@@ -603,7 +603,7 @@ export function grocer(v: View, s: Scene): Drawing {
   }));
   for (let i = 0; i < 3; i += 1) {
     const a = t * Math.PI * 10 + (i * Math.PI * 2) / 3;
-    out.push(put(v, S.apple(v), {
+    out.push(put(d, S.apple(d), {
       x: x + Math.cos(a) * 22,
       y: FEET - 64 - Math.abs(Math.sin(a)) * 60,
       px: 7,
@@ -614,7 +614,7 @@ export function grocer(v: View, s: Scene): Drawing {
   return out;
 }
 
-export function clockHands(v: View, s: Scene): Drawing {
+export function clockHands(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "clock");
   const spin = t === null ? 0 : t * t * Math.PI * 8;
@@ -622,17 +622,17 @@ export function clockHands(v: View, s: Scene): Drawing {
   const hour = s.frame * 0.00014 + 0.9 + spin / 12;
   const cx = 900;
   const cy = 200 + (t === null ? 0 : Math.sin(t * 80) * 1.2);
-  out.push(v.line(cx, cy, cx + Math.cos(hour) * 13, cy + Math.sin(hour) * 13, {
+  out.push(d.line(cx, cy, cx + Math.cos(hour) * 13, cy + Math.sin(hour) * 13, {
     stroke: "#3b2a24",
     strokeWidth: 4,
   }));
-  out.push(v.line(cx, cy, cx + Math.cos(minute) * 20, cy + Math.sin(minute) * 20, {
+  out.push(d.line(cx, cy, cx + Math.cos(minute) * 20, cy + Math.sin(minute) * 20, {
     stroke: "#3b2a24",
     strokeWidth: 3,
   }));
-  out.push(v.circle(cx, cy, 3, { fill: "#c23b3b" }));
+  out.push(d.circle(cx, cy, 3, { fill: "#c23b3b" }));
   if (s.hover === "clock" && t === null) {
-    out.push(v.place(S.glint(v), cx + 16, cy - 30, {
+    out.push(d.place(S.glint(d), cx + 16, cy - 30, {
       opacity: 0.6 + Math.sin(s.frame * 0.3) * 0.4,
     }));
   }
@@ -641,7 +641,7 @@ export function clockHands(v: View, s: Scene): Drawing {
     for (let i = 0; i < 3; i += 1) {
       const k = (t * 3 - i * 0.3) % 1;
       if (k < 0) continue;
-      out.push(v.arc(cx, 130, 40 + k * 90, 198, 342, {
+      out.push(d.arc(cx, 130, 40 + k * 90, 198, 342, {
         stroke: `rgba(194,59,59,${(0.6 * (1 - k)).toFixed(3)})`,
         strokeWidth: 2,
       }));
@@ -658,14 +658,14 @@ const PIGEON_HOME: readonly (readonly [number, number, boolean])[] = [
   [982, 336, false],
 ];
 
-export function pigeons(v: View, s: Scene): Drawing {
+export function pigeons(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "pigeons");
   for (const [i, [hx, hy, left]] of PIGEON_HOME.entries()) {
     if (t === null || t > 0.95) {
       // pecking by day; at night, asleep, breathing
       const peck = s.night ? 0 : Math.max(0, Math.sin(s.frame * 0.06 + i * 1.7)) ** 6 * 0.6;
-      out.push(put(v, S.pigeon(v, s.night ? "sleep" : "stand"), {
+      out.push(put(d, S.pigeon(d, s.night ? "sleep" : "stand"), {
         x: hx,
         y: hy + hop(s, "pigeons"),
         px: 13,
@@ -683,7 +683,7 @@ export function pigeons(v: View, s: Scene): Drawing {
     const fx = hx + (900 - hx) * r + Math.cos(a) * 90 * r;
     const fy = hy - r * 170 + Math.sin(a) * 40 * r;
     const flapping = Math.floor(s.frame / 5 + i) % 2 === 0;
-    out.push(put(v, S.pigeon(v, flapping ? "flap" : "stand"), {
+    out.push(put(d, S.pigeon(d, flapping ? "flap" : "stand"), {
       x: fx,
       y: fy,
       px: 13,
@@ -694,7 +694,7 @@ export function pigeons(v: View, s: Scene): Drawing {
   return out;
 }
 
-export function flag(v: View, s: Scene): Drawing {
+export function flag(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "flag");
   const amp = t === null ? (s.hover === "flag" ? 6 : 3) : 9;
@@ -708,18 +708,18 @@ export function flag(v: View, s: Scene): Drawing {
     top.push([902 + k * len, 44 + w]);
     bottom.push([902 + k * len, 76 + w - k * 4]);
   }
-  out.push(v.polygon([...top, ...bottom.reverse()], {
+  out.push(d.polygon([...top, ...bottom.reverse()], {
     fill: "#d8443a",
     stroke: "#3b2a24",
     strokeWidth: 1.5,
   }));
   const mid = Math.sin(s.frame * speed - 2.5) * amp * 0.5;
-  out.push(v.circle(902 + len * 0.5, 60 + mid, 6.5, { fill: "#f2c84b" }));
-  out.push(v.rect(898 + len * 0.5, 50 + mid, 8, 4, { fill: "#8a5a3a" }));
+  out.push(d.circle(902 + len * 0.5, 60 + mid, 6.5, { fill: "#f2c84b" }));
+  out.push(d.rect(898 + len * 0.5, 50 + mid, 8, 4, { fill: "#8a5a3a" }));
   return out;
 }
 
-export function duck(v: View, s: Scene): Drawing {
+export function duck(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "duck");
   const quack = t !== null && t < 0.85;
@@ -729,7 +729,7 @@ export function duck(v: View, s: Scene): Drawing {
   const jump = quack ? -bell(t, 0, 0.3) * 22 : hop(s, "duck");
   // sitting: the legs are hidden behind the seat plank; only the feet dangle below it
   const y = 552 + jump;
-  out.push(v.clip(
+  out.push(d.clip(
     [
       [x - 40, 300],
       [x + 40, 300],
@@ -737,7 +737,7 @@ export function duck(v: View, s: Scene): Drawing {
       [x - 40, 544 + Math.min(0, jump)],
     ],
     [
-      put(v, S.folk(v, quack ? "duck-quack" : asleep ? "duck-sleep" : "duck-read"), {
+      put(d, S.folk(d, quack ? "duck-quack" : asleep ? "duck-sleep" : "duck-read"), {
         x,
         y,
         px: 32,
@@ -746,23 +746,23 @@ export function duck(v: View, s: Scene): Drawing {
       }),
     ],
   ));
-  out.push(put(v, S.benchSeat(v), { x: 880, y: 538, px: 0, py: 0 }));
-  if (asleep) out.push(snore(v, s.frame, 950, 470));
+  out.push(put(d, S.benchSeat(d), { x: 880, y: 538, px: 0, py: 0 }));
+  if (asleep) out.push(snore(d, s.frame, 950, 470));
   const kick = asleep ? 0 : Math.sin(s.frame * (quack ? 0.5 : 0.08)) * 3;
-  out.push(v.ellipse(x - 8 + kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
-  out.push(v.ellipse(x + 8 - kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
+  out.push(d.ellipse(x - 8 + kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
+  out.push(d.ellipse(x + 8 - kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
   return out;
 }
 
 // ── The road ───────────────────────────────────────────────────────
 
-export function manhole(v: View, s: Scene): Drawing {
+export function manhole(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "manhole");
   const cx = 303;
   const cy = 662;
   if (t === null) {
-    out.push(put(v, S.manhole(v), {
+    out.push(put(d, S.manhole(d), {
       x: cx,
       y: cy + hop(s, "manhole") * 0.5,
       px: 31,
@@ -771,7 +771,7 @@ export function manhole(v: View, s: Scene): Drawing {
     const age = (s.frame % 150) / 150;
     if (age < 0.5)
       out.push(puff(
-        v,
+        d,
         cx + Math.sin(age * 9) * 6,
         cy - 6 - age * 50,
         4 + age * 10,
@@ -780,8 +780,8 @@ export function manhole(v: View, s: Scene): Drawing {
     return out;
   }
   const up = bell(t, 0.05, 0.92);
-  out.push(v.ellipse(cx, cy, 27, 7, { fill: "#1f1f26" }));
-  out.push(v.clip(
+  out.push(d.ellipse(cx, cy, 27, 7, { fill: "#1f1f26" }));
+  out.push(d.clip(
     [
       [cx - 40, cy - 80],
       [cx + 40, cy - 80],
@@ -790,10 +790,10 @@ export function manhole(v: View, s: Scene): Drawing {
     ],
     ((): Drawing => {
       const look = t > 0.3 && t < 0.7 ? Math.sin((t - 0.3) * 25) * 4 : 0;
-      return put(v, S.mole(v), { x: cx + look, y: cy + 36 - up * 50, px: 20, py: 40 });
+      return put(d, S.mole(d), { x: cx + look, y: cy + 36 - up * 50, px: 20, py: 40 });
     })(),
   ));
-  out.push(put(v, S.manhole(v), {
+  out.push(put(d, S.manhole(d), {
     x: cx + 38 * up,
     y: cy - 4 * up,
     px: 31,
@@ -803,10 +803,10 @@ export function manhole(v: View, s: Scene): Drawing {
   return out;
 }
 
-export function snail(v: View, s: Scene): Drawing {
+export function snail(d: DrawTools, s: Scene): Drawing {
   const t = act(s, "snail");
   const tucked = t !== null && t < 0.9;
-  return put(v, S.snail(v, tucked), {
+  return put(d, S.snail(d, tucked), {
     x: snailX(s.frame),
     y: 580 + hop(s, "snail"),
     px: 0,
@@ -815,7 +815,7 @@ export function snail(v: View, s: Scene): Drawing {
   });
 }
 
-export function bus(v: View, s: Scene): Drawing {
+export function bus(d: DrawTools, s: Scene): Drawing {
   const drawn: Drawing[] = [];
   const t = act(s, "bus");
   const x = busX(s);
@@ -826,22 +826,22 @@ export function bus(v: View, s: Scene): Drawing {
   for (let i = 0; i < 4; i += 1) {
     const age = ((s.frame * (t === null ? 1 : 2.5) + i * 15) % 60) / 60;
     drawn.push(puff(
-      v,
+      d,
       x - 6 - age * 40,
       y + 78 - age * 26,
       4 + age * 10,
       (1 - age) * 0.45,
     ));
   }
-  drawn.push(v.place(S.bus(v), x, y));
+  drawn.push(d.place(S.bus(d), x, y));
   const turn = x * 0.07;
   for (const wx of [48, 172])
-    drawn.push(put(v, S.wheel(v), { x: x + wx, y: y + 98, px: 15, py: 15, rot: turn }));
+    drawn.push(put(d, S.wheel(d), { x: x + wx, y: y + 98, px: 15, py: 15, rot: turn }));
   if (t !== null && t > 0.6) {
     // the bunny in the front window waves on the way back
     const wave = Math.sin(s.frame * 0.4) * 5;
-    drawn.push(v.path(
-      v.tube(
+    drawn.push(d.path(
+      d.tube(
         [
           [x + 44, y + 40],
           [x + 48, y + 26],
@@ -851,7 +851,7 @@ export function bus(v: View, s: Scene): Drawing {
       ),
       { fill: "#f2a7c0", stroke: "#3b2a24", strokeWidth: 1.4 },
     ));
-    drawn.push(v.circle(x + 46 + wave, y + 6, 3.5, { fill: "#f3eee6", stroke: "#3b2a24", strokeWidth: 1.2 }));
+    drawn.push(d.circle(x + 46 + wave, y + 6, 3.5, { fill: "#f3eee6", stroke: "#3b2a24", strokeWidth: 1.2 }));
   }
   return drawn;
 }
@@ -925,7 +925,7 @@ interface Placed {
 const overlaps = (a: Placed, b: { x: number; y: number; w: number }): boolean =>
   Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && Math.abs(a.y - b.y) < 32;
 
-export function bubbles(v: View, s: Scene): Drawing {
+export function bubbles(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const placed: Placed[] = [];
   for (const id of IDS) {
@@ -953,11 +953,11 @@ export function bubbles(v: View, s: Scene): Drawing {
   // all tails first, then all boxes: a long tail passes behind other bubbles, never over their words
   const paper = { fill: "#fffdf4", stroke: "#3b2a24", strokeWidth: 2 };
   for (const p of placed)
-    out.push(v.polygon([[p.x - 6, p.y + 10], [p.x + 6, p.y + 10], [p.tipX, p.tipY]], paper));
+    out.push(d.polygon([[p.x - 6, p.y + 10], [p.x + 6, p.y + 10], [p.tipX, p.tipY]], paper));
   for (const p of placed) {
-    out.push(v.rect(p.x - p.w / 2, p.y - 13, p.w, 25, paper));
-    out.push(v.rect(p.x - 7, p.y + 8, 14, 5, { fill: "#fffdf4" }));
-    out.push(v.text(
+    out.push(d.rect(p.x - p.w / 2, p.y - 13, p.w, 25, paper));
+    out.push(d.rect(p.x - 7, p.y + 8, 14, 5, { fill: "#fffdf4" }));
+    out.push(d.text(
       p.text,
       { x: p.x, y: p.y },
       {
@@ -975,12 +975,12 @@ export function bubbles(v: View, s: Scene): Drawing {
   return out;
 }
 
-export function hoverGlint(v: View, s: Scene): Drawing {
+export function hoverGlint(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   if (s.hover === "" || act(s, s.hover) !== null) return out;
   const b = boxOf(s, s.hover);
   const k = Math.sin(s.frame * 0.25);
-  out.push(put(v, S.glint(v), {
+  out.push(put(d, S.glint(d), {
     x: b.x + b.w - 4,
     y: b.y + 6,
     px: 12,
@@ -999,9 +999,9 @@ export function hoverGlint(v: View, s: Scene): Drawing {
  * and headlamp.
  */
 /** A bright, flat-topped glow for a strong light: it stays bright further out than a halo before it fades. */
-function bloom(v: View, x: number, y: number, r: number, rgb: string, a: number): Drawing {
-  return v.circle(x, y, r, {
-    fill: v.radialGradient(x, y, r, [
+function bloom(d: DrawTools, x: number, y: number, r: number, rgb: string, a: number): Drawing {
+  return d.circle(x, y, r, {
+    fill: d.radialGradient(x, y, r, [
       [0, `rgba(${rgb},${a.toFixed(3)})`],
       [0.25, `rgba(${rgb},${(a * 0.75).toFixed(3)})`],
       [0.55, `rgba(${rgb},${(a * 0.25).toFixed(3)})`],
@@ -1011,7 +1011,7 @@ function bloom(v: View, x: number, y: number, r: number, rgb: string, a: number)
   });
 }
 
-export function lightsOver(v: View, s: Scene): Drawing {
+export function lightsOver(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const night = s.night;
   // the street lamp
@@ -1019,7 +1019,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
   const flicker = lt !== null && lt < 0.15 && Math.floor(lt * 60) % 2 === 1 ? 0.25 : 1;
   const [lx, ly] = LAMP_AT;
   const k = (night ? 1 : 0.65) * flicker;
-  out.push(v.polygon(
+  out.push(d.polygon(
     [
       [lx - 7, ly + 10],
       [lx + 7, ly + 10],
@@ -1027,7 +1027,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
       [lx - 76, 578],
     ],
     {
-      fill: v.linearGradient(0, ly, 0, 578, [
+      fill: d.linearGradient(0, ly, 0, 578, [
         [0, `rgba(255,230,170,${(0.6 * k).toFixed(3)})`],
         [1, `rgba(255,230,170,${(0.16 * k).toFixed(3)})`],
       ]),
@@ -1035,25 +1035,25 @@ export function lightsOver(v: View, s: Scene): Drawing {
       effects: { blur: 4 },
     },
   ));
-  out.push(v.ellipse(lx, 577, 96, 17, {
-    fill: v.radialGradient(lx, 577, 96, 17, [
+  out.push(d.ellipse(lx, 577, 96, 17, {
+    fill: d.radialGradient(lx, 577, 96, 17, [
       [0, `rgba(255,226,160,${(0.75 * k).toFixed(3)})`],
       [1, "rgba(255,226,160,0)"],
     ]),
     blend: "screen",
   }));
-  out.push(halo(v, lx, ly, 260, "255,190,110", 0.34 * k));
-  out.push(bloom(v, lx, ly, 110, "255,214,150", 0.75 * k));
-  out.push(bloom(v, lx, ly, 44, "255,246,215", 1 * k));
-  out.push(v.circle(lx, ly, 22, {
-    fill: v.radialGradient(lx, ly, 22, [
+  out.push(halo(d, lx, ly, 260, "255,190,110", 0.34 * k));
+  out.push(bloom(d, lx, ly, 110, "255,214,150", 0.75 * k));
+  out.push(bloom(d, lx, ly, 44, "255,246,215", 1 * k));
+  out.push(d.circle(lx, ly, 22, {
+    fill: d.radialGradient(lx, ly, 22, [
       [0, `rgba(255,250,230,${(0.7 * k).toFixed(3)})`],
       [1, "rgba(255,250,230,0)"],
     ]),
     blend: "add",
   }));
   // the glass, then its cap and frame over the light
-  out.push(v.polygon(
+  out.push(d.polygon(
     [
       [600, 392],
       [618, 392],
@@ -1062,8 +1062,8 @@ export function lightsOver(v: View, s: Scene): Drawing {
     ],
     { fill: flicker < 1 ? "#d8cfa8" : "#fffbe8" },
   ));
-  out.push(v.circle(lx, ly, 4, { fill: "#ffffff" }));
-  out.push(v.polygon(
+  out.push(d.circle(lx, ly, 4, { fill: "#ffffff" }));
+  out.push(d.polygon(
     [
       [600, 392],
       [618, 392],
@@ -1072,7 +1072,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
     ],
     { stroke: "#2f3a4a", strokeWidth: 2 },
   ));
-  out.push(v.polygon(
+  out.push(d.polygon(
     [
       [597, 392],
       [621, 392],
@@ -1083,27 +1083,27 @@ export function lightsOver(v: View, s: Scene): Drawing {
   // lanterns carried after dark
   if (night) {
     for (const [x, y] of [bakerLantern(s), mailLantern(s)]) {
-      out.push(halo(v, x, y, 46, "255,190,100", 0.6));
-      out.push(halo(v, x, y, 12, "255,240,190", 0.9));
-      out.push(v.ellipse(x, y + 1, 2, 3.5, { fill: "#fff6d0" }));
+      out.push(halo(d, x, y, 46, "255,190,100", 0.6));
+      out.push(halo(d, x, y, 12, "255,240,190", 0.9));
+      out.push(d.ellipse(x, y + 1, 2, 3.5, { fill: "#fff6d0" }));
     }
   }
   // the goat's room, lit while the shutters are open
   const w = act(s, "window");
-  if (w !== null && w > 0.04 && w < 0.94) out.push(halo(v, 90, 318, 70, "255,196,120", night ? 0.5 : 0.3));
+  if (w !== null && w > 0.04 && w < 0.94) out.push(halo(d, 90, 318, 70, "255,196,120", night ? 0.5 : 0.3));
   // the cat's eyes catch the light
   if (night && act(s, "cat") === null) {
     for (const ex of [72.5, 81.5]) {
-      out.push(halo(v, ex, 377, 6, "220,255,120", 0.8));
-      out.push(v.ellipse(ex, 377, 2, 1.6, { fill: "#e8ff8a" }));
+      out.push(halo(d, ex, 377, 6, "220,255,120", 0.8));
+      out.push(d.ellipse(ex, 377, 2, 1.6, { fill: "#e8ff8a" }));
     }
   }
   // the bus: its windows lit inside, its headlamp on
   const bx = busX(s);
   const t = act(s, "bus");
   const by = BUS_Y + (t === null ? Math.sin(s.frame * 1.7) * 0.6 : Math.sin(s.frame * 0.9) * 1.2) + hop(s, "bus");
-  out.push(v.place(S.busLit(v), bx, by, { opacity: night ? 1 : 0.75 }));
-  out.push(v.polygon(
+  out.push(d.place(S.busLit(d), bx, by, { opacity: night ? 1 : 0.75 }));
+  out.push(d.polygon(
     [
       [bx + 214, by + 74],
       [bx + 214, by + 82],
@@ -1111,7 +1111,7 @@ export function lightsOver(v: View, s: Scene): Drawing {
       [bx + 340, by + 50],
     ],
     {
-      fill: v.linearGradient(bx + 214, 0, bx + 340, 0, [
+      fill: d.linearGradient(bx + 214, 0, bx + 340, 0, [
         [0, `rgba(255,240,190,${night ? "0.4" : "0.25"})`],
         [1, "rgba(255,240,190,0)"],
       ]),
@@ -1119,12 +1119,12 @@ export function lightsOver(v: View, s: Scene): Drawing {
       effects: { blur: 5 },
     },
   ));
-  out.push(halo(v, bx + 212, by + 78, 22, "255,246,210", 0.9));
+  out.push(halo(d, bx + 212, by + 78, 22, "255,246,210", 0.9));
   return out;
 }
 
 /** Rain: streaks, dimmer after dark except where the lamp catches them, and splashes. */
-export function rain(v: View, frame: number, time: Time): Drawing {
+export function rain(d: DrawTools, frame: number, time: Time): Drawing {
   const out: Drawing[] = [];
   const [lx, ly] = LAMP_AT;
   const dim = time === "night" ? 0.4 : time === "dusk" ? 0.55 : 0.7;
@@ -1134,7 +1134,7 @@ export function rain(v: View, frame: number, time: Time): Drawing {
     // inside the lamp's beam, a streak shines warm
     const inBeam = time !== "morning" && y > ly && y < 590 && Math.abs(x - lx) < 10 + ((y - ly) / (578 - ly)) * 76;
     const near = time === "morning" ? 0 : Math.max(0, 1 - Math.hypot(x - lx, (y - ly) * 0.8) / 180);
-    out.push(v.line(x, y, x - 4, y + 14, {
+    out.push(d.line(x, y, x - 4, y + 14, {
       stroke: inBeam
         ? "rgba(255,236,180,0.95)"
         : `rgba(210,225,250,${(dim + near * 0.4).toFixed(3)})`,
@@ -1143,7 +1143,7 @@ export function rain(v: View, frame: number, time: Time): Drawing {
   }
   for (let i = 0; i < 8; i += 1) {
     const k = ((frame + i * 13) % 40) / 40;
-    out.push(v.ellipse(60 + i * 123, i % 2 === 0 ? 590 : 728, (6 + k * 22) / 2, (2 + k * 6) / 2, {
+    out.push(d.ellipse(60 + i * 123, i % 2 === 0 ? 590 : 728, (6 + k * 22) / 2, (2 + k * 6) / 2, {
       stroke: "rgba(220,235,250,0.5)",
       strokeWidth: 1.5,
     }));

@@ -83,7 +83,7 @@ export function noticeWithKeys(keys: () => KeysHandle | undefined, onNotice: ((m
     if (message === undefined) keys()?.running();
     else keys()?.stopped();
     if (onNotice !== undefined) onNotice(message);
-    else if (message !== undefined) console.warn(`dapple: ${message} (docs/embed-html.md#mountsketch)`);
+    else if (message !== undefined) console.warn(`dapple: ${message} (docs/embed-html.md#mountfigure)`);
   };
 }
 

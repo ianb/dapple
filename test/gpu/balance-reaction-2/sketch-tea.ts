@@ -5,7 +5,7 @@
 // by coefficient, and tallies every element on each side. Pointing at a tally
 // row lights up that element's atoms; clicking a row keeps it lit. When every
 // element matches, the banner turns green and a few atoms burst out of it.
-import type { DeepReadonly, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { analyze, REACTION_LABELS } from "./chem-tea.js";
 import type { Analysis, El } from "./chem-tea.js";
 import { paint } from "./draw-tea.js";
@@ -32,7 +32,7 @@ export const params = {
   c4: coefficient(4),
 } as const satisfies ParamsDecl;
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 export type Params = ParamValues<typeof params>;
 
 export interface Model {
@@ -73,7 +73,7 @@ function onTick(model: DeepReadonly<Model>, frame: number, p: DeepReadonly<Param
   return { ...model, frame, balancedAt: frame, balancedKey: key };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
   switch (msg.phase) {
     case "move": {
       const hover = elementAt(u.params, msg.x, msg.y);
@@ -92,7 +92,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick":
       return onTick(model, msg.frame, u.params);
@@ -104,11 +104,11 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "wheel":
     case "pinch":
     case "html":
-    case "trigger":
+    case "button":
       return model;
   }
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawing {
-  return paint(v, { model, analysis: analysisOf(p) });
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootDrawing {
+  return paint(d, { model, analysis: analysisOf(p) });
 }

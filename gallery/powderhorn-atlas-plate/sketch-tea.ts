@@ -1,18 +1,18 @@
 // Powderhorn Park, Minneapolis, as an engraved and hand-colored atlas plate,
 // drawn from OpenStreetMap data. The plate is static: one kept picture.
-import type { DeepReadonly, Msg, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { H, W } from "./powderhorn-art-tea.js";
 import { plate } from "./powderhorn-plate-tea.js";
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 export interface Model { readonly ready: boolean }
 
-export function init(_u: Util): Model {
+export function init(_u: UpdateTools): Model {
   return { ready: true };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
   switch (msg.type) {
     case "tick":
     case "pointer":
@@ -20,7 +20,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
@@ -28,7 +28,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
 
 const PAPER = { scale: 2.6, contrast: 0.6 };
 
-export function draw(v: View, _model: DeepReadonly<Model>): RootDrawing {
-  const pic = v.picture({ key: "plate", width: W, height: H, paper: PAPER }, () => plate(v));
-  return v.place(pic, 0, 0);
+export function draw(d: DrawTools, _model: DeepReadonly<Model>): RootDrawing {
+  const pic = d.picture({ key: "plate", width: W, height: H, paper: PAPER }, () => plate(d));
+  return d.place(pic, 0, 0);
 }

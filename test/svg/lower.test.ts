@@ -8,7 +8,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import Sharp from "sharp";
 import { parsePath } from "../../src/core/svg-path.js";
 import type { Ctx2D } from "../../src/core/ctx2d.js";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { colorsFrom } from "../../src/scene/colors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
@@ -19,7 +19,7 @@ import { serializeSvg } from "../../src/svg/serialize.js";
 // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
 const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D);
 
-async function svgOf(draw: (v: View) => Drawing, deps?: Partial<SvgDeps>): Promise<{ text: string; root: El; skipped: readonly string[] }> {
+async function svgOf(draw: (d: DrawTools) => Drawing, deps?: Partial<SvgDeps>): Promise<{ text: string; root: El; skipped: readonly string[] }> {
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors, text: await openTextMeasurer() });
   const { scene } = rec.record(draw);
   const r = lowerScene(scene, { colors, png: () => "data:image/png;base64,", ...deps });
@@ -33,9 +33,9 @@ function all(e: El, tag: string): El[] {
 }
 
 test("SVG defaults and separate weight and slant on runs", async () => {
-  const { root } = await svgOf((v) => [
-    v.rect(0, 0, 20, 30, { stroke: "red", strokeDasharray: [0, 0], strokeDashoffset: 2 }),
-    v.text(["A", { text: "B", fontStyle: "normal" }, { text: "C", fontWeight: "bold" }], { x: 20, y: 10 }, { fontWeight: 550, fontStyle: "italic" }),
+  const { root } = await svgOf((d) => [
+    d.rect(0, 0, 20, 30, { stroke: "red", strokeDasharray: [0, 0], strokeDashoffset: 2 }),
+    d.text(["A", { text: "B", fontStyle: "normal" }, { text: "C", fontWeight: "bold" }], { x: 20, y: 10 }, { fontWeight: 550, fontStyle: "italic" }),
   ]);
   const rect = all(root, "rect")[0];
   assert.equal(rect?.attrs["fill"], "none");
@@ -44,10 +44,10 @@ test("SVG defaults and separate weight and slant on runs", async () => {
 });
 
 test("shapes: fills, strokes and their options, path data, and a full arc as two half arcs", async () => {
-  const { root } = await svgOf((v) => [
-    v.rect(10, 10, 20, 10, { fill: "#ff0000", stroke: "rgba(0,0,255,0.5)", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "bevel", strokeDasharray: [3, 1] }),
-    v.path([["M", 0, 0], ["Q", 5, 5, 10, 0], ["Z"]], { fill: "#00ff00" }),
-    v.arc(50, 50, 10, 0, 360, { stroke: "#000", strokeWidth: 1 }),
+  const { root } = await svgOf((d) => [
+    d.rect(10, 10, 20, 10, { fill: "#ff0000", stroke: "rgba(0,0,255,0.5)", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "bevel", strokeDasharray: [3, 1] }),
+    d.path([["M", 0, 0], ["Q", 5, 5, 10, 0], ["Z"]], { fill: "#00ff00" }),
+    d.arc(50, 50, 10, 0, 360, { stroke: "#000", strokeWidth: 1 }),
   ]);
   const rect = all(root, "rect")[0];
   assert.deepEqual(rect?.attrs, { x: "10", y: "10", width: "20", height: "10", fill: "#ff0000", stroke: "#0000ff", "stroke-opacity": "0.5", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "bevel", "stroke-dasharray": "3 1" });
@@ -62,9 +62,9 @@ test("shapes: fills, strokes and their options, path data, and a full arc as two
 
 test("SVG output reads back as the recorded geometry, including clip data and tiny arcs", async () => {
   const data = "M.00002 .00003a.00004 .00003 35 11.00001-.00004s1 2 3 4T5 6z";
-  const { root } = await svgOf((v) => [
-    v.clip(data, v.path(data, { fill: "red" })),
-    v.arc(50, 50, 10, 0, 360, { stroke: "black" }),
+  const { root } = await svgOf((d) => [
+    d.clip(data, d.path(data, { fill: "red" })),
+    d.arc(50, 50, 10, 0, 360, { stroke: "black" }),
   ]);
   const paths = all(root, "path").map((p) => p.attrs["d"] ?? "");
   assert.equal(paths.length, 3);
@@ -76,13 +76,13 @@ test("SVG output reads back as the recorded geometry, including clip data and ti
 });
 
 test("a clip with nothing blending inside cuts one layer; with a blend inside it moves onto each element, so the blend still reads the target (R4)", async () => {
-  const plain = await svgOf((v) => v.clip([[0, 0], [50, 0], [50, 50]], [v.rect(0, 0, 50, 50, { fill: "#f00" }), v.rect(0, 0, 50, 50, { fill: "#00f" })]));
+  const plain = await svgOf((d) => d.clip([[0, 0], [50, 0], [50, 50]], [d.rect(0, 0, 50, 50, { fill: "#f00" }), d.rect(0, 0, 50, 50, { fill: "#00f" })]));
   const g = all(plain.root, "g").find((e) => e.attrs["clip-path"] !== undefined);
   assert.ok(g, "the clip is on a <g>");
   assert.equal(g.attrs["opacity"], "0.9999", "drawn as one layer, so opaque shapes inside do not show at the clip's edge");
   assert.equal(g.children.length, 2);
 
-  const blended = await svgOf((v) => [v.rect(0, 0, 100, 80, { fill: "#888" }), v.group({ translate: [10, 0] }, v.clip([[0, 0], [50, 0], [50, 50]], v.rect(0, 0, 50, 50, { fill: "#f00", blend: "screen" })))]);
+  const blended = await svgOf((d) => [d.rect(0, 0, 100, 80, { fill: "#888" }), d.group({ translate: [10, 0] }, d.clip([[0, 0], [50, 0], [50, 50]], d.rect(0, 0, 50, 50, { fill: "#f00", blend: "screen" })))]);
   assert.equal(all(blended.root, "g").filter((e) => e.attrs["clip-path"] !== undefined).length, 0, "no clipped group isolates the blend");
   const rect = all(blended.root, "rect").find((e) => e.attrs["fill"] === "#ff0000");
   assert.ok(rect?.attrs["clip-path"]);
@@ -90,9 +90,9 @@ test("a clip with nothing blending inside cuts one layer; with a blend inside it
 });
 
 test("a picture is defined once, isolated, and placed with <use>; a placement in the scene snaps to whole pixels (R7)", async () => {
-  const { root } = await svgOf((v) => {
-    const p = v.picture({ key: "dot", width: 10, height: 10 }, () => v.circle(5, 5, 4, { fill: "#000" }));
-    return [v.place(p, 10.4, 20), v.group({ translate: [0.3, 0] }, v.place(p, 30, 20.6, { opacity: 0.5, blend: "multiply" }))];
+  const { root } = await svgOf((d) => {
+    const p = d.picture({ key: "dot", width: 10, height: 10 }, () => d.circle(5, 5, 4, { fill: "#000" }));
+    return [d.place(p, 10.4, 20), d.group({ translate: [0.3, 0] }, d.place(p, 30, 20.6, { opacity: 0.5, blend: "multiply" }))];
   });
   const defs = all(root, "g").filter((e) => e.attrs["data-picture"] === "dot");
   assert.equal(defs.length, 1);
@@ -104,7 +104,7 @@ test("a picture is defined once, isolated, and placed with <use>; a placement in
 });
 
 test("a mask is an alpha mask (R6), not SVG's default luminance; its art and body are isolated", async () => {
-  const { root } = await svgOf((v) => v.mask(v.rect(0, 0, 50, 50, { fill: "#000" }), v.rect(0, 0, 100, 80, { fill: "#f00" })));
+  const { root } = await svgOf((d) => d.mask(d.rect(0, 0, 50, 50, { fill: "#000" }), d.rect(0, 0, 100, 80, { fill: "#f00" })));
   const mask = all(root, "mask")[0];
   assert.equal(mask?.attrs["mask-type"], "alpha");
   const inner = mask?.children[0];
@@ -113,9 +113,9 @@ test("a mask is an alpha mask (R6), not SVG's default luminance; its art and bod
 });
 
 test("a placement's multiply then tint is one sRGB color matrix, alpha kept", async () => {
-  const { root } = await svgOf((v) => {
-    const p = v.picture({ key: "sq", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#fff" }));
-    return v.place(p, 0, 0, { multiply: "rgba(255,0,0,0.5)", tint: "rgba(0,0,255,0.25)" });
+  const { root } = await svgOf((d) => {
+    const p = d.picture({ key: "sq", width: 10, height: 10 }, () => d.rect(0, 0, 10, 10, { fill: "#fff" }));
+    return d.place(p, 0, 0, { multiply: "rgba(255,0,0,0.5)", tint: "rgba(0,0,255,0.25)" });
   });
   const filter = all(root, "filter")[0];
   assert.equal(filter?.attrs["color-interpolation-filters"], "sRGB");
@@ -124,7 +124,7 @@ test("a placement's multiply then tint is one sRGB color matrix, alpha kept", as
 });
 
 test("text keeps its recorded per-character positions and baselines; a halo is a round-joined stroke under the fill", async () => {
-  const { root } = await svgOf((v) => v.text("Hi", { x: 10, y: 20 }, { fontSize: 12, fill: "#000", halo: "#fff", fontWeight: "bold" }));
+  const { root } = await svgOf((d) => d.text("Hi", { x: 10, y: 20 }, { fontSize: 12, fill: "#000", halo: "#fff", fontWeight: "bold" }));
   const text = all(root, "text")[0];
   assert.equal(text?.attrs["paint-order"], "stroke");
   assert.equal(text?.attrs["stroke-linejoin"], "round");
@@ -135,10 +135,10 @@ test("text keeps its recorded per-character positions and baselines; a halo is a
 });
 
 test("what SVG cannot draw is skipped, once per kind, and said", async () => {
-  const { root, skipped } = await svgOf((v) => [
-    v.line(0, 0, 50, 50, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
-    v.line(0, 50, 50, 0, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
-    v.rect(0, 0, 10, 10, { fill: "#000", erase: true }),
+  const { root, skipped } = await svgOf((d) => [
+    d.line(0, 0, 50, 50, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
+    d.line(0, 50, 50, 0, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
+    d.rect(0, 0, 10, 10, { fill: "#000", erase: true }),
   ]);
   assert.equal(all(root, "path").length + all(root, "polyline").length + all(root, "rect").length, 0);
   assert.equal(skipped.length, 2);
@@ -147,7 +147,7 @@ test("what SVG cannot draw is skipped, once per kind, and said", async () => {
 });
 
 test("serialization escapes text and attributes and gives the same bytes for the same scene", async () => {
-  const draw = (v: View): Drawing => v.text("a < b & \"c\"", { x: 5, y: 20 }, { fontSize: 10, fill: "#000", name: 'x"y' });
+  const draw = (d: DrawTools): Drawing => d.text("a < b & \"c\"", { x: 5, y: 20 }, { fontSize: 10, fill: "#000", name: 'x"y' });
   const a = await svgOf(draw);
   const b = await svgOf(draw);
   assert.equal(a.text, b.text);
@@ -156,9 +156,9 @@ test("serialization escapes text and attributes and gives the same bytes for the
 });
 
 test("a clip moved onto a translated <use> is drawn in the <use>'s own coordinates, so it stays where the sketch put it", async () => {
-  const { root } = await svgOf((v) => {
-    const p = v.picture({ key: "sq", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#f00" }));
-    return v.clip([[20, 0], [40, 0], [40, 40], [20, 40]], v.place(p, 20, 0, { blend: "multiply" }));
+  const { root } = await svgOf((d) => {
+    const p = d.picture({ key: "sq", width: 10, height: 10 }, () => d.rect(0, 0, 10, 10, { fill: "#f00" }));
+    return d.clip([[20, 0], [40, 0], [40, 40], [20, 40]], d.place(p, 20, 0, { blend: "multiply" }));
   });
   const use = all(root, "use")[0];
   assert.equal(use?.attrs["transform"], "translate(20 0)");
@@ -168,9 +168,9 @@ test("a clip moved onto a translated <use> is drawn in the <use>'s own coordinat
 });
 
 test("a blending group's own clip joins the outer clips on the group itself: no wrapper isolates its blend (R5)", async () => {
-  const { root } = await svgOf((v) => [
-    v.rect(0, 0, 100, 80, { fill: "#888" }),
-    v.clip([[0, 0], [60, 0], [60, 60]], v.group({ blend: "multiply", clip: [[0, 0], [50, 0], [0, 50]] }, [v.rect(0, 0, 50, 50, { fill: "#f00" })])),
+  const { root } = await svgOf((d) => [
+    d.rect(0, 0, 100, 80, { fill: "#888" }),
+    d.clip([[0, 0], [60, 0], [60, 60]], d.group({ blend: "multiply", clip: [[0, 0], [50, 0], [0, 50]] }, [d.rect(0, 0, 50, 50, { fill: "#f00" })])),
   ]);
   const clipped = all(root, "g").filter((e) => e.attrs["clip-path"] !== undefined);
   assert.equal(clipped.length, 1);
@@ -181,7 +181,7 @@ test("a blending group's own clip joins the outer clips on the group itself: no 
 });
 
 test("a mask's region is its art's box, so art far from the origin still masks", async () => {
-  const { root } = await svgOf((v) => v.group({ translate: [-110000, 0] }, v.mask(v.rect(110000, 0, 50, 50, { fill: "#000" }), v.rect(110000, 0, 100, 80, { fill: "#f00" }))));
+  const { root } = await svgOf((d) => d.group({ translate: [-110000, 0] }, d.mask(d.rect(110000, 0, 50, 50, { fill: "#000" }), d.rect(110000, 0, 100, 80, { fill: "#f00" }))));
   const mask = all(root, "mask")[0];
   assert.equal(mask?.attrs["x"], "109999");
   assert.equal(mask?.attrs["width"], "52");
@@ -189,12 +189,12 @@ test("a mask's region is its art's box, so art far from the origin still masks",
 
 test("placements snap to whole device pixels at the run's ratio; text styles are always explicit; coincident gradient ends paint the last stop", async () => {
   const { root } = await svgOf(
-    (v) => {
-      const p = v.picture({ key: "dot", width: 4, height: 4 }, () => v.rect(0, 0, 4, 4, { fill: "#000" }));
+    (d) => {
+      const p = d.picture({ key: "dot", width: 4, height: 4 }, () => d.rect(0, 0, 4, 4, { fill: "#000" }));
       return [
-        v.place(p, 10.4, 20),
-        v.text("a", { x: 0, y: 10 }, { fontSize: 10, fill: "#000" }),
-        v.rect(0, 0, 10, 10, { fill: v.linearGradient(5, 5, 5, 5, [[0, "#ff0000"], [1, "#0000ff"]]) }),
+        d.place(p, 10.4, 20),
+        d.text("a", { x: 0, y: 10 }, { fontSize: 10, fill: "#000" }),
+        d.rect(0, 0, 10, 10, { fill: d.linearGradient(5, 5, 5, 5, [[0, "#ff0000"], [1, "#0000ff"]]) }),
       ];
     },
     { ratio: 2 },
@@ -207,15 +207,15 @@ test("placements snap to whole device pixels at the run's ratio; text styles are
 });
 
 test("a skip line names where the sketch first made such a drawing", async () => {
-  const { skipped } = await svgOf((v) => v.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
-  assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12) (docs/embed-html.md#mountsketch)"]);
+  const { skipped } = await svgOf((d) => d.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
+  assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12) (docs/embed-html.md#mountfigure)"]);
 });
 
 test("a blend inside a clip reads what is below the clip (R4); the same blend inside a picture reads only the picture (R7)", async () => {
-  const blob = (v: View): Drawing => v.group({ blend: "multiply" }, [v.circle(20, 20, 15, { fill: "#d08bd0" })]);
-  const { root } = await svgOf((v) => {
-    const pic = v.picture({ key: "p", width: 40, height: 40 }, () => [v.rect(0, 0, 40, 40, { fill: "#fff" }), blob(v)]);
-    return [v.rect(0, 0, 100, 80, { fill: "#4d9de0" }), v.clip([[0, 0], [40, 0], [0, 40]], blob(v)), v.place(pic, 50, 0)];
+  const blob = (d: DrawTools): Drawing => d.group({ blend: "multiply" }, [d.circle(20, 20, 15, { fill: "#d08bd0" })]);
+  const { root } = await svgOf((d) => {
+    const pic = d.picture({ key: "p", width: 40, height: 40 }, () => [d.rect(0, 0, 40, 40, { fill: "#fff" }), blob(d)]);
+    return [d.rect(0, 0, 100, 80, { fill: "#4d9de0" }), d.clip([[0, 0], [40, 0], [0, 40]], blob(d)), d.place(pic, 50, 0)];
   });
   const blended = all(root, "g").filter((g) => /mix-blend-mode:multiply/.test(g.attrs["style"] ?? ""));
   assert.equal(blended.length, 2);
@@ -229,10 +229,10 @@ test("a blend inside a clip reads what is below the clip (R4); the same blend in
 });
 
 test("effects: blur and paper as one filter on the group or shape layer; other effects skipped", async () => {
-  const { root, skipped } = await svgOf((v) => [
-    v.group({ effects: { blur: 2, paper: 0.5 } }, v.rect(10, 10, 20, 10, { fill: "#f00" })),
-    v.rect(40, 10, 20, 10, { fill: "#0f0", effects: { blur: [3, 1] } }),
-    v.group({ effects: { glow: { blur: 2, color: "#fff" } } }, v.rect(70, 10, 20, 10, { fill: "#00f" })),
+  const { root, skipped } = await svgOf((d) => [
+    d.group({ effects: { blur: 2, paper: 0.5 } }, d.rect(10, 10, 20, 10, { fill: "#f00" })),
+    d.rect(40, 10, 20, 10, { fill: "#0f0", effects: { blur: [3, 1] } }),
+    d.group({ effects: { glow: { blur: 2, color: "#fff" } } }, d.rect(70, 10, 20, 10, { fill: "#00f" })),
   ]);
   const filters = all(root, "filter");
   assert.equal(filters.length, 2);
@@ -249,12 +249,12 @@ test("effects: blur and paper as one filter on the group or shape layer; other e
 });
 
 test("background ink fills the root even under transforms in a mask or picture filter", async () => {
-  const { root } = await svgOf((v) => {
-    const p = v.picture({ key: "blur", width: 20, height: 10 }, () =>
-      v.group({ effects: { blur: 2 } }, v.group({ translate: [77, 0] }, v.background("blue"))));
+  const { root } = await svgOf((d) => {
+    const p = d.picture({ key: "blur", width: 20, height: 10 }, () =>
+      d.group({ effects: { blur: 2 } }, d.group({ translate: [77, 0] }, d.background("blue"))));
     return [
-      v.group({ translate: [10, 5] }, v.mask(v.background("black"), v.circle(40, 30, 10, { fill: "red" }))),
-      v.place(p, 0, 0),
+      d.group({ translate: [10, 5] }, d.mask(d.background("black"), d.circle(40, 30, 10, { fill: "red" }))),
+      d.place(p, 0, 0),
     ];
   });
   const bounds = (tag: string) => ["x", "y", "width", "height"].map((k) => all(root, tag)[0]?.attrs[k]);
@@ -265,10 +265,10 @@ test("background ink fills the root even under transforms in a mask or picture f
 });
 
 /** Red multiplying blue is black. Red drawn on transparency first stays red. */
-async function multiplyPixels(wrap: (v: View, child: Drawing) => Drawing): Promise<number[][]> {
-  const { text, skipped } = await svgOf((v) => [
-    v.rect(0, 0, 100, 80, { fill: "blue" }),
-    wrap(v, v.rect(0, 0, 60, 40, { fill: "red", blend: "multiply" })),
+async function multiplyPixels(wrap: (d: DrawTools, child: Drawing) => Drawing): Promise<number[][]> {
+  const { text, skipped } = await svgOf((d) => [
+    d.rect(0, 0, 100, 80, { fill: "blue" }),
+    wrap(d, d.rect(0, 0, 60, 40, { fill: "red", blend: "multiply" })),
   ]);
   assert.deepEqual(skipped, []);
   const data = await Sharp(Buffer.from(text)).ensureAlpha().raw().toBuffer();
@@ -279,7 +279,7 @@ test("SVG pixels: a fade reaching exactly 1 exposes the backdrop unless isolatio
   for (const isolate of [false, true]) {
     const frames = [];
     for (const opacity of [0.999, 1]) {
-      const [pixel] = await multiplyPixels((v, child) => v.group({ opacity, isolate }, child));
+      const [pixel] = await multiplyPixels((d, child) => d.group({ opacity, isolate }, child));
       frames.push(pixel);
     }
     const red = [255, 0, 0, 255];
@@ -290,6 +290,6 @@ test("SVG pixels: a fade reaching exactly 1 exposes the backdrop unless isolatio
 test("SVG pixels: a group's own clip isolates a multiply child, a separate clip preserves access to the backdrop", async () => {
   const clip = "M0 0H30V40H0Z";
   const blue = [0, 0, 255, 255];
-  assert.deepEqual(await multiplyPixels((v, child) => v.group({ translate: [10, 0], clip }, child)), [[255, 0, 0, 255], blue]);
-  assert.deepEqual(await multiplyPixels((v, child) => v.group({ translate: [10, 0] }, v.clip(clip, child))), [[0, 0, 0, 255], blue]);
+  assert.deepEqual(await multiplyPixels((d, child) => d.group({ translate: [10, 0], clip }, child)), [[255, 0, 0, 255], blue]);
+  assert.deepEqual(await multiplyPixels((d, child) => d.group({ translate: [10, 0] }, d.clip(clip, child))), [[0, 0, 0, 255], blue]);
 });

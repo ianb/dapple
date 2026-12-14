@@ -17,7 +17,7 @@ type Px = readonly (readonly [number, number, number, number])[];
 function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Px>>]): string {
   const [frames, fps, pngs] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-animate-"));
-  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- fps: ${fps}\n- frames: ${frames}\n- canvas: 3x2\n`);
+  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- fps: ${fps}\n- frames: ${frames}\n- logical size: 3x2\n`);
   for (const [n, px] of Object.entries(pngs)) {
     const c = new Canvas(3, 2);
     const ctx = c.getContext("2d");

@@ -6,7 +6,7 @@
 // out under its transform and inside its box.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { sketchFrames } from "../../src/scene/call-site.js";
@@ -35,12 +35,12 @@ test("light warnings found after draw name the line of the call that made the no
   let light = 0;
   let group = 0;
   let place = 0;
-  const { warnings } = testing().record((v) => {
+  const { warnings } = testing().record((d) => {
     const out: Drawing[] = [];
-    out.push(v.light({ kind: "point", at: [1, 2] })); light = here();
-    out.push(v.group({ name: "room", lighting: {} }, v.rect(0, 0, 10, 10, { fill: "#888" }))); group = here();
-    const lamp = v.picture({ key: "lamp", width: 10, height: 10 }, () => v.light({ kind: "point", at: [5, 5] }));
-    out.push(v.place(lamp, 0, 0)); place = here();
+    out.push(d.light({ kind: "point", at: [1, 2] })); light = here();
+    out.push(d.group({ name: "room", lighting: {} }, d.rect(0, 0, 10, 10, { fill: "#888" }))); group = here();
+    const lamp = d.picture({ key: "lamp", width: 10, height: 10 }, () => d.light({ kind: "point", at: [5, 5] }));
+    out.push(d.place(lamp, 0, 0)); place = here();
     return out;
   });
   assert.equal(warnings.length, 3, warnings.join("\n"));
@@ -55,14 +55,14 @@ test("light warnings found after draw name the line of the call that made the no
 
 test("effects under a skew are refused after draw, naming the node path; in testing mode its stack is the call's", () => {
   let line = 0;
-  const draw = (v: View): Drawing => {
+  const draw = (d: DrawTools): Drawing => {
     return [
-      v.rect(0, 0, 1, 1, { fill: "#000" }),
-      v.group({ skew: [0.4 * (180 / Math.PI), 0] }, [
-        v.clip([[0, 0], [5, 0], [5, 5]], ((): Drawing => {
+      d.rect(0, 0, 1, 1, { fill: "#000" }),
+      d.group({ skew: [0.4 * (180 / Math.PI), 0] }, [
+        d.clip([[0, 0], [5, 0], [5, 5]], ((): Drawing => {
           const drawn: Drawing[] = [];
-          drawn.push(v.circle(0, 0, 1, { fill: "#000" }));
-          drawn.push(v.group({ name: "g", effects: { blur: 2 } }, v.rect(0, 0, 1, 1, { fill: "#000" }))); line = here();
+          drawn.push(d.circle(0, 0, 1, { fill: "#000" }));
+          drawn.push(d.group({ name: "g", effects: { blur: 2 } }, d.rect(0, 0, 1, 1, { fill: "#000" }))); line = here();
           return drawn;
         })()),
       ]),
@@ -81,7 +81,7 @@ test("effects under a skew are refused after draw, naming the node path; in test
   assert.throws(() => testing().record(draw), refused(true));
   assert.throws(() => new SceneRecorder({ width: 100, height: 80 }).record(draw), refused(false), "no line outside testing mode");
   assert.throws(
-    () => testing().record((v) => v.group({ skew: [0.4 * (180 / Math.PI), 0] }, v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))),
+    () => testing().record((d) => d.group({ skew: [0.4 * (180 / Math.PI), 0] }, d.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))),
     (e: unknown) => e instanceof UnsupportedCallError && e.call === "rect effects under a rotated non-uniform scale or a skew" && e.message.endsWith(" in at #1 > rect #1"),
   );
 });
@@ -89,14 +89,14 @@ test("effects under a skew are refused after draw, naming the node path; in test
 test("a draw that throws gives its error and none of the walk's warnings", () => {
   const notes: string[] = [];
   const rec = new SceneRecorder({ width: 100, height: 80 }, { audit: true, onNote: (n) => notes.push(`${n.kind}: ${n.message}`) });
-  assert.throws(() => rec.record((v) => {
+  assert.throws(() => rec.record((d) => {
     const out: Drawing[] = [];
-    out.push(v.light({ kind: "point", at: [1, 2] }));
+    out.push(d.light({ kind: "point", at: [1, 2] }));
     throw new Error("the sketch's own bug");
   }), /the sketch's own bug/);
   assert.deepEqual(notes, []);
   // The next frame that returns warns.
-  assert.equal(rec.record((v) => v.light({ kind: "point", at: [1, 2] })).warnings.length, 1);
+  assert.equal(rec.record((d) => d.light({ kind: "point", at: [1, 2] })).warnings.length, 1);
 });
 
 /** The scene's text nodes, in draw order, through `at` and `clip` scopes. */
@@ -107,9 +107,9 @@ function textsOf(nodes: readonly SceneNode[]): TextNode[] {
 test("keepInside text is laid out by the walk under its transform", () => {
   const options = { fontSize: 16, keepInside: true } as const;
   let width = 0;
-  const { scene } = testing({ width: 200, height: 100 }).record((v) => {
-    width = v.textWidth("Label", options);
-    return v.group({ translate: [150, 0], scale: 2 }, v.text("Label", { x: 20, y: 25 }, options));
+  const { scene } = testing({ width: 200, height: 100 }).record((d) => {
+    width = d.textWidth("Label", options);
+    return d.group({ translate: [150, 0], scale: 2 }, d.text("Label", { x: 20, y: 25 }, options));
   });
   const [node] = textsOf(scene.children);
   assert.ok(node !== undefined);
@@ -120,14 +120,14 @@ test("keepInside text is laid out by the walk under its transform", () => {
 
 test("keepInside text in a picture body keeps inside the picture's box; changing the options after the call moves nothing", () => {
   const options: { fontSize: number; keepInside: true } = { fontSize: 12, keepInside: true };
-  const { scene } = testing({ width: 200, height: 100 }).record((v) => {
-    const card = v.picture({ key: "card", width: 60, height: 30 }, () => {
+  const { scene } = testing({ width: 200, height: 100 }).record((d) => {
+    const card = d.picture({ key: "card", width: 60, height: 30 }, () => {
       const parts: Drawing[] = [];
-      parts.push(v.text("Off the edge", { x: 55, y: 0 }, options));
+      parts.push(d.text("Off the edge", { x: 55, y: 0 }, options));
       options.fontSize = 40;
       return parts;
     });
-    return v.place(card, 0, 0);
+    return d.place(card, 0, 0);
   });
   const placed = scene.children[0];
   assert.ok(placed?.kind === "place" && placed.picture.kind === "picture");
@@ -138,11 +138,11 @@ test("keepInside text in a picture body keeps inside the picture's box; changing
 });
 
 test("an effects-scale error inside a picture body names the picture first", () => {
-  const draw = (v: View): Drawing => {
+  const draw = (d: DrawTools): Drawing => {
     const out: Drawing[] = [];
     for (const key of ["a", "b"]) {
       const skew = key === "b" ? 0.4 : 0;
-      out.push(v.place(v.picture({ key, width: 10, height: 10, deps: [skew] }, () => v.group({ skew: [(skew) * (180 / Math.PI), 0] }, v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))), 0, 0));
+      out.push(d.place(d.picture({ key, width: 10, height: 10, deps: [skew] }, () => d.group({ skew: [(skew) * (180 / Math.PI), 0] }, d.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))), 0, 0));
     }
     return out;
   };

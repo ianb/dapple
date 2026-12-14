@@ -26,9 +26,9 @@ Dapple's pixel-art support came out of this piece. Its code still carries the fi
 
 ## What it uses
 
-- Ordinary vector calls (`v.rect`, `v.ellipse`, `v.polygon`, `v.curve`, `v.line`) at sub-pixel positions on a 360 by 270 canvas, shown at 4x with hard edges.
+- Ordinary vector calls (`d.rect`, `d.ellipse`, `d.polygon`, `d.curve`, `d.line`) at sub-pixel positions on a 360 by 270 canvas, shown at 4x with hard edges.
 - `effects: { shader }` (a small GPU program run over a group) in two layers. Inside each material, a shader maps a gray lighting value onto that material's own color ramp (a series of shades whose hue shifts from cool and dark to warm and light). An outer shader snaps every pixel to its nearest palette color (palette snapping), which cleans up antialiased edges.
 - Dithering (mixing two nearby shades in a fine pattern) near step edges, plus fixed speckle that does not shimmer as things move.
-- `v.picture` for the static backdrop, `v.clip` and `v.linearGradient` for the sun and shadow shapes, and a light `effects: { blur }` for soft shadows.
+- `d.picture` for the static backdrop, `d.clip` and `d.linearGradient` for the sun and shadow shapes, and a light `effects: { blur }` for soft shadows.
 - A 384-frame loop that plays at 12 frames per second (32 seconds), counted from the tick's seconds, so each drawing holds for several screen frames as pixel animation does: weather and water repeat twice per loop, people walk once.
 - Colors are OKLCH (a color space where equal numeric steps look like equal changes in lightness) ramps.

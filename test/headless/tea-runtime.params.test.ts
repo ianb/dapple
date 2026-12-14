@@ -11,7 +11,7 @@ import { guardParams, startParams } from "../../src/headless/tea-runtime/guards.
 
 const decl = {
   level: { type: "number", min: 0, max: 10, default: 2 },
-  go: { type: "trigger" },
+  go: { type: "button" },
 } as const satisfies ParamsDecl;
 
 test("starting params: defaults, an in-range value, and each refusal", () => {
@@ -28,7 +28,7 @@ test("starting params: defaults, an in-range value, and each refusal", () => {
   assert.deepEqual([refusal({ level: 20 }), refusal({ level: "3" }), refusal({ go: "1" }), refusal({ lvl: 1 })], [
     'Sketch API misuse: initial param "level": refused, since it would be clamped 20 to the declared [0, 10]',
     'Sketch API misuse: initial param "level": "3" is not a number',
-    'Sketch API misuse: initial param "go": a trigger param takes no value',
+    'Sketch API misuse: initial param "go": a button param takes no value',
     'Sketch API misuse: initial param "lvl": the sketch declares no such param',
   ]);
 });

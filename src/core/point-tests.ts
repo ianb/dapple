@@ -1,13 +1,13 @@
 // Point tests, rectangles and segment intersection on plain numbers, for the
 // hit and collision maths a sketch does in `update` (the "./geometry" export).
-// Arguments follow the `View` call of the same shape, with the point first;
-// a negative `w` or `h` means the box from `x` to `x + w`, as `v.rect` draws it.
+// Arguments follow the `DrawTools` call of the same shape, with the point first;
+// a negative `w` or `h` means the box from `x` to `x + w`, as `d.rect` draws it.
 import { parsePath } from "./svg-path.js";
 import { pathContours } from "./contours.js";
 import type { FillRule, PathCommand, Vec2 } from "./paint.js";
 import { cross, dot, sub } from "./vector.js";
 
-/** A rectangle; a `v.bounds` result is one. */
+/** A rectangle; a `d.bounds` result is one. */
 export interface Rect {
   readonly x: number;
   readonly y: number;
@@ -40,7 +40,7 @@ export function inEllipse(...args: [p: Vec2, x: number, y: number, rx: number, r
   return ((p[0] - x) / rx) ** 2 + ((p[1] - y) / ry) ** 2 <= 1;
 }
 
-/** Whether `p` is in a rounded box with one corner `radius`, clamped as `v.roundRect` clamps it; corners are quadratic curves. */
+/** Whether `p` is in a rounded box with one corner `radius`, clamped as `d.roundRect` clamps it; corners are quadratic curves. */
 export function inRoundRect(...args: [p: Vec2, x: number, y: number, w: number, h: number, radius: number]): boolean {
   const [p, x, y, w, h, radius] = args;
   if (!inRect(p, x, y, w, h)) return false;

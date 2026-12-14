@@ -1,4 +1,4 @@
-// The GPU half of `attachSketch`, loaded on the first mount as its own chunk:
+// The GPU half of `attachFigure`, loaded on the first mount as its own chunk:
 // lease the page's device, make the scene surface on the figure's canvas, and
 // build the fixed-step runtime, input wiring and sleep on it. Each frame is
 // recorded and drawn through the GPU renderer. Off screen the figure sleeps:
@@ -46,7 +46,7 @@ export interface SceneFigure {
   readonly sleep: FigureSleep;
 }
 
-/** What the figure needs from `attachSketch`'s options. */
+/** What the figure needs from `attachFigure`'s options. */
 export interface FigureOptions {
   readonly module: PlaygroundModule;
   readonly seed: number;
@@ -54,7 +54,7 @@ export interface FigureOptions {
   /** The canvas in logical pixels, and device pixels per logical pixel. */
   readonly size: { width: number; height: number };
   readonly ratio: number;
-  /** The module's images, decoded (`attachSketch` preloads them). */
+  /** The module's images, decoded (`attachFigure` preloads them). */
   readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
   /** `u.today`; default the viewer's local date now. */
@@ -190,7 +190,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
         frameNow = frame;
         opts.onFrame(frame);
       }),
-      // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
+      // The log (`d.log`, warnings, replay verdicts) goes to the console, frame-tagged.
       onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[dapple] frame ${entry.frame}: ${entry.message}`)),
       onError: report,
       costWarnings: opts.costWarnings === true,
@@ -199,7 +199,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     });
     undo.add(() => rt.stop());
     rt.setPaused(opts.paused);
-    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message} (docs/embed-html.md#mountsketch)`)));
+    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message} (docs/embed-html.md#mountfigure)`)));
     const sleep = new FigureSleep({
       suspend: () => rt.suspend(),
       resume: () => rt.resume(),

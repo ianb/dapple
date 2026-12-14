@@ -14,10 +14,10 @@ The request was a find-the-people picture-book scene from above, with characters
 - The first house scene was not appealing: the resident needed hair, moods and a stronger sense of place, and several lighting and animation details were redone.
 
 ## What it uses
-- `v.picture`: the buildings, stalls, fountain and each character pose are recorded once and placed every frame, so only the moving figures are redrawn.
+- `d.picture`: the buildings, stalls, fountain and each character pose are recorded once and placed every frame, so only the moving characters are redrawn.
 - Brush presets (`ink`, `wash`, `bristle`) with `gesture` (wobble, pressure, seed): outlines and tinted washes that look hand-drawn but repeat exactly.
 - `effects: { wash, paper }` on a group: a watercolor wash (pigment pooling at edges, granulation) and paper grain over the still town.
-- Keyframe tracks (`track-tea.ts`): each figure's position is a pure function of the frame, looping every 2,400 frames, so scenes need no simulation and replay identically.
+- Keyframe tracks (`track-tea.ts`): each character's position is a pure function of the frame, looping every 2,400 frames, so scenes need no simulation and replay identically.
 - `@ianb/dapple/creature` (`blink`, `breath`) for the idle motion of the main characters, plus `@ianb/dapple/motion`, `/random`, `/geometry` and `/color`.
 - OKLCH colors (a color model where equal steps look equally different) for every palette.
 - `keys` (`KeysDecl`): arrows or 1-5 change the scene; the arrow keys also pan the telescope view.
@@ -26,4 +26,4 @@ The request was a find-the-people picture-book scene from above, with characters
 
 ## Terms
 - **OKLCH**: a color space with lightness, chroma and hue channels, used so palettes stay even.
-- **Keyframe track**: a list of (frame, x, y) points a figure is interpolated through.
+- **Keyframe track**: a list of (frame, x, y) points a character is interpolated through.

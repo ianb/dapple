@@ -11,10 +11,10 @@ The request was open: make something cool, not self-expressive, perhaps a weird 
 
 ## What it uses
 - `brush` presets and ink: `oil`, `chalk`, `airbrush`, `pencil`, `gouache` and `wash` brushes paint the flowers and leaves; each flower can be re-rendered in the next medium on click.
-- `v.picture` with `deps`: the paper, the torn sheet (keyed to a quantized tear level) and each specimen's line work and paint are recorded and reused.
-- `paper` (texture on the sheet and pictures) and `v.light` point lights: pink and cyan lights from the hole shade the paper's surface.
+- `d.picture` with `deps`: the paper, the torn sheet (keyed to a quantized tear level) and each specimen's line work and paint are recorded and reused.
+- `paper` (texture on the sheet and pictures) and `d.light` point lights: pink and cyan lights from the hole shade the paper's surface.
 - `effects`: `glow` for the neon and sun, `wash` for ink bleed, `hatching` for engraved leaves, `shadow` under the torn edge.
-- `v.mask` and `v.clip`: the hole shape shows the night scene through the sheet.
+- `d.mask` and `d.clip`: the hole shape shows the night scene through the sheet.
 - `oklch` and `mix` from `@ianb/dapple/color`; `ease` and `smoothstep` from `@ianb/dapple/motion`.
 - Pointer and `wheel` messages: hover sways a specimen, click repaints it, drag tears the paper.
 - Seeded `hash` and `noise1` for petals, hatching and variation.

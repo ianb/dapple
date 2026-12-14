@@ -41,13 +41,13 @@ function checkFace(face: object, call: string): void {
 
 function checkRun(run: unknown, call: string): void {
   if (typeof run === "string") {
-    if (run.includes("\n")) throw new SketchUsageError({ detail: `${call}: runs are one line; a run holds "\\n", so draw each line with its own v.text` });
+    if (run.includes("\n")) throw new SketchUsageError({ detail: `${call}: runs are one line; a run holds "\\n", so draw each line with its own d.text` });
     return;
   }
   if (typeof run !== "object" || run === null) throw new SketchUsageError({ detail: `${call}: a run is a string or { text, sub?, sup?, fontWeight?, fontStyle? } (got ${typeof run})` });
   for (const key of Object.keys(run)) {
     if (KEYS.includes(key)) continue;
-    const why = key === "fill" ? "; a text has one paint, so draw a run in another color as its own v.text" : "";
+    const why = key === "fill" ? "; a text has one paint, so draw a run in another color as its own d.text" : "";
     throw new SketchUsageError({ detail: `${call}: unknown run key "${key}" (${KEYS.join(", ")})${why}` });
   }
   checkFace(run, call);

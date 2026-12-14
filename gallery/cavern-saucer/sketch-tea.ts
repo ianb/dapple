@@ -7,20 +7,20 @@
 // The cavern is painted in chunks, each a kept picture placed with a scroll
 // offset; only the saucer, its light and the sparks are drawn fresh each
 // frame. Idle on the game-over card.
-import type { DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, Util, View, Voice } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { FAR, FW, LOOSE_LIGHT, MID, backdrop, hud, overCard, paintCeilPlant, paintFloorPlant, paintIsland, paintLayer, paintRock, pool, saucer, shroom, titleCard, vignette, type Layer } from "./art-tea.js";
 import { coreStep, freshCore, levelOf, wearOf, type Core } from "./core-tea.js";
 import { CW, DT, FALL, H, SAUCER_SX, W, SHIP_SCALE, ceilPlant, ceilY, centerAt, clamp, floorPlant, floorY, glowsIn, islandAt, openAt, sputtering, tiltOf, type GlowKind } from "./terrain-tea.js";
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 /** A fixed cavern for scripted runs (0 draws a new one each run), and sound on or off. */
 export const params = {
   seed: { type: "number", min: 0, max: 999999, step: 1, default: 0, panel: false, label: "Cavern seed" },
   sound: { type: "boolean", default: true, label: "Sound (M)" },
 } as const satisfies ParamsDecl;
-type U = Util<typeof params>;
+type U = UpdateTools<typeof params>;
 
 /** The keys the game reads: hold Space, Up or W to rise; M mutes. */
 export const keys = { use: [" ", "ArrowUp", "w", "m"], hint: "Hold Space or ↑ to fly" };
@@ -323,7 +323,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: U): Model {
       return onKey(model, msg, u);
     case "param":
       return msg.name === "seed" && model.phase === "title" && typeof msg.value === "number" && msg.value > 0 ? fresh(msg.value, model.best, "title", model) : model;
-    case "trigger":
+    case "button":
     case "wheel":
     case "pinch":
     case "html":
@@ -351,50 +351,50 @@ function onKey(model: DeepReadonly<Model>, msg: KeyMsg, u: U): Model {
 // the crash plays out.
 type Part = () => Drawing;
 
-function layer(v: View, L: Layer, camX: number, seed: number): Part[] {
+function layer(d: DrawTools, L: Layer, camX: number, seed: number): Part[] {
   const lx = camX * L.factor;
   const out: Part[] = [];
   for (let j = Math.floor((lx - 40) / FW); j <= Math.floor((lx + W + 40) / FW); j++) {
-    out.push(() => v.place(v.picture({ key: L.name, deps: [seed, j] }, () => paintLayer(v, L, j, seed)), Math.round(j * FW - lx), 0));
+    out.push(() => d.place(d.picture({ key: L.name, deps: [seed, j] }, () => paintLayer(d, L, j, seed)), Math.round(j * FW - lx), 0));
   }
   return out;
 }
 
-function rock(v: View, camX: number, seed: number): Part[] {
+function rock(d: DrawTools, camX: number, seed: number): Part[] {
   const out: Part[] = [];
   // ceiling chunks start at i*CW, floor chunks half a chunk later, so new
   // chunks arrive one at a time
   for (let i = Math.floor((camX - 40) / CW); i <= Math.floor((camX + W + 40) / CW); i++) {
     const x0 = i * CW;
-    out.push(() => v.place(v.picture({ key: "ceil", deps: [seed, i] }, () => [paintRock(v, x0, seed, true), paintIsland(v, x0, seed)]), Math.round(x0 - camX), 0));
+    out.push(() => d.place(d.picture({ key: "ceil", deps: [seed, i] }, () => [paintRock(d, x0, seed, true), paintIsland(d, x0, seed)]), Math.round(x0 - camX), 0));
   }
   for (let i = Math.floor((camX - 40 - CW / 2) / CW); i <= Math.floor((camX + W + 40 - CW / 2) / CW); i++) {
     const x0 = i * CW + CW / 2;
-    out.push(() => v.place(v.picture({ key: "floor", deps: [seed, i] }, () => paintRock(v, x0, seed, false)), Math.round(x0 - camX), 0));
+    out.push(() => d.place(d.picture({ key: "floor", deps: [seed, i] }, () => paintRock(d, x0, seed, false)), Math.round(x0 - camX), 0));
   }
   return out;
 }
 
 /** Light pools (placed with overlay) and the plants themselves; a scooped plant is dark and lights nothing. */
-function flora(v: View, camX: number, seed: number, got: readonly number[]): { pools: Part[]; plants: Part[] } {
+function flora(d: DrawTools, camX: number, seed: number, got: readonly number[]): { pools: Part[]; plants: Part[] } {
   const pools: Part[] = [];
   const plants: Part[] = [];
-  const poolPic = (c: "teal" | "magenta"): ReturnType<View["picture"]> => v.picture({ key: `pool-${c}` }, () => pool(v, c));
+  const poolPic = (c: "teal" | "magenta"): ReturnType<DrawTools["picture"]> => d.picture({ key: `pool-${c}` }, () => pool(d, c));
   for (let i = Math.floor((camX - 220) / CW); i <= Math.floor((camX + W + 100) / CW); i++) {
     for (const g of glowsIn(i, seed)) {
       const lit = !got.includes(g.id);
       const sx = Math.round(g.x - camX);
       if (lit) {
         const py = g.host === "ceil" ? ceilY(g.x, seed) + 34 : g.base - 12;
-        pools.push(() => v.place(poolPic(g.kind === "coral" ? "magenta" : "teal"), sx, Math.round(py), { blend: "overlay", opacity: g.kind === "roots" ? 0.6 : 0.88 }));
+        pools.push(() => d.place(poolPic(g.kind === "coral" ? "magenta" : "teal"), sx, Math.round(py), { blend: "overlay", opacity: g.kind === "roots" ? 0.6 : 0.88 }));
       }
       if (g.host === "ceil") {
         const c = ceilPlant(i, seed);
-        if (c !== null) plants.push(() => v.place(v.picture({ key: "ceil-plant", deps: [seed, i, lit] }, () => paintCeilPlant(v, c, seed, lit)), sx, 0));
+        if (c !== null) plants.push(() => d.place(d.picture({ key: "ceil-plant", deps: [seed, i, lit] }, () => paintCeilPlant(d, c, seed, lit)), sx, 0));
       } else if (g.host === "floor") {
         const f = floorPlant(i, seed);
-        if (f !== null) plants.push(() => v.place(v.picture({ key: "floor-plant", deps: [seed, i, lit] }, () => paintFloorPlant(v, f, seed, lit)), sx, 0));
-      } else plants.push(() => v.place(v.picture({ key: "shroom", deps: [seed, g.id, lit] }, () => shroom(v, g, lit, seed)), sx, 0));
+        if (f !== null) plants.push(() => d.place(d.picture({ key: "floor-plant", deps: [seed, i, lit] }, () => paintFloorPlant(d, f, seed, lit)), sx, 0));
+      } else plants.push(() => d.place(d.picture({ key: "shroom", deps: [seed, g.id, lit] }, () => shroom(d, g, lit, seed)), sx, 0));
     }
   }
   return { pools, plants };
@@ -402,14 +402,14 @@ function flora(v: View, camX: number, seed: number, got: readonly number[]): { p
 const run = (parts: readonly Part[]): Drawing => parts.map((p) => p());
 
 /** The next cavern's opening screen, the first `share` of it, hidden under the backdrop. */
-function preload(v: View, seed: number, share: number): Drawing {
+function preload(d: DrawTools, seed: number, share: number): Drawing {
   const camX = 40;
-  const fl = flora(v, camX, seed, []);
-  const parts = [...rock(v, camX, seed), ...layer(v, MID, camX, seed), ...layer(v, FAR, camX, seed), ...fl.plants];
+  const fl = flora(d, camX, seed, []);
+  const parts = [...rock(d, camX, seed), ...layer(d, MID, camX, seed), ...layer(d, FAR, camX, seed), ...fl.plants];
   return run(parts.slice(0, Math.ceil(parts.length * clamp(share, 0, 1))));
 }
 
-function sparks(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
+function sparks(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
   const tau = (m.frame - m.crashFrame) / 60;
   if (tau > 1.5) return null;
   const [cx, cy] = m.crashAt;
@@ -420,15 +420,15 @@ function sparks(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
     if (s.smoke) {
       const px = sx + s.vx * tau - 20 * tau, py = cy - 6 + s.vy * tau;
       const rad = 8 + 30 * tau;
-      return v.circle(px, py, rad, { fill: v.radialGradient(px, py, rad, [[0, `rgba(150,142,160,${0.5 * life})`], [0.6, `rgba(120,112,130,${0.25 * life})`], [1, "rgba(120,112,130,0)"]]) });
+      return d.circle(px, py, rad, { fill: d.radialGradient(px, py, rad, [[0, `rgba(150,142,160,${0.5 * life})`], [0.6, `rgba(120,112,130,${0.25 * life})`], [1, "rgba(120,112,130,0)"]]) });
     }
     const px = sx + s.vx * tau, py = cy + s.vy * tau + 420 * tau * tau;
-    return v.line(px, py, px - s.vx * 0.035, py - (s.vy + 840 * tau) * 0.035, { stroke: k % 3 === 0 ? "#fff3c0" : "#ffb340", strokeWidth: 1.8, blend: "add" });
+    return d.line(px, py, px - s.vx * 0.035, py - (s.vy + 840 * tau) * 0.035, { stroke: k % 3 === 0 ? "#fff3c0" : "#ffb340", strokeWidth: 1.8, blend: "add" });
   });
 }
 
 /** Sparks streaming back from the last graze, for a quarter second after it. */
-function grazeSparks(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
+function grazeSparks(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
   if (m.grazeT > 0.25) return null;
   const fade = 1 - m.grazeT / 0.25;
   const [gx, gy] = m.grazeAt;
@@ -438,13 +438,13 @@ function grazeSparks(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
     const age = ((tick + k * 2) % 12) / 12;
     const h = hash(k, tick - (tick % 12), 5);
     const x = gx - camX - age * (50 + 90 * h), y = gy + up * age * (10 + 30 * hash(k, 3, tick)) + 40 * age * age;
-    return v.line(x, y, x + 9 + 9 * h, y - up * 2.5, { stroke: `rgba(${k % 3 === 0 ? "255,245,200" : "255,180,74"},${(fade * (1 - age)).toFixed(3)})`, strokeWidth: 2, blend: "add" });
+    return d.line(x, y, x + 9 + 9 * h, y - up * 2.5, { stroke: `rgba(${k % 3 === 0 ? "255,245,200" : "255,180,74"},${(fade * (1 - age)).toFixed(3)})`, strokeWidth: 2, blend: "add" });
   });
 }
 
 /** The scooped light rising from the fungus to the saucer, 0.6 s. */
-function motes(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
-  return v.group({ effects: { glow: { blur: 5, color: "#c8ff70", strength: 2 } } }, m.motes.flatMap((s) => {
+function motes(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
+  return d.group({ effects: { glow: { blur: 5, color: "#c8ff70", strength: 2 } } }, m.motes.flatMap((s) => {
     const age = (m.frame - s.frame) / 36;
     if (age >= 1) return [];
     return Array.from({ length: 7 }, (_, k) => {
@@ -452,82 +452,82 @@ function motes(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
       const e = u * u * (3 - 2 * u);
       const x = s.at[0] - camX + (SAUCER_SX - (s.at[0] - camX)) * e + Math.sin(k * 2.3 + age * 9) * 6 * (1 - e);
       const y = s.at[1] - 10 + (m.y + 6 - (s.at[1] - 10)) * e;
-      return u >= 1 ? null : v.circle(x, y, 2.2 - k * 0.15, { fill: "#e8ffb0" });
+      return u >= 1 ? null : d.circle(x, y, 2.2 - k * 0.15, { fill: "#e8ffb0" });
     });
   }));
 }
 
 /** Gray puffs left behind a badly worn saucer, rising and fading. */
-function smokeTrail(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
+function smokeTrail(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
   return m.trail.map((p) => {
     const age = (m.frame - p.frame) / 60;
     if (age >= 1) return null;
     const x = p.x - camX, y = p.y - 26 * age, r = 5 + 12 * age;
-    return v.circle(x, y, r, { fill: v.radialGradient(x, y, r, [[0, `rgba(185,178,190,${0.5 * (1 - age)})`], [0.6, `rgba(150,144,158,${0.22 * (1 - age)})`], [1, "rgba(150,144,158,0)"]]) });
+    return d.circle(x, y, r, { fill: d.radialGradient(x, y, r, [[0, `rgba(185,178,190,${0.5 * (1 - age)})`], [0.6, `rgba(150,144,158,${0.22 * (1 - age)})`], [1, "rgba(150,144,158,0)"]]) });
   });
 }
 
 // The tractor beam under the saucer while thrust is held.
-function beam(v: View, m: DeepReadonly<Model>, flick: number): Drawing {
+function beam(d: DrawTools, m: DeepReadonly<Model>, flick: number): Drawing {
   const sx = SAUCER_SX;
-  return v.polygon([[sx - 9, m.y + 8], [sx + 9, m.y + 8], [sx + 30, m.y + 120], [sx - 30, m.y + 120]], {
-    fill: v.linearGradient(sx, m.y + 8, sx, m.y + 120, [[0, `rgba(200,250,255,${0.42 * flick * m.thr})`], [1, "rgba(200,250,255,0)"]]),
+  return d.polygon([[sx - 9, m.y + 8], [sx + 9, m.y + 8], [sx + 30, m.y + 120], [sx - 30, m.y + 120]], {
+    fill: d.linearGradient(sx, m.y + 8, sx, m.y + 120, [[0, `rgba(200,250,255,${0.42 * flick * m.thr})`], [1, "rgba(200,250,255,0)"]]),
     blend: "add",
   });
 }
 
 // The saucer's own light on the rock around it, its pool on the ground below, and its underglow.
-function saucerLight(v: View, y: number, below: number, reach: number): Drawing {
+function saucerLight(d: DrawTools, y: number, below: number, reach: number): Drawing {
   const sx = SAUCER_SX;
   return [
-    v.ellipse(sx, y + 40, 240, 210, { fill: v.radialGradient(sx, y + 40, 240, 210, [[0, "rgba(255,226,180,0.62)"], [0.45, "rgba(255,214,160,0.22)"], [1, "rgba(255,214,160,0)"]]), blend: "overlay" }),
-    reach > 0 && v.ellipse(sx + 4, below + 2, 60, 12, { fill: v.radialGradient(sx + 4, below + 2, 60, 12, [[0, `rgba(255,230,190,${0.5 * reach})`], [1, "rgba(255,230,190,0)"]]), blend: "add" }),
-    v.ellipse(sx, y + 9, 30, 8, { fill: v.radialGradient(sx, y + 9, 30, 8, [[0, "rgba(255,236,200,0.6)"], [1, "rgba(255,236,200,0)"]]), blend: "add" }),
+    d.ellipse(sx, y + 40, 240, 210, { fill: d.radialGradient(sx, y + 40, 240, 210, [[0, "rgba(255,226,180,0.62)"], [0.45, "rgba(255,214,160,0.22)"], [1, "rgba(255,214,160,0)"]]), blend: "overlay" }),
+    reach > 0 && d.ellipse(sx + 4, below + 2, 60, 12, { fill: d.radialGradient(sx + 4, below + 2, 60, 12, [[0, `rgba(255,230,190,${0.5 * reach})`], [1, "rgba(255,230,190,0)"]]), blend: "add" }),
+    d.ellipse(sx, y + 9, 30, 8, { fill: d.radialGradient(sx, y + 9, 30, 8, [[0, "rgba(255,236,200,0.6)"], [1, "rgba(255,236,200,0)"]]), blend: "add" }),
   ];
 }
 
-export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
   const camX = m.x - SAUCER_SX;
   const sx = SAUCER_SX;
   const alive = m.phase === "title" || m.phase === "play";
   const level = levelOf(m.hull);
   const tilt = m.phase === "title" ? 0.05 * Math.sin(m.t * 1.3) : alive ? tiltOf(m.vy) : 0.42;
   const phase = Math.floor(m.t * 8) % 3;
-  const ship = v.picture({ key: "saucer", deps: [alive ? phase : 0, !alive, level] }, () => saucer(v, phase, !alive, level));
-  const flick = 0.65 + 0.35 * v.noise(m.t * 14);
+  const ship = d.picture({ key: "saucer", deps: [alive ? phase : 0, !alive, level] }, () => saucer(d, phase, !alive, level));
+  const flick = 0.65 + 0.35 * d.noise(m.t * 14);
   const isl = islandAt(m.x, m.seed);
   const below = isl !== null && m.y < isl.top ? isl.top : floorY(m.x, m.seed);
   const reach = clamp(1 - (below - m.y) / 320, 0, 1);
   const score = scoreOf(m);
-  const fl = flora(v, camX, m.seed, m.got);
+  const fl = flora(d, camX, m.seed, m.got);
   // blinking while knocked back after a hard hit
   const blink = m.recover > 0 && Math.floor(m.recover * 20) % 2 === 0;
-  const loose = level >= 1 && alive && v.noise(m.t * 9, 3) > 0;
+  const loose = level >= 1 && alive && d.noise(m.t * 9, 3) > 0;
   // a short shake after an impact
   const since = m.frame - m.lastHit;
   const shake = alive && since < 12 ? (1 - since / 12) * 3 * Math.sin(since * 2.7) : 0;
   return [
-    (m.phase === "crash" || m.phase === "over") && preload(v, m.nextSeed, m.phase === "over" ? 1 : (m.frame - m.crashFrame) / (CRASH_S * 48)),
-    v.place(v.picture({ key: "backdrop", width: W, height: H }, () => backdrop(v)), 0, 0),
-    run(layer(v, FAR, camX, m.seed)),
-    run(layer(v, MID, camX, m.seed)),
+    (m.phase === "crash" || m.phase === "over") && preload(d, m.nextSeed, m.phase === "over" ? 1 : (m.frame - m.crashFrame) / (CRASH_S * 48)),
+    d.place(d.picture({ key: "backdrop", width: W, height: H }, () => backdrop(d)), 0, 0),
+    run(layer(d, FAR, camX, m.seed)),
+    run(layer(d, MID, camX, m.seed)),
     // the beam, behind the rock
-    alive && m.hold && beam(v, m, flick),
-    run(rock(v, camX, m.seed)),
+    alive && m.hold && beam(d, m, flick),
+    run(rock(d, camX, m.seed)),
     run(fl.pools),
     run(fl.plants),
-    smokeTrail(v, m, camX),
-    alive && saucerLight(v, m.y, below, reach),
-    v.group({ translate: [sx, m.y + shake], rotate: tilt * (180 / Math.PI), scale: SHIP_SCALE }, [
-      v.place(ship, 0, 0, blink ? { opacity: 0.35 } : undefined),
-      loose && v.circle(LOOSE_LIGHT[0], LOOSE_LIGHT[1], 2.4, { fill: "#ffe9a8", blend: "add" }),
+    smokeTrail(d, m, camX),
+    alive && saucerLight(d, m.y, below, reach),
+    d.group({ translate: [sx, m.y + shake], rotate: tilt * (180 / Math.PI), scale: SHIP_SCALE }, [
+      d.place(ship, 0, 0, blink ? { opacity: 0.35 } : undefined),
+      loose && d.circle(LOOSE_LIGHT[0], LOOSE_LIGHT[1], 2.4, { fill: "#ffe9a8", blend: "add" }),
     ]),
-    motes(v, m, camX),
-    sparks(v, m, camX),
-    alive && grazeSparks(v, m, camX),
-    v.place(v.picture({ key: "vignette", width: W, height: H }, () => vignette(v)), 0, 0),
-    m.phase !== "title" && hud(v, score, m.best, m.bonus, m.muted, m.hull, m.phase === "play" && m.pt < 7),
-    m.phase === "title" && v.place(v.picture({ key: "title", deps: [m.best] }, () => titleCard(v, m.best)), 0, 0),
-    m.phase === "over" && v.place(v.picture({ key: "over", deps: [Math.round(score), m.best, m.record] }, () => overCard(v, score, m.best, m.record)), 0, 0),
+    motes(d, m, camX),
+    sparks(d, m, camX),
+    alive && grazeSparks(d, m, camX),
+    d.place(d.picture({ key: "vignette", width: W, height: H }, () => vignette(d)), 0, 0),
+    m.phase !== "title" && hud(d, score, m.best, m.bonus, m.muted, m.hull, m.phase === "play" && m.pt < 7),
+    m.phase === "title" && d.place(d.picture({ key: "title", deps: [m.best] }, () => titleCard(d, m.best)), 0, 0),
+    m.phase === "over" && d.place(d.picture({ key: "over", deps: [Math.round(score), m.best, m.record] }, () => overCard(d, score, m.best, m.record)), 0, 0),
   ];
 }

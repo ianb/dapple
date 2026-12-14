@@ -1,13 +1,13 @@
 # Working in dapple
 
 Use dapple to see what a program draws (sketches, simulations, generative
-figures, interactive canvas toys, `SketchFigure` embeds) without a live
+figures, interactive canvas toys, `DappleFigure` embeds) without a live
 browser. Commands here run from the root of this repository. In the Bee Box
 monorepo, where dapple is the `dapple/` directory, see the last section.
 
 Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
 names the topic file in `docs/` for each feature. [USING.md](USING.md) covers
-running, events, capture and `<SketchFigure>`; the
+running, events, capture and `<DappleFigure>`; the
 [examples](USING.md#examples) show how the pieces fit. For work on the
 renderer, see `RENDERER.md` in the repository.
 Search docs/ and USING.md for sketch guidance and src/examples/ for working code.

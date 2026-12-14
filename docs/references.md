@@ -9,11 +9,11 @@ Covers `cli partmap` (pieces, outlines and a rig from a part map); prompts for t
 
 Draw by hand what has rules you can measure: layout, diagrams, data,
 pattern, ornament, scenery, type. Reach second for an image model when a
-picture needs a familiar figure (a person, an animal, a face) with good
+drawing needs a familiar character (a person, an animal, a face) with good
 proportions and gesture: drawn by hand those come out naive. Then let code
 keep what the image model is bad at: exact positions, consistency from
 frame to frame, motion, interaction and editability.
-A picture that never moves or changes can come from the image model whole:
+An image that never moves or changes can come from the image model whole:
 give it a simple diagram of the layout (an image of a sketch holds layout
 best) and a guided request.
 
@@ -23,14 +23,14 @@ The method, one small image-model step at a time, each checked before the next:
 1. **A reference:** the subject in a clear side view on a plain
    background (a photo, or a black silhouette for a puppet).
 2. **A part map:** the image model edits the reference into the same
-   picture with each part one flat pure label color on white. Pick label
+   image with each part one flat pure label color on white. Pick label
    colors far apart (pure red, green, blue, yellow, cyan, magenta, orange,
    purple, white for background); split near and far limbs into separate
    parts if they will move.
 3. **Optional design steps**, each an edit of the part map at the same
    framing: a redesign ("each part as one bold cut-paper shape"), more
    poses (key poses, then in-betweens from two neighboring poses), or
-   separate layers ("only the far arm, whole, including what the coat
+   separate pieces ("only the far arm, whole, including what the coat
    hides").
 4. **Read the map with code** (`cli partmap`): pieces, outlines, colors
    and, if the labels name parents, a rig. Draw and pose them in the sketch.
@@ -52,8 +52,8 @@ Requests that worked (each names the output file and the size):
   move or redraw the subject. Fill each part with one flat pure color, no
   shading, no outlines, no texture: <part>: pure #FF0000; …; everything
   else pure white #FFFFFF."
-- **Separate layer:** "Draw only <the far arm: sleeve and hand>, as one
-  complete cut-paper layer: include the portions hidden behind other parts,
+- **Separate piece:** "Draw only <the far arm: sleeve and hand>, as one
+  complete cut-paper piece: include the portions hidden behind other parts,
   completed as if the other parts were removed. Keep it in exactly the same
   position, size and angle. Same flat colors. Everything else pure white."
 - **Redesign:** "Redesign each colored part as one bold, simple, elegant
@@ -66,13 +66,13 @@ Requests that worked (each names the output file and the size):
   colors and framing."
 - **In-between:** attach two neighboring poses: "Draw the in-between pose
   exactly halfway between the first and the second."
-- **Mask:** "Make a segmentation mask: <the figures> solid pure black,
+- **Mask:** "Make a segmentation mask: <the characters> solid pure black,
   everything else pure white. Keep the exact framing."
 
 Write restraint into every request that draws: the style's traits, how
 many inks, flat shapes, how much pattern, how much empty space, what to
 leave out. Left open, the image model fills every gap with texture, detail
-and decoration, and the picture looks generated. Edit the image you have
+and decoration, and the image looks generated. Edit the image you have
 rather than asking for a new one, so each change is small and checkable.
 
 One way to reach an image model from a checkout is Codex:
@@ -114,12 +114,12 @@ original map for the colors, and match the parts by id.
 
 To pose the pieces, `poseRig(RIG, { angles, offset })` (from `/geometry`)
 takes angles in degrees and returns the pieces in order, each with a matrix; draw each piece
-inside `v.group({ matrix })`, its outline as is or its image at its box
+inside `d.group({ matrix })`, its outline as is or its image at its box
 corner:
 ```ts
 const posed = poseRig(RIG, { angles: { fUpper: -30 * Math.sin(t), braid: 15 * Math.sin(t - 0.6) } });
-v.group({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => v.group({ matrix }, [
-  v.place(v.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
+d.group({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => d.group({ matrix }, [
+  d.place(d.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
 ])))
 ```
 The images are the `piece-<id>.png` files, imported and declared under

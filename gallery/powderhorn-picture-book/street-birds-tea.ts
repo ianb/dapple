@@ -4,7 +4,7 @@
 // the lawns and songbirds at the edges of the shore trees; and now and then a
 // red-tailed hawk over the park, mobbed by crows. Positions are closed-form
 // functions of time, so nothing is stored in the model.
-import type { Drawing, PathCommand, Picture, Vec2, View } from "@ianb/dapple";
+import type { Drawing, PathCommand, Picture, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { ISLET, LAKE } from "./powderhorn-data-tea.js";
 import { LINE, MAP, TREES_P, WILLOW_I, inPoly, meets, toPx, willow } from "./street-art-tea.js";
@@ -272,11 +272,11 @@ function birdAt(b: Bird, k: number, t: number): At | null {
 }
 
 const W2 = { stroke: LINE, strokeWidth: 0.3 } as const;
-function songbird(v: View, body: string, pose: number, extra: (tail: number) => Drawing): Drawing {
+function songbird(d: DrawTools, body: string, pose: number, extra: (tail: number) => Drawing): Drawing {
   const tail = pose === 1 ? -1.2 : 0;
   return [
-    v.line(-0.5, 1.2, -4.2, 1.6, { stroke: "#7a4a2a", strokeWidth: 0.7, strokeLinecap: "round" }),
-    v.polygon([[-0.8, -0.6], [-2.6, 0.2 + tail], [-2.2, 0.8 + tail], [-0.6, 0.2]], { fill: body, ...W2 }),
+    d.line(-0.5, 1.2, -4.2, 1.6, { stroke: "#7a4a2a", strokeWidth: 0.7, strokeLinecap: "round" }),
+    d.polygon([[-0.8, -0.6], [-2.6, 0.2 + tail], [-2.2, 0.8 + tail], [-0.6, 0.2]], { fill: body, ...W2 }),
     extra(tail),
   ];
 }
@@ -289,131 +289,131 @@ const FLY_COL = {
   ywarbler: ["#d9b81a", "#f7d52a"], kingfisher: ["#3f6fa3", "#4a7fb5"],
 } as const;
 const flyCol = (sp: Who): readonly [string, string] => Object.entries(FLY_COL).find(([k]) => k === sp)?.[1] ?? ["#c7d0d8", "#ffffff"];
-function flyingPic(v: View, sp: Who, pose: number): Drawing {
+function flyingPic(d: DrawTools, sp: Who, pose: number): Drawing {
   // seen from above, heading +x, turned to one of eight headings
   const flap = pose % 2;
   // the big birds in flight (gulls, and the others flying to or from a roost)
   const fc = flyCol(sp);
-  const turn = v.group({ rotate: Math.floor(pose / 2) * 45 }, sp !== "treeswallow" && sp !== "barnswallow" ? [
-    [-1, 1].map((s) => v.polygon([[0.8, s * 0.5], [-0.4 - flap * 1.4, s * (5.6 - flap * 0.8)], [-1.8 - flap * 1.2, s * (5.2 - flap * 0.8)], [-1, s * 0.5]], { fill: fc[0], ...W2, strokeLinejoin: "round" })),
-    sp === "gull" && [-1, 1].map((s) => v.polygon([[-0.4 - flap * 1.4, s * (5.6 - flap * 0.8)], [-1.8 - flap * 1.2, s * (5.2 - flap * 0.8)], [-1 - flap * 1.3, s * (4.2 - flap * 0.6)]], { fill: "#1e1e1e" })),
-    v.ellipse(0, 0, 2.4, 0.85, { fill: fc[1], ...W2 }),
-    v.circle(2.2, 0, 0.75, { fill: fc[1], ...W2 }), v.line(2.9, 0, 3.7, 0, { stroke: "#f2c230", strokeWidth: 0.4 }),
+  const turn = d.group({ rotate: Math.floor(pose / 2) * 45 }, sp !== "treeswallow" && sp !== "barnswallow" ? [
+    [-1, 1].map((s) => d.polygon([[0.8, s * 0.5], [-0.4 - flap * 1.4, s * (5.6 - flap * 0.8)], [-1.8 - flap * 1.2, s * (5.2 - flap * 0.8)], [-1, s * 0.5]], { fill: fc[0], ...W2, strokeLinejoin: "round" })),
+    sp === "gull" && [-1, 1].map((s) => d.polygon([[-0.4 - flap * 1.4, s * (5.6 - flap * 0.8)], [-1.8 - flap * 1.2, s * (5.2 - flap * 0.8)], [-1 - flap * 1.3, s * (4.2 - flap * 0.6)]], { fill: "#1e1e1e" })),
+    d.ellipse(0, 0, 2.4, 0.85, { fill: fc[1], ...W2 }),
+    d.circle(2.2, 0, 0.75, { fill: fc[1], ...W2 }), d.line(2.9, 0, 3.7, 0, { stroke: "#f2c230", strokeWidth: 0.4 }),
   ] : [
-    [-1, 1].map((s) => v.polygon([[0.7, s * 0.3], [-0.3 - flap * 1.2, s * (3.4 - flap * 0.7)], [-1.3 - flap * 0.9, s * (3.1 - flap * 0.6)], [-0.5, s * 0.3]], { fill: sp === "barnswallow" ? "#24407a" : "#2a7fa8", ...W2, strokeLinejoin: "round" })),
-    v.polygon([[-1, -0.35], [sp === "barnswallow" ? -3.6 : -2.7, -1], [-2, 0], [sp === "barnswallow" ? -3.6 : -2.7, 1], [-1, 0.35]], { fill: sp === "barnswallow" ? "#24407a" : "#2a7fa8", ...W2, strokeLinejoin: "round" }),
-    v.ellipse(0.1, 0, 1.3, 0.6, { fill: sp === "barnswallow" ? "#24407a" : "#2a7fa8", ...W2 }),
-    v.circle(1.3, 0, 0.55, { fill: sp === "barnswallow" ? "#d9733a" : "#2a7fa8", ...W2 }),
+    [-1, 1].map((s) => d.polygon([[0.7, s * 0.3], [-0.3 - flap * 1.2, s * (3.4 - flap * 0.7)], [-1.3 - flap * 0.9, s * (3.1 - flap * 0.6)], [-0.5, s * 0.3]], { fill: sp === "barnswallow" ? "#24407a" : "#2a7fa8", ...W2, strokeLinejoin: "round" })),
+    d.polygon([[-1, -0.35], [sp === "barnswallow" ? -3.6 : -2.7, -1], [-2, 0], [sp === "barnswallow" ? -3.6 : -2.7, 1], [-1, 0.35]], { fill: sp === "barnswallow" ? "#24407a" : "#2a7fa8", ...W2, strokeLinejoin: "round" }),
+    d.ellipse(0.1, 0, 1.3, 0.6, { fill: sp === "barnswallow" ? "#24407a" : "#2a7fa8", ...W2 }),
+    d.circle(1.3, 0, 0.55, { fill: sp === "barnswallow" ? "#d9733a" : "#2a7fa8", ...W2 }),
   ]);
   return turn;
 }
 type WaterSp = "goose" | "mallard" | "wood" | "cormorant" | "heron" | "egret" | "merganser" | "grebe" | "gull";
 type LandSp = "kingfisher" | "robin" | "cardinal" | "yrwarbler" | "ywarbler" | "hawk" | "crow";
-function waterPose(v: View, sp: WaterSp, f: number, pose: number): Drawing {
+function waterPose(d: DrawTools, sp: WaterSp, f: number, pose: number): Drawing {
   switch (sp) {
-    case "goose": return v.group({ scale: [f, 1] }, [
-      v.ellipse(0, 0, 3.2, 1.7, { fill: "#8a7158", stroke: LINE, strokeWidth: 0.4 }),
-      v.line(2, -0.5, 3, -3.6, { stroke: "#1e1e1e", strokeWidth: 1 }), v.circle(3.2, -3.9, 0.9, { fill: "#1e1e1e" }), v.circle(3.3, -3.6, 0.35, { fill: "#fff" }),
+    case "goose": return d.group({ scale: [f, 1] }, [
+      d.ellipse(0, 0, 3.2, 1.7, { fill: "#8a7158", stroke: LINE, strokeWidth: 0.4 }),
+      d.line(2, -0.5, 3, -3.6, { stroke: "#1e1e1e", strokeWidth: 1 }), d.circle(3.2, -3.9, 0.9, { fill: "#1e1e1e" }), d.circle(3.3, -3.6, 0.35, { fill: "#fff" }),
     ]);
-    case "mallard": return v.group({ scale: [f, 1] }, [v.ellipse(0, 0, 2.6, 1.4, { fill: "#a8957c", stroke: LINE, strokeWidth: 0.35 }), v.circle(2, -1.4, 1, { fill: "#1f7a4d" }), v.polygon([[2.9, -1.5], [3.9, -1.3], [2.9, -1.1]], { fill: "#f2b134" })]);
-    case "wood": return v.group({ scale: [f, 1] }, [
-      v.ellipse(0, 0, 2.4, 1.3, { fill: "#a0522d", stroke: LINE, strokeWidth: 0.35 }), v.ellipse(-0.6, -0.2, 1.4, 0.8, { fill: "#d9c3a0" }),
-      v.circle(1.9, -1.4, 1, { fill: "#1f6e5a" }), v.line(1.2, -1.9, 2.6, -1.9, { stroke: "#fff", strokeWidth: 0.3 }), v.circle(2.3, -1.5, 0.3, { fill: "#e63946" }),
+    case "mallard": return d.group({ scale: [f, 1] }, [d.ellipse(0, 0, 2.6, 1.4, { fill: "#a8957c", stroke: LINE, strokeWidth: 0.35 }), d.circle(2, -1.4, 1, { fill: "#1f7a4d" }), d.polygon([[2.9, -1.5], [3.9, -1.3], [2.9, -1.1]], { fill: "#f2b134" })]);
+    case "wood": return d.group({ scale: [f, 1] }, [
+      d.ellipse(0, 0, 2.4, 1.3, { fill: "#a0522d", stroke: LINE, strokeWidth: 0.35 }), d.ellipse(-0.6, -0.2, 1.4, 0.8, { fill: "#d9c3a0" }),
+      d.circle(1.9, -1.4, 1, { fill: "#1f6e5a" }), d.line(1.2, -1.9, 2.6, -1.9, { stroke: "#fff", strokeWidth: 0.3 }), d.circle(2.3, -1.5, 0.3, { fill: "#e63946" }),
     ]);
-    case "cormorant": return v.group({ scale: [f, 1] }, [v.ellipse(0, 0, 2.8, 1.2, { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }), v.line(1.8, -0.4, 2.6, -2.6, { stroke: "#2b2d3a", strokeWidth: 0.8 }), v.circle(2.7, -2.8, 0.7, { fill: "#2b2d3a" }), v.polygon([[3.2, -2.9], [4.2, -2.6], [3.2, -2.5]], { fill: "#f2b134" })]);
-    case "heron": return v.group({ scale: [f, 1] }, [
-      v.line(-0.3, 0, -0.3, -3, { stroke: "#6b6b70", strokeWidth: 0.4 }), v.line(0.4, 0, 0.4, -3, { stroke: "#6b6b70", strokeWidth: 0.4 }),
-      v.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, strokeWidth: 0.35 }),
-      v.path("M0.6 -5.6 Q1.8 -7 0.8 -8.4", { stroke: "#7d8fa6", strokeWidth: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, strokeWidth: 0.3 }),
-      v.line(1.4, -8.6, 3.2, -8.3, { stroke: "#f2b134", strokeWidth: 0.4 }),
+    case "cormorant": return d.group({ scale: [f, 1] }, [d.ellipse(0, 0, 2.8, 1.2, { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }), d.line(1.8, -0.4, 2.6, -2.6, { stroke: "#2b2d3a", strokeWidth: 0.8 }), d.circle(2.7, -2.8, 0.7, { fill: "#2b2d3a" }), d.polygon([[3.2, -2.9], [4.2, -2.6], [3.2, -2.5]], { fill: "#f2b134" })]);
+    case "heron": return d.group({ scale: [f, 1] }, [
+      d.line(-0.3, 0, -0.3, -3, { stroke: "#6b6b70", strokeWidth: 0.4 }), d.line(0.4, 0, 0.4, -3, { stroke: "#6b6b70", strokeWidth: 0.4 }),
+      d.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, strokeWidth: 0.35 }),
+      d.path("M0.6 -5.6 Q1.8 -7 0.8 -8.4", { stroke: "#7d8fa6", strokeWidth: 0.8 }), d.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, strokeWidth: 0.3 }),
+      d.line(1.4, -8.6, 3.2, -8.3, { stroke: "#f2b134", strokeWidth: 0.4 }),
     ]);
-    case "egret": return v.group({ scale: [f, 1] }, [
-      v.line(-0.3, 0, -0.3 + (pose ? 0.4 : 0), -3, { stroke: "#1e1e1e", strokeWidth: 0.4 }), v.line(0.4, 0, 0.4, -3, { stroke: "#1e1e1e", strokeWidth: 0.4 }),
-      v.ellipse(0, -4.1, 1.5, 2, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.35 }),
-      v.path("M0.6 -5.5 Q1.6 -7 0.7 -8.3", { stroke: "#ffffff", strokeWidth: 0.8 }), v.circle(0.8, -8.5, 0.65, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }),
-      v.line(1.3, -8.5, 3.1, -8.2, { stroke: "#f2c230", strokeWidth: 0.45 }),
+    case "egret": return d.group({ scale: [f, 1] }, [
+      d.line(-0.3, 0, -0.3 + (pose ? 0.4 : 0), -3, { stroke: "#1e1e1e", strokeWidth: 0.4 }), d.line(0.4, 0, 0.4, -3, { stroke: "#1e1e1e", strokeWidth: 0.4 }),
+      d.ellipse(0, -4.1, 1.5, 2, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.35 }),
+      d.path("M0.6 -5.5 Q1.6 -7 0.7 -8.3", { stroke: "#ffffff", strokeWidth: 0.8 }), d.circle(0.8, -8.5, 0.65, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }),
+      d.line(1.3, -8.5, 3.1, -8.2, { stroke: "#f2c230", strokeWidth: 0.45 }),
     ]);
-    case "merganser": return v.group({ scale: [f, 1] }, [
-      v.ellipse(0, 0, 2.6, 1.3, { fill: "#9a5530", stroke: LINE, strokeWidth: 0.35 }),
-      v.ellipse(-0.5, -0.6, 1.9, 0.6, { fill: "#1e1e1e" }), v.ellipse(1.5, -0.2, 0.8, 0.9, { fill: "#ffffff" }),
-      v.ellipse(1.6, -2 - pose * 0.2, 1.4 + pose * 0.2, 1.15 + pose * 0.2, { fill: "#1e1e1e", stroke: LINE, strokeWidth: 0.3 }),
-      v.ellipse(1.3, -2.1 - pose * 0.2, 0.9 + pose * 0.2, 0.7 + pose * 0.15, { fill: "#ffffff" }),
-      v.circle(2.4, -1.8, 0.25, { fill: "#f2c230" }), v.line(2.9, -1.6, 3.9, -1.4, { stroke: "#1e1e1e", strokeWidth: 0.45 }),
+    case "merganser": return d.group({ scale: [f, 1] }, [
+      d.ellipse(0, 0, 2.6, 1.3, { fill: "#9a5530", stroke: LINE, strokeWidth: 0.35 }),
+      d.ellipse(-0.5, -0.6, 1.9, 0.6, { fill: "#1e1e1e" }), d.ellipse(1.5, -0.2, 0.8, 0.9, { fill: "#ffffff" }),
+      d.ellipse(1.6, -2 - pose * 0.2, 1.4 + pose * 0.2, 1.15 + pose * 0.2, { fill: "#1e1e1e", stroke: LINE, strokeWidth: 0.3 }),
+      d.ellipse(1.3, -2.1 - pose * 0.2, 0.9 + pose * 0.2, 0.7 + pose * 0.15, { fill: "#ffffff" }),
+      d.circle(2.4, -1.8, 0.25, { fill: "#f2c230" }), d.line(2.9, -1.6, 3.9, -1.4, { stroke: "#1e1e1e", strokeWidth: 0.45 }),
     ]);
-    case "grebe": return v.group({ scale: [f, 1] }, [
-      v.ellipse(0, 0, 1.9, 1.1, { fill: "#8a6a4a", stroke: LINE, strokeWidth: 0.35 }), v.circle(-1.6, -0.5, 0.45, { fill: "#f2ead8" }),
-      v.circle(1.3, -1.1 + pose * 0.4, 0.8, { fill: "#6e5236", stroke: LINE, strokeWidth: 0.3 }),
-      v.polygon([[1.9, -1.3 + pose * 0.4], [2.8, -1.05 + pose * 0.4], [1.9, -0.8 + pose * 0.4]], { fill: "#e8dcc0" }), v.line(2.3, -1.25 + pose * 0.4, 2.3, -0.85 + pose * 0.4, { stroke: "#1e1e1e", strokeWidth: 0.25 }),
+    case "grebe": return d.group({ scale: [f, 1] }, [
+      d.ellipse(0, 0, 1.9, 1.1, { fill: "#8a6a4a", stroke: LINE, strokeWidth: 0.35 }), d.circle(-1.6, -0.5, 0.45, { fill: "#f2ead8" }),
+      d.circle(1.3, -1.1 + pose * 0.4, 0.8, { fill: "#6e5236", stroke: LINE, strokeWidth: 0.3 }),
+      d.polygon([[1.9, -1.3 + pose * 0.4], [2.8, -1.05 + pose * 0.4], [1.9, -0.8 + pose * 0.4]], { fill: "#e8dcc0" }), d.line(2.3, -1.25 + pose * 0.4, 2.3, -0.85 + pose * 0.4, { stroke: "#1e1e1e", strokeWidth: 0.25 }),
     ]);
-    case "gull": return v.group({ scale: [f, 1] }, [
-      v.ellipse(0, 0, 2.6, 1.3, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.35 }), v.ellipse(-0.5, -0.5, 1.9, 0.7, { fill: "#b8c2cc" }),
-      v.polygon([[-2, -0.6], [-3.3, -0.9 + pose * 0.3], [-2.2, -0.1]], { fill: "#1e1e1e" }),
-      v.circle(1.9, -1.4, 0.85, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }), v.circle(2.2, -1.6, 0.2, { fill: "#1e1e1e" }),
-      v.line(2.7, -1.3, 3.7, -1.2, { stroke: "#f2c230", strokeWidth: 0.45 }),
+    case "gull": return d.group({ scale: [f, 1] }, [
+      d.ellipse(0, 0, 2.6, 1.3, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.35 }), d.ellipse(-0.5, -0.5, 1.9, 0.7, { fill: "#b8c2cc" }),
+      d.polygon([[-2, -0.6], [-3.3, -0.9 + pose * 0.3], [-2.2, -0.1]], { fill: "#1e1e1e" }),
+      d.circle(1.9, -1.4, 0.85, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }), d.circle(2.2, -1.6, 0.2, { fill: "#1e1e1e" }),
+      d.line(2.7, -1.3, 3.7, -1.2, { stroke: "#f2c230", strokeWidth: 0.45 }),
     ]);
   }
 }
-function landPose(v: View, sp: LandSp, f: number, pose: number): Drawing {
+function landPose(d: DrawTools, sp: LandSp, f: number, pose: number): Drawing {
   switch (sp) {
-    case "kingfisher": return v.group({ scale: [f, 1] }, pose >= 2 ? [
-      v.path([["M", -0.6, -1.2], ["Q", -1.6, pose === 2 ? -4 : 1.6, -2.8, pose === 2 ? -3.6 : 1.2], ["L", 0.4, -1]], { fill: "#3f6fa3", stroke: LINE, strokeWidth: 0.3 }),
-      v.ellipse(0, -1, 2, 0.9, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.3 }), v.ellipse(0.4, -0.6, 1.1, 0.4, { fill: "#ffffff" }),
-      v.circle(2, -1.3, 0.95, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.3 }), v.polygon([[2.7, -1.5], [4.4, -1.2], [2.7, -1]], { fill: "#2a2a2a" }),
+    case "kingfisher": return d.group({ scale: [f, 1] }, pose >= 2 ? [
+      d.path([["M", -0.6, -1.2], ["Q", -1.6, pose === 2 ? -4 : 1.6, -2.8, pose === 2 ? -3.6 : 1.2], ["L", 0.4, -1]], { fill: "#3f6fa3", stroke: LINE, strokeWidth: 0.3 }),
+      d.ellipse(0, -1, 2, 0.9, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.3 }), d.ellipse(0.4, -0.6, 1.1, 0.4, { fill: "#ffffff" }),
+      d.circle(2, -1.3, 0.95, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.3 }), d.polygon([[2.7, -1.5], [4.4, -1.2], [2.7, -1]], { fill: "#2a2a2a" }),
     ] : [
-      v.ellipse(-0.2, -1.8, 1.3, 1.9, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.35 }), v.ellipse(0.4, -1.2, 0.7, 1, { fill: "#ffffff" }),
-      v.ellipse(0.5, -3.1, 1, 0.4, { fill: "#ffffff" }),
-      v.polygon([[-0.2, -4.7], [-1.5, -4.4], [-0.6, -3.7]], { fill: "#4a7fb5", ...W2 }),
-      v.circle(0.5, -3.9, 1.1, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.3 }), v.circle(0.9, -4.1, 0.25, { fill: "#fff" }),
-      v.polygon([[1.4, -4.1 + pose * 0.4], [3.4, -3.8 + pose * 0.6], [1.4, -3.5 + pose * 0.4]], { fill: "#2a2a2a" }),
+      d.ellipse(-0.2, -1.8, 1.3, 1.9, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.35 }), d.ellipse(0.4, -1.2, 0.7, 1, { fill: "#ffffff" }),
+      d.ellipse(0.5, -3.1, 1, 0.4, { fill: "#ffffff" }),
+      d.polygon([[-0.2, -4.7], [-1.5, -4.4], [-0.6, -3.7]], { fill: "#4a7fb5", ...W2 }),
+      d.circle(0.5, -3.9, 1.1, { fill: "#4a7fb5", stroke: LINE, strokeWidth: 0.3 }), d.circle(0.9, -4.1, 0.25, { fill: "#fff" }),
+      d.polygon([[1.4, -4.1 + pose * 0.4], [3.4, -3.8 + pose * 0.6], [1.4, -3.5 + pose * 0.4]], { fill: "#2a2a2a" }),
     ]);
-    case "robin": return v.group({ scale: [f, 1] }, [
-      v.line(0, 0, 0.1, -0.8, { stroke: "#8a6a3a", strokeWidth: 0.3 }), v.line(0.6, 0, 0.5, -0.8, { stroke: "#8a6a3a", strokeWidth: 0.3 }),
-      v.polygon([[-1.2, -1.7], [-2.7, -2.4], [-2.6, -1.7], [-1.2, -1.1]], { fill: "#3f3a37" }),
-      v.ellipse(0, -1.6, 1.6, 1.1, { fill: "#5a5450", stroke: LINE, strokeWidth: 0.3 }), v.ellipse(0.5, -1.3, 1, 0.8, { fill: "#e0662f" }),
-      pose === 1 ? [v.circle(1.7, -1.1, 0.75, { fill: "#2f2b2a", ...W2 }), v.line(2.2, -0.7, 2.6, 0, { stroke: "#f2c230", strokeWidth: 0.35 })]
-        : [v.circle(1.2, -2.6, 0.8, { fill: "#2f2b2a", ...W2 }), v.circle(1.5, -2.7, 0.2, { fill: "#fff" }), v.line(1.9, -2.6, 2.8, -2.4, { stroke: "#f2c230", strokeWidth: 0.35 })],
+    case "robin": return d.group({ scale: [f, 1] }, [
+      d.line(0, 0, 0.1, -0.8, { stroke: "#8a6a3a", strokeWidth: 0.3 }), d.line(0.6, 0, 0.5, -0.8, { stroke: "#8a6a3a", strokeWidth: 0.3 }),
+      d.polygon([[-1.2, -1.7], [-2.7, -2.4], [-2.6, -1.7], [-1.2, -1.1]], { fill: "#3f3a37" }),
+      d.ellipse(0, -1.6, 1.6, 1.1, { fill: "#5a5450", stroke: LINE, strokeWidth: 0.3 }), d.ellipse(0.5, -1.3, 1, 0.8, { fill: "#e0662f" }),
+      pose === 1 ? [d.circle(1.7, -1.1, 0.75, { fill: "#2f2b2a", ...W2 }), d.line(2.2, -0.7, 2.6, 0, { stroke: "#f2c230", strokeWidth: 0.35 })]
+        : [d.circle(1.2, -2.6, 0.8, { fill: "#2f2b2a", ...W2 }), d.circle(1.5, -2.7, 0.2, { fill: "#fff" }), d.line(1.9, -2.6, 2.8, -2.4, { stroke: "#f2c230", strokeWidth: 0.35 })],
     ]);
-    case "cardinal": return v.group({ scale: [f, 1] }, songbird(v, "#c41e3a", pose, () => [
-      v.ellipse(0, -0.6, 1.4, 1.1, { fill: "#d7263d", ...W2 }),
-      v.polygon([[0.3, -2.3], [0, -3.7], [1.1, -2.5]], { fill: "#d7263d", ...W2 }),
-      v.circle(0.9, -1.9, 0.85, { fill: "#d7263d", ...W2 }), v.circle(1.4, -1.8, 0.45, { fill: "#1e1e1e" }),
-      v.polygon([[1.6, -2.1], [2.5, -1.8], [1.6, -1.4]], { fill: "#f28c28" }),
+    case "cardinal": return d.group({ scale: [f, 1] }, songbird(d, "#c41e3a", pose, () => [
+      d.ellipse(0, -0.6, 1.4, 1.1, { fill: "#d7263d", ...W2 }),
+      d.polygon([[0.3, -2.3], [0, -3.7], [1.1, -2.5]], { fill: "#d7263d", ...W2 }),
+      d.circle(0.9, -1.9, 0.85, { fill: "#d7263d", ...W2 }), d.circle(1.4, -1.8, 0.45, { fill: "#1e1e1e" }),
+      d.polygon([[1.6, -2.1], [2.5, -1.8], [1.6, -1.4]], { fill: "#f28c28" }),
     ]));
-    case "yrwarbler": return v.group({ scale: [f, 1] }, songbird(v, "#5d6b7c", pose, () => [
-      v.ellipse(0, -0.5, 1.25, 0.95, { fill: "#6e7f93", ...W2 }), v.ellipse(0.6, -0.3, 0.6, 0.6, { fill: "#f4f4f0" }),
-      v.circle(0.1, -0.2, 0.4, { fill: "#ffd23f" }), v.circle(-1, -0.9, 0.42, { fill: "#ffd23f" }),
-      v.line(-0.6, -0.8, 0.2, -0.9, { stroke: "#ffffff", strokeWidth: 0.25 }),
-      v.circle(0.85, -1.6, 0.7, { fill: "#6e7f93", ...W2 }), v.circle(0.8, -2.2, 0.28, { fill: "#ffd23f" }), v.circle(1.15, -1.65, 0.16, { fill: "#1e1e1e" }),
-      v.line(1.5, -1.6, 2.1, -1.5, { stroke: "#1e1e1e", strokeWidth: 0.3 }),
+    case "yrwarbler": return d.group({ scale: [f, 1] }, songbird(d, "#5d6b7c", pose, () => [
+      d.ellipse(0, -0.5, 1.25, 0.95, { fill: "#6e7f93", ...W2 }), d.ellipse(0.6, -0.3, 0.6, 0.6, { fill: "#f4f4f0" }),
+      d.circle(0.1, -0.2, 0.4, { fill: "#ffd23f" }), d.circle(-1, -0.9, 0.42, { fill: "#ffd23f" }),
+      d.line(-0.6, -0.8, 0.2, -0.9, { stroke: "#ffffff", strokeWidth: 0.25 }),
+      d.circle(0.85, -1.6, 0.7, { fill: "#6e7f93", ...W2 }), d.circle(0.8, -2.2, 0.28, { fill: "#ffd23f" }), d.circle(1.15, -1.65, 0.16, { fill: "#1e1e1e" }),
+      d.line(1.5, -1.6, 2.1, -1.5, { stroke: "#1e1e1e", strokeWidth: 0.3 }),
     ]));
-    case "ywarbler": return v.group({ scale: [f, 1] }, songbird(v, "#d9b81a", pose, () => [
-      v.ellipse(0, -0.5, 1.25, 0.95, { fill: "#f7d52a", ...W2 }), v.ellipse(-0.4, -0.7, 0.8, 0.45, { fill: "#cdb01c" }),
-      v.line(0.5, -0.4, 0.6, 0.1, { stroke: "#c8553d", strokeWidth: 0.22 }), v.line(0.9, -0.5, 1, 0, { stroke: "#c8553d", strokeWidth: 0.22 }),
-      v.circle(0.85, -1.6, 0.7, { fill: "#f7d52a", ...W2 }), v.circle(1.15, -1.65, 0.17, { fill: "#1e1e1e" }),
-      v.line(1.5, -1.6, 2.1, -1.5, { stroke: "#6b5a2a", strokeWidth: 0.3 }),
+    case "ywarbler": return d.group({ scale: [f, 1] }, songbird(d, "#d9b81a", pose, () => [
+      d.ellipse(0, -0.5, 1.25, 0.95, { fill: "#f7d52a", ...W2 }), d.ellipse(-0.4, -0.7, 0.8, 0.45, { fill: "#cdb01c" }),
+      d.line(0.5, -0.4, 0.6, 0.1, { stroke: "#c8553d", strokeWidth: 0.22 }), d.line(0.9, -0.5, 1, 0, { stroke: "#c8553d", strokeWidth: 0.22 }),
+      d.circle(0.85, -1.6, 0.7, { fill: "#f7d52a", ...W2 }), d.circle(1.15, -1.65, 0.17, { fill: "#1e1e1e" }),
+      d.line(1.5, -1.6, 2.1, -1.5, { stroke: "#6b5a2a", strokeWidth: 0.3 }),
     ]));
     // Note: /_content/map/notes/Lake_and_Birds.doc.card
     // A red-tail seen from above, head up the sprite (-y): brown wings
     // with darker tips, a pale body, and only the fanned tail brick-red.
     case "hawk": return [
-      v.path([["M", -7, -1 + pose], ["Q", -3, -3, 0, -0.4], ["Q", 3, -3, 7, -1 + pose], ["Q", 3, 0.5, 0, 1.2], ["Q", -3, 0.5, -7, -1 + pose]], { fill: "#7a5434", stroke: LINE, strokeWidth: 0.4 }),
-      [-1, 1].map((sd) => v.path([["M", sd * 7, -1 + pose], ["L", sd * 5.4, -1.6 + pose * 0.6], ["L", sd * 5.6, -0.3 + pose * 0.6], ["Z"]], { fill: "#4a3220" })),
-      v.path("M-1.1 1.6 L1.1 1.6 L1.7 4.2 Q0 4.8 -1.7 4.2 Z", { fill: "#b5532c", stroke: LINE, strokeWidth: 0.3 }),
-      v.ellipse(0, 0.4, 1.15, 2, { fill: "#e9dcc5", stroke: "rgba(58,43,63,0.5)", strokeWidth: 0.25 }),
-      v.circle(0, -1.7, 0.95, { fill: "#5e3f26" }), v.polygon([[-0.3, -2.5], [0.3, -2.5], [0, -3.1]], { fill: "#e0b040" }),
+      d.path([["M", -7, -1 + pose], ["Q", -3, -3, 0, -0.4], ["Q", 3, -3, 7, -1 + pose], ["Q", 3, 0.5, 0, 1.2], ["Q", -3, 0.5, -7, -1 + pose]], { fill: "#7a5434", stroke: LINE, strokeWidth: 0.4 }),
+      [-1, 1].map((sd) => d.path([["M", sd * 7, -1 + pose], ["L", sd * 5.4, -1.6 + pose * 0.6], ["L", sd * 5.6, -0.3 + pose * 0.6], ["Z"]], { fill: "#4a3220" })),
+      d.path("M-1.1 1.6 L1.1 1.6 L1.7 4.2 Q0 4.8 -1.7 4.2 Z", { fill: "#b5532c", stroke: LINE, strokeWidth: 0.3 }),
+      d.ellipse(0, 0.4, 1.15, 2, { fill: "#e9dcc5", stroke: "rgba(58,43,63,0.5)", strokeWidth: 0.25 }),
+      d.circle(0, -1.7, 0.95, { fill: "#5e3f26" }), d.polygon([[-0.3, -2.5], [0.3, -2.5], [0, -3.1]], { fill: "#e0b040" }),
     ];
-    case "crow": return [v.path([["M", -3.4, -0.4 + pose * 0.8], ["Q", -1.5, -1.6, 0, 0], ["Q", 1.5, -1.6, 3.4, -0.4 + pose * 0.8], ["Q", 0, 1, -3.4, -0.4 + pose * 0.8]], { fill: "#1e1e1e" }), v.circle(0, -0.6, 0.7, { fill: "#1e1e1e" })];
+    case "crow": return [d.path([["M", -3.4, -0.4 + pose * 0.8], ["Q", -1.5, -1.6, 0, 0], ["Q", 1.5, -1.6, 3.4, -0.4 + pose * 0.8], ["Q", 0, 1, -3.4, -0.4 + pose * 0.8]], { fill: "#1e1e1e" }), d.circle(0, -0.6, 0.7, { fill: "#1e1e1e" })];
   }
 }
-function birdPic(v: View, sp: Who, flip: boolean, pose: number, air = false): Picture {
-  return v.picture({ key: "bird", deps: [sp, flip, pose, air] }, () => {
+function birdPic(d: DrawTools, sp: Who, flip: boolean, pose: number, air = false): Picture {
+  return d.picture({ key: "bird", deps: [sp, flip, pose, air] }, () => {
     const f = flip ? -1 : 1;
-    if (air || sp === "treeswallow" || sp === "barnswallow") return flyingPic(v, sp, pose);
+    if (air || sp === "treeswallow" || sp === "barnswallow") return flyingPic(d, sp, pose);
     switch (sp) {
       case "goose": case "mallard": case "wood": case "cormorant": case "heron": case "egret": case "merganser": case "grebe": case "gull":
-        return waterPose(v, sp, f, pose);
+        return waterPose(d, sp, f, pose);
       case "kingfisher": case "robin": case "cardinal": case "yrwarbler": case "ywarbler": case "hawk": case "crow":
-        return landPose(v, sp, f, pose);
+        return landPose(d, sp, f, pose);
     }
   });
 }
@@ -475,7 +475,7 @@ function roostOf(k: number, t: number, night: boolean, nightT: number): number {
 }
 
 // `view`: only the birds in it are drawn (all of them keep flying)
-export function lakeLife(v: View, t: number, mul: string | null, night = false, nightT = -100, season: Season = SUMMER, view?: Box): Drawing {
+export function lakeLife(d: DrawTools, t: number, mul: string | null, night = false, nightT = -100, season: Season = SUMMER, view?: Box): Drawing {
   const seen = (p: Vec2): boolean => meets([p[0], p[1], p[0], p[1]], view, 12);
   const o = (name: string): { name: string; hitPad: number; multiply?: string } => (mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   const plain = mul === null ? undefined : { multiply: mul };
@@ -498,11 +498,11 @@ export function lakeLife(v: View, t: number, mul: string | null, night = false, 
     const dx = night ? roost[0] - from[0] : from[0] - roost[0], dy = night ? roost[1] - from[1] : from[1] - roost[1];
     return { b, k, a: { p, flip: false, pose: octant(dx, dy) * 2 + flap, air: true, ripple: false } };
   });
-  const ripple = v.picture({ key: "bird-ripple" }, () => v.ellipse(0, 0, 2.4, 1.1, { stroke: "rgba(255,255,255,0.85)", strokeWidth: 0.4 }));
-  const post = v.picture({ key: "bird-post" }, () => [v.rect(-0.6, 0, 1.2, 2.6, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.35 }), v.ellipse(0, 2.6, 1.4, 0.5, { fill: "rgba(30,60,20,0.25)" })]);
+  const ripple = d.picture({ key: "bird-ripple" }, () => d.ellipse(0, 0, 2.4, 1.1, { stroke: "rgba(255,255,255,0.85)", strokeWidth: 0.4 }));
+  const post = d.picture({ key: "bird-post" }, () => [d.rect(-0.6, 0, 1.2, 2.6, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.35 }), d.ellipse(0, 2.6, 1.4, 0.5, { fill: "rgba(30,60,20,0.25)" })]);
   const one = ({ k, a }: { k: number; a: At | null }): Drawing => a && seen(a.p) && [
-    a.ripple && v.place(ripple, Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, plain),
-    !a.hide && v.place(birdPic(v, BIRDS[k]?.sp ?? "goose", a.flip, a.pose, a.air), Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, o(`bird-${k}`)),
+    a.ripple && d.place(ripple, Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, plain),
+    !a.hide && d.place(birdPic(d, BIRDS[k]?.sp ?? "goose", a.flip, a.pose, a.air), Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, o(`bird-${k}`)),
   ];
   // a mallard and a goose each lead a line of little ones along their own path
   const young: Drawing[] = [];
@@ -514,13 +514,13 @@ export function lakeLife(v: View, t: number, mul: string | null, night = false, 
       for (let j = 1; j <= (sp === "mallard" ? 4 : 3); j++) {
         const lagged = birdAt(b, k, t - j * 1.1 / Math.max(0.03, Math.abs(b.w) * b.r));
         if (!lagged || !seen(lagged.p)) continue;
-        const pic = birdPic(v, sp, lagged.flip, (Math.floor(t * 2) + j) % 2);
-        young.push(v.group({ translate: [Math.round(lagged.p[0] * 2) / 2, Math.round(lagged.p[1] * 2) / 2], scale: 0.5 }, v.place(pic, 0, 0, plain)));
+        const pic = birdPic(d, sp, lagged.flip, (Math.floor(t * 2) + j) % 2);
+        young.push(d.group({ translate: [Math.round(lagged.p[0] * 2) / 2, Math.round(lagged.p[1] * 2) / 2], scale: 0.5 }, d.place(pic, 0, 0, plain)));
       }
     }
   }
   return [
-    BIRDS.map((b) => b.mode === "dart" && season !== WINTER && seen(b.home) && v.place(post, b.home[0], b.home[1], plain)),
+    BIRDS.map((b) => b.mode === "dart" && season !== WINTER && seen(b.home) && d.place(post, b.home[0], b.home[1], plain)),
     young,
     at.filter((x) => !x.a?.air).map(one),
     at.filter((x) => x.a?.air === true).map(one),
@@ -530,9 +530,9 @@ export function lakeLife(v: View, t: number, mul: string | null, night = false, 
         const ahead = hawkAt(t + 0.15) ?? hawk;
         const a = Math.atan2(ahead.p[1] - hawk.p[1], ahead.p[0] - hawk.p[0]) + Math.PI / 2;
         const turn = Math.round(a / (Math.PI / 16)) * (Math.PI / 16);
-        return v.group({ translate: [Math.round(hawk.p[0]), Math.round(hawk.p[1])], rotate: turn * (180 / Math.PI) }, v.place(birdPic(v, "hawk", false, Math.floor(t * 2) % 2), 0, 0, o("bird-hawk")));
+        return d.group({ translate: [Math.round(hawk.p[0]), Math.round(hawk.p[1])], rotate: turn * (180 / Math.PI) }, d.place(birdPic(d, "hawk", false, Math.floor(t * 2) % 2), 0, 0, o("bird-hawk")));
       })(),
-      hawk.crows.map((c, k) => v.place(birdPic(v, "crow", false, (flap + k) % 2), Math.round(c[0]), Math.round(c[1]), o(`bird-crow${k}`))),
+      hawk.crows.map((c, k) => d.place(birdPic(d, "crow", false, (flap + k) % 2), Math.round(c[0]), Math.round(c[1]), o(`bird-crow${k}`))),
     ],
   ];
 }
@@ -540,7 +540,7 @@ export function lakeLife(v: View, t: number, mul: string | null, night = false, 
 // The island's wood, with cormorants drying their wings and a heron at the edge,
 // and the big weeping willow on its south-east side over the rest.
 const WILLOW = TREES_P.find((t) => t.i === WILLOW_I);
-export function island(v: View, season: Season = SUMMER): Drawing {
+export function island(d: DrawTools, season: Season = SUMMER): Drawing {
   const crowns: { p: Vec2; r: number; c: string }[] = [];
   const ix = ISLET_R.map((p) => p[0]);
   const iy = ISLET_R.map((p) => p[1]);
@@ -560,28 +560,28 @@ export function island(v: View, season: Season = SUMMER): Drawing {
   const bare = season === WINTER;
   return [
     crowns.map((c, k) => bare ? [
-      v.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: "rgba(140,120,100,0.3)", stroke: "rgba(98,80,64,0.55)", strokeWidth: 0.4 }),
-      [0, 1, 2].map((j) => v.line(c.p[0], c.p[1] + 0.5, c.p[0] + (j - 1) * c.r * 0.6, c.p[1] - 1.5 - c.r * 0.7, { stroke: "rgba(98,80,64,0.8)", strokeWidth: 0.35 })),
+      d.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: "rgba(140,120,100,0.3)", stroke: "rgba(98,80,64,0.55)", strokeWidth: 0.4 }),
+      [0, 1, 2].map((j) => d.line(c.p[0], c.p[1] + 0.5, c.p[0] + (j - 1) * c.r * 0.6, c.p[1] - 1.5 - c.r * 0.7, { stroke: "rgba(98,80,64,0.8)", strokeWidth: 0.35 })),
     ] : [
-      v.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: col(c, k), stroke: LINE, strokeWidth: 0.7 }),
-      v.circle(c.p[0] - c.r * 0.35, c.p[1] - 1.5 - c.r * 0.35, c.r * 0.25, { fill: "rgba(255,255,255,0.45)" }),
+      d.circle(c.p[0], c.p[1] - 1.5, c.r, { fill: col(c, k), stroke: LINE, strokeWidth: 0.7 }),
+      d.circle(c.p[0] - c.r * 0.35, c.p[1] - 1.5 - c.r * 0.35, c.r * 0.25, { fill: "rgba(255,255,255,0.45)" }),
     ]),
-    birdHere("cormorant", season) && perch.map((c) => v.group({ translate: [c.p[0], c.p[1] - c.r - 1.5] }, [
-      v.path("M-3 -1.5 L0 0 L3 -1.5 L2.6 0.2 L-2.6 0.2 Z", { fill: "#2b2d3a" }),
-      v.circle(0, -0.8, 0.6, { fill: "#2b2d3a" }),
+    birdHere("cormorant", season) && perch.map((c) => d.group({ translate: [c.p[0], c.p[1] - c.r - 1.5] }, [
+      d.path("M-3 -1.5 L0 0 L3 -1.5 L2.6 0.2 L-2.6 0.2 Z", { fill: "#2b2d3a" }),
+      d.circle(0, -0.8, 0.6, { fill: "#2b2d3a" }),
     ])),
     // Note: /_content/map/notes/Trees.doc.card
-    WILLOW && willow(v, WILLOW, season),
-    birdHere("heron", season) && v.group({ translate: [edge[0] + 1, edge[1] + 1] }, [
-      v.line(0, 0, 0, -3, { stroke: "#6b6b70", strokeWidth: 0.4 }),
-      v.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, strokeWidth: 0.35 }),
-      v.path("M0.6 -5.6 Q1.8 -7 0.8 -8.4", { stroke: "#7d8fa6", strokeWidth: 0.8 }), v.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, strokeWidth: 0.3 }),
+    WILLOW && willow(d, WILLOW, season),
+    birdHere("heron", season) && d.group({ translate: [edge[0] + 1, edge[1] + 1] }, [
+      d.line(0, 0, 0, -3, { stroke: "#6b6b70", strokeWidth: 0.4 }),
+      d.ellipse(0, -4.2, 1.6, 2.2, { fill: "#7d8fa6", stroke: LINE, strokeWidth: 0.35 }),
+      d.path("M0.6 -5.6 Q1.8 -7 0.8 -8.4", { stroke: "#7d8fa6", strokeWidth: 0.8 }), d.circle(0.9, -8.6, 0.7, { fill: "#d9dee6", stroke: LINE, strokeWidth: 0.3 }),
     ]),
   ];
 }
 
 // Cattails and reeds in the shallows along the north end.
-export function reeds(v: View, season: Season = SUMMER): Drawing {
+export function reeds(d: DrawTools, season: Season = SUMMER): Drawing {
   // one path per colour: a few nodes instead of hundreds
   const north = BOX.y0 + (BOX.y1 - BOX.y0) * 0.22;
   const dark: PathCommand[] = [];
@@ -596,8 +596,8 @@ export function reeds(v: View, season: Season = SUMMER): Drawing {
     for (let s = 0; s < L; s += 1.6) {
       k++;
       const base: Vec2 = [a[0] + ((b[0] - a[0]) * s) / L, a[1] + ((b[1] - a[1]) * s) / L];
-      const d = 1.5 + hash(k, 21) * 4;
-      const p: Vec2 = [base[0] + (hash(k, 22) - 0.5) * 1.2, base[1] + d];
+      const distance = 1.5 + hash(k, 21) * 4;
+      const p: Vec2 = [base[0] + (hash(k, 22) - 0.5) * 1.2, base[1] + distance];
       if (!onWater(p)) continue;
       const h = 3 + hash(k, 23) * 3;
       (hash(k, 25) < 0.5 ? dark : light).push(["M", p[0], p[1]], ["L", p[0] + (hash(k, 24) - 0.5) * 1.4, p[1] - h]);
@@ -612,8 +612,8 @@ export function reeds(v: View, season: Season = SUMMER): Drawing {
   // dry tan stalks in winter, golden in fall, fresh in spring
   const [dk, lt] = season === WINTER ? ["#a8916a", "#c9b48a"] : season === FALL ? ["#9a8a3a", "#c9b24a"] : season === SPRING ? ["#6fae44", "#98cc5e"] : ["#5a8f3a", "#7aa84a"];
   return [
-    v.path(dark, { stroke: dk, strokeWidth: 0.55, strokeLinecap: "round" }),
-    v.path(light, { stroke: lt, strokeWidth: 0.55, strokeLinecap: "round" }),
-    v.path(tails, { fill: "#7a4a2a" }),
+    d.path(dark, { stroke: dk, strokeWidth: 0.55, strokeLinecap: "round" }),
+    d.path(light, { stroke: lt, strokeWidth: 0.55, strokeLinecap: "round" }),
+    d.path(tails, { fill: "#7a4a2a" }),
   ];
 }

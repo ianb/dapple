@@ -1,8 +1,8 @@
 // The map's key, drawn on the canvas in screen space over the bottom of the
 // map: the "Built in" year bar, the tree chips with their leaf icons, and a
-// hint. The highlight toggles beside it are v.buttons (street-tea.ts), and so
+// hint. The highlight toggles beside it are d.buttons (street-tea.ts), and so
 // are the buttons that open the key, the favourites and full screen.
-import type { Drawing, PathCommand, TextOptions, Vec2, View } from "@ianb/dapple";
+import type { Drawing, PathCommand, TextOptions, Vec2, DrawTools } from "@ianb/dapple";
 import { GENUS_COL, HAND, LINE, NO_YEAR, RAMP_STOPS, ROUND, YEAR0, YEAR1 } from "./street-art-tea.js";
 
 // the map canvas (street-tea.ts exports it as `canvas`)
@@ -149,21 +149,21 @@ const LEAF: Record<LeafKind, readonly Part[]> = {
 
 /** A leaf icon `size` px square with its top-left at (x, y), filled with `col`. */
 // Note: /_content/map/notes/Trees.doc.card
-export function leafIcon(v: View, kind: LeafKind, col: string, x: number, y: number, size: number): Drawing {
+export function leafIcon(d: DrawTools, kind: LeafKind, col: string, x: number, y: number, size: number): Drawing {
   const parts = LEAF[kind].map((p): Drawing => {
     if ("e" in p) {
       const [cx, cy, rx, ry, deg] = p.e;
-      return v.group({ translate: [cx, cy], rotate: deg }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
+      return d.group({ translate: [cx, cy], rotate: deg }, d.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
     }
     if ("c" in p) {
       const [cx, cy, r] = p.c;
-      return v.circle(cx, cy, r, p.stroke === false ? { fill: p.fill ?? col } : { fill: p.fill ?? col, stroke: LINE, strokeWidth: 1 });
+      return d.circle(cx, cy, r, p.stroke === false ? { fill: p.fill ?? col } : { fill: p.fill ?? col, stroke: LINE, strokeWidth: 1 });
     }
     const fill = p.fill === "none" ? undefined : (p.fill ?? col);
     const stroke = p.stroke === false ? undefined : (p.stroke ?? LINE);
-    return v.path([...p.d], { ...(fill === undefined ? {} : { fill }), ...(stroke === undefined ? {} : { stroke, strokeWidth: p.w ?? 1, strokeLinejoin: "round" as const, strokeLinecap: p.strokeLinecap ?? "butt" }) });
+    return d.path([...p.d], { ...(fill === undefined ? {} : { fill }), ...(stroke === undefined ? {} : { stroke, strokeWidth: p.w ?? 1, strokeLinejoin: "round" as const, strokeLinecap: p.strokeLinecap ?? "butt" }) });
   });
-  return v.group({ translate: [x, y], scale: size / 24 }, parts);
+  return d.group({ translate: [x, y], scale: size / 24 }, parts);
 }
 
 // ── the key panel ────────────────────────────────────────────────────────────
@@ -177,7 +177,7 @@ export const TREE_CHIPS: readonly (readonly [number, string, LeafKind | null])[]
 // The panel sits over the bottom of the map, above the bottom-left button row
 // (Key, Local favourites), which is about 24 px tall at (10, H - 10).
 export const KEY_BOX = { x: 10, y: CANVAS_H - 44 - 196, w: CANVAS_W - 20, h: 196 } as const;
-/** Where the panel's v.buttons row (the highlight toggles) goes: its top-left corner. */
+/** Where the panel's d.buttons row (the highlight toggles) goes: its top-left corner. */
 export const KEY_TOGGLES: Vec2 = [KEY_BOX.x + 18, KEY_BOX.y + 98];
 const BAR = { x: KEY_BOX.x + 150, y: KEY_BOX.y + 40, w: 1010, h: 24 } as const;
 const CHIP_Y = KEY_BOX.y + 140;
@@ -215,35 +215,35 @@ export function keyHit(x: number, y: number, measure: Measure): { k: "bar" } | {
 }
 
 // The panel's art, kept as a picture: it changes only when a chip is pressed.
-function keyArt(v: View, tree: number | null): Drawing {
+function keyArt(d: DrawTools, tree: number | null): Drawing {
   const k = KEY_BOX;
-  const grad = v.linearGradient(BAR.x, 0, BAR.x + BAR.w, 0, RAMP_STOPS.map(([y, c]): [number, string] => [(y - YEAR0) / (YEAR1 - YEAR0), c]));
-  const chips = chipLayout((s, o) => v.textWidth(s, o));
+  const grad = d.linearGradient(BAR.x, 0, BAR.x + BAR.w, 0, RAMP_STOPS.map(([y, c]): [number, string] => [(y - YEAR0) / (YEAR1 - YEAR0), c]));
+  const chips = chipLayout((s, o) => d.textWidth(s, o));
   const ticks: Drawing[] = [];
   for (let y = 1880; y <= 2020; y += 10) {
     const x = xOf(y);
     const major = y % 20 === 0;
-    ticks.push(v.line(x, BAR.y + BAR.h, x, BAR.y + BAR.h + (major ? 8 : 4), { stroke: LINE, strokeWidth: major ? 2 : 1.2 }));
-    if (major) ticks.push(v.text(String(y), { x, y: BAR.y + BAR.h + 10 }, { fontSize: 17, fontFamily: ROUND, fill: LINE, align: "center", valign: "top", overlay: true }));
+    ticks.push(d.line(x, BAR.y + BAR.h, x, BAR.y + BAR.h + (major ? 8 : 4), { stroke: LINE, strokeWidth: major ? 2 : 1.2 }));
+    if (major) ticks.push(d.text(String(y), { x, y: BAR.y + BAR.h + 10 }, { fontSize: 17, fontFamily: ROUND, fill: LINE, align: "center", valign: "top", overlay: true }));
   }
   const nx = BAR.x + BAR.w + 34;
   return [
-    v.roundRect(k.x + 2, k.y + 4, k.w, k.h, 18, { fill: "rgba(58,43,63,0.25)" }),
-    v.roundRect(k.x, k.y, k.w, k.h, 18, { fill: "#fff6dc", stroke: LINE, strokeWidth: 3 }),
-    v.roundRect(BAR.x, BAR.y, BAR.w, BAR.h, 10, { fill: grad, stroke: LINE, strokeWidth: 2 }),
-    v.text("Built in", { x: KEY_BOX.x + 20, y: BAR.y + BAR.h / 2 }, { ...LABEL, fontSize: 22, fontWeight: "bold" }),
+    d.roundRect(k.x + 2, k.y + 4, k.w, k.h, 18, { fill: "rgba(58,43,63,0.25)" }),
+    d.roundRect(k.x, k.y, k.w, k.h, 18, { fill: "#fff6dc", stroke: LINE, strokeWidth: 3 }),
+    d.roundRect(BAR.x, BAR.y, BAR.w, BAR.h, 10, { fill: grad, stroke: LINE, strokeWidth: 2 }),
+    d.text("Built in", { x: KEY_BOX.x + 20, y: BAR.y + BAR.h / 2 }, { ...LABEL, fontSize: 22, fontWeight: "bold" }),
     ticks,
-    v.roundRect(nx, BAR.y, 30, BAR.h, 5, { fill: NO_YEAR.roof, stroke: LINE, strokeWidth: 2 }),
-    v.text("no record", { x: nx + 40, y: BAR.y + BAR.h / 2 }, { ...LABEL, fontSize: 19 }),
-    v.text("Drag across the years to light up what was built then; double-click to clear.", { x: KEY_BOX.x + KEY_BOX.w - 18, y: KEY_TOGGLES[1] + 13 }, { fontSize: 17, fontFamily: HAND, fill: "#6b5a70", align: "right", valign: "middle", overlay: true }),
+    d.roundRect(nx, BAR.y, 30, BAR.h, 5, { fill: NO_YEAR.roof, stroke: LINE, strokeWidth: 2 }),
+    d.text("no record", { x: nx + 40, y: BAR.y + BAR.h / 2 }, { ...LABEL, fontSize: 19 }),
+    d.text("Drag across the years to light up what was built then; double-click to clear.", { x: KEY_BOX.x + KEY_BOX.w - 18, y: KEY_TOGGLES[1] + 13 }, { fontSize: 17, fontFamily: HAND, fill: "#6b5a70", align: "right", valign: "middle", overlay: true }),
     chips.map((c) => {
       const chip = TREE_CHIPS.find(([g]) => g === c.g);
       const kind = chip?.[2] ?? null;
       const tx = c.x + 14 + (kind ? ICON + 6 : 0);
       return [
-        v.roundRect(c.x, CHIP_Y, c.w, CHIP_H, CHIP_H / 2, { fill: tree === c.g ? "#ffd23f" : "#fffdf2", stroke: LINE, strokeWidth: tree === c.g ? 3 : 2 }),
-        kind && leafIcon(v, kind, GENUS_COL[c.g]?.[0] ?? "#6fcf5a", c.x + 12, CHIP_Y + (CHIP_H - ICON) / 2, ICON),
-        v.text(chip?.[1] ?? "", { x: tx, y: CHIP_Y + CHIP_H / 2 + 1 }, LABEL),
+        d.roundRect(c.x, CHIP_Y, c.w, CHIP_H, CHIP_H / 2, { fill: tree === c.g ? "#ffd23f" : "#fffdf2", stroke: LINE, strokeWidth: tree === c.g ? 3 : 2 }),
+        kind && leafIcon(d, kind, GENUS_COL[c.g]?.[0] ?? "#6fcf5a", c.x + 12, CHIP_Y + (CHIP_H - ICON) / 2, ICON),
+        d.text(chip?.[1] ?? "", { x: tx, y: CHIP_Y + CHIP_H / 2 + 1 }, LABEL),
       ];
     }),
   ];
@@ -254,8 +254,8 @@ function keyArt(v: View, tree: number | null): Drawing {
  * chip pressed (null for none). `keyHit` says what a press on it hits.
  */
 // Note: /_content/map/notes/Map_Interaction.doc.card
-export function keyPanel(v: View, years: readonly [number, number] | null, tree: number | null): Drawing {
-  const art = v.picture({ key: "key-art", deps: [tree] }, () => keyArt(v, tree));
+export function keyPanel(d: DrawTools, years: readonly [number, number] | null, tree: number | null): Drawing {
+  const art = d.picture({ key: "key-art", deps: [tree] }, () => keyArt(d, tree));
   const sel = years && ((): Drawing => {
     const a = Math.min(years[0], years[1]);
     const b = Math.max(years[0], years[1]);
@@ -263,9 +263,9 @@ export function keyPanel(v: View, years: readonly [number, number] | null, tree:
     const x1 = Math.max(x0 + 4, xOf(b));
     const lx = Math.max(BAR.x + 30, Math.min(BAR.x + BAR.w - 30, (x0 + x1) / 2));
     return [
-      v.roundRect(x0 - 2, BAR.y - 5, x1 - x0 + 4, BAR.h + 10, 6, { fill: "rgba(255,255,255,0.3)", stroke: LINE, strokeWidth: 3 }),
-      v.text(a === b ? String(a) : `${a}–${b}`, { x: lx, y: BAR.y - 7 }, { fontSize: 18, fontFamily: ROUND, fontWeight: "bold", fill: LINE, align: "center", valign: "bottom", overlay: true, halo: "#fff6dc" }),
+      d.roundRect(x0 - 2, BAR.y - 5, x1 - x0 + 4, BAR.h + 10, 6, { fill: "rgba(255,255,255,0.3)", stroke: LINE, strokeWidth: 3 }),
+      d.text(a === b ? String(a) : `${a}–${b}`, { x: lx, y: BAR.y - 7 }, { fontSize: 18, fontFamily: ROUND, fontWeight: "bold", fill: LINE, align: "center", valign: "bottom", overlay: true, halo: "#fff6dc" }),
     ];
   })();
-  return [v.place(art, 0, 0), sel];
+  return [d.place(art, 0, 0), sel];
 }

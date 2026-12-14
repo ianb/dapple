@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { Runtime } from "../../../src/browser/runtime/engine.js";
 import type { DrawSurface } from "../../../src/browser/runtime/engine.js";
 import type { PlaygroundModule } from "../../../src/browser/sketch-types.js";
-import type { Msg, Util } from "../../../src/core/tea.js";
+import type { Msg, UpdateTools } from "../../../src/core/tea.js";
 import { localToday } from "../../../src/core/today.js";
 import { SketchUsageError } from "../../../src/core/errors.js";
 import { parseTeaScript } from "../../../src/headless/events-file.js";
@@ -28,13 +28,13 @@ function surface(drawn: unknown[]): () => DrawSurface {
   });
 }
 
-/** The model is the dates `init` and each `trigger` saw. */
+/** The model is the dates `init` and each `button` saw. */
 const module: PlaygroundModule = {
-  canvas: { width: 10, height: 10 },
-  params: { go: { type: "trigger" } },
-  init: (u: Util) => [`init ${u.today}`],
+  size: { width: 10, height: 10 },
+  params: { go: { type: "button" } },
+  init: (u: UpdateTools) => [`init ${u.today}`],
   // eslint-disable-next-line max-params -- TEA contract signature
-  update: (model: unknown, msg: Msg, u: Util) => (msg.type === "trigger" && Array.isArray(model) ? [...model, `update ${u.today}`] : model),
+  update: (model: unknown, msg: Msg, u: UpdateTools) => (msg.type === "button" && Array.isArray(model) ? [...model, `update ${u.today}`] : model),
   draw: () => null,
 };
 
@@ -51,13 +51,13 @@ test("the host's today reaches init and update, stays across a restart, and head
   const runtime = new Runtime({ module, surface: surface(models), seed: 1, today: "2026-11-29", onFrame: () => {}, onLog: () => {} });
   runtime.start();
   step();
-  runtime.trigger("go");
+  runtime.press("go");
   step();
   step();
   assert.deepEqual(models.at(-1), ["init 2026-11-29", "update 2026-11-29"]);
   const script = parseTeaScript(JSON.parse(runtime.eventsJSON()), module.params ?? {});
   assert.equal(script.today, "2026-11-29", "a replay of this recording runs on its date");
-  assert.deepEqual(script.events.map((e) => e.type), ["trigger"]);
+  assert.deepEqual(script.events.map((e) => e.type), ["button"]);
   runtime.restart(2);
   assert.deepEqual(models.at(-1), ["init 2026-11-29"], "a restart keeps the date");
   runtime.stop();

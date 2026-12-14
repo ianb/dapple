@@ -4,7 +4,7 @@
 // not the whole page, and each frame draws one picture plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
 // docs/draw-pictures.md.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 const COLORS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
 
@@ -12,7 +12,7 @@ export const params = {
   color: { type: "select", options: ["indigo", "ochre", "madder", "sap"], default: "indigo", label: "Color" },
 } as const satisfies ParamsDecl;
 
-export const canvas = { width: 560, height: 380 };
+export const size = { width: 560, height: 380 };
 
 interface Stroke {
   color: string;
@@ -25,11 +25,11 @@ export interface Model {
   wet: Stroke | null;
 }
 
-export function init(_u: Util<typeof params>): Model {
+export function init(_u: UpdateTools<typeof params>): Model {
   return { strokes: [], wet: null };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
   switch (msg.phase) {
     case "down":
       u.handled("start");
@@ -47,7 +47,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);
@@ -57,27 +57,27 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "wheel":
     case "pinch":
     case "html":
-    case "trigger":
+    case "button":
       return model;
   }
 }
 
-function paint(v: View, stroke: DeepReadonly<Stroke>, seed: number): Drawing {
-  return stroke.points.length > 1 && v.curve(stroke.points, false, { stroke: stroke.color, strokeWidth: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
+function paint(d: DrawTools, stroke: DeepReadonly<Stroke>, seed: number): Drawing {
+  return stroke.points.length > 1 && d.curve(stroke.points, false, { stroke: stroke.color, strokeWidth: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
 }
 
 /** The paper and the first `count` strokes: the picture before it, plus one stroke. */
-function layer(v: View, strokes: DeepReadonly<Stroke[]>, count: number): Drawing {
-  const picture = v.picture({ key: `layer-${count}`, width: v.width, height: v.height }, () => {
+function layer(d: DrawTools, strokes: DeepReadonly<Stroke[]>, count: number): Drawing {
+  const picture = d.picture({ key: `layer-${count}`, width: d.width, height: d.height }, () => {
     const stroke = strokes[count - 1];
-    return stroke === undefined ? v.background("#f2ebdc") : [layer(v, strokes, count - 1), paint(v, stroke, count)];
+    return stroke === undefined ? d.background("#f2ebdc") : [layer(d, strokes, count - 1), paint(d, stroke, count)];
   });
-  return v.place(picture, 0, 0);
+  return d.place(picture, 0, 0);
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, _p: ParamValues<typeof params>): RootDrawing {
   return [
-    layer(v, model.strokes, model.strokes.length),
-    model.wet !== null && paint(v, model.wet, model.strokes.length + 1),
+    layer(d, model.strokes, model.strokes.length),
+    model.wet !== null && paint(d, model.wet, model.strokes.length + 1),
   ];
 }

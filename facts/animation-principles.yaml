@@ -46,7 +46,7 @@
     Attention is the cheapest liveliness: eyes and a head turned to a specific
     target. Give each character a priority: a big event first, then a
     neighbor passing close, then its home target. One shared event that
-    everyone turns to watch (a comet crossing) ties a scene together.
+    everyone turns to watch (a comet crossing) ties an animation together.
 
 - id: animation-timing
   kind: taste
@@ -67,7 +67,7 @@
       ```
       Six frames at 24 fps is a snap; a hold that lasts much longer than the
       moves around it reads as a stall unless something else moves meanwhile.
-    - Slow a busy scene down so a viewer can follow one character at a time:
+    - Slow a busy animation down so a viewer can follow one character at a time:
       a solar system of seven characters read better at half the speed.
 
 - id: animation-paths
@@ -119,7 +119,7 @@
     - **A hop:** a wind-up squash (about 5 frames at 24 fps, `sy` down to
       0.8), a flight stretched along the motion, a landing squash that settles
       as above.
-    - **Squash from the feet:** `v.group({ scale: [sx, sy], pivot: [0, bottom] })`
+    - **Squash from the feet:** `d.group({ scale: [sx, sy], pivot: [0, bottom] })`
       keeps the feet on the ground.
     - **A crowd moving up:** each member starts its hop two frames after the
       one ahead of it, so the motion runs through the line as a wave.

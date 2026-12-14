@@ -1,4 +1,4 @@
-// `v.escapeMarkdown` (docs/html-layer.md): outside text (a place's name, a
+// `d.escapeMarkdown` (docs/html-layer.md): outside text (a place's name, a
 // user's note) put into popup Markdown so it reads as itself. Kept apart from
 // markdown.ts so the recorder does not load the lexer.
 

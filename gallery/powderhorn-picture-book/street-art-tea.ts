@@ -1,7 +1,7 @@
 // A friendly, bright picture-book map of Powderhorn Park and the blocks around
 // it, on the same real geometry as the atlas plate: OSM footprints and streets,
 // the park board's trees, county year-built and USGS lidar hills.
-import type { Drawing, PathCommand, Style, Vec2, View } from "@ianb/dapple";
+import type { Drawing, PathCommand, Style, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import {
   BLD_INFO, BUILDINGS, CEMETERY, GARDENS, GREENWAY, GREENWAY_TRAIL, ISLET, LAKE, PARKS, PATHS, PLAYGROUNDS, PONDS, SHADE, STREETS, TREE_SPECIES, TREES,
@@ -76,8 +76,8 @@ function runsIn(pts: readonly Vec2[], b: Box, pad: number): Vec2[][] {
 }
 
 // A separate path restarts the dash pattern on each street.
-function dashedRuns(v: View, lines: readonly Vec2[][], style: Style): Drawing {
-  return lines.map((line) => v.path(pathOf([line], false), style));
+function dashedRuns(d: DrawTools, lines: readonly Vec2[][], style: Style): Drawing {
+  return lines.map((line) => d.path(pathOf([line], false), style));
 }
 
 const signedArea = (r: readonly Vec2[]): number => r.reduce((a, p, i) => {
@@ -271,72 +271,72 @@ export const GENUS_COL: Record<number, [string, string]> = {
 // Note: /_content/map/notes/Seasons.doc.card
 // In winter the grass, park, gardens and the Greenway's banks lie under snow
 // and the lake and ponds are frozen; spring and fall shift the greens.
-export function ground(v: View, season: Season = SUMMER): Drawing {
+export function ground(d: DrawTools, season: Season = SUMMER): Drawing {
   const parks = PARKS.map((p) => ringOf(p.ring));
   const lake = ringOf(LAKE);
   const islet = ringOf(ISLET);
   const winter = season === WINTER;
   const water = winter ? ICE : WATER, waterEdge = winter ? "#9cc8e2" : WATER_DEEP;
   return [
-    v.rect(MAP.x, MAP.y, MAP.w, MAP.h, { fill: GRASS_BY[season] ?? GRASS }),
-    parks.map((r) => v.polygon(r, { fill: PARK_BY[season] ?? PARK, stroke: PARK_EDGE_BY[season] ?? "#5aa83f", strokeWidth: 2, strokeLinejoin: "round" })),
-    GARDENS.map((g) => v.polygon(ringOf(g.ring), { fill: winter ? SNOW : season === SPRING ? "#d2ec7a" : "#c6e36a", stroke: winter ? SNOW_SHADE : "#8fb84a", strokeWidth: 1.5, strokeLinejoin: "round" })),
-    CEMETERY.map((c) => v.polygon(ringOf(c.ring), { fill: winter ? "#e4ecf1" : "#9ccf8a" })),
+    d.rect(MAP.x, MAP.y, MAP.w, MAP.h, { fill: GRASS_BY[season] ?? GRASS }),
+    parks.map((r) => d.polygon(r, { fill: PARK_BY[season] ?? PARK, stroke: PARK_EDGE_BY[season] ?? "#5aa83f", strokeWidth: 2, strokeLinejoin: "round" })),
+    GARDENS.map((g) => d.polygon(ringOf(g.ring), { fill: winter ? SNOW : season === SPRING ? "#d2ec7a" : "#c6e36a", stroke: winter ? SNOW_SHADE : "#8fb84a", strokeWidth: 1.5, strokeLinejoin: "round" })),
+    CEMETERY.map((c) => d.polygon(ringOf(c.ring), { fill: winter ? "#e4ecf1" : "#9ccf8a" })),
     // the Midtown Greenway: a sunken green trench, lit along its top edges
     GREENWAY.map((g) => {
       const r = ringOf(g);
       return [
-        v.polygon(r, { fill: winter ? "#d9e4ec" : "#5ea84a", stroke: winter ? "#f4f8fb" : "#c9e9a0", strokeWidth: 3, strokeLinejoin: "round" }),
-        v.clip(r, v.polygon(v.offset(r, -6), { fill: winter ? "#e6eef3" : "#7fc25e" })),
-        v.clip(r, v.polygon(r.map(([x, y]): Vec2 => [x, y + 3]), { stroke: "rgba(30,70,30,0.35)", strokeWidth: 4, fill: "transparent", strokeLinejoin: "round" })),
+        d.polygon(r, { fill: winter ? "#d9e4ec" : "#5ea84a", stroke: winter ? "#f4f8fb" : "#c9e9a0", strokeWidth: 3, strokeLinejoin: "round" }),
+        d.clip(r, d.polygon(d.offset(r, -6), { fill: winter ? "#e6eef3" : "#7fc25e" })),
+        d.clip(r, d.polygon(r.map(([x, y]): Vec2 => [x, y + 3]), { stroke: "rgba(30,70,30,0.35)", strokeWidth: 4, fill: "transparent", strokeLinejoin: "round" })),
       ];
     }),
     GREENWAY_TRAIL.map((t) => {
       const r = ringOf(t);
       return [
-        v.path(pathOf([r], false), { stroke: "#5f6175", strokeWidth: 7.4, strokeLinecap: "round", strokeLinejoin: "round" }),
-        v.path(pathOf([r], false), { stroke: "#8f93a6", strokeWidth: 6.2, strokeLinecap: "round", strokeLinejoin: "round" }),
+        d.path(pathOf([r], false), { stroke: "#5f6175", strokeWidth: 7.4, strokeLinecap: "round", strokeLinejoin: "round" }),
+        d.path(pathOf([r], false), { stroke: "#8f93a6", strokeWidth: 6.2, strokeLinecap: "round", strokeLinejoin: "round" }),
         // the walking lane along the south edge
-        v.path(pathOf([r.map(([x, y]): Vec2 => [x, y + 2.3])], false), { stroke: "#c9c3b2", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" }),
-        v.path(pathOf([r.map(([x, y]): Vec2 => [x, y + 1.4])], false), { stroke: "#ffffff", strokeWidth: 0.35 }),
+        d.path(pathOf([r.map(([x, y]): Vec2 => [x, y + 2.3])], false), { stroke: "#c9c3b2", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" }),
+        d.path(pathOf([r.map(([x, y]): Vec2 => [x, y + 1.4])], false), { stroke: "#ffffff", strokeWidth: 0.35 }),
         // Note: /_content/map/notes/Midtown_Greenway.doc.card
         // the bike lanes' centre line
-        v.path(pathOf([r.map(([x, y]): Vec2 => [x, y - 0.8])], false), { stroke: "#ffd23f", strokeWidth: 0.45, strokeDasharray: [2.5, 2] }),
+        d.path(pathOf([r.map(([x, y]): Vec2 => [x, y - 0.8])], false), { stroke: "#ffd23f", strokeWidth: 0.45, strokeDasharray: [2.5, 2] }),
       ];
     }),
     // no pitch fills: the middle of the park is all grass (street-park-tea.ts draws the real infields)
-    PLAYGROUNDS.map((p) => v.polygon(ringOf(p), { fill: winter ? "#f3ece4" : "#ffb36b", stroke: winter ? "#e3c9b0" : "#e07b39", strokeWidth: 1.4, strokeLinejoin: "round" })),
-    lots(v),
+    PLAYGROUNDS.map((p) => d.polygon(ringOf(p), { fill: winter ? "#f3ece4" : "#ffb36b", stroke: winter ? "#e3c9b0" : "#e07b39", strokeWidth: 1.4, strokeLinejoin: "round" })),
+    lots(d),
     EMPTY_LOT_PX.length > 2 && [
-      v.polygon(EMPTY_LOT_PX, { fill: winter ? "#e9eef2" : "#b89a72", stroke: winter ? SNOW_SHADE : "#9c7f58", strokeWidth: 0.8 }),
+      d.polygon(EMPTY_LOT_PX, { fill: winter ? "#e9eef2" : "#b89a72", stroke: winter ? SNOW_SHADE : "#9c7f58", strokeWidth: 0.8 }),
       Array.from({ length: 40 }, (_, k) => {
         const xs2 = EMPTY_LOT_PX.map((p) => p[0]);
         const ys2 = EMPTY_LOT_PX.map((p) => p[1]);
         const x = Math.min(...xs2) + hash(k, 61) * (Math.max(...xs2) - Math.min(...xs2));
         const y = Math.min(...ys2) + hash(k, 62) * (Math.max(...ys2) - Math.min(...ys2));
-        return k % 3 === 0 ? v.line(x, y, x + 0.4, y - 1.2, { stroke: "#7aa84a", strokeWidth: 0.5 }) : v.circle(x, y, 0.4, { fill: "#8a7050" });
+        return k % 3 === 0 ? d.line(x, y, x + 0.4, y - 1.2, { stroke: "#7aa84a", strokeWidth: 0.5 }) : d.circle(x, y, 0.4, { fill: "#8a7050" });
       }),
     ],
-    v.curve(lake, true, { fill: water, stroke: waterEdge, strokeWidth: 3 }),
+    d.curve(lake, true, { fill: water, stroke: waterEdge, strokeWidth: 3 }),
     winter
       // the frozen lake: snow drifted along the shore and a few cracks in the ice
-      ? v.clip(v.curvePath(lake, true), [
-        v.curve(v.offset(lake, -4), true, { stroke: "rgba(255,255,255,0.75)", strokeWidth: 6, strokeLinecap: "round" }),
+      ? d.clip(d.curvePath(lake, true), [
+        d.curve(d.offset(lake, -4), true, { stroke: "rgba(255,255,255,0.75)", strokeWidth: 6, strokeLinecap: "round" }),
         Array.from({ length: 9 }, (_, k) => {
           const c: Vec2 = [LAKE_C[0] + (hash(k, 51) - 0.5) * 140, LAKE_C[1] + (hash(k, 52) - 0.5) * 200];
           const a = hash(k, 53) * Math.PI;
-          return v.path([["M", c[0], c[1]], ["L", c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 6], ["L", c[0] + Math.cos(a + 0.6) * 16, c[1] + Math.sin(a + 0.6) * 11]], { stroke: "rgba(140,185,215,0.6)", strokeWidth: 0.5, strokeLinecap: "round" });
+          return d.path([["M", c[0], c[1]], ["L", c[0] + Math.cos(a) * 9, c[1] + Math.sin(a) * 6], ["L", c[0] + Math.cos(a + 0.6) * 16, c[1] + Math.sin(a + 0.6) * 11]], { stroke: "rgba(140,185,215,0.6)", strokeWidth: 0.5, strokeLinecap: "round" });
         }),
       ])
-      : [5, 11, 18].map((d, k) => v.clip(v.curvePath(lake, true), v.curve(v.offset(lake, -d), true, { stroke: "rgba(255,255,255,0.55)", strokeWidth: 1.6 - k * 0.3, strokeDasharray: [7, 5], strokeLinecap: "round" }))),
-    v.curve(islet, true, { fill: winter ? SNOW : season === SPRING ? "#a6e676" : "#9adf6a", stroke: waterEdge, strokeWidth: 2 }),
-    PONDS.map((p) => v.curve(ringOf(p), true, { fill: water, stroke: waterEdge, strokeWidth: 2 })),
+      : [5, 11, 18].map((offset, k) => d.clip(d.curvePath(lake, true), d.curve(d.offset(lake, -offset), true, { stroke: "rgba(255,255,255,0.55)", strokeWidth: 1.6 - k * 0.3, strokeDasharray: [7, 5], strokeLinecap: "round" }))),
+    d.curve(islet, true, { fill: winter ? SNOW : season === SPRING ? "#a6e676" : "#9adf6a", stroke: waterEdge, strokeWidth: 2 }),
+    PONDS.map((p) => d.curve(ringOf(p), true, { fill: water, stroke: waterEdge, strokeWidth: 2 })),
   ];
 }
 
 // Soft hill shade from the lidar ground, as a low-resolution overlay.
-export function hills(v: View, winter: boolean): Drawing {
-  const img = v.pixels({ key: "hillshade", width: SHADE.cols, height: SHADE.rows }, ({ data }) => {
+export function hills(d: DrawTools, winter: boolean): Drawing {
+  const img = d.pixels({ key: "hillshade", width: SHADE.cols, height: SHADE.rows }, ({ data }) => {
     for (let i = 0; i < SHADE.cols * SHADE.rows; i++) {
       const s = (SHADE.data.codePointAt(i) ?? 0) - 48 - 32;
       const o = i * 4;
@@ -350,7 +350,7 @@ export function hills(v: View, winter: boolean): Drawing {
     }
   });
   const [x0, y0] = toPx(SHADE.x0, SHADE.y0);
-  return v.group({ translate: [x0, y0], scale: SHADE.cell * K }, v.place(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
+  return d.group({ translate: [x0, y0], scale: SHADE.cell * K }, d.place(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
 }
 
 export const STREET_PX = STREETS.map((s) => ({ c: s.c, n: s.n, pts: ringOf(s.p) }));
@@ -369,10 +369,10 @@ export const CANOPY_RINGS = CANOPY.map(ringOf);
 
 // Only distant views pay for the map-sized image. Keep the same scan
 // conversion as before, with the grow measured in raster pixels.
-export function canopyRaster(v: View): Drawing {
+export function canopyRaster(d: DrawTools): Drawing {
   const w = CANOPY_W, h = CANOPY_H;
   const grow = CANOPY_STROKE / 2 * CANOPY_RES;
-  const img = v.pixels({ key: "canopy-piece", width: w, height: h }, ({ data }) => {
+  const img = d.pixels({ key: "canopy-piece", width: w, height: h }, ({ data }) => {
     const cover = new Uint8Array(w * h);
     for (const ring of CANOPY_RINGS) {
       const r = ring.map(([x, y]): Vec2 => [(x - MAP.x) * CANOPY_RES, (y - MAP.y) * CANOPY_RES]);
@@ -402,11 +402,11 @@ export function canopyRaster(v: View): Drawing {
       data[o] = 0x5f; data[o + 1] = 0xae; data[o + 2] = 0x4a; data[o + 3] = 255 * CANOPY_ALPHA;
     }
   });
-  return v.group({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, v.place(img, 0, 0));
+  return d.group({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, d.place(img, 0, 0));
 }
 
 // `aboveAlleys` goes over the alleys, driveways and park paths and under the streets.
-export function streets(v: View, aboveAlleys: Drawing = null): Drawing {
+export function streets(d: DrawTools, aboveAlleys: Drawing = null): Drawing {
   const groups: { c: number; n: string; pts: Vec2[][] }[] = [];
   for (const lake of [false, true]) {
     for (const c of [2, 1, 0]) {
@@ -419,45 +419,45 @@ export function streets(v: View, aboveAlleys: Drawing = null): Drawing {
   return [
     // Note: /_content/map/notes/Streets_and_Alleys.doc.card
     // alleys and driveways: concrete, a lighter gray than the asphalt streets
-    v.path(pathOf(alleys, false), { stroke: "#aeb0b8", strokeWidth: 4.5, strokeLinecap: "round", strokeLinejoin: "round" }),
-    v.path(pathOf(PATHS.map(ringOf), false), { stroke: "#f6e2b3", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.path(pathOf(alleys, false), { stroke: "#aeb0b8", strokeWidth: 4.5, strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.path(pathOf(PATHS.map(ringOf), false), { stroke: "#f6e2b3", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round" }),
     aboveAlleys,
-    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: WALK, strokeWidth: walkW(g), strokeLinecap: "round", strokeLinejoin: "round" })),
-    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: "#5f6175", strokeWidth: roadW(g) + 2.4, strokeLinecap: "round", strokeLinejoin: "round" })),
-    groups.map((g) => v.path(pathOf(g.pts, false), { stroke: ROAD, strokeWidth: roadW(g), strokeLinecap: "round", strokeLinejoin: "round" })),
+    groups.map((g) => d.path(pathOf(g.pts, false), { stroke: WALK, strokeWidth: walkW(g), strokeLinecap: "round", strokeLinejoin: "round" })),
+    groups.map((g) => d.path(pathOf(g.pts, false), { stroke: "#5f6175", strokeWidth: roadW(g) + 2.4, strokeLinecap: "round", strokeLinejoin: "round" })),
+    groups.map((g) => d.path(pathOf(g.pts, false), { stroke: ROAD, strokeWidth: roadW(g), strokeLinecap: "round", strokeLinejoin: "round" })),
     // bridges over the Greenway: parapets along both sides of each street
     GREENWAY.map((g) => {
       const ring = ringOf(g);
       const near = boxOf(ring);
-      return v.clip(ring, groups.map((gr) => gr.pts.map((pts) => {
-        const off = (d: number): Vec2[] => pts.map((p, i) => {
+      return d.clip(ring, groups.map((gr) => gr.pts.map((pts) => {
+        const off = (distance: number): Vec2[] => pts.map((p, i) => {
           const a = pts[Math.max(0, i - 1)] ?? p;
           const b = pts[Math.min(pts.length - 1, i + 1)] ?? p;
           const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-          return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
+          return [p[0] - ((b[1] - a[1]) / l) * distance, p[1] + ((b[0] - a[0]) / l) * distance];
         });
         const w = walkW(gr) / 2;
         // only the parts of each parapet over this trench
-        return [-w, w].map((d) => runsIn(off(d), near, 4).map((r) => v.path(pathOf([r], false), { stroke: "#d8d2c4", strokeWidth: 2.4, strokeLinecap: "round" })));
+        return [-w, w].map((offset) => runsIn(off(offset), near, 4).map((r) => d.path(pathOf([r], false), { stroke: "#d8d2c4", strokeWidth: 2.4, strokeLinecap: "round" })));
       })));
     }),
     // Lake Street: a double yellow centre line and dashed lanes
     // two narrow yellow lines with a small gap, about as wide as the lane dashes
-    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - 0.65])), false), { stroke: "#ffd23f", strokeWidth: 0.8, strokeLinecap: "round", strokeLinejoin: "round" }),
-    v.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + 0.65])), false), { stroke: "#ffd23f", strokeWidth: 0.8, strokeLinecap: "round", strokeLinejoin: "round" }),
-    dashedRuns(v, lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - LAKE_ROAD / 4])), { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.9, strokeDasharray: [5, 6] }),
-    dashedRuns(v, lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + LAKE_ROAD / 4])), { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.9, strokeDasharray: [5, 6] }),
-    [0, 1].map((c) => dashedRuns(v, STREET_PX.filter((s) => s.c === c && s.n !== LAKE_ST).map((s) => s.pts), { stroke: "#ffd23f", strokeWidth: 1.4, strokeDasharray: [6, 6] })),
+    d.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - 0.65])), false), { stroke: "#ffd23f", strokeWidth: 0.8, strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.path(pathOf(lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + 0.65])), false), { stroke: "#ffd23f", strokeWidth: 0.8, strokeLinecap: "round", strokeLinejoin: "round" }),
+    dashedRuns(d, lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y - LAKE_ROAD / 4])), { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.9, strokeDasharray: [5, 6] }),
+    dashedRuns(d, lakeSt.map((r) => r.map(([x, y]): Vec2 => [x, y + LAKE_ROAD / 4])), { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.9, strokeDasharray: [5, 6] }),
+    [0, 1].map((c) => dashedRuns(d, STREET_PX.filter((s) => s.c === c && s.n !== LAKE_ST).map((s) => s.pts), { stroke: "#ffd23f", strokeWidth: 1.4, strokeDasharray: [6, 6] })),
   ];
 }
 
 // A city bus, facing right, its middle at (0, 0).
-export function bus(v: View, x: number, y: number, flip: number, colour: string): Drawing {
-  return v.group({ translate: [x, y], scale: [flip, 1] }, [
-    v.roundRect(-13, -4.5, 26, 9, 3, { fill: colour, stroke: LINE, strokeWidth: 1 }),
-    [-9, -4.5, 0, 4.5].map((wx) => v.roundRect(wx - 1.8, -3, 3.6, 2.6, 0.8, { fill: "#e8f7ff", stroke: LINE, strokeWidth: 0.5 })),
-    v.roundRect(9, -3, 3.4, 6, 1, { fill: "#e8f7ff", stroke: LINE, strokeWidth: 0.5 }),
-    v.rect(-13, 1.2, 26, 1.2, { fill: "#ffffff" }),
+export function bus(d: DrawTools, x: number, y: number, flip: number, colour: string): Drawing {
+  return d.group({ translate: [x, y], scale: [flip, 1] }, [
+    d.roundRect(-13, -4.5, 26, 9, 3, { fill: colour, stroke: LINE, strokeWidth: 1 }),
+    [-9, -4.5, 0, 4.5].map((wx) => d.roundRect(wx - 1.8, -3, 3.6, 2.6, 0.8, { fill: "#e8f7ff", stroke: LINE, strokeWidth: 0.5 })),
+    d.roundRect(9, -3, 3.4, 6, 1, { fill: "#e8f7ff", stroke: LINE, strokeWidth: 0.5 }),
+    d.rect(-13, 1.2, 26, 1.2, { fill: "#ffffff" }),
   ]);
 }
 
@@ -528,21 +528,21 @@ const AWNING: Record<string, [string, string]> = { food: ["#e63946", "#ffffff"],
 
 // The board and both posts leave together. Lettering on the building itself
 // (the Midtown tower, for instance) stays with its architecture.
-export function roofSign(v: View, b: Bld, { x, y, text, spot }: RoofSign): Drawing {
+export function roofSign(d: DrawTools, b: Bld, { x, y, text, spot }: RoofSign): Drawing {
   const kind = shopKind(b);
   const bulbs = b.sp === "arts" || kind === "fireArts";
   const bg = bulbs ? "#2b2140" : kind === "mosque" ? "#fff3cf" : b.sp === "rec" ? "#ffd23f" : b.sp === "school" ? "#fff6dc" : "#fffbe8";
   const o = { fontSize: 5.2, fontFamily: ROUND, fill: bulbs ? "#ffe14d" : LINE, align: "center" as const, valign: "middle" as const, overlay: true };
-  const w = Math.max(14, v.textWidth(text, o) + 5);
+  const w = Math.max(14, d.textWidth(text, o) + 5);
   const s = spot.s;
   // the posts run down from the board to the roof, however far it moved up
   return [
-    v.line(spot.x - w * 0.3 * s, spot.y, x - w * 0.3 * s, y + 3, { stroke: LINE, strokeWidth: 0.8 * s }),
-    v.line(spot.x + w * 0.3 * s, spot.y, x + w * 0.3 * s, y + 3, { stroke: LINE, strokeWidth: 0.8 * s }),
-    v.group({ translate: [spot.x, spot.y], scale: s }, [
-      v.roundRect(-w / 2, -7.5, w, 8, 2, { fill: bg, stroke: LINE, strokeWidth: 0.9 }),
-      bulbs && Array.from({ length: Math.floor(w / 3) }, (_, k) => v.circle(-w / 2 + 1.5 + k * 3, -7.5, 0.6, { fill: "#ffe14d" })),
-      text !== "" && v.text(text, { x: 0, y: -3.4 }, o),
+    d.line(spot.x - w * 0.3 * s, spot.y, x - w * 0.3 * s, y + 3, { stroke: LINE, strokeWidth: 0.8 * s }),
+    d.line(spot.x + w * 0.3 * s, spot.y, x + w * 0.3 * s, y + 3, { stroke: LINE, strokeWidth: 0.8 * s }),
+    d.group({ translate: [spot.x, spot.y], scale: s }, [
+      d.roundRect(-w / 2, -7.5, w, 8, 2, { fill: bg, stroke: LINE, strokeWidth: 0.9 }),
+      bulbs && Array.from({ length: Math.floor(w / 3) }, (_, k) => d.circle(-w / 2 + 1.5 + k * 3, -7.5, 0.6, { fill: "#ffe14d" })),
+      text !== "" && d.text(text, { x: 0, y: -3.4 }, o),
     ]),
   ];
 }
@@ -766,40 +766,40 @@ export function streetNameLabels(): NameLabel[] {
 // stone gable with a big window, red tile roofs, and stone wings whose arched
 // doorways glow. The tower stands at the west end, by Chicago Avenue.
 const STONE = "#d9c79c", STONE_D = "#b49e70", TILE = "#b8432f", TILE_D = "#8f2f22", GLOW = "#ffd27a";
-function mountOlive(v: View, b: Bld): Drawing {
+function mountOlive(d: DrawTools, b: Bld): Drawing {
   const h = b.h;
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - h]);
   const [x0, y0, x1, y1] = b.box;
   const tiles: PathCommand[] = [];
   for (let y = y0 - h + 2; y < y1 - h; y += 2.2) tiles.push(["M", x0, y], ["L", x1, y]);
   // the south face's arched doorways, in the wings either side of the gable
-  const door = (x: number, gy: number): Drawing => v.path([["M", x - 1.2, gy], ["L", x - 1.2, gy - 2.6], ["Q", x, gy - 4.4, x + 1.2, gy - 2.6], ["L", x + 1.2, gy], ["Z"]], { fill: GLOW, stroke: STONE_D, strokeWidth: 0.35 });
+  const door = (x: number, gy: number): Drawing => d.path([["M", x - 1.2, gy], ["L", x - 1.2, gy - 2.6], ["Q", x, gy - 4.4, x + 1.2, gy - 2.6], ["L", x + 1.2, gy], ["Z"]], { fill: GLOW, stroke: STONE_D, strokeWidth: 0.35 });
   const gx0 = 73, gx1 = 84, gy = y1 - 2.8 - h; // the gable stands on the nave's south end
   const tx0 = x0 + 0.2, tx1 = x0 + 8.6, tb = y0 + 24, tt = tb - 34; // the tower: a square base by the north-west corner, 34 px tall
-  const arch = (x: number, top: number, w: number, len: number, fill: string): Drawing => v.path([["M", x - w / 2, top + len], ["L", x - w / 2, top + w * 0.6], ["Q", x, top - w * 0.5, x + w / 2, top + w * 0.6], ["L", x + w / 2, top + len], ["Z"]], { fill, stroke: STONE_D, strokeWidth: 0.3 });
+  const arch = (x: number, top: number, w: number, len: number, fill: string): Drawing => d.path([["M", x - w / 2, top + len], ["L", x - w / 2, top + w * 0.6], ["Q", x, top - w * 0.5, x + w / 2, top + w * 0.6], ["L", x + w / 2, top + len], ["Z"]], { fill, stroke: STONE_D, strokeWidth: 0.3 });
   return [
-    v.polygon(roof, { fill: TILE, stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" }),
-    v.clip(roof, v.path(tiles, { stroke: TILE_D, strokeWidth: 0.35 })),
+    d.polygon(roof, { fill: TILE, stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" }),
+    d.clip(roof, d.path(tiles, { stroke: TILE_D, strokeWidth: 0.35 })),
     // stone walls with lit arched doorways along the south face
     [70.5, 73.5, 89, 92, 95].map((x) => door(x, x > 85 ? y1 : y1 - 2.8)),
     // the steep stone gable with its big window
-    v.polygon([[gx0, gy + h], [gx0, gy], [(gx0 + gx1) / 2, gy - 11], [gx1, gy], [gx1, gy + h]], { fill: STONE, stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
+    d.polygon([[gx0, gy + h], [gx0, gy], [(gx0 + gx1) / 2, gy - 11], [gx1, gy], [gx1, gy + h]], { fill: STONE, stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
     arch((gx0 + gx1) / 2, gy - 6.5, 5, 8.5, "#e9d8a6"),
-    v.path([["M", (gx0 + gx1) / 2, gy - 6.4], ["L", (gx0 + gx1) / 2, gy + 2], ["M", (gx0 + gx1) / 2 - 2.5, gy - 2], ["L", (gx0 + gx1) / 2 + 2.5, gy - 2]], { stroke: STONE_D, strokeWidth: 0.35 }),
+    d.path([["M", (gx0 + gx1) / 2, gy - 6.4], ["L", (gx0 + gx1) / 2, gy + 2], ["M", (gx0 + gx1) / 2 - 2.5, gy - 2], ["L", (gx0 + gx1) / 2 + 2.5, gy - 2]], { stroke: STONE_D, strokeWidth: 0.35 }),
     // the bell tower
-    v.rect(tx0, tt, tx1 - tx0, tb - tt, { fill: STONE, stroke: LINE, strokeWidth: 0.9 }),
-    v.rect(tx1 - 1.6, tt, 1.6, tb - tt, { fill: STONE_D }),
-    Array.from({ length: Math.floor((tb - tt) / 2.6) }, (_, k) => v.line(tx0 + 0.3, tt + 2.6 * (k + 1), tx1 - 0.3, tt + 2.6 * (k + 1), { stroke: "rgba(120,100,70,0.35)", strokeWidth: 0.25 })),
+    d.rect(tx0, tt, tx1 - tx0, tb - tt, { fill: STONE, stroke: LINE, strokeWidth: 0.9 }),
+    d.rect(tx1 - 1.6, tt, 1.6, tb - tt, { fill: STONE_D }),
+    Array.from({ length: Math.floor((tb - tt) / 2.6) }, (_, k) => d.line(tx0 + 0.3, tt + 2.6 * (k + 1), tx1 - 0.3, tt + 2.6 * (k + 1), { stroke: "rgba(120,100,70,0.35)", strokeWidth: 0.25 })),
     [tx0 + 2.4, tx0 + 5.4].map((x) => arch(x, tt + 3, 1.8, 10, "#3b4a6b")),
-    [0, 1, 2, 3].map((k) => v.rect(tx0 - 0.3 + k * 2.6, tt - 1.6, 1.5, 1.7, { fill: STONE, stroke: LINE, strokeWidth: 0.5 })),
-    v.line((tx0 + tx1) / 2, tt - 1.6, (tx0 + tx1) / 2, tt - 6.6, { stroke: "#d4a017", strokeWidth: 0.7 }),
-    v.line((tx0 + tx1) / 2 - 1.5, tt - 5.2, (tx0 + tx1) / 2 + 1.5, tt - 5.2, { stroke: "#d4a017", strokeWidth: 0.7 }),
+    [0, 1, 2, 3].map((k) => d.rect(tx0 - 0.3 + k * 2.6, tt - 1.6, 1.5, 1.7, { fill: STONE, stroke: LINE, strokeWidth: 0.5 })),
+    d.line((tx0 + tx1) / 2, tt - 1.6, (tx0 + tx1) / 2, tt - 6.6, { stroke: "#d4a017", strokeWidth: 0.7 }),
+    d.line((tx0 + tx1) / 2 - 1.5, tt - 5.2, (tx0 + tx1) / 2 + 1.5, tt - 5.2, { stroke: "#d4a017", strokeWidth: 0.7 }),
   ];
 }
 
 // Christ Church International: a tall brick entry block with a stone cap and a
 // stylised cross on its face, and a black iron fence along the front.
-function brickChurch(v: View, b: Bld, top: Vec2): Drawing {
+function brickChurch(d: DrawTools, b: Bld, top: Vec2): Drawing {
   const [tx, ty] = top;
   const [a, c] = frontEdge(b);
   const len = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
@@ -815,16 +815,16 @@ function brickChurch(v: View, b: Bld, top: Vec2): Drawing {
   const mortar: PathCommand[] = [];
   for (let y = by + 2.6; y < ty; y += 0.9) mortar.push(["M", bx, y], ["L", bx + 7.2, y]);
   return [
-    v.path(pick, { stroke: "#1e1e22", strokeWidth: 0.3 }),
-    v.line(f0[0], f0[1], f1[0], f1[1], { stroke: "#1e1e22", strokeWidth: 0.4 }),
-    v.rect(bx, by, 7.2, ty - by, { fill: BRICK.wall, stroke: LINE, strokeWidth: 0.8 }),
-    v.path(mortar, { stroke: BRICK.mortar, strokeWidth: 0.22 }),
-    v.rect(bx - 0.3, by - 0.4, 7.8, 2.6, { fill: "#cfc7b8", stroke: LINE, strokeWidth: 0.6 }), // the stone cap
+    d.path(pick, { stroke: "#1e1e22", strokeWidth: 0.3 }),
+    d.line(f0[0], f0[1], f1[0], f1[1], { stroke: "#1e1e22", strokeWidth: 0.4 }),
+    d.rect(bx, by, 7.2, ty - by, { fill: BRICK.wall, stroke: LINE, strokeWidth: 0.8 }),
+    d.path(mortar, { stroke: BRICK.mortar, strokeWidth: 0.22 }),
+    d.rect(bx - 0.3, by - 0.4, 7.8, 2.6, { fill: "#cfc7b8", stroke: LINE, strokeWidth: 0.6 }), // the stone cap
     // the cross mark on the brick face: an upright and a slanted bar in a soft ring
-    v.line(tx - 0.6, by + 4.2, tx - 0.6, by + 11.5, { stroke: "#d9d2c2", strokeWidth: 0.55, strokeLinecap: "round" }),
-    v.line(tx - 2.4, by + 6.8, tx + 1.6, by + 6.1, { stroke: "#d9d2c2", strokeWidth: 0.55, strokeLinecap: "round" }),
-    v.arc(tx, by + 7.6, 2.6, 99, 261, { stroke: "#7fbf6a", strokeWidth: 0.45 }),
-    v.rect(bx + 4.6, by + 3, 1.6, ty - by - 3, { fill: "#2b2d3a" }), // the dark glazed slot beside it
+    d.line(tx - 0.6, by + 4.2, tx - 0.6, by + 11.5, { stroke: "#d9d2c2", strokeWidth: 0.55, strokeLinecap: "round" }),
+    d.line(tx - 2.4, by + 6.8, tx + 1.6, by + 6.1, { stroke: "#d9d2c2", strokeWidth: 0.55, strokeLinecap: "round" }),
+    d.arc(tx, by + 7.6, 2.6, 99, 261, { stroke: "#7fbf6a", strokeWidth: 0.45 }),
+    d.rect(bx + 4.6, by + 3, 1.6, ty - by - 3, { fill: "#2b2d3a" }), // the dark glazed slot beside it
   ];
 }
 
@@ -848,7 +848,7 @@ function frontOf(b: Bld): Front {
   const top: Vec2 = [m[0] - nx * 2.5, m[1] - ny * 2.5 - h];
   return { a, ux, uy, nx, ny, len, h, top, name: shortName(b) };
 }
-function awning(v: View, f: Front, cols: [string, string]): Drawing {
+function awning(d: DrawTools, f: Front, cols: [string, string]): Drawing {
   const { a, ux, uy, nx, ny, len, h } = f;
   const out: Drawing[] = [];
   const n = Math.max(3, Math.floor((len * 0.8) / 2.4));
@@ -857,63 +857,63 @@ function awning(v: View, f: Front, cols: [string, string]): Drawing {
   for (let k = 0; k < n; k++) {
     const p: Vec2 = [a[0] + ux * (s0 + k * step), a[1] + uy * (s0 + k * step) - h * 0.45];
     const q: Vec2 = [p[0] + ux * step, p[1] + uy * step];
-    out.push(v.polygon([p, q, [q[0] + nx * 2.6, q[1] + ny * 2.6 + 1.2], [p[0] + nx * 2.6, p[1] + ny * 2.6 + 1.2]], { fill: cols[k % 2] ?? "#fff", stroke: LINE, strokeWidth: 0.4 }));
+    out.push(d.polygon([p, q, [q[0] + nx * 2.6, q[1] + ny * 2.6 + 1.2], [p[0] + nx * 2.6, p[1] + ny * 2.6 + 1.2]], { fill: cols[k % 2] ?? "#fff", stroke: LINE, strokeWidth: 0.4 }));
   }
   return out;
 }
 const awningFits = (f: Front): boolean => f.len > 5 && Math.abs(f.uy) < 0.5;
-function churchDecor(v: View, b: Bld, top: Vec2, wallCol: string): Drawing {
-  if ((b.info?.p ?? []).some((q) => q.n.startsWith("Mount Olive"))) return mountOlive(v, b);
-  if (MAT_BY.has(b.i)) return brickChurch(v, b, top);
+function churchDecor(d: DrawTools, b: Bld, top: Vec2, wallCol: string): Drawing {
+  if ((b.info?.p ?? []).some((q) => q.n.startsWith("Mount Olive"))) return mountOlive(d, b);
+  if (MAT_BY.has(b.i)) return brickChurch(d, b, top);
   const [tx, ty] = top;
   return [
-    v.rect(tx - 2.6, ty - 8, 5.2, 8.5, { fill: wallCol, stroke: LINE, strokeWidth: 0.9 }),
-    v.polygon([[tx - 3.4, ty - 8], [tx, ty - 17], [tx + 3.4, ty - 8]], { fill: "#e9e2f5", stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" }),
-    v.line(tx, ty - 17, tx, ty - 21, { stroke: LINE, strokeWidth: 0.8 }),
-    v.line(tx - 1.4, ty - 19.6, tx + 1.4, ty - 19.6, { stroke: LINE, strokeWidth: 0.8 }),
-    v.circle(tx, ty - 4.4, 1.5, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.6 }),
+    d.rect(tx - 2.6, ty - 8, 5.2, 8.5, { fill: wallCol, stroke: LINE, strokeWidth: 0.9 }),
+    d.polygon([[tx - 3.4, ty - 8], [tx, ty - 17], [tx + 3.4, ty - 8]], { fill: "#e9e2f5", stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" }),
+    d.line(tx, ty - 17, tx, ty - 21, { stroke: LINE, strokeWidth: 0.8 }),
+    d.line(tx - 1.4, ty - 19.6, tx + 1.4, ty - 19.6, { stroke: LINE, strokeWidth: 0.8 }),
+    d.circle(tx, ty - 4.4, 1.5, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.6 }),
   ];
 }
-function schoolDecor(v: View, b: Bld, f: Front): Drawing {
+function schoolDecor(d: DrawTools, b: Bld, f: Front): Drawing {
   const [tx, ty] = f.top;
   const h = f.h;
   const corner = b.ring.reduce((best, p) => (p[0] + p[1] < best[0] + best[1] ? p : best), b.ring[0] ?? f.top);
   return [
-    v.line(corner[0] + 2, corner[1] - h, corner[0] + 2, corner[1] - h - 15, { stroke: LINE, strokeWidth: 0.9 }),
-    v.polygon([[corner[0] + 2, corner[1] - h - 15], [corner[0] + 10, corner[1] - h - 12.5], [corner[0] + 2, corner[1] - h - 10]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.6 }),
-    v.circle(tx, ty - 4, 3.6, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.9 }),
-    v.line(tx, ty - 4, tx, ty - 6.4, { stroke: LINE, strokeWidth: 0.6 }),
-    v.line(tx, ty - 4, tx + 1.7, ty - 3.4, { stroke: LINE, strokeWidth: 0.6 }),
+    d.line(corner[0] + 2, corner[1] - h, corner[0] + 2, corner[1] - h - 15, { stroke: LINE, strokeWidth: 0.9 }),
+    d.polygon([[corner[0] + 2, corner[1] - h - 15], [corner[0] + 10, corner[1] - h - 12.5], [corner[0] + 2, corner[1] - h - 10]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.6 }),
+    d.circle(tx, ty - 4, 3.6, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.9 }),
+    d.line(tx, ty - 4, tx, ty - 6.4, { stroke: LINE, strokeWidth: 0.6 }),
+    d.line(tx, ty - 4, tx + 1.7, ty - 3.4, { stroke: LINE, strokeWidth: 0.6 }),
   ];
 }
-function storeDecor(v: View, b: Bld, f: Front): Drawing {
-  if (f.name !== "") return awningFits(f) && awning(v, f, AWNING.shop ?? ["#2ea3db", "#ffffff"]);
+function storeDecor(d: DrawTools, b: Bld, f: Front): Drawing {
+  if (f.name !== "") return awningFits(f) && awning(d, f, AWNING.shop ?? ["#2ea3db", "#ffffff"]);
   // a storefront with no name on record: awning and a blank sign band
   const cols: [string, string][] = [["#e63946", "#ffffff"], ["#2ea3db", "#ffffff"], ["#3fb27f", "#ffffff"], ["#f28f3b", "#ffffff"], ["#7b61c9", "#ffffff"]];
   const band = ["#ffd23f", "#ff8fc6", "#8fd14f", "#5bc0eb"][Math.floor(hash(b.i, 21) * 4)] ?? "#ffd23f";
   return [
-    awningFits(f) && awning(v, f, cols[Math.floor(hash(b.i, 20) * cols.length)] ?? ["#e63946", "#ffffff"]),
-    v.roundRect(f.top[0] - Math.min(14, f.len * 0.4), f.top[1] - 6.5, Math.min(28, f.len * 0.8), 5.5, 1.6, { fill: band, stroke: LINE, strokeWidth: 0.8 }),
+    awningFits(f) && awning(d, f, cols[Math.floor(hash(b.i, 20) * cols.length)] ?? ["#e63946", "#ffffff"]),
+    d.roundRect(f.top[0] - Math.min(14, f.len * 0.4), f.top[1] - 6.5, Math.min(28, f.len * 0.8), 5.5, 1.6, { fill: band, stroke: LINE, strokeWidth: 0.8 }),
   ];
 }
-function specialDecor(v: View, b: Bld, wallCol: string): Drawing {
-  if (shopKind(b) !== null) return shopDecor(v, b); // street-shops-tea.ts: ramps, the clinic, Fire Arts, Taco Taxi, the mosque
+function specialDecor(d: DrawTools, b: Bld, wallCol: string): Drawing {
+  if (shopKind(b) !== null) return shopDecor(d, b); // street-shops-tea.ts: ramps, the clinic, Fire Arts, Taco Taxi, the mosque
   const f = frontOf(b);
   switch (b.sp) {
-    case "church": return churchDecor(v, b, f.top, wallCol);
-    case "school": return schoolDecor(v, b, f);
+    case "church": return churchDecor(d, b, f.top, wallCol);
+    case "school": return schoolDecor(d, b, f);
     case "food":
     case "shop":
     case "arts":
     case "other":
-      return awningFits(f) && awning(v, f, AWNING[b.sp] ?? ["#3fb27f", "#ffffff"]);
+      return awningFits(f) && awning(d, f, AWNING[b.sp] ?? ["#3fb27f", "#ffffff"]);
     case "rec":
     case "label":
     case "ramp":
       return null; // shopDecor draws the ramps' P sign
     case "midtown":
-      return midtownDecor(v, b);
-    case "store": return storeDecor(v, b, f);
+      return midtownDecor(d, b);
+    case "store": return storeDecor(d, b, f);
     case "":
       return null;
   }
@@ -940,20 +940,20 @@ export function windowSpots(b: Bld): Vec2[] {
 
 // The household's red garage with a loft: a little barn.
 // Note: /_content/map/notes/household/The_Barn.doc.card
-function barn(v: View, b: Bld): Drawing {
+function barn(d: DrawTools, b: Bld): Drawing {
   const [x0, , x1, y1] = b.box;
   const w = x1 - x0;
   const h = 4;
   const cx = (x0 + x1) / 2;
   const front: Vec2[] = [[x0, y1], [x1, y1], [x1, y1 - h], [x1 - w * 0.12, y1 - h - 2.6], [cx, y1 - h - 3.6], [x0 + w * 0.12, y1 - h - 2.6], [x0, y1 - h]];
   return [
-    v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
-    v.polygon(b.ring.map(([x, y]): Vec2 => [x, y - h - 1]), { fill: "#6b3a2e", ...OUT }),
-    v.polygon(front, { fill: "#c8372d", ...OUT }),
+    d.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
+    d.polygon(b.ring.map(([x, y]): Vec2 => [x, y - h - 1]), { fill: "#6b3a2e", ...OUT }),
+    d.polygon(front, { fill: "#c8372d", ...OUT }),
     // plain white doors (local knowledge)
-    v.rect(cx - 1.6, y1 - 3.2, 3.2, 3.2, { fill: "#f6efe0", stroke: LINE, strokeWidth: 0.5 }),
-    v.line(cx, y1 - 3.2, cx, y1, { stroke: "#cfc6b4", strokeWidth: 0.3 }),
-    v.rect(cx - 0.9, y1 - h - 2.1, 1.8, 1.7, { fill: "#f6efe0", stroke: LINE, strokeWidth: 0.45 }),
+    d.rect(cx - 1.6, y1 - 3.2, 3.2, 3.2, { fill: "#f6efe0", stroke: LINE, strokeWidth: 0.5 }),
+    d.line(cx, y1 - 3.2, cx, y1, { stroke: "#cfc6b4", strokeWidth: 0.3 }),
+    d.rect(cx - 0.9, y1 - h - 2.1, 1.8, 1.7, { fill: "#f6efe0", stroke: LINE, strokeWidth: 0.45 }),
   ];
 }
 
@@ -972,7 +972,7 @@ function wallColors(b: Bld, rgb: readonly number[]): { roofCol: string; wallCol:
   };
 }
 // the walls that face the street, with their windows and doors
-function wallParts(v: View, b: Bld, garage: boolean, big: boolean, close: boolean): { walls: Vec2[][]; windows: PathCommand[]; doors: PathCommand[]; trim: Drawing[] } {
+function wallParts(d: DrawTools, b: Bld, garage: boolean, big: boolean, close: boolean): { walls: Vec2[][]; windows: PathCommand[]; doors: PathCommand[]; trim: Drawing[] } {
   const h = b.h;
   const walls: Vec2[][] = [];
   const windows: PathCommand[] = [];
@@ -994,7 +994,7 @@ function wallParts(v: View, b: Bld, garage: boolean, big: boolean, close: boolea
       const cx = a[0] + ux * len * t;
       const cy = a[1] + uy * len * t - h * 0.55;
       const door = !big && k === Math.floor(n / 2) && n >= 2 && hash(b.i, 3) > 0.3;
-      if (close) trim.push(joinery(v, b.i, cx, cy, door));
+      if (close) trim.push(joinery(d, b.i, cx, cy, door));
       if (door) {
         doors.push(["M", cx - 0.9, a[1] + uy * len * t], ["L", cx - 0.9, cy - 0.9], ["L", cx + 0.9, cy - 0.9], ["L", cx + 0.9, a[1] + uy * len * t], ["Z"]);
       } else {
@@ -1006,8 +1006,8 @@ function wallParts(v: View, b: Bld, garage: boolean, big: boolean, close: boolea
   return { walls, windows, doors, trim };
 }
 // a pale highlight along the roof's edges that face the light
-function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
-  return v.path(roof.flatMap((a, i): PathCommand[] => {
+function roofGlints(d: DrawTools, roof: readonly Vec2[]): Drawing {
+  return d.path(roof.flatMap((a, i): PathCommand[] => {
     const c = roof[(i + 1) % roof.length] ?? a;
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
     if (len < 2) return [];
@@ -1018,54 +1018,54 @@ function roofGlints(v: View, roof: readonly Vec2[]): Drawing {
 }
 // Keep the trim inside the original openings. A projecting roof or the next
 // house on the block can hide part of a window, especially on a corner lot.
-function joinery(v: View, i: number, x: number, y: number, door: boolean): Drawing {
+function joinery(d: DrawTools, i: number, x: number, y: number, door: boolean): Drawing {
   const cream = "#fff4ce";
   const bright = hash(i, 62) > 0.5;
   if (door) return [
-    v.roundRect(x - .43, y - .42, .86, .86, .16, { fill: bright ? "#85d9df" : cream, stroke: LINE, strokeWidth: .12 }),
-    v.line(x, y - .42, x, y + .44, { stroke: LINE, strokeWidth: .1 }),
-    v.circle(x + .34, y + .82, .18, { fill: "#ffcc50", stroke: LINE, strokeWidth: .09 }),
+    d.roundRect(x - .43, y - .42, .86, .86, .16, { fill: bright ? "#85d9df" : cream, stroke: LINE, strokeWidth: .12 }),
+    d.line(x, y - .42, x, y + .44, { stroke: LINE, strokeWidth: .1 }),
+    d.circle(x + .34, y + .82, .18, { fill: "#ffcc50", stroke: LINE, strokeWidth: .09 }),
   ];
   const curtain = hash(x, y, 63);
   return [
-    v.rect(x - .65, y - .65, 1.3, 1.3, { fill: bright ? "#99ddea" : "#a5c1e0" }),
-    curtain < .6 && v.path([
+    d.rect(x - .65, y - .65, 1.3, 1.3, { fill: bright ? "#99ddea" : "#a5c1e0" }),
+    curtain < .6 && d.path([
       ["M", x - .65, y - .65], ["Q", x - .11, y - .15, x - .65, y + .48], ["Z"],
       ["M", x + .65, y - .65], ["Q", x + .11, y - .15, x + .65, y + .48], ["Z"],
     ], { fill: curtain < .3 ? "#dc5158" : "#216e79" }),
-    v.line(x - .65, y - .1, x + .65, y - .1, { stroke: cream, strokeWidth: .16 }),
-    v.line(x, y - .65, x, y + .65, { stroke: cream, strokeWidth: .14 }),
+    d.line(x - .65, y - .1, x + .65, y - .1, { stroke: cream, strokeWidth: .16 }),
+    d.line(x, y - .65, x, y + .65, { stroke: cream, strokeWidth: .14 }),
     curtain > .68 && [
-      v.ellipse(x - .21, y + .17, .19, .27, { fill: "#357539" }),
-      v.ellipse(x + .07, y + .24, .17, .19, { fill: "#579539" }),
-      v.polygon([[x - .39, y + .31], [x + .22, y + .31], [x + .14, y + .65], [x - .3, y + .65]], { fill: "#bb5030" }),
+      d.ellipse(x - .21, y + .17, .19, .27, { fill: "#357539" }),
+      d.ellipse(x + .07, y + .24, .17, .19, { fill: "#579539" }),
+      d.polygon([[x - .39, y + .31], [x + .22, y + .31], [x + .14, y + .65], [x - .3, y + .65]], { fill: "#bb5030" }),
     ],
   ];
 }
-export function building(v: View, b: Bld, close = false): Drawing {
-  if (b.i === BARN_BUILDING) return barn(v, b);
-  if (shopKind(b) !== null && shopKind(b) !== "mosque") return shopFacade(v, b); // street-shops-tea.ts
-  if (b.sp === "rec") return recCenter(v, toPx, b.ring, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall); // street-rec-tea.ts
+export function building(d: DrawTools, b: Bld, close = false): Drawing {
+  if (b.i === BARN_BUILDING) return barn(d, b);
+  if (shopKind(b) !== null && shopKind(b) !== "mosque") return shopFacade(d, b); // street-shops-tea.ts
+  if (b.sp === "rec") return recCenter(d, toPx, b.ring, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall); // street-rec-tea.ts
   const garage = b.kind === 1;
   const big = b.kind >= 2 || b.sp !== "";
   const h = b.h;
   const rgb = rampRgb(b.year);
   const { roofCol, wallCol } = wallColors(b, rgb);
   const mat = MAT_BY.get(b.i);
-  if (mat?.wall === "mural") return muralHouse(v, b);
+  if (mat?.wall === "mural") return muralHouse(d, b);
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - h]);
-  const { walls, windows, doors, trim } = wallParts(v, b, garage, big, close && isHouse(b));
+  const { walls, windows, doors, trim } = wallParts(d, b, garage, big, close && isHouse(b));
   const church = mat !== undefined && b.sp === "church";
   return [
-    v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
-    walls.length > 0 && v.path(pathOf(walls, true), { fill: mat ? BRICK.wall : wallCol, ...OUT }),
-    mat && walls.length > 0 && brickFace(v, walls, h, church),
-    windows.length > 0 && !church && v.path(windows, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.5 }),
-    doors.length > 0 && v.path(doors, { fill: "#8a4b2a", stroke: LINE, strokeWidth: 0.5 }),
+    d.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
+    walls.length > 0 && d.path(pathOf(walls, true), { fill: mat ? BRICK.wall : wallCol, ...OUT }),
+    mat && walls.length > 0 && brickFace(d, walls, h, church),
+    windows.length > 0 && !church && d.path(windows, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.5 }),
+    doors.length > 0 && d.path(doors, { fill: "#8a4b2a", stroke: LINE, strokeWidth: 0.5 }),
     trim,
-    v.polygon(roof, { fill: mat ? (MAT_ROOF[mat.roof] ?? roofCol) : roofCol, ...OUT }),
-    mat?.ivy === 1 && ivy(v, b, walls),
-    !garage && roofGlints(v, roof),
+    d.polygon(roof, { fill: mat ? (MAT_ROOF[mat.roof] ?? roofCol) : roofCol, ...OUT }),
+    mat?.ivy === 1 && ivy(d, b, walls),
+    !garage && roofGlints(d, roof),
   ];
 }
 
@@ -1076,7 +1076,7 @@ export const isMuralHouse = (i: number): boolean => MAT_BY.get(i)?.wall === "mur
 // fence; the back part's siding, seen from the south, is striped pink, orange
 // and yellow. East of it, toward Reverie, a shared patio of small tables and
 // mismatched metal chairs.
-function muralHouse(v: View, b: Bld): Drawing {
+function muralHouse(d: DrawTools, b: Bld): Drawing {
   const h = b.h;
   const [x0, y0, x1, y1] = b.box;
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - h]);
@@ -1094,48 +1094,48 @@ function muralHouse(v: View, b: Bld): Drawing {
   // a gray wall with two masks, the jellyfish band below them, the portrait
   const fw = x1 - x0, fy = ny + 0.4; // the gable end, at the roof's north edge by the sidewalk
   const band: Drawing = [
-    v.rect(x0, fy, fw, 3.4, { fill: "#8d9099", stroke: LINE, strokeWidth: 0.5 }),
+    d.rect(x0, fy, fw, 3.4, { fill: "#8d9099", stroke: LINE, strokeWidth: 0.5 }),
     [0.28, 0.72].map((u, k) => [
-      v.ellipse(x0 + fw * u, fy + 1.4, 1.3, 0.75, { fill: ["#e05aa8", "#2ea3db"][k] ?? "#e05aa8" }),
-      v.ellipse(x0 + fw * u - 0.45, fy + 1.35, 0.35, 0.3, { fill: "#ffd23f" }), v.ellipse(x0 + fw * u + 0.45, fy + 1.35, 0.35, 0.3, { fill: "#ffd23f" }),
+      d.ellipse(x0 + fw * u, fy + 1.4, 1.3, 0.75, { fill: ["#e05aa8", "#2ea3db"][k] ?? "#e05aa8" }),
+      d.ellipse(x0 + fw * u - 0.45, fy + 1.35, 0.35, 0.3, { fill: "#ffd23f" }), d.ellipse(x0 + fw * u + 0.45, fy + 1.35, 0.35, 0.3, { fill: "#ffd23f" }),
     ]),
-    Array.from({ length: Math.max(3, Math.floor(fw / 0.9)) }, (_, k) => v.line(x0 + 0.5 + k * 0.9, fy + 2.1, x0 + 0.5 + k * 0.9, fy + 2.8, { stroke: ["#ff8fc6", "#5bc0eb", "#ffd23f", "#8fd14f"][k % 4] ?? "#ff8fc6", strokeWidth: 0.45, strokeLinecap: "round" })),
+    Array.from({ length: Math.max(3, Math.floor(fw / 0.9)) }, (_, k) => d.line(x0 + 0.5 + k * 0.9, fy + 2.1, x0 + 0.5 + k * 0.9, fy + 2.8, { stroke: ["#ff8fc6", "#5bc0eb", "#ffd23f", "#8fd14f"][k % 4] ?? "#ff8fc6", strokeWidth: 0.45, strokeLinecap: "round" })),
   ];
   const pcx = x1 + 6.5, pcy = y0 + 3.5; // the patio, toward Reverie
-  const chair = (x: number, y: number, col: string): Drawing => v.roundRect(x - 0.7, y - 0.7, 1.4, 1.4, 0.4, { fill: col, stroke: LINE, strokeWidth: 0.25 });
+  const chair = (x: number, y: number, col: string): Drawing => d.roundRect(x - 0.7, y - 0.7, 1.4, 1.4, 0.4, { fill: col, stroke: LINE, strokeWidth: 0.25 });
   return [
     // the patio: pavers, two round tables, chairs in mismatched colours
-    v.roundRect(pcx - 5.5, pcy - 4, 11, 9, 1.2, { fill: "#cfc6b6", stroke: "#a99f8e", strokeWidth: 0.4 }),
-    v.path(Array.from({ length: 5 }, (_, k): PathCommand[] => [["M", pcx - 5.5, pcy - 4 + (k + 1) * 1.8], ["L", pcx + 5.5, pcy - 4 + (k + 1) * 1.8]]).flat(), { stroke: "rgba(150,140,120,0.5)", strokeWidth: 0.2 }),
+    d.roundRect(pcx - 5.5, pcy - 4, 11, 9, 1.2, { fill: "#cfc6b6", stroke: "#a99f8e", strokeWidth: 0.4 }),
+    d.path(Array.from({ length: 5 }, (_, k): PathCommand[] => [["M", pcx - 5.5, pcy - 4 + (k + 1) * 1.8], ["L", pcx + 5.5, pcy - 4 + (k + 1) * 1.8]]).flat(), { stroke: "rgba(150,140,120,0.5)", strokeWidth: 0.2 }),
     [[-2.6, -1.4], [2.4, 1.8]].map(([dx, dy], k) => [
-      v.circle(pcx + (dx ?? 0), pcy + (dy ?? 0), 1.3, { fill: k ? "#2b2d3a" : "#5bc0eb", stroke: LINE, strokeWidth: 0.3 }),
+      d.circle(pcx + (dx ?? 0), pcy + (dy ?? 0), 1.3, { fill: k ? "#2b2d3a" : "#5bc0eb", stroke: LINE, strokeWidth: 0.3 }),
       chair(pcx + (dx ?? 0) - 2, pcy + (dy ?? 0), ["#fff6c8", "#5bc0eb"][k] ?? "#fff"), chair(pcx + (dx ?? 0) + 2, pcy + (dy ?? 0), ["#5bc0eb", "#fff6c8"][k] ?? "#fff"), chair(pcx + (dx ?? 0), pcy + (dy ?? 0) - 2, ["#e8e2d0", "#e63946"][k] ?? "#fff"),
     ]),
-    v.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
-    walls.length > 0 && v.path(pathOf(walls, true), { fill: "#ff5d8f", ...OUT }),
-    v.clip(pathOf(walls, true), [v.path(stripes[0] ?? [], { stroke: "#f28f3b", strokeWidth: 0.35 }), v.path(stripes[1] ?? [], { stroke: "#ffd23f", strokeWidth: 0.35 }), v.path(stripes[2] ?? [], { stroke: "#ff8fc6", strokeWidth: 0.35 })]),
-    v.polygon(roof, { fill: "#2f3038", ...OUT }),
-    v.line((x0 + x1) / 2 - 0.5, y0 - h + 4, (x0 + x1) / 2 - 0.5, y1 - h - 0.6, { stroke: "#4a4c58", strokeWidth: 0.5 }), // the ridge
+    d.polygon(b.ring.map(([x, y]): Vec2 => [x + 1.2, y + 1]), { fill: "rgba(40,60,30,0.22)" }),
+    walls.length > 0 && d.path(pathOf(walls, true), { fill: "#ff5d8f", ...OUT }),
+    d.clip(pathOf(walls, true), [d.path(stripes[0] ?? [], { stroke: "#f28f3b", strokeWidth: 0.35 }), d.path(stripes[1] ?? [], { stroke: "#ffd23f", strokeWidth: 0.35 }), d.path(stripes[2] ?? [], { stroke: "#ff8fc6", strokeWidth: 0.35 })]),
+    d.polygon(roof, { fill: "#2f3038", ...OUT }),
+    d.line((x0 + x1) / 2 - 0.5, y0 - h + 4, (x0 + x1) / 2 - 0.5, y1 - h - 0.6, { stroke: "#4a4c58", strokeWidth: 0.5 }), // the ridge
     band,
     // the rainbow eye on the gable end, at the north edge of the roof
-    v.ellipse((x0 + x1) / 2, fy + 0.2, 1.3, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }),
-    ["#e63946", "#f6c445", "#3fb27f", "#2ea3db"].map((c, k) => v.circle((x0 + x1) / 2, fy + 0.2, 0.7 - k * 0.14, { fill: c })),
+    d.ellipse((x0 + x1) / 2, fy + 0.2, 1.3, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }),
+    ["#e63946", "#f6c445", "#3fb27f", "#2ea3db"].map((c, k) => d.circle((x0 + x1) / 2, fy + 0.2, 0.7 - k * 0.14, { fill: c })),
     // the pink door under a small gabled porch roof, and the picket fence
-    v.rect(x1 + 0.2, fy + 0.8, 1.3, 2.6, { fill: "#ff3d8f", stroke: LINE, strokeWidth: 0.3 }),
-    v.polygon([[x1 - 0.4, fy + 1], [x1 + 0.85, fy - 0.6], [x1 + 2.1, fy + 1]], { fill: "#3a3d45", stroke: LINE, strokeWidth: 0.3 }),
+    d.rect(x1 + 0.2, fy + 0.8, 1.3, 2.6, { fill: "#ff3d8f", stroke: LINE, strokeWidth: 0.3 }),
+    d.polygon([[x1 - 0.4, fy + 1], [x1 + 0.85, fy - 0.6], [x1 + 2.1, fy + 1]], { fill: "#3a3d45", stroke: LINE, strokeWidth: 0.3 }),
     // a picket fence along the patio's west and north edges
-    v.path([["M", pcx - 5.5, pcy + 5], ["L", pcx - 5.5, pcy - 4], ["L", pcx + 1, pcy - 4]], { stroke: "#efe9dc", strokeWidth: 0.45 }),
+    d.path([["M", pcx - 5.5, pcy + 5], ["L", pcx - 5.5, pcy - 4], ["L", pcx + 1, pcy - 4]], { stroke: "#efe9dc", strokeWidth: 0.45 }),
   ];
 }
 
 // mortar lines across brick walls; on a church, tall recessed arches instead of windows
-function brickFace(v: View, walls: readonly Vec2[][], h: number, arches: boolean): Drawing {
+function brickFace(d: DrawTools, walls: readonly Vec2[][], h: number, arches: boolean): Drawing {
   const mortar: PathCommand[] = [];
   const recess: PathCommand[] = [];
   for (const w of walls) {
     const [a, c] = [w[0] ?? [0, 0], w[1] ?? [0, 0]];
     const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    for (let d = 0.9; d < h - 0.2; d += 0.9) mortar.push(["M", a[0], a[1] - d], ["L", c[0], c[1] - d]);
+    for (let height = 0.9; height < h - 0.2; height += 0.9) mortar.push(["M", a[0], a[1] - height], ["L", c[0], c[1] - height]);
     if (!arches || len < 4) continue;
     const n = Math.max(1, Math.floor(len / 3.4));
     for (let k = 0; k < n; k++) {
@@ -1145,12 +1145,12 @@ function brickFace(v: View, walls: readonly Vec2[][], h: number, arches: boolean
     }
   }
   return [
-    v.clip(pathOf(walls, true), v.path(mortar, { stroke: BRICK.mortar, strokeWidth: 0.22 })),
-    recess.length > 0 && v.path(recess, { fill: BRICK.dark, stroke: "rgba(60,30,20,0.6)", strokeWidth: 0.3 }),
+    d.clip(pathOf(walls, true), d.path(mortar, { stroke: BRICK.mortar, strokeWidth: 0.22 })),
+    recess.length > 0 && d.path(recess, { fill: BRICK.dark, stroke: "rgba(60,30,20,0.6)", strokeWidth: 0.3 }),
   ];
 }
 // ivy over much of the side walls: leafy patches, thicker toward the top
-function ivy(v: View, b: Bld, walls: readonly Vec2[][]): Drawing {
+function ivy(d: DrawTools, b: Bld, walls: readonly Vec2[][]): Drawing {
   const leaves: PathCommand[] = [];
   for (const [wi, w] of walls.entries()) {
     const [a, c] = [w[0] ?? [0, 0], w[1] ?? [0, 0]];
@@ -1160,20 +1160,20 @@ function ivy(v: View, b: Bld, walls: readonly Vec2[][]): Drawing {
       const u = s / len;
       const x = a[0] + (c[0] - a[0]) * u, y = a[1] + (c[1] - a[1]) * u;
       const top = b.h * (0.55 + 0.45 * hash(b.i * 8 + wi, Math.floor(s), 62));
-      for (let d = 0.6; d < top; d += 1.1) {
-        const r = 0.55 + hash(b.i * 997 + Math.floor(s * 3), Math.floor(d * 3), 63) * 0.4;
-        const lx = x + (hash(b.i * 991 + Math.floor(s * 5), Math.floor(d * 5), 64) - 0.5) * 0.8, ly = y - d;
+      for (let height = 0.6; height < top; height += 1.1) {
+        const r = 0.55 + hash(b.i * 997 + Math.floor(s * 3), Math.floor(height * 3), 63) * 0.4;
+        const lx = x + (hash(b.i * 991 + Math.floor(s * 5), Math.floor(height * 5), 64) - 0.5) * 0.8, ly = y - height;
         leaves.push(["M", lx + r, ly], ["Q", lx + r, ly - r, lx, ly - r], ["Q", lx - r, ly - r, lx - r, ly], ["Q", lx - r, ly + r, lx, ly + r], ["Q", lx + r, ly + r, lx + r, ly], ["Z"]);
       }
     }
   }
-  return v.path(leaves, { fill: "#3f7f34", stroke: "rgba(30,60,25,0.55)", strokeWidth: 0.2 });
+  return d.path(leaves, { fill: "#3f7f34", stroke: "rgba(30,60,25,0.55)", strokeWidth: 0.2 });
 }
 
 // Note: /_content/map/notes/Seasons.doc.card
 // A bare broadleaf in winter, in the island wood's style (the boxholder liked
 // it): a faint round crown with the branches fanned up from the base.
-export function bareTree(v: View, t: { x: number; y: number; r: number; i: number }, shadow: Drawing = null): Drawing {
+export function bareTree(d: DrawTools, t: { x: number; y: number; r: number; i: number }, shadow: Drawing = null): Drawing {
   const r = t.r;
   const cx = t.x, cy = t.y - r * 0.7 - 1;
   const n = r > 5 ? 5 : 3;
@@ -1184,8 +1184,8 @@ export function bareTree(v: View, t: { x: number; y: number; r: number; i: numbe
   }
   return [
     shadow,
-    v.circle(cx, cy, r, { fill: "rgba(140,120,100,0.3)", stroke: "rgba(98,80,64,0.55)", strokeWidth: 0.4 }),
-    v.path(fan, { stroke: "rgba(98,80,64,0.8)", strokeWidth: Math.max(0.35, r * 0.06), strokeLinecap: "round" }),
+    d.circle(cx, cy, r, { fill: "rgba(140,120,100,0.3)", stroke: "rgba(98,80,64,0.55)", strokeWidth: 0.4 }),
+    d.path(fan, { stroke: "rgba(98,80,64,0.8)", strokeWidth: Math.max(0.35, r * 0.06), strokeLinecap: "round" }),
   ];
 }
 // A path's outline as points, each bezier or quad in `n` straight steps.
@@ -1233,25 +1233,25 @@ function clipToConvex(subject: readonly Vec2[], clip: readonly Vec2[]): Vec2[] {
   }
   return out;
 }
-export function tree(v: View, t: TreeP, season: Season = SUMMER): Drawing {
+export function tree(d: DrawTools, t: TreeP, season: Season = SUMMER): Drawing {
   if (t.g === 10) return null; // the island's willow: island() draws it
   const [c1, c2] = crownCols(t.g, season, t.i, GENUS_COL[t.g] ?? ["#6fcf5a", "#4ea43f"]);
   const lift = t.r * 0.7;
   const cx = t.x;
   const cy = t.y - lift;
-  const shadow = v.ellipse(t.x + t.r * 0.4, t.y + 0.6, t.r * 0.95, t.r * 0.45, { fill: season === WINTER ? "rgba(90,110,130,0.18)" : "rgba(30,60,20,0.25)" });
-  if (season === WINTER && t.g !== 1) return bareTree(v, t, shadow);
-  const trunk = v.rect(t.x - 0.9, cy, 1.8, lift + 0.6, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.5 });
+  const shadow = d.ellipse(t.x + t.r * 0.4, t.y + 0.6, t.r * 0.95, t.r * 0.45, { fill: season === WINTER ? "rgba(90,110,130,0.18)" : "rgba(30,60,20,0.25)" });
+  if (season === WINTER && t.g !== 1) return bareTree(d, t, shadow);
+  const trunk = d.rect(t.x - 0.9, cy, 1.8, lift + 0.6, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.5 });
   if (t.g === 1) {
     const hgt = t.r * 2.6;
     const tri = (y: number, w: number, hh: number): Vec2[] => [[cx, y - hh], [cx + w, y], [cx - w, y]];
     return [
       shadow, trunk,
-      [0, 1, 2].map((k) => v.polygon(tri(t.y - lift * 0.4 - k * hgt * 0.24, t.r * (1.1 - k * 0.25), hgt * 0.42), { fill: k === 0 ? c2 : c1, stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" })),
+      [0, 1, 2].map((k) => d.polygon(tri(t.y - lift * 0.4 - k * hgt * 0.24, t.r * (1.1 - k * 0.25), hgt * 0.42), { fill: k === 0 ? c2 : c1, stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" })),
       // snow on each tier's shoulders
       season === WINTER && [0, 1, 2].map((k) => {
         const y = t.y - lift * 0.4 - k * hgt * 0.24, w = t.r * (1.1 - k * 0.25), hh = hgt * 0.42;
-        return v.polygon([[cx, y - hh], [cx + w * 0.45, y - hh * 0.55], [cx + w * 0.2, y - hh * 0.5], [cx, y - hh * 0.62], [cx - w * 0.25, y - hh * 0.48], [cx - w * 0.45, y - hh * 0.55]], { fill: SNOW, stroke: SNOW_SHADE, strokeWidth: 0.3, strokeLinejoin: "round" });
+        return d.polygon([[cx, y - hh], [cx + w * 0.45, y - hh * 0.55], [cx + w * 0.2, y - hh * 0.5], [cx, y - hh * 0.62], [cx - w * 0.25, y - hh * 0.48], [cx - w * 0.45, y - hh * 0.55]], { fill: SNOW, stroke: SNOW_SHADE, strokeWidth: 0.3, strokeLinejoin: "round" });
       }),
     ];
   }
@@ -1264,22 +1264,22 @@ export function tree(v: View, t: TreeP, season: Season = SUMMER): Drawing {
   // clip to the crown's curve cost every tree a mask); the outline over it
   // hides the seam.
   // Note: /_content/map/notes/Performance.doc.card
-  const shade = clipToConvex(flatCurve(v.curvePath(blob, true), 8), circlePts(cx + t.r * 0.45, cy + t.r * 0.5, t.r * 0.95, 48));
+  const shade = clipToConvex(flatCurve(d.curvePath(blob, true), 8), circlePts(cx + t.r * 0.45, cy + t.r * 0.5, t.r * 0.95, 48));
   return [
     shadow, trunk,
     // filled and outlined, then outlined again over the shade: the doubled
     // outline is the look (a thin line drawn twice reads a touch darker)
-    v.curve(blob, true, { fill: c1, stroke: LINE, strokeWidth: 0.9 }),
-    shade.length > 2 && v.polygon(shade, { fill: c2 }),
-    v.curve(blob, true, { stroke: LINE, strokeWidth: 0.9 }),
-    v.circle(cx - t.r * 0.35, cy - t.r * 0.35, Math.max(0.8, t.r * 0.22), { fill: "rgba(255,255,255,0.55)" }),
-    t.g === 9 && season !== FALL && Array.from({ length: 7 }, (_, k) => v.line(cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2, cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3 + 0.9, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2 - 0.6, { stroke: "rgba(240,248,255,0.85)", strokeWidth: 0.6, strokeLinecap: "round" })),
+    d.curve(blob, true, { fill: c1, stroke: LINE, strokeWidth: 0.9 }),
+    shade.length > 2 && d.polygon(shade, { fill: c2 }),
+    d.curve(blob, true, { stroke: LINE, strokeWidth: 0.9 }),
+    d.circle(cx - t.r * 0.35, cy - t.r * 0.35, Math.max(0.8, t.r * 0.22), { fill: "rgba(255,255,255,0.55)" }),
+    t.g === 9 && season !== FALL && Array.from({ length: 7 }, (_, k) => d.line(cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2, cx + (hash(t.i, k, 3) - 0.5) * t.r * 1.3 + 0.9, cy + (hash(t.i, k, 4) - 0.5) * t.r * 1.2 - 0.6, { stroke: "rgba(240,248,255,0.85)", strokeWidth: 0.6, strokeLinecap: "round" })),
     // blossom: flowering trees in spring are covered in it; in summer a few flowers stay
-    t.g === 7 && season !== FALL && Array.from({ length: season === SPRING ? 14 : 5 }, (_, k) => v.circle(cx + (hash(t.i, k, 1) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 2) - 0.5) * t.r * 1.3, season === SPRING ? 0.95 : 0.8, { fill: k % 3 === 0 && season === SPRING ? "#ffffff" : "#fff3f8" })),
+    t.g === 7 && season !== FALL && Array.from({ length: season === SPRING ? 14 : 5 }, (_, k) => d.circle(cx + (hash(t.i, k, 1) - 0.5) * t.r * 1.3, cy + (hash(t.i, k, 2) - 0.5) * t.r * 1.3, season === SPRING ? 0.95 : 0.8, { fill: k % 3 === 0 && season === SPRING ? "#ffffff" : "#fff3f8" })),
     // and in spring a few broadleaves (maples and others) show small flowers
-    season === SPRING && t.g !== 7 && hash(t.i, 26) < 0.35 && Array.from({ length: 6 }, (_, k) => v.circle(cx + (hash(t.i, k, 27) - 0.5) * t.r * 1.2, cy + (hash(t.i, k, 28) - 0.5) * t.r * 1.2, 0.55, { fill: t.g === 2 ? "#e86a5a" : "#fffbe0" })),
+    season === SPRING && t.g !== 7 && hash(t.i, 26) < 0.35 && Array.from({ length: 6 }, (_, k) => d.circle(cx + (hash(t.i, k, 27) - 0.5) * t.r * 1.2, cy + (hash(t.i, k, 28) - 0.5) * t.r * 1.2, 0.55, { fill: t.g === 2 ? "#e86a5a" : "#fffbe0" })),
     // fall: a few leaves on the ground under the tree
-    season === FALL && Array.from({ length: 5 }, (_, k) => v.circle(t.x + (hash(t.i, k, 29) - 0.5) * t.r * 2, t.y + 0.4 + (hash(t.i, k, 30) - 0.5) * t.r * 0.6, 0.5, { fill: k % 2 ? c1 : c2 })),
+    season === FALL && Array.from({ length: 5 }, (_, k) => d.circle(t.x + (hash(t.i, k, 29) - 0.5) * t.r * 2, t.y + 0.4 + (hash(t.i, k, 30) - 0.5) * t.r * 0.6, 0.5, { fill: k % 2 ? c1 : c2 })),
   ];
 }
 
@@ -1287,16 +1287,16 @@ export function tree(v: View, t: TreeP, season: Season = SUMMER): Drawing {
 // strands hang in a curtain almost to the ground, the hem lifted in the
 // middle where the trunk shows.
 // Note: /_content/map/notes/Trees.doc.card
-export function willow(v: View, t: TreeP, season: Season = SUMMER): Drawing {
+export function willow(d: DrawTools, t: TreeP, season: Season = SUMMER): Drawing {
   // Note: /_content/map/notes/Trees.doc.card
   // No outline and no bell: a low soft crown, and strands falling from it in
   // arcs, out and down, some almost to the ground and some shorter, with the
   // ground showing between them. Bare in winter like the other broadleaves.
   const R = t.r;
   const bx = t.x, by = t.y;
-  const shadow = v.ellipse(bx + R * 0.5, by + 0.8, R * 1.25, R * 0.45, { fill: season === WINTER ? "rgba(90,110,130,0.18)" : "rgba(30,60,20,0.25)" });
+  const shadow = d.ellipse(bx + R * 0.5, by + 0.8, R * 1.25, R * 0.45, { fill: season === WINTER ? "rgba(90,110,130,0.18)" : "rgba(30,60,20,0.25)" });
   // Note: /_content/map/notes/Seasons.doc.card
-  if (season === WINTER) return bareTree(v, t, shadow);
+  if (season === WINTER) return bareTree(d, t, shadow);
   const [c1, c2] = crownCols(10, season, t.i, GENUS_COL[10] ?? ["#b4d95a", "#86b23c"]);
   const cx = bx + 0.6, top = by - R * 1.75;
   const strands = (n: number, seed: number): PathCommand[] => Array.from({ length: n }, (_, k): PathCommand[] => {
@@ -1308,13 +1308,13 @@ export function willow(v: View, t: TreeP, season: Season = SUMMER): Drawing {
   }).flat();
   return [
     shadow,
-    v.path([["M", bx - 1.1, by + 0.4], ["Q", bx - 0.6, by - 4, bx + 0.3, by - R * 1.1], ["L", bx + 1.5, by - R * 1.1], ["Q", bx + 0.9, by - 4, bx + 1.2, by + 0.4], ["Z"]], { fill: "#7a5235", stroke: LINE, strokeWidth: 0.5, strokeLinejoin: "round" }),
+    d.path([["M", bx - 1.1, by + 0.4], ["Q", bx - 0.6, by - 4, bx + 0.3, by - R * 1.1], ["L", bx + 1.5, by - R * 1.1], ["Q", bx + 0.9, by - 4, bx + 1.2, by + 0.4], ["Z"]], { fill: "#7a5235", stroke: LINE, strokeWidth: 0.5, strokeLinejoin: "round" }),
     // the strands at the back, the crown, then the strands in front
-    v.path(strands(16, 31), { stroke: c2, strokeWidth: 0.85, strokeLinecap: "round" }),
-    [[-0.35, 0.1, 0.55, 0.34], [0.25, 0, 0.6, 0.36], [0, -0.12, 0.5, 0.3]].map(([ox, oy, rx, ry]) => v.ellipse(cx + (ox ?? 0) * R, top + R * (0.4 + (oy ?? 0)), R * (rx ?? 0.5), R * (ry ?? 0.3), { fill: c1 })),
-    v.ellipse(cx + R * 0.2, top + R * 0.5, R * 0.55, R * 0.22, { fill: c2 }),
-    v.path(strands(22, 41), { stroke: c1, strokeWidth: 0.7, strokeLinecap: "round" }),
-    v.path(strands(12, 51), { stroke: season === FALL ? "#f6e27a" : "#d9ef8a", strokeWidth: 0.35, strokeLinecap: "round" }),
+    d.path(strands(16, 31), { stroke: c2, strokeWidth: 0.85, strokeLinecap: "round" }),
+    [[-0.35, 0.1, 0.55, 0.34], [0.25, 0, 0.6, 0.36], [0, -0.12, 0.5, 0.3]].map(([ox, oy, rx, ry]) => d.ellipse(cx + (ox ?? 0) * R, top + R * (0.4 + (oy ?? 0)), R * (rx ?? 0.5), R * (ry ?? 0.3), { fill: c1 })),
+    d.ellipse(cx + R * 0.2, top + R * 0.5, R * 0.55, R * 0.22, { fill: c2 }),
+    d.path(strands(22, 41), { stroke: c1, strokeWidth: 0.7, strokeLinecap: "round" }),
+    d.path(strands(12, 51), { stroke: season === FALL ? "#f6e27a" : "#d9ef8a", strokeWidth: 0.35, strokeLinecap: "round" }),
   ];
 }
 
@@ -1347,9 +1347,9 @@ function clipToBox(r: readonly Vec2[], x0: number, y0: number, x1: number, y1: n
   }
   return pts;
 }
-function besideGreenway(v: View, b: Bld, d: Drawing): Drawing {
+function besideGreenway(d: DrawTools, b: Bld, drawing: Drawing): Drawing {
   const rings = nearGreenway(b);
-  if (rings.length === 0) return d;
+  if (rings.length === 0) return drawing;
   // the outer box runs clockwise; each trench ring the other way cuts a hole
   const x0 = b.box[0] - 60, y0 = b.box[1] - b.h - 80, x1 = b.box[2] + 60, y1 = b.box[3] + 60;
   const cmds: PathCommand[] = [["M", x0, y0], ["L", x1, y0], ["L", x1, y1], ["L", x0, y1], ["Z"]];
@@ -1361,33 +1361,33 @@ function besideGreenway(v: View, b: Bld, d: Drawing): Drawing {
     for (const [i, p] of ring.entries()) cmds.push([i === 0 ? "M" : "L", p[0], p[1]]);
     cmds.push(["Z"]);
   }
-  return v.clip(cmds, d);
+  return d.clip(cmds, drawing);
 }
 // Park structures that stand among the trees and sort with them by their base
 // (the pergola): each has its own box and joins the buildings in paint order.
-export interface StandingExtra { readonly y: number; readonly box: readonly [number, number, number, number]; readonly d: (v: View, season: Season) => Drawing }
+export interface StandingExtra { readonly y: number; readonly box: readonly [number, number, number, number]; readonly d: (d: DrawTools, season: Season) => Drawing }
 // Note: /_content/map/notes/Seasons.doc.card
 // Snow on a roof: the footprint raised by the building's height, a little in
 // from the eaves, with a soft shaded edge.
-function roofSnow(v: View, b: Bld): Drawing {
+function roofSnow(d: DrawTools, b: Bld): Drawing {
   const roof = b.ring.map(([x, y]): Vec2 => [x, y - b.h]);
-  return v.polygon(v.offset(roof, -0.5), { fill: "rgba(246,250,253,0.92)", stroke: "rgba(200,214,226,0.9)", strokeWidth: 0.5, strokeLinejoin: "round" });
+  return d.polygon(d.offset(roof, -0.5), { fill: "rgba(246,250,253,0.92)", stroke: "rgba(200,214,226,0.9)", strokeWidth: 0.5, strokeLinejoin: "round" });
 }
-export function houseInk(v: View, b: Bld, season: Season, close: boolean): Drawing {
-  return besideGreenway(v, b, [building(v, b, close), season === WINTER && roofSnow(v, b)]);
+export function houseInk(d: DrawTools, b: Bld, season: Season, close: boolean): Drawing {
+  return besideGreenway(d, b, [building(d, b, close), season === WINTER && roofSnow(d, b)]);
 }
-export function roofDecor(v: View, b: Bld): Drawing {
-  return specialDecor(v, b, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall);
+export function roofDecor(d: DrawTools, b: Bld): Drawing {
+  return specialDecor(d, b, b.year > 0 ? tintOf(rampRgb(b.year), 0.68) : NO_YEAR.wall);
 }
 
-export function person(v: View, x: number, y: number, body: string, hair: string, s = 1): Drawing {
-  return v.group({ translate: [x, y], scale: s }, [
-    v.ellipse(1, 0.5, 3, 1.2, { fill: "rgba(30,50,20,0.3)" }),
-    v.roundRect(-2.2, -7, 4.4, 6.5, 2.2, { fill: body, stroke: LINE, strokeWidth: 0.8 }),
-    v.circle(0, -9.4, 2.6, { fill: "#f2c29b", stroke: LINE, strokeWidth: 0.8 }),
-    v.arc(0, -9.8, 2.7, 180, 360, { fill: hair, stroke: LINE, strokeWidth: 0.6 }),
-    v.circle(-0.9, -9.2, 0.35, { fill: LINE }), v.circle(0.9, -9.2, 0.35, { fill: LINE }),
-    v.arc(0, -8.6, 1.1, 17.189, 162.811, { stroke: LINE, strokeWidth: 0.5 }),
+export function person(d: DrawTools, x: number, y: number, body: string, hair: string, s = 1): Drawing {
+  return d.group({ translate: [x, y], scale: s }, [
+    d.ellipse(1, 0.5, 3, 1.2, { fill: "rgba(30,50,20,0.3)" }),
+    d.roundRect(-2.2, -7, 4.4, 6.5, 2.2, { fill: body, stroke: LINE, strokeWidth: 0.8 }),
+    d.circle(0, -9.4, 2.6, { fill: "#f2c29b", stroke: LINE, strokeWidth: 0.8 }),
+    d.arc(0, -9.8, 2.7, 180, 360, { fill: hair, stroke: LINE, strokeWidth: 0.6 }),
+    d.circle(-0.9, -9.2, 0.35, { fill: LINE }), d.circle(0.9, -9.2, 0.35, { fill: LINE }),
+    d.arc(0, -8.6, 1.1, 17.189, 162.811, { stroke: LINE, strokeWidth: 0.5 }),
   ]);
 }
 
@@ -1411,7 +1411,7 @@ export function midtownTower(b: Bld): { tx0: number; tx1: number; ty0: number; t
 }
 // Note: /_content/map/notes/Midtown_Global_Market.doc.card
 export const MIDTOWN_SIGN = { text: "MIDTOWN", fontSize: 6.4, fontFamily: ROUND, fill: "#3fb27f" } as const;
-function midtownDecor(v: View, b: Bld): Drawing {
+function midtownDecor(d: DrawTools, b: Bld): Drawing {
   void TOWER_RING;
   const { tx0, tx1, ty0, ty1, mx, topY } = midtownTower(b);
   const base = b.h;
@@ -1421,9 +1421,9 @@ function midtownDecor(v: View, b: Bld): Drawing {
     const x1 = tx1 - inset;
     const yb = ty1 - inset * 0.4;
     return [
-      v.rect(x0, yb - top, x1 - x0, top - base, { fill: "#ecd9b2", stroke: LINE, strokeWidth: 0.9 }),
-      v.polygon([[x0, yb - top], [x1, yb - top], [x1, ty0 + inset - top], [x0, ty0 + inset - top]], { fill: "#d6bd8f", stroke: LINE, strokeWidth: 0.8 }),
-      Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 3)) }, (_, k) => v.line(x0 + 1.5 + k * 3, yb - top + 2, x0 + 1.5 + k * 3, yb - base - 1, { stroke: "#b99a6a", strokeWidth: 0.8 })),
+      d.rect(x0, yb - top, x1 - x0, top - base, { fill: "#ecd9b2", stroke: LINE, strokeWidth: 0.9 }),
+      d.polygon([[x0, yb - top], [x1, yb - top], [x1, ty0 + inset - top], [x0, ty0 + inset - top]], { fill: "#d6bd8f", stroke: LINE, strokeWidth: 0.8 }),
+      Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 3)) }, (_, k) => d.line(x0 + 1.5 + k * 3, yb - top + 2, x0 + 1.5 + k * 3, yb - base - 1, { stroke: "#b99a6a", strokeWidth: 0.8 })),
     ];
   });
   // storefronts along the Lake Street face: a shop window under a striped,
@@ -1446,35 +1446,35 @@ function midtownDecor(v: View, b: Bld): Drawing {
     const xl = Math.min(x, x + 5.6 * dir), w = 5.6;
     awn.push(
       // the window, lit warm at night by the night picture's own windows
-      v.rect(xl + 0.6, y + 2.2, w - 1.2, 3.2, { fill: "#3b4a6b", stroke: LINE, strokeWidth: 0.4 }),
-      v.line(xl + 1.2, y + 2.8, xl + 2.2, y + 4.8, { stroke: "rgba(255,255,255,0.45)", strokeWidth: 0.4 }),
+      d.rect(xl + 0.6, y + 2.2, w - 1.2, 3.2, { fill: "#3b4a6b", stroke: LINE, strokeWidth: 0.4 }),
+      d.line(xl + 1.2, y + 2.8, xl + 2.2, y + 4.8, { stroke: "rgba(255,255,255,0.45)", strokeWidth: 0.4 }),
       // the awning: sloped, in yellow and white stripes, with a scalloped edge
-      [0, 1, 2, 3].map((k) => v.polygon([[xl + (k * w) / 4, y], [xl + ((k + 1) * w) / 4, y], [xl + ((k + 1) * w) / 4 + 0.15, y + 1.8], [xl + (k * w) / 4 + 0.15, y + 1.8]], { fill: k % 2 === 0 ? "#ffd23f" : "#fffbe8" })),
-      [0, 1, 2, 3].map((k) => v.arc(xl + ((k + 0.5) * w) / 4 + 0.15, y + 1.8, w / 8, 0, 180, { fill: k % 2 === 0 ? "#ffd23f" : "#fffbe8", stroke: LINE, strokeWidth: 0.3 })),
-      v.polygon([[xl, y], [xl + w, y], [xl + w + 0.15, y + 1.8], [xl + 0.15, y + 1.8]], { stroke: LINE, strokeWidth: 0.45, fill: "transparent" }),
+      [0, 1, 2, 3].map((k) => d.polygon([[xl + (k * w) / 4, y], [xl + ((k + 1) * w) / 4, y], [xl + ((k + 1) * w) / 4 + 0.15, y + 1.8], [xl + (k * w) / 4 + 0.15, y + 1.8]], { fill: k % 2 === 0 ? "#ffd23f" : "#fffbe8" })),
+      [0, 1, 2, 3].map((k) => d.arc(xl + ((k + 0.5) * w) / 4 + 0.15, y + 1.8, w / 8, 0, 180, { fill: k % 2 === 0 ? "#ffd23f" : "#fffbe8", stroke: LINE, strokeWidth: 0.3 })),
+      d.polygon([[xl, y], [xl + w, y], [xl + w + 0.15, y + 1.8], [xl + 0.15, y + 1.8]], { stroke: LINE, strokeWidth: 0.45, fill: "transparent" }),
     );
   }
   // The entrance: a tall glass portal under a green canopy (the ramp beside
   // it was taken out: it did not read well).
   // Note: /_content/map/notes/Midtown_Global_Market.doc.card
   const entrance = ((): Drawing => {
-    const at = (d: number): Vec2 => [south.a[0] + ((south.c[0] - south.a[0]) * d) / L, south.a[1] + ((south.c[1] - south.a[1]) * d) / L];
+    const at = (distance: number): Vec2 => [south.a[0] + ((south.c[0] - south.a[0]) * distance) / L, south.a[1] + ((south.c[1] - south.a[1]) * distance) / L];
     const [ex, ey] = at(midS);
     const w = 9, hgt = 9.5;
     return [
-      v.rect(ex - w / 2 - 0.8, ey - hgt - 0.8, w + 1.6, hgt + 0.8, { fill: "#e8d3a8", stroke: LINE, strokeWidth: 0.5 }),
-      v.rect(ex - w / 2, ey - hgt + 1.6, w, hgt - 1.6, { fill: "#2f3d5c", stroke: LINE, strokeWidth: 0.5 }),
-      [-1.5, 1.5].map((o) => v.rect(ex + o - 1.35, ey - 6.2, 2.7, 6.2, { fill: "#8fc7e8", stroke: LINE, strokeWidth: 0.35 })),
-      [-2.6, 2.6].map((o) => v.rect(ex + o - 0.9, ey - 7.6, 1.8, 5.6, { fill: "#6fa8cc", stroke: LINE, strokeWidth: 0.3 })),
-      v.line(ex, ey - 6.2, ex, ey, { stroke: LINE, strokeWidth: 0.4 }),
-      v.polygon([[ex - w / 2 - 1.6, ey - hgt - 0.4], [ex + w / 2 + 1.6, ey - hgt - 0.4], [ex + w / 2 + 2.2, ey - hgt + 1.8], [ex - w / 2 - 2.2, ey - hgt + 1.8]], { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
+      d.rect(ex - w / 2 - 0.8, ey - hgt - 0.8, w + 1.6, hgt + 0.8, { fill: "#e8d3a8", stroke: LINE, strokeWidth: 0.5 }),
+      d.rect(ex - w / 2, ey - hgt + 1.6, w, hgt - 1.6, { fill: "#2f3d5c", stroke: LINE, strokeWidth: 0.5 }),
+      [-1.5, 1.5].map((o) => d.rect(ex + o - 1.35, ey - 6.2, 2.7, 6.2, { fill: "#8fc7e8", stroke: LINE, strokeWidth: 0.35 })),
+      [-2.6, 2.6].map((o) => d.rect(ex + o - 0.9, ey - 7.6, 1.8, 5.6, { fill: "#6fa8cc", stroke: LINE, strokeWidth: 0.3 })),
+      d.line(ex, ey - 6.2, ex, ey, { stroke: LINE, strokeWidth: 0.4 }),
+      d.polygon([[ex - w / 2 - 1.6, ey - hgt - 0.4], [ex + w / 2 + 1.6, ey - hgt - 0.4], [ex + w / 2 + 2.2, ey - hgt + 1.8], [ex - w / 2 - 2.2, ey - hgt + 1.8]], { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
     ];
   })();
   return [
     awn,
     entrance,
     blocks,
-    v.line(mx + 2, topY, mx + 2, topY - 12, { stroke: "#7a7a80", strokeWidth: 0.7 }),
+    d.line(mx + 2, topY, mx + 2, topY - 12, { stroke: "#7a7a80", strokeWidth: 0.7 }),
     // a small US flag, waving: stripes, a blue canton and a few stars
     (() => {
       const W0 = 8;
@@ -1486,24 +1486,24 @@ function midtownDecor(v: View, b: Bld): Drawing {
         const pts: Vec2[] = [];
         for (let k = 0; k <= 4; k++) { const u = u0 + ((u1 - u0) * k) / 4; pts.push([fx + u * W0, fy + v0 * H0 + wave(u)]); }
         for (let k = 4; k >= 0; k--) { const u = u0 + ((u1 - u0) * k) / 4; pts.push([fx + u * W0, fy + v1 * H0 + wave(u)]); }
-        return v.polygon(pts, { fill: col });
+        return d.polygon(pts, { fill: col });
       };
       return [
         Array.from({ length: 7 }, (_, k) => band(k / 7, (k + 1) / 7, 0, 1, k % 2 === 0 ? "#c8102e" : "#ffffff")),
         band(0, 4 / 7, 0, 0.42, "#2a3a7c"),
-        [[0.1, 0.12], [0.26, 0.12], [0.18, 0.3], [0.1, 0.46], [0.26, 0.46]].map(([u, vv]) => v.circle(fx + (u ?? 0) * W0, fy + (vv ?? 0) * H0 + wave(u ?? 0), 0.22, { fill: "#ffffff" })),
-        v.polygon([[fx, fy + wave(0)], [fx + W0, fy + wave(1)], [fx + W0, fy + H0 + wave(1)], [fx, fy + H0 + wave(0)]], { stroke: LINE, strokeWidth: 0.35, fill: "transparent" }),
+        [[0.1, 0.12], [0.26, 0.12], [0.18, 0.3], [0.1, 0.46], [0.26, 0.46]].map(([u, vv]) => d.circle(fx + (u ?? 0) * W0, fy + (vv ?? 0) * H0 + wave(u ?? 0), 0.22, { fill: "#ffffff" })),
+        d.polygon([[fx, fy + wave(0)], [fx + W0, fy + wave(1)], [fx + W0, fy + H0 + wave(1)], [fx, fy + H0 + wave(0)]], { stroke: LINE, strokeWidth: 0.35, fill: "transparent" }),
       ];
     })(),
     // freestanding green letters on the roof, no backing
-    v.text(MIDTOWN_SIGN.text, { x: mx - 1.6, y: topY - 1.6 }, { fontSize: MIDTOWN_SIGN.fontSize, fontFamily: MIDTOWN_SIGN.fontFamily, fill: "#1f5f3a", align: "center", valign: "baseline", overlay: true }),
-    v.text(MIDTOWN_SIGN.text, { x: mx - 2, y: topY - 2 }, { fontSize: MIDTOWN_SIGN.fontSize, fontFamily: MIDTOWN_SIGN.fontFamily, fill: MIDTOWN_SIGN.fill, align: "center", valign: "baseline", halo: "rgba(20,40,30,0.55)", overlay: true }),
+    d.text(MIDTOWN_SIGN.text, { x: mx - 1.6, y: topY - 1.6 }, { fontSize: MIDTOWN_SIGN.fontSize, fontFamily: MIDTOWN_SIGN.fontFamily, fill: "#1f5f3a", align: "center", valign: "baseline", overlay: true }),
+    d.text(MIDTOWN_SIGN.text, { x: mx - 2, y: topY - 2 }, { fontSize: MIDTOWN_SIGN.fontSize, fontFamily: MIDTOWN_SIGN.fontFamily, fill: MIDTOWN_SIGN.fill, align: "center", valign: "baseline", halo: "rgba(20,40,30,0.55)", overlay: true }),
   ];
 }
 
 // Parking lots: asphalt with painted stalls and a few parked cars.
 const PARK_CARS = ["#e63946", "#2ea3db", "#f6c445", "#3fb27f", "#ffffff", "#4a4e69", "#7b61c9"];
-function lot(v: View, r: Vec2[], seed: number): Drawing {
+function lot(d: DrawTools, r: Vec2[], seed: number): Drawing {
   let best = { len: 0, a: r[0] ?? [0, 0], c: r[1] ?? [0, 0] };
   for (const [i, p] of r.entries()) {
     const q = r[(i + 1) % r.length] ?? p;
@@ -1538,25 +1538,25 @@ function lot(v: View, r: Vec2[], seed: number): Drawing {
         if (hsh < 0.35 && s + STALL < best.len - 1) {
           const mx = bx + ux * STALL / 2 + nx * DEPTH * dir * 0.5;
           const my = by + uy * STALL / 2 + ny * DEPTH * dir * 0.5;
-          cars.push(v.group({ translate: [mx, my], rotate: Math.atan2(ny, nx) * (180 / Math.PI) }, v.roundRect(-2.1, -1.1, 4.2, 2.2, 0.8, { fill: PARK_CARS[Math.floor(hash(seed, s, 9) * PARK_CARS.length)] ?? "#fff", stroke: LINE, strokeWidth: 0.4 })));
+          cars.push(d.group({ translate: [mx, my], rotate: Math.atan2(ny, nx) * (180 / Math.PI) }, d.roundRect(-2.1, -1.1, 4.2, 2.2, 0.8, { fill: PARK_CARS[Math.floor(hash(seed, s, 9) * PARK_CARS.length)] ?? "#fff", stroke: LINE, strokeWidth: 0.4 })));
         }
       }
     }
   }
   return [
-    v.polygon(r, { fill: "#9da3b4", stroke: "#7d8294", strokeWidth: 1, strokeLinejoin: "round" }),
-    v.clip(r, [v.path(lines, { stroke: "#f6f3ea", strokeWidth: 0.5 }), cars]),
+    d.polygon(r, { fill: "#9da3b4", stroke: "#7d8294", strokeWidth: 1, strokeLinejoin: "round" }),
+    d.clip(r, [d.path(lines, { stroke: "#f6f3ea", strokeWidth: 0.5 }), cars]),
   ];
 }
 export const PARKING_PX: Vec2[][] = PARKING.map(ringOf);
 export const LAND_PX: Vec2[][] = LAND_COMMERCIAL.map(ringOf);
-export function lots(v: View): Drawing {
-  return LAND_PX.map((r) => v.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", strokeWidth: 0.8, strokeDasharray: [3, 2] }));
+export function lots(d: DrawTools): Drawing {
+  return LAND_PX.map((r) => d.polygon(r, { fill: "#c9c2ad", stroke: "#a59d86", strokeWidth: 0.8, strokeDasharray: [3, 2] }));
 }
 // The parking lots, drawn over the driveways and service roads that lead into them.
 // Note: /_content/map/notes/Parking.doc.card
-export function parkingLots(v: View): Drawing {
-  return [frontage(v), PARKING_PX.map((r, i) => lot(v, r, i))];
+export function parkingLots(d: DrawTools): Drawing {
+  return [frontage(d), PARKING_PX.map((r, i) => lot(d, r, i))];
 }
 // Midtown Global Market's Lake Street front is all wide sidewalk (no grass),
 // and in front of the old hotel next to it (2901 Chicago Ave, closed since
@@ -1567,73 +1567,73 @@ export function parkingLots(v: View): Drawing {
 const MGM_BLD = BLDS.find((b) => b.sp === "midtown");
 const HOTEL_BLD = BLDS.find((b) => b.i === 106);
 const HOTEL_LOT: Vec2[] = HOTEL_BLD ? [[63, HOTEL_BLD.box[3] + 2], [140.5, HOTEL_BLD.box[3] + 2], [140.5, 500.5], [63, 500.5]] : [];
-function frontage(v: View): Drawing {
+function frontage(d: DrawTools): Drawing {
   const plaza: Vec2[] = MGM_BLD ? [[MGM_BLD.box[0] - 5, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] - 8], [MGM_BLD.box[2] + 8, MGM_BLD.box[3] + 5.4], [MGM_BLD.box[0] - 5, MGM_BLD.box[3] + 5.4]] : [];
   const joints: PathCommand[] = [];
   if (plaza.length === 4) for (let x = plaza[0]![0] + 3; x < plaza[1]![0]; x += 3.2) joints.push(["M", x, plaza[0]![1]], ["L", x, plaza[2]![1]]);
   return [
-    HOTEL_LOT.length > 2 && lot(v, HOTEL_LOT, 106),
-    plaza.length > 2 && [v.polygon(plaza, { fill: WALK }), v.clip(plaza, v.path(joints, { stroke: "rgba(170,160,140,0.35)", strokeWidth: 0.25 }))],
+    HOTEL_LOT.length > 2 && lot(d, HOTEL_LOT, 106),
+    plaza.length > 2 && [d.polygon(plaza, { fill: WALK }), d.clip(plaza, d.path(joints, { stroke: "rgba(170,160,140,0.35)", strokeWidth: 0.25 }))],
   ];
 }
 
 // Midtown Global Market: its name.
-export function marketDecor(v: View, x: number, y: number): Drawing {
+export function marketDecor(d: DrawTools, x: number, y: number): Drawing {
   // a plain name board
   const o = { fontSize: 7.5, fontFamily: ROUND, fill: "#ffffff", align: "center" as const, valign: "middle" as const, overlay: true };
-  const w = v.textWidth("Midtown Global Market", o) + 14;
+  const w = d.textWidth("Midtown Global Market", o) + 14;
   return [
-    v.roundRect(x - w / 2, y - 6, w, 13, 6.5, { fill: "#2b2140", stroke: "#ffd23f", strokeWidth: 1.4 }),
-    v.text("Midtown Global Market", { x, y: y + 0.8 }, o),
+    d.roundRect(x - w / 2, y - 6, w, 13, 6.5, { fill: "#2b2140", stroke: "#ffd23f", strokeWidth: 1.4 }),
+    d.text("Midtown Global Market", { x, y: y + 0.8 }, o),
   ];
 }
 
 // The Sun and the Moon, giant pole puppets: a homage in the map's chunky style.
 // Drawn with their feet at (0, 0), about 30 px tall at scale 1.
-export function sunPuppet(v: View): Drawing {
+export function sunPuppet(d: DrawTools): Drawing {
   const rays: Vec2[] = Array.from({ length: 24 }, (_, k) => {
     const a = (k / 24) * Math.PI * 2;
     const r = k % 2 === 0 ? 8.2 : 6.2;
     return [Math.cos(a) * r, -24 + Math.sin(a) * r];
   });
   return [
-    v.ellipse(1, 0.5, 6, 1.6, { fill: "rgba(30,50,20,0.3)" }),
-    v.polygon([[-3, -16], [3, -16], [6.5, 0], [-6.5, 0]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
-    v.polygon([[-2.2, -16], [2.2, -16], [4, 0], [-4, 0]], { fill: "#f28f3b" }),
-    v.polygon([[-1.2, -16], [1.2, -16], [1.6, 0], [-1.6, 0]], { fill: "#ffd23f" }),
-    v.path("M-2.6 -15 Q-7 -18 -9 -23", { stroke: "#ffd23f", strokeWidth: 2.2, strokeLinecap: "round" }),
-    v.path("M2.6 -15 Q7 -18 9 -23", { stroke: "#ffd23f", strokeWidth: 2.2, strokeLinecap: "round" }),
-    v.circle(-9.3, -24, 1.9, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.6 }),
-    v.circle(9.3, -24, 1.9, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.6 }),
-    [-3, 0, 3].map((x, k) => v.line(x, -18, x + (k - 1) * 0.6, -12, { stroke: ["#e63946", "#ffd23f", "#f28f3b"][k] ?? "#fff", strokeWidth: 0.7 })),
-    v.curve(rays, true, { fill: "#f6a623", stroke: LINE, strokeWidth: 0.8 }),
-    v.circle(0, -24, 5.2, { fill: "#ffcf4a", stroke: LINE, strokeWidth: 0.8 }),
-    v.arc(-1.8, -24.6, 0.9, 0, 180, { stroke: LINE, strokeWidth: 0.5 }),
-    v.arc(1.8, -24.6, 0.9, 0, 180, { stroke: LINE, strokeWidth: 0.5 }),
-    v.arc(0, -23, 2, 22.918, 157.082, { stroke: LINE, strokeWidth: 0.6 }),
+    d.ellipse(1, 0.5, 6, 1.6, { fill: "rgba(30,50,20,0.3)" }),
+    d.polygon([[-3, -16], [3, -16], [6.5, 0], [-6.5, 0]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
+    d.polygon([[-2.2, -16], [2.2, -16], [4, 0], [-4, 0]], { fill: "#f28f3b" }),
+    d.polygon([[-1.2, -16], [1.2, -16], [1.6, 0], [-1.6, 0]], { fill: "#ffd23f" }),
+    d.path("M-2.6 -15 Q-7 -18 -9 -23", { stroke: "#ffd23f", strokeWidth: 2.2, strokeLinecap: "round" }),
+    d.path("M2.6 -15 Q7 -18 9 -23", { stroke: "#ffd23f", strokeWidth: 2.2, strokeLinecap: "round" }),
+    d.circle(-9.3, -24, 1.9, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.6 }),
+    d.circle(9.3, -24, 1.9, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.6 }),
+    [-3, 0, 3].map((x, k) => d.line(x, -18, x + (k - 1) * 0.6, -12, { stroke: ["#e63946", "#ffd23f", "#f28f3b"][k] ?? "#fff", strokeWidth: 0.7 })),
+    d.curve(rays, true, { fill: "#f6a623", stroke: LINE, strokeWidth: 0.8 }),
+    d.circle(0, -24, 5.2, { fill: "#ffcf4a", stroke: LINE, strokeWidth: 0.8 }),
+    d.arc(-1.8, -24.6, 0.9, 0, 180, { stroke: LINE, strokeWidth: 0.5 }),
+    d.arc(1.8, -24.6, 0.9, 0, 180, { stroke: LINE, strokeWidth: 0.5 }),
+    d.arc(0, -23, 2, 22.918, 157.082, { stroke: LINE, strokeWidth: 0.6 }),
   ];
 }
-export function moonPuppet(v: View): Drawing {
+export function moonPuppet(d: DrawTools): Drawing {
   return [
-    v.ellipse(1, 0.5, 6, 1.6, { fill: "rgba(30,50,20,0.3)" }),
-    v.polygon([[-3, -16], [3, -16], [6.5, 0], [-6.5, 0]], { fill: "#1d6fb8", stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
-    v.polygon([[-2, -16], [2, -16], [3.6, 0], [-3.6, 0]], { fill: "#2ec4b6" }),
-    v.polygon([[-0.8, -16], [0.8, -16], [1.2, 0], [-1.2, 0]], { fill: "#7b61c9" }),
-    v.path("M-2.6 -15 Q-7 -15.5 -10.5 -14", { stroke: "#2ec4b6", strokeWidth: 2.2, strokeLinecap: "round" }),
-    v.path("M2.6 -15 Q7 -15.5 10.5 -14", { stroke: "#2ec4b6", strokeWidth: 2.2, strokeLinecap: "round" }),
-    v.circle(-10.8, -14, 1.7, { fill: "#2e86de", stroke: LINE, strokeWidth: 0.6 }),
-    v.circle(10.8, -14, 1.7, { fill: "#2e86de", stroke: LINE, strokeWidth: 0.6 }),
-    v.circle(0, -23.5, 7.4, { fill: "#e9f1ff", stroke: LINE, strokeWidth: 0.8 }),
-    v.circle(1.6, -24.4, 6.2, { fill: "#cfe0ff" }),
-    v.circle(0, -23.5, 4.8, { fill: "#3d7fd6", stroke: LINE, strokeWidth: 0.7 }),
-    [[-5.8, -28.5], [5.6, -19], [6.4, -27]].map(([x, y]) => v.polygon(Array.from({ length: 10 }, (_, k): Vec2 => {
+    d.ellipse(1, 0.5, 6, 1.6, { fill: "rgba(30,50,20,0.3)" }),
+    d.polygon([[-3, -16], [3, -16], [6.5, 0], [-6.5, 0]], { fill: "#1d6fb8", stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
+    d.polygon([[-2, -16], [2, -16], [3.6, 0], [-3.6, 0]], { fill: "#2ec4b6" }),
+    d.polygon([[-0.8, -16], [0.8, -16], [1.2, 0], [-1.2, 0]], { fill: "#7b61c9" }),
+    d.path("M-2.6 -15 Q-7 -15.5 -10.5 -14", { stroke: "#2ec4b6", strokeWidth: 2.2, strokeLinecap: "round" }),
+    d.path("M2.6 -15 Q7 -15.5 10.5 -14", { stroke: "#2ec4b6", strokeWidth: 2.2, strokeLinecap: "round" }),
+    d.circle(-10.8, -14, 1.7, { fill: "#2e86de", stroke: LINE, strokeWidth: 0.6 }),
+    d.circle(10.8, -14, 1.7, { fill: "#2e86de", stroke: LINE, strokeWidth: 0.6 }),
+    d.circle(0, -23.5, 7.4, { fill: "#e9f1ff", stroke: LINE, strokeWidth: 0.8 }),
+    d.circle(1.6, -24.4, 6.2, { fill: "#cfe0ff" }),
+    d.circle(0, -23.5, 4.8, { fill: "#3d7fd6", stroke: LINE, strokeWidth: 0.7 }),
+    [[-5.8, -28.5], [5.6, -19], [6.4, -27]].map(([x, y]) => d.polygon(Array.from({ length: 10 }, (_, k): Vec2 => {
       const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
       const r = k % 2 === 0 ? 1.4 : 0.6;
       return [(x ?? 0) + Math.cos(a) * r, (y ?? 0) + Math.sin(a) * r];
     }), { fill: "#ffe14d" })),
-    v.arc(-1.6, -24, 0.9, 0, 180, { stroke: "#0d2a52", strokeWidth: 0.5 }),
-    v.arc(1.6, -24, 0.9, 0, 180, { stroke: "#0d2a52", strokeWidth: 0.5 }),
-    v.arc(0, -22.6, 1.8, 22.918, 157.082, { stroke: "#0d2a52", strokeWidth: 0.6 }),
+    d.arc(-1.6, -24, 0.9, 0, 180, { stroke: "#0d2a52", strokeWidth: 0.5 }),
+    d.arc(1.6, -24, 0.9, 0, 180, { stroke: "#0d2a52", strokeWidth: 0.5 }),
+    d.arc(0, -22.6, 1.8, 22.918, 157.082, { stroke: "#0d2a52", strokeWidth: 0.6 }),
   ];
 }
 
@@ -1661,16 +1661,16 @@ export function brtPlace(b: { x: number; y: number }): { x: number; y: number; v
   const side = (p[0] - best.q[0]) < -0.3 ? -1 : 1;
   return { x: best.q[0] + side * (best.w / 2 + 2.8), y: p[1], vert: true, side };
 }
-export function furniture(v: View): Drawing {
+export function furniture(d: DrawTools): Drawing {
   // stop signs: stopSigns() in street-live-tea.ts, one per intersection
   const bstops = BUS_STOPS_ALL.map((b) => {
     const [x, y] = toPx(b.x / 2, b.y / 2);
     if (!inMap([x, y], -6)) return null;
     // the Metro Transit "T": a red disc with a white T
     const tMark = (cx: number, cy: number, r: number): Drawing => [
-      v.circle(cx, cy, r, { fill: "#e4202e", stroke: "#ffffff", strokeWidth: r * 0.22 }),
-      v.rect(cx - r * 0.55, cy - r * 0.55, r * 1.1, r * 0.28, { fill: "#ffffff" }),
-      v.rect(cx - r * 0.14, cy - r * 0.55, r * 0.28, r * 1.15, { fill: "#ffffff" }),
+      d.circle(cx, cy, r, { fill: "#e4202e", stroke: "#ffffff", strokeWidth: r * 0.22 }),
+      d.rect(cx - r * 0.55, cy - r * 0.55, r * 1.1, r * 0.28, { fill: "#ffffff" }),
+      d.rect(cx - r * 0.14, cy - r * 0.55, r * 0.28, r * 1.15, { fill: "#ffffff" }),
     ];
     const at = b.brt === 1 ? brtPlace(b) : null;
     if (at?.vert === true) {
@@ -1680,16 +1680,16 @@ export function furniture(v: View): Drawing {
       const { x: sx, y: sy, side } = at;
       const ex = side > 0 ? sx - 2.3 : sx + 1.5; // the road-side edge
       return [
-        v.roundRect(sx - 2.3, sy - 9, 4.6, 18, 0.8, { fill: "#e4e2dc", stroke: LINE, strokeWidth: 0.5 }),
-        v.rect(ex, sy - 9, 0.8, 18, { fill: "#f2c230" }),
-        v.rect(sx - 1.4, sy - 10.6, 2.8, 13.1, { fill: "rgba(190,225,240,0.5)", stroke: "#6b7380", strokeWidth: 0.4 }),
-        v.rect(sx - 1.4, sy - 2.9, 2.8, 5.4, { fill: "rgba(170,210,232,0.7)", stroke: "#6b7380", strokeWidth: 0.4 }),
-        v.roundRect(sx - 2, sy - 11.4, 4, 8.4, 1.6, { fill: "#b9bec6", stroke: LINE, strokeWidth: 0.45 }),
-        v.rect(side > 0 ? sx - 2 : sx + 1.2, sy - 10.6, 0.8, 6.8, { fill: MT_BLUE }),
-        v.rect(side > 0 ? sx - 1.2 : sx + 0.7, sy - 10.6, 0.5, 6.8, { fill: "#f2c230" }),
-        v.rect(sx - 0.9, sy - 3, 1.8, 11, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.4 }),
+        d.roundRect(sx - 2.3, sy - 9, 4.6, 18, 0.8, { fill: "#e4e2dc", stroke: LINE, strokeWidth: 0.5 }),
+        d.rect(ex, sy - 9, 0.8, 18, { fill: "#f2c230" }),
+        d.rect(sx - 1.4, sy - 10.6, 2.8, 13.1, { fill: "rgba(190,225,240,0.5)", stroke: "#6b7380", strokeWidth: 0.4 }),
+        d.rect(sx - 1.4, sy - 2.9, 2.8, 5.4, { fill: "rgba(170,210,232,0.7)", stroke: "#6b7380", strokeWidth: 0.4 }),
+        d.roundRect(sx - 2, sy - 11.4, 4, 8.4, 1.6, { fill: "#b9bec6", stroke: LINE, strokeWidth: 0.45 }),
+        d.rect(side > 0 ? sx - 2 : sx + 1.2, sy - 10.6, 0.8, 6.8, { fill: MT_BLUE }),
+        d.rect(side > 0 ? sx - 1.2 : sx + 0.7, sy - 10.6, 0.5, 6.8, { fill: "#f2c230" }),
+        d.rect(sx - 0.9, sy - 3, 1.8, 11, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.4 }),
         tMark(sx, sy - 3.4, 1.7),
-        v.rect(sx - 1.3, sy - 8.8, 1.2, 1.7, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.25 }), v.rect(sx + 0.1, sy - 8.8, 1.2, 1.7, { fill: "#2b2b30", stroke: LINE, strokeWidth: 0.25 }),
+        d.rect(sx - 1.3, sy - 8.8, 1.2, 1.7, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.25 }), d.rect(sx + 0.1, sy - 8.8, 1.2, 1.7, { fill: "#2b2b30", stroke: LINE, strokeWidth: 0.25 }),
       ];
     }
     if (b.brt === 1) {
@@ -1697,19 +1697,19 @@ export function furniture(v: View): Drawing {
       // glass shelter under a curved metal canopy with a blue-and-yellow name
       // band, a tall blue pylon topped with the T, and blue and black bins
       return [
-        v.roundRect(x - 9, y - 2.2, 18, 4.4, 0.8, { fill: "#e4e2dc", stroke: LINE, strokeWidth: 0.5 }),
-        v.rect(x - 9, y + 1.4, 18, 0.8, { fill: "#f2c230" }),
-        v.rect(x - 6, y - 7.2, 9, 5.4, { fill: "rgba(190,225,240,0.55)", stroke: "#6b7380", strokeWidth: 0.4 }),
-        v.path([["M", x - 7, y - 7.4], ["Q", x - 1.5, y - 10.6, x + 4, y - 7.4], ["L", x + 4, y - 6.6], ["Q", x - 1.5, y - 9.6, x - 7, y - 6.6], ["Z"]], { fill: "#b9bec6", stroke: LINE, strokeWidth: 0.45 }),
-        v.rect(x - 5.2, y - 6.2, 7.4, 0.8, { fill: MT_BLUE }), v.rect(x - 5.2, y - 5.4, 7.4, 0.5, { fill: "#f2c230" }),
-        v.rect(x + 5.6, y - 12, 1.8, 11, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.4 }),
+        d.roundRect(x - 9, y - 2.2, 18, 4.4, 0.8, { fill: "#e4e2dc", stroke: LINE, strokeWidth: 0.5 }),
+        d.rect(x - 9, y + 1.4, 18, 0.8, { fill: "#f2c230" }),
+        d.rect(x - 6, y - 7.2, 9, 5.4, { fill: "rgba(190,225,240,0.55)", stroke: "#6b7380", strokeWidth: 0.4 }),
+        d.path([["M", x - 7, y - 7.4], ["Q", x - 1.5, y - 10.6, x + 4, y - 7.4], ["L", x + 4, y - 6.6], ["Q", x - 1.5, y - 9.6, x - 7, y - 6.6], ["Z"]], { fill: "#b9bec6", stroke: LINE, strokeWidth: 0.45 }),
+        d.rect(x - 5.2, y - 6.2, 7.4, 0.8, { fill: MT_BLUE }), d.rect(x - 5.2, y - 5.4, 7.4, 0.5, { fill: "#f2c230" }),
+        d.rect(x + 5.6, y - 12, 1.8, 11, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.4 }),
         tMark(x + 6.5, y - 12.4, 1.7),
-        v.rect(x - 8.6, y - 2.4, 1.3, 1.8, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.25 }), v.rect(x - 7.2, y - 2.4, 1.3, 1.8, { fill: "#2b2b30", stroke: LINE, strokeWidth: 0.25 }),
+        d.rect(x - 8.6, y - 2.4, 1.3, 1.8, { fill: MT_BLUE, stroke: LINE, strokeWidth: 0.25 }), d.rect(x - 7.2, y - 2.4, 1.3, 1.8, { fill: "#2b2b30", stroke: LINE, strokeWidth: 0.25 }),
       ];
     }
     // a local stop: the T on a pole
     return [
-      v.line(x, y, x, y - 6.5, { stroke: "#7a7a80", strokeWidth: 0.7 }),
+      d.line(x, y, x, y - 6.5, { stroke: "#7a7a80", strokeWidth: 0.7 }),
       tMark(x, y - 7.8, 1.9),
     ];
   });

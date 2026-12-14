@@ -1,4 +1,4 @@
-// Member names of the sketch's `View` and `Util`, parsed from src/core/tea.ts,
+// Member names of the sketch's `DrawTools` and `UpdateTools`, parsed from src/core/tea.ts,
 // for the doc checks (view-members.test.ts, facts.test.ts).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

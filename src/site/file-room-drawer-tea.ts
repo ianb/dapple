@@ -2,7 +2,7 @@
 // index cards seen from above (with a gap where a card was taken or will go),
 // and the face, which grows and drops as it comes out. The parts are cached
 // pictures placed at a few quantized sizes; the clerk's hand follows `pullAt`.
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { K, type Stop, slotOf } from "./file-room-layout-tea.js";
 import { cardIndex, cardX, facePicture, trayPicture } from "./file-room-room-tea.js";
 import { cabAt } from "./file-room-layout-tea.js";
@@ -45,15 +45,15 @@ export function cardTop(stop: Stop, index: number): Vec2 {
 
 export const trayIndex = (stop: Stop): number => cardIndex(stop.side);
 
-export function openDrawer(v: View, spec: DrawerSpec): Drawing {
+export function openDrawer(d: DrawTools, spec: DrawerSpec): Drawing {
   const { stop, open, gap } = spec;
   if (open <= 0.001) return null;
   const s = slotOf(stop.cab, stop.row);
   const f = faceXform(stop, open);
   return [
-    v.rect(s.x + 2 * K, s.y, s.w - 4 * K, s.h, { fill: "#0a0705" }),
-    v.group({ translate: [f.cx, s.y + 2 * K], scale: [K * (1 + 0.04 * f.q), K * f.q] }, v.place(trayPicture(v, gap), 0, 0)),
-    v.rect(f.cx - 78 * K, s.y + s.h + 26 * K * open - 4 * K, 156 * K, 10 * K, { fill: "rgba(0,0,0,0.45)" }),
-    v.group({ translate: [f.cx, f.cy], scale: [f.sx, f.sy] }, v.place(facePicture(v, { variant: cabAt(stop.cab).variant, row: stop.row }), 0, 0)),
+    d.rect(s.x + 2 * K, s.y, s.w - 4 * K, s.h, { fill: "#0a0705" }),
+    d.group({ translate: [f.cx, s.y + 2 * K], scale: [K * (1 + 0.04 * f.q), K * f.q] }, d.place(trayPicture(d, gap), 0, 0)),
+    d.rect(f.cx - 78 * K, s.y + s.h + 26 * K * open - 4 * K, 156 * K, 10 * K, { fill: "rgba(0,0,0,0.45)" }),
+    d.group({ translate: [f.cx, f.cy], scale: [f.sx, f.sy] }, d.place(facePicture(d, { variant: cabAt(stop.cab).variant, row: stop.row }), 0, 0)),
   ];
 }

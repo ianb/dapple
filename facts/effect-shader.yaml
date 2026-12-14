@@ -28,7 +28,7 @@
       let grain = hash(floor(px.pos / 1.5));
       return mix(px.color.rgb, px.color.rgb * inputs.tint, inputs.dusk) - 0.05 * grain;
     }`;
-    v.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.55, 0.45, 0.8] } } } }, scene)
+    d.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.55, 0.45, 0.8] } } } }, drawing)
     ```
 
 - id: your-own-px-color
@@ -61,4 +61,4 @@
   tier: topic
   source: BRUSHES.md#your-own-shader
   text: |
-    Example: [`shader`](./src/examples/shader-tea.ts) — paper and pigment over a washed dusk scene.
+    Example: [`shader`](./src/examples/shader-tea.ts) — paper and pigment over a washed dusk sky.

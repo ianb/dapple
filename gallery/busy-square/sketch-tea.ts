@@ -8,7 +8,7 @@
 // of f (track-tea.ts), and the stories are tracks that meet. The scenes are
 // in square-tea.ts, harbour-tea.ts and park-tea.ts; the recurring people
 // and what links their stories are in cast-tea.ts.
-import type { DeepReadonly, Drawing, KeyMsg, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Util, Vec2, View, Voice } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeyMsg, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { ok } from "./color-tea.js";
 import { HARBOUR } from "./harbour-tea.js";
 import { H, INK, W } from "./paint-tea.js";
@@ -26,7 +26,7 @@ type P = typeof params;
 
 export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "1", "2", "3", "4", "5"], hint: "Arrows or 1–5 change the scene" };
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 const SCENES: readonly Scene[] = [SQUARE, HARBOUR, PARK, HOME, HOUSE];
 
@@ -101,7 +101,7 @@ export function init(): Model {
 const inLens = (x: number, y: number): boolean => Math.hypot(x - LENS.x, y - LENS.y) < LENS.r;
 
 /** Keys while looking through the telescope; null leaves them to the scene. */
-function scopeKey(m: Model, sc: Scope, msg: KeyMsg, u: Util<P>): Model | null {
+function scopeKey(m: Model, sc: Scope, msg: KeyMsg, u: UpdateTools<P>): Model | null {
   if (msg.phase === "up") return PAN[msg.key] === undefined ? null : { ...m, scope: { ...sc, held: sc.held.filter((k) => k !== msg.key) } };
   if (msg.key === "Escape") return closeScope(m, u);
   if (PAN[msg.key] === undefined) return null;
@@ -110,13 +110,13 @@ function scopeKey(m: Model, sc: Scope, msg: KeyMsg, u: Util<P>): Model | null {
   return { ...m, bubble: null, scope: { ...sc, held: [...sc.held, msg.key] } };
 }
 
-function closeScope(m: Model, u: Util<P>): Model {
+function closeScope(m: Model, u: UpdateTools<P>): Model {
   u.handled("back down from the telescope");
   return { ...m, scope: null, bubble: null };
 }
 
 /** Pointer input while looking through the telescope; null leaves it to the scene. */
-function scopePointer(m: Model, sc: Scope, msg: PointerMsg, u: Util<P>): Model | null {
+function scopePointer(m: Model, sc: Scope, msg: PointerMsg, u: UpdateTools<P>): Model | null {
   switch (msg.phase) {
     case "down":
       if (msg.y >= TOP) return null;
@@ -147,7 +147,7 @@ function scopePointer(m: Model, sc: Scope, msg: PointerMsg, u: Util<P>): Model |
 }
 
 /** Messages while looking through the telescope; null leaves them to the scene. */
-function scopeUpdate(m: Model, sc: Scope, msg: Msg, u: Util<P>): Model | null {
+function scopeUpdate(m: Model, sc: Scope, msg: Msg, u: UpdateTools<P>): Model | null {
   switch (msg.type) {
     case "key":
       return scopeKey(m, sc, msg, u);
@@ -157,7 +157,7 @@ function scopeUpdate(m: Model, sc: Scope, msg: Msg, u: Util<P>): Model | null {
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return null;
   }
@@ -207,7 +207,7 @@ function go(m: Model, scene: number): Model {
   return { ...m, scene: n, opened: m.clock, bubble: null, miss: null, scope: null };
 }
 
-function onKey(m: Model, k: string, u: Util<P>): Model {
+function onKey(m: Model, k: string, u: UpdateTools<P>): Model {
   if (k === "ArrowRight" || k === "ArrowLeft" || k === "1" || k === "2" || k === "3" || k === "4" || k === "5") {
     u.handled(`scene ${k}`);
     const next = k === "ArrowRight" ? m.scene + 1 : k === "ArrowLeft" ? m.scene - 1 : Number(k) - 1;
@@ -216,7 +216,7 @@ function onKey(m: Model, k: string, u: Util<P>): Model {
   return m;
 }
 
-function onPointer(m: Model, msg: PointerMsg, u: Util<P>): Model {
+function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<P>): Model {
   switch (msg.phase) {
     case "move":
       return { ...m, pointer: { x: msg.x, y: msg.y } };
@@ -271,7 +271,7 @@ function onPointer(m: Model, msg: PointerMsg, u: Util<P>): Model {
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
   const m = model;
   if (m.scope !== null) {
     const r = scopeUpdate(m, m.scope, msg, u);
@@ -287,7 +287,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model 
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return m;
   }
@@ -297,7 +297,7 @@ export function sound(model: DeepReadonly<Model>): readonly Voice[] {
   return model.voices;
 }
 
-export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
   const s = sceneOf(model);
   return { scene: s.id, found: Object.keys(foundIn(model, s)), of: s.finds.length };
 }
@@ -308,89 +308,89 @@ const PAPER = ok([0.96, 0.03, 88]);
 const BROWN = ok([0.32, 0.05, 55]);
 
 /** The strip along the bottom, kept as a picture: it changes only with the scene, the finds and the arrow under the pointer. */
-function strip(v: View, model: DeepReadonly<Model>, s: Scene): Drawing {
+function strip(d: DrawTools, model: DeepReadonly<Model>, s: Scene): Drawing {
   const found = foundIn(model, s);
   const hover = model.pointer === null ? null : navAt(model.pointer.x, model.pointer.y);
-  const kept = v.picture({ key: "strip", deps: [model.scene, Object.keys(found), hover] }, () => stripBody(v, { scene: model.scene, s, found, hover }));
-  return v.place(kept, 0, 0);
+  const kept = d.picture({ key: "strip", deps: [model.scene, Object.keys(found), hover] }, () => stripBody(d, { scene: model.scene, s, found, hover }));
+  return d.place(kept, 0, 0);
 }
 
-function stripBody(v: View, a: { scene: number; s: Scene; found: Readonly<Record<string, number>>; hover: NavButton | null }): Drawing {
+function stripBody(d: DrawTools, a: { scene: number; s: Scene; found: Readonly<Record<string, number>>; hover: NavButton | null }): Drawing {
   const { s, found, hover } = a;
   const n = s.finds.length;
   const cell = (W - TITLE_W - NAV_W) / n;
   return [
-    v.rect(0, TOP - 3, W, 3, { fill: ok([0.25, 0.04, 260], 0.25) }),
-    v.rect(0, TOP, W, STRIP, { fill: PAPER }),
-    v.line(0, TOP, W, TOP, { stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
-    v.text(`${a.scene + 1} · ${s.title}`, { x: 16, y: TOP + 14 }, { fontSize: 19, fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif" }),
-    v.text(`${s.time} · found ${Object.keys(found).length} of ${n}`, { x: 16, y: TOP + 42 }, { fontSize: 12, fill: ok([0.45, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic" }),
+    d.rect(0, TOP - 3, W, 3, { fill: ok([0.25, 0.04, 260], 0.25) }),
+    d.rect(0, TOP, W, STRIP, { fill: PAPER }),
+    d.line(0, TOP, W, TOP, { stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
+    d.text(`${a.scene + 1} · ${s.title}`, { x: 16, y: TOP + 14 }, { fontSize: 19, fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif" }),
+    d.text(`${s.time} · found ${Object.keys(found).length} of ${n}`, { x: 16, y: TOP + 42 }, { fontSize: 12, fill: ok([0.45, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic" }),
     s.finds.map((f, i) => {
       const x = TITLE_W + i * cell;
       const done = found[f.id] !== undefined;
       const cy = TOP + STRIP / 2;
       return [
-        v.line(x, TOP + 10, x, H - 10, { stroke: ok([0.6, 0.05, 70], 0.5), strokeWidth: 1 }),
-        v.circle(x + 30, cy, 22, { fill: done ? ok([0.82, 0.1, 145]) : ok([0.9, 0.04, 85]), stroke: ok([0.5, 0.06, 60], 0.7), strokeWidth: 1 }),
-        f.portrait(v, x + 30, cy + 18),
-        done && [v.circle(x + 47, cy - 15, 7, { fill: ok([0.6, 0.16, 145]) }), v.curve([[x + 43.5, cy - 15], [x + 46.5, cy - 12], [x + 51, cy - 18.5]], false, { stroke: "white", strokeWidth: 1.8, strokeLinecap: "round" })],
-        v.text(f.name, { x: x + 57, y: cy - 22, w: cell - 60, h: 18 }, { fontSize: 13, valign: "bottom", wrap: false, fit: true, fill: done ? ok([0.5, 0.1, 145]) : BROWN, fontWeight: "bold", fontFamily: "Georgia, serif" }),
-        v.text(f.hint, { x: x + 57, y: cy - 2, w: cell - 60, h: 26 }, { fontSize: 10.5, lineHeight: 1.1, fit: true, fill: ok([0.45, 0.04, 60]), fontFamily: "Georgia, serif" }),
+        d.line(x, TOP + 10, x, H - 10, { stroke: ok([0.6, 0.05, 70], 0.5), strokeWidth: 1 }),
+        d.circle(x + 30, cy, 22, { fill: done ? ok([0.82, 0.1, 145]) : ok([0.9, 0.04, 85]), stroke: ok([0.5, 0.06, 60], 0.7), strokeWidth: 1 }),
+        f.portrait(d, x + 30, cy + 18),
+        done && [d.circle(x + 47, cy - 15, 7, { fill: ok([0.6, 0.16, 145]) }), d.curve([[x + 43.5, cy - 15], [x + 46.5, cy - 12], [x + 51, cy - 18.5]], false, { stroke: "white", strokeWidth: 1.8, strokeLinecap: "round" })],
+        d.text(f.name, { x: x + 57, y: cy - 22, w: cell - 60, h: 18 }, { fontSize: 13, valign: "bottom", wrap: false, fit: true, fill: done ? ok([0.5, 0.1, 145]) : BROWN, fontWeight: "bold", fontFamily: "Georgia, serif" }),
+        d.text(f.hint, { x: x + 57, y: cy - 2, w: cell - 60, h: 26 }, { fontSize: 10.5, lineHeight: 1.1, fit: true, fill: ok([0.45, 0.04, 60]), fontFamily: "Georgia, serif" }),
       ];
     }),
     // The arrows, and a dot for each scene.
     (["prev", "next"] as const).map((b) => {
       const x = b === "prev" ? W - NAV_W + 30 : W - 34;
       const cy = TOP + STRIP / 2 - 4;
-      const d = b === "prev" ? -1 : 1;
+      const direction = b === "prev" ? -1 : 1;
       return [
-        v.circle(x, cy, 18, { fill: hover === b ? ok([0.85, 0.08, 85]) : ok([0.92, 0.04, 85]), stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.2 }),
-        v.polygon([[x + d * 7, cy], [x - d * 5, cy - 8], [x - d * 5, cy + 8]], { fill: BROWN }),
+        d.circle(x, cy, 18, { fill: hover === b ? ok([0.85, 0.08, 85]) : ok([0.92, 0.04, 85]), stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.2 }),
+        d.polygon([[x + direction * 7, cy], [x - direction * 5, cy - 8], [x - direction * 5, cy + 8]], { fill: BROWN }),
       ];
     }),
-    SCENES.map((_, i) => v.circle(W - NAV_W / 2 - 2 + (i - (SCENES.length - 1) / 2) * 12, H - 12, 3.5, { fill: i === a.scene ? BROWN : ok([0.75, 0.04, 70]) })),
+    SCENES.map((_, i) => d.circle(W - NAV_W / 2 - 2 + (i - (SCENES.length - 1) / 2) * 12, H - 12, 3.5, { fill: i === a.scene ? BROWN : ok([0.75, 0.04, 70]) })),
   ];
 }
 
-function bubble(v: View, b: Bubble, frame: number): Drawing {
+function bubble(d: DrawTools, b: Bubble, frame: number): Drawing {
   const age = frame - b.at;
   const fade = Math.min(1, (260 - age) / 30);
   const pop = Math.min(1, age / 8);
-  const size = 13;
+  const fontSize = 13;
   const maxW = 220;
-  const tw = Math.min(maxW, v.textWidth(b.text, { fontSize: size, fontFamily: "Georgia, serif" }));
-  const lines = Math.ceil(v.textWidth(b.text, { fontSize: size, fontFamily: "Georgia, serif" }) / maxW + 0.15);
+  const tw = Math.min(maxW, d.textWidth(b.text, { fontSize: fontSize, fontFamily: "Georgia, serif" }));
+  const lines = Math.ceil(d.textWidth(b.text, { fontSize: fontSize, fontFamily: "Georgia, serif" }) / maxW + 0.15);
   const w = tw + 20;
-  const h = lines * size * 1.3 + 12;
+  const h = lines * fontSize * 1.3 + 12;
   const x = Math.max(8, Math.min(W - w - 8, b.x - w / 2));
   const y = Math.max(8, b.y - h - 14);
   const tailX = Math.max(x + 12, Math.min(x + w - 12, b.x));
-  return v.group({ opacity: fade, isolate: true }, v.group({ translate: [tailX, y + h], scale: 0.7 + 0.3 * pop }, v.group({ translate: [-tailX, -(y + h)] }, [
-    v.roundRect(x + 2, y + 3, w, h, 9, { fill: ok([0.25, 0.04, 260], 0.2) }),
-    v.polygon([[tailX - 7, y + h - 1], [tailX + 7, y + h - 1], [b.x, Math.min(b.y, y + h + 12)]], { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
-    v.roundRect(x, y, w, h, 9, { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
-    v.rect(tailX - 6, y + h - 2, 12, 3, { fill: ok([0.99, 0.01, 90]) }),
-    v.text(b.text, { x: x + 10, y: y + 6, w: w - 20, h: h - 8 }, { fontSize: size, fontFamily: "Georgia, serif", fill: BROWN, overlay: true }),
+  return d.group({ opacity: fade, isolate: true }, d.group({ translate: [tailX, y + h], scale: 0.7 + 0.3 * pop }, d.group({ translate: [-tailX, -(y + h)] }, [
+    d.roundRect(x + 2, y + 3, w, h, 9, { fill: ok([0.25, 0.04, 260], 0.2) }),
+    d.polygon([[tailX - 7, y + h - 1], [tailX + 7, y + h - 1], [b.x, Math.min(b.y, y + h + 12)]], { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    d.roundRect(x, y, w, h, 9, { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    d.rect(tailX - 6, y + h - 2, 12, 3, { fill: ok([0.99, 0.01, 90]) }),
+    d.text(b.text, { x: x + 10, y: y + 6, w: w - 20, h: h - 8 }, { fontSize: fontSize, fontFamily: "Georgia, serif", fill: BROWN, overlay: true }),
   ])));
 }
 
 /** The scene's opening line, in a banner across the top. */
-function intro(v: View, s: Scene, age: number): Drawing {
+function intro(d: DrawTools, s: Scene, age: number): Drawing {
   if (age > INTRO_FRAMES) return null;
   const a = Math.min(1, age / 20, (INTRO_FRAMES - age) / 40);
   const w = 640;
   const x = (W - w) / 2;
-  const card = v.picture({ key: "intro", deps: [s.id] }, () => [
-    v.roundRect(x + 3, 22, w, 66, 10, { fill: ok([0.25, 0.04, 260], 0.25) }),
-    v.roundRect(x, 18, w, 66, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
-    v.text(`${s.title}, ${s.time}`, { x: W / 2, y: 26 }, { fontSize: 18, align: "center", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
-    v.text(s.intro, { x: x + 20, y: 50, w: w - 40, h: 30 }, { fontSize: 13, align: "center", fill: ok([0.4, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic", overlay: true }),
+  const card = d.picture({ key: "intro", deps: [s.id] }, () => [
+    d.roundRect(x + 3, 22, w, 66, 10, { fill: ok([0.25, 0.04, 260], 0.25) }),
+    d.roundRect(x, 18, w, 66, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
+    d.text(`${s.title}, ${s.time}`, { x: W / 2, y: 26 }, { fontSize: 18, align: "center", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
+    d.text(s.intro, { x: x + 20, y: 50, w: w - 40, h: 30 }, { fontSize: 13, align: "center", fill: ok([0.4, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic", overlay: true }),
   ]);
-  return v.place(card, 0, 0, { opacity: a });
+  return d.place(card, 0, 0, { opacity: a });
 }
 
 /** A ring that follows each newly found thing for a few seconds; a ripple where a look found nobody. */
-function marks(v: View, model: DeepReadonly<Model>, s: Scene, figs: readonly Figure[]): Drawing {
+function marks(d: DrawTools, model: DeepReadonly<Model>, s: Scene, figs: readonly Figure[]): Drawing {
   const found = foundIn(model, s);
   return [
     figs.map((fig) => {
@@ -400,17 +400,17 @@ function marks(v: View, model: DeepReadonly<Model>, s: Scene, figs: readonly Fig
       const age = model.clock - when;
       if (age > 240) return null;
       const grow = Math.min(1, age / 15);
-      return v.circle(fig.hit.x, fig.hit.y, fig.hit.r * (0.8 + 0.6 * grow), { stroke: ok([0.75, 0.18, 145], 1 - age / 240), strokeWidth: 3 });
+      return d.circle(fig.hit.x, fig.hit.y, fig.hit.r * (0.8 + 0.6 * grow), { stroke: ok([0.75, 0.18, 145], 1 - age / 240), strokeWidth: 3 });
     }),
     model.miss !== null && model.clock - model.miss.at < 40 && (() => {
       const u = (model.clock - (model.miss?.at ?? 0)) / 40;
-      return v.circle(model.miss?.x ?? 0, model.miss?.y ?? 0, 5 + u * 14, { stroke: ok([0.4, 0.03, 260], 0.5 * (1 - u)), strokeWidth: 1.2 });
+      return d.circle(model.miss?.x ?? 0, model.miss?.y ?? 0, 5 + u * 14, { stroke: ok([0.4, 0.03, 260], 0.5 * (1 - u)), strokeWidth: 1.2 });
     })(),
   ];
 }
 
 /** Confetti when the last find in a scene is found, and a note pointing on. */
-function celebrate(v: View, model: DeepReadonly<Model>, s: Scene): Drawing {
+function celebrate(d: DrawTools, model: DeepReadonly<Model>, s: Scene): Drawing {
   const found = foundIn(model, s);
   const times = Object.values(found);
   if (times.length < s.finds.length) return null;
@@ -425,11 +425,11 @@ function celebrate(v: View, model: DeepReadonly<Model>, s: Scene): Drawing {
       const y = -20 + age * (2 + (i % 5) * 0.6) - (i % 7) * 30;
       if (y > TOP) return null;
       const spin = age / 6 + i;
-      return v.group({ translate: [x, y], rotate: spin * (180 / Math.PI) }, v.rect(-3, -1.5, 6, 3 * Math.abs(Math.cos(spin)), { fill: ok(colors[i % colors.length] ?? [0.62, 0.18, 25]) }));
+      return d.group({ translate: [x, y], rotate: spin * (180 / Math.PI) }, d.rect(-3, -1.5, 6, 3 * Math.abs(Math.cos(spin)), { fill: ok(colors[i % colors.length] ?? [0.62, 0.18, 25]) }));
     }),
-    v.group({ opacity: Math.min(1, age / 30), isolate: true }, [
-      v.roundRect(W / 2 - 210, TOP - 50, 420, 40, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
-      v.text(last ? "You found everyone! What a day." : `You found everyone! On to ${next.title.toLowerCase()} →`, { x: W / 2, y: TOP - 30 }, { fontSize: 15, align: "center", valign: "middle", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
+    d.group({ opacity: Math.min(1, age / 30), isolate: true }, [
+      d.roundRect(W / 2 - 210, TOP - 50, 420, 40, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
+      d.text(last ? "You found everyone! What a day." : `You found everyone! On to ${next.title.toLowerCase()} →`, { x: W / 2, y: TOP - 30 }, { fontSize: 15, align: "center", valign: "middle", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
     ]),
   ];
 }
@@ -441,7 +441,7 @@ function onCanvas(f: Figure): boolean {
   return h === undefined || (h.x > -h.r * 3 && h.x < W + h.r * 3 && h.y > -h.r * 3 && h.y < H + h.r * 3);
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<P>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, _p: ParamValues<P>): RootDrawing {
   const s = sceneOf(model);
   const frame = model.clock;
   const pokes = pokesIn(model, s);
@@ -451,18 +451,18 @@ export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<P>): R
   if (ptr !== null) {
     if (sc !== null && ptr.y < TOP) {
       const overSky = inLens(ptr.x, ptr.y) && skyHitAt(frame, [sc.look[0] + ptr.x - LENS.x, sc.look[1] + ptr.y - LENS.y]) !== null;
-      v.cursor(sc.drag?.moved === true ? "grabbing" : onClose(ptr.x, ptr.y) ? "pointer" : !inLens(ptr.x, ptr.y) ? "default" : overSky ? "pointer" : "grab");
-    } else v.cursor(navAt(ptr.x, ptr.y) !== null || (ptr.y < TOP && hitAt(figs, ptr.x, ptr.y, {}) !== null) ? "pointer" : "default");
+      d.cursor(sc.drag?.moved === true ? "grabbing" : onClose(ptr.x, ptr.y) ? "pointer" : !inLens(ptr.x, ptr.y) ? "default" : overSky ? "pointer" : "grab");
+    } else d.cursor(navAt(ptr.x, ptr.y) !== null || (ptr.y < TOP && hitAt(figs, ptr.x, ptr.y, {}) !== null) ? "pointer" : "default");
   }
   return [
-    s.back(v, frame, pokes),
-    figs.map((f) => onCanvas(f) && f.draw(v)),
-    s.front?.(v, frame, pokes),
-    marks(v, model, s, figs),
-    celebrate(v, model, s),
-    sc !== null && eyepiece(v, frame, sc.look, frame - sc.at, { w: W, h: TOP }),
-    model.bubble !== null && bubble(v, model.bubble, frame),
-    strip(v, model, s),
-    sc === null && intro(v, s, frame - model.opened),
+    s.back(d, frame, pokes),
+    figs.map((f) => onCanvas(f) && f.draw(d)),
+    s.front?.(d, frame, pokes),
+    marks(d, model, s, figs),
+    celebrate(d, model, s),
+    sc !== null && eyepiece(d, frame, sc.look, frame - sc.at, { w: W, h: TOP }),
+    model.bubble !== null && bubble(d, model.bubble, frame),
+    strip(d, model, s),
+    sc === null && intro(d, s, frame - model.opened),
   ];
 }

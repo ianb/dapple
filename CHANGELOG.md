@@ -5,19 +5,25 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
-- **Breaking.** `v.group(options, children)` replaces `v.at`. Groups draw
+- **Breaking.** `DrawTools` (`d`), `UpdateTools` (`u`), `size`, `summary`,
+  `button` events and `press(name)`. Regions use `cullBox`, `referenceWidth`,
+  `minWidthPx` and `fadeOverPx`. Hosts use `mountFigure`, `attachFigure`,
+  `<DappleFigure>`, `dappleHandle` and `dapple-handle-ready`.
+  [Full rename table](history/2026-12-13-migration-names.md).
+
+- **Breaking.** `d.group(options, children)` replaces `d.at`. Groups draw
   directly onto earlier artwork unless opacity below 1, a non-normal
   blend, effects, lighting, their own clip or `isolate: true` makes them
   composite as one. To preserve an old group's behavior, add
   `isolate: true`. See [Migrating groups](history/2026-12-13-migration-group.md).
 
-- **SVG shapes and clips.** `v.polyline(points, style)` strokes an open
+- **SVG shapes and clips.** `d.polyline(points, style)` strokes an open
   line and fills back to the start, as open paths already did. Set
   `fillRule: "evenodd"` for holes independent of direction. Clips take
-  `clipRule` in the third argument of `v.clip` or beside a group's `clip`.
+  `clipRule` in the third argument of `d.clip` or beside a group's `clip`.
   Both default to `"nonzero"`. GPU fills now keep self-crossing outlines
   whose signed areas cancel.
-- **Image boxes.** `v.image(name, { width, height, preserveAspectRatio })`
+- **Image boxes.** `d.image(name, { width, height, preserveAspectRatio })`
   draws the image fitted as in SVG (default `"xMidYMid meet"`). The one-argument
   call still returns a picture.
 
@@ -28,8 +34,8 @@ us more. Every change lands here — hand-written and terse.
   → `fontWeight` and `fontStyle`. `triangle` → `polygon`, `ellipseGradient` →
   `radialGradient`. Angles use degrees. `"none"` turns off fill or stroke.
 
-- **SVG path strings.** `v.path("M10 20 C30 0 50 0 70 20 Z", style)`,
-  `v.clip`, a group's `clip` and `inPath` read SVG path data, arcs included.
+- **SVG path strings.** `d.path("M10 20 C30 0 50 0 70 20 Z", style)`,
+  `d.clip`, a group's `clip` and `inPath` read SVG path data, arcs included.
   **Breaking** for computed paths. The five `PathCommand` tags are now
   `M`, `L`, `Q`, `C`, `Z` in place of `move`, `line`, `quad`, `bezier`,
   `close`. Regenerate old `cli partmap` data. SVG keeps path coordinates
@@ -50,7 +56,7 @@ us more. Every change lands here — hand-written and terse.
   count limit: in Chrome a limit only made revisits slower.
 - **Errors at the sketch call.** Shapes, clips and text options are checked
   there. Negative corner radii are refused. Picture keys starting with
-  `regions:` or `detail:` are reserved, and two region layers cannot
+  `regions:` or `detail:` are reserved, and two region sets cannot
   declare the same key in one recorder.
 - **SVG drawing rules on both renderers.** Gradient offsets clamp and
   never decrease. Empty gradients paint nothing and coincident endpoints
@@ -60,8 +66,8 @@ us more. Every change lands here — hand-written and terse.
   the point tests moved to `core/point-tests.ts`, and `StillLayers` in
   `gpu/mesh-still.ts` became `PlacementCache` in `gpu/placement-cache.ts`.
 - **Stills, the per-frame tile limit and the square-tile recipe are gone.**
-  `v.still`, `export const stills` and the backdrop example are removed;
-  draw a backdrop as an ordinary picture, and group a big drawing's subjects
+  `d.still`, `export const stills` and the backdrop example are removed;
+  draw a backdrop as an ordinary picture, and group parts of a large drawing
   with `regions` (docs/regions.md). A frame now draws every raster tile it
   needs. Bee Box drops its stills support when it next updates.
 - **`--scene` outlines are complete, with source lines.** A line now holds
@@ -76,9 +82,9 @@ us more. Every change lands here — hand-written and terse.
   by 0.001 shows), raster content, text line positions, a directional light's
   direction and a non-default paper are printed. `sceneOutline(scene, { colors, sites })`
   replaces `sceneOutline(scene, colors)`.
-- **`u.warn` and `v.warn`.** A sketch raises its own warning with
-  `u.warn(key, message)` in `update` or `v.warn(key, message)` in `draw`
-  (`console` is a type error in a sketch, and `u.log`/`v.log` carry no source
+- **`u.warn` and `d.warn`.** A sketch raises its own warning with
+  `u.warn(key, message)` in `update` or `d.warn(key, message)` in `draw`
+  (`console` is a type error in a sketch, and `u.log`/`d.log` carry no source
   line and force a frame capture). Headless: one `warn:` line per key and call
   line with the sketch's `file:line`, counted and failing `examples check`,
   forcing no capture; the closing summary and the transcript's last lines list
@@ -88,7 +94,7 @@ us more. Every change lands here — hand-written and terse.
 - **Select params are toggle buttons.** A `select` param is a row of toggle
   buttons, one per option, with native radios underneath. In the generated
   panel (DOM and React) the row wraps when long; placed over the canvas with
-  `v.control` it fills the box, and the headless stand-in draws the same
+  `d.control` it fills the box, and the headless stand-in draws the same
   buttons. Size such a box to fit every option.
 - **Help everywhere.** `cli --help`, `cli help <command>` and
   `cli <command> --help` (or `-h`) print each command's usage, what it does

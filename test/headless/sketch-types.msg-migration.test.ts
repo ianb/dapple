@@ -16,8 +16,8 @@ test("the default migration path points at a shipped note", () => {
 const dir = mkdtempSync(join(tmpdir(), "dapple-msg-types-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = 'import type { Msg, RootDrawing, View } from "@ianb/dapple";\n';
-const REST = ["export function init(): number { return 0; }", 'export function draw(v: View): RootDrawing { return v.background("#fff"); }', ""];
+const HEAD = 'import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";\n';
+const REST = ["export function init(): number { return 0; }", 'export function draw(d: DrawTools): RootDrawing { return d.background("#fff"); }', ""];
 
 function sketch(name: string, update: string): string {
   const path = join(dir, `${name}-tea.ts`);
@@ -38,7 +38,7 @@ const migrated = sketch("migrated", [
   '    case "key": return msg.phase === "down" && msg.key === "r" ? 0 : model;',
   '    case "wheel": return model + msg.dy;',
   '    case "pinch": return model * msg.scale;',
-  '    case "tick": case "param": case "trigger": case "html": return model;',
+  '    case "tick": case "param": case "button": case "html": return model;',
   "  }",
   "}",
 ].join("\n"));

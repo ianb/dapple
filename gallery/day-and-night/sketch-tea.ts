@@ -1,6 +1,6 @@
 // Acorn Lane: a busy picture-book street. Every townsperson idles; click one
 // and it performs its little act, sometimes setting off a neighbor.
-import type { DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import type { Id, Time } from "./things-tea.js";
 import { CHAIN, H, IDS, TIMES, W, act, boxOf, hit } from "./things-tea.js";
 import { paintTown } from "./town-tea.js";
@@ -9,10 +9,10 @@ import * as A from "./actors-tea.js";
 import * as S from "./folk-tea.js";
 
 export const params = {
-  reset: { type: "trigger" },
+  reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 interface Cue {
   readonly id: Id;
@@ -29,7 +29,7 @@ export interface Model {
   readonly rain: boolean;
 }
 
-function fresh(frame: number, u: Util<typeof params>): Model {
+function fresh(frame: number, u: UpdateTools<typeof params>): Model {
   // every act "started" long ago, so none is playing
   return {
     frame,
@@ -42,7 +42,7 @@ function fresh(frame: number, u: Util<typeof params>): Model {
   };
 }
 
-export function init(u: Util<typeof params>): Model {
+export function init(u: UpdateTools<typeof params>): Model {
   return fresh(0, u);
 }
 
@@ -71,7 +71,7 @@ function tick(model: DeepReadonly<Model>, frame: number): Model {
   });
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
   switch (msg.phase) {
     case "move": {
       const id = hit(model, msg.x, msg.y) ?? "";
@@ -96,7 +96,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
 }
 
 /** A press on one of the buttons over the drawing: a time of day, or rain on and off. */
-function onButton(model: DeepReadonly<Model>, key: string, u: Util<typeof params>): Model {
+function onButton(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof params>): Model {
   const time = TIMES.find((t) => key === `time-${t}`);
   if (time !== undefined) {
     u.handled(time);
@@ -110,7 +110,7 @@ function onButton(model: DeepReadonly<Model>, key: string, u: Util<typeof params
 export function update(
   model: DeepReadonly<Model>,
   msg: Msg,
-  u: Util<typeof params>,
+  u: UpdateTools<typeof params>,
 ): Model {
   switch (msg.type) {
     case "tick":
@@ -124,7 +124,7 @@ export function update(
       return model;
     case "html":
       return onButton(model, msg.event === "press" ? msg.key : "", u);
-    case "trigger":
+    case "button":
       if (msg.name !== "reset") return model;
       u.handled("reset");
       // Reset sets everyone back; the time and the rain stay as chosen.
@@ -133,7 +133,7 @@ export function update(
 }
 
 export function draw(
-  v: View,
+  d: DrawTools,
   model: DeepReadonly<Model>,
   _p: ParamValues<typeof params>,
 ): RootDrawing {
@@ -141,33 +141,33 @@ export function draw(
   const { time } = model;
   const night = time === "night";
   const s: A.Scene = { ...model, night, evening: time !== "morning" };
-  out.push(v.place(v.picture({ key: `town-${time}`, width: v.width, height: v.height }, () => paintTown(v, time)), 0, 0));
-  S.warm(v);
+  out.push(d.place(d.picture({ key: `town-${time}`, width: d.width, height: d.height }, () => paintTown(d, time)), 0, 0));
+  S.warm(d);
   // back to front
   const folk: Drawing[] = [
-    A.chimney(v, s),
-    A.flag(v, s),
-    A.clockHands(v, s),
-    A.windowAndGoat(v, s),
-    A.owl(v, s),
-    A.cat(v, s),
-    A.painter(v, s),
-    A.baker(v, s),
-    A.mailCarrier(v, s),
-    A.mailbox(v, s),
-    A.hydrant(v, s),
-    A.lamp(v, s),
-    A.bucket(v, s),
-    A.dog(v, s),
-    A.grocer(v, s),
-    A.duck(v, s),
-    A.pigeons(v, s),
-    A.snail(v, s),
-    A.manhole(v, s),
-    A.bus(v, s),
+    A.chimney(d, s),
+    A.flag(d, s),
+    A.clockHands(d, s),
+    A.windowAndGoat(d, s),
+    A.owl(d, s),
+    A.cat(d, s),
+    A.painter(d, s),
+    A.baker(d, s),
+    A.mailCarrier(d, s),
+    A.mailbox(d, s),
+    A.hydrant(d, s),
+    A.lamp(d, s),
+    A.bucket(d, s),
+    A.dog(d, s),
+    A.grocer(d, s),
+    A.duck(d, s),
+    A.pigeons(d, s),
+    A.snail(d, s),
+    A.manhole(d, s),
+    A.bus(d, s),
   ];
   // rain dims the street, under the lights
-  const wet = model.rain ? v.rect(0, 0, W, H, { fill: "rgba(90,100,130,0.25)" }) : null;
+  const wet = model.rain ? d.rect(0, 0, W, H, { fill: "rgba(90,100,130,0.25)" }) : null;
   if (time === "morning") out.push(folk, wet);
   else {
     // the folk take the same light as the street around them, then the lights go on over them
@@ -175,21 +175,21 @@ export function draw(
     const lamp = lt !== null && lt < 0.15 && Math.floor(lt * 60) % 2 === 1 ? 0.25 : 1;
     const w = act(model, "window");
     const goat = w !== null && w > 0.04 && w < 0.94 ? 1 : 0;
-    out.push(v.group({ effects: field(time, lamp, goat), isolate: true }, folk), wet);
-    out.push(A.lightsOver(v, s));
+    out.push(d.group({ effects: field(time, lamp, goat), isolate: true }, folk), wet);
+    out.push(A.lightsOver(d, s));
   }
-  if (model.rain) out.push(A.rain(v, model.frame, time));
+  if (model.rain) out.push(A.rain(d, model.frame, time));
   const label = (t: Time): string => t[0]?.toUpperCase() + t.slice(1);
-  out.push(v.buttons("controls", { x: W - 12, y: 12, corner: "top-right" }, [
+  out.push(d.buttons("controls", { x: W - 12, y: 12, corner: "top-right" }, [
     ...TIMES.map((t) => ({ key: `time-${t}`, label: label(t), pressed: model.time === t })),
     { key: "rain", label: "Rain", pressed: model.rain },
   ]));
-  out.push(A.bubbles(v, s));
-  out.push(A.hoverGlint(v, s));
-  v.cursor(model.hover === "" ? "default" : "pointer");
+  out.push(A.bubbles(d, s));
+  out.push(A.hoverGlint(d, s));
+  d.cursor(model.hover === "" ? "default" : "pointer");
   for (const id of IDS) {
     const b = boxOf(model, id);
-    out.push(v.debugBox(id, b.x, b.y, b.w, b.h));
+    out.push(d.debugBox(id, b.x, b.y, b.w, b.h));
   }
   return out;
 }

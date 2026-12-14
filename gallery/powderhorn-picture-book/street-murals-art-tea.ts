@@ -4,7 +4,7 @@
 // "murals" highlight each one also stands off its wall as a small framed tile
 // (its photo, or its colours) on a leader line, kept clear of the others, the
 // same size at every zoom.
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { GREENWAY_TRAIL } from "./powderhorn-data-tea.js";
 import { BLDS, LINE, STREET_PX, toPx } from "./street-art-tea.js";
 import type { Bld } from "./street-art-tea.js";
@@ -84,7 +84,7 @@ export const muralById = (id: string): Mural | undefined => MURALS.find((m) => m
 // The subtle view: a band of the mural's colours along its wall's top edge.
 // Two murals on one wall share it, side by side.
 // Note: /_content/map/notes/Murals.doc.card
-export function muralBands(v: View): Drawing {
+export function muralBands(d: DrawTools): Drawing {
   const byWall = new Map<string, Wall[]>();
   for (const w of WALLS) {
     const k = `${w.a.join(",")}|${w.c.join(",")}`;
@@ -97,10 +97,10 @@ export function muralBands(v: View): Drawing {
       const p = (u: number): Vec2 => [w.a[0] + (w.c[0] - w.a[0]) * u + w.n[0] * 0.5, w.a[1] + (w.c[1] - w.a[1]) * u + w.n[1] * 0.5];
       const cols = w.m.cols.length > 0 ? w.m.cols : ["#e63946", "#f6c445", "#2ea3db"];
       const n = Math.max(3, Math.round(Math.hypot(w.c[0] - w.a[0], w.c[1] - w.a[1]) * (u1 - u0) / 1.6));
-      out.push(v.line(...p(u0), ...p(u1), { stroke: LINE, strokeWidth: 2.1, strokeLinecap: "round" }));
+      out.push(d.line(...p(u0), ...p(u1), { stroke: LINE, strokeWidth: 2.1, strokeLinecap: "round" }));
       for (let k = 0; k < n; k++) {
         const a = p(u0 + ((u1 - u0) * k) / n), b = p(u0 + ((u1 - u0) * (k + 1)) / n);
-        out.push(v.line(a[0], a[1], b[0], b[1], { stroke: cols[k % cols.length] ?? "#e63946", strokeWidth: 1.3 }));
+        out.push(d.line(a[0], a[1], b[0], b[1], { stroke: cols[k % cols.length] ?? "#e63946", strokeWidth: 1.3 }));
       }
     }
   }
@@ -137,28 +137,28 @@ export function placeTiles(toScr: (x: number, y: number) => Vec2, vw: number, vh
   }
   return out;
 }
-export function muralTiles(v: View, tiles: readonly TileAt[]): Drawing {
+export function muralTiles(d: DrawTools, tiles: readonly TileAt[]): Drawing {
   return tiles.map((t) => {
     const cx = t.x + TILE / 2, cy = t.y + TILE / 2;
     const cols = t.m.cols.length > 0 ? t.m.cols : ["#e63946", "#f6c445", "#2ea3db"];
-    const img = t.m.img !== null ? v.image(t.m.img) : null;
+    const img = t.m.img !== null ? d.image(t.m.img) : null;
     const s = img ? Math.max(TILE / img.width, TILE / img.height) : 1;
     return [
-      v.line(t.ax, t.ay, cx, cy, { stroke: LINE, strokeWidth: 1.4 }),
-      v.circle(t.ax, t.ay, 2.6, { fill: "#ffd23f", stroke: LINE, strokeWidth: 1 }),
-      v.roundRect(t.x - 3, t.y - 3, TILE + 6, TILE + 6, 5, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, name: `mural-${t.m.id}` }),
+      d.line(t.ax, t.ay, cx, cy, { stroke: LINE, strokeWidth: 1.4 }),
+      d.circle(t.ax, t.ay, 2.6, { fill: "#ffd23f", stroke: LINE, strokeWidth: 1 }),
+      d.roundRect(t.x - 3, t.y - 3, TILE + 6, TILE + 6, 5, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, name: `mural-${t.m.id}` }),
       img
-        ? v.clip([[t.x, t.y], [t.x + TILE, t.y], [t.x + TILE, t.y + TILE], [t.x, t.y + TILE]], v.group({ translate: [cx - (img.width * s) / 2, cy - (img.height * s) / 2], scale: s }, v.place(img, 0, 0)))
-        : cols.map((c, k) => v.rect(t.x + (TILE * k) / cols.length, t.y, TILE / cols.length + 0.5, TILE, { fill: c })),
-      !img && v.text("mural", { x: cx, y: cy }, { fontSize: 10, fontFamily: "'Arial Rounded MT Bold', sans-serif", fill: "#ffffff", align: "center", valign: "middle", halo: LINE, overlay: true }),
+        ? d.clip([[t.x, t.y], [t.x + TILE, t.y], [t.x + TILE, t.y + TILE], [t.x, t.y + TILE]], d.group({ translate: [cx - (img.width * s) / 2, cy - (img.height * s) / 2], scale: s }, d.place(img, 0, 0)))
+        : cols.map((c, k) => d.rect(t.x + (TILE * k) / cols.length, t.y, TILE / cols.length + 0.5, TILE, { fill: c })),
+      !img && d.text("mural", { x: cx, y: cy }, { fontSize: 10, fontFamily: "'Arial Rounded MT Bold', sans-serif", fill: "#ffffff", align: "center", valign: "middle", halo: LINE, overlay: true }),
     ];
   });
 }
 
 /** A mural's card, as Markdown. */
-export function muralMd(v: View, m: Mural, heading = "###"): string {
-  const by = [m.artist !== "unknown" ? v.escapeMarkdown(m.artist) : "", m.year !== null ? String(m.year) : ""].filter((x) => x !== "").join(", ");
-  const img = m.img !== null ? `![${v.escapeMarkdown(m.title)}](${m.img})\n\n` : "";
-  const credit = m.credit !== null && m.image !== null ? ` · [${v.escapeMarkdown(m.credit)}](${m.image})` : "";
-  return `${heading} ${v.escapeMarkdown(m.title)}\n\n${img}${by !== "" ? `*${by}*  \n` : ""}${v.escapeMarkdown(m.desc)}\n\n[Source](${m.source})${credit}`;
+export function muralMd(d: DrawTools, m: Mural, heading = "###"): string {
+  const by = [m.artist !== "unknown" ? d.escapeMarkdown(m.artist) : "", m.year !== null ? String(m.year) : ""].filter((x) => x !== "").join(", ");
+  const img = m.img !== null ? `![${d.escapeMarkdown(m.title)}](${m.img})\n\n` : "";
+  const credit = m.credit !== null && m.image !== null ? ` · [${d.escapeMarkdown(m.credit)}](${m.image})` : "";
+  return `${heading} ${d.escapeMarkdown(m.title)}\n\n${img}${by !== "" ? `*${by}*  \n` : ""}${d.escapeMarkdown(m.desc)}\n\n[Source](${m.source})${credit}`;
 }

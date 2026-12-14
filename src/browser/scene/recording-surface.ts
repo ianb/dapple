@@ -49,7 +49,7 @@ export abstract class RecordingSurface {
     this.#d = d;
     if (d.collectPictureCosts === true) this.costs = new PictureCosts();
     this.#same = d.costWarnings === true ? new SameDrawingWatch(PAGE_LIMITS) : undefined;
-    // `v.warn` reaches the console as it is called, once per key (the engine), whichever redraw (hit test, paused) made it.
+    // `d.warn` reaches the console as it is called, once per key (the engine), whichever redraw (hit test, paused) made it.
     const onNote: NoteSink = (note) => note.sketch !== undefined && this.log([`warning: ${note.message}`], { level: "warn", once: note.sketch.key });
     this.recorder = new SceneRecorder(d.size, { onNote, text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }) });
     this.textMeasure = {
@@ -92,7 +92,7 @@ export abstract class RecordingSurface {
 
   #record(model: unknown, params: ParamValues<ParamsDecl>): FrameRecord {
     this.#params = params;
-    return this.recorder.record((v): unknown => timed("draw.view", () => Reflect.apply(this.#d.draw, undefined, [v, model, params])));
+    return this.recorder.record((d): unknown => timed("draw.view", () => Reflect.apply(this.#d.draw, undefined, [d, model, params])));
   }
 
   /** The last recorded frame (kept for waking). */

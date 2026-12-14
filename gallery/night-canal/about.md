@@ -16,9 +16,9 @@ The request was to show the style and brush strokes of a reference painting of a
 
 ## What it uses
 - Brush presets: `brush: "ink"` for an opaque, round-ended body stroke, and `preset: "bristle"` (a brush made of separate bristles) for a texture stroke on top, lighter and narrower. `brush: "ink"` also draws the outlines, as overlapping pieces that taper at their ends (`gesture: { pressure: "taper" }`), with varied width, color and opacity and an occasional gap.
-- `v.line` and `v.curve` marks, each a short curve following a direction field (sky swirls, wall verticals, quay arcs, rows across the lamp's cap and bowl, lanes down its post).
+- `d.line` and `d.curve` marks, each a short curve following a direction field (sky swirls, wall verticals, quay arcs, rows across the lamp's cap and bowl, lanes down its post).
 - `effects: { glow }` on the lantern glass and the stars.
-- `v.picture`: the entire painting is recorded once and placed, so the cost of about 27,000 brushed strokes is paid on the first frame only.
+- `d.picture`: the entire painting is recorded once and placed, so the cost of about 27,000 brushed strokes is paid on the first frame only.
 - `wobble`, `rng`, `noise1` and `hash` from `@ianb/dapple/random` and `/geometry`: seeded randomness, so the render is the same each time.
 - `inPolygon`: keeps strokes inside a shape such as a wall or the tree.
 
@@ -26,4 +26,4 @@ The request was to show the style and brush strokes of a reference painting of a
 - **Broken color**: painting with adjacent marks of different colors, not blended ones.
 - **Direction field**: a rule giving each point a stroke angle.
 - **Wet paint** (the `wet` brush): a stroke that mixes its color with the paint already under it, so it must be drawn after that paint, one stroke at a time.
-- **First frame**: the first picture a page shows of the piece; until then the canvas is empty.
+- **First frame**: the first image a page shows of the piece; until then the canvas is empty.

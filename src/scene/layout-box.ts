@@ -1,4 +1,4 @@
-// A drawing's layout box (`v.bounds`, `v.row`, `v.column`): what layout needs,
+// A drawing's layout box (`d.bounds`, `d.row`, `d.column`): what layout needs,
 // not the ink. A shape is its geometry (paths flattened, an arc by its swept
 // part) grown by half its stroke; text is its line boxes; a placement is its
 // picture's declared size. Miter spikes, brush wobble and effects are left

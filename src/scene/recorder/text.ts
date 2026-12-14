@@ -1,5 +1,5 @@
 // Text at the call (draft section 7): laid out and measured with the runtime's
-// fonts by today's measurer (one 2D canvas context), so `v.text` returns its
+// fonts by today's measurer (one 2D canvas context), so `d.text` returns its
 // bounds at once. The node keeps each glyph and its pen position (the width of
 // the line up to it, so kerning holds), for the renderer's glyph atlas.
 import { compositeOp } from "../../core/compose.js";

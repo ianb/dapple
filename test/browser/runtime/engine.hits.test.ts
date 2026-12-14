@@ -27,7 +27,7 @@ const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({
 
 /** A model that counts clicks; ticks change nothing, so the figure is still. */
 const module: PlaygroundModule = {
-  canvas: { width: 10, height: 10 },
+  size: { width: 10, height: 10 },
   init: () => 0,
   update: (model: unknown, msg: Msg) => (msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model),
   draw: () => null,
@@ -38,7 +38,7 @@ function fakeSurface(): { draws: unknown[]; records: unknown[]; surface: () => D
   const t = text;
   if (t === undefined) throw new Error("no text measurer");
   const recorder = new SceneRecorder({ width: 10, height: 10 }, { text: t });
-  const scene = (model: unknown): Scene => recorder.record((v) => v.rect(0, 0, 10, 10, { fill: "#000", name: `m${String(model)}` })).scene;
+  const scene = (model: unknown): Scene => recorder.record((d) => d.rect(0, 0, 10, 10, { fill: "#000", name: `m${String(model)}` })).scene;
   const draws: unknown[] = [];
   const records: unknown[] = [];
   const surface: DrawSurface = {

@@ -1,5 +1,5 @@
 // An untrusted module value (a box figure's, a page's) checked against the
-// TEA contract by the shared loader, as `mountSketch` takes it.
+// TEA contract by the shared loader, as `mountFigure` takes it.
 import { toTeaModule } from "../headless/tea-load.js";
 import { SketchMountError } from "../scene/errors.js";
 import type { PlaygroundModule } from "./sketch-types.js";
@@ -18,15 +18,15 @@ export function coerceModule(raw: unknown): PlaygroundModule {
   const loaded = toTeaModule(raw);
   return {
     params: loaded.params,
-    // Omit an undeclared canvas — PlaygroundModule is exactOptionalPropertyTypes.
-    ...(loaded.canvas !== undefined ? { canvas: loaded.canvas } : {}),
+    // Omit an undeclared size — PlaygroundModule is exactOptionalPropertyTypes.
+    ...(loaded.size !== undefined ? { size: loaded.size } : {}),
     init: loaded.init,
     update: loaded.update,
     draw: loaded.draw,
     ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
     ...(loaded.gestures === undefined ? {} : { gestures: loaded.gestures }),
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
-    ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
+    ...(loaded.summary === undefined ? {} : { summary: loaded.summary }),
     ...(loaded.images === undefined ? {} : { images: loaded.images }),
   };
 }

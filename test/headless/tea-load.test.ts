@@ -9,3 +9,10 @@ test("a renderer export, whatever its value, is ignored", () => {
   const base = { init: () => ({}), update: (m: object) => m, draw: () => null };
   for (const renderer of ["scene", "Scene", true]) assert.deepEqual(Object.keys(toTeaModule({ ...base, renderer })), Object.keys(toTeaModule(base)));
 });
+
+test("the loader rejects retired module names even without type checking", () => {
+  const base = { init: () => ({}), update: (m: object) => m, draw: () => null };
+  assert.throws(() => toTeaModule({ ...base, canvas: {} }), /canvas export was renamed to size/u);
+  assert.throws(() => toTeaModule({ ...base, activity: () => ({}) }), /activity export was renamed to summary/u);
+  assert.throws(() => toTeaModule({ ...base, params: { reset: { type: "trigger" } } }), /"trigger" was renamed to "button"/u);
+});

@@ -10,10 +10,10 @@ import { controlModels } from "../../browser/controls-model.js";
 import type { ControlModel } from "../../browser/controls-model.js";
 import { SketchUsageError } from "../../core/errors.js";
 import type { ControlBox, ParamsDecl, ParamValues } from "../../core/tea.js";
-import type { Drawing, Style, View } from "../../core/tea.js";
+import type { Drawing, Style, DrawTools } from "../../core/tea.js";
 import type { DebugBox } from "./debug.js";
 
-/** One `v.control` call: the param, its box in canvas coordinates, and the control as it stood at the call. */
+/** One `d.control` call: the param, its box in canvas coordinates, and the control as it stood at the call. */
 export interface ControlPlacement {
   readonly name: string;
   readonly box: Readonly<ControlBox>;
@@ -53,7 +53,7 @@ function shown(model: ControlModel): string {
       return model.value;
     case "text":
       return model.value === "" ? (model.placeholder ?? "") : model.value;
-    case "trigger":
+    case "button":
       return model.label;
     case "boolean":
       return "";
@@ -65,24 +65,24 @@ const BUTTON: Style = { ...FIELD, fill: "#efefef" };
 const MARK: Style = { stroke: "#222222", strokeWidth: 1.75 };
 
 /** A stand-in per control, in call order. */
-export function drawStandIns(v: View, controls: readonly ControlPlacement[]): Drawing {
-  return controls.map((c) => drawStandIn(v, c));
+export function drawStandIns(d: DrawTools, controls: readonly ControlPlacement[]): Drawing {
+  return controls.map((c) => drawStandIn(d, c));
 }
 
 /** A slider (a `number` param without `control: "field"`): track, thumb at the value, and the value. */
-function drawSlider(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "number" }>; h: number; fontSize: number }): Drawing {
+function drawSlider(d: DrawTools, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "number" }>; h: number; fontSize: number }): Drawing {
   const { box, model, h, fontSize } = a;
   const value = String(model.value);
-  const right = box.x + box.w - 6 - v.textWidth(value, { fontSize }) - 8;
+  const right = box.x + box.w - 6 - d.textWidth(value, { fontSize }) - 8;
   const x0 = box.x + 6;
   const cy = box.y + h / 2;
   const span = model.max > model.min ? (model.value - model.min) / (model.max - model.min) : 0;
   const tx = x0 + Math.max(0, Math.min(1, span)) * Math.max(0, right - x0);
   return [
-    v.roundRect(x0, cy - 2, Math.max(0, right - x0), 4, 2, { fill: "#d0d0d0" }),
-    v.roundRect(x0, cy - 2, tx - x0, 4, 2, { fill: "#767676" }),
-    v.circle(tx, cy, Math.max(3, Math.min(7, h / 2 - 2)), { fill: "#ffffff", stroke: "#767676", strokeWidth: 1 }),
-    v.text(value, { x: box.x + box.w - 6, y: cy }, { align: "right", valign: "middle", fontSize, fill: "#111111" }),
+    d.roundRect(x0, cy - 2, Math.max(0, right - x0), 4, 2, { fill: "#d0d0d0" }),
+    d.roundRect(x0, cy - 2, tx - x0, 4, 2, { fill: "#767676" }),
+    d.circle(tx, cy, Math.max(3, Math.min(7, h / 2 - 2)), { fill: "#ffffff", stroke: "#767676", strokeWidth: 1 }),
+    d.text(value, { x: box.x + box.w - 6, y: cy }, { align: "right", valign: "middle", fontSize, fill: "#111111" }),
   ];
 }
 
@@ -93,25 +93,25 @@ const PRESSED: Style = { fill: "#c7d2fe", stroke: "#818cf8", strokeWidth: 1 };
  * of a quarter em, each button its text plus half an em a side, then an equal
  * share of what is left. The value's button is pressed.
  */
-function drawChoices(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "select" }>; h: number; fontSize: number }): Drawing {
+function drawChoices(d: DrawTools, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "select" }>; h: number; fontSize: number }): Drawing {
   const { box, model, h, fontSize } = a;
   const gap = fontSize / 4;
-  const natural = model.options.map((option) => v.textWidth(option, { fontSize }) + fontSize);
+  const natural = model.options.map((option) => d.textWidth(option, { fontSize }) + fontSize);
   const spare = Math.max(0, box.w - gap * (natural.length - 1) - natural.reduce((sum, w) => sum + w, 0)) / natural.length;
   const out: Drawing[] = [];
   let x = box.x;
   for (const [i, option] of model.options.entries()) {
     const w = (natural[i] ?? 0) + spare;
     const pressed = option === model.value;
-    out.push(v.roundRect(x + 0.5, box.y + 0.5, w - 1, h - 1, 3, pressed ? PRESSED : FIELD));
-    out.push(v.text(option, { x, y: box.y, w, h }, { align: "center", valign: "middle", fit: true, fontSize, fontWeight: box.bold === true ? "bold" : 400, fill: "#111111" }));
+    out.push(d.roundRect(x + 0.5, box.y + 0.5, w - 1, h - 1, 3, pressed ? PRESSED : FIELD));
+    out.push(d.text(option, { x, y: box.y, w, h }, { align: "center", valign: "middle", fit: true, fontSize, fontWeight: box.bold === true ? "bold" : 400, fill: "#111111" }));
     x += w + gap;
   }
   return out;
 }
 
 /** One stand-in: the bare input, as the browser shows it over the canvas. */
-function drawStandIn(v: View, c: ControlPlacement): Drawing {
+function drawStandIn(d: DrawTools, c: ControlPlacement): Drawing {
   const { box, model } = c;
   const h = box.h ?? NATURAL_HEIGHT;
   const fontSize = box.fontSize ?? DEFAULT_SIZE;
@@ -120,21 +120,21 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
     const x = box.x + 1;
     const y = box.y + (h - side) / 2;
     return [
-      v.roundRect(x + 0.5, y + 0.5, side - 1, side - 1, 3, FIELD),
-      model.value && v.path([["M", x + side * 0.22, y + side * 0.52], ["L", x + side * 0.42, y + side * 0.72], ["L", x + side * 0.78, y + side * 0.28]], MARK),
+      d.roundRect(x + 0.5, y + 0.5, side - 1, side - 1, 3, FIELD),
+      model.value && d.path([["M", x + side * 0.22, y + side * 0.52], ["L", x + side * 0.42, y + side * 0.72], ["L", x + side * 0.78, y + side * 0.28]], MARK),
     ];
   }
-  if (model.kind === "number" && model.control === "slider") return drawSlider(v, { box, model, h, fontSize });
-  if (model.kind === "select") return drawChoices(v, { box, model, h, fontSize });
-  const button = model.kind === "trigger";
-  const field = v.roundRect(box.x + 0.5, box.y + 0.5, box.w - 1, h - 1, 3, button ? BUTTON : FIELD);
+  if (model.kind === "number" && model.control === "slider") return drawSlider(d, { box, model, h, fontSize });
+  if (model.kind === "select") return drawChoices(d, { box, model, h, fontSize });
+  const button = model.kind === "button";
+  const field = d.roundRect(box.x + 0.5, box.y + 0.5, box.w - 1, h - 1, 3, button ? BUTTON : FIELD);
   // A button shows its label as its text; a field or select shows its value.
   const lines = model.kind === "text" && model.multiline;
   const end = box.x + box.w - 6;
   const x = box.x + 6;
   // A text box shows its placeholder in gray while empty; a multi-line one wraps from the top.
   const placeholder = model.kind === "text" && model.value === "";
-  const label = v.text(shown(model), { x, y: box.y + (lines ? 4 : 0), w: end - x, h: h - (lines ? 8 : 0) }, {
+  const label = d.text(shown(model), { x, y: box.y + (lines ? 4 : 0), w: end - x, h: h - (lines ? 8 : 0) }, {
     align: button ? "center" : (box.align ?? "left"),
     valign: lines ? "top" : "middle",
     wrap: lines,

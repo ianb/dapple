@@ -3,7 +3,7 @@
 # Embedding a sketch in a page
 <!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues.
+Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `keys` and `gestures` engagement cues.
 
 ## The default export
 
@@ -13,20 +13,24 @@ factory that hands the named exports to the imperative browser API:
 ```ts
 type FigureParams = Record<string, string | number | boolean>;
 type Host<Mount, Result> = {
-  mountSketch(mount: Mount, options: { module: object; initialParams: FigureParams }): Result;
+  mountFigure(mount: Mount, options: { module: object; initialParams: FigureParams }): Result;
 };
 export default <Mount, Result>(cl: Host<Mount, Result>,
   { mount, figure }: { mount: Mount; figure: { params: FigureParams } }) =>
-  cl.mountSketch(mount, { module: { params, canvas, init, update, draw }, initialParams: figure.params });
+  cl.mountFigure(mount, { module: { params, size, init, update, draw }, initialParams: figure.params });
 ```
 
 The CLI type-checks the whole file, including the factory. A run calls
 the named sketch exports and ignores `default`.
 
-## mountSketch
+## mountFigure
 
-`mountSketch(mount, opts)` lives at `@ianb/dapple/browser` — the
-React-free twin of `<SketchFigure>` (which delegates to the same runtime
+A mount is one running instance of a figure. To use an existing canvas,
+call `attachFigure(canvas, opts)`. It returns a `FigureAttachment` with
+`ready`, `runtime` and `teardown()`.
+
+`mountFigure(mount, opts)` lives at `@ianb/dapple/browser` — the
+React-free twin of `<DappleFigure>` (which delegates to the same runtime
 attach). Its opts: `module` (validated TEA module object), `seed?`,
 `today?` (`u.today`; default: the viewer's local date),
 `autoplay?`, `panel?` (declaration-generated controls; default on when the
@@ -50,8 +54,9 @@ Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
 ## Controls from the page
 
-It returns the figure's teardown, which also carries the host's controls:
-`setParam(name, value)`, `trigger(name)` and `dispose()`. Each call counts as
+`mountFigure` returns a `MountHandle`. Call it to tear down the mount, or call
+`dispose()`. To edit a param or press a button, use
+`setParam(name, value)` or `press(name)`. Each call counts as
 a user gesture (it unlocks sound) and is checked like a panel edit: an
 unknown name, a mismatched value or a number off a whole-number `step` warns
 and is ignored, an out-of-range number is clamped. A call before the figure runs applies when it starts, but
@@ -60,21 +65,21 @@ host's and a restart's included, so a page can push values in and hear them
 out:
 
 ```ts
-const figure = mountSketch(el, { module: sketch, panel: false, onParamsChange: (v) => (slider.value = String(v.size)) });
+const figure = mountFigure(el, { module: sketch, panel: false, onParamsChange: (values) => (slider.value = String(values.size)) });
 slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNumber));
-chime.addEventListener("click", () => figure.trigger("ring")); // a button outside the figure plays the sketch's sound
+chime.addEventListener("click", () => figure.press("ring")); // a button outside the figure plays the sketch's sound
 ```
 
 ## Controls from a live page's script
 
 On a `cli page` page, script added to the page drives the figure through
-the `.dapple-figure` element's `figure` property: a frozen object with that
-figure's `setParam(name, value)` and `trigger(name)`, checked as above, and
+the `.dapple-figure` element's `dappleHandle` property: a frozen object with that
+figure's `setParam(name, value)` and `press(name)`, checked as above, and
 no `dispose`. It is set as the figure mounts, before it runs, and the
-element then dispatches a bubbling `dapple-figure-ready` event whose `detail`
+element then dispatches a bubbling `dapple-handle-ready` event whose `detail`
 is the same object. Both say the handle exists, not that the figure runs:
 a figure that fails to start ignores the calls. A call that passes the
-checks is recorded as a `param` or `trigger` event at the frame it applies
+checks is recorded as a `param` or `button` event at the frame it applies
 on, the same as a panel edit, so an events file of the recorded session
 replays it. Do not drive the param panel's inputs: their markup is not an
 interface.
@@ -82,13 +87,13 @@ interface.
 ```js
 const use = (figure) => button.addEventListener("click", () => figure.setParam("camera", "2 120 80"));
 const el = document.querySelector(".dapple-figure");
-if (el?.figure) use(el.figure);
-else document.addEventListener("dapple-figure-ready", (e) => use(e.detail), { once: true });
+if (el?.dappleHandle) use(el.dappleHandle);
+else document.addEventListener("dapple-handle-ready", (e) => use(e.detail), { once: true });
 ```
 
 ## Log and layout
 
-A figure's log (`v.log`, `u.warn`/`v.warn` and warnings) goes to the browser
+A figure's log (`d.log`, `u.warn`/`d.warn` and warnings) goes to the browser
 console as `[dapple] frame N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
 
@@ -102,7 +107,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   the page and cannot be declared. `hint` (at most 48 characters) shows
   over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
   or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
-  `v.control` input in that corner.
+  `d.control` input in that corner.
 - A sketch with no `keys` export and no `gestures` export gets no key or
   wheel input, no tab stop and no engagement state: a press or Tab does
   nothing keyboard-related.
@@ -133,7 +138,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 - `use: "all"` engages only by a press or Enter (the pill says "Enter to
   start" when tabbed to), draws its brackets in its own color, and Esc
   stops it while keeping focus.
-- `mountSketch(mount, { engage: "page" })` engages once at start, for a
+- `mountFigure(mount, { engage: "page" })` engages once at start, for a
   figure that is the whole page (`cli page` does this); anything the
   person does first cancels it.
 - Theme the states with CSS variables: colors `--dapple-keys-wants`,

@@ -107,7 +107,7 @@ test("a reopen that fails leaves the figure lost, and the next wake tries again"
 });
 
 test("a color the page cannot parse fails at the call, naming the call and the field (dev-loop: browser colors)", async () => {
-  const { s } = await surface(async () => fakeLease(), (v) => v.rect(0, 0, 10, 10, { fill: "#ggg" }));
+  const { s } = await surface(async () => fakeLease(), (d) => d.rect(0, 0, 10, 10, { fill: "#ggg" }));
   assert.throws(() => s.draw({}, {}), (e: unknown) => e instanceof SketchUsageError && /rect fill "#ggg" is not a CSS color/.test(e.message));
   await s.destroy();
 });

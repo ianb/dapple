@@ -2,18 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import type { View } from "../../src/core/tea.js";
+import type { DrawTools } from "../../src/core/tea.js";
 import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 // A sketch that renders the exact same frame every time: no motion, no logs.
 const staticSketch = toTeaModule({
-  canvas: { width: 30, height: 30 },
+  size: { width: 30, height: 30 },
   init: () => ({}),
   update: (model: object) => model,
-  draw: (v: View) => {
+  draw: (d: DrawTools) => {
     return [
-      v.background("#000000"),
-      v.circle(15, 15, 6, { fill: "#ff0000" }),
+      d.background("#000000"),
+      d.circle(15, 15, 6, { fill: "#ff0000" }),
     ];
   },
 });

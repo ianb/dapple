@@ -3,25 +3,25 @@
 //   - distant hills under `effects: { blur }`
 //   - a lamp whose light is a `glow` composited with `blend: "screen"`
 //   - a sign card lifted off the wall with a `shadow`
-//   - the lake's reflection of the lamp, faded downward by `v.mask` with a gradient
-//   - a firefly whose path is `v.tweenPoint` keyframes with eases, drawn with `blend: "add"`
+//   - the lake's reflection of the lamp, faded downward by `d.mask` with a gradient
+//   - a firefly whose path is `d.tweenPoint` keyframes with eases, drawn with `blend: "add"`
 //   - an old photo inset with `saturation` and `sepia`
 //
 // Linked from docs/effects.md, docs/effect-glow.md and
 // docs/draw-layout.md (`mask`).
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 480, height: 320 };
+export const size = { width: 480, height: 320 };
 
 export interface Model {
   frame: number;
 }
 
-export function init(_u: Util): Model {
+export function init(_u: UpdateTools): Model {
   return { frame: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
   return msg.type === "tick" ? { frame: msg.frame } : model;
 }
 
@@ -45,72 +45,72 @@ const FLIGHT: readonly (readonly [number, readonly number[]])[] = [
   [120, [300, 150]],
 ];
 
-function sky(v: View): Drawing {
+function sky(d: DrawTools): Drawing {
   return [
-    v.background(v.linearGradient(0, 0, 0, 210, [
+    d.background(d.linearGradient(0, 0, 0, 210, [
       [0, "#0b1030"],
       [1, "#2a2f5a"],
     ])),
-    v.group({ effects: { blur: 3 }, opacity: 0.9 }, v.polygon(HILLS, { fill: "#1b2140" })),
+    d.group({ effects: { blur: 3 }, opacity: 0.9 }, d.polygon(HILLS, { fill: "#1b2140" })),
   ];
 }
 
-function lake(v: View): Drawing {
+function lake(d: DrawTools): Drawing {
   // The lamp's reflection, fading out as it goes down into the water.
-  const fade = v.linearGradient(0, 210, 0, 320, [
+  const fade = d.linearGradient(0, 210, 0, 320, [
     [0, "rgba(0,0,0,0.8)"],
     [1, "rgba(0,0,0,0)"],
   ]);
   return [
-    v.rect(0, 210, 480, 110, { fill: "#101633" }),
-    v.mask(
-      v.rect(0, 210, 480, 110, { fill: fade }),
-      v.group({ effects: { blur: 4 } }, v.rect(222, 214, 16, 90, { fill: "#ffd84a" })),
+    d.rect(0, 210, 480, 110, { fill: "#101633" }),
+    d.mask(
+      d.rect(0, 210, 480, 110, { fill: fade }),
+      d.group({ effects: { blur: 4 } }, d.rect(222, 214, 16, 90, { fill: "#ffd84a" })),
     ),
   ];
 }
 
-function lamp(v: View): Drawing {
+function lamp(d: DrawTools): Drawing {
   return [
-    v.rect(227, 110, 6, 100, { fill: "#30344f" }),
-    v.group({ effects: { glow: { blur: 18, color: "#ffd84a", strength: 3 } }, blend: "screen" }, [
-      v.circle(230, 104, 9, { fill: "#fff2b0" }),
+    d.rect(227, 110, 6, 100, { fill: "#30344f" }),
+    d.group({ effects: { glow: { blur: 18, color: "#ffd84a", strength: 3 } }, blend: "screen" }, [
+      d.circle(230, 104, 9, { fill: "#fff2b0" }),
     ]),
   ];
 }
 
-function sign(v: View): Drawing {
-  return v.group({ effects: { shadow: { x: 5, y: 7, blur: 6, color: "rgba(0,0,0,0.55)" } } }, [
-    v.roundRect(330, 30, 120, 54, 6, { fill: "#f3ead2" }),
-    v.text("Night Lake", { x: 390, y: 57 }, { fontSize: 16, align: "center", valign: "middle", fill: "#3a2f1c" }),
+function sign(d: DrawTools): Drawing {
+  return d.group({ effects: { shadow: { x: 5, y: 7, blur: 6, color: "rgba(0,0,0,0.55)" } } }, [
+    d.roundRect(330, 30, 120, 54, 6, { fill: "#f3ead2" }),
+    d.text("Night Lake", { x: 390, y: 57 }, { fontSize: 16, align: "center", valign: "middle", fill: "#3a2f1c" }),
   ]);
 }
 
-function photo(v: View): Drawing {
-  return v.group({ effects: { saturation: 0.2, sepia: 0.6, shadow: { x: 3, y: 4, blur: 4, color: "rgba(0,0,0,0.5)" } } }, [
-    v.rect(20, 30, 110, 80, { fill: "#ffffff" }),
-    v.rect(26, 36, 98, 56, { fill: "#4aa3df" }),
-    v.circle(95, 55, 7, { fill: "#ffcc33" }),
-    v.polygon([[26, 92], [60, 66], [90, 92]], { fill: "#2e8b57" }),
-    v.text("summer", { x: 75, y: 101 }, { fontSize: 9, align: "center", valign: "middle", fill: "#444444" }),
+function photo(d: DrawTools): Drawing {
+  return d.group({ effects: { saturation: 0.2, sepia: 0.6, shadow: { x: 3, y: 4, blur: 4, color: "rgba(0,0,0,0.5)" } } }, [
+    d.rect(20, 30, 110, 80, { fill: "#ffffff" }),
+    d.rect(26, 36, 98, 56, { fill: "#4aa3df" }),
+    d.circle(95, 55, 7, { fill: "#ffcc33" }),
+    d.polygon([[26, 92], [60, 66], [90, 92]], { fill: "#2e8b57" }),
+    d.text("summer", { x: 75, y: 101 }, { fontSize: 9, align: "center", valign: "middle", fill: "#444444" }),
   ]);
 }
 
-function firefly(v: View, frame: number): Drawing {
-  const [x = 0, y = 0] = v.tweenPoint(FLIGHT, frame % 120, "in-out");
-  const pulse = v.tween([[0, 0.4], [10, 1], [20, 0.4]], frame % 20);
-  return v.group({ effects: { glow: { blur: 10, color: "#b7ff5a", strength: 5 } }, blend: "add", opacity: pulse, isolate: true }, [
-    v.circle(x, y, 4, { fill: "#e8ffb0" }),
+function firefly(d: DrawTools, frame: number): Drawing {
+  const [x = 0, y = 0] = d.tweenPoint(FLIGHT, frame % 120, "in-out");
+  const pulse = d.tween([[0, 0.4], [10, 1], [20, 0.4]], frame % 20);
+  return d.group({ effects: { glow: { blur: 10, color: "#b7ff5a", strength: 5 } }, blend: "add", opacity: pulse, isolate: true }, [
+    d.circle(x, y, 4, { fill: "#e8ffb0" }),
   ]);
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   return [
-    sky(v),
-    lake(v),
-    lamp(v),
-    sign(v),
-    photo(v),
-    firefly(v, model.frame),
+    sky(d),
+    lake(d),
+    lamp(d),
+    sign(d),
+    photo(d),
+    firefly(d, model.frame),
   ];
 }

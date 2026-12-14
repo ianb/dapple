@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { parseTeaEvents } from "../../src/headless/tea-events.js";
-import type { Msg, Util, View } from "../../src/core/tea.js";
+import type { Msg, UpdateTools, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 interface Model {
@@ -17,9 +17,9 @@ interface Model {
 }
 
 const module = toTeaModule({
-  canvas: { width: 200, height: 120 },
+  size: { width: 200, height: 120 },
   init: (): Model => ({ open: undefined, seen: [] }),
-  update: (...[model, msg, u]: [Model, Msg, Util]): Model => {
+  update: (...[model, msg, u]: [Model, Msg, UpdateTools]): Model => {
     if (msg.type === "pointer" && msg.phase !== "move" && msg.phase !== "leave") {
       u.handled(`pointer-${msg.phase}`);
       return { ...model, open: msg.phase === "down" ? "a" : model.open, seen: [...model.seen, `pointer ${msg.phase}`] };
@@ -29,9 +29,9 @@ const module = toTeaModule({
     const open = msg.event === "link" ? msg.msg : msg.event === "close" ? undefined : model.open;
     return { open, seen: [...model.seen, `${msg.event} ${msg.key}`] };
   },
-  draw: (v: View, model: Model) => [
-    v.rect(10, 10, 60, 60, { fill: "#888", name: "spot" }),
-    model.open !== undefined && v.popup(`card-${model.open}`, { x: 40, y: 80 }, `to [b](#msg:b) and <i>raw</i> ${model.open}`, { side: "bottom", close: true }),
+  draw: (d: DrawTools, model: Model) => [
+    d.rect(10, 10, 60, 60, { fill: "#888", name: "spot" }),
+    model.open !== undefined && d.popup(`card-${model.open}`, { x: 40, y: 80 }, `to [b](#msg:b) and <i>raw</i> ${model.open}`, { side: "bottom", close: true }),
   ],
 });
 

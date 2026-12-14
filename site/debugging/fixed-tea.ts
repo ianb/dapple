@@ -15,7 +15,7 @@ export function setFixed<M extends { readonly fixed: boolean }>(model: DeepReado
     case "key":
     case "wheel":
     case "pinch":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }

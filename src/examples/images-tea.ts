@@ -3,14 +3,14 @@
 //   - `import badge from "./images-badge.png"` is the file's bytes, and
 //     `export const images = { badge }` declares it; the runtime decodes it
 //     once, before `init`.
-//   - `v.image("badge")` is the decoded image as a Picture: its `width` and
+//   - `d.image("badge")` is the decoded image as a Picture: its `width` and
 //     `height` are the file's, and `place` sets it down like any picture, at
-//     any scale or angle inside `v.group`, tinted or faded with `place`'s options.
+//     any scale or angle inside `d.group`, tinted or faded with `place`'s options.
 //   - the big badge is named `badge`; a click on it spins it once.
-import type { DeepReadonly, Msg, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import badge from "./images-badge.png";
 
-export const canvas = { width: 360, height: 220 };
+export const size = { width: 360, height: 220 };
 
 export const images = { badge };
 
@@ -31,7 +31,7 @@ export function init(): Model {
   return { pending: false, spunAt: undefined, spun: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "tick":
       if (model.pending) return { pending: false, spunAt: msg.t, spun: 0 };
@@ -47,25 +47,25 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "wheel":
     case "pinch":
     case "html":
-    case "trigger":
+    case "button":
       return model;
   }
 }
 
 /** The big badge's turn: one full turn over `SPIN` seconds after a click, eased out. */
-function turn(v: View, model: DeepReadonly<Model>): number {
+function turn(d: DrawTools, model: DeepReadonly<Model>): number {
   if (model.spunAt === undefined) return 0;
-  return v.ease("out-cubic", model.spun / SPIN) * 360;
+  return d.ease("out-cubic", model.spun / SPIN) * 360;
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
-  const pic = v.image("badge");
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
+  const pic = d.image("badge");
   const [w, h] = [pic.width, pic.height];
   return [
-    v.background("#f1ede4"),
-    v.group({ translate: [CENTER.x, CENTER.y], rotate: turn(v, model), scale: BIG, name: "badge" }, [v.place(pic, -w / 2, -h / 2)]),
-    v.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => v.group({ scale: s }, [v.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
-    v.place(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
-    v.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { fontSize: 12, fill: "#57534e", align: "center" }),
+    d.background("#f1ede4"),
+    d.group({ translate: [CENTER.x, CENTER.y], rotate: turn(d, model), scale: BIG, name: "badge" }, [d.place(pic, -w / 2, -h / 2)]),
+    d.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => d.group({ scale: s }, [d.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
+    d.place(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
+    d.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { fontSize: 12, fill: "#57534e", align: "center" }),
   ];
 }

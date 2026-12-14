@@ -13,7 +13,7 @@
   source: BRUSHES.md#brushes-paper-effects-light
   text: |
     ```ts
-    import type { RootDrawing, Style, View } from "@ianb/dapple";
+    import type { RootDrawing, Style, DrawTools } from "@ianb/dapple";
 
     const INK: Style = {
       stroke: "#1d2a44",
@@ -22,12 +22,12 @@
       gesture: { pressure: "taper", wobble: 1 },
     };
 
-    export function draw(v: View): RootDrawing {
+    export function draw(d: DrawTools): RootDrawing {
       return [
-        v.background("#f6f2e7"),
-        v.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
-        v.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
-        v.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
+        d.background("#f6f2e7"),
+        d.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
+        d.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
+        d.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
       ];
     }
     ```
@@ -166,7 +166,7 @@
     - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
 
     ```ts
-    v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
+    d.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
     ```
 
 - id: paint-pickup
@@ -212,7 +212,7 @@
   evidence: ["seen: scratch/oil-plan/round5/final-b.png against final-a.png, the night canal painted with the same brush: a dark underpainting with gaps, slabs under dabs and dark accents gave the largest visible change"]
   source: new
   text: |
-    How the marks are laid matters more than the brush. To paint a scene in
+    How the marks are laid matters more than the brush. To paint a landscape in
     oil or acrylic:
 
     1. Lay a dark, flat underpainting and leave 10–15% of it showing, in
@@ -268,7 +268,7 @@
     ```ts
     const [first, ...rest] = model.history; // oldest first
     first !== undefined && rest.length > 0 &&
-      v.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
+      d.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
         stroke: "#ffb040", strokeWidth: 4,
         brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
         gesture: { pressure: [[0, 0], [1, 1]] },
@@ -276,7 +276,7 @@
     ```
 
     - The guard keeps an empty or one-point history from throwing.
-      `v.curve(history, false, style)` with the same style draws a smoothed
+      `d.curve(history, false, style)` with the same style draws a smoothed
       trail. `thinning` above 0 also thins the tail. Without `pressure`, an
       open mark tapers at both ends, so it also fades at both ends.
     - It is one stroke: one draw in `--timing`'s count. Where the trail
@@ -308,7 +308,7 @@
   source: BRUSHES.md#colour-variation
   text: |
     ```ts
-    v.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
+    d.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
     ```
 
 - id: color-variation-paint
@@ -351,8 +351,8 @@
   source: BRUSHES.md#smudge-and-wet-paint
   text: |
     ```ts
-    v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
-    v.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
+    d.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
+    d.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
     ```
 
 - id: smudge-wet-paint

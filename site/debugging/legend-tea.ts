@@ -2,11 +2,11 @@
 // picture whose deps leave out the color, so it stays green. The sketch also
 // stores the time on every tick, so it redraws a still picture. Fixed, the
 // legend's deps name the color and the model changes only when the color does.
-import type { DeepReadonly, Msg, RootDrawing, View } from "@ianb/dapple";
+import type { DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 import { setFixed } from "./fixed-tea.js";
 
 export { params } from "./fixed-tea.js";
-export const canvas = { width: 200, height: 120 };
+export const size = { width: 200, height: 120 };
 
 interface Model {
   fixed: boolean;
@@ -25,15 +25,15 @@ export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model
   return { ...model, t: msg.t, color };
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const deps = model.fixed ? [model.color] : [];
-  const legend = v.picture({ key: "legend", width: 90, height: 30, deps }, () => [
-    v.rect(0, 3, 24, 24, { fill: model.color }),
-    v.text("best", { x: 30, y: 6 }, { fontSize: 16 }),
+  const legend = d.picture({ key: "legend", width: 90, height: 30, deps }, () => [
+    d.rect(0, 3, 24, 24, { fill: model.color }),
+    d.text("best", { x: 30, y: 6 }, { fontSize: 16 }),
   ]);
   return [
-    v.background("#f4efe2"),
-    v.rect(24, 30, 50, 80, { fill: model.color }),
-    v.place(legend, 100, 40),
+    d.background("#f4efe2"),
+    d.rect(24, 30, 50, 80, { fill: model.color }),
+    d.place(legend, 100, 40),
   ];
 }

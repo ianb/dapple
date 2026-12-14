@@ -66,7 +66,7 @@ export interface ShapeStyle {
 
 export interface ShapeNode {
   readonly kind: "shape";
-  /** The View call that made it (`rect`, `curve`, …), for messages and outlines. */
+  /** The DrawTools call that made it (`rect`, `curve`, …), for messages and outlines. */
   readonly call: string;
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
@@ -188,7 +188,7 @@ export interface PictureVersion {
   readonly paper: PaperSettings;
   readonly children: readonly SceneNode[];
 }
-/** A fixed-resolution image (`v.pixels`, or a decoded `v.image`): `width × height` unpremultiplied RGBA bytes. */
+/** A fixed-resolution image (`d.pixels`, or a decoded `d.image`): `width × height` unpremultiplied RGBA bytes. */
 export interface PixelsVersion {
   readonly kind: "pixels";
   readonly key: string;
@@ -196,7 +196,7 @@ export interface PixelsVersion {
   readonly height: number;
   readonly deps: readonly unknown[] | undefined;
   readonly data: Uint8Array;
-  /** A decoded image file (`v.image`), made once before the run and kept for it: its texture stays while frames do not draw it. */
+  /** A decoded image file (`d.image`), made once before the run and kept for it: its texture stays while frames do not draw it. */
   readonly asset?: true;
 }
 /** R7: a picture replayed under the current transform plus (x, y), into its own layer. */

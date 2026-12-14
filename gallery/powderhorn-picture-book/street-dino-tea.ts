@@ -4,7 +4,7 @@
 // here) and now and then drives around the neighbourhood on its own (dinoLive,
 // drawn by street-tea.ts like rare traffic, clickable).
 // Note: /_content/map/notes/MayDay_Parade.doc.card
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { LINE, MAP, STREET_PX } from "./street-art-tea.js";
 import { figure } from "./street-live-tea.js";
@@ -15,51 +15,51 @@ const RUST = "#9a4f2a", IRON = "#3b3a3f", IRON_L = "#6a6870";
 
 // The vehicle with its wheels on (0, 0), facing right, about 30 px long and
 // 22 px tall. f (0..5) works the jaw and the tail; riders seats people on its back.
-export function dinoVehicle(v: View, f: number, riders: boolean, look?: Look): Drawing {
+export function dinoVehicle(d: DrawTools, f: number, riders: boolean, look?: Look): Drawing {
   const jaw = f % 3 === 0 ? 1.4 : 0.6;
   const sway = [0, 0.5, 1, 0.5, 0, -0.5][f % 6] ?? 0;
   const tire = (x: number, r: number): Drawing => [
-    v.circle(x, -r, r, { fill: "#232227", stroke: LINE, strokeWidth: 0.4 }),
-    v.circle(x, -r, r * 0.45, { fill: "#e9e7e2", stroke: LINE, strokeWidth: 0.25 }),
-    v.circle(x, -r, r * 0.15, { fill: IRON }),
+    d.circle(x, -r, r, { fill: "#232227", stroke: LINE, strokeWidth: 0.4 }),
+    d.circle(x, -r, r * 0.45, { fill: "#e9e7e2", stroke: LINE, strokeWidth: 0.25 }),
+    d.circle(x, -r, r * 0.15, { fill: IRON }),
   ];
-  const rider = (x: number, y: number, k: number): Drawing => riders && look ? v.group({ translate: [x, y] }, figure(v, { ...look, col: look.col + k }, 0, 0.75)) : null;
+  const rider = (x: number, y: number, k: number): Drawing => riders && look ? d.group({ translate: [x, y] }, figure(d, { ...look, col: look.col + k }, 0, 0.75)) : null;
   return [
-    v.ellipse(1, 0.4, 16, 1.8, { fill: "rgba(30,20,10,0.3)" }),
+    d.ellipse(1, 0.4, 16, 1.8, { fill: "rgba(30,20,10,0.3)" }),
     // the chassis: a welded ladder frame with a rusty claw bumper and hanging steps
-    v.rect(-14, -6.2, 27, 2, { fill: IRON, stroke: LINE, strokeWidth: 0.45 }),
-    v.rect(-14, -6.2, 27, 0.6, { fill: RUST }),
-    v.path("M13 -6.2 Q16.5 -7 16.4 -3.2 L15.2 -3.2 Q15 -5.4 13 -4.8 Z", { fill: RUST, stroke: LINE, strokeWidth: 0.4 }),
-    v.path("M13 -4.6 Q15.6 -4.4 15.6 -1.6 L14.6 -1.6 Q14.4 -3.4 13 -3.4 Z", { fill: RUST, stroke: LINE, strokeWidth: 0.35 }),
-    v.polygon([[-1.5, -4.2], [1.5, -4.2], [2.4, -1.2], [-0.6, -1.2]], { fill: "#7a3b22", stroke: LINE, strokeWidth: 0.3 }),
-    v.line(-1, -2.7, 2, -2.7, { stroke: LINE, strokeWidth: 0.3 }),
+    d.rect(-14, -6.2, 27, 2, { fill: IRON, stroke: LINE, strokeWidth: 0.45 }),
+    d.rect(-14, -6.2, 27, 0.6, { fill: RUST }),
+    d.path("M13 -6.2 Q16.5 -7 16.4 -3.2 L15.2 -3.2 Q15 -5.4 13 -4.8 Z", { fill: RUST, stroke: LINE, strokeWidth: 0.4 }),
+    d.path("M13 -4.6 Q15.6 -4.4 15.6 -1.6 L14.6 -1.6 Q14.4 -3.4 13 -3.4 Z", { fill: RUST, stroke: LINE, strokeWidth: 0.35 }),
+    d.polygon([[-1.5, -4.2], [1.5, -4.2], [2.4, -1.2], [-0.6, -1.2]], { fill: "#7a3b22", stroke: LINE, strokeWidth: 0.3 }),
+    d.line(-1, -2.7, 2, -2.7, { stroke: LINE, strokeWidth: 0.3 }),
     // a lawn chair and a fire extinguisher on the back deck
-    v.rect(-13.4, -9, 3.6, 2.8, { fill: "#cfe3c6", stroke: LINE, strokeWidth: 0.3 }), v.line(-13.4, -6.2, -13.6, -10.8, { stroke: IRON_L, strokeWidth: 0.4 }),
-    v.rect(4.2, -8.6, 0.9, 2.4, { fill: "#e63946", stroke: LINE, strokeWidth: 0.2 }),
+    d.rect(-13.4, -9, 3.6, 2.8, { fill: "#cfe3c6", stroke: LINE, strokeWidth: 0.3 }), d.line(-13.4, -6.2, -13.6, -10.8, { stroke: IRON_L, strokeWidth: 0.4 }),
+    d.rect(4.2, -8.6, 0.9, 2.4, { fill: "#e63946", stroke: LINE, strokeWidth: 0.2 }),
     tire(-9.5, 3), tire(-6.6, 3), tire(9, 3),
     // the T. rex: tail out behind, body on two thick legs, a big head with an open jaw
-    v.path([["M", -4, -12.2], ["Q", -10, -12.6 + sway, -18, -10.8 + sway * 1.6], ["Q", -10, -10.4 + sway, -3.6, -9.2], ["Z"]], { fill: HIDE, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
-    v.path("M-1.8 -9.6 L-2.4 -6.2 L0.6 -6.2 L1.2 -9.4 Z", { fill: HIDE_D, stroke: LINE, strokeWidth: 0.4 }),
-    v.path("M3 -9.6 L3.4 -6.2 L6.2 -6.2 L5.6 -10 Z", { fill: HIDE, stroke: LINE, strokeWidth: 0.4 }),
-    v.ellipse(1.4, -12.4, 6.6, 3.9, { fill: HIDE, stroke: LINE, strokeWidth: 0.5 }),
-    v.path("M5.6 -14.6 Q7.6 -16.4 8.6 -17.8 L10.6 -15.6 Q9 -13.4 6.8 -11", { fill: HIDE, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
-    v.line(6.2, -11.6, 8.2, -10.2, { stroke: HIDE_D, strokeWidth: 0.7, strokeLinecap: "round" }), // a little arm
+    d.path([["M", -4, -12.2], ["Q", -10, -12.6 + sway, -18, -10.8 + sway * 1.6], ["Q", -10, -10.4 + sway, -3.6, -9.2], ["Z"]], { fill: HIDE, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
+    d.path("M-1.8 -9.6 L-2.4 -6.2 L0.6 -6.2 L1.2 -9.4 Z", { fill: HIDE_D, stroke: LINE, strokeWidth: 0.4 }),
+    d.path("M3 -9.6 L3.4 -6.2 L6.2 -6.2 L5.6 -10 Z", { fill: HIDE, stroke: LINE, strokeWidth: 0.4 }),
+    d.ellipse(1.4, -12.4, 6.6, 3.9, { fill: HIDE, stroke: LINE, strokeWidth: 0.5 }),
+    d.path("M5.6 -14.6 Q7.6 -16.4 8.6 -17.8 L10.6 -15.6 Q9 -13.4 6.8 -11", { fill: HIDE, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
+    d.line(6.2, -11.6, 8.2, -10.2, { stroke: HIDE_D, strokeWidth: 0.7, strokeLinecap: "round" }), // a little arm
     // the head: skull and upper jaw, lower jaw hinged open
-    v.path("M7.6 -18.6 Q9.8 -21.6 14.6 -20.2 L17.2 -18.6 L16.8 -17.2 L9.6 -16.4 Q7.8 -16.8 7.6 -18.6 Z", { fill: HIDE, stroke: LINE, strokeWidth: 0.5, strokeLinejoin: "round" }),
-    v.path([["M", 9.6, -16.4], ["L", 16.4, -17 + jaw], ["L", 16, -15.6 + jaw], ["Q", 12, -14.4 + jaw * 0.6, 9.4, -15.2], ["Z"]], { fill: HIDE_D, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
-    v.line(10.4, -16.6, 16.6, -17.4, { stroke: "#ffffff", strokeWidth: 0.45, strokeDasharray: [0.45, 0.35] }),
-    v.line(10.4, -15.8, 16, -16.4 + jaw, { stroke: "#ffffff", strokeWidth: 0.4, strokeDasharray: [0.45, 0.35] }),
-    v.path([["M", 10.6, -16.5], ["L", 16.4, -17.2], ["L", 16.2, -16.3 + jaw], ["L", 10.4, -15.6], ["Z"]], { fill: "#b5383f" }),
-    v.circle(11.4, -19, 0.55, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.2 }),
-    v.line(8.4, -19.8, 12.4, -20.6, { stroke: HIDE_L, strokeWidth: 0.4 }),
-    v.ellipse(-1, -14.2, 4.6, 1.2, { fill: "rgba(255,255,255,0.18)" }),
+    d.path("M7.6 -18.6 Q9.8 -21.6 14.6 -20.2 L17.2 -18.6 L16.8 -17.2 L9.6 -16.4 Q7.8 -16.8 7.6 -18.6 Z", { fill: HIDE, stroke: LINE, strokeWidth: 0.5, strokeLinejoin: "round" }),
+    d.path([["M", 9.6, -16.4], ["L", 16.4, -17 + jaw], ["L", 16, -15.6 + jaw], ["Q", 12, -14.4 + jaw * 0.6, 9.4, -15.2], ["Z"]], { fill: HIDE_D, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
+    d.line(10.4, -16.6, 16.6, -17.4, { stroke: "#ffffff", strokeWidth: 0.45, strokeDasharray: [0.45, 0.35] }),
+    d.line(10.4, -15.8, 16, -16.4 + jaw, { stroke: "#ffffff", strokeWidth: 0.4, strokeDasharray: [0.45, 0.35] }),
+    d.path([["M", 10.6, -16.5], ["L", 16.4, -17.2], ["L", 16.2, -16.3 + jaw], ["L", 10.4, -15.6], ["Z"]], { fill: "#b5383f" }),
+    d.circle(11.4, -19, 0.55, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.2 }),
+    d.line(8.4, -19.8, 12.4, -20.6, { stroke: HIDE_L, strokeWidth: 0.4 }),
+    d.ellipse(-1, -14.2, 4.6, 1.2, { fill: "rgba(255,255,255,0.18)" }),
     // a welded frame on its back with three seats, riders in them
-    v.line(-5.2, -15.4, 4.4, -15.4, { stroke: IRON_L, strokeWidth: 0.5 }),
+    d.line(-5.2, -15.4, 4.4, -15.4, { stroke: IRON_L, strokeWidth: 0.5 }),
     [-4.2, -0.8, 2.6].map((x, k) => [
       rider(x + 0.4, -15.2, k),
-      v.path([["M", x - 1.2, -15.4], ["L", x + 1.2, -15.4], ["L", x + 1.4, -17], ["L", x - 0.9, -20.2], ["L", x - 1.8, -19.8], ["L", x - 0.8, -17], ["Z"]], { fill: "#1f1e23", stroke: LINE, strokeWidth: 0.3, strokeLinejoin: "round" }),
+      d.path([["M", x - 1.2, -15.4], ["L", x + 1.2, -15.4], ["L", x + 1.4, -17], ["L", x - 0.9, -20.2], ["L", x - 1.8, -19.8], ["L", x - 0.8, -17], ["Z"]], { fill: "#1f1e23", stroke: LINE, strokeWidth: 0.3, strokeLinejoin: "round" }),
     ]),
-    v.line(-5.6, -15.4, -6.4, -21, { stroke: IRON_L, strokeWidth: 0.4 }), v.line(4.8, -15.4, 5.4, -20.4, { stroke: IRON_L, strokeWidth: 0.4 }),
+    d.line(-5.6, -15.4, -6.4, -21, { stroke: IRON_L, strokeWidth: 0.4 }), d.line(4.8, -15.4, 5.4, -20.4, { stroke: IRON_L, strokeWidth: 0.4 }),
   ];
 }
 
@@ -117,13 +117,13 @@ export function dinoAt(t: number): { p: Vec2; d: Vec2 } | null {
   return { p: [a[0] + (b[0] - a[0]) * u - d[1] * 2.8, a[1] + (b[1] - a[1]) * u + d[0] * 2.8], d };
 }
 export const DINO_TRIP = TRIP;
-export function dinoLive(v: View, t: number, nt: number, mul: string | null): Drawing {
+export function dinoLive(d: DrawTools, t: number, nt: number, mul: string | null): Drawing {
   if (nt > 0.5) return null;
   const at = dinoAt(t);
   if (!at) return null;
   const f = Math.floor(t * 4) % 6;
   const west = at.d[0] < -0.3;
   const look: Look = { kind: "walk", col: 2, skin: 3, look: 1, elder: false };
-  const pic = v.picture({ key: "dino-roam", deps: [f, west] }, () => v.group({ scale: [west ? -0.8 : 0.8, 0.8] }, dinoVehicle(v, f, true, look)));
-  return v.place(pic, Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, mul === null ? { name: "dino-0", hitPad: 3 } : { name: "dino-0", hitPad: 3, multiply: mul });
+  const pic = d.picture({ key: "dino-roam", deps: [f, west] }, () => d.group({ scale: [west ? -0.8 : 0.8, 0.8] }, dinoVehicle(d, f, true, look)));
+  return d.place(pic, Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, mul === null ? { name: "dino-0", hitPad: 3 } : { name: "dino-0", hitPad: 3, multiply: mul });
 }

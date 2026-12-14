@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { viewBudget } from "../../src/gpu/view-budget.js";
@@ -22,9 +22,9 @@ const RATIO = 2;
 const SCREENS = 20;
 
 /** 20 views of circles, in order along x, so each run of nodes (a chunk) lies in one place. */
-const strip = (v: View): Drawing => [
-  v.rect(0, 0, SIZE.width * SCREENS, SIZE.height, { fill: "#f4efe4" }),
-  Array.from({ length: SCREENS * 300 }, (_, i) => v.circle(i * (SIZE.width / 300) + 3, 20 + ((i * 53) % 260), 5 + (i % 4), { fill: ["#5a4", "#a54", "#45a"][i % 3] ?? "#000", stroke: "#222", strokeWidth: 1 })),
+const strip = (d: DrawTools): Drawing => [
+  d.rect(0, 0, SIZE.width * SCREENS, SIZE.height, { fill: "#f4efe4" }),
+  Array.from({ length: SCREENS * 300 }, (_, i) => d.circle(i * (SIZE.width / 300) + 3, 20 + ((i * 53) % 260), 5 + (i % 4), { fill: ["#5a4", "#a54", "#45a"][i % 3] ?? "#000", stroke: "#222", strokeWidth: 1 })),
 ];
 
 async function panAndBack(...[t, meshes]: [TestContext, boolean]): Promise<void> {
@@ -34,7 +34,7 @@ async function panAndBack(...[t, meshes]: [TestContext, boolean]): Promise<void>
   }
   const handle = gpu;
   const rec = new SceneRecorder(SIZE);
-  const at = (x: number) => rec.record((v) => [v.background("#fff"), v.group({ translate: [-x, 0] }, v.place(v.picture({ key: "strip", width: SIZE.width * SCREENS, height: SIZE.height }, () => strip(v)), 0, 0))]).scene;
+  const at = (x: number) => rec.record((d) => [d.background("#fff"), d.group({ translate: [-x, 0] }, d.place(d.picture({ key: "strip", width: SIZE.width * SCREENS, height: SIZE.height }, () => strip(d)), 0, 0))]).scene;
   const budget = viewBudget({ w: SIZE.width * RATIO, h: SIZE.height * RATIO }, Infinity);
   const r = new GpuRenderer(handle, { meshes });
   try {

@@ -3,16 +3,16 @@
 # Groups, clips, masks and layout
 <!-- Produced from dapple/facts/draw-layout.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers containers `v.group` with `isolate`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`.
+This file covers containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.row`, `d.column`.
 
 ## Groups and other containers
 
 Each container takes a drawing as its children and returns one node.
 
-- `v.group(options, children)` works like SVG's `<g>`. Use `v.group({}, children)`
+- `d.group(options, children)` works like SVG's `<g>`. Use `d.group({}, children)`
   to keep several drawings together. Give the group a `name` for hits,
   warnings and `--scene` outlines. `hitPad` adds room for a near miss.
-- Use structured transform fields. For example, `v.group({ rotate: 30,
+- Use structured transform fields. For example, `d.group({ rotate: 30,
   pivot: [80, 60] }, needle)` turns the needle about its base. There is
   no `transform` string. The fields compose in this order, so `scale`
   acts on a point first. Nest groups for another order.
@@ -37,28 +37,28 @@ Each container takes a drawing as its children and returns one node.
   In those coordinates dapple draws the children, applies `lighting`, then
   [effects](effects.md), then the group's own `clip` with its `clipRule`.
   It applies `opacity` once and combines the result with the backdrop using
-  `blend`. A separate `v.clip` inside the group cuts before the effects
+  `blend`. A separate `d.clip` inside the group cuts before the effects
   and does not itself isolate its children.
 - Isolation is decided on each draw. If only `opacity` causes isolation,
   reaching exactly 1 lets a multiply child see the backdrop again. Use
-  `v.group({ opacity: fade, isolate: true }, children)` to keep the same
+  `d.group({ opacity: fade, isolate: true }, children)` to keep the same
   blending behavior through the last frame.
-- `v.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
+- `d.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
   proportion to its alpha. A gradient in the mask fades them out. The
   mask can be any drawing and its edge can be soft. The children draw in
   isolation. Hits use mask geometry without sampling alpha.
   See [Rules and gaps](input-hits.md#rules-and-gaps).
-- `v.clip(shape, children, { clipRule? }?)` clips its children to a polygon
+- `d.clip(shape, children, { clipRule? }?)` clips its children to a polygon
   or path, or to the union of an array of them.
-- `v.paper(settings, children)` sets the paper grain for the brushes and
+- `d.paper(settings, children)` sets the paper grain for the brushes and
   effects in its children (see [brush-gestures.md](brush-gestures.md)).
-- `v.clip(shape, children)` and `v.group({ clip: shape, isolate: true }, children)` take
+- `d.clip(shape, children)` and `d.group({ clip: shape, isolate: true }, children)` take
   one `ClipShape` or an array of them for their union. Each shape can be a
   polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
   (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
-  `v.curvePath(points, closed?)` gives a smooth outline as path commands.
-- `v.clip(shape, children, { clipRule: "evenodd" })` and
-  `v.group({ clip: shape, clipRule: "evenodd", isolate: true }, children)` cut holes
+  `d.curvePath(points, closed?)` gives a smooth outline as path commands.
+- `d.clip(shape, children, { clipRule: "evenodd" })` and
+  `d.group({ clip: shape, clipRule: "evenodd", isolate: true }, children)` cut holes
   at every second crossing, regardless of direction. The default
   `"nonzero"` counts crossings with direction. Each shape closes for
   clipping and uses the rule separately, then the shapes form a union.
@@ -69,7 +69,7 @@ Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflecti
 
 ## Layout boxes
 
-`v.bounds(drawing)` returns the layout box of any drawing of this frame:
+`d.bounds(drawing)` returns the layout box of any drawing of this frame:
 `{ x, y, w, h, baseline }` in the coordinates where it is returned, or `null`
 when it has no layout box. An unpainted shape can reserve space. A mask
 uses its body's box and ignores the mask artwork. Measure a component's result instead of writing a
@@ -88,16 +88,16 @@ second function that computes its size.
 
 ## Rows and columns
 
-`v.row(options, children)` and `v.column(options, children)` place their
+`d.row(options, children)` and `d.column(options, children)` place their
 children one after another by their layout boxes and return one node, which
 can go in another row or column. Options: `x`, `y` (default 0), `gap`
-(default 0), `align`, `valign`, with `v.text`'s names. Draw each child at
+(default 0), `align`, `valign`, with `d.text`'s names. Draw each child at
 `(0, 0)` and let the flow move it:
 
 ```ts
-v.column({ x: 300, y: 330, gap: 6, align: "center" }, [
-  v.text("Left pan", { x: 0, y: 0 }, LABEL),
-  v.row({ gap: 4, valign: "baseline" }, model.left.map((w) => v.text(`${w} g`, { x: 0, y: 0 }, SMALL))),
+d.column({ x: 300, y: 330, gap: 6, align: "center" }, [
+  d.text("Left pan", { x: 0, y: 0 }, LABEL),
+  d.row({ gap: 4, valign: "baseline" }, model.left.map((w) => d.text(`${w} g`, { x: 0, y: 0 }, SMALL))),
 ])
 ```
 
@@ -115,7 +115,7 @@ v.column({ x: 300, y: 330, gap: 6, align: "center" }, [
   place (`null`, a light) takes no room and no gap.
 - Every node in the flattened children is one item. A component that returns
   a list (an arrow as a line and a head) becomes two items with a gap
-  between; wrap it to make one: `v.group({}, arrow(v))`.
+  between; wrap it to make one: `d.group({}, arrow(d))`.
 - The positions are fixed when the call returns. Text with `keepInside` that
   later slides back inside the canvas moves alone; the flow keeps the box
   from the call, so the text can then overlap its neighbor.

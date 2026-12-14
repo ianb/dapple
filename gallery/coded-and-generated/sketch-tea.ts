@@ -5,12 +5,12 @@
 // houses stacked up the hill with lit windows, a bell tower, and in front a woman in a bell skirt with a
 // basket of fruit on her head beside a llama in a striped blanket. Every shape is built from points and
 // given a slight hand-cut wobble; flat gouache colors under a paper texture.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
 import { ring, wobble } from "@ianb/dapple/geometry";
 import { rng } from "@ianb/dapple/random";
 import { FIG } from "./fig-data-tea.js";
 
-export const canvas = { width: 1000, height: 1000 };
+export const size = { width: 1000, height: 1000 };
 
 /** Which half to gray out, to see what the image model made and what was drawn in code. */
 export const params = {
@@ -62,48 +62,48 @@ const sparkle = (x: number, y: number, r: number): Vec2[] => {
   return pts;
 };
 
-function sky(v: View, cut: Cut): Drawing {
+function sky(d: DrawTools, cut: Cut): Drawing {
   const r = rng(7), stars: Drawing[] = [];
   for (let i = 0; i < 70; i++) {
     const x = r() * 1000, y = r() * 470, s = 3 + r() * 7;
     if (Math.hypot(x - 790, y - 150) < 110) continue;
     const col = [C.cream, C.pink, C.turq, C.lemon][Math.floor(r() * 4)]!;
-    stars.push(s > 6.5 ? v.polygon(sparkle(x, y, s * 1.6), { fill: col }) : v.circle(x, y, s * 0.45, { fill: col }));
+    stars.push(s > 6.5 ? d.polygon(sparkle(x, y, s * 1.6), { fill: col }) : d.circle(x, y, s * 0.45, { fill: col }));
   }
   return [
-    v.rect(0, 0, 1000, 1000, { fill: C.night }),
+    d.rect(0, 0, 1000, 1000, { fill: C.night }),
     stars,
     // a crescent: the lemon disc with the night bitten out of it
-    v.polygon(cut(ell(790, 150, 72, 72)), { fill: C.lemon }), v.polygon(cut(ell(818, 132, 64, 64)), { fill: C.night }),
+    d.polygon(cut(ell(790, 150, 72, 72)), { fill: C.lemon }), d.polygon(cut(ell(818, 132, 64, 64)), { fill: C.night }),
   ];
 }
 
-function hills(v: View, cut: Cut): Drawing {
+function hills(d: DrawTools, cut: Cut): Drawing {
   const mount: Vec2[] = [[0, 520], [0, 430]];
   for (let x = 0; x <= 1000; x += 10) mount.push([x, 470 - 95 * Math.max(0, Math.cos(((x - 260) / 360) * Math.PI)) - 60 * Math.max(0, Math.cos(((x - 820) / 300) * Math.PI))]);
   mount.push([1000, 520]);
   const hill: Vec2[] = [];
   for (let x = 0; x <= 1000; x += 10) hill.push([x, 560 - 70 * Math.sin((x / 1000) * Math.PI)]);
   hill.push([1000, 1000], [0, 1000]);
-  return [v.polygon(cut(mount, 2), { fill: C.violet }), v.polygon(cut(hill, 2), { fill: C.teal })];
+  return [d.polygon(cut(mount, 2), { fill: C.violet }), d.polygon(cut(hill, 2), { fill: C.teal })];
 }
 
 // a house: a body, a roof, a grid of windows (most lit), a door; base at (x, y)
-function house(v: View, cut: Cut, x: number, y: number, w: number, h: number, body: string, roof: "peak" | "flat" | "dome", r: () => number): Drawing {
-  const out: Drawing[] = [v.polygon(cut(rect(x, y - h, w, h)), { fill: body })];
-  if (roof === "peak") out.push(v.polygon(cut([[x - 6, y - h + 2], [x + w / 2, y - h - w * 0.45], [x + w + 6, y - h + 2]]), { fill: C.terra }));
-  if (roof === "flat") out.push(v.polygon(cut(rect(x - 4, y - h - 8, w + 8, 10)), { fill: C.cream }));
-  if (roof === "dome") out.push(v.polygon(cut(ell(x + w / 2, y - h, w * 0.4, w * 0.36).filter((p) => p[1] <= y - h + 0.5)), { fill: C.lemon }));
+function house(d: DrawTools, cut: Cut, x: number, y: number, w: number, h: number, body: string, roof: "peak" | "flat" | "dome", r: () => number): Drawing {
+  const out: Drawing[] = [d.polygon(cut(rect(x, y - h, w, h)), { fill: body })];
+  if (roof === "peak") out.push(d.polygon(cut([[x - 6, y - h + 2], [x + w / 2, y - h - w * 0.45], [x + w + 6, y - h + 2]]), { fill: C.terra }));
+  if (roof === "flat") out.push(d.polygon(cut(rect(x - 4, y - h - 8, w + 8, 10)), { fill: C.cream }));
+  if (roof === "dome") out.push(d.polygon(cut(ell(x + w / 2, y - h, w * 0.4, w * 0.36).filter((p) => p[1] <= y - h + 0.5)), { fill: C.lemon }));
   const cols = Math.max(1, Math.floor((w - 12) / 18)), rows = Math.max(1, Math.floor((h - 34) / 24));
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const wx = x + (w - cols * 18 + 8) / 2 + i * 18, wy = y - h + 12 + j * 24;
-    out.push(v.rect(wx, wy, 9, 13, { fill: r() < 0.72 ? "#ffd65e" : C.ink }));
+    out.push(d.rect(wx, wy, 9, 13, { fill: r() < 0.72 ? "#ffd65e" : C.ink }));
   }
-  out.push(v.polygon(cut(arch(x + w / 2 - 9, y - 26, 18, 26), 0.6), { fill: C.ink }));
+  out.push(d.polygon(cut(arch(x + w / 2 - 9, y - 26, 18, 26), 0.6), { fill: C.ink }));
   return out;
 }
 
-function village(v: View, cut: Cut): Drawing {
+function village(d: DrawTools, cut: Cut): Drawing {
   const r = rng(21), BODY = [C.magenta, C.orange, C.turq, C.lilac, C.chart, C.cream, C.pink];
   const rowsAt = [{ y: 548, h: [70, 120] }, { y: 612, h: [60, 110] }, { y: 676, h: [50, 95] }];
   const out: Drawing[] = [];
@@ -112,50 +112,50 @@ function village(v: View, cut: Cut): Drawing {
     while (x < 1000) {
       const w = 54 + r() * 60, h = row.h[0]! + r() * (row.h[1]! - row.h[0]!);
       // the bell tower stands in the middle of the back row
-      if (ri === 0 && x > 430 && x < 520) { out.push(tower(v, cut, x, row.y)); x += 96; continue; }
+      if (ri === 0 && x > 430 && x < 520) { out.push(tower(d, cut, x, row.y)); x += 96; continue; }
       const roof = (["peak", "peak", "flat", "dome"] as const)[Math.floor(r() * 4)]!;
-      out.push(house(v, cut, x, row.y, w, h, BODY[Math.floor(r() * BODY.length)]!, roof, r));
+      out.push(house(d, cut, x, row.y, w, h, BODY[Math.floor(r() * BODY.length)]!, roof, r));
       x += w + 4 + r() * 10;
     }
   }
   return out;
 }
 
-function tower(v: View, cut: Cut, x: number, y: number): Drawing {
+function tower(d: DrawTools, cut: Cut, x: number, y: number): Drawing {
   return [
-    v.polygon(cut(rect(x, y - 150, 80, 150)), { fill: C.white }),
-    v.polygon(cut(rect(x + 14, y - 245, 52, 100)), { fill: C.white }),
-    v.polygon(cut(arch(x + 26, y - 230, 28, 40), 0.6), { fill: C.ink }),
-    v.circle(x + 40, y - 198, 8, { fill: C.lemon }),
-    v.polygon(cut(ell(x + 40, y - 245, 30, 26)), { fill: C.lemon }),
-    v.rect(x + 38, y - 300, 4, 36, { fill: C.lemon }), v.rect(x + 30, y - 288, 20, 4, { fill: C.lemon }),
-    v.polygon(cut(arch(x + 26, y - 58, 28, 58), 0.6), { fill: C.ink }),
+    d.polygon(cut(rect(x, y - 150, 80, 150)), { fill: C.white }),
+    d.polygon(cut(rect(x + 14, y - 245, 52, 100)), { fill: C.white }),
+    d.polygon(cut(arch(x + 26, y - 230, 28, 40), 0.6), { fill: C.ink }),
+    d.circle(x + 40, y - 198, 8, { fill: C.lemon }),
+    d.polygon(cut(ell(x + 40, y - 245, 30, 26)), { fill: C.lemon }),
+    d.rect(x + 38, y - 300, 4, 36, { fill: C.lemon }), d.rect(x + 30, y - 288, 20, 4, { fill: C.lemon }),
+    d.polygon(cut(arch(x + 26, y - 58, 28, 58), 0.6), { fill: C.ink }),
   ];
 }
 
-function plaza(v: View, cut: Cut): Drawing {
+function plaza(d: DrawTools, cut: Cut): Drawing {
   const top: Vec2[] = [[0, 760]];
   for (let x = 0; x <= 1000; x += 20) top.push([x, 738 + 14 * Math.sin(x / 90)]);
   top.push([1000, 1000], [0, 1000]);
   const dots: Drawing[] = [];
   for (let row = 0; row < 8; row++) for (let i = 0; i < 26; i++) {
     const x = i * 40 + (row % 2) * 20 + 6, y = 790 + row * 28;
-    dots.push(v.circle(x, y, 3 + row * 0.4, { fill: C.dust }));
+    dots.push(d.circle(x, y, 3 + row * 0.4, { fill: C.dust }));
   }
-  return [v.polygon(cut(top, 2), { fill: C.plaza }), dots];
+  return [d.polygon(cut(top, 2), { fill: C.plaza }), dots];
 }
 
 
-export function draw(v: View, _m: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, _m: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const cut = cutter();
   const gray = { effects: { grayscale: 1 } };
-  const scene = [v.rect(0, 0, canvas.width, canvas.height, { fill: C.night }), sky(v, cut), hills(v, cut), village(v, cut), plaza(v, cut)];
-  const figures = FIG.map(([fill, cmds]) => v.path(cmds, { fill }));
+  const scene = [d.rect(0, 0, size.width, size.height, { fill: C.night }), sky(d, cut), hills(d, cut), village(d, cut), plaza(d, cut)];
+  const figures = FIG.map(([fill, cmds]) => d.path(cmds, { fill }));
   return [
-    v.background(C.night),
-    v.group({ effects: { shader: { code: GOUACHE } } }, [
-      p.show === "Code-drawn scene in gray" ? v.group({ ...gray, isolate: true }, scene) : scene,
-      p.show === "Image-model figures in gray" ? v.group({ ...gray, isolate: true }, figures) : figures,
+    d.background(C.night),
+    d.group({ effects: { shader: { code: GOUACHE } } }, [
+      p.show === "Code-drawn scene in gray" ? d.group({ ...gray, isolate: true }, scene) : scene,
+      p.show === "Image-model figures in gray" ? d.group({ ...gray, isolate: true }, figures) : figures,
     ]),
   ];
 }

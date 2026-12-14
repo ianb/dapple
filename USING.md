@@ -12,7 +12,7 @@ package). A headless run needs a GPU adapter: a GPU with its driver,
 or on Linux a software Vulkan driver such as Mesa's lavapipe. Without one,
 `run` writes the transcript and throws `NoGpuAdapterError`, whose message lists
 possible causes. The default browser renderer reports `NoWebGpuError` without WebGPU.
-`mountSketch` also accepts `renderer: "svg"`. On a live page use
+`mountFigure` also accepts `renderer: "svg"`. On a live page use
 `?renderer=svg&s=<sketch-key>` for live SVG and sketch selection.
 `cli perf --renderer gpu` (default) and `cli perf --renderer svg` measure each.
 
@@ -41,8 +41,7 @@ in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
 `--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the events
-file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables picture meshes for comparison. Raster pictures can use
-tiles or whole layers. `--scene` writes each captured
+file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Pictures then use saved pixels. `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its sketch call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
@@ -55,12 +54,12 @@ and adds a line of each name's area; `--timing` renders every frame and adds
 render counts, work counters, CPU and GPU times and the new picture versions by key, with their
 cost, to the transcript (see
 [docs/perf.md](./docs/perf.md#seeing-what-you-made)). A frame that does too much
-work (many effect layers, brushed strokes prepared every frame, a large
+work (many separate effects, brushed strokes prepared every frame, a large
 picture redrawn every frame) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
 `--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
-captured frame as SVG (`frame-0000.svg`), drawn from the same scene: pictures
+captured frame as SVG (`frame-0000.svg`), drawn from the same drawing: pictures
 are `<use>`s of one definition each, names are `data-name` attributes. Blur and
 paper work. Brushed strokes (their fills survive), other effects, lighting
 and erase are skipped, with one
@@ -85,7 +84,7 @@ It copies all sibling `.ts` files and eligible images, including unused
 ones, the events file, rendered frames and transcript, and
 `meta.json` (time, arguments, errors, and `run --note "what I changed"`).
 `cli checkpoints <dir> [--out page.html] [--title text]` turns them into one
-self-contained page with a slider: each render's picture, note, changed lines
+self-contained page with a slider: each render's image, note, changed lines
 per file, and source. It records how a drawing was developed, one look at a
 time.
 
@@ -123,7 +122,7 @@ images and prints the transcript path and frame count. Undeclared scripted
 keys are delivered and warned about once per key in the transcript. Each warning in the transcript prints as `warning: frame N: …`, and a
 closing line after the transcript path counts them; warnings are advisory and
 exit 0. A sketch raises its own with `u.warn(key, message)` (in `update`) or
-`v.warn(key, message)` (in `draw`): one line per key and call line with the
+`d.warn(key, message)` (in `draw`): one line per key and call line with the
 sketch's `file:line`, listed in the closing summary with the frames it fired on
 (`prob-sum: frames 12–40, 29 frames`), with no extra frame capture. A sketch error, or a sketch's `console.error`, prints one line and
 exits 1 (the transcript is still written, with the line frame-tagged). The
@@ -154,7 +153,7 @@ events see the folds before them), and hit-testing a moving target is a calculat
   { "frame": 40, "type": "snapshot", "label": "mid-arc" },
   { "frame": 55, "type": "param", "name": "speed", "value": 2.5 },
   { "frame": 90, "type": "keydown", "key": "r" },
-  { "frame": 110, "type": "trigger", "name": "reset" }
+  { "frame": 110, "type": "button", "name": "reset" }
 ]
 ```
 
@@ -195,13 +194,13 @@ events see the folds before them), and hit-testing a moving target is a calculat
   events that carry `handled`, `changed` and `targets` replay. The click count
   is never read from the file: the runtime counts it from the frames, so a
   replay gives the counts the recording had.
-- `param` sets a declared param and becomes a `param` msg. `trigger` becomes a
-  `trigger` msg. Both are checked against the sketch's `params` before frame
+- `param` sets a declared param and becomes a `param` msg. `button` presses a declared
+  button and becomes a `button` msg. Both are checked against the sketch's `params` before frame
   0. Unknown names and wrong value types fail. A scripted number need only
   be finite. It can exceed the bounds or miss the step, unlike a slider.
 - `snapshot` (`{ "frame", "type": "snapshot", "label"? }`) is not input. It
   captures that frame without a msg, and its `label` goes to the frame heading
-  (`### frame 40 — mid-arc`). It is the scriptable twin of `v.snapshot(label?)`.
+  (`### frame 40 — mid-arc`). It is the scriptable twin of `d.snapshot(label?)`.
 - `today` (`{ "type": "today", "date": "YYYY-MM-DD" }`, no `frame`, at most
   one) is the date the recording ran on, which a browser recording writes
   first. A replay gives it to `u.today`; a `--date` that differs is an error.
@@ -261,29 +260,29 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | Example | Shows |
 | --- | --- |
 | [`bounce`](./src/examples/bounce-tea.ts) | a drag as a mode: grab offset, throw, key reset |
-| [`orbit`](./src/examples/orbit-tea.ts) | every param kind except `text`; a trigger resets the model and leaves the params; clicking a moving body by name |
+| [`orbit`](./src/examples/orbit-tea.ts) | every param kind except `text`; a button resets the model and leaves the params; clicking a moving body by name |
 | [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
-| [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `v.control`); `activity` |
+| [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `d.control`); `summary` |
 | [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.frame` in the next `tick` |
 | [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
 | [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (the `gestures` export), clamped at the map's edges; a click that skips a cancelled release |
 | [`regions`](./src/examples/regions-tea.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
-| [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one picture, with `v.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `v.buttons` for zoom and labels |
-| [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |
+| [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one picture, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
+| [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
 | [`brushes`](./src/examples/brushes-tea.ts) | ten brush presets and five pressure profiles |
 | [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | color jitter, smudge, wet paint and paper |
-| [`looks`](./src/examples/looks-tea.ts) | wash and hatching on one scene |
+| [`looks`](./src/examples/looks-tea.ts) | wash and hatching on one drawing |
 | [`effects`](./src/examples/effects-tea.ts) | blur, glow, shadow, mask fade, tween, color adjustment |
 | [`shader`](./src/examples/shader-tea.ts) | a WGSL paper and pigment effect with changing dusk inputs |
 | [`night-room`](./src/examples/night-room-tea.ts) | a lit room: lights, materials, caster heights, tone curve, a flickering lamp |
 
 ## React figure (`./react`)
 
-`@ianb/dapple/react` exports `<SketchFigure>` — the browser TEA runner
+`@ianb/dapple/react` exports `<DappleFigure>` — the browser TEA runner
 (runtime + generated controls) as a React component. It is mounting + prop
 plumbing + lifecycle only; the runtime, view, and controls are the single
 browser implementation, imported, not reimplemented. `react` is an **optional
@@ -291,16 +290,16 @@ peer dependency** — only consumers of `./react` need it; importing `.` or
 `./eslint` never resolves React.
 
 ```tsx
-import { SketchFigure } from "@ianb/dapple/react";
+import { DappleFigure } from "@ianb/dapple/react";
 import * as orbit from "./orbit-tea.js";
 
-<SketchFigure module={orbit} />;
+<DappleFigure module={orbit} />;
 ```
 
-**SSR-safe.** No `window`/`document`/canvas is touched at module scope or during
+**SSR-safe.** No `window`/`document`/canvas is touched at the top level or during
 render. `useSyncExternalStore` reports server-vs-client, so the server (and the
 first hydration pass) render a plain placeholder `div`; the runtime is created in
-an effect, only on the client. `react-dom/server`'s `renderToString(<SketchFigure
+an effect, only on the client. `react-dom/server`'s `renderToString(<DappleFigure
 module={orbit}/>)` never throws and never emits a `<canvas>` (see
 `test/react-ssr.test.tsx`).
 
@@ -321,8 +320,8 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | `onParamsChange` | `(values) => void` | — | Reports the applied param values after a change. |
 | `onEvent` | `(entry) => void` | — | Streams each recorded input entry as it dispatches. |
 
-**Size.** A figure (here or from `mountSketch`) fills its host's width, keeping
-the sketch's `canvas` shape, and no taller than 90% of the viewport; a host
+**Size.** A figure (here or from `mountFigure`) fills its host's width, keeping
+the sketch's logical size (`size`), and no taller than 90% of the viewport; a host
 that wants it smaller narrows its container. It draws at the device pixels it
 is shown at (at most 2 per CSS pixel, 6 megapixels in all), and draws again at
 the new size once a resize has held for 150 ms. The sketch's coordinates do
@@ -330,24 +329,24 @@ not change.
 
 Controls are plain HTML inputs generated from the sketch's `params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
-calls back into the runtime's `setParam`/`trigger` — the same path a scripted
+calls back into the runtime's `setParam`/`press` — the same path a scripted
 event takes — so widgets dispatch, they never poke model state.
 
 ### Module identity
 
 The runtime is (re)created when the sketch identity changes — but identity is
 keyed on the module's **sub-references** (`init`, `update`, `draw`, `params`,
-`sound`, `activity`, `images`, `keys` and `gestures`). The canvas size, `seed`,
-`today` and `autoplay` also restart it. Wrapper identity is ignored. So an inline literal built from module-scope
+`sound`, `summary`, `images`, `keys` and `gestures`). The logical size, `seed`,
+`today` and `autoplay` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
 functions is stable across parent re-renders:
 
 ```tsx
-// Safe: composed from stable module-scope references — the sketch keeps
+// Safe: composed from stable top-level references — the sketch keeps
 // running across re-renders (no frame-0 reset, no reseed).
-<SketchFigure module={{ init, update, draw, params }} />;
+<DappleFigure module={{ init, update, draw, params }} />;
 ```
 
-Keep `params` a stable reference too (define it at module scope, or memoize it)
+Keep `params` a stable reference too (define it at the top level, or memoize it)
 — it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`params`
 reference restarts the sketch, as intended. If a frame (`update`/`draw`) throws,
 the loop stops and a small inline error box replaces the running readout rather
@@ -363,11 +362,11 @@ than throwing uncaught every animation frame.
   diffs the new `params` and dispatches the changes through the normal `param`
   message path (`runtime.setParam`) — never by poking model state. Host-injected
   changes (not just widget edits) flow the same way.
-- **Imperative** (`mountSketch`): the returned handle's `setParam`/`trigger`
+- **Imperative** (`mountFigure`): the returned handle's `setParam`/`press`
   push values in and `onParamsChange` reports them out ([docs/embed-html.md](./docs/embed-html.md#controls-from-the-page)).
 
 `onEvent` streams recorded inputs with extra fields. On a handled action
-or parameter change it includes the result of `activity(model)` when provided.
+or parameter change it includes the result of `summary(model)` when provided.
 The replay log omits this extra data. Saving a full replayable session is likewise a
 host-side choice.
 
@@ -390,7 +389,7 @@ function PersistedFigure() {
     setParams(values);
     localStorage.setItem(KEY, JSON.stringify(values)); // restore on reload
   }, []);
-  return <SketchFigure module={brushes} params={params} onParamsChange={onParamsChange} />;
+  return <DappleFigure module={brushes} params={params} onParamsChange={onParamsChange} />;
 }
 ```
 

@@ -12,14 +12,14 @@ test("an isolated mesh resolves like a transparent group, through the last parti
   if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
   const renderer = new GpuRenderer(gpu);
   const rec = new SceneRecorder({ width: 680, height: 690 });
-  const at = (side: number, group: boolean) => rec.record((v) => {
-    const art = v.picture({ key: "art", deps: [side] }, () => [
-      v.rect(1, 1, side, side, { fill: "#52a8" }),
-      v.clip([[0, 0], [side, 0], [side, side]], v.circle(side / 2, side / 2, side / 2, { fill: "#da58" })),
-      v.line(2, side - 1, side, side - 1, { stroke: "#0df", strokeWidth: 2 }),
+  const at = (side: number, group: boolean) => rec.record((d) => {
+    const art = d.picture({ key: "art", deps: [side] }, () => [
+      d.rect(1, 1, side, side, { fill: "#52a8" }),
+      d.clip([[0, 0], [side, 0], [side, side]], d.circle(side / 2, side / 2, side / 2, { fill: "#da58" })),
+      d.line(2, side - 1, side, side - 1, { stroke: "#0df", strokeWidth: 2 }),
     ]);
     const options = { opacity: 0.61 };
-    return [v.background("#fd9"), group ? v.group({ ...options, isolate: true }, v.place(art, 11, 17)) : v.place(art, 11, 17, options)];
+    return [d.background("#fd9"), group ? d.group({ ...options, isolate: true }, d.place(art, 11, 17)) : d.place(art, 11, 17, options)];
   }).scene;
   try {
     for (const side of [610, 43, 260, 610]) {
@@ -45,16 +45,16 @@ test("distant ink in a shared run leaves the visible clip, overlaps and text unc
   const rec = new SceneRecorder({ width: 250, height: 160 }, { text: await openTextMeasurer() });
   const warm = new GpuRenderer(gpu);
   const cold = new GpuRenderer(gpu, { caches: false });
-  const at = (...[scale, pan, full]: [number, number, boolean]) => rec.record((v) => {
-    const art = v.picture({ key: full ? "world" : "near" }, () => [
-      v.rect(0, 0, 9, 7, { fill: "#58d8" }),
-      full && v.circle(3000, 3, 3, { fill: "#f00" }),
-      v.clip([[1, 1], [9, 1], [7, 6], [5, 3], [1, 6]], v.circle(5, 4, 4, { fill: "#f538" })),
-      full && v.circle(-3000, 3, 3, { fill: "#0f0" }),
-      v.text("A", { x: 2, y: 5 }, { fontSize: 3, fill: "#fff" }),
+  const at = (...[scale, pan, full]: [number, number, boolean]) => rec.record((d) => {
+    const art = d.picture({ key: full ? "world" : "near" }, () => [
+      d.rect(0, 0, 9, 7, { fill: "#58d8" }),
+      full && d.circle(3000, 3, 3, { fill: "#f00" }),
+      d.clip([[1, 1], [9, 1], [7, 6], [5, 3], [1, 6]], d.circle(5, 4, 4, { fill: "#f538" })),
+      full && d.circle(-3000, 3, 3, { fill: "#0f0" }),
+      d.text("A", { x: 2, y: 5 }, { fontSize: 3, fill: "#fff" }),
     ]);
-    return v.clip([[2, 4], [222, 4], [240, 142], [2, 150]],
-      v.group({ scale, translate: [pan, 3.2] }, v.place(art, 0, 0, { opacity: 0.75 })));
+    return d.clip([[2, 4], [222, 4], [240, 142], [2, 150]],
+      d.group({ scale, translate: [pan, 3.2] }, d.place(art, 0, 0, { opacity: 0.75 })));
   }).scene;
   try {
     for (const scale of [7.99, 8.01, 16.01, 32.01, 8.01]) {
@@ -77,10 +77,10 @@ test("a still layer follows the visible clip when only the clip changes", async 
   if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
   const rec = new SceneRecorder({ width: 240, height: 120 });
   const renderer = new GpuRenderer(gpu);
-  const at = (x: number) => rec.record((v) => {
-    const art = v.picture({ key: "dots" }, () => Array.from({ length: 1024 }, (_, i) =>
-      v.rect((i % 64) * 4, Math.floor(i / 64) * 7, 3, 5, { fill: "#d62" })));
-    return v.clip([[x, 0], [x + 100, 0], [x + 100, 120], [x, 120]], v.place(art, 0, 0));
+  const at = (x: number) => rec.record((d) => {
+    const art = d.picture({ key: "dots" }, () => Array.from({ length: 1024 }, (_, i) =>
+      d.rect((i % 64) * 4, Math.floor(i / 64) * 7, 3, 5, { fill: "#d62" })));
+    return d.clip([[x, 0], [x + 100, 0], [x + 100, 120], [x, 120]], d.place(art, 0, 0));
   }).scene;
   try {
     const first = await renderer.render(at(0), 1);
@@ -103,11 +103,11 @@ test("a compact isolated mesh reuses only the inner layer, leaving plain placeme
   const rec = new SceneRecorder({ width: 240, height: 240 });
   const warm = new GpuRenderer(gpu);
   const cold = new GpuRenderer(gpu, { caches: false });
-  const scene = (...[scale, opacity, clipped]: [number, number, boolean]) => rec.record((v) => {
-    const art = v.picture({ key: "dots" }, () => Array.from({ length: 64 }, (_, i) =>
-      v.circle((i % 8) * 8 + 5, Math.floor(i / 8) * 8 + 5, 5, { fill: "#d62a" })));
-    const placed = v.group({ scale }, v.place(art, 0, 0, { opacity }));
-    return [v.background("#ace"), clipped ? v.clip([[0, 0], [210, 0], [210, 210], [0, 210]], placed) : placed];
+  const scene = (...[scale, opacity, clipped]: [number, number, boolean]) => rec.record((d) => {
+    const art = d.picture({ key: "dots" }, () => Array.from({ length: 64 }, (_, i) =>
+      d.circle((i % 8) * 8 + 5, Math.floor(i / 8) * 8 + 5, 5, { fill: "#d62a" })));
+    const placed = d.group({ scale }, d.place(art, 0, 0, { opacity }));
+    return [d.background("#ace"), clipped ? d.clip([[0, 0], [210, 0], [210, 210], [0, 210]], placed) : placed];
   }).scene;
   try {
     const check = async (...[scale, opacity, clipped, hits]: [number, number, boolean, number]): Promise<void> => {

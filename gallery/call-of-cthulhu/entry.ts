@@ -2,7 +2,7 @@
 // which drives the two dapple desks (behind the pages and, late, in front
 // of them), the clay tablet, the sound, and the page's own breakdown: words that
 // will not stay, notes that notice you, a voice that reads back what you read.
-import { attachSketch } from "../../src/browser/mount.js";
+import { attachFigure } from "../../src/browser/mount.js";
 import { coerceModule } from "../../src/browser/coerce-module.js";
 import * as backdrop from "./backdrop-tea.js";
 import * as relief from "./relief-tea.js";
@@ -16,10 +16,10 @@ const rand = Math.random;
 function mount(canvas: HTMLCanvasElement, fig: { mod: object; onReady: (set: Setter) => void }): void {
   const { mod, onReady } = fig;
   const module = coerceModule(mod);
-  const size = module.canvas ?? { width: 400, height: 300 };
+  const size = module.size ?? { width: 400, height: 300 };
   canvas.width = size.width;
   canvas.height = size.height;
-  const attached = attachSketch(canvas, {
+  const attached = attachFigure(canvas, {
     module,
     seed: 1,
     paused: false,

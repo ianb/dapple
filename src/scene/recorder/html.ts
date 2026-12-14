@@ -1,5 +1,5 @@
-// HTML nodes (plan:dapple-html-layer, track A): `v.popup` and
-// `v.buttons` return an empty `at` node whose spec sits in a side map, as a
+// HTML nodes (plan:dapple-html-layer, track A): `d.popup` and
+// `d.buttons` return an empty `at` node whose spec sits in a side map, as a
 // paper scope's does. The resolve walk meets the node where the sketch
 // returned it, maps its anchor through the `at` scopes around it into canvas
 // pixels, adds it to the frame's HTML list and leaves it out of the scene, so
@@ -45,7 +45,7 @@ function checkAnchor(call: string, anchor: unknown): Vec2 {
   return [x, y];
 }
 
-/** The spec and local anchor for `v.popup(key, anchor, markdown, options)`, checked at the call. */
+/** The spec and local anchor for `d.popup(key, anchor, markdown, options)`, checked at the call. */
 export function popupSpec(...[key, anchor, markdown, options]: [unknown, Vec2Like, unknown, PopupOptions | undefined]): { spec: PopupSpec; at: Vec2 } {
   const call = "popup";
   const k = checkKey(call, key);
@@ -61,7 +61,7 @@ export function popupSpec(...[key, anchor, markdown, options]: [unknown, Vec2Lik
   return { spec: { kind: "popup", key: k, markdown, side, maxWidth, close: o.close === true }, at };
 }
 
-/** The spec and local anchor for `v.buttons(key, anchor, items)`, checked at the call. */
+/** The spec and local anchor for `d.buttons(key, anchor, items)`, checked at the call. */
 export function buttonsSpec(...[key, anchor, items]: [unknown, ButtonsAnchor, unknown]): { spec: ButtonsSpec; at: Vec2 } {
   const call = "buttons";
   const k = checkKey(call, key);

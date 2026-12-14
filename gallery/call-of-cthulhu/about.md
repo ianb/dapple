@@ -13,10 +13,10 @@ The request was for a Cthulhu reading experience that feels like the material it
 
 ## What it uses
 The page is ordinary HTML with dapple canvases mounted in it.
-- `attachSketch` mounts three dapple sketches in canvases: the desk behind the pages, the same desk again in front of them late in the story, and a clay bas-relief tablet.
+- `attachFigure` mounts three dapple sketches in canvases: the desk behind the pages, the same desk again in front of them late in the story, and a clay bas-relief tablet.
 - `params` (`progress`, plus pointer position): the page sets a "dread" value from reading progress and passes it to the sketches each frame.
 - `wheel` and pointer messages: raking light on the tablet follows the pointer; the tentacles slow while you move and bend toward where you rest.
-- `effects: { wash }` and `v.ellipseGradient`: stains and damp patches look like soaked paper.
+- `effects: { wash }` and `d.radialGradient`: stains and damp patches look like soaked paper.
 - Stains are rendered once by `stains-tea.ts` to six transparent PNGs (one per frame); the page prints them over the text with CSS `mix-blend-mode`, more the further in you are.
 - Seeded `hash` and `noise1` give motion that is repeatable.
 - Sound (`sound.ts`, Web Audio): oscillators, filtered noise and a convolver (a room reverb) make a drone, sea, heartbeat and chant. One-shot sounds (scuttling, knocks, drips, breathing) are placed with a `PannerNode` using `panningModel = "HRTF"` so they seem to come from a point around the listener's head.

@@ -6,21 +6,21 @@
 //     Each is drawn at a world point inside the camera and scaled by
 //     `1 / zoom`, so it keeps its size on screen while the map zooms.
 //   - a click on a landmark (named by its id; a press that did not move)
-//     opens its card: `v.popup` inside the camera's `v.group`, so the card
+//     opens its card: `d.popup` inside the camera's `d.group`, so the card
 //     follows a pan and hides when its landmark leaves the view. Its Markdown
 //     holds an https link and a `#msg:` link to the next landmark;
 //     `{ type: "html", event: "link", msg }` moves the camera there and opens
 //     that card, and `event: "close"` closes it.
-//   - `v.buttons` puts "+", "−", "Reset" and a "Labels" toggle in the top
+//   - `d.buttons` puts "+", "−", "Reset" and a "Labels" toggle in the top
 //     right corner; each press is `{ type: "html", event: "press", key }`.
 //
 // The events file drags and scrolls the map, pinches in on the market, opens
 // its card, follows its links to the boathouse and the mill, closes the card,
 // and zooms out two steps.
-import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { rng } from "@ianb/dapple/random";
 
-export const canvas = { width: 480, height: 320 };
+export const size = { width: 480, height: 320 };
 
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Drag or scroll to move, pinch to zoom" };
 
@@ -121,34 +121,34 @@ const TREES: readonly (readonly [number, number, number])[] = (() => {
 
 const INK = { brush: "ink", gesture: { pressure: "even", wobble: 0.6 } } as const;
 
-function town(v: View): RootDrawing {
+function town(d: DrawTools): RootDrawing {
   const h = STREETS.filter((s) => s.axis === "h");
   const vert = STREETS.filter((s) => s.axis === "v");
   const streetLine = (s: Street, style: { stroke: string; strokeWidth: number }): RootDrawing =>
-    s.axis === "h" ? v.line(-10, s.at, WORLD.w + 10, s.at, style) : v.line(s.at, -10, s.at, WORLD.h + 10, style);
+    s.axis === "h" ? d.line(-10, s.at, WORLD.w + 10, s.at, style) : d.line(s.at, -10, s.at, WORLD.h + 10, style);
   return [
-    v.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f4efe3" }),
-    v.curve(RIVER_LINE, false, { stroke: "#d5e6bf", strokeWidth: RIVER_HALF * 2 + 70 }),
-    v.rect(PARK.x, PARK.y, PARK.w, PARK.h, { fill: "#cfe4b1" }),
-    v.rect(PARK.x, PARK.y, PARK.w, PARK.h, { stroke: "#7fa35f", strokeWidth: 2, brush: "pencil" }),
-    v.curve([[PARK.x, PARK.y + 60], [PARK.x + 120, PARK.y + 110], [PARK.x + 240, PARK.y + 90], [PARK.x + PARK.w, PARK.y + 170]], false, { stroke: "#f3ead2", strokeWidth: 5 }),
-    v.curve([[PARK.x + 170, PARK.y], [PARK.x + 150, PARK.y + 120], [PARK.x + 200, PARK.y + PARK.h]], false, { stroke: "#f3ead2", strokeWidth: 5 }),
-    v.curve(RIVER_LINE, false, { stroke: "#a3cde4", strokeWidth: RIVER_HALF * 2 }),
-    v.curve(bank(-RIVER_HALF), false, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
-    v.curve(bank(RIVER_HALF), false, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
-    v.ellipse(POND.x, POND.y, POND.rx, POND.ry, { fill: "#a3cde4" }),
-    v.ellipse(POND.x, POND.y, POND.rx, POND.ry, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
-    TREES.map(([x, y, r]) => v.circle(x, y, r, { fill: "#9fc584", stroke: "#6f9a55", strokeWidth: 1.2 })),
-    v.rect(PLAZA.x, PLAZA.y, PLAZA.w, PLAZA.h, { fill: "#eadfca", stroke: "#c9b89a", strokeWidth: 1.5 }),
-    HOUSES.map((l) => v.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#bca98c", strokeWidth: 1 })),
-    Object.values(SPECIAL).map((l) => v.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#7d6446", strokeWidth: 1.6 })),
-    v.line(SPECIAL.boathouse.x + 20, SPECIAL.boathouse.y + 30, SPECIAL.boathouse.x + 20, riverY(830) - 10, { stroke: "#8a6a44", strokeWidth: 6 }),
+    d.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f4efe3" }),
+    d.curve(RIVER_LINE, false, { stroke: "#d5e6bf", strokeWidth: RIVER_HALF * 2 + 70 }),
+    d.rect(PARK.x, PARK.y, PARK.w, PARK.h, { fill: "#cfe4b1" }),
+    d.rect(PARK.x, PARK.y, PARK.w, PARK.h, { stroke: "#7fa35f", strokeWidth: 2, brush: "pencil" }),
+    d.curve([[PARK.x, PARK.y + 60], [PARK.x + 120, PARK.y + 110], [PARK.x + 240, PARK.y + 90], [PARK.x + PARK.w, PARK.y + 170]], false, { stroke: "#f3ead2", strokeWidth: 5 }),
+    d.curve([[PARK.x + 170, PARK.y], [PARK.x + 150, PARK.y + 120], [PARK.x + 200, PARK.y + PARK.h]], false, { stroke: "#f3ead2", strokeWidth: 5 }),
+    d.curve(RIVER_LINE, false, { stroke: "#a3cde4", strokeWidth: RIVER_HALF * 2 }),
+    d.curve(bank(-RIVER_HALF), false, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
+    d.curve(bank(RIVER_HALF), false, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
+    d.ellipse(POND.x, POND.y, POND.rx, POND.ry, { fill: "#a3cde4" }),
+    d.ellipse(POND.x, POND.y, POND.rx, POND.ry, { stroke: "#4f86ad", strokeWidth: 2.2, ...INK }),
+    TREES.map(([x, y, r]) => d.circle(x, y, r, { fill: "#9fc584", stroke: "#6f9a55", strokeWidth: 1.2 })),
+    d.rect(PLAZA.x, PLAZA.y, PLAZA.w, PLAZA.h, { fill: "#eadfca", stroke: "#c9b89a", strokeWidth: 1.5 }),
+    HOUSES.map((l) => d.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#bca98c", strokeWidth: 1 })),
+    Object.values(SPECIAL).map((l) => d.rect(l.x, l.y, l.w, l.h, { fill: l.fill, stroke: "#7d6446", strokeWidth: 1.6 })),
+    d.line(SPECIAL.boathouse.x + 20, SPECIAL.boathouse.y + 30, SPECIAL.boathouse.x + 20, riverY(830) - 10, { stroke: "#8a6a44", strokeWidth: 6 }),
     [...h, ...vert].map((s) => streetLine(s, { stroke: "#d6c9b1", strokeWidth: s.w + 5 })),
     [...h, ...vert].map((s) => streetLine(s, { stroke: "#fffaf0", strokeWidth: s.w })),
     // Bridges: parapets where each north–south street crosses the river.
     vert.flatMap((s) => {
       const y = riverY(s.at);
-      return [-1, 1].map((side) => v.line(s.at + side * (s.w / 2 + 3), y - RIVER_HALF - 10, s.at + side * (s.w / 2 + 3), y + RIVER_HALF + 10, { stroke: "#7d6e58", strokeWidth: 3 }));
+      return [-1, 1].map((side) => d.line(s.at + side * (s.w / 2 + 3), y - RIVER_HALF - 10, s.at + side * (s.w / 2 + 3), y + RIVER_HALF + 10, { stroke: "#7d6e58", strokeWidth: 3 }));
     }),
   ];
 }
@@ -212,8 +212,8 @@ export interface Model {
 /** The camera kept so the canvas never shows past the map's edges (centered when the map is smaller than the view). */
 function clamp(m: Model): Model {
   const zoom = zoomOf(m);
-  const fit = (at: number, view: number, size: number): number => (view >= size ? (size - view) / 2 : Math.min(Math.max(at, 0), size - view));
-  return { ...m, x: fit(m.x, canvas.width / zoom, WORLD.w), y: fit(m.y, canvas.height / zoom, WORLD.h) };
+  const fit = (at: number, view: number, extent: number): number => (view >= extent ? (extent - view) / 2 : Math.min(Math.max(at, 0), extent - view));
+  return { ...m, x: fit(m.x, size.width / zoom, WORLD.w), y: fit(m.y, size.height / zoom, WORLD.h) };
 }
 
 /** The camera at `steps` with world point (`wx`, `wy`) under canvas point (`cx`, `cy`). */
@@ -229,16 +229,16 @@ function zoomBy(m: Model, a: { k: number; cx: number; cy: number }): Model {
   return zoomAbout(m, { steps: m.steps + a.k, wx: m.x + a.cx / zoom, wy: m.y + a.cy / zoom, cx: a.cx, cy: a.cy });
 }
 
-const CENTER = { cx: canvas.width / 2, cy: canvas.height / 2 } as const;
+const CENTER = { cx: size.width / 2, cy: size.height / 2 } as const;
 
 /** The camera with `id` a little below the canvas's center, leaving room for its card above. */
-const lookAt = (m: Model, id: PlaceId): Model => zoomAbout(m, { steps: m.steps, wx: PLACES[id].x, wy: PLACES[id].y, cx: canvas.width / 2, cy: canvas.height * 0.7 });
+const lookAt = (m: Model, id: PlaceId): Model => zoomAbout(m, { steps: m.steps, wx: PLACES[id].x, wy: PLACES[id].y, cx: size.width / 2, cy: size.height * 0.7 });
 
 export function init(): Model {
   return clamp({ x: 290, y: 235, steps: -3, open: undefined, labels: true, drag: undefined });
 }
 
-function onHtml(model: Model, msg: HtmlMsg, u: Util): Model {
+function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools): Model {
   switch (msg.event) {
     case "link":
       if (!isPlace(msg.msg)) return model;
@@ -261,7 +261,7 @@ function onHtml(model: Model, msg: HtmlMsg, u: Util): Model {
  * released without moving is a click: on a landmark it opens the card, on
  * the map it closes an open one. A release the browser took is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
   switch (msg.phase) {
     case "down": {
       const on = msg.targets.find(isPlace);
@@ -297,7 +297,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model 
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "html":
       return onHtml(model, msg, u);
@@ -312,7 +312,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "tick":
     case "key":
     case "param":
-    case "trigger":
+    case "button":
       return model;
   }
 }
@@ -320,73 +320,73 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 // ── Drawing ──────────────────────────────────────────────────────────
 
 /** `drawing` at world point (`x`, `y`), kept at its canvas size while the map zooms. */
-const pin = (v: View, model: DeepReadonly<Model>, at: { x: number; y: number }, drawing: RootDrawing): RootDrawing => v.group({ translate: [at.x, at.y], scale: 1 / zoomOf(model) }, drawing);
+const pin = (d: DrawTools, model: DeepReadonly<Model>, at: { x: number; y: number }, drawing: RootDrawing): RootDrawing => d.group({ translate: [at.x, at.y], scale: 1 / zoomOf(model) }, drawing);
 
 const NAME = { fontSize: 11, fill: "#5b5246", halo: "#fffaf0", fontFamily: "Georgia, serif", fontStyle: "italic" } as const;
 
-function streetNames(v: View, model: DeepReadonly<Model>): RootDrawing {
+function streetNames(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   return STREETS.flatMap((s) =>
     s.labels.map((along) => {
       const at = s.axis === "h" ? { x: along, y: s.at } : { x: s.at, y: along };
-      return pin(v, model, at, v.group({ rotate: s.axis === "h" ? 0 : -90 }, v.text(s.name, { x: 0, y: 0 }, { ...NAME, align: "center", valign: "middle" })));
+      return pin(d, model, at, d.group({ rotate: s.axis === "h" ? 0 : -90 }, d.text(s.name, { x: 0, y: 0 }, { ...NAME, align: "center", valign: "middle" })));
     }),
   );
 }
 
-function areaNames(v: View, model: DeepReadonly<Model>): RootDrawing {
+function areaNames(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const area = { fontSize: 14, fontFamily: "Georgia, serif", fontStyle: "italic", align: "center", valign: "middle" } as const;
   const rx = 450;
   const slope = Math.atan((riverY(rx + 1) - riverY(rx - 1)) / 2);
   return [
-    pin(v, model, { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 + 20 }, v.text("The Commons", { x: 0, y: 0 }, { ...area, fill: "#3f6b2a", halo: "#cfe4b1" })),
-    pin(v, model, { x: POND.x + 20, y: POND.y + 10 }, v.text("Mill Pond", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" })),
-    pin(v, model, { x: rx, y: riverY(rx) }, v.group({ rotate: slope * (180 / Math.PI) }, v.text("River Alder", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" }))),
+    pin(d, model, { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 + 20 }, d.text("The Commons", { x: 0, y: 0 }, { ...area, fill: "#3f6b2a", halo: "#cfe4b1" })),
+    pin(d, model, { x: POND.x + 20, y: POND.y + 10 }, d.text("Mill Pond", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" })),
+    pin(d, model, { x: rx, y: riverY(rx) }, d.group({ rotate: slope * (180 / Math.PI) }, d.text("River Alder", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" }))),
   ];
 }
 
-function landmark(v: View, model: DeepReadonly<Model>, id: PlaceId): RootDrawing {
+function landmark(d: DrawTools, model: DeepReadonly<Model>, id: PlaceId): RootDrawing {
   const p = PLACES[id];
   const open = model.open === id;
-  return pin(v, model, p, [
-    v.circle(0, 0, open ? 10 : 8, { fill: p.color, stroke: "#ffffff", strokeWidth: 2.5, name: id, hitPad: 8 }),
-    model.labels && v.text(p.label, { x: 0, y: 12 }, { fontSize: 12, fontWeight: "bold", fill: "#2b2620", halo: "#fffaf0", align: "center", name: id }),
+  return pin(d, model, p, [
+    d.circle(0, 0, open ? 10 : 8, { fill: p.color, stroke: "#ffffff", strokeWidth: 2.5, name: id, hitPad: 8 }),
+    model.labels && d.text(p.label, { x: 0, y: 12 }, { fontSize: 12, fontWeight: "bold", fill: "#2b2620", halo: "#fffaf0", align: "center", name: id }),
   ]);
 }
 
 /** A bar of a round length up to 120 canvas pixels long, bottom right; it floats over the map, so its text skips the overlap check. */
-function scaleBar(v: View, zoom: number): RootDrawing {
+function scaleBar(d: DrawTools, zoom: number): RootDrawing {
   const meters = [20, 50, 100, 200, 500].findLast((m) => m * zoom <= 120) ?? 20;
   const w = meters * zoom;
-  const [x1, y] = [canvas.width - 12, canvas.height - 14];
+  const [x1, y] = [size.width - 12, size.height - 14];
   const ink = { stroke: "#4b4236", strokeWidth: 1.5 } as const;
   return [
-    v.roundRect(x1 - w - 8, y - 20, w + 16, 26, 4, { fill: "#fffaf0d9" }),
-    v.line(x1 - w, y, x1, y, ink),
-    v.line(x1 - w, y - 4, x1 - w, y, ink),
-    v.line(x1, y - 4, x1, y, ink),
-    v.text(`${meters} m`, { x: x1 - w / 2, y: y - 4 }, { fontSize: 11, fill: "#4b4236", align: "center", valign: "bottom", overlay: true }),
+    d.roundRect(x1 - w - 8, y - 20, w + 16, 26, 4, { fill: "#fffaf0d9" }),
+    d.line(x1 - w, y, x1, y, ink),
+    d.line(x1 - w, y - 4, x1 - w, y, ink),
+    d.line(x1, y - 4, x1, y, ink),
+    d.text(`${meters} m`, { x: x1 - w / 2, y: y - 4 }, { fontSize: 11, fill: "#4b4236", align: "center", valign: "bottom", overlay: true }),
   ];
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
-  v.cursor(model.drag === undefined ? "grab" : "grabbing");
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
+  d.cursor(model.drag === undefined ? "grab" : "grabbing");
   const z = zoomOf(model);
   const camera = { translate: [-model.x * z, -model.y * z], scale: z } as const;
   const open = model.open === undefined ? undefined : PLACES[model.open];
-  const map = v.picture({ key: "town", width: WORLD.w, height: WORLD.h }, () =>
-    v.clip([[0, 0], [WORLD.w, 0], [WORLD.w, WORLD.h], [0, WORLD.h]], town(v)),
+  const map = d.picture({ key: "town", width: WORLD.w, height: WORLD.h }, () =>
+    d.clip([[0, 0], [WORLD.w, 0], [WORLD.w, WORLD.h], [0, WORLD.h]], town(d)),
   );
   return [
-    v.background("#f4efe3"),
-    v.group(camera, [
-      v.place(map, 0, 0),
-      model.labels && z >= 0.4 && areaNames(v, model),
-      model.labels && z >= 0.5 && streetNames(v, model),
-      IDS.map((id) => landmark(v, model, id)),
-      model.open !== undefined && open !== undefined && v.popup(`card-${model.open}`, { x: open.x, y: open.y - 10 / z }, open.card, { side: "top", maxWidth: 240, close: true }),
+    d.background("#f4efe3"),
+    d.group(camera, [
+      d.place(map, 0, 0),
+      model.labels && z >= 0.4 && areaNames(d, model),
+      model.labels && z >= 0.5 && streetNames(d, model),
+      IDS.map((id) => landmark(d, model, id)),
+      model.open !== undefined && open !== undefined && d.popup(`card-${model.open}`, { x: open.x, y: open.y - 10 / z }, open.card, { side: "top", maxWidth: 240, close: true }),
     ]),
-    scaleBar(v, z),
-    v.buttons("zoom", { x: canvas.width - 8, y: 8, corner: "top-right" }, [
+    scaleBar(d, z),
+    d.buttons("zoom", { x: size.width - 8, y: 8, corner: "top-right" }, [
       { key: "zoom-in", label: "+", disabled: Math.round(model.steps) >= STEPS.max },
       { key: "zoom-out", label: "−", disabled: Math.round(model.steps) <= STEPS.min },
       { key: "reset", label: "Reset" },

@@ -22,7 +22,7 @@ function asModel(model: unknown): Model {
 // Plucks a string on frames 10 and 40; each pluck is its own voice.
 const module: LoadedTeaModule = {
   params: {},
-  canvas: { width: 20, height: 20 },
+  size: { width: 20, height: 20 },
   init: (): Model => ({ plucks: [] }),
   update: (model, msg: Msg) => {
     const m = asModel(model);

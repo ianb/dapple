@@ -1,6 +1,6 @@
 // A balance with two pans, hit by name (docs/input-hits.md):
 //
-//   - each pan is a `v.group` named `pan-left` or `pan-right`; click a pan to add
+//   - each pan is a `d.group` named `pan-left` or `pan-right`; click a pan to add
 //     a weight. The bowl has `fill: "transparent"`, so its inside takes the hit.
 //   - each weight is named from its model id (`weight-3`), inside its pan, so
 //     a click on it has `targets` `["weight-3", "pan-left"]`: it removes the
@@ -9,9 +9,9 @@
 //
 // `update` never repeats `draw`'s position math, and the events file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.
-import type { DeepReadonly, Drawing, Msg, Picture, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, Picture, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 480, height: 340 };
+export const size = { width: 480, height: 340 };
 
 type Side = "left" | "right";
 
@@ -45,7 +45,7 @@ export function init(): Model {
   return { left: [], right: [], nextId: 1, tilt: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "tick": {
       const to = targetTilt(model);
@@ -73,53 +73,53 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "wheel":
     case "pinch":
     case "html":
-    case "trigger":
+    case "button":
       return model;
   }
 }
 
 /** One pan hanging from a beam end, its weights inside, all under the pan's name. */
-function pan(v: View, opts: { side: Side; end: { x: number; y: number }; weights: readonly number[] }): Drawing {
+function pan(d: DrawTools, opts: { side: Side; end: { x: number; y: number }; weights: readonly number[] }): Drawing {
   const { side, end, weights } = opts;
   const top = end.y + DROP;
   return [
-    v.line(end.x, end.y, end.x - BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
-    v.line(end.x, end.y, end.x + BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
-    v.group({ translate: [end.x, top], name: `pan-${side}` }, [
-      v.arc(0, 0, BOWL, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
+    d.line(end.x, end.y, end.x - BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
+    d.line(end.x, end.y, end.x + BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
+    d.group({ translate: [end.x, top], name: `pan-${side}` }, [
+      d.arc(0, 0, BOWL, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
       weights.map((id, i) => {
         const x = -28 + 14 * i;
-        return v.circle(x, Math.sqrt(BOWL * BOWL - x * x) - 11, 7, { fill: "#d4a017", stroke: "#8a6a0c", strokeWidth: 1.5, name: `weight-${id}` });
+        return d.circle(x, Math.sqrt(BOWL * BOWL - x * x) - 11, 7, { fill: "#d4a017", stroke: "#8a6a0c", strokeWidth: 1.5, name: `weight-${id}` });
       }),
     ]),
   ];
 }
 
-function caption(v: View, model: DeepReadonly<Model>): Picture {
+function caption(d: DrawTools, model: DeepReadonly<Model>): Picture {
   const [left, right] = [model.left.length, model.right.length];
   const verdict = left === right ? "balanced" : left > right ? "left is heavier" : "right is heavier";
-  return v.picture({ key: "caption", deps: [left, right] }, () =>
-    v.column({ x: PIVOT.x, y: 302, gap: 4, align: "center" }, [
-      v.row({ gap: 10, valign: "baseline" }, [
-        v.text(`Left ${left} g`, { x: 0, y: 0 }, LABEL),
-        v.text("·", { x: 0, y: 0 }, SMALL),
-        v.text(`Right ${right} g`, { x: 0, y: 0 }, LABEL),
+  return d.picture({ key: "caption", deps: [left, right] }, () =>
+    d.column({ x: PIVOT.x, y: 302, gap: 4, align: "center" }, [
+      d.row({ gap: 10, valign: "baseline" }, [
+        d.text(`Left ${left} g`, { x: 0, y: 0 }, LABEL),
+        d.text("·", { x: 0, y: 0 }, SMALL),
+        d.text(`Right ${right} g`, { x: 0, y: 0 }, LABEL),
       ]),
-      v.text(`${verdict}: click a pan to add a weight, a weight to take it off`, { x: 0, y: 0 }, SMALL),
+      d.text(`${verdict}: click a pan to add a weight, a weight to take it off`, { x: 0, y: 0 }, SMALL),
     ]),
   );
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const dx = ARM * Math.cos(model.tilt);
   const dy = ARM * Math.sin(model.tilt);
   return [
-    v.background("#f8fafc"),
-    v.polygon([[PIVOT.x, PIVOT.y], [PIVOT.x - 30, 300], [PIVOT.x + 30, 300]], { fill: "#cbd5e1" }),
-    v.line(PIVOT.x - dx, PIVOT.y + dy, PIVOT.x + dx, PIVOT.y - dy, { stroke: INK, strokeWidth: 5 }),
-    pan(v, { side: "left", end: { x: PIVOT.x - dx, y: PIVOT.y + dy }, weights: model.left }),
-    pan(v, { side: "right", end: { x: PIVOT.x + dx, y: PIVOT.y - dy }, weights: model.right }),
+    d.background("#f8fafc"),
+    d.polygon([[PIVOT.x, PIVOT.y], [PIVOT.x - 30, 300], [PIVOT.x + 30, 300]], { fill: "#cbd5e1" }),
+    d.line(PIVOT.x - dx, PIVOT.y + dy, PIVOT.x + dx, PIVOT.y - dy, { stroke: INK, strokeWidth: 5 }),
+    pan(d, { side: "left", end: { x: PIVOT.x - dx, y: PIVOT.y + dy }, weights: model.left }),
+    pan(d, { side: "right", end: { x: PIVOT.x + dx, y: PIVOT.y - dy }, weights: model.right }),
     // The caption changes only with the weights; a picture keeps it while the beam swings.
-    v.place(caption(v, model), 0, 0),
+    d.place(caption(d, model), 0, 0),
   ];
 }

@@ -1,9 +1,9 @@
 // The site's favicon: a lowercase d in two gouache strokes, a bowl and a stem,
 // in the site's accent color on its paper. The site build renders it once at
 // 512 px; browsers scale it down for the tab.
-import type { Msg, RootDrawing, View } from "@ianb/dapple";
+import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 512, height: 512 };
+export const size = { width: 512, height: 512 };
 
 export function init(): Record<string, never> {
   return {};
@@ -16,7 +16,7 @@ export function update(model: Record<string, never>, _msg: Msg): Record<string, 
 const PAPER = "#f4efe2";
 const INK = "#b0563a";
 
-export function draw(v: View): RootDrawing {
+export function draw(d: DrawTools): RootDrawing {
   const [cx, cy, r] = [208, 316, 128];
   // The bowl runs counterclockwise from just above the join with the stem, nearly all the way round.
   const bowl = [0, 1, 2, 3, 4, 5, 6, 7].map((k): [number, number] => {
@@ -26,6 +26,6 @@ export function draw(v: View): RootDrawing {
   const stem: [number, number][] = [[350, 40], [350, 250], [350, 420], [362, 456], [414, 462]];
   const gouache = (seed: number, strokeWidth: number) => ({ brush: "gouache", gesture: { seed }, strokeWidth, stroke: INK }) as const;
   // Kept as a picture: the strokes are laid once, not every frame.
-  const letter = v.picture({ key: "d", width: v.width, height: v.height }, () => [v.curve(bowl, false, gouache(3, 84)), v.curve(stem, false, gouache(7, 88))]);
-  return v.group({ effects: { paper: 0.25 } }, [v.background(PAPER), v.place(letter, 0, 0)]);
+  const letter = d.picture({ key: "d", width: d.width, height: d.height }, () => [d.curve(bowl, false, gouache(3, 84)), d.curve(stem, false, gouache(7, 88))]);
+  return d.group({ effects: { paper: 0.25 } }, [d.background(PAPER), d.place(letter, 0, 0)]);
 }

@@ -53,7 +53,7 @@ import { series, progress, walk, walkAt, wave, spring } from "@ianb/dapple/motio
 - **Numbers.** `clamp`, `lerp`, `remap(x, from, to, ease?)`, `smoothstep`,
   `mod` (never negative) and `hump(u)` (0 → 1 → 0: the lift of a throw).
 - **Easing.** `ease`, `tween` and `tweenPoint` are here too, so helper files
-  without a `View` can use them. Ease names: `linear`, `in`/`out`/`in-out`
+  without `DrawTools` can use them. Ease names: `linear`, `in`/`out`/`in-out`
   (cubic), `step`, `smooth` (smoothstep), and `in-`, `out-` and `in-out-` of
   `sine`, `quad`, `cubic`, `quart`, `quint`, `expo`, `circ`, `back`,
   `elastic` and `bounce`.
@@ -100,10 +100,10 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
 
   ```ts
   // update stamps the click's t and point on the tick, as above: burstAt, at.
-  const spark = v.picture({ key: "spark" }, () => v.circle(0, 0, 3, { fill: "#ffb703" }));
+  const spark = d.picture({ key: "spark" }, () => d.circle(0, 0, 3, { fill: "#ffb703" }));
   const sparks = emit({ seed: 1, from: model.at, burst: 40, start: model.burstAt,
     life: [0.4, 0.8], speed: [80, 200], gravity: [0, 300] }, model.t);
-  return sparks.map((p) => v.place(spark, p.x, p.y, { opacity: 1 - p.u }));
+  return sparks.map((p) => d.place(spark, p.x, p.y, { opacity: 1 - p.u }));
   ```
 
   After `burstAt` plus the longest life, `emit` returns `[]`: clear `burstAt`
@@ -117,7 +117,7 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
   `over` (default 0, a cut), eased by `ease` (an ease name; default
   `smooth`). Keep the `PoseState` it returns in the model, which stays
   plain data; `draw` reads `poseAt(state, t)`. A move starts from wherever
-  the figure is, so one that cuts into another does not jump, and a move
+  the character is, so one that cuts into another does not jump, and a move
   that ends where the current one is heading changes nothing: call it on
   every tick with the pose the state calls for. Every value a target
   names needs a start value. Start a model with

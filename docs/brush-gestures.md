@@ -3,7 +3,7 @@
 # Gestures, paper and determinism
 <!-- Produced from dapple/facts/brush-gestures.yaml at threshold topic; edit the base, not this file. -->
 
-`gesture: { pressure, wobble, seed }`, `v.paper`.
+`gesture: { pressure, wobble, seed }`, `d.paper`.
 
 ## Gestures
 
@@ -36,20 +36,20 @@ Example: [`paint`](../src/examples/paint-tea.ts) — pointer strokes on the defa
 ## Paper
 
 Grainy brushes (pencil most of all) show the paper's tooth. The grain is fixed
-to the coordinates where a mark is drawn, so a shape moved with `v.group` keeps its
-texture. `v.paper({ scale, contrast, seed }, children)` sets the paper for
+to the coordinates where a mark is drawn, so a shape moved with `d.group` keeps its
+texture. `d.paper({ scale, contrast, seed }, children)` sets the paper for
 every brushed mark and paper effect in its children: `scale` is the size of
 the tooth in pixels (default 3), `contrast` is 0..1 (default 0.7). Wrap the
-whole drawing to change the paper everywhere; an inner `v.paper` wins inside
+whole drawing to change the paper everywhere; an inner `d.paper` wins inside
 it. A picture uses its own `paper` option (default the default paper), not
-the scope it is placed in; headless runs give a hint when the two differ for a brush or paper effect in
+the container it is placed in; headless runs give a hint when the two differ for a brush or paper effect in
 the picture.
 
 `effects: { paper: amount }` on a group shows the paper's tooth in what the
 group drew, only where it drew, so flat fills and gradients look printed on
 paper. 0.3–0.6 is a typical range.
 
-Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — one `v.paper` around the whole drawing.
+Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — one `d.paper` around the whole drawing.
 
 ## Determinism
 

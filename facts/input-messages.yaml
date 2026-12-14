@@ -20,7 +20,7 @@
       | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
       | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
       | { type: "param"; name: string; value: number | boolean | string }
-      | { type: "trigger"; name: string }
+      | { type: "button"; name: string }
       | { type: "html"; event: "press" | "close"; key: string }
       | { type: "html"; event: "link"; key: string; msg: string };
     ```
@@ -207,17 +207,17 @@
 - id: activity-index
   kind: feature
   tier: index
-  why: "inventory unknown unknowns: activity and u.handled (diagnostics-inventory.md:122)."
+  why: "inventory unknown unknowns: summary and u.handled (diagnostics-inventory.md:122)."
   source: TEA.md#activity
   text: |
-    `u.handled(name)`, `activity(model)`
+    `u.handled(name)`, `summary(model)`
 
 - id: activity-optional-activity-model
   kind: feature
   tier: topic
   source: TEA.md#activity
   text: |
-    An optional `activity(model)` export turns the state into a small data
+    An optional `summary(model)` export turns the state into a small data
     object, the way `draw` turns it into pixels:
 
 - id: activity-activity-example
@@ -226,7 +226,7 @@
   source: TEA.md#activity
   text: |
     ```ts
-    export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+    export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
       return { molecules: model.molecules.map(formula), openBonds: openBonds(model) };
     }
     ```
@@ -237,27 +237,27 @@
   source: TEA.md#activity
   text: |
     After an input `update` handled (it called `u.handled`) or a param change,
-    the runtime calls it on the new model and adds the result as `activity` to
+    the runtime calls it on the new model and adds the result as `summary` to
     the event it streams to the host (`onEvent`). Headless transcripts show it as
-    an `activity {…}` line. Keep it pure and small: what the state means, not
+    a `summary {…}` line. Keep it pure and small: what the state means, not
     the whole model. If it throws or returns a non-object, the event goes without
     it and the console warns once; the sketch keeps running. What the host does
     with it is the host's business: a beebox figure logs it as the person's
-    activity for the chat agent.
+    actions for the chat agent.
 
 - id: activity-answer
   kind: feature
   tier: topic
   source: TEA.md#activity
   text: |
-    Example: [`answer-box`](./src/examples/answer-box-tea.ts) — `activity` after each handled input.
+    Example: [`answer-box`](./src/examples/answer-box-tea.ts) — `summary` after each handled input.
 
 - id: engagement-verdicts-tick
   kind: feature
   tier: topic
   source: TEA.md#engagement-verdicts
   text: |
-    Scripted pointer, key, wheel, pinch, trigger and HTML interactions get
+    Scripted pointer, key, wheel, pinch, button and HTML interactions get
     engagement verdicts. Repeated unhandled inputs of the same kind and target
     path fold into a summary. Check the counts when testing a sequence.
 

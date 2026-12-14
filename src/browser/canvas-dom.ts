@@ -1,6 +1,6 @@
 // The figure canvas in the DOM: its device-pixel sizing, pointer and key
-// input wired into a runtime (shared by `attachSketch` and the playground), and
-// what `mountSketch` builds around the canvas: the stage, the lost-device
+// input wired into a runtime (shared by `attachFigure` and the playground), and
+// what `mountFigure` builds around the canvas: the stage, the lost-device
 // notice and the transport toolbar.
 import type { MouseButton, PointerType } from "../core/tea.js";
 import type { Runtime } from "./runtime/engine.js";
@@ -110,7 +110,7 @@ export interface Shell {
 export function buildShell(size: { width: number; height: number }): Shell {
   const container = document.createElement("div");
   container.className = "dapple-figure";
-  // The stage is exactly as wide as the canvas, so over-canvas inputs (`v.control`) position against it.
+  // The stage is exactly as wide as the canvas, so over-canvas inputs (`d.control`) position against it.
   // It fills the host's width, but no wider than keeps the canvas within 90% of the viewport's height.
   const stage = document.createElement("div");
   stage.className = "dapple-stage";

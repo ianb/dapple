@@ -5,7 +5,7 @@
 // lets go of her red balloon. Pip buys flowers for Granny Rose. A boy takes
 // an apple from the fruit stall and runs. Someone drops their ice cream.
 // Mr Quill hunts for his golden key, which is lying among the pigeons.
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { type Lch, ok, rng } from "./color-tea.js";
 import { BUTCHER, PENROSE, PIP, QUILL, TILLY, TILLY_DAD, WAITER, ZAZA, catFig, crowd, crowdFigs, dogFig, personFig, randomLook } from "./cast-tea.js";
 import { type Look, ORANGE, cascade, goldenKey, person, pigeon } from "./folk-tea.js";
@@ -91,21 +91,21 @@ export const RELEASE = 1500;
 const CHILD_AT: Vec2 = [505, 642];
 const RED: Lch = [0.6, 0.21, 25];
 
-export function balloonAt(v: View, x: number, y: number, s: number): Drawing {
+export function balloonAt(d: DrawTools, x: number, y: number, s: number): Drawing {
   return [
-    v.ellipse(x, y, 8 * s, 9.5 * s, { fill: v.radialGradient(x - 3 * s, y - 4 * s, 11 * s, [[0, ok([0.78, 0.15, 25])], [1, ok(RED)]]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
-    v.polygon([[x - 1.5 * s, y + 10.5 * s], [x + 1.5 * s, y + 10.5 * s], [x, y + 8.5 * s]], { fill: ok(RED) }),
+    d.ellipse(x, y, 8 * s, 9.5 * s, { fill: d.radialGradient(x - 3 * s, y - 4 * s, 11 * s, [[0, ok([0.78, 0.15, 25])], [1, ok(RED)]]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+    d.polygon([[x - 1.5 * s, y + 10.5 * s], [x + 1.5 * s, y + 10.5 * s], [x, y + 8.5 * s]], { fill: ok(RED) }),
   ];
 }
 
-function balloon(v: View, frame: number): Drawing {
+function balloon(d: DrawTools, frame: number): Drawing {
   const f = frame % PERIOD;
   const s = depth(CHILD_AT[1]);
   const hand: Vec2 = [CHILD_AT[0] + 7, CHILD_AT[1] - 22 * s];
   if (f < RELEASE) {
     const bx = hand[0] + 4 + Math.sin(f / 40) * 2;
     const by = hand[1] - 36;
-    return [v.line(hand[0], hand[1], bx, by + 10, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }), balloonAt(v, bx, by, s)];
+    return [d.line(hand[0], hand[1], bx, by + 10, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }), balloonAt(d, bx, by, s)];
   }
   const u = (f - RELEASE) / 600;
   if (u > 1) return null;
@@ -113,7 +113,7 @@ function balloon(v: View, frame: number): Drawing {
   const bx = hand[0] + 4 + u * 160 + Math.sin(f / 30) * 8;
   const by = hand[1] - 36 - u * u * 700;
   const g = s * (1 + u * 0.35);
-  return [v.curve([[bx, by + 10 * g], [bx - 4 + Math.sin(f / 9) * 3, by + 22 * g], [bx - 2, by + 34 * g]], false, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }), balloonAt(v, bx, by, g)];
+  return [d.curve([[bx, by + 10 * g], [bx - 4 + Math.sin(f / 9) * 3, by + 22 * g], [bx - 2, by + 34 * g]], false, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }), balloonAt(d, bx, by, g)];
 }
 
 // ── the apple ────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ function queueFigs(frame: number): Figure[] {
   if (f >= dropAt) {
     const sx = QUEUE_AT(0)[0] + 0.35 * 260 + 8;
     const sy = QUEUE_AT(0)[1] + 0.35 * 150 + 4;
-    figs.push(thing([sx, sy], { says: "Someone's ice cream. Pigeons will have that.", draw: (v) => [v.ellipse(sx, sy, 6, 2.5, { fill: ok([0.85, 0.1, 350]) }), v.polygon([[sx + 2, sy - 1], [sx + 10, sy + 1], [sx + 3, sy + 2]], { fill: ok([0.78, 0.1, 75]), stroke: ok(INK, 0.5), strokeWidth: 0.4 })] }));
+    figs.push(thing([sx, sy], { says: "Someone's ice cream. Pigeons will have that.", draw: (d) => [d.ellipse(sx, sy, 6, 2.5, { fill: ok([0.85, 0.1, 350]) }), d.polygon([[sx + 2, sy - 1], [sx + 10, sy + 1], [sx + 3, sy + 2]], { fill: ok([0.78, 0.1, 75]), stroke: ok(INK, 0.5), strokeWidth: 0.4 })] }));
   }
   return figs;
 }
@@ -201,7 +201,7 @@ const PIGEONS: readonly Vec2[] = (() => {
   return Array.from({ length: 10 }, (): Vec2 => [FOUNTAIN[0] - 70 + r() * 130, FOUNTAIN[1] + 88 + r() * 32]);
 })();
 
-function juggling(v: View, frame: number): Drawing {
+function juggling(d: DrawTools, frame: number): Drawing {
   const [x, y] = JUGGLER_AT;
   const cycle = frame % 600;
   const dropped = cycle > 420 && cycle < 520;
@@ -210,10 +210,10 @@ function juggling(v: View, frame: number): Drawing {
   return colors.map((c, i) => {
     if (dropped && i === 2) {
       const u = Math.min(1, (cycle - 420) / 40);
-      return v.circle(x + 10 + u * 24, y + 3 - Math.sin(u * Math.PI) * 8 + u * 6, 3, { fill: ok(c), stroke: ok(INK, 0.5), strokeWidth: 0.5 });
+      return d.circle(x + 10 + u * 24, y + 3 - Math.sin(u * Math.PI) * 8 + u * 6, 3, { fill: ok(c), stroke: ok(INK, 0.5), strokeWidth: 0.5 });
     }
     const b = balls[i];
-    return b === undefined ? null : v.circle(b.x, b.y, 3, { fill: ok(c), stroke: ok(INK, 0.5), strokeWidth: 0.5 });
+    return b === undefined ? null : d.circle(b.x, b.y, 3, { fill: ok(c), stroke: ok(INK, 0.5), strokeWidth: 0.5 });
   });
 }
 
@@ -237,55 +237,55 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
   return {
     y: 100,
     hit: { x: cx, y: r.y + r.h / 2, r: 18, says: w.says },
-    draw: (v) => {
-      const sill = v.rect(r.x - 3, by, r.w + 6, 3, { fill: ok([0.9, 0.02, 85]) });
+    draw: (d) => {
+      const sill = d.rect(r.x - 3, by, r.w + 6, 3, { fill: ok([0.9, 0.02, 85]) });
       if (w.act === "cat") {
         const tail = Math.sin(frame / 30) * 3;
         return [
-          v.curve([[cx + 4, by - 1], [cx + 9 + tail, by + 4], [cx + 7 + tail, by + 10]], false, { stroke: ok([0.7, 0.14, 60]), strokeWidth: 1.8, strokeLinecap: "round" }),
-          v.ellipse(cx, by - 6, 5, 6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
-          v.circle(cx, by - 14, 3.6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
-          v.polygon([[cx - 3.4, by - 16], [cx - 2.4, by - 20], [cx - 0.6, by - 17]], { fill: ok([0.72, 0.14, 60]) }),
-          v.polygon([[cx + 0.6, by - 17], [cx + 2.4, by - 20], [cx + 3.4, by - 16]], { fill: ok([0.72, 0.14, 60]) }),
+          d.curve([[cx + 4, by - 1], [cx + 9 + tail, by + 4], [cx + 7 + tail, by + 10]], false, { stroke: ok([0.7, 0.14, 60]), strokeWidth: 1.8, strokeLinecap: "round" }),
+          d.ellipse(cx, by - 6, 5, 6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+          d.circle(cx, by - 14, 3.6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+          d.polygon([[cx - 3.4, by - 16], [cx - 2.4, by - 20], [cx - 0.6, by - 17]], { fill: ok([0.72, 0.14, 60]) }),
+          d.polygon([[cx + 0.6, by - 17], [cx + 2.4, by - 20], [cx + 3.4, by - 16]], { fill: ok([0.72, 0.14, 60]) }),
         ];
       }
       const lean = w.act === "rug" || w.act === "water" ? 4 : 0;
       const armsUp = w.act === "wave" ? 0.7 + 0.3 * Math.sin(frame * 0.3) : w.act === "trumpet" ? 0.5 : 0;
-      const paintBust = (): Drawing => v.clip([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, by + lean], [r.x, by + lean]], v.group({ translate: [0, 8 + lean] }, person(v, w.look, still(cx, by, [0, 1]), { armsUp })));
+      const paintBust = (): Drawing => d.clip([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, by + lean], [r.x, by + lean]], d.group({ translate: [0, 8 + lean] }, person(d, w.look, still(cx, by, [0, 1]), { armsUp })));
       // A figure that holds still in its window is kept as a picture; a waving one is drawn each frame.
-      const bust = w.act === "wave" ? paintBust() : v.place(v.picture({ key: `window-bust-${r.x}-${r.y}`, deps: [lean, armsUp] }, paintBust), 0, 0);
-      const lit_ = w.act === "read" ? v.rect(r.x, r.y, r.w, r.h, { fill: ok([0.92, 0.12, 85], 0.5) }) : null;
+      const bust = w.act === "wave" ? paintBust() : d.place(d.picture({ key: `window-bust-${r.x}-${r.y}`, deps: [lean, armsUp] }, paintBust), 0, 0);
+      const lit_ = w.act === "read" ? d.rect(r.x, r.y, r.w, r.h, { fill: ok([0.92, 0.12, 85], 0.5) }) : null;
       const extra: Drawing = (() => {
         switch (w.act) {
           case "water": {
             const tip = 0.5 + 0.5 * Math.sin(frame / 50);
             return [
-              v.group({ translate: [cx + 8, by - 6], rotate: (0.2 + tip * 0.5) * (180 / Math.PI) }, [v.rect(-4, -4, 8, 7, { fill: ok([0.6, 0.12, 150]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }), v.line(4, -2, 10, -6, { stroke: ok([0.6, 0.12, 150]), strokeWidth: 1.4 })]),
-              tip > 0.6 && [0, 1, 2].map((k) => v.circle(cx + 14 + k, by + 2 + ((frame / 2 + k * 3) % 8), 0.7, { fill: ok([0.7, 0.1, 220]) })),
+              d.group({ translate: [cx + 8, by - 6], rotate: (0.2 + tip * 0.5) * (180 / Math.PI) }, [d.rect(-4, -4, 8, 7, { fill: ok([0.6, 0.12, 150]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }), d.line(4, -2, 10, -6, { stroke: ok([0.6, 0.12, 150]), strokeWidth: 1.4 })]),
+              tip > 0.6 && [0, 1, 2].map((k) => d.circle(cx + 14 + k, by + 2 + ((frame / 2 + k * 3) % 8), 0.7, { fill: ok([0.7, 0.1, 220]) })),
             ];
           }
           case "rug": {
             const flap = Math.sin(frame / 6);
             return [
-              v.path([["M", r.x - 2, by], ["L", r.x + r.w + 2, by], ["L", r.x + r.w + 4 + flap * 2, by + 26], ["L", r.x - 4 + flap * 2, by + 26], ["Z"]], { fill: ok([0.55, 0.15, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
-              v.rect(r.x + 2 + flap * 2, by + 8, r.w - 4, 3, { fill: ok([0.85, 0.12, 90]) }),
+              d.path([["M", r.x - 2, by], ["L", r.x + r.w + 2, by], ["L", r.x + r.w + 4 + flap * 2, by + 26], ["L", r.x - 4 + flap * 2, by + 26], ["Z"]], { fill: ok([0.55, 0.15, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
+              d.rect(r.x + 2 + flap * 2, by + 8, r.w - 4, 3, { fill: ok([0.85, 0.12, 90]) }),
               Array.from({ length: 6 }, (_, k) => {
                 const u = ((frame / 80 + k / 6) % 1);
-                return v.circle(cx + (k - 3) * 5 + u * 8, by + 30 + u * 60, 2 + u * 4, { fill: ok([0.75, 0.04, 70], 0.4 * (1 - u)) });
+                return d.circle(cx + (k - 3) * 5 + u * 8, by + 30 + u * 60, 2 + u * 4, { fill: ok([0.75, 0.04, 70], 0.4 * (1 - u)) });
               }),
             ];
           }
           case "trumpet":
             return [
-              v.line(cx + 2, by - 13, cx + 14, by - 12, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.4 }),
-              v.ellipse(cx + 15, by - 12, 1.5, 3, { fill: ok([0.8, 0.14, 88]) }),
+              d.line(cx + 2, by - 13, cx + 14, by - 12, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.4 }),
+              d.ellipse(cx + 15, by - 12, 1.5, 3, { fill: ok([0.8, 0.14, 88]) }),
               [0, 1].map((k) => {
                 const u = ((frame / 90 + k / 2) % 1);
-                return v.text("♪", { x: cx + 16 + u * 20, y: by - 20 - u * 30 }, { fontSize: 9, fill: ok(INK, 1 - u), overlay: true });
+                return d.text("♪", { x: cx + 16 + u * 20, y: by - 20 - u * 30 }, { fontSize: 9, fill: ok(INK, 1 - u), overlay: true });
               }),
             ];
           case "read":
-            return v.rect(cx - 5, by - 6, 10, 6, { fill: ok([0.95, 0.03, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.4 });
+            return d.rect(cx - 5, by - 6, 10, 6, { fill: ok([0.95, 0.03, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.4 });
           case "wave":
             return null;
         }
@@ -300,25 +300,25 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
 const POSTIE: Look = { shirt: [0.42, 0.1, 255], pants: [0.35, 0.08, 255], skin: [0.76, 0.08, 55], hair: [0.3, 0.03, 60], hairStyle: "short", hat: "cap", hatColor: [0.36, 0.1, 255], bag: [0.6, 0.15, 25], size: 1 };
 const POSTIE_TRACK: Track = loop([[80, 440], [300, 700], [720, 712], [1150, 560], [1160, 420], [780, 420], [420, 430]], 1.1);
 
-function bicycle(v: View, p: { x: number; y: number; dx: number; dy: number }, frame: number): Drawing {
+function bicycle(d: DrawTools, p: { x: number; y: number; dx: number; dy: number }, frame: number): Drawing {
   const s = depth(p.y) * 2.25;
   const len = Math.hypot(p.dx, p.dy) || 1;
   const ux = p.dx / len;
   const uy = p.dy / len;
   const across = Math.abs(ux);
   const crank = frame * 0.25;
-  const wheel = (k: number): Drawing => v.ellipse(ux * k * 7, uy * k * 3 - 3, 1 + across * 3.2, 3.4, { stroke: ok([0.25, 0.02, 250]), strokeWidth: 0.6 });
-  return v.group({ translate: [p.x, p.y], scale: s }, [
-    v.ellipse(0, 0.3, 7, 1.6, { fill: ok([0.25, 0.04, 260], 0.3) }),
+  const wheel = (k: number): Drawing => d.ellipse(ux * k * 7, uy * k * 3 - 3, 1 + across * 3.2, 3.4, { stroke: ok([0.25, 0.02, 250]), strokeWidth: 0.6 });
+  return d.group({ translate: [p.x, p.y], scale: s }, [
+    d.ellipse(0, 0.3, 7, 1.6, { fill: ok([0.25, 0.04, 260], 0.3) }),
     wheel(-1),
     wheel(1),
-    v.line(-ux * 7, -uy * 3 - 3, 0, -6, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
-    v.line(ux * 7, uy * 3 - 3, ux * 5, -9, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
-    v.line(0, -6, ux * 5, -8, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
+    d.line(-ux * 7, -uy * 3 - 3, 0, -6, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
+    d.line(ux * 7, uy * 3 - 3, ux * 5, -9, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
+    d.line(0, -6, ux * 5, -8, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
     // Pedalling legs.
-    [-1, 1].map((k) => v.line(0, -9, Math.cos(crank + k * 1.6) * 1.5 * across, -4.5 + Math.sin(crank + k * 1.6) * 1.5, { stroke: ok(POSTIE.pants), strokeWidth: 1.6, strokeLinecap: "round" })),
+    [-1, 1].map((k) => d.line(0, -9, Math.cos(crank + k * 1.6) * 1.5 * across, -4.5 + Math.sin(crank + k * 1.6) * 1.5, { stroke: ok(POSTIE.pants), strokeWidth: 1.6, strokeLinecap: "round" })),
     // Letters in the front basket.
-    v.rect(ux * 6 - 2, uy * 3 - 9, 4, 2.6, { fill: ok([0.6, 0.08, 60]), stroke: ok(INK, 0.4), strokeWidth: 0.3 }),
+    d.rect(ux * 6 - 2, uy * 3 - 9, 4, 2.6, { fill: ok([0.6, 0.08, 60]), stroke: ok(INK, 0.4), strokeWidth: 0.3 }),
   ]);
 }
 
@@ -357,15 +357,15 @@ function figures(frame: number): Figure[] {
 
 function propFigs(figs: Figure[], frame: number): void {
   for (const s of STALLS) {
-    put(figs, s.y - 40, (v) => stallBack(v, s));
-    put(figs, s.y, (v) => stallFront(v, s));
+    put(figs, s.y - 40, (d) => stallBack(d, s));
+    put(figs, s.y, (d) => stallFront(d, s));
   }
-  for (const t of TREES) put(figs, t.y, (v) => tree(v, t));
-  for (const b of BENCHES) put(figs, b.y, (v) => bench(v, b));
-  for (const t of TABLES) put(figs, t.y, (v) => cafeTable(v, t));
-  put(figs, FOUNTAIN[1], (v) => fountain(v, frame));
-  put(figs, CART[1], (v) => iceCreamCart(v));
-  put(figs, MARROW[1], (v) => prizeMarrow(v, MARROW));
+  for (const t of TREES) put(figs, t.y, (d) => tree(d, t));
+  for (const b of BENCHES) put(figs, b.y, (d) => bench(d, b));
+  for (const t of TABLES) put(figs, t.y, (d) => cafeTable(d, t));
+  put(figs, FOUNTAIN[1], (d) => fountain(d, frame));
+  put(figs, CART[1], (d) => iceCreamCart(d));
+  put(figs, MARROW[1], (d) => prizeMarrow(d, MARROW));
   figs.push(thing([MARROW[0], MARROW[1] - 20], { says: "The prize marrow. It weighs as much as a small dog.", r: 22, draw: () => null }));
 
   figs.push(...crowdFigs(CROWD, frame));
@@ -397,7 +397,7 @@ function orangeFigs(figs: Figure[], frame: number): void {
       const x = SPILL_AT[0] + 8 + (o.to[0] - SPILL_AT[0] - 8) * e;
       const y = SPILL_AT[1] + (o.to[1] - SPILL_AT[1]) * e;
       const bounce = Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u) * 14;
-      figs.push(thing([x, y], { says: "A runaway orange.", r: 8, draw: (v) => v.circle(x, y - 3 - bounce, 3.6, { fill: v.radialGradient(x - 1, y - 4 - bounce, 4.6, [[0, ok([0.86, 0.13, 70])], [1, ok(ORANGE)]]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }) }));
+      figs.push(thing([x, y], { says: "A runaway orange.", r: 8, draw: (d) => d.circle(x, y - 3 - bounce, 3.6, { fill: d.radialGradient(x - 1, y - 4 - bounce, 4.6, [[0, ok([0.86, 0.13, 70])], [1, ok(ORANGE)]]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }) }));
     }
   }
   const bending = f > SPILL + 100 && f < SPILL + 430;
@@ -440,7 +440,7 @@ function tillyFigs(figs: Figure[], frame: number): void {
 function zazaFigs(figs: Figure[], frame: number): void {
   // Zaza.
   const cycle = frame % 600;
-  figs.push({ ...personFig(ZAZA, still(...JUGGLER_AT), { g: { armsUp: 0.35 }, says: cycle > 420 && cycle < 520 ? "Oops! That one's slippery." : "Three balls, no waiting! Tonight I play the park!", find: "zaza" }), draw: (v) => [personFig(ZAZA, still(...JUGGLER_AT), { g: { armsUp: 0.35 }, says: "" }).draw(v), juggling(v, frame)] });
+  figs.push({ ...personFig(ZAZA, still(...JUGGLER_AT), { g: { armsUp: 0.35 }, says: cycle > 420 && cycle < 520 ? "Oops! That one's slippery." : "Three balls, no waiting! Tonight I play the park!", find: "zaza" }), draw: (d) => [personFig(ZAZA, still(...JUGGLER_AT), { g: { armsUp: 0.35 }, says: "" }).draw(d), juggling(d, frame)] });
   for (const [i, w] of WATCHERS.entries()) {
     const clap = frame % 600 > 280 && frame % 600 < 400 && i % 2 === 0;
     const face: Vec2 = [JUGGLER_AT[0] - w.at[0], JUGGLER_AT[1] - w.at[1]];
@@ -482,7 +482,7 @@ function postmanFigs(figs: Figure[], frame: number): void {
   // The postman.
   const post = pose(POSTIE_TRACK, frame);
   const riding = personFig(POSTIE, post, { g: { sitting: true, hop: 7 * depth(post.y) }, says: "Post! Mind your backs! Ding ding!" });
-  figs.push({ ...riding, draw: (v) => [bicycle(v, post, frame), riding.draw(v)] });
+  figs.push({ ...riding, draw: (d) => [bicycle(d, post, frame), riding.draw(d)] });
 }
 
 function beeFigs(figs: Figure[], frame: number): void {
@@ -492,10 +492,10 @@ function beeFigs(figs: Figure[], frame: number): void {
   const victimP = chased ? pose(loop([[FLOWERS_AT[0] - 80, FLOWERS_AT[1] + 30], [FLOWERS_AT[0] - 150, FLOWERS_AT[1] + 60], [FLOWERS_AT[0] - 60, FLOWERS_AT[1] + 80]], 3), frame) : still(FLOWERS_AT[0] - 80, FLOWERS_AT[1] + 30, [0.4, -1]);
   figs.push(personFig(STUNG_LOOK, victimP, { g: { armsUp: chased ? 0.5 + 0.5 * Math.sin(frame * 0.5) : 0 }, says: chased ? "Shoo! Shoo! Go away, bee!" : "Mmm, these sweet peas smell lovely." }));
   const bee = beeAt(frame, [victimP.x, victimP.y]);
-  figs.push({ y: 2, hit: { x: bee[0], y: bee[1], r: 9, says: "Bzzzz! (Sweet peas, sweet peas...)" }, draw: (v) => [
-    v.ellipse(bee[0], bee[1], 2.6, 1.8, { fill: ok([0.84, 0.16, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.4 }),
-    v.line(bee[0] - 0.6, bee[1] - 1.6, bee[0] - 0.6, bee[1] + 1.6, { stroke: ok(INK), strokeWidth: 0.7 }),
-    v.ellipse(bee[0] - 1, bee[1] - 2.6, 1.6, 1 + Math.abs(Math.sin(frame)), { fill: ok([0.97, 0.01, 230], 0.7) }),
+  figs.push({ y: 2, hit: { x: bee[0], y: bee[1], r: 9, says: "Bzzzz! (Sweet peas, sweet peas...)" }, draw: (d) => [
+    d.ellipse(bee[0], bee[1], 2.6, 1.8, { fill: ok([0.84, 0.16, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.4 }),
+    d.line(bee[0] - 0.6, bee[1] - 1.6, bee[0] - 0.6, bee[1] + 1.6, { stroke: ok(INK), strokeWidth: 0.7 }),
+    d.ellipse(bee[0] - 1, bee[1] - 2.6, 1.6, 1 + Math.abs(Math.sin(frame)), { fill: ok([0.97, 0.01, 230], 0.7) }),
   ] });
 }
 
@@ -505,12 +505,12 @@ function pigeonFigs(figs: Figure[], frame: number): void {
   for (const [i, b] of PIGEONS.entries()) {
     const dx = b[0] - dogAt[0];
     const dy = b[1] - dogAt[1];
-    const d = Math.hypot(dx, dy);
-    const scare = Math.max(0, 1 - d / 90);
-    const p: Vec2 = [b[0] + (dx / (d || 1)) * scare * 40 + Math.sin(frame / 50 + i) * 2, b[1] + (dy / (d || 1)) * scare * 24];
-    figs.push({ y: p[1], hit: { x: p[0], y: p[1] - 4, r: 7, says: "Coo." }, draw: (v) => pigeon(v, p, scare, { frame, i }) });
+    const distance = Math.hypot(dx, dy);
+    const scare = Math.max(0, 1 - distance / 90);
+    const p: Vec2 = [b[0] + (dx / (distance || 1)) * scare * 40 + Math.sin(frame / 50 + i) * 2, b[1] + (dy / (distance || 1)) * scare * 24];
+    figs.push({ y: p[1], hit: { x: p[0], y: p[1] - 4, r: 7, says: "Coo." }, draw: (d) => pigeon(d, p, scare, { frame, i }) });
   }
-  figs.push(thing(KEY_AT, { find: "key", says: "A golden key! Mr Quill has been looking everywhere for this.", r: 14, draw: (v) => goldenKey(v, KEY_AT) }));
+  figs.push(thing(KEY_AT, { find: "key", says: "A golden key! Mr Quill has been looking everywhere for this.", r: 14, draw: (d) => goldenKey(d, KEY_AT) }));
 }
 
 export const SQUARE: Scene = {
@@ -526,9 +526,9 @@ export const SQUARE: Scene = {
     { id: "quill", name: "Mr Quill", hint: "lost his key", story: "Mr Quill has lost the key to his bookshop and is hunting along the pavement.", portrait: personPortrait(QUILL) },
     { id: "key", name: "the key", hint: "small and golden", story: "The key lies among the pigeons by the fountain. Will a magpie spot it first?", portrait: keyPortrait },
   ],
-  back: (v, frame) => [ground(v), buildings(v), clockHands(v, frame)],
+  back: (d, frame) => [ground(d), buildings(d), clockHands(d, frame)],
   figures,
-  front: (v, frame) => [balloon(v, frame), bunting(v, frame)],
+  front: (d, frame) => [balloon(d, frame), bunting(d, frame)],
 };
 
 export { BASE, H };

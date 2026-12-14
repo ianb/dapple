@@ -60,16 +60,16 @@
     applies to them too). Export these functions with bodies matching the signatures below.
 
     ```ts
-    import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
+    import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
     export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
-    export const canvas = { width: 500, height: 400 };                 // optional (default 400×300)
+    export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
     export type Model = { /* your state */ };                          // sketch-defined
 
-    export declare function init(u: Util<typeof params>): Model;
-    export declare function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model;
-    export declare function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+    export declare function init(u: UpdateTools<typeof params>): Model;
+    export declare function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model;
+    export declare function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
     ```
 
 - id: contract-params
@@ -77,7 +77,7 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    A sketch without `params` writes `Util` (no type argument) and leaves out `p`.
+    A sketch without `params` writes `UpdateTools` (no type argument) and leaves out `p`.
 
 - id: contract-cli
   kind: pitfall
@@ -96,8 +96,8 @@
   needs: ["contract-exports"]
   source: TEA.md#contract
   text: |
-    Capabilities are injected, not ambient — `update` gets `Util` (randomness,
-    params, log, `warn`, `handled`) and no drawing; `draw` gets `View` (drawing, log,
+    Capabilities are injected, not ambient — `update` gets `UpdateTools` (randomness,
+    params, log, `warn`, `handled`) and no drawing; `draw` gets `DrawTools` (drawing, log,
     `warn`, snapshot) and no randomness. That withholding *is* the enforcement.
 
 - id: contract-src
@@ -121,7 +121,7 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    `Util` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
+    `UpdateTools` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
     `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
     tuples as tuples, so `Vec2` points can live in a `Model`.
 
@@ -142,7 +142,7 @@
     work. Module import runs before the guards. `draw` has no `u`, so keep the date in
     the model. In a browser it is the viewer's local date when the figure
     mounts, fixed for the figure's life: it does not change at midnight, and
-    a restart keeps it. A host may pin it with `mountSketch`'s `today`.
+    a restart keeps it. A host may pin it with `mountFigure`'s `today`.
     Headless, `cli run --date YYYY-MM-DD` sets it (default `2026-01-01`), so
     a transcript does not change from day to day; the transcript header names
     it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
@@ -163,7 +163,7 @@
   text: |
     1. dispatches scripted inputs for frame N **in file order** as messages
        (a `param` event updates the runtime's param store *and* becomes a `param`
-       msg; a `trigger` event becomes a `trigger` msg),
+       msg; a `button` event becomes a `button` msg),
     2. then dispatches `{ type: "tick", frame: N, t: N / fps }`,
     3. folding each through `update` in that order,
     4. then calls `draw` **once** with the resulting model.
@@ -187,7 +187,7 @@
   source: TEA.md#frame-n-guarantee
   text: |
     In a browser, `draw` runs only when the frame's model is a new object, a
-    param changed, or input arrived; otherwise the canvas keeps the last picture.
+    param changed, or input arrived; otherwise the canvas keeps the last image.
     So `draw` must read only `model` and `p`: a value from anywhere else (a module
     `let`, the clock) would go stale. To animate, change the model on `tick`. A
     figure scrolled off screen sleeps: its frames stop until it is back, as when
@@ -204,7 +204,7 @@
     - **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
       output. Return a *new* value — never mutate `model` (it is deep-frozen; a
       mutation throws).
-    - **`draw`** returns the drawing of the `Model`. View-only: no randomness, no
+    - **`draw`** returns the drawing of the `Model`. It has no randomness and no
       state store beyond the `p` argument. It cannot change the world.
 
 - id: frame-n-pendulum
@@ -296,7 +296,7 @@
     [`src/examples/orbit-tea.ts`](./src/examples/orbit-tea.ts) +
     [`src/examples/orbit-tea-events.json`](./src/examples/orbit-tea-events.json): a sun with
     three orbiting planets. It declares every param type but `text` (`speed-scale` number,
-    `show-orbits` boolean, `focus` select, `reset` trigger), keeps a mode union
+    `show-orbits` boolean, `focus` select, `reset` button), keeps a mode union
     (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
     a click on a *moving* planet selects it by name with no position math in
     `update`; ArrowUp and ArrowDown change the selected planet's speed. The
@@ -317,11 +317,11 @@
   text: |
     ```ts
     return [
-      v.background("#0b1020"),
-      p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
-      v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
-      model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
-      v.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
+      d.background("#0b1020"),
+      p["show-orbits"] && model.planets.map((pl) => d.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
+      d.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
+      model.planets.map((pl) => drawPlanet(d, { planet: pl, at: position(pl), selected: pl.name === selected })),
+      d.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
     ];
     ```
 
@@ -359,7 +359,7 @@
   source: new
   text: |
     - `@ianb/dapple` (types only, `import type`) exports the
-      contract types (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+      contract types (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`,
       `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
       `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
       `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`), sound

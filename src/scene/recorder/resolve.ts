@@ -1,11 +1,11 @@
 // The resolve walk: one pass over a returned tree, after `draw` returns (or a
 // picture body records), for what needs a node's ancestors: the transform,
-// the paper scope, the lit groups around it, mask artwork, and the canvas or
+// the paper container, the lit groups around it, mask artwork, and the canvas or
 // picture box. It runs the effects-scale check, the light warnings, testing
 // mode's off-canvas and text checks, the faint-mark sites and the
 // picture-paper hint, lays `keepInside` text out under
-// its transform, gives brushed strokes and effects the paper of their scope,
-// and replaces each paper scope with its children. A node comes back as it was
+// its transform, gives brushed strokes and effects the paper of their container,
+// and replaces each paper container with its children. A node comes back as it was
 // unless one of these changed it; a container whose children changed comes
 // back as a copy. Warnings name the line each node's
 // call kept (testing mode); an error names the node path too.
@@ -35,9 +35,9 @@ export interface ResolveContext {
   readonly picture: string | undefined;
   readonly lit: number;
   readonly inMask: boolean;
-  /** The paper of the nearest `v.paper` scope, or the picture's own. */
+  /** The paper of the nearest `d.paper` container, or the picture's own. */
   readonly paper: PaperSettings;
-  /** Inside a `v.paper` scope (in this frame or body). */
+  /** Inside a `d.paper` container (in this frame or body). */
   readonly scoped?: boolean;
 }
 
@@ -55,10 +55,10 @@ export interface ResolveDeps {
   readonly audit: Audit | undefined;
   readonly text: TextMeasurer | undefined;
   readonly texts: WeakMap<TextNode, TextFacts>;
-  /** Each paper scope's paper; the scope is an identity `at` node, replaced by its children. */
+  /** Each paper container's paper; the container is an identity `at` node, replaced by its children. */
   readonly papers: WeakMap<SceneNode, PaperSettings>;
   readonly sites: () => WeakMap<SceneNode, CallSite> | undefined;
-  /** HTML nodes (`v.popup`, `v.buttons`): gathered with their canvas anchor and left out of the scene (html.ts). */
+  /** HTML nodes (`d.popup`, `d.buttons`): gathered with their canvas anchor and left out of the scene (html.ts). */
   readonly html: HtmlCollector;
 }
 
@@ -107,7 +107,7 @@ export class Resolver {
       }
       const paper = this.#d.papers.get(n);
       if (paper !== undefined && n.kind === "at") {
-        // A paper scope has no layer and no transform: its children take its place.
+        // A paper container has no layer and no transform: its children take its place.
         out ??= nodes.slice(0, i);
         out.push(...this.#inside(n, { index: i + 1, nodes: n.children, ctx: { ...ctx, paper, scoped: true }, name: "paper" }));
         continue;
@@ -168,7 +168,7 @@ export class Resolver {
   #unusedPad(n: SceneNode, ctx: ResolveContext): void {
     if (!("hitPad" in n) || n.hitPad === 0 || ctx.picture !== undefined || holdsName(n) || this.#open.some((o) => nameOf(o.n) !== undefined)) return;
     const line = this.#site(n)?.line;
-    this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a scope around it a name (docs/input-hits.md#rules-and-gaps)", line });
+    this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a container around it a name (docs/input-hits.md#rules-and-gaps)", line });
   }
 
   /** Where a light here does nothing (R8): mask artwork, or outside any lit group outside a picture body (a body may be placed lit). */
@@ -232,7 +232,7 @@ export class Resolver {
     try {
       const children = this.#inside(n, { index, nodes: n.children, ctx: n.lighting === undefined ? ctx : { ...ctx, lit: ctx.lit + 1 } });
       if (n.lighting !== undefined && !hasOpenLight(children)) this.#d.notes.warnAt(`unlit ${n.name ?? ""}`, { message: noLightWarning(n.name, n.lighting), line: this.#site(n)?.line });
-      // A group's wash and paper effects use the paper of the scope around it.
+      // A group's wash and paper effects use the paper of the container around it.
       const paper = sameData(n.paper, ctx.paper) ? n.paper : ctx.paper;
       return children === n.children && paper === n.paper ? n : { ...n, paper, children };
     } finally {
@@ -271,9 +271,9 @@ export class Resolver {
     const matrix = mul(ctx.matrix, [1, 0, 0, 1, n.x, n.y]);
     if (v.kind === "picture" && !ctx.inMask) audit.text.placed(v.children, matrix);
     if (ctx.picture === undefined && !ctx.inMask && !(ctx.lit > 0 && (n.material?.castsShadow ?? false) !== false)) audit.offCanvas.place(`place ${versionName(v)}`, { version: v, matrix, site });
-    // Only nodes drawn on the picture's own paper: one in a paper scope of the body has the paper its sketch chose.
+    // Only nodes drawn on the picture's own paper: one in a paper container of the body has the paper its sketch chose.
     if (ctx.scoped === true && v.kind === "picture" && !sameData(v.paper, ctx.paper) && readsPaper(v.children, v.paper)) {
-      this.#d.notes.hintAt(`paper ${v.key}`, { message: `picture "${v.key}" keeps its own paper (its paper option, default the default paper) but is placed inside a v.paper scope with other paper; to draw it on that paper, pass the same settings as the picture's paper option`, line: site?.line });
+      this.#d.notes.hintAt(`paper ${v.key}`, { message: `picture "${v.key}" keeps its own paper (its paper option, default the default paper) but is placed inside a d.paper container with other paper; to draw it on that paper, pass the same settings as the picture's paper option`, line: site?.line });
     }
   }
 }

@@ -9,11 +9,11 @@ import { test } from "node:test";
 import { tmpDir } from "../../helpers.js";
 
 const SKETCH = [
-  'import type { Msg, RootDrawing, Util, View } from "@ianb/dapple";',
-  "export const canvas = { width: 20, height: 20 };",
-  "export function init(u: Util): { today: string } { u.log(`init ${u.today}`); return { today: u.today }; }",
-  'export function update(model: { today: string }, msg: Msg, u: Util): { today: string } { if (msg.type === "key") u.log(`update ${u.today}`); return model; }',
-  'export function draw(v: View): RootDrawing { return v.background("#fff"); }',
+  'import type { Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";',
+  "export const size = { width: 20, height: 20 };",
+  "export function init(u: UpdateTools): { today: string } { u.log(`init ${u.today}`); return { today: u.today }; }",
+  'export function update(model: { today: string }, msg: Msg, u: UpdateTools): { today: string } { if (msg.type === "key") u.log(`update ${u.today}`); return model; }',
+  'export function draw(d: DrawTools): RootDrawing { return d.background("#fff"); }',
   "",
 ].join("\n");
 

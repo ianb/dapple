@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Canvas, loadImage } from "@napi-rs/canvas";
-import type { Drawing, Msg, View } from "../../src/core/tea.js";
+import type { Drawing, Msg, DrawTools } from "../../src/core/tea.js";
 import { EDGE, TINT, colorOf } from "../../src/headless/scene/hit-overlay.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
@@ -24,13 +24,13 @@ async function framePixels(file: string): Promise<(x: number, y: number) => Rgba
 
 /** A white canvas with a gray rect named "box" (30..90 × 30..50, hitPad 4), moved 40 px right each frame, and a named rect at y = 0. */
 const sketch = (size: { width: number; height: number }) => toTeaModule({
-  canvas: size,
+  size,
   init: () => ({ frame: 0 }),
   update: (model: { frame: number }, msg: Msg) => (msg.type === "tick" ? { frame: msg.frame } : model),
-  draw: (v: View, model: { frame: number }): Drawing => [
-    v.background("#ffffff"),
-    v.rect(30 + model.frame * 40, 30, 60, 20, { fill: "#808080", name: "box", hitPad: 4 }),
-    v.rect(size.width - 60, 0, 40, 6, { fill: "#808080", name: "top" }),
+  draw: (d: DrawTools, model: { frame: number }): Drawing => [
+    d.background("#ffffff"),
+    d.rect(30 + model.frame * 40, 30, 60, 20, { fill: "#808080", name: "box", hitPad: 4 }),
+    d.rect(size.width - 60, 0, 40, 6, { fill: "#808080", name: "top" }),
   ],
 });
 
@@ -69,7 +69,7 @@ test("--hits draws tint, hatch, edge and label over each captured frame; off, th
 test("--hits on a 4,200 px wide canvas draws its overlay in pieces", async () => {
   const size = { width: 4200, height: 60 };
   const outDir = tmpDir();
-  await teaRun(teaRunOptions(toTeaModule({ canvas: size, init: () => ({}), update: (m: object) => m, draw: (v: View): Drawing => [v.background("#ffffff"), v.rect(4100, 10, 80, 40, { fill: "#808080", name: "far" })] }), { outDir, frames: 1, hits: true }));
+  await teaRun(teaRunOptions(toTeaModule({ size, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools): Drawing => [d.background("#ffffff"), d.rect(4100, 10, 80, 40, { fill: "#808080", name: "far" })] }), { outDir, frames: 1, hits: true }));
   const px = await framePixels(join(outDir, "frame-0000.png"));
   assert.ok(near(px(4140, 30), blend([128, 128, 128], { color: colorOf('"far"'), alpha: TINT })), `the tint past x 4096: ${px(4140, 30).join(",")}`);
 });

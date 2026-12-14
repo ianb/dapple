@@ -16,7 +16,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 const noAdapters = { requestAdapter: (): Promise<null> => Promise.resolve(null) };
 
 test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it; no frame is written", async () => {
-  const module = toTeaModule({ canvas: { width: 40, height: 30 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+  const module = toTeaModule({ size: { width: 40, height: 30 }, init: () => ({}), update: (m: object) => m, draw: () => null });
   const outDir = tmpDir();
   const unusedColors = (): never => assert.fail("colors are not parsed without an adapter");
   const unusedRaster = (): never => assert.fail("glyphs are not drawn without an adapter");
@@ -32,7 +32,7 @@ test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it
   assert.deepEqual(readdirSync(outDir), ["transcript.md"], "no frame is written");
   const transcript = readTranscript(outDir);
   assert.match(transcript, /^# dapple transcript\n/u);
-  assert.match(transcript, /^- canvas: 40x30$/mu);
+  assert.match(transcript, /^- logical size: 40x30$/mu);
   assert.match(transcript, /^- today: 2026-01-01$/mu, "the header names the run's date: the default without --date");
   assert.match(transcript, /^error in setup: NoGpuAdapterError: no GPU adapter: /mu);
 });

@@ -1,11 +1,11 @@
 // Three mid-century robots fight over one drafting board: coral paints a sun, teal leaps in and paints a
 // house over it, the little green one dives from above and scribbles over both, and coral yanks the
 // sheet away, flinging everyone off. Printed inks on cream stock, off-register, with screen-print grit.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, DrawTools } from "@ianb/dapple";
 import { twoBone } from "@ianb/dapple/geometry";
 import { type PoseEase, type PoseMove, poseTrack } from "@ianb/dapple/motion";
 
-export const canvas = { width: 1600, height: 900 };
+export const size = { width: 1600, height: 900 };
 // The timeline below is in frames of an 8-second loop (192 at 24 fps, drawn on twos). From the green
 // robot's scribble on (frame 108), the loop plays at two-thirds speed, so the scene runs 9.75 s.
 export const LOOP = 192;
@@ -25,7 +25,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
@@ -64,8 +64,8 @@ const ell = (c: P, rx: number, ry = rx, n = 40): P[] => Array.from({ length: n }
 const rot = (p: P, a: number): P => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
 
 const MIS: P = [6, -4];
-function plate(v: View, pts: readonly P[], fill: string, line: Style | null = LINE, mis: P = MIS): Drawing {
-  return [v.polygon(off(pts, mis), { fill }), line ? v.polygon(pts, line) : []];
+function plate(d: DrawTools, pts: readonly P[], fill: string, line: Style | null = LINE, mis: P = MIS): Drawing {
+  return [d.polygon(off(pts, mis), { fill }), line ? d.polygon(pts, line) : []];
 }
 
 // ================= timing: hold, then snap with anticipation and overshoot =================
@@ -106,46 +106,46 @@ function rig(p: Pose, length: number, width: number, profile: (s: number) => num
 const onTop = (r: Rig, tilt: number, pts: readonly P[]): P[] => pts.map((q) => add(r.top, rot(q, r.angle + tilt)));
 
 // A noodle limb, bowed.
-function noodle(v: View, a: P, b: P, bow: number, color: string, w = 4.5): Drawing {
+function noodle(d: DrawTools, a: P, b: P, bow: number, color: string, w = 4.5): Drawing {
   const m = add(mixP(a, b, 0.5), scl([-(b[1] - a[1]), b[0] - a[0]], bow / (len(sub(b, a)) || 1)));
-  return [v.curve([a, m, b], false, { stroke: C.char, strokeWidth: w + 4.5, strokeLinecap: "round" }), v.curve([a, m, b], false, { stroke: color, strokeWidth: w, strokeLinecap: "round" })];
+  return [d.curve([a, m, b], false, { stroke: C.char, strokeWidth: w + 4.5, strokeLinecap: "round" }), d.curve([a, m, b], false, { stroke: color, strokeWidth: w, strokeLinecap: "round" })];
 }
 // A limb through its joints, drawn as one smooth noodle.
-function limb(v: View, pts: readonly P[], color: string, w = 4.5): Drawing {
-  return [v.curve(pts, false, { stroke: C.char, strokeWidth: w + 4.5, strokeLinecap: "round" }), v.curve(pts, false, { stroke: color, strokeWidth: w, strokeLinecap: "round" })];
+function limb(d: DrawTools, pts: readonly P[], color: string, w = 4.5): Drawing {
+  return [d.curve(pts, false, { stroke: C.char, strokeWidth: w + 4.5, strokeLinecap: "round" }), d.curve(pts, false, { stroke: color, strokeWidth: w, strokeLinecap: "round" })];
 }
-function hand(v: View, p: P, r = 18): Drawing {
-  return v.circle(p[0], p[1], r, { fill: C.cream, stroke: C.char, strokeWidth: 2.4 });
+function hand(d: DrawTools, p: P, r = 18): Drawing {
+  return d.circle(p[0], p[1], r, { fill: C.cream, stroke: C.char, strokeWidth: 2.4 });
 }
-function brushAt(v: View, h: P, tip: P, paint: string): Drawing {
-  const d = sub(tip, h), L = len(d) || 1, n: P = [-d[1] / L, d[0] / L], neck = add(h, scl(d, 0.7));
+function brushAt(d: DrawTools, h: P, tip: P, paint: string): Drawing {
+  const delta = sub(tip, h), L = len(delta) || 1, n: P = [-delta[1] / L, delta[0] / L], neck = add(h, scl(delta, 0.7));
   return [
-    v.line(h[0], h[1], neck[0], neck[1], { stroke: C.char, strokeWidth: 15, strokeLinecap: "round" }),
-    v.line(h[0], h[1], neck[0], neck[1], { stroke: C.wood, strokeWidth: 10, strokeLinecap: "round" }),
-    v.polygon([add(neck, scl(n, 11)), tip, add(neck, scl(n, -11))], { fill: paint, stroke: C.char, strokeWidth: 1.6 }),
+    d.line(h[0], h[1], neck[0], neck[1], { stroke: C.char, strokeWidth: 15, strokeLinecap: "round" }),
+    d.line(h[0], h[1], neck[0], neck[1], { stroke: C.wood, strokeWidth: 10, strokeLinecap: "round" }),
+    d.polygon([add(neck, scl(n, 11)), tip, add(neck, scl(n, -11))], { fill: paint, stroke: C.char, strokeWidth: 1.6 }),
   ];
 }
 // Dry-brush speed streaks from where a thing was to where it is.
-function smear(v: View, from: P, to: P, color: string, width = 26): Drawing {
-  const d = sub(to, from), L = len(d);
+function smear(d: DrawTools, from: P, to: P, color: string, width = 26): Drawing {
+  const delta = sub(to, from), L = len(delta);
   if (L < 40) return [];
-  const n: P = [-d[1] / L, d[0] / L];
+  const n: P = [-delta[1] / L, delta[0] / L];
   return [-1, -0.4, 0.3, 1].map((o, i) =>
-    v.line(...add(from, scl(n, o * width * 0.5)), ...add(mixP(from, to, 0.85 - i * 0.05), scl(n, o * width * 0.5)), { stroke: color, strokeWidth: 5 - Math.abs(o) * 2, brush: { preset: "chalk" }, strokeLinecap: "round" }),
+    d.line(...add(from, scl(n, o * width * 0.5)), ...add(mixP(from, to, 0.85 - i * 0.05), scl(n, o * width * 0.5)), { stroke: color, strokeWidth: 5 - Math.abs(o) * 2, brush: { preset: "chalk" }, strokeLinecap: "round" }),
   );
 }
-function eyes(v: View, c: P, angle: number, look: P, r: number, open: number): Drawing {
+function eyes(d: DrawTools, c: P, angle: number, look: P, r: number, open: number): Drawing {
   return [-1, 1].map((s) => {
     const e = add(c, rot([s * r * 2.2, 0], angle));
-    return [v.ellipse(e[0], e[1], r * (open > 1 ? 1.2 : 1), r * open, { fill: C.paper, stroke: C.char, strokeWidth: 2 }), v.circle(e[0] + look[0] * r * 0.45, e[1] + look[1] * r * 0.45 * open, r * 0.5, { fill: C.char })];
+    return [d.ellipse(e[0], e[1], r * (open > 1 ? 1.2 : 1), r * open, { fill: C.paper, stroke: C.char, strokeWidth: 2 }), d.circle(e[0] + look[0] * r * 0.45, e[1] + look[1] * r * 0.45 * open, r * 0.5, { fill: C.char })];
   });
 }
-function burst(v: View, c: P, mark: string, size: number, color = C.mustard): Drawing {
+function burst(d: DrawTools, c: P, mark: string, radius: number, color = C.mustard): Drawing {
   const pts = Array.from({ length: 24 }, (_, i): P => {
-    const r = (i % 2 ? 0.5 : 1) * size;
+    const r = (i % 2 ? 0.5 : 1) * radius;
     return [c[0] + r * Math.cos((i / 24) * TAU + 0.2), c[1] + r * Math.sin((i / 24) * TAU + 0.2)];
   });
-  return [plate(v, pts, color, THIN, [3, -2]), mark ? v.text(mark, { x: c[0], y: c[1] + 1 }, { fontSize: size * 0.9, fill: C.char, align: "center", valign: "middle", fontWeight: "bold" }) : []];
+  return [plate(d, pts, color, THIN, [3, -2]), mark ? d.text(mark, { x: c[0], y: c[1] + 1 }, { fontSize: radius * 0.9, fill: C.char, align: "center", valign: "middle", fontWeight: "bold" }) : []];
 }
 
 const HEAD: readonly P[] = [[-62, 12], [62, 12], [56, -100], [-56, -100]];
@@ -156,26 +156,26 @@ function uv(u: number, w: number): P {
   return mixP(mixP(PAPER.bl, PAPER.br, u), mixP(PAPER.fl, PAPER.fr, u), w);
 }
 const mapAll = (pts: readonly P[]): P[] => pts.map(([u, w]) => uv(u, w));
-interface Mark { dabs: P[]; draw: (v: View) => Drawing }
+interface Mark { dabs: P[]; draw: (d: DrawTools) => Drawing }
 const SUN: Mark = {
   dabs: [[0.3, 0.35], [0.44, 0.7], [0.5, 0.3], [0.34, 0.62], [0.42, 0.45]],
-  draw: (v) => [
+  draw: (d) => [
     Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * TAU, c: P = [0.4, 0.5];
-      return v.polygon(mapAll([[c[0] + 0.1 * Math.cos(a - 0.13), c[1] + 0.25 * Math.sin(a - 0.13)], [c[0] + 0.19 * Math.cos(a), c[1] + 0.47 * Math.sin(a)], [c[0] + 0.1 * Math.cos(a + 0.13), c[1] + 0.25 * Math.sin(a + 0.13)]]), { fill: C.mustard });
+      return d.polygon(mapAll([[c[0] + 0.1 * Math.cos(a - 0.13), c[1] + 0.25 * Math.sin(a - 0.13)], [c[0] + 0.19 * Math.cos(a), c[1] + 0.47 * Math.sin(a)], [c[0] + 0.1 * Math.cos(a + 0.13), c[1] + 0.25 * Math.sin(a + 0.13)]]), { fill: C.mustard });
     }),
-    v.polygon(mapAll(ell([0.4, 0.5], 0.1, 0.25)), { fill: C.red }),
-    v.curve(mapAll(ell([0.4, 0.5], 0.085, 0.21, 9)), true, { stroke: "#b8321f", strokeWidth: 12, brush: { preset: "gouache" } }),
+    d.polygon(mapAll(ell([0.4, 0.5], 0.1, 0.25)), { fill: C.red }),
+    d.curve(mapAll(ell([0.4, 0.5], 0.085, 0.21, 9)), true, { stroke: "#b8321f", strokeWidth: 12, brush: { preset: "gouache" } }),
   ],
 };
 const HOUSE: Mark = {
   dabs: [[0.53, 0.8], [0.78, 0.55], [0.58, 0.3], [0.76, 0.85], [0.66, 0.15], [0.64, 0.7]],
-  draw: (v) => [
-    v.polygon(mapAll([[0.48, 0.45], [0.82, 0.45], [0.82, 0.92], [0.48, 0.92]]), { fill: C.blue }),
-    v.polygon(mapAll([[0.43, 0.48], [0.65, 0.06], [0.87, 0.48]]), { fill: C.teal }),
-    v.polygon(mapAll([[0.6, 0.65], [0.68, 0.65], [0.68, 0.92], [0.6, 0.92]]), { fill: C.mustard }),
-    v.curve(mapAll([[0.46, 0.47], [0.65, 0.1], [0.84, 0.47]]), false, { stroke: "#1f5552", strokeWidth: 12, brush: { preset: "gouache" } }),
-    v.curve(mapAll([[0.5, 0.6], [0.66, 0.58], [0.8, 0.62]]), false, { stroke: "#2c4a73", strokeWidth: 10, brush: { preset: "gouache" } }),
+  draw: (d) => [
+    d.polygon(mapAll([[0.48, 0.45], [0.82, 0.45], [0.82, 0.92], [0.48, 0.92]]), { fill: C.blue }),
+    d.polygon(mapAll([[0.43, 0.48], [0.65, 0.06], [0.87, 0.48]]), { fill: C.teal }),
+    d.polygon(mapAll([[0.6, 0.65], [0.68, 0.65], [0.68, 0.92], [0.6, 0.92]]), { fill: C.mustard }),
+    d.curve(mapAll([[0.46, 0.47], [0.65, 0.1], [0.84, 0.47]]), false, { stroke: "#1f5552", strokeWidth: 12, brush: { preset: "gouache" } }),
+    d.curve(mapAll([[0.5, 0.6], [0.66, 0.58], [0.8, 0.62]]), false, { stroke: "#2c4a73", strokeWidth: 10, brush: { preset: "gouache" } }),
   ],
 };
 const SCRIB: P[] = Array.from({ length: 46 }, (_, i): P => {
@@ -184,7 +184,7 @@ const SCRIB: P[] = Array.from({ length: 46 }, (_, i): P => {
 });
 const SCRIBBLE: Mark = {
   dabs: SCRIB.filter((_, i) => i % 2 === 0),
-  draw: (v) => v.curve(mapAll(SCRIB), false, { stroke: "#4d5222", strokeWidth: 9, brush: { preset: "ink", thinning: 0.6 } }),
+  draw: (d) => d.curve(mapAll(SCRIB), false, { stroke: "#4d5222", strokeWidth: 9, brush: { preset: "ink", thinning: 0.6 } }),
 };
 
 // Painting schedule: [mark, first frame, frames per dab].
@@ -211,51 +211,51 @@ function reveal(i: number, f: number): number {
   const p = PAINT[i]!;
   return clamp((dabIndex(i, f) + 1) / p.mark.dabs.length);
 }
-function drawMark(v: View, i: number, r: number): Drawing {
+function drawMark(d: DrawTools, i: number, r: number): Drawing {
   if (r <= 0) return [];
-  if (r >= 1) return PAINT[i]!.mark.draw(v);
+  if (r >= 1) return PAINT[i]!.mark.draw(d);
   // reveal in a blob around the dabs reached so far
   const dabs = PAINT[i]!.mark.dabs.slice(0, Math.ceil(r * PAINT[i]!.mark.dabs.length));
-  return v.clip(dabs.map((d) => mapAll(ell(d, 0.13, 0.32, 14))), PAINT[i]!.mark.draw(v));
+  return d.clip(dabs.map((dab) => mapAll(ell(dab, 0.13, 0.32, 14))), PAINT[i]!.mark.draw(d));
 }
 
 // Paint flecks thrown off each dab; they stay until the sheet goes.
-function splats(v: View, f: number): Drawing {
+function splats(d: DrawTools, f: number): Drawing {
   if (f >= SHEET_GONE) return [];
-  return PAINT.map((p, i) => p.mark.dabs.slice(0, Math.max(0, Math.min(p.mark.dabs.length, dabIndex(i, f) + 1))).map((d, j) => {
+  return PAINT.map((p, i) => p.mark.dabs.slice(0, Math.max(0, Math.min(p.mark.dabs.length, dabIndex(i, f) + 1))).map((dab, j) => {
     return [0, 1, 2].map((q) => {
       const a = (j * 2.4 + q * 2.1 + i) % TAU, dist = 0.16 + ((j * 7 + q * 3) % 5) * 0.03;
-      const c = uv(d[0] + Math.cos(a) * dist * 0.4, d[1] + Math.sin(a) * dist);
-      const size = 5 + ((j + q * 2) % 3) * 3;
-      return v.polygon(Array.from({ length: 10 }, (_, k): P => [c[0] + Math.cos((k / 10) * TAU + a) * size * (k % 2 ? 0.45 : 1.3), c[1] + Math.sin((k / 10) * TAU + a) * size * (k % 2 ? 0.45 : 0.8)]), { fill: p.paint });
+      const c = uv(dab[0] + Math.cos(a) * dist * 0.4, dab[1] + Math.sin(a) * dist);
+      const radius = 5 + ((j + q * 2) % 3) * 3;
+      return d.polygon(Array.from({ length: 10 }, (_, k): P => [c[0] + Math.cos((k / 10) * TAU + a) * radius * (k % 2 ? 0.45 : 1.3), c[1] + Math.sin((k / 10) * TAU + a) * radius * (k % 2 ? 0.45 : 0.8)]), { fill: p.paint });
     });
   }));
 }
-function table(v: View): Drawing {
+function table(d: DrawTools): Drawing {
   const top: P[] = [[420, 722], [1182, 664], [1092, 398], [518, 432]];
   return [
-    v.polygon([[470, 740], [380, 880], [398, 880], [494, 740]], { fill: C.char }),
-    v.polygon([[1140, 684], [1250, 880], [1232, 880], [1116, 684]], { fill: C.char }),
-    v.polygon([[760, 720], [740, 860], [754, 860], [778, 720]], { fill: C.char }),
-    [[389, 882], [1241, 882], [747, 862]].map(([x, y]) => v.circle(x!, y!, 8, { fill: C.mustard, stroke: C.char, strokeWidth: 2 })),
-    plate(v, [[420, 722], [1182, 664], [1182, 688], [420, 746]], C.wood),
-    plate(v, top, C.wood),
+    d.polygon([[470, 740], [380, 880], [398, 880], [494, 740]], { fill: C.char }),
+    d.polygon([[1140, 684], [1250, 880], [1232, 880], [1116, 684]], { fill: C.char }),
+    d.polygon([[760, 720], [740, 860], [754, 860], [778, 720]], { fill: C.char }),
+    [[389, 882], [1241, 882], [747, 862]].map(([x, y]) => d.circle(x!, y!, 8, { fill: C.mustard, stroke: C.char, strokeWidth: 2 })),
+    plate(d, [[420, 722], [1182, 664], [1182, 688], [420, 746]], C.wood),
+    plate(d, top, C.wood),
   ];
 }
-function sheet(v: View, f: number): Drawing {
+function sheet(d: DrawTools, f: number): Drawing {
   const quad = [PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl];
-  return [v.polygon(quad, { fill: C.paper }), [0, 1, 2].map((i) => drawMark(v, i, reveal(i, f))), splats(v, f), v.polygon(quad, THIN)];
+  return [d.polygon(quad, { fill: C.paper }), [0, 1, 2].map((i) => drawMark(d, i, reveal(i, f))), splats(d, f), d.polygon(quad, THIN)];
 }
 // The yanked sheet: whips left and up off the frame.
-function flyingSheet(v: View, f: number): Drawing {
+function flyingSheet(d: DrawTools, f: number): Drawing {
   if (f < SHEET_GONE || f > SHEET_GONE + 14) return [];
   const k = (f - SHEET_GONE) / 14, c: P = [lerp(800, -300, k * k * 0.6 + k * 0.4), lerp(560, 120, k) - Math.sin(k * Math.PI) * 120];
   return [
-    smear(v, [880 + k * 200, 560], c, C.char, 160),
-    v.group({ translate: c }, v.group({ rotate: (-k * 3.5) * (180 / Math.PI) }, v.group({ scale: [lerp(1, 0.5, k), lerp(0.7, 1.1, k)] }, v.group({ translate: [-800, -560] }, [
-      v.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], { fill: C.paper }),
-      PAINT.map((p) => p.mark.draw(v)),
-      v.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], THIN),
+    smear(d, [880 + k * 200, 560], c, C.char, 160),
+    d.group({ translate: c }, d.group({ rotate: (-k * 3.5) * (180 / Math.PI) }, d.group({ scale: [lerp(1, 0.5, k), lerp(0.7, 1.1, k)] }, d.group({ translate: [-800, -560] }, [
+      d.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], { fill: C.paper }),
+      PAINT.map((p) => p.mark.draw(d)),
+      d.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], THIN),
     ])))),
   ];
 }
@@ -279,7 +279,7 @@ const CORAL_KEYS = [
   key(176, { lean: -0.44, bend: -0.4, stretch: 1.24 }, 8, true),
   key(190, { lean: 0.4, bend: 0.22, stretch: 1.06, tilt: 0, eye: 1, lookX: 0.6, lookY: 0.3 }, 12),
 ];
-function coral(v: View, f: number): Drawing {
+function coral(d: DrawTools, f: number): Drawing {
   const p = poseTrack(CORAL, CORAL_KEYS, f), r = rig(p, 200 * K, 66 * K, (s) => 0.82 + 0.18 * (1 - s));
   const shoulder = r.at(0.86), chest = r.at(0.52), m = r.nrm(0.86);
   const paintTip = painting(0, f) ? tipAt(0, f) : null;
@@ -294,31 +294,31 @@ function coral(v: View, f: number): Drawing {
   const ant = onTop(r, p.tilt, [[4, -100 * K * HK], [10, -150 * K * HK]]);
   const ha = r.angle + p.tilt;
   const grit = f >= 150 && f < 164;
-  const mouth = grit ? [v.polygon(onTop(r, p.tilt, [[-36, -54 * K * HK + 36], [36, -54 * K * HK + 36], [36, -54 * K * HK + 58], [-36, -54 * K * HK + 58]]), { fill: C.paper, stroke: C.char, strokeWidth: 3 }), [-18, 0, 18].map((x) => v.line(...onTop(r, p.tilt, [[x, -54 * K * HK + 36]])[0]!, ...onTop(r, p.tilt, [[x, -54 * K * HK + 58]])[0]!, THIN))]
-    : p.eye > 1.2 ? v.ellipse(...add(hc, rot([0, 50], ha)), 14, 18, { fill: C.char })
-    : paintTip || f >= 164 ? v.polygon(onTop(r, p.tilt, Array.from({ length: 12 }, (_, i): P => [Math.cos((i / 11) * Math.PI) * 40, -54 * K * HK + 40 + Math.sin((i / 11) * Math.PI) * 34])), { fill: C.char })
-    : p.eye < 0.8 ? v.curve([add(hc, rot([-20, 40], ha)), add(hc, rot([0, 32], ha)), add(hc, rot([20, 40], ha))], false, THIN)
-    : v.line(...add(hc, rot([-18, 34], ha)), ...add(hc, rot([18, 34], ha)), THIN);
+  const mouth = grit ? [d.polygon(onTop(r, p.tilt, [[-36, -54 * K * HK + 36], [36, -54 * K * HK + 36], [36, -54 * K * HK + 58], [-36, -54 * K * HK + 58]]), { fill: C.paper, stroke: C.char, strokeWidth: 3 }), [-18, 0, 18].map((x) => d.line(...onTop(r, p.tilt, [[x, -54 * K * HK + 36]])[0]!, ...onTop(r, p.tilt, [[x, -54 * K * HK + 58]])[0]!, THIN))]
+    : p.eye > 1.2 ? d.ellipse(...add(hc, rot([0, 50], ha)), 14, 18, { fill: C.char })
+    : paintTip || f >= 164 ? d.polygon(onTop(r, p.tilt, Array.from({ length: 12 }, (_, i): P => [Math.cos((i / 11) * Math.PI) * 40, -54 * K * HK + 40 + Math.sin((i / 11) * Math.PI) * 34])), { fill: C.char })
+    : p.eye < 0.8 ? d.curve([add(hc, rot([-20, 40], ha)), add(hc, rot([0, 32], ha)), add(hc, rot([20, 40], ha))], false, THIN)
+    : d.line(...add(hc, rot([-18, 34], ha)), ...add(hc, rot([18, 34], ha)), THIN);
   const prev = painting(0, f - 2) ? add(tipAt(0, f - 2), [-96, -52]) : null;
   const legs: P[] = [[p.x - 80, 940], [p.x + 110, 940]];
   return [
     // the feet stand below the frame
-    legs.map((ft, i) => noodle(v, add([p.x, p.y], [i ? 24 : -24, 0]), ft, i ? 18 : -18, C.char, 4)),
-    noodle(v, r.at(0.82), handL, 30, C.coral),
-    hand(v, handL),
-    plate(v, r.outline, C.coral),
-    v.circle(chest[0], chest[1], 32 / Math.sqrt(p.stretch), { fill: C.cream, stroke: C.char, strokeWidth: 2.4 }),
-    v.line(...ant[0]!, ...ant[1]!, LINE),
-    v.circle(ant[1]![0], ant[1]![1], 12, { fill: C.mustard, stroke: C.char, strokeWidth: 2 }),
-    plate(v, head, C.pink),
-    eyes(v, add(hc, rot([0, -14], ha)), ha, [p.lookX, p.lookY], 21, p.eye),
+    legs.map((ft, i) => noodle(d, add([p.x, p.y], [i ? 24 : -24, 0]), ft, i ? 18 : -18, C.char, 4)),
+    noodle(d, r.at(0.82), handL, 30, C.coral),
+    hand(d, handL),
+    plate(d, r.outline, C.coral),
+    d.circle(chest[0], chest[1], 32 / Math.sqrt(p.stretch), { fill: C.cream, stroke: C.char, strokeWidth: 2.4 }),
+    d.line(...ant[0]!, ...ant[1]!, LINE),
+    d.circle(ant[1]![0], ant[1]![1], 12, { fill: C.mustard, stroke: C.char, strokeWidth: 2 }),
+    plate(d, head, C.pink),
+    eyes(d, add(hc, rot([0, -14], ha)), ha, [p.lookX, p.lookY], 21, p.eye),
     mouth,
-    prev && paintTip ? smear(v, prev, handR, C.red) : [],
-    noodle(v, add(shoulder, scl(m, r.w * 0.6)), handR, -40, C.coral),
-    paintTip ? brushAt(v, handR, paintTip, C.red) : [],
-    hand(v, handR, 21),
-    f >= 52 && f < 72 ? burst(v, add(hc, [-40, -120]), "!", f < 54 ? 30 : 44) : [],
-    paintTip && dabIndex(0, f) !== dabIndex(0, f - 2) ? burst(v, paintTip, "", 22, C.red) : [],
+    prev && paintTip ? smear(d, prev, handR, C.red) : [],
+    noodle(d, add(shoulder, scl(m, r.w * 0.6)), handR, -40, C.coral),
+    paintTip ? brushAt(d, handR, paintTip, C.red) : [],
+    hand(d, handR, 21),
+    f >= 52 && f < 72 ? burst(d, add(hc, [-40, -120]), "!", f < 54 ? 30 : 44) : [],
+    paintTip && dabIndex(0, f) !== dabIndex(0, f - 2) ? burst(d, paintTip, "", 22, C.red) : [],
   ];
 }
 
@@ -350,7 +350,7 @@ function tealPos(f: number): { p: Pose; air: number } {
   }
   return { p, air: 0 };
 }
-function teal(v: View, f: number): Drawing {
+function teal(d: DrawTools, f: number): Drawing {
   const { p, air } = tealPos(f);
   if (p.x > 1800) return [];
   const profile = (s: number): number => Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * s)), 0.7);
@@ -370,31 +370,31 @@ function teal(v: View, f: number): Drawing {
   const prevPaint = painting(1, f - 2) ? add(tipAt(1, f - 2), [100, -58]) : null;
   const prevBody = tealPos(f - 2).p;
   return [
-    air && f < TEAL_LAND ? smear(v, [prevBody.x + 60, prevBody.y - 100], [p.x + 40, p.y - 100], C.tealDk, 160) : [],
-    air && f >= SHEET_GONE ? smear(v, [prevBody.x - 60, prevBody.y - 100], [p.x, p.y - 100], C.tealDk, 160) : [],
+    air && f < TEAL_LAND ? smear(d, [prevBody.x + 60, prevBody.y - 100], [p.x + 40, p.y - 100], C.tealDk, 160) : [],
+    air && f >= SHEET_GONE ? smear(d, [prevBody.x - 60, prevBody.y - 100], [p.x, p.y - 100], C.tealDk, 160) : [],
     feet.map((ft, i) => {
       // each leg keeps its own hip; the knee bends toward the board (screen left) in the body's own turn
       const { joint, end } = twoBone(hips[i]!, ft, { upper: 110, lower: 110, bend: 1 });
-      return [limb(v, [hips[i]!, joint, end], C.char, 4), v.ellipse(end[0], end[1] + 4, 30, 9, { fill: C.char })];
+      return [limb(d, [hips[i]!, joint, end], C.char, 4), d.ellipse(end[0], end[1] + 4, 30, 9, { fill: C.char })];
     }),
-    noodle(v, r.at(0.62), handL, 30, C.teal),
-    hand(v, handL),
-    plate(v, r.outline, C.teal),
-    plate(v, ell(belly, 50 / Math.sqrt(p.stretch), 38 * p.stretch), C.sky, THIN, [4, -3]),
-    plate(v, dome, C.mustard),
-    v.polygon(band, { fill: C.tealDk, stroke: C.char, strokeWidth: 2.4 }),
-    v.line(...ant[0]!, ...ant[1]!, LINE),
-    v.polygon(onTop(r, p.tilt, [[-14, -82], [14, -82], [0, -104]]), { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
-    v.ellipse(eyeC[0], eyeC[1], 32, 32 * p.eye, { fill: C.paper, stroke: C.char, strokeWidth: 2.6 }),
-    v.circle(eyeC[0] + p.lookX * 14, eyeC[1] + p.lookY * 14 * p.eye, 14, { fill: C.char }),
-    paintTip || air ? v.polygon(onTop(r, p.tilt, Array.from({ length: 12 }, (_, i): P => [Math.cos((i / 11) * Math.PI) * 24, 34 + Math.sin((i / 11) * Math.PI) * (air ? 26 : 18)])), { fill: C.char })
-      : v.curve(onTop(r, p.tilt, [[-18, 40], [0, p.eye > 1.2 ? 36 : 46], [18, 40]]), false, LINE),
-    prevPaint && paintTip ? smear(v, prevPaint, handR, C.blue) : [],
-    noodle(v, r.at(0.72), handR, -40, C.teal),
-    paintTip ? brushAt(v, handR, paintTip, C.blue) : [],
-    hand(v, handR, 21),
-    f >= 98 && f < 118 ? burst(v, add(eyeC, [70, -120]), "!", f < 100 ? 30 : 44) : [],
-    paintTip && dabIndex(1, f) !== dabIndex(1, f - 2) ? burst(v, paintTip, "", 26, C.blue) : [],
+    noodle(d, r.at(0.62), handL, 30, C.teal),
+    hand(d, handL),
+    plate(d, r.outline, C.teal),
+    plate(d, ell(belly, 50 / Math.sqrt(p.stretch), 38 * p.stretch), C.sky, THIN, [4, -3]),
+    plate(d, dome, C.mustard),
+    d.polygon(band, { fill: C.tealDk, stroke: C.char, strokeWidth: 2.4 }),
+    d.line(...ant[0]!, ...ant[1]!, LINE),
+    d.polygon(onTop(r, p.tilt, [[-14, -82], [14, -82], [0, -104]]), { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
+    d.ellipse(eyeC[0], eyeC[1], 32, 32 * p.eye, { fill: C.paper, stroke: C.char, strokeWidth: 2.6 }),
+    d.circle(eyeC[0] + p.lookX * 14, eyeC[1] + p.lookY * 14 * p.eye, 14, { fill: C.char }),
+    paintTip || air ? d.polygon(onTop(r, p.tilt, Array.from({ length: 12 }, (_, i): P => [Math.cos((i / 11) * Math.PI) * 24, 34 + Math.sin((i / 11) * Math.PI) * (air ? 26 : 18)])), { fill: C.char })
+      : d.curve(onTop(r, p.tilt, [[-18, 40], [0, p.eye > 1.2 ? 36 : 46], [18, 40]]), false, LINE),
+    prevPaint && paintTip ? smear(d, prevPaint, handR, C.blue) : [],
+    noodle(d, r.at(0.72), handR, -40, C.teal),
+    paintTip ? brushAt(d, handR, paintTip, C.blue) : [],
+    hand(d, handR, 21),
+    f >= 98 && f < 118 ? burst(d, add(eyeC, [70, -120]), "!", f < 100 ? 30 : 44) : [],
+    paintTip && dabIndex(1, f) !== dabIndex(1, f - 2) ? burst(d, paintTip, "", 26, C.blue) : [],
   ];
 }
 
@@ -417,7 +417,7 @@ function mustardPose(f: number): { p: Pose; air: number } {
   const d = painting(2, f) ? dabIndex(2, f) : 0;
   return { p: { ...hang, lean: Math.PI + (painting(2, f) ? (d % 2 ? 0.3 : -0.3) : 0), stretch: painting(2, f) ? (d % 2 ? 0.85 : 1.15) : 1 }, air: 0 };
 }
-function mustard(v: View, f: number): { back: Drawing; front: Drawing } {
+function mustard(d: DrawTools, f: number): { back: Drawing; front: Drawing } {
   const { p, air } = mustardPose(f);
   if (p.y < -300) return { back: [], front: [] };
   const r = rig(p, 124, 70, () => 1);
@@ -429,64 +429,64 @@ function mustard(v: View, f: number): { back: Drawing; front: Drawing } {
   const prevPaint = painting(2, f - 2) ? add(tipAt(2, f - 2), [24, -80]) : null;
   const prevBody = mustardPose(f - 2).p;
   const body = [
-    air ? smear(v, [prevBody.x, prevBody.y], [p.x, p.y], C.oliveDk, 120) : [],
-    v.line(...ants[0]!, ...ants[1]!, LINE),
-    v.line(...ants[2]!, ...ants[3]!, LINE),
-    v.circle(ants[1]![0], ants[1]![1], 7, { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
-    v.circle(ants[3]![0], ants[3]![1], 7, { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
-    plate(v, r.outline, C.olive),
-    eyes(v, c, r.angle, [p.lookX, p.lookY], 10, p.eye),
-    v.polygon(onTop(r, 0, [[-12, 70], [12, 70], [0, 78]]), { fill: C.char }),
+    air ? smear(d, [prevBody.x, prevBody.y], [p.x, p.y], C.oliveDk, 120) : [],
+    d.line(...ants[0]!, ...ants[1]!, LINE),
+    d.line(...ants[2]!, ...ants[3]!, LINE),
+    d.circle(ants[1]![0], ants[1]![1], 7, { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
+    d.circle(ants[3]![0], ants[3]![1], 7, { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
+    plate(d, r.outline, C.olive),
+    eyes(d, c, r.angle, [p.lookX, p.lookY], 10, p.eye),
+    d.polygon(onTop(r, 0, [[-12, 70], [12, 70], [0, 78]]), { fill: C.char }),
   ];
   const arms = [
-    noodle(v, r.at(0.5), handL, 20, C.mustard),
-    hand(v, handL, 15),
-    prevPaint && paintTip ? smear(v, prevPaint, handR, C.char, 20) : [],
-    noodle(v, r.at(0.5), handR, -26, C.mustard),
-    paintTip ? brushAt(v, handR, paintTip, C.char) : [],
-    hand(v, handR, 16),
+    noodle(d, r.at(0.5), handL, 20, C.mustard),
+    hand(d, handL, 15),
+    prevPaint && paintTip ? smear(d, prevPaint, handR, C.char, 20) : [],
+    noodle(d, r.at(0.5), handR, -26, C.mustard),
+    paintTip ? brushAt(d, handR, paintTip, C.char) : [],
+    hand(d, handR, 16),
   ];
-  const legs = air ? [] : [-1, 1].map((sg) => noodle(v, add([p.x, p.y], [sg * 20, 0]), [p.x + sg * 46, p.y - 80], sg * 14, C.char, 4));
+  const legs = air ? [] : [-1, 1].map((sg) => noodle(d, add([p.x, p.y], [sg * 20, 0]), [p.x + sg * 46, p.y - 80], sg * 14, C.char, 4));
   return { back: legs, front: [body, arms] };
 }
 
-function room(v: View, f: number): Drawing {
+function room(d: DrawTools, f: number): Drawing {
   const hands = (f / LOOP) * TAU * 2;
   const cc: P = [1210, 300];
   return [
-    v.background(C.cream),
-    plate(v, [[60, 40], [700, 10], [740, 470], [100, 500]], C.sky, null),
-    v.circle(1210, 300, 120, { fill: C.mustard }),
-    v.polygon([[-200, 790], [1800, 730], [1800, 1100], [-200, 1100]], { fill: C.olive }),
-    Array.from({ length: 11 }, (_, i) => v.line(i * 220 - 300, 1100, i * 170 + 100, 760, { stroke: C.oliveDk, strokeWidth: 3 })),
-    v.line(-200, 790, 1800, 730, LINE),
-    [[360, 330], [640, 300], [1020, 310]].map(([x, y], i) => v.group({ translate: [x!, y!] }, v.group({ rotate: (i * 1.1 - 0.5 + Math.sin(f * 0.3) * 0.02) * (180 / Math.PI) }, plate(v, [[-70, 0], [0, -28], [70, 0], [52, 9], [0, -7], [-52, 9]], [C.coral, C.teal, C.coral][i]!, THIN, [3, -2])))),
+    d.background(C.cream),
+    plate(d, [[60, 40], [700, 10], [740, 470], [100, 500]], C.sky, null),
+    d.circle(1210, 300, 120, { fill: C.mustard }),
+    d.polygon([[-200, 790], [1800, 730], [1800, 1100], [-200, 1100]], { fill: C.olive }),
+    Array.from({ length: 11 }, (_, i) => d.line(i * 220 - 300, 1100, i * 170 + 100, 760, { stroke: C.oliveDk, strokeWidth: 3 })),
+    d.line(-200, 790, 1800, 730, LINE),
+    [[360, 330], [640, 300], [1020, 310]].map(([x, y], i) => d.group({ translate: [x!, y!] }, d.group({ rotate: (i * 1.1 - 0.5 + Math.sin(f * 0.3) * 0.02) * (180 / Math.PI) }, plate(d, [[-70, 0], [0, -28], [70, 0], [52, 9], [0, -7], [-52, 9]], [C.coral, C.teal, C.coral][i]!, THIN, [3, -2])))),
     Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * TAU, r0 = 40, r1 = i % 3 === 0 ? 82 : 62;
-      return [v.line(cc[0] + r0 * Math.cos(a), cc[1] + r0 * Math.sin(a), cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), LINE), v.circle(cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), i % 3 === 0 ? 9 : 5, { fill: C.char })];
+      return [d.line(cc[0] + r0 * Math.cos(a), cc[1] + r0 * Math.sin(a), cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), LINE), d.circle(cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), i % 3 === 0 ? 9 : 5, { fill: C.char })];
     }),
-    plate(v, ell(cc, 38), C.paper),
-    v.line(cc[0], cc[1], cc[0] + 34 * Math.sin(hands * 6), cc[1] - 34 * Math.cos(hands * 6), { ...LINE, strokeWidth: 3 }),
-    v.line(cc[0], cc[1], cc[0] + 24 * Math.sin(hands), cc[1] - 24 * Math.cos(hands), { ...LINE, strokeWidth: 5 }),
+    plate(d, ell(cc, 38), C.paper),
+    d.line(cc[0], cc[1], cc[0] + 34 * Math.sin(hands * 6), cc[1] - 34 * Math.cos(hands * 6), { ...LINE, strokeWidth: 3 }),
+    d.line(cc[0], cc[1], cc[0] + 24 * Math.sin(hands), cc[1] - 24 * Math.cos(hands), { ...LINE, strokeWidth: 5 }),
   ];
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const g = Math.floor((model.frame % SHOWN) / 2) * 2;
   const f = g < SLOW_FROM ? g : Math.round(SLOW_FROM + (g - SLOW_FROM) / SLOW);
-  const m = mustard(v, f);
+  const m = mustard(d, f);
   const hit = [58, 102, 164].find((h) => f >= h && f < h + 6);
   const shake: P = hit === undefined ? [0, 0] : [((f - hit) / 2) % 2 ? -12 : 12, ((f - hit) / 2) % 2 ? 6 : -8];
-  return v.group({ effects: { paper: 0.55 } }, [
-    v.group({ translate: add([800, 450], shake) }, v.group({ rotate: -12.60507149287811 }, v.group({ scale: 1.32 }, v.group({ translate: [-830, -560] }, [
-      room(v, f),
+  return d.group({ effects: { paper: 0.55 } }, [
+    d.group({ translate: add([800, 450], shake) }, d.group({ rotate: -12.60507149287811 }, d.group({ scale: 1.32 }, d.group({ translate: [-830, -560] }, [
+      room(d, f),
       m.back,
-      table(v),
-      sheet(v, f),
+      table(d),
+      sheet(d, f),
       m.front,
-      teal(v, f),
-      coral(v, f),
-      flyingSheet(v, f),
+      teal(d, f),
+      coral(d, f),
+      flyingSheet(d, f),
     ])))),
   ]);
 }

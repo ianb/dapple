@@ -1,4 +1,4 @@
-// Client-render tests for <SketchFigure> — the pieces that only manifest once
+// Client-render tests for <DappleFigure> — the pieces that only manifest once
 // the creation effect actually runs (which SSR never does). Uses linkedom for a
 // real-enough DOM plus a fake rAF; node --test isolates these globals to this
 // file's process (the SSR test still asserts a DOM-free env in its own process).
@@ -7,7 +7,7 @@ import { test } from "node:test";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { parseHTML } from "linkedom";
-import { SketchFigure } from "../src/react/SketchFigure/figure/view.js";
+import { DappleFigure } from "../src/react/SketchFigure/figure/view.js";
 import { fakeGpu, settle } from "./fake-dom.js";
 
 // ── DOM + rAF harness ─────────────────────────────────────────────────
@@ -83,10 +83,10 @@ const countingInit = (): { t: number } => {
 
 test("an inline module literal (stable sub-refs) does NOT reset the sketch on parent re-render", async () => {
   inits = 0;
-  const { root } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params }, gpu }));
+  const { root } = await mountInto(React.createElement(DappleFigure, { module: { init: countingInit, update, draw, params }, gpu }));
   assert.equal(inits, 1, "the sketch initialized once at mount");
   // Re-render with a brand-new wrapper object built from the SAME sub-references.
-  await renderSettled(root, React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params }, gpu }));
+  await renderSettled(root, React.createElement(DappleFigure, { module: { init: countingInit, update, draw, params }, gpu }));
   assert.equal(inits, 1, "no re-init: the runtime was not torn down and recreated (no frame-0 reset / reseed)");
   act(() => {
     root.unmount();
@@ -95,10 +95,10 @@ test("an inline module literal (stable sub-refs) does NOT reset the sketch on pa
 
 test("a genuinely new update function still restarts the sketch (keying stays correct)", async () => {
   inits = 0;
-  const { root } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params }, gpu }));
+  const { root } = await mountInto(React.createElement(DappleFigure, { module: { init: countingInit, update, draw, params }, gpu }));
   assert.equal(inits, 1, "initialized once");
   // Only the update reference changes — a real identity change must recreate.
-  await renderSettled(root, React.createElement(SketchFigure, { module: { init: countingInit, update: (m: unknown) => m, draw, params }, gpu }));
+  await renderSettled(root, React.createElement(DappleFigure, { module: { init: countingInit, update: (m: unknown) => m, draw, params }, gpu }));
   assert.equal(inits, 2, "the runtime was recreated when a sub-identity genuinely changed");
   act(() => {
     root.unmount();
@@ -119,7 +119,7 @@ test("a throwing update surfaces a small inline error box and stops the loop", a
     throw new BoomError();
   };
   const { root, host } = await mountInto(
-    React.createElement(SketchFigure, { module: { init: () => ({ t: 0 }), update: throwingUpdate, draw, params: {} }, showControls: false, gpu }),
+    React.createElement(DappleFigure, { module: { init: () => ({ t: 0 }), update: throwingUpdate, draw, params: {} }, showControls: false, gpu }),
   );
   assert.equal(host.querySelector(".dapple-error"), null, "no error box before the first throwing frame");
   act(() => {
@@ -139,7 +139,7 @@ const textParams = { answer: { type: "text", default: "" } } as const;
 
 test("a controlled text param's box shows a new value the host sets", async () => {
   const render = (answer: string): React.ReactElement =>
-    React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params: textParams }, params: { answer }, showControls: true, gpu });
+    React.createElement(DappleFigure, { module: { init: countingInit, update, draw, params: textParams }, params: { answer }, showControls: true, gpu });
   const { root, host } = await mountInto(render("H2O"));
   const shown = (): string | null => host.querySelector("input.dapple-text")?.getAttribute("value") ?? null;
   assert.equal(shown(), "H2O");
@@ -154,30 +154,30 @@ test("a controlled text param's box shows a new value the host sets", async () =
   });
 });
 
-// ── the control panel: triggers as one row of buttons ─────────────────
+// ── the control panel: buttons as one row of buttons ─────────────────
 
-const triggerRows = { measure: { type: "trigger", label: "Measure next wavelength" }, reset: { type: "trigger", label: "Start over" } } as const;
-const splitRows = { measure: { type: "trigger" }, speed: { type: "number", default: 1, min: 0, max: 2 }, reset: { type: "trigger" } } as const;
+const buttonRows = { measure: { type: "button", label: "Measure next wavelength" }, reset: { type: "button", label: "Start over" } } as const;
+const splitRows = { measure: { type: "button" }, speed: { type: "number", default: 1, min: 0, max: 2 }, reset: { type: "button" } } as const;
 
-test("neighboring triggers share one button row; a slider between them splits the row", async () => {
-  const rowsOf = async (decl: typeof triggerRows | typeof splitRows): Promise<string[][]> => {
-    const { root, host } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params: decl }, showControls: true, gpu }));
-    const rows = [...host.querySelectorAll(".dapple-trigger-row")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
+test("neighboring buttons share one button row; a slider between them splits the row", async () => {
+  const rowsOf = async (decl: typeof buttonRows | typeof splitRows): Promise<string[][]> => {
+    const { root, host } = await mountInto(React.createElement(DappleFigure, { module: { init: countingInit, update, draw, params: decl }, showControls: true, gpu }));
+    const rows = [...host.querySelectorAll(".dapple-button-row")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
     act(() => {
       root.unmount();
     });
     return rows;
   };
-  assert.deepEqual(await rowsOf(triggerRows), [["Measure next wavelength", "Start over"]], "two neighboring triggers: one row, in declaration order");
-  assert.equal((await rowsOf(splitRows)).length, 2, "a slider between two triggers keeps declaration order: two rows");
+  assert.deepEqual(await rowsOf(buttonRows), [["Measure next wavelength", "Start over"]], "two neighboring buttons: one row, in declaration order");
+  assert.equal((await rowsOf(splitRows)).length, 2, "a slider between two buttons keeps declaration order: two rows");
 });
 
-test("activity follows the current export on parameter changes", async () => {
+test("summary follows the current export on parameter changes", async () => {
   const seen: unknown[] = [];
-  const figure = (answer: string, activity: () => Record<string, unknown>): React.ReactElement =>
-    React.createElement(SketchFigure, {
-      module: { init: countingInit, update, draw, params: textParams, activity },
-      onEvent: (e) => { if (e.type === "param") seen.push(e.activity); },
+  const figure = (answer: string, summary: () => Record<string, unknown>): React.ReactElement =>
+    React.createElement(DappleFigure, {
+      module: { init: countingInit, update, draw, params: textParams, summary },
+      onEvent: (e) => { if (e.type === "param") seen.push(e.summary); },
       params: { answer }, gpu,
     });
   const first = (): Record<string, unknown> => ({ version: 1 });

@@ -1,5 +1,5 @@
-// Seeded randomness for code that runs where neither `Util.random` nor
-// `View.noise` reaches: module constants, sibling helpers, scene code shared
+// Seeded randomness for code that runs where neither `UpdateTools.random` nor
+// `DrawTools.noise` reaches: module constants, sibling helpers, scene code shared
 // by `update` and `draw`. The algorithms are the ones the dapple pieces
 // copied between folders, kept exactly, so a piece that switches to these
 // draws the same pixels.

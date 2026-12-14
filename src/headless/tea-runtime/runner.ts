@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { CliError, UnhandledMsgError } from "../errors.js";
 import { frozen } from "../../browser/runtime/freeze.js";
 import { assertSync, guardParams, startParams, withGuards } from "./guards.js";
-import { ActivityReporter } from "../../core/activity.js";
+import { SummaryReporter } from "../../core/activity.js";
 import { SeededRandom } from "../../core/prng.js";
 import { FrameRecorder, patchConsole } from "../recorder/frame-recorder.js";
 import { FrameTimer } from "../recorder/timing.js";
@@ -40,7 +40,7 @@ import { htmlLineNote } from "./html-line.js";
 import { DEFAULT_TODAY, todayProblem } from "../../core/today.js";
 import type { TeaRunOptions } from "./run-options.js";
 
-const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
+const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 
 export type { TeaRunOptions };
 
@@ -75,14 +75,14 @@ class TeaRunner {
   // callbacks — the runtime owns it; the capability objects never see it.
   #handledNames: string[] = [];
   #unhandled = new UnhandledFold();
-  #activity: ActivityReporter;
+  #summary: SummaryReporter;
   #timer: FrameTimer | undefined;
   #score = new Score();
   #soundLines: SoundLines;
-  /** Where `u.warn` goes: the same once-per-line bookkeeping as `v.warn`. */
+  /** Where `u.warn` goes: the same once-per-line bookkeeping as `d.warn`. */
   readonly #notes: RecorderNotes;
   #step: Step = { frame: undefined, name: "images" };
-  /** The decoded images the surface's View draws: empty until `#execute` fills it, before `init`. */
+  /** The decoded images the surface's DrawTools draws: empty until `#execute` fills it, before `init`. */
   #images: Map<string, PixelsVersion>;
 
   constructor(options: TeaRunOptions, a: { recorder: FrameRecorder; state: { params: ParamValues<ParamsDecl> }; surface: FrameSurface; images: Map<string, PixelsVersion> }) {
@@ -106,7 +106,7 @@ class TeaRunner {
       text: a.surface.text,
     });
     this.#eventsByFrame = bucketTeaByFrame(options.events);
-    this.#activity = new ActivityReporter(options.module.activity, (message) => this.#recorder.recordLog({ level: "warn", message }));
+    this.#summary = new SummaryReporter(options.module.summary, (message) => this.#recorder.recordLog({ level: "warn", message }));
   }
 
   async run(): Promise<RunResult> {
@@ -181,7 +181,7 @@ class TeaRunner {
     const { module } = this.#options;
     const model = this.#model;
     const params = this.#state.params;
-    const draw = (): void => this.#surface.draw((v) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [v, model, params])));
+    const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [d, model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(frame, draw);
     // Judged every frame, as a browser would call `draw`; outside the draw timing.
@@ -220,7 +220,7 @@ class TeaRunner {
         this.#state.params = guardParams(this.#options.module.params, { ...this.#state.params, [event.name]: event.value });
         this.#recorder.recordParam({ name: event.name, value: event.value });
         this.#fold({ type: "param", name: event.name, value: event.value });
-        this.#recordActivity(false);
+        this.#recordSummary(false);
         return;
       }
       case "mousedown":
@@ -231,7 +231,7 @@ class TeaRunner {
       case "keyup":
       case "wheel":
       case "pinch":
-      case "trigger":
+      case "button":
         this.#dispatchInteraction(event);
         return;
       case "html": {
@@ -251,14 +251,14 @@ class TeaRunner {
     const text = verdict({ handled: this.#handledNames, changed });
     const quiet = event.type === "mousemove" && event.quiet === true;
     if (this.#unhandled.show(msg, text)) this.#recorder.recordInput({ event: describeInput(msg), verdict: text, quiet });
-    if (this.#handledNames.length > 0) this.#recordActivity(quiet);
+    if (this.#handledNames.length > 0) this.#recordSummary(quiet);
   }
 
-  /** The sketch's `activity(model)` after an action, as a transcript line (what a host would receive); `quiet` for a move inside a mousepath. */
-  #recordActivity(quiet: boolean): void {
+  /** The sketch's `summary(model)` after an action, as a transcript line (what a host would receive); `quiet` for a move inside a mousepath. */
+  #recordSummary(quiet: boolean): void {
     const model = this.#model;
-    const json = withGuards(() => this.#activity.json(model));
-    if (json !== undefined) this.#recorder.recordLog({ level: "log", message: `activity ${json}`, quiet });
+    const json = withGuards(() => this.#summary.json(model));
+    if (json !== undefined) this.#recorder.recordLog({ level: "log", message: `summary ${json}`, quiet });
   }
 
   #fold(msg: Msg): boolean {
@@ -290,8 +290,8 @@ class TeaRunner {
       case "keydown":
       case "keyup":
         return keyMsg(event.type, event.key ?? "");
-      case "trigger":
-        return { type: "trigger", name: event.name };
+      case "button":
+        return { type: "button", name: event.name };
       case "html": {
         const { frame: _frame, ...msg } = event;
         return msg;
@@ -301,7 +301,7 @@ class TeaRunner {
 }
 
 function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
-  const size = options.module.canvas ?? DEFAULT_CANVAS;
+  const size = options.module.size ?? DEFAULT_SIZE;
   const { sketchPath, seed, fps, frames, eventsPath } = options;
   return { sketchPath, seed, today: options.today ?? DEFAULT_TODAY, fps, frames, eventsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }
@@ -309,7 +309,7 @@ function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
 async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
-  const size = module.canvas ?? DEFAULT_CANVAS;
+  const size = module.size ?? DEFAULT_SIZE;
   const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, svg: options.svg === true, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");

@@ -4,14 +4,14 @@
 // drawn as two big kept pictures: ground (blocks, streets, a lake) and
 // standing art (about 36,000 calls: houses with roofs, trees, labels).
 // 600 walkers move every frame. A click opens a Markdown card
-// (`v.popup`) at that spot; the `cmd` text param stands in for a page that
+// (`d.popup`) at that spot; the `cmd` text param stands in for a page that
 // streams params.
 //
 //   pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
-import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
-export const canvas = { width: 1440, height: 900 };
+export const size = { width: 1440, height: 900 };
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to pan, pinch to zoom" };
 export const params = {
   tiled: { type: "boolean", default: false, label: "standing art in 256-px tiles" },
@@ -51,12 +51,12 @@ export interface Model {
 }
 
 function clamp(m: Model): Model {
-  const hw = canvas.width / 2 / m.z;
-  const hh = canvas.height / 2 / m.z;
+  const hw = size.width / 2 / m.z;
+  const hh = size.height / 2 / m.z;
   return { ...m, cx: Math.max(hw, Math.min(WORLD.w - hw, m.cx)), cy: Math.max(hh, Math.min(WORLD.h - hh, m.cy)) };
 }
 
-const toWorld = (m: Model, x: number, y: number): [number, number] => [(x - canvas.width / 2) / m.z + m.cx, (y - canvas.height / 2) / m.z + m.cy];
+const toWorld = (m: Model, x: number, y: number): [number, number] => [(x - size.width / 2) / m.z + m.cx, (y - size.height / 2) / m.z + m.cy];
 
 export function init(): Model {
   return clamp({ t: 0, z: 0.5, cx: WORLD.w / 2, cy: WORLD.h / 2, pinch: 1, card: undefined, press: undefined, cmds: 0 });
@@ -66,10 +66,10 @@ function zoomTo(m: Model, at: { x: number; y: number; k: number }): Model {
   const i = ZOOMS.indexOf(m.z);
   const next = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + (at.k > 1 ? 1 : -1)))] ?? m.z;
   const [wx, wy] = toWorld(m, at.x, at.y);
-  return clamp({ ...m, z: next, pinch: 1, cx: wx - (at.x - canvas.width / 2) / next, cy: wy - (at.y - canvas.height / 2) / next });
+  return clamp({ ...m, z: next, pinch: 1, cx: wx - (at.x - size.width / 2) / next, cy: wy - (at.y - size.height / 2) / next });
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick":
       return { ...model, t: msg.t };
@@ -100,56 +100,56 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "param":
       return msg.name === "cmd" ? { ...model, cmds: model.cmds + 1 } : model;
     case "key":
-    case "trigger":
+    case "button":
       return model;
   }
 }
 
-const ground = (v: View): Picture =>
-  v.picture({ key: "ground", width: WORLD.w, height: WORLD.h }, () => [
-    v.background("#efe6d2"),
-    v.ellipse(1900, 1100, 260, 160, { fill: "#8fc3e0", stroke: "#5f8fb0", strokeWidth: 3 }),
-    BLOCKS.map((pts) => v.polygon(pts, { fill: "#e3d6b8", stroke: "#cbb994", strokeWidth: 1 })),
-    STREETS.map(([x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => v.line(x0, y0, x1, y1, { stroke: "#ffffff", strokeWidth: 7 })),
+const ground = (d: DrawTools): Picture =>
+  d.picture({ key: "ground", width: WORLD.w, height: WORLD.h }, () => [
+    d.background("#efe6d2"),
+    d.ellipse(1900, 1100, 260, 160, { fill: "#8fc3e0", stroke: "#5f8fb0", strokeWidth: 3 }),
+    BLOCKS.map((pts) => d.polygon(pts, { fill: "#e3d6b8", stroke: "#cbb994", strokeWidth: 1 })),
+    STREETS.map(([x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => d.line(x0, y0, x1, y1, { stroke: "#ffffff", strokeWidth: 7 })),
   ]);
 
-function standingArt(v: View, box: { x0: number; y0: number; x1: number; y1: number } | undefined): Drawing {
+function standingArt(d: DrawTools, box: { x0: number; y0: number; x1: number; y1: number } | undefined): Drawing {
   const inside = (x: number, y: number, pad: number): boolean => box === undefined || (x + pad > box.x0 && x - pad < box.x1 && y + pad > box.y0 && y - pad < box.y1);
   return [
     HOUSES.filter((h) => inside(h.x, h.y, 24)).map((h) => [
-      v.rect(h.x, h.y, h.w, h.h, { fill: h.c, stroke: "#6b5b4b", strokeWidth: 0.8 }),
-      v.polygon([[h.x - 1, h.y], [h.x + h.w / 2, h.y - h.h * 0.5], [h.x + h.w + 1, h.y]], { fill: "#9a5b45" }),
+      d.rect(h.x, h.y, h.w, h.h, { fill: h.c, stroke: "#6b5b4b", strokeWidth: 0.8 }),
+      d.polygon([[h.x - 1, h.y], [h.x + h.w / 2, h.y - h.h * 0.5], [h.x + h.w + 1, h.y]], { fill: "#9a5b45" }),
     ]),
-    TREES.filter((t) => inside(t.x, t.y, 8)).map((t) => v.circle(t.x, t.y, t.r, { fill: t.c })),
-    LABELS.filter((l) => inside(l.x, l.y, 60)).map((l) => v.text(l.t, { x: l.x, y: l.y }, { fontSize: 11, fill: "#3b3226" })),
+    TREES.filter((t) => inside(t.x, t.y, 8)).map((t) => d.circle(t.x, t.y, t.r, { fill: t.c })),
+    LABELS.filter((l) => inside(l.x, l.y, 60)).map((l) => d.text(l.t, { x: l.x, y: l.y }, { fontSize: 11, fill: "#3b3226" })),
   ];
 }
 
-function standing(v: View, tiled: boolean): Drawing {
-  if (!tiled) return v.place(v.picture({ key: "standing" }, () => standingArt(v, undefined)), 0, 0);
+function standing(d: DrawTools, tiled: boolean): Drawing {
+  if (!tiled) return d.place(d.picture({ key: "standing" }, () => standingArt(d, undefined)), 0, 0);
   const out: Drawing[] = [];
   for (let ty = 0; ty < WORLD.h; ty += TILE)
     for (let tx = 0; tx < WORLD.w; tx += TILE) {
       const box = { x0: tx, y0: ty, x1: tx + TILE, y1: ty + TILE };
-      out.push(v.place(v.picture({ key: "standing-tile", deps: [tx, ty] }, () => v.clip([[tx, ty], [tx + TILE, ty], [tx + TILE, ty + TILE], [tx, ty + TILE]], standingArt(v, box))), 0, 0));
+      out.push(d.place(d.picture({ key: "standing-tile", deps: [tx, ty] }, () => d.clip([[tx, ty], [tx + TILE, ty], [tx + TILE, ty + TILE], [tx, ty + TILE]], standingArt(d, box))), 0, 0));
     }
   return out;
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const walkers = WALKERS.map((w) => {
-    const d = (model.t * w.s) % 400;
-    return v.circle(w.x + Math.cos(w.a) * d, w.y + Math.sin(w.a) * d, 2.5, { fill: "#2b4c7e" });
+    const distance = (model.t * w.s) % 400;
+    return d.circle(w.x + Math.cos(w.a) * distance, w.y + Math.sin(w.a) * distance, 2.5, { fill: "#2b4c7e" });
   });
   const card = model.card;
   return [
-    v.background("#d8d0bf"),
-    v.group({ translate: [canvas.width / 2 - model.cx * model.z, canvas.height / 2 - model.cy * model.z], scale: model.z }, [
-      v.place(ground(v), 0, 0),
-      standing(v, p.tiled),
+    d.background("#d8d0bf"),
+    d.group({ translate: [size.width / 2 - model.cx * model.z, size.height / 2 - model.cy * model.z], scale: model.z }, [
+      d.place(ground(d), 0, 0),
+      standing(d, p.tiled),
       walkers,
-      card !== undefined && v.popup("card", { x: card.x, y: card.y }, `### A place\nAt **${card.x.toFixed(0)}, ${card.y.toFixed(0)}**.\n\n- built long ago\n- [a link](https://example.org)`, { side: "top", maxWidth: 260, close: true }),
+      card !== undefined && d.popup("card", { x: card.x, y: card.y }, `### A place\nAt **${card.x.toFixed(0)}, ${card.y.toFixed(0)}**.\n\n- built long ago\n- [a link](https://example.org)`, { side: "top", maxWidth: 260, close: true }),
     ]),
-    v.text(`zoom ${model.z.toFixed(2)} · cmds ${String(model.cmds)}`, { x: 10, y: 10 }, { fontSize: 13, fill: "#333" }),
+    d.text(`zoom ${model.z.toFixed(2)} · cmds ${String(model.cmds)}`, { x: 10, y: 10 }, { fontSize: 13, fill: "#333" }),
   ];
 }

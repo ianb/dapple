@@ -2,7 +2,7 @@
 //
 // Geometry is pure functions of the trials and the display switches, so draw
 // can hit-test the pointer against the same numbers it paints.
-import type { DeepReadonly, Drawing, Style, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Style, DrawTools } from "@ianb/dapple";
 
 import { card, FAINT, GRID, INK, say, SOFT } from "./look-tea.js";
 import { PLANET_COLOR, PLANETS, theoryPeriod, type Planet } from "./physics-tea.js";
@@ -91,34 +91,34 @@ function fmt(n: number, digits: number): string {
   return n.toFixed(digits);
 }
 
-function drawAxes(v: View, a: Axes): Drawing {
+function drawAxes(d: DrawTools, a: Axes): Drawing {
   const out: Drawing[] = [];
   const axis: Style = { stroke: INK, strokeWidth: 1.5 };
   const grid: Style = { stroke: GRID, strokeWidth: 1 };
   for (let t = a.yStep; t <= a.yMax + 1e-9; t += a.yStep) {
     const y = yOf(a, t);
-    out.push(v.line(PLOT.left, y, PLOT.right, y, grid));
-    out.push(say(v, fmt(t, a.yStep < 1 ? 1 : 0), { x: PLOT.left - 8, y }, { fontSize: 12, fill: SOFT, align: "right", valign: "middle" }));
+    out.push(d.line(PLOT.left, y, PLOT.right, y, grid));
+    out.push(say(d, fmt(t, a.yStep < 1 ? 1 : 0), { x: PLOT.left - 8, y }, { fontSize: 12, fill: SOFT, align: "right", valign: "middle" }));
   }
   const xTicks = a.sqrt ? [0.25, 0.5, 0.75, 1, 1.25, 1.5] : [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   for (const xv of xTicks) {
     const x = PLOT.left + (xv / a.xMax) * (PLOT.right - PLOT.left);
-    out.push(v.line(x, PLOT.top, x, PLOT.bottom, grid));
+    out.push(d.line(x, PLOT.top, x, PLOT.bottom, grid));
     const major = Math.abs(xv * 2 - Math.round(xv * 2)) < 1e-9;
-    if (major) out.push(say(v, fmt(xv, 1), { x, y: PLOT.bottom + 8 }, { fontSize: 12, fill: SOFT, align: "center", valign: "top" }));
+    if (major) out.push(say(d, fmt(xv, 1), { x, y: PLOT.bottom + 8 }, { fontSize: 12, fill: SOFT, align: "center", valign: "top" }));
   }
-  out.push(say(v, "0", { x: PLOT.left - 8, y: PLOT.bottom }, { fontSize: 12, fill: SOFT, align: "right", valign: "middle" }));
-  out.push(v.line(PLOT.left, PLOT.bottom, PLOT.right + 6, PLOT.bottom, axis));
-  out.push(v.line(PLOT.left, PLOT.top - 6, PLOT.left, PLOT.bottom, axis));
+  out.push(say(d, "0", { x: PLOT.left - 8, y: PLOT.bottom }, { fontSize: 12, fill: SOFT, align: "right", valign: "middle" }));
+  out.push(d.line(PLOT.left, PLOT.bottom, PLOT.right + 6, PLOT.bottom, axis));
+  out.push(d.line(PLOT.left, PLOT.top - 6, PLOT.left, PLOT.bottom, axis));
   const xLabel = a.sqrt ? "square root of length, √L  (√m)" : "string length L  (m)";
-  out.push(say(v, xLabel, { x: (PLOT.left + PLOT.right) / 2, y: PLOT.bottom + 26 }, { fontSize: 13, fill: INK, align: "center", valign: "top" }));
-  out.push(v.group({ translate: [GRAPH_CARD.x + 20, (PLOT.top + PLOT.bottom) / 2], rotate: -90 }, [
-    say(v, "period T  (s)", { x: 0, y: 0 }, { fontSize: 13, fill: INK, align: "center", valign: "middle" }),
+  out.push(say(d, xLabel, { x: (PLOT.left + PLOT.right) / 2, y: PLOT.bottom + 26 }, { fontSize: 13, fill: INK, align: "center", valign: "top" }));
+  out.push(d.group({ translate: [GRAPH_CARD.x + 20, (PLOT.top + PLOT.bottom) / 2], rotate: -90 }, [
+    say(d, "period T  (s)", { x: 0, y: 0 }, { fontSize: 13, fill: INK, align: "center", valign: "middle" }),
   ]));
   return out;
 }
 
-function drawTheory(v: View, a: { axes: Axes; planets: Planet[] }): Drawing {
+function drawTheory(d: DrawTools, a: { axes: Axes; planets: Planet[] }): Drawing {
   const out: Drawing[] = [];
   for (const pl of a.planets) {
     const pts: [number, number][] = [];
@@ -127,12 +127,12 @@ function drawTheory(v: View, a: { axes: Axes; planets: Planet[] }): Drawing {
       const length = a.axes.sqrt ? (u * a.axes.xMax) ** 2 : u * a.axes.xMax;
       pts.push([xOf(a.axes, length), yOf(a.axes, theoryPeriod(length, pl))]);
     }
-    out.push(v.group({ opacity: 0.55 }, [
-      v.curve(pts, false, { stroke: PLANET_COLOR[pl], strokeWidth: 2 }),
+    out.push(d.group({ opacity: 0.55 }, [
+      d.curve(pts, false, { stroke: PLANET_COLOR[pl], strokeWidth: 2 }),
     ]));
     const end = pts[pts.length - 1];
     if (end !== undefined && end[1] > PLOT.top - 4) {
-      out.push(say(v, pl, { x: end[0] + 10, y: end[1] }, { fontSize: 11, fill: PLANET_COLOR[pl], align: "left", valign: "middle", bold: true }));
+      out.push(say(d, pl, { x: end[0] + 10, y: end[1] }, { fontSize: 11, fill: PLANET_COLOR[pl], align: "left", valign: "middle", bold: true }));
     }
   }
   return out;
@@ -148,66 +148,66 @@ export interface GraphState {
   fresh: { n: number; age: number } | null;
 }
 
-function drawDots(v: View, g: GraphState): Drawing {
-  return g.trials.map((t) => v.circle(xOf(g.axes, t.length), yOf(g.axes, t.period), 5.5, { fill: PLANET_COLOR[t.planet], stroke: "#ffffff", strokeWidth: 1.5 }));
+function drawDots(d: DrawTools, g: GraphState): Drawing {
+  return g.trials.map((t) => d.circle(xOf(g.axes, t.length), yOf(g.axes, t.period), 5.5, { fill: PLANET_COLOR[t.planet], stroke: "#ffffff", strokeWidth: 1.5 }));
 }
 
 /** The ring that spreads from the newest trial's dot as it lands. */
-function drawFreshRing(v: View, g: GraphState): Drawing {
+function drawFreshRing(d: DrawTools, g: GraphState): Drawing {
   const t = g.trials.find((tr) => tr.n === g.fresh?.n);
   if (t === undefined || g.fresh === null || g.fresh.age >= 90) return null;
   const k = g.fresh.age / 90;
-  return v.circle(xOf(g.axes, t.length), yOf(g.axes, t.period), (12 + 30 * k) / 2, { stroke: PLANET_COLOR[t.planet], strokeWidth: 2 * (1 - k) + 0.5 });
+  return d.circle(xOf(g.axes, t.length), yOf(g.axes, t.period), (12 + 30 * k) / 2, { stroke: PLANET_COLOR[t.planet], strokeWidth: 2 * (1 - k) + 0.5 });
 }
 
-function drawTooltip(v: View, g: GraphState): Drawing {
+function drawTooltip(d: DrawTools, g: GraphState): Drawing {
   const out: Drawing[] = [];
   const t = g.trials.find((tr) => tr.n === g.focus);
   if (t === undefined) return out;
   const x = xOf(g.axes, t.length);
   const y = yOf(g.axes, t.period);
-  out.push(v.circle(x, y, 10, { stroke: INK, strokeWidth: 1.5 }));
+  out.push(d.circle(x, y, 10, { stroke: INK, strokeWidth: 1.5 }));
   const lines = [`Trial ${t.n} · ${t.planet}`, `L = ${fmt(t.length, 2)} m, ${t.angle}°`, `T = ${fmt(t.period, 3)} s`];
   const w = 132;
   const h = 58;
   const bx = Math.min(x + 14, PLOT.right - w);
   const by = Math.max(PLOT.top - 10, y - h - 12);
-  out.push(v.roundRect(bx, by, w, h, 6, { fill: "rgba(42, 40, 51, 0.92)" }));
+  out.push(d.roundRect(bx, by, w, h, 6, { fill: "rgba(42, 40, 51, 0.92)" }));
   for (const [i, s] of lines.entries()) {
-    out.push(say(v, s, { x: bx + 9, y: by + 18 + i * 16 }, { fontSize: 12, fill: "#ffffff", bold: i === 0 }));
+    out.push(say(d, s, { x: bx + 9, y: by + 18 + i * 16 }, { fontSize: 12, fill: "#ffffff", bold: i === 0 }));
   }
   return out;
 }
 
-function drawLegend(v: View, g: GraphState): Drawing {
+function drawLegend(d: DrawTools, g: GraphState): Drawing {
   const out: Drawing[] = [];
   const present = PLANETS.filter((pl) => g.trials.some((t) => t.planet === pl));
   let x = PLOT.left;
   const y = GRAPH_CARD.y + 52;
   for (const pl of present) {
-    out.push(v.circle(x + 5, y, 4.5, { fill: PLANET_COLOR[pl], stroke: "#ffffff", strokeWidth: 1 }));
-    out.push(say(v, pl, { x: x + 13, y }, { fontSize: 12, fill: SOFT, valign: "middle" }));
-    x += 22 + v.textWidth(pl, { fontSize: 12 }) + 10;
+    out.push(d.circle(x + 5, y, 4.5, { fill: PLANET_COLOR[pl], stroke: "#ffffff", strokeWidth: 1 }));
+    out.push(say(d, pl, { x: x + 13, y }, { fontSize: 12, fill: SOFT, valign: "middle" }));
+    x += 22 + d.textWidth(pl, { fontSize: 12 }) + 10;
   }
   return out;
 }
 
 /** The graph: a kept picture of everything that changes only with the trials and settings, then the ring and tooltip live. */
-export function drawGraph(v: View, g: GraphState): Drawing {
-  const kept = v.picture({ key: "graph", deps: [g.trials, g.axes, g.theory] }, () => drawGraphBody(v, g));
-  return [v.place(kept, 0, 0), drawFreshRing(v, g), drawTooltip(v, g)];
+export function drawGraph(d: DrawTools, g: GraphState): Drawing {
+  const kept = d.picture({ key: "graph", deps: [g.trials, g.axes, g.theory] }, () => drawGraphBody(d, g));
+  return [d.place(kept, 0, 0), drawFreshRing(d, g), drawTooltip(d, g)];
 }
 
-function drawGraphBody(v: View, g: GraphState): Drawing {
+function drawGraphBody(d: DrawTools, g: GraphState): Drawing {
   const out: Drawing[] = [];
-  out.push(card(v, GRAPH_CARD));
-  out.push(say(v, "Period vs length", { x: GRAPH_CARD.x + 18, y: GRAPH_CARD.y + 28 }, { fontSize: 17, bold: true }));
-  out.push(drawAxes(v, g.axes));
-  if (g.theory !== null) out.push(drawTheory(v, { axes: g.axes, planets: g.theory }));
-  out.push(drawLegend(v, g));
-  out.push(drawDots(v, g));
+  out.push(card(d, GRAPH_CARD));
+  out.push(say(d, "Period vs length", { x: GRAPH_CARD.x + 18, y: GRAPH_CARD.y + 28 }, { fontSize: 17, bold: true }));
+  out.push(drawAxes(d, g.axes));
+  if (g.theory !== null) out.push(drawTheory(d, { axes: g.axes, planets: g.theory }));
+  out.push(drawLegend(d, g));
+  out.push(drawDots(d, g));
   if (g.trials.length === 0) {
-    out.push(say(v, "Each trial adds a dot here.", { x: PLOT.left + 14, y: PLOT.top + 16 }, { fontSize: 14, fill: FAINT, valign: "middle", italic: true }));
+    out.push(say(d, "Each trial adds a dot here.", { x: PLOT.left + 14, y: PLOT.top + 16 }, { fontSize: 14, fill: FAINT, valign: "middle", italic: true }));
   }
   return out;
 }
@@ -239,53 +239,53 @@ export interface TableState {
 }
 
 /** The table: a kept picture of the card, a live highlight behind the focused or newest row, and a kept picture of the rows. */
-export function drawTable(v: View, s: TableState): Drawing {
-  const back = v.picture({ key: "table-card", deps: [s.theory] }, () => drawTableCard(v, s));
-  const rows = v.picture({ key: "table-rows", deps: [s.trials, s.theory] }, () => drawRows(v, s));
-  return [v.place(back, 0, 0), drawHighlight(v, s), v.place(rows, 0, 0)];
+export function drawTable(d: DrawTools, s: TableState): Drawing {
+  const back = d.picture({ key: "table-card", deps: [s.theory] }, () => drawTableCard(d, s));
+  const rows = d.picture({ key: "table-rows", deps: [s.trials, s.theory] }, () => drawRows(d, s));
+  return [d.place(back, 0, 0), drawHighlight(d, s), d.place(rows, 0, 0)];
 }
 
-function drawHighlight(v: View, s: TableState): Drawing {
+function drawHighlight(d: DrawTools, s: TableState): Drawing {
   return visibleRows(s.trials).map((t, i) => {
     const top = ROW_TOP + i * ROW_H;
     const freshTint = s.fresh?.n === t.n && s.fresh.age < 120 ? 1 - s.fresh.age / 120 : 0;
-    if (s.focus === t.n) return v.rect(TABLE_CARD.x + 8, top, TABLE_CARD.w - 16, ROW_H, { fill: "#efe8d8" });
-    if (freshTint > 0) return v.rect(TABLE_CARD.x + 8, top, TABLE_CARD.w - 16, ROW_H, { fill: `rgba(250, 214, 120, ${(0.55 * freshTint).toFixed(3)})` });
+    if (s.focus === t.n) return d.rect(TABLE_CARD.x + 8, top, TABLE_CARD.w - 16, ROW_H, { fill: "#efe8d8" });
+    if (freshTint > 0) return d.rect(TABLE_CARD.x + 8, top, TABLE_CARD.w - 16, ROW_H, { fill: `rgba(250, 214, 120, ${(0.55 * freshTint).toFixed(3)})` });
     return null;
   });
 }
 
-function drawTableCard(v: View, s: TableState): Drawing {
+function drawTableCard(d: DrawTools, s: TableState): Drawing {
   const out: Drawing[] = [];
-  out.push(card(v, TABLE_CARD));
-  out.push(say(v, "Results", { x: TABLE_CARD.x + 18, y: TABLE_CARD.y + 28 }, { fontSize: 17, bold: true }));
+  out.push(card(d, TABLE_CARD));
+  out.push(say(d, "Results", { x: TABLE_CARD.x + 18, y: TABLE_CARD.y + 28 }, { fontSize: 17, bold: true }));
   const cols = s.theory ? [...COLUMNS, THEORY_COLUMN] : COLUMNS;
   const headY = ROW_TOP - 8;
   for (const c of cols) {
-    out.push(say(v, c.head, { x: c.x, y: headY }, { fontSize: 12, fill: SOFT, bold: true, align: c.align }));
+    out.push(say(d, c.head, { x: c.x, y: headY }, { fontSize: 12, fill: SOFT, bold: true, align: c.align }));
   }
-  out.push(v.line(TABLE_CARD.x + 12, ROW_TOP - 2, TABLE_CARD.x + TABLE_CARD.w - 12, ROW_TOP - 2, { stroke: GRID, strokeWidth: 1.5 }));
+  out.push(d.line(TABLE_CARD.x + 12, ROW_TOP - 2, TABLE_CARD.x + TABLE_CARD.w - 12, ROW_TOP - 2, { stroke: GRID, strokeWidth: 1.5 }));
   return out;
 }
 
-function drawRows(v: View, s: TableState): Drawing {
+function drawRows(d: DrawTools, s: TableState): Drawing {
   const out: Drawing[] = [];
   const cols = s.theory ? [...COLUMNS, THEORY_COLUMN] : COLUMNS;
   if (s.trials.length === 0) {
-    out.push(say(v, "No trials yet. Set a length, then press “Time 10 swings”.", { x: TABLE_CARD.x + TABLE_CARD.w / 2, y: ROW_TOP + 40 }, { fontSize: 13, fill: FAINT, align: "center", italic: true }));
+    out.push(say(d, "No trials yet. Set a length, then press “Time 10 swings”.", { x: TABLE_CARD.x + TABLE_CARD.w / 2, y: ROW_TOP + 40 }, { fontSize: 13, fill: FAINT, align: "center", italic: true }));
     return out;
   }
   const rows = visibleRows(s.trials);
   const hidden = s.trials.length - rows.length;
   for (const [i, t] of rows.entries()) {
     const top = ROW_TOP + i * ROW_H;
-    out.push(v.circle(TABLE_CARD.x + 17, top + ROW_H / 2, 3.5, { fill: PLANET_COLOR[t.planet] }));
+    out.push(d.circle(TABLE_CARD.x + 17, top + ROW_H / 2, 3.5, { fill: PLANET_COLOR[t.planet] }));
     for (const c of cols) {
-      out.push(say(v, c.cell(t), { x: c.x, y: top + ROW_H / 2 }, { fontSize: 13, fill: c === THEORY_COLUMN ? SOFT : INK, align: c.align, valign: "middle", bold: c.head === "Period T" }));
+      out.push(say(d, c.cell(t), { x: c.x, y: top + ROW_H / 2 }, { fontSize: 13, fill: c === THEORY_COLUMN ? SOFT : INK, align: c.align, valign: "middle", bold: c.head === "Period T" }));
     }
   }
   if (hidden > 0) {
-    out.push(say(v, `+ ${hidden} earlier trial${hidden === 1 ? "" : "s"} (on the graph)`, { x: TABLE_CARD.x + 18, y: TABLE_CARD.y + TABLE_CARD.h - 9 }, { fontSize: 12, fill: FAINT, italic: true }));
+    out.push(say(d, `+ ${hidden} earlier trial${hidden === 1 ? "" : "s"} (on the graph)`, { x: TABLE_CARD.x + 18, y: TABLE_CARD.y + TABLE_CARD.h - 9 }, { fontSize: 12, fill: FAINT, italic: true }));
   }
   return out;
 }

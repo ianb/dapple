@@ -12,7 +12,7 @@
 // sketch sways the two crown layers by moving them a pixel or so. Leaf dabs
 // are polygons and limbs are outlines of a few dozen points, so each new
 // version meshes in milliseconds (see `circle` and `taper`).
-import type { DeepReadonly, Drawing, PathCommand, Picture, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, PathCommand, Picture, Vec2, DrawTools } from "@ianb/dapple";
 import { toSrgb } from "@ianb/dapple/color";
 import { type Lch, ok, rng } from "./color-tea.js";
 import { AIR } from "./land-tea.js";
@@ -564,7 +564,7 @@ const OPEN: ReadonlySet<Species> = new Set(["oak", "beech"]);
 
 const blob = (puffs: readonly { x: number; y: number; r: number }[]): PathCommand[] => puffs.flatMap(circle);
 
-/** Width along a limb, 0..1 from base to tip: keyframes eased between, as `v.tube` reads a profile. */
+/** Width along a limb, 0..1 from base to tip: keyframes eased between, as `d.tube` reads a profile. */
 function widthAt(profile: readonly (readonly [number, number])[], t: number): number {
   let before = profile[0] ?? [0, 1];
   for (const k of profile) {
@@ -600,8 +600,8 @@ function smoothLine(pts: readonly Vec2[]): Vec2[] {
 const CAP = 6;
 
 /**
- * The outline of a tapering limb with round ends, as `v.tube` draws it but with a few dozen points: one pair per
- * half span of the limb's own points. `v.tube` samples every eighth of the width, so a thin bough came out as a ring
+ * The outline of a tapering limb with round ends, as `d.tube` draws it but with a few dozen points: one pair per
+ * half span of the limb's own points. `d.tube` samples every eighth of the width, so a thin bough came out as a ring
  * of several hundred points, and a picture of such rings took seconds to mesh.
  */
 function taper(pts: readonly Vec2[], a: { width: number; profile: readonly (readonly [number, number])[] }): PathCommand[] {
@@ -635,17 +635,17 @@ function taper(pts: readonly Vec2[], a: { width: number; profile: readonly (read
 const LIMB: readonly (readonly [number, number])[] = [[0, 1], [1, 0.3]];
 const TRUNK: readonly (readonly [number, number])[] = [[0, 1.25], [0.12, 1], [1, 0.22]];
 
-function wood(v: View, g: Grown, ink: Ink): Drawing {
+function wood(d: DrawTools, g: Grown, ink: Ink): Drawing {
   const pal = PALETTES[g.species];
   const stems = g.limbs.filter((l) => l.trunk);
   const boughs = g.limbs.filter((l) => !l.twig && !l.trunk);
   return [
-    boughs.map((l) => v.path(taper(l.pts, { width: l.w, profile: LIMB }), { fill: ink(g.species === "birch" ? (pal.twig ?? pal.bark) : pal.bark) })),
+    boughs.map((l) => d.path(taper(l.pts, { width: l.w, profile: LIMB }), { fill: ink(g.species === "birch" ? (pal.twig ?? pal.bark) : pal.bark) })),
     stems.map((trunk) => [
-      v.path(taper(trunk.pts, { width: trunk.w, profile: TRUNK }), { fill: ink(pal.bark) }),
-      trunk.w > 2.2 && v.path(taper(trunk.pts.map(([x, y]): Vec2 => [x - trunk.w * 0.18, y]), { width: trunk.w * 0.32, profile: LIMB }), { fill: ink(pal.barkLit, 0.8) }),
+      d.path(taper(trunk.pts, { width: trunk.w, profile: TRUNK }), { fill: ink(pal.bark) }),
+      trunk.w > 2.2 && d.path(taper(trunk.pts.map(([x, y]): Vec2 => [x - trunk.w * 0.18, y]), { width: trunk.w * 0.32, profile: LIMB }), { fill: ink(pal.barkLit, 0.8) }),
     ]),
-    g.marks.length > 0 && v.path(g.marks.flatMap((m): PathCommand[] => {
+    g.marks.length > 0 && d.path(g.marks.flatMap((m): PathCommand[] => {
       const w = m.tw * Math.abs(m.w);
       const x = m.w < 0 ? m.x - m.tw * 0.5 : m.x + m.tw * 0.5 - w;
       return [["M", x, m.y], ["L", x + w, m.y + 0.6], ["L", x + w, m.y + 1.8], ["L", x, m.y + 1.4], ["Z"]];
@@ -654,42 +654,42 @@ function wood(v: View, g: Grown, ink: Ink): Drawing {
 }
 
 /** Hanging twigs, then the shaded mass behind: every dab a little larger, in the deep tone, with the shade tone over those turned from the sun. */
-function crownBack(v: View, g: Grown, ink: Ink): Drawing {
+function crownBack(d: DrawTools, g: Grown, ink: Ink): Drawing {
   const pal = g.species === "blossom" ? BLOSSOM_LEAF : PALETTES[g.species];
   const twigs = g.limbs.filter((l) => l.twig);
   return [
-    twigs.length > 0 && v.path(twigs.flatMap((l): PathCommand[] => l.pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]])), { stroke: ink(pal.twig ?? pal.bark), strokeWidth: 1.3 }),
-    back(v, g.leaves, pal, ink),
+    twigs.length > 0 && d.path(twigs.flatMap((l): PathCommand[] => l.pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]])), { stroke: ink(pal.twig ?? pal.bark), strokeWidth: 1.3 }),
+    back(d, g.leaves, pal, ink),
     // Oak and beech limbs run through the shaded mass, seen in the crown's gap.
-    OPEN.has(g.species) && g.limbs.filter((l) => !l.twig && !l.trunk).map((l) => v.path(taper(l.pts, { width: l.w * 0.9, profile: LIMB }), { fill: ink(PALETTES[g.species].bark) })),
-    v.path(blob(g.leaves.filter((p) => p.light > -0.55)), { fill: ink(pal.shade) }),
+    OPEN.has(g.species) && g.limbs.filter((l) => !l.twig && !l.trunk).map((l) => d.path(taper(l.pts, { width: l.w * 0.9, profile: LIMB }), { fill: ink(PALETTES[g.species].bark) })),
+    d.path(blob(g.leaves.filter((p) => p.light > -0.55)), { fill: ink(pal.shade) }),
     // A cherry's blossom: its shaded mass behind, over the few leaves.
     g.flowers.length > 0 && [
-      back(v, g.flowers, PALETTES.blossom, ink),
+      back(d, g.flowers, PALETTES.blossom, ink),
       // Dark limbs show between the blossom.
-      g.limbs.filter((l) => !l.twig && !l.trunk).map((l) => v.path(taper(l.pts, { width: l.w * 0.8, profile: LIMB }), { fill: ink(PALETTES.blossom.bark) })),
-      v.path(blob(g.flowers.filter((p) => p.light > -0.55)), { fill: ink(PALETTES.blossom.shade) })],
+      g.limbs.filter((l) => !l.twig && !l.trunk).map((l) => d.path(taper(l.pts, { width: l.w * 0.8, profile: LIMB }), { fill: ink(PALETTES.blossom.bark) })),
+      d.path(blob(g.flowers.filter((p) => p.light > -0.55)), { fill: ink(PALETTES.blossom.shade) })],
   ];
 }
 
-function back(v: View, puffs: readonly Puff[], pal: Palette, ink: Ink): Drawing {
-  return puffs.length > 0 && v.path(blob(puffs.map((p) => ({ x: p.x + p.r * 0.15, y: p.y + p.r * 0.15, r: p.r * 1.2 }))), { fill: ink(pal.deep) });
+function back(d: DrawTools, puffs: readonly Puff[], pal: Palette, ink: Ink): Drawing {
+  return puffs.length > 0 && d.path(blob(puffs.map((p) => ({ x: p.x + p.r * 0.15, y: p.y + p.r * 0.15, r: p.r * 1.2 }))), { fill: ink(pal.deep) });
 }
 
 const sun = (p: Puff, k: number, s: number): { x: number; y: number; r: number } => ({ x: p.x + LIGHT[0] * p.r * k, y: p.y + LIGHT[1] * p.r * k, r: p.r * s });
 
-function lit(v: View, puffs: readonly Puff[], pal: Palette, ink: Ink): Drawing {
+function lit(d: DrawTools, puffs: readonly Puff[], pal: Palette, ink: Ink): Drawing {
   return [
-    v.path(blob(puffs.filter((p) => p.light > -0.15).map((p) => sun(p, 0.15, 0.88))), { fill: ink(pal.mid) }),
-    v.path(blob(puffs.filter((p) => p.light > 0.3).map((p) => sun(p, 0.3, 0.66))), { fill: ink(pal.lit) }),
-    v.path(blob(puffs.filter((p) => p.light > 0.68).map((p) => sun(p, 0.45, 0.3))), { fill: ink(pal.fleck, 0.85) }),
+    d.path(blob(puffs.filter((p) => p.light > -0.15).map((p) => sun(p, 0.15, 0.88))), { fill: ink(pal.mid) }),
+    d.path(blob(puffs.filter((p) => p.light > 0.3).map((p) => sun(p, 0.3, 0.66))), { fill: ink(pal.lit) }),
+    d.path(blob(puffs.filter((p) => p.light > 0.68).map((p) => sun(p, 0.45, 0.3))), { fill: ink(pal.fleck, 0.85) }),
   ];
 }
 
 /** The lit front: mid, lit and fleck tones, each smaller and nudged toward the sun; a cherry's blossom over its few leaves. */
-function crownFront(v: View, g: Grown, ink: Ink): Drawing {
-  if (g.species !== "blossom") return lit(v, g.leaves, PALETTES[g.species], ink);
-  return [lit(v, g.leaves, BLOSSOM_LEAF, ink), g.flowers.length > 0 && lit(v, g.flowers, PALETTES.blossom, ink)];
+function crownFront(d: DrawTools, g: Grown, ink: Ink): Drawing {
+  if (g.species !== "blossom") return lit(d, g.leaves, PALETTES[g.species], ink);
+  return [lit(d, g.leaves, BLOSSOM_LEAF, ink), g.flowers.length > 0 && lit(d, g.flowers, PALETTES.blossom, ink)];
 }
 
 export type Part = "wood" | "back" | "front";
@@ -711,10 +711,10 @@ function inkFor(haze: number): Ink {
  * toward the air, for distance. It is part of the version, not a `tint` on the placement: a tinted placement is drawn
  * into a layer of its own every frame, and the far bands hold most of the wood.
  */
-export function treePicture(v: View, p: Plan, a: { part: Part; level: number; haze: number }): Picture {
-  return v.picture({ key: `${a.part}-${p.species}-${p.variant}`, deps: [a.level, a.haze] }, () => {
+export function treePicture(d: DrawTools, p: Plan, a: { part: Part; level: number; haze: number }): Picture {
+  return d.picture({ key: `${a.part}-${p.species}-${p.variant}`, deps: [a.level, a.haze] }, () => {
     const g = grownAt(p, a.level / LEVELS);
     const ink = inkFor(a.haze);
-    return a.part === "wood" ? wood(v, g, ink) : a.part === "back" ? crownBack(v, g, ink) : crownFront(v, g, ink);
+    return a.part === "wood" ? wood(d, g, ink) : a.part === "back" ? crownBack(d, g, ink) : crownFront(d, g, ink);
   });
 }

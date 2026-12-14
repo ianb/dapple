@@ -5,19 +5,19 @@ import { parseTeaEvents } from "../../src/headless/tea-events.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { LoadedTeaModule } from "../../src/headless/tea-load.js";
-import type { Msg, View } from "../../src/core/tea.js";
+import type { Msg, DrawTools } from "../../src/core/tea.js";
 import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 // A sketch whose pixels move with the frame number, so an unperturbed run is
 // a meaningful thing to diff against.
 const mover: LoadedTeaModule = toTeaModule({
-  canvas: { width: 50, height: 50 },
+  size: { width: 50, height: 50 },
   init: () => ({ frame: 0 }),
   update: (model: { frame: number }, msg: Msg) => (msg.type === "tick" ? { frame: msg.frame } : model),
-  draw: (v: View, model: { frame: number }) => {
+  draw: (d: DrawTools, model: { frame: number }) => {
     return [
-      v.background("#000000"),
-      v.circle(model.frame * 4, 25, 4, { fill: "#ffffff" }),
+      d.background("#000000"),
+      d.circle(model.frame * 4, 25, 4, { fill: "#ffffff" }),
     ];
   },
 });
@@ -67,13 +67,13 @@ test("the events parser accepts a snapshot (with and without label) and rejects 
 test("a mousepath the sketch handles captures its first and last frames, not the moves between", async () => {
   const dir = tmpDir();
   const follower: LoadedTeaModule = toTeaModule({
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     init: () => ({ x: 0 }),
-    // Handled, with an activity: neither its verdict line nor its activity line makes a move's frame captured.
+    // Handled, with a summary: neither its verdict line nor its summary line makes a move's frame captured.
     // eslint-disable-next-line max-params -- TEA contract signature
     update: (model: { x: number }, msg: Msg, u: { handled: (name: string) => void }) => (msg.type === "pointer" && msg.phase === "move" ? (u.handled("follow"), { x: msg.x }) : model),
-    activity: (model: { x: number }) => ({ x: Math.round(model.x) }),
-    draw: (v: View, model: { x: number }) => [v.background("#000000"), v.circle(model.x, 25, 4, { fill: "#ffffff" })],
+    summary: (model: { x: number }) => ({ x: Math.round(model.x) }),
+    draw: (d: DrawTools, model: { x: number }) => [d.background("#000000"), d.circle(model.x, 25, 4, { fill: "#ffffff" })],
   });
   const events = parseTeaEvents([{ frame: 2, type: "mousepath", points: [[5, 25], [45, 25]], frames: 8 }], {});
   await teaRun(teaRunOptions(follower, { outDir: dir, frames: 14, every: 30, events }));

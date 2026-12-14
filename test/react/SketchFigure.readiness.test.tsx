@@ -1,4 +1,4 @@
-// <SketchFigure> while its GPU device is still opening: the controls are
+// <DappleFigure> while its GPU device is still opening: the controls are
 // disabled, a runtime that arrives after an unmount or a module swap is never
 // applied (and its device goes back), and what changed meanwhile is applied
 // when the runtime is ready. linkedom for the DOM, a fake rAF, and a
@@ -10,8 +10,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { parseHTML } from "linkedom";
 import type { Msg } from "../../src/core/tea.js";
 import type { GpuLease } from "../../src/browser/scene/shared-gpu.js";
-import { SketchFigure } from "../../src/react/SketchFigure/figure/view.js";
-import type { SketchFigureProps } from "../../src/react/SketchFigure/figure/view.js";
+import { DappleFigure } from "../../src/react/SketchFigure/figure/view.js";
+import type { DappleFigureProps } from "../../src/react/SketchFigure/figure/view.js";
 import { fakeGpu, fakeLease, settle } from "../fake-dom.js";
 import type { FakeLease } from "../fake-dom.js";
 
@@ -49,7 +49,7 @@ function asContainer(el: Element): HTMLElement {
 
 /** A device lease the test resolves by hand: one entry per attach. */
 interface HeldLeases {
-  gpu: NonNullable<SketchFigureProps["gpu"]>;
+  gpu: NonNullable<DappleFigureProps["gpu"]>;
   /** Hand over the `index`th requested lease; returns it. */
   arrive: (index: number) => FakeLease;
   requested: () => number;
@@ -105,16 +105,16 @@ async function arriving(held: HeldLeases, indexes: readonly number[]): Promise<F
 }
 
 interface Counted {
-  module: SketchFigureProps["module"];
+  module: DappleFigureProps["module"];
   counts: { draws: number; params: Array<[string, unknown]> };
 }
 
 /** A moving sketch (each tick a new model, so each frame draws) that records what it is told. */
-function countedModule(params: SketchFigureProps["module"]["params"]): Counted {
+function countedModule(params: DappleFigureProps["module"]["params"]): Counted {
   const counts: Counted["counts"] = { draws: 0, params: [] };
-  const module: SketchFigureProps["module"] = {
+  const module: DappleFigureProps["module"] = {
     ...(params === undefined ? {} : { params }),
-    canvas: { width: 40, height: 30 },
+    size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: (model: unknown, msg: Msg) => {
       if (msg.type === "param") counts.params.push([msg.name, msg.value]);
@@ -131,8 +131,8 @@ function countedModule(params: SketchFigureProps["module"]["params"]): Counted {
 const decl = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const;
 const textDecl = { answer: { type: "text", default: "" } } as const;
 
-function props(extra: Omit<SketchFigureProps, "module"> & { module: SketchFigureProps["module"] }): React.ReactElement {
-  return React.createElement(SketchFigure, extra);
+function props(extra: Omit<DappleFigureProps, "module"> & { module: DappleFigureProps["module"] }): React.ReactElement {
+  return React.createElement(DappleFigure, extra);
 }
 
 function disabledInputs(host: Element): boolean[] {
@@ -252,12 +252,12 @@ test("an uncontrolled text control is disabled while the device opens, then live
 });
 
 /** A sketch whose `init` notes each `u.today` it was given. */
-function datedModule(): { module: SketchFigureProps["module"]; dates: string[] } {
+function datedModule(): { module: DappleFigureProps["module"]; dates: string[] } {
   const dates: string[] = [];
   return {
     dates,
     module: {
-      canvas: { width: 40, height: 30 },
+      size: { width: 40, height: 30 },
       init: (u) => {
         dates.push(u.today);
         return {};

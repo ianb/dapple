@@ -16,7 +16,7 @@ function outsideSketch(): string {
   writeFileSync(
     file,
     [
-      'import type { DeepReadonly, Msg, RootDrawing, Vec2, View } from "@ianb/dapple";',
+      'import type { DeepReadonly, Msg, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";',
       'import { lerp, series } from "@ianb/dapple/motion";',
       'import { hash } from "@ianb/dapple/random";',
       'import { dist } from "@ianb/dapple/geometry";',
@@ -27,7 +27,7 @@ function outsideSketch(): string {
       "export const MID: Vec2 = [lerp(0, 10, 0.5), DAY.b.end];",
       "export function init(): { t: number } { return { t: 0 }; }",
       'export function update(m: DeepReadonly<{ t: number }>, msg: Msg): { t: number } { return msg.type === "tick" ? { t: msg.t } : { t: m.t }; }',
-      'export function draw(v: View, m: DeepReadonly<{ t: number }>): RootDrawing { return v.circle(MID[0], MID[1] + m.t, 3, { fill: "red" }); }',
+      'export function draw(d: DrawTools, m: DeepReadonly<{ t: number }>): RootDrawing { return d.circle(MID[0], MID[1] + m.t, 3, { fill: "red" }); }',
     ].join("\n"),
   );
   return file;

@@ -3,7 +3,7 @@
 // their own speed), twelve acted walks, a jog, a run and two blends.
 // sheet=clothes: a skirt, a long coat walking and running, a person drawn without
 // limbs, crossing a room at the rooms' scale; below, the garments' skeletons.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { CLIPS } from "./clips-tea.js";
 import type { ClipName } from "./clips-tea.js";
 import { cadence, progress, stepBody, strideLength } from "./gait-tea.js";
@@ -24,7 +24,7 @@ export const params = {
   quality: { type: "select", options: ["ink", "fast"], default: "ink", label: "Drawing" },
 } as const satisfies ParamsDecl;
 
-export const canvas = { width: 1280, height: 1000 };
+export const size = { width: 1280, height: 1000 };
 export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "a", "d"], hint: "← → or A D to walk; tap twice to run" };
 
 type Dir = "left" | "right";
@@ -73,7 +73,7 @@ export function gaitAt(level: number): Gait {
 
 /** Frames in a turn (0.6 s); the middle half faces the camera. */
 export const TURN = 36;
-const ROOM_MIN = 0.6, ROOM_MAX = canvas.width / 145 - 0.6;
+const ROOM_MIN = 0.6, ROOM_MAX = size.width / 145 - 0.6;
 function tick(m: DeepReadonly<Model>): Model {
   const frame = m.frame + 1;
   const want = m.right && !m.left ? 1 : m.left && !m.right ? -1 : 0;
@@ -122,14 +122,14 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
     case "wheel":
     case "pinch":
     case "html":
-    case "trigger":
+    case "button":
       return { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
   }
 }
 
 const JUMPSUIT: Outfit = { top: "#3a6a9a", legs: "#3a6a9a", shoes: "#1e1812", skin: "#c58a62", hair: "#2e1d15", collar: "#e8b83a", seed: 900 };
 const speedOf = (g: Gait, b?: Build): number => strideLength(g, b) * cadence(g, b);
-const rectPath = (v: View, x: number, y: number, w: number, h: number): ReturnType<View["curvePath"]> => v.curvePath([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true);
+const rectPath = (d: DrawTools, x: number, y: number, w: number, h: number): ReturnType<DrawTools["curvePath"]> => d.curvePath([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true);
 
 // --- Styles ------------------------------------------------------------------------------
 
@@ -159,35 +159,35 @@ const CELLS: Cell[] = [
   { label: "run", gait: one("run"), body: { kind: "man", weight: -0.5 }, outfit: { top: "#e8b83a", legs: "#2a2a40" } },
 ];
 
-function cell(v: View, c: Cell, i: number, sec: number, fast: boolean): Drawing {
+function cell(d: DrawTools, c: Cell, i: number, sec: number, fast: boolean): Drawing {
   const out: Drawing[] = [];
   const w = 320, h = 250, x0 = (i % 4) * w, y0 = Math.floor(i / 4) * h;
   const g = c.gait(sec);
   const b = buildOf(c.body ?? { kind: "woman" });
   const pr = progress(g, sec, b);
   const s = 88, ground = y0 + h - 34, cx = x0 + w / 2 - 10;
-  out.push(v.clip(rectPath(v, x0, y0, w, h), ((): Drawing => {
+  out.push(d.clip(rectPath(d, x0, y0, w, h), ((): Drawing => {
     const drawn: Drawing[] = [];
-    drawn.push(v.rect(x0, y0, w, h, { fill: i % 2 === Math.floor(i / 4) % 2 ? "#ddd2b8" : "#d4c8ac" }));
-    drawn.push(v.rect(x0, ground, w, h - (ground - y0), { fill: "#b9ab8e" }));
+    drawn.push(d.rect(x0, y0, w, h, { fill: i % 2 === Math.floor(i / 4) % 2 ? "#ddd2b8" : "#d4c8ac" }));
+    drawn.push(d.rect(x0, ground, w, h - (ground - y0), { fill: "#b9ab8e" }));
     // The floor slides back under them at exactly the speed their feet push it.
     const off = (pr.x * s) % (0.5 * s);
-    for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(v.line(x0 + gx, ground, x0 + gx - 14, ground + 22, { stroke: "rgba(60,40,20,0.35)", strokeWidth: 1.5 }));
-    drawn.push(person(v, g, pr.phase, speedOf(g, b), { x: cx, y: ground, s, facing: 1 }, { ...JUMPSUIT, ...c.outfit, seed: 900 + i * 40, fast }, b));
+    for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(d.line(x0 + gx, ground, x0 + gx - 14, ground + 22, { stroke: "rgba(60,40,20,0.35)", strokeWidth: 1.5 }));
+    drawn.push(person(d, g, pr.phase, speedOf(g, b), { x: cx, y: ground, s, facing: 1 }, { ...JUMPSUIT, ...c.outfit, seed: 900 + i * 40, fast }, b));
     return drawn;
   })()));
-  out.push(v.line(x0, y0, x0, y0 + h, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 1 }));
-  out.push(v.line(x0, y0, x0 + w, y0, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 1 }));
-  out.push(v.text(c.label, { x: x0 + 10, y: y0 + 8 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "top", fontWeight: "bold" }));
-  out.push(v.text(`${speedOf(g, b).toFixed(1)} m/s · ${cadence(g, b).toFixed(2)} strides/s`, { x: x0 + 10, y: y0 + 26 }, { fontSize: 11, fill: "#5a4e44", align: "left", valign: "top" }));
+  out.push(d.line(x0, y0, x0, y0 + h, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 1 }));
+  out.push(d.line(x0, y0, x0 + w, y0, { stroke: "rgba(0,0,0,0.25)", strokeWidth: 1 }));
+  out.push(d.text(c.label, { x: x0 + 10, y: y0 + 8 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "top", fontWeight: "bold" }));
+  out.push(d.text(`${speedOf(g, b).toFixed(1)} m/s · ${cadence(g, b).toFixed(2)} strides/s`, { x: x0 + 10, y: y0 + 26 }, { fontSize: 11, fill: "#5a4e44", align: "left", valign: "top" }));
   const take = g.length === 1 && g[0] ? CLIPS[g[0][0]].take : "";
-  if (take) out.push(v.text(`CMU ${take}`, { x: x0 + w - 8, y: y0 + h - 8 }, { fontSize: 9, fill: "#5a4e44", align: "right", valign: "bottom" }));
+  if (take) out.push(d.text(`CMU ${take}`, { x: x0 + w - 8, y: y0 + h - 8 }, { fontSize: 9, fill: "#5a4e44", align: "right", valign: "bottom" }));
   return out;
 }
 
-function styles(v: View, sec: number, fast: boolean): Drawing {
+function styles(d: DrawTools, sec: number, fast: boolean): Drawing {
   const out: Drawing[] = [];
-  for (const [i, c] of CELLS.entries()) out.push(cell(v, c, i, sec, fast));
+  for (const [i, c] of CELLS.entries()) out.push(cell(d, c, i, sec, fast));
   return out;
 }
 
@@ -209,50 +209,50 @@ const WALKERS: Walker[] = [
   { label: "long coat, running", gait: [["run", 1]], depth: 3.6, start: 2, body: { kind: "woman", height: 0.4, weight: -0.3 }, outfit: { top: "#c84a3a", legs: "#2a2a40", shoes: "#1e1812", skin: "#d8a070", hair: "#8a3a1a", hairdo: "ponytail", coat: "#3a5a7a", seed: 1420 } },
 ];
 
-function walkerInRoom(v: View, w: Walker, sec: number, fast: boolean): Drawing {
-  const wrap = canvas.width + 300;
+function walkerInRoom(d: DrawTools, w: Walker, sec: number, fast: boolean): Drawing {
+  const wrap = size.width + 300;
   const b = buildOf(w.body);
   const pr = progress(w.gait, sec, b);
   const ux = w.start * PXM + pr.x * PXM;
   const x = ((ux + 150) % wrap) - 150, y = WALL + w.depth * 34;
   return [
-    person(v, w.gait, pr.phase, speedOf(w.gait, b), { x, y, s: PXM, facing: 1 }, { ...w.outfit, fast }, b),
-    v.text(w.label, { x, y: y - 1.95 * PXM }, { fontSize: 12, fill: "#1a2a3a", align: "center", valign: "bottom", fontWeight: "bold" }),
+    person(d, w.gait, pr.phase, speedOf(w.gait, b), { x, y, s: PXM, facing: 1 }, { ...w.outfit, fast }, b),
+    d.text(w.label, { x, y: y - 1.95 * PXM }, { fontSize: 12, fill: "#1a2a3a", align: "center", valign: "bottom", fontWeight: "bold" }),
   ];
 }
 
-function closeUp(v: View, x: number, label: string, g: Gait, outfit: Outfit, sec: number, body: BodySpec, fast: boolean): Drawing {
+function closeUp(d: DrawTools, x: number, label: string, g: Gait, outfit: Outfit, sec: number, body: BodySpec, fast: boolean): Drawing {
   const y0 = 560, w = 420, h = 440, s = 150, ground = y0 + h - 30;
   const b = buildOf(body);
   const pr = progress(g, sec, b);
   return [
-    v.clip(rectPath(v, x, y0, w, h), ((): Drawing => {
+    d.clip(rectPath(d, x, y0, w, h), ((): Drawing => {
       const drawn: Drawing[] = [];
-      drawn.push(v.rect(x, y0, w, h, { fill: "#16140f" }));
-      for (let gx = x; gx <= x + w; gx += 20) drawn.push(v.line(gx, y0, gx, y0 + h, { stroke: "rgba(240,230,210,0.1)", strokeWidth: 1 }));
-      for (let gy = y0; gy <= y0 + h; gy += 20) drawn.push(v.line(x, gy, x + w, gy, { stroke: "rgba(240,230,210,0.1)", strokeWidth: 1 }));
+      drawn.push(d.rect(x, y0, w, h, { fill: "#16140f" }));
+      for (let gx = x; gx <= x + w; gx += 20) drawn.push(d.line(gx, y0, gx, y0 + h, { stroke: "rgba(240,230,210,0.1)", strokeWidth: 1 }));
+      for (let gy = y0; gy <= y0 + h; gy += 20) drawn.push(d.line(x, gy, x + w, gy, { stroke: "rgba(240,230,210,0.1)", strokeWidth: 1 }));
       const off = (pr.x * s) % (0.5 * s);
-      for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(v.line(x + gx, ground, x + gx - 12, ground + 18, { stroke: "rgba(240,230,210,0.4)", strokeWidth: 1.5 }));
-      drawn.push(v.line(x, ground, x + w, ground, { stroke: "#e8dcc0", strokeWidth: 1 }));
-      drawn.push(person(v, g, pr.phase, speedOf(g, b), { x: x + w / 2, y: ground, s, facing: 1 }, { ...outfit, rig: true, fast }, b));
+      for (let gx = -off; gx < w; gx += 0.5 * s) drawn.push(d.line(x + gx, ground, x + gx - 12, ground + 18, { stroke: "rgba(240,230,210,0.4)", strokeWidth: 1.5 }));
+      drawn.push(d.line(x, ground, x + w, ground, { stroke: "#e8dcc0", strokeWidth: 1 }));
+      drawn.push(person(d, g, pr.phase, speedOf(g, b), { x: x + w / 2, y: ground, s, facing: 1 }, { ...outfit, rig: true, fast }, b));
       return drawn;
     })()),
-    v.text(label, { x: x + 10, y: y0 + 8 }, { fontSize: 13, fill: "#e8dcc0", align: "left", valign: "top" }),
+    d.text(label, { x: x + 10, y: y0 + 8 }, { fontSize: 13, fill: "#e8dcc0", align: "left", valign: "top" }),
   ];
 }
 
-function clothes(v: View, sec: number, fast: boolean): Drawing {
+function clothes(d: DrawTools, sec: number, fast: boolean): Drawing {
   const drawn: Drawing[] = [];
-  drawn.push(v.rect(0, 0, canvas.width, WALL, { fill: "#8a8a6e" }));
-  for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 30, x, WALL, { stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 }));
-  drawn.push(v.rect(0, WALL - 46, canvas.width, 46, { fill: "#6e6e58" }));
-  drawn.push(v.rect(0, WALL, canvas.width, 260, { fill: "#b9ab8e" }));
-  drawn.push(v.text("At the rooms' scale (145 px per meter).", { x: 16, y: 12 }, { fontSize: 13, fill: "#f4ecd8", align: "left", valign: "top" }));
-  for (const w of WALKERS) drawn.push(walkerInRoom(v, w, sec, fast));
+  drawn.push(d.rect(0, 0, size.width, WALL, { fill: "#8a8a6e" }));
+  for (let x = 0; x < size.width; x += 1.2 * PXM) drawn.push(d.line(x, 30, x, WALL, { stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 }));
+  drawn.push(d.rect(0, WALL - 46, size.width, 46, { fill: "#6e6e58" }));
+  drawn.push(d.rect(0, WALL, size.width, 260, { fill: "#b9ab8e" }));
+  drawn.push(d.text("At the rooms' scale (145 px per meter).", { x: 16, y: 12 }, { fontSize: 13, fill: "#f4ecd8", align: "left", valign: "top" }));
+  for (const w of WALKERS) drawn.push(walkerInRoom(d, w, sec, fast));
   const coat = WALKERS[0]?.outfit, skirt = WALKERS[1]?.outfit;
-  if (coat) drawn.push(closeUp(v, 0, "Coat: front and back panels (pink) hang from the hips", [["confident", 1]], coat, sec, { kind: "man", height: 0.5 }, fast));
-  if (skirt) drawn.push(closeUp(v, 430, "Skirt on a bold stride: the legs push the panels", [["stride", 1]], skirt, sec, { kind: "woman" }, fast));
-  if (skirt) drawn.push(closeUp(v, 860, "Skirt running: legs never come out the front", [["run", 1]], skirt, sec, { kind: "woman" }, fast));
+  if (coat) drawn.push(closeUp(d, 0, "Coat: front and back panels (pink) hang from the hips", [["confident", 1]], coat, sec, { kind: "man", height: 0.5 }, fast));
+  if (skirt) drawn.push(closeUp(d, 430, "Skirt on a bold stride: the legs push the panels", [["stride", 1]], skirt, sec, { kind: "woman" }, fast));
+  if (skirt) drawn.push(closeUp(d, 860, "Skirt running: legs never come out the front", [["run", 1]], skirt, sec, { kind: "woman" }, fast));
   return drawn;
 }
 
@@ -273,23 +273,23 @@ const BODIES: readonly { label: string; body: BodySpec }[] = [
   { label: "tall heavy child", body: { kind: "child", height: 1, weight: 0.7 } },
 ];
 
-function bodies(v: View, sec: number, fast: boolean): Drawing {
+function bodies(d: DrawTools, sec: number, fast: boolean): Drawing {
   const out: Drawing[] = [];
-  const w = canvas.width / 6, h = canvas.height / 2, s = 118;
+  const w = size.width / 6, h = size.height / 2, s = 118;
   for (const [i, c] of BODIES.entries()) {
     const x0 = (i % 6) * w, y0 = Math.floor(i / 6) * h, ground = y0 + h - 40;
     const b = buildOf(c.body);
     const g: Gait = [["normal", 1]];
     const pr = progress(g, sec, b);
-    out.push(v.rect(x0, y0, w, h, { fill: i % 2 === Math.floor(i / 6) % 2 ? "#ddd2b8" : "#d4c8ac" }));
-    out.push(v.rect(x0, ground, w, h - (ground - y0), { fill: "#b9ab8e" }));
+    out.push(d.rect(x0, y0, w, h, { fill: i % 2 === Math.floor(i / 6) % 2 ? "#ddd2b8" : "#d4c8ac" }));
+    out.push(d.rect(x0, ground, w, h - (ground - y0), { fill: "#b9ab8e" }));
     // A 10 cm ruler, so heights read.
-    for (let m = 0; m <= 2; m += 0.1) out.push(v.line(x0 + 4, ground - m * s, x0 + (Math.round(m * 10) % 5 === 0 ? 14 : 9), ground - m * s, { stroke: "rgba(0,0,0,0.35)", strokeWidth: 1 }));
+    for (let m = 0; m <= 2; m += 0.1) out.push(d.line(x0 + 4, ground - m * s, x0 + (Math.round(m * 10) % 5 === 0 ? 14 : 9), ground - m * s, { stroke: "rgba(0,0,0,0.35)", strokeWidth: 1 }));
     const outfit: Outfit = { ...JUMPSUIT, hairdo: c.body.kind === "man" ? "short" : "ponytail", seed: 2000 + i * 40, fast };
-    out.push(person(v, g, pr.phase, speedOf(g, b), { x: x0 + w * 0.32, y: ground, s, facing: 1 }, outfit, b));
-    out.push(personFront(v, { x: x0 + w * 0.76, y: ground, s, facing: 1 }, outfit, b));
-    out.push(v.text(c.label, { x: x0 + 10, y: y0 + 10 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "top", fontWeight: "bold" }));
-    out.push(v.text(`${b.height.toFixed(2)} m · ${speedOf(g, b).toFixed(2)} m/s`, { x: x0 + 10, y: y0 + 28 }, { fontSize: 11, fill: "#5a4e44", align: "left", valign: "top" }));
+    out.push(person(d, g, pr.phase, speedOf(g, b), { x: x0 + w * 0.32, y: ground, s, facing: 1 }, outfit, b));
+    out.push(personFront(d, { x: x0 + w * 0.76, y: ground, s, facing: 1 }, outfit, b));
+    out.push(d.text(c.label, { x: x0 + 10, y: y0 + 10 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "top", fontWeight: "bold" }));
+    out.push(d.text(`${b.height.toFixed(2)} m · ${speedOf(g, b).toFixed(2)} m/s`, { x: x0 + 10, y: y0 + 28 }, { fontSize: 11, fill: "#5a4e44", align: "left", valign: "top" }));
   }
   return out;
 }
@@ -303,43 +303,43 @@ const PLAY_OUTFITS: Record<string, Outfit> = {
   coat: { top: "#d8d0c0", legs: "#2a2a30", shoes: "#3a2418", skin: "#b07850", hair: "#1a1410", coat: "#6a5040", seed: 1580 },
 };
 
-function play(v: View, m: DeepReadonly<Model>, outfit: string, fast: boolean): Drawing {
+function play(d: DrawTools, m: DeepReadonly<Model>, outfit: string, fast: boolean): Drawing {
   const drawn: Drawing[] = [];
-  drawn.push(v.rect(0, 0, canvas.width, PLAY_FLOOR - 40, { fill: "#8a8a6e" }));
-  for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 60, x, PLAY_FLOOR - 40, { stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 }));
-  drawn.push(v.rect(0, PLAY_FLOOR - 86, canvas.width, 46, { fill: "#6e6e58" }));
-  drawn.push(v.rect(0, PLAY_FLOOR - 40, canvas.width, canvas.height - PLAY_FLOOR + 40, { fill: "#b9ab8e" }));
-  for (let x = 0; x < canvas.width; x += PXM) drawn.push(v.line(x, PLAY_FLOOR + 60, x, PLAY_FLOOR + 72, { stroke: INK, strokeWidth: 1.5 }));
-  drawn.push(v.text("← → to walk. Tap twice and hold to run. Turning: press the other way.", { x: 20, y: 16 }, { fontSize: 16, fill: "#f4ecd8", align: "left", valign: "top", fontWeight: "bold" }));
+  drawn.push(d.rect(0, 0, size.width, PLAY_FLOOR - 40, { fill: "#8a8a6e" }));
+  for (let x = 0; x < size.width; x += 1.2 * PXM) drawn.push(d.line(x, 60, x, PLAY_FLOOR - 40, { stroke: "rgba(0,0,0,0.18)", strokeWidth: 2 }));
+  drawn.push(d.rect(0, PLAY_FLOOR - 86, size.width, 46, { fill: "#6e6e58" }));
+  drawn.push(d.rect(0, PLAY_FLOOR - 40, size.width, size.height - PLAY_FLOOR + 40, { fill: "#b9ab8e" }));
+  for (let x = 0; x < size.width; x += PXM) drawn.push(d.line(x, PLAY_FLOOR + 60, x, PLAY_FLOOR + 72, { stroke: INK, strokeWidth: 1.5 }));
+  drawn.push(d.text("← → to walk. Tap twice and hold to run. Turning: press the other way.", { x: 20, y: 16 }, { fontSize: 16, fill: "#f4ecd8", align: "left", valign: "top", fontWeight: "bold" }));
   const g = gaitAt(m.level);
   const b = buildOf(m.body);
   const look = { ...(PLAY_OUTFITS[outfit] ?? JUMPSUIT), fast };
   const place = { x: m.x * PXM, y: PLAY_FLOOR, s: PXM, facing: m.facing };
   // The middle half of a turn looks out at us.
-  if (m.turn > TURN / 4 && m.turn <= (3 * TURN) / 4) drawn.push(personFront(v, place, look, b));
-  else drawn.push(person(v, g, m.phase, Math.abs(m.v) * 60, place, look, b));
+  if (m.turn > TURN / 4 && m.turn <= (3 * TURN) / 4) drawn.push(personFront(d, place, look, b));
+  else drawn.push(person(d, g, m.phase, Math.abs(m.v) * 60, place, look, b));
   // The mix: how much stand, walk and run is in this frame's gait.
   const mix = [["stand", Math.max(0, 1 - m.level)], ["walk", 1 - Math.abs(1 - m.level)], ["run", Math.max(0, m.level - 1)]] as const;
   for (const [i, [name, w]] of mix.entries()) {
     const y = 760 + i * 30;
-    drawn.push(v.text(name, { x: 20, y }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "middle" }));
-    drawn.push(v.rect(80, y - 8, 200, 16, { fill: "rgba(0,0,0,0.12)" }));
-    drawn.push(v.rect(80, y - 8, 200 * w, 16, { fill: "#3a6a9a" }));
+    drawn.push(d.text(name, { x: 20, y }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "middle" }));
+    drawn.push(d.rect(80, y - 8, 200, 16, { fill: "rgba(0,0,0,0.12)" }));
+    drawn.push(d.rect(80, y - 8, 200 * w, 16, { fill: "#3a6a9a" }));
   }
   const held = `${m.left ? "←" : "  "} ${m.right ? "→" : "  "}${m.run ? "  running" : ""}`;
-  drawn.push(v.text(held, { x: 300, y: 760 }, { fontSize: 15, fill: "#2a2420", align: "left", valign: "middle", fontWeight: "bold" }));
-  drawn.push(v.text(`${(Math.abs(m.v) * 60).toFixed(1)} m/s`, { x: 300, y: 790 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "middle" }));
+  drawn.push(d.text(held, { x: 300, y: 760 }, { fontSize: 15, fill: "#2a2420", align: "left", valign: "middle", fontWeight: "bold" }));
+  drawn.push(d.text(`${(Math.abs(m.v) * 60).toFixed(1)} m/s`, { x: 300, y: 790 }, { fontSize: 13, fill: "#2a2420", align: "left", valign: "middle" }));
   return drawn;
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const out: Drawing[] = [];
   const sec = model.frame / 60;
-  out.push(v.rect(0, 0, canvas.width, canvas.height, { fill: "#d8ccb0" }));
+  out.push(d.rect(0, 0, size.width, size.height, { fill: "#d8ccb0" }));
   const fast = p.quality === "fast";
-  if (p.sheet === "clothes") out.push(clothes(v, sec, fast));
-  else if (p.sheet === "play") out.push(play(v, model, p.outfit, fast));
-  else if (p.sheet === "bodies") out.push(bodies(v, sec, fast));
-  else out.push(styles(v, sec, fast));
+  if (p.sheet === "clothes") out.push(clothes(d, sec, fast));
+  else if (p.sheet === "play") out.push(play(d, model, p.outfit, fast));
+  else if (p.sheet === "bodies") out.push(bodies(d, sec, fast));
+  else out.push(styles(d, sec, fast));
   return out;
 }

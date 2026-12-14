@@ -8,7 +8,7 @@
 // - Moving the pointer shifts the layers by their depth, eased by springStep.
 // - Clicking a layer brings it into focus on a spring; the others blur and
 //   wash out toward the paper. Click the focused layer again to see all.
-import type { DeepReadonly, Drawing, Msg, PointerMsg, PathCommand, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, PointerMsg, PathCommand, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import type { SpringState } from "@ianb/dapple/motion";
 import { clamp, smoothstep, spring, springStep } from "@ianb/dapple/motion";
 import { wobble } from "@ianb/dapple/geometry";
@@ -16,7 +16,7 @@ import { hash } from "@ianb/dapple/random";
 import { FAR, H, MARGIN, MID_RIDGE, NEAR, PAPER, RIVER, ROCK, VOLCANO, W, ok, paintBackground, paintBranch, paintForeground, paintMiddle } from "./paint-tea.js";
 import { birds, chimneySmoke, clouds, dog, lanternGlow, sheep, traveller, volcanoSmoke, windmillSails } from "./life-tea.js";
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 const LAYERS = ["bg", "mid", "fg"] as const;
 type Layer = (typeof LAYERS)[number];
@@ -59,7 +59,7 @@ function softTarget(focus: Layer | null, i: number): number {
   return Math.min(1, Math.abs(i - LAYERS.indexOf(focus)) * 0.62);
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
   switch (msg.phase) {
     case "move":
       return { ...model, aim: [clamp((msg.x / W) * 2 - 1, -1, 1), clamp((msg.y / H) * 2 - 1, -1, 1)] };
@@ -76,7 +76,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model 
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "tick": {
       // The paper stays blank until the first wash starts.
@@ -100,7 +100,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "pinch":
     case "html":
     case "param":
-    case "trigger":
+    case "button":
       return model;
   }
 }
@@ -175,16 +175,16 @@ function revealOf(t: number, i: number): { r: number; fill: number } | null {
 }
 
 /** One reveal stroke drawn `u` (0..1) of the way along: a soft wash core, ragged bristle edges, and a rounded wet tip while it moves. */
-function revealStroke(...[v, s, u]: [View, Stroke, number]): Drawing {
+function revealStroke(...[d, s, u]: [DrawTools, Stroke, number]): Drawing {
   const pts = partial(s.pts, u);
   if (pts.length < 2) return null;
   const head: [number, number][] = u < 1 ? [[0.9, 1], [1, 0.55]] : [[1, 0.8]];
   const pressure: [number, number][] = [[0, 0.45], [0.06, 1], ...head];
   const tip = pts[pts.length - 1] ?? [0, 0];
   return [
-    v.curve(pts, false, { stroke: "#fff", strokeWidth: s.w * 0.78, brush: { preset: "wash", opacity: 0.8, grain: 0.5 }, gesture: { pressure, wobble: 5, seed: s.seed } }),
-    u < 1 && v.circle(tip[0], tip[1], s.w * 0.3, { fill: "#fff", effects: { blur: s.w * 0.1 } }),
-    v.curve(pts, false, { stroke: "#fff", strokeWidth: s.w, brush: { preset: "bristle", load: 1.2, bristles: 40, spread: 0.7 }, gesture: { pressure, wobble: 8, seed: s.seed + 1 } }),
+    d.curve(pts, false, { stroke: "#fff", strokeWidth: s.w * 0.78, brush: { preset: "wash", opacity: 0.8, grain: 0.5 }, gesture: { pressure, wobble: 5, seed: s.seed } }),
+    u < 1 && d.circle(tip[0], tip[1], s.w * 0.3, { fill: "#fff", effects: { blur: s.w * 0.1 } }),
+    d.curve(pts, false, { stroke: "#fff", strokeWidth: s.w, brush: { preset: "bristle", load: 1.2, bristles: 40, spread: 0.7 }, gesture: { pressure, wobble: 8, seed: s.seed + 1 } }),
   ];
 }
 
@@ -192,18 +192,18 @@ function revealStroke(...[v, s, u]: [View, Stroke, number]): Drawing {
  * The paint the brush has laid so far, as mask art. Finished strokes are kept in a picture, drawn once each time
  * another stroke finishes; only the strokes still moving are drawn (and prepared) each frame.
  */
-function revealMask(v: View, i: number, at: { r: number; fill: number }): Drawing {
+function revealMask(d: DrawTools, i: number, at: { r: number; fill: number }): Drawing {
   const strokes = STROKES[i] ?? [];
   const progress = strokes.map((s) => clamp((at.r - s.from) / (s.to - s.from), 0, 1));
   const done = strokes.filter((_, k) => (progress[k] ?? 0) >= 1);
-  const kept = v.picture({ key: `reveal-${i}`, deps: [done.length], width: W, height: H }, () => done.map((s) => revealStroke(v, s, 1)));
+  const kept = d.picture({ key: `reveal-${i}`, deps: [done.length], width: W, height: H }, () => done.map((s) => revealStroke(d, s, 1)));
   return [
-    done.length > 0 && v.place(kept, 0, 0),
+    done.length > 0 && d.place(kept, 0, 0),
     strokes.map((s, k) => {
       const u = progress[k] ?? 0;
-      return u <= 0.01 || u >= 1 ? null : revealStroke(v, s, u);
+      return u <= 0.01 || u >= 1 ? null : revealStroke(d, s, u);
     }),
-    at.fill > 0 && v.rect(-MARGIN, -MARGIN, W + 2 * MARGIN, H + 2 * MARGIN, { fill: `rgba(255,255,255,${smoothstep(0, 1, at.fill).toFixed(3)})` }),
+    at.fill > 0 && d.rect(-MARGIN, -MARGIN, W + 2 * MARGIN, H + 2 * MARGIN, { fill: `rgba(255,255,255,${smoothstep(0, 1, at.fill).toFixed(3)})` }),
   ];
 }
 
@@ -223,51 +223,51 @@ const TORN: PathCommand[] = (() => {
   return h === undefined ? [] : [["M", h[0], h[1]], ...rest.map((p): PathCommand => ["L", p[0], p[1]]), ["Z"]];
 })();
 
-function paper(v: View): Drawing {
-  const pic = v.picture({ key: "paper", width: W, height: H }, () =>
-    v.group({ effects: { paper: 0.25 } }, [
-      v.rect(0, 0, W, H, { fill: PAPER }),
-      v.rect(0, 0, W, H, { fill: v.radialGradient(W / 2, H / 2, W * 0.7, H * 0.75, [[0.6, ok(0.9, 0.04, 75, 0)], [1, ok(0.82, 0.06, 65, 0.6)]]) }),
+function paper(d: DrawTools): Drawing {
+  const pic = d.picture({ key: "paper", width: W, height: H }, () =>
+    d.group({ effects: { paper: 0.25 } }, [
+      d.rect(0, 0, W, H, { fill: PAPER }),
+      d.rect(0, 0, W, H, { fill: d.radialGradient(W / 2, H / 2, W * 0.7, H * 0.75, [[0.6, ok(0.9, 0.04, 75, 0)], [1, ok(0.82, 0.06, 65, 0.6)]]) }),
       // A few old stains.
-      ([[80, 560, 40], [900, 40, 30], [880, 570, 24]] as const).map(([x, y, r], k) => v.circle(x, y, r, { stroke: ok(0.8, 0.05, 70), strokeWidth: 10, brush: { preset: "wash", opacity: 0.3 }, gesture: { seed: 700 + k } })),
+      ([[80, 560, 40], [900, 40, 30], [880, 570, 24]] as const).map(([x, y, r], k) => d.circle(x, y, r, { stroke: ok(0.8, 0.05, 70), strokeWidth: 10, brush: { preset: "wash", opacity: 0.3 }, gesture: { seed: 700 + k } })),
     ]),
   );
-  return v.place(pic, 0, 0);
+  return d.place(pic, 0, 0);
 }
 
 /** The pencil drawing under the paint, seen before the brush reaches it. */
-function underdrawing(v: View): Drawing {
-  const pic = v.picture({ key: "pencil", width: W, height: H }, () =>
-    [FAR, VOLCANO, NEAR, MID_RIDGE, ROCK.slice(0, 8), RIVER].map((line, k) => v.curve(line, false, { stroke: ok(0.55, 0.01, 270), strokeWidth: 2.2, brush: { preset: "pencil", opacity: 0.9 }, gesture: { pressure: "taper", wobble: 1.5, seed: 800 + k } })),
+function underdrawing(d: DrawTools): Drawing {
+  const pic = d.picture({ key: "pencil", width: W, height: H }, () =>
+    [FAR, VOLCANO, NEAR, MID_RIDGE, ROCK.slice(0, 8), RIVER].map((line, k) => d.curve(line, false, { stroke: ok(0.55, 0.01, 270), strokeWidth: 2.2, brush: { preset: "pencil", opacity: 0.9 }, gesture: { pressure: "taper", wobble: 1.5, seed: 800 + k } })),
   );
-  return v.place(pic, 0, 0);
+  return d.place(pic, 0, 0);
 }
 
 /** The torn rim: a darker pigment line where the paint meets the tear, then a thin shadow beyond it. */
-function rim(v: View): Drawing {
-  const pic = v.picture({ key: "rim", width: W, height: H }, () => [
-    v.path(TORN, { stroke: ok(0.6, 0.06, 60), strokeWidth: 4, brush: { preset: "chalk", opacity: 0.5 }, gesture: { pressure: 0.8, seed: 900 } }),
-    v.path(TORN, { stroke: ok(0.98, 0.015, 85), strokeWidth: 2, brush: { preset: "chalk", opacity: 0.8 }, gesture: { pressure: 0.7, wobble: 0.8, seed: 901 } }),
+function rim(d: DrawTools): Drawing {
+  const pic = d.picture({ key: "rim", width: W, height: H }, () => [
+    d.path(TORN, { stroke: ok(0.6, 0.06, 60), strokeWidth: 4, brush: { preset: "chalk", opacity: 0.5 }, gesture: { pressure: 0.8, seed: 900 } }),
+    d.path(TORN, { stroke: ok(0.98, 0.015, 85), strokeWidth: 2, brush: { preset: "chalk", opacity: 0.8 }, gesture: { pressure: 0.7, wobble: 0.8, seed: 901 } }),
   ]);
-  return v.place(pic, 0, 0);
+  return d.place(pic, 0, 0);
 }
 
 // ------------------------------------------------------------------ layers
 
-function layerArt(v: View, i: number, model: DeepReadonly<Model>): Drawing {
+function layerArt(d: DrawTools, i: number, model: DeepReadonly<Model>): Drawing {
   const t = model.t;
   const since = (l: Layer): number => (model.focus === l ? t - model.focusAt : -1);
   switch (LAYERS[i] ?? "bg") {
     case "bg":
-      return [v.place(v.picture({ key: "bg" }, () => paintBackground(v)), 0, 0), clouds(v, t), volcanoSmoke(v, t), birds(v, t)];
+      return [d.place(d.picture({ key: "bg" }, () => paintBackground(d)), 0, 0), clouds(d, t), volcanoSmoke(d, t), birds(d, t)];
     case "mid":
-      return [v.place(v.picture({ key: "mid" }, () => paintMiddle(v)), 0, 0), windmillSails(v, t), sheep(v, t, since("mid")), chimneySmoke(v, t)];
+      return [d.place(d.picture({ key: "mid" }, () => paintMiddle(d)), 0, 0), windmillSails(d, t), sheep(d, t, since("mid")), chimneySmoke(d, t)];
     case "fg":
-      return [v.place(v.picture({ key: "fg" }, () => paintForeground(v)), 0, 0), dog(v, t, since("fg")), traveller(v, t), lanternGlow(v, t), v.place(v.picture({ key: "branch" }, () => paintBranch(v)), 0, 0)];
+      return [d.place(d.picture({ key: "fg" }, () => paintForeground(d)), 0, 0), dog(d, t, since("fg")), traveller(d, t), lanternGlow(d, t), d.place(d.picture({ key: "branch" }, () => paintBranch(d)), 0, 0)];
   }
 }
 
-function layer(v: View, model: DeepReadonly<Model>, i: number): Drawing {
+function layer(d: DrawTools, model: DeepReadonly<Model>, i: number): Drawing {
   const reveal = revealOf(model.t, i);
   if (reveal !== null && reveal.r <= 0) return null;
   const name = LAYERS[i] ?? "bg";
@@ -275,18 +275,18 @@ function layer(v: View, model: DeepReadonly<Model>, i: number): Drawing {
   const offset: Vec2 = [Math.round(-model.px.x * TRAVEL[0] * depth), Math.round(-model.py.x * TRAVEL[1] * depth)];
   const s = clamp(model.soft[i]?.x ?? 0, 0, 1.3);
   const blur = Math.round(s * 5.5 * 4) / 4;
-  const art = v.group({ translate: offset, name }, layerArt(v, i, model));
-  const soft = s > 0.01 ? v.group({ effects: { ...(blur > 0 ? { blur } : {}), saturation: 1 - 0.45 * s, brightness: 1 + 0.12 * s, contrast: 1 - 0.3 * s } }, art) : art;
+  const art = d.group({ translate: offset, name }, layerArt(d, i, model));
+  const soft = s > 0.01 ? d.group({ effects: { ...(blur > 0 ? { blur } : {}), saturation: 1 - 0.45 * s, brightness: 1 + 0.12 * s, contrast: 1 - 0.3 * s } }, art) : art;
   if (reveal === null) return soft;
-  return v.mask(v.group({ translate: offset }, revealMask(v, i, reveal)), soft);
+  return d.mask(d.group({ translate: offset }, revealMask(d, i, reveal)), soft);
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   return [
-    paper(v),
+    paper(d),
     // The torn edge as a mask kept in a picture: a clip by this wobbly outline would test its ~1,000 edges at every
     // pixel of the canvas, every frame.
-    v.mask(v.place(v.picture({ key: "torn", width: W, height: H }, () => v.path(TORN, { fill: "#fff" })), 0, 0), [underdrawing(v), LAYERS.map((_, i) => layer(v, model, i))]),
-    rim(v),
+    d.mask(d.place(d.picture({ key: "torn", width: W, height: H }, () => d.path(TORN, { fill: "#fff" })), 0, 0), [underdrawing(d), LAYERS.map((_, i) => layer(d, model, i))]),
+    rim(d),
   ];
 }

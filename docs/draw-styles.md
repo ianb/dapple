@@ -15,11 +15,11 @@ const CARD: Style = { fill: "#f8fafc", stroke: "#334155", strokeWidth: 2 };
 const INK: Style = { stroke: "#1d2a44", strokeWidth: 3, brush: "ink" };
 const LABEL: TextOptions = { fontSize: 14, fill: "#334155", align: "center", valign: "middle" };
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   return [
-    v.roundRect(20, 20, 160, 80, 8, model.hot ? { ...CARD, fill: "#fde68a" } : CARD),
-    v.line(30, 80, 170, 80, INK),
-    v.text("Sun", { x: 100, y: 50 }, LABEL),
+    d.roundRect(20, 20, 160, 80, 8, model.hot ? { ...CARD, fill: "#fde68a" } : CARD),
+    d.line(30, 80, 170, 80, INK),
+    d.text("Sun", { x: 100, y: 50 }, LABEL),
   ];
 }
 ```
@@ -88,6 +88,6 @@ axis or coincident linear endpoints give the last stop's color. No stops
 give no paint. Offsets clamp to 0..1 and cannot decrease. At a shared
 offset the last stop wins.
 
-Brushes follow `v.group({ translate, rotate, scale }, children)` as strokes do:
+Brushes follow `d.group({ translate, rotate, scale }, children)` as strokes do:
 `scale: 2` doubles a mark's position and width. Under a non-uniform scale the
 brush stays round.

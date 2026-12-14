@@ -12,7 +12,7 @@ brush is part of a shape's style, and it changes how **strokes** look. Fills
 stay flat.
 
 ```ts
-import type { RootDrawing, Style, View } from "@ianb/dapple";
+import type { RootDrawing, Style, DrawTools } from "@ianb/dapple";
 
 const INK: Style = {
   stroke: "#1d2a44",
@@ -21,12 +21,12 @@ const INK: Style = {
   gesture: { pressure: "taper", wobble: 1 },
 };
 
-export function draw(v: View): RootDrawing {
+export function draw(d: DrawTools): RootDrawing {
   return [
-    v.background("#f6f2e7"),
-    v.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
-    v.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
-    v.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
+    d.background("#f6f2e7"),
+    d.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
+    d.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
+    d.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
   ];
 }
 ```
@@ -108,7 +108,7 @@ stroke shows its grooves.
 - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
 
 ```ts
-v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
+d.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
 ```
 
 An `oil` stroke drags the color under its start along its bristle
@@ -136,7 +136,7 @@ at the top level). Lower it with `pickup`:
 - Each stroke has its own relief: a stroke over another hides the rims
   under it.
 
-How the marks are laid matters more than the brush. To paint a scene in
+How the marks are laid matters more than the brush. To paint a landscape in
 oil or acrylic:
 
 1. Lay a dark, flat underpainting and leave 10–15% of it showing, in
@@ -176,7 +176,7 @@ point first, with `opacityByPressure` and a pressure that rises to the head:
 ```ts
 const [first, ...rest] = model.history; // oldest first
 first !== undefined && rest.length > 0 &&
-  v.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
+  d.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
     stroke: "#ffb040", strokeWidth: 4,
     brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
     gesture: { pressure: [[0, 0], [1, 1]] },
@@ -184,7 +184,7 @@ first !== undefined && rest.length > 0 &&
 ```
 
 - The guard keeps an empty or one-point history from throwing.
-  `v.curve(history, false, style)` with the same style draws a smoothed
+  `d.curve(history, false, style)` with the same style draws a smoothed
   trail. `thinning` above 0 also thins the tail. Without `pressure`, an
   open mark tapers at both ends, so it also fades at both ends.
 - It is one stroke: one draw in `--timing`'s count. Where the trail
@@ -208,7 +208,7 @@ on a bristle brush, `hueJitter: 10` on chalk. Large values read as confetti.
 They need a solid stroke color, not a gradient.
 
 ```ts
-v.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
+d.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
 ```
 
 Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — jittered bristle hills and pencil grass.
@@ -233,8 +233,8 @@ what they should mix with.
   stroke color.
 
 ```ts
-v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
-v.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
+d.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
+d.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
 ```
 
 Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.

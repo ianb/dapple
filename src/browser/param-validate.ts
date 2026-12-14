@@ -1,5 +1,5 @@
 // The single param-validation definition, shared by both enforcement points:
-//   • initial overrides — `sanitizeInitialParams` (called inside `attachSketch`,
+//   • initial overrides — `sanitizeInitialParams` (called inside `attachFigure`,
 //     so every figure surface, imperative and React, validates identically);
 //   • live changes — `sanitizeParamChange` (called inside `Runtime.setParam`, the
 //     sole entry every live param mutation shares: widget edits, controlled
@@ -21,7 +21,7 @@ export type ParamCheck =
  * Validate + coerce a single value against a param declaration. Numbers must be
  * finite (NaN/±Infinity reject) and are clamped into [min, max]; booleans and
  * selects must match their declared shape; text must be a string within
- * `maxLength`; triggers never take a value.
+ * `maxLength`; buttons never take a value.
  */
 export function checkParam(param: ParamDecl, value: number | boolean | string): ParamCheck {
   switch (param.type) {
@@ -42,14 +42,14 @@ export function checkParam(param: ParamDecl, value: number | boolean | string): 
       return param.maxLength !== undefined && value.length > param.maxLength
         ? { ok: false, reason: `the text is ${value.length} characters, longer than its maxLength ${param.maxLength}` }
         : { ok: true, value };
-    case "trigger":
-      return { ok: false, reason: "a trigger param takes no value" };
+    case "button":
+      return { ok: false, reason: "a button param takes no value" };
   }
 }
 
 /**
  * Validate initial-param overrides against the module's declaration. An unknown
- * name, a trigger, a type-mismatched value, or a non-finite number warns and is
+ * name, a button, a type-mismatched value, or a non-finite number warns and is
  * dropped — the declared default applies instead; an out-of-range number is
  * clamped into [min, max] (a warning names the param, value, and range). Net-new
  * over the runtime's own handling, which silently ignores unknown names and
@@ -102,11 +102,11 @@ export function sanitizeParamChange(deps: {
   return check.value;
 }
 
-/** The params `init` sees: each declared default, or its override (triggers have no value). */
+/** The params `init` sees: each declared default, or its override (buttons have no value). */
 export function initialParams(decl: ParamsDecl, overrides: ParamOverrides | undefined): ParamValues<ParamsDecl> {
   const values: Record<string, number | boolean | string> = {};
   for (const [name, param] of Object.entries(decl)) {
-    if (param.type === "trigger") continue;
+    if (param.type === "button") continue;
     const override = overrides?.[name];
     values[name] = override ?? param.default;
   }

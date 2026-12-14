@@ -1,11 +1,11 @@
-// mountSketch / attachSketch behavior in bare Node, against a minimal fake DOM
+// mountFigure / attachFigure behavior in bare Node, against a minimal fake DOM
 // (no jsdom: the surface the mount code touches is small enough to fake
 // honestly, and node --test runs each file in its own process so the globals
 // installed here can't leak into the SSR test's asserted-DOM-free env).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { attachSketch, mountSketch, sanitizeInitialParams, type EmittedEvent } from "@ianb/dapple/browser";
-import type { Msg, Util } from "@ianb/dapple";
+import { attachFigure, mountFigure, sanitizeInitialParams, type EmittedEvent } from "@ianb/dapple/browser";
+import type { Msg, UpdateTools } from "@ianb/dapple";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, rafState, runFrames, captureWarnings, captureWarningsAsync, decl, makeModule, fakeGpu, settle } from "../fake-dom.js";
@@ -13,18 +13,18 @@ import { FakeElement, asHTMLCanvas, asHTMLElement, rafState, runFrames, captureW
 
 // ── tests ────────────────────────────────────────────────────────────
 
-test("mountSketch mounts a canvas + generated panel and runs the loop", async () => {
+test("mountFigure mounts a canvas + generated panel and runs the loop", async () => {
   const mount = new FakeElement("div");
   const { module, counters } = makeModule();
-  const teardown = mountSketch(asHTMLElement(mount), { module, gpu: fakeGpu() });
+  const teardown = mountFigure(asHTMLElement(mount), { module, gpu: fakeGpu() });
   await settle();
 
   const container = mount.children[0];
   assert.ok(container !== undefined && container.className === "dapple-figure", "a .dapple-figure container is appended");
   const canvas = container.find((el) => el.tagName === "canvas");
   assert.ok(canvas !== null, "a canvas is created");
-  assert.equal(canvas.width, 120, "canvas width comes from module.canvas");
-  assert.equal(canvas.height, 90, "canvas height comes from module.canvas");
+  assert.equal(canvas.width, 120, "canvas width comes from module.size");
+  assert.equal(canvas.height, 90, "canvas height comes from module.size");
   assert.ok(counters.draws >= 1, "frame 0 is drawn at mount");
 
   const panel = container.find((el) => el.className === "dapple-params");
@@ -40,7 +40,7 @@ test("mountSketch mounts a canvas + generated panel and runs the loop", async ()
     ],
     "a select param is a row of toggle buttons with its default pressed",
   );
-  assert.ok(panel.find((el) => el.className === "dapple-trigger-btn") !== null, "trigger control renders");
+  assert.ok(panel.find((el) => el.className === "dapple-param-button") !== null, "button control renders");
   assert.equal(container.find((el) => el.className === "dapple-toolbar"), null, "no transport toolbar by default");
 
   const before = counters.draws;
@@ -52,7 +52,7 @@ test("mountSketch mounts a canvas + generated panel and runs the loop", async ()
 test("transport toolbar renders on request; panel:false suppresses controls", async () => {
   const mount = new FakeElement("div");
   const { module } = makeModule();
-  const teardown = mountSketch(asHTMLElement(mount), { module, transport: true, panel: false, gpu: fakeGpu() });
+  const teardown = mountFigure(asHTMLElement(mount), { module, transport: true, panel: false, gpu: fakeGpu() });
   await settle();
 
   const container = mount.children[0];
@@ -70,12 +70,12 @@ test("transport toolbar renders on request; panel:false suppresses controls", as
 test("a non-TEA module throws a typed error and mounts nothing", () => {
   const mount = new FakeElement("div");
   assert.throws(
-    () => mountSketch(asHTMLElement(mount), { module: 42 }),
+    () => mountFigure(asHTMLElement(mount), { module: 42 }),
     (e: unknown) => e instanceof Error && e.name === "SketchMountError",
     "a non-object module is a SketchMountError",
   );
   assert.throws(
-    () => mountSketch(asHTMLElement(mount), { module: { params: decl } }),
+    () => mountFigure(asHTMLElement(mount), { module: { params: decl } }),
     (e: unknown) => e instanceof Error && e.name === "CliError" && e.message.includes("must export init"),
     "a module without init/update/draw fails the shared TEA validator",
   );
@@ -89,7 +89,7 @@ test("initialParams: unknown keys and type mismatches warn and fall back to defa
     // replaced by the real teardown inside captureWarnings below
   };
   const warnings = await captureWarningsAsync(async () => {
-    teardown = mountSketch(asHTMLElement(mount), {
+    teardown = mountFigure(asHTMLElement(mount), {
       module,
       initialParams: { speed: 3, bogus: 1, tone: "nope", glow: "yes" },
       gpu: fakeGpu(),
@@ -109,18 +109,18 @@ test("initialParams: unknown keys and type mismatches warn and fall back to defa
   teardown();
 });
 
-test("sanitizeInitialParams rejects values aimed at trigger params", () => {
+test("sanitizeInitialParams rejects values aimed at button params", () => {
   const warnings = captureWarnings(() => {
     const out = sanitizeInitialParams({ decl, overrides: { reset: 1 } });
-    assert.deepEqual(out, {}, "a trigger cannot hold a value");
+    assert.deepEqual(out, {}, "a button cannot hold a value");
   });
-  assert.equal(warnings.length, 1, "the rejected trigger override warns");
+  assert.equal(warnings.length, 1, "the rejected button override warns");
 });
 
 test("teardown cancels the rAF loop, removes listeners, and unmounts the DOM", async () => {
   const mount = new FakeElement("div");
   const { module } = makeModule();
-  const teardown = mountSketch(asHTMLElement(mount), { module, gpu: fakeGpu() });
+  const teardown = mountFigure(asHTMLElement(mount), { module, gpu: fakeGpu() });
   await settle();
   runFrames(1);
   const container = mount.children[0];
@@ -141,10 +141,10 @@ test("onEvent carries the engagement verdict (handled names + model-reference ch
   }
   const raw = {
     params: {},
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     init: (): Model => ({ hits: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: Model, msg: Msg, u: Util): Model => {
+    update: (model: Model, msg: Msg, u: UpdateTools): Model => {
       switch (msg.type) {
         case "pointer":
           if (msg.phase !== "down") return model;
@@ -162,7 +162,7 @@ test("onEvent carries the engagement verdict (handled names + model-reference ch
   canvas.width = 50;
   canvas.height = 50;
   const emitted: EmittedEvent[] = [];
-  const attached = attachSketch(asHTMLCanvas(canvas), {
+  const attached = attachFigure(asHTMLCanvas(canvas), {
     module: asPlaygroundModule(raw),
     seed: 1,
     paused: false,
@@ -203,7 +203,7 @@ test("update returning undefined (an unhandled msg) surfaces a typed error namin
   const mount = new FakeElement("div");
   const module = {
     params: {},
-    canvas: { width: 120, height: 90 },
+    size: { width: 120, height: 90 },
     init: () => ({ t: 0 }),
     // A box sketch whose update switch has no case for "tick" — the empty body
     // implicitly returns undefined, exactly as a fall-through switch would. The
@@ -223,7 +223,7 @@ test("update returning undefined (an unhandled msg) surfaces a typed error namin
   };
   let teardown: () => void = () => {};
   try {
-    teardown = mountSketch(asHTMLElement(mount), { module, gpu: fakeGpu() });
+    teardown = mountFigure(asHTMLElement(mount), { module, gpu: fakeGpu() });
     await settle();
     runFrames(2);
   } finally {
@@ -235,11 +235,11 @@ test("update returning undefined (an unhandled msg) surfaces a typed error namin
   teardown();
 });
 
-test("mountSketch keeps a module's sound export, so its runtime collects voices", async () => {
+test("mountFigure keeps a module's sound export, so its runtime collects voices", async () => {
   const mount = new FakeElement("div");
   const { module } = makeModule();
   let calls = 0;
-  const teardown = mountSketch(asHTMLElement(mount), {
+  const teardown = mountFigure(asHTMLElement(mount), {
     module: {
       ...module,
       sound: () => {
@@ -259,10 +259,10 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   const seen: string[] = [];
   const raw = {
     params: {},
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     init: (): null => null,
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: null, msg: Msg, _u: Util): null => {
+    update: (model: null, msg: Msg, _u: UpdateTools): null => {
       if (msg.type !== "tick") seen.push(`${msg.type === "pointer" ? `pointer ${msg.phase}` : msg.type} ${"x" in msg ? `${msg.x},${msg.y}` : ""}`.trim());
       return model;
     },
@@ -271,7 +271,7 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   const canvas = new FakeElement("canvas");
   canvas.width = 50;
   canvas.height = 50;
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
   await attached.ready;
   assert.equal(canvas.style["touchAction"], "none", "a drag on the canvas does not scroll the page");
 
@@ -302,10 +302,10 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
   const seen: string[] = [];
   const raw = {
     params: {},
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     init: (): null => null,
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: null, msg: Msg, _u: Util): null => {
+    update: (model: null, msg: Msg, _u: UpdateTools): null => {
       if (msg.type === "pointer" && (msg.phase === "down" || msg.phase === "up")) seen.push(`pointer ${msg.phase} ${msg.button ?? "?"}${msg.shift === true ? " shift" : ""} ${msg.pointerType ?? "?"}`);
       return model;
     },
@@ -314,7 +314,7 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
   const canvas = new FakeElement("canvas");
   canvas.width = 50;
   canvas.height = 50;
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
   await attached.ready;
   const mouse = (button: number, shiftKey: boolean): object => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button, shiftKey, altKey: false, ctrlKey: false, metaKey: false, clientX: 10, clientY: 10 });
   for (const [press, end, how] of [[3, 3, "pointerup"], [2, -1, "pointercancel"], [0, -1, "lostpointercapture"], [7, 7, "pointerup"]] as const) {
@@ -330,14 +330,14 @@ test("a figure whose update returns undefined for a pointer leave is reported li
   const errors: unknown[] = [];
   const raw = {
     params: {},
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: { n: number }, msg: Msg, _u: Util): { n: number } | undefined => (msg.type === "pointer" && msg.phase === "leave" ? undefined : { n: model.n + 1 }),
+    update: (model: { n: number }, msg: Msg, _u: UpdateTools): { n: number } | undefined => (msg.type === "pointer" && msg.phase === "leave" ? undefined : { n: model.n + 1 }),
     draw: () => null,
   };
   const canvas = new FakeElement("canvas");
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
   await attached.ready;
   canvas.fire("pointerleave", { pointerId: 1, isPrimary: true, pointerType: "mouse", clientX: 60, clientY: 10 });
   runFrames(3);
@@ -347,29 +347,29 @@ test("a figure whose update returns undefined for a pointer leave is reported li
   attached.teardown();
 });
 
-test("a handled event carries the sketch's activity(model) after the fold; a throwing activity warns once and the sketch runs on", async () => {
+test("a handled event carries the sketch's summary(model) after the fold; a throwing summary warns once and the sketch runs on", async () => {
   interface Model {
     hits: number;
   }
-  const make = (activity: (model: Model) => Record<string, unknown>) => ({
+  const make = (summary: (model: Model) => Record<string, unknown>) => ({
     params: {},
-    canvas: { width: 50, height: 50 },
+    size: { width: 50, height: 50 },
     init: (): Model => ({ hits: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: Model, msg: Msg, u: Util): Model => {
+    update: (model: Model, msg: Msg, u: UpdateTools): Model => {
       if (msg.type !== "pointer" || msg.phase !== "down") return model;
       u.handled("pick");
       return { hits: model.hits + 1 };
     },
     draw: () => null,
-    activity,
+    summary,
   });
   const run = async (raw: object): Promise<EmittedEvent[]> => {
     const canvas = new FakeElement("canvas");
     canvas.width = 50;
     canvas.height = 50;
     const emitted: EmittedEvent[] = [];
-    const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onEvent: (entry) => emitted.push(entry), gpu: fakeGpu() });
+    const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onEvent: (entry) => emitted.push(entry), gpu: fakeGpu() });
     const runtime = await attached.ready;
     for (const x of [10, 20]) {
       runtime.pointer({ type: "mousedown", x, y: 10 });
@@ -380,8 +380,8 @@ test("a handled event carries the sketch's activity(model) after the fold; a thr
     return emitted;
   };
   const emitted = await run(make((model) => ({ hits: model.hits })));
-  assert.deepEqual(emitted.filter((e) => e.type === "mousedown").map((e) => e.activity), [{ hits: 1 }, { hits: 2 }], "the model after each fold");
-  assert.equal(emitted.find((e) => e.type === "mousemove")?.activity, undefined, "an unhandled input carries none");
+  assert.deepEqual(emitted.filter((e) => e.type === "mousedown").map((e) => e.summary), [{ hits: 1 }, { hits: 2 }], "the model after each fold");
+  assert.equal(emitted.find((e) => e.type === "mousemove")?.summary, undefined, "an unhandled input carries none");
 
   let failing: EmittedEvent[] = [];
   const warnings = await captureWarningsAsync(async () => {
@@ -390,21 +390,21 @@ test("a handled event carries the sketch's activity(model) after the fold; a thr
     }));
   });
   assert.equal(failing.filter((e) => e.type === "mousedown").length, 2, "both clicks still stream");
-  assert.ok(failing.every((e) => e.activity === undefined));
-  assert.equal(warnings.filter((w) => w.includes("activity(model) threw")).length, 1, "one warning");
+  assert.ok(failing.every((e) => e.summary === undefined));
+  assert.equal(warnings.filter((w) => w.includes("summary(model) threw")).length, 1, "one warning");
   const invalid = await captureWarningsAsync(async () => {
-    await run({ ...make(() => ({})), activity: () => [] });
+    await run({ ...make(() => ({})), summary: () => [] });
   });
-  assert.equal(invalid.filter((w) => w.includes("returned an array") && w.includes("docs/input-messages.md#activity")).length, 1);
+  assert.equal(invalid.filter((w) => w.includes("returned an array") && w.includes("docs/input-messages.md#summary")).length, 1);
 });
 
-test("the mountSketch handle drives params from the host: validated like a panel edit, a user gesture, queued before the figure runs", async () => {
+test("the mountFigure handle drives params from the host: validated like a panel edit, a user gesture, queued before the figure runs", async () => {
   const mount = new FakeElement("div");
   const base = makeModule().module;
   const module = { ...base, params: { ...decl, steps: { type: "number", min: 0, max: 10, default: 0, step: 2 } } };
   const reported: (number | boolean | string | undefined)[] = [];
   let unlocks = 0;
-  const handle = mountSketch(asHTMLElement(mount), {
+  const handle = mountFigure(asHTMLElement(mount), {
     module,
     gpu: fakeGpu(),
     inspect: (f) => {
@@ -437,15 +437,15 @@ test("the mountSketch handle drives params from the host: validated like a panel
     handle.setParam("glow", 3);
     handle.setParam("speed", 99);
     handle.setParam("steps", 3);
-    handle.trigger("speed");
-    handle.trigger("reset");
+    handle.press("speed");
+    handle.press("reset");
   });
   runFrames(2);
   assert.ok(warnings.some((w) => w.includes("\"nope\"") && w.includes("declares no such param")), "an unknown name warns, as a panel edit would");
   assert.ok(warnings.some((w) => w.includes("\"toString\"") && w.includes("declares no such param")), "an inherited property name is unknown too");
   assert.ok(warnings.some((w) => w.includes("\"glow\"") && w.includes("not a boolean")), "a mismatched value warns");
   assert.ok(warnings.some((w) => w.includes("\"speed\"") && w.includes("clamped 99")), "an out-of-range number is clamped");
-  assert.ok(warnings.some((w) => w.includes("trigger \"speed\"")), "triggering a non-trigger param warns");
+  assert.ok(warnings.some((w) => w.includes("button \"speed\"")), "pressing a non-button param warns");
   assert.ok(warnings.some((w) => w.includes("\"steps\"") && w.includes("off its step 2")), "an off-step value for a whole-number step is refused, as the panel's field does");
   assert.deepEqual(reported, [5], "only the clamped speed applied");
   assert.equal(unlocks, 9, "each host call unlocks sound, a refused one included");
@@ -456,7 +456,7 @@ test("the mountSketch handle drives params from the host: validated like a panel
   const late = captureWarnings(() => {
     handle();
     handle.setParam("speed", 1);
-    handle.trigger("nope");
+    handle.press("nope");
   });
   assert.deepEqual(reported, [5], "calls after dispose do nothing");
   assert.deepEqual(late, [], "and say nothing");
@@ -466,7 +466,7 @@ test("a restart from the transport reports the reset params to the host", async 
   const mount = new FakeElement("div");
   const { module } = makeModule();
   const reported: (number | boolean | string | undefined)[] = [];
-  const handle = mountSketch(asHTMLElement(mount), { module, transport: true, gpu: fakeGpu(), onParamsChange: (values) => reported.push(values["speed"]) });
+  const handle = mountFigure(asHTMLElement(mount), { module, transport: true, gpu: fakeGpu(), onParamsChange: (values) => reported.push(values["speed"]) });
   await settle();
   handle.setParam("speed", 3);
   runFrames(2);
@@ -475,22 +475,22 @@ test("a restart from the transport reports the reset params to the host", async 
   handle.dispose();
 });
 
-test("the panel puts neighboring triggers in one button row; a slider between them splits the row", async () => {
+test("the panel puts neighboring buttons in one button row; a slider between them splits the row", async () => {
   const rowsOf = async (params: Record<string, unknown>): Promise<string[][]> => {
     const mount = new FakeElement("div");
     const { module } = makeModule();
-    const teardown = mountSketch(asHTMLElement(mount), { module: { ...module, params }, gpu: fakeGpu() });
+    const teardown = mountFigure(asHTMLElement(mount), { module: { ...module, params }, gpu: fakeGpu() });
     await settle();
     const panel = mount.find((el) => el.className === "dapple-params");
-    const rows = (panel?.children ?? []).filter((el) => el.className === "dapple-trigger-row").map((row) => row.children.map((b) => b.textContent));
+    const rows = (panel?.children ?? []).filter((el) => el.className === "dapple-button-row").map((row) => row.children.map((b) => b.textContent));
     teardown();
     return rows;
   };
   assert.deepEqual(
-    await rowsOf({ measure: { type: "trigger", label: "Measure next wavelength" }, reset: { type: "trigger", label: "Start over" } }),
+    await rowsOf({ measure: { type: "button", label: "Measure next wavelength" }, reset: { type: "button", label: "Start over" } }),
     [["Measure next wavelength", "Start over"]],
-    "two neighboring triggers: one row, in declaration order",
+    "two neighboring buttons: one row, in declaration order",
   );
-  const split = await rowsOf({ measure: { type: "trigger" }, speed: { type: "number", min: 0, max: 2, default: 1 }, reset: { type: "trigger" } });
-  assert.equal(split.length, 2, "a slider between two triggers keeps declaration order: two rows");
+  const split = await rowsOf({ measure: { type: "button" }, speed: { type: "number", min: 0, max: 2, default: 1 }, reset: { type: "button" } });
+  assert.equal(split.length, 2, "a slider between two buttons keeps declaration order: two rows");
 });

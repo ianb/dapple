@@ -72,7 +72,7 @@ export interface SceneSurfaceOptions {
   readonly seed: number;
   readonly decl: ParamsDecl;
   readonly getParams: () => ParamValues<ParamsDecl>;
-  /** The sketch's decoded images, which `v.image` draws; the runner fills the map before `init`. */
+  /** The sketch's decoded images, which `d.image` draws; the runner fills the map before `init`. */
   readonly images: DecodedImages;
   /** The names the sketch's `images` export declares: what a popup's Markdown may show. */
   readonly imageNames: readonly string[];
@@ -173,9 +173,9 @@ export class SceneSurface implements FrameSurface {
     };
   }
 
-  draw(paint: (v: unknown) => unknown): void {
+  draw(paint: (d: unknown) => unknown): void {
     this.#last = undefined;
-    const rec = this.#recorder.record((v) => paint(v));
+    const rec = this.#recorder.record((d) => paint(d));
     this.#last = rec;
     this.#costs?.recorded(rec.pictures);
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
@@ -214,8 +214,8 @@ export class SceneSurface implements FrameSurface {
     let html: { nodes: readonly SceneNode[]; lines: readonly string[] } = { nodes: [], lines: [] };
     if (rec.html.length > 0) {
       let lines: string[] = [];
-      const nodes = this.#overlay.record((v) => {
-        const drawn = this.#html.draw(v, rec.html);
+      const nodes = this.#overlay.record((d) => {
+        const drawn = this.#html.draw(d, rec.html);
         lines = drawn.lines;
         return drawn.drawing;
       }).scene.children;
@@ -318,14 +318,14 @@ export class SceneSurface implements FrameSurface {
   /** `--outline`: each box, clip and placement as a stroke with a see-through label, as today's painter draws them. */
   #outlines(boxes: readonly DebugBox[], cuts: readonly Outline[]): readonly SceneNode[] {
     const all = [...cuts, ...boxes.map((b) => ({ kind: "box" as const, label: b.label, points: b.corners }))];
-    return this.#overlay.record((v) =>
+    return this.#overlay.record((d) =>
       all.map(({ kind, label, points }) => {
         const first = points[0];
         if (first === undefined) return null;
         return [
-          v.polygon(points, { stroke: OUTLINE_COLORS[kind], strokeWidth: 1.5 }),
-          v.rect(first[0], first[1] - 12, label.length * 5.6 + 6, 12, { fill: "rgba(0,0,0,0.35)" }),
-          v.text(label, { x: first[0] + 3, y: first[1] - 11 }, { fontSize: 10, fill: "#ffffff" }),
+          d.polygon(points, { stroke: OUTLINE_COLORS[kind], strokeWidth: 1.5 }),
+          d.rect(first[0], first[1] - 12, label.length * 5.6 + 6, 12, { fill: "rgba(0,0,0,0.35)" }),
+          d.text(label, { x: first[0] + 3, y: first[1] - 11 }, { fontSize: 10, fill: "#ffffff" }),
         ];
       }),
     ).scene.children;
@@ -338,11 +338,11 @@ export class SceneSurface implements FrameSurface {
     const map = { ...hitGrid(scene, size), width: Math.max(0, Math.ceil(size.width)), height: Math.max(0, Math.ceil(size.height)) };
     const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { fontSize: 10 }) + 6 });
     // Each frame's image is a new version: the frame is in its deps.
-    const nodes = this.#overlay.record((v) => [
-      ...chunks.map((c) => v.place(v.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),
+    const nodes = this.#overlay.record((d) => [
+      ...chunks.map((c) => d.place(d.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),
       ...labels.map((l) => [
-        v.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, strokeWidth: 1 }),
-        v.text(l.text, { x: l.x + 3, y: l.y + 1 }, { fontSize: 10, fill: "#ffffff" }),
+        d.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, strokeWidth: 1 }),
+        d.text(l.text, { x: l.x + 3, y: l.y + 1 }, { fontSize: 10, fill: "#ffffff" }),
       ]),
     ]).scene.children;
     return { nodes, line };

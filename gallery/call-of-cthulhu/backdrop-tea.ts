@@ -8,7 +8,7 @@
 // them contracts and lets go. While you move they slow almost to nothing, and
 // once you rest they go on, bending toward where you rest. The eye holds a
 // gaze, then darts: sometimes to you, late, sometimes to nothing.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 export const params = {
   progress: { type: "number", min: 0, max: 1, default: 0, step: 0.001, panel: false },
@@ -16,7 +16,7 @@ export const params = {
   py: { type: "number", min: -2000, max: 4000, default: -999, panel: false },
   front: { type: "boolean", default: false, panel: false },
 } as const satisfies ParamsDecl;
-export const canvas = { width: 1600, height: 1000 };
+export const size = { width: 1600, height: 1000 };
 
 type P = readonly [number, number];
 const TAU = Math.PI * 2;
@@ -49,7 +49,7 @@ const noise1 = (x: number, seed: number): number => {
   return lerp(hash(i, seed), hash(i + 1, seed), u);
 };
 
-export function update(model: Model, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: Model, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick": {
       const f = msg.frame;
@@ -76,7 +76,7 @@ export function update(model: Model, msg: Msg, u: Util<typeof params>): Model {
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
@@ -136,7 +136,7 @@ function spine(r: Root, m: DeepReadonly<Model>, progress: number, lunge = 1): P[
   }
   return pts;
 }
-function tentacle(v: View, r: Root, m: DeepReadonly<Model>, progress: number, lunge = 1): Drawing {
+function tentacle(d: DrawTools, r: Root, m: DeepReadonly<Model>, progress: number, lunge = 1): Drawing {
   if (progress < r.from) return [];
   const pts = spine(r, m, progress, lunge), c = m.creep;
   const left: P[] = [], right: P[] = [], under: P[] = [];
@@ -155,9 +155,9 @@ function tentacle(v: View, r: Root, m: DeepReadonly<Model>, progress: number, lu
   const suckers = progress > 0.6 ? under.filter((_, k) => k % 2 === 0 && k > 1 && k < under.length - 3).map((q, k) => {
     // each one opens and closes on its own count
     const open = Math.max(0, Math.sin(c * (1.3 + hash(k, r.seed) * 2.5) + k * 2.1));
-    return v.circle(q[0], q[1], Math.max(1, r.wid * 0.17 * (1 - k / 13) * (0.5 + open)), { fill: `rgba(70,84,72,${(0.18 + 0.25 * open).toFixed(3)})` });
+    return d.circle(q[0], q[1], Math.max(1, r.wid * 0.17 * (1 - k / 13) * (0.5 + open)), { fill: `rgba(70,84,72,${(0.18 + 0.25 * open).toFixed(3)})` });
   }) : [];
-  return [v.polygon(shape, { fill: "#070b09" }), v.curve(left.slice(2, -2), false, { stroke: "rgba(60,96,80,0.3)", strokeWidth: 2 }), suckers];
+  return [d.polygon(shape, { fill: "#070b09" }), d.curve(left.slice(2, -2), false, { stroke: "rgba(60,96,80,0.3)", strokeWidth: 2 }), suckers];
 }
 
 // ---------- stains: they spread in lurches ----------
@@ -174,26 +174,26 @@ function rough(c: P, r: number, seed: number, n = 70): P[] {
     return [c[0] + r * k * Math.cos(a), c[1] + r * k * Math.sin(a) * 0.82];
   });
 }
-function stains(v: View, progress: number): Drawing {
-  return v.group({ effects: { wash: { edges: 0.9, blotch: 0.6, granulate: 0.5 } } }, STAINS.map((s, k) => {
+function stains(d: DrawTools, progress: number): Drawing {
+  return d.group({ effects: { wash: { edges: 0.9, blotch: 0.6, granulate: 0.5 } } }, STAINS.map((s, k) => {
     const g = Math.floor(sstep(s.from, s.from + 0.35, progress) * 6) / 6; // in steps, not smoothly
     if (g <= 0) return [];
     return [
-      v.polygon(rough(s.c, s.r * g, k), { fill: "rgba(24,36,26,0.32)" }),
-      v.polygon(rough([s.c[0] + s.r * 0.12, s.c[1] - s.r * 0.08], s.r * g * 0.62, k + 20), { fill: "rgba(16,24,18,0.22)" }),
-      v.polygon(rough([s.c[0] - s.r * 0.2, s.c[1] + s.r * 0.15], s.r * g * 0.35, k + 40), { fill: "rgba(10,16,12,0.25)" }),
+      d.polygon(rough(s.c, s.r * g, k), { fill: "rgba(24,36,26,0.32)" }),
+      d.polygon(rough([s.c[0] + s.r * 0.12, s.c[1] - s.r * 0.08], s.r * g * 0.62, k + 20), { fill: "rgba(16,24,18,0.22)" }),
+      d.polygon(rough([s.c[0] - s.r * 0.2, s.c[1] + s.r * 0.15], s.r * g * 0.35, k + 40), { fill: "rgba(10,16,12,0.25)" }),
     ];
   }));
 }
 
 // ---------- geometry that should not close ----------
-function angles(v: View, t: number, progress: number): Drawing {
+function angles(d: DrawTools, t: number, progress: number): Drawing {
   const a = sstep(0.62, 0.92, progress) * 0.42;
   if (a <= 0) return [];
   const col = `rgba(120,210,160,${a.toFixed(3)})`;
   const poly = (c: P, n: number, r: number, rot: number): Drawing => {
     const pts = Array.from({ length: n }, (_, i): P => [c[0] + r * Math.cos(rot + (i / n) * TAU), c[1] + r * Math.sin(rot + (i / n) * TAU) * 0.62]);
-    return [v.polygon(pts, { stroke: col, strokeWidth: 1.3 }), v.line(pts[0]![0], pts[0]![1], pts[2]![0] + 30, pts[2]![1] - 18, { stroke: col, strokeWidth: 1.3 })];
+    return [d.polygon(pts, { stroke: col, strokeWidth: 1.3 }), d.line(pts[0]![0], pts[0]![1], pts[2]![0] + 30, pts[2]![1] - 18, { stroke: col, strokeWidth: 1.3 })];
   };
   return [
     poly([230, 300], 3, 150, t * 0.05), poly([230, 300], 5, 110, -t * 0.07), poly([230, 300], 7, 70, t * 0.11),
@@ -202,7 +202,7 @@ function angles(v: View, t: number, progress: number): Drawing {
 }
 
 // ---------- the eye ----------
-function eye(v: View, m: DeepReadonly<Model>, progress: number): Drawing {
+function eye(d: DrawTools, m: DeepReadonly<Model>, progress: number): Drawing {
   const open0 = sstep(0.86, 0.99, progress);
   if (open0 <= 0) return [];
   // it blinks rarely, and not on any rhythm
@@ -213,24 +213,24 @@ function eye(v: View, m: DeepReadonly<Model>, progress: number): Drawing {
   const lid = (sgn: number): P[] => Array.from({ length: 24 }, (_, i): P => { const x = -w + (2 * w * i) / 23; return [c[0] + x, c[1] + sgn * h * (1 - (x / w) ** 2)]; });
   const almond = [...lid(-1), ...lid(1).reverse()];
   const at = eyeLook(m);
-  const d: P = [at[0] - c[0], at[1] - c[1]], L = Math.hypot(d[0], d[1]) || 1;
-  const look: P = [(d[0] / L) * 70, (d[1] / L) * 26];
-  return v.clip(almond, [
-    v.rect(c[0] - w, c[1] - 160, 2 * w, 320, { fill: "#0b0e08" }),
-    v.circle(c[0] + look[0], c[1] + look[1], 120, { fill: v.radialGradient(c[0] + look[0], c[1] + look[1], 120, [[0, "rgba(150,160,60,0.55)"], [0.55, "rgba(70,84,24,0.5)"], [1, "rgba(16,20,6,0.6)"]]) }),
-    v.ellipse(c[0] + look[0], c[1] + look[1], pupilNow(m), 100, { fill: "#020301" }),
-    v.rect(c[0] - w, c[1] - 160, 2 * w, 320, { fill: v.linearGradient(0, c[1] - h, 0, c[1] + h * 0.2, [[0, "rgba(0,0,0,0.75)"], [0.6, "rgba(0,0,0,0.2)"], [1, "rgba(0,0,0,0)"]]) }),
+  const delta: P = [at[0] - c[0], at[1] - c[1]], L = Math.hypot(delta[0], delta[1]) || 1;
+  const look: P = [(delta[0] / L) * 70, (delta[1] / L) * 26];
+  return d.clip(almond, [
+    d.rect(c[0] - w, c[1] - 160, 2 * w, 320, { fill: "#0b0e08" }),
+    d.circle(c[0] + look[0], c[1] + look[1], 120, { fill: d.radialGradient(c[0] + look[0], c[1] + look[1], 120, [[0, "rgba(150,160,60,0.55)"], [0.55, "rgba(70,84,24,0.5)"], [1, "rgba(16,20,6,0.6)"]]) }),
+    d.ellipse(c[0] + look[0], c[1] + look[1], pupilNow(m), 100, { fill: "#020301" }),
+    d.rect(c[0] - w, c[1] - 160, 2 * w, 320, { fill: d.linearGradient(0, c[1] - h, 0, c[1] + h * 0.2, [[0, "rgba(0,0,0,0.75)"], [0.6, "rgba(0,0,0,0.2)"], [1, "rgba(0,0,0,0)"]]) }),
   ]);
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const t = model.clock, pr = p.progress;
   if (p.front) {
     // in front of the pages: rarely, slowly, something reaches across, then is gone at once
     const cyc = Math.floor(t / 17), age = t - cyc * 17;
     const show = hash(cyc, 41) < 0.55 + pr * 0.4;
     const lunge = !show ? 0 : age < 9 ? sstep(0, 9, age) * 0.85 : age < 9.15 ? 0.85 * (1 - (age - 9) / 0.15) : 0;
-    return [v.background("rgba(0,0,0,0)"), lunge > 0 ? FRONT_ROOTS.map((r, i) => (i === cyc % 2 ? tentacle(v, r, model, pr, lunge) : [])) : []];
+    return [d.background("rgba(0,0,0,0)"), lunge > 0 ? FRONT_ROOTS.map((r, i) => (i === cyc % 2 ? tentacle(d, r, model, pr, lunge) : [])) : []];
   }
   const flickAmt = 0.04 + 0.42 * sstep(0.2, 1, pr);
   const dip = hash(Math.floor(t * 3), 7) > 0.95 - pr * 0.12 ? 0.45 : 1;
@@ -242,16 +242,16 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
   const dark = 0.45 + 0.5 * pr;
   const grain = Array.from({ length: 46 }, (_, i) => {
     const y = (i / 46) * 1000 + hash(i, 5) * 20;
-    return v.curve([[-20, y], [400, y + (hash(i, 6) - 0.5) * 30], [900, y + (hash(i, 7) - 0.5) * 34], [1620, y + (hash(i, 8) - 0.5) * 20]], false, { stroke: `rgba(0,0,0,${(0.12 + hash(i, 9) * 0.18).toFixed(3)})`, strokeWidth: 1 + hash(i, 10) * 3 });
+    return d.curve([[-20, y], [400, y + (hash(i, 6) - 0.5) * 30], [900, y + (hash(i, 7) - 0.5) * 34], [1620, y + (hash(i, 8) - 0.5) * 20]], false, { stroke: `rgba(0,0,0,${(0.12 + hash(i, 9) * 0.18).toFixed(3)})`, strokeWidth: 1 + hash(i, 10) * 3 });
   });
   return [
-    v.background("#2b1d13"),
+    d.background("#2b1d13"),
     grain,
-    stains(v, pr),
-    angles(v, t, pr),
-    v.ellipse(800, 380, 1100, 900, { fill: v.radialGradient(800, 380, 1100, 900, [[0, lampCol(0.42 * lamp)], [0.45, lampCol(0.16 * lamp)], [1, lampCol(0)]]) }),
-    v.rect(0, 0, 1600, 1000, { fill: v.radialGradient(800, 480, lerp(1150, 760, pr), lerp(900, 560, pr), [[0, "rgba(0,0,0,0)"], [0.55, `rgba(0,0,0,${(dark * 0.35).toFixed(3)})`], [1, `rgba(0,0,0,${dark.toFixed(3)})`]]) }),
-    BACK_ROOTS.map((r) => tentacle(v, r, model, pr)),
-    eye(v, model, pr),
+    stains(d, pr),
+    angles(d, t, pr),
+    d.ellipse(800, 380, 1100, 900, { fill: d.radialGradient(800, 380, 1100, 900, [[0, lampCol(0.42 * lamp)], [0.45, lampCol(0.16 * lamp)], [1, lampCol(0)]]) }),
+    d.rect(0, 0, 1600, 1000, { fill: d.radialGradient(800, 480, lerp(1150, 760, pr), lerp(900, 560, pr), [[0, "rgba(0,0,0,0)"], [0.55, `rgba(0,0,0,${(dark * 0.35).toFixed(3)})`], [1, `rgba(0,0,0,${dark.toFixed(3)})`]]) }),
+    BACK_ROOTS.map((r) => tentacle(d, r, model, pr)),
+    eye(d, model, pr),
   ];
 }

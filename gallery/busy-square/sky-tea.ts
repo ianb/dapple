@@ -3,7 +3,7 @@
 // the way round; the town's roofs sit along the bottom. Things up there move:
 // Jupiter's moons, a satellite, the night flight, shooting stars, the cow
 // that jumps over the moon, and something that hides behind Saturn.
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { type Lch, ok, rng } from "./color-tea.js";
 import { INK } from "./paint-tea.js";
 
@@ -154,141 +154,141 @@ const STARS = (() => {
 const DOG_STARS: readonly Vec2[] = [[0, 0], [30, -14], [52, 6], [96, 10], [140, 4], [150, 50], [100, 56], [96, 96], [58, 60], [40, 100]];
 const DOG_LINES: readonly (readonly [number, number])[] = [[0, 1], [1, 2], [0, 2], [2, 3], [3, 4], [3, 6], [6, 5], [6, 7], [3, 8], [8, 9]];
 
-function star(v: View, x: number, y: number, s: number, glow: number, hue: number): Drawing {
+function star(d: DrawTools, x: number, y: number, s: number, glow: number, hue: number): Drawing {
   return [
-    s > 1.6 && v.circle(x, y, s * 3.2, { fill: v.radialGradient(x, y, s * 3.2, [[0, ok([0.95, 0.06, hue], 0.35 * glow)], [1, ok([0.95, 0.06, hue], 0)]]) }),
-    v.circle(x, y, s * (0.75 + 0.25 * glow), { fill: ok([0.97, 0.05, hue], 0.55 + 0.45 * glow) }),
+    s > 1.6 && d.circle(x, y, s * 3.2, { fill: d.radialGradient(x, y, s * 3.2, [[0, ok([0.95, 0.06, hue], 0.35 * glow)], [1, ok([0.95, 0.06, hue], 0)]]) }),
+    d.circle(x, y, s * (0.75 + 0.25 * glow), { fill: ok([0.97, 0.05, hue], 0.55 + 0.45 * glow) }),
   ];
 }
 
-function moon(v: View, frame: number): Drawing {
+function moon(d: DrawTools, frame: number): Drawing {
   const [x, y] = MOON;
   const pound = Math.max(0, Math.sin(frame / 9));
   const gray = ok([0.78, 0.02, 90]);
   return [
-    v.circle(x, y, MOON_R * 1.6, { fill: v.radialGradient(x, y, MOON_R * 1.6, [[0.6, ok([0.9, 0.05, 95], 0.25)], [1, ok([0.9, 0.05, 95], 0)]]) }),
-    v.circle(x, y, MOON_R, { fill: v.radialGradient(x - 30, y - 30, MOON_R * 1.3, [[0, ok([0.98, 0.03, 95])], [1, ok([0.86, 0.04, 90])]]) }),
+    d.circle(x, y, MOON_R * 1.6, { fill: d.radialGradient(x, y, MOON_R * 1.6, [[0.6, ok([0.9, 0.05, 95], 0.25)], [1, ok([0.9, 0.05, 95], 0)]]) }),
+    d.circle(x, y, MOON_R, { fill: d.radialGradient(x - 30, y - 30, MOON_R * 1.3, [[0, ok([0.98, 0.03, 95])], [1, ok([0.86, 0.04, 90])]]) }),
     ([[-50, -40, 16], [20, -60, 10], [-20, 50, 22], [60, 10, 12], [-70, 20, 9], [40, 70, 8], [-5, -10, 7]] as const).map(([dx, dy, r]) => [
-      v.circle(x + dx, y + dy, r, { fill: ok([0.82, 0.03, 90]) }),
-      v.arc(x + dx, y + dy, r, 18, 198, { stroke: ok([0.72, 0.03, 90]), strokeWidth: 1.5 }),
+      d.circle(x + dx, y + dy, r, { fill: ok([0.82, 0.03, 90]) }),
+      d.arc(x + dx, y + dy, r, 18, 198, { stroke: ok([0.72, 0.03, 90]), strokeWidth: 1.5 }),
     ]),
     // The rabbit and its rice bowl, in the moon's darker gray.
-    v.group({ translate: [x + 30, y + 30] }, [
-      v.ellipse(0, 0, 13, 10, { fill: gray }),
-      v.circle(-10, -8, 6, { fill: gray }),
-      v.ellipse(-12, -20, 2.4, 8, { fill: gray }),
-      v.ellipse(-7, -21, 2.4, 8, { fill: gray }),
-      v.circle(12, 4, 3.5, { fill: gray }),
-      v.path("M22 4 L40 4 L36 12 L26 12 Z", { fill: gray }),
-      v.group({ translate: [4, -4], rotate: (-0.9 * pound) * (180 / Math.PI) }, [v.line(0, 0, 24, 0, { stroke: gray, strokeWidth: 2.5 }), v.rect(22, -4, 7, 8, { fill: gray })]),
+    d.group({ translate: [x + 30, y + 30] }, [
+      d.ellipse(0, 0, 13, 10, { fill: gray }),
+      d.circle(-10, -8, 6, { fill: gray }),
+      d.ellipse(-12, -20, 2.4, 8, { fill: gray }),
+      d.ellipse(-7, -21, 2.4, 8, { fill: gray }),
+      d.circle(12, 4, 3.5, { fill: gray }),
+      d.path("M22 4 L40 4 L36 12 L26 12 Z", { fill: gray }),
+      d.group({ translate: [4, -4], rotate: (-0.9 * pound) * (180 / Math.PI) }, [d.line(0, 0, 24, 0, { stroke: gray, strokeWidth: 2.5 }), d.rect(22, -4, 7, 8, { fill: gray })]),
     ]),
   ];
 }
 
-function cow(v: View, frame: number): Drawing {
+function cow(d: DrawTools, frame: number): Drawing {
   const c = cowAt(frame);
   if (c === null) return null;
   const [x, y] = c.p;
   const legs = Math.sin(c.u * Math.PI * 6) * 0.5;
   const hide = ok([0.97, 0.01, 90]);
   const spot = ok([0.25, 0.02, 260]);
-  return v.group({ translate: [x, y], rotate: ((c.u - 0.5) * 0.5) * (180 / Math.PI) }, [
-    [-14, -6, 6, 14].map((k, i) => v.line(k, 6, k + (i % 2 === 0 ? legs : -legs) * 10, 22, { stroke: hide, strokeWidth: 4, strokeLinecap: "round" })),
-    v.ellipse(0, 0, 24, 13, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
-    v.circle(-8, -4, 5, { fill: spot }),
-    v.circle(9, 3, 4, { fill: spot }),
-    v.curve([[-24, -2], [-32, 2], [-34, 10]], false, { stroke: hide, strokeWidth: 2 }),
-    v.ellipse(28, -8, 10, 8, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
-    v.ellipse(34, -4, 5, 4, { fill: ok([0.82, 0.07, 10]) }),
-    v.circle(27, -11, 1.4, { fill: spot }),
-    v.line(24, -15, 21, -22, { stroke: ok([0.85, 0.05, 80]), strokeWidth: 2, strokeLinecap: "round" }),
-    v.line(30, -15, 33, -22, { stroke: ok([0.85, 0.05, 80]), strokeWidth: 2, strokeLinecap: "round" }),
+  return d.group({ translate: [x, y], rotate: ((c.u - 0.5) * 0.5) * (180 / Math.PI) }, [
+    [-14, -6, 6, 14].map((k, i) => d.line(k, 6, k + (i % 2 === 0 ? legs : -legs) * 10, 22, { stroke: hide, strokeWidth: 4, strokeLinecap: "round" })),
+    d.ellipse(0, 0, 24, 13, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    d.circle(-8, -4, 5, { fill: spot }),
+    d.circle(9, 3, 4, { fill: spot }),
+    d.curve([[-24, -2], [-32, 2], [-34, 10]], false, { stroke: hide, strokeWidth: 2 }),
+    d.ellipse(28, -8, 10, 8, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    d.ellipse(34, -4, 5, 4, { fill: ok([0.82, 0.07, 10]) }),
+    d.circle(27, -11, 1.4, { fill: spot }),
+    d.line(24, -15, 21, -22, { stroke: ok([0.85, 0.05, 80]), strokeWidth: 2, strokeLinecap: "round" }),
+    d.line(30, -15, 33, -22, { stroke: ok([0.85, 0.05, 80]), strokeWidth: 2, strokeLinecap: "round" }),
   ]);
 }
 
-function jupiter(v: View, frame: number): Drawing {
+function jupiter(d: DrawTools, frame: number): Drawing {
   const [x, y] = JUPITER;
   const r = 36;
   const moons = jupiterMoons(frame);
   const spotX = Math.sin(frame / 120) * r * 0.8;
   const bands: readonly [number, Lch][] = [[-0.55, [0.7, 0.07, 60]], [-0.2, [0.62, 0.09, 50]], [0.15, [0.66, 0.08, 55]], [0.5, [0.7, 0.06, 65]]];
-  const moonDot = (m: { x: number }): Drawing => v.circle(m.x, y, 3, { fill: ok([0.95, 0.03, 90]) });
+  const moonDot = (m: { x: number }): Drawing => d.circle(m.x, y, 3, { fill: ok([0.95, 0.03, 90]) });
   return [
     moons.filter((m) => !m.front).map(moonDot),
-    v.circle(x, y, r * 2, { fill: v.radialGradient(x, y, r * 2, [[0.5, ok([0.9, 0.06, 80], 0.2)], [1, ok([0.9, 0.06, 80], 0)]]) }),
-    v.circle(x, y, r, { fill: ok([0.86, 0.06, 80]) }),
-    v.clip(Array.from({ length: 40 }, (_, i): Vec2 => [x + Math.cos((i / 40) * Math.PI * 2) * r, y + Math.sin((i / 40) * Math.PI * 2) * r]), [
-      bands.map(([k, c]) => v.rect(x - r, y + k * r - 4, r * 2, 7, { fill: ok(c) })),
-      Math.cos(frame / 120) > 0 && v.ellipse(x + spotX, y + 0.32 * r, 7 * Math.cos(frame / 120) + 1, 4, { fill: ok([0.58, 0.14, 35]) }),
-      v.circle(x, y, r, { fill: v.radialGradient(x - r * 0.25, y - r * 0.25, r * 1.3, [[0.55, ok([0.2, 0.05, 270], 0)], [1, ok([0.2, 0.05, 270], 0.45)]]) }),
+    d.circle(x, y, r * 2, { fill: d.radialGradient(x, y, r * 2, [[0.5, ok([0.9, 0.06, 80], 0.2)], [1, ok([0.9, 0.06, 80], 0)]]) }),
+    d.circle(x, y, r, { fill: ok([0.86, 0.06, 80]) }),
+    d.clip(Array.from({ length: 40 }, (_, i): Vec2 => [x + Math.cos((i / 40) * Math.PI * 2) * r, y + Math.sin((i / 40) * Math.PI * 2) * r]), [
+      bands.map(([k, c]) => d.rect(x - r, y + k * r - 4, r * 2, 7, { fill: ok(c) })),
+      Math.cos(frame / 120) > 0 && d.ellipse(x + spotX, y + 0.32 * r, 7 * Math.cos(frame / 120) + 1, 4, { fill: ok([0.58, 0.14, 35]) }),
+      d.circle(x, y, r, { fill: d.radialGradient(x - r * 0.25, y - r * 0.25, r * 1.3, [[0.55, ok([0.2, 0.05, 270], 0)], [1, ok([0.2, 0.05, 270], 0.45)]]) }),
     ]),
     moons.filter((m) => m.front).map(moonDot),
   ];
 }
 
-function saturn(v: View, frame: number): Drawing {
+function saturn(d: DrawTools, frame: number): Drawing {
   const [x, y] = SATURN;
   const tilt = -0.35 + Math.sin(frame / 400) * 0.05;
   const ring = (front: boolean): Drawing =>
-    v.group({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
-      v.clip(front ? [[-80, 0], [80, 0], [80, 30], [-80, 30]] : [[-80, 0], [80, 0], [80, -30], [-80, -30]], [
-        v.ellipse(0, 0, 58, 15, { stroke: ok([0.86, 0.06, 85], 0.9), strokeWidth: 7 }),
-        v.ellipse(0, 0, 46, 11, { stroke: ok([0.75, 0.06, 75], 0.8), strokeWidth: 4 }),
+    d.group({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
+      d.clip(front ? [[-80, 0], [80, 0], [80, 30], [-80, 30]] : [[-80, 0], [80, 0], [80, -30], [-80, -30]], [
+        d.ellipse(0, 0, 58, 15, { stroke: ok([0.86, 0.06, 85], 0.9), strokeWidth: 7 }),
+        d.ellipse(0, 0, 46, 11, { stroke: ok([0.75, 0.06, 75], 0.8), strokeWidth: 4 }),
       ]),
     ]);
   return [
     ring(false),
-    v.circle(x, y, 26, { fill: v.radialGradient(x - 8, y - 8, 34, [[0, ok([0.9, 0.08, 85])], [1, ok([0.68, 0.08, 70])]]) }),
+    d.circle(x, y, 26, { fill: d.radialGradient(x - 8, y - 8, 34, [[0, ok([0.9, 0.08, 85])], [1, ok([0.68, 0.08, 70])]]) }),
     ring(true),
   ];
 }
 
-function ufo(v: View, frame: number): Drawing {
+function ufo(d: DrawTools, frame: number): Drawing {
   const p = ufoAt(frame);
   if (p === null) return null;
   const [x, y] = p;
   const wave = Math.sin(frame / 5) * 0.6;
   const green = ok([0.75, 0.2, 145]);
-  return v.group({ translate: [x, y], rotate: (Math.sin(frame / 11) * 0.12) * (180 / Math.PI) }, [
-    v.path("M-12 -4 Q0 -26 12 -4 Z", { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), strokeWidth: 1 }),
-    v.circle(0, -10, 5, { fill: green }),
-    v.circle(-2, -11, 1.2, { fill: ok(INK) }),
-    v.circle(2, -11, 1.2, { fill: ok(INK) }),
-    v.line(0, -15, 0, -19, { stroke: green, strokeWidth: 1 }),
-    v.circle(0, -20, 1.5, { fill: ok([0.9, 0.18, 95]) }),
-    v.group({ translate: [5, -8], rotate: (-1.2 + wave) * (180 / Math.PI) }, v.line(0, 0, 8, 0, { stroke: green, strokeWidth: 1.6, strokeLinecap: "round" })),
-    v.ellipse(0, 0, 26, 7, { fill: ok([0.7, 0.03, 250]), stroke: ok([0.4, 0.03, 250]), strokeWidth: 1 }),
-    [-16, -6, 6, 16].map((k, i) => v.circle(k, 1, 2, { fill: ok(i === Math.floor(frame / 8) % 4 ? [0.92, 0.18, 95] : [0.65, 0.12, 30]) })),
-    v.polygon([[-10, 6], [10, 6], [20, 40], [-20, 40]], { fill: ok([0.9, 0.12, 95], 0.12) }),
+  return d.group({ translate: [x, y], rotate: (Math.sin(frame / 11) * 0.12) * (180 / Math.PI) }, [
+    d.path("M-12 -4 Q0 -26 12 -4 Z", { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), strokeWidth: 1 }),
+    d.circle(0, -10, 5, { fill: green }),
+    d.circle(-2, -11, 1.2, { fill: ok(INK) }),
+    d.circle(2, -11, 1.2, { fill: ok(INK) }),
+    d.line(0, -15, 0, -19, { stroke: green, strokeWidth: 1 }),
+    d.circle(0, -20, 1.5, { fill: ok([0.9, 0.18, 95]) }),
+    d.group({ translate: [5, -8], rotate: (-1.2 + wave) * (180 / Math.PI) }, d.line(0, 0, 8, 0, { stroke: green, strokeWidth: 1.6, strokeLinecap: "round" })),
+    d.ellipse(0, 0, 26, 7, { fill: ok([0.7, 0.03, 250]), stroke: ok([0.4, 0.03, 250]), strokeWidth: 1 }),
+    [-16, -6, 6, 16].map((k, i) => d.circle(k, 1, 2, { fill: ok(i === Math.floor(frame / 8) % 4 ? [0.92, 0.18, 95] : [0.65, 0.12, 30]) })),
+    d.polygon([[-10, 6], [10, 6], [20, 40], [-20, 40]], { fill: ok([0.9, 0.12, 95], 0.12) }),
   ]);
 }
 
-function satellite(v: View, frame: number): Drawing {
+function satellite(d: DrawTools, frame: number): Drawing {
   const [x, y] = satelliteAt(frame);
   const blink = frame % 50 < 6;
   return [
-    v.rect(x - 4, y - 3, 8, 6, { fill: ok([0.8, 0.04, 80]) }),
-    v.rect(x - 16, y - 2, 10, 4, { fill: ok([0.45, 0.1, 255]) }),
-    v.rect(x + 6, y - 2, 10, 4, { fill: ok([0.45, 0.1, 255]) }),
-    blink && v.circle(x, y - 5, 2.2, { fill: ok([0.9, 0.2, 25]) }),
+    d.rect(x - 4, y - 3, 8, 6, { fill: ok([0.8, 0.04, 80]) }),
+    d.rect(x - 16, y - 2, 10, 4, { fill: ok([0.45, 0.1, 255]) }),
+    d.rect(x + 6, y - 2, 10, 4, { fill: ok([0.45, 0.1, 255]) }),
+    blink && d.circle(x, y - 5, 2.2, { fill: ok([0.9, 0.2, 25]) }),
   ];
 }
 
-function plane(v: View, frame: number): Drawing {
+function plane(d: DrawTools, frame: number): Drawing {
   const [x, y] = planeAt(frame);
   const on = frame % 40 < 8;
   const body = ok([0.35, 0.03, 260]);
   return [
-    v.ellipse(x, y, 26, 4.5, { fill: body }),
-    v.polygon([[x - 2, y], [x + 8, y], [x + 14, y + 16], [x + 8, y + 16]], { fill: body }),
-    v.polygon([[x + 18, y - 2], [x + 25, y - 2], [x + 28, y - 12], [x + 24, y - 12]], { fill: body }),
-    Array.from({ length: 6 }, (_, i) => v.circle(x - 14 + i * 5, y - 1, 0.9, { fill: ok([0.9, 0.12, 90], 0.8) })),
-    v.circle(x + 12, y + 16, 1.6, { fill: ok(on ? [0.7, 0.22, 25] : [0.45, 0.1, 25]) }),
-    v.circle(x + 26, y - 12, 1.6, { fill: ok(on ? [0.97, 0.02, 90] : [0.5, 0.02, 90]) }),
+    d.ellipse(x, y, 26, 4.5, { fill: body }),
+    d.polygon([[x - 2, y], [x + 8, y], [x + 14, y + 16], [x + 8, y + 16]], { fill: body }),
+    d.polygon([[x + 18, y - 2], [x + 25, y - 2], [x + 28, y - 12], [x + 24, y - 12]], { fill: body }),
+    Array.from({ length: 6 }, (_, i) => d.circle(x - 14 + i * 5, y - 1, 0.9, { fill: ok([0.9, 0.12, 90], 0.8) })),
+    d.circle(x + 12, y + 16, 1.6, { fill: ok(on ? [0.7, 0.22, 25] : [0.45, 0.1, 25]) }),
+    d.circle(x + 26, y - 12, 1.6, { fill: ok(on ? [0.97, 0.02, 90] : [0.5, 0.02, 90]) }),
   ];
 }
 
-function greatDog(v: View, frame: number): Drawing {
+function greatDog(d: DrawTools, frame: number): Drawing {
   const [x, y] = DOG;
   const wag = Math.sin(frame / 7) * 12;
   const pts = DOG_STARS.map(([dx, dy], i): Vec2 => (i === 4 ? [x + dx + 10, y + dy - 26 + wag] : [x + dx, y + dy]));
@@ -296,48 +296,48 @@ function greatDog(v: View, frame: number): Drawing {
     DOG_LINES.map(([a, b]) => {
       const p = pts[a];
       const q = pts[b];
-      return p !== undefined && q !== undefined && v.line(p[0], p[1], q[0], q[1], { stroke: ok([0.8, 0.06, 240], 0.25), strokeWidth: 1 });
+      return p !== undefined && q !== undefined && d.line(p[0], p[1], q[0], q[1], { stroke: ok([0.8, 0.06, 240], 0.25), strokeWidth: 1 });
     }),
-    pts.map(([px, py], i) => star(v, px, py, i === 0 ? 2.6 : 1.6, 0.7 + 0.3 * Math.sin(frame / 20 + i), 230)),
+    pts.map(([px, py], i) => star(d, px, py, i === 0 ? 2.6 : 1.6, 0.7 + 0.3 * Math.sin(frame / 20 + i), 230)),
   ];
 }
 
-function comet(v: View, frame: number): Drawing {
+function comet(d: DrawTools, frame: number): Drawing {
   const [x, y] = COMET;
   return [
     Array.from({ length: 5 }, (_, i) => {
       const s = Math.sin(frame / 30 + i) * 4;
-      return v.path([["M", x, y], ["Q", x - 90, y + 20 + s, x - 220 - i * 10, y + 60 + i * 8 + s], ["L", x - 210 - i * 10, y + 70 + i * 8], ["Q", x - 90, y + 30, x, y + 4], ["Z"]], { fill: ok([0.9, 0.06, 200], 0.08) });
+      return d.path([["M", x, y], ["Q", x - 90, y + 20 + s, x - 220 - i * 10, y + 60 + i * 8 + s], ["L", x - 210 - i * 10, y + 70 + i * 8], ["Q", x - 90, y + 30, x, y + 4], ["Z"]], { fill: ok([0.9, 0.06, 200], 0.08) });
     }),
-    v.circle(x, y, 14, { fill: v.radialGradient(x, y, 14, [[0, ok([0.98, 0.04, 200], 0.9)], [1, ok([0.9, 0.06, 200], 0)]]) }),
-    v.circle(x, y, 3, { fill: ok([0.99, 0.02, 200]) }),
+    d.circle(x, y, 14, { fill: d.radialGradient(x, y, 14, [[0, ok([0.98, 0.04, 200], 0.9)], [1, ok([0.9, 0.06, 200], 0)]]) }),
+    d.circle(x, y, 3, { fill: ok([0.99, 0.02, 200]) }),
   ];
 }
 
-function shooting(v: View, frame: number): Drawing {
+function shooting(d: DrawTools, frame: number): Drawing {
   const s = shootingStar(frame);
   if (s === null) return null;
   const head: Vec2 = [s.from[0] + s.dir[0] * 200 * s.u, s.from[1] + s.dir[1] * 200 * s.u];
   const len = 60 * Math.min(1, s.u * 4);
   const fade = 1 - s.u;
   return [
-    v.line(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, { stroke: v.linearGradient(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, [[0, ok([0.98, 0.04, 95], fade)], [1, ok([0.98, 0.04, 95], 0)]]), strokeWidth: 2, strokeLinecap: "round" }),
-    v.circle(head[0], head[1], 2, { fill: ok([0.99, 0.03, 95], fade) }),
+    d.line(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, { stroke: d.linearGradient(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, [[0, ok([0.98, 0.04, 95], fade)], [1, ok([0.98, 0.04, 95], 0)]]), strokeWidth: 2, strokeLinecap: "round" }),
+    d.circle(head[0], head[1], 2, { fill: ok([0.99, 0.03, 95], fade) }),
   ];
 }
 
-function bats(v: View, frame: number): Drawing {
+function bats(d: DrawTools, frame: number): Drawing {
   return Array.from({ length: 5 }, (_, i) => {
     const a = frame / (50 + i * 7) + i * 1.3;
     const x = BATS[0] + Math.cos(a) * (60 + i * 12);
     const y = BATS[1] + Math.sin(a * 1.7) * (25 + i * 4);
     const flap = Math.sin(frame / 2.5 + i) * 6;
-    return v.group({ translate: [x, y], scale: 2 }, v.group({ translate: [-x, -y] }, v.path([["M", x - 10, y - flap], ["Q", x - 5, y - 2, x, y], ["Q", x + 5, y - 2, x + 10, y - flap], ["Q", x + 5, y + 2, x, y + 3], ["Q", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
+    return d.group({ translate: [x, y], scale: 2 }, d.group({ translate: [-x, -y] }, d.path([["M", x - 10, y - flap], ["Q", x - 5, y - 2, x, y], ["Q", x + 5, y - 2, x + 10, y - flap], ["Q", x + 5, y + 2, x, y + 3], ["Q", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
   });
 }
 
 /** The town along the bottom: roofs, chimneys, the clock on the square, the lighthouse. */
-function town(v: View, frame: number, xs: (x: number) => number): Drawing {
+function town(d: DrawTools, frame: number, xs: (x: number) => number): Drawing {
   const r = rng(77);
   const roof = ok([0.16, 0.04, 270]);
   const roofs = Array.from({ length: 34 }, (_, i) => ({ x: i * (SKY_W / 34), w: 60 + r() * 50, h: 40 + r() * 70, peak: r() < 0.5, lit: r() }));
@@ -346,40 +346,40 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
   const [cx, cy] = CLOCK;
   const tick = (frame / 2400) * Math.PI * 2;
   return [
-    v.rect(xs(0) - SKY_W, SKY_H - 6, SKY_W * 3, 400, { fill: roof }),
+    d.rect(xs(0) - SKY_W, SKY_H - 6, SKY_W * 3, 400, { fill: roof }),
     roofs.map((h) => {
       const x = xs(h.x);
       const top = HORIZON - h.h + 120;
       return [
-        v.polygon(h.peak ? [[x, SKY_H], [x, top + 20], [x + h.w / 2, top - 10], [x + h.w, top + 20], [x + h.w, SKY_H]] : [[x, SKY_H], [x, top], [x + h.w, top], [x + h.w, SKY_H]], { fill: roof }),
-        v.rect(x + h.w * 0.7, top - 18, 9, 22, { fill: roof }),
-        h.lit < 0.45 && v.rect(x + 12, top + 34, 9, 12, { fill: ok([0.85, 0.13, 85], 0.85) }),
+        d.polygon(h.peak ? [[x, SKY_H], [x, top + 20], [x + h.w / 2, top - 10], [x + h.w, top + 20], [x + h.w, SKY_H]] : [[x, SKY_H], [x, top], [x + h.w, top], [x + h.w, SKY_H]], { fill: roof }),
+        d.rect(x + h.w * 0.7, top - 18, 9, 22, { fill: roof }),
+        h.lit < 0.45 && d.rect(x + 12, top + 34, 9, 12, { fill: ok([0.85, 0.13, 85], 0.85) }),
       ];
     }),
     // The clock tower on the square.
-    v.group({ translate: [xs(cx) - cx, 0] }, [
-      v.rect(cx - 22, cy - 60, 44, SKY_H - cy + 60, { fill: roof }),
-      v.polygon([[cx - 26, cy - 60], [cx, cy - 100], [cx + 26, cy - 60]], { fill: roof }),
-      v.circle(cx, cy - 34, 15, { fill: ok([0.93, 0.08, 90]) }),
-      v.line(cx, cy - 34, cx + Math.sin(tick) * 11, cy - 34 - Math.cos(tick) * 11, { stroke: ok(INK), strokeWidth: 1.2 }),
-      v.line(cx, cy - 34, cx + Math.sin(tick / 12 + 0.4) * 7, cy - 34 - Math.cos(tick / 12 + 0.4) * 7, { stroke: ok(INK), strokeWidth: 1.8 }),
+    d.group({ translate: [xs(cx) - cx, 0] }, [
+      d.rect(cx - 22, cy - 60, 44, SKY_H - cy + 60, { fill: roof }),
+      d.polygon([[cx - 26, cy - 60], [cx, cy - 100], [cx + 26, cy - 60]], { fill: roof }),
+      d.circle(cx, cy - 34, 15, { fill: ok([0.93, 0.08, 90]) }),
+      d.line(cx, cy - 34, cx + Math.sin(tick) * 11, cy - 34 - Math.cos(tick) * 11, { stroke: ok(INK), strokeWidth: 1.2 }),
+      d.line(cx, cy - 34, cx + Math.sin(tick / 12 + 0.4) * 7, cy - 34 - Math.cos(tick / 12 + 0.4) * 7, { stroke: ok(INK), strokeWidth: 1.8 }),
     ]),
     // The lighthouse, its beam sweeping.
-    v.group({ translate: [xs(lx) - lx, 0] }, [
-      v.polygon([[lx, ly - 60], [lx + Math.cos(beam) * 600, ly - 60 - 50], [lx + Math.cos(beam) * 600, ly - 60 + 50]], { fill: v.linearGradient(lx, 0, lx + Math.cos(beam) * 600, 0, [[0, ok([0.95, 0.12, 95], 0.35 * Math.abs(Math.cos(beam)))], [1, ok([0.95, 0.12, 95], 0)]]) }),
-      v.polygon([[lx - 14, SKY_H], [lx - 9, ly - 50], [lx + 9, ly - 50], [lx + 14, SKY_H]], { fill: ok([0.3, 0.04, 270]) }),
-      [0, 1, 2].map((k) => v.rect(lx - 11 + k * 0.8, ly - 20 + k * 40, 22 - k * 1.6, 10, { fill: ok([0.35, 0.12, 25]) })),
-      v.rect(lx - 9, ly - 66, 18, 16, { fill: ok([0.95, 0.14, 95]) }),
-      v.polygon([[lx - 11, ly - 66], [lx, ly - 78], [lx + 11, ly - 66]], { fill: roof }),
+    d.group({ translate: [xs(lx) - lx, 0] }, [
+      d.polygon([[lx, ly - 60], [lx + Math.cos(beam) * 600, ly - 60 - 50], [lx + Math.cos(beam) * 600, ly - 60 + 50]], { fill: d.linearGradient(lx, 0, lx + Math.cos(beam) * 600, 0, [[0, ok([0.95, 0.12, 95], 0.35 * Math.abs(Math.cos(beam)))], [1, ok([0.95, 0.12, 95], 0)]]) }),
+      d.polygon([[lx - 14, SKY_H], [lx - 9, ly - 50], [lx + 9, ly - 50], [lx + 14, SKY_H]], { fill: ok([0.3, 0.04, 270]) }),
+      [0, 1, 2].map((k) => d.rect(lx - 11 + k * 0.8, ly - 20 + k * 40, 22 - k * 1.6, 10, { fill: ok([0.35, 0.12, 25]) })),
+      d.rect(lx - 9, ly - 66, 18, 16, { fill: ok([0.95, 0.14, 95]) }),
+      d.polygon([[lx - 11, ly - 66], [lx, ly - 78], [lx + 11, ly - 66]], { fill: roof }),
     ]),
     // The owl on a chimney.
-    v.group({ translate: [xs(OWL[0]), OWL[1]] }, [
-      v.rect(-12, 8, 24, 40, { fill: roof }),
-      v.ellipse(0, -2, 10, 13, { fill: ok([0.4, 0.06, 55]) }),
-      [-4.5, 4.5].map((k) => [v.circle(k, -6, 4, { fill: ok([0.9, 0.16, 90]) }), frame % 200 > 6 && v.circle(k, -6, 1.8, { fill: ok(INK) })]),
-      v.polygon([[-1.5, -2], [1.5, -2], [0, 1.5]], { fill: ok([0.7, 0.12, 70]) }),
-      v.polygon([[-9, -13], [-5, -13], [-8, -19]], { fill: ok([0.4, 0.06, 55]) }),
-      v.polygon([[9, -13], [5, -13], [8, -19]], { fill: ok([0.4, 0.06, 55]) }),
+    d.group({ translate: [xs(OWL[0]), OWL[1]] }, [
+      d.rect(-12, 8, 24, 40, { fill: roof }),
+      d.ellipse(0, -2, 10, 13, { fill: ok([0.4, 0.06, 55]) }),
+      [-4.5, 4.5].map((k) => [d.circle(k, -6, 4, { fill: ok([0.9, 0.16, 90]) }), frame % 200 > 6 && d.circle(k, -6, 1.8, { fill: ok(INK) })]),
+      d.polygon([[-1.5, -2], [1.5, -2], [0, 1.5]], { fill: ok([0.7, 0.12, 70]) }),
+      d.polygon([[-9, -13], [-5, -13], [-8, -19]], { fill: ok([0.4, 0.06, 55]) }),
+      d.polygon([[9, -13], [5, -13], [8, -19]], { fill: ok([0.4, 0.06, 55]) }),
     ]),
   ];
 }
@@ -389,45 +389,45 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
  * over a dark cloth covering `size`.
  */
 
-export function eyepiece(v: View, frame: number, look: Vec2, age: number, size: { w: number; h: number }): Drawing {
+export function eyepiece(d: DrawTools, frame: number, look: Vec2, age: number, size: { w: number; h: number }): Drawing {
   const open = 1 - (1 - Math.min(1, age / 18)) ** 3;
   const R = LENS.r * open;
   const [lx, ly] = look;
   const xs = (x: number): number => lx + wrapDx(x - lx);
   const near = (x: number, y: number, pad: number): boolean => Math.abs(wrapDx(x - lx)) < LENS.r + pad && Math.abs(y - ly) < LENS.r + pad;
-  const there = (p: Vec2, pad: number, d: (v: View) => Drawing): Drawing => (near(p[0], p[1], pad) ? v.group({ translate: [xs(p[0]) - p[0], 0] }, d(v)) : null);
+  const there = (p: Vec2, pad: number, paint: (d: DrawTools) => Drawing): Drawing => (near(p[0], p[1], pad) ? d.group({ translate: [xs(p[0]) - p[0], 0] }, paint(d)) : null);
   const circle: Vec2[] = Array.from({ length: 72 }, (_, i) => [LENS.x + Math.cos((i / 72) * Math.PI * 2) * R, LENS.y + Math.sin((i / 72) * Math.PI * 2) * R]);
   const cow0 = cowAt(frame);
   const ufo0 = ufoAt(frame);
   return [
-    v.rect(0, 0, size.w, size.h, { fill: ok([0.08, 0.02, 270], 0.95 * open) }),
-    v.clip(circle, v.group({ translate: [LENS.x - lx, LENS.y - ly] }, [
-      v.rect(lx - LENS.r, ly - LENS.r, LENS.r * 2, LENS.r * 2, { fill: v.linearGradient(0, 0, 0, SKY_H, [[0, ok([0.12, 0.05, 275])], [0.7, ok([0.2, 0.07, 265])], [1, ok([0.34, 0.08, 255])]]) }),
-      STARS.map((s) => near(s.x, s.y, 10) && star(v, xs(s.x), s.y, s.s, 0.5 + 0.5 * Math.sin(frame / 18 + s.tw), s.hue)),
+    d.rect(0, 0, size.w, size.h, { fill: ok([0.08, 0.02, 270], 0.95 * open) }),
+    d.clip(circle, d.group({ translate: [LENS.x - lx, LENS.y - ly] }, [
+      d.rect(lx - LENS.r, ly - LENS.r, LENS.r * 2, LENS.r * 2, { fill: d.linearGradient(0, 0, 0, SKY_H, [[0, ok([0.12, 0.05, 275])], [0.7, ok([0.2, 0.07, 265])], [1, ok([0.34, 0.08, 255])]]) }),
+      STARS.map((s) => near(s.x, s.y, 10) && star(d, xs(s.x), s.y, s.s, 0.5 + 0.5 * Math.sin(frame / 18 + s.tw), s.hue)),
       there(DOG, 200, (w) => greatDog(w, frame)),
       there(COMET, 260, (w) => comet(w, frame)),
       there(SATURN, 120, (w) => [saturn(w, frame), ufo0 !== null && ufo(w, frame)]),
       there(JUPITER, 160, (w) => jupiter(w, frame)),
       there(MOON, 320, (w) => [moon(w, frame), cow0 !== null && cow(w, frame)]),
-      v.group({ translate: [xs(satelliteAt(frame)[0]) - satelliteAt(frame)[0], 0] }, satellite(v, frame)),
-      v.group({ translate: [xs(planeAt(frame)[0]) - planeAt(frame)[0], 0] }, plane(v, frame)),
+      d.group({ translate: [xs(satelliteAt(frame)[0]) - satelliteAt(frame)[0], 0] }, satellite(d, frame)),
+      d.group({ translate: [xs(planeAt(frame)[0]) - planeAt(frame)[0], 0] }, plane(d, frame)),
       (() => {
         const s = shootingStar(frame);
-        return s !== null && near(s.from[0], s.from[1], 300) && v.group({ translate: [xs(s.from[0]) - s.from[0], 0] }, shooting(v, frame));
+        return s !== null && near(s.from[0], s.from[1], 300) && d.group({ translate: [xs(s.from[0]) - s.from[0], 0] }, shooting(d, frame));
       })(),
       there(BATS, 140, (w) => bats(w, frame)),
-      ly + LENS.r > HORIZON - 140 && town(v, frame, xs),
+      ly + LENS.r > HORIZON - 140 && town(d, frame, xs),
     ])),
     // The lens: dark at the rim, a brass ring, a glint.
-    v.circle(LENS.x, LENS.y, R, { fill: v.radialGradient(LENS.x, LENS.y, R, [[0.75, ok([0.05, 0.02, 270], 0)], [1, ok([0.05, 0.02, 270], 0.85)]]) }),
-    v.circle(LENS.x, LENS.y, R + 9, { stroke: v.linearGradient(LENS.x - R, LENS.y - R, LENS.x + R, LENS.y + R, [[0, ok([0.85, 0.12, 85])], [0.5, ok([0.55, 0.1, 70])], [1, ok([0.75, 0.12, 80])]]), strokeWidth: 16 }),
-    v.circle(LENS.x, LENS.y, R + 1, { stroke: ok([0.2, 0.03, 60]), strokeWidth: 2 }),
-    v.arc(LENS.x, LENS.y, R - 14, 198, 243, { stroke: ok([1, 0, 0], 0.06 * open), strokeWidth: 4, strokeLinecap: "round" }),
+    d.circle(LENS.x, LENS.y, R, { fill: d.radialGradient(LENS.x, LENS.y, R, [[0.75, ok([0.05, 0.02, 270], 0)], [1, ok([0.05, 0.02, 270], 0.85)]]) }),
+    d.circle(LENS.x, LENS.y, R + 9, { stroke: d.linearGradient(LENS.x - R, LENS.y - R, LENS.x + R, LENS.y + R, [[0, ok([0.85, 0.12, 85])], [0.5, ok([0.55, 0.1, 70])], [1, ok([0.75, 0.12, 80])]]), strokeWidth: 16 }),
+    d.circle(LENS.x, LENS.y, R + 1, { stroke: ok([0.2, 0.03, 60]), strokeWidth: 2 }),
+    d.arc(LENS.x, LENS.y, R - 14, 198, 243, { stroke: ok([1, 0, 0], 0.06 * open), strokeWidth: 4, strokeLinecap: "round" }),
     open > 0.95 && [
-      v.circle(LENS.x + LENS.r * 0.78, LENS.y - LENS.r * 0.78, 16, { fill: ok([0.75, 0.12, 80]), stroke: ok([0.3, 0.05, 60]), strokeWidth: 1.5 }),
-      v.line(LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), strokeWidth: 2.2, strokeLinecap: "round" }),
-      v.line(LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), strokeWidth: 2.2, strokeLinecap: "round" }),
-      v.text("Drag to look around · click things to hear about them · Esc or × to come back down", { x: LENS.x, y: LENS.y + LENS.r + 20 }, { fontSize: 12, align: "center", fill: ok([0.85, 0.05, 85], 0.8), fontFamily: "Georgia, serif", fontStyle: "italic" }),
+      d.circle(LENS.x + LENS.r * 0.78, LENS.y - LENS.r * 0.78, 16, { fill: ok([0.75, 0.12, 80]), stroke: ok([0.3, 0.05, 60]), strokeWidth: 1.5 }),
+      d.line(LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), strokeWidth: 2.2, strokeLinecap: "round" }),
+      d.line(LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), strokeWidth: 2.2, strokeLinecap: "round" }),
+      d.text("Drag to look around · click things to hear about them · Esc or × to come back down", { x: LENS.x, y: LENS.y + LENS.r + 20 }, { fontSize: 12, align: "center", fill: ok([0.85, 0.05, 85], 0.8), fontFamily: "Georgia, serif", fontStyle: "italic" }),
     ],
   ];
 }

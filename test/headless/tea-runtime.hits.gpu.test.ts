@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import type { Msg, View } from "../../src/core/tea.js";
+import type { Msg, DrawTools } from "../../src/core/tea.js";
 import { parseTeaScript, runToday } from "../../src/headless/events-file.js";
 import * as scaleTea from "../../src/examples/scale-tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
@@ -24,7 +24,7 @@ interface Model {
 test("targets come from the scene of frame N−1: none at frame 0, and the same for every event of one frame", async () => {
   const seen: string[][] = [];
   const module = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: (): Model => ({ frame: -1, clicks: 0 }),
     update: (model: Model, msg: Msg): Model => {
       if (msg.type === "tick") return { ...model, frame: msg.frame };
@@ -36,7 +36,7 @@ test("targets come from the scene of frame N−1: none at frame 0, and the same 
       return model;
     },
     // One rect over the canvas, inside an `at` named for the whole figure.
-    draw: (v: View, model: Model) => v.group({ name: "figure" }, v.rect(0, 0, 20, 20, { fill: "#000", name: `f${model.frame}c${model.clicks}` })),
+    draw: (d: DrawTools, model: Model) => d.group({ name: "figure" }, d.rect(0, 0, 20, 20, { fill: "#000", name: `f${model.frame}c${model.clicks}` })),
   });
   const dir = tmpDir();
   await teaRun(
@@ -60,13 +60,13 @@ test("targets come from the scene of frame N−1: none at frame 0, and the same 
 test("a target entry clicks the named drawing's center; a later move keeps the point; a bad aim stops the run", async () => {
   const seen: string[] = [];
   const module = toTeaModule({
-    canvas: { width: 100, height: 60 },
+    size: { width: 100, height: 60 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
       if (msg.type === "pointer" && (msg.phase === "down" || msg.phase === "move")) seen.push(`pointer ${msg.phase} ${msg.x},${msg.y} ${msg.targets.join("/")}`);
       return model;
     },
-    draw: (v: View) => [v.rect(10, 10, 20, 20, { fill: "#000", name: "left" }), v.group({ translate: [60, 10], name: "right" }, v.circle(10, 10, 10, { stroke: "#000", strokeWidth: 2, name: "ring" }))],
+    draw: (d: DrawTools) => [d.rect(10, 10, 20, 20, { fill: "#000", name: "left" }), d.group({ translate: [60, 10], name: "right" }, d.circle(10, 10, 10, { stroke: "#000", strokeWidth: 2, name: "ring" }))],
   });
   const ok = tmpDir();
   await teaRun(teaRunOptions(module, { outDir: ok, frames: 3, events: [{ frame: 1, type: "mousedown", target: "left" }, { frame: 2, type: "mousemove" }] }));

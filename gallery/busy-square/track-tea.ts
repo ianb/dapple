@@ -1,6 +1,6 @@
 // Tracks: where someone is at each frame. A track is keyframes (frame, x, y)
 // round a loop of PERIOD frames, so a scene at frame f is a pure function of f.
-import type { Drawing, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import type { Pose } from "./folk-tea.js";
 
 /** Every track repeats after this many frames (40 s at 60 fps). */
@@ -123,7 +123,7 @@ export interface Hit {
 export interface Figure {
   readonly y: number;
   readonly hit?: Hit;
-  readonly draw: (v: View) => Drawing;
+  readonly draw: (d: DrawTools) => Drawing;
 }
 
 /**

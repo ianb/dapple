@@ -13,9 +13,9 @@
 //
 // The events file pans with `wheel` lines, zooms with a `pinch` aimed at the
 // park by `"target"`, then clicks it.
-import type { DeepReadonly, GesturesDecl, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, GesturesDecl, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 480, height: 320 };
+export const size = { width: 480, height: 320 };
 
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Drag or scroll to move, pinch to zoom" };
 
@@ -44,9 +44,9 @@ export interface Model {
 
 /** The camera kept so the canvas never shows past the map's edges (centered when the map is smaller than the view). */
 function clamp(m: Model): Model {
-  const viewW = canvas.width / m.zoom;
-  const viewH = canvas.height / m.zoom;
-  const fit = (at: number, view: number, size: number): number => (view >= size ? (size - view) / 2 : Math.min(Math.max(at, 0), size - view));
+  const viewW = size.width / m.zoom;
+  const viewH = size.height / m.zoom;
+  const fit = (at: number, view: number, extent: number): number => (view >= extent ? (extent - view) / 2 : Math.min(Math.max(at, 0), extent - view));
   return { ...m, x: fit(m.x, viewW, WORLD.w), y: fit(m.y, viewH, WORLD.h) };
 }
 
@@ -59,7 +59,7 @@ export function init(): Model {
  * the park marks it: a press that began on the park and is released on it
  * without moving. A release the browser took (`cancelled`) is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
   switch (msg.phase) {
     case "down": {
       const onPark = msg.targets.includes("park");
@@ -88,7 +88,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model 
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "wheel":
       u.handled("pan");
@@ -106,25 +106,25 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "tick":
     case "key":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
-  v.cursor(model.drag === null ? "grab" : "grabbing");
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
+  d.cursor(model.drag === null ? "grab" : "grabbing");
   // Drawn under the camera each frame, not as one picture: a picture this large, scaled, is drawn again at each zoom step.
   return [
-    v.background("#e2e8f0"),
-    v.group({ translate: [-model.x * model.zoom, -model.y * model.zoom], scale: model.zoom }, [
-      v.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f8fafc" }),
-      ...Array.from({ length: WORLD.w / 100 + 1 }, (_, i) => v.line(i * 100, 0, i * 100, WORLD.h, { stroke: "#cbd5e1", strokeWidth: 1 })),
-      ...Array.from({ length: WORLD.h / 100 + 1 }, (_, i) => v.line(0, i * 100, WORLD.w, i * 100, { stroke: "#cbd5e1", strokeWidth: 1 })),
-      ...BLOCKS.map(([x, y, w, h]) => v.roundRect(x, y, w, h, 8, { fill: "#94a3b8" })),
-      v.roundRect(PARK.x, PARK.y, PARK.w, PARK.h, 16, { fill: model.picked ? "#16a34a" : "#86efac", stroke: "#15803d", strokeWidth: 3, name: "park" }),
-      v.text("Park", { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 }, { fontSize: 22, fill: "#14532d", align: "center", valign: "middle" }),
+    d.background("#e2e8f0"),
+    d.group({ translate: [-model.x * model.zoom, -model.y * model.zoom], scale: model.zoom }, [
+      d.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f8fafc" }),
+      ...Array.from({ length: WORLD.w / 100 + 1 }, (_, i) => d.line(i * 100, 0, i * 100, WORLD.h, { stroke: "#cbd5e1", strokeWidth: 1 })),
+      ...Array.from({ length: WORLD.h / 100 + 1 }, (_, i) => d.line(0, i * 100, WORLD.w, i * 100, { stroke: "#cbd5e1", strokeWidth: 1 })),
+      ...BLOCKS.map(([x, y, w, h]) => d.roundRect(x, y, w, h, 8, { fill: "#94a3b8" })),
+      d.roundRect(PARK.x, PARK.y, PARK.w, PARK.h, 16, { fill: model.picked ? "#16a34a" : "#86efac", stroke: "#15803d", strokeWidth: 3, name: "park" }),
+      d.text("Park", { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 }, { fontSize: 22, fill: "#14532d", align: "center", valign: "middle" }),
     ]),
-    v.text(`zoom ${model.zoom.toFixed(2)}`, { x: 10, y: 10 }, { fontSize: 13, fill: "#334155" }),
+    d.text(`zoom ${model.zoom.toFixed(2)}`, { x: 10, y: 10 }, { fontSize: 13, fill: "#334155" }),
   ];
 }

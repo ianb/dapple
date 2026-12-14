@@ -62,15 +62,15 @@ export class Audit {
   }
 }
 
-// Check individual subjects even when several share one picture. Layout
+// Check individual regions even when several share one picture. Layout
 // bounds would miss the reach of a shadow, brush or wide stroke.
 export function regionCheck(children: Children, notes: RecorderNotes): RegionAudit {
-  return (drawing, { key, box }) => {
+  return (drawing, { key, cullBox }) => {
     const ink = inkBox(children.look("regions", drawing));
     if (ink === null) return;
     const eps = 1e-8;
-    if (ink.x0 < box.x - eps || ink.y0 < box.y - eps || ink.x1 > box.x + box.w + eps || ink.y1 > box.y + box.h + eps) {
-      notes.warn(key, `${key} ink may extend outside its box ${JSON.stringify(box)}. Include the full ink bounds ${JSON.stringify(ink)} so panning and grouping cannot hide it. (docs/regions.md#checks)`);
+    if (ink.x0 < cullBox.x - eps || ink.y0 < cullBox.y - eps || ink.x1 > cullBox.x + cullBox.w + eps || ink.y1 > cullBox.y + cullBox.h + eps) {
+      notes.warn(key, `${key} ink may extend outside its cullBox ${JSON.stringify(cullBox)}. Include the full ink bounds ${JSON.stringify(ink)} so panning and grouping cannot hide it. (docs/regions.md#checks)`);
     }
   };
 }

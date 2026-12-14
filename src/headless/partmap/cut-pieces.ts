@@ -1,5 +1,5 @@
-// `cli partmap <image> <map> --labels <file>`: read an image model's color-coded part map of a picture into
-// pieces (a cutout PNG per part, from the picture's own pixels), outlines, colors and, when the labels file
+// `cli partmap <image> <map> --labels <file>`: read an image model's color-coded part map of an image into
+// pieces (a cutout PNG per part, from the image's own pixels), outlines, colors and, when the labels file
 // names each part's parent, a rig with the pivot of every joint. Writes piece-<id>.png and partmap-data.ts.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";

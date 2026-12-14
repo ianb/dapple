@@ -24,13 +24,13 @@ The owner found the first night flat. The bakery window held one small point of 
 - The pigeons sit back to back.
 
 ## What it uses
-- `v.picture`: the whole still town is one picture per time of day (morning, dusk, night), painted once and reused; every character pose and prop is a sprite (a small picture) painted once and placed each frame with `v.place`.
-- `effects: { shader }`: a WGSL function that multiplies each pixel by a light field: an ambient color, a moonlight term, and a soft elliptical glow per light (windows, the shop's spill on the sidewalk, the lamp's pool, the lanterns). The town's picture bakes it once; the moving townspeople are one group that runs it each frame, with the lamp's flicker and the goat's open window as `inputs` (numbers the shader reads). Dapple's own lighting (`v.light` in a lit group) was tried first; it lit well but redrew the brushed town every frame, about four times the cost.
+- `d.picture`: the whole still town is one picture per time of day (morning, dusk, night), painted once and reused; every character pose and prop is a sprite (a small picture) painted once and placed each frame with `d.place`.
+- `effects: { shader }`: a WGSL function that multiplies each pixel by a light field: an ambient color, a moonlight term, and a soft elliptical glow per light (windows, the shop's spill on the sidewalk, the lamp's pool, the lanterns). The town's picture bakes it once; the moving townspeople are one group that runs it each frame, with the lamp's flicker and the goat's open window as `inputs` (numbers the shader reads). Dapple's own lighting (`d.light` in a lit group) was tried first; it lit well but redrew the brushed town every frame, about four times the cost.
 - Blend modes: window and lamp glows are radial gradients placed with `screen` (which only lightens), and the lamp's core with `add`; the lamp's beam and the bus's headlamp are gradient polygons with a small `blur`.
-- Brush presets (`ink`, `wash`, `pencil`, `chalk`, `bristle`) for outlines, clapboards, stone blocks, clouds, hatching on clothes and grass, and the moonlit rims on the roofs; `v.tube` for limbs and scarves.
+- Brush presets (`ink`, `wash`, `pencil`, `chalk`, `bristle`) for outlines, clapboards, stone blocks, clouds, hatching on clothes and grass, and the moonlit rims on the roofs; `d.tube` for limbs and scarves.
 - `effects: { paper }` for the paper grain over the town.
-- `v.clip`: the children on the bus are drawn chest-up and clipped to the windows; the moon's seas and craters are clipped to its lit part.
-- `v.buttons`: Morning, Dusk, Night and a Rain toggle over the drawing; each press arrives in `update` as an `html` message, and the time and rain live in the model.
-- `params`: a `trigger` that resets everyone.
-- `u.handled` and `v.debugBox`: each clickable has a hit box that the agent could see in the render.
+- `d.clip`: the children on the bus are drawn chest-up and clipped to the windows; the moon's seas and craters are clipped to its lit part.
+- `d.buttons`: Morning, Dusk, Night and a Rain toggle over the drawing; each press arrives in `update` as an `html` message, and the time and rain live in the model.
+- `params`: a `button` that resets everyone.
+- `u.handled` and `d.debugBox`: each clickable has a hit box that the agent could see in the render.
 - `events.json`: a scripted run that sets the still's time and weather.

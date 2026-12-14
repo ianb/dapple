@@ -1,19 +1,19 @@
 // Every param kind except text, and where params end: `speed-scale` (number),
-// `show-orbits` (boolean), `focus` (select) and `reset` (trigger). `reset`
+// `show-orbits` (boolean), `focus` (select) and `reset` (button). `reset`
 // restores the model (the planets, the selection) and leaves the params as
 // they are: params are the runtime's store, the model is the sketch's. Click a
 // moving planet by its name to select it; ArrowUp and ArrowDown change its
 // speed. Linked from docs/contract.md and docs/input-params.md.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 
 export const params = {
   "speed-scale": { type: "number", min: 0, max: 3, default: 1, step: 0.1 },
   "show-orbits": { type: "boolean", default: true },
   focus: { type: "select", options: ["Mercury", "Venus", "Earth"], default: "Mercury" },
-  reset: { type: "trigger" },
+  reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
-export const canvas = { width: 500, height: 400 };
+export const size = { width: 500, height: 400 };
 // The keys the sketch uses in a page; the hint shows in a corner over the figure.
 export const keys: KeysDecl = { use: ["ArrowUp", "ArrowDown"], hint: "↑ ↓ change a selected planet's speed" };
 type Params = ParamValues<typeof params>;
@@ -61,7 +61,7 @@ function nudge(model: DeepReadonly<Model>, at: { name: string; dir: 1 | -1 }): M
   return { ...model, planets };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick": {
       // Advancing the angle (not computing it from the frame) keeps a planet in
@@ -87,7 +87,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       u.handled(dir === 1 ? "faster" : "slower");
       return nudge(model, { name: model.mode.name, dir });
     }
-    case "trigger":
+    case "button":
       if (msg.name !== "reset") return model;
       u.handled("reset");
       return init();
@@ -99,29 +99,29 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
   }
 }
 
-function drawPlanet(v: View, a: { planet: DeepReadonly<Planet>; at: [number, number]; selected: boolean }): Drawing {
+function drawPlanet(d: DrawTools, a: { planet: DeepReadonly<Planet>; at: [number, number]; selected: boolean }): Drawing {
   const [x, y] = a.at;
-  const { size, color, name } = a.planet;
+  const { size: planetSize, color, name } = a.planet;
   return [
-    a.selected && v.circle(x, y, size + 7, { stroke: "#f8fafc", strokeWidth: 1.5 }),
+    a.selected && d.circle(x, y, planetSize + 7, { stroke: "#f8fafc", strokeWidth: 1.5 }),
     // A larger transparent disc under the same name gives a fingertip room.
-    v.circle(x, y, Math.max(size + 6, 20), { fill: "transparent", name: `planet-${name}` }),
-    v.circle(x, y, size, { fill: v.radialGradient(x - size * 0.4, y - size * 0.4, size * 1.6, [[0, "#ffffff"], [0.25, color], [1, "#0b1020"]]), name: `planet-${name}` }),
+    d.circle(x, y, Math.max(planetSize + 6, 20), { fill: "transparent", name: `planet-${name}` }),
+    d.circle(x, y, planetSize, { fill: d.radialGradient(x - planetSize * 0.4, y - planetSize * 0.4, planetSize * 1.6, [[0, "#ffffff"], [0.25, color], [1, "#0b1020"]]), name: `planet-${name}` }),
   ];
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootDrawing {
   const scale = p["speed-scale"];
   const focus = model.planets.find((pl) => pl.name === p.focus);
   const selected = model.mode.type === "selected" ? model.mode.name : "none";
   return [
-    v.background("#0b1020"),
-    p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
-    v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
-    model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
-    v.column({ x: 12, y: 12, gap: 4 }, [
-      v.text(`speed ×${scale.toFixed(1)}   selected: ${selected}`, { x: 0, y: 0 }, HUD),
-      focus !== undefined && v.text(`${focus.name}: ${Math.abs(focus.speed).toFixed(3)} rad per frame`, { x: 0, y: 0 }, HUD),
+    d.background("#0b1020"),
+    p["show-orbits"] && model.planets.map((pl) => d.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
+    d.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
+    model.planets.map((pl) => drawPlanet(d, { planet: pl, at: position(pl), selected: pl.name === selected })),
+    d.column({ x: 12, y: 12, gap: 4 }, [
+      d.text(`speed ×${scale.toFixed(1)}   selected: ${selected}`, { x: 0, y: 0 }, HUD),
+      focus !== undefined && d.text(`${focus.name}: ${Math.abs(focus.speed).toFixed(3)} rad per frame`, { x: 0, y: 0 }, HUD),
     ]),
   ];
 }

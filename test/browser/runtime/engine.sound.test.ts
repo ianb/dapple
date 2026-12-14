@@ -16,7 +16,7 @@ const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({
 
 // A new voice every third tick, declared one frame ahead of its start.
 const module: PlaygroundModule = {
-  canvas: { width: 10, height: 10 },
+  size: { width: 10, height: 10 },
   init: () => 0,
   update: (model: unknown, msg: Msg) => (msg.type === "tick" ? msg.frame : model),
   draw: () => null,

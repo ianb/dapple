@@ -1,9 +1,9 @@
 // The debugging page's domain check: a ball dropped on a floor, stepped with
 // a simple integrator that loses energy as it falls. `draw` checks the energy
 // against the start and raises a warning while it has drifted.
-import type { DeepReadonly, Msg, RootDrawing, View } from "@ianb/dapple";
+import type { DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 200, height: 200 };
+export const size = { width: 200, height: 200 };
 
 const GRAVITY = 900;
 const FLOOR = 180;
@@ -44,18 +44,18 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const drift = energy(model) / START - 1;
-  if (Math.abs(drift) > 0.02) v.warn("energy", `energy is ${(drift * 100).toFixed(1)}% off its start`);
+  if (Math.abs(drift) > 0.02) d.warn("energy", `energy is ${(drift * 100).toFixed(1)}% off its start`);
   return [
-    v.background("#f4efe2"),
-    v.line(10, FLOOR, 190, FLOOR, { stroke: "#1d2a44", strokeWidth: 2 }),
-    v.circle(100, model.y, RADIUS, { fill: "#b0563a" }),
+    d.background("#f4efe2"),
+    d.line(10, FLOOR, 190, FLOOR, { stroke: "#1d2a44", strokeWidth: 2 }),
+    d.circle(100, model.y, RADIUS, { fill: "#b0563a" }),
   ];
 }

@@ -10,8 +10,8 @@ What was measured before a mechanism was kept or removed is in
 
 ## Pipeline
 
-1. `draw` returns a drawing: nodes made by the `View`'s constructors
-   (`scene/recorder/view.ts`). Scope constructors copy their children into a
+1. `draw` returns a drawing: nodes made by the constructors on `DrawTools`
+   (`scene/recorder/view.ts`). Container constructors copy their children into a
    list they own (`scene/recorder/children.ts`). Each node carries the frame
    that made it (`MADE_IN`); a node from an earlier frame is refused.
 2. The resolve walk (`scene/recorder/resolve.ts`) turns the returned drawing
@@ -26,7 +26,7 @@ What was measured before a mechanism was kept or removed is in
 
 ## From an authored group to scene nodes
 
-The author writes `v.group(options, children)`. The recorder chooses between
+The author writes `d.group(options, children)`. The recorder chooses between
 two internal operations on each call. Both renderers receive the same nodes.
 
 - An ordinary group produces one `at` node (R3), even for an identity
@@ -41,7 +41,7 @@ two internal operations on each call. Both renderers receive the same nodes.
 - `isolate: false` leaves the choice automatic. Overlapping shapes still
   fade as one. At exactly 1, opacity alone stops isolating, so a multiply
   child can see earlier artwork again. Use `isolate: true` throughout a
-  fade to keep the boundary. A separate `v.clip` follows R4.
+  fade to keep the boundary. A separate `d.clip` follows R4.
 
 ## The lowering contract
 
@@ -210,7 +210,7 @@ the world; put it inside and the pigment stays on the screen.
 ## Pictures
 
 - **A version** is the key, `width`, `height`, `paper` and the values of
-  `deps`. `v.picture` returns the version for the current values and records
+  `deps`. `d.picture` returns the version for the current values and records
   it if it does not exist. Several versions of one key can live at once.
 - **`deps`** are plain data, compared deeply by value. A function, class
   instance or cycle is an error naming the value. Omitted `deps` mean "never
@@ -218,7 +218,7 @@ the world; put it inside and the pigment stays on the screen.
 - **Captured by value.** Every call captures its arguments at the call; a
   `pixels` version owns its finished bytes.
 - **Body rules.** `control`, `cursor`, `log` and `snapshot` are errors inside
-  a body. `v.width` and `v.height` are the picture's box; `keepInside` keeps
+  a body. `d.width` and `d.height` are the picture's box; `keepInside` keeps
   inside it; drawing outside it is kept.
 - **Frames.** A `Picture` handle belongs to the frame that asked for it; a
   handle from an earlier frame is refused at `place`.

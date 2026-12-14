@@ -44,7 +44,7 @@ function renderHeader(meta: RunMeta): string {
     `- fps: ${meta.fps}`,
     `- frames: ${meta.frames}`,
     `- events: ${meta.eventsPath === undefined ? "none" : `\`${meta.eventsPath}\``}`,
-    `- canvas: ${meta.width}x${meta.height}`,
+    `- logical size: ${meta.width}x${meta.height}`,
     ...(meta.ratio === undefined ? [] : [`- ratio: ${meta.ratio}`]),
     ...(meta.adapter === undefined ? [] : [`- adapter: ${meta.adapter}`]),
   ].join("\n");

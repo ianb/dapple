@@ -1,7 +1,7 @@
 // A bright picture-book map of Powderhorn Park, Minneapolis, built on real
 // data. Click a building or a tree to learn about it; use the key to light up
 // houses by the year they were built, special places, or kinds of trees.
-import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, Picture, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, Picture, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import { regions, type Region } from "@ianb/dapple/regions";
 import type { Rect } from "@ianb/dapple/geometry";
 import { LANDMARKS, MGM_BUILDING, TACO_COUNT } from "./street-data-tea.js";
@@ -39,13 +39,13 @@ import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } fr
 // Note: /_content/map/notes/Map_Interaction.doc.card
 export const VW = CANVAS_W;
 export const VH = CANVAS_H;
-export const canvas = { width: VW, height: VH };
+export const size = { width: VW, height: VH };
 // Note: /_content/map/notes/Map_Interaction.doc.card
 export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to pan, pinch to zoom" };
 
 // Everything around the map is on it: zoom (top right), night, the season
 // and the events (top left; street-event-list-tea.ts lists them), the key and
-// the favourites (bottom left, as v.buttons; the key panel is drawn by
+// the favourites (bottom left, as d.buttons; the key panel is drawn by
 // street-key-tea.ts). The params are the embed's and the tests' hooks. The
 // box's version also had a full-screen button, honored by its mount factory;
 // a gallery page mounts the module directly, so the button is gone.
@@ -146,7 +146,7 @@ export interface Model {
 const N_CARS = 110;
 const N_PEOPLE = 46;
 const N_GW = 22; // riders on the Greenway trail
-export function init(u: Util<typeof params>): Model {
+export function init(u: UpdateTools<typeof params>): Model {
   const rand = (): number => u.random();
   return { t: 0, cars: initCars(N_CARS, rand), buses: initBuses(), people: initPeople(N_PEOPLE, N_GW, rand), night: false, nightT: -100, nt: 0, events: {}, lm: false, key: false, hl: { k: "none" }, drag: null, dragEnd: 0, sel: null, barT: -10, hover: null, hx: 0, hy: 0, press: null, moveT: -10, simDt: 0, glide: null,
     // Note: /_content/map/notes/Seasons.doc.card
@@ -320,12 +320,12 @@ function cardText(sel: NonNullable<Sel>, m?: DeepReadonly<Model>): CardText {
     case "bld": return bldCard(sel.i);
   }
 }
-// Card text as Markdown for v.popup: lines that run on (the next starts in
+// Card text as Markdown for d.popup: lines that run on (the next starts in
 // lower case) join into one paragraph; others break the line. Web addresses
 // become links.
 const one = (t: string, _n?: number): string[] => [t];
-function mdText(v: View, t: string): string {
-  const mdEsc = (x: string): string => v.escapeMarkdown(x);
+function mdText(d: DrawTools, t: string): string {
+  const mdEsc = (x: string): string => d.escapeMarkdown(x);
   let out = "";
   let last = 0;
   for (const mt of t.matchAll(/https?:\/\/[^\s)]+/g)) {
@@ -335,20 +335,20 @@ function mdText(v: View, t: string): string {
   }
   return out + mdEsc(t.slice(last));
 }
-function cardMd(v: View, sel: NonNullable<Sel>, m: DeepReadonly<Model>): string | null {
-  if (sel.k === "mural") { const mu = muralById(sel.id); return mu ? muralMd(v, mu) : null; }
+function cardMd(d: DrawTools, sel: NonNullable<Sel>, m: DeepReadonly<Model>): string | null {
+  if (sel.k === "mural") { const mu = muralById(sel.id); return mu ? muralMd(d, mu) : null; }
   const txt = cardText(sel, m);
   if (!txt) return null;
   let body = "";
   for (const [k, l] of txt.lines.entries()) {
     const t = l.trim();
     if (t === "") continue;
-    body += k === 0 || body === "" ? mdText(v, t) : /^[(a-z]/.test(t) ? ` ${mdText(v, t)}` : `  \n${mdText(v, t)}`;
+    body += k === 0 || body === "" ? mdText(d, t) : /^[(a-z]/.test(t) ? ` ${mdText(d, t)}` : `  \n${mdText(d, t)}`;
   }
   // a building's murals, after its own lines
   const murals = sel.k === "bld" ? muralsOf(sel.i) : [];
-  const more = murals.map((mu) => `\n\n---\n\n${muralMd(v, mu, "####")}`).join("");
-  return `### ${v.escapeMarkdown(txt.title)}\n\n${body}${more}`;
+  const more = murals.map((mu) => `\n\n---\n\n${muralMd(d, mu, "####")}`).join("");
+  return `### ${d.escapeMarkdown(txt.title)}\n\n${body}${more}`;
 }
 // where a card points, in map px
 function cardAnchor(sel: NonNullable<Sel>): Vec2 {
@@ -494,8 +494,8 @@ function clickSelBack(qx: number, qy: number, mv: MovingThing | null): Sel | und
   return undefined;
 }
 // a card opens: its place is chosen, and the hover bubble goes
-const openCard = (m: Model, sel: Sel, u: Util<typeof params>): Model => { u.handled("open-card"); return { ...m, sel, hover: null }; };
-function clickAt(m: Model, x: number, y: number, targets: readonly string[], u: Util<typeof params>): Model {
+const openCard = (m: Model, sel: Sel, u: UpdateTools<typeof params>): Model => { u.handled("open-card"); return { ...m, sel, hover: null }; };
+function clickAt(m: Model, x: number, y: number, targets: readonly string[], u: UpdateTools<typeof params>): Model {
   const cam = m.cam;
   // a mural tile (the murals highlight)
   const mt = targets.find((t) => t.startsWith("mural-"));
@@ -582,7 +582,7 @@ function command(m: Model, line: string): Model {
 // A press on the open key: the year bar (drag a span, a click picks the
 // decade, a second press within 0.4 s clears), a tree chip, or the panel's
 // background, which only keeps the press off the map.
-function keyDown(m: Model, sx: number, sy: number, u: Util<typeof params>): Model | null {
+function keyDown(m: Model, sx: number, sy: number, u: UpdateTools<typeof params>): Model | null {
   const [x, y] = toKey(sx, sy, m.cam);
   const hit = m.key ? keyHit(x, y, (s, o) => u.textWidth(s, o)) : null;
   if (hit === null) return null;
@@ -626,7 +626,7 @@ function pointerMove(m: Model, msg: PointerAt): Model {
   if (d === null) return m.hover === null ? m : { ...m, hover: null };
   return d.s === m.hover && d.x === m.hx && d.y === m.hy ? m : { ...m, hover: d.s, hx: d.x, hy: d.y };
 }
-function pointerUp(m: Model, msg: PointerUp, u: Util<typeof params>): Model {
+function pointerUp(m: Model, msg: PointerUp, u: UpdateTools<typeof params>): Model {
   if (m.drag !== null) {
     // a click (no drag) picks its decade
     let a = m.drag;
@@ -641,7 +641,7 @@ function pointerUp(m: Model, msg: PointerUp, u: Util<typeof params>): Model {
   if (pr.moved || msg.cancelled === true) return { ...m, press: null };
   return clickAt({ ...m, press: null }, msg.x, msg.y, msg.targets, u);
 }
-function onPointer(m: Model, msg: PointerMsg, u: Util<typeof params>): Model {
+function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
   switch (msg.phase) {
     case "down":
       return keyDown(m, msg.x, msg.y, u) ?? { ...m, glide: null, press: { x: msg.x, y: msg.y, cx: m.cam.cx, cy: m.cam.cy, moved: false } };
@@ -664,7 +664,7 @@ function glideStep(m: Model, t: number): Model {
   const cam = k >= 1 ? g.to : { ...g.to, z: g.from.z * Math.pow(g.to.z / g.from.z, e), cx: g.from.cx + (g.to.cx - g.from.cx) * e, cy: g.from.cy + (g.to.cy - g.from.cy) * e };
   return { ...m, cam, glide: k >= 1 ? null : g, moveT: t };
 }
-function onTick(m0: Model, msg: TickMsg, u: Util<typeof params>): Model {
+function onTick(m0: Model, msg: TickMsg, u: UpdateTools<typeof params>): Model {
   // While the camera moves, the creatures step at a third of the frame rate,
   // so the plate keeps moving every frame and the sim's spikes stay out of the way.
   const m = glideStep(m0, msg.t);
@@ -703,7 +703,7 @@ function onParam(m: Model, msg: ParamMsg): Model {
   if (msg.name === "viewport" && typeof msg.value === "string") return viewportParam(m, msg.value);
   return m;
 }
-function onPress(m: Model, key: string, u: Util<typeof params>): Model {
+function onPress(m: Model, key: string, u: UpdateTools<typeof params>): Model {
   u.handled(key);
   // Note: /_content/map/notes/Seasons.doc.card
   if (key === "season") return withSeason(m, nextSeason(m.season));
@@ -714,7 +714,7 @@ function onPress(m: Model, key: string, u: Util<typeof params>): Model {
   const ev = EVENTS.find((e) => e.id === key);
   return glideTo(m, (b) => (ev ? pressEvent(b, ev) : command(b, `0 ${PRESS[key] ?? ""}`)));
 }
-function onHtml(m: Model, msg: HtmlMsg, u: Util<typeof params>): Model {
+function onHtml(m: Model, msg: HtmlMsg, u: UpdateTools<typeof params>): Model {
   if (msg.event === "close" && msg.key === "fav-list") { u.handled("favourites-off"); return command(m, "0 fav 0"); }
   if (msg.event === "close") { u.handled("close-card"); return { ...m, sel: null }; }
   // a favourite in the list: "#msg:fav-<i>"
@@ -723,7 +723,7 @@ function onHtml(m: Model, msg: HtmlMsg, u: Util<typeof params>): Model {
   return onPress(m, msg.key, u);
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   const m: Model = model;
   switch (msg.type) {
     case "pointer":
@@ -744,7 +744,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "tick":
       return onTick(m, msg, u);
     case "key":
-    case "trigger":
+    case "button":
       return m;
     case "param":
       return onParam(m, msg);
@@ -762,20 +762,20 @@ function glideTo(m: Model, f: (m: Model) => Model): Model {
   return { ...next, cam: c0, glide: { from: c0, to: c1, t0: m.t }, moveT: m.t };
 }
 
-export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
   // one entry per event that reports one, by its id, in the events' order
   const events: Record<string, unknown> = {};
   for (const ev of EVENTS) {
     const r = model.events[ev.id];
-    if (ev.activity) events[ev.id] = ev.activity(r ? clockOf(r, model.t) : null);
+    if (ev.summary) events[ev.id] = ev.summary(r ? clockOf(r, model.t) : null);
   }
   return { highlight: model.hl, card: model.sel, favourites: model.lm, key: model.key, night: model.night, season: SEASON_NAMES[model.season], ...events, bus0: [Math.round(model.buses[0]?.x ?? 0), Math.round(model.buses[0]?.y ?? 0)], people: model.people.slice(0, 12).map((p) => [Math.round(p.x), Math.round(p.y), p.kind, p.skin, p.look]) };
 }
 
 // ── lettering ────────────────────────────────────────────────────────────────
 
-function streetNames(v: View): Drawing {
-  return streetNameLabels().map((n) => v.group({ translate: n.p, rotate: n.a * (180 / Math.PI) }, v.text(n.label, { x: 0, y: 0.4 }, { fontSize: n.size, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
+function streetNames(d: DrawTools): Drawing {
+  return streetNameLabels().map((n) => d.group({ translate: n.p, rotate: n.a * (180 / Math.PI) }, d.text(n.label, { x: 0, y: 0.4 }, { fontSize: n.size, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
 }
 // the sign layout's inputs from the shop, square and stop-sign modules
 setSignInputs({
@@ -784,20 +784,20 @@ setSignInputs({
 });
 
 // the ducks on the lake and the puppets on Lake Street
-function folk(v: View): Drawing {
+function folk(d: DrawTools): Drawing {
   const lake: Vec2 = [LAKE_C[0] - 20, LAKE_C[1] - 30];
-  const duck = (x: number, y: number, flip: number): Drawing => v.group({ translate: [x, y], scale: [flip, 1] }, [
-    v.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, strokeWidth: 0.7 }),
-    v.circle(2.6, -2, 1.5, { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.6 }),
-    v.polygon([[3.8, -2], [5.4, -1.6], [3.8, -1.2]], { fill: "#ffb000" }),
+  const duck = (x: number, y: number, flip: number): Drawing => d.group({ translate: [x, y], scale: [flip, 1] }, [
+    d.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, strokeWidth: 0.7 }),
+    d.circle(2.6, -2, 1.5, { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.6 }),
+    d.polygon([[3.8, -2], [5.4, -1.6], [3.8, -1.2]], { fill: "#ffb000" }),
   ]);
   // the Sun and the Moon, giant puppets, out front of In the Heart of the Beast
   const hotb = LMS.find((l) => l.n.startsWith("In the Heart"));
   return [
     [duck(lake[0], lake[1], 1), duck(lake[0] + 14, lake[1] + 9, -1), duck(lake[0] + 26, lake[1] + 2, 1)],
     hotb && [
-      v.group({ translate: [hotb.x - 9, LAKE_Y - 13.5], scale: 0.78 }, sunPuppet(v)),
-      v.group({ translate: [hotb.x + 9, LAKE_Y - 13], scale: 0.78 }, moonPuppet(v)),
+      d.group({ translate: [hotb.x - 9, LAKE_Y - 13.5], scale: 0.78 }, sunPuppet(d)),
+      d.group({ translate: [hotb.x + 9, LAKE_Y - 13], scale: 0.78 }, moonPuppet(d)),
     ],
   ];
 }
@@ -809,7 +809,7 @@ const LAKE_Y = (() => {
 // The taco crawl: from each stop out to its Lake Street sidewalk, along it, and in to the next.
 const stops = LMS.slice(0, TACO_COUNT);
 const routeBox = boxOf(stops.flatMap(({ x, y }): Vec2[] => [[x, y], [x, LAKE_Y - 9], [x, LAKE_Y + 9]]));
-function tacoRoute(v: View, scale: number): Drawing {
+function tacoRoute(d: DrawTools, scale: number): Drawing {
   const side = (p: LmP): number => (p.y < LAKE_Y ? LAKE_Y - 9 : LAKE_Y + 9);
   const cmds: PathCommand[] = [];
   for (const [k, p] of stops.entries()) {
@@ -826,29 +826,29 @@ function tacoRoute(v: View, scale: number): Drawing {
     cmds.push(["L", nx.x, sb], ["L", nx.x, nx.y]);
   }
   return [
-    v.path(cmds, { stroke: "#ffffff", strokeWidth: 4.2 * scale, strokeLinecap: "round", strokeLinejoin: "round" }),
-    v.path(cmds, { stroke: "#f28f3b", strokeWidth: 2.4 * scale, strokeDasharray: [0.1 * scale, 4.4 * scale], strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.path(cmds, { stroke: "#ffffff", strokeWidth: 4.2 * scale, strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.path(cmds, { stroke: "#f28f3b", strokeWidth: 2.4 * scale, strokeDasharray: [0.1 * scale, 4.4 * scale], strokeLinecap: "round", strokeLinejoin: "round" }),
   ];
 }
-function marker(v: View, l: LmP, scale: number, view?: Box): Drawing {
+function marker(d: DrawTools, l: LmP, scale: number, view?: Box): Drawing {
   const pin = meets([l.mx, l.my, l.mx, l.my], view, 9 * scale);
   const foot = meets([l.x, l.y - 2, l.x, l.y - 2], view, 1.4 * scale);
   if (!pin && !foot && !meets(boxOf([[l.x, l.y - 2], [l.mx, l.my]]), view, scale)) return null;
   const c = LM_COL[l.c] ?? "#e63946";
   return [
-    v.line(l.x, l.y - 2, l.mx, l.my + 5 * scale, { stroke: LINE, strokeWidth: 0.9 * scale }),
-    foot && v.circle(l.x, l.y - 2, 1.4 * scale, { fill: LINE }),
-    pin && v.group({ translate: [l.mx, l.my], scale }, [
-      v.circle(0.8, 1, 7, { fill: "rgba(0,0,0,0.25)" }),
-      v.circle(0, 0, 7, { fill: c, stroke: "#ffffff", strokeWidth: 1.6 }),
-      v.circle(0, 0, 7.9, { stroke: LINE, strokeWidth: 0.8, fill: "transparent" }),
-      v.text(String(l.i + 1), { x: 0, y: 0.6 }, { fontSize: 8, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    d.line(l.x, l.y - 2, l.mx, l.my + 5 * scale, { stroke: LINE, strokeWidth: 0.9 * scale }),
+    foot && d.circle(l.x, l.y - 2, 1.4 * scale, { fill: LINE }),
+    pin && d.group({ translate: [l.mx, l.my], scale }, [
+      d.circle(0.8, 1, 7, { fill: "rgba(0,0,0,0.25)" }),
+      d.circle(0, 0, 7, { fill: c, stroke: "#ffffff", strokeWidth: 1.6 }),
+      d.circle(0, 0, 7.9, { stroke: LINE, strokeWidth: 0.8, fill: "transparent" }),
+      d.text(String(l.i + 1), { x: 0, y: 0.6 }, { fontSize: 8, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
     ]),
   ];
 }
-function bubble(v: View, s: string, x: number, y: number, vp: Vp): Drawing {
+function bubble(d: DrawTools, s: string, x: number, y: number, vp: Vp): Drawing {
   const o = { fontSize: 12, fontFamily: HAND, fill: LINE, align: "center" as const, valign: "middle" as const, overlay: true };
-  const tw = v.textWidth(s, o);
+  const tw = d.textWidth(s, o);
   const bw = tw + 18;
   const bx = Math.min(vp.vw - bw - 6, Math.max(6, x - bw / 2));
   // above the point, or below it when that would leave the map
@@ -857,11 +857,11 @@ function bubble(v: View, s: string, x: number, y: number, vp: Vp): Drawing {
   const tx = Math.max(bx + 12, Math.min(bx + bw - 12, x));
   return [
     below
-      ? v.polygon([[tx - 5, by + 2], [tx + 5, by + 2], [tx, by - 7]], { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, strokeLinejoin: "round" })
-      : v.polygon([[tx - 5, by + 22], [tx + 5, by + 22], [tx, Math.min(by + 30, y)]], { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, strokeLinejoin: "round" }),
-    v.roundRect(bx, by, bw, 24, 12, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6 }),
-    below ? v.rect(tx - 4, by + 0.5, 8, 3.5, { fill: "#fffdf2" }) : v.rect(tx - 4, by + 20, 8, 3.5, { fill: "#fffdf2" }),
-    v.text(s, { x: bx + bw / 2, y: by + 12.5 }, o),
+      ? d.polygon([[tx - 5, by + 2], [tx + 5, by + 2], [tx, by - 7]], { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, strokeLinejoin: "round" })
+      : d.polygon([[tx - 5, by + 22], [tx + 5, by + 22], [tx, Math.min(by + 30, y)]], { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, strokeLinejoin: "round" }),
+    d.roundRect(bx, by, bw, 24, 12, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6 }),
+    below ? d.rect(tx - 4, by + 0.5, 8, 3.5, { fill: "#fffdf2" }) : d.rect(tx - 4, by + 20, 8, 3.5, { fill: "#fffdf2" }),
+    d.text(s, { x: bx + bw / 2, y: by + 12.5 }, o),
   ];
 }
 
@@ -905,25 +905,25 @@ function highlightMask(hl: HL): PathCommand[] {
 }
 
 // Piers into the lake (OSM man_made=pier): wooden planks.
-function piers(v: View): Drawing {
+function piers(d: DrawTools): Drawing {
   return PIERS.map((f) => {
     const pts = Array.from({ length: f.length >> 1 }, (_, k): Vec2 => toPx((f[k * 2] ?? 0) / 2, (f[k * 2 + 1] ?? 0) / 2));
     const cmds: PathCommand[] = pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]]);
     return [
-      v.path(cmds, { stroke: LINE, strokeWidth: 3.6, strokeLinecap: "butt", strokeLinejoin: "miter" }),
-      v.path(cmds, { stroke: "#c9a06b", strokeWidth: 2.6, strokeLinecap: "butt", strokeLinejoin: "miter" }),
-      v.path(cmds, { stroke: "#8a6a45", strokeWidth: 2.6, strokeDasharray: [0.3, 0.9] }),
+      d.path(cmds, { stroke: LINE, strokeWidth: 3.6, strokeLinecap: "butt", strokeLinejoin: "miter" }),
+      d.path(cmds, { stroke: "#c9a06b", strokeWidth: 2.6, strokeLinecap: "butt", strokeLinejoin: "miter" }),
+      d.path(cmds, { stroke: "#8a6a45", strokeWidth: 2.6, strokeDasharray: [0.3, 0.9] }),
     ];
   });
 }
 
 // animated extras, skipped when they are out of view
 const FORGE_BOX = BLD_BY_I.get(SHOP_IDS.fireArts)?.box;
-function layerLive(v: View, t: number, cam: Cam): Drawing {
+function layerLive(d: DrawTools, t: number, cam: Cam): Drawing {
   if (!FORGE_BOX) return null;
   const [x0, y0] = toScr(FORGE_BOX[0] - 10, FORGE_BOX[1] - 30, cam);
   const [x1, y1] = toScr(FORGE_BOX[2] + 10, FORGE_BOX[3] + 10, cam);
-  return x1 < 0 || y1 < 0 || x0 > cam.vw || y0 > cam.vh ? null : shopsLive(v, t);
+  return x1 < 0 || y1 < 0 || x0 > cam.vw || y0 > cam.vh ? null : shopsLive(d, t);
 }
 
 // ── still art in paint order ─────────────────────────────────────────────────
@@ -939,25 +939,25 @@ const all = rect([-450, -160, 1600, 2400]);
 // Only the seasonal layers take a season dependency. The camera, night
 // tint and highlights change placements, never the recorded art.
 const land = regions<[Season]>({ key: "land" }, [
-  { key: "ground", box: all, draw: ground },
-  { key: "park", box: park, draw: parkGround },
-  { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)] },
+  { key: "ground", cullBox: all, draw: ground },
+  { key: "park", cullBox: park, draw: parkGround },
+  { key: "shore", cullBox: park, draw: (d, s) => [reeds(d, s), piers(d)] },
 ]);
-const relief = regions<[boolean]>({ key: "relief" }, [{ key: "hills", box: all, draw: hills }]);
-const distant = regions({ key: "canopy-far" }, [{ key: "mask", box: MAP, draw: canopyRaster }]);
+const relief = regions<[boolean]>({ key: "relief" }, [{ key: "hills", cullBox: all, draw: hills }]);
+const distant = regions({ key: "canopy-far" }, [{ key: "mask", cullBox: MAP, draw: canopyRaster }]);
 // Whole rings, never clipped to a grid. Paint opaque even where separate
 // batches overlap, then fade the union once. The box includes the stroke.
 const canopy = regions({ key: "canopy", maxSpan: 164 }, CANOPY_RINGS.map((ring, i): Region => ({
-  key: String(i), box: rect(boxOf(ring), CANOPY_STROKE),
-  draw: (v) => v.polygon(ring, { fill: "#5fae4a", stroke: "#5fae4a", strokeWidth: CANOPY_STROKE, strokeLinejoin: "round" }),
+  key: String(i), cullBox: rect(boxOf(ring), CANOPY_STROKE),
+  draw: (d) => d.polygon(ring, { fill: "#5fae4a", stroke: "#5fae4a", strokeWidth: CANOPY_STROKE, strokeLinejoin: "round" }),
 })));
 
 const roads = regions({ key: "roads" }, [
-  { key: "streets", box: all, draw: (v) => streets(v, parkingLots(v)) },
-  { key: "square", box: square, draw: (v) => gfsGround(v) },
+  { key: "streets", cullBox: all, draw: (d) => streets(d, parkingLots(d)) },
+  { key: "square", cullBox: square, draw: (d) => gfsGround(d) },
 ]);
 const lettering = regions({ key: "lettering" }, [
-  { key: "names", box: all, draw: (v) => streetNames(v) },
+  { key: "names", cullBox: all, draw: (d) => streetNames(d) },
 ]);
 
 // A plain house or garage draws only its walls, roof and shadow; signs, steeples,
@@ -974,14 +974,14 @@ const houseBox = (b: Bld): Rect => plainBld(b)
 type Subject = Region<[Season]> & { y: number };
 function standingLayer(close: boolean) {
   const subjects: Subject[] = [
-    ...PARK_STANDING_EXTRAS.map((e, i) => ({ key: `park-${i}`, y: e.y, box: rect(e.box, 1), draw: e.d })),
+    ...PARK_STANDING_EXTRAS.map((e, i) => ({ key: `park-${i}`, y: e.y, cullBox: rect(e.box, 1), draw: e.d })),
     ...BLDS.map((b): Subject => ({
-      key: `house-${b.i}`, y: b.box[3], box: houseBox(b), draw: (v, s) => houseInk(v, b, s, close),
-      ...(isMuralHouse(b.i) ? { width: b.box[2] - b.box[0], details: muralDetails(b) } : {}),
+      key: `house-${b.i}`, y: b.box[3], cullBox: houseBox(b), draw: (d, s) => houseInk(d, b, s, close),
+      ...(isMuralHouse(b.i) ? { referenceWidth: b.box[2] - b.box[0], details: muralDetails(b) } : {}),
     })),
     ...TREES_P.map((t): Subject => ({
-      key: `tree-${t.i}`, y: t.y, box: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
-      draw: (v, s) => tree(v, t, s),
+      key: `tree-${t.i}`, y: t.y, cullBox: rect([t.x - t.r * 1.6, t.y - t.r * 3.2, t.x + t.r * 1.6, t.y + t.r], 4),
+      draw: (d, s) => tree(d, t, s),
     })),
   ];
   return regions<[Season]>(close ? { key: "nearby", maxSpan: 48 } : { key: "standing", maxSpan: 164 },
@@ -997,10 +997,10 @@ const roofline = BLDS.filter((b) => b.sp !== "").toSorted((a, b) => a.box[3] - b
   return { b, box };
 });
 const roofs = regions({ key: "roofs", maxSpan: 164 }, roofline.map(({ b, box }): Region => ({
-  key: `roof-${b.i}`, box: rect(box),
-  draw: (v) => {
+  key: `roof-${b.i}`, cullBox: rect(box),
+  draw: (d) => {
     const sign = signLayout().byBuilding.get(b.i);
-    return [roofDecor(v, b), sign && roofSign(v, b, sign)];
+    return [roofDecor(d, b), sign && roofSign(d, b, sign)];
   },
 })));
 const labelOpacity = (z: number): number => z < CALM_Z ? 0 : Math.max(0, Math.min(1, (2 * STREET_ZOOM - z) / STREET_ZOOM));
@@ -1008,29 +1008,29 @@ const labelOpacity = (z: number): number => z < CALM_Z ? 0 : Math.max(0, Math.mi
 const MGM = BLD_BY_I.get(MGM_BUILDING);
 const market = LMS.find((l) => l.n === "Midtown Global Market");
 const parkTop = regions<[Season]>({ key: "park-top" }, [
-  { key: "island", box: park, draw: island },
-  { key: "structures", box: park, draw: parkStanding },
+  { key: "island", cullBox: park, draw: island },
+  { key: "structures", cullBox: park, draw: parkStanding },
 ]);
 const above = regions({ key: "above" }, [
-  { key: "shops", box: rect([400, 475, 780, 528]), draw: (v) => shopsStanding(v) },
-  { key: "square", box: square, draw: (v) => gfs(v) },
+  { key: "shops", cullBox: rect([400, 475, 780, 528]), draw: (d) => shopsStanding(d) },
+  { key: "square", cullBox: square, draw: (d) => gfs(d) },
 ]);
 // Keep the square's labels below the street furniture and the market board
 // above it, with the wall paintings still in front of both.
 const squareNames = regions({ key: "square-names" }, [
-  { key: "square", box: square, draw: gfsLabels },
+  { key: "square", cullBox: square, draw: gfsLabels },
 ]);
 const fixtures = regions({ key: "fixtures" }, [
-  { key: "fixtures", box: all, draw: (v) => [furniture(v), stopSigns(v), folk(v)] },
+  { key: "fixtures", cullBox: all, draw: (d) => [furniture(d), stopSigns(d), folk(d)] },
 ]);
 const marketName = regions({ key: "market-name" }, [
-  { key: "market", box: rect([100, 430, 280, 480]), draw: (v) => market && marketDecor(v, market.x, market.y - (MGM?.h ?? 7.5) - 2) },
+  { key: "market", cullBox: rect([100, 430, 280, 480]), draw: (d) => market && marketDecor(d, market.x, market.y - (MGM?.h ?? 7.5) - 2) },
 ]);
 const murals = regions({ key: "murals" }, [
-  { key: "bands", box: all, draw: (v) => muralBands(v) },
+  { key: "bands", cullBox: all, draw: (d) => muralBands(d) },
 ]);
 const lights = regions({ key: "night" }, [
-  { key: "lamps", box: all, draw: (v) => [nightLights(v), shopNight(v)] },
+  { key: "lamps", cullBox: all, draw: (d) => [nightLights(d), shopNight(d)] },
 ]);
 
 const nightRGB = (nt: number): number[] => [64, 78, 150].map((c) => Math.round(255 + (c - 255) * nt));
@@ -1038,7 +1038,7 @@ const nightMul = (nt: number): string | null => nt <= 0.001 ? null : `#${nightRG
 
 // Keep image quads meshable by coloring the outer placements. The renderer
 // multiplies before tinting, so darken the tint itself by the same factor.
-function terrain(v: View, camera: Parameters<typeof canopy>[1], season: Season, nt: number): Drawing {
+function terrain(d: DrawTools, camera: Parameters<typeof canopy>[1], season: Season, nt: number): Drawing {
   const light = nightRGB(nt <= 0.001 ? 0 : nt);
   const tint = ([r, g, b, a]: readonly [number, number, number, number]): string =>
     `rgba(${[r, g, b].map((c, i) => Math.round(c * (light[i] ?? 255) / 255)).join(",")},${a})`;
@@ -1053,39 +1053,39 @@ function terrain(v: View, camera: Parameters<typeof canopy>[1], season: Season, 
   const opacity = CANOPY_OPACITY[season] ?? 1;
   const front = CANOPY_ALPHA * opacity * t;
   return [
-    relief(v, shade, winter),
-    t < 1 && distant(v, { ...camera, place: { ...place, opacity: opacity * (1 - t) / (1 - front) } }),
-    t > 0 && v.group({ opacity: front, isolate: true }, canopy(v, { ...camera, place })),
+    relief(d, shade, winter),
+    t < 1 && distant(d, { ...camera, place: { ...place, opacity: opacity * (1 - t) / (1 - front) } }),
+    t > 0 && d.group({ opacity: front, isolate: true }, canopy(d, { ...camera, place })),
   ];
 }
 
 // The buttons on the map: zoom in the top right; night and the events in
 // the top left, each event's labelled by what it will do now.
 const PRESS: Record<string, string> = { "zoom-in": "zoom 1.45", "zoom-out": "zoom 0.69", fit: "fit", width: "width", closer: "closer", night: "night toggle", key: "key toggle", favs: "fav toggle" };
-export function mapButtons(v: View, m: DeepReadonly<Model>): Drawing {
+export function mapButtons(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const hl = m.hl.k;
   // the corners of the viewport (the screen's part of the canvas in full screen)
   const { vw, vh } = m.cam;
   const kf = keyFit(m.cam);
   return [
-    v.buttons("zoom", { x: vw - 10, y: 10, corner: "top-right" }, [
+    d.buttons("zoom", { x: vw - 10, y: 10, corner: "top-right" }, [
       { key: "zoom-in", label: "+", disabled: m.cam.z >= MAX_ZOOM - 1e-6 },
       { key: "zoom-out", label: "−", disabled: m.cam.z <= zfitOf(m.cam) + 1e-6 },
       { key: "fit", label: "Fit all" },
       { key: "width", label: "Fit width" },
       { key: "closer", label: "Closer" },
     ]),
-    v.buttons("panels", { x: 10, y: vh - 10, corner: "bottom-left" }, [
+    d.buttons("panels", { x: 10, y: vh - 10, corner: "bottom-left" }, [
       { key: "key", label: "Key", pressed: m.key },
       { key: "favs", label: "Local favorites", pressed: m.lm },
     ]),
-    m.key && v.buttons("highlights", { x: KEY_TOGGLES[0] * kf.s, y: kf.dy + KEY_TOGGLES[1] * kf.s }, [
+    m.key && d.buttons("highlights", { x: KEY_TOGGLES[0] * kf.s, y: kf.dy + KEY_TOGGLES[1] * kf.s }, [
       { key: "hl-murals", label: "Murals", pressed: hl === "murals" },
       { key: "hl-houses", label: "Houses", pressed: hl === "houses" },
       { key: "hl-special", label: "Churches, schools & shops", pressed: hl === "special" },
       { key: "hl-clear", label: "× Show everything", disabled: hl === "none" },
     ]),
-    v.buttons("events", { x: 10, y: 10, corner: "top-left" }, [
+    d.buttons("events", { x: 10, y: 10, corner: "top-left" }, [
       { key: "night", label: "Night", pressed: m.night },
       // Note: /_content/map/notes/Seasons.doc.card
       // one button that steps through the seasons, labelled with the one shown
@@ -1099,50 +1099,50 @@ export function mapButtons(v: View, m: DeepReadonly<Model>): Drawing {
 // The favourites list: a card under the top-left buttons, each place a
 // #msg: link that opens its card.
 // Note: /_content/map/notes/Local_Favourites.doc.card
-function favouritesMd(v: View): string {
+function favouritesMd(d: DrawTools): string {
   return LMS.map((l, i) => {
     const head = i === 0 ? "**A taco crawl, west to east**\n\n" : i === TACO_COUNT ? "\n**Local favorites**\n\n" : "";
-    return `${head}${i + 1}. [${v.escapeMarkdown(l.n)}](#msg:fav-${i})\n`;
+    return `${head}${i + 1}. [${d.escapeMarkdown(l.n)}](#msg:fav-${i})\n`;
   }).join("");
 }
 const FAVS_W = 280;
 
 // The open key, at the bottom of the viewport and no wider than it.
 // Note: /_content/map/notes/Map_Interaction.doc.card
-export function keyLayer(v: View, model: DeepReadonly<Model>): Drawing {
+export function keyLayer(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const hl = model.hl;
   const kf = keyFit(model.cam);
-  return v.group({ translate: [0, kf.dy], scale: kf.s }, keyPanel(v, model.drag !== null ? [model.drag, model.dragEnd] : hl.k === "years" ? [hl.a, hl.b] : null, hl.k === "trees" ? hl.g : null));
+  return d.group({ translate: [0, kf.dy], scale: kf.s }, keyPanel(d, model.drag !== null ? [model.drag, model.dragEnd] : hl.k === "years" ? [hl.a, hl.b] : null, hl.k === "trees" ? hl.g : null));
 }
 
 // the favourites' markers and taco route over the map, and a ring on the chosen one
-function favOverlay(v: View, model: DeepReadonly<Model>): Drawing {
+function favOverlay(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   if (!model.lm) return null;
   const scale = pinScale(model.cam.z);
   const sel = model.sel?.k === "lm" ? LMS[model.sel.i] : undefined;
   // During a pinch draw just the nearby pins instead of keeping a new
   // picture for each fractional zoom.
   const pins = (s: number, view?: Box): Drawing => [
-    meets(routeBox, view, 2.1 * s) && tacoRoute(v, s),
-    LMS.map((l) => marker(v, l, s, view)),
+    meets(routeBox, view, 2.1 * s) && tacoRoute(d, s),
+    LMS.map((l) => marker(d, l, s, view)),
   ];
   return [
-    scale === 1 ? v.place(v.picture({ key: "favourites" }, () => pins(1)), 0, 0) : pins(scale, viewBox(model.cam, 0)),
-    sel && v.circle(sel.mx, sel.my, 10.5 * scale, { stroke: "#ffd23f", strokeWidth: 3 * scale, fill: "transparent" }),
+    scale === 1 ? d.place(d.picture({ key: "favourites" }, () => pins(1)), 0, 0) : pins(scale, viewBox(model.cam, 0)),
+    sel && d.circle(sel.mx, sel.my, 10.5 * scale, { stroke: "#ffd23f", strokeWidth: 3 * scale, fill: "transparent" }),
   ];
 }
 // the open card: a ring on its place and a Markdown popup that follows the camera
-function cardLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing {
+function cardLayer(d: DrawTools, model: DeepReadonly<Model>, cam: Cam): Drawing {
   const sel = model.sel;
-  const cardMdText = sel ? cardMd(v, sel, model) : null;
+  const cardMdText = sel ? cardMd(d, sel, model) : null;
   const anchor = sel ? cardAnchor(sel) : null;
   return sel && anchor && cardMdText !== null && [
-    v.circle(anchor[0], anchor[1], 6 / cam.z, { stroke: "#e63946", strokeWidth: 2.4 / cam.z, fill: "transparent" }),
-    v.popup(cardKey(sel), { x: anchor[0], y: anchor[1] - 6 / cam.z }, cardMdText, { side: "top", maxWidth: 300, close: true }),
+    d.circle(anchor[0], anchor[1], 6 / cam.z, { stroke: "#e63946", strokeWidth: 2.4 / cam.z, fill: "transparent" }),
+    d.popup(cardKey(sel), { x: anchor[0], y: anchor[1] - 6 / cam.z }, cardMdText, { side: "top", maxWidth: 300, close: true }),
   ];
 }
 // the murals highlight's photo tiles, on the screen
-function muralTileLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing {
+function muralTileLayer(d: DrawTools, model: DeepReadonly<Model>, cam: Cam): Drawing {
   // the tiles keep off the buttons, the key, the favourites and the name signs in view
   const kf = keyFit(cam);
   const { vw, vh } = cam;
@@ -1153,7 +1153,7 @@ function muralTileLayer(v: View, model: DeepReadonly<Model>, cam: Cam): Drawing 
     const [x0, y0] = toScr(b[0], b[1], cam), [x1, y1] = toScr(b[2], b[3], cam);
     if (x1 > 0 && x0 < vw && y1 > 0 && y0 < vh) keep.push([x0, y0, x1, y1]);
   }
-  return muralTiles(v, placeTiles((x, y) => toScr(x, y, cam), vw, vh, keep));
+  return muralTiles(d, placeTiles((x, y) => toScr(x, y, cam), vw, vh, keep));
 }
 // What of the moving things is in view (with a margin). Zoomed all the way
 // out the map is calm, like a printed map: no people, birds, games or signal
@@ -1178,7 +1178,7 @@ function onScreen(model: DeepReadonly<Model>, cam: Cam): InView {
 }
 // Everything on the map inside its frame: the ground, the moving things, the
 // buildings and trees, the top layer, the events and the night's lights.
-function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, mul: string | null): Drawing {
+function mapLayer(d: DrawTools, model: DeepReadonly<Model>, maskPic: Picture | null, mul: string | null): Drawing {
   const cam = model.cam;
   const season = model.season;
   const visible = viewBox(cam, 0);
@@ -1189,15 +1189,15 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const subjects = cam.z * 1.8 >= 12 ? nearby : standing;
   const buildings = (fade: boolean): Drawing => {
     const c = fade ? { ...camera, place: { ...camera.place, tint: FADE } } : camera;
-    const base = subjects(v, c, season);
+    const base = subjects(d, c, season);
     if (calm) return base;
-    if (opacity === 1) return [base, roofs(v, c)];
+    if (opacity === 1) return [base, roofs(d, c)];
     return [base, roofline.map(({ b, box }) => {
       if (!meets(box, visible)) return null;
       const sign = opacity > 0 && signLayout().byBuilding.get(b.i);
       return [
-        v.place(v.picture({ key: "roof", deps: [b.i] }, () => roofDecor(v, b)), 0, 0, c.place),
-        sign && v.place(v.picture({ key: "roof-sign", deps: [b.i] }, () => roofSign(v, b, sign)), 0, 0, { ...c.place, opacity }),
+        d.place(d.picture({ key: "roof", deps: [b.i] }, () => roofDecor(d, b)), 0, 0, c.place),
+        sign && d.place(d.picture({ key: "roof-sign", deps: [b.i] }, () => roofSign(d, b, sign)), 0, 0, { ...c.place, opacity }),
       ];
     })];
   };
@@ -1205,60 +1205,60 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const running = runningAt(model.events, model.t);
   const shut = trafficOf(running);
   const evCtx = { view: viewOf(cam), z: cam.z, mul, calm };
-  const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
+  const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(d, c, evCtx));
   return [
-    land(v, camera, season), terrain(v, camera, season, model.nt), roads(v, camera),
-    labels && lettering(v, labels),
-    vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
+    land(d, camera, season), terrain(d, camera, season, model.nt), roads(d, camera),
+    labels && lettering(d, labels),
+    vehicles(d, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
     // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)
-    running.length === 0 && !calm && dino && dinoLive(v, model.t, model.nt, mul),
-    !calm && people(v, folkSeen, active, mul),
-    !calm && lakeLife(v, model.t, mul, model.night, model.nightT, season, view),
+    running.length === 0 && !calm && dino && dinoLive(d, model.t, model.nt, mul),
+    !calm && people(d, folkSeen, active, mul),
+    !calm && lakeLife(d, model.t, mul, model.night, model.nightT, season, view),
     maskPic === null ? buildings(false) : [
       buildings(true),
-      v.mask(v.place(maskPic, 0, 0), buildings(false)),
+      d.mask(d.place(maskPic, 0, 0), buildings(false)),
     ],
     // the top layer: the park's structures, bus stops, signs and the mural bands
     // (on the canvas: cars pass behind them, and they stand on the buildings in front)
-    parkTop(v, camera, season), above(v, camera), labels && squareNames(v, labels),
-    fixtures(v, camera), labels && marketName(v, labels), murals(v, camera),
-    !calm && meets(PARK_BOX, view) && parkKids(v, model.t, model.nt, mul, season),
-    !calm && meets(PARK_BOX, view) && parkGames(v, model.t, model.nt, season),
+    parkTop(d, camera, season), above(d, camera), labels && squareNames(d, labels),
+    fixtures(d, camera), labels && marketName(d, labels), murals(d, camera),
+    !calm && meets(PARK_BOX, view) && parkKids(d, model.t, model.nt, mul, season),
+    !calm && meets(PARK_BOX, view) && parkGames(d, model.t, model.nt, season),
     // Greenway riders over the buildings that stand beside the trench
-    !calm && people(v, folkSeen, active, mul, true),
+    !calm && people(d, folkSeen, active, mul, true),
     // the events (street-event-list-tea.ts), under and over the animated shop extras
     eventLayer("under-live"),
-    layerLive(v, model.t, cam),
+    layerLive(d, model.t, cam),
     eventLayer("over-live"),
-    !calm && signals(v, signalState(model.t), model.nt > 0.3, view),
+    !calm && signals(d, signalState(model.t), model.nt > 0.3, view),
     // the night's lights, only while it is (or is turning) night
-    model.nt > 0.001 && [lights(v, { ...camera, place: { opacity: model.nt, blend: "screen" } }), headlights(v, cars, buses, model.nt)],
+    model.nt > 0.001 && [lights(d, { ...camera, place: { opacity: model.nt, blend: "screen" } }), headlights(d, cars, buses, model.nt)],
   ];
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, _p: ParamValues<typeof params>): RootDrawing {
   const cam = model.cam;
   const hl = model.hl;
   const mul = nightMul(model.nt);
-  const maskPic = hl.k === "none" || hl.k === "murals" ? null : v.picture({ key: "hl-mask", deps: [JSON.stringify(hl)] }, () => v.path(highlightMask(hl), { fill: "#000" }));
+  const maskPic = hl.k === "none" || hl.k === "murals" ? null : d.picture({ key: "hl-mask", deps: [JSON.stringify(hl)] }, () => d.path(highlightMask(hl), { fill: "#000" }));
   const camShift: Vec2 = [cam.vw / 2 - cam.cx * cam.z, cam.vh / 2 - cam.cy * cam.z];
   const camT = { translate: camShift, scale: cam.z };
   const [hsx, hsy] = toScr(model.hx, model.hy, cam);
   const bg = model.nt > 0.5 ? "#1e2438" : "#ffe9b8";
   const rest: Drawing[] = [
-    v.group(camT, [
+    d.group(camT, [
       // the map's frame: a ring, so it covers nothing of the picture under the canvas
-      v.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, strokeWidth: 4, fill: "transparent" }),
+      d.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, strokeWidth: 4, fill: "transparent" }),
       // everything on the map stays inside its frame
-      v.clip(MAP_CLIP, mapLayer(v, model, maskPic, mul)),
-      favOverlay(v, model),
-      cardLayer(v, model, cam),
+      d.clip(MAP_CLIP, mapLayer(d, model, maskPic, mul)),
+      favOverlay(d, model),
+      cardLayer(d, model, cam),
     ]),
-    hl.k === "murals" && muralTileLayer(v, model, cam),
-    model.key && keyLayer(v, model),
-    model.lm && v.popup("fav-list", { x: 12, y: 42 }, favouritesMd(v), { side: "bottom", maxWidth: FAVS_W, close: true }),
-    mapButtons(v, model),
-    model.hover !== null && bubble(v, model.hover, hsx, hsy, cam),
+    hl.k === "murals" && muralTileLayer(d, model, cam),
+    model.key && keyLayer(d, model),
+    model.lm && d.popup("fav-list", { x: 12, y: 42 }, favouritesMd(d), { side: "bottom", maxWidth: FAVS_W, close: true }),
+    mapButtons(d, model),
+    model.hover !== null && bubble(d, model.hover, hsx, hsy, cam),
   ];
-  return [v.rect(0, 0, VW, VH, { fill: bg }), ...rest];
+  return [d.rect(0, 0, VW, VH, { fill: bg }), ...rest];
 }

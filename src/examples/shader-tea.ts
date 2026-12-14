@@ -2,19 +2,19 @@
 // scene. The dusk level comes from the model and the canvas size from the
 // sketch, both through `inputs`; the shader text never changes, so it compiles
 // once. Linked from docs/effect-shader.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const canvas = { width: 480, height: 320 };
+export const size = { width: 480, height: 320 };
 
 export interface Model {
   dusk: number;
 }
 
-export function init(_u: Util): Model {
+export function init(_u: UpdateTools): Model {
   return { dusk: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
   if (msg.type !== "tick") return model;
   // Day to dusk over 120 frames, then the same model: nothing redraws.
   const dusk = 0.5 - 0.5 * Math.cos((Math.min(msg.frame, 120) / 120) * Math.PI);
@@ -45,17 +45,17 @@ fn shade(px: Pixel) -> vec3f {
 
 const HILLS: Vec2[] = [[0, 210], [90, 170], [200, 195], [300, 150], [400, 185], [480, 165], [480, 320], [0, 320]];
 
-function scene(v: View, dusk: number): Drawing {
+function scene(d: DrawTools, dusk: number): Drawing {
   const sunY = 90 + 110 * dusk;
   return [
-    v.rect(0, 0, 480, 320, { fill: v.linearGradient(0, 0, 0, 220, [[0, "#7fb3e0"], [1, "#f2c48a"]]) }),
-    v.circle(360, sunY, 30, { fill: "#f6a04d" }),
-    v.polygon(HILLS, { fill: "#5b7f4a" }),
-    v.rect(0, 260, 480, 60, { fill: "#3f6a8c" }),
+    d.rect(0, 0, 480, 320, { fill: d.linearGradient(0, 0, 0, 220, [[0, "#7fb3e0"], [1, "#f2c48a"]]) }),
+    d.circle(360, sunY, 30, { fill: "#f6a04d" }),
+    d.polygon(HILLS, { fill: "#5b7f4a" }),
+    d.rect(0, 260, 480, 60, { fill: "#3f6a8c" }),
   ];
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
-  const shader = { code: PIGMENT, inputs: { dusk: model.dusk, size: [canvas.width, canvas.height], tint: [0.55, 0.45, 0.8] } };
-  return v.group({ effects: { wash: { edges: 0.5, blotch: 0.3 }, shader } }, scene(v, model.dusk));
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
+  const shader = { code: PIGMENT, inputs: { dusk: model.dusk, size: [size.width, size.height], tint: [0.55, 0.45, 0.8] } };
+  return d.group({ effects: { wash: { edges: 0.5, blotch: 0.3 }, shader } }, scene(d, model.dusk));
 }

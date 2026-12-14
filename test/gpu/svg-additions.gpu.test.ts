@@ -22,15 +22,15 @@ for (const meshes of [false, true]) test(`open strokes, parity, nested clips and
   const data = new Uint8Array([red, red, blue, blue, red, red, blue, blue].flat());
   const photo: PixelsVersion = { kind: "pixels", key: "wide", asset: true, width: 4, height: 2, deps: undefined, data };
   const rec = new SceneRecorder({ width: 160, height: 80 }, { images: new Map([["wide", photo]]) });
-  const scene = rec.record((v) => [v.background("#fff"), v.place(v.picture({ key: "sheet" }, () => [
-    v.path(ring, { fill: "#f00", fillRule: "evenodd" }),
-    v.group({ translate: [40, 0] }, v.path(ring, { fill: "#f00" })),
-    v.group({ translate: [80, 0] }, v.clip("M0 0H35V40H0Z", v.clip([ring, "M4 4H16V16H4Z"], v.rect(0, 0, 40, 40, { fill: "#00f" }), { clipRule: "evenodd" }))),
-    v.polyline([[124, 4], [156, 4], [156, 36]], { fill: "#f00", stroke: "#00f", strokeWidth: 6 }),
-    v.image("wide", { y: 40, width: 40, height: 40 }),
-    v.image("wide", { x: 40, y: 40, width: 40, height: 40, preserveAspectRatio: "xMaxYMid slice" }),
-    v.image("wide", { x: 80, y: 40, width: 40, height: 40, preserveAspectRatio: "none" }),
-    v.polygon([[122, 42], [158, 42], [158, 78], [122, 78], [122, 42], [158, 42], [158, 78], [122, 78]], { fill: "#f00", fillRule: "evenodd" }),
+  const scene = rec.record((d) => [d.background("#fff"), d.place(d.picture({ key: "sheet" }, () => [
+    d.path(ring, { fill: "#f00", fillRule: "evenodd" }),
+    d.group({ translate: [40, 0] }, d.path(ring, { fill: "#f00" })),
+    d.group({ translate: [80, 0] }, d.clip("M0 0H35V40H0Z", d.clip([ring, "M4 4H16V16H4Z"], d.rect(0, 0, 40, 40, { fill: "#00f" }), { clipRule: "evenodd" }))),
+    d.polyline([[124, 4], [156, 4], [156, 36]], { fill: "#f00", stroke: "#00f", strokeWidth: 6 }),
+    d.image("wide", { y: 40, width: 40, height: 40 }),
+    d.image("wide", { x: 40, y: 40, width: 40, height: 40, preserveAspectRatio: "xMaxYMid slice" }),
+    d.image("wide", { x: 80, y: 40, width: 40, height: 40, preserveAspectRatio: "none" }),
+    d.polygon([[122, 42], [158, 42], [158, 78], [122, 78], [122, 42], [158, 42], [158, 78], [122, 78]], { fill: "#f00", fillRule: "evenodd" }),
   ]), 0, 0)]).scene;
   try {
     const p = await renderer.render(scene, 1);
@@ -52,11 +52,11 @@ test("group clip parity, equal-area bow tie and fractional overlap on tiles", as
   if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
   const renderer = new GpuRenderer(gpu);
   const rec = new SceneRecorder({ width: 120, height: 40 });
-  const scene = rec.record((v) => [
-    v.background("#fff"),
-    v.group({ clip: ring, clipRule: "evenodd", isolate: true }, v.rect(0, 0, 40, 40, { fill: "#f00" })),
-    v.polygon([[42, 2], [78, 38], [42, 38], [78, 2]], { fillRule: "evenodd", fill: "#00f" }),
-    v.path("M82 2H110V38H82 M90.5 2H118V38H90.5", { fillRule: "evenodd", fill: "#f00" }),
+  const scene = rec.record((d) => [
+    d.background("#fff"),
+    d.group({ clip: ring, clipRule: "evenodd", isolate: true }, d.rect(0, 0, 40, 40, { fill: "#f00" })),
+    d.polygon([[42, 2], [78, 38], [42, 38], [78, 2]], { fillRule: "evenodd", fill: "#00f" }),
+    d.path("M82 2H110V38H82 M90.5 2H118V38H90.5", { fillRule: "evenodd", fill: "#f00" }),
   ]).scene;
   try {
     const p = await renderer.render(scene, 1);
@@ -79,16 +79,16 @@ test("a plain group erases earlier artwork and multiplies against it until isola
   const rec = new SceneRecorder({ width: 100, height: 20 });
   try {
     for (const opacity of [0.999, 1]) {
-      const { scene } = rec.record((v) => {
-        const erase = v.rect(0, 0, 20, 20, { fill: "#000", erase: true });
-        const multiply = v.rect(0, 0, 20, 20, { fill: "#f00", blend: "multiply" });
+      const { scene } = rec.record((d) => {
+        const erase = d.rect(0, 0, 20, 20, { fill: "#000", erase: true });
+        const multiply = d.rect(0, 0, 20, 20, { fill: "#f00", blend: "multiply" });
         return [
-          v.rect(0, 0, 100, 20, { fill: "#00f" }),
-          v.group({}, erase),
-          v.group({ translate: [20, 0], isolate: true }, erase),
-          v.group({ translate: [40, 0], opacity }, multiply),
-          v.group({ translate: [60, 0], opacity, isolate: true }, multiply),
-          v.group({ translate: [80, 0], clip: "M0 0H10V20H0Z" }, multiply),
+          d.rect(0, 0, 100, 20, { fill: "#00f" }),
+          d.group({}, erase),
+          d.group({ translate: [20, 0], isolate: true }, erase),
+          d.group({ translate: [40, 0], opacity }, multiply),
+          d.group({ translate: [60, 0], opacity, isolate: true }, multiply),
+          d.group({ translate: [80, 0], clip: "M0 0H10V20H0Z" }, multiply),
         ];
       });
       const p = await renderer.render(scene, 1);

@@ -5,7 +5,7 @@
 // sides (running stitch) unless the stitch is set to wrap (or Shift is held).
 // Holes fill up; long floats sag; ends knot and their tails move in the wind,
 // which comes in gusts and dies away so the page goes idle.
-import type { DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import {
   CUP_R, color, cupArt, hasTail, knotsArt, lotArt, meshArt, meshShadowArt, strandShade, strandSide, tailsArt, toolbarArt, toolbarHits,
 } from "./fence-art-tea.js";
@@ -14,7 +14,7 @@ import {
   type Item, type Mat, type Op, type Pt, type Side,
 } from "./fence-geom-tea.js";
 
-export const canvas = { width: W, height: H };
+export const size = { width: W, height: H };
 
 const FLASH = 0.7; // seconds a refusal shows
 const SNAP = 14;
@@ -78,7 +78,7 @@ function extend(m: Model, p: Pt, whip: boolean): Try {
 }
 
 /** A click on hole `p` with a strand material. */
-function strandClick(m: Model, p: Pt, whip: boolean, u: Util | null): Model {
+function strandClick(m: Model, p: Pt, whip: boolean, u: UpdateTools | null): Model {
   const a = m.active;
   const units = MATS[m.mat].units;
   if (a !== null) {
@@ -105,7 +105,7 @@ function strandClick(m: Model, p: Pt, whip: boolean, u: Util | null): Model {
   u?.handled("start");
   return fresh(m, m.mat, p);
 }
-function addCup(m: Model, p: Pt, quiet: boolean, u: Util | null): Model {
+function addCup(m: Model, p: Pt, quiet: boolean, u: UpdateTools | null): Model {
   if (used(m, p) > 0) {
     if (quiet) return m;
     u?.handled("full");
@@ -116,7 +116,7 @@ function addCup(m: Model, p: Pt, quiet: boolean, u: Util | null): Model {
   if (a !== null && a.mat === "cup") return { ...m, active: { ...a, holes: [...a.holes, p] } };
   return fresh(finish(m), "cup", p);
 }
-function addRag(m: Model, p: Pt, u: Util | null): Model {
+function addRag(m: Model, p: Pt, u: UpdateTools | null): Model {
   if (m.items.some((it) => it.mat === "rag" && same(it.holes[0] ?? { i: -9, j: -9 }, p))) {
     u?.handled("full");
     return refuse(m, p, true);
@@ -164,7 +164,7 @@ function hoverOf(m: Model, x: number, y: number): Pt | null {
 }
 const sameHover = (a: Pt | null, b: Pt | null): boolean => (a === null ? b === null : b !== null && same(a, b));
 
-function pressFence(m: Model, msg: { x: number; y: number; shift?: boolean }, u: Util): Model {
+function pressFence(m: Model, msg: { x: number; y: number; shift?: boolean }, u: UpdateTools): Model {
   if (m.mat === "rag") {
     const k = knuckleAt(msg.x, msg.y);
     return k === null ? m : addRag(m, k, u);
@@ -174,7 +174,7 @@ function pressFence(m: Model, msg: { x: number; y: number; shift?: boolean }, u:
   if (m.mat === "cup") return { ...addCup(m, p, false, u), down: true };
   return { ...strandClick(m, p, m.whip !== (msg.shift ?? false), u), down: true };
 }
-function dragFence(m: Model, x: number, y: number, u: Util): Model {
+function dragFence(m: Model, x: number, y: number, u: UpdateTools): Model {
   const p = holeAt(x, y);
   if (p === null) return m;
   const [hx, hy] = at(p);
@@ -189,7 +189,7 @@ function dragFence(m: Model, x: number, y: number, u: Util): Model {
   return r.m;
 }
 
-function pressBar(m: Model, target: string, u: Util): Model {
+function pressBar(m: Model, target: string, u: UpdateTools): Model {
   if (target.startsWith("mat-")) {
     u.handled(target);
     const mat = MAT_NAMES.find((k) => k === target.slice(4));
@@ -214,7 +214,7 @@ function pressBar(m: Model, target: string, u: Util): Model {
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   const m: Model = model;
   switch (msg.type) {
     case "tick": {
@@ -241,7 +241,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "key":
       return onKey(m, msg, u);
     case "param":
-    case "trigger":
+    case "button":
     case "wheel":
     case "pinch":
     case "html":
@@ -249,7 +249,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
   }
 }
 
-function onPointer(m: Model, msg: PointerMsg, u: Util): Model {
+function onPointer(m: Model, msg: PointerMsg, u: UpdateTools): Model {
   switch (msg.phase) {
     case "down": {
       const target = msg.target ?? "";
@@ -274,7 +274,7 @@ function onPointer(m: Model, msg: PointerMsg, u: Util): Model {
   }
 }
 
-function onKey(m: Model, msg: KeyMsg, u: Util): Model {
+function onKey(m: Model, msg: KeyMsg, u: UpdateTools): Model {
   if (msg.phase === "up") return msg.key === "Shift" && m.shift ? { ...m, shift: false } : m;
   if (msg.key === "Shift") return m.shift ? m : { ...m, shift: true };
   if (msg.key === "Enter" || msg.key === "Escape") {
@@ -292,27 +292,27 @@ function onKey(m: Model, msg: KeyMsg, u: Util): Model {
   return m;
 }
 
-export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
   const a = model.active;
   return { items: model.items.length, active: a === null ? null : `${a.mat} ${a.holes.length} holes ${a.sides.join("/")}` };
 }
 
 // ── Draw ──
 /** Finished items on one side, as a chain of pictures: each adds one item to the last. */
-function chain(v: View, items: readonly Item[], n: number, side: Side, shadow: () => Drawing): Drawing {
+function chain(d: DrawTools, items: readonly Item[], n: number, side: Side, shadow: () => Drawing): Drawing {
   const it = items[n - 1];
   if (it === undefined) return null;
-  const pic = v.picture({ key: `${side}-${it.id}`, width: W, height: FENCE_H }, () => [chain(v, items, n - 1, side, shadow), itemArt(v, it, side, shadow)]);
-  return v.place(pic, 0, 0);
+  const pic = d.picture({ key: `${side}-${it.id}`, width: W, height: FENCE_H }, () => [chain(d, items, n - 1, side, shadow), itemArt(d, it, side, shadow)]);
+  return d.place(pic, 0, 0);
 }
 const FRONT_SHADOW = { x: 3, y: 4, blur: 2.5, color: "rgba(12,16,24,0.5)" } as const;
-function itemArt(v: View, it: DeepReadonly<Item>, side: Side, shadow: () => Drawing): Drawing {
+function itemArt(d: DrawTools, it: DeepReadonly<Item>, side: Side, shadow: () => Drawing): Drawing {
   const item: Item = it;
   if (item.mat === "rag") return null;
-  if (item.mat === "cup") return side === "front" ? v.group({ effects: { shadow: FRONT_SHADOW } }, item.holes.map((p) => cupArt(v, p, color(item.color)))) : null;
-  if (side === "front") return v.group({ effects: { shadow: FRONT_SHADOW } }, [strandSide(v, item, "front"), v.mask(strandSide(v, item, "front"), strandShade(v, item, "front"))]);
+  if (item.mat === "cup") return side === "front" ? d.group({ effects: { shadow: FRONT_SHADOW } }, item.holes.map((p) => cupArt(d, p, color(item.color)))) : null;
+  if (side === "front") return d.group({ effects: { shadow: FRONT_SHADOW } }, [strandSide(d, item, "front"), d.mask(strandSide(d, item, "front"), strandShade(d, item, "front"))]);
   // Behind: shaded toward the holes, and in the mesh's shadow where the mesh lies across it.
-  return [strandSide(v, item, "back"), v.mask(strandSide(v, item, "back"), [strandShade(v, item, "back"), shadow()])];
+  return [strandSide(d, item, "back"), d.mask(strandSide(d, item, "back"), [strandShade(d, item, "back"), shadow()])];
 }
 
 function preview(m: Model): { item: Item; ok: boolean } | null {
@@ -328,24 +328,24 @@ function preview(m: Model): { item: Item; ok: boolean } | null {
   return { item: { ...ext, holes: ext.holes.slice(-2), sides: ext.sides.slice(-1) }, ok: true };
 }
 
-function markers(v: View, m: Model): Drawing {
+function markers(d: DrawTools, m: Model): Drawing {
   const a = m.active;
   const out: Drawing[] = [];
   const occ = occupancy(all(m));
   const full = (p: Pt, extra: number): boolean => (occ.get(key(p)) ?? 0) + extra > CAP;
   const cross = (p: Pt, r: number): Drawing => {
     const [x, y] = at(p);
-    return v.path([["M", x - r, y - r], ["L", x + r, y + r], ["M", x + r, y - r], ["L", x - r, y + r]], { stroke: "#e23b3b", strokeWidth: 2.2, strokeLinecap: "round" });
+    return d.path([["M", x - r, y - r], ["L", x + r, y + r], ["M", x + r, y - r], ["L", x - r, y + r]], { stroke: "#e23b3b", strokeWidth: 2.2, strokeLinecap: "round" });
   };
   if (a !== null && isStrand(a.mat)) {
     for (const p of reach(a)) {
       const [x, y] = at(p);
-      out.push(full(p, MATS[a.mat].units) ? cross(p, 3.5) : v.circle(x, y, 3.6, { fill: "rgba(255,255,255,0.9)", stroke: "rgba(20,24,30,0.7)", strokeWidth: 1.2 }));
+      out.push(full(p, MATS[a.mat].units) ? cross(p, 3.5) : d.circle(x, y, 3.6, { fill: "rgba(255,255,255,0.9)", stroke: "rgba(20,24,30,0.7)", strokeWidth: 1.2 }));
     }
     const end = a.holes[a.holes.length - 1];
     if (end !== undefined) {
       const [x, y] = at(end);
-      out.push(v.circle(x, y, 9, { stroke: "rgba(255,255,255,0.8)", strokeWidth: 1.5, strokeDasharray: [3, 3] }));
+      out.push(d.circle(x, y, 9, { stroke: "rgba(255,255,255,0.8)", strokeWidth: 1.5, strokeDasharray: [3, 3] }));
     }
   }
   const h = m.hover;
@@ -353,16 +353,16 @@ function markers(v: View, m: Model): Drawing {
     const [x, y] = at(h);
     if (m.mat === "rag") {
       const taken = m.items.some((it) => it.mat === "rag" && it.holes[0] !== undefined && same(it.holes[0], h));
-      out.push(v.circle(x, y, 7, { stroke: taken ? "#e23b3b" : "#ffffff", strokeWidth: 2 }));
+      out.push(d.circle(x, y, 7, { stroke: taken ? "#e23b3b" : "#ffffff", strokeWidth: 2 }));
     } else if (m.mat === "cup") {
-      out.push((occ.get(key(h)) ?? 0) > 0 ? cross(h, 6) : cupArt(v, h, color(m.col), true));
+      out.push((occ.get(key(h)) ?? 0) > 0 ? cross(h, 6) : cupArt(d, h, color(m.col), true));
     } else {
       const end = a?.holes[a.holes.length - 1];
       const startable = a === null || (end !== undefined && same(end, h)) || !reach(a).some((q) => same(q, h));
       const bad = startable ? full(h, MATS[m.mat].units) && !(end !== undefined && same(end, h)) : preview(m) === null;
       out.push(
-        v.circle(x, y, 12.5, { stroke: "rgba(10,12,16,0.6)", strokeWidth: 4.5 }),
-        v.circle(x, y, 12.5, { stroke: bad ? "#e23b3b" : color(m.col), strokeWidth: 2.5 }),
+        d.circle(x, y, 12.5, { stroke: "rgba(10,12,16,0.6)", strokeWidth: 4.5 }),
+        d.circle(x, y, 12.5, { stroke: bad ? "#e23b3b" : color(m.col), strokeWidth: 2.5 }),
       );
     }
   }
@@ -372,8 +372,8 @@ function markers(v: View, m: Model): Drawing {
     const k = Math.max(0, 1 - age / FLASH);
     const [x, y] = at(f.p);
     out.push(
-      v.circle(x, y, (f.knuckle ? 8 : CUP_R) + age * 10, { stroke: `rgba(226,59,59,${k})`, strokeWidth: 3 }),
-      v.text("full", { x, y: y - 24 }, { fontSize: 12, fill: `rgba(255,255,255,${k})`, align: "center", halo: `rgba(180,30,30,${k})`, overlay: true }),
+      d.circle(x, y, (f.knuckle ? 8 : CUP_R) + age * 10, { stroke: `rgba(226,59,59,${k})`, strokeWidth: 3 }),
+      d.text("full", { x, y: y - 24 }, { fontSize: 12, fill: `rgba(255,255,255,${k})`, align: "center", halo: `rgba(180,30,30,${k})`, overlay: true }),
     );
   }
   return out;
@@ -401,41 +401,41 @@ function hint(m: Model): string {
   }
 }
 
-export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const m: Model = model;
-  const lot = v.picture({ key: "lot", width: W, height: FENCE_H }, () => lotArt(v));
-  const mesh = v.picture({ key: "mesh", width: W, height: FENCE_H }, () => meshArt(v));
-  const meshShadow = (): Drawing => v.place(v.picture({ key: "mesh-shadow", width: W, height: FENCE_H }, () => meshShadowArt(v)), 3.5, 4.5);
+  const lot = d.picture({ key: "lot", width: W, height: FENCE_H }, () => lotArt(d));
+  const mesh = d.picture({ key: "mesh", width: W, height: FENCE_H }, () => meshArt(d));
+  const meshShadow = (): Drawing => d.place(d.picture({ key: "mesh-shadow", width: W, height: FENCE_H }, () => meshShadowArt(d)), 3.5, 4.5);
   const a = m.active;
   const activeSide = (side: Side): Drawing => {
     if (a === null) return null;
-    const pic = v.picture({ key: `active-${side}`, width: W, height: FENCE_H, deps: [a.id, a.mat, a.color, a.holes.map(key), [...a.sides]] }, () => itemArt(v, a, side, meshShadow));
-    return v.place(pic, 0, 0);
+    const pic = d.picture({ key: `active-${side}`, width: W, height: FENCE_H, deps: [a.id, a.mat, a.color, a.holes.map(key), [...a.sides]] }, () => itemArt(d, a, side, meshShadow));
+    return d.place(pic, 0, 0);
   };
   const pv = preview(m);
-  const pvSide = (side: Side): Drawing => (pv === null || pv.item.sides[0] !== side ? null : v.group({ opacity: 0.6 }, itemArt(v, pv.item, side, meshShadow)));
+  const pvSide = (side: Side): Drawing => (pv === null || pv.item.sides[0] !== side ? null : d.group({ opacity: 0.6 }, itemArt(d, pv.item, side, meshShadow)));
   const tailed = m.items.filter(hasTail);
   const g = tailed.length > 0 ? gust(m.t) : 0;
   const last = tailed[tailed.length - 1];
-  const tails = g > 0 ? tailsArt(v, tailed, g, m.t) : v.place(v.picture({ key: "tails-still", deps: [last?.id ?? 0, tailed.length] }, () => tailsArt(v, tailed, 0, 0)), 0, 0);
-  const knots = v.place(v.picture({ key: "knots", deps: [last?.id ?? 0, tailed.length] }, () => knotsArt(v, tailed)), 0, 0);
+  const tails = g > 0 ? tailsArt(d, tailed, g, m.t) : d.place(d.picture({ key: "tails-still", deps: [last?.id ?? 0, tailed.length] }, () => tailsArt(d, tailed, 0, 0)), 0, 0);
+  const knots = d.place(d.picture({ key: "knots", deps: [last?.id ?? 0, tailed.length] }, () => knotsArt(d, tailed)), 0, 0);
   const tip = hint(m);
-  const hintPic = v.picture({ key: "hint", deps: [tip] }, () => v.text(tip, { x: 12, y: FENCE_H + 86 }, { fontSize: 11.5, fill: "#c9cfd4", valign: "middle" }));
-  const bar = v.picture({ key: "toolbar", width: W, height: H, deps: [m.mat, m.col, m.whip !== m.shift] }, () => toolbarArt(v, m.mat, m.col, m.whip !== m.shift));
+  const hintPic = d.picture({ key: "hint", deps: [tip] }, () => d.text(tip, { x: 12, y: FENCE_H + 86 }, { fontSize: 11.5, fill: "#c9cfd4", valign: "middle" }));
+  const bar = d.picture({ key: "toolbar", width: W, height: H, deps: [m.mat, m.col, m.whip !== m.shift] }, () => toolbarArt(d, m.mat, m.col, m.whip !== m.shift));
   return [
-    v.place(lot, 0, 0),
-    chain(v, m.items, m.items.length, "back", meshShadow),
+    d.place(lot, 0, 0),
+    chain(d, m.items, m.items.length, "back", meshShadow),
     activeSide("back"),
     pvSide("back"),
-    v.place(mesh, 0, 0),
-    chain(v, m.items, m.items.length, "front", meshShadow),
+    d.place(mesh, 0, 0),
+    chain(d, m.items, m.items.length, "front", meshShadow),
     activeSide("front"),
     pvSide("front"),
     tails,
     knots,
-    markers(v, m),
-    v.place(bar, 0, 0),
-    toolbarHits(v),
-    v.place(hintPic, 0, 0),
+    markers(d, m),
+    d.place(bar, 0, 0),
+    toolbarHits(d),
+    d.place(hintPic, 0, 0),
   ];
 }

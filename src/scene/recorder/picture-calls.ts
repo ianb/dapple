@@ -1,4 +1,4 @@
-// `v.picture` and `v.pixels` (draft section 5): find or record the version
+// `d.picture` and `d.pixels` (draft section 5): find or record the version
 // for the current values. In testing mode an asked-for version is recorded
 // again and compared when its audit is due (`PictureTable.auditDue`), and a
 // difference warns, telling a stale capture (the
@@ -72,7 +72,7 @@ export function regionLayers(scope: () => PictureScope): RegionLayer {
     const known = layers.get(key);
     if (known !== undefined && known !== declaration) throw new SketchUsageError({ detail: `regions "${key}" declared twice. Give each layer a unique key and build it once outside draw.` });
     layers.set(key, declaration);
-    if (hazard && s.audit) s.warn(`batch ${key}`, `regions "${key}": maxSpan groups subjects into one picture. Omit maxSpan for individual opacity, blending, erase or padded hits. (docs/regions.md#checks)`);
+    if (hazard && s.audit) s.warn(`batch ${key}`, `regions "${key}": maxSpan groups regions into one picture. Omit maxSpan for individual opacity, blending, erase or padded hits. (docs/regions.md#checks)`);
     return ({ kind, deps }, body) => recordPicture(s, { options: { key: `${kind}:${key}`, deps }, body, region: true });
   };
 }
@@ -127,15 +127,15 @@ export function recordPixels(s: PictureScope, a: { options: PictureOptions; fill
 }
 
 /**
- * `v.image(name)`: the decoded image the sketch declared as `name`, in this
+ * `d.image(name)`: the decoded image the sketch declared as `name`, in this
  * frame's Picture. A name it did not declare lists those it did; a first
  * argument that is not a string is the removed draw-an-image call.
  */
 export function recordImage(images: DecodedImages, a: { name: unknown; frame: object }): PictureHandle {
   const { name } = a;
-  if (typeof name !== "string") throw new RemovedCallError({ call: "v.image(image, x, y)", replacement: `v.image(name) now takes the name of an image the sketch declares in \`export const images\` (dapple docs, draw-images); for a drawing kept as an image, ${PICTURES}` });
+  if (typeof name !== "string") throw new RemovedCallError({ call: "d.image(image, x, y)", replacement: `d.image(name) now takes the name of an image the sketch declares in \`export const images\` (dapple docs, draw-images); for a drawing kept as an image, ${PICTURES}` });
   const version = images.get(name);
   if (version !== undefined) return new PictureHandle(version, a.frame);
   const declared = images.size === 0 ? 'the sketch declares none (export const images = { photo } with import photo from "./photo.png"; dapple docs, draw-images)' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;
-  throw new SketchUsageError({ detail: `v.image("${name}"): no image is declared with that name; ${declared}` });
+  throw new SketchUsageError({ detail: `d.image("${name}"): no image is declared with that name; ${declared}` });
 }

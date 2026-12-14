@@ -13,10 +13,10 @@ The request was for a paint program built around one constraint: weaving colored
 - Behind-mesh pieces gained shading along their length, dark at holes.
 
 ## What it uses
-- `v.picture`: the lot, the mesh and each finished strand piece are kept pictures, one per item per side, so adding a piece draws only that piece.
+- `d.picture`: the lot, the mesh and each finished strand piece are kept pictures, one per item per side, so adding a piece draws only that piece.
 - Layers drawn in order: back chain, mesh, front chain, tails, knots, markers and toolbar. A strand passing a hole changes sides, so it lies in front of or behind the wire.
-- `v.mask` and `effects: { blur }`: the mesh casts a sharp and a soft shadow onto pieces behind it, and front pieces cast shadows on the wire.
-- Brush presets (`chalk`, `pencil`) on `v.curve` for yarn and ribbon texture, with `gesture` seeds.
+- `d.mask` and `effects: { blur }`: the mesh casts a sharp and a soft shadow onto pieces behind it, and front pieces cast shadows on the wire.
+- Brush presets (`chalk`, `pencil`) on `d.curve` for yarn and ribbon texture, with `gesture` seeds.
 - `@ianb/dapple/motion` (`smoothstep`, `lerp`) for ribbon twist and for wind gusts, and `@ianb/dapple/random` for a deterministic lot and scatter.
 - Pointer and key handling (`PointerMsg`, `KeyMsg`) for hole snapping, drag, Shift to wrap, Enter to tie off, and a toolbar drawn on the canvas.
 - Idle when still: wind comes in gusts every 10 s and update returns the same model between them, so the page stops redrawing.

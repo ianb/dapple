@@ -34,17 +34,17 @@ export type SurfaceLog = (...a: [args: readonly unknown[], at?: LogAt]) => void;
  * A streamed event carries the same engagement verdict the headless transcript
  * shows, as structured data rather than a rendered string: `handled` (the names
  * `u.handled(...)` acknowledged) and `changed` (did `update` return a new model
- * reference). Both are present on interaction events (mouse/key/trigger), absent
+ * reference). Both are present on interaction events (mouse/key/button), absent
  * on `param` (a param change is definitionally applied — no separate verdict).
  * A mouse entry also carries `targets`, the named drawings under the pointer
- * (`msg.targets`). A param change or a handled input also carries `activity`
- * when the sketch exports `activity(model)` (core/activity.ts).
+ * (`msg.targets`). A param change or a handled input also carries `summary`
+ * when the sketch exports `summary(model)` (core/activity.ts).
  * Hosts render the verdict however they like; the on-disk events log
  * (`eventsJSON`) stays the clean `TeaScriptEvent` shape.
  */
-export type EmittedEvent = TeaScriptEvent & { handled?: readonly string[]; changed?: boolean; targets?: readonly string[]; activity?: Record<string, unknown> };
+export type EmittedEvent = TeaScriptEvent & { handled?: readonly string[]; changed?: boolean; targets?: readonly string[]; summary?: Record<string, unknown> };
 
-/** What one `draw` gave: where `v.control` placed param inputs, and the scene it recorded. */
+/** What one `draw` gave: where `d.control` placed param inputs, and the scene it recorded. */
 export interface Drawn {
   readonly placements: ReadonlyMap<string, ControlBox>;
   readonly scene: Scene;
@@ -89,7 +89,7 @@ export type RuntimeDeps = SurfaceDeps & {
    * Default when omitted: `console.error` (still exactly once).
    */
   onError?: (error: unknown) => void;
-  /** After each draw: where `v.control` placed param inputs this frame. */
+  /** After each draw: where `d.control` placed param inputs this frame. */
   onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
   /** A development page: the session's first voice the budget drops is a warning. */
   costWarnings?: boolean;

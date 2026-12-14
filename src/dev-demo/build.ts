@@ -1,4 +1,4 @@
-// Bundles the <SketchFigure> dev demo into ONE self-contained HTML file at the
+// Bundles the <DappleFigure> dev demo into ONE self-contained HTML file at the
 // monorepo dev/ directory, served at /<worktree>/dev/dapple.html straight
 // from disk (so it never cold-starts the worktree). esbuild bundles
 // src/dev-demo/main.tsx (React + the component + two sketches) to an ES module with the
@@ -15,7 +15,7 @@ import { imageBytesPlugin } from "../headless/image-file.js";
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "main.tsx");
 // An output file argument overrides the monorepo default (a standalone checkout has no ../dev).
-exitWithHelp("usage: pnpm run build:dev-demo [file.html]\n\nBuild the <SketchFigure> demo page: two figures in a React app, on one self-contained page. Inside the Bee Box monorepo the default file is its dev/dapple.html.");
+exitWithHelp("usage: pnpm run build:dev-demo [file.html]\n\nBuild the <DappleFigure> demo page: two figures in a React app, on one self-contained page. Inside the Bee Box monorepo the default file is its dev/dapple.html.");
 const OUT_FILE = process.argv[2] === undefined ? resolve(HERE, "../../../dev/dapple.html") : resolve(process.argv[2]);
 // The figure styles the component no longer injects at runtime (CSP) — a real
 // consumer imports @ianb/dapple/browser/figure.css through its
@@ -47,7 +47,7 @@ function renderHtml(js: string): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>dapple · SketchFigure demo</title>
+<title>dapple · DappleFigure demo</title>
 <style>${FIGURE_CSS}${CSS}</style>
 </head>
 <body>

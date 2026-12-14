@@ -21,9 +21,9 @@ export const SITE = "https://dappledraw.dev/";
 /** The front page's preview image when a link to it is shared. */
 const SHARE_PIECE = "thimble-quay";
 
-const FRONT_DESCRIPTION = "A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted.";
+const FRONT_DESCRIPTION = "A drawing library for AI agents: interactive figures, explainers, toys and maps, and images that look painted.";
 
-/** Open Graph and Twitter card tags, so a shared link shows its title, description and picture. */
+/** Open Graph and Twitter card tags, so a shared link shows its title, description and image. */
 export function shareMeta(m: { title: string; description: string; url: string; image: string; alt: string }): string {
   const [title, description, url, image, alt] = [m.title, m.description, m.url, m.image, m.alt].map((s) => escapeHtml(s));
   return [
@@ -112,7 +112,7 @@ ${shareMeta({ title: "Dapple", description: FRONT_DESCRIPTION, url: SITE, image:
 <body>
 <header>
 <h1><span class="title-text">Dapple</span><span class="title" aria-hidden="true"><picture class="title-still"><source srcset="title-dark.png" media="(prefers-color-scheme: dark)"><img src="title.png" alt=""></picture><span id="title-figure"></span></span></h1>
-<p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and pictures that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
+<p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and images that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
 <p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each piece below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
 <nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#sketch">A sketch</a><a href="examples.html">Examples</a><a href="debugging.html">Debugging</a><a href="docs/start.md">Sketch docs</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
 </header>
@@ -122,7 +122,7 @@ ${gallery}
 <p>An agent writing drawing code can check what it drew, but it is hard: it has to drive a browser, wait for frames and take screenshots. Dapple makes that loop easy. One command renders a sketch headless and writes a transcript with the frames inline, which the agent reads like any other file. Sketches follow <a href="https://guide.elm-lang.org/architecture/">the Elm Architecture</a>, with fixed time steps and seeded randomness, so a re-run reproduces the exact pixels. Scripted clicks and keys, contact sheets, enlarged crops, diffs and cost warnings round out the loop.</p>
 <p>The second goal is a look that is less digital. Agents' drawings tend toward flat vector shapes; Dapple gives them brushes, paper, paint effects, lighting and helpers for motion and figures, so they can draw in very different styles.</p>
 <h2 id="sketch">A sketch</h2>
-<p>A sketch is three functions: <code>init</code> builds a model, <code>update</code> folds each message into it, and <code>draw</code> returns the picture. Time and randomness are passed in, so every run gives the same frames.</p>
+<p>A sketch is three functions: <code>init</code> builds a model, <code>update</code> folds each message into it, and <code>draw</code> returns the drawing. Time and randomness are passed in, so every run gives the same frames.</p>
 <div class="sample">
 <pre><code>${escapeHtml(page.sampleSource)}</code></pre>
 <a href="gallery/sample.html" data-view><img src="gallery/sample.png" alt="Three painted brush strokes waving"></a>

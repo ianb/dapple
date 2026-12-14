@@ -13,7 +13,7 @@
  },
  {
   "frame": 60,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -30,7 +30,7 @@
  },
  {
   "frame": 720,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -59,7 +59,7 @@
  },
  {
   "frame": 910,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -70,7 +70,7 @@
  },
  {
   "frame": 1030,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -87,7 +87,7 @@
  },
  {
   "frame": 1170,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -98,7 +98,7 @@
  },
  {
   "frame": 1270,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -115,7 +115,7 @@
  },
  {
   "frame": 1390,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -126,7 +126,7 @@
  },
  {
   "frame": 1600,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {
@@ -143,7 +143,7 @@
  },
  {
   "frame": 1760,
-  "type": "trigger",
+  "type": "button",
   "name": "time"
  },
  {

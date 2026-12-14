@@ -27,7 +27,7 @@ change the base, then produce again. Fields and tiers:
      retired TEA.md or BRUSHES.md.
    - Say that topic files sit beside start.md in docs/. Route rotate, scale
      and clip to draw-layout, drag, hover, pan and zoom to input-messages,
-     pan and zoom to regions, React and SketchFigure to USING.md, debugging
+     pan and zoom to regions, React and DappleFigure to USING.md, debugging
      tools to perf, cli sheet to animation-principles and cli animate to pixel-art.
    - At most 15,000 characters (Claude Code shows a 2 KB preview of a Bash
      output over about 30,000). To make room, first shorten "Names:" lists, keeping the

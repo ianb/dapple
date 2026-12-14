@@ -3,13 +3,13 @@
 # Images
 <!-- Produced from dapple/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`, `preserveAspectRatio`.
+Covers `import photo from "./photo.png"`, `export const images = { photo }`, `d.image(name)`, `preserveAspectRatio`.
 
 ## Drawing an image file
 
 A sketch draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
 background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
-declared image once, before `init`, and `v.image(name)` hands it back as a
+declared image once, before `init`, and `d.image(name)` hands it back as a
 `Picture`.
 
 ```ts
@@ -17,11 +17,11 @@ import photo from "./photo.png";
 
 export const images = { photo };
 
-export function draw(v: View): RootDrawing {
-  const pic = v.image("photo");
+export function draw(d: DrawTools): RootDrawing {
+  const pic = d.image("photo");
   // Fit the canvas width, keeping its shape.
-  const s = v.width / pic.width;
-  return [v.group({ scale: s }, [v.place(pic, 0, 0)])];
+  const s = d.width / pic.width;
+  return [d.group({ scale: s }, [d.place(pic, 0, 0)])];
 }
 ```
 
@@ -32,14 +32,14 @@ export function draw(v: View): RootDrawing {
   too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
   time.
 - **Declare** each image in `export const images = { name: bytes }`. Only
-  declared images can be drawn; `v.image` with another name is an error
+  declared images can be drawn; `d.image` with another name is an error
   that lists the declared names. A Bee Box figure lists `images` in the
-  module it hands to `mountSketch`, beside `init`, `update` and `draw`.
-- **Draw** with `v.place(v.image(name), x, y, options?)`, like any picture:
-  its `width` and `height` are the file's pixels, `v.group` scales and rotates
+  module it hands to `mountFigure`, beside `init`, `update` and `draw`.
+- **Draw** with `d.place(d.image(name), x, y, options?)`, like any picture:
+  its `width` and `height` are the file's pixels, `d.group` scales and rotates
   it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
-  Call `v.image` in each `draw`; the decoded image is kept for the run.
-- **Fit in a box** with `v.image("photo", { x: 10, y: 20, width: 80, height: 80, preserveAspectRatio: "xMidYMin slice" })`.
+  Call `d.image` in each `draw`; the decoded image is kept for the run.
+- **Fit in a box** with `d.image("photo", { x: 10, y: 20, width: 80, height: 80, preserveAspectRatio: "xMidYMin slice" })`.
   This returns a drawing. Give the box a `name` for hits and optionally
   a `hitPad`. The top left defaults to (0, 0). A zero width or height
   draws nothing. Negative sizes are errors.
@@ -51,7 +51,7 @@ export function draw(v: View): RootDrawing {
   `"xMaxYMin"` means `"xMaxYMin meet"`. Use `"none"` to stretch the two
   axes independently.
 - **Decoding.** Pixels are converted to sRGB (a file with no color
-  profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
+  profile is taken as sRGB) with straight alpha, as `d.pixels` gives them.
   The browser and headless runs decode with different libraries, so a
   color can differ by a level or two between them; each run is the same
   every time. An animated PNG or WebP draws its default image when

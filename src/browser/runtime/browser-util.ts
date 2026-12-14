@@ -9,12 +9,12 @@ import type { ScaleName } from "../../core/sound/notes.js";
 import { recordOf } from "../../core/records.js";
 import { SketchUsageError } from "../../headless/errors.js";
 import type { SeededRandom } from "../../core/prng.js";
-import type { ParamsDecl, ParamValues, Util } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues, UpdateTools } from "../../core/tea.js";
 import type { TextBounds, TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { TextMeasure } from "../../core/text/measure.js";
 
-export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
+export class BrowserUtil<D extends ParamsDecl> implements UpdateTools<D> {
   #random: SeededRandom;
   #getParams: () => ParamValues<D>;
   #log: (args: readonly unknown[]) => void;
@@ -31,7 +31,7 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     /** Where a warning goes: the host, which gives each key once. */
     warn: (...a: [key: string, message: string]) => void;
     onHandled: (name: string) => void;
-    /** The view's text measuring (the view is made after this Util). */
+    /** The view's text measuring (the view is made after this UpdateTools). */
     text: () => TextMeasure;
   }) {
     this.#text = deps.text;

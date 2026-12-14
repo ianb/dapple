@@ -12,7 +12,7 @@
   source: new
   text: |
     Pixel art in dapple is ordinary drawing at the final pixel size, then
-    enlarged. Set `canvas` to the art's size (say 360 × 270), draw with the usual
+    enlarged. Set `size` to the art's logical size (say 360 × 270), draw with the usual
     shapes, and let things move at fractional positions: a moving shape lands on
     the grid a little differently each frame, as hand-animated pixel art does.
     Then `cli animate <out> --scale 4 --nearest` writes the frames enlarged with
@@ -48,11 +48,11 @@
     const WATER_FX = rampShader(WATER, { light: `${SUN} + 0.045 * sin(p.y * 0.62 - inputs.time * 6.2832 * 2.0)` });
     const SNAP = snapShader([...STONE, ...WATER]);
     // in draw: shaders made once at module level; only inputs change per frame
-    v.group({ effects: { shader: { code: SNAP } } }, [
-      v.group({ effects: { shader: { code: WATER_FX, inputs: { time: t } } } }, v.rect(0, 0, 360, 120, { fill: gray(0.56) })),
-      v.group({ effects: { shader: { code: STONE_FX } } }, [
-        v.rect(0, 120, 360, 150, { fill: gray(0.6) }),
-        v.clip([[0, 120], [360, 120], [360, 270], [0, 270]], v.group({ opacity: 0.42, effects: { blur: 2.5 } }, v.ellipse(200, 160, 38, 15, { fill: "#000" }))),
+    d.group({ effects: { shader: { code: SNAP } } }, [
+      d.group({ effects: { shader: { code: WATER_FX, inputs: { time: t } } } }, d.rect(0, 0, 360, 120, { fill: gray(0.56) })),
+      d.group({ effects: { shader: { code: STONE_FX } } }, [
+        d.rect(0, 120, 360, 150, { fill: gray(0.6) }),
+        d.clip([[0, 120], [360, 120], [360, 270], [0, 270]], d.group({ opacity: 0.42, effects: { blur: 2.5 } }, d.ellipse(200, 160, 38, 15, { fill: "#000" }))),
       ]),
     ])
     ```
@@ -102,7 +102,7 @@
       enlarging inside the sketch would make every art pixel a block of shader
       pixels that cannot agree.
     - Snapping keeps alpha and reaches only what is inside its group. A
-      translucent layer drawn outside it (rain, fog) stays off-palette, on
+      translucent artwork drawn outside it (rain, fog) stays off-palette, on
       purpose or not.
     - A material whose base gray sits near the top of its ramp has no lighter
       step left: highlights and ripples drawn on it vanish. Keep bases near the

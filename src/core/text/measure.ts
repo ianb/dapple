@@ -1,5 +1,5 @@
 // Text measurement without drawing: one small throw-away canvas context, its
-// widths cached by font and text. The painter lays out every `v.text` through
+// widths cached by font and text. The painter lays out every `d.text` through
 // it, and `u.textWidth` / `u.textBounds` use the same one, so `update` and
 // `draw` get the same numbers for the same text.
 //
@@ -195,7 +195,7 @@ function insideShift(b: TextBounds, where: TextPlace): { x: number; y: number } 
   return { x: (m.d * cx - m.c * cy) / det, y: (-m.b * cx + m.a * cy) / det };
 }
 
-/** Text measuring without drawing, for `Util`. */
+/** Text measuring without drawing, for `UpdateTools`. */
 export interface TextMeasure {
   width(content: string | readonly TextRun[], options?: TextOptions): number;
   bounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;

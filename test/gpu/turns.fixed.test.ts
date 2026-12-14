@@ -2,25 +2,25 @@
 // extent follows the renderer's snapping of nested placements, and the reach boxes a version keeps stay few.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Picture, View } from "../../src/core/tea.js";
+import type { Picture, DrawTools } from "../../src/core/tea.js";
 import { fixedWindow } from "../../src/gpu/turns.js";
 import { REACH_MEMO, reachMemoSize, versionReach } from "../../src/scene/bounds.js";
 import type { PictureVersion } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
-function placed(draw: (v: View) => Picture): PictureVersion {
-  const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.place(draw(v), 0, 0)).scene;
+function placed(draw: (d: DrawTools) => Picture): PictureVersion {
+  const scene = new SceneRecorder({ width: 400, height: 300 }).record((d) => d.place(draw(d), 0, 0)).scene;
   const n = scene.children[0];
   if (n?.kind !== "place" || n.picture.kind !== "picture") throw new Error("expected a placed picture");
   return n.picture;
 }
 
 test("sixty nested placements 0.49 px apart keep the fixed window over the ink (each placement snaps)", () => {
-  const top = placed((v) => {
-    let p = v.picture({ key: "leaf" }, () => v.group({ effects: { wash: { bleed: 1 } } }, v.rect(0, 0, 3, 3, { fill: "#48c" })));
+  const top = placed((d) => {
+    let p = d.picture({ key: "leaf" }, () => d.group({ effects: { wash: { bleed: 1 } } }, d.rect(0, 0, 3, 3, { fill: "#48c" })));
     for (let i = 0; i < 60; i++) {
       const prev = p;
-      p = v.picture({ key: `wrap-${i}` }, () => v.place(prev, 0.49, 0.49));
+      p = d.picture({ key: `wrap-${i}` }, () => d.place(prev, 0.49, 0.49));
     }
     return p;
   });

@@ -43,8 +43,8 @@ test("brush preparations and picture tiles are judged from the second frame watc
 
 test("a blur, glow or shadow wider than 100 px is refused, naming a cheaper way", () => {
   const rec = new SceneRecorder({ width: 100, height: 100 });
-  assert.throws(() => rec.record((v) => v.group({ effects: { glow: { blur: 150, color: "#fff" } } }, v.circle(50, 50, 10, { fill: "#000" }))), (e: unknown) => e instanceof SketchUsageError && /glow\.blur must be a number in 0\.\.100, got 150; for a wide soft haze, fill a shape with a radial gradient/u.test(e.message));
-  assert.doesNotThrow(() => rec.record((v) => v.group({ effects: { shadow: { blur: 100, color: "#000" } } }, v.circle(50, 50, 10, { fill: "#000" }))));
+  assert.throws(() => rec.record((d) => d.group({ effects: { glow: { blur: 150, color: "#fff" } } }, d.circle(50, 50, 10, { fill: "#000" }))), (e: unknown) => e instanceof SketchUsageError && /glow\.blur must be a number in 0\.\.100, got 150; for a wide soft haze, fill a shape with a radial gradient/u.test(e.message));
+  assert.doesNotThrow(() => rec.record((d) => d.group({ effects: { shadow: { blur: 100, color: "#000" } } }, d.circle(50, 50, 10, { fill: "#000" }))));
 });
 
 test("a picture's first paint is not judged; drawing it again is", () => {

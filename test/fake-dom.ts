@@ -172,7 +172,7 @@ export function asHTMLElement(el: FakeElement): HTMLElement {
 }
 
 export function asHTMLCanvas(el: FakeElement): HTMLCanvasElement {
-  // eslint-disable-next-line no-restricted-syntax -- test boundary: the fake element stands in for the canvas element attachSketch duck-types against
+  // eslint-disable-next-line no-restricted-syntax -- test boundary: the fake element stands in for the canvas element attachFigure duck-types against
   return el as unknown as HTMLCanvasElement;
 }
 
@@ -329,14 +329,14 @@ export const decl = {
   speed: { type: "number", min: 0, max: 5, default: 1 },
   glow: { type: "boolean", default: true },
   tone: { type: "select", options: ["sky", "ember"], default: "sky" },
-  reset: { type: "trigger" },
+  reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
 export function makeModule(): { module: Record<string, unknown>; counters: { draws: number } } {
   const counters = { draws: 0 };
   const module = {
     params: decl,
-    canvas: { width: 120, height: 90 },
+    size: { width: 120, height: 90 },
     init: () => ({ t: 0 }),
     // A moving sketch: each tick is a new model, so each frame draws (a still one draws once).
     update: (model: { t: number }) => ({ t: model.t + 1 }),

@@ -188,7 +188,7 @@ export interface FitCurveOptions {
 }
 
 /**
- * Few smooth cubic curves through dense points, as path commands for `v.path` or a clip: an `M`, then
+ * Few smooth cubic curves through dense points, as path commands for `d.path` or a clip: an `M`, then
  * `C`s, then `Z` for a closed outline. Every input point ends within `tolerance` of the curve.
  * Unusable and repeated points are dropped first; fewer than two points left give no commands, two give a
  * straight segment.

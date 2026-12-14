@@ -1,5 +1,5 @@
 // How many device pixels a figure is drawn at. A figure's canvas has a
-// logical size (the sketch's `canvas`), a CSS width it is shown at, and a
+// logical size (the sketch's `size`), a CSS width it is shown at, and a
 // backing store of logical size × ratio device pixels. DOM-free, so the React
 // helpers and the scene surface can use it in projects without the DOM types.
 

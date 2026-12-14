@@ -15,9 +15,9 @@ The request was an open one: make an artsy animated scene that shows off brushes
 - A hot-air balloon was added with its height kept as continuous state (each burn closes part of the gap to a soft ceiling).
 
 ## What it uses
-- `v.picture`: the sky, hills, shop row, street and canal are painted once; each pose of each character is its own kept picture, placed where the character is.
-- Brush presets (`ink`, `wash`, `bristle`, `chalk`, `pencil`) for wobbly outlines and washes, with `v.paper` and `effects: { paper }` for grain.
-- `v.light` point lights: street lamps are real lights (`kind: "point"`) that throw warm pools onto the pavement at night.
+- `d.picture`: the sky, hills, shop row, street and canal are painted once; each pose of each character is its own kept picture, placed where the character is.
+- Brush presets (`ink`, `wash`, `bristle`, `chalk`, `pencil`) for wobbly outlines and washes, with `d.paper` and `effects: { paper }` for grain.
+- `d.light` point lights: street lamps are real lights (`kind: "point"`) that throw warm pools onto the pavement at night.
 - Effects on groups: `glow` for windows, lamps, the sun and fireworks, `blur` for canal reflections, and `brightness`/`saturation` to darken moving things at night.
 - Blend modes `screen`, `add` and `multiply` for window light, lightning and the night shade.
 - `params`: time of day, day speed, weather (fair, rain, snow) and how many townsfolk are out.

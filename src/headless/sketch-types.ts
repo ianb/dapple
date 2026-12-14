@@ -153,7 +153,9 @@ const CHECKED_EXPORTS = [
   'the export "init"',
   'the export "update"',
   'the export "draw"',
-  "the params, canvas, keys, gestures, images, sound or activity export",
+  "the params, size, keys, gestures, images, sound or summary export",
+  "the canvas export (renamed to size)",
+  "the activity export (renamed to summary)",
 ] as const;
 
 /**
@@ -171,12 +173,15 @@ function boundarySource(importPath: string): string {
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
     "type Contract = TeaModule<D, M>;",
-    // These four lines match CHECKED_EXPORTS, in order.
+    // These lines match CHECKED_EXPORTS, in order.
     'export const init: Fn<Contract["init"]> = sketch.init;',
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; size?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
+    // Extra exports normally pass structural checking, even if the host would ignore them.
+    "export const oldSize: { readonly [name: string]: unknown; canvas?: never } = sketch;",
+    "export const oldSummary: { readonly [name: string]: unknown; activity?: never } = sketch;",
     "",
   ].join("\n");
 }
@@ -233,29 +238,37 @@ function flatten(diagnostic: ChainedDiagnostic, depth: number): string {
 }
 
 /**
- * A removed View member the compiler cannot find, or a `draw` that returns
+ * A removed DrawTools member the compiler cannot find, or a `draw` that returns
  * nothing, gets what replaces it, as the recorder's `RemovedCallError` would
  * say. The added line reads `<call> was removed: <replacement>`. A `draw` that
  * returns a `Drawing` (which may be undefined) is told to wrap it in a list.
  */
 function withReplacement(message: string): string {
-  if (message.includes("Type 'void' is not assignable to type 'RootDrawing'")) return `${message}\n  ${STATEMENT_DRAW.call} was removed: ${STATEMENT_DRAW.replacement}`;
-  if (message.includes("Type 'undefined' is not assignable to type 'RootDrawing'")) return `${message}\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(v, model)]`;
-  if (message.includes("'transform' does not exist in type 'GroupOptions'") || (message.includes("transform:") && message.includes("no properties in common with type 'GroupOptions'"))) {
-    return `${message}\n  use structured fields translate, rotate, scale, skew, matrix and pivot, for example v.group({ rotate: 30, pivot: [80, 60] }, children)`;
+  const removed = /Module ['"].*@ianb\/dapple.* has no exported member '(View|Util|TriggerParam)'/u.exec(message)?.[1];
+  if (removed) return `${message}\n  ${removed} was renamed to ${removed === "View" ? "DrawTools" : removed === "Util" ? "UpdateTools" : "ButtonParam"}`;
+  if (message.includes('"trigger"') && message.includes('"button"')) return `${message}\n  type "trigger" was renamed to "button"`;
+  const field = /'(box|width|minPx|fadePx)' does not exist in type '(?:Region|Detail)</u.exec(message)?.[1];
+  if (field) {
+    const replacement = { box: "cullBox", width: "referenceWidth", minPx: "minWidthPx", fadePx: "fadeOverPx" };
+    return `${message}\n  ${field} was renamed to ${Reflect.get(replacement, field)}`;
   }
-  const name = /^Property '(\w+)' does not exist on type 'View'/u.exec(message)?.[1];
-  if (name === "at") return `${message}\n  v.at was removed: use v.group({ translate: [x, y] }, children) with the same transform fields`;
-  if (name === "symbol") return `${message}\n  use v.picture({ key }, () => children) to record reusable artwork`;
-  if (name === "use") return `${message}\n  use v.place(picture, x, y) to draw a recorded picture`;
-  const call = `v.${name ?? ""}`;
+  if (message.includes("Type 'void' is not assignable to type 'RootDrawing'")) return `${message}\n  ${STATEMENT_DRAW.call} was removed: ${STATEMENT_DRAW.replacement}`;
+  if (message.includes("Type 'undefined' is not assignable to type 'RootDrawing'")) return `${message}\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(d, model)]`;
+  if (message.includes("'transform' does not exist in type 'GroupOptions'") || (message.includes("transform:") && message.includes("no properties in common with type 'GroupOptions'"))) {
+    return `${message}\n  use structured fields translate, rotate, scale, skew, matrix and pivot, for example d.group({ rotate: 30, pivot: [80, 60] }, children)`;
+  }
+  const name = /^Property '(\w+)' does not exist on type 'DrawTools'/u.exec(message)?.[1];
+  if (name === "at") return `${message}\n  d.at was removed: use d.group({ translate: [x, y] }, children) with the same transform fields`;
+  if (name === "symbol") return `${message}\n  use d.picture({ key }, () => children) to record reusable artwork`;
+  if (name === "use") return `${message}\n  use d.place(picture, x, y) to draw a recorded picture`;
+  const call = `d.${name ?? ""}`;
   return name !== undefined && Object.hasOwn(REPLACEMENTS, call) ? `${message}\n  ${call} was removed: ${Reflect.get(REPLACEMENTS, call)}` : message;
 }
 
 const SHAPES = new Set(["rect", "roundRect", "circle", "ellipse", "line", "arc", "polyline", "polygon", "path", "curve"]);
 
 /** Wrong arity points at the method, wrong type at the argument. Check the
- * receiver and read parameter names from View so the hint tracks its signatures. */
+ * receiver and read parameter names from DrawTools so the hint tracks its signatures. */
 function shapeHint(project: Project, a: { file: string; pos: number; code: number; ast: typeof Ast }): string {
   if (a.code !== 2554 && a.code !== 2345 && a.code !== 2353) return "";
   const source = project.program.getSourceFile(a.file);
@@ -267,11 +280,11 @@ function shapeHint(project: Project, a: { file: string; pos: number; code: numbe
   const first = node.arguments[0];
   if (!SHAPES.has(name) || !first || a.pos > first.end) return "";
   const checker = project.checker;
-  if (checker.getTypeAtLocation(node.expression.expression)?.getSymbol()?.name !== "View") return "";
+  if (checker.getTypeAtLocation(node.expression.expression)?.getSymbol()?.name !== "DrawTools") return "";
   const type = checker.getTypeAtLocation(first);
   if (!type?.isObjectType() || checker.isArrayType(type) || checker.isTupleType(type)) return "";
   const params = checker.getResolvedSignature(node)?.getParameters().map((p) => p.name);
-  return params ? `\n  use positional arguments: v.${name}(${params.join(", ")})` : "";
+  return params ? `\n  use positional arguments: d.${name}(${params.join(", ")})` : "";
 }
 
 /**

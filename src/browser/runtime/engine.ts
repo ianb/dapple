@@ -1,7 +1,7 @@
 // The browser TEA runner — the interactive twin of headless/tea-runtime/. It folds
 // the same sketch contract (init/update/draw) over a figure's surface: a fixed-
 // timestep rAF loop supplies virtual time as `tick` msgs (frame-count based, NOT
-// wall time), pointer/key/param/trigger inputs are queued and dispatched before
+// wall time), pointer/key/param/button inputs are queued and dispatched before
 // each frame's tick (the frame-N guarantee), the model is deep-frozen between
 // frames (dev parity with the headless freeze), and every input is recorded as a
 // {frame, …} entry in the exact events-file format — so a session recorded here
@@ -18,7 +18,7 @@ import { SoundPlayer } from "./sound-player.js";
 import type { TeaScriptEvent } from "../../headless/tea-events.js";
 import { BrowserUtil, onceLog } from "./browser-util.js";
 import type { TextMeasure } from "../../core/text/measure.js";
-import { ActivityReporter, streamWithActivity } from "../../core/activity.js";
+import { SummaryReporter, streamWithSummary } from "../../core/activity.js";
 import { initialParams, sanitizeParamChange } from "../param-validate.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
@@ -93,7 +93,7 @@ export class Runtime {
     this.#onFrame = deps.onFrame;
     this.#player = deps.module.sound === undefined ? undefined : new SoundPlayer((message) => console.info(message));
     this.#onLog = onceLog(deps.onLog);
-    this.#onEvent = streamWithActivity({ onEvent: deps.onEvent, reporter: new ActivityReporter(deps.module.activity, (m) => console.warn(m)), model: () => this.#model });
+    this.#onEvent = streamWithSummary({ onEvent: deps.onEvent, reporter: new SummaryReporter(deps.module.summary, (m) => console.warn(m)), model: () => this.#model });
     this.#onError = deps.onError;
     this.#onPlace = deps.onPlace;
     this.#voices = new SessionVoices({
@@ -143,7 +143,7 @@ export class Runtime {
 
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
-    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-view-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
   }
 
   /** A web font finished loading: forget measured text widths, then redraw. */
@@ -207,7 +207,7 @@ export class Runtime {
     this.#pending.push({ type: "param", name, value: coerced });
   }
 
-  readonly trigger = (name: string): void => void this.#pending.push({ type: "trigger", name });
+  readonly press = (name: string): void => void this.#pending.push({ type: "button", name });
 
   /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
   pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number; cancelled?: true } & PointerDetails) | { type: "mouseleave" }): void {
@@ -367,8 +367,8 @@ export class Runtime {
         this.#params = Object.freeze({ ...this.#params, [intent.name]: intent.value });
         this.#dirty = true;
         return { type: "param", name: intent.name, value: intent.value };
-      case "trigger":
-        return { type: "trigger", name: intent.name };
+      case "button":
+        return { type: "button", name: intent.name };
       case "html":
         return intent;
     }

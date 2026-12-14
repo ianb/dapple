@@ -20,7 +20,7 @@ export function textEntries(site: Site, legend: Captured): Entry[] {
   return [
     {
       title: "A sketch's own check",
-      caption: "A bouncing ball checks its energy with `v.warn`. The run counts the frames the check failed on.",
+      caption: "A bouncing ball checks its energy with `d.warn`. The run counts the frames the check failed on.",
       command: ball.shown,
       text: ball.text,
       files: ["ball-tea.ts"],

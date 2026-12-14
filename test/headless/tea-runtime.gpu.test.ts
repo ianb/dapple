@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import type { LoadedTeaModule } from "../../src/headless/tea-load.js";
-import type { Drawing, Msg, ParamsDecl, View } from "../../src/core/tea.js";
+import type { Drawing, Msg, ParamsDecl, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 function noop(): null {
@@ -15,7 +15,7 @@ function noop(): null {
 test("mutating a frozen model throws and is recorded as an error", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    canvas: undefined,
+    size: undefined,
     init: () => ({ n: 0 }),
     update: (model) => {
       if (typeof model === "object" && model !== null) Object.assign(model, { n: 1 });
@@ -33,7 +33,7 @@ test("mutating a frozen model throws and is recorded as an error", async () => {
 test("a Promise returned from update is rejected with a clear error", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    canvas: undefined,
+    size: undefined,
     init: () => ({}),
     update: () => Promise.resolve({}),
     draw: noop,
@@ -48,7 +48,7 @@ test("a Promise returned from update is rejected with a clear error", async () =
 test("update returning undefined (an unhandled msg) surfaces a typed error naming the msg type", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    canvas: undefined,
+    size: undefined,
     init: () => ({ n: 0 }),
     // A box sketch whose update switch has no case for "tick" — no lint runs in
     // a box, so this ships and would otherwise leave the model undefined. The
@@ -68,7 +68,7 @@ test("within a frame, scripted msgs fold before the tick", async () => {
   const params: ParamsDecl = { speed: { type: "number", min: 0, max: 5, default: 1 } };
   const module: LoadedTeaModule = {
     params,
-    canvas: undefined,
+    size: undefined,
     init: () => ({}),
     // console.log routes into the same frame-tagged transcript, so a 2-param
     // update reads clean here — no need for the util channel.
@@ -98,7 +98,7 @@ test("within a frame, scripted msgs fold before the tick", async () => {
 test("interaction events get an engagement verdict: named, Δmodel, and (unhandled)", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    canvas: undefined,
+    size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model, msg: Msg, u) => {
@@ -141,11 +141,11 @@ test("param values reach draw and update through u.params / p", async () => {
   const seen: number[] = [];
   const module: LoadedTeaModule = {
     params,
-    canvas: undefined,
+    size: undefined,
     init: () => ({}),
     update: (model) => model,
     // eslint-disable-next-line max-params -- TEA contract: draw(view, model, params) is the framework-defined render signature
-    draw: (_v: View, _model, p) => {
+    draw: (_d: DrawTools, _model, p) => {
       const value = p["speed"];
       if (typeof value === "number") seen.push(value);
       return null;
@@ -167,10 +167,10 @@ test("initial params start the run from other values; a bad one is an error", as
   const seen: string[] = [];
   const module: LoadedTeaModule = {
     params,
-    canvas: undefined,
+    size: undefined,
     init: (u) => `${String(u.params["speed"])} ${String(u.params["tone"])}`,
     update: (model) => model,
-    draw: (_v: View, model: unknown) => void seen.push(String(model)),
+    draw: (_d: DrawTools, model: unknown) => void seen.push(String(model)),
   };
   await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 1, initialParams: { speed: 3, tone: "moss" } }));
   assert.deepEqual(seen, ["3 moss"]);
@@ -182,12 +182,12 @@ test("initial params start the run from other values; a bad one is an error", as
 test("a step that throws ends the transcript with its line and the sketch's line; the frames before it stay", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({ t: 0 }),
     update: (model, msg: Msg) => (msg.type === "tick" ? { t: msg.frame } : model),
-    draw: (v: View, model: unknown) => {
+    draw: (d: DrawTools, model: unknown) => {
       const out: Drawing[] = [];
-      out.push(v.background("#000000"));
+      out.push(d.background("#000000"));
       if (typeof model === "object" && model !== null && Reflect.get(model, "t") === 2) throw new RangeError("no third frame");
       return out;
     },
@@ -206,11 +206,11 @@ test("a step that throws ends the transcript with its line and the sketch's line
 test("reading a param the sketch does not declare is an error naming the declared ones", async () => {
   const module: LoadedTeaModule = {
     params: { size: { type: "number", min: 1, max: 9, default: 3 } },
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model) => model,
     // eslint-disable-next-line max-params -- TEA contract: draw(view, model, params) is the framework-defined render signature
-    draw: (_v: View, _model: unknown, p) => void p["speed"],
+    draw: (_d: DrawTools, _model: unknown, p) => void p["speed"],
   };
   const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 1 }));
   assert.equal(result.errors.length, 1);
@@ -219,13 +219,13 @@ test("reading a param the sketch does not declare is an error naming the declare
 
 // Ported from the Canvas2D painter's tests when it was deleted (scene core chunk 6).
 const debugBoxSketch = toTeaModule({
-  canvas: { width: 60, height: 40 },
+  size: { width: 60, height: 40 },
   init: () => ({}),
   update: (model: object) => model,
-  draw: (v: View): Drawing => {
+  draw: (d: DrawTools): Drawing => {
     return [
-      v.background("#ffffff"),
-      v.debugBox("hit", 10, 20, 30, 15),
+      d.background("#ffffff"),
+      d.debugBox("hit", 10, 20, 30, 15),
     ];
   },
 });
@@ -238,14 +238,14 @@ test("debugBox draws only with --outline, over the finished frame", async () => 
     frames.push(readFileSync(join(outDir, "frame-0000.png")));
   }
   const plain = tmpDir();
-  await teaRun(teaRunOptions(toTeaModule({ ...debugBoxSketch, draw: (v: View): Drawing => v.background("#ffffff") }), { outDir: plain, frames: 1 }));
+  await teaRun(teaRunOptions(toTeaModule({ ...debugBoxSketch, draw: (d: DrawTools): Drawing => d.background("#ffffff") }), { outDir: plain, frames: 1 }));
   assert.ok(frames[0]?.equals(readFileSync(join(plain, "frame-0000.png"))), "without --outline the box draws nothing");
   assert.ok(frames[1] !== undefined && !frames[1].equals(frames[0] ?? Buffer.alloc(0)), "with --outline the box shows");
 });
 
 test("--timing adds one timing summary line to the transcript", async () => {
   const outDir = tmpDir();
-  const module = toTeaModule({ canvas: { width: 10, height: 10 }, init: () => ({}), update: (model: object) => model, draw: (v: View): Drawing => v.background("#000") });
+  const module = toTeaModule({ size: { width: 10, height: 10 }, init: () => ({}), update: (model: object) => model, draw: (d: DrawTools): Drawing => d.background("#000") });
   await teaRun(teaRunOptions(module, { outDir, frames: 5, timing: true }));
   assert.equal(readTranscript(outDir).match(/timing: draw avg [\d.]+ ms, p95 [\d.]+ ms, max [\d.]+ ms \(frame \d+\); update avg [^;]+; frame 0 draw/g)?.length, 1);
 });

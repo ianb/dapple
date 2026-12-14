@@ -1,5 +1,5 @@
-// The View's pure helpers, which compute values and record nothing: curve
-// paths, tubes, offsets, gradients, tweens, easing and `toCanvas`, as today's View has them.
+// Pure helpers on DrawTools, which compute values and record nothing: curve
+// paths, tubes, offsets, gradients, tweens, easing and `toCanvas`, as today's DrawTools has them.
 // Below them, the members the scene API removed (removed.ts).
 import { curveCommands } from "../../core/contours.js";
 import { ease, tween, tweenPoint } from "../../core/ease.js";
@@ -38,11 +38,11 @@ export class PureHelpers extends RemovedCalls {
   ease(name: EaseName, u: number): number {
     return ease(name, u);
   }
-  /** `point` under each scope's transform, innermost first, as the walk composes them. */
-  toCanvas(point: Vec2, scopes: readonly GroupOptions[]): Vec2 {
-    if (!Array.isArray(scopes)) throw new SketchUsageError({ detail: "toCanvas(point, scopes): list the group options the point is inside, outermost first, e.g. v.toCanvas([0, 33], [{ translate: [x, y] }, { rotate: a }])" });
+  /** `point` under each container's transform, innermost first, as the walk composes them. */
+  toCanvas(point: Vec2, containers: readonly GroupOptions[]): Vec2 {
+    if (!Array.isArray(containers)) throw new SketchUsageError({ detail: "toCanvas(point, containers): list the group options the point is inside, outermost first, e.g. d.toCanvas([0, 33], [{ translate: [x, y] }, { rotate: a }])" });
     let matrix = IDENTITY;
-    for (const options of scopes) {
+    for (const options of containers) {
       checkGroupTransform(options);
       checkHitPad(options.hitPad, "group");
       matrix = mul(matrix, matrixOf(options));

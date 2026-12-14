@@ -13,12 +13,12 @@
 // Each step of the chain is one generation of one stroke laid over the step
 // before, so a frame places one picture plus the stroke under the pointer,
 // and a generation is drawn once, when it grows.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, Util, Vec2, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 export const params = {
   rule: { type: "select", options: ["branch", "gasket", "spiral", "mandala"] as const, default: "branch", label: "Rule", hint: "keys 1–4" },
   palette: { type: "select", options: ["nocturne", "meadow", "coral"] as const, default: "nocturne", label: "Palette", hint: "p; a new palette starts a clean sheet" },
-  clear: { type: "trigger", label: "Clean sheet", hint: "c" },
+  clear: { type: "button", label: "Clean sheet", hint: "c" },
 } as const satisfies ParamsDecl;
 type P = typeof params;
 type Rule = P["rule"]["options"][number];
@@ -28,9 +28,9 @@ const PALETTE_NAMES: readonly PaletteName[] = ["nocturne", "meadow", "coral"];
 
 export const keys: KeysDecl = { use: ["1", "2", "3", "4", "p", "c"], hint: "1–4 rule, p palette, c clear" };
 
-export const canvas = { width: 960, height: 600 };
-const W = canvas.width;
-const H = canvas.height;
+export const size = { width: 960, height: 600 };
+const W = size.width;
+const H = size.height;
 const C: Vec2 = [W / 2, H / 2];
 
 type Lch = readonly [number, number, number];
@@ -91,7 +91,7 @@ export interface Model {
   readonly nextColor: number;
 }
 
-export function init(u: Util<P>): Model {
+export function init(u: UpdateTools<P>): Model {
   return { frame: 0, rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
 }
 
@@ -206,7 +206,7 @@ function grow(model: DeepReadonly<Model>, frame: number): Model {
 
 const clean = (model: DeepReadonly<Model>, palette: PaletteName): Model => ({ ...model, palette, sheet: model.sheet + 1, strokes: [], steps: [], wet: null });
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<P>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P>): Model {
   switch (msg.phase) {
     case "down":
       u.handled("start");
@@ -227,7 +227,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<P>): Mod
   }
 }
 
-function onKey(model: DeepReadonly<Model>, key: string, u: Util<P>): Model {
+function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<P>): Model {
   const n = Number(key);
   const rule = RULES[n - 1];
   if (Number.isInteger(n) && rule !== undefined) {
@@ -246,7 +246,7 @@ function onKey(model: DeepReadonly<Model>, key: string, u: Util<P>): Model {
 /** Whether anything still changes: a stroke under the pointer or a generation still to grow. */
 const busy = (model: DeepReadonly<Model>): boolean => model.wet !== null || model.strokes.some((s) => s.baked <= s.gens);
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);
@@ -258,7 +258,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<P>): Model 
       if (msg.name === "palette" && u.params.palette !== model.palette) return clean(model, u.params.palette);
       if (msg.name === "rule") return { ...model, rule: u.params.rule };
       return model;
-    case "trigger":
+    case "button":
       if (msg.name === "clear") { u.handled("clean sheet"); return clean(model, model.palette); }
       return model;
     case "wheel":
@@ -293,13 +293,13 @@ function glaze(pal: Palette, color: number, seed: number): Style | undefined {
   return { stroke: ok([l, c, (h + 40) % 360]), strokeWidth: WEIGHT * 1.2, brush: { preset: "wet", color: 0.45, strength: 0.7 }, gesture: { seed, pressure: "swell" } };
 }
 
-function piece(v: View, pal: Palette, s: DeepReadonly<Stroke>, gen: number): Drawing {
+function piece(d: DrawTools, pal: Palette, s: DeepReadonly<Stroke>, gen: number): Drawing {
   if (gen === 0) {
     const mirror = s.rule === "mandala" ? MIRROR : [ID];
     const wash = glaze(pal, s.color, s.id * 1000);
-    return mirror.map((f, j) => v.group({ matrix: f }, [
-      wash !== undefined && v.curve(s.points, false, { ...wash, gesture: { seed: s.id * 1000 + j, pressure: "swell" } }),
-      v.curve(s.points, false, strokeStyle(pal, { color: s.color, gen: 0, scale: 1, seed: s.id * 1000 + j })),
+    return mirror.map((f, j) => d.group({ matrix: f }, [
+      wash !== undefined && d.curve(s.points, false, { ...wash, gesture: { seed: s.id * 1000 + j, pressure: "swell" } }),
+      d.curve(s.points, false, strokeStyle(pal, { color: s.color, gen: 0, scale: 1, seed: s.id * 1000 + j })),
     ]));
   }
   const mats = copies(s, gen);
@@ -310,31 +310,31 @@ function piece(v: View, pal: Palette, s: DeepReadonly<Stroke>, gen: number): Dra
     const sc = scaleOf(at);
     const tip = apply(at, s.points.at(-1) ?? C);
     return [
-      v.group({ matrix: at }, v.curve(s.points, false, strokeStyle(pal, { color: s.color, gen, scale: sc, seed: s.id * 1000 + i * 13 + j }))),
+      d.group({ matrix: at }, d.curve(s.points, false, strokeStyle(pal, { color: s.color, gen, scale: sc, seed: s.id * 1000 + i * 13 + j }))),
       last && (s.rule === "branch" || s.rule === "spiral") && [
-        v.circle(tip[0], tip[1], 9, { fill: v.radialGradient(tip[0], tip[1], 9, [[0, ok(pal.bud, 0.55)], [1, ok(pal.bud, 0)]]), blend: pal.dark ? "screen" : "multiply" }),
-        v.circle(tip[0], tip[1], 2.2, { fill: ok(pal.bud) }),
+        d.circle(tip[0], tip[1], 9, { fill: d.radialGradient(tip[0], tip[1], 9, [[0, ok(pal.bud, 0.55)], [1, ok(pal.bud, 0)]]), blend: pal.dark ? "screen" : "multiply" }),
+        d.circle(tip[0], tip[1], 2.2, { fill: ok(pal.bud) }),
       ],
     ];
   }));
 }
 
 /** The sheet and the first `count` chain steps: the picture before it, plus the step's pieces. */
-function chain(v: View, model: DeepReadonly<Model>, count: number): Drawing {
+function chain(d: DrawTools, model: DeepReadonly<Model>, count: number): Drawing {
   const pal = PALETTES[model.palette];
-  const pic = v.picture({ key: `sheet-${model.sheet}-${count}`, width: W, height: H }, () => {
+  const pic = d.picture({ key: `sheet-${model.sheet}-${count}`, width: W, height: H }, () => {
     const step = model.steps[count - 1];
-    if (step === undefined) return [v.background(ok(pal.ground)), ground(v, pal, model.sheet)];
-    return [chain(v, model, count - 1), step.map((p) => {
+    if (step === undefined) return [d.background(ok(pal.ground)), ground(d, pal, model.sheet)];
+    return [chain(d, model, count - 1), step.map((p) => {
       const s = model.strokes.find((st) => st.id === p.stroke);
-      return s !== undefined && piece(v, pal, s, p.gen);
+      return s !== undefined && piece(d, pal, s, p.gen);
     })];
   });
-  return v.place(pic, 0, 0);
+  return d.place(pic, 0, 0);
 }
 
 /** The bare sheet: broad soft washes near the ground color, a vignette, and a little paper. */
-function ground(v: View, pal: Palette, sheet: number): Drawing {
+function ground(d: DrawTools, pal: Palette, sheet: number): Drawing {
   let seed = (sheet * 2654435761) >>> 0 || 7;
   const rnd = (): number => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -343,31 +343,31 @@ function ground(v: View, pal: Palette, sheet: number): Drawing {
   const lift = pal.dark ? 0.16 : 0.08;
   const washes = Array.from({ length: 9 }, () => ({ x: rnd() * W, y: rnd() * H, len: 200 + rnd() * 380, ang: rnd() * Math.PI, dh: (rnd() - 0.5) * 90, dl: (rnd() - 0.5) * lift }));
   const [gl, gc, gh] = pal.ground;
-  return v.paper({ scale: 3, contrast: 0.5 }, [
-    washes.map((w, i) => v.line(w.x - Math.cos(w.ang) * w.len / 2, w.y - Math.sin(w.ang) * w.len / 2, w.x + Math.cos(w.ang) * w.len / 2, w.y + Math.sin(w.ang) * w.len / 2, {
+  return d.paper({ scale: 3, contrast: 0.5 }, [
+    washes.map((w, i) => d.line(w.x - Math.cos(w.ang) * w.len / 2, w.y - Math.sin(w.ang) * w.len / 2, w.x + Math.cos(w.ang) * w.len / 2, w.y + Math.sin(w.ang) * w.len / 2, {
       stroke: ok([gl + w.dl, gc * (pal.dark ? 2.2 : 1.6), gh + w.dh]), strokeWidth: 160 + i * 12, brush: { preset: "airbrush", opacity: pal.dark ? 0.5 : 0.35 }, gesture: { seed: i, pressure: "swell", faint: true },
     })),
-    v.rect(0, 0, W, H, {
-      fill: v.radialGradient(C[0], C[1] * 0.9, 640, [[0, ok(pal.grain, 0.0)], [0.7, ok(pal.grain, 0.35)], [1, ok(pal.grain, 0.8)]]),
+    d.rect(0, 0, W, H, {
+      fill: d.radialGradient(C[0], C[1] * 0.9, 640, [[0, ok(pal.grain, 0.0)], [0.7, ok(pal.grain, 0.35)], [1, ok(pal.grain, 0.8)]]),
       effects: { paper: 0.5 },
     }),
   ]);
 }
 
-function live(v: View, model: DeepReadonly<Model>): Drawing {
+function live(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const wet = model.wet;
   if (wet === null || wet.points.length < 2) return null;
   const pal = PALETTES[model.palette];
   const style = strokeStyle(pal, { color: wet.color, gen: 0, scale: 1, seed: model.nextId * 1000 });
   const mirror = wet.rule === "mandala" ? MIRROR : [ID];
-  return mirror.map((f) => v.group({ matrix: f }, v.curve(wet.points, false, style)));
+  return mirror.map((f) => d.group({ matrix: f }, d.curve(wet.points, false, style)));
 }
 
-export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<P>): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, _p: ParamValues<P>): RootDrawing {
   const pal = PALETTES[model.palette];
   return [
-    chain(v, model, model.steps.length),
-    live(v, model),
-    v.text(`${model.rule} · ${model.palette}    1–4 rule   p palette   c clean sheet`, { x: 14, y: H - 12 }, { fontSize: 12, valign: "bottom", fill: ok(pal.dark ? [0.85, 0.03, 90] : [0.35, 0.03, 60], 0.55), fontFamily: "Georgia, serif", fontStyle: "italic" }),
+    chain(d, model, model.steps.length),
+    live(d, model),
+    d.text(`${model.rule} · ${model.palette}    1–4 rule   p palette   c clean sheet`, { x: 14, y: H - 12 }, { fontSize: 12, valign: "bottom", fill: ok(pal.dark ? [0.85, 0.03, 90] : [0.35, 0.03, 60], 0.55), fontFamily: "Georgia, serif", fontStyle: "italic" }),
   ];
 }

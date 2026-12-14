@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkParam } from "../../src/browser/param-validate.js";
-import type { DeepReadonly, Msg, ParamsDecl, Util, View } from "../../src/core/tea.js";
+import type { DeepReadonly, Msg, ParamsDecl, UpdateTools, DrawTools } from "../../src/core/tea.js";
 import { EventScriptError } from "../../src/headless/errors.js";
 import { parseTeaEvents } from "../../src/headless/tea-events.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
@@ -31,8 +31,8 @@ test("u.params carries the typed text, starting from the link's value, and scrip
   let started = "";
   const sketch = toTeaModule({
     params: { formula: { type: "text", default: "H2O", placeholder: "a formula" } },
-    canvas: { width: 160, height: 60 },
-    init: (u: Util) => {
+    size: { width: 160, height: 60 },
+    init: (u: UpdateTools) => {
       started = String(u.params["formula"]);
       return { formula: started };
     },
@@ -41,8 +41,8 @@ test("u.params carries the typed text, starting from the link's value, and scrip
       typed.push(String(msg.value));
       return { formula: String(msg.value) };
     },
-    draw: (v: View) => {
-      v.control("formula", { x: 10, y: 10, w: 120, h: 24 });
+    draw: (d: DrawTools) => {
+      d.control("formula", { x: 10, y: 10, w: 120, h: 24 });
       return null;
     },
   });

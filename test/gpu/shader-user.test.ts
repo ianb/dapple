@@ -83,13 +83,13 @@ test("a renderer's own frames trim too: 40 frames of new text keep at most 32 id
 
 test("a picture placed twice at each of 30 levels yields its one shader once", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
-  const scene = rec.record((v) => {
-    let p = v.picture({ key: "p0", width: 4, height: 4 }, () => v.group({ effects: { shader: { code: "fn shade(px: Pixel) -> vec3f { return px.color.rgb; }" } } }, v.rect(0, 0, 4, 4, { fill: "#fff" })));
+  const scene = rec.record((d) => {
+    let p = d.picture({ key: "p0", width: 4, height: 4 }, () => d.group({ effects: { shader: { code: "fn shade(px: Pixel) -> vec3f { return px.color.rgb; }" } } }, d.rect(0, 0, 4, 4, { fill: "#fff" })));
     for (let level = 1; level < 30; level++) {
       const inner = p;
-      p = v.picture({ key: `p${level}`, width: 4, height: 4 }, () => [v.place(inner, 0, 0), v.place(inner, 1, 1)]);
+      p = d.picture({ key: `p${level}`, width: 4, height: 4 }, () => [d.place(inner, 0, 0), d.place(inner, 1, 1)]);
     }
-    return v.place(p, 0, 0);
+    return d.place(p, 0, 0);
   }).scene;
   const shaders = sceneShaders(scene);
   assert.equal(shaders.length, 1);

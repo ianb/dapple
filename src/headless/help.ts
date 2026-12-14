@@ -15,7 +15,7 @@ export const COMMANDS = {
     summary: "Render a sketch headless: writes transcript.md (frame-tagged log lines with frame PNGs inline) and the frames to --out. Type-checks the sketch first.",
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
-      ["--events <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, triggers, snapshots and today (USING.md#events-file)"],
+      ["--events <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots and today (USING.md#events-file)"],
       ["--frames <n>", "frames to run (default 120)"],
       ["--fps <n>", "frames per second of sketch time (default 60)"],
       ["--every <n>", "capture every nth frame (default 30, 0 disables periodic capture); logs, events and snapshots also capture"],
@@ -24,9 +24,9 @@ export const COMMANDS = {
       ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each frame (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
       ["--timing", "render every frame and add timing and work counters (docs/perf.md#performance)"],
-      ["--tiles", "disable picture meshes to compare raster tiles and whole layers (docs/perf.md#performance)"],
+      ["--tiles", "disable triangle reuse to compare drawing pictures from saved pixels (docs/perf.md#performance)"],
       ["--outline", "draw picture, clip and debugBox outlines over each frame"],
-      ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same scene; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountsketch)"],
+      ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
       ["--detail", "report where each captured frame's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key (docs/perf.md#seeing-what-you-made)"],
       ["--scene [first]", "write each captured frame's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
@@ -82,7 +82,7 @@ export const COMMANDS = {
   },
   checkpoints: {
     usage: "cli checkpoints <dir> [--out page.html] [--title text]",
-    summary: "Turn the checkpoints saved with DAPPLE_CHECKPOINTS into one page with a slider: each render's picture, note, changed lines and source.",
+    summary: "Turn the checkpoints saved with DAPPLE_CHECKPOINTS into one page with a slider: each render's image, note, changed lines and source.",
     options: [
       ["--out <file.html>", "where to write (default <dir>/index.html)"],
       ["--title <text>", "the page's title"],
@@ -113,7 +113,7 @@ export const COMMANDS = {
       ["--no-panel", "leave out the param panel"],
       ["--headed", "open a window (its frames follow the display's rate)"],
       ["--date <YYYY-MM-DD>", "the date the sketch sees as u.today"],
-      ["--renderer gpu|svg", "WebGPU (default) or live SVG (docs/embed-html.md#mountsketch)"],
+      ["--renderer gpu|svg", "WebGPU (default) or live SVG (docs/embed-html.md#mountfigure)"],
     ],
   },
   examples: {

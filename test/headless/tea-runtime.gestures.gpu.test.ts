@@ -7,15 +7,15 @@ import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { parseTeaEvents } from "../../src/headless/tea-events.js";
-import type { Msg, Util, View } from "../../src/core/tea.js";
+import type { Msg, UpdateTools, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 function sketch(seen: string[], gestures: unknown): ReturnType<typeof toTeaModule> {
   return toTeaModule({
-    canvas: { width: 100, height: 100 },
+    size: { width: 100, height: 100 },
     ...(gestures === undefined ? {} : { gestures }),
     init: () => 0,
-    update: (...[model, msg, u]: [number, Msg, Util]): number => {
+    update: (...[model, msg, u]: [number, Msg, UpdateTools]): number => {
       if (msg.type === "pointer" && msg.phase === "move") seen.push(`move ${msg.x},${msg.y}`);
       if (msg.type === "wheel") seen.push(`wheel ${msg.x},${msg.y} ${msg.dy} ${msg.targets.join("/")}`);
       if (msg.type === "pinch") {
@@ -25,7 +25,7 @@ function sketch(seen: string[], gestures: unknown): ReturnType<typeof toTeaModul
       }
       return model;
     },
-    draw: (v: View) => v.rect(30, 30, 20, 20, { fill: "#000", name: "park" }),
+    draw: (d: DrawTools) => d.rect(30, 30, 20, 20, { fill: "#000", name: "park" }),
   });
 }
 

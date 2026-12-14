@@ -1,4 +1,4 @@
-// The drawing-data types of the View: styles, effects, light, pictures, text
+// The drawing-data types used by DrawTools: styles, effects, light, pictures, text
 // options. Everything here is DATA, not calls on a live context: point arrays,
 // a tagged path mini-language, and gradient handles, which the scene recorder
 // copies at the call.
@@ -58,7 +58,7 @@ export interface TextOptions extends FontFaceOptions {
   overlay?: boolean;
   blend?: BlendMode;
   erase?: boolean;
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   hitPad?: number;
@@ -77,7 +77,7 @@ export interface TextBounds {
 }
 
 /**
- * A drawing's layout box (`v.bounds`), in the coordinates where it is
+ * A drawing's layout box (`d.bounds`), in the coordinates where it is
  * returned: shape geometry plus half the stroke, text's line boxes, a placed
  * picture's declared size. `baseline` is the first text's alphabetic baseline
  * y, or null when it holds no text or a rotation or skew moves it.
@@ -91,7 +91,7 @@ export interface Bounds {
 }
 
 /**
- * Where `v.row` and `v.column` put their children: in order, `gap` apart,
+ * Where `d.row` and `d.column` put their children: in order, `gap` apart,
  * about (x, y) (default 0, 0). In a row, `align` places the whole row about
  * `x` and `valign` lines each child up at `y`; in a column, `align` lines each
  * child up at `x` and `valign` places the whole column about `y`.
@@ -103,7 +103,7 @@ export interface FlowOptions {
   readonly align?: "left" | "center" | "right";
   /** "baseline" (rows only): each child's first text baseline on `y`; a child with none by its bottom. */
   readonly valign?: "top" | "middle" | "bottom" | "baseline";
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
@@ -149,9 +149,9 @@ export interface Style {
   readonly strokeLinejoin?: "miter" | "round" | "bevel";
   /** How the shape takes light (only inside a lit group). */
   readonly material?: Material;
-  /** Effects on this shape alone: it draws into its own layer, the effects apply, then the layer composites with `blend` or `erase`. */
+  /** Effects on this shape alone: the shape draws separately, the effects apply, then the result composites with `blend` or `erase`. */
   readonly effects?: Effects;
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
@@ -163,7 +163,7 @@ export type BrushPreset = { readonly preset: BrushName } & BrushOverrides;
 /** Transform fields of a group, composed as matrix, translate, rotate, skew, scale. `pivot` is the point rotate, skew and scale keep in place. */
 export interface AtOptions {
   readonly translate?: readonly [number, number];
-  /** The point, in this scope's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
+  /** The point, in this container's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
   readonly pivot?: readonly [number, number];
   /** Clockwise degrees. */
   readonly rotate?: number;
@@ -172,7 +172,7 @@ export interface AtOptions {
   readonly skew?: readonly [number, number];
   /** `[a, b, c, d, e, f]` as Canvas2D `transform()` and CSS `matrix()`. */
   readonly matrix?: readonly [number, number, number, number, number, number];
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
@@ -277,7 +277,7 @@ export interface Material {
   readonly castsShadow?: boolean | number;
   /**
    * `false`: no light's shadow falls on this shape, for a backdrop in a side
-   * view (a sky behind a figure). It is still lit, and still casts if it has
+   * view (a sky behind a character). It is still lit, and still casts if it has
    * `castsShadow`. Default `true`.
    */
   readonly receivesShadow?: boolean;
@@ -322,12 +322,12 @@ export interface Lighting {
 /** The key under which a drawing node keeps the frame that made it; a node from an earlier frame is refused. */
 export const MADE_IN: unique symbol = Symbol("dapple frame");
 
-/** What a drawing call returns: one node of this frame's drawing, opaque to the sketch. Return it from `draw`, or put it in a scope's children. */
+/** What a drawing call returns: one node of this frame's drawing, opaque to the sketch. Return it from `draw`, or put it in a container's children. */
 export interface DrawingNode {
   readonly [MADE_IN]: object;
 }
 
-/** A scope's children, or a component's result: a node, a list (nested lists are flattened), or `null`, `undefined` or `false` for nothing. */
+/** A container's children, or a component's result: a node, a list (nested lists are flattened), or `null`, `undefined` or `false` for nothing. */
 export type Drawing = DrawingNode | readonly Drawing[] | null | undefined | false;
 
 /** What `draw` returns: a `Drawing`, but not `undefined`, so a `draw` that forgets to return its drawing is an error. */
@@ -369,7 +369,7 @@ export interface PictureOptions {
    * The picture's layout box (0..width, 0..height); drawing outside it is kept.
    * Leave both out and the picture sizes itself: its box is the box around
    * everything its drawing paints (strokes, brush marks, effects), and inside
-   * its body `v.width`, `v.height`, `v.background` and `keepInside` are errors.
+   * its body `d.width`, `d.height`, `d.background` and `keepInside` are errors.
    */
   readonly width?: number;
   readonly height?: number;
@@ -387,7 +387,7 @@ export interface PlaceOptions {
   readonly tint?: string;
   /** A color each color channel of the picture is multiplied by, by the color's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
   readonly multiply?: string;
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
+  /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;

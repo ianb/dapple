@@ -6,13 +6,13 @@ import type { Msg } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 const module = toTeaModule({
-  canvas: { width: 20, height: 20 },
+  size: { width: 20, height: 20 },
   init: () => ({ frame: 0 }),
   update: (model: { frame: number }, msg: Msg) => (msg.type === "tick" ? { frame: msg.frame } : model),
-  draw: (v: { background: (c: string) => unknown; log: (...a: unknown[]) => void }, model: { frame: number }) => {
+  draw: (d: { background: (c: string) => unknown; log: (...a: unknown[]) => void }, model: { frame: number }) => {
     if (model.frame === 2) console.log("via-console");
-    if (model.frame === 3) v.log("via-log");
-    return v.background("#000000");
+    if (model.frame === 3) d.log("via-log");
+    return d.background("#000000");
   },
 });
 
@@ -21,18 +21,18 @@ test("log lines are tagged with the frame they happened during", async () => {
   await teaRun(teaRunOptions(module, { outDir: dir, frames: 5 }));
   const transcript = readTranscript(dir);
   assert.ok(transcript.includes("**[frame 2]** log: via-console"), "console.log routed and tagged");
-  assert.ok(transcript.includes("**[frame 3]** log: via-log"), "v.log() tagged with its frame");
+  assert.ok(transcript.includes("**[frame 3]** log: via-log"), "d.log() tagged with its frame");
 });
 
 test("logs before a draw that throws reach the transcript, in call order with console output", async () => {
   const failing = toTeaModule({
-    canvas: { width: 20, height: 20 },
+    size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object) => model,
-    draw: (v: { log: (...a: unknown[]) => void }) => {
-      v.log("first");
+    draw: (d: { log: (...a: unknown[]) => void }) => {
+      d.log("first");
       console.log("second");
-      v.log("third");
+      d.log("third");
       throw new RangeError("boom");
     },
   });

@@ -3,14 +3,14 @@
 # Text
 <!-- Produced from dapple/facts/draw-text.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup`.
+This file covers `d.text`, `d.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup`.
 
 ## Calls and options
 
 ```ts
-v.text(s, { x, y, w?, h? }, options)       // a node
-v.textBounds(s, { x, y, w?, h? }, options) // the bounds text draws, as data
-v.textWidth(s, options)                    // width in logical pixels
+d.text(s, { x, y, w?, h? }, options)       // a node
+d.textBounds(s, { x, y, w?, h? }, options) // the bounds text draws, as data
+d.textWidth(s, options)                    // width in logical pixels
 u.textBounds(s, { x, y, w?, h? }, options) // in init and update: the same
 u.textWidth(s, options)
 ```
@@ -46,10 +46,10 @@ u.textWidth(s, options)
   precede halo expansion.
 - Use `textBounds` to place a label before drawing it, for example to size a
   backing box: measure, then return the box and the text in one list.
-  `textBounds` measures where no transform moves the text; inside a `v.group`,
+  `textBounds` measures where no transform moves the text; inside a `d.group`,
   the bounds are in the group's coordinates.
 - `u.textBounds` and `u.textWidth` measure in `init` and `update`, so a hit
-  area or tile can be sized to its label instead of a guessed constant.
+  area or label box can be sized to its label instead of a guessed constant.
   Measure when you need it rather than storing widths in the model: a web
   font that loads later changes them. Headless runs and a browser can measure
   the same font slightly differently.
@@ -78,9 +78,9 @@ units and exponents. A run is a string or `{ text, sub?, sup?, fontWeight?, font
 
 ```ts
 const sub = (text: string) => ({ text, sub: true });
-v.text(["H", sub("2"), "O"], { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" }) // H₂O
-v.text(["10", { text: "−3", sup: true }, " mol L", { text: "−1", sup: true }], { x: 40, y: 120 }, UNITS)
-v.text(["k", { text: "obs", sub: true, fontStyle: "italic" }], { x: 40, y: 160 }, LABEL)
+d.text(["H", sub("2"), "O"], { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" }) // H₂O
+d.text(["10", { text: "−3", sup: true }, " mol L", { text: "−1", sup: true }], { x: 40, y: 120 }, UNITS)
+d.text(["k", { text: "obs", sub: true, fontStyle: "italic" }], { x: 40, y: 160 }, LABEL)
 ```
 
 - `sub` and `sup` draw at 0.7 × `fontSize`; `sub` moves the baseline down by
@@ -90,8 +90,8 @@ v.text(["k", { text: "obs", sub: true, fontStyle: "italic" }], { x: 40, y: 160 }
   at `fontSize`, which layout and `keepInside` use; a large subscript's
   descender can reach a little below it), one baseline, one `fill`, one
   `name`.
-  `textWidth` and `textBounds` (on `v` and `u`) take runs too.
+  `textWidth` and `textBounds` (on `d` and `u`) take runs too.
 - A `w` box aligns the line inside it and does not wrap; `fit` shrinks every
   run together.
 - These throw at the call: `\n` in a run, `wrap: true`, a run with both `sub`
-  and `sup`, and any other key (a run in another color is its own `v.text`).
+  and `sup`, and any other key (a run in another color is its own `d.text`).

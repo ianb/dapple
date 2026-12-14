@@ -1,16 +1,16 @@
 // Night canal under a gas lamp, in a post-impressionist digital-oil manner.
 // Order: flat underpainting, sky, stars, houses, bridge, water, quay, lamp glow, outlines, tree, bench, then the lamp itself.
-import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianb/dapple";
+import type { Drawing, Msg, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import { inPolygon } from "@ianb/dapple/geometry";
 import { hash, noise1, rng } from "@ianb/dapple/random";
 import { brokenLine, field, paintLayered, pick, smooth, type Mark } from "./brushwork-tea.js";
 
-export const canvas = { width: 1080, height: 864 };
+export const size = { width: 1080, height: 864 };
 type Model = Record<string, never>;
-export function init(_u: Util): Model {
+export function init(_u: UpdateTools): Model {
   return {};
 }
-export function update(model: Model, _msg: Msg, _u: Util): Model {
+export function update(model: Model, _msg: Msg, _u: UpdateTools): Model {
   return model;
 }
 
@@ -412,11 +412,11 @@ const BARK: Mark[] = LIMBS.flatMap((limb, li) => {
   return out;
 });
 
-function trunkLines(v: View): Drawing {
+function trunkLines(d: DrawTools): Drawing {
   return LIMBS.map((limb, i) =>
     [-1, 1].map((sgn) =>
       brokenLine(
-        v,
+        d,
         smooth(
           limb.pts.map(([x, y], j): Vec2 => [x + sgn * (limb.w / 2) * (1 - (j / limb.pts.length) * 0.6) + 1, y]),
           6,
@@ -427,36 +427,36 @@ function trunkLines(v: View): Drawing {
   );
 }
 
-function houseLines(v: View): Drawing {
+function houseLines(d: DrawTools): Drawing {
   return [
-    HOUSES.map((h, i) => brokenLine(v, closed([...roofPoly(h), [h.x + h.w, h.eave], [h.x + h.w, BANK], [h.x, BANK], [h.x, h.eave]]), { seed: 400 + i, strokeWidth: 4.2, color: inkAt })),
+    HOUSES.map((h, i) => brokenLine(d, closed([...roofPoly(h), [h.x + h.w, h.eave], [h.x + h.w, BANK], [h.x, BANK], [h.x, h.eave]]), { seed: 400 + i, strokeWidth: 4.2, color: inkAt })),
     // The corner and roof slope facing the lamp catch its light, brightest nearest it.
     HOUSES.map((h, i) => {
       const lit = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 2.2 ? pick(r, LIT_EDGE) : pick(r, WALL_WARM));
       return (
         lampLight(h.x, h.eave) > 0.2 && [
-          brokenLine(v, [[h.x + 4, h.eave + 4], [h.x + 4, BANK - 30]], { seed: 450 + i, strokeWidth: 3.6, color: lit, piece: [30, 70], gap: [-4, 20], opacity: 0.85 }),
-          brokenLine(v, [[h.x - 2, h.eave - 3], [h.x + h.w / 2, h.peak - 3]], { seed: 460 + i, strokeWidth: 3.2, color: lit, piece: [30, 60], gap: [-4, 14], opacity: 0.8 }),
+          brokenLine(d, [[h.x + 4, h.eave + 4], [h.x + 4, BANK - 30]], { seed: 450 + i, strokeWidth: 3.6, color: lit, piece: [30, 70], gap: [-4, 20], opacity: 0.85 }),
+          brokenLine(d, [[h.x - 2, h.eave - 3], [h.x + h.w / 2, h.peak - 3]], { seed: 460 + i, strokeWidth: 3.2, color: lit, piece: [30, 60], gap: [-4, 14], opacity: 0.8 }),
         ]
       );
     }),
     WINDOWS.map((w, i) => {
       const lit = lampLight(w.x, w.y + w.h / 2);
       return [
-        brokenLine(v, closed([[w.x, w.y], [w.x + w.w, w.y], [w.x + w.w, w.y + w.h], [w.x, w.y + w.h]]), { seed: 430 + i, strokeWidth: 3, color: inkAt, piece: [18, 46], gap: [-6, 3] }),
-        brokenLine(v, [[w.x + w.w / 2, w.y + 2], [w.x + w.w / 2, w.y + w.h - 2]], { seed: 480 + i, strokeWidth: 2, color: inkAt, piece: [16, 40], gap: [-4, 4], opacity: 0.8 }),
-        brokenLine(v, [[w.x + 2, w.y + w.h * 0.45], [w.x + w.w - 2, w.y + w.h * 0.45]], { seed: 530 + i, strokeWidth: 2, color: inkAt, piece: [30, 30], gap: [0, 0], opacity: 0.8 }),
+        brokenLine(d, closed([[w.x, w.y], [w.x + w.w, w.y], [w.x + w.w, w.y + w.h], [w.x, w.y + w.h]]), { seed: 430 + i, strokeWidth: 3, color: inkAt, piece: [18, 46], gap: [-6, 3] }),
+        brokenLine(d, [[w.x + w.w / 2, w.y + 2], [w.x + w.w / 2, w.y + w.h - 2]], { seed: 480 + i, strokeWidth: 2, color: inkAt, piece: [16, 40], gap: [-4, 4], opacity: 0.8 }),
+        brokenLine(d, [[w.x + 2, w.y + w.h * 0.45], [w.x + w.w - 2, w.y + w.h * 0.45]], { seed: 530 + i, strokeWidth: 2, color: inkAt, piece: [30, 30], gap: [0, 0], opacity: 0.8 }),
         // The frame's lamp side and sill catch the light.
         lit > 0.12 && [
-          v.line(w.x - 3, w.y + 1, w.x - 3, w.y + w.h, { stroke: pick(rng(580 + i), LIT_EDGE), strokeWidth: 3, brush: { preset: "ink", opacity: Math.min(0.95, lit * 1.8) }, gesture: { pressure: "taper", wobble: 1, seed: 580 + i } }),
-          v.line(w.x - 4, w.y + w.h + 3, w.x + w.w - 2, w.y + w.h + 3, { stroke: pick(rng(620 + i), LIT_EDGE), strokeWidth: 3, brush: { preset: "ink", opacity: Math.min(0.9, lit * 1.6) }, gesture: { pressure: "taper-out", wobble: 1, seed: 620 + i } }),
+          d.line(w.x - 3, w.y + 1, w.x - 3, w.y + w.h, { stroke: pick(rng(580 + i), LIT_EDGE), strokeWidth: 3, brush: { preset: "ink", opacity: Math.min(0.95, lit * 1.8) }, gesture: { pressure: "taper", wobble: 1, seed: 580 + i } }),
+          d.line(w.x - 4, w.y + w.h + 3, w.x + w.w - 2, w.y + w.h + 3, { stroke: pick(rng(620 + i), LIT_EDGE), strokeWidth: 3, brush: { preset: "ink", opacity: Math.min(0.9, lit * 1.6) }, gesture: { pressure: "taper-out", wobble: 1, seed: 620 + i } }),
         ],
       ];
     }),
   ];
 }
 
-function bridgeLines(v: View): Drawing {
+function bridgeLines(d: DrawTools): Drawing {
   const arch: Vec2[] = Array.from({ length: 25 }, (_, i): Vec2 => {
     const a = Math.PI + (i / 24) * Math.PI;
     return [ARCH.cx + Math.cos(a) * ARCH.rx, ARCH.cy + Math.sin(a) * ARCH.ry];
@@ -464,47 +464,47 @@ function bridgeLines(v: View): Drawing {
   const posts = Array.from({ length: 12 }, (_, i) => 10 + i * 31);
   const railColor = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 1.6 + 0.15 ? pick(r, ["#e8b070", "#c8a070", "#f0c080", "#d89a60"]) : pick(r, ["#8a80b8", "#7a70a8", "#9a8ac0"]));
   return [
-    brokenLine(v, arch, { seed: 501, strokeWidth: 4.2, color: inkAt, piece: [30, 70] }),
-    brokenLine(v, [[-10, BRIDGE_TOP], [374, BRIDGE_TOP - 2]], { seed: 502, strokeWidth: 3.6, color: inkAt }),
-    brokenLine(v, [[372, BRIDGE_TOP - 2], [372, BANK + 6]], { seed: 503, strokeWidth: 3, color: inkAt }),
+    brokenLine(d, arch, { seed: 501, strokeWidth: 4.2, color: inkAt, piece: [30, 70] }),
+    brokenLine(d, [[-10, BRIDGE_TOP], [374, BRIDGE_TOP - 2]], { seed: 502, strokeWidth: 3.6, color: inkAt }),
+    brokenLine(d, [[372, BRIDGE_TOP - 2], [372, BANK + 6]], { seed: 503, strokeWidth: 3, color: inkAt }),
     // Railing: a lamp-lit top rail over dark posts.
-    brokenLine(v, [[-10, BRIDGE_TOP - 37], [372, BRIDGE_TOP - 39]], { seed: 505, strokeWidth: 7.5, color: railColor, piece: [50, 110], gap: [-14, -4], opacity: 1 }),
-    brokenLine(v, [[-10, BRIDGE_TOP - 33], [372, BRIDGE_TOP - 35]], { seed: 504, strokeWidth: 3, color: inkAt }),
-    posts.map((x, i) => brokenLine(v, [[x, BRIDGE_TOP - 35], [x + 1, BRIDGE_TOP]], { seed: 510 + i, strokeWidth: 4.6, color: inkAt, piece: [40, 40], gap: [0, 0] })),
+    brokenLine(d, [[-10, BRIDGE_TOP - 37], [372, BRIDGE_TOP - 39]], { seed: 505, strokeWidth: 7.5, color: railColor, piece: [50, 110], gap: [-14, -4], opacity: 1 }),
+    brokenLine(d, [[-10, BRIDGE_TOP - 33], [372, BRIDGE_TOP - 35]], { seed: 504, strokeWidth: 3, color: inkAt }),
+    posts.map((x, i) => brokenLine(d, [[x, BRIDGE_TOP - 35], [x + 1, BRIDGE_TOP]], { seed: 510 + i, strokeWidth: 4.6, color: inkAt, piece: [40, 40], gap: [0, 0] })),
   ];
 }
 
-function quayLines(v: View): Drawing {
+function quayLines(d: DrawTools): Drawing {
   const edge = Array.from({ length: 82 }, (_, i): Vec2 => {
     const x = -20 + i * 14;
     return [x, quayTop(x)];
   });
   const edge2 = edge.map(([x, y]): Vec2 => [x, y + 18]);
   return [
-    brokenLine(v, edge, { seed: 601, strokeWidth: 4.2, color: inkAt, piece: [50, 120] }),
-    brokenLine(v, edge2, { seed: 602, strokeWidth: 2.8, color: inkAt, piece: [40, 100], gap: [-8, 18], opacity: 0.8 }),
-    brokenLine(v, [[-10, BANK], [1090, BANK]], { seed: 603, strokeWidth: 3, color: inkAt, piece: [40, 110], gap: [-8, 16], opacity: 0.85 }),
+    brokenLine(d, edge, { seed: 601, strokeWidth: 4.2, color: inkAt, piece: [50, 120] }),
+    brokenLine(d, edge2, { seed: 602, strokeWidth: 2.8, color: inkAt, piece: [40, 100], gap: [-8, 18], opacity: 0.8 }),
+    brokenLine(d, [[-10, BANK], [1090, BANK]], { seed: 603, strokeWidth: 3, color: inkAt, piece: [40, 110], gap: [-8, 16], opacity: 0.85 }),
   ];
 }
 
-function bench(v: View): Drawing {
+function bench(d: DrawTools): Drawing {
   const WOOD: Style = { brush: { preset: "bristle", bristles: 10, hueJitter: 8, lightJitter: 0.12 }, gesture: { pressure: "even" } };
   const x0 = 470;
   const x1 = 660;
   const seat = 760;
   return [
     [0, 1, 2].map((k) => [
-      v.line(x0, seat - 54 + k * 16, x1, seat - 56 + k * 16, { ...RAIL_BODY, stroke: k === 1 ? "#e09040" : "#b85a30", strokeWidth: 12, gesture: { pressure: "even", seed: 700 + k } }),
-      v.line(x0 + 6, seat - 56 + k * 16, x1 - 6, seat - 58 + k * 16, { ...WOOD, stroke: "#f0b060", strokeWidth: 7, gesture: { pressure: "taper", seed: 705 + k } }),
+      d.line(x0, seat - 54 + k * 16, x1, seat - 56 + k * 16, { ...RAIL_BODY, stroke: k === 1 ? "#e09040" : "#b85a30", strokeWidth: 12, gesture: { pressure: "even", seed: 700 + k } }),
+      d.line(x0 + 6, seat - 56 + k * 16, x1 - 6, seat - 58 + k * 16, { ...WOOD, stroke: "#f0b060", strokeWidth: 7, gesture: { pressure: "taper", seed: 705 + k } }),
     ]),
-    v.line(x0 - 8, seat - 4, x1 + 8, seat - 6, { ...RAIL_BODY, stroke: "#d88038", strokeWidth: 12, gesture: { pressure: "even", seed: 710 } }),
-    v.line(x0, seat - 6, x1, seat - 8, { ...WOOD, stroke: "#f6c070", strokeWidth: 6, gesture: { pressure: "taper", seed: 712 } }),
-    brokenLine(v, [[x0 - 8, seat], [x1 + 8, seat - 2]], { seed: 711, strokeWidth: 3.4, color: inkAt }),
+    d.line(x0 - 8, seat - 4, x1 + 8, seat - 6, { ...RAIL_BODY, stroke: "#d88038", strokeWidth: 12, gesture: { pressure: "even", seed: 710 } }),
+    d.line(x0, seat - 6, x1, seat - 8, { ...WOOD, stroke: "#f6c070", strokeWidth: 6, gesture: { pressure: "taper", seed: 712 } }),
+    brokenLine(d, [[x0 - 8, seat], [x1 + 8, seat - 2]], { seed: 711, strokeWidth: 3.4, color: inkAt }),
     [x0, x1].map((x, i) => [
-      brokenLine(v, [[x, seat - 66], [x - 4, seat + 44]], { seed: 720 + i, strokeWidth: 5, color: inkAt, piece: [50, 70], gap: [-10, -4] }),
-      brokenLine(v, [[x + 10, seat], [x + 18, seat + 40]], { seed: 730 + i, strokeWidth: 4, color: inkAt, piece: [44, 44], gap: [0, 0] }),
+      brokenLine(d, [[x, seat - 66], [x - 4, seat + 44]], { seed: 720 + i, strokeWidth: 5, color: inkAt, piece: [50, 70], gap: [-10, -4] }),
+      brokenLine(d, [[x + 10, seat], [x + 18, seat + 40]], { seed: 730 + i, strokeWidth: 4, color: inkAt, piece: [44, 44], gap: [0, 0] }),
     ]),
-    [0, 1, 2].map((k) => brokenLine(v, [[x0, seat - 60 + k * 16], [x1, seat - 62 + k * 16]], { seed: 740 + k, strokeWidth: 2, color: inkAt, gap: [-4, 14], opacity: 0.75 })),
+    [0, 1, 2].map((k) => brokenLine(d, [[x0, seat - 60 + k * 16], [x1, seat - 62 + k * 16]], { seed: 740 + k, strokeWidth: 2, color: inkAt, gap: [-4, 14], opacity: 0.75 })),
   ];
 }
 
@@ -612,9 +612,9 @@ const FOOT_SHADOW: Mark[] = (() => {
   });
 })();
 
-function lamp(v: View): Drawing {
+function lamp(d: DrawTools): Drawing {
   const rim = (seed: number, pts: readonly Vec2[], colors: readonly string[], strokeWidth: number, opacity: number): Drawing =>
-    brokenLine(v, pts, { seed, strokeWidth, color: (_x, _y, r) => pick(r, colors), piece: [30, 70], gap: [-6, 10], opacity });
+    brokenLine(d, pts, { seed, strokeWidth, color: (_x, _y, r) => pick(r, colors), piece: [30, 70], gap: [-6, 10], opacity });
   const FRAME = ["#2e1a22", "#3a1c18", "#24162a", "#42201a"];
   const capLine: Vec2[] = [
     [LX - 31, BRIM],
@@ -634,7 +634,7 @@ function lamp(v: View): Drawing {
   const mirror = (pts: readonly Vec2[]): Vec2[] => pts.map(([x, y]): Vec2 => [2 * LX - x, y]);
   return [
     // Flat dark base under the paint, inset so the brushed marks make the edges.
-    v.polygon(
+    d.polygon(
       [
         [LX - 3, CAP_TOP + 3],
         [LX + 3, CAP_TOP + 3],
@@ -643,21 +643,21 @@ function lamp(v: View): Drawing {
       ],
       { fill: "#241a38" },
     ),
-    v.rect(LX - 4.5, COLLAR_BOT, 9, FOOT_TOP - COLLAR_BOT, { fill: "#241a38" }),
+    d.rect(LX - 4.5, COLLAR_BOT, 9, FOOT_TOP - COLLAR_BOT, { fill: "#241a38" }),
     // Lantern glass: bright paint with a glow, inside its frame.
-    v.polygon(GLASS_POLY, { fill: "#fff6c8", effects: { glow: { blur: 30, color: "#ffe9a0", strength: 2.5 } } }),
-    paintLayered(v, GLASS, BODY, 0.4),
-    paintLayered(v, POST_MARKS, LAMP_BODY, 0.18),
-    paintLayered(v, ARM_MARKS, LAMP_BODY, 0.2),
-    paintLayered(v, FOOT_SHADOW, BODY, 0.1),
-    paintLayered(v, FOOT_MARKS, LAMP_BODY, 0.18),
-    paintLayered(v, COLLAR_MARKS, LAMP_BODY, 0.2),
-    paintLayered(v, BOWL_MARKS, LAMP_BODY, 0.2),
-    paintLayered(v, CAP_MARKS, LAMP_BODY, 0.18),
-    paintLayered(v, BRIM_MARKS, LAMP_BODY, 0.2),
+    d.polygon(GLASS_POLY, { fill: "#fff6c8", effects: { glow: { blur: 30, color: "#ffe9a0", strength: 2.5 } } }),
+    paintLayered(d, GLASS, BODY, 0.4),
+    paintLayered(d, POST_MARKS, LAMP_BODY, 0.18),
+    paintLayered(d, ARM_MARKS, LAMP_BODY, 0.2),
+    paintLayered(d, FOOT_SHADOW, BODY, 0.1),
+    paintLayered(d, FOOT_MARKS, LAMP_BODY, 0.18),
+    paintLayered(d, COLLAR_MARKS, LAMP_BODY, 0.2),
+    paintLayered(d, BOWL_MARKS, LAMP_BODY, 0.2),
+    paintLayered(d, CAP_MARKS, LAMP_BODY, 0.18),
+    paintLayered(d, BRIM_MARKS, LAMP_BODY, 0.2),
     // Finial.
-    v.circle(LX, CAP_TOP - 3, 4, { fill: "#2a1e3e" }),
-    v.circle(LX + 1.2, CAP_TOP - 4.2, 1.6, { fill: "#e8a860" }),
+    d.circle(LX, CAP_TOP - 3, 4, { fill: "#2a1e3e" }),
+    d.circle(LX + 1.2, CAP_TOP - 4.2, 1.6, { fill: "#e8a860" }),
     // Glass frame: dark bars, backlit by the flame.
     rim(820, [[LX - 21, GLASS_TOP], [LX - 14, GLASS_BOT]], FRAME, 4.4, 0.95),
     rim(821, [[LX + 21, GLASS_TOP], [LX + 14, GLASS_BOT]], FRAME, 4.4, 0.95),
@@ -669,19 +669,19 @@ function lamp(v: View): Drawing {
     rim(824, [[LX - postHw(COLLAR_BOT) + 1.5, COLLAR_BOT + 2], [LX - postHw(LY + 140) + 1.5, LY + 140]], ["#e8a060", "#d8884a"], 1.8, 0.6),
     rim(825, [[LX + postHw(690) - 1.5, 690], [LX + postHw(FOOT_TOP) - 1.5, FOOT_TOP]], ["#e8a060", "#f0b868"], 2, 0.6),
     // A broken painted outline: the cap, then each side from the glass to the ground.
-    brokenLine(v, capLine, { seed: 830, strokeWidth: 3, color: inkAt, piece: [24, 50], gap: [-6, 8], opacity: 0.85 }),
-    brokenLine(v, side, { seed: 831, strokeWidth: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
-    brokenLine(v, mirror(side), { seed: 832, strokeWidth: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
+    brokenLine(d, capLine, { seed: 830, strokeWidth: 3, color: inkAt, piece: [24, 50], gap: [-6, 8], opacity: 0.85 }),
+    brokenLine(d, side, { seed: 831, strokeWidth: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
+    brokenLine(d, mirror(side), { seed: 832, strokeWidth: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
   ];
 }
 
-function underpainting(v: View): Drawing {
+function underpainting(d: DrawTools): Drawing {
   return [
-    v.background("#1a2478"),
-    HOUSES.map((h) => [v.polygon(wallPoly(h), { fill: "#6a64a8" }), v.polygon(roofPoly(h), { fill: "#2a2a6a" })]),
-    v.rect(-10, BRIDGE_TOP, 382, BANK - BRIDGE_TOP, { fill: "#5a5a90" }),
-    v.rect(0, BANK, W, 200, { fill: "#141c5a" }),
-    v.polygon(
+    d.background("#1a2478"),
+    HOUSES.map((h) => [d.polygon(wallPoly(h), { fill: "#6a64a8" }), d.polygon(roofPoly(h), { fill: "#2a2a6a" })]),
+    d.rect(-10, BRIDGE_TOP, 382, BANK - BRIDGE_TOP, { fill: "#5a5a90" }),
+    d.rect(0, BANK, W, 200, { fill: "#141c5a" }),
+    d.polygon(
       [
         ...Array.from({ length: 23 }, (_, i): Vec2 => [i * 50 - 20, quayTop(i * 50 - 20)]),
         [W + 20, H],
@@ -692,36 +692,36 @@ function underpainting(v: View): Drawing {
   ];
 }
 
-function scene(v: View): Drawing {
+function scene(d: DrawTools): Drawing {
   return [
-    underpainting(v),
-    paintLayered(v, SKY_MARKS, BODY, 0.14),
-    paintLayered(v, STAR_MARKS, BODY, 0.3),
-    STARS.map((s) => v.circle(s.x, s.y, 3.5 * s.r, { fill: "#fffbe8", effects: { glow: { blur: 10, color: "#fff0b0", strength: 2 } } })),
-    paintLayered(v, ROOF_MARKS, BODY, 0.15),
-    paintLayered(v, WALL_MARKS, BODY, 0.2),
-    paintLayered(v, WINDOW_MARKS, BODY, 0.3),
-    paintLayered(v, BRIDGE_MARKS, BODY, 0.2),
-    paintLayered(v, ARCH_SHADOW, BODY, 0.1),
-    paintLayered(v, WATER_MARKS, BODY, 0.18),
-    paintLayered(v, QUAY_MARKS, BODY, 0.2),
-    paintLayered(v, KERB_MARKS, BODY, 0.2),
-    paintLayered(v, GLOW_MARKS, BODY, 0.3),
-    houseLines(v),
-    bridgeLines(v),
-    quayLines(v),
-    paintLayered(v, BARK, BODY, 0.15),
-    trunkLines(v),
-    paintLayered(v, LEAF_SHADOW, LEAF_BODY, 0.15),
-    paintLayered(v, LEAF_MARKS, LEAF_BODY, 0.25),
-    paintLayered(v, FALLEN, LEAF_BODY, 0.2),
-    bench(v),
-    lamp(v),
+    underpainting(d),
+    paintLayered(d, SKY_MARKS, BODY, 0.14),
+    paintLayered(d, STAR_MARKS, BODY, 0.3),
+    STARS.map((s) => d.circle(s.x, s.y, 3.5 * s.r, { fill: "#fffbe8", effects: { glow: { blur: 10, color: "#fff0b0", strength: 2 } } })),
+    paintLayered(d, ROOF_MARKS, BODY, 0.15),
+    paintLayered(d, WALL_MARKS, BODY, 0.2),
+    paintLayered(d, WINDOW_MARKS, BODY, 0.3),
+    paintLayered(d, BRIDGE_MARKS, BODY, 0.2),
+    paintLayered(d, ARCH_SHADOW, BODY, 0.1),
+    paintLayered(d, WATER_MARKS, BODY, 0.18),
+    paintLayered(d, QUAY_MARKS, BODY, 0.2),
+    paintLayered(d, KERB_MARKS, BODY, 0.2),
+    paintLayered(d, GLOW_MARKS, BODY, 0.3),
+    houseLines(d),
+    bridgeLines(d),
+    quayLines(d),
+    paintLayered(d, BARK, BODY, 0.15),
+    trunkLines(d),
+    paintLayered(d, LEAF_SHADOW, LEAF_BODY, 0.15),
+    paintLayered(d, LEAF_MARKS, LEAF_BODY, 0.25),
+    paintLayered(d, FALLEN, LEAF_BODY, 0.2),
+    bench(d),
+    lamp(d),
   ];
 }
 
-export function draw(v: View, _model: Model): RootDrawing {
-  const pic = v.picture({ key: "canal", width: W, height: H }, () => scene(v));
-  return [v.background("#000000"), v.place(pic, 0, 0)];
+export function draw(d: DrawTools, _model: Model): RootDrawing {
+  const pic = d.picture({ key: "canal", width: W, height: H }, () => scene(d));
+  return [d.background("#000000"), d.place(pic, 0, 0)];
 }
 

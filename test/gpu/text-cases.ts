@@ -1,6 +1,6 @@
 // Text on the GPU, run by renderer.gpu.test.ts: labels against the Skia painter's
 // render of the same calls (frozen in test/fixtures/scene-parity/). Glyph rasterization may differ by eye; where each label's ink
-// sits and how big it is must match (within a pixel), and `v.text` must return
+// sits and how big it is must match (within a pixel), and `d.text` must return
 // today's bounds.
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
@@ -54,16 +54,16 @@ export async function textParity(handle: GpuHandle, a: { t: TestContext; text: T
   // The painter's bounds for LABELS and its render of them, frozen before it was deleted.
   const refBounds: readonly TextBounds[] = JSON.parse(readFileSync(new URL("../fixtures/scene-parity/text-bounds.json", import.meta.url), "utf8"));
   const sceneBounds: unknown[] = [];
-  const gpu = await renderOnce(handle, { size, text: a.text, draw: (v) => {
+  const gpu = await renderOnce(handle, { size, text: a.text, draw: (d) => {
     const out: Drawing[] = [];
-    out.push(v.background(BG));
+    out.push(d.background(BG));
     for (const [s, box, o] of LABELS) {
-      sceneBounds.push(v.textBounds(s, box, o));
-      out.push(v.text(s, box, o));
+      sceneBounds.push(d.textBounds(s, box, o));
+      out.push(d.text(s, box, o));
     }
     return out;
   } });
-  assert.deepEqual(sceneBounds, refBounds, "v.textBounds gives today's bounds");
+  assert.deepEqual(sceneBounds, refBounds, "d.textBounds gives today's bounds");
   const refPx = await frozen("text", size);
   const worst = { shift: 0, size: 0 };
   for (const [i, b] of refBounds.entries()) {
@@ -85,10 +85,10 @@ export async function textParity(handle: GpuHandle, a: { t: TestContext; text: T
 
 export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 120, height: 80 };
-  const px = await renderOnce(handle, { size, text, ratio: 2, draw: (v) => {
+  const px = await renderOnce(handle, { size, text, ratio: 2, draw: (d) => {
     return [
-      v.background(BG),
-      v.group({ translate: [20, 20], rotate: 0.5 * (180 / Math.PI) }, v.text("turned", { x: 0, y: 0 }, { fontSize: 16 })),
+      d.background(BG),
+      d.group({ translate: [20, 20], rotate: 0.5 * (180 / Math.PI) }, d.text("turned", { x: 0, y: 0 }, { fontSize: 16 })),
     ];
   } });
   const box = inkBox(px.data, { width: px.width, rect: [0, 0, px.width, px.height] });
@@ -99,7 +99,7 @@ export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promis
 export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 120, height: 200 };
   const o = { fontSize: 40, valign: "baseline" } as const;
-  const px = await renderOnce(handle, { size, text, draw: (v) => [v.background(BG), v.text(["H", { text: "2", sub: true }], { x: 20, y: 60 }, o), v.text("H2", { x: 20, y: 150 }, o)] });
+  const px = await renderOnce(handle, { size, text, draw: (d) => [d.background(BG), d.text(["H", { text: "2", sub: true }], { x: 20, y: 60 }, o), d.text("H2", { x: 20, y: 150 }, o)] });
   const split = Math.round(20 + text.width("H", o));
   const ink = (rect: readonly [number, number, number, number]): readonly [number, number, number, number] => {
     const box = inkBox(px.data, { width: size.width, rect });
@@ -120,11 +120,11 @@ export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<voi
 export async function turnedTextStrength(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 160, height: 120 };
   const label = "Illinois Ave 1234";
-  const px = await renderOnce(handle, { size, text, draw: (v) => [
-    v.background(BG),
-    v.text(label, { x: 10, y: 10 }, { fontSize: 9 }),
-    v.group({ translate: [10, 50], rotate: 0.005 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
-    v.group({ translate: [10, 72], rotate: 0.3 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+  const px = await renderOnce(handle, { size, text, draw: (d) => [
+    d.background(BG),
+    d.text(label, { x: 10, y: 10 }, { fontSize: 9 }),
+    d.group({ translate: [10, 50], rotate: 0.005 * (180 / Math.PI) }, d.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+    d.group({ translate: [10, 72], rotate: 0.3 * (180 / Math.PI) }, d.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
   ] });
   // Pixels at least half inked (luminance under 128 on a near-white ground), in each label's band.
   const inked = (y0: number, y1: number): number => {

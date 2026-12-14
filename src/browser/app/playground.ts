@@ -1,9 +1,9 @@
 // The examples page: a tab bar over the bundled examples, a live canvas driven
 // by the browser Runtime, what each example shows and its code, an
 // auto-generated param panel, and the run's transcript.
-import { attachSketch } from "../mount.js";
+import { attachFigure } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
-import type { AttachedSketch } from "../mount.js";
+import type { FigureAttachment } from "../mount.js";
 import type { CanvasSize, ControlBox } from "../../core/tea.js";
 import { buildControls, ControlOverlay } from "../controls/overlay.js";
 import { exampleSources, meterFps, showAbout } from "./about-example.js";
@@ -11,13 +11,13 @@ import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import type { Runtime, RuntimeLog } from "../runtime/engine.js";
 
-const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
+const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 const MAX_LOG_LINES = 200;
 
 interface Session {
-  attached: AttachedSketch;
+  attached: FigureAttachment;
   canvas: HTMLCanvasElement;
-  /** The inputs `v.control` places over the canvas. */
+  /** The inputs `d.control` places over the canvas. */
   overlay: ControlOverlay;
   /** Params placed over the canvas: the panel leaves them out. */
   placed: ReadonlySet<string>;
@@ -126,11 +126,11 @@ class Playground {
     this.#entry = entry;
     this.#logLines = [];
     this.#logHost.textContent = "";
-    const size = entry.module.canvas ?? DEFAULT_CANVAS;
+    const size = entry.module.size ?? DEFAULT_SIZE;
     const canvas = document.createElement("canvas");
     sizeCanvas(canvas, size);
     canvas.className = "sketch-canvas";
-    // The stage is as wide as the canvas, so the inputs `v.control` places position against it.
+    // The stage is as wide as the canvas, so the inputs `d.control` places position against it.
     const stage = el("div", "dapple-stage");
     stage.append(canvas);
     this.#canvasWrap.replaceChildren(stage);
@@ -149,9 +149,9 @@ class Playground {
           attached.runtime?.enableSound();
           attached.runtime?.setParam(name, value);
         },
-        onTrigger: (name) => {
+        onPress: (name) => {
           attached.runtime?.enableSound();
-          attached.runtime?.trigger(name);
+          attached.runtime?.press(name);
         },
       },
       onShownChange: (names) => {
@@ -160,7 +160,7 @@ class Playground {
         if (this.#session === session && runtime !== undefined) this.#renderControls(runtime);
       },
     });
-    const attached = attachSketch(canvas, {
+    const attached = attachFigure(canvas, {
       module: entry.module,
       // The sketch the playground opens with is the page; one picked later engages when pressed.
       engage: this.#session === undefined ? "page" : "press",
@@ -198,9 +198,9 @@ class Playground {
         runtime.enableSound();
         runtime.setParam(name, value);
       },
-      onTrigger: (name) => {
+      onPress: (name) => {
         runtime.enableSound();
-        runtime.trigger(name);
+        runtime.press(name);
       },
       ...(this.#session === undefined ? {} : { exclude: this.#session.placed }),
     });

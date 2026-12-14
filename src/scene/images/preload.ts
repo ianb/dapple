@@ -1,9 +1,9 @@
 // A sketch's `images` export, checked and decoded once before `init`, in
 // both runtimes (docs/draw-images.md). Every check lives here, so a direct
-// `attachSketch` or `teaRun` caller gets them too: the export's shape, the
+// `attachFigure` or `teaRun` caller gets them too: the export's shape, the
 // per-sketch limits (read from each header before anything decodes), and a
 // decode that must give the header's size. Images decode one at a time.
-// Each becomes one asset-owned `PixelsVersion`, which `v.image(name)` wraps
+// Each becomes one asset-owned `PixelsVersion`, which `d.image(name)` wraps
 // in a frame's Picture.
 import { SketchUsageError } from "../../core/errors.js";
 import type { PixelsVersion } from "../nodes.js";

@@ -13,9 +13,9 @@ import { checkSketchTypes, MSG_MIGRATION_DOC } from "../../src/headless/sketch-t
 const dir = mkdtempSync(join(tmpdir(), "dapple-html-hint-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
-const HEAD = 'import type { Msg, RootDrawing, View } from "@ianb/dapple";\n';
-const REST = ["export function init(): number { return 0; }", 'export function draw(v: View): RootDrawing { return v.background("#fff"); }', ""];
-const CASES = ['    case "pointer": case "key": case "wheel": case "pinch": case "tick": case "param": case "trigger":', "      return model;"];
+const HEAD = 'import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";\n';
+const REST = ["export function init(): number { return 0; }", 'export function draw(d: DrawTools): RootDrawing { return d.background("#fff"); }', ""];
+const CASES = ['    case "pointer": case "key": case "wheel": case "pinch": case "tick": case "param": case "button":', "      return model;"];
 
 function sketch(name: string, lines: readonly string[]): string {
   const path = join(dir, `${name}-tea.ts`);

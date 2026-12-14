@@ -4,7 +4,7 @@
 // south entry court. OSM has one footprint and no building:part ways; the split
 // into wings follows the footprint's steps and the boxholder's aerial.
 // No imports from street-art-tea.ts (it imports this file): it passes toPx in.
-import type { Drawing, PathCommand, Vec2, View } from "@ianb/dapple";
+import type { Drawing, PathCommand, Vec2, DrawTools } from "@ianb/dapple";
 
 type ToPx = (mx: number, my: number) => Vec2;
 const LINE = "#3a2b3f";
@@ -38,7 +38,7 @@ const poly = (r: readonly Vec2[]): PathCommand[] => [...r.map(([x, y], i): PathC
 const OUT = { stroke: LINE, strokeWidth: 1.1, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
 // A flat-roofed wing: south walls with a row of windows, the roof raised by h.
-function flatWing(v: View, ring: Vec2[], h: number, roofCol: string, wallCol: string, win: number): Drawing {
+function flatWing(d: DrawTools, ring: Vec2[], h: number, roofCol: string, wallCol: string, win: number): Drawing {
   const walls: PathCommand[] = [];
   const windows: PathCommand[] = [];
   for (const [i, a] of ring.entries()) {
@@ -57,22 +57,22 @@ function flatWing(v: View, ring: Vec2[], h: number, roofCol: string, wallCol: st
   }
   const roof = up(ring, h);
   return [
-    walls.length > 0 && v.path(walls, { fill: wallCol, ...OUT }),
-    windows.length > 0 && v.path(windows, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.45 }),
-    v.polygon(roof, { fill: roofCol, ...OUT }),
+    walls.length > 0 && d.path(walls, { fill: wallCol, ...OUT }),
+    windows.length > 0 && d.path(windows, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.45 }),
+    d.polygon(roof, { fill: roofCol, ...OUT }),
     // a parapet line just inside the roof edge
-    v.polygon(v.offset(roof, -1), { stroke: "rgba(255,255,255,0.65)", strokeWidth: 0.6, strokeLinejoin: "round" }),
+    d.polygon(d.offset(roof, -1), { stroke: "rgba(255,255,255,0.65)", strokeWidth: 0.6, strokeLinejoin: "round" }),
   ];
 }
 
 // The hipped east wing: four shingled planes meeting a long north-south ridge.
-function hipWing(v: View, at: ToPx, wallCol: string): Drawing {
+function hipWing(d: DrawTools, at: ToPx, wallCol: string): Drawing {
   const [x0, y0] = at(HIP_M.x0, HIP_M.y0);
   const [x1, y1] = at(HIP_M.x1, HIP_M.y1);
   const hw = (x1 - x0) / 2;
   const cx = (x0 + x1) / 2;
   const e = HIP_EAVE;
-  const z = (d: number): number => e + (HIP_RISE * d) / hw; // roof height d px in from the eave
+  const z = (inset: number): number => e + (HIP_RISE * inset) / hw; // roof height d px in from the eave
   const P = (x: number, y: number, h: number): Vec2 => [x, y - h];
   const nw = P(x0, y0, e);
   const ne = P(x1, y0, e);
@@ -86,40 +86,40 @@ function hipWing(v: View, at: ToPx, wallCol: string): Drawing {
   // shingle courses: contours of equal height on each plane
   const courses: PathCommand[] = [];
   const shade: PathCommand[] = [];
-  for (let d = 1; d < hw - 0.3; d += 1) {
-    const h = z(d);
-    courses.push(["M", x0 + d, y0 + d * k - h], ["L", x0 + d, y1 - d * k - h]); // west
-    courses.push(["M", x1 - d, y0 + d * k - h], ["L", x1 - d, y1 - d * k - h]); // east
-    courses.push(["M", x0 + d, y1 - d * k - h], ["L", x1 - d, y1 - d * k - h]); // south
-    shade.push(["M", x0 + d, y0 + d * k - h], ["L", x1 - d, y0 + d * k - h]); // north
+  for (let inset = 1; inset < hw - 0.3; inset += 1) {
+    const h = z(inset);
+    courses.push(["M", x0 + inset, y0 + inset * k - h], ["L", x0 + inset, y1 - inset * k - h]); // west
+    courses.push(["M", x1 - inset, y0 + inset * k - h], ["L", x1 - inset, y1 - inset * k - h]); // east
+    courses.push(["M", x0 + inset, y1 - inset * k - h], ["L", x1 - inset, y1 - inset * k - h]); // south
+    shade.push(["M", x0 + inset, y0 + inset * k - h], ["L", x1 - inset, y0 + inset * k - h]); // north
   }
   return [
     // the south wall under the eaves, with windows
-    v.polygon([[x0, y1], [x1, y1], [x1, y1 - e], [x0, y1 - e]], { fill: wallCol, ...OUT }),
-    [0.2, 0.4, 0.6, 0.8].map((t) => v.rect(x0 + (x1 - x0) * t - 1.2, y1 - e * 0.62, 2.4, 1.8, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.45 })),
+    d.polygon([[x0, y1], [x1, y1], [x1, y1 - e], [x0, y1 - e]], { fill: wallCol, ...OUT }),
+    [0.2, 0.4, 0.6, 0.8].map((t) => d.rect(x0 + (x1 - x0) * t - 1.2, y1 - e * 0.62, 2.4, 1.8, { fill: "#fffbe8", stroke: LINE, strokeWidth: 0.45 })),
     // eave shadow on the wall
-    v.line(x0 + 0.5, y1 - e + 0.7, x1 - 0.5, y1 - e + 0.7, { stroke: "rgba(40,30,50,0.25)", strokeWidth: 1 }),
-    v.polygon([nw, ne, rn], { fill: SHINGLE.n }),
-    v.polygon([nw, rn, rs, sw], { fill: SHINGLE.w }),
-    v.polygon([ne, se, rs, rn], { fill: SHINGLE.e }),
-    v.polygon([sw, rs, se], { fill: SHINGLE.s }),
-    v.path(courses, { stroke: "rgba(70,74,88,0.42)", strokeWidth: 0.3, strokeDasharray: [1.5, 0.35] }),
-    v.path(shade, { stroke: "rgba(70,74,88,0.35)", strokeWidth: 0.3, strokeDasharray: [1.5, 0.35] }),
+    d.line(x0 + 0.5, y1 - e + 0.7, x1 - 0.5, y1 - e + 0.7, { stroke: "rgba(40,30,50,0.25)", strokeWidth: 1 }),
+    d.polygon([nw, ne, rn], { fill: SHINGLE.n }),
+    d.polygon([nw, rn, rs, sw], { fill: SHINGLE.w }),
+    d.polygon([ne, se, rs, rn], { fill: SHINGLE.e }),
+    d.polygon([sw, rs, se], { fill: SHINGLE.s }),
+    d.path(courses, { stroke: "rgba(70,74,88,0.42)", strokeWidth: 0.3, strokeDasharray: [1.5, 0.35] }),
+    d.path(shade, { stroke: "rgba(70,74,88,0.35)", strokeWidth: 0.3, strokeDasharray: [1.5, 0.35] }),
     // hips and ridge: dark lines with a light cap
-    v.path([["M", nw[0], nw[1]], ["L", rn[0], rn[1]], ["L", ne[0], ne[1]], ["M", sw[0], sw[1]], ["L", rs[0], rs[1]], ["L", se[0], se[1]], ["M", rn[0], rn[1]], ["L", rs[0], rs[1]]], { stroke: "#5d6272", strokeWidth: 0.9, strokeLinecap: "round", strokeLinejoin: "round" }),
-    v.path([["M", sw[0] + 0.3, sw[1] - 0.4], ["L", rs[0], rs[1] - 0.5], ["L", rn[0], rn[1] - 0.5]], { stroke: "rgba(255,255,255,0.6)", strokeWidth: 0.45, strokeLinecap: "round", strokeLinejoin: "round" }),
-    v.polygon([nw, ne, se, sw], { stroke: LINE, strokeWidth: 1.1, strokeLinejoin: "round" }),
+    d.path([["M", nw[0], nw[1]], ["L", rn[0], rn[1]], ["L", ne[0], ne[1]], ["M", sw[0], sw[1]], ["L", rs[0], rs[1]], ["L", se[0], se[1]], ["M", rn[0], rn[1]], ["L", rs[0], rs[1]]], { stroke: "#5d6272", strokeWidth: 0.9, strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.path([["M", sw[0] + 0.3, sw[1] - 0.4], ["L", rs[0], rs[1] - 0.5], ["L", rn[0], rn[1] - 0.5]], { stroke: "rgba(255,255,255,0.6)", strokeWidth: 0.45, strokeLinecap: "round", strokeLinejoin: "round" }),
+    d.polygon([nw, ne, se, sw], { stroke: LINE, strokeWidth: 1.1, strokeLinejoin: "round" }),
   ];
 }
 
-export function recCenter(v: View, at: ToPx, ring: readonly Vec2[], wallCol: string): Drawing {
+export function recCenter(d: DrawTools, at: ToPx, ring: readonly Vec2[], wallCol: string): Drawing {
   const px = (r: readonly Vec2[]): Vec2[] => cw(r.map(([x, y]) => at(x, y)));
   return [
-    v.polygon(ring.map(([x, y]): Vec2 => [x + 1.4, y + 1.2]), { fill: "rgba(40,60,30,0.22)" }),
-    flatWing(v, px(NW_M), NW_H, FLAT_ROOF, wallCol, 5),
-    hipWing(v, at, wallCol),
-    flatWing(v, px(LINK_M), LINK_H, FLAT_ROOF, wallCol, 0),
-    flatWing(v, px(GYM_M), GYM_H, GYM_ROOF, wallCol, 4.5),
+    d.polygon(ring.map(([x, y]): Vec2 => [x + 1.4, y + 1.2]), { fill: "rgba(40,60,30,0.22)" }),
+    flatWing(d, px(NW_M), NW_H, FLAT_ROOF, wallCol, 5),
+    hipWing(d, at, wallCol),
+    flatWing(d, px(LINK_M), LINK_H, FLAT_ROOF, wallCol, 0),
+    flatWing(d, px(GYM_M), GYM_H, GYM_ROOF, wallCol, 4.5),
   ];
 }
 

@@ -1,5 +1,5 @@
-// How well a part map's silhouette matches the picture's: the intersection over union of the two masks. The
-// picture's silhouette is every pixel that differs from the background by more than a threshold, the
+// How well a part map's silhouette matches the image's: the intersection over union of the two masks. The
+// image's silhouette is every pixel that differs from the background by more than a threshold, the
 // background being the median color of its four corners.
 import { distance } from "./labels.js";
 import type { Rgb } from "./labels.js";

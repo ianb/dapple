@@ -6,7 +6,7 @@
 // period or down its group. Hover an element (in either view) to read it;
 // click to select it, which also picks the period or group the chart shows.
 // Arrow keys move the selection. Data and sources: ./elements-tea.ts.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, TextOptions, Util, View } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 import type { ElementData, PropInfo, PropKey } from "./elements-tea.js";
 import { ELEMENTS, GROUPS, element, NOTES, PERIODS, PROPS, formatValue, valueOf } from "./elements-tea.js";
 
@@ -28,7 +28,7 @@ export const params = {
 
 export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"], hint: "Arrow keys move the selection" };
 
-export const canvas = { width: 980, height: 620 };
+export const size = { width: 980, height: 620 };
 
 type Params = ParamValues<typeof params>;
 
@@ -129,7 +129,7 @@ function move(model: DeepReadonly<Model>, key: string): Model {
   return next === -1 ? model : { ...model, selected: next };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
   switch (msg.phase) {
     case "move": {
       const hover = pick(model, msg.x, msg.y, u.params);
@@ -148,7 +148,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);
@@ -162,7 +162,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "wheel":
     case "pinch":
     case "param":
-    case "trigger":
+    case "button":
     case "html":
       return model;
   }
@@ -206,20 +206,20 @@ const AXIS_LINE: Style = { stroke: "#cbd5e1", strokeWidth: 1 };
 const GRID: Style = { stroke: "#eef2f7", strokeWidth: 1 };
 
 // ── Draw: header ─────────────────────────────────────────────────────
-function drawHeader(v: View): Drawing {
+function drawHeader(d: DrawTools): Drawing {
   const out: Drawing[] = [];
-  out.push(v.text("Periodic trends", { x: 24, y: 16 }, H1));
-  out.push(v.text("Property", { x: 24, y: 64 }, { ...BODY, valign: "middle", fontWeight: "bold" }));
-  v.control("property", { x: 92, y: 52, w: 360, h: 26, fontSize: 13 });
-  out.push(v.text("Line chart", { x: 476, y: 64 }, { ...BODY, valign: "middle", fontWeight: "bold" }));
-  v.control("chart", { x: 552, y: 52, w: 244, h: 26, fontSize: 13 });
-  v.control("arrows", { x: 820, y: 55, w: 20, h: 20 });
-  out.push(v.text("Show trend arrows", { x: 846, y: 64 }, { ...BODY, valign: "middle" }));
+  out.push(d.text("Periodic trends", { x: 24, y: 16 }, H1));
+  out.push(d.text("Property", { x: 24, y: 64 }, { ...BODY, valign: "middle", fontWeight: "bold" }));
+  d.control("property", { x: 92, y: 52, w: 360, h: 26, fontSize: 13 });
+  out.push(d.text("Line chart", { x: 476, y: 64 }, { ...BODY, valign: "middle", fontWeight: "bold" }));
+  d.control("chart", { x: 552, y: 52, w: 244, h: 26, fontSize: 13 });
+  d.control("arrows", { x: 820, y: 55, w: 20, h: 20 });
+  out.push(d.text("Show trend arrows", { x: 846, y: 64 }, { ...BODY, valign: "middle" }));
   return out;
 }
 
 // ── Draw: table ──────────────────────────────────────────────────────
-function drawCell(v: View, a: { e: ElementData; info: PropInfo }): Drawing {
+function drawCell(d: DrawTools, a: { e: ElementData; info: PropInfo }): Drawing {
   const out: Drawing[] = [];
   const hasNote = NOTES[a.info.key][a.e.symbol] !== undefined;
   const { x, y } = cellOf(a.e);
@@ -227,95 +227,95 @@ function drawCell(v: View, a: { e: ElementData; info: PropInfo }): Drawing {
   const t = value === null ? 0 : norm(value, a.info);
   const dark = value !== null && t > 0.55;
   const fg = dark ? "#ffffff" : INK;
-  out.push(v.roundRect(x, y, CELL, CELL, 4, { fill: value === null ? NO_VALUE : rampAt(t) }));
-  out.push(v.text(a.e.symbol, { x: x + 6, y: y + 5 }, { fontSize: 18, fontWeight: "bold", fill: fg }));
-  out.push(v.text(String(a.e.z), { x: x + CELL - 5, y: y + 6 }, { fontSize: 9, fill: dark ? "#dbeafe" : "#475569", align: "right" }));
-  out.push(v.text(formatValue(value, a.info), { x: x + CELL / 2, y: y + CELL - 6 }, { fontSize: 11, fill: fg, align: "center", valign: "bottom" }));
-  if (hasNote) out.push(v.circle(x + CELL - 8, y + CELL - 9, 3.5, { fill: HOVER, stroke: PAGE, strokeWidth: 1 }));
+  out.push(d.roundRect(x, y, CELL, CELL, 4, { fill: value === null ? NO_VALUE : rampAt(t) }));
+  out.push(d.text(a.e.symbol, { x: x + 6, y: y + 5 }, { fontSize: 18, fontWeight: "bold", fill: fg }));
+  out.push(d.text(String(a.e.z), { x: x + CELL - 5, y: y + 6 }, { fontSize: 9, fill: dark ? "#dbeafe" : "#475569", align: "right" }));
+  out.push(d.text(formatValue(value, a.info), { x: x + CELL / 2, y: y + CELL - 6 }, { fontSize: 11, fill: fg, align: "center", valign: "bottom" }));
+  if (hasNote) out.push(d.circle(x + CELL - 8, y + CELL - 9, 3.5, { fill: HOVER, stroke: PAGE, strokeWidth: 1 }));
   return out;
 }
 
-function drawDBlock(v: View): Drawing {
+function drawDBlock(d: DrawTools): Drawing {
   const x = colX(1) + CELL + 6;
   const y = rowY(3);
   const h = 3 * PITCH - 4;
   return [
-    v.roundRect(x, y, STUB - 8, h, 4, { fill: "#f1f5f9", stroke: "#e2e8f0" }),
-    v.group({ translate: [x + (STUB - 8) / 2, y + h / 2], rotate: -90 }, [
-      v.text("transition metals (not shown)", { x: 0, y: 0 }, { fontSize: 10, fill: "#94a3b8", align: "center", valign: "middle" }),
+    d.roundRect(x, y, STUB - 8, h, 4, { fill: "#f1f5f9", stroke: "#e2e8f0" }),
+    d.group({ translate: [x + (STUB - 8) / 2, y + h / 2], rotate: -90 }, [
+      d.text("transition metals (not shown)", { x: 0, y: 0 }, { fontSize: 10, fill: "#94a3b8", align: "center", valign: "middle" }),
     ]),
   ];
 }
 
-function drawTableLabels(v: View): Drawing {
+function drawTableLabels(d: DrawTools): Drawing {
   const out: Drawing[] = [];
   for (const [i, g] of GROUPS.entries()) {
-    out.push(v.text(String(g), { x: colX(i) + CELL / 2, y: TABLE_Y - 8 }, { ...SMALL, align: "center", valign: "bottom" }));
+    out.push(d.text(String(g), { x: colX(i) + CELL / 2, y: TABLE_Y - 8 }, { ...SMALL, align: "center", valign: "bottom" }));
   }
-  out.push(v.text("group", { x: TABLE_X - 8, y: TABLE_Y - 8 }, { ...SMALL, align: "right", valign: "bottom" }));
+  out.push(d.text("group", { x: TABLE_X - 8, y: TABLE_Y - 8 }, { ...SMALL, align: "right", valign: "bottom" }));
   for (const [i, n] of PERIODS.entries()) {
-    out.push(v.text(String(n), { x: TABLE_X - 10, y: rowY(i) + CELL / 2 }, { ...SMALL, align: "right", valign: "middle" }));
+    out.push(d.text(String(n), { x: TABLE_X - 10, y: rowY(i) + CELL / 2 }, { ...SMALL, align: "right", valign: "middle" }));
   }
-  out.push(v.group({ translate: [TABLE_X - 30, TABLE_Y + 3 * PITCH - 2], rotate: -90 }, [
-    v.text("period", { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" }),
+  out.push(d.group({ translate: [TABLE_X - 30, TABLE_Y + 3 * PITCH - 2], rotate: -90 }, [
+    d.text("period", { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" }),
   ]));
   return out;
 }
 
 /** Outline the row or column the chart is showing. */
-function drawSeriesBand(v: View, a: { selected: ElementData; byPeriod: boolean }): Drawing {
+function drawSeriesBand(d: DrawTools, a: { selected: ElementData; byPeriod: boolean }): Drawing {
   const out: Drawing[] = [];
   const pad = 3;
   if (a.byPeriod) {
     const y = rowY(a.selected.period - 1) - pad;
-    out.push(v.roundRect(TABLE_X - pad, y, colX(7) + CELL - TABLE_X + 2 * pad, CELL + 2 * pad, 7, { stroke: MUTED, strokeWidth: 1.5 }));
+    out.push(d.roundRect(TABLE_X - pad, y, colX(7) + CELL - TABLE_X + 2 * pad, CELL + 2 * pad, 7, { stroke: MUTED, strokeWidth: 1.5 }));
   } else {
     const x = colX(GROUPS.indexOf(a.selected.group)) - pad;
-    out.push(v.roundRect(x, TABLE_Y - pad, CELL + 2 * pad, 5 * PITCH + CELL + 2 * pad, 7, { stroke: MUTED, strokeWidth: 1.5 }));
+    out.push(d.roundRect(x, TABLE_Y - pad, CELL + 2 * pad, 5 * PITCH + CELL + 2 * pad, 7, { stroke: MUTED, strokeWidth: 1.5 }));
   }
   return out;
 }
 
-function drawMarks(v: View, a: { model: DeepReadonly<Model> }): Drawing {
+function drawMarks(d: DrawTools, a: { model: DeepReadonly<Model> }): Drawing {
   const out: Drawing[] = [];
   const sel = cellOf(element(a.model.selected));
-  out.push(v.roundRect(sel.x - 1, sel.y - 1, CELL + 2, CELL + 2, 5, { stroke: INK, strokeWidth: 3 }));
+  out.push(d.roundRect(sel.x - 1, sel.y - 1, CELL + 2, CELL + 2, 5, { stroke: INK, strokeWidth: 3 }));
   if (a.model.hover !== null && a.model.hover !== a.model.selected) {
     const h = cellOf(element(a.model.hover));
-    out.push(v.roundRect(h.x - 1, h.y - 1, CELL + 2, CELL + 2, 5, { stroke: HOVER, strokeWidth: 3 }));
+    out.push(d.roundRect(h.x - 1, h.y - 1, CELL + 2, CELL + 2, 5, { stroke: HOVER, strokeWidth: 3 }));
   }
   return out;
 }
 
-function drawLegend(v: View, info: PropInfo): Drawing {
+function drawLegend(d: DrawTools, info: PropInfo): Drawing {
   const out: Drawing[] = [];
   const x = TABLE_X;
   const y = rowY(5) + CELL + 52;
   const w = colX(7) + CELL - TABLE_X;
   const stops = RAMP.map((_, i): [number, string] => [i / (RAMP.length - 1), rampAt(i / (RAMP.length - 1))]);
-  out.push(v.rect(x, y, w, 12, { fill: v.linearGradient(x, 0, x + w, 0, stops) }));
+  out.push(d.rect(x, y, w, 12, { fill: d.linearGradient(x, 0, x + w, 0, stops) }));
   for (let t = info.min; t <= info.max + 1e-9; t += info.tick) {
     const tx = x + norm(t, info) * w;
-    out.push(v.line(tx, y + 12, tx, y + 16, AXIS_LINE));
-    out.push(v.text(info.decimals > 0 ? t.toFixed(1) : String(t), { x: tx, y: y + 18 }, { ...SMALL, align: "center" }));
+    out.push(d.line(tx, y + 12, tx, y + 16, AXIS_LINE));
+    out.push(d.text(info.decimals > 0 ? t.toFixed(1) : String(t), { x: tx, y: y + 18 }, { ...SMALL, align: "center" }));
   }
   const unit = info.unit === "" ? "" : ` (${info.unit})`;
-  out.push(v.text(`${info.label}${unit}: darker = larger`, { x, y: y - 6 }, { ...SMALL, valign: "bottom" }));
-  out.push(v.circle(x + w - 190, y - 13, 3.5, { fill: HOVER, stroke: PAGE, strokeWidth: 1 }));
-  out.push(v.text("note: hover to read", { x: x + w - 182, y: y - 13 }, { ...SMALL, valign: "middle" }));
-  out.push(v.rect(x + w - 70, y - 18, 10, 10, { fill: NO_VALUE }));
-  out.push(v.text("no value", { x: x + w - 56, y: y - 13 }, { ...SMALL, valign: "middle" }));
+  out.push(d.text(`${info.label}${unit}: darker = larger`, { x, y: y - 6 }, { ...SMALL, valign: "bottom" }));
+  out.push(d.circle(x + w - 190, y - 13, 3.5, { fill: HOVER, stroke: PAGE, strokeWidth: 1 }));
+  out.push(d.text("note: hover to read", { x: x + w - 182, y: y - 13 }, { ...SMALL, valign: "middle" }));
+  out.push(d.rect(x + w - 70, y - 18, 10, 10, { fill: NO_VALUE }));
+  out.push(d.text("no value", { x: x + w - 56, y: y - 13 }, { ...SMALL, valign: "middle" }));
   return out;
 }
 
-function arrowHead(v: View, a: { x: number; y: number; dx: number; dy: number }): Drawing {
+function arrowHead(d: DrawTools, a: { x: number; y: number; dx: number; dy: number }): Drawing {
   const s = 7;
-  return v.polygon([[a.x, a.y], [a.x - a.dx * s - a.dy * s * 0.6, a.y - a.dy * s + a.dx * s * 0.6], [a.x - a.dx * s + a.dy * s * 0.6, a.y - a.dy * s - a.dx * s * 0.6]],
+  return d.polygon([[a.x, a.y], [a.x - a.dx * s - a.dy * s * 0.6, a.y - a.dy * s + a.dx * s * 0.6], [a.x - a.dx * s + a.dy * s * 0.6, a.y - a.dy * s - a.dx * s * 0.6]],
     { fill: HOVER },
   );
 }
 
-function drawTrendArrows(v: View, info: PropInfo): Drawing {
+function drawTrendArrows(d: DrawTools, info: PropInfo): Drawing {
   const out: Drawing[] = [];
   const style: Style = { stroke: HOVER, strokeWidth: 2.5 };
   const label: TextOptions = { fontSize: 12, fontWeight: "bold", fill: HOVER, align: "center" };
@@ -324,43 +324,43 @@ function drawTrendArrows(v: View, info: PropInfo): Drawing {
   const x1 = TABLE_X + 10;
   const x2 = colX(7) + CELL - 10;
   const [from, to] = info.across > 0 ? [x1, x2] : [x2, x1];
-  out.push(v.line(from, y, to, y, style));
-  out.push(arrowHead(v, { x: to, y, dx: Math.sign(to - from), dy: 0 }));
-  out.push(v.rect((x1 + x2) / 2 - 60, y - 9, 120, 18, { fill: PAGE }));
-  out.push(v.text("increases", { x: (x1 + x2) / 2, y }, { ...label, valign: "middle" }));
+  out.push(d.line(from, y, to, y, style));
+  out.push(arrowHead(d, { x: to, y, dx: Math.sign(to - from), dy: 0 }));
+  out.push(d.rect((x1 + x2) / 2 - 60, y - 9, 120, 18, { fill: PAGE }));
+  out.push(d.text("increases", { x: (x1 + x2) / 2, y }, { ...label, valign: "middle" }));
   // Down: right of the table.
   const x = colX(7) + CELL + 22;
   const y1 = TABLE_Y + 6;
   const y2 = rowY(5) + CELL - 6;
   const [top, bottom] = info.down > 0 ? [y1, y2] : [y2, y1];
-  out.push(v.line(x, top, x, bottom, style));
-  out.push(arrowHead(v, { x, y: bottom, dx: 0, dy: Math.sign(bottom - top) }));
-  out.push(v.group({ translate: [x, (y1 + y2) / 2], rotate: -90 }, [
-    v.rect(-40, -8, 80, 16, { fill: PAGE }),
-    v.text("increases", { x: 0, y: 0 }, { ...label, valign: "middle" }),
+  out.push(d.line(x, top, x, bottom, style));
+  out.push(arrowHead(d, { x, y: bottom, dx: 0, dy: Math.sign(bottom - top) }));
+  out.push(d.group({ translate: [x, (y1 + y2) / 2], rotate: -90 }, [
+    d.rect(-40, -8, 80, 16, { fill: PAGE }),
+    d.text("increases", { x: 0, y: 0 }, { ...label, valign: "middle" }),
   ]));
   return out;
 }
 
 // ── Draw: chart ──────────────────────────────────────────────────────
-function drawAxes(v: View, info: PropInfo): Drawing {
+function drawAxes(d: DrawTools, info: PropInfo): Drawing {
   const out: Drawing[] = [];
   for (let t = info.min; t <= info.max + 1e-9; t += info.tick) {
     const y = valueY(t, info);
-    out.push(v.line(PLOT.x, y, PLOT.x + PLOT.w, y, GRID));
-    out.push(v.text(info.decimals > 0 ? t.toFixed(1) : String(t), { x: PLOT.x - 6, y }, AXIS));
+    out.push(d.line(PLOT.x, y, PLOT.x + PLOT.w, y, GRID));
+    out.push(d.text(info.decimals > 0 ? t.toFixed(1) : String(t), { x: PLOT.x - 6, y }, AXIS));
   }
-  out.push(v.line(PLOT.x, PLOT.y, PLOT.x, PLOT.y + PLOT.h, AXIS_LINE));
-  out.push(v.line(PLOT.x, PLOT.y + PLOT.h, PLOT.x + PLOT.w, PLOT.y + PLOT.h, AXIS_LINE));
-  out.push(v.group({ translate: [PLOT.x - 46, PLOT.y + PLOT.h / 2], rotate: -90 }, ((): Drawing => {
+  out.push(d.line(PLOT.x, PLOT.y, PLOT.x, PLOT.y + PLOT.h, AXIS_LINE));
+  out.push(d.line(PLOT.x, PLOT.y + PLOT.h, PLOT.x + PLOT.w, PLOT.y + PLOT.h, AXIS_LINE));
+  out.push(d.group({ translate: [PLOT.x - 46, PLOT.y + PLOT.h / 2], rotate: -90 }, ((): Drawing => {
     const unit = info.unit === "" ? "Pauling scale" : info.unit;
-    return v.text(`${info.label} (${unit})`, { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" });
+    return d.text(`${info.label} (${unit})`, { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" });
   })()));
   return out;
 }
 
 /** Draw a polyline through consecutive slots that have values; a missing value breaks it. */
-function drawLine(v: View, a: { items: readonly ElementData[]; info: PropInfo; byPeriod: boolean; style: Style }): Drawing {
+function drawLine(d: DrawTools, a: { items: readonly ElementData[]; info: PropInfo; byPeriod: boolean; style: Style }): Drawing {
   const out: Drawing[] = [];
   let prev: readonly [number, number, number] | null = null; // slot index, x, y
   for (const e of a.items) {
@@ -371,46 +371,46 @@ function drawLine(v: View, a: { items: readonly ElementData[]; info: PropInfo; b
       continue;
     }
     const pt = [slot, slotX(e, a.byPeriod), valueY(value, a.info)] as const;
-    if (prev !== null && prev[0] === slot - 1) out.push(v.line(prev[1], prev[2], pt[1], pt[2], a.style));
+    if (prev !== null && prev[0] === slot - 1) out.push(d.line(prev[1], prev[2], pt[1], pt[2], a.style));
     prev = pt;
   }
   return out;
 }
 
-function drawChart(v: View, a: { model: DeepReadonly<Model>; info: PropInfo; byPeriod: boolean }): Drawing {
+function drawChart(d: DrawTools, a: { model: DeepReadonly<Model>; info: PropInfo; byPeriod: boolean }): Drawing {
   const out: Drawing[] = [];
   const sel = element(a.model.selected);
   const items = series(sel, a.byPeriod);
   const title = a.byPeriod ? `across period ${sel.period}` : `down group ${sel.group}`;
-  out.push(v.text(`${a.info.label} ${title}`, { x: PLOT.x - 56, y: PLOT.y - 46 }, { fontSize: 15, fontWeight: "bold", fill: INK }));
+  out.push(d.text(`${a.info.label} ${title}`, { x: PLOT.x - 56, y: PLOT.y - 46 }, { fontSize: 15, fontWeight: "bold", fill: INK }));
   const othersName = a.byPeriod ? "other periods" : "other groups";
-  out.push(v.line(PLOT.x - 56, PLOT.y - 22, PLOT.x - 40, PLOT.y - 22, { stroke: "#cbd5e1", strokeWidth: 2 }));
-  out.push(v.text(othersName, { x: PLOT.x - 36, y: PLOT.y - 22 }, { ...SMALL, valign: "middle" }));
-  out.push(drawAxes(v, a.info));
+  out.push(d.line(PLOT.x - 56, PLOT.y - 22, PLOT.x - 40, PLOT.y - 22, { stroke: "#cbd5e1", strokeWidth: 2 }));
+  out.push(d.text(othersName, { x: PLOT.x - 36, y: PLOT.y - 22 }, { ...SMALL, valign: "middle" }));
+  out.push(drawAxes(d, a.info));
   // Other periods or groups, faint, for comparison.
   const others = a.byPeriod
     ? PERIODS.filter((n) => n !== sel.period).map((n) => ELEMENTS.find((e) => e.period === n) ?? sel)
     : GROUPS.filter((g) => g !== sel.group).map((g) => ELEMENTS.find((e) => e.group === g) ?? sel);
-  for (const o of others) out.push(drawLine(v, { items: series(o, a.byPeriod), info: a.info, byPeriod: a.byPeriod, style: { stroke: "#e2e8f0", strokeWidth: 1.5 } }));
-  out.push(drawLine(v, { items, info: a.info, byPeriod: a.byPeriod, style: { stroke: INK, strokeWidth: 2 } }));
+  for (const o of others) out.push(drawLine(d, { items: series(o, a.byPeriod), info: a.info, byPeriod: a.byPeriod, style: { stroke: "#e2e8f0", strokeWidth: 1.5 } }));
+  out.push(drawLine(d, { items, info: a.info, byPeriod: a.byPeriod, style: { stroke: INK, strokeWidth: 2 } }));
   for (const e of items) {
     const value = valueOf(e, a.info.key);
     const x = slotX(e, a.byPeriod);
-    out.push(v.text(e.symbol, { x, y: PLOT.y + PLOT.h + 8 }, { fontSize: 12, fontWeight: "bold", fill: INK, align: "center" }));
+    out.push(d.text(e.symbol, { x, y: PLOT.y + PLOT.h + 8 }, { fontSize: 12, fontWeight: "bold", fill: INK, align: "center" }));
     const sub = a.byPeriod ? `g${e.group}` : `p${e.period}`;
-    out.push(v.text(sub, { x, y: PLOT.y + PLOT.h + 24 }, { ...SMALL, fontSize: 10, align: "center" }));
+    out.push(d.text(sub, { x, y: PLOT.y + PLOT.h + 24 }, { ...SMALL, fontSize: 10, align: "center" }));
     if (value === null) {
-      out.push(v.text("—", { x, y: PLOT.y + PLOT.h - 10 }, { ...SMALL, align: "center", valign: "bottom" }));
+      out.push(d.text("—", { x, y: PLOT.y + PLOT.h - 10 }, { ...SMALL, align: "center", valign: "bottom" }));
       continue;
     }
     const y = valueY(value, a.info);
     const i = ELEMENTS.indexOf(e);
-    if (i === a.model.selected) out.push(v.circle(x, y, 10, { stroke: INK, strokeWidth: 2.5 }));
-    if (i === a.model.hover && i !== a.model.selected) out.push(v.circle(x, y, 10, { stroke: HOVER, strokeWidth: 2.5 }));
-    out.push(v.circle(x, y, 5.5, { fill: rampAt(norm(value, a.info)), stroke: INK, strokeWidth: 1.5 }));
+    if (i === a.model.selected) out.push(d.circle(x, y, 10, { stroke: INK, strokeWidth: 2.5 }));
+    if (i === a.model.hover && i !== a.model.selected) out.push(d.circle(x, y, 10, { stroke: HOVER, strokeWidth: 2.5 }));
+    out.push(d.circle(x, y, 5.5, { fill: rampAt(norm(value, a.info)), stroke: INK, strokeWidth: 1.5 }));
   }
   const axisName = a.byPeriod ? "group" : "period";
-  out.push(v.text(axisName, { x: PLOT.x + PLOT.w / 2, y: PLOT.y + PLOT.h + 40 }, { ...SMALL, align: "center" }));
+  out.push(d.text(axisName, { x: PLOT.x + PLOT.w / 2, y: PLOT.y + PLOT.h + 40 }, { ...SMALL, align: "center" }));
   return out;
 }
 
@@ -428,7 +428,7 @@ function neighbors(e: ElementData, a: { info: PropInfo; byPeriod: boolean }): st
   return `In ${where}, ${parts.join("; ")}.`;
 }
 
-function drawReadout(v: View, a: { model: DeepReadonly<Model>; info: PropInfo; byPeriod: boolean }): Drawing {
+function drawReadout(d: DrawTools, a: { model: DeepReadonly<Model>; info: PropInfo; byPeriod: boolean }): Drawing {
   const out: Drawing[] = [];
   const i = a.model.hover ?? a.model.selected;
   const e = element(i);
@@ -436,38 +436,38 @@ function drawReadout(v: View, a: { model: DeepReadonly<Model>; info: PropInfo; b
   const x = 656;
   const y = 448;
   const w = 300;
-  out.push(v.roundRect(x, y, w, 140, 8, { fill: "#f8fafc", stroke: i === a.model.selected ? "#cbd5e1" : HOVER, strokeWidth: i === a.model.selected ? 1 : 2 }));
-  out.push(v.text(`${e.name} (${e.symbol})`, { x: x + 14, y: y + 12 }, { fontSize: 16, fontWeight: "bold", fill: INK }));
-  out.push(v.text(`Z = ${e.z} · group ${e.group} · period ${e.period}`, { x: x + w - 14, y: y + 15 }, { ...SMALL, align: "right" }));
+  out.push(d.roundRect(x, y, w, 140, 8, { fill: "#f8fafc", stroke: i === a.model.selected ? "#cbd5e1" : HOVER, strokeWidth: i === a.model.selected ? 1 : 2 }));
+  out.push(d.text(`${e.name} (${e.symbol})`, { x: x + 14, y: y + 12 }, { fontSize: 16, fontWeight: "bold", fill: INK }));
+  out.push(d.text(`Z = ${e.z} · group ${e.group} · period ${e.period}`, { x: x + w - 14, y: y + 15 }, { ...SMALL, align: "right" }));
   const unit = a.info.unit === "" ? "" : ` ${a.info.unit}`;
   const shown = value === null ? "no value" : `${formatValue(value, a.info)}${unit}`;
-  out.push(v.text(`${a.info.label}: ${shown}`, { x: x + 14, y: y + 38 }, { fontSize: 14, fill: INK }));
+  out.push(d.text(`${a.info.label}: ${shown}`, { x: x + 14, y: y + 38 }, { fontSize: 14, fill: INK }));
   const note = NOTES[a.info.key][e.symbol];
-  if (note === undefined) out.push(v.text(neighbors(e, a), { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { fontSize: 12, fill: MUTED, fit: true }));
-  else out.push(v.text(note, { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { fontSize: 12, fill: "#9a3412", fit: true }));
+  if (note === undefined) out.push(d.text(neighbors(e, a), { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { fontSize: 12, fill: MUTED, fit: true }));
+  else out.push(d.text(note, { x: x + 14, y: y + 62, w: w - 28, h: 50 }, { fontSize: 12, fill: "#9a3412", fit: true }));
   const hint = i === a.model.selected ? "Selected. Hover another element, or use the arrow keys." : `Click to chart its ${a.byPeriod ? "period" : "group"}.`;
-  out.push(v.text(hint, { x: x + 14, y: y + 140 - 10 }, { ...SMALL, valign: "bottom" }));
+  out.push(d.text(hint, { x: x + 14, y: y + 140 - 10 }, { ...SMALL, valign: "bottom" }));
   return out;
 }
 
 const SOURCE =
   "Data: covalent radii, Cordero et al. (2008); Pauling electronegativity, CRC Handbook; first ionization energy, NIST / CRC Handbook.";
 
-export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawing {
+export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootDrawing {
   const out: Drawing[] = [];
   const info = PROPS[propKey(p)];
   const byPeriod = p.chart === "Across the period";
-  out.push(v.background(PAGE));
-  out.push(drawHeader(v));
-  out.push(drawTableLabels(v));
-  out.push(drawDBlock(v));
-  out.push(drawSeriesBand(v, { selected: element(model.selected), byPeriod }));
-  for (const e of ELEMENTS) out.push(drawCell(v, { e, info }));
-  out.push(drawMarks(v, { model }));
-  out.push(drawLegend(v, info));
-  if (p.arrows) out.push(drawTrendArrows(v, info));
-  out.push(drawChart(v, { model, info, byPeriod }));
-  out.push(drawReadout(v, { model, info, byPeriod }));
-  out.push(v.text(SOURCE, { x: 24, y: canvas.height - 14 }, { ...SMALL, fontSize: 10, valign: "bottom" }));
+  out.push(d.background(PAGE));
+  out.push(drawHeader(d));
+  out.push(drawTableLabels(d));
+  out.push(drawDBlock(d));
+  out.push(drawSeriesBand(d, { selected: element(model.selected), byPeriod }));
+  for (const e of ELEMENTS) out.push(drawCell(d, { e, info }));
+  out.push(drawMarks(d, { model }));
+  out.push(drawLegend(d, info));
+  if (p.arrows) out.push(drawTrendArrows(d, info));
+  out.push(drawChart(d, { model, info, byPeriod }));
+  out.push(drawReadout(d, { model, info, byPeriod }));
+  out.push(d.text(SOURCE, { x: 24, y: size.height - 14 }, { ...SMALL, fontSize: 10, valign: "bottom" }));
   return out;
 }
