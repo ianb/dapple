@@ -1432,7 +1432,7 @@ function him(f: number, pokes: readonly Poke[], eps: readonly Errand[]): Him {
   const walkOn = walkNow(d, t);
   const g = walkOn === null ? null : walkGait(walkOn.w, walkOn.at, { stepLength: 16 });
   const moving = g !== null && (g.pose.moving || g.amp > 0.02);
-  const dx = g === null ? 0 : Math.cos(g.pose.heading);
+  const dx = g === null ? 0 : Math.cos(g.pose.heading * (Math.PI / 180));
   const [x0, y] = d.p;
   // Standing, he breathes and shifts his weight a little.
   const x = moving ? x0 : x0 + sway(t, { seed: 5 }) * 1.2;
