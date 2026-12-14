@@ -1,6 +1,6 @@
 // Acorn Lane: a busy picture-book street. Every townsperson idles; click one
 // and it performs its little act, sometimes setting off a neighbor.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import type { Id, Time } from "./things-tea.js";
 import { CHAIN, H, IDS, TIMES, W, act, boxOf, hit } from "./things-tea.js";
 import { paintTown } from "./town-tea.js";
@@ -12,7 +12,7 @@ const params = {
   reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", pointer: ["down", "hover"], html: ["press"], params } as const satisfies InputsDecl;
+export const accepts = { time: "always", pointer: ["down", "hover"], html: ["press"], params } as const satisfies AcceptsDecl;
 
 export const size = { width: W, height: H };
 
@@ -31,7 +31,7 @@ export interface Model {
   readonly rain: boolean;
 }
 
-function fresh(tick: number, u: UpdateTools<typeof inputs>): Model {
+function fresh(tick: number, u: UpdateTools<typeof accepts>): Model {
   // every act "started" long ago, so none is playing
   return {
     tick,
@@ -44,7 +44,7 @@ function fresh(tick: number, u: UpdateTools<typeof inputs>): Model {
   };
 }
 
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   return fresh(0, u);
 }
 
@@ -73,7 +73,7 @@ function advance(model: DeepReadonly<Model>, tick: number): Model {
   });
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "move": {
       const id = hit(model, msg.x, msg.y) ?? "";
@@ -98,7 +98,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
 }
 
 /** A press on one of the buttons over the drawing: a time of day, or rain on and off. */
-function onButton(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof inputs>): Model {
+function onButton(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof accepts>): Model {
   const time = TIMES.find((t) => key === `time-${t}`);
   if (time !== undefined) {
     u.handled(time);
@@ -111,8 +111,8 @@ function onButton(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof
 
 export function update(
   model: DeepReadonly<Model>,
-  msg: Msg<typeof inputs>,
-  u: UpdateTools<typeof inputs>,
+  msg: Msg<typeof accepts>,
+  u: UpdateTools<typeof accepts>,
 ): Model {
   switch (msg.type) {
     case "tick":

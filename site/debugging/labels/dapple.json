@@ -14,7 +14,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "none",
     "params": {
       "fixed": {
@@ -31,5 +31,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "d9d0af5549511259ed2f873d68f9c19ec6e6f20f13f662cbb0fd88dfdcb8356f"
+  "digest": "bd33fc0549d13ccbb2917d7bd6fc66888d5de389a058c9b2dcec5a2496652d59"
 }

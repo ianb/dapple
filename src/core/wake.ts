@@ -1,12 +1,12 @@
 import { SketchUsageError } from "./errors.js";
-import type { InputsDecl, ParamsDecl, ParamValues, Wake } from "./tea.js";
+import type { AcceptsDecl, ParamsDecl, ParamValues, Wake } from "./tea.js";
 
 type Params = ParamValues<ParamsDecl>;
 type Query = (model: unknown, params: Params) => Wake;
 
 /** Absolute positions, including the tick still available after a batch of inputs. */
 export class Schedule {
-  readonly mode: NonNullable<InputsDecl["time"]>;
+  readonly mode: NonNullable<AcceptsDecl["time"]>;
   readonly #query: Query | undefined;
   #previous: { model: unknown; params: Params } | undefined;
   #wake: Wake;
@@ -25,8 +25,8 @@ export class Schedule {
     return this.mode === "always" || (this.mode === "request" && this.#running);
   }
 
-  constructor(inputs: InputsDecl | undefined, query: Query | undefined) {
-    this.mode = inputs?.time ?? "none";
+  constructor(accepts: AcceptsDecl | undefined, query: Query | undefined) {
+    this.mode = accepts?.time ?? "none";
     this.#query = query;
     this.#wake = this.mode === "always" ? "next" : "never";
   }

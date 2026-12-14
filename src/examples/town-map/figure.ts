@@ -17,16 +17,16 @@
 // The inputs file drags and scrolls the map, pinches in on the market, opens
 // its card, follows its links to the boathouse and the mill, closes the card,
 // and zooms out two steps.
-import type { InputsDecl, DeepReadonly, HtmlMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, HtmlMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { rng } from "@ianb/dapple/random";
 
-export const inputs = {
+export const accepts = {
   pointer: ["drag"],
   html: ["press", "link", "close"],
   wheel: true,
   pinch: true,
   hint: "Drag or scroll to move, pinch to zoom",
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export const size = { width: 480, height: 320 };
 
@@ -245,7 +245,7 @@ export function init(): Model {
   return clamp({ x: 290, y: 235, steps: -3, open: undefined, labels: true, drag: undefined });
 }
 
-function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools<typeof inputs>): Model {
+function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.event) {
     case "link":
       if (!isPlace(msg.msg)) return model;
@@ -268,7 +268,7 @@ function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools<typeof inputs>): Mode
  * released without moving is a click: on a landmark it opens the card, on
  * the map it closes an open one. A release the browser took is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "down": {
       const on = msg.targets.find(isPlace);
@@ -304,7 +304,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "html":
       return onHtml(model, msg, u);

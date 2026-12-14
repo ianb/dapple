@@ -22,7 +22,7 @@ function asModel(model: unknown): Model {
 // Plucks a string on ticks 10 and 40; each pluck is its own voice.
 const module: LoadedTeaModule = {
   params: {},
-  inputVersion: 1, inputs: { time: "always" },
+  inputVersion: 1, accepts: { time: "always" },
   size: { width: 20, height: 20 },
   init: (): Model => ({ plucks: [] }),
   update: (model, msg: Msg) => {
@@ -65,7 +65,7 @@ test("a run with no sound writes no sound files", async () => {
 });
 
 test("a sound export that is not a function is a loader error", () => {
-  assert.throws(() => toTeaModule({ inputs: { time: "always" }, init: () => ({}), update: (m: unknown) => m, draw: () => null, sound: 42 }), /"sound" export must be a function/u);
+  assert.throws(() => toTeaModule({ accepts: { time: "always" }, init: () => ({}), update: (m: unknown) => m, draw: () => null, sound: 42 }), /"sound" export must be a function/u);
 });
 
 test("the run's first voice the budget drops is a warning; later drops are log lines, and the run ends with their count", async () => {

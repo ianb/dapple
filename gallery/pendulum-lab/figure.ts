@@ -14,7 +14,7 @@
 //
 // The swing integrates the full pendulum equation (physics-tea.ts), so a 30°
 // release measures about 1.7% slower than a 5° one, as a real pendulum does.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 import {
   axesFor,
@@ -91,7 +91,7 @@ const params = {
   clear: { type: "button", label: "Clear results", panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "request", pointer: ["down", "hover"], params } as const satisfies InputsDecl;
+export const accepts = { time: "request", pointer: ["down", "hover"], params } as const satisfies AcceptsDecl;
 
 export const size = { width: 960, height: 636 };
 
@@ -121,13 +121,13 @@ export function init(): Model {
   return { tick: 0, mode: { type: "held" }, trials: [], nextN: 1, pointer: null, fresh: null };
 }
 
-function start(model: DeepReadonly<Model>, u: UpdateTools<typeof inputs>): Model {
+function start(model: DeepReadonly<Model>, u: UpdateTools<typeof accepts>): Model {
   const p = u.params;
   u.log(`release: ${p.gravity}, L=${p.length.toFixed(2)} m, ${p.angle}°`);
   return { ...model, mode: { type: "timing", swing: release({ length: p.length, planet: p.gravity, angle: p.angle }) } };
 }
 
-function onTick(model: DeepReadonly<Model>, a: { tick: number; u: UpdateTools<typeof inputs> }): Model {
+function onTick(model: DeepReadonly<Model>, a: { tick: number; u: UpdateTools<typeof accepts> }): Model {
   const base = { ...model, tick: a.tick };
   const mode = model.mode;
   const seconds = SPEED[a.u.params.speed] / 60;
@@ -155,7 +155,7 @@ function onTick(model: DeepReadonly<Model>, a: { tick: number; u: UpdateTools<ty
   }
 }
 
-function onPress(model: DeepReadonly<Model>, a: { x: number; y: number; u: UpdateTools<typeof inputs> }): Model {
+function onPress(model: DeepReadonly<Model>, a: { x: number; y: number; u: UpdateTools<typeof accepts> }): Model {
   if (model.mode.type !== "held") return model;
   const p = a.u.params;
   const bob = bobAt({ theta: (p.angle * Math.PI) / 180, length: p.length });
@@ -164,7 +164,7 @@ function onPress(model: DeepReadonly<Model>, a: { x: number; y: number; u: Updat
   return start(model, a.u);
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "move":
       return { ...model, pointer: { x: msg.x, y: msg.y } };
@@ -180,7 +180,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return model.mode.type !== "held" || (model.fresh && model.tick - model.fresh.tick <= 240) ? "next" : "never";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return onTick(model, { tick: msg.tick, u });

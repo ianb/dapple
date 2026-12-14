@@ -2,13 +2,13 @@
 // wants a range of tone. Each object is a flat color lit from the left, from
 // highlight to core shadow, so the scene gives both looks what they need.
 // Linked from docs/effects.md.
-import type { InputsDecl, Drawing, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, Drawing, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   params: {
     look: { type: "select", options: ["plain", "wash", "hatching"], default: "wash", label: "Look" },
   },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export const size = { width: 560, height: 380 };
 
@@ -40,7 +40,7 @@ function scene(d: DrawTools): Drawing[] {
   ];
 }
 
-export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof inputs.params>): RootDrawing {
+export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof accepts.params>): RootDrawing {
   switch (p.look) {
     case "plain":
       return scene(d);

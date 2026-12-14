@@ -4,7 +4,7 @@
 // not the whole page, and each tick draws one symbol plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
 // docs/draw-symbols.md.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 const COLORS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
 
@@ -12,7 +12,7 @@ const params = {
   color: { type: "select", options: ["indigo", "ochre", "madder", "sap"], default: "indigo", label: "Color" },
 } as const satisfies ParamsDecl;
 
-export const inputs = { pointer: ["drag"], params } as const satisfies InputsDecl;
+export const accepts = { pointer: ["drag"], params } as const satisfies AcceptsDecl;
 
 export const size = { width: 560, height: 380 };
 
@@ -27,11 +27,11 @@ export interface Model {
   wet: Stroke | null;
 }
 
-export function init(_u: UpdateTools<typeof inputs>): Model {
+export function init(_u: UpdateTools<typeof accepts>): Model {
   return { strokes: [], wet: null };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "down":
       u.handled("start");
@@ -49,7 +49,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   return onPointer(model, msg, u);
 }
 

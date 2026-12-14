@@ -3,7 +3,7 @@
 # Messages, summary and engagement
 <!-- Produced from dapple/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)`.
+Covers `accepts.wheel`, `accepts.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)`.
 
 ## Message types
 
@@ -15,9 +15,14 @@ points to [the migration guide](../history/2026-11-27-migration-msg-categories.m
 ## Pointer messages
 
 In a browser, mouse, touch and pen all arrive as `pointer` messages, so
-one figure serves a phone too. A drag that starts on the canvas does not scroll
-the page, and a `hold` or `drag` ends with a `pointer` `up`, even when the finger
-leaves the canvas or the browser cancels the touch. An `up` for a press that
+one figure serves a phone too. Declare `pointer: ["down", "up"]` for press
+and release. With `pointer: ["up"]` alone, the browser tracks a press on the
+canvas but delivers only its release. Script just a `mouseup` in that case.
+Use `["drag"]` for press, moves while pressed and release. Combining `"drag"`
+with `"down"` or `"up"` is an error. Each of `"drag"` and `"click"` can combine
+only with `"hover"`, which adds move and leave to any declaration.
+A drag that starts on the canvas does not scroll the page. With `"up"` or
+`"drag"`, the release arrives even outside the canvas. An `up` for a press that
 ended without a lift (the browser took the touch, or capture was lost) has
 `cancelled: true`: a figure that acts on a release does not take it for a click. A finger has no hover: a touch
 figure gets `move` only while pressed. Hit areas a fingertip must land
@@ -44,8 +49,8 @@ button.
 
 With `"hover"`, a `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
 finger lifted (after its `up`). Clear hover state on it. A press that
-slides off the canvas keeps sending `move` until its `up`; the
-`leave` comes after. An inputs file keeps the old line names: it sends
+slides off the canvas with `"up"` or `"drag"` keeps sending `move` until
+its `up`. The `leave` comes after. An inputs file keeps the old line names: it sends
 this as `{ "tick": 90, "type": "mouseleave" }`, with no position, and a
 `mousedown`, `mouseup`, `mousemove`, `keydown` or `keyup` line becomes the
 matching `pointer` or `key` message. A `mouseup` line may hold
@@ -62,7 +67,7 @@ would have scrolled, in canvas pixels; a positive `dy` scrolls down. A
 since the last pinch message (above 1 zooms in), about `x`, `y`. A trackpad
 pinch arrives as a `pinch`. Neither moves the pointer.
 
-Declare gestures independently in `inputs`, for example
+Declare gestures independently in `accepts`, for example
 `{ wheel: true, pinch: true, hint: "Scroll to move, pinch to zoom" }`.
 Without those fields neither reaches the figure. In a page:
 
@@ -73,7 +78,7 @@ Without those fields neither reaches the figure. In a page:
   engaged, as keys are (after a click or tap); otherwise the page scrolls.
   A figure that takes the wheel shows the same brackets and pill as one
   that takes keys; until a click its pill reads "Click to scroll the figure".
-- Write `hint` and `hintCorner` once in `inputs`.
+- Write `hint` and `hintCorner` once in `accepts`.
 
 Example: [`pan-zoom`](../src/examples/pan-zoom/figure.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 

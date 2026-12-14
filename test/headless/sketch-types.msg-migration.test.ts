@@ -32,8 +32,8 @@ const old = {
   extract: sketch("old-extract", 'type Down = Extract<Msg, { type: "mousedown" }>;\nfunction grab(model: number, msg: Down): number { return model + msg.x; }\nexport function update(model: number, msg: Msg): number {\n  return msg.type === "pointer" && msg.phase === "down" ? grab(model, msg) : model;\n}'),
 };
 const migrated = sketch("migrated", [
-  'export const inputs = { pointer: ["down"], keys: ["r"], wheel: true, pinch: true } as const;',
-  "export function update(model: number, msg: Msg<typeof inputs>): number {",
+  'export const accepts = { pointer: ["down"], keys: ["r"], wheel: true, pinch: true } as const;',
+  "export function update(model: number, msg: Msg<typeof accepts>): number {",
   "  switch (msg.type) {",
   '    case "pointer": return msg.phase === "down" ? model + msg.x : model;',
   '    case "key": return msg.phase === "down" && msg.key === "r" ? 0 : model;',

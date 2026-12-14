@@ -6,7 +6,7 @@
 // The room and its furniture do not flicker, so they are one symbol placed
 // in the lit group: lit and shadowed each tick, recorded once.
 // Linked from docs/light.md and docs/effect-glow.md.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 const params = {
   heights: { type: "select", options: ["varied", "all 32"], default: "varied", label: "Caster heights" },
@@ -14,7 +14,7 @@ const params = {
   lampX: { type: "number", min: 330, max: 500, step: 1, default: 400, label: "Lamp x" },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", seed: true, params } as const satisfies InputsDecl;
+export const accepts = { time: "always", seed: true, params } as const satisfies AcceptsDecl;
 
 export const size = { width: 640, height: 380 };
 
@@ -22,11 +22,11 @@ export interface Model {
   tick: number;
 }
 
-export function init(_u: UpdateTools<typeof inputs>): Model {
+export function init(_u: UpdateTools<typeof accepts>): Model {
   return { tick: 0 };
 }
 
-export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof accepts>, _u: UpdateTools<typeof accepts>): Model {
   return { tick: msg.tick };
 }
 
@@ -36,7 +36,7 @@ type Caster = (height: number) => number | true;
 
 const BOARDS = Array.from({ length: 12 }, (_, i) => -20 + i * 58);
 
-function room(d: DrawTools<typeof inputs>): Drawing {
+function room(d: DrawTools<typeof accepts>): Drawing {
   // Plaster wall, a picture rail, a skirting board, a plank floor, a rug.
   return [
     d.rect(0, 0, 640, FLOOR, { fill: "#8d8578", material: { relief: 0.15 } }),
@@ -48,7 +48,7 @@ function room(d: DrawTools<typeof inputs>): Drawing {
   ];
 }
 
-function windowAndMoon(d: DrawTools<typeof inputs>): Drawing {
+function windowAndMoon(d: DrawTools<typeof accepts>): Drawing {
   return [
     d.rect(36, 42, 112, 190, { fill: "#2f2a25", material: { bevel: 3 } }),
     d.rect(44, 50, 96, 174, { fill: d.linearGradient(0, 50, 0, 224, [[0, "#22324f"], [1, "#3b4766"]]), material: { emissive: 0.9 } }),
@@ -58,7 +58,7 @@ function windowAndMoon(d: DrawTools<typeof inputs>): Drawing {
   ];
 }
 
-function pictureFrame(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
+function pictureFrame(d: DrawTools<typeof accepts>, cast: Caster): Drawing {
   return [
     d.rect(238, 112, 74, 54, { fill: "#3a2c20", material: { bevel: 3, castsShadow: cast(3) } }),
     d.rect(245, 119, 60, 40, { fill: "#6f7f74" }),
@@ -68,7 +68,7 @@ function pictureFrame(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
 
 const LEAVES: readonly [number, number, number, number][] = [[190, 250, 0.2, 34], [174, 236, -0.7, 30], [206, 232, 0.8, 32], [186, 212, -0.2, 28], [204, 204, 0.5, 26], [168, 206, -1.0, 24], [192, 186, 0.1, 22], [214, 262, 1.2, 24], [166, 262, -1.3, 24]];
 
-function plant(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
+function plant(d: DrawTools<typeof accepts>, cast: Caster): Drawing {
   const m = { castsShadow: cast(40) };
   return [
     d.path("M176 318 L206 318 L210 284 L172 284 Z", { fill: "#7a4a32", material: { bevel: 4, castsShadow: cast(40) } }),
@@ -77,7 +77,7 @@ function plant(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
   ];
 }
 
-function chair(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
+function chair(d: DrawTools<typeof accepts>, cast: Caster): Drawing {
   const m = { bevel: 9, relief: 0.4, shine: 0.1, castsShadow: cast(50) };
   return [
     d.roundRect(236, 196, 104, 92, 18, { fill: "#6b2e2a", material: m }),
@@ -90,7 +90,7 @@ function chair(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
 }
 
 /** The table lamp: its shade glows and its light dips as `flicker` (0.7–1.15) does. */
-function lampTable(d: DrawTools<typeof inputs>, cast: Caster, at: { x: number; flicker: number }): Drawing {
+function lampTable(d: DrawTools<typeof accepts>, cast: Caster, at: { x: number; flicker: number }): Drawing {
   const { x, flicker } = at;
   const t = { castsShadow: cast(40) };
   return [
@@ -118,7 +118,7 @@ function books(row: number): { x: number; w: number; h: number; color: string }[
   return out;
 }
 
-function shelf(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
+function shelf(d: DrawTools<typeof accepts>, cast: Caster): Drawing {
   const m = { castsShadow: cast(22) };
   return [
     d.rect(540, 74, 92, 244, { fill: "#3f2e22", material: { bevel: 3, ...m } }),
@@ -132,7 +132,7 @@ function shelf(d: DrawTools<typeof inputs>, cast: Caster): Drawing {
   ];
 }
 
-export function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const cast: Caster = p.heights === "varied" ? (h) => h : () => true;
   const flicker = 0.7 + 0.45 * d.noise(model.tick * 0.15, 4);
   const furnished = d.symbol({ key: "room", deps: [p.heights] }, () => [room(d), windowAndMoon(d), pictureFrame(d, cast), shelf(d, cast), plant(d, cast), chair(d, cast)]);

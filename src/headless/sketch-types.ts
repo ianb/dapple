@@ -1,7 +1,7 @@
 // The figure contract check (`checkSketchTypes`): one TypeScript program over
 // the given figure files, what they import, and one boundary file per figure
 // that checks its exports together against `TeaModule<D, M>` (`M` from `init`'s
-// return type, `D` from `typeof inputs`). `cli run` runs it before it loads a
+// return type, `D` from `typeof accepts`). `cli run` runs it before it loads a
 // figure, and `examples check` runs it once over every example.
 //
 // It uses the TypeScript 7 compiler through its API, in the compiler's Go
@@ -124,7 +124,7 @@ export function htmlMigrationHint(doc: string): string {
 /** `update`'s lines in `text` (1-based, its declaration to the next line that closes a top-level block) and its source. */
 // MIGRATION-HINT
 function updateBody(text: string): { start: number; end: number; body: string } | undefined {
-  if (/\bexport\s+const\s+inputs\b/u.test(text)) return undefined; // A v1 switch only needs declared cases.
+  if (/\bexport\s+const\s+accepts\b/u.test(text)) return undefined; // A v1 switch only needs declared cases.
   const lines = text.split("\n");
   const start = lines.findIndex((l) => /^\s*export\s+(?:function\s+update\b|const\s+update\s*[:=])/u.test(l));
   if (start === -1) return undefined;
@@ -166,13 +166,13 @@ const CHECKED_EXPORTS = [
   'the export "init"',
   'the export "update"',
   'the export "draw"',
-  "the inputs, size, images, sound or summary export",
+  "the accepts, size, images, sound or summary export",
   // MIGRATION-HINT
   "the canvas export (renamed to size)",
   // MIGRATION-HINT
   "the activity export (renamed to summary)",
-  "the update message (use Msg<typeof inputs>)",
-  'the export "wake" (required exactly for inputs.time "request")',
+  "the update message (use Msg<typeof accepts>)",
+  'the export "wake" (required exactly for accepts.time "request")',
 ] as const;
 
 /**
@@ -183,12 +183,12 @@ const CHECKED_EXPORTS = [
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { InputsDecl, Msg, CanvasSize, TeaModule } from "@ianb/dapple";',
+    'import type { AcceptsDecl, Msg, CanvasSize, TeaModule } from "@ianb/dapple";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type M = typeof sketch extends { init: (...args: never[]) => infer R } ? R : undefined;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
-    "type I = typeof sketch extends { inputs: infer T extends InputsDecl } ? T : {};",
+    "type I = typeof sketch extends { accepts: infer T extends AcceptsDecl } ? T : {};",
     "type Contract = TeaModule<I, M>;",
     "type Second<A extends unknown[]> = '1' extends keyof A ? A[1] : never;",
     "type Actual = typeof sketch extends { update: (...args: infer A) => unknown } ? Second<A> : Msg<I>;",
@@ -198,7 +198,7 @@ function boundarySource(importPath: string): string {
     'export const update: { readonly [name: string]: unknown; update?: Fn<Contract["update"]> } = sketch;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a figure exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; inputs?: InputsDecl; size?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; accepts?: AcceptsDecl; size?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
     // Extra exports normally pass structural checking, even if the host would ignore them.
     // MIGRATION-HINT
     "export const oldSize: { readonly [name: string]: unknown; canvas?: never } = sketch;",
@@ -275,7 +275,7 @@ function withReplacement(message: string): string {
   // MIGRATION-HINT
   const removed = /['"]@ianb\/dapple['"]['"]? has no exported member(?: named)? '(\w+)'/u.exec(message)?.[1];
   // MIGRATION-HINT
-  const types = { View: "DrawTools", Util: "UpdateTools", TriggerParam: "ButtonParam", Picture: "DrawingSymbol", PictureOptions: "DrawingSymbolOptions", PlaceOptions: "UseOptions" };
+  const types = { InputsDecl: "AcceptsDecl", View: "DrawTools", Util: "UpdateTools", TriggerParam: "ButtonParam", Picture: "DrawingSymbol", PictureOptions: "DrawingSymbolOptions", PlaceOptions: "UseOptions" };
   if (removed && Object.hasOwn(types, removed)) return `${message}\n  ${removed} was renamed to ${Reflect.get(types, removed)}`;
   // MIGRATION-HINT
   if (message.includes('"trigger"') && message.includes('"button"')) return `${message}\n  type "trigger" was renamed to "button"`;
@@ -334,7 +334,7 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
   const namespace = symbol && checker.getTypeOfSymbol(symbol);
   if (!namespace) return [];
   const exports = checker.getPropertiesOfType(namespace);
-  const inputs = exports.find((e) => e.name === "inputs");
+  const accepts = exports.find((e) => e.name === "accepts");
   function literal(type: Type | undefined, depth: number): unknown {
     if (type?.isLiteralType()) return type.value;
     if (type && !type.isObjectType()) {
@@ -343,19 +343,19 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
       if (spelling === "undefined") return undefined;
     }
     if (!type?.isObjectType() || depth > 5 || checker.isArrayType(type)) {
-      throw new CliError({ detail: "inputs must retain literal types (use as const satisfies InputsDecl)" });
+      throw new CliError({ detail: "accepts must retain literal types (use as const satisfies AcceptsDecl)" });
     }
     if (checker.isTupleType(type) && type.isTypeReference()) return checker.getTypeArguments(type).map((item) => literal(item, depth + 1));
-    if (checker.getIndexInfosOfType(type).length > 0) throw new CliError({ detail: "inputs must retain literal names (use as const satisfies InputsDecl)" });
+    if (checker.getIndexInfosOfType(type).length > 0) throw new CliError({ detail: "accepts must retain literal names (use as const satisfies AcceptsDecl)" });
     const props = checker.getPropertiesOfType(type);
     const values = checker.getTypeOfSymbol(props);
     return Object.fromEntries(props.map((p, i) => [p.name, literal(values[i], depth + 1)]));
   }
   try {
     // MIGRATION-HINT
-    const old = exports.filter((e) => ["params", "keys", "gestures", "hint", "hintCorner"].includes(e.name));
-    const decl = parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), inputs: !inputs || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(inputs), 0) });
-    if (!exports.some((e) => e.name === "update")) checkMissingUpdate(decl.inputs);
+    const old = exports.filter((e) => ["inputs", "params", "keys", "gestures", "hint", "hintCorner"].includes(e.name));
+    const decl = parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), accepts: !accepts || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(accepts), 0) });
+    if (!exports.some((e) => e.name === "update")) checkMissingUpdate(decl.accepts);
     return [];
   } catch (error) {
     if (!(error instanceof CliError)) throw error;

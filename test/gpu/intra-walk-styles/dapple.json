@@ -13,7 +13,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always",
     "params": {
       "sheet": {
@@ -103,5 +103,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "eb9725b15098179985fd5d34a9fc399ae8d4475a5c8d667432d5a0842c9d2180"
+  "digest": "fb6d66cae434009cd8dd47a62540710954b3b3d35af6f84048cd978b1f4e1c40"
 }

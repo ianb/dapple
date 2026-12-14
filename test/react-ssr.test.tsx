@@ -54,14 +54,14 @@ test("renderToString is safe with controls, recorder, and controlled params enab
 // Full controlled dispatch (host change → runtime.setParam → param event) needs
 // the browser and is exercised on the dev demo page (dev/dapple.html).
 test("controlled params override declaration defaults in the rendered controls", () => {
-  const decl = brushesModule.inputs?.params ?? {};
+  const decl = brushesModule.accepts?.params ?? {};
   const values = resolveValues({ decl, overrides: { strokeWidth: 30, brush: "chalk" } });
   assert.equal(values["strokeWidth"], 30, "the host-supplied value wins over the default");
   assert.equal(values["brush"], "chalk", "the host-supplied select value wins over the default");
 });
 
 test("uncontrolled initialParams override declaration defaults", () => {
-  const decl = orbitModule.inputs?.params ?? {};
+  const decl = orbitModule.accepts?.params ?? {};
   // orbit declares speed-scale default 1; override it.
   const values = resolveValues({ decl, overrides: { "speed-scale": 2.5 } });
   assert.equal(values["speed-scale"], 2.5, "initialParams override the declared default");
@@ -69,7 +69,7 @@ test("uncontrolled initialParams override declaration defaults", () => {
 });
 
 test("controlModels resolves the declaration into typed control descriptors", () => {
-  const decl = orbitModule.inputs?.params ?? {};
+  const decl = orbitModule.accepts?.params ?? {};
   const values = resolveValues({ decl, overrides: undefined });
   const models = controlModels({ decl, values });
   const byName = new Map(models.map((m) => [m.name, m]));
@@ -80,13 +80,13 @@ test("controlModels resolves the declaration into typed control descriptors", ()
 });
 
 test("the React view validates the declaration before mounting", () => {
-  const module = asPlaygroundModule({ ...orbit, inputs: { pointer: ["drag", "click"] } });
-  assert.throws(() => renderToString(createElement(DappleFigure, { module })), /inputs.pointer: choose only one of down, hold, drag or click/u);
+  const module = asPlaygroundModule({ ...orbit, accepts: { pointer: ["drag", "click"] } });
+  assert.throws(() => renderToString(createElement(DappleFigure, { module })), /accepts.pointer: drag and click each combine only with hover/u);
 });
 
 test("the React view accepts draw alone and names the inputs missing an update", () => {
   const draw = (): null => null;
   assert.match(renderToString(createElement(DappleFigure, { module: { draw } })), /dapple-placeholder/u);
-  const module = { draw, inputs: { params: { go: { type: "button" } } } } as const;
-  assert.throws(() => renderToString(createElement(DappleFigure, { module })), /update.*inputs.params.go/u);
+  const module = { draw, accepts: { params: { go: { type: "button" } } } } as const;
+  assert.throws(() => renderToString(createElement(DappleFigure, { module })), /update.*accepts.params.go/u);
 });

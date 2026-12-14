@@ -10,10 +10,10 @@ import { parseTeaInputs } from "../../src/headless/tea-inputs.js";
 import type { Msg, UpdateTools, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
-function sketch(seen: string[], inputs: object): ReturnType<typeof toTeaModule> {
+function sketch(seen: string[], accepts: object): ReturnType<typeof toTeaModule> {
   return toTeaModule({
     size: { width: 100, height: 100 },
-    inputs: { time: "always", pointer: ["hover"], ...inputs },
+    accepts: { time: "always", pointer: ["hover"], ...accepts },
     init: () => 0,
     update: (...[model, msg, u]: [number, Msg, UpdateTools]): number => {
       if (msg.type === "pointer" && msg.phase === "move") seen.push(`move ${msg.x},${msg.y}`);
@@ -50,7 +50,7 @@ test("an aimed pinch is at its target and leaves the scripted pointer where it w
 test("a gesture the figure does not declare fails the run, naming the export", async () => {
   const module = sketch([], { wheel: true });
   const inputs = parseTeaInputs([{ tick: 2, type: "pinch", x: 5, y: 5, scale: 2 }], module.params);
-  await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by inputs/u);
+  await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by accepts/u);
   const bare = sketch([], {});
-  await assert.rejects(teaRun(teaRunOptions(bare, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by inputs/u);
+  await assert.rejects(teaRun(teaRunOptions(bare, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by accepts/u);
 });

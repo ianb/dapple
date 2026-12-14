@@ -1,7 +1,7 @@
 // Intra (intra-game), room by room, from the side: one shared kit (kit-tea.ts,
 // props-tea.ts, sky-tea.ts), one file per room. Pick the room with the `room`
 // param. Rooms wider than the view pan with their walker.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { type RoomSpec, dim, exitGlows, paintShell } from "./kit-tea.js";
 import { ROOMS, ROOM_IDS } from "./rooms-tea.js";
 import { VIEW_H, VIEW_W, m } from "./sizes-tea.js";
@@ -11,7 +11,7 @@ const params = {
   room: { type: "select", options: ROOM_IDS, default: ROOM_IDS[0], label: "Room" },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const accepts = { time: "always", params } as const satisfies AcceptsDecl;
 
 export const size = { width: VIEW_W, height: VIEW_H };
 
@@ -21,7 +21,7 @@ export interface Model {
 export function init(): Model {
   return { tick: 0 };
 }
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return { tick: msg.tick };

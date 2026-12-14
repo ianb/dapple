@@ -106,9 +106,9 @@
  {
   "id": "sketch",
   "level": "write",
-  "prompt": "In one of this project's drawings, write a complete figure.ts entry module with declared inputs for a 300 by 200 drawing with a blue rect that moves right 1 unit per tick and a param `speed` (number, default 1) multiplying that. Reply with only the file contents in one ts code block.",
+  "prompt": "In one of this project's drawings, write a complete figure.ts entry module that declares the inputs it needs for a 300 by 200 drawing with a blue rect that moves right 1 unit per tick and a param `speed` (number, default 1) multiplying that. Reply with only the file contents in one ts code block.",
   "expect": [
-   "export const inputs\\b",
+   "export const accepts\\b",
    "export const size\\b",
    "export function init",
    "export function update",

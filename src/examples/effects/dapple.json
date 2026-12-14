@@ -15,7 +15,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always"
   },
   "size": {
@@ -25,5 +25,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "650e0568785c2fcd1f5b0bd2b4b93add620c8a9e4a96f853a3b30ba1f44cdf1a"
+  "digest": "af2307ed7bce278e5b71be2ff518616ec455e02036c88778f9c95ba6f7205b0a"
 }

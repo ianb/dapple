@@ -14,7 +14,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "request",
     "params": {
       "view": {
@@ -36,5 +36,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "93fd737b9900d14d5c369cf04a43571edad93103eb7bfdbc02966d50387d0243"
+  "digest": "8df6a18b02704399ea9f9d6ad1fed496344333b549f7f01e71928e4725019379"
 }

@@ -30,15 +30,16 @@ differ slightly.
 
 ## Run
 
-Choose the clock in [`inputs`](docs/contract.md#time-and-sequences).
+Choose when the figure gets ticks in [`accepts.time`](docs/contract.md#time-and-sequences).
 
-| `inputs.time` | Without `--ticks` | Script |
+| `accepts.time` | Without `--ticks` | Script |
 |---|---|---|
 | omitted or `"none"` | Draw once, then after each input | Sequence only. Omit `--ticks`. |
 | `"request"` | Run to rest after the last action | Sequence or timeline |
 | `"always"` | Run at least 120 ticks, extending to fit the script | Sequence or timeline |
 
-`--ticks 41` runs exactly positions 0 through 40, disabling automatic waits.
+`--ticks N` runs ticks 0 through N−1, disabling automatic waits. For example,
+`--ticks 41` ends at tick 40.
 Tick 40's inputs precede its tick message, if due. Its snapshot follows both.
 A sleeping model skips messages while simulated time passes. An alarm jumps
 to its absolute tick. For continuous motion use a fixed duration.
@@ -252,8 +253,9 @@ drawing. At tick 0 this is the initial drawing.
   position: the pointer left the canvas), `keydown` and `keyup`. Each becomes
   a `pointer` or `key` message with its phase (`mousedown` is `{ type:
   "pointer", phase: "down" }`). A `mouseup` may hold `"cancelled": true`: the
-  press ended without a lift.
-- `wheel` and `pinch` script gestures for a figure whose `inputs` export
+  press ended without a lift. For `pointer: ["down", "up"]`, script a
+  `mousedown` and a `mouseup`. For `pointer: ["up"]`, script only the `mouseup`.
+- `wheel` and `pinch` script gestures for a figure whose `accepts` export
   declares them: `{ "tick": 30, "type": "wheel", "x": 400, "y": 300, "dy":
   120 }` (`dx`, `dy` default 0, not both 0) and `{ "tick": 40, "type":
   "pinch", "target": "park", "scale": 1.25 }` (above 0, not 1). Give both `x`
@@ -286,7 +288,7 @@ drawing. At tick 0 this is the initial drawing.
   takes a press and release on the same target within 6 canvas pixels.
   Declared inputs carry no click count.
 - `param` sets a declared param and sends a `param` message only with `notify: true`. `button` presses a declared
-  button and becomes a `button` message. Both are checked against the figure's `inputs.params` before tick
+  button and becomes a `button` message. Both are checked against the figure's `accepts.params` before tick
   0. Unknown names and wrong value types fail. A scripted number need only
   be finite. It can exceed the bounds or miss the step, unlike a slider.
 - `snapshot` (`{ "tick", "type": "snapshot", "label"? }`) saves the
@@ -368,7 +370,7 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`lamps`](./src/examples/lamps/figure.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
 | [`motion`](./src/examples/motion/figure.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature/figure.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
-| [`pan-zoom`](./src/examples/pan-zoom/figure.ts) | a drag or the wheel pans and a pinch zooms about its point (`inputs.wheel` and `inputs.pinch`), clamped at the map's edges; a click that skips a cancelled release |
+| [`pan-zoom`](./src/examples/pan-zoom/figure.ts) | a drag or the wheel pans and a pinch zooms about its point (`accepts.wheel` and `accepts.pinch`), clamped at the map's edges; a click that skips a cancelled release |
 | [`regions`](./src/examples/regions/figure.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
 | [`town-map`](./src/examples/town-map/figure.ts) | a town drawn in one symbol, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
 | [`images`](./src/examples/images/figure.ts) | an image file beside the figure: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
@@ -436,11 +438,11 @@ the new size once a resize has held for 150 ms. The figure's coordinates do
 not change.
 
 A figure without time has no playback controls. The imperative
-[`MountHandle`](docs/embed-html.md) exposes `inputs`, `nextWake`, `atRest`,
+[`MountHandle`](docs/embed-html.md) exposes `accepts`, `nextWake`, `atRest`,
 `asleepUntil` and `suspended`. An alarm is pending work even when the figure
 is asleep. Repainting and playing sound can continue at rest.
 
-Controls are plain HTML inputs generated from the figure's `inputs.params` declaration
+Controls are plain HTML inputs generated from the figure's `accepts.params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
 calls back into the runtime's `setParam`/`press` — the same path a scripted
 input takes — so widgets dispatch, they never poke model state.
@@ -448,7 +450,7 @@ input takes — so widgets dispatch, they never poke model state.
 ### Module identity
 
 The runtime is (re)created when the figure identity changes — but identity is
-keyed on the module's **sub-references** (`init`, `update`, `draw`, `inputs`,
+keyed on the module's **sub-references** (`init`, `update`, `draw`, `accepts`,
 `sound`, `summary` and `images`). The logical size, `seed`,
 `clock`, `zone`, `today`, `autoplay`, `renderer`, `manifest` and `reducedMotion` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
 functions is stable across parent re-renders:
@@ -456,11 +458,11 @@ functions is stable across parent re-renders:
 ```tsx
 // Safe: composed from stable top-level references — the figure keeps
 // running across re-renders (no reset to the starting state, no reseed).
-<DappleFigure module={{ init, update, draw, inputs }} />;
+<DappleFigure module={{ init, update, draw, accepts }} />;
 ```
 
-Keep `inputs` a stable reference too (define it at the top level, or memoize it)
-— it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`inputs`
+Keep `accepts` a stable reference too (define it at the top level, or memoize it)
+— it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`accepts`
 reference restarts the figure, as intended. If an update or draw throws,
 the loop stops and a small inline error box replaces the running readout rather
 than throwing uncaught every animation frame.

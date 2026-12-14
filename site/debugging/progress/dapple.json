@@ -6,7 +6,7 @@
     "checked": []
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "none"
   },
   "size": {
@@ -16,5 +16,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "9dc761b6e02a5d7b3a331732ecaed66b145446bfb1a9ee9ddf7e5e31c22c8ffb"
+  "digest": "e473b0bef8d52839473ae74969a29c7715334b1332593d2acd9502975aa96278"
 }

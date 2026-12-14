@@ -120,7 +120,7 @@ test("a frame that throws reports once, stops the loop and hands the device back
   const errors: unknown[] = [];
   const boom = new Error("boom");
   const lease = fakeLease();
-  const module = { inputs: { time: "always" }, size: { width: 40, height: 30 }, init: () => ({}), update: () => { throw boom; }, draw: () => null };
+  const module = { accepts: { time: "always" }, size: { width: 40, height: 30 }, init: () => ({}), update: () => { throw boom; }, draw: () => null };
   const attached = attach({ errors, module, gpu: fakeGpu(async () => lease) });
   await attached.ready;
   runFrames(5);

@@ -13,6 +13,12 @@ us more. Every change lands here — hand-written and terse.
 - **Breaking.** In `renderers.accepted`, remove `erase`, replace `effects`
   with `shader` where needed and replace `brush` with the specific omissions
   you accept (`bristle`, `smudge`, `wet`). `lighting` remains valid.
+- **Breaking.** The figure export, generated manifest field and mount
+  property `inputs` are now `accepts`. Rename `InputsDecl` to `AcceptsDecl`.
+  Replace `pointer: ["hold"]` with `pointer: ["down", "up"]`. Use `["up"]`
+  for release alone. Inputs files and a moment’s `inputs` keep their names.
+  See the [migration note](history/2026-12-14-migration-accepts.md).
+
 - **Breaking.** A declared `clock` now sends a `clock` message when the
   visible reading changes, including midnight for `"date"`. Handle it in
   exhaustive switches. Choose date, hour, minute or second. Recordings
@@ -24,7 +30,7 @@ us more. Every change lands here — hand-written and terse.
 
 - **Breaking.** Pass a figure directory to `run`, `page`, `perf` and
   `manifest`. Put the entry in `figure.ts` and metadata, moments and renderer
-  choices in `dapple.json`. Missing `inputs` means no inputs. Separate input
+  choices in `dapple.json`. Missing `accepts` means no inputs. Separate input
   exports are errors. See the [migration guide](history/2026-12-14-migration-figure-directories.md).
 - Untimed figures with a supported first drawing default to SVG in the browser.
   SVG reports unsupported features and labels named drawings. Mounts use the
@@ -33,7 +39,7 @@ us more. Every change lands here — hand-written and terse.
 - Frame cost warnings apply to continuous time and consecutive requested ticks.
   Timing still measures input responses.
 
-- **Breaking.** Figures with omitted or `"none"` time in `inputs` take
+- **Breaking.** Figures with omitted or `"none"` time in `accepts` take
   sequences without tick numbers and reject `--ticks`. Tick 0 hits the
   initial drawing. `"request"` requires `wake`. Use `advance` to inspect
   motion or `--ticks` to bound a continuous run. `sound` runs after
@@ -41,9 +47,9 @@ us more. Every change lands here — hand-written and terse.
   `captures.json` for holds and untimed names. See the
   [migration note](history/2026-12-14-migration-runs-and-wake.md).
 
-- **Breaking.** Declare dependencies in one `inputs` export, including
-  settings, buttons, keys, gestures and hints. Use `Msg<typeof inputs>`
-  and `UpdateTools<typeof inputs>`. Opt into ticks, seeded randomness,
+- **Breaking.** Declare dependencies in one `accepts` export, including
+  settings, buttons, keys, gestures and hints. Use `Msg<typeof accepts>`
+  and `UpdateTools<typeof accepts>`. Opt into ticks, seeded randomness,
   `u.clock.date`, reduced motion and setting notifications.
   Undeclared scripted actions fail. Declared pointers have no click count.
   `cli manifest`

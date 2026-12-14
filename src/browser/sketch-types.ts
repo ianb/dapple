@@ -3,11 +3,11 @@
 // dynamically-loaded) modules. A figure's own `update`/`draw` are typed against
 // `DeepReadonly<Model>`; the runtime treats the model as opaque `unknown`, so the
 // registry adapts each module across that one variance boundary (see registry.ts).
-import type { Wake, InputsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
+import type { Wake, AcceptsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
 
 /** A figure module as the runtime folds it: params/size optional, model opaque. */
 export interface PlaygroundModule {
-  inputs?: InputsDecl;
+  accepts?: AcceptsDecl;
   inputVersion?: 1;
   params?: ParamsDecl;
   size?: CanvasSize;

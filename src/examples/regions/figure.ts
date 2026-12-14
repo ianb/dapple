@@ -1,14 +1,14 @@
 // Zoom in on a ladybird to reveal spots, then dew (docs/regions.md,
 // Detail by width). The leaf, insect and additions share one camera.
-import type { InputsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
 import { regions } from "@ianb/dapple/regions";
 
 export const size = { width: 480, height: 350 };
-export const inputs = {
+export const accepts = {
   params: {
     zoom: { type: "number", default: 1, min: 1, max: 5, step: 0.1, label: "Zoom" },
   },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 const ink = "#252636";
 const garden = regions({ key: "garden" }, [
@@ -49,7 +49,7 @@ const garden = regions({ key: "garden" }, [
   },
 ]);
 
-export function draw(d: DrawTools, _model: undefined, { zoom }: ParamValues<typeof inputs.params>): RootDrawing {
+export function draw(d: DrawTools, _model: undefined, { zoom }: ParamValues<typeof accepts.params>): RootDrawing {
   const w = d.width / zoom, h = d.height / zoom;
   const view = { x: -w / 2, y: -h / 2, w, h };
   return [

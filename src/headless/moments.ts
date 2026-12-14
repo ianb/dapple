@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import type { CanvasSize, InputsDecl } from "../core/tea.js";
+import type { CanvasSize, AcceptsDecl } from "../core/tea.js";
 import { todayProblem } from "../core/today.js";
 import { parseDeclaration } from "./tea-load.js";
 import { CliError } from "./errors.js";
@@ -21,7 +21,7 @@ interface Moment {
 
 export interface Manifest {
   inputVersion?: 1;
-  inputs?: InputsDecl;
+  accepts?: AcceptsDecl;
   size?: CanvasSize;
   images?: string[];
   sound?: boolean;
@@ -44,6 +44,8 @@ function fail(detail: string): never {
 
 function fields(value: unknown, ...[name, allowed]: [string, string[]?]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) fail(name + " must be an object");
+  // MIGRATION-HINT
+  if (name === "manifest" && Object.hasOwn(value, "inputs")) fail("top-level inputs was renamed to accepts. Remove that field and run cli manifest again");
   if (allowed) for (const k of Object.keys(value)) if (!allowed.includes(k)) fail(`unknown field ${name}.${k}`);
   return Object.fromEntries(Object.entries(value));
 }
@@ -79,7 +81,7 @@ function checkMoment(value: unknown, name: string): void {
   }
 }
 
-const generated = ["inputVersion", "inputs", "size", "images", "sound", "summary", "digest"];
+const generated = ["inputVersion", "accepts", "size", "images", "sound", "summary", "digest"];
 
 export function validateManifest(value: unknown): asserts value is Manifest {
   const m = fields(value, "manifest", ["title", "description", "credits", "sources", "presentation", "moments", "preview", "renderers", "hosts", ...generated]);
@@ -131,7 +133,7 @@ export function momentRun(dir: string, a: { module: LoadedTeaModule; manifest: M
   if (m.reducedMotion !== undefined && script.reducedMotion !== undefined && m.reducedMotion !== script.reducedMotion) fail("motion differs from recording");
   const initialParams = m.params ?? {};
   startParams(module.params, initialParams);
-  const none = module.inputs?.time === "none";
+  const none = module.accepts?.time === "none";
   const at = m.at;
   let inputs = script.inputs;
   if (at !== undefined && none) {
@@ -146,7 +148,7 @@ export function momentRun(dir: string, a: { module: LoadedTeaModule; manifest: M
 }
 
 function checkGenerated(m: Record<string, unknown>): void {
-  if ("inputs" in m) parseDeclaration({ inputs: m.inputs });
+  if ("accepts" in m) parseDeclaration({ accepts: m.accepts });
   if ("inputVersion" in m && m.inputVersion !== 1) fail("invalid inputVersion");
   if ("images" in m) strings(m.images, "images");
   if ("size" in m) {

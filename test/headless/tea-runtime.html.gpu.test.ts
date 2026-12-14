@@ -17,7 +17,7 @@ interface Model {
 }
 
 const module = toTeaModule({
-  inputs: { time: "always", pointer: ["hold"], html: ["press", "link", "close"] },
+  accepts: { time: "always", pointer: ["down", "up"], html: ["press", "link", "close"] },
   size: { width: 200, height: 120 },
   init: (): Model => ({ open: undefined, seen: [] }),
   update: (...[model, msg, u]: [Model, Msg, UpdateTools]): Model => {

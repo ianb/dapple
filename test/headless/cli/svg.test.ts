@@ -11,7 +11,7 @@ test("cli svg exports init and replays moments with text metrics and no GPU modu
   const guard = join(dir, "guard.mjs");
   writeFileSync(guard, `import { registerHooks } from 'node:module';
     registerHooks({resolve(s, c, next) { if (s === 'webgpu') throw Error("GPU import"); return next(s,c) }});`);
-  writeFileSync(join(dir, "figure.ts"), `export const inputs = {time:"always"};
+  writeFileSync(join(dir, "figure.ts"), `export const accepts = {time:"always"};
     export const init = u => u.textWidth("hello", {fontSize:14}) > 0 ? 0 : -1;
     export const update = m => m + 1;
     export const draw = (d, m) => d.text("value " + m, {x:5,y:5}, {name:"A & B"});`);

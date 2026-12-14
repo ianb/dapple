@@ -1,16 +1,16 @@
 // A small TEA sketch drawn with the draft 2.2 DrawTools, for the scene runner's tests.
-import type { InputsDecl, Drawing, Msg, RootDrawing, DrawTools } from "../../src/core/tea.js";
+import type { AcceptsDecl, Drawing, Msg, RootDrawing, DrawTools } from "../../src/core/tea.js";
 
 export const size = { width: 160, height: 120 };
 const params = { speed: { type: "number", min: 0, max: 2, default: 1 } } as const;
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const accepts = { time: "always", params } as const satisfies AcceptsDecl;
 
 export function init(): { t: number } {
   return { t: 0 };
 }
 
-export function update(model: { t: number }, msg: Msg<typeof inputs>): { t: number } {
+export function update(model: { t: number }, msg: Msg<typeof accepts>): { t: number } {
   return msg.type === "tick" ? { t: model.t + 1 } : model;
 }
 

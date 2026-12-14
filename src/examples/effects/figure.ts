@@ -9,9 +9,9 @@
 //
 // Linked from docs/effects.md, docs/effect-glow.md and
 // docs/draw-layout.md (`mask`).
-import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "always" } as const satisfies InputsDecl;
+export const accepts = { time: "always" } as const satisfies AcceptsDecl;
 
 export const size = { width: 480, height: 320 };
 
@@ -19,11 +19,11 @@ export interface Model {
   tick: number;
 }
 
-export function init(_u: UpdateTools<typeof inputs>): Model {
+export function init(_u: UpdateTools<typeof accepts>): Model {
   return { tick: 0 };
 }
 
-export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof accepts>, _u: UpdateTools<typeof accepts>): Model {
   return { tick: msg.tick };
 }
 

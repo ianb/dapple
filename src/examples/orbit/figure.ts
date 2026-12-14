@@ -4,7 +4,7 @@
 // they are: params are the runtime's store, the model is the figure's. Click a
 // moving planet by its name to select it; ArrowUp and ArrowDown change its
 // speed. Linked from docs/contract.md and docs/input-params.md.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 
 const params = {
   "speed-scale": { type: "number", min: 0, max: 3, default: 1, step: 0.1 },
@@ -13,13 +13,13 @@ const params = {
   reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
-export const inputs = {
+export const accepts = {
   time: "request",
   pointer: ["down"],
   keys: ["ArrowUp", "ArrowDown"],
   hint: "↑ ↓ change a selected planet's speed",
   params,
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export const size = { width: 500, height: 400 };
 type Params = ParamValues<typeof params>;
@@ -71,7 +71,7 @@ export function wake(_model: DeepReadonly<Model>, p: Params): Wake {
   return p["speed-scale"] === 0 ? "never" : "next";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick": {
       // Advancing the angle (not computing it from the tick) keeps a planet in

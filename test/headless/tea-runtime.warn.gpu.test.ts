@@ -12,7 +12,7 @@ interface Warner {
 
 function sketch(warns: boolean): ReturnType<typeof toTeaModule> {
   return toTeaModule({
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({ tick: 0 }),
     update: (...[model, msg, u]: [{ tick: number }, Msg, Warner]) => {
@@ -49,7 +49,7 @@ test("one helper warning from both update and draw is one line and one count per
   const both = (api: Warner): void => api.warn("same", "raised in a helper");
   const twice = (api: Warner): void => void [api.warn("pair", "first"), api.warn("pair", "second")];
   const module = toTeaModule({
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({ tick: 0 }),
     update: (...[model, msg, u]: [{ tick: number }, Msg, Warner]) => {

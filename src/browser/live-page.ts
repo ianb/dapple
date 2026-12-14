@@ -123,7 +123,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
   const container = host.querySelector(":scope > .dapple-figure");
   if (container instanceof HTMLElement) exposeFigure(container, mounted);
   else keep("no .dapple-figure element to hold the page handle");
-  fps.hidden = mounted.inputs?.time === "none";
+  fps.hidden = mounted.accepts?.time === "none";
   let last = { at: performance.now(), presents: 0 };
   setInterval(() => {
     if (figure === undefined || failed) return;

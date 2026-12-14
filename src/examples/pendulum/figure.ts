@@ -5,13 +5,13 @@
 // a snapshot 60·T ticks after a release, with T the small-angle period
 // 2π√(L/g), checks the swing: the bob is back within a hair of where it
 // started. Linked from docs/contract.md.
-import type { InputsDecl, DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 
 const params = {
   length: { notify: true, type: "number", min: 0.3, max: 1.6, step: 0.05, default: 1.2, label: "Length (m)" },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const accepts = { time: "always", params } as const satisfies AcceptsDecl;
 
 export const size = { width: 480, height: 400 };
 
@@ -30,7 +30,7 @@ export interface Model {
   omega: number;
 }
 
-export function init(_u: UpdateTools<typeof inputs>): Model {
+export function init(_u: UpdateTools<typeof accepts>): Model {
   return { theta: RELEASE, omega: 0 };
 }
 
@@ -45,7 +45,7 @@ function swing(model: DeepReadonly<Model>, length: number): Model {
   return { theta, omega };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return swing(model, u.params.length);

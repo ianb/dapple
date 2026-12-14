@@ -14,7 +14,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "none",
     "params": {
       "brush": {
@@ -74,5 +74,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "484a22439f0243b711a1586d207fbe132e777449532c77677b0ff29eb41b37c7"
+  "digest": "ca63552e172437524f4ecca3fe77affb040bb2064eee01ab5b55093b98f7e590"
 }

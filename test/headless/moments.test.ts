@@ -13,17 +13,23 @@ test("a manifest reserves its schema and leaves host extensions open", () => {
   for (const bad of [
     { fill: true }, { preview: "missing" }, { moments: { a: { tick: 0 } } },
     { moments: { a: { clock: { date: "2026-02-29" } } } }, { moments: { a: { inputs: "../outside.json" } } },
-    { inputs: { drag: true } }, { size: { width: 10, height: 12, other: true } }, { presentation: { panel: 1 } },
+    { accepts: { drag: true } }, { size: { width: 10, height: 12, other: true } }, { presentation: { panel: 1 } },
     { renderers: { checked: ["svg"] } }, { renderers: { accepted: ["all"] } }, { renderers: { preferred: "webgpu" } },
   ]) assert.throws(() => validateManifest(bad), JSON.stringify(bad));
+});
+
+test("MIGRATION-HINT only top-level inputs was renamed in a manifest", () => {
+  const manifest = { accepts: {}, moments: { demo: { inputs: "tour.json" } } };
+  validateManifest(manifest);
+  assert.throws(() => validateManifest({ ...manifest, inputs: {} }), /top-level inputs was renamed to accepts/u);
 });
 
 test("a moment replays the recorded preference and initial settings through a position", () => {
   const dir = tmpDir();
   const file = "tour.json";
   const base = { init: () => 0, update: () => 0, draw: () => null };
-  const inputs = { keys: ["a"], clock: "date", seed: true, motion: true, params: { color: { type: "boolean", default: false } } };
-  const module = toTeaModule({ ...base, inputs });
+  const accepts = { keys: ["a"], clock: "date", seed: true, motion: true, params: { color: { type: "boolean", default: false } } };
+  const module = toTeaModule({ ...base, accepts });
   const moment = { inputs: file, at: 1, seed: 6, params: { color: true }, clock: { date: "2026-12-14" } };
   const actions = [{ type: "keydown", key: "a" }, { type: "keyup", key: "a" }];
   writeFileSync(join(dir, file), JSON.stringify([{ type: "motion", reduced: true }, ...actions]));
@@ -37,7 +43,7 @@ test("a moment replays the recorded preference and initial settings through a po
   assert.throws(() => momentRun(dir, { ...recipe, name: "toString" }), /unknown moment/u);
   assert.throws(() => momentRun(dir, { ...recipe, manifest: { moments: { here: { ...moment, reducedMotion: false } } } }), /motion differs/u);
   writeFileSync(join(dir, file), JSON.stringify(actions.map((e, i) => ({ ...e, tick: i + 1 }))));
-  const timed = momentRun(dir, { ...recipe, module: toTeaModule({ ...base, inputs: { ...inputs, time: "always" } }) });
+  const timed = momentRun(dir, { ...recipe, module: toTeaModule({ ...base, accepts: { ...accepts, time: "always" } }) });
   assert.equal(timed.ticks, 2);
   assert.deepEqual(timed.inputs.map(i => i.tick), [1]);
 });
@@ -45,7 +51,7 @@ test("a moment replays the recorded preference and initial settings through a po
 test("check renders every SVG moment and requires explicit acceptance of each unsupported kind", async () => {
   const dir = tmpDir();
   const entry = join(dir, "figure.ts");
-  writeFileSync(entry, `export const inputs = {params:{ink:{type:"boolean",default:false}}};
+  writeFileSync(entry, `export const accepts = {params:{ink:{type:"boolean",default:false}}};
     export const init = () => 0, update = () => 0;
     export const draw = (d, m, p) => d.line(0,0,50,50,{stroke:"black",strokeWidth:2,...(p.ink && {brush:"bristle"})});`);
   const out = join(dir, "dapple.json");
@@ -60,7 +66,7 @@ test("check renders every SVG moment and requires explicit acceptance of each un
 test("a tick 30 moment keeps short call sites even with a large inline asset", async t => {
   const dir = tmpDir();
   const entry = join(dir, "figure.ts");
-  writeFileSync(entry, `export const inputs = { time: "always" };
+  writeFileSync(entry, `export const accepts = { time: "always" };
     let starts = 0;
     export const init = () => {
       if (++starts !== 1) throw Error("cached module");

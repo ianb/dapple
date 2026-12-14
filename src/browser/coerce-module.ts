@@ -18,7 +18,7 @@ export function coerceModule(raw: unknown): PlaygroundModule & Required<Pick<Pla
   const loaded = toTeaModule(raw);
   return {
     inputVersion: 1,
-    ...(loaded.inputs && { inputs: loaded.inputs }),
+    ...(loaded.accepts && { accepts: loaded.accepts }),
     params: loaded.params,
     // Omit an undeclared size — PlaygroundModule is exactOptionalPropertyTypes.
     ...(loaded.size !== undefined ? { size: loaded.size } : {}),

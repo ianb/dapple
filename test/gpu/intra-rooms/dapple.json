@@ -13,7 +13,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always",
     "params": {
       "room": {
@@ -63,5 +63,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "ec87d3d91d95f23226954b7cc0272d9471d59a8e42c3028546e6c6dc5ea8fc08"
+  "digest": "ca9495a5ba3aa7449c6c51bb2c131ce0156684fb1617e14836770c32ec5dd6bd"
 }

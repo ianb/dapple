@@ -15,10 +15,12 @@ A drawing made with dapple is a figure: a directory with `figure.ts` and
    effects), open the topic file the index names. Do not guess calls or
    options from SVG, Canvas or p5, and do not search the project for them:
    dapple's names follow SVG's, but its rules are its own.
-3. See what the figure draws: `pnpm dapple run <figure-dir> --out out`, then
+3. Declare the inputs the figure needs in `accepts`. Omit it for a still
+   figure. Run `pnpm dapple manifest <figure-dir>` to refresh `dapple.json`.
+4. See what the figure draws: `pnpm dapple run <figure-dir> --out out`, then
    read `out/transcript.md`, which shows the snapshots. `pnpm dapple --help`
    lists the other commands; each command's `--help` names its doc section.
-4. To put a figure in a page or a React app, read
+5. To put a figure in a page or a React app, read
    `node_modules/@ianb/dapple/USING.md`.
 
 If the package lives elsewhere, run `dapple agent-setup` for the installed

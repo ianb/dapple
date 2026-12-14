@@ -5,7 +5,7 @@
 // sides (running stitch) unless the stitch is set to wrap (or Shift is held).
 // Holes fill up; long floats sag; ends knot and their tails move in the wind,
 // which comes in gusts and dies away so the page goes idle.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import {
   CUP_R, color, cupArt, hasTail, knotsArt, lotArt, meshArt, meshShadowArt, strandShade, strandSide, tailsArt, toolbarArt, toolbarHits,
 } from "./fence-art-tea.js";
@@ -14,7 +14,7 @@ import {
   type Item, type Mat, type Op, type Pt, type Side,
 } from "./fence-geom-tea.js";
 
-export const inputs = { time: "request", keys: ["Enter", "Shift", "z", "Backspace", "w"], hint: "Enter ties off · Z undoes · W changes stitch", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
+export const accepts = { time: "request", keys: ["Enter", "Shift", "z", "Backspace", "w"], hint: "Enter ties off · Z undoes · W changes stitch", pointer: ["drag", "hover"] } as const satisfies AcceptsDecl;
 
 export const size = { width: W, height: H };
 
@@ -81,7 +81,7 @@ function extend(m: Model, p: Pt, whip: boolean): Try {
 }
 
 /** A click on hole `p` with a strand material. */
-function strandClick(m: Model, p: Pt, whip: boolean, u: UpdateTools<typeof inputs> | null): Model {
+function strandClick(m: Model, p: Pt, whip: boolean, u: UpdateTools<typeof accepts> | null): Model {
   const a = m.active;
   const units = MATS[m.mat].units;
   if (a !== null) {
@@ -108,7 +108,7 @@ function strandClick(m: Model, p: Pt, whip: boolean, u: UpdateTools<typeof input
   u?.handled("start");
   return fresh(m, m.mat, p);
 }
-function addCup(m: Model, p: Pt, quiet: boolean, u: UpdateTools<typeof inputs> | null): Model {
+function addCup(m: Model, p: Pt, quiet: boolean, u: UpdateTools<typeof accepts> | null): Model {
   if (used(m, p) > 0) {
     if (quiet) return m;
     u?.handled("full");
@@ -119,7 +119,7 @@ function addCup(m: Model, p: Pt, quiet: boolean, u: UpdateTools<typeof inputs> |
   if (a !== null && a.mat === "cup") return { ...m, active: { ...a, holes: [...a.holes, p] } };
   return fresh(finish(m), "cup", p);
 }
-function addRag(m: Model, p: Pt, u: UpdateTools<typeof inputs> | null): Model {
+function addRag(m: Model, p: Pt, u: UpdateTools<typeof accepts> | null): Model {
   if (m.items.some((it) => it.mat === "rag" && same(it.holes[0] ?? { i: -9, j: -9 }, p))) {
     u?.handled("full");
     return refuse(m, p, true);
@@ -167,7 +167,7 @@ function hoverOf(m: Model, x: number, y: number): Pt | null {
 }
 const sameHover = (a: Pt | null, b: Pt | null): boolean => (a === null ? b === null : b !== null && same(a, b));
 
-function pressFence(m: Model, msg: { x: number; y: number; shift?: boolean }, u: UpdateTools<typeof inputs>): Model {
+function pressFence(m: Model, msg: { x: number; y: number; shift?: boolean }, u: UpdateTools<typeof accepts>): Model {
   if (m.mat === "rag") {
     const k = knuckleAt(msg.x, msg.y);
     return k === null ? m : addRag(m, k, u);
@@ -177,7 +177,7 @@ function pressFence(m: Model, msg: { x: number; y: number; shift?: boolean }, u:
   if (m.mat === "cup") return { ...addCup(m, p, false, u), down: true };
   return { ...strandClick(m, p, m.whip !== (msg.shift ?? false), u), down: true };
 }
-function dragFence(m: Model, x: number, y: number, u: UpdateTools<typeof inputs>): Model {
+function dragFence(m: Model, x: number, y: number, u: UpdateTools<typeof accepts>): Model {
   const p = holeAt(x, y);
   if (p === null) return m;
   const [hx, hy] = at(p);
@@ -192,7 +192,7 @@ function dragFence(m: Model, x: number, y: number, u: UpdateTools<typeof inputs>
   return r.m;
 }
 
-function pressBar(m: Model, target: string, u: UpdateTools<typeof inputs>): Model {
+function pressBar(m: Model, target: string, u: UpdateTools<typeof accepts>): Model {
   if (target.startsWith("mat-")) {
     u.handled(target);
     const mat = MAT_NAMES.find((k) => k === target.slice(4));
@@ -223,7 +223,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return model.alarm === null ? "next" : { at: model.alarm };
 }
 
-function schedule(n: Model, msg: Extract<Msg<typeof inputs>, { type: "tick" }>): Model {
+function schedule(n: Model, msg: Extract<Msg<typeof accepts>, { type: "tick" }>): Model {
   const t = msg.t;
   const tails = n.items.some(hasTail);
   if (!t || n.flash || (tails && gust(t) > 0)) return { ...n, alarm: null };
@@ -234,7 +234,7 @@ function schedule(n: Model, msg: Extract<Msg<typeof inputs>, { type: "tick" }>):
   return { ...n, alarm: Number.isFinite(alarm) ? Math.max(msg.tick + 1, alarm) : null };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   const m: Model = model;
   switch (msg.type) {
     case "key": return onKey(m, msg, u);
@@ -265,7 +265,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: U
   }
 }
 
-function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "down": {
       const target = msg.target ?? "";
@@ -290,7 +290,7 @@ function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof inputs>): Mo
   }
 }
 
-function onKey(m: Model, msg: KeyMsg, u: UpdateTools<typeof inputs>): Model {
+function onKey(m: Model, msg: KeyMsg, u: UpdateTools<typeof accepts>): Model {
   if (msg.phase === "up") return msg.key === "Shift" && m.shift ? { ...m, shift: false } : m;
   if (msg.key === "Shift") return m.shift ? m : { ...m, shift: true };
   if (msg.key === "Enter") {

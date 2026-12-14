@@ -14,7 +14,7 @@ export function teaRunOptions(module: LoadedTeaModule, overrides: Partial<TeaRun
   return {
     module,
     sketchPath: "test.ts",
-    ...(module.inputs?.time !== "none" && { ticks: 10 }),
+    ...(module.accepts?.time !== "none" && { ticks: 10 }),
     seed: 42,
     tickRate: 60,
     every: 30,

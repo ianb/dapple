@@ -198,7 +198,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
     const { runtime } = started.figure;
     // Input after the runtime exists; a throw here undoes the figure.
     try {
-      state.detachInput = wireInput(canvas, { runtime, inputs: module.inputs, sound: !!module.sound });
+      state.detachInput = wireInput(canvas, { runtime, accepts: module.accepts, sound: !!module.sound });
       layer.bind(runtime);
       state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, html: layer });
       acted?.stop();
@@ -376,7 +376,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
         renderPanel();
         opts.onParamsChange?.(rt.paramValues());
       };
-      if (opts.transport && module.inputs?.time !== "none") shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: restarted }));
+      if (opts.transport && module.accepts?.time !== "none") shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: restarted }));
       if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);
@@ -429,5 +429,5 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     }
     whenRunning(() => attached.runtime?.press(name));
   };
-  return mountHandle({ setParam, press, dispose }, { inputs: module.inputs, runtime: () => attached.runtime });
+  return mountHandle({ setParam, press, dispose }, { accepts: module.accepts, runtime: () => attached.runtime });
 }

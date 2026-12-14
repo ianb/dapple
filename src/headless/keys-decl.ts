@@ -38,7 +38,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseKeysDecl(raw: unknown, where?: string): KeysDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `${where ?? "inputs.keys"}: ${detail}` });
+    throw new CliError({ detail: `${where ?? "accepts.keys"}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: [...keys] | "all", hint?: string }');
   const { use, hint, hintCorner } = raw;
@@ -77,8 +77,8 @@ export function undeclaredKeyInputs(inputs: readonly { type: string; key?: strin
       warnings.push(`${input.type} ${JSON.stringify(input.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the figure (docs/embed-html.md#keys)`);
       continue;
     }
-    const why = keys === undefined ? "the figure declares no keys" : `inputs.keys does not include it (${JSON.stringify(keys.use)})`;
-    warnings.push(`${input.type} ${JSON.stringify(input.key)}: ${why}, so in a page this key would not reach the figure; add it to inputs.keys (docs/embed-html.md#keys)`);
+    const why = keys === undefined ? "the figure declares no keys" : `accepts.keys does not include it (${JSON.stringify(keys.use)})`;
+    warnings.push(`${input.type} ${JSON.stringify(input.key)}: ${why}, so in a page this key would not reach the figure; add it to accepts.keys (docs/embed-html.md#keys)`);
   }
   return warnings;
 }

@@ -21,8 +21,8 @@ pnpm cli run src/examples/orbit \
 
 ## Contract details
 
-Keep the literal declaration with `as const satisfies InputsDecl`. Use
-`UpdateTools<typeof inputs>` even without settings and omit `p` in that
+Keep the literal declaration with `as const satisfies AcceptsDecl`. Use
+`UpdateTools<typeof accepts>` even without settings and omit `p` in that
 case.
 Unknown fields, duplicate or empty lists, conflicting press kinds and
 separate exports for settings, keys or gestures are errors.
@@ -32,15 +32,18 @@ by default headless. For civil time see [Wall clock](contract.md#wall-clock).
 
 ## Manifest and moments
 
-`pnpm cli manifest <figure-dir>` writes the versioned `inputs` mirror,
-size, image names, sound and summary flags and revision digest in
-`dapple.json`. It preserves your `title`, `description`, lists of strings
+`pnpm cli manifest <figure-dir>` copies the figure’s `accepts` declaration
+to the top level of `dapple.json`. It also writes the version, size,
+image names, sound and summary flags and revision digest.
+It preserves your `title`, `description`, lists of strings
 `credits` and `sources`, `presentation` (boolean `panel` and `autoplay`),
 `moments`, `preview`, `renderers` and host-specific data under `hosts`.
 Unknown top-level fields fail validation.
 
-Each moment is a recipe a host can replay. For example, add these fields
-to the manifest for a figure that declares the corresponding inputs.
+Each moment is a recipe a host can replay. A moment’s `inputs` field names
+the script file. The figure’s `accepts` declaration says which inputs the
+script may send.
+For example, add these fields to the manifest.
 
 ```json
 {
@@ -88,7 +91,7 @@ picks uniformly and throws on an empty array or a selected `undefined`.
 
 ## Wall clock
 
-Declare `clock` in `inputs`. In `init` and `update`, `u.clock` is immutable.
+Declare `clock` in `accepts`. In `init` and `update`, `u.clock` is immutable.
 Each grain includes the previous fields.
 
 | Grain | Adds |
@@ -131,7 +134,7 @@ of the starting settings, zone, readings and inputs through that position.
 Choose time according to what happens if the person does nothing.
 
 - A static illustration or a map that moves only under a drag uses `time: "none"` (the
-  default in `inputs`). The runtime draws once at the start and again after
+  default in `accepts`). The runtime draws once at the start and again after
   each action. No ticks arrive, even during a drag.
 - A pendulum that keeps swinging uses `time: "always"`.
 - A button that dips briefly after a press uses `time: "request"`. Export
@@ -140,15 +143,15 @@ Choose time according to what happens if the person does nothing.
   `Math.min(left, 8 - left)` pixels.
 
 ```ts
-import type { InputsDecl, Msg, Wake } from "@ianb/dapple";
+import type { AcceptsDecl, Msg, Wake } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   time: "request", params: { dip: { type: "button" } },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export function init() { return 0; }
 
-export function update(left: number, msg: Msg<typeof inputs>) {
+export function update(left: number, msg: Msg<typeof accepts>) {
   return msg.type === "button" ? 8 : Math.max(0, left - 1);
 }
 
@@ -192,8 +195,8 @@ Without time, use only actions and snapshots.
 
 A request run ends at rest, including after the last timeline entry.
 `--rest-limit` bounds each wait at 36000 deliveries by default. Headless
-jumps straight to alarms. For ongoing motion use `--ticks N` to run exactly
-positions 0 through N−1 and disable implicit waits. Use a timeline to share
+jumps straight to alarms. `--ticks N` runs ticks 0 through N−1 and disables
+implicit waits. Use a timeline to share
 a position or control overlapping actions. Always runs default to at least
 120 positions and extend to fit the script. Untimed runs reject `--ticks`.
 
@@ -285,7 +288,7 @@ the runtime's store, model is the figure's.
 ## Types to import
 
 - `@ianb/dapple` (types only, `import type`) exports the
-  contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`,
+  contract types (`DrawTools`, `UpdateTools`, `AcceptsDecl`, `Msg`, `DeepReadonly`,
   `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
   `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
   `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound

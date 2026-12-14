@@ -86,11 +86,11 @@ export class TeaRunner {
       warn: (...[key, message, at]) => this.#notes.sketchWarn({ key, message, site: at }),
       text: a.surface.text,
     });
-    restrictTools(this.#util, { clock: this.#clock, inputs: options.module.inputs, reducedMotion: options.reducedMotion ?? false });
-    this.#pointer = new ScriptedPointer(options.module.inputs?.time === "none");
+    restrictTools(this.#util, { clock: this.#clock, accepts: options.module.accepts, reducedMotion: options.reducedMotion ?? false });
+    this.#pointer = new ScriptedPointer(options.module.accepts?.time === "none");
     this.#gate = new InputGate(options.module);
-    const { inputs, wake } = options.module;
-    this.#schedule = new Schedule(inputs, wake && ((model, params) => this.#sketch("wake", () => wake(model, params))));
+    const { accepts, wake } = options.module;
+    this.#schedule = new Schedule(accepts, wake && ((model, params) => this.#sketch("wake", () => wake(model, params))));
     this.#summary = new SummaryReporter(options.module.summary, (message) => this.#recorder.recordLog({ level: "warn", message }));
   }
 
@@ -221,7 +221,7 @@ export class TeaRunner {
     const { module } = this.#options;
     const model = this.#model;
     const params = this.#state.params;
-    const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [restrictDrawing(d, module.inputs), model, params])));
+    const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [restrictDrawing(d, module.accepts), model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(tick, draw);
     // Judge sustained redraws outside the draw timing.
@@ -335,7 +335,7 @@ export function runMeta(options: TeaRunOptions, { adapter, completed }: { adapte
   const size = options.module.size ?? { width: 400, height: 300 };
   const { sketchPath, seed, tickRate, inputsPath } = options;
   const ticks = options.ticks ?? completed ?? 0;
-  const untimed = options.module.inputs?.time === "none";
+  const untimed = options.module.accepts?.time === "none";
   const clock = runClock(options)?.initial;
   return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }

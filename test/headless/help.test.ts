@@ -31,6 +31,7 @@ test("cli with no command, help, or -h lists every command", () => {
     const listed = new Set(text.split("\n").map((line) => /^ {2}(\S+)/u.exec(line)?.[1]));
     for (const name of Object.keys(COMMANDS)) assert.ok(listed.has(name), `${JSON.stringify(argv)} lists ${name}`);
   }
+  assert.match(helpRequest(["run", "--help"]) ?? "", /--ticks <N> +runs ticks 0 through N−1/u);
   assert.equal(helpRequest(["run", "a-tea.ts"]), undefined, "no help asked: the command runs");
 });
 

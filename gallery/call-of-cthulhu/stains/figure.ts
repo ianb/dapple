@@ -1,9 +1,9 @@
 // Stains for the paper, rendered once to transparent PNGs (one per
 // variant): coffee rings, water blooms with tide lines, a few spatters. The
 // page prints them over its documents, more of them the further in you are.
-import type { InputsDecl, ParamValues, Drawing, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, ParamValues, Drawing, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const inputs = { params: { variant: { type: "number", min: 0, max: 5, step: 1, default: 0 } } } as const satisfies InputsDecl;
+export const accepts = { params: { variant: { type: "number", min: 0, max: 5, step: 1, default: 0 } } } as const satisfies AcceptsDecl;
 
 export const size = { width: 700, height: 700 };
 type P = readonly [number, number];
@@ -44,7 +44,7 @@ function spatter(d: DrawTools, c: P, seed: number, col: string): Drawing {
   });
 }
 
-export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof inputs.params>): RootDrawing {
+export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof accepts.params>): RootDrawing {
   const s = p.variant;
   const brown = "rgba(98,62,24,A)", green = "rgba(36,62,44,A)", rust = "rgba(120,50,30,A)", ink = "rgba(20,24,30,A)";
   const variants: (() => Drawing)[] = [

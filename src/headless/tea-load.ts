@@ -3,7 +3,7 @@ import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseKeysDecl } from "./keys-decl.js";
 import { parseGesturesDecl } from "./gestures-decl.js";
-import type { Wake, InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
+import type { Wake, AcceptsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
  * A TEA figure module after validation; the model is opaque to the runtime.
@@ -14,7 +14,7 @@ import type { Wake, InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, Click
  */
 export interface LoadedTeaModule {
   inputVersion?: 1;
-  inputs?: InputsDecl;
+  accepts?: AcceptsDecl;
   params: ParamsDecl;
   size: CanvasSize | undefined;
   /** The keys the figure uses in a page (`undefined`: none). */
@@ -163,7 +163,7 @@ function parseParamKind(raw: Record<string, unknown>, where: string): ParamDecl 
 
 function parseParamsDecl(raw: unknown): ParamsDecl {
   if (raw === undefined) return {};
-  if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "inputs.params must be an object" });
+  if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "accepts.params must be an object" });
   const decl: ParamsDecl = {};
   for (const [name, value] of Object.entries(raw)) {
     if (!name || name === "__proto__") throw new CliError({ detail: `invalid param name "${name}"` });
@@ -182,16 +182,16 @@ function checkData(value: unknown, path: Set<object>): void {
   if (typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return;
   const array = Array.isArray(value);
   if (!isRecord(value) || path.has(value) || (!array && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)) {
-    throw new CliError({ detail: "inputs must be plain JSON data" });
+    throw new CliError({ detail: "accepts must be plain JSON data" });
   }
   if (array && (Object.keys(value).length !== value.length || Object.keys(value).some((k, i) => k !== String(i)))) {
-    throw new CliError({ detail: "inputs must be plain JSON data" });
+    throw new CliError({ detail: "accepts must be plain JSON data" });
   }
   path.add(value);
   for (const key of Reflect.ownKeys(value)) {
     if (array && key === "length") continue;
     const field = Object.getOwnPropertyDescriptor(value, key);
-    if (typeof key !== "string" || !field?.enumerable || !("value" in field)) throw new CliError({ detail: "inputs must be plain JSON data" });
+    if (typeof key !== "string" || !field?.enumerable || !("value" in field)) throw new CliError({ detail: "accepts must be plain JSON data" });
     checkData(field.value, path);
   }
   path.delete(value);
@@ -207,40 +207,46 @@ function immutable<T>(value: T): T {
 
 function list<const T extends string>(raw: unknown, ...[name, choices]: [string, readonly T[]]): T[] {
   const result: T[] = [];
-  if (!Array.isArray(raw) || raw.length === 0) throw new CliError({ detail: `inputs.${name} must be a non-empty list` });
+  if (!Array.isArray(raw) || raw.length === 0) throw new CliError({ detail: `accepts.${name} must be a non-empty list` });
+  // MIGRATION-HINT
+  if (name === "pointer" && raw.includes("hold")) throw new CliError({ detail: 'accepts.pointer: replace "hold" with "down", "up"' });
   for (const item of raw) {
     const found = choices.find((v) => v === item);
-    if (!found || result.includes(found)) throw new CliError({ detail: `inputs.${name}: expected distinct values from ${choices.join(", ")}` });
+    if (!found || result.includes(found)) throw new CliError({ detail: `accepts.${name}: expected distinct values from ${choices.join(", ")}` });
     result.push(found);
   }
   return result;
 }
 
-/** Single declaration reader for the runtime loaders and the literal type check. */
-export function parseDeclaration(mod: object) {
-  const read = (key: string): unknown => Reflect.get(mod, key);
+/** Single declaration reader for the runtime loaders and the literal type check.
+ * Already loaded modules have derived params, keys and gestures. Ignore those copies. */
+export function parseDeclaration(mod: object, loaded?: boolean) {
+  // MIGRATION-HINT
+  if (Object.hasOwn(mod, "inputs")) throw new CliError({ detail: "the inputs export was renamed to accepts" });
   // MIGRATION-HINT
   for (const key of ["params", "keys", "gestures", "hint", "hintCorner"]) {
-    if (Object.hasOwn(mod, key)) throw new CliError({ detail: `move the "${key}" export into inputs` });
+    if (!loaded && Object.hasOwn(mod, key)) throw new CliError({ detail: `move the "${key}" export into accepts` });
   }
-  const raw = Object.hasOwn(mod, "inputs") ? read("inputs") : {};
-  if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "inputs must be an object" });
+  const raw: unknown = loaded || Object.hasOwn(mod, "accepts") ? Reflect.get(mod, "accepts") : {};
+  if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "accepts must be an object" });
   checkData(raw, new Set());
-  only(raw, ["time", "pointer", "keys", "html", "params", "clock", "hint", "hintCorner", "seed", "motion", "wheel", "pinch"], "inputs");
+  only(raw, ["time", "pointer", "keys", "html", "params", "clock", "hint", "hintCorner", "seed", "motion", "wheel", "pinch"], "accepts");
   const { keys, gestures, cue } = engagement(raw);
   const params = parseParamsDecl(raw["params"]);
-  const inputs = { ...inputFields(raw, params), ...cue };
-  return immutable({ inputVersion: 1 as const, inputs, params, keys, gestures });
+  const accepts = { ...inputFields(raw, params), ...cue };
+  const modes = accepts.pointer?.filter(p => p !== "hover") ?? [];
+  if (modes.length > 1 && (modes.includes("drag") || modes.includes("click"))) throw new CliError({ detail: "accepts.pointer: drag and click each combine only with hover" });
+  return immutable({ inputVersion: 1 as const, accepts, params, keys, gestures });
 }
 
 function engagement(raw: Record<string, unknown>) {
   const { hint, hintCorner } = raw;
   const use = ["wheel", "pinch"].filter((key) => raw[key]);
   const cue = { hint, hintCorner };
-  const keys = raw["keys"] === undefined ? undefined : parseKeysDecl({ use: raw["keys"], ...cue }, "inputs.keys");
-  const gestures = use.length === 0 ? undefined : parseGesturesDecl({ use, ...(!keys && cue) }, "inputs");
-  if (Array.isArray(raw["keys"]) && new Set(raw["keys"]).size !== raw["keys"].length) throw new CliError({ detail: "inputs.keys must be distinct" });
-  if ((hint !== undefined || hintCorner !== undefined) && !keys && !gestures) throw new CliError({ detail: "inputs.hint and hintCorner need keys or gestures" });
+  const keys = raw["keys"] === undefined ? undefined : parseKeysDecl({ use: raw["keys"], ...cue }, "accepts.keys");
+  const gestures = use.length === 0 ? undefined : parseGesturesDecl({ use, ...(!keys && cue) }, "accepts");
+  if (Array.isArray(raw["keys"]) && new Set(raw["keys"]).size !== raw["keys"].length) throw new CliError({ detail: "accepts.keys must be distinct" });
+  if ((hint !== undefined || hintCorner !== undefined) && !keys && !gestures) throw new CliError({ detail: "accepts.hint and hintCorner need keys or gestures" });
   const text = keys?.hint ?? gestures?.hint;
   const corner = keys?.hintCorner ?? gestures?.hintCorner;
   return { keys, gestures, cue: {
@@ -250,17 +256,16 @@ function engagement(raw: Record<string, unknown>) {
   } };
 }
 
-function inputFields(raw: Record<string, unknown>, params: ParamsDecl): InputsDecl {
+function inputFields(raw: Record<string, unknown>, params: ParamsDecl): AcceptsDecl {
   const { time = "none", clock } = raw;
-  if (time !== "none" && time !== "always" && time !== "request") throw new CliError({ detail: "inputs.time must be none, always or request" });
+  if (time !== "none" && time !== "always" && time !== "request") throw new CliError({ detail: "accepts.time must be none, always or request" });
   if (clock !== undefined && clock !== "date" && clock !== "hour" && clock !== "minute" && clock !== "second") {
-    throw new CliError({ detail: "inputs.clock must be date, hour, minute or second" });
+    throw new CliError({ detail: "accepts.clock must be date, hour, minute or second" });
   }
   for (const key of ["wheel", "pinch", "seed", "motion"]) {
-    if (key in raw && raw[key] !== true) throw new CliError({ detail: `inputs.${key} must be true or omitted` });
+    if (key in raw && raw[key] !== true) throw new CliError({ detail: `accepts.${key} must be true or omitted` });
   }
-  const pointer = raw["pointer"] === undefined ? undefined : list(raw["pointer"], "pointer", ["down", "hold", "drag", "hover", "click"]);
-  if (pointer && pointer.filter((p) => p !== "hover").length > 1) throw new CliError({ detail: "inputs.pointer: choose only one of down, hold, drag or click" });
+  const pointer = raw["pointer"] === undefined ? undefined : list(raw["pointer"], "pointer", ["down", "up", "drag", "hover", "click"]);
   const html = raw["html"] === undefined ? undefined : list(raw["html"], "html", ["press", "link", "close"]);
   return {
     time, ...(pointer && { pointer }), ...(html && { html }),
@@ -292,27 +297,27 @@ export function checkExportNames(mod: object): void {
 function noModel(): undefined { return undefined; }
 function unchanged(model: unknown): unknown { return model; }
 
-function figureFunctions(mod: object, inputs: InputsDecl) {
+function figureFunctions(mod: object, accepts: AcceptsDecl) {
   const draw = readFn<LoadedTeaModule["draw"]>(mod, "draw");
   if (!draw) throw new CliError({ detail: "TEA figure must export draw(d, model, p)" });
   const init = readFn<LoadedTeaModule["init"]>(mod, "init");
   const update = readFn<LoadedTeaModule["update"]>(mod, "update");
   if (!init && Object.hasOwn(mod, "init")) throw new CliError({ detail: 'the "init" export must be a function' });
-  if (!update) checkMissingUpdate(inputs);
+  if (!update) checkMissingUpdate(accepts);
   if (!update && Object.hasOwn(mod, "update")) throw new CliError({ detail: 'the "update" export must be a function' });
   const wake: unknown = Reflect.get(mod, "wake");
-  if (inputs.time === "request" ? typeof wake !== "function" : wake !== undefined) {
-    throw new CliError({ detail: 'export wake(model, params) exactly when inputs.time is "request"' });
+  if (accepts.time === "request" ? typeof wake !== "function" : wake !== undefined) {
+    throw new CliError({ detail: 'export wake(model, params) exactly when accepts.time is "request"' });
   }
   return { init: init ?? noModel, update: update ?? unchanged, draw };
 }
 
 /** Hosts also accept already loaded modules. Rebuild the aliases together
  * so a stale keys, gestures or params copy can never grant a capability. */
-export function runtimeModule<T extends { draw: unknown; inputs?: InputsDecl; inputVersion?: 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
-  const { keys: _keys, gestures: _gestures, params: _params, inputs: _inputs, ...rest } = mod;
-  const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod.inputVersion === 1 ? { inputs: mod.inputs } : mod);
-  return { ...rest, ...figureFunctions(mod, inputs), params, inputVersion, inputs, ...(keys && { keys }), ...(gestures && { gestures }) };
+export function runtimeModule<T extends { draw: unknown; accepts?: AcceptsDecl; inputVersion?: 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
+  const { keys: _keys, gestures: _gestures, params: _params, accepts: _accepts, ...rest } = mod;
+  const { keys, gestures, params, inputVersion, accepts } = parseDeclaration(mod, mod.inputVersion === 1);
+  return { ...rest, ...figureFunctions(mod, accepts), params, inputVersion, accepts, ...(keys && { keys }), ...(gestures && { gestures }) };
 }
 
 /** Validate a dynamically-imported module against the TEA contract. */
@@ -324,8 +329,8 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
     // MIGRATION-HINT
     throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA figure with draw(d), adding init(u) for a model and update(model, msg, u) for messages (dapple docs, start)" });
   }
-  const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod);
-  const { init, update, draw } = figureFunctions(mod, inputs);
+  const { keys, gestures, params, inputVersion, accepts } = parseDeclaration(mod);
+  const { init, update, draw } = figureFunctions(mod, accepts);
   if (mod["sound"] !== undefined && typeof mod["sound"] !== "function") {
     throw new CliError({ detail: "the \"sound\" export must be a function sound(model, p) returning voices" });
   }
@@ -340,7 +345,7 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   const wake = readFn<NonNullable<LoadedTeaModule["wake"]>>(mod, "wake");
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every figure draws on it.
   return {
-    inputVersion, ...(wake && { wake }), inputs, params, size: parseSize(mod["size"]), init, update, draw,
+    inputVersion, ...(wake && { wake }), accepts, params, size: parseSize(mod["size"]), init, update, draw,
     ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(summary === undefined ? {} : { summary }), ...(images === undefined ? {} : { images }),
   };
 }

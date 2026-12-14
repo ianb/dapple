@@ -77,10 +77,10 @@ export class Runtime {
       hits: this.#hits, handled: this.#handledNames, fold: msg => this.#fold(msg),
       setParam: ({ name, value }) => { this.#params = Object.freeze({ ...this.#params, [name]: value }); },
     });
-    this.#reducedMotion = module.inputs.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
+    this.#reducedMotion = module.accepts.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
     this.#seed = deps.seed;
     this.#today = hostToday(deps.today);
-    this.#clock = module.inputs.clock ? new LiveClock(module.inputs.clock, deps) : undefined;
+    this.#clock = module.accepts.clock ? new LiveClock(module.accepts.clock, deps) : undefined;
     this.#overrides = deps.initialParams;
     this.#params = initialParams(this.#module.params, this.#overrides);
     this.#onCompletedTicks = deps.onCompletedTicks;
@@ -97,14 +97,14 @@ export class Runtime {
     this.#util = this.#makeUtil();
     this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#currentTick);
     this.#model = frozen(this.#module.init(this.#util));
-    this.#schedule = new Schedule(this.#module.inputs, this.#module.wake);
+    this.#schedule = new Schedule(this.#module.accepts, this.#module.wake);
     this.#schedule.onChange = deps.onWakeChange;
     this.#initialized();
     this.#draw();
   }
 
   // ── lifecycle ────────────────────────────────────────────────────
-  get inputs(): PlaygroundModule["inputs"] { return this.#module.inputs; }
+  get accepts(): PlaygroundModule["accepts"] { return this.#module.accepts; }
   get nextWake(): Schedule["wake"] { return this.#schedule.wake; }
   get atRest(): boolean { return this.#pending.length === 0 && this.nextWake === "never"; }
   get suspended(): boolean { return this.#playback.suspended; }
@@ -133,7 +133,7 @@ export class Runtime {
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
     const util = new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
-    restrictTools(util, { clock: this.#clock, inputs: this.#module.inputs, reducedMotion: this.#reducedMotion });
+    restrictTools(util, { clock: this.#clock, accepts: this.#module.accepts, reducedMotion: this.#reducedMotion });
     return util;
   }
 
@@ -256,7 +256,7 @@ export class Runtime {
 
   // ── recorded output ──────────────────────────────────────────────
   /** Preserve civil readings even if a replay uses a different time zone database. */
-  inputsJSON(): string { return JSON.stringify([this.#clock ? { type: "clock-start", ...this.#clock.initial } : { type: "today", date: this.#today }, ...(this.#module.inputs?.motion ? [{ type: "motion", reduced: this.#reducedMotion }] : []), ...(this.#schedule.mode === "none" ? this.#log.map(({ tick: _tick, ...input }) => input) : this.#log)], null, 2); }
+  inputsJSON(): string { return JSON.stringify([this.#clock ? { type: "clock-start", ...this.#clock.initial } : { type: "today", date: this.#today }, ...(this.#module.accepts?.motion ? [{ type: "motion", reduced: this.#reducedMotion }] : []), ...(this.#schedule.mode === "none" ? this.#log.map(({ tick: _tick, ...input }) => input) : this.#log)], null, 2); }
 
 
   inputCount(): number { return this.#log.length; }

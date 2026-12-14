@@ -3,7 +3,7 @@
 // stroke starts slowly, speeds up and slows to its end, and the pen pauses
 // between strokes. The site build renders the last tick as the preview a page
 // shows without WebGPU.
-import type { InputsDecl, Msg, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, Msg, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { STROKES, type P, type PenStroke } from "./title-strokes-tea.js";
 
 export const size = { width: 366, height: 178 };
@@ -13,7 +13,7 @@ const params = {
   dark: { notify: true, type: "boolean", default: false, label: "Dark page", panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const accepts = { time: "always", params } as const satisfies AcceptsDecl;
 
 const ORIGIN: P = [0, 12];
 const PAPER = { light: "#f4efe2", dark: "#1b1a17" };
@@ -93,11 +93,11 @@ interface Model {
   dark: boolean;
 }
 
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   return { t: 0, dark: u.params.dark };
 }
 
-export function update(model: Model, msg: Msg<typeof inputs>): Model {
+export function update(model: Model, msg: Msg<typeof accepts>): Model {
   if (msg.type === "param" && msg.name === "dark") return { ...model, dark: msg.value === true };
   if (msg.type !== "tick" || model.t >= DONE) return model;
   return { ...model, t: Math.min(msg.t, DONE) };

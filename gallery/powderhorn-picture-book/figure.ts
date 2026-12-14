@@ -1,7 +1,7 @@
 // A bright picture-book map of Powderhorn Park, Minneapolis, built on real
 // data. Click a building or a tree to learn about it; use the key to light up
 // houses by the year they were built, special places, or kinds of trees.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, DrawingSymbol, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, DrawingSymbol, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import { regions, type Region } from "@ianb/dapple/regions";
 import type { Rect } from "@ianb/dapple/geometry";
 import { LANDMARKS, MGM_BUILDING, TACO_COUNT } from "./street-data-tea.js";
@@ -65,7 +65,7 @@ const params = {
   viewport: { notify: true, type: "text", default: "", label: "Viewport (set by the page)", panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = {
+export const accepts = {
   time: "always",
   pointer: ["drag", "hover"],
   seed: true,
@@ -75,7 +75,7 @@ export const inputs = {
   pinch: true,
   hint: "Scroll to pan, pinch to zoom",
   params,
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 // a button's zoom eases from one camera to the next
 interface Glide { readonly from: Cam; readonly to: Cam; readonly t0: number }
 const GLIDE_T = 0.28;
@@ -157,7 +157,7 @@ export interface Model {
 const N_CARS = 110;
 const N_PEOPLE = 46;
 const N_GW = 22; // riders on the Greenway trail
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   const rand = (): number => u.random();
   return { t: 0, cars: initCars(N_CARS, rand), buses: initBuses(), people: initPeople(N_PEOPLE, N_GW, rand), night: false, nightT: -100, nt: 0, events: {}, lm: false, key: false, hl: { k: "none" }, drag: null, dragEnd: 0, sel: null, barT: -10, hover: null, hx: 0, hy: 0, press: null, moveT: -10, simDt: 0, glide: null,
     // Note: /_content/map/notes/Seasons.doc.card
@@ -505,8 +505,8 @@ function clickSelBack(qx: number, qy: number, mv: MovingThing | null): Sel | und
   return undefined;
 }
 // a card opens: its place is chosen, and the hover bubble goes
-const openCard = (m: Model, sel: Sel, u: UpdateTools<typeof inputs>): Model => { u.handled("open-card"); return { ...m, sel, hover: null }; };
-function clickAt(m: Model, x: number, y: number, targets: readonly string[], u: UpdateTools<typeof inputs>): Model {
+const openCard = (m: Model, sel: Sel, u: UpdateTools<typeof accepts>): Model => { u.handled("open-card"); return { ...m, sel, hover: null }; };
+function clickAt(m: Model, x: number, y: number, targets: readonly string[], u: UpdateTools<typeof accepts>): Model {
   const cam = m.cam;
   // a mural tile (the murals highlight)
   const mt = targets.find((t) => t.startsWith("mural-"));
@@ -593,7 +593,7 @@ function command(m: Model, line: string): Model {
 // A press on the open key: the year bar (drag a span, a click picks the
 // decade, a second press within 0.4 s clears), a tree chip, or the panel's
 // background, which only keeps the press off the map.
-function keyDown(m: Model, sx: number, sy: number, u: UpdateTools<typeof inputs>): Model | null {
+function keyDown(m: Model, sx: number, sy: number, u: UpdateTools<typeof accepts>): Model | null {
   const [x, y] = toKey(sx, sy, m.cam);
   const hit = m.key ? keyHit(x, y, (s, o) => u.textWidth(s, o)) : null;
   if (hit === null) return null;
@@ -637,7 +637,7 @@ function pointerMove(m: Model, msg: PointerAt): Model {
   if (d === null) return m.hover === null ? m : { ...m, hover: null };
   return d.s === m.hover && d.x === m.hx && d.y === m.hy ? m : { ...m, hover: d.s, hx: d.x, hy: d.y };
 }
-function pointerUp(m: Model, msg: PointerUp, u: UpdateTools<typeof inputs>): Model {
+function pointerUp(m: Model, msg: PointerUp, u: UpdateTools<typeof accepts>): Model {
   if (m.drag !== null) {
     // a click (no drag) picks its decade
     let a = m.drag;
@@ -652,7 +652,7 @@ function pointerUp(m: Model, msg: PointerUp, u: UpdateTools<typeof inputs>): Mod
   if (pr.moved || msg.cancelled === true) return { ...m, press: null };
   return clickAt({ ...m, press: null }, msg.x, msg.y, msg.targets, u);
 }
-function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "down":
       return keyDown(m, msg.x, msg.y, u) ?? { ...m, glide: null, press: { x: msg.x, y: msg.y, cx: m.cam.cx, cy: m.cam.cy, moved: false } };
@@ -675,7 +675,7 @@ function glideStep(m: Model, t: number): Model {
   const cam = k >= 1 ? g.to : { ...g.to, z: g.from.z * Math.pow(g.to.z / g.from.z, e), cx: g.from.cx + (g.to.cx - g.from.cx) * e, cy: g.from.cy + (g.to.cy - g.from.cy) * e };
   return { ...m, cam, glide: k >= 1 ? null : g, moveT: t };
 }
-function onTick(m0: Model, msg: TickMsg, u: UpdateTools<typeof inputs>): Model {
+function onTick(m0: Model, msg: TickMsg, u: UpdateTools<typeof accepts>): Model {
   // While the camera moves, the creatures step at a third of the frame rate,
   // so the plate keeps moving every frame and the sim's spikes stay out of the way.
   const m = glideStep(m0, msg.t);
@@ -714,7 +714,7 @@ function onParam(m: Model, msg: ParamMsg): Model {
   if (msg.name === "viewport" && typeof msg.value === "string") return viewportParam(m, msg.value);
   return m;
 }
-function onPress(m: Model, key: string, u: UpdateTools<typeof inputs>): Model {
+function onPress(m: Model, key: string, u: UpdateTools<typeof accepts>): Model {
   u.handled(key);
   // Note: /_content/map/notes/Seasons.doc.card
   if (key === "season") return withSeason(m, nextSeason(m.season));
@@ -725,7 +725,7 @@ function onPress(m: Model, key: string, u: UpdateTools<typeof inputs>): Model {
   const ev = EVENTS.find((e) => e.id === key);
   return glideTo(m, (b) => (ev ? pressEvent(b, ev) : command(b, `0 ${PRESS[key] ?? ""}`)));
 }
-function onHtml(m: Model, msg: HtmlMsg, u: UpdateTools<typeof inputs>): Model {
+function onHtml(m: Model, msg: HtmlMsg, u: UpdateTools<typeof accepts>): Model {
   if (msg.event === "close" && msg.key === "fav-list") { u.handled("favourites-off"); return command(m, "0 fav 0"); }
   if (msg.event === "close") { u.handled("close-card"); return { ...m, sel: null }; }
   // a favourite in the list: "#msg:fav-<i>"
@@ -734,7 +734,7 @@ function onHtml(m: Model, msg: HtmlMsg, u: UpdateTools<typeof inputs>): Model {
   return onPress(m, msg.key, u);
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   const m: Model = model;
   switch (msg.type) {
     case "clock":

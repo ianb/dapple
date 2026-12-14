@@ -6,10 +6,10 @@ import { CliError, InputsFileError, SketchUsageError } from "./errors.js";
 import { declaresKey } from "./keys-decl.js";
 import { declaresGesture, wheelProblem, pinchProblem } from "./gestures-decl.js";
 import type { ScriptEntry, TeaScriptInput } from "./tea-inputs.js";
-import type { ClickMsg, InputsDecl, Msg, PointerMsg, UpdateTools } from "../core/tea.js";
+import type { ClickMsg, AcceptsDecl, Msg, PointerMsg, UpdateTools } from "../core/tea.js";
 import type { LoadedTeaModule } from "./tea-load.js";
 
-type Contract = Pick<LoadedTeaModule, "inputs" | "keys" | "gestures" | "params">;
+type Contract = Pick<LoadedTeaModule, "accepts" | "keys" | "gestures" | "params">;
 
 function moved(start: { x: number; y: number } | undefined, end: { x: number; y: number }): boolean {
   return !!start && Math.hypot(start.x - end.x, start.y - end.y) > 6;
@@ -32,16 +32,16 @@ export class InputGate {
 
   /** A rejected action cannot change the gate or enter the recording. */
   accepts(input: TeaScriptInput): boolean {
-    const { inputs, params, keys, gestures } = this.#contract;
+    const { accepts, params, keys, gestures } = this.#contract;
     if (!validPosition(input)) return false;
     switch (input.type) {
-      case "clock": return !!inputs?.clock;
+      case "clock": return !!accepts?.clock;
       case "snapshot": return true;
       case "keydown":
       case "keyup": return declaresKey(keys, input.key ?? "");
       case "wheel": return declaresGesture(gestures, "wheel") && !wheelProblem(input);
       case "pinch": return declaresGesture(gestures, "pinch") && !pinchProblem(input.scale);
-      case "html": return inputs?.html?.includes(input.event) === true;
+      case "html": return accepts?.html?.includes(input.event) === true;
       case "button": return Object.hasOwn(params, input.name) && params[input.name]?.type === "button";
       case "param": {
         const param = Object.hasOwn(params, input.name) && params[input.name];
@@ -56,15 +56,15 @@ export class InputGate {
   }
 
   #pointer(type: "mousedown" | "mouseup" | "mousemove" | "mouseleave"): boolean {
-    const { inputs } = this.#contract;
-    const pointer = inputs?.pointer;
+    const { accepts } = this.#contract;
+    const pointer = accepts?.pointer;
     switch (type) {
       case "mousedown":
-        if (!pointer?.some((p) => p !== "hover")) return false;
+        if (!pointer?.some((p) => p === "down" || p === "drag" || p === "click")) return false;
         this.#pressed = true;
         return true;
       case "mouseup":
-        if (!pointer?.some((p) => p === "hold" || p === "drag" || p === "click")) return false;
+        if (!pointer?.some((p) => p === "up" || p === "drag" || p === "click")) return false;
         this.#pressed = false;
         return true;
       case "mousemove": return !!pointer?.includes("hover") || (this.#pressed && !!pointer?.some((p) => p === "drag" || p === "click"));
@@ -74,21 +74,21 @@ export class InputGate {
 
   /** Apply the message policy after hit testing, before calling update. */
   message<T extends Msg>(msg: T): T | ClickMsg | undefined {
-    const { inputs } = this.#contract;
-    if (!inputs) return undefined;
-    if (msg.type === "clock" && !inputs.clock) return undefined;
-    if (msg.type === "tick" && inputs.time !== "always" && inputs.time !== "request") return undefined;
+    const { accepts } = this.#contract;
+    if (!accepts) return undefined;
+    if (msg.type === "clock" && !accepts.clock) return undefined;
+    if (msg.type === "tick" && accepts.time !== "always" && accepts.time !== "request") return undefined;
     if (msg.type === "param") {
-      const p = inputs.params?.[msg.name];
+      const p = accepts.params?.[msg.name];
       if (!p || p.type === "button" || !p.notify) return undefined;
     }
-    if (msg.type !== "pointer" || msg.phase === "leave" || !inputs.pointer?.includes("click")) return msg;
+    if (msg.type !== "pointer" || msg.phase === "leave" || !accepts.pointer?.includes("click")) return msg;
     if (msg.phase === "down") {
       this.#click = msg;
       return undefined;
     }
     if (moved(this.#click, msg)) this.#click = undefined;
-    if (msg.phase === "move") return inputs.pointer.includes("hover") ? msg : undefined;
+    if (msg.phase === "move") return accepts.pointer.includes("hover") ? msg : undefined;
     const press = this.#click;
     this.#click = undefined;
     if (!press || msg.cancelled || press.target !== msg.target || press.button !== msg.button || press.pointerType !== msg.pointerType) return undefined;
@@ -99,15 +99,15 @@ export class InputGate {
 }
 
 /** Used by the literal checker too, so a missing update names every source of messages. */
-export function checkMissingUpdate(inputs: InputsDecl): void {
+export function checkMissingUpdate(accepts: AcceptsDecl): void {
   const sources: string[] = [];
-  if (inputs.time === "always" || inputs.time === "request") sources.push("inputs.time");
+  if (accepts.time === "always" || accepts.time === "request") sources.push("accepts.time");
   for (const key of ["pointer", "keys", "wheel", "pinch", "html", "clock"] as const) {
-    if (inputs[key]) sources.push(`inputs.${key}`);
+    if (accepts[key]) sources.push(`accepts.${key}`);
   }
-  for (const [name, param] of Object.entries(inputs.params ?? {})) {
-    if (param.type === "button") sources.push(`inputs.params.${name} (button)`);
-    else if (param.notify) sources.push(`inputs.params.${name}.notify`);
+  for (const [name, param] of Object.entries(accepts.params ?? {})) {
+    if (param.type === "button") sources.push(`accepts.params.${name} (button)`);
+    else if (param.notify) sources.push(`accepts.params.${name}.notify`);
   }
   if (sources.length > 0) throw new CliError({ detail: `export update(model, msg, u) to handle messages from ${sources.join(", ")}` });
 }
@@ -120,37 +120,37 @@ export function checkActions(contract: Contract, inputs: readonly ScriptEntry[])
     if (entry.type === "advance" || entry.type === "rest") continue;
     if (gate.accepts({ ...entry, tick: entry.tick ?? index })) continue;
     const name = "name" in entry ? entry.name : "event" in entry ? entry.event : "key" in entry ? entry.key : undefined;
-    throw new InputsFileError({ detail: `input[${index}] ${entry.type}${name ? " " + JSON.stringify(name) : ""} ${entry.tick === undefined ? "in sequence" : "at tick " + entry.tick} is not allowed by inputs` });
+    throw new InputsFileError({ detail: `input[${index}] ${entry.type}${name ? " " + JSON.stringify(name) : ""} ${entry.tick === undefined ? "in sequence" : "at tick " + entry.tick} is not allowed by accepts` });
   }
 }
 
 function deny(tools: object, ...[name, field]: [string, string]): void {
   Object.defineProperty(tools, name, {
-    get(): never { throw new SketchUsageError({ detail: `${name} is unavailable. Declare inputs.${field}` }); },
+    get(): never { throw new SketchUsageError({ detail: `${name} is unavailable. Declare accepts.${field}` }); },
   });
 }
 
 /** Restrict the per-run utility before handing it to any figure code. */
-export function restrictTools(tools: UpdateTools, options: { inputs: InputsDecl | undefined; reducedMotion: boolean; clock: WallClock | undefined }): void {
-  const { inputs = {}, reducedMotion } = options;
+export function restrictTools(tools: UpdateTools, options: { accepts: AcceptsDecl | undefined; reducedMotion: boolean; clock: WallClock | undefined }): void {
+  const { accepts = {}, reducedMotion } = options;
 
-  if (!inputs.seed) {
+  if (!accepts.seed) {
     deny(tools, "random", "seed");
     deny(tools, "randomChoice", "seed");
   }
-  if (inputs.clock && options.clock) Object.defineProperty(tools, "clock", { get: () => options.clock?.reading });
+  if (accepts.clock && options.clock) Object.defineProperty(tools, "clock", { get: () => options.clock?.reading });
   else deny(tools, "clock", "clock");
   // MIGRATION-HINT
   deny(tools, "today", "clock and use clock.date");
-  if (inputs.motion) Object.defineProperty(tools, "reducedMotion", { value: reducedMotion });
+  if (accepts.motion) Object.defineProperty(tools, "reducedMotion", { value: reducedMotion });
   else deny(tools, "reducedMotion", "motion");
 }
 
 const restricted = new WeakSet<object>();
 
 /** A recorder belongs to one run and can record many frames and hit scenes. */
-export function restrictDrawing<T>(d: T, inputs: InputsDecl | undefined): T {
-  if (typeof d === "object" && d !== null && !inputs?.seed && !restricted.has(d)) {
+export function restrictDrawing<T>(d: T, accepts: AcceptsDecl | undefined): T {
+  if (typeof d === "object" && d !== null && !accepts?.seed && !restricted.has(d)) {
     deny(d, "noise", "seed");
     restricted.add(d);
   }

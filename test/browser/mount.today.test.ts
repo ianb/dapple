@@ -12,7 +12,7 @@ function mount(today: string | undefined): { dates: string[]; errors: unknown[];
   const errors: unknown[] = [];
   const module = {
     size: { width: 20, height: 20 },
-    inputs: { clock: "date" },
+    accepts: { clock: "date" },
     init: (u: UpdateTools<{ clock: "date" }>) => {
       dates.push(u.clock.date);
       return {};

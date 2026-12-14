@@ -7,9 +7,9 @@
 // only when the drawing changes: while a ball falls, on a hit, and when a bar
 // stops ringing; otherwise `tick` returns it unchanged. Linked from
 // docs/sound-samples.md.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 
-export const inputs = { time: "request", pointer: ["down"] } as const satisfies InputsDecl;
+export const accepts = { time: "request", pointer: ["down"] } as const satisfies AcceptsDecl;
 
 export const size = { width: 400, height: 260 };
 
@@ -50,7 +50,7 @@ export interface Model {
 /** Ticks a bar shows gold after it is hit. */
 const RING = 10;
 
-export function init(_u: UpdateTools<typeof inputs>): Model {
+export function init(_u: UpdateTools<typeof accepts>): Model {
   return { tick: 0, count: 0, heard: [], asked: [], played: [], balls: [] };
 }
 
@@ -60,7 +60,7 @@ function hear(model: DeepReadonly<Model>, a: { asked: Asked; at: number }): Mode
   return { ...model, count: model.count + 1, heard };
 }
 
-function playBar(model: DeepReadonly<Model>, bar: number, u: UpdateTools<typeof inputs>): Model {
+function playBar(model: DeepReadonly<Model>, bar: number, u: UpdateTools<typeof accepts>): Model {
   const played = model.played.includes(bar) ? model.played : [...model.played, bar];
   const asked: Asked[] = [...model.asked, { kind: "bar", bar, note: u.scaleNote(bar) }];
   const finished = played.length === BARS.length && model.played.length < BARS.length;
@@ -84,7 +84,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return ringing ? { at: ringing.at + RING } : "never";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return advance(model, msg.tick);

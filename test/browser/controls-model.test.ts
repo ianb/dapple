@@ -24,8 +24,8 @@ test("a field sends only valid, in-range values (whole numbers for a step of 1)"
 });
 
 test("loading a module keeps a number param's control (the path mountFigure takes)", () => {
-  const loaded = toTeaModule({ inputs: { params: decl }, init: () => ({}), update: (m: unknown) => m, draw: () => null });
+  const loaded = toTeaModule({ accepts: { params: decl }, init: () => ({}), update: (m: unknown) => m, draw: () => null });
   const [field] = controlModels({ decl: loaded.params ?? {}, values: {} });
   assert.equal(field?.kind === "number" ? field.control : undefined, "field");
-  assert.throws(() => toTeaModule({ inputs: { params: { x: { type: "number", min: 0, max: 1, default: 0, control: "knob" } } }, init: () => ({}), update: (m: unknown) => m, draw: () => null }), /"control" must be/);
+  assert.throws(() => toTeaModule({ accepts: { params: { x: { type: "number", min: 0, max: 1, default: 0, control: "knob" } } }, init: () => ({}), update: (m: unknown) => m, draw: () => null }), /"control" must be/);
 });

@@ -5,7 +5,7 @@
 // by coefficient, and tallies every element on each side. Pointing at a tally
 // row lights up that element's atoms; clicking a row keeps it lit. When every
 // element matches, the banner turns green and a few atoms burst out of it.
-import type { InputsDecl, DeepReadonly, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { analyze, REACTION_LABELS } from "./chem-tea.js";
 import type { Analysis, El } from "./chem-tea.js";
 import { paint, type Model } from "./draw-tea.js";
@@ -32,7 +32,7 @@ const params = {
   c4: coefficient(4),
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", pointer: ["down", "hover"], params } as const satisfies InputsDecl;
+export const accepts = { time: "always", pointer: ["down", "hover"], params } as const satisfies AcceptsDecl;
 
 export const size = { width: W, height: H };
 export type Params = ParamValues<typeof params>;
@@ -65,7 +65,7 @@ function onTick(model: DeepReadonly<Model>, tick: number, p: DeepReadonly<Params
   return { ...model, tick, balancedAt: tick, balancedKey: key };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "move": {
       const hover = elementAt(u.params, msg.x, msg.y);
@@ -84,7 +84,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return onTick(model, msg.tick, u.params);

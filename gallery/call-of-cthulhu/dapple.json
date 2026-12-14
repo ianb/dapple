@@ -26,7 +26,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always",
     "params": {
       "progress": {
@@ -65,5 +65,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "3c9b193ea606badddf56274bf385aa11a9b197296fbb18da8f611f99f59c40bc"
+  "digest": "c8aa220d66392e8fb617b08fafa01d98451b41de1159c8dc2d48d5d667c2718f"
 }

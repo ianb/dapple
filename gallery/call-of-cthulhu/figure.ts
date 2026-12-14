@@ -8,7 +8,7 @@
 // them contracts and lets go. While you move they slow almost to nothing, and
 // once you rest they go on, bending toward where you rest. The eye holds a
 // gaze, then darts: sometimes to you, late, sometimes to nothing.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 const params = {
   progress: { type: "number", min: 0, max: 1, default: 0, step: 0.001, panel: false },
@@ -17,7 +17,7 @@ const params = {
   front: { type: "boolean", default: false, panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const accepts = { time: "always", params } as const satisfies AcceptsDecl;
 export const size = { width: 1600, height: 1000 };
 
 type P = readonly [number, number];
@@ -51,7 +51,7 @@ const noise1 = (x: number, seed: number): number => {
   return lerp(hash(i, seed), hash(i + 1, seed), u);
 };
 
-export function update(model: Model, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick": {
       const f = msg.tick;

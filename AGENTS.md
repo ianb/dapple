@@ -14,8 +14,9 @@ Search docs/ and USING.md for figure guidance and src/examples/ for working code
 
 ## The loop
 
-1. Write `figure.ts` in its own directory. Declare `inputs` and run
-   `pnpm cli manifest <figure-dir>` to generate or refresh `dapple.json`. It can live anywhere; give the commands absolute paths
+1. Write `figure.ts` in its own directory. Declare the inputs it needs in
+   `accepts` and run `pnpm cli manifest <figure-dir>` to generate or refresh
+   `dapple.json`. It can live anywhere; give the commands absolute paths
    when it is outside this repository, since they run from here.
 2. Render it: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Give it a dedicated output directory. Each run empties `--out` before

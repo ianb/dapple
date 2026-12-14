@@ -3,7 +3,7 @@
 # Embedding a figure in a page
 <!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues.
+Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `accepts.keys` and `accepts.wheel` engagement cues.
 
 ## The default export
 
@@ -17,7 +17,7 @@ type Host<Mount, Result> = {
 };
 export default <Mount, Result>(cl: Host<Mount, Result>,
   { mount, figure }: { mount: Mount; figure: { params: FigureParams } }) =>
-  cl.mountFigure(mount, { module: { inputs, size, init, update, draw }, initialParams: figure.params });
+  cl.mountFigure(mount, { module: { accepts, size, init, update, draw }, initialParams: figure.params });
 ```
 
 The CLI type-checks the whole file, including the factory. A run calls
@@ -60,7 +60,7 @@ Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
 ## Controls from the page
 
-`mountFigure` returns a `MountHandle`. Read `inputs` for the declaration.
+`mountFigure` returns a `MountHandle`. Read its `accepts` property for the input declaration.
 Once running, `nextWake` is `"never"`, `"next"` or an alarm. `asleepUntil`
 gives the absolute tick for an alarm and otherwise `undefined`. `atRest`
 means no pending inputs or model wake. Audio can still play at rest.
@@ -115,7 +115,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys
 
-- `inputs.keys` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
+- `accepts.keys` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
   values. Each entry is one Unicode code point or one of ArrowUp, ArrowDown,
   ArrowLeft, ArrowRight, Enter, Backspace, Delete, Home, End, PageUp,
   PageDown, Shift, Alt and F1 through F12. For example, space is `" "`, and
@@ -124,10 +124,10 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
   or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
   `d.control` input in that corner.
-- A figure with no `inputs.keys` or `inputs.wheel` gets no key or
+- A figure with no `accepts.keys` or `accepts.wheel` gets no key or
   wheel input, no tab stop and no engagement state: a press or Tab does
   nothing keyboard-related.
-- A figure with `inputs.keys` or `inputs.wheel`, shows one of two
+- A figure with `accepts.keys` or `accepts.wheel`, shows one of two
   states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
   brackets and a pill with a keyboard icon and a cue; a press on the pill
   engages) or `"engaged"` (bright, longer brackets; the pill shows the hint
@@ -140,7 +140,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   only "Click to scroll the figure", both "Click to use keys and scroll"
   ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
   says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
-  corner are written once, in `inputs`.
+  corner are written once, in `accepts`.
 - A figure that takes only the wheel is focusable by a press but is not a
   tab stop. A pinch needs no engagement: it goes to a figure that declares
   `"pinch"` whenever it runs, and shows no overlay when that is all the

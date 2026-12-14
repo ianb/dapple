@@ -8,7 +8,7 @@
 // streams params.
 //
 //   pnpm cli perf test/gpu/perf-map --script test/gpu/perf-map/steps.json
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
 export const size = { width: 1440, height: 900 };
@@ -17,7 +17,7 @@ const params = {
   cmd: { notify: true, type: "text", default: "", label: "cmd" },
 } as const satisfies ParamsDecl;
 
-export const inputs = {
+export const accepts = {
   time: "always",
   pointer: ["drag"],
   html: ["close"],
@@ -25,7 +25,7 @@ export const inputs = {
   pinch: true,
   hint: "Scroll to pan, pinch to zoom",
   params,
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 const WORLD = { w: 2880, h: 1800 } as const;
 const TILE = 256;
@@ -78,7 +78,7 @@ function zoomTo(m: Model, at: { x: number; y: number; k: number }): Model {
   return clamp({ ...m, z: next, pinch: 1, cx: wx - (at.x - size.width / 2) / next, cy: wy - (at.y - size.height / 2) / next });
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return { ...model, t: msg.t };

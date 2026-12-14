@@ -13,7 +13,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "none",
     "params": {
       "zoom": {
@@ -33,5 +33,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "e4c79f853fb9a8a85da14b019ac921bf8cb68e4acb158b61941e2f36f4e782e7"
+  "digest": "23de122fddd80cb580ee5bfd1049c1fc3b5a89648af82f7c8be9122bdae4ab1e"
 }

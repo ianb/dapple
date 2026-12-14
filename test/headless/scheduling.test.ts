@@ -39,7 +39,7 @@ async function run(sketch: Record<string, unknown>, o?: { script?: unknown; tick
   const options = { module, ...clockOptions({}, script), sketchPath: "test.ts", inputsPath: undefined, inputs, seed: 7, tickRate: 60, every: 1, outDir: dir,
     ...(o?.ticks !== undefined && { ticks: o.ticks }), ...(o?.restLimit !== undefined && { restLimit: o.restLimit }) };
   validateRun(options);
-  const recorder = new TickRecorder({ outDir: dir, ticks: o?.ticks ?? 0, untimed: module.inputs?.time === "none", every: 1, ratio: 1 });
+  const recorder = new TickRecorder({ outDir: dir, ticks: o?.ticks ?? 0, untimed: module.accepts?.time === "none", every: 1, ratio: 1 });
   const rec = new SceneRecorder({ width: 10, height: 10 }, { text: await openTextMeasurer() });
   let scene: Scene | undefined;
   const result = await new TeaRunner(options, {
@@ -61,7 +61,7 @@ async function run(sketch: Record<string, unknown>, o?: { script?: unknown; tick
 test("untimed inputs hit successive scenes, name images and play an immediate sound once", async () => {
   const updates: string[] = [];
   const { result, index, draws, dir, out } = await run({
-    inputs: { pointer: ["down"] },
+    accepts: { pointer: ["down"] },
     update(m: number, msg: Msg) { updates.push(msg.type); return m + 1; },
     sound: (m: number) => m ? [{ id: "press", kind: "noise", at: "now", duration: 0.05 }] : [],
   }, { script: [{ type: "mousedown", target: "m0" }, { type: "snapshot", label: "First press" }, { type: "mousedown", target: "m1" }] });
@@ -81,7 +81,7 @@ test("untimed inputs hit successive scenes, name images and play an immediate so
 test("a dip can be interrupted at its midpoint, then runs to rest before the next press", async () => {
   const starts: number[] = [];
   const sketch = {
-    inputs: request, wake: (m: number) => m ? "next" : "never",
+    accepts: request, wake: (m: number) => m ? "next" : "never",
     update(m: number, msg: Msg) {
       if (msg.type === "tick") return m - 1;
       starts.push(m);
@@ -102,7 +102,7 @@ test("an absolute deadline fires once, or is cancelled by input at that very pos
   const events: number[][] = [];
   let queries = 0;
   const sketch = {
-    inputs: { ...request, seed: true }, wake(m: number) { queries++; return m ? "never" : alarm; },
+    accepts: { ...request, seed: true }, wake(m: number) { queries++; return m ? "never" : alarm; },
     update(...[_m, msg, u]: [number, Msg, UpdateTools<{ seed: true }>]) {
       if (msg.type === "tick") events.push([msg.tick, msg.t, u.random()]);
       return 1;
@@ -121,7 +121,7 @@ test("an absolute deadline fires once, or is cancelled by input at that very pos
 });
 
 test("a future voice has a silent lead-in and a full tail while the model rests", async () => {
-  const a = await run({ inputs: request, wake: () => "never", sound: () => [{ kind: "noise", id: "late", at: 4, duration: 0.05 }] });
+  const a = await run({ accepts: request, wake: () => "never", sound: () => [{ kind: "noise", id: "late", at: 4, duration: 0.05 }] });
   assert.deepEqual(a.draws, [0]);
   const samples = readFileSync(join(a.dir, "sound.wav")).subarray(44);
   assert.equal(samples.length, 2 * (2940 + 2205));
@@ -130,27 +130,27 @@ test("a future voice has a silent lead-in and a full tail while the model rests"
 });
 
 test("a repeating alarm has an exact horizon and a bounded rest diagnostic", async () => {
-  const sketch = { inputs: request, wake: (m: number) => ({ at: m + 10 }), update: (m: number) => m + 10 };
+  const sketch = { accepts: request, wake: (m: number) => ({ at: m + 10 }), update: (m: number) => m + 10 };
   const a = await run(sketch, { ticks: 25 });
   assert.equal(a.result.ticksRun, 25);
   assert.deepEqual(a.draws, [0, 10, 20]);
   const b = await run(sketch, { restLimit: 3 });
   assert.match(b.result.errors.join(" "), /did not reach rest after 3 deliveries.*40.*--ticks.*--rest-limit/u);
   assert.equal(b.index?.complete, false);
-  const c = await run({ inputs: request, wake: () => alarm });
+  const c = await run({ accepts: request, wake: () => alarm });
   assert.match(c.result.errors.join(" "), /stale alarm.*36000/u);
   let calls = 0;
-  await run({ inputs: request, wake() { calls++; return "next"; } }, { ticks: 60 });
+  await run({ accepts: request, wake() { calls++; return "next"; } }, { ticks: 60 });
   assert.equal(calls, 1);
 });
 
 test("time and script contracts fail before running", async () => {
-  const inputs = { time: "none" };
-  await assert.rejects(run({ inputs }, { ticks: 1 }), /Omit --ticks/u);
-  await assert.rejects(run({ inputs }, { script: [{ type: "snapshot", tick: 0 }] }), /no time/u);
-  await assert.rejects(run({ inputs }, { script: [{ type: "advance", ticks: 2 }] }), /no time/u);
-  await assert.rejects(run({ inputs: request }), /export wake/u);
-  await assert.rejects(run({ inputs, wake: () => "never" }), /export wake/u);
+  const accepts = { time: "none" };
+  await assert.rejects(run({ accepts }, { ticks: 1 }), /Omit --ticks/u);
+  await assert.rejects(run({ accepts }, { script: [{ type: "snapshot", tick: 0 }] }), /no time/u);
+  await assert.rejects(run({ accepts }, { script: [{ type: "advance", ticks: 2 }] }), /no time/u);
+  await assert.rejects(run({ accepts: request }), /export wake/u);
+  await assert.rejects(run({ accepts, wake: () => "never" }), /export wake/u);
   assert.throws(() => parseTeaScript([press, { tick: 3, ...press }], {}), /cannot mix/u);
 });
 
@@ -158,7 +158,7 @@ test("a parameter alone can arm an alarm, explicit rest observes it, and a fixed
   const script = [{ type: "param", name: "enabled", value: true }];
   const queried: boolean[] = [];
   const sketch = {
-    inputs: { time: "request", params: { enabled: { type: "boolean", default: false } } },
+    accepts: { time: "request", params: { enabled: { type: "boolean", default: false } } },
     wake(m: number, p: { enabled: boolean }) { queried.push(p.enabled); return !m && p.enabled ? { at: 100 } : "never"; },
     update(_m: number, msg: Msg) { assert.equal(msg.type, "tick"); return 1; },
   };
@@ -173,18 +173,18 @@ test("a parameter alone can arm an alarm, explicit rest observes it, and a fixed
 });
 
 test("clock replay trusts recorded readings, preserves input order and keys snapshots by their prefix", async () => {
-  const inputs = { clock: "hour", params: { go: { type: "button" } } } as const;
-  type U = UpdateTools<typeof inputs>;
+  const accepts = { clock: "hour", params: { go: { type: "button" } } } as const;
+  type U = UpdateTools<typeof accepts>;
   const seen: string[] = [];
   const figure = {
-    inputs,
+    accepts,
     init(u: U) {
       assert.ok(Object.isFrozen(u.clock));
       assert.deepEqual(Object.keys(u.clock), ["date", "hour"]);
       return u.clock.hour;
     },
     // eslint-disable-next-line max-params -- TEA update
-    update(m: number, msg: Msg<typeof inputs>, u: U) {
+    update(m: number, msg: Msg<typeof accepts>, u: U) {
       seen.push(msg.type + u.clock.hour);
       return m;
     },
@@ -206,16 +206,16 @@ test("clock replay trusts recorded readings, preserves input order and keys snap
   assert.notEqual(history(a)?.[2], history(b)?.[2]);
   assert.deepEqual(history(a), history(await replay(9)));
   await assert.rejects(run(figure, { script: [start, { ...change, reading: { date, hour: 5, minute: 6 } }] }), /grain/u);
-  await assert.rejects(run({ inputs: {} }, { script: [{ type: "clock", instant: change.instant }] }), /not allowed/u);
+  await assert.rejects(run({ accepts: {} }, { script: [{ type: "clock", instant: change.instant }] }), /not allowed/u);
 });
 
 test("a scripted clock wakes request time once and does not advance with simulated time", async () => {
-  const inputs = { time: "request", clock: "second" } as const;
+  const accepts = { time: "request", clock: "second" } as const;
   const seen: string[] = [];
   const { result } = await run({
-    inputs, wake: (n: number) => n ? { at: 300 } : "never",
+    accepts, wake: (n: number) => n ? { at: 300 } : "never",
     // eslint-disable-next-line max-params -- TEA update
-    update(_m: number, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>) {
+    update(_m: number, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>) {
       seen.push(msg.type + u.clock.second);
       return msg.type === "clock" ? 1 : 0;
     },

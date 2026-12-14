@@ -7,10 +7,10 @@
 //     `height` are the file's, and `use` sets it down like any symbol, at
 //     any scale or angle inside `d.group`, tinted or faded with `use`'s options.
 //   - the big badge is named `badge`; a click on it spins it once.
-import type { Wake, InputsDecl, DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import badge from "./images-badge.png";
 
-export const inputs = { time: "request", motion: true, pointer: ["down"] } as const satisfies InputsDecl;
+export const accepts = { time: "request", motion: true, pointer: ["down"] } as const satisfies AcceptsDecl;
 
 export const size = { width: 360, height: 220 };
 
@@ -37,7 +37,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return model.pending || (model.spunAt !== undefined && model.spun < SPIN) ? "next" : "never";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       if (model.pending) return { pending: false, spunAt: msg.t, spun: 0 };

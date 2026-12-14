@@ -30,13 +30,13 @@ function surface(drawn: unknown[]): () => DrawSurface {
 }
 
 /** The model is the dates `init` and each `button` saw. */
-const inputs = { clock: "date", params: { go: { type: "button" } } } as const;
+const accepts = { clock: "date", params: { go: { type: "button" } } } as const;
 const module = {
   size: { width: 10, height: 10 },
-  inputs,
-  init: (u: UpdateTools<typeof inputs>) => [`init ${u.clock.date}`],
+  accepts,
+  init: (u: UpdateTools<typeof accepts>) => [`init ${u.clock.date}`],
   // eslint-disable-next-line max-params -- TEA contract signature
-  update: (model: unknown, msg: Msg, u: UpdateTools<typeof inputs>) => (msg.type === "button" && Array.isArray(model) ? [...model, `update ${u.clock.date}`] : model),
+  update: (model: unknown, msg: Msg, u: UpdateTools<typeof accepts>) => (msg.type === "button" && Array.isArray(model) ? [...model, `update ${u.clock.date}`] : model),
   draw: () => null,
 };
 
@@ -57,7 +57,7 @@ test("the host's today reaches init and update, stays across a restart, and head
   step();
   step();
   assert.deepEqual(models.at(-1), ["init 2026-11-29", "update 2026-11-29"]);
-  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), inputs.params);
+  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), accepts.params);
   assert.equal(script.clock?.reading.date, "2026-11-29", "a replay of this recording runs on its date");
   assert.deepEqual(script.inputs.map((e) => e.type), ["button"]);
   runtime.restart(2);
@@ -80,7 +80,7 @@ test("a clockless figure records only admitted actions, applies settings and del
   } as const;
   const seen: Msg<typeof contract>[] = [];
   const figure = asPlaygroundModule({
-    inputs: contract,
+    accepts: contract,
     init(u: UpdateTools<typeof contract>) {
       assert.equal(u.reducedMotion, true);
       for (const field of ["clock", "today", "random", "randomChoice"]) assert.throws(() => Reflect.get(u, field), SketchUsageError);
@@ -121,7 +121,7 @@ test("a clockless figure records only admitted actions, applies settings and del
 test("the declared motion preference is fixed at mount, recorded and replayable", () => {
   const models: unknown[] = [];
   const motion = { motion: true } as const;
-  const raw = { ...module, inputs: motion, init: (u: UpdateTools<typeof motion>) => u.reducedMotion };
+  const raw = { ...module, accepts: motion, init: (u: UpdateTools<typeof motion>) => u.reducedMotion };
   const runtime = new Runtime({ module: asPlaygroundModule(raw), surface: surface(models), reducedMotion: true,
     seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
   runtime.restart(2);
@@ -153,12 +153,12 @@ test("Fence Weaving admits its editing keys and leaves Escape to the page", asyn
 test("one-shot live clock coalesces sleep and precedes other inputs without ticks", t => {
   const start = Date.parse("2026-01-01T00:00:59.900Z");
   t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: start });
-  const contract = { ...inputs, clock: "minute" } as const;
+  const contract = { ...accepts, clock: "minute" } as const;
   const seen: string[] = [];
   const drawn: unknown[] = [];
   const runtime = new Runtime({
     module: asPlaygroundModule({
-      inputs: contract,
+      accepts: contract,
       init: (u: UpdateTools<typeof contract>) => u.clock.minute,
       // eslint-disable-next-line max-params -- TEA update
       update(_n: number, msg: Msg<typeof contract>, u: UpdateTools<typeof contract>) {
@@ -206,7 +206,7 @@ test("a wall boundary during simulated sleep preserves the alarm and records the
   const seen: string[] = [];
   const runtime = new Runtime({
     module: asPlaygroundModule({
-      inputs: contract,
+      accepts: contract,
       init: () => 0,
       update(n: number, msg: Msg<typeof contract>) { seen.push(msg.type); return n + 1; },
       wake: () => ({ at: 36000 }),

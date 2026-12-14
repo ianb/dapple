@@ -10,7 +10,7 @@
 // a tree dying back fades across every fourth level. The wind
 // moves the two crown layers by a pixel or so, which reuses their kept
 // images. Far bands are hazed toward the air in the symbols' own colors.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { type Lch, ok, rng, toward } from "./color-tea.js";
 import { H, HORIZON, W, foreground, glaze, haze, landSymbol } from "./land-tea.js";
 import { HEIGHT, LEVELS, PALETTES, PLANS, SPECIES, type Species, VARIANTS, heightAt, treeSymbol } from "./tree-tea.js";
@@ -19,7 +19,7 @@ const params = {
   marker: { type: "boolean", default: false, label: "Show pointer", hint: "a ring where the pointer is (for recordings)", panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", pointer: ["hover"], seed: true, params } as const satisfies InputsDecl;
+export const accepts = { time: "always", pointer: ["hover"], seed: true, params } as const satisfies AcceptsDecl;
 type P = typeof params;
 
 export const size = { width: W, height: H };
@@ -85,7 +85,7 @@ const R_IN = 40;
 const R_OUT = 120;
 const FPS = 60;
 
-function pickSpecies(u: UpdateTools<typeof inputs>, band: number): Species {
+function pickSpecies(u: UpdateTools<typeof accepts>, band: number): Species {
   // Firs and poplars gather at the back, blossom at the front.
   const weights: Record<Species, number> = { oak: 3, birch: 2.2, fir: band < 2 ? 2.6 : 1, blossom: band >= 2 ? 1.6 : 0.6, beech: 0.6, poplar: band < 3 ? 1.4 : 0.5 };
   const total = SPECIES.reduce((a, s) => a + weights[s], 0);
@@ -97,7 +97,7 @@ function pickSpecies(u: UpdateTools<typeof inputs>, band: number): Species {
   return "oak";
 }
 
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   const trees: Tree[] = [];
   for (const [band, b] of BANDS.entries()) {
     for (let i = 0; i < b.n; i++) {
@@ -135,7 +135,7 @@ const AUTUMN: readonly Lch[] = [[0.74, 0.16, 75], [0.6, 0.18, 45], [0.82, 0.15, 
 
 interface Step { trees: Tree[]; spawn: { x: number; y: number; floor: number; s: number; species: Species }[]; voices: Voice[]; matured: number }
 
-function stepTree(u: UpdateTools<typeof inputs>, model: DeepReadonly<Model>, t: DeepReadonly<Tree>, out: Step): void {
+function stepTree(u: UpdateTools<typeof accepts>, model: DeepReadonly<Model>, t: DeepReadonly<Tree>, out: Step): void {
   const tick = model.tick + 1;
   const s = BANDS[t.band]?.scale ?? 1;
   const near = model.pointer === null ? 0 : 1 - smooth(R_IN, R_OUT, distTo(t, model.pointer));
@@ -168,7 +168,7 @@ function stepTree(u: UpdateTools<typeof inputs>, model: DeepReadonly<Model>, t: 
   out.trees.push({ ...t, growth, species, variant, fear, calm, owed, growing: growth > t.growth });
 }
 
-function stepLeaves(u: UpdateTools<typeof inputs>, model: DeepReadonly<Model>, spawn: Step["spawn"]): { leaves: FallingLeaf[]; nextId: number } {
+function stepLeaves(u: UpdateTools<typeof accepts>, model: DeepReadonly<Model>, spawn: Step["spawn"]): { leaves: FallingLeaf[]; nextId: number } {
   const wind = 0.35 + 0.3 * Math.sin(model.tick / 230);
   const p = model.pointer;
   const moved = model.leaves.flatMap((l): FallingLeaf[] => {
@@ -199,7 +199,7 @@ function stepLeaves(u: UpdateTools<typeof inputs>, model: DeepReadonly<Model>, s
 }
 
 /** Wind through the wood every few seconds, and a soft pad note now and then. */
-function ambience(u: UpdateTools<typeof inputs>, tick: number): Voice[] {
+function ambience(u: UpdateTools<typeof accepts>, tick: number): Voice[] {
   const out: Voice[] = [];
   if (tick % 240 === 1) out.push({ id: `gust-${tick}`, at: tick, kind: "noise", color: "brown", duration: 3.6 + u.random(1.5), attack: 1.2 + u.random(0.8), gain: 0.14 + u.random(0.08) });
   if (tick % 600 === 1) {
@@ -221,7 +221,7 @@ function fewRustles(kept: readonly DeepReadonly<Voice>[], fresh: readonly Voice[
   });
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "pointer":
       if (msg.phase === "move") {

@@ -39,7 +39,7 @@ function loadBrushesParams(): ParamRecord {
   }
   if (typeof parsed !== "object" || parsed === null) return {};
   const stored = new Map(Object.entries(parsed));
-  const accepted = Object.entries(brushes.inputs.params).flatMap(([name, decl]): [string, string | number][] => {
+  const accepted = Object.entries(brushes.accepts.params).flatMap(([name, decl]): [string, string | number][] => {
     const value = stored.get(name);
     if (decl.type === "select" && typeof value === "string" && new Set<string>(decl.options).has(value)) return [[name, value]];
     if (decl.type === "number" && typeof value === "number" && value >= decl.min && value <= decl.max) return [[name, value]];

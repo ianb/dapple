@@ -1,19 +1,19 @@
 // A lint fixture for test/eslint/plugin.test.ts: a sketch whose `update`
 // switch names every message type. The test lints this path with the `key`
 // case removed and hidden behind `default:`.
-import type { InputsDecl, DeepReadonly, RootDrawing, Msg, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, RootDrawing, Msg, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "always", keys: "all", pointer: ["drag"], wheel: true, pinch: true, html: ["press"], params: { text: { type: "text", default: "", notify: true }, go: { type: "button" } } } as const satisfies InputsDecl;
+export const accepts = { time: "always", keys: "all", pointer: ["drag"], wheel: true, pinch: true, html: ["press"], params: { text: { type: "text", default: "", notify: true }, go: { type: "button" } } } as const satisfies AcceptsDecl;
 
 export interface Model {
   down: boolean;
 }
 
-export function init(_u: UpdateTools<typeof inputs>): Model {
+export function init(_u: UpdateTools<typeof accepts>): Model {
   return { down: false };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): DeepReadonly<Model> {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>): DeepReadonly<Model> {
   switch (msg.type) {
     case "key":
       return { down: msg.phase === "down" };
