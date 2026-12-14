@@ -78,6 +78,10 @@ wrapper for other GPU work.
   `src/headless/sketch-types.ts`. A new runtime export from a helper subpath
   goes in that subpath's list in `test/exports/motion.test.ts` once it keeps
   no state and needs no capability.
+- **Experiments.** Record each measured experiment, kept or not, in
+  [EXPERIMENTS.md](EXPERIMENTS.md): the question, how it was measured, the
+  numbers, the decision and its commit. Read it before re-adding something
+  that was removed.
 - **GPU tests** go in `*.gpu.test.ts` files; `pnpm test` runs those one at a
   time, after the rest. `pnpm run test:cpu` runs the others.
 - **The site.** `pnpm site --out <dir>` builds ianb.github.io/dapple: the front

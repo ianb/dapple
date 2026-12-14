@@ -1,0 +1,217 @@
+# Experiments
+
+Every measured experiment on dapple's renderers, whether it led to a change
+or not. Each entry gives the question, how it was measured, the numbers,
+the decision and where the code went. Read this before reintroducing
+something that was taken out, or before trying something that was tried.
+Longer write-ups live in [REGIONS-PLAN.md](REGIONS-PLAN.md),
+[SVG-PLAN.md](SVG-PLAN.md) and [RENDERER.md](RENDERER.md); this file is the
+index and keeps the deciding numbers.
+
+Unless noted: Apple M2 Pro, headed Chrome on its own display, Powderhorn
+(`gallery/powderhorn-picture-book`), 1440 × 900 at a device pixel ratio
+near 2, three runs per arm, figures as run 1 / 2 / 3 → median. Times are
+milliseconds. Agent-run experiments say who designed and who ran them.
+
+## Summary
+
+| Experiment | Result | Decision | Commit |
+|---|---|---|---|
+| [Regions instead of square tiles](#regions-instead-of-square-tiles) | Faster on both renderers | Adopted | 849e1dd and after |
+| [Detail by zoom in the sketch](#detail-by-zoom-in-the-sketch) | No saving worth the complexity | Set aside | 174ce0b |
+| [Live SVG definition count limit](#live-svg-definition-count-limit) | Limit slowed revisits, saved ~20 MB | Removed | 39a0b2b |
+| [Rust/WASM geometry](#rustwasm-geometry) | Strokes 2.3× faster, ~3–5% overall | Not pursued | none |
+| [Mesh chunk sharing across pictures](#mesh-chunk-sharing-across-pictures) | Never used on a real map | Removed | ad514b6 |
+| [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
+| [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
+| [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
+
+## Regions instead of square tiles
+
+**Question.** Should a large map be cut into square tiles, or into local
+groups of whole subjects (buildings, trees) with detail chosen by size?
+
+**Result.** Regions won on both renderers: GPU steady animation 26 → 44
+frames a second and the mural approach stall 1.5 s → 175 ms once only
+visible runs compile; live SVG held 72,601 elements against 122,988 after
+the standard script. Full runs: [SVG-PLAN.md, stage 4](SVG-PLAN.md#stage-4-layers)
+and [REGIONS-PLAN.md](REGIONS-PLAN.md#what-the-experiment-bought).
+
+**Decision.** `@ianb/dapple/regions` replaced sketch-level tiling; stills,
+the per-frame tile limit and the square-tile recipe were removed (77c5af5).
+The renderer's own raster tiles remain.
+
+## Detail by zoom in the sketch
+
+**Question.** Does choosing what to draw by zoom level, in the sketch,
+save enough to justify it? See
+[SVG-PLAN.md, "Detail by zoom, tried and set aside"](SVG-PLAN.md#stage-4-layers).
+
+**Decision.** Set aside in favor of detail by subject size (regions).
+
+## Live SVG definition count limit
+
+**Question.** Live SVG keeps unused definitions for 600 frames. A second
+rule dropped the least recently used once definitions passed 70,000
+elements. Is that limit worth it?
+
+**Earlier evidence.** A Node replay of a four-season tour suggested the
+limit cut peak heap from 477 to 333 MB, at the cost of 211–462 ms to
+revisit a dropped season.
+
+**Measurement (Claude, 13 December).** Headed Chrome, a fast tour of four
+seasons at four views each (whole map and three spots at 5.66×), fast
+enough that nothing aged out, then a return to each season; two runs per
+arm. The live page's `?defs=all` lifted the limit.
+
+| | With limit | Without |
+|---|---:|---:|
+| Peak SVG elements | 69,352 | 126,486 |
+| JS heap after GC, MB | 143 / 147 | 164 / 164 |
+| Long tasks revisiting the seasons, total | 1,205 / 1,321 | 468 / 382 |
+| Longest of them | 363 / 418 | 193 / 111 |
+| Frames a second, idle and after a pan | 60 | 60 |
+
+The Node figure overstated the memory saving about sevenfold. The heap
+figure leaves out the browser's own memory for the extra elements.
+
+**Decision.** Removed (39a0b2b). The age rule alone bounds memory.
+
+## Rust/WASM geometry
+
+**Question.** What would compiling dapple's geometry (or whole sketches)
+to WebAssembly from Rust buy?
+
+**Measurement (designed and run by Astra, gpt-6.3-astra; reproduced by
+Claude).** Curve flattening, stroke construction and polygon triangulation
+ported to Rust (no_std, no dependencies, 21 KB module), replayed on every
+call Powderhorn's standard script and mural visit make after cache and
+visibility decisions, in Node 24, 18 warmed rounds. Times include copying
+in and out of WASM memory.
+
+| Inputs | Calls | JS | WASM | Speedup |
+|---|---:|---:|---:|---:|
+| Standard: strokes | 39,507 | 391.4 | 169.7 | 2.31× |
+| Standard: fills | 53,412 | 19.1 | 15.9 | 1.20× |
+| Visit: strokes | 12,958 | 204.0 | 91.6 | 2.23× |
+| Visit: clips | 585 | 68.3 | 52.5 | 1.30× |
+
+Output matched exactly across all 123,278 calls (zero difference, signed
+zero included), and the packed mesh buffers matched byte for byte. The
+first version managed only 1.19× on strokes: the cost of crossing between
+JavaScript and WASM decided the result. Against Chrome profiles of the
+same scripts, the saving is about 2.9% of sampled JavaScript time on the
+standard script and 5.2% on the visit, roughly 50 ms of a 200 ms season
+change. Uploading glyphs took 674 ms of the standard run, more than all
+the ported geometry.
+
+**Decision.** Not pursued. Dapple stays TypeScript; a shared WASM geometry
+module stays possible if geometry becomes the bottleneck.
+
+## Mesh chunk sharing across pictures
+
+**Question.** The GPU mesh cache recognized identical runs of drawing in
+different pictures' child lists, so a body shared by several pictures
+compiled once. How often does that happen?
+
+**Measurement (switches and counters by Astra; headed runs by Claude).**
+`?exp=nochunkshare` keyed chunks by the run array itself, with fixed
+128-node boundaries. A synthetic sketch with three pictures sharing 640
+dots was the positive control.
+
+| Journey | Field | Sharing | Without |
+|---|---|---:|---:|
+| Synthetic | Cross-picture hits | 20 | 0 |
+| | Compiled bytes | 711,080 | 1,845,800 |
+| Map visit | Cross-picture hits | 0 / 0 / 0 | 0 / 0 / 0 |
+| | Compiled MB | 97.72 | 97.49 |
+| | Whole-run worst gap | 271.3 | 270.3 |
+| | Mesh chunks held | 1,324 | 1,156 |
+| Four seasons | Cross-picture hits | 0 / 0 / 0 | 0 / 0 / 0 |
+| | Compiled MB | 208.73 | 209.20 |
+| | Worst latency | 363 | 385.7 (within run spread) |
+
+**Decision.** Removed (ad514b6). The mechanism worked (61.5% saved on the synthetic
+body) but never fired on a real map; the simpler cache holds fewer chunks.
+A sketch that really shares one large body among pictures now compiles it
+per picture.
+
+## Settling the camera after a pinch
+
+**Question.** After a pinch, Powderhorn waited 250 ms and then eased over
+280 ms to the nearest quarter-octave scale, so saved rasters landed at
+their preferred resolution. Do meshes and regions make that unnecessary?
+
+**Measurement.** `?exp=freepinch` left the camera where the gesture ended.
+Thirty Ctrl-wheel steps over 480 ms per gesture at the market (zoom 8 →
+11.3 or 10.6), the winter canopy (32 → 45.3 or 42.6) and a row of houses
+crossing the detail threshold (5.66 → 6.73 or 7.16).
+
+| Gesture | Field | Settling | Free |
+|---|---|---:|---:|
+| Market | Last input to stable camera | 642.9 | 78.5 |
+| | Last slow frame | 730 | 110.5 |
+| | Raster area after the gesture, MP | 48.1 | 7.5 |
+| | Worst input latency | 123.7 | 123.3 |
+| Winter | Last input to stable camera | 558 | 24 |
+| | Raster area after, MP | 9.26 | 4.63 |
+| Houses | Last input to stable camera | 559.3 | 23.2 |
+| | Raster area after, MP | 9.26 | 4.63 |
+
+Stills at each end point were equally sharp (windows, branches, building
+edges). At the market the free end point composites 3.5% more area per
+frame (GPU time 12.1 against 9.9 ms); both hold 60 frames a second. With
+settling, Chrome showed a late 78 ms frame at the market.
+
+**Decision.** Removed (ad514b6). Buttons and their glides still stop at set levels.
+
+## SVG layer regrouping
+
+**Question.** When the number of live SVG layers changes, a search keeps
+the layer that shares most picture uses with the old one, so most elements
+survive (434 of 477 at the opening, up from 37). Does preserving elements
+save the browser work, or only DOM identity?
+
+**Measurement.** `?exp=noregroup` skipped the search but kept ordinary
+keyed matching. Opening (layers 0 → 2 → 6), first fit (6 → 5) and the
+return from the mural (6 → 4 → 5).
+
+| Transition | Field | Regrouping | Without |
+|---|---|---:|---:|
+| Opening | Largest layout after the split | 8.8 | 9.1 |
+| First fit | Style recalculation within 500 ms of the change | 4.7 | 59.6 |
+| | Paint | 70.2 | 86.5 |
+| Return | Style recalculation within 500 ms of the change | 4.2 | 55.0 |
+| | Chrome's longest presentation gap | 263.6 | 199.9 |
+
+**Decision.** Kept: it saves about 50 ms of style work at each regroup,
+repeatably. It did not shorten the longest visible gap, so the visible
+benefit is unproven.
+
+## Mesh edges against tile edges
+
+**Question.** Found by a stronger test, not planned: do meshes and tiles
+agree on a body of 640 small circles (radius 2, a 6-unit grid) shared by
+three pictures?
+
+**Result.** No: 17.33% of pixels differ by more than 16/255 (the contract
+allows 5%), largest difference 40, mean luminance 0.86%. The dots look the
+same; their edges differ. Meshes test four sample positions per pixel, so
+an edge covers 0, ¼, ½, ¾ or all of a pixel (one dot's row: tiles
+`121 51 … 51 121`, meshes `153 51 … 51 102`); tiles integrate the exact
+area. The old 300-shape test passed only because its circles were larger,
+sparser and half off the canvas.
+
+**Decision.** Kept 4-sample coverage: exact coverage on meshes would be a
+renderer project of its own (scale selection, batching, clips, nested
+pictures, cache equivalence), and routing small fills to tiles would break
+thousands of runs at fit. RENDERER.md now states the difference; the dense
+grid instead must render byte-identically with its shapes baked into one
+chunk or split into a separate scope.
+
+## Rerunning
+
+The round 17 switches were never committed; rebuild one from its
+description above, then use `pnpm cli perf --headed --trace` with the same viewport,
+ratio, script and seed, three runs per arm, wrapped in `caffeinate -d -i -u`
+so the display does not sleep.
