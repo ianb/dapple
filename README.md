@@ -29,12 +29,12 @@ person directed the work and judged the results; the code, the docs and the
 tests are the agents' work. (Whether it suits people writing code by hand is
 untested.)
 
-**See a gallery of examples: [ianb.github.io/dapple](https://ianb.github.io/dapple/)**
+**See a gallery of examples: [dappledraw.dev](https://dappledraw.dev/)**
 
 <p>
-<a href="https://ianb.github.io/dapple/gallery/thimble-quay.html"><img src="https://ianb.github.io/dapple/gallery/thimble-quay.png" alt="Thimble Quay: a canal town in thick painted strokes" height="180"></a>
-<a href="https://ianb.github.io/dapple/gallery/pendulum-lab.html"><img src="https://ianb.github.io/dapple/gallery/pendulum-lab.png" alt="Pendulum lab: time a pendulum's swings and plot period against length" height="180"></a>
-<a href="https://ianb.github.io/dapple/gallery/coded-and-generated.html"><img src="https://ianb.github.io/dapple/gallery/coded-and-generated.png" alt="Coded village, generated figures: a girl and a llama before a hillside village" height="180"></a>
+<a href="https://dappledraw.dev/gallery/thimble-quay.html"><img src="https://dappledraw.dev/gallery/thimble-quay.png" alt="Thimble Quay: a canal town in thick painted strokes" height="180"></a>
+<a href="https://dappledraw.dev/gallery/pendulum-lab.html"><img src="https://dappledraw.dev/gallery/pendulum-lab.png" alt="Pendulum lab: time a pendulum's swings and plot period against length" height="180"></a>
+<a href="https://dappledraw.dev/gallery/coded-and-generated.html"><img src="https://dappledraw.dev/gallery/coded-and-generated.png" alt="Coded village, generated figures: a girl and a llama before a hillside village" height="180"></a>
 </p>
 
 ## Why it exists
@@ -123,7 +123,7 @@ export function draw(v: View, model: Model): RootDrawing {
 }
 ```
 
-<a href="https://ianb.github.io/dapple/gallery/sample.html"><img src="https://ianb.github.io/dapple/gallery/sample.png" alt="Three bristle-brush strokes on grainy paper" width="60%"></a>
+<a href="https://dappledraw.dev/gallery/sample.html"><img src="https://dappledraw.dev/gallery/sample.png" alt="Three bristle-brush strokes on grainy paper" width="60%"></a>
 
 ## What it can draw
 
@@ -135,24 +135,24 @@ the detail. CHECK each link target before publishing.
 -->
 
 - **Brushes and paper**: ink, pencil, chalk, bristle, oil, gouache, wash, with
-  pressure and paper grain. [Night canal](https://ianb.github.io/dapple/gallery/night-canal.html),
+  pressure and paper grain. [Night canal](https://dappledraw.dev/gallery/night-canal.html),
   [docs/brush-strokes.md](./docs/brush-strokes.md)
-- **Light**: point lights, materials and shadows. [Thimble Quay](https://ianb.github.io/dapple/gallery/thimble-quay.html),
+- **Light**: point lights, materials and shadows. [Thimble Quay](https://dappledraw.dev/gallery/thimble-quay.html),
   [docs/light.md](./docs/light.md)
 - **Effects**: blur, glow, watercolor wash, hatching, your own WGSL shaders.
-  [Neon Herbarium](https://ianb.github.io/dapple/gallery/neon-herbarium.html),
+  [Neon Herbarium](https://dappledraw.dev/gallery/neon-herbarium.html),
   [docs/effects.md](./docs/effects.md)
 - **Motion**: springs, walks, waves, creatures that blink and breathe.
   [docs/motion.md](./docs/motion.md)
 - **Large drawings**: pictures recorded once and placed each frame, and
   prerendered tiles for maps that pan and zoom.
-  [Powderhorn picture-book map](https://ianb.github.io/dapple/gallery/powderhorn-picture-book.html),
+  [Powderhorn picture-book map](https://dappledraw.dev/gallery/powderhorn-picture-book.html),
   [docs/draw-pictures.md](./docs/draw-pictures.md), [docs/stills.md](./docs/stills.md)
 - **Input and controls**: clicks that hit drawings by name, keys, wheel and
   pinch, and a panel generated from declared params.
   [docs/input-messages.md](./docs/input-messages.md), [docs/input-params.md](./docs/input-params.md)
 - **Sound**: sounds chosen by what they mean (a find, a miss, a footstep),
-  voiced in time with frames. [Busy Town](https://ianb.github.io/dapple/gallery/busy-square.html)
+  voiced in time with frames. [Busy Town](https://dappledraw.dev/gallery/busy-square.html)
   plays one for each thing you find and gives each townsperson a voice.
   [docs/sound-voices.md](./docs/sound-voices.md)
 - **HTML over the canvas**: a canvas is a poor place for typing, selecting
@@ -160,8 +160,8 @@ the detail. CHECK each link target before publishing.
   in the drawing's coordinates and following it as it moves: text fields,
   selects and buttons (`v.control`, `v.buttons`) and cards of Markdown
   (`v.popup`). Their events come back to `update` as messages, like a click.
-  [Pendulum lab](https://ianb.github.io/dapple/gallery/pendulum-lab.html) takes
-  its settings in typed fields; the [Powderhorn map](https://ianb.github.io/dapple/gallery/powderhorn-picture-book.html)
+  [Pendulum lab](https://dappledraw.dev/gallery/pendulum-lab.html) takes
+  its settings in typed fields; the [Powderhorn map](https://dappledraw.dev/gallery/powderhorn-picture-book.html)
   opens Markdown cards on whatever you click.
   [docs/input-params.md](./docs/input-params.md#inputs-over-the-canvas), [docs/html-layer.md](./docs/html-layer.md)
 
@@ -300,7 +300,7 @@ LEAVE THEM KNOWING: where each kind of detail lives. A plain map.
 
 - [docs/start.md](./docs/start.md): writing a sketch (start here).
 - [USING.md](./USING.md): the CLI, events files, captures, and the React figure.
-- [Examples](https://ianb.github.io/dapple/examples.html): one small sketch per
+- [Examples](https://dappledraw.dev/examples.html): one small sketch per
   feature, in [src/examples/](./src/examples/).
 - [RENDERER.md](./RENDERER.md): the renderer's contract, for work on Dapple itself.
 - [AGENTS.md](./AGENTS.md): how agents work in this repository.

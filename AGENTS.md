@@ -80,9 +80,10 @@ wrapper for other GPU work.
   no state and needs no capability.
 - **GPU tests** go in `*.gpu.test.ts` files; `pnpm test` runs those one at a
   time, after the rest. `pnpm run test:cpu` runs the others.
-- **The site.** `pnpm site --out <dir>` builds ianb.github.io/dapple: the front
+- **The site.** `pnpm site --out <dir>` builds dappledraw.dev: the front
   page, the gallery and the examples playground; a push to `main` publishes
-  it. A gallery piece is a finished sketch in `gallery/<slug>/`:
+  it. `/codapple/` comes from the codapple repository's `site` branch, added
+  at deploy (`.github/workflows/pages.yml`). A gallery piece is a finished sketch in `gallery/<slug>/`:
   `sketch-tea.ts`, its sibling files, `piece.json` with `title`,
   `description` (the card's one line), the still's `frame` and optional
   `events`, `page` (a full-page piece's script) and `fill` (the map covers

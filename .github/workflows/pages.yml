@@ -1,9 +1,14 @@
 name: Pages
-# Only a push to main builds and deploys; no manual runs, so no other branch
-# can take a place in the deploy queue.
+# The site is dapple's at the root and codapple's at /codapple/. A push to
+# main builds and deploys, and so does codapple, which sends a
+# repository_dispatch after it updates its `site` branch. A dispatch always
+# runs main's workflow; there are no manual runs, so no other branch can
+# take a place in the deploy queue.
 on:
   push:
     branches: [main]
+  repository_dispatch:
+    types: [codapple-site]
 permissions:
   contents: read
 concurrency:
@@ -25,6 +30,16 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q mesa-vulkan-drivers
       - run: pnpm install --frozen-lockfile
       - run: pnpm site --out out/site
+      # codapple builds its own site into its `site` branch; until that branch
+      # exists, the site has no /codapple/.
+      - name: Add codapple at /codapple/
+        run: |
+          if git ls-remote --exit-code --heads https://github.com/ianb/codapple.git site; then
+            git clone --depth 1 --branch site https://github.com/ianb/codapple.git "$RUNNER_TEMP/codapple-site"
+            rm -rf "$RUNNER_TEMP/codapple-site/.git"
+            mkdir -p out/site/codapple
+            cp -R "$RUNNER_TEMP/codapple-site/." out/site/codapple/
+          fi
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: out/site

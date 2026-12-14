@@ -1,5 +1,5 @@
 // The site's own pages: the front page with its gallery grid. Every link is
-// relative, so the site works at a project path (ianb.github.io/dapple/).
+// relative, so the site works at any path (dappledraw.dev, or a preview under a subpath).
 import { VIEWER_CSS, VIEWER_HTML, VIEWER_JS } from "./viewer.js";
 
 export interface GalleryCard {
@@ -17,7 +17,7 @@ export interface FrontPage {
 
 const REPO = "https://github.com/ianb/dapple";
 /** Where the site is published: link previews need absolute URLs. */
-export const SITE = "https://ianb.github.io/dapple/";
+export const SITE = "https://dappledraw.dev/";
 /** The front page's preview image when a link to it is shared. */
 const SHARE_PIECE = "thimble-quay";
 

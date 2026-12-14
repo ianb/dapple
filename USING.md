@@ -237,7 +237,7 @@ states the one thing it shows and the doc section that links it.
 `pnpm run examples:check` runs every example from its
 events file, twice: it fails on a type or lint error, a transcript warning,
 a scripted input that reads `(unhandled)`, or two runs that differ. The
-[examples page](https://ianb.github.io/dapple/examples.html) shows them all;
+[examples page](https://dappledraw.dev/examples.html) shows them all;
 `pnpm run build:playground <file.html>` builds it.
 
 | Example | Shows |
