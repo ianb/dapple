@@ -105,6 +105,6 @@ const origin = (i: number): Mat => [1, 0, 0, 1, (i % 4) * 160, Math.floor(i / 4)
 export function drawShapesDraft(v: DraftView): Drawing {
   const out: Drawing[] = [];
   out.push(v.background("#fdfcf8"));
-  for (const [i, c] of CELLS.entries()) out.push(v.at({ matrix: mul(origin(i), c.matrix ?? [1, 0, 0, 1, 0, 0]) }, c.body(v, c.pen ?? {})));
+  for (const [i, c] of CELLS.entries()) out.push(v.group({ matrix: mul(origin(i), c.matrix ?? [1, 0, 0, 1, 0, 0]) }, c.body(v, c.pen ?? {})));
   return out;
 }

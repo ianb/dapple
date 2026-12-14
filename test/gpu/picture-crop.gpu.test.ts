@@ -19,12 +19,12 @@ test("oversized tinted and multiplied images match full tiles across pans, clip 
         for (let i = 0; i < data.length; i++) data[i] = (i * 37 + Math.floor(i / 512) * 97) % 256;
       });
       const color = winter ? { tint: "#abd9", multiply: "#fd48" } : { multiply: "#8bfe" };
-      return v.at({ translate: [0.5, 0.25], scale: 2 }, v.place(img, 0, 0, { ...color, opacity: 0.63 }));
+      return v.group({ translate: [0.5, 0.25], scale: 2 }, v.place(img, 0, 0, { ...color, opacity: 0.63 }));
     });
     return [
       v.background("#ec9"),
       v.clip([[left, 7], [207, 12], [196, 140], [left, 151]],
-        v.at({ scale, translate: [x, -2000.2] },
+        v.group({ scale, translate: [x, -2000.2] },
           v.place(world, 0, 0, { opacity: 0.73, multiply: "#bcfd", tint: "#94f3" }))),
     ];
   }).scene;

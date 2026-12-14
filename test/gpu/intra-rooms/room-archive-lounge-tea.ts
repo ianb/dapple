@@ -28,7 +28,7 @@ interface Place {
   s: number;
 }
 function placed(v: View, p: Place, body: () => Drawing): Drawing {
-  return v.at({ translate: p.to, scale: p.s }, v.at({ translate: [-p.from[0], -p.from[1]] }, body()));
+  return v.group({ translate: p.to, scale: p.s }, v.group({ translate: [-p.from[0], -p.from[1]] }, body()));
 }
 function onScreen(p: Place, pt: Vec2): Vec2 {
   return [p.to[0] + (pt[0] - p.from[0]) * p.s, p.to[1] + (pt[1] - p.from[1]) * p.s];
@@ -59,7 +59,7 @@ function screenOf(t: Telly): { x: number; y: number; w: number; h: number } {
 }
 function leaning(v: View, t: Telly, body: () => Drawing): Drawing {
   const px = t.x + t.w / 2, py = t.base;
-  return v.at({ translate: [px, py], rotate: t.tilt * (180 / Math.PI) }, v.at({ translate: [-px, -py] }, body()));
+  return v.group({ translate: [px, py], rotate: t.tilt * (180 / Math.PI) }, v.group({ translate: [-px, -py] }, body()));
 }
 const VENDING = { x: 1005, top: 352 };
 
@@ -110,7 +110,7 @@ function telly(v: View, t: Telly, seed: number, rim: Rim): Drawing {
 }
 
 function shelves(v: View, rim: Rim): Drawing {
-  return v.at({ translate: [280, FLOOR], rotate: -0.025 * (180 / Math.PI) }, v.at({ translate: [-280, -FLOOR] }, ((): Drawing => {
+  return v.group({ translate: [280, FLOOR], rotate: -0.025 * (180 / Math.PI) }, v.group({ translate: [-280, -FLOOR] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[176, FLOOR], [384, FLOOR], [384, 184], [176, 184]], { fill: "#5a3e2a", dark: "#2e1e14", seed: 110, line: 2.6, rim }));
     for (const [row, y] of [260, 340, 420].entries()) {
@@ -122,7 +122,7 @@ function shelves(v: View, rim: Rim): Drawing {
         const colors = ["#c2ae84", "#6d7458", "#844a3a", "#43506a", "#a99678", "#5d554c"];
         const fill = colors[Math.floor(hash(row, x, 113) * colors.length)] ?? "#c2ae84";
         const lean = kind > 0.9 ? 0.25 : 0;
-        drawn.push(v.at({ translate: [x, y], rotate: lean * (180 / Math.PI) }, ((): Drawing => {
+        drawn.push(v.group({ translate: [x, y], rotate: lean * (180 / Math.PI) }, ((): Drawing => {
           const parts: Drawing[] = [];
           parts.push(blob(v, [[0, 0], [width, 0], [width, -height], [0, -height]], { fill, dark: "#2a201a", seed: 120 + row * 100 + x, line: 1.4, amp: 0.7 }));
           if (kind < 0.4) {
@@ -191,7 +191,7 @@ function vending(v: View, rim: Rim): Drawing {
   out.push(blob(v, roundRectPts(x - 26, FLOOR - 64, 40, 18, 6), { fill: "#1a1416", seed: 185, line: 1.8 }));
   out.push(stroke(v, [[x + 16, 372], [x + 30, 380], [x + 24, 392]], { seed: 186, strokeWidth: 1.4 }));
   // New here: a hand-lettered card taped to the tank.
-  out.push(v.at({ translate: [x + 2, 506], rotate: 0.06 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [x + 2, 506], rotate: 0.06 * (180 / Math.PI) }, [
     blob(v, [[-26, -9], [26, -9], [26, 9], [-26, 9]], { fill: "#e8e0c8", seed: 187, line: 1, amp: 0.3 }),
     v.text("FLAVOR: YES", { x: 0, y: 0 }, { fontSize: 6.5, fill: "#3a2a20", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
@@ -314,7 +314,7 @@ function picture(v: View, tl: Telly, i: number, t: number): Drawing {
 }
 
 function reels(v: View, t: number): Drawing {
-  return v.at({ translate: [280, FLOOR], rotate: -0.025 * (180 / Math.PI) }, v.at({ translate: [-280, -FLOOR] }, ((): Drawing => {
+  return v.group({ translate: [280, FLOOR], rotate: -0.025 * (180 / Math.PI) }, v.group({ translate: [-280, -FLOOR] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     for (const [k, cx] of [228, 300].entries()) {
       const turn = (Math.floor(t / 3) * 0.45 + k) * (k === 0 ? 1 : -1);

@@ -9,7 +9,7 @@ export async function glyphScenes() {
   const start = rec.record((v) => {
     const label = (y: number) => v.text("Ag yj 01345 • Powderhorn", { x: 15.25, y }, { ...style, fontSize: 26 });
     return [
-      v.background("#fff"), label(8), v.at({ translate: [14, 54], rotate: 6 }, label(0)),
+      v.background("#fff"), label(8), v.group({ translate: [14, 54], rotate: 6 }, label(0)),
       v.place(v.picture({ key: "letters" }, () => label(0)), 15, 145),
     ];
   }).scene;

@@ -44,7 +44,7 @@ function paintWall(v: View): Drawing {
   drawn.push(blob(v, roundRectPts(dx - 22, dy - m(1.3), 44, m(0.32), 10), { fill: "#c83a2a", light: "#e86a5a", dark: "#7a1a10", seed: 4031, line: 2, shadeSide: "right" }));
   drawn.push(v.text("TAKE A", { x: dx, y: dy - m(1.22) }, { fontSize: 7, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
   drawn.push(v.text("NUMBER", { x: dx, y: dy - m(1.13) }, { fontSize: 7, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
-  drawn.push(v.at({ translate: [dx + 26, dy - m(1.05)], rotate: 0.25 * (180 / Math.PI) }, [
+  drawn.push(v.group({ translate: [dx + 26, dy - m(1.05)], rotate: 0.25 * (180 / Math.PI) }, [
     blob(v, [[-4, -9], [56, -9], [56, 9], [-4, 9]], { fill: "#f4ecd0", seed: 4032, line: 1.2, amp: 0.4 }),
     v.text("9,413,882", { x: 26, y: 0 }, { fontSize: 9, fill: "#3a2a20", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
@@ -60,7 +60,7 @@ function magazines(v: View, x: number, h: number, depth: number, titles: readonl
   for (const [i, title] of titles.entries()) {
     const shift = (hash(i, 0, seed) - 0.5) * 14, th = 7 + hash(i, 1, seed) * 3;
     const c = ["#d8604a", "#e8c84a", "#4a8ac8", "#e8e0d0", "#7ab85a", "#c87ab8"][(i + seed) % 6] ?? "#e8e0d0";
-    out.push(v.at({ translate: [px + shift, y - th / 2], rotate: ((hash(i, 2, seed) - 0.5) * 0.12) * (180 / Math.PI) }, [
+    out.push(v.group({ translate: [px + shift, y - th / 2], rotate: ((hash(i, 2, seed) - 0.5) * 0.12) * (180 / Math.PI) }, [
       blob(v, [[-34, -th / 2], [34, -th / 2], [34, th / 2], [-34, th / 2]], { fill: mixHex(c, "#c8c0a8", 0.35), seed: seed + i, line: 1.2, amp: 0.3 }),
       v.text(title, { x: 0, y: 0.5 }, { fontSize: 6, fill: "#2a2018", align: "center", valign: "middle", fontWeight: "bold" }),
     ]));
@@ -132,7 +132,7 @@ export const WAITING_ROOM: RoomSpec = {
     out.push(citizen(v, { x: ROW_B[3] + 0.02, depth: DB + 0.05, pose: "sit", suit: "#4a5a7a", collar: "#a8a29e", number: "40" }, t));
     // A magazine held up by 23.
     const [mx, my] = at(ROW_A[1] + 0.27, 1.0, DA + 0.05);
-    out.push(v.at({ translate: [mx, my], rotate: (-0.3 + Math.sin(t * 0.03) * 0.04) * (180 / Math.PI) }, blob(v, [[-4, -18], [6, -16], [6, 16], [-4, 18]], { fill: "#e8c84a", seed: 4310, line: 1.4 })));
+    out.push(v.group({ translate: [mx, my], rotate: (-0.3 + Math.sin(t * 0.03) * 0.04) * (180 / Math.PI) }, blob(v, [[-4, -18], [6, -16], [6, 16], [-4, 18]], { fill: "#e8c84a", seed: 4310, line: 1.4 })));
     // 61 is asleep.
     const [zx, zy] = at(ROW_A[3] + 0.1, 1.45, DA);
     for (let i = 0; i < 3; i++) {

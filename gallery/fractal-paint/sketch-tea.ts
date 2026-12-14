@@ -297,7 +297,7 @@ function piece(v: View, pal: Palette, s: DeepReadonly<Stroke>, gen: number): Dra
   if (gen === 0) {
     const mirror = s.rule === "mandala" ? MIRROR : [ID];
     const wash = glaze(pal, s.color, s.id * 1000);
-    return mirror.map((f, j) => v.at({ matrix: f }, [
+    return mirror.map((f, j) => v.group({ matrix: f }, [
       wash !== undefined && v.curve(s.points, false, { ...wash, gesture: { seed: s.id * 1000 + j, pressure: "swell" } }),
       v.curve(s.points, false, strokeStyle(pal, { color: s.color, gen: 0, scale: 1, seed: s.id * 1000 + j })),
     ]));
@@ -310,7 +310,7 @@ function piece(v: View, pal: Palette, s: DeepReadonly<Stroke>, gen: number): Dra
     const sc = scaleOf(at);
     const tip = apply(at, s.points.at(-1) ?? C);
     return [
-      v.at({ matrix: at }, v.curve(s.points, false, strokeStyle(pal, { color: s.color, gen, scale: sc, seed: s.id * 1000 + i * 13 + j }))),
+      v.group({ matrix: at }, v.curve(s.points, false, strokeStyle(pal, { color: s.color, gen, scale: sc, seed: s.id * 1000 + i * 13 + j }))),
       last && (s.rule === "branch" || s.rule === "spiral") && [
         v.circle(tip[0], tip[1], 9, { fill: v.radialGradient(tip[0], tip[1], 9, [[0, ok(pal.bud, 0.55)], [1, ok(pal.bud, 0)]]), blend: pal.dark ? "screen" : "multiply" }),
         v.circle(tip[0], tip[1], 2.2, { fill: ok(pal.bud) }),
@@ -360,7 +360,7 @@ function live(v: View, model: DeepReadonly<Model>): Drawing {
   const pal = PALETTES[model.palette];
   const style = strokeStyle(pal, { color: wet.color, gen: 0, scale: 1, seed: model.nextId * 1000 });
   const mirror = wet.rule === "mandala" ? MIRROR : [ID];
-  return mirror.map((f) => v.at({ matrix: f }, v.curve(wet.points, false, style)));
+  return mirror.map((f) => v.group({ matrix: f }, v.curve(wet.points, false, style)));
 }
 
 export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<P>): RootDrawing {

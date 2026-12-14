@@ -18,7 +18,7 @@ export function slab(v: View, r: { x0: number; x1: number; h0: number; h1: numbe
 
 /** Lettering in the room's hand: bold, a little rotated. */
 export function stencil(v: View, text: string, p: { x: number; y: number }, a: { size?: number; color?: string; rotate?: number; font?: string } = {}): Drawing {
-  return v.at({ translate: [p.x, p.y], rotate: a.rotate ?? 0 }, v.text(text, { x: 0, y: 0 }, { fontSize: a.size ?? 9, fill: a.color ?? "#2a2018", align: "center", valign: "middle", fontWeight: "bold", ...(a.font === undefined ? {} : { fontFamily: a.font }) }));
+  return v.group({ translate: [p.x, p.y], rotate: a.rotate ?? 0 }, v.text(text, { x: 0, y: 0 }, { fontSize: a.size ?? 9, fill: a.color ?? "#2a2018", align: "center", valign: "middle", fontWeight: "bold", ...(a.font === undefined ? {} : { fontFamily: a.font }) }));
 }
 
 /** Metal shelving against the wall: uprights, shelves at the given heights (meters),
@@ -27,7 +27,7 @@ export function shelfUnit(v: View, s: { x: number; w: number; h: number; depth?:
   const depth = s.depth ?? PLANES.wall;
   const [fx, fy] = at(s.x, 0, depth);
   const c = s.color ?? "#7a7e82";
-  return v.at({ translate: [fx, fy], rotate: (s.lean ?? 0) * (180 / Math.PI) }, v.at({ translate: [-fx, -fy] }, ((): Drawing => {
+  return v.group({ translate: [fx, fy], rotate: (s.lean ?? 0) * (180 / Math.PI) }, v.group({ translate: [-fx, -fy] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     const x0 = m(s.x - s.w / 2), x1 = m(s.x + s.w / 2), top = fy - m(s.h);
     for (const ux of [x0, x1 - 8]) drawn.push(blob(v, [[ux, fy], [ux + 8, fy], [ux + 8, top], [ux, top]], { fill: c, dark: mixHex(c, "#000000", 0.4), seed: s.seed + ux, line: 1.8, amp: 0.6 }));
@@ -51,7 +51,7 @@ export function shelfUnit(v: View, s: { x: number; w: number; h: number; depth?:
 export function frame(v: View, f: { x: number; h: number; w: number; hh: number; tilt?: number; color?: string; seed: number }, body?: (w: number, h: number) => Drawing): Drawing {
   const [cx, cy] = at(f.x, f.h, 0);
   const w = m(f.w), h = m(f.hh);
-  return v.at({ translate: [cx, cy], rotate: (f.tilt ?? 0) * (180 / Math.PI) }, [
+  return v.group({ translate: [cx, cy], rotate: (f.tilt ?? 0) * (180 / Math.PI) }, [
     stroke(v, [[-w * 0.3, -h / 2], [0, -h / 2 - 16], [w * 0.3, -h / 2]], { seed: f.seed, strokeWidth: 1 }),
     blob(v, roundRectPts(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 3), { fill: f.color ?? "#8a6a42", seed: f.seed + 1, line: 2 }),
     blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], { fill: "#e8e0cc", seed: f.seed + 2, line: 1.4, amp: 0.4 }),
@@ -81,8 +81,8 @@ export function cable(v: View, pts: readonly Vec2[], a: { seed: number; color?: 
   const out: Drawing[] = [];
   out.push(stroke(v, pts, { seed: a.seed, strokeWidth: a.strokeWidth ?? 4, color: a.color ?? "#1c1814", amp: 1.4 }));
   const mid = pts[Math.floor(pts.length / 2)] ?? [0, 0];
-  out.push(v.at({ translate: mid, rotate: 0.3 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { fill: "#c8a838" })));
-  out.push(v.at({ translate: mid, rotate: 0.3 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { stroke: INK, strokeWidth: 1 })));
+  out.push(v.group({ translate: mid, rotate: 0.3 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { fill: "#c8a838" })));
+  out.push(v.group({ translate: mid, rotate: 0.3 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { stroke: INK, strokeWidth: 1 })));
   if (a.frayAt !== undefined) {
     const p = pts[a.frayAt] ?? mid;
     for (let k = 0; k < 5; k++) {

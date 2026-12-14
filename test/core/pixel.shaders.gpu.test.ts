@@ -64,7 +64,7 @@ test("the dither repeats every 4 pixels across a group's origin, so negative coo
   if (handle === undefined) return;
   const r = ramp({ dark: 0.3, light: 0.8, chroma: 0.06, hue: 200, steps: 2 });
   // gray(0.5) sits on the edge between the two steps, so the dither decides every pixel.
-  const px = await render(handle, (v) => v.at({ translate: [20, 10] }, v.group({ effects: { shader: { code: rampShader(r) } } }, v.rect(-20, -10, 40, 20, { fill: gray(0.5) }))));
+  const px = await render(handle, (v) => v.group({ translate: [20, 10] }, v.group({ effects: { shader: { code: rampShader(r) } } }, v.rect(-20, -10, 40, 20, { fill: gray(0.5) }))));
   for (const x of [1, 2, 3, 6]) {
     assert.deepEqual(rgbaAt(px, [20 - 4 + x, 12]), rgbaAt(px, [20 + x, 12]), `local x ${x - 4} matches local x ${x}`);
   }

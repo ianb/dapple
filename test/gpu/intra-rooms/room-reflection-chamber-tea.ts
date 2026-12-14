@@ -43,7 +43,7 @@ function treatmentChair(v: View, x: number, depth: number, a: { color: string; s
   out.push(stroke(v, [P(-0.3, 0.78), P(-0.26, 0.6), P(-0.3, 0.48)], { seed: s + 31, strokeWidth: 1.4, color: INK_STRAP }));
   out.push(stroke(v, [P(0.0, 0.78), P(0.05, 0.62), P(0.02, 0.5)], { seed: s + 32, strokeWidth: 5, color: "#5a3a24" }));
   out.push(blob(v, roundRectPts(px + m(0.0), py - m(0.62), 10, 8, 2), { fill: "#c8ccd0", seed: s + 33, line: 1, amp: 0.2 }));
-  if (a.fresh === true) out.push(v.at({ translate: P(0.1, 0.52), rotate: -0.2 * (180 / Math.PI) }, [
+  if (a.fresh === true) out.push(v.group({ translate: P(0.1, 0.52), rotate: -0.2 * (180 / Math.PI) }, [
     blob(v, ellipsePts(0, 0, 18, 11), { fill: "#f8f048", seed: s + 40, line: 1.2, amp: 0.4 }),
     v.text("NEW!", { x: 0, y: 0 }, { fontSize: 8, fill: "#d02a2a", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
@@ -136,7 +136,7 @@ function numbers(v: View): Drawing {
   const [dx, dy] = at(0.55, 1.25, 0);
   out.push(blob(v, [[dx - 14, dy - 26], [dx + 14, dy - 26], [dx + 18, dy + 22], [dx - 18, dy + 22]], { fill: "#c83a2a", light: "#e85a4a", seed: 4201, line: 2 }));
   out.push(v.rect(dx - 8, dy + 10, 16, 4, { fill: "#1a1a1a" }));
-  out.push(v.at({ translate: [dx + 2, dy + 18], rotate: 0.2 * (180 / Math.PI) }, v.rect(-6, 0, 12, 16, { fill: "#f4f0e4" })));
+  out.push(v.group({ translate: [dx + 2, dy + 18], rotate: 0.2 * (180 / Math.PI) }, v.rect(-6, 0, 12, 16, { fill: "#f4f0e4" })));
   out.push(stencil(v, "TAKE A", { x: dx, y: dy - 14 }, { size: 6, color: "#ffffff" }));
   out.push(stencil(v, "NUMBER", { x: dx, y: dy - 5 }, { size: 6, color: "#ffffff" }));
   return out;

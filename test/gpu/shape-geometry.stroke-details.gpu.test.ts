@@ -105,7 +105,7 @@ function reference(): Uint8Array {
   return premultiplied(ctx.getImageData(0, 0, size.width, size.height).data);
 }
 
-const sheet = (v: View): Drawing => CELLS.map((c, i) => v.at({ translate: origin(i) }, viewCell(v, c)));
+const sheet = (v: View): Drawing => CELLS.map((c, i) => v.group({ translate: origin(i) }, viewCell(v, c)));
 
 test("strokeDashoffset, strokeMiterlimit and roundRect radii match Canvas2D cell by cell", async (t) => {
   const handle = needGpu(t);

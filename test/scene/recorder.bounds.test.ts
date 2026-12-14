@@ -69,13 +69,13 @@ test("a stroked rect grows by half its weight; a fill-only one does not", () => 
 });
 
 test("an ellipse under a rotated at is the box around the rotated box's corners, without a baseline", () => {
-  const got = measured((v) => v.bounds(v.at({ translate: [100, 100], rotate: 45 }, v.ellipse(0, 0, 20, 10, { fill: "#000" }))));
+  const got = measured((v) => v.bounds(v.group({ translate: [100, 100], rotate: 45 }, v.ellipse(0, 0, 20, 10, { fill: "#000" }))));
   const half = (30 * Math.SQRT2) / 2;
   near(got, { x: 100 - half, y: 100 - half, w: 2 * half, h: 2 * half });
   assert.equal(got?.baseline, null);
-  const turned = measured((v) => v.bounds(v.at({ rotate: 0.3 * (180 / Math.PI) }, v.text("A", { x: 0, y: 0 }))));
+  const turned = measured((v) => v.bounds(v.group({ rotate: 0.3 * (180 / Math.PI) }, v.text("A", { x: 0, y: 0 }))));
   assert.equal(turned?.baseline, null, "a rotation drops the baseline");
-  const moved = measured((v) => [v.bounds(v.text("A", { x: 0, y: 0 })), v.bounds(v.at({ translate: [5, 7], scale: 2 }, v.text("A", { x: 0, y: 0 })))] as const);
+  const moved = measured((v) => [v.bounds(v.text("A", { x: 0, y: 0 })), v.bounds(v.group({ translate: [5, 7], scale: 2 }, v.text("A", { x: 0, y: 0 })))] as const);
   assert.equal(moved[1]?.baseline, 7 + 2 * (moved[0]?.baseline ?? Number.NaN), "a translate and scale move the baseline");
 });
 

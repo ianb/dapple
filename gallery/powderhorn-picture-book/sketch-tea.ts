@@ -775,7 +775,7 @@ export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
 // ── lettering ────────────────────────────────────────────────────────────────
 
 function streetNames(v: View): Drawing {
-  return streetNameLabels().map((n) => v.at({ translate: n.p, rotate: n.a * (180 / Math.PI) }, v.text(n.label, { x: 0, y: 0.4 }, { fontSize: n.size, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
+  return streetNameLabels().map((n) => v.group({ translate: n.p, rotate: n.a * (180 / Math.PI) }, v.text(n.label, { x: 0, y: 0.4 }, { fontSize: n.size, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true, halo: n.lake ? "#4f5266" : "#6c6f85" })));
 }
 // the sign layout's inputs from the shop, square and stop-sign modules
 setSignInputs({
@@ -786,7 +786,7 @@ setSignInputs({
 // the ducks on the lake and the puppets on Lake Street
 function folk(v: View): Drawing {
   const lake: Vec2 = [LAKE_C[0] - 20, LAKE_C[1] - 30];
-  const duck = (x: number, y: number, flip: number): Drawing => v.at({ translate: [x, y], scale: [flip, 1] }, [
+  const duck = (x: number, y: number, flip: number): Drawing => v.group({ translate: [x, y], scale: [flip, 1] }, [
     v.ellipse(0, 0, 3.4, 2, { fill: "#fff", stroke: LINE, strokeWidth: 0.7 }),
     v.circle(2.6, -2, 1.5, { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.6 }),
     v.polygon([[3.8, -2], [5.4, -1.6], [3.8, -1.2]], { fill: "#ffb000" }),
@@ -796,8 +796,8 @@ function folk(v: View): Drawing {
   return [
     [duck(lake[0], lake[1], 1), duck(lake[0] + 14, lake[1] + 9, -1), duck(lake[0] + 26, lake[1] + 2, 1)],
     hotb && [
-      v.at({ translate: [hotb.x - 9, LAKE_Y - 13.5], scale: 0.78 }, sunPuppet(v)),
-      v.at({ translate: [hotb.x + 9, LAKE_Y - 13], scale: 0.78 }, moonPuppet(v)),
+      v.group({ translate: [hotb.x - 9, LAKE_Y - 13.5], scale: 0.78 }, sunPuppet(v)),
+      v.group({ translate: [hotb.x + 9, LAKE_Y - 13], scale: 0.78 }, moonPuppet(v)),
     ],
   ];
 }
@@ -838,7 +838,7 @@ function marker(v: View, l: LmP, scale: number, view?: Box): Drawing {
   return [
     v.line(l.x, l.y - 2, l.mx, l.my + 5 * scale, { stroke: LINE, strokeWidth: 0.9 * scale }),
     foot && v.circle(l.x, l.y - 2, 1.4 * scale, { fill: LINE }),
-    pin && v.at({ translate: [l.mx, l.my], scale }, [
+    pin && v.group({ translate: [l.mx, l.my], scale }, [
       v.circle(0.8, 1, 7, { fill: "rgba(0,0,0,0.25)" }),
       v.circle(0, 0, 7, { fill: c, stroke: "#ffffff", strokeWidth: 1.6 }),
       v.circle(0, 0, 7.9, { stroke: LINE, strokeWidth: 0.8, fill: "transparent" }),
@@ -1055,7 +1055,7 @@ function terrain(v: View, camera: Parameters<typeof canopy>[1], season: Season, 
   return [
     relief(v, shade, winter),
     t < 1 && distant(v, { ...camera, place: { ...place, opacity: opacity * (1 - t) / (1 - front) } }),
-    t > 0 && v.group({ opacity: front }, canopy(v, { ...camera, place })),
+    t > 0 && v.group({ opacity: front, isolate: true }, canopy(v, { ...camera, place })),
   ];
 }
 
@@ -1112,7 +1112,7 @@ const FAVS_W = 280;
 export function keyLayer(v: View, model: DeepReadonly<Model>): Drawing {
   const hl = model.hl;
   const kf = keyFit(model.cam);
-  return v.at({ translate: [0, kf.dy], scale: kf.s }, keyPanel(v, model.drag !== null ? [model.drag, model.dragEnd] : hl.k === "years" ? [hl.a, hl.b] : null, hl.k === "trees" ? hl.g : null));
+  return v.group({ translate: [0, kf.dy], scale: kf.s }, keyPanel(v, model.drag !== null ? [model.drag, model.dragEnd] : hl.k === "years" ? [hl.a, hl.b] : null, hl.k === "trees" ? hl.g : null));
 }
 
 // the favourites' markers and taco route over the map, and a ring on the chosen one
@@ -1246,7 +1246,7 @@ export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<typeof
   const [hsx, hsy] = toScr(model.hx, model.hy, cam);
   const bg = model.nt > 0.5 ? "#1e2438" : "#ffe9b8";
   const rest: Drawing[] = [
-    v.at(camT, [
+    v.group(camT, [
       // the map's frame: a ring, so it covers nothing of the picture under the canvas
       v.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, strokeWidth: 4, fill: "transparent" }),
       // everything on the map stays inside its frame

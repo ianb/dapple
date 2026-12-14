@@ -29,7 +29,7 @@ function fountain(v: View, x: number, depth: number): Drawing {
   for (let i = 0; i < 4; i++) out.push(blob(v, ellipsePts(px - bw - 20 + i * 70 + hash(i, 0, 2030) * 30, py + 6 + i * 2, 5, 2.5, 8), { fill: i % 2 === 0 ? "#c83a2a" : "#d8b03a", seed: 2031 + i, line: 1, amp: 0.2 }));
   // A crack, taped.
   out.push(stroke(v, [[px + 30, py - m(0.36)], [px + 40, py - m(0.25)], [px + 34, py - m(0.14)], [px + 46, py - 4]], { seed: 2011, strokeWidth: 1.4 }));
-  out.push(v.at({ translate: [px + 38, py - m(0.22)], rotate: 0.4 * (180 / Math.PI) }, v.rect(-12, -4, 24, 8, { fill: "rgba(230,220,180,0.85)" })));
+  out.push(v.group({ translate: [px + 38, py - m(0.22)], rotate: 0.4 * (180 / Math.PI) }, v.rect(-12, -4, 24, 8, { fill: "rgba(230,220,180,0.85)" })));
   // Pedestal, upper bowl, finial.
   out.push(blob(v, [[px - 16, py - m(0.46)], [px + 16, py - m(0.46)], [px + 11, py - m(1.0)], [px - 11, py - m(1.0)]], { fill: STONE, light: "#d8ccb8", dark: "#7a6e60", seed: 2012, line: 2.2, shadeSide: "right" }));
   const ub = m(0.42);
@@ -40,9 +40,9 @@ function fountain(v: View, x: number, depth: number): Drawing {
   // The atom: a chrome ball with three orbits, one bent.
   const [ax, ay] = [px, py - m(1.46)];
   out.push(blob(v, ellipsePts(ax, ay, 11, 11), { fill: "#c8ccd0", light: "#ffffff", dark: "#6a6e74", seed: 2021, line: 1.8 }));
-  for (let k = 0; k < 3; k++) out.push(v.at({ translate: [ax, ay], rotate: ((k * Math.PI) / 3 + (k === 2 ? 0.25 : 0)) * (180 / Math.PI) }, v.ellipse(0, 0, 30, 9, { stroke: "#4a4e54", strokeWidth: 1.8 })));
+  for (let k = 0; k < 3; k++) out.push(v.group({ translate: [ax, ay], rotate: ((k * Math.PI) / 3 + (k === 2 ? 0.25 : 0)) * (180 / Math.PI) }, v.ellipse(0, 0, 30, 9, { stroke: "#4a4e54", strokeWidth: 1.8 })));
   // A sign hung on the pedestal.
-  out.push(v.at({ translate: [px, py - m(0.72)], rotate: -0.06 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [px, py - m(0.72)], rotate: -0.06 * (180 / Math.PI) }, [
     blob(v, roundRectPts(-34, -11, 68, 22, 3), { fill: "#e8dcc0", seed: 2022, line: 1.4, amp: 0.4 }),
     v.text("NO WISHING", { x: 0, y: 0 }, { fontSize: 8, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));

@@ -159,7 +159,7 @@ function poseBody(v: View, pose: Pose): Drawing {
       return out;
     case "duck-sleep":
       out.push(paintFolk(v, { ...DUCK, arms: { l: [22, 80], r: [42, 80] }, eyes: "happy" }));
-      out.push(v.at({ translate: [4, 22] }, newspaper(v)));
+      out.push(v.group({ translate: [4, 22] }, newspaper(v)));
       return out;
     case "baker-idle":
       out.push(paintFolk(v, BAKER));
@@ -359,7 +359,7 @@ export function ladder(v: View, mode: "paint" | "hang" | "empty"): Picture {
         out.push(v.line(10 + k * 30, 238 - k * 232, 34 + k * 30, 238 - k * 232, rail));
       }
       if (mode === "empty") return out;
-      out.push(v.at({ translate: [14, hang ? 18 : 56] }, poseBody(v, hang ? "painter-hang" : "painter-paint"),
+      out.push(v.group({ translate: [14, hang ? 18 : 56] }, poseBody(v, hang ? "painter-hang" : "painter-paint"),
       ));
       if (!hang) {
         // brush
@@ -599,8 +599,8 @@ function busWindows(v: View, lit: boolean): Drawing {
   if (lit)
     for (const [a, b] of PANES) people.push(v.rect(a + (b - a) / 2 - 3, 15, 6, 3, { fill: "#fffbe8" }));
   for (const k of KIDS)
-    people.push(v.at({ translate: [k.x - 32 * 0.56, 33 - k.lift - 42 * 0.56], scale: 0.56 }, paintBust(v, k.f, k.top)));
-  people.push(v.at({ translate: [176, 8], scale: 0.55 }, paintFolk(v, { ...DRIVER, plain: true })));
+    people.push(v.group({ translate: [k.x - 32 * 0.56, 33 - k.lift - 42 * 0.56], scale: 0.56 }, paintBust(v, k.f, k.top)));
+  people.push(v.group({ translate: [176, 8], scale: 0.55 }, paintFolk(v, { ...DRIVER, plain: true })));
   if (!lit)
     for (const [a] of PANES)
       people.push(v.line(a + 6, 44, a + 16, 18, { stroke: "rgba(255,255,255,0.55)", strokeWidth: 2 }));

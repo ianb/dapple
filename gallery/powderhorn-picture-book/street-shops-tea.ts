@@ -314,7 +314,7 @@ function tacoFrontArt(v: View): Drawing {
   const mural = at(f, f.len / 2, TT_H + 0.9);
   return [
     v.polygon(quad(f, -0.2, f.len + 0.2, TT_H, TT_FRONT), { fill: "#ffe100", ...OUT }),
-    v.at({ translate: mural, scale: 0.62 }, beetle(v, "#1f9a3e", "#145a26")),
+    v.group({ translate: mural, scale: 0.62 }, beetle(v, "#1f9a3e", "#145a26")),
     letters("TAXI", TT_H + 6.6, "#1a9e3a"),
     letters("TACO", TT_H + 9.9, "#e2231a"),
     awn,
@@ -616,7 +616,7 @@ export function shopDecor(v: View, b: Bld): Drawing {
         v.rect(mx - 0.35, base - mh * 0.5 - 2, 0.7, 1.4, { fill: "#6b4f2a" }),
         v.polygon([[mx - 1.1, base - mh], [mx, base - mh - 2.6], [mx + 1.1, base - mh]], { fill: gold, stroke: INK, strokeWidth: 0.4, strokeLinejoin: "round" }),
         v.line(mx, base - mh - 2.6, mx, base - mh - 3.6, { stroke: "#8a6414", strokeWidth: 0.35 }),
-        v.at({ translate: [mx, base - mh - 4.4] }, crescent(v, 1.25, "#f2c14e")),
+        v.group({ translate: [mx, base - mh - 4.4] }, crescent(v, 1.25, "#f2c14e")),
       ];
     }
     case "ramp":
@@ -682,7 +682,7 @@ const TRUCK_H = 7.5;
 
 function foodTruck(v: View, x0: number, y: number, look: TruckLook): Drawing {
   // drawn facing west about x = 0, then flipped for a truck facing east
-  return v.at({ translate: [x0, 0], scale: [look.flip, 1] }, truckBody(v, 0, y, look));
+  return v.group({ translate: [x0, 0], scale: [look.flip, 1] }, truckBody(v, 0, y, look));
 }
 function truckBody(v: View, x: number, y: number, look: TruckLook): Drawing {
   const l = x - TRUCK_W / 2;
@@ -720,7 +720,7 @@ function taxiBeetle(v: View): Drawing {
       if ((k + row) % 2 === 0) checks.push(v.rect(-3.1 + k * 0.52, -1.75 + row * 0.42, 0.52, 0.42, { fill: "#1b1b1b" }));
     }
   }
-  return v.at({ translate: [x, y] }, [
+  return v.group({ translate: [x, y] }, [
     v.ellipse(0.6, 0.15, 4.2, 0.9, { fill: "rgba(30,40,30,0.3)" }),
     beetle(v, "#ffd400", INK),
     v.rect(-3.1, -1.75, 6.24, 0.84, { fill: "#ffffff" }),

@@ -144,7 +144,7 @@ It takes memory, and placing it can still cost time each frame.
 
 Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
 `update` reads the name instead of repeating `draw`'s position math. `name`
-goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
+goes in a shape's style and in the options of `v.text`, `v.group`,
 `v.place`, boxed `v.image`, `v.row` and `v.column`; it adds no layer.
 
 ## Index
@@ -155,14 +155,14 @@ Topic files sit beside start.md in docs/. For React and SketchFigure, see
 - **contract**: type checks, frames, events, lint and `import type` from `@ianb/dapple` (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.today`, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
 - **input-messages**: drag, hover, pan, zoom, pointer, wheel and pinch messages, the `gestures` export, activity, engagement. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
 - **input-params**: each param kind with its options; inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
-- **input-hits**: which frame a click hits, naming a clip, headless vs browser. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
+- **input-hits**: which frame a click hits, naming a clip, headless vs browser. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.group`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
 - **embed-html**: the default export, mounting, page controls, the log, key states. Names: `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: drawing rules and mistakes. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polyline`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: options, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
-- **draw-layout**: rotate, scale, clip, `v.at`, groups, masks, `ClipShape`; layout boxes, rows, columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
+- **draw-layout**: rotate, scale, clip, groups, masks, `ClipShape`; layout boxes, rows, columns. Names: containers `v.group` with `isolate`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
 - **draw-pictures**: size, versions, animation and warnings. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
 - **regions**: pan and zoom in illustrations, lazy detail by on-screen width, paint order and bounds checks. Names: `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail` → [regions.md](regions.md)
 - **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`, `preserveAspectRatio` → [draw-images.md](draw-images.md)

@@ -451,7 +451,7 @@ function inside(v: View, p: Pane, lit: number): Drawing {
         [-8, -13, -1.1],
         [8, -13, 1.1],
       ] as const)
-        out.push(v.at({ translate: [x + w * 0.4 + dx * 0.4, y + h - 12], rotate: rot * (180 / Math.PI) }, v.ellipse(0, dy * 0.5, 3, 8, leaf)));
+        out.push(v.group({ translate: [x + w * 0.4 + dx * 0.4, y + h - 12], rotate: rot * (180 / Math.PI) }, v.ellipse(0, dy * 0.5, 3, 8, leaf)));
       break;
     }
     case "fox": {
@@ -585,7 +585,7 @@ export function shopWindow(v: View, lit: boolean): Drawing {
   // lower shelf: baguettes leaning in a basket, croissants
   out.push(v.rect(x + 8, 500, 26, 12, { fill: "#c9a46a", ...ink(1.2) }));
   for (let i = 0; i < 3; i += 1)
-    out.push(v.at({ translate: [x + 14 + i * 7, 500], rotate: (-0.25 + i * 0.2) * (180 / Math.PI) }, v.ellipse(0, -9, 3, 12, { fill: crust, ...ink(1) })));
+    out.push(v.group({ translate: [x + 14 + i * 7, 500], rotate: (-0.25 + i * 0.2) * (180 / Math.PI) }, v.ellipse(0, -9, 3, 12, { fill: crust, ...ink(1) })));
   for (let i = 0; i < 3; i += 1) {
     const cx = x + 50 + i * 18;
     out.push(v.path(

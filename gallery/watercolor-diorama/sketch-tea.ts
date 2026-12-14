@@ -275,10 +275,10 @@ function layer(v: View, model: DeepReadonly<Model>, i: number): Drawing {
   const offset: Vec2 = [Math.round(-model.px.x * TRAVEL[0] * depth), Math.round(-model.py.x * TRAVEL[1] * depth)];
   const s = clamp(model.soft[i]?.x ?? 0, 0, 1.3);
   const blur = Math.round(s * 5.5 * 4) / 4;
-  const art = v.at({ translate: offset, name }, layerArt(v, i, model));
+  const art = v.group({ translate: offset, name }, layerArt(v, i, model));
   const soft = s > 0.01 ? v.group({ effects: { ...(blur > 0 ? { blur } : {}), saturation: 1 - 0.45 * s, brightness: 1 + 0.12 * s, contrast: 1 - 0.3 * s } }, art) : art;
   if (reveal === null) return soft;
-  return v.mask(v.at({ translate: offset }, revealMask(v, i, reveal)), soft);
+  return v.mask(v.group({ translate: offset }, revealMask(v, i, reveal)), soft);
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {

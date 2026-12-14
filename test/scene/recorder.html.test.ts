@@ -13,7 +13,7 @@ const recorder = (): SceneRecorder => new SceneRecorder({ width: 200, height: 10
 test("a popup under a camera gathers at its anchor in canvas pixels, and is not in the scene", () => {
   const rec = recorder().record((v) => [
     v.rect(0, 0, 10, 10, { fill: "#000" }),
-    v.at({ translate: [10, 0], scale: 2 }, [v.popup("card", { x: 5, y: 5 }, "**hi**", { side: "left", close: true })]),
+    v.group({ translate: [10, 0], scale: 2 }, [v.popup("card", { x: 5, y: 5 }, "**hi**", { side: "left", close: true })]),
     v.buttons("zoom", { x: 190, y: 10, corner: "top-right" }, [{ key: "in", label: "+" }, { key: "glow", label: "Glow", pressed: false }]),
   ]);
   assert.deepEqual(rec.html.map((h) => [h.spec.kind, h.spec.key, ...h.anchor]), [["popup", "card", 20, 10], ["buttons", "zoom", 190, 10]]);
@@ -39,7 +39,7 @@ test("a node made outside a picture and returned in its body, in mask artwork, o
   assert.throws(() => recorder().record((v) => v.mask(v.popup("card", { x: 0, y: 0 }, "x"), [v.rect(0, 0, 5, 5, { fill: "#000" })])), /in mask artwork/u);
   assert.throws(() => recorder().record((v) => {
     const card = v.popup("card", { x: 0, y: 0 }, "x");
-    return [card, v.at({ translate: [5, 5] }, [card])];
+    return [card, v.group({ translate: [5, 5] }, [card])];
   }), /returned twice/u);
 });
 

@@ -78,7 +78,7 @@ function flat(look: Look, y: number): Look {
 }
 function flatAt(v: View, x: number, y: number, d: Drawing): Drawing {
   const k = SIZE / depth(y);
-  return v.at({ translate: [x, y], scale: k }, v.at({ translate: [-x, -y] }, d));
+  return v.group({ translate: [x, y], scale: k }, v.group({ translate: [-x, -y] }, d));
 }
 
 /** Mr Quill at home: no hat, a cardigan. */
@@ -507,7 +507,7 @@ function stairs(v: View): Drawing {
       ];
     }),
     // Under the stairs: a broom, a mop bucket, the vacuum cleaner and the gas meter.
-    v.at({ translate: [SX0 - HX0 + 4, 0] }, [v.line(232, on(LV.ground) - 4, 222, on(LV.ground) - 64, { stroke: ok(WOOD), strokeWidth: 2 }),
+    v.group({ translate: [SX0 - HX0 + 4, 0] }, [v.line(232, on(LV.ground) - 4, 222, on(LV.ground) - 64, { stroke: ok(WOOD), strokeWidth: 2 }),
     v.polygon([[214, on(LV.ground) - 64], [232, on(LV.ground) - 64], [228, on(LV.ground) - 74], [218, on(LV.ground) - 74]], { fill: ok([0.6, 0.12, 80]) }),
     v.rect(244, LV.ground - FLOOR_D - 20, 22, 20, { fill: ok([0.6, 0.15, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
     v.rect(244, LV.cellar - FLOOR_D - 60, 30, 26, { fill: ok([0.85, 0.03, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
@@ -517,7 +517,7 @@ function stairs(v: View): Drawing {
 }
 
 function furnish(v: View, r: Room): Drawing {
-  return r.x0 === HX0 && r.id !== "attic" ? v.at({ translate: [LEFT, 0] }, furnishAt(v, r)) : furnishAt(v, r);
+  return r.x0 === HX0 && r.id !== "attic" ? v.group({ translate: [LEFT, 0] }, furnishAt(v, r)) : furnishAt(v, r);
 }
 
 function furnishAt(v: View, r: Room): Drawing {
@@ -527,14 +527,14 @@ function furnishAt(v: View, r: Room): Drawing {
     case "attic":
       return [
         // The model railway on its trestle table; the train itself is drawn live.
-        v.at({ translate: [LEFT, 0] }, [
+        v.group({ translate: [LEFT, 0] }, [
         v.rect(AT.railwayTable[0] - 110, AT.railwayTable[1] + 10, 220, 6, { fill: ok(WOOD), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
         [-100, 100].map((k) => v.line(AT.railwayTable[0] + k, AT.railwayTable[1] + 16, AT.railwayTable[0] + k, back + 10, { stroke: ok(shift(WOOD, -0.1)), strokeWidth: 3 })),
         v.ellipse(AT.railwayTable[0], AT.railwayTable[1] + 4, 104, 12, { fill: ok([0.55, 0.12, 140]) }),
         v.ellipse(AT.railwayTable[0], AT.railwayTable[1] + 4, 90, 9, { stroke: ok([0.35, 0.03, 60]), strokeWidth: 2 }),
         v.polygon([[AT.railwayTable[0] - 30, AT.railwayTable[1] + 2], [AT.railwayTable[0] - 10, AT.railwayTable[1] - 14], [AT.railwayTable[0] + 10, AT.railwayTable[1] + 2]], { fill: ok([0.5, 0.06, 140]) }),
         v.rect(AT.railwayTable[0] + 30, AT.railwayTable[1] - 8, 14, 10, { fill: ok([0.85, 0.08, 40]) }),
-        ].map((d) => v.at({ translate: [-LEFT, 0] }, d))),
+        ].map((d) => v.group({ translate: [-LEFT, 0] }, d))),
         // A round window, a trunk, boxes, the water tank.
         v.circle(ROOF_APEX[0], 110, 18, { fill: ok([0.4, 0.05, 60]) }),
         v.rect(690, back - 30, 60, 30, { fill: lit(v, 690, 750, [0.45, 0.09, 40]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
@@ -661,7 +661,7 @@ const WINDOWS: readonly [number, number, number, number][] = [
 /** A potted plant: a fern, a trailing one, a snake plant or a cactus. */
 function plant(v: View, x: number, y: number, kind: "fern" | "trail" | "snake" | "cactus" | "herb", k = 1): Drawing {
   const pot = v.path([["M", x - 7 * k, y - 12 * k], ["L", x + 7 * k, y - 12 * k], ["L", x + 5 * k, y], ["L", x - 5 * k, y], ["Z"]], { fill: ok(TERRACOTTA), stroke: ok(INK, 0.6), strokeWidth: 0.6 });
-  const leaf = (a: number, len: number, c: Lch): Drawing => v.at({ translate: [x, y - 12 * k], rotate: a * (180 / Math.PI) }, v.ellipse(0, -len / 2, len * 0.22, len / 2, { fill: ok(c), stroke: ok(shift(c, -0.15), 0.6), strokeWidth: 0.5 }));
+  const leaf = (a: number, len: number, c: Lch): Drawing => v.group({ translate: [x, y - 12 * k], rotate: a * (180 / Math.PI) }, v.ellipse(0, -len / 2, len * 0.22, len / 2, { fill: ok(c), stroke: ok(shift(c, -0.15), 0.6), strokeWidth: 0.5 }));
   switch (kind) {
     case "fern":
       return [[-1.1, -0.6, -0.2, 0.2, 0.6, 1.1].map((a, i) => leaf(a, (16 + (i % 2) * 6) * k, shift(SAGE, (i % 3) * 0.04, 0.03))), pot];
@@ -685,7 +685,7 @@ function rug(v: View, x: number, y: number, rx: number, c: Lch): Drawing {
 }
 
 function picture(v: View, x: number, y: number, w: number, h: number, tilt: number, c: Lch): Drawing {
-  return v.at({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
+  return v.group({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
     v.rect(-w / 2, -h / 2, w, h, { fill: ok(c), stroke: ok([0.55, 0.1, 75]), strokeWidth: 2.4 }),
     v.circle(-w * 0.12, -h * 0.05, Math.min(w, h) * 0.22, { fill: ok(shift(c, 0.15, 0.02, 50)) }),
     v.path([["M", -w / 2, h / 2], ["L", -w * 0.1, 0], ["L", w * 0.2, h * 0.2], ["L", w / 2, -h * 0.1], ["L", w / 2, h / 2], ["Z"]], { fill: ok(shift(c, -0.12, 0.02, -40), 0.8) }),
@@ -713,7 +713,7 @@ function garland(v: View, a: Vec2, b: Vec2, sag: number, n: number, kind: "flags
         ? v.polygon([[x - 5, y], [x + 5, y], [x, y + 9]], { fill: ok(c) })
         : kind === "bulbs"
           ? v.circle(x, y + 3, 2.2, { fill: ok([0.9, 0.12, 85]) })
-          : v.at({ translate: [x, y + 1], rotate: ((i % 3) * 0.1 - 0.1) * (180 / Math.PI) }, [v.rect(-5, 0, 10, 11, { fill: "white", stroke: ok(INK, 0.4), strokeWidth: 0.4 }), v.rect(-4, 1, 8, 7, { fill: ok(c, 0.8) })]);
+          : v.group({ translate: [x, y + 1], rotate: ((i % 3) * 0.1 - 0.1) * (180 / Math.PI) }, [v.rect(-5, 0, 10, 11, { fill: "white", stroke: ok(INK, 0.4), strokeWidth: 0.4 }), v.rect(-4, 1, 8, 7, { fill: ok(c, 0.8) })]);
     }),
   ];
 }
@@ -733,7 +733,7 @@ function decor(v: View): Drawing {
     bookStack(v, 380, LV.first - 8, 4, 77),
     // Bathroom: a duck on the bath, a cactus on the sill, a bath mat, a hanging fern.
     v.ellipse(905, LV.first - 8, 34, 5, { fill: ok([0.75, 0.1, 350]) }),
-    v.at({ translate: [880, backF - 36] }, [v.ellipse(0, 0, 6, 4, { fill: ok([0.88, 0.16, 92]) }), v.circle(4, -5, 3, { fill: ok([0.88, 0.16, 92]) }), v.polygon([[6.5, -5.4], [9.5, -4.4], [6.5, -3.4]], { fill: ok([0.7, 0.16, 50]) })]),
+    v.group({ translate: [880, backF - 36] }, [v.ellipse(0, 0, 6, 4, { fill: ok([0.88, 0.16, 92]) }), v.circle(4, -5, 3, { fill: ok([0.88, 0.16, 92]) }), v.polygon([[6.5, -5.4], [9.5, -4.4], [6.5, -3.4]], { fill: ok([0.7, 0.16, 50]) })]),
     plant(v, 900, ceiling(LV.first) + 64, "cactus", 0.8),
     v.line(960, ceiling(LV.first), 960, ceiling(LV.first) + 18, { stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
     plant(v, 960, ceiling(LV.first) + 30, "trail", 0.9),
@@ -766,7 +766,7 @@ function decor(v: View): Drawing {
     v.path([["M", 942, backA - 34], ["Q", 960, backA - 50, 978, backA - 34]], { fill: ok([0.6, 0.12, 230], 0.7) }),
     plant(v, 760, backA, "fern", 1),
     // Workshop: a bicycle on the wall, paint tins.
-    v.at({ translate: [420, ceiling(LV.cellar) + 30] }, [[-16, 16].map((k) => v.circle(k, 0, 11, { stroke: ok(INK, 0.7), strokeWidth: 1.2 })), v.path("M-16 0 L-2 -10 L10 -10 L16 0 M-2 -10 L2 0 L-16 0", { stroke: ok([0.6, 0.15, 25]), strokeWidth: 1.4 })]),
+    v.group({ translate: [420, ceiling(LV.cellar) + 30] }, [[-16, 16].map((k) => v.circle(k, 0, 11, { stroke: ok(INK, 0.7), strokeWidth: 1.2 })), v.path("M-16 0 L-2 -10 L10 -10 L16 0 M-2 -10 L2 0 L-16 0", { stroke: ok([0.6, 0.15, 25]), strokeWidth: 1.4 })]),
     [200, 214, 228].map((x, i) => v.rect(x, LV.cellar - 16, 12, 12, { fill: ok(([[0.6, 0.15, 25], [0.55, 0.12, 240], [0.8, 0.13, 90]] as const)[i] ?? [0.6, 0.1, 0]), stroke: ok(INK, 0.5), strokeWidth: 0.5 })),
     // Boiler room: an airer of socks.
     garland(v, [820, ceiling(LV.cellar) + 16], [980, ceiling(LV.cellar) + 16], 4, 7, "flags"),
@@ -797,7 +797,7 @@ function outside(v: View): Drawing {
     v.curve([[x, LV.ground - 10], [x + side * 6, LV.ground - 120], [x - side * 3, LV.ground - 230], [x + side * 5, LV.ground - 330]], false, { stroke: ok([0.38, 0.08, 130]), strokeWidth: 1.4 }),
     Array.from({ length: 30 }, (_, i) => {
       const y = LV.ground - 14 - i * 11;
-      return v.at({ translate: [x + Math.sin(i * 1.7) * 6, y], rotate: (r() * 2 - 1) * (180 / Math.PI) }, v.ellipse(side * 3, 0, 4, 2.6, { fill: ok(shift(SAGE, -0.08 + r() * 0.1, 0.04)) }));
+      return v.group({ translate: [x + Math.sin(i * 1.7) * 6, y], rotate: (r() * 2 - 1) * (180 / Math.PI) }, v.ellipse(side * 3, 0, 4, 2.6, { fill: ok(shift(SAGE, -0.08 + r() * 0.1, 0.04)) }));
     }),
   ];
   return [
@@ -805,7 +805,7 @@ function outside(v: View): Drawing {
     ivy(HX1 + 6, 1),
     // Flowerpots by the front door.
     plant(v, 130, LV.ground - 16, "fern", 1),
-    v.at({ translate: [100, LV.ground - 16] }, [v.path("M-7 -12 L7 -12 L5 0 L-5 0 Z", { fill: ok(TERRACOTTA) }), Array.from({ length: 6 }, (_, i) => v.line(-4 + i * 1.6, -12, -6 + i * 2.4, -28 - (i % 2) * 4, { stroke: ok([0.55, 0.1, 290]), strokeWidth: 1.6 }))]),
+    v.group({ translate: [100, LV.ground - 16] }, [v.path("M-7 -12 L7 -12 L5 0 L-5 0 Z", { fill: ok(TERRACOTTA) }), Array.from({ length: 6 }, (_, i) => v.line(-4 + i * 1.6, -12, -6 + i * 2.4, -28 - (i % 2) * 4, { stroke: ok([0.55, 0.1, 290]), strokeWidth: 1.6 }))]),
     // The street lamp.
     v.line(70, LV.ground - 16, 70, LV.ground - 150, { stroke: ok([0.3, 0.03, 260]), strokeWidth: 3 }),
     v.path([["M", 60, LV.ground - 150], ["L", 80, LV.ground - 150], ["L", 76, LV.ground - 168], ["L", 64, LV.ground - 168], ["Z"]], { fill: ok([0.9, 0.12, 88]), stroke: ok([0.3, 0.03, 260]), strokeWidth: 1.4 }),
@@ -813,7 +813,7 @@ function outside(v: View): Drawing {
     Array.from({ length: 22 }, (_, i) => v.path([["M", 1004 + i * 9, LV.ground - 18], ["L", 1004 + i * 9, LV.ground - 46], ["L", 1008 + i * 9, LV.ground - 50], ["L", 1012 + i * 9, LV.ground - 46], ["L", 1012 + i * 9, LV.ground - 18]], { fill: ok([0.95, 0.02, 90]), stroke: ok(INK, 0.4), strokeWidth: 0.4 })),
     v.path([["M", 1080, LV.ground - 18], ["Q", 1084, LV.ground - 120, 1072, LV.ground - 200], ["L", 1086, LV.ground - 200], ["Q", 1094, LV.ground - 120, 1094, LV.ground - 18], ["Z"]], { fill: ok([0.42, 0.07, 45]) }),
     Array.from({ length: 26 }, () => v.circle(1080 + (r() - 0.5) * 140, LV.ground - 220 + (r() - 0.5) * 90, 14 + r() * 14, { fill: ok(shift(BLOSSOM, (r() - 0.5) * 0.08, r() * 0.04), 0.85) })),
-    [1016, 1034, 1052].map((x, i) => [v.line(x, LV.ground - 18, x, LV.ground - 70 - i * 6, { stroke: ok([0.45, 0.1, 140]), strokeWidth: 1.6 }), Array.from({ length: 10 }, (_, k) => v.at({ translate: [x, LV.ground - 72 - i * 6], rotate: k * 36 }, v.ellipse(0, -6, 2.4, 4, { fill: ok([0.85, 0.16, 85]) }))), v.circle(x, LV.ground - 72 - i * 6, 4, { fill: ok([0.4, 0.08, 55]) })]),
+    [1016, 1034, 1052].map((x, i) => [v.line(x, LV.ground - 18, x, LV.ground - 70 - i * 6, { stroke: ok([0.45, 0.1, 140]), strokeWidth: 1.6 }), Array.from({ length: 10 }, (_, k) => v.group({ translate: [x, LV.ground - 72 - i * 6], rotate: k * 36 }, v.ellipse(0, -6, 2.4, 4, { fill: ok([0.85, 0.16, 85]) }))), v.circle(x, LV.ground - 72 - i * 6, 4, { fill: ok([0.4, 0.08, 55]) })]),
     garland(v, [HX1 + 30, LV.ground - 140], [1150, LV.ground - 126], 12, 7, "flags"),
   ];
 }
@@ -893,7 +893,7 @@ function windowPanes(v: View, f: number): Drawing {
 
 /** A sound written in the air, wobbling. */
 function sfx(v: View, text: string, at: Vec2, f: number, color: Lch = [0.55, 0.18, 25]): Drawing {
-  return v.at({ translate: at, rotate: (Math.sin(f / 4) * 0.08) * (180 / Math.PI) }, v.text(text, { x: 0, y: 0 }, { fontSize: 13, align: "center", valign: "middle", fill: ok(color), fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }));
+  return v.group({ translate: at, rotate: (Math.sin(f / 4) * 0.08) * (180 / Math.PI) }, v.text(text, { x: 0, y: 0 }, { fontSize: 13, align: "center", valign: "middle", fill: ok(color), fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }));
 }
 
 function speech(v: View, text: string, at: Vec2): Drawing {
@@ -916,7 +916,7 @@ function train(v: View, f: number, derailed: Errand | null): Drawing {
   const [cx, cy] = AT.railwayTable;
   if (derailed !== null) {
     return [
-      [0, 1, 2].map((i) => v.at({ translate: [cx + 70 + i * 16, cy + 6 + (i % 2) * 4], rotate: (0.5 + i * 0.4) * (180 / Math.PI) }, v.rect(-7, -4, 14, 8, { fill: ok(i === 0 ? TRAIN_C : [0.55, 0.1, 140]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }))),
+      [0, 1, 2].map((i) => v.group({ translate: [cx + 70 + i * 16, cy + 6 + (i % 2) * 4], rotate: (0.5 + i * 0.4) * (180 / Math.PI) }, v.rect(-7, -4, 14, 8, { fill: ok(i === 0 ? TRAIN_C : [0.55, 0.1, 140]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }))),
       sfx(v, "CRASH!", [cx + 90, cy - 26], f),
     ];
   }
@@ -924,7 +924,7 @@ function train(v: View, f: number, derailed: Errand | null): Drawing {
     const a = f / 30 - i * 0.18;
     const x = cx + Math.cos(a) * 90;
     const y = cy + 4 + Math.sin(a) * 9;
-    return v.at({ translate: [x, y - 4], scale: [Math.sin(a) > 0 ? 1 : -1, 1] }, [
+    return v.group({ translate: [x, y - 4], scale: [Math.sin(a) > 0 ? 1 : -1, 1] }, [
       v.rect(-7, -4, 14, 8, { fill: ok(i === 0 ? TRAIN_C : [0.55, 0.1, 140 + i * 40]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
       i === 0 && v.rect(3, -9, 3, 5, { fill: ok(INK) }),
       i === 0 && v.circle(5 - Math.sin(f / 5) * 3, -14 - (f % 20) * 0.4, 2 + (f % 20) * 0.1, { fill: ok([0.95, 0.01, 90], 0.6 - (f % 20) * 0.03) }),
@@ -955,16 +955,16 @@ function thingsHome(v: View, f: number, eps: readonly Errand[], d: Doing): Drawi
   const shake = (k: number): number => Math.sin(f * 1.3) * k;
   return [
     // The front door, open while he answers it.
-    v.at({ translate: [HX0 - 10, 0] }, doorOpen ? v.polygon([[0, ceiling(LV.ground) + 20], [-26, ceiling(LV.ground) + 30], [-26, LV.ground - 4], [0, LV.ground]], { fill: ok([0.45, 0.14, 150]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }) : [v.rect(0, ceiling(LV.ground) + 20, 10, LV.ground - ceiling(LV.ground) - 20, { fill: ok([0.45, 0.14, 150]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }), v.circle(2, LV.ground - 60, 2, { fill: ok([0.85, 0.12, 85]) })]),
+    v.group({ translate: [HX0 - 10, 0] }, doorOpen ? v.polygon([[0, ceiling(LV.ground) + 20], [-26, ceiling(LV.ground) + 30], [-26, LV.ground - 4], [0, LV.ground]], { fill: ok([0.45, 0.14, 150]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }) : [v.rect(0, ceiling(LV.ground) + 20, 10, LV.ground - ceiling(LV.ground) - 20, { fill: ok([0.45, 0.14, 150]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }), v.circle(2, LV.ground - 60, 2, { fill: ok([0.85, 0.12, 85]) })]),
     postOpen && dayT(t) < POST.start + 1 / 3 && v.rect(HX0 + 2, LV.ground - 40, 12, 8, { fill: ok([0.97, 0.01, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }),
     // The telephone, ringing.
-    v.at({ translate: [AT.phone[0] + (phone !== null && !answering("phone") ? shake(1.5) : 0), back(LV.ground) - 34] }, [
+    v.group({ translate: [AT.phone[0] + (phone !== null && !answering("phone") ? shake(1.5) : 0), back(LV.ground) - 34] }, [
       v.rect(-9, -8, 18, 8, { fill: ok([0.3, 0.02, 0]) }),
       !answering("phone") && v.path("M-10 -10 Q0 -15 10 -10 L8 -7 L-8 -7 Z", { fill: ok([0.25, 0.02, 0]) }),
     ]),
     phone !== null && !answering("phone") && sfx(v, "RING RING!", [AT.phone[0], back(LV.ground) - 64], f),
     // The alarm clock.
-    v.at({ translate: [AT.alarm[0] + (alarm !== null ? shake(2) : 0), AT.alarm[1]] }, [v.circle(0, 0, 7, { fill: ok([0.75, 0.12, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }), v.circle(0, 0, 5, { fill: ok([0.97, 0.01, 90]) }), v.line(0, 0, 0, -4, { stroke: ok(INK), strokeWidth: 0.8 }), v.line(0, 0, 3, 0, { stroke: ok(INK), strokeWidth: 0.8 })]),
+    v.group({ translate: [AT.alarm[0] + (alarm !== null ? shake(2) : 0), AT.alarm[1]] }, [v.circle(0, 0, 7, { fill: ok([0.75, 0.12, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }), v.circle(0, 0, 5, { fill: ok([0.97, 0.01, 90]) }), v.line(0, 0, 0, -4, { stroke: ok(INK), strokeWidth: 0.8 }), v.line(0, 0, 3, 0, { stroke: ok(INK), strokeWidth: 0.8 })]),
     (alarm !== null || (dayT(t) > WAKE - 0.5 && dayT(t) < WAKE)) && sfx(v, "BRRRING!", [AT.alarm[0], AT.alarm[1] - 22], f),
     // The radio, the television.
     v.rect(AT.radio[0] - 12, AT.radio[1], 24, 14, { fill: ok([0.55, 0.12, 40]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
@@ -993,10 +993,10 @@ function thingsKitchen(v: View, f: number, eps: readonly Errand[], d: Doing): Dr
     fridge !== null && openFridge(v, AT.fridge[0] - 2, back(LV.ground), (t - fridge.at) * TICKS_PER_SECOND),
     // The boiler and the washing machine.
     boiler !== null && [sfx(v, f % 30 < 15 ? "BANG!" : "CLANK!", [AT.boiler[0] + 30, back(LV.cellar) - 110], f), [0, 1].map((i) => v.circle(AT.boiler[0] + 20 + i * 8, back(LV.cellar) - 100 - ((f + i * 10) % 30), 4, { fill: ok([0.95, 0.01, 90], 0.5) }))],
-    v.at({ translate: [AT.washer[0] + (washer !== null ? shake(3) : 0), back(LV.cellar) + (washer !== null ? Math.abs(Math.sin(f * 0.7)) * -4 : 0)] }, [
+    v.group({ translate: [AT.washer[0] + (washer !== null ? shake(3) : 0), back(LV.cellar) + (washer !== null ? Math.abs(Math.sin(f * 0.7)) * -4 : 0)] }, [
       v.rect(-24, -50, 48, 50, { fill: ok([0.95, 0.01, 90]), stroke: ok(INK, 0.7), strokeWidth: 0.8 }),
       v.circle(0, -24, 14, { fill: ok([0.5, 0.06, 230]), stroke: ok([0.75, 0.02, 90]), strokeWidth: 3 }),
-      v.at({ translate: [0, -24], rotate: (f / (washer !== null ? 1.5 : 6)) * (180 / Math.PI) }, [v.circle(-5, 0, 4, { fill: ok([0.7, 0.14, 25]) }), v.circle(5, 2, 3, { fill: ok([0.85, 0.12, 95]) })]),
+      v.group({ translate: [0, -24], rotate: (f / (washer !== null ? 1.5 : 6)) * (180 / Math.PI) }, [v.circle(-5, 0, 4, { fill: ok([0.7, 0.14, 25]) }), v.circle(5, 2, 3, { fill: ok([0.85, 0.12, 95]) })]),
     ]),
     washer !== null && sfx(v, "THUMPA THUMPA", [AT.washer[0], back(LV.cellar) - 66], f),
   ];
@@ -1093,8 +1093,8 @@ function fire(v: View, x: number, y: number, f: number): Drawing {
     tongue(-5, 16, 3.6, [0.85, 0.15, 85], 3),
     tongue(4, 18, 3.6, [0.88, 0.14, 90], 4),
     // Logs across the grate.
-    v.at({ translate: [x, y - 4], rotate: 10.313 }, v.rect(-14, -3, 28, 6, { fill: ok([0.38, 0.07, 50]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
-    v.at({ translate: [x, y - 4], rotate: -11.459 }, v.rect(-13, -3, 26, 6, { fill: ok([0.42, 0.07, 55]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
+    v.group({ translate: [x, y - 4], rotate: 10.313 }, v.rect(-14, -3, 28, 6, { fill: ok([0.38, 0.07, 50]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
+    v.group({ translate: [x, y - 4], rotate: -11.459 }, v.rect(-13, -3, 26, 6, { fill: ok([0.42, 0.07, 55]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })),
     v.circle(x - 13, y - 6, 2.4, { fill: ok([0.65, 0.17, 45]) }),
     f % 50 < 20 && v.circle(x + Math.sin(f) * 6, y - 30 - (f % 50), 0.9, { fill: ok([0.9, 0.15, 85], 1 - (f % 50) / 20) }),
   ];
@@ -1477,7 +1477,7 @@ function moodMarks(v: View, at: Vec2, f: number, mood: number): Drawing {
   const [x, y] = at;
   if (mood > 1.2) {
     const t = (f % 160) / 160;
-    return t < 0.7 && v.at({ translate: [x + 10 + Math.sin(t * 9) * 4, y - t * 30], scale: 0.9 + t * 0.3 }, v.path("M0 3 C-7 -2 -3 -8 0 -4 C3 -8 7 -2 0 3", { fill: ok([0.66, 0.2, 10], 1 - t / 0.7) }));
+    return t < 0.7 && v.group({ translate: [x + 10 + Math.sin(t * 9) * 4, y - t * 30], scale: 0.9 + t * 0.3 }, v.path("M0 3 C-7 -2 -3 -8 0 -4 C3 -8 7 -2 0 3", { fill: ok([0.66, 0.2, 10], 1 - t / 0.7) }));
   }
   if (mood < CROSS) {
     return [-1, 1].map((side) => {
@@ -1519,7 +1519,7 @@ function kitchenTable(v: View, x: number, y: number, f: number): Drawing {
 }
 
 function tortoise(v: View, x: number, y: number, frame: number, flip: number): Drawing {
-  return v.at({ translate: [x, y], scale: [flip * 1.4, 1.4] }, [
+  return v.group({ translate: [x, y], scale: [flip * 1.4, 1.4] }, [
     v.ellipse(0, 0.5, 8, 1.5, { fill: ok([0.2, 0.04, 260], 0.3) }),
     [-4, 4].map((k) => v.ellipse(k + Math.sin(frame / 12 + k) * 0.6, -1, 1.6, 1.8, { fill: ok([0.6, 0.08, 120]) })),
     v.ellipse(8 + Math.sin(frame / 30) * 0.8, -3, 2.6, 2, { fill: ok([0.62, 0.08, 120]) }),
@@ -1535,7 +1535,7 @@ function sock(v: View, x: number, y: number): Drawing {
 }
 
 function postcard(v: View, x: number, y: number): Drawing {
-  return v.at({ translate: [x, y], rotate: -6.875 }, [v.rect(-9, -6, 18, 12, { fill: ok([0.97, 0.03, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.5 }), v.rect(-8, -5, 8, 10, { fill: ok([0.65, 0.12, 230]) }), v.circle(-4, -1, 2, { fill: ok([0.9, 0.14, 90]) }), [0, 1, 2].map((i) => v.line(2, -3 + i * 3, 7, -3 + i * 3, { stroke: ok(INK, 0.5), strokeWidth: 0.4 }))]);
+  return v.group({ translate: [x, y], rotate: -6.875 }, [v.rect(-9, -6, 18, 12, { fill: ok([0.97, 0.03, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.5 }), v.rect(-8, -5, 8, 10, { fill: ok([0.65, 0.12, 230]) }), v.circle(-4, -1, 2, { fill: ok([0.9, 0.14, 90]) }), [0, 1, 2].map((i) => v.line(2, -3 + i * 3, 7, -3 + i * 3, { stroke: ok(INK, 0.5), strokeWidth: 0.4 }))]);
 }
 
 const KEY_HOOK: Vec2 = [208, ceiling(LV.ground) + 40];
@@ -1603,7 +1603,7 @@ function moodSign(v: View, f: number, pokes: readonly Poke[]): Drawing {
   return [
     v.roundRect(x - 58, y - 30, 150, 60, 12, { fill: ok([0.97, 0.03, 88], 0.94), stroke: ok(shift(c, -0.1)), strokeWidth: 2 }),
     v.circle(x - 28, y + 2, 22, { fill: ok(c, 0.35) }),
-    v.at({ translate: [x - 28, y + 6], scale: 1.3 }, quillHead(v, expr, f)),
+    v.group({ translate: [x - 28, y + 6], scale: 1.3 }, quillHead(v, expr, f)),
     v.text("Mr Quill is", { x: x + 2, y: y - 16 }, { fontSize: 10, fill: ok([0.45, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic" }),
     v.text(word, { x: x + 2, y: y + 0 }, { fontSize: 16, fill: ok(shift(c, -0.15)), fontFamily: "Georgia, serif", fontWeight: "bold" }),
   ];
@@ -1615,7 +1615,7 @@ export const HOUSE: Scene = {
   time: "Sunday",
   intro: "Mr Quill's day off. Click around his house: knock, ring, flick a switch... and see what he does.",
   finds: [
-    { id: "quill", name: "Mr Quill", hint: "at home", story: "Mr Quill's Sunday: tea, the post, the workbench, the washing, the garden, his model railway, supper and the telly. Unless someone keeps knocking.", portrait: (v, x, y) => v.at({ translate: [x, y - 20], scale: 1.15 }, quillHead(v, "smile", 0)) },
+    { id: "quill", name: "Mr Quill", hint: "at home", story: "Mr Quill's Sunday: tea, the post, the workbench, the washing, the garden, his model railway, supper and the telly. Unless someone keeps knocking.", portrait: (v, x, y) => v.group({ translate: [x, y - 20], scale: 1.15 }, quillHead(v, "smile", 0)) },
     { id: "tortoise", name: "Bramble", hint: "in no hurry", story: "Bramble the tortoise spends the whole day crossing the lawn to the lettuces, and the whole night coming back.", portrait: (v, x, y) => tortoise(v, x - 2, y - 6, 0, 1) },
     { id: "mouse", name: "the mouse", hint: "in the cellar", story: "A mouse lives behind the workshop skirting board and comes out for the sawdust crumbs.", portrait: (v, x, y) => mouseDraw(v, { ...still(x - 2, y - 8), dx: 0.01 }, 0) },
     { id: "sock", name: "the odd sock", hint: "it's purple", story: "Mr Quill has been one sock short since Tuesday.", portrait: (v, x, y) => sock(v, x, y - 6) },

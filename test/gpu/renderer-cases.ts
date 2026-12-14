@@ -60,7 +60,7 @@ export async function svgPaths(handle: GpuHandle): Promise<void> {
   }
   const zoom = await render(handle, { size, draw: (v) => {
     const pic = v.picture({ key: "disk" }, () => v.path("M.0001 .0005a.0004 .0004 0 01.0008 0 .0004 .0004 0 01-.0008 0z", { fill: "#000" }));
-    return v.at({ scale: 100000 }, v.place(pic, 0, 0));
+    return v.group({ scale: 100000 }, v.place(pic, 0, 0));
   } });
   assert.equal(alpha(zoom, [50, 50]), 255);
   assert.equal(alpha(zoom, [50, 11]), 255);
@@ -104,15 +104,15 @@ export async function anisotropicEffects(handle: GpuHandle): Promise<void> {
   const row = (px: Pixels, y: number): number[] => Array.from({ length: px.width }, (_, x) => alpha(px, [x, y]));
   const col = (px: Pixels, x: number): number[] => Array.from({ length: px.height }, (_, y) => alpha(px, [x, y]));
   const close = (a: readonly number[], b: readonly number[]): boolean => a.every((v, i) => Math.abs(v - (b[i] ?? 0)) <= 1);
-  const across = await render(handle, { size, draw: (v) => v.at({ scale: [4, 1] }, v.group({ effects: { blur: 4 } }, v.rect(10, -100, 20, 300, { fill: "#000" }))) });
+  const across = await render(handle, { size, draw: (v) => v.group({ scale: [4, 1] }, v.group({ effects: { blur: 4 } }, v.rect(10, -100, 20, 300, { fill: "#000" }))) });
   const wide = await render(handle, { size, draw: (v) => v.group({ effects: { blur: 16 } }, v.rect(40, -100, 80, 300, { fill: "#000" })) });
   assert.ok(close(row(across, 30), row(wide, 30)), "under scale [4, 1], blur 4 spreads 16 device px across");
-  const down = await render(handle, { size, draw: (v) => v.at({ scale: [4, 1] }, v.group({ effects: { blur: 4 } }, v.rect(-100, 20, 300, 20, { fill: "#000" }))) });
+  const down = await render(handle, { size, draw: (v) => v.group({ scale: [4, 1] }, v.group({ effects: { blur: 4 } }, v.rect(-100, 20, 300, 20, { fill: "#000" }))) });
   const tall = await render(handle, { size, draw: (v) => v.group({ effects: { blur: 4 } }, v.rect(-400, 20, 1200, 20, { fill: "#000" })) });
   assert.ok(close(col(down, 80), col(tall, 80)), "and 4 device px down");
-  await render(handle, { size, draw: (v) => v.at({ rotate: 0.5 * (180 / Math.PI), scale: 2 }, v.group({ effects: { blur: 2, shadow: { y: 3, blur: 2, color: "#000" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) });
+  await render(handle, { size, draw: (v) => v.group({ rotate: 0.5 * (180 / Math.PI), scale: 2 }, v.group({ effects: { blur: 2, shadow: { y: 3, blur: 2, color: "#000" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) });
   for (const at of [{ rotate: 0.5 * (180 / Math.PI), scale: [2, 1] as const }, { skew: [0.3, 0] as const }]) {
-    await assert.rejects(render(handle, { size, draw: (v) => v.at(at, v.group({ effects: { glow: { blur: 3, color: "#ff0" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) }), (e: unknown) => e instanceof UnsupportedCallError && /effects under a rotated non-uniform scale or a skew/.test(e.message));
+    await assert.rejects(render(handle, { size, draw: (v) => v.group(at, v.group({ effects: { glow: { blur: 3, color: "#ff0" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) }), (e: unknown) => e instanceof UnsupportedCallError && /effects under a rotated non-uniform scale or a skew/.test(e.message));
   }
 }
 
@@ -125,23 +125,23 @@ export async function twoRadiiBlur(handle: GpuHandle): Promise<void> {
   const along = await render(handle, { size, draw: (v) => dot(v, [6, 0]) });
   assert.ok(alpha(along, [50, 30]) > 0, "spreads along x");
   assert.deepEqual([row(along, 24), row(along, 35)], [0, 0], "the rows 3 px above and below the dot stay empty");
-  const turned = await render(handle, { size, draw: (v) => v.at({ translate: [80, 0], rotate: 90 }, dot(v, [6, 0])) });
+  const turned = await render(handle, { size, draw: (v) => v.group({ translate: [80, 0], rotate: 90 }, dot(v, [6, 0])) });
   // The dot's x axis lies along the device's y: it is at device (48..52, 38..42) and spreads down the canvas.
   assert.ok(alpha(turned, [50, 50]) > 0, "under a quarter turn the spread is along device y");
   assert.deepEqual([col(turned, 44), col(turned, 55)], [0, 0], "and the columns beside it stay empty");
-  await assert.rejects(render(handle, { size, draw: (v) => v.at({ rotate: 0.3 * (180 / Math.PI) }, dot(v, [6, 0])) }), (e: unknown) => e instanceof UnsupportedCallError && /blur: \[x, y] with two standard deviations .*axis-aligned transforms and quarter turns only/.test(e.message));
-  assert.ok(alpha(await render(handle, { size, draw: (v) => v.at({ rotate: 0.3 * (180 / Math.PI) }, dot(v, [6, 6])) }), [40, 30]) > 0, "two equal radii are a round blur under any turn");
+  await assert.rejects(render(handle, { size, draw: (v) => v.group({ rotate: 0.3 * (180 / Math.PI) }, dot(v, [6, 0])) }), (e: unknown) => e instanceof UnsupportedCallError && /blur: \[x, y] with two standard deviations .*axis-aligned transforms and quarter turns only/.test(e.message));
+  assert.ok(alpha(await render(handle, { size, draw: (v) => v.group({ rotate: 0.3 * (180 / Math.PI) }, dot(v, [6, 6])) }), [40, 30]) > 0, "two equal radii are a round blur under any turn");
   const r = new GpuRenderer(handle);
   try {
     const rec = new SceneRecorder({ width: 200, height: 120 });
     const inBody = (v: View, blur: readonly [number, number]): Picture => v.picture({ key: `streak-${blur.join("-")}`, width: 40, height: 20 }, () => dot(v, blur));
     assert.throws(() => rec.record((v) => v.place(inBody(v, [6, 0]), 0, 0)), (e: unknown) => e instanceof SketchUsageError && /a blur with two standard deviations cannot be inside a picture/.test(e.message));
     // Canonical path: a small picture turned.
-    const canon = await r.render(rec.record((v) => v.at({ translate: [60, 60], rotate: 0.3 * (180 / Math.PI) }, v.place(inBody(v, [6, 6]), -40, -30))).scene, 2);
+    const canon = await r.render(rec.record((v) => v.group({ translate: [60, 60], rotate: 0.3 * (180 / Math.PI) }, v.place(inBody(v, [6, 6]), -40, -30))).scene, 2);
     assert.ok(r.stats.turns.drawn + r.stats.turns.reused >= 1 && alpha(canon, [120, 120]) > 0, "a round blur in a turned picture draws on the canonical path");
     // Exact path: a picture whose turned layer is over the size limit is refused a canonical layer.
     const wide = (v: View): Picture => v.picture({ key: "wide", width: 2400, height: 20 }, () => v.group({ effects: { blur: [6, 6] } }, v.rect(0, 5, 2400, 10, { fill: "#000" })));
-    const exact = await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.3 * (180 / Math.PI) }, v.place(wide(v), -1200, -10))).scene, 2);
+    const exact = await r.render(rec.record((v) => v.group({ translate: [100, 60], rotate: 0.3 * (180 / Math.PI) }, v.place(wide(v), -1200, -10))).scene, 2);
     assert.equal(r.stats.turns.refused, 1, "the wide picture takes the exact path");
     assert.ok(alpha(exact, [200, 120]) > 0, "and draws its blur there");
   } finally {

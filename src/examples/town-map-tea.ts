@@ -6,7 +6,7 @@
 //     Each is drawn at a world point inside the camera and scaled by
 //     `1 / zoom`, so it keeps its size on screen while the map zooms.
 //   - a click on a landmark (named by its id; a press that did not move)
-//     opens its card: `v.popup` inside the camera's `v.at`, so the card
+//     opens its card: `v.popup` inside the camera's `v.group`, so the card
 //     follows a pan and hides when its landmark leaves the view. Its Markdown
 //     holds an https link and a `#msg:` link to the next landmark;
 //     `{ type: "html", event: "link", msg }` moves the camera there and opens
@@ -320,7 +320,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 // ── Drawing ──────────────────────────────────────────────────────────
 
 /** `drawing` at world point (`x`, `y`), kept at its canvas size while the map zooms. */
-const pin = (v: View, model: DeepReadonly<Model>, at: { x: number; y: number }, drawing: RootDrawing): RootDrawing => v.at({ translate: [at.x, at.y], scale: 1 / zoomOf(model) }, drawing);
+const pin = (v: View, model: DeepReadonly<Model>, at: { x: number; y: number }, drawing: RootDrawing): RootDrawing => v.group({ translate: [at.x, at.y], scale: 1 / zoomOf(model) }, drawing);
 
 const NAME = { fontSize: 11, fill: "#5b5246", halo: "#fffaf0", fontFamily: "Georgia, serif", fontStyle: "italic" } as const;
 
@@ -328,7 +328,7 @@ function streetNames(v: View, model: DeepReadonly<Model>): RootDrawing {
   return STREETS.flatMap((s) =>
     s.labels.map((along) => {
       const at = s.axis === "h" ? { x: along, y: s.at } : { x: s.at, y: along };
-      return pin(v, model, at, v.at({ rotate: s.axis === "h" ? 0 : -90 }, v.text(s.name, { x: 0, y: 0 }, { ...NAME, align: "center", valign: "middle" })));
+      return pin(v, model, at, v.group({ rotate: s.axis === "h" ? 0 : -90 }, v.text(s.name, { x: 0, y: 0 }, { ...NAME, align: "center", valign: "middle" })));
     }),
   );
 }
@@ -340,7 +340,7 @@ function areaNames(v: View, model: DeepReadonly<Model>): RootDrawing {
   return [
     pin(v, model, { x: PARK.x + PARK.w / 2, y: PARK.y + PARK.h / 2 + 20 }, v.text("The Commons", { x: 0, y: 0 }, { ...area, fill: "#3f6b2a", halo: "#cfe4b1" })),
     pin(v, model, { x: POND.x + 20, y: POND.y + 10 }, v.text("Mill Pond", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" })),
-    pin(v, model, { x: rx, y: riverY(rx) }, v.at({ rotate: slope * (180 / Math.PI) }, v.text("River Alder", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" }))),
+    pin(v, model, { x: rx, y: riverY(rx) }, v.group({ rotate: slope * (180 / Math.PI) }, v.text("River Alder", { x: 0, y: 0 }, { ...area, fill: "#1f5a85" }))),
   ];
 }
 
@@ -378,7 +378,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   );
   return [
     v.background("#f4efe3"),
-    v.at(camera, [
+    v.group(camera, [
       v.place(map, 0, 0),
       model.labels && z >= 0.4 && areaNames(v, model),
       model.labels && z >= 0.5 && streetNames(v, model),

@@ -48,7 +48,7 @@ export function poster(v: View, x: number, kind: PosterKind, a: { h?: number; se
   const seed = a.seed ?? x * 13;
   const [cx, cy] = at(x, a.h ?? 1.6, 0);
   const w = m(0.6), h = m(0.82);
-  return v.at({ translate: [cx, cy], rotate: ((hash(seed, 0, 1) - 0.5) * 0.08) * (180 / Math.PI) }, ((): Drawing => {
+  return v.group({ translate: [cx, cy], rotate: ((hash(seed, 0, 1) - 0.5) * 0.08) * (180 / Math.PI) }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2 - 14], [w / 2 - 14, h / 2], [-w / 2, h / 2]], { fill: mixHex(p.bg, "#d8d0c0", 0.3), dark: mixHex(p.bg, "#000000", 0.3), seed, line: 1.8 }));
     drawn.push(v.polygon([[w / 2, h / 2 - 14], [w / 2 - 14, h / 2], [w / 2 - 12, h / 2 - 12]], { fill: "#d8d0c0" }));
@@ -67,8 +67,8 @@ export function poster(v: View, x: number, kind: PosterKind, a: { h?: number; se
     }
     const top = kind === "thumbs" || kind === "smile" || kind === "happiness" || kind === "trust" ? h * 0.06 : -h * 0.2;
     for (const [i, line] of p.lines.entries()) drawn.push(v.text(line, { x: 0, y: top + i * 17 }, { fontSize: 12, fill: p.ink, align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Helvetica, Arial, sans-serif" }));
-    drawn.push(v.at({ translate: [-w / 2 + 6, -h / 2 + 2], rotate: -0.6 * (180 / Math.PI) }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
-    drawn.push(v.at({ translate: [w / 2 - 6, -h / 2 + 2], rotate: 0.6 * (180 / Math.PI) }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
+    drawn.push(v.group({ translate: [-w / 2 + 6, -h / 2 + 2], rotate: -0.6 * (180 / Math.PI) }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
+    drawn.push(v.group({ translate: [w / 2 - 6, -h / 2 + 2], rotate: 0.6 * (180 / Math.PI) }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
     return drawn;
   })());
 }
@@ -266,7 +266,7 @@ export function crtPivot(c: Crt): Vec2 {
 }
 export function leaning(v: View, c: Crt, body: () => Drawing): Drawing {
   const [px, py] = crtPivot(c);
-  return v.at({ translate: [px, py], rotate: (c.tilt ?? 0) * (180 / Math.PI) }, v.at({ translate: [-px, -py] }, body()));
+  return v.group({ translate: [px, py], rotate: (c.tilt ?? 0) * (180 / Math.PI) }, v.group({ translate: [-px, -py] }, body()));
 }
 /** An old television set: bulging casing, knobs, a grille. Its picture is drawn per frame. */
 export function crt(v: View, c: Crt, seed: number): Drawing {
@@ -313,7 +313,7 @@ export function citizen(v: View, p: Citizen, t: number): Drawing {
   const suit = p.suit ?? "#3a6a9a", collar = p.collar ?? "#e8b83a", skin = p.skin ?? "#c58a62", hair = p.hair ?? "#2e1d15";
   const step = p.pose === "walk" ? Math.sin(t * 0.3) : 0;
   const sit = p.pose === "sit";
-  return v.at({ translate: [x, y], scale: [f * k, k] }, ((): Drawing => {
+  return v.group({ translate: [x, y], scale: [f * k, k] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(v.ellipse(0, 0, 24, 6, { fill: "rgba(0,0,0,0.4)" }));
     if (sit) {
@@ -333,7 +333,7 @@ export function citizen(v: View, p: Citizen, t: number): Drawing {
     drawn.push(stroke(v, [[-13, -66 + ty], [13, -66 + ty]], { seed: 809, strokeWidth: 3, color: "#2a2420", amp: 0.3 }));
     drawn.push(blob(v, [[-10, -112 + ty], [10, -112 + ty], [6, -104 + ty], [-6, -104 + ty]], { fill: collar, seed: 810, line: 1.4 }));
     // The number reads the right way round whichever way they face.
-    if (p.number !== undefined) drawn.push(v.at({ translate: [3, -92 + ty], scale: [f, 1] }, v.text(p.number ?? "", { x: 0, y: 0 }, { fontSize: 7, fill: "#f0e8d0", align: "center", valign: "middle", fontWeight: "bold" })));
+    if (p.number !== undefined) drawn.push(v.group({ translate: [3, -92 + ty], scale: [f, 1] }, v.text(p.number ?? "", { x: 0, y: 0 }, { fontSize: 7, fill: "#f0e8d0", align: "center", valign: "middle", fontWeight: "bold" })));
     drawn.push(blob(v, ellipsePts(2, -127 + ty, 11, 13, 14), { fill: skin, light: mixHex(skin, "#ffffff", 0.2), seed: 811, line: 1.8 }));
     drawn.push(blob(v, [[-11, -129 + ty], [10, -138 + ty], [12, -128 + ty], [0, -141 + ty], [-10, -138 + ty]], { fill: hair, seed: 812, line: 1.4 }));
     drawn.push(v.circle(9, -127 + ty, 1.3, { fill: "#1a1010" }));

@@ -383,7 +383,7 @@ test("a stamp far from the origin, translated back, lands where the CPU puts it 
   if (handle === undefined) return;
   // At x = 16777217, f32 cannot hold the point: rounded to 16777216, the dab would land one device pixel off.
   const scene = new SceneRecorder({ width: 40, height: 20 }).record((v) => {
-    return v.at({ translate: [-16777207, 0] }, v.line(16777217, 10, 16777217, 10, { stroke: "#000", strokeWidth: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
+    return v.group({ translate: [-16777207, 0] }, v.line(16777217, 10, 16777217, 10, { stroke: "#000", strokeWidth: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
   }).scene;
   const reqs = brushRequests(scene, handle.colors);
   const [p] = placeStamps(reqs, { ratio: 1, golden: "far", translate: [-16777207, 0] });

@@ -141,7 +141,7 @@ function boat(v: View, a: { x: number; y: number; w: number; hull: Lch; frame: n
   const bob = Math.sin(a.frame / 38 + a.i * 1.7) * 1.4;
   const tilt = Math.sin(a.frame / 51 + a.i) * 0.02;
   const h = a.w * 0.24;
-  return v.at({ translate: [a.x, a.y + bob], rotate: tilt * (180 / Math.PI) }, [
+  return v.group({ translate: [a.x, a.y + bob], rotate: tilt * (180 / Math.PI) }, [
     v.ellipse(0, 3, a.w * 0.58, h * 0.4, { fill: ok([0.35, 0.08, 220], 0.3) }),
     // The hull's side, and the deck inside it seen from above.
     v.path([["M", -a.w / 2, -h], ["Q", -a.w * 0.45, 0, -a.w * 0.2, 2], ["L", a.w * 0.3, 2], ["Q", a.w * 0.5, 0, a.w * 0.56, -h * 1.15], ["Z"]], { fill: lit(v, -a.w / 2, a.w / 2, a.hull), stroke: ok(INK, 0.7), strokeWidth: 1 }),
@@ -170,7 +170,7 @@ function sails(v: View, frame: number): Drawing {
     const x = ((frame * (0.12 + i * 0.05) + i * 420) % (SHEDS_X + 60)) - 100;
     const y = HORIZON + 14 + i * 16;
     const s = 0.5 + i * 0.15;
-    return v.at({ translate: [x, y], scale: s }, [
+    return v.group({ translate: [x, y], scale: s }, [
       v.path("M-16 0 L16 0 L12 5 L-12 5 Z", { fill: ok([0.4, 0.06, 40]) }),
       v.polygon([[0, -2], [0, -34], [18, -4]], { fill: ok([0.97, 0.02, 90]), stroke: ok(INK, 0.4), strokeWidth: 0.6 }),
       v.polygon([[-2, -4], [-2, -26], [-14, -4]], { fill: ok(i === 1 ? [0.62, 0.18, 25] : [0.9, 0.04, 90]), stroke: ok(INK, 0.4), strokeWidth: 0.6 }),
@@ -195,7 +195,7 @@ function ferryHull(v: View, x: number, y: number, frame: number): Drawing {
   const s = ferryScale(y);
   const bob = Math.sin(frame / 40) * 1.2;
   const w = FERRY_W;
-  return v.at({ translate: [x, y + bob], scale: s }, [
+  return v.group({ translate: [x, y + bob], scale: s }, [
     v.ellipse(0, 4, w * 0.56, 12, { fill: ok([0.35, 0.08, 220], 0.3) }),
     v.path([["M", -w / 2, -30], ["Q", -w * 0.46, 0, -w * 0.3, 4], ["L", w * 0.36, 4], ["Q", w * 0.5, 0, w * 0.56, -34], ["Z"]], { fill: lit(v, -w / 2, w / 2, [0.3, 0.06, 250]), stroke: ok(INK, 0.8), strokeWidth: 1.2 }),
     v.line(-w / 2 + 2, -18, w * 0.54, -20, { stroke: ok([0.62, 0.18, 25]), strokeWidth: 4 }),
@@ -523,7 +523,7 @@ function crates(v: View): Drawing {
 function swimmer(v: View, p: { x: number; y: number }, frame: number, age: number): Drawing {
   const s = 2 * depth(p.y);
   const splash = age < 40 ? 1 - age / 40 : 0;
-  return v.at({ translate: [p.x, p.y], scale: s }, [
+  return v.group({ translate: [p.x, p.y], scale: s }, [
     splash > 0 && Array.from({ length: 8 }, (_, i) => {
       const a = (i / 8) * Math.PI - Math.PI;
       return v.line(Math.cos(a) * 3, -2, Math.cos(a) * (6 + 10 * (1 - splash)), -2 + Math.sin(a) * 12 * (1 - splash) * splash * 3, { stroke: ok([0.95, 0.03, 210], splash), strokeWidth: 1.2, strokeLinecap: "round" });

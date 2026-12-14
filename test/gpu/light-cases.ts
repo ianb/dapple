@@ -24,7 +24,7 @@ function linear(px: Pixels, at: readonly [number, number]): number {
 /** A gray floor lit by one low lamp at the left; `body` adds casters. */
 function room(body: (v: View) => Drawing) {
   const lighting: Lighting = { ambient: "#202020", shadows: "hard" };
-  return (v: View): Drawing => v.group({ lighting }, [
+  return (v: View): Drawing => v.group({ lighting, isolate: true }, [
     v.rect(0, 0, 200, 120, { fill: "#a0a0a0" }),
     body(v),
     v.light({ kind: "point", at: [30, 60], height: 60, energy: 2, reach: 600 }),
@@ -235,7 +235,7 @@ export async function scaledTallCaster(handle: GpuHandle, t: TestContext): Promi
   const draw = (caster: boolean) => (v: View): Drawing => v.group({ lighting: { ambient: "#202020", shadows: "hard" } }, ((): Drawing => {
     const out: Drawing[] = [];
     out.push(v.rect(0, 0, 320, 120, { fill: "#a0a0a0" }));
-    if (caster) out.push(v.at({ scale: 2 }, v.rect(37, 20, 3, 20, { fill: "#606060", material: { castsShadow: 800 } })));
+    if (caster) out.push(v.group({ scale: 2 }, v.rect(37, 20, 3, 20, { fill: "#606060", material: { castsShadow: 800 } })));
     out.push(v.light({ kind: "point", at: [30, 60], height: 2000, energy: 20, reach: 4000 }));
     return out;
   })());
@@ -301,7 +301,7 @@ export async function lightsInPictures(handle: GpuHandle, t: TestContext): Promi
     const lamp = v.picture({ key: "lamp", width: 20, height: 20 }, () => v.light({ kind: "point", at: [10, 10], height: 30, reach: 120 }));
     return v.group({ lighting: { ambient: "#000000" } }, [
       v.rect(0, 0, 400, 120, { fill: "#a0a0a0" }),
-      v.group({}, ((): Drawing => {
+      v.group({ isolate: true }, ((): Drawing => {
         const drawn: Drawing[] = [];
         for (const x of xs) drawn.push(v.place(lamp, x, 90));
         return drawn;
@@ -388,7 +388,7 @@ export async function lightPeaks(handle: GpuHandle, t: TestContext): Promise<voi
     { light: { kind: "spot", at: [50, 60], height: 40, color: "#ffd8a0", energy: 0.6, reach: 60, direction: 0, cone: 0.25 * (180 / Math.PI) }, peak: [52, 60], behind: [47, 60], place: /beside \(50,60\) on its beam, toward 0°/ },
   ] satisfies { light: Light; peak: [number, number]; behind?: [number, number]; place: RegExp }[];
   for (const c of cases) {
-    const scene = new SceneRecorder({ width: 200, height: 120 }).record((v) => v.group({ lighting }, [
+    const scene = new SceneRecorder({ width: 200, height: 120 }).record((v) => v.group({ lighting, isolate: true }, [
       v.rect(0, 0, 200, 120, { fill: "#ffffff" }),
       v.light(c.light),
     ])).scene;

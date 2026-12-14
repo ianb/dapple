@@ -109,7 +109,7 @@ export function meshArt(v: View): Drawing {
     v.path(back, { stroke: "#7f878e", strokeWidth: 2.4, ...ROUNDED }),
     v.path(backs.flatMap((r) => part(r, 0.25, 0.75, -0.5, -0.6)), { stroke: "#b9c1c7", strokeWidth: 0.8, strokeLinecap: "round" }),
     // the front runs' shadow, where it falls on the back runs
-    v.mask(v.path(back, { stroke: "#000", strokeWidth: 3.6, ...ROUNDED }), v.group({ effects: { blur: 0.8 } }, v.at({ translate: [1.3, 1.7] }, v.path(front, { stroke: "rgba(10,12,16,0.7)", strokeWidth: 3.6, ...ROUNDED })))),
+    v.mask(v.path(back, { stroke: "#000", strokeWidth: 3.6, ...ROUNDED }), v.group({ effects: { blur: 0.8 } }, v.group({ translate: [1.3, 1.7] }, v.path(front, { stroke: "rgba(10,12,16,0.7)", strokeWidth: 3.6, ...ROUNDED })))),
     // the front runs: bright in the middle, where the helix is nearest
     v.path(front, { stroke: "#353b41", strokeWidth: 3.7, ...ROUNDED }),
     v.path(front, { stroke: "#a4adb4", strokeWidth: 2.5, ...ROUNDED }),
@@ -127,7 +127,7 @@ export function meshShadowArt(v: View): Drawing {
   // Plain zig-zags: blurred, they read the same as the full runs and lower far faster.
   const all = WIRES.flatMap((bends) => bends.map((b, n): PathCommand => [n === 0 ? "M" : "L", b.v[0] + b.dir * TIP * 0.5, b.v[1]]));
   return [
-    v.group({ effects: { blur: 2.5 } }, v.at({ translate: [-1.5, -1.5] }, v.path(all, { stroke: "rgba(6,8,14,0.4)", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round" }))),
+    v.group({ effects: { blur: 2.5 } }, v.group({ translate: [-1.5, -1.5] }, v.path(all, { stroke: "rgba(6,8,14,0.4)", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round" }))),
     v.group({ effects: { blur: 0.9 } }, v.path(all, { stroke: "rgba(6,8,14,0.78)", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round" })),
   ];
 }

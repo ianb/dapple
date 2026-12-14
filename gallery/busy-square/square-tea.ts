@@ -251,7 +251,7 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
       }
       const lean = w.act === "rug" || w.act === "water" ? 4 : 0;
       const armsUp = w.act === "wave" ? 0.7 + 0.3 * Math.sin(frame * 0.3) : w.act === "trumpet" ? 0.5 : 0;
-      const paintBust = (): Drawing => v.clip([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, by + lean], [r.x, by + lean]], v.at({ translate: [0, 8 + lean] }, person(v, w.look, still(cx, by, [0, 1]), { armsUp })));
+      const paintBust = (): Drawing => v.clip([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, by + lean], [r.x, by + lean]], v.group({ translate: [0, 8 + lean] }, person(v, w.look, still(cx, by, [0, 1]), { armsUp })));
       // A figure that holds still in its window is kept as a picture; a waving one is drawn each frame.
       const bust = w.act === "wave" ? paintBust() : v.place(v.picture({ key: `window-bust-${r.x}-${r.y}`, deps: [lean, armsUp] }, paintBust), 0, 0);
       const lit_ = w.act === "read" ? v.rect(r.x, r.y, r.w, r.h, { fill: ok([0.92, 0.12, 85], 0.5) }) : null;
@@ -260,7 +260,7 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
           case "water": {
             const tip = 0.5 + 0.5 * Math.sin(frame / 50);
             return [
-              v.at({ translate: [cx + 8, by - 6], rotate: (0.2 + tip * 0.5) * (180 / Math.PI) }, [v.rect(-4, -4, 8, 7, { fill: ok([0.6, 0.12, 150]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }), v.line(4, -2, 10, -6, { stroke: ok([0.6, 0.12, 150]), strokeWidth: 1.4 })]),
+              v.group({ translate: [cx + 8, by - 6], rotate: (0.2 + tip * 0.5) * (180 / Math.PI) }, [v.rect(-4, -4, 8, 7, { fill: ok([0.6, 0.12, 150]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }), v.line(4, -2, 10, -6, { stroke: ok([0.6, 0.12, 150]), strokeWidth: 1.4 })]),
               tip > 0.6 && [0, 1, 2].map((k) => v.circle(cx + 14 + k, by + 2 + ((frame / 2 + k * 3) % 8), 0.7, { fill: ok([0.7, 0.1, 220]) })),
             ];
           }
@@ -308,7 +308,7 @@ function bicycle(v: View, p: { x: number; y: number; dx: number; dy: number }, f
   const across = Math.abs(ux);
   const crank = frame * 0.25;
   const wheel = (k: number): Drawing => v.ellipse(ux * k * 7, uy * k * 3 - 3, 1 + across * 3.2, 3.4, { stroke: ok([0.25, 0.02, 250]), strokeWidth: 0.6 });
-  return v.at({ translate: [p.x, p.y], scale: s }, [
+  return v.group({ translate: [p.x, p.y], scale: s }, [
     v.ellipse(0, 0.3, 7, 1.6, { fill: ok([0.25, 0.04, 260], 0.3) }),
     wheel(-1),
     wheel(1),

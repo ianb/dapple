@@ -47,7 +47,7 @@ test("off canvas, through the recorder: a drawing that moves joins the summary; 
     rec.record((v) => {
       return [
         v.rect(500, 10, 10, 10, { fill: "#000" }),
-        v.at({ translate: [-5 * t, 0] }, v.rect(300, 10, 10, 10, { fill: "#000" })),
+        v.group({ translate: [-5 * t, 0] }, v.rect(300, 10, 10, 10, { fill: "#000" })),
       ];
     });
   }
@@ -146,9 +146,9 @@ test("label overlap: a rotation inside a picture undone by its placement leaves 
   const back = placedRect(r, [Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, Math.SQRT1_2, 0, 0]);
   assert.deepEqual([back.x, back.y, back.w, back.h].map((n) => Math.round(n * 100) / 100), [0, 1.2, 100, 7.6]);
   const out = warningsOf((v) => {
-    const tag = v.picture({ key: "tag", width: 200, height: 200 }, () => v.at({ rotate: 45 }, v.text("a long label in a turned picture", { x: 0, y: 0 }, { fontSize: 14 })));
+    const tag = v.picture({ key: "tag", width: 200, height: 200 }, () => v.group({ rotate: 45 }, v.text("a long label in a turned picture", { x: 0, y: 0 }, { fontSize: 14 })));
     return [
-      v.at({ rotate: -45 }, v.place(tag, 0, 0)),
+      v.group({ rotate: -45 }, v.place(tag, 0, 0)),
       v.text("below it", { x: 20, y: 30 }, { fontSize: 14 }),
     ];
   });

@@ -65,7 +65,7 @@ test("runs: a w box aligns the one line and does not wrap", () => {
 
 test("runs: keepInside under an at keeps the run sizes and the box", () => {
   const formula = ["CH", { text: "3", sub: true }, "COOH"];
-  const [at] = scene((v) => v.at({ translate: [280, 10] }, v.text(formula, { x: 0, y: 0 }, { fontSize: 20, keepInside: true, name: "acid" }))).children;
+  const [at] = scene((v) => v.group({ translate: [280, 10] }, v.text(formula, { x: 0, y: 0 }, { fontSize: 20, keepInside: true, name: "acid" }))).children;
   assert.ok(at?.kind === "at" && at.children[0]?.kind === "text");
   const kept = at.children[0];
   assert.ok(kept.box.x + 280 < 300 - 3.9, `moved back inside: ${kept.box.x}`);

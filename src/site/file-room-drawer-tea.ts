@@ -52,8 +52,8 @@ export function openDrawer(v: View, spec: DrawerSpec): Drawing {
   const f = faceXform(stop, open);
   return [
     v.rect(s.x + 2 * K, s.y, s.w - 4 * K, s.h, { fill: "#0a0705" }),
-    v.at({ translate: [f.cx, s.y + 2 * K], scale: [K * (1 + 0.04 * f.q), K * f.q] }, v.place(trayPicture(v, gap), 0, 0)),
+    v.group({ translate: [f.cx, s.y + 2 * K], scale: [K * (1 + 0.04 * f.q), K * f.q] }, v.place(trayPicture(v, gap), 0, 0)),
     v.rect(f.cx - 78 * K, s.y + s.h + 26 * K * open - 4 * K, 156 * K, 10 * K, { fill: "rgba(0,0,0,0.45)" }),
-    v.at({ translate: [f.cx, f.cy], scale: [f.sx, f.sy] }, v.place(facePicture(v, { variant: cabAt(stop.cab).variant, row: stop.row }), 0, 0)),
+    v.group({ translate: [f.cx, f.cy], scale: [f.sx, f.sy] }, v.place(facePicture(v, { variant: cabAt(stop.cab).variant, row: stop.row }), 0, 0)),
   ];
 }

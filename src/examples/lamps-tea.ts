@@ -66,13 +66,13 @@ function lamp(v: View, id: Id, since: number | null): Drawing {
   const glow = v.tween([[0, 0], [4, 0.7], [9, 0.25], [50, 1]], t, "out");
   const pool = v.tween([[0, 0], [60, 1]], t, "in-out");
   return [
-    v.group({ opacity: pool, blend: "screen" }, v.ellipse(x, GROUND + 8, 90, 22, { fill: v.radialGradient(x, GROUND + 8, 90, 22, [[0, "rgba(255,200,120,0.8)"], [1, "rgba(255,196,110,0)"]]) })),
+    v.group({ opacity: pool, blend: "screen", isolate: true }, v.ellipse(x, GROUND + 8, 90, 22, { fill: v.radialGradient(x, GROUND + 8, 90, 22, [[0, "rgba(255,200,120,0.8)"], [1, "rgba(255,196,110,0)"]]) })),
     v.rect(x - 3, 118, 6, GROUND - 118, { fill: "#1d1b22" }),
-    v.at({ name: `lamp-${id}` }, [
+    v.group({ name: `lamp-${id}` }, [
       // A larger transparent box under the name gives a fingertip room.
       v.rect(x - 24, 74, 48, 60, { fill: "transparent" }),
       v.polygon(GLASS(x), { fill: "#3b3a44" }),
-      glow > 0 && v.group({ opacity: glow, effects: { glow: { blur: 16, color: "#ffb04a", strength: 3 } } }, v.polygon(GLASS(x), { fill: "#ffd98a" })),
+      glow > 0 && v.group({ opacity: glow, effects: { glow: { blur: 16, color: "#ffb04a", strength: 3 } }, isolate: true }, v.polygon(GLASS(x), { fill: "#ffd98a" })),
       v.polygon([[x - 18, 88], [x, 76], [x + 18, 88]], { fill: "#1d1b22" }),
     ]),
   ];

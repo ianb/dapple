@@ -68,7 +68,7 @@ function equipment(v: View): Drawing {
   for (const [i, [x, kind]] of MONITORS.entries()) {
     const mr = monitorRect(x);
     const tilt = kind === "dead" ? 0.07 : 0;
-    out.push(v.at({ translate: [mr.x + mr.w / 2, mr.y + mr.h + 6], rotate: tilt * (180 / Math.PI) }, ((): Drawing => {
+    out.push(v.group({ translate: [mr.x + mr.w / 2, mr.y + mr.h + 6], rotate: tilt * (180 / Math.PI) }, ((): Drawing => {
       const drawn: Drawing[] = [];
       drawn.push(blob(v, roundRectPts(-27, -mr.h - 14, 54, mr.h + 18, 7), { fill: ["#d8cca8", "#c8a070", "#b8c0b0"][i] ?? "#d8cca8", dark: "#5a5048", seed: 2060 + i * 4, line: 2, shadeSide: "right" }));
       drawn.push(blob(v, roundRectPts(-20, -mr.h - 6, 40, mr.h, 6), { fill: "#0e1412", seed: 2061 + i * 4, line: 1.4, amp: 0.3 }));
@@ -128,7 +128,7 @@ function table(v: View): Drawing {
   // A split in the vinyl with the stuffing coming out, taped over (badly).
   drawn.push(stroke(v, [[cx + 30, top + 2], [cx + 46, top + 8], [cx + 58, top + 4]], { seed: 2130, strokeWidth: 1.6 }));
   drawn.push(blob(v, ellipsePts(cx + 46, top + 2, 12, 6, 12), { fill: "#f0e0a0", seed: 2131, line: 1, amp: 1.5 }));
-  drawn.push(v.at({ translate: [cx + 70, top + 8], rotate: 0.3 * (180 / Math.PI) }, v.rect(-12, -4, 24, 8, { fill: "rgba(200,200,190,0.8)" })));
+  drawn.push(v.group({ translate: [cx + 70, top + 8], rotate: 0.3 * (180 / Math.PI) }, v.rect(-12, -4, 24, 8, { fill: "rgba(200,200,190,0.8)" })));
   // The paper sheet, torn, with the dent of whoever just got up.
   const sheet: Vec2[] = [[cx - half + m(0.48), top - 4], [cx + half - 12, top - 4], [cx + half - 10, top + 6], [cx + half - 30, top + 10], [cx + half - 44, top + 6], [cx - half + m(0.5), top + 6]];
   drawn.push(blob(v, sheet, { fill: "#f4f0e4", seed: 2140, line: 1.2, amp: 0.8 }));

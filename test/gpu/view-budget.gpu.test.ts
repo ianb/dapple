@@ -34,7 +34,7 @@ async function panAndBack(...[t, meshes]: [TestContext, boolean]): Promise<void>
   }
   const handle = gpu;
   const rec = new SceneRecorder(SIZE);
-  const at = (x: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [-x, 0] }, v.place(v.picture({ key: "strip", width: SIZE.width * SCREENS, height: SIZE.height }, () => strip(v)), 0, 0))]).scene;
+  const at = (x: number) => rec.record((v) => [v.background("#fff"), v.group({ translate: [-x, 0] }, v.place(v.picture({ key: "strip", width: SIZE.width * SCREENS, height: SIZE.height }, () => strip(v)), 0, 0))]).scene;
   const budget = viewBudget({ w: SIZE.width * RATIO, h: SIZE.height * RATIO }, Infinity);
   const r = new GpuRenderer(handle, { meshes });
   try {

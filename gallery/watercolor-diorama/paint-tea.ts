@@ -341,7 +341,7 @@ export function paintBranch(v: View): Drawing {
   return v.group({ effects: { wash: { granulate: 0.5, edges: 0.7, blotch: 0.5 }, paper: 0.4 } }, [
     v.path(v.tube([[L, 30], [40, 40], [130, 56], [210, 50], [262, 62]], { width: 14, profile: [[0, 1], [1, 0.25]] }), { fill: ok(0.42, 0.05, 50), stroke: ok(0.3, 0.04, 40), strokeWidth: 2, brush: "ink", gesture: { wobble: 1, seed: 250 } }),
     leaves.map((l, i) => [
-      v.at({ translate: [l.x, l.y], rotate: l.a * (180 / Math.PI) }, v.path([["M", 0, 0], ["Q", l.s * 0.5, -l.s * 0.4, l.s * 1.4, 0], ["Q", l.s * 0.5, l.s * 0.4, 0, 0], ["Z"]], { fill: l.c < 0.5 ? ok(0.5, 0.12, 140) : ok(0.62, 0.13, 125), stroke: ok(0.42, 0.1, 145), strokeWidth: 1.2, brush: "ink", gesture: { seed: 260 + i } })),
+      v.group({ translate: [l.x, l.y], rotate: l.a * (180 / Math.PI) }, v.path([["M", 0, 0], ["Q", l.s * 0.5, -l.s * 0.4, l.s * 1.4, 0], ["Q", l.s * 0.5, l.s * 0.4, 0, 0], ["Z"]], { fill: l.c < 0.5 ? ok(0.5, 0.12, 140) : ok(0.62, 0.13, 125), stroke: ok(0.42, 0.1, 145), strokeWidth: 1.2, brush: "ink", gesture: { seed: 260 + i } })),
     ]),
   ]);
 }

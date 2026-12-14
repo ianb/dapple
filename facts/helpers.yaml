@@ -126,7 +126,7 @@
       angles in degrees, each relative to its parent and turning about its
       pivot; the root turns about its own pivot, then everything moves by
       `offset`. It returns the pieces in the rig's order, each with its matrix
-      for `v.at({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,
+      for `v.group({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,
       angles the shorter way round. `rigPoint(matrix, p)` is where point `p`
       of a piece (source pixels) lands posed: hang a prop on a hand, or root a
       `twoBone` limb at a hip. In a checkout, `cli partmap` cuts a

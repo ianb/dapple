@@ -24,8 +24,8 @@ for (const meshes of [false, true]) test(`open strokes, parity, nested clips and
   const rec = new SceneRecorder({ width: 160, height: 80 }, { images: new Map([["wide", photo]]) });
   const scene = rec.record((v) => [v.background("#fff"), v.place(v.picture({ key: "sheet" }, () => [
     v.path(ring, { fill: "#f00", fillRule: "evenodd" }),
-    v.at({ translate: [40, 0] }, v.path(ring, { fill: "#f00" })),
-    v.at({ translate: [80, 0] }, v.clip("M0 0H35V40H0Z", v.clip([ring, "M4 4H16V16H4Z"], v.rect(0, 0, 40, 40, { fill: "#00f" }), { clipRule: "evenodd" }))),
+    v.group({ translate: [40, 0] }, v.path(ring, { fill: "#f00" })),
+    v.group({ translate: [80, 0] }, v.clip("M0 0H35V40H0Z", v.clip([ring, "M4 4H16V16H4Z"], v.rect(0, 0, 40, 40, { fill: "#00f" }), { clipRule: "evenodd" }))),
     v.polyline([[124, 4], [156, 4], [156, 36]], { fill: "#f00", stroke: "#00f", strokeWidth: 6 }),
     v.image("wide", { y: 40, width: 40, height: 40 }),
     v.image("wide", { x: 40, y: 40, width: 40, height: 40, preserveAspectRatio: "xMaxYMid slice" }),
@@ -54,7 +54,7 @@ test("group clip parity, equal-area bow tie and fractional overlap on tiles", as
   const rec = new SceneRecorder({ width: 120, height: 40 });
   const scene = rec.record((v) => [
     v.background("#fff"),
-    v.group({ clip: ring, clipRule: "evenodd" }, v.rect(0, 0, 40, 40, { fill: "#f00" })),
+    v.group({ clip: ring, clipRule: "evenodd", isolate: true }, v.rect(0, 0, 40, 40, { fill: "#f00" })),
     v.polygon([[42, 2], [78, 38], [42, 38], [78, 2]], { fillRule: "evenodd", fill: "#00f" }),
     v.path("M82 2H110V38H82 M90.5 2H118V38H90.5", { fillRule: "evenodd", fill: "#f00" }),
   ]).scene;
@@ -67,6 +67,38 @@ test("group clip parity, equal-area bow tie and fractional overlap on tiles", as
     assert.deepEqual(pixel(p, [100, 20]), white);
     assert.deepEqual(pixel(p, [115, 20]), red);
     assert.ok(Math.abs((pixel(p, [90, 20])[1] ?? 0) - 128) <= 1);
+  } finally {
+    renderer.destroy();
+  }
+});
+
+test("a plain group erases earlier artwork and multiplies against it until isolation is requested", async (t) => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter");
+  const renderer = new GpuRenderer(gpu);
+  const rec = new SceneRecorder({ width: 100, height: 20 });
+  try {
+    for (const opacity of [0.999, 1]) {
+      const { scene } = rec.record((v) => {
+        const erase = v.rect(0, 0, 20, 20, { fill: "#000", erase: true });
+        const multiply = v.rect(0, 0, 20, 20, { fill: "#f00", blend: "multiply" });
+        return [
+          v.rect(0, 0, 100, 20, { fill: "#00f" }),
+          v.group({}, erase),
+          v.group({ translate: [20, 0], isolate: true }, erase),
+          v.group({ translate: [40, 0], opacity }, multiply),
+          v.group({ translate: [60, 0], opacity, isolate: true }, multiply),
+          v.group({ translate: [80, 0], clip: "M0 0H10V20H0Z" }, multiply),
+        ];
+      });
+      const p = await renderer.render(scene, 1);
+      assert.equal(pixel(p, [10, 10])[3], 0);
+      assert.deepEqual(pixel(p, [30, 10]), blue);
+      assert.deepEqual(pixel(p, [50, 10]), opacity === 1 ? [0, 0, 0, 255] : pixel(p, [70, 10]));
+      assert.ok((pixel(p, [70, 10])[0] ?? 0) >= 254);
+      assert.deepEqual(pixel(p, [85, 10]), red);
+      assert.deepEqual(pixel(p, [95, 10]), blue);
+    }
   } finally {
     renderer.destroy();
   }

@@ -38,8 +38,8 @@ for (const asset of [true, false]) test(`${asset ? "an asset" : "a pixels"} imag
   const src = photo("p", false);
   const image = (v: View): Drawing => v.place(asset ? v.image("photo") : v.pixels({ key: "p", width: 16, height: 16 }, (im) => im.data.set(src.data)), 0, 0);
   // 2,100 nodes: a large picture, whose still frames reuse a kept layer (placement-cache.ts).
-  const body = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2, { fill: "#5a4" })), v.at({ translate: [40, 20], scale: 4 }, image(v))];
-  const at = (x: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [x, 0] }, v.place(v.picture({ key: "map", width: 200, height: 120 }, () => body(v)), 0, 0))]).scene;
+  const body = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2, { fill: "#5a4" })), v.group({ translate: [40, 20], scale: 4 }, image(v))];
+  const at = (x: number) => rec.record((v) => [v.background("#fff"), v.group({ translate: [x, 0] }, v.place(v.picture({ key: "map", width: 200, height: 120 }, () => body(v)), 0, 0))]).scene;
   const empty = rec.record((v) => v.background("#fff")).scene;
   const fresh = async (x: number): Promise<Pixels> => {
     const other = new GpuRenderer(handle);

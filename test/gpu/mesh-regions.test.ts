@@ -37,7 +37,7 @@ test("a spatial query keeps interleaved paint order, spill, unbounded entries an
   const p = program((v) => [
     v.background("#ccc"),
     v.rect(9000, 0, 4, 4, { fill: "#eee" }),
-    v.at({ translate: [-4, 0] }, v.rect(0, 0, 8, 4, { fill: "#e00" })),
+    v.group({ translate: [-4, 0] }, v.rect(0, 0, 8, 4, { fill: "#e00" })),
     v.circle(5000, 0, 2, { fill: "#f00" }),
     v.line(2, 0, 2, 4, { stroke: "#0e0", strokeWidth: 8 }),
     v.circle(-5000, 0, 2, { fill: "#00e" }),
@@ -124,7 +124,7 @@ test("a long clip shares triangles across recordings only for the exact transfor
     return [50 + 45 * Math.cos(a), 50 + 45 * Math.sin(a)];
   });
   const record = (x: number, points?: typeof ring) => query(program((v) =>
-    v.at({ translate: [x, 0] }, v.clip(points ?? ring, v.rect(0, 0, 100, 100, { fill: "#abc" })))), 8).flat();
+    v.group({ translate: [x, 0] }, v.clip(points ?? ring, v.rect(0, 0, 100, 100, { fill: "#abc" })))), 8).flat();
   const first = record(0);
   assert.ok(chunkClipsFit(first, 8, cache.clips));
   const original = cache.clips?.last;

@@ -545,7 +545,7 @@ export const CART: Vec2 = [205, 604];
 export function iceCreamCart(v: View): Drawing {
   const [x, y] = CART;
   const s = depth(y);
-  return v.place(v.picture({ key: "cart" }, () => v.at({ translate: [x, y], scale: s }, v.group({ effects: { wash: PAPER_WASH } }, [
+  return v.place(v.picture({ key: "cart" }, () => v.group({ translate: [x, y], scale: s }, v.group({ effects: { wash: PAPER_WASH } }, [
     v.ellipse(4, 2, 40, 7, { fill: ok([0.3, 0.04, 250], 0.22) }),
     // Body, with its lid of tubs.
     v.polygon(wobble(box(-30, -30, 60, 26), { seed: 3, amp: 0.4, step: 6 }), { fill: lit(v, -30, 30, [0.92, 0.04, 200]), stroke: ok(INK, 0.7), strokeWidth: 0.9 }),

@@ -84,7 +84,7 @@ function poolBody(v: View): Drawing {
   // Reflections: the plants and the chair upside down in it, perfectly.
   out.push(v.clip([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]], [
     v.group({ opacity: 0.32 }, [
-      v.at({ translate: [0, 2 * r.y - 2], scale: [1, -1] }, ((): Drawing => {
+      v.group({ translate: [0, 2 * r.y - 2], scale: [1, -1] }, ((): Drawing => {
         const drawn: Drawing[] = [];
         for (const [x, leaf, h] of PLANTS) drawn.push(plant(v, x, POOL.d0 - 0.15, { h, leaf, pot: "#f8f0f4" }));
         return drawn;
@@ -118,7 +118,7 @@ function lifeguardChair(v: View): Drawing {
   out.push(blob(v, [[px - 36, foot - m(2.25)], [px + 28, foot - m(2.5)], [px + 92, foot - m(2.25)], [px + 28, foot - m(2.32)]], { fill: "#f0a0b8", light: "#f8d0dc", seed: 6323, line: 1.8 }));
   out.push(stroke(v, [[px + 4, foot - m(1.6)], [px + 8, foot - m(1.45)], [px + 6, foot - m(1.3)]], { seed: 6324, strokeWidth: 1 }));
   out.push(v.circle(px + 6, foot - m(1.28), 4, { fill: "#d8402a", stroke: INK, strokeWidth: 1 }));
-  out.push(v.at({ translate: [px, foot - m(0.8)], rotate: 0.06 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [px, foot - m(0.8)], rotate: 0.06 * (180 / Math.PI) }, [
     v.rect(-30, -11, 60, 22, { fill: "#f8f0e0", stroke: INK, strokeWidth: 1.2 }),
     v.text("LIFEGUARD", { x: 0, y: -4 }, { fontSize: 7, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
     v.text("ON DUTY", { x: 0, y: 5 }, { fontSize: 7, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),

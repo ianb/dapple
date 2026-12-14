@@ -47,7 +47,7 @@ export function crackedScreen(v: View, x: number, y: number, w: number, h: numbe
     const r = Math.min(w, h) * (0.35 + hash(seed, i, 3) * 0.4);
     out.push(stroke(v, [[cx, cy], [cx + Math.cos(ang) * r * 0.5 + 3, cy + Math.sin(ang) * r * 0.5], [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]], { seed: seed + i, strokeWidth: 1, color: "#8a9aa0", amp: 0.8 }));
   }
-  out.push(v.at({ translate: [x + w / 2, y + h / 2], rotate: -0.18 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [x + w / 2, y + h / 2], rotate: -0.18 * (180 / Math.PI) }, [
     v.rect(-w * 0.55, -7, w * 1.1, 14, { fill: "rgba(232,222,170,0.92)" }),
     v.text(label, { x: 0, y: 0 }, { fontSize: 8, fill: "#7a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));

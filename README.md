@@ -82,7 +82,7 @@ export function draw(v: View, model: Model): RootDrawing {
     return v.curve(points, false, brush);
   });
   const paper = { effects: { paper: 0.25 } };
-  return v.group(paper, [v.background("#f4efe2"), waves]);
+  return v.group({ ...paper, isolate: true }, [v.background("#f4efe2"), waves]);
 }
 ```
 

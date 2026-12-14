@@ -26,7 +26,7 @@ interface Poses {
   readonly pose: (k: number) => Picture;
 }
 function poses(v: View, a: { key: string; w: number; h: number; deps: readonly (string | number | boolean)[]; dy?: number }, paint: (k: number) => Drawing): Poses {
-  return { pose: (k) => v.picture({ key: a.key, width: a.w, height: a.h, deps: [...a.deps, k] }, () => v.at({ translate: [0, a.dy ?? 0] }, paint(k))) };
+  return { pose: (k) => v.picture({ key: a.key, width: a.w, height: a.h, deps: [...a.deps, k] }, () => v.group({ translate: [0, a.dy ?? 0] }, paint(k))) };
 }
 /** Pose `k` with its top-left at (x, y) in the current coordinates. */
 function cell(v: View, set: Poses, a: { k: number; x: number; y: number }): Drawing {
@@ -34,7 +34,7 @@ function cell(v: View, set: Poses, a: { k: number; x: number; y: number }): Draw
 }
 /** Something standing at (x, feet), scaled and facing `dir`. */
 function standing(v: View, a: { x: number; feet: number; scale: number; dir: number }, child: Drawing): Drawing {
-  return v.at({ translate: [Math.round(a.x), Math.round(a.feet)], scale: [a.dir * a.scale, a.scale] }, child);
+  return v.group({ translate: [Math.round(a.x), Math.round(a.feet)], scale: [a.dir * a.scale, a.scale] }, child);
 }
 
 // --- Folk on the pavements -------------------------------------------------------
@@ -77,7 +77,7 @@ function reaction(v: View, who: Who, t: number, at: { x: number; head: number; f
       return [0, 1, 2].map((i) => {
         const s = Math.max(0, t - i * 6);
         const x = at.x + at.dir * (8 + s * 0.6) + Math.sin(s * 0.2 + i) * 6, y = at.head + 20 + s * 0.45;
-        return v.at({ translate: [x, y], rotate: (Math.sin(s * 0.15 + i) * 0.6) * (180 / Math.PI) }, [v.rect(-5, -3.5, 10, 7, { fill: rgba([250, 244, 228], a), stroke: rgba([90, 60, 40], a), strokeWidth: 0.8 }), v.path("M-5 -3.5 L0 0.5 L5 -3.5", { stroke: rgba([90, 60, 40], a), strokeWidth: 0.7 })]);
+        return v.group({ translate: [x, y], rotate: (Math.sin(s * 0.15 + i) * 0.6) * (180 / Math.PI) }, [v.rect(-5, -3.5, 10, 7, { fill: rgba([250, 244, 228], a), stroke: rgba([90, 60, 40], a), strokeWidth: 0.8 }), v.path("M-5 -3.5 L0 0.5 L5 -3.5", { stroke: rgba([90, 60, 40], a), strokeWidth: 0.7 })]);
       });
     case "goose": return say("Honk!");
     case "mole": return say("Extra! Extra!");
@@ -93,7 +93,7 @@ function reaction(v: View, who: Who, t: number, at: { x: number; head: number; f
     case "cart": {
       // An apple jumps off the cart and rolls along ahead of it.
       const x = at.x + at.dir * (30 + t * 1.1), bounce = Math.abs(Math.sin(t * 0.18)) * Math.max(0, 14 - t * 0.2);
-      return v.at({ translate: [x, at.feet - 4 - bounce] }, [v.circle(0, 0, 4, { fill: rgba([214, 64, 54], a), stroke: rgba([43, 32, 32], a), strokeWidth: 0.8 }), v.line(0, -4, 1, -7, { stroke: rgba([90, 60, 30], a), strokeWidth: 1 })]);
+      return v.group({ translate: [x, at.feet - 4 - bounce] }, [v.circle(0, 0, 4, { fill: rgba([214, 64, 54], a), stroke: rgba([43, 32, 32], a), strokeWidth: 0.8 }), v.line(0, -4, 1, -7, { stroke: rgba([90, 60, 30], a), strokeWidth: 1 })]);
     }
   }
 }
@@ -154,7 +154,7 @@ function belfry(v: View, model: DeepReadonly<Model>, night: number): Drawing {
   const bx = TOWER.x + TOWER.w / 2, by = TOWER.top + 22;
   const awake = t !== null;
   return [
-    v.at({ translate: [bx, by], rotate: swing * (180 / Math.PI) }, [
+    v.group({ translate: [bx, by], rotate: swing * (180 / Math.PI) }, [
       v.polygon([[-9, 22], [-7, 6], [-4, 1], [4, 1], [7, 6], [9, 22]], { fill: "#c99a3a", stroke: INK, strokeWidth: 1.2 }),
       v.circle(0, 23, 2.5, { fill: "#7a5a2a" }),
     ]),
@@ -228,7 +228,7 @@ function bakery(v: View, model: DeepReadonly<Model>): Drawing {
   const leap = (u: number, from: readonly [number, number], to: readonly [number, number]): [number, number] => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u - Math.sin(Math.PI * u) * 30];
   const catPos = t < 50 ? sillPos : t < 90 ? leap((t - 50) / 40, sillPos, ground) : t < LASTS.bakery - 80 ? ground : t < LASTS.bakery - 40 ? leap((t - (LASTS.bakery - 80)) / 40, ground, sillPos) : sillPos;
   const moving = (t >= 50 && t < 90) || (t >= LASTS.bakery - 80 && t < LASTS.bakery - 40);
-  const baker = v.picture({ key: "baker", width: 70, height: CELL_H }, () => v.at({ translate: [0, CELL_FOOT - 100] }, paintBaker(v)));
+  const baker = v.picture({ key: "baker", width: 70, height: CELL_H }, () => v.group({ translate: [0, CELL_FOOT - 100] }, paintBaker(v)));
   return [
     // The open door.
     v.rect(doorX + 2, BASE - 74, 22, 74, { fill: "#2a1a14" }),
@@ -339,7 +339,7 @@ function canal(v: View, model: DeepReadonly<Model>, night: number): Drawing {
     const u = fishT / LASTS.fish;
     const x = 600 + u * 90, y = 566 - Math.sin(Math.PI * u) * 44;
     const ang = Math.atan2(-Math.cos(Math.PI * u) * 44 * Math.PI, 90);
-    return v.at({ translate: [x, y], rotate: ang * (180 / Math.PI) }, [
+    return v.group({ translate: [x, y], rotate: ang * (180 / Math.PI) }, [
       v.ellipse(0, 0, 11, 4.5, { fill: "#9fb4c4", stroke: INK, strokeWidth: 1 }),
       v.polygon([[-10, 0], [-17, -5], [-17, 5]], { fill: "#9fb4c4", stroke: INK, strokeWidth: 1 }),
       v.circle(6, -1, 1, { fill: INK }),
@@ -369,7 +369,7 @@ function reflection(v: View, town: Picture): Drawing {
   return v.clip(rectPts(0, CANAL_TOP + 3, W, H - CANAL_TOP), [
     v.group({ opacity: 0.32, effects: { blur: 2.5 } }, Array.from({ length: 9 }, (_, i) => {
       const y0 = CANAL_TOP + 3 + i * 8;
-      return v.clip(rectPts(0, y0, W, 8), [v.at({ translate: [Math.sin(i * 1.7) * 3, mirror], scale: [1, -1] }, v.place(town, 0, 0))]);
+      return v.clip(rectPts(0, y0, W, 8), [v.group({ translate: [Math.sin(i * 1.7) * 3, mirror], scale: [1, -1] }, v.place(town, 0, 0))]);
     })),
   ]);
 }
@@ -603,7 +603,7 @@ function litWindows(v: View, model: DeepReadonly<Model>): Drawing {
   // The light itself, screened onto the scene: haloes round the windows, the shop
   // windows aglow, and pools on the pavement. What hangs in front of a shop window
   // (awnings, bunting, lamp posts) is cut out, so the light stays behind it.
-  const light = v.picture({ key: "window-light", width: W, height: H, deps: [mask, shops] }, () => v.group({}, [
+  const light = v.picture({ key: "window-light", width: W, height: H, deps: [mask, shops] }, () => v.group({ isolate: true }, [
     // One group glow, small blur and high strength, so each window gets its own halo
     // instead of the haze that many wide halos add up to (BRUSHES.md, "Halos add up").
     v.group({ effects: { glow: { blur: 4, color: "#ff9a30", strength: 3 } } }, lit.map((w) => v.rect(w.x, w.y, w.w, w.h, { fill: "#4a2c12" }))),
@@ -645,7 +645,7 @@ function lampHeads(v: View, model: DeepReadonly<Model>): Drawing {
 function tramLights(v: View, f: number, night: number): Drawing {
   if (night < 0.3) return null;
   const x = tramX(f), y = RAIL_Y + 4 - 72;
-  return v.group({ opacity: clamp01((night - 0.3) * 2), effects: { glow: { blur: 10, color: "#ffb24a", strength: 2 } } }, [
+  return v.group({ opacity: clamp01((night - 0.3) * 2), effects: { glow: { blur: 10, color: "#ffb24a", strength: 2 } }, isolate: true }, [
     [28, 62, 96, 130, 164].map((wx) => v.rect(x + wx + 1, y + 19, 24, 20, { fill: "rgba(255,214,140,0.9)" })),
     v.circle(x + 204, y + 30, 3.4, { fill: "#fff6c0" }),
   ]);
@@ -741,7 +741,7 @@ export function paintScene(v: View, model: DeepReadonly<Model>, o: Opts): RootDr
     cafe(v, model, o),
     walkers(v, model, 0, o),
     balloon(v, model),
-    v.at({ translate: [Math.round(tramX(f)), RAIL_Y + 4 - TRAM_H] }, v.place(v.picture({ key: "tram", width: 214, height: TRAM_H + 70 }, () => v.at({ translate: [0, 70] }, paintTram(v, false))), 0, -70)),
+    v.group({ translate: [Math.round(tramX(f)), RAIL_Y + 4 - TRAM_H] }, v.place(v.picture({ key: "tram", width: 214, height: TRAM_H + 70 }, () => v.group({ translate: [0, 70] }, paintTram(v, false))), 0, -70)),
     cyclist(v, model, o),
     walkers(v, model, 1, o),
     cart(v, model, o),

@@ -169,7 +169,7 @@ export class TextMeasurer {
 
 /**
  * The move, in the current coordinates, that brings `b` inside the canvas
- * less a margin. Measured in canvas space, so it holds under `at`. Text
+ * less a margin. Measured in canvas space, so it holds under group transforms. Text
  * larger than the canvas keeps its left/top edge inside. Undefined when no
  * move is needed or the transform cannot be inverted.
  */

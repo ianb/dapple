@@ -291,7 +291,7 @@ function drawBanner(v: View, model: DeepReadonly<Model>): Drawing {
   const w = 150;
   const x = STAGE.x + STAGE.w - w - 12;
   const y = STAGE.y + 40;
-  out.push(v.group({ opacity: age > 200 ? (240 - age) / 40 : 1 }, [
+  out.push(v.group({ opacity: age > 200 ? (240 - age) / 40 : 1, isolate: true }, [
     v.roundRect(x, y, w, 50, 10, { fill: "rgba(255, 255, 255, 0.94)", stroke: GOOD, strokeWidth: 1.5 }),
     say(v, `10 swings in ${trial.total.toFixed(2)} s`, { x: x + w / 2, y: y + 17 }, { fontSize: 12, fill: GOOD, align: "center", valign: "middle" }),
     say(v, `T = ${trial.period.toFixed(3)} s`, { x: x + w / 2, y: y + 35 }, { fontSize: 17, bold: true, fill: GOOD, align: "center", valign: "middle" }),

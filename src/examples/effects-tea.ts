@@ -99,7 +99,7 @@ function photo(v: View): Drawing {
 function firefly(v: View, frame: number): Drawing {
   const [x = 0, y = 0] = v.tweenPoint(FLIGHT, frame % 120, "in-out");
   const pulse = v.tween([[0, 0.4], [10, 1], [20, 0.4]], frame % 20);
-  return v.group({ effects: { glow: { blur: 10, color: "#b7ff5a", strength: 5 } }, blend: "add", opacity: pulse }, [
+  return v.group({ effects: { glow: { blur: 10, color: "#b7ff5a", strength: 5 } }, blend: "add", opacity: pulse, isolate: true }, [
     v.circle(x, y, 4, { fill: "#e8ffb0" }),
   ]);
 }

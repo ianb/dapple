@@ -63,7 +63,7 @@ function levelScene(v: View, spec: { k: number }): Drawing {
   return [
     v.place(floorPicture(v), 0, levelFloor(k) - 80),
     v.place(platformPicture(v), 0, levelFloor(k)),
-    [2 * k, 2 * k + 1].map((i) => v.at({ translate: [cabAt(i).x, cabBase(i)], scale: K }, v.place(cabinetPicture(v, cabAt(i).variant), 0, 0))),
+    [2 * k, 2 * k + 1].map((i) => v.group({ translate: [cabAt(i).x, cabBase(i)], scale: K }, v.place(cabinetPicture(v, cabAt(i).variant), 0, 0))),
   ];
 }
 

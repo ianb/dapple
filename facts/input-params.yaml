@@ -67,7 +67,7 @@
     equal share of the rest, so size `w` to fit every option). Browser figures place
     the real `<input>`/`<textarea>`/radio buttons there and take it out
     of the panel; headless renders draw a stand-in showing the current value, so
-    frames show the layout. Coordinates are absolute. `v.at` does not move the
+    frames show the layout. Coordinates are absolute. `v.group` does not move the
     control. Call it each frame the overlay should appear. When placement stops,
     the panel widget can return unless the declaration has `panel: false`.
     Scripted `param` events drive it headless as before. A text box sends every

@@ -296,7 +296,7 @@ function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
     lo > 0 && v.place(treePicture(v, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
     fade > 0.01 && v.place(treePicture(v, plan, { part: p, level: hi, haze: band.haze }), dx / scale, 0, { opacity: fade }),
   ];
-  return v.at({ translate: [Math.round(t.x), Math.round(t.y)] }, [
+  return v.group({ translate: [Math.round(t.x), Math.round(t.y)] }, [
     t.growth < 1 / 3 && flowers(v, t.id, Math.min(1, 1 - t.growth * 3)),
     t.growth > 0 && [
       // A long shadow away from the low sun on the left.
@@ -304,16 +304,16 @@ function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
         fill: v.radialGradient(crown * 1.4, 3, crown * 2.6, crown * 0.26, [[0, ok([0.34, 0.1, 265], 0.42)], [0.6, ok([0.34, 0.1, 265], 0.2)], [1, ok([0.34, 0.1, 265], 0)]]),
         blend: "multiply",
       }),
-      v.at({ scale }, [part("wood", 0), part("back", sway * 0.55), part("front", sway)]),
+      v.group({ scale }, [part("wood", 0), part("back", sway * 0.55), part("front", sway)]),
     ],
-    v.at({ scale: band.scale }, tuft(v, t.id)),
+    v.group({ scale: band.scale }, tuft(v, t.id)),
   ]);
 }
 
 function drawLeaf(v: View, l: DeepReadonly<FallingLeaf>): Drawing {
   // A landed leaf shrinks into the grass.
   const fade = l.landed < 0 ? 1 : Math.max(0, 1 - l.landed / 120);
-  return v.at({ translate: [l.x, l.y], rotate: l.rot * (180 / Math.PI) }, v.ellipse(0, 0, l.size * fade, l.size * 0.5 * fade, { fill: l.color }));
+  return v.group({ translate: [l.x, l.y], rotate: l.rot * (180 / Math.PI) }, v.ellipse(0, 0, l.size * fade, l.size * 0.5 * fade, { fill: l.color }));
 }
 
 export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {

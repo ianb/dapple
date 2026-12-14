@@ -60,7 +60,7 @@ export async function brushBlends(handle: GpuHandle): Promise<void> {
 /** Section 6: unchanged strokes reuse their expansion; the frame is byte-identical with and without the cache. */
 export async function expansionCache(handle: GpuHandle, t: TestContext): Promise<void> {
   const rec = new SceneRecorder({ width: 640, height: 480 });
-  const at = (dx: number, scale: number): ReturnType<SceneRecorder["record"]> => rec.record((v) => v.at({ translate: [dx, 0], scale }, drawSheet(v)));
+  const at = (dx: number, scale: number): ReturnType<SceneRecorder["record"]> => rec.record((v) => v.group({ translate: [dx, 0], scale }, drawSheet(v)));
   const warm = new GpuRenderer(handle);
   try {
     const cold = await warm.render(at(0, 1).scene, 1);
@@ -108,7 +108,7 @@ export async function brushStability(handle: GpuHandle, t: TestContext): Promise
   const moved = (dx: number) => (v: View): Drawing => {
     return [
       v.background("#f4efe2"),
-      v.at({ translate: [dx, 0] }, v.curve([[20, 30], [60, 15], [100, 40]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle", gesture: { wobble: 1 } })),
+      v.group({ translate: [dx, 0] }, v.curve([[20, 30], [60, 15], [100, 40]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle", gesture: { wobble: 1 } })),
     ];
   };
   const d = shiftedDiff({ a: await renderOnce(handle, { size, draw: moved(0) }), b: await renderOnce(handle, { size, draw: moved(5) }) }, { rect: [0, 0, 120, 60], dx: 5, dy: 0 });

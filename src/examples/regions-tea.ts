@@ -42,7 +42,7 @@ const garden = regions({ key: "garden" }, [
         v.circle(7 * s, -7, 3, { fill: ink }), v.circle(12 * s, 3, 4, { fill: ink }),
         v.circle(6 * s, 14, 3, { fill: ink }), v.circle(4 * s, -20, 1.6, { fill: "#fff9d8" }),
       ]) },
-      { key: "dew", minPx: 120, fadePx: 40, draw: (v) => [2, 1, 0.7].map((r, i) => v.at({ translate: [-6 - 3 * i, 3 + 3 * i], scale: r }, [
+      { key: "dew", minPx: 120, fadePx: 40, draw: (v) => [2, 1, 0.7].map((r, i) => v.group({ translate: [-6 - 3 * i, 3 + 3 * i], scale: r }, [
         v.circle(0.2, 0.3, 1, { fill: "#9e2d32" }), v.circle(0, 0, 1, { fill: "#ff9679" }),
         v.circle(-0.3, -0.3, 0.32, { fill: "#fff" }),
       ])) },
@@ -55,6 +55,6 @@ export function draw(v: View, _model: Model, { zoom }: ParamValues<typeof params
   const view = { x: -w / 2, y: -h / 2, w, h };
   return [
     v.background("#183f41"),
-    v.at({ translate: [v.width / 2, v.height / 2], scale: zoom }, garden(v, { view, scale: zoom })),
+    v.group({ translate: [v.width / 2, v.height / 2], scale: zoom }, garden(v, { view, scale: zoom })),
   ];
 }

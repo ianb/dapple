@@ -40,14 +40,14 @@ test("arguments are captured by value: changing them after the call changes noth
   assert.deepEqual(path.style.stroke.stops[0], [0, "#000"]);
 });
 
-test("scopes nest as nodes; at composes its matrix and toCanvas composes the scopes it is given", () => {
+test("nested groups compose their matrices and toCanvas composes the scopes it is given", () => {
   let corner: Vec2 = [0, 0];
   let nested: Vec2 = [0, 0];
   const rec = recorder().record((v) => {
     corner = v.toCanvas([1, 1], [{ translate: [10, 20], scale: 2 }]);
     nested = v.toCanvas([1, 0], [{ translate: [10, 20] }, { rotate: 90 }]);
     return [
-      v.at({ translate: [10, 20], scale: 2 }, v.group({ opacity: 0.5, name: "g", clip: [[0, 0], [5, 0], [0, 5]] }, v.clip([[[0, 0], [4, 0], [0, 4]], [[1, 1], [3, 1], [1, 3]]], v.circle(0, 0, 3, { fill: "red" })))),
+      v.group({ translate: [10, 20], scale: 2 }, v.group({ opacity: 0.5, name: "g", clip: [[0, 0], [5, 0], [0, 5]] }, v.clip([[[0, 0], [4, 0], [0, 4]], [[1, 1], [3, 1], [1, 3]]], v.circle(0, 0, 3, { fill: "red" })))),
       v.mask(v.rect(0, 0, 5, 5, { fill: "#000" }), v.rect(0, 0, 5, 5, { fill: "blue" })),
     ];
   });
@@ -73,7 +73,7 @@ test("log, snapshot, cursor and debugBox are kept beside the scene", () => {
     v.snapshot("peak");
     v.cursor("pointer");
     v.cursor("grab");
-    return v.at({ translate: [5, 5] }, v.debugBox("hit", 0, 0, 2, 2));
+    return v.group({ translate: [5, 5] }, v.debugBox("hit", 0, 0, 2, 2));
   });
   assert.deepEqual(rec.logs, ["x 1"]);
   assert.deepEqual(rec.snapshots, ["peak"]);
@@ -84,7 +84,7 @@ test("log, snapshot, cursor and debugBox are kept beside the scene", () => {
 test("a call or option the recorder does not support yet throws, naming it", () => {
   const cases: [string, (v: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]) => Drawing][] = [
     // style.strokeDasharray was here until the drawing-round fixes; a blur under a skew is the one left.
-    ["group effects under a rotated non-uniform scale or a skew", (v) => v.at({ skew: [0.4 * (180 / Math.PI), 0] }, v.group({ effects: { blur: 2 } }, v.rect(0, 0, 1, 1, { fill: "#000" })))],
+    ["group effects under a rotated non-uniform scale or a skew", (v) => v.group({ skew: [0.4 * (180 / Math.PI), 0] }, v.group({ effects: { blur: 2 } }, v.rect(0, 0, 1, 1, { fill: "#000" })))],
   ];
   for (const [call, draw] of cases) {
     assert.throws(() => recorder().record(draw), (e: unknown) => e instanceof UnsupportedCallError && e.call === call && e.message.includes("not supported yet"), call);
@@ -101,7 +101,7 @@ test("misuse fails at the call, as today", () => {
   const short: readonly [number, number] = JSON.parse("[6]");
   assert.throws(() => recorder().record((v) => v.group({ effects: { blur: short } }, [])), usage(/group effects: blur must be a number or \[x, y], two numbers in 0\.\.100, got \[6]$/));
   assert.throws(() => recorder().record((v) => v.group({ effects: { blur: [6, 200] } }, [])), usage(/group effects: blur\[1] must be a number in 0\.\.100, got 200/));
-  assert.throws(() => recorder().record((v) => v.group({ opacity: 2 }, [])), /group opacity must be a number in 0..1/);
+  assert.throws(() => recorder().record((v) => v.group({ opacity: 2, isolate: true }, [])), /group opacity must be a number in 0..1/);
 });
 
 test("a number that is not finite, or a negative radius, is an error naming the call's argument", () => {
@@ -114,24 +114,24 @@ test("a number that is not finite, or a negative radius, is an error naming the 
     [(v) => v.path([["M", 0, 0], ["L", 1, 2, Number.NaN]], { stroke: "#000" }), /path: command 1 \(L\) must hold finite numbers, got \[L, 1, 2, NaN]/],
     [(v) => v.ellipse(0, 0, 3, -1, { fill: "#000" }), /ellipse: ry must be ≥ 0, got -1 \(a size computed from time or input can go below 0.*Math\.max\(0, …\)/],
     [(v) => v.circle(10, 10, -3, { fill: "#000" }), /circle: radius must be ≥ 0, got -3 /],
-    [(v) => v.at({ scale: [1, Number.NaN] }, []), /at: scale\[1] must be a finite number, got NaN/],
-    [(v) => v.at({ pivot: [Number.NaN, 0] }, []), /at: pivot\[0] must be a finite number, got NaN/],
+    [(v) => v.group({ scale: [1, Number.NaN] }, []), /group: scale\[1] must be a finite number, got NaN/],
+    [(v) => v.group({ pivot: [Number.NaN, 0] }, []), /group: pivot\[0] must be a finite number, got NaN/],
   ];
   for (const [draw, message] of cases) assert.throws(() => recorder().record(draw), (e: unknown) => e instanceof SketchUsageError && message.test(e.message));
 });
 
-test("at: every list key must have exactly its length, at the call and in toCanvas", () => {
+test("group: every list key must have exactly its length, at the call and in toCanvas", () => {
   const usage = (message: RegExp) => (e: unknown): boolean => e instanceof SketchUsageError && message.test(e.message);
   const short: readonly [number, number] = JSON.parse("[10]");
   const cases: readonly [string, RegExp][] = [
-    ["pivot", /at: pivot must be \[x, y], two finite numbers \(got \[10]\)$/],
-    ["translate", /at: translate must be \[x, y], two finite numbers \(got \[10]\)$/],
-    ["skew", /at: skew must be \[x, y], two finite numbers \(got \[10]\)$/],
-    ["scale", /at: scale must be a number or \[x, y], two finite numbers \(got \[10]\)$/],
-    ["matrix", /at: matrix must be \[a, b, c, d, e, f], six finite numbers \(got \[10]\)$/],
+    ["pivot", /group: pivot must be \[x, y], two finite numbers \(got \[10]\)$/],
+    ["translate", /group: translate must be \[x, y], two finite numbers \(got \[10]\)$/],
+    ["skew", /group: skew must be \[x, y], two finite numbers \(got \[10]\)$/],
+    ["scale", /group: scale must be a number or \[x, y], two finite numbers \(got \[10]\)$/],
+    ["matrix", /group: matrix must be \[a, b, c, d, e, f], six finite numbers \(got \[10]\)$/],
   ];
   for (const [key, message] of cases) {
-    assert.throws(() => recorder().record((v) => v.at({ [key]: short }, [])), usage(message), key);
+    assert.throws(() => recorder().record((v) => v.group({ [key]: short }, [])), usage(message), key);
     assert.throws(() => recorder().record((v) => {
       v.toCanvas([0, 0], [{ [key]: short }]);
       return [];
@@ -140,7 +140,7 @@ test("at: every list key must have exactly its length, at the call and in toCanv
   assert.throws(() => recorder().record((v) => {
     v.toCanvas([0, 0], [{ pivot: [Number.NaN, 0] }]);
     return [];
-  }), usage(/at: pivot\[0] must be a finite number, got NaN/));
+  }), usage(/group: pivot\[0] must be a finite number, got NaN/));
 });
 
 test("paths and both kinds of clips reject malformed geometry at the call", () => {
@@ -193,4 +193,33 @@ test("recorded paints already follow SVG stop ordering, empty and degenerate gra
   for (const n of flat) assert.ok(n.kind === "background" && n.paint === "green");
   assert.throws(() => recorder().record((v) => v.background(v.radialGradient(0, 0, -1, stops))), /radius.*≥ 0/);
   assert.throws(() => recorder().record((v) => v.background(v.linearGradient(0, 0, 1, 1, [[NaN, "red"]]))), /offset.*finite/);
+});
+
+test("a group isolates only when requested or needed, even with isolate false", () => {
+  const { scene } = recorder().record((v) => [
+    v.group({}, []),
+    v.group({ name: "plain", hitPad: 3, opacity: 1, blend: "normal", isolate: false }, []),
+    v.group({ isolate: true }, []),
+    v.group({ opacity: 0.99, isolate: false }, []),
+    v.group({ blend: "multiply" }, []),
+    v.group({ effects: {} }, []),
+    v.group({ lighting: {} }, []),
+    v.group({ clip: "M0 0H1V1Z" }, []),
+  ]);
+  assert.deepEqual(scene.children.map((n) => n.kind), ["at", "at", "group", "group", "group", "group", "group", "group"]);
+  const bad: object = { isolate: "false" };
+  assert.throws(() => recorder().record((v) => v.group(bad, [])), /group: isolate must be a boolean/);
+  const svg: object = { transform: "rotate(30)" };
+  assert.throws(() => recorder().record((v) => v.group(svg, [])), /group: unknown option "transform"/);
+});
+
+test("one transformed isolated group records exactly the outer transform and inner composite", () => {
+  const transform = { matrix: [1, 0, 0, 1, 7, 2], translate: [10, 20], pivot: [2, 3], rotate: 30, scale: 2 } as const;
+  const composite = { name: "badge", hitPad: 3, opacity: 0.8, blend: "screen", effects: { blur: 2 }, clip: "M0 0H9V9Z", clipRule: "evenodd" } as const;
+  const { scene, warnings } = new SceneRecorder({ width: 100, height: 80 }, { audit: true }).record((v) => {
+    const dot = v.circle(2, 3, 2, { fill: "red" });
+    return [v.group({ ...transform, ...composite }, dot), v.group(transform, v.group(composite, dot))];
+  });
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(scene.children[0], scene.children[1]);
 });

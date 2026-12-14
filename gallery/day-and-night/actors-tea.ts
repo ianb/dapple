@@ -17,7 +17,7 @@ export interface Scene extends Clock {
 /** A soft shadow cast by the moon, falling toward us and to the right of someone standing at x. */
 function moonShadow(v: View, s: Scene, x: number, w = 22): Drawing {
   if (!s.night) return null;
-  return v.at({ translate: [x + w * 0.7, FEET + 4], rotate: 12.605 }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
+  return v.group({ translate: [x + w * 0.7, FEET + 4], rotate: 12.605 }, v.ellipse(0, 0, w, 4, { fill: "rgba(20,24,60,0.3)" }));
 }
 
 interface Place {
@@ -36,7 +36,7 @@ interface Place {
 export function put(v: View, s: Picture, at: Place): Drawing {
   const k = at.scale ?? 1;
   const scaled = at.flip === true || at.scale !== undefined;
-  return v.at(
+  return v.group(
     {
       translate: [at.x, at.y],
       ...(at.rot === undefined ? {} : { rotate: at.rot * (180 / Math.PI) }),
@@ -487,7 +487,7 @@ export function dog(v: View, s: Scene): Drawing {
   const begging = t !== null && act(s, "baker") !== null;
   if (begging) {
     // sits up on its hind legs for the bread
-    out.push(v.at(
+    out.push(v.group(
       {
         translate: [x - 19, 584],
         rotate: (-0.55 + Math.sin(s.frame * 0.3) * 0.05) * (180 / Math.PI),
@@ -503,7 +503,7 @@ export function dog(v: View, s: Scene): Drawing {
     rot = Math.sin(t * Math.PI * 6) * 0.15;
   }
   const wag = Math.sin(s.frame * (t === null ? 0.4 : 1.2)) * 6;
-  out.push(v.at(
+  out.push(v.group(
     {
       translate: [x, 586 + lift],
       rotate: rot * (180 / Math.PI),
@@ -575,7 +575,7 @@ export function grocer(v: View, s: Scene): Drawing {
   if (!juggling) {
     // sweeping: the broom swings about the hands
     const sw = Math.sin(s.frame * 0.1) * 0.35;
-    out.push(v.at({ translate: [x - 16, FEET - 14], rotate: (0.35 + sw) * (180 / Math.PI) }, [
+    out.push(v.group({ translate: [x - 16, FEET - 14], rotate: (0.35 + sw) * (180 / Math.PI) }, [
       v.line(0, -16, -6, 22, { stroke: "#8a5a3a", strokeWidth: 3 }),
       v.polygon(
         [

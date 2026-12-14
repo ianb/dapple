@@ -23,7 +23,7 @@ export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v
 
 /** Each removed View member and what replaces it: the recorder's `RemovedCallError` and the sketch type check both say it. */
 export const REPLACEMENTS = {
-  "v.ctx": "draw with the View's calls; a transform with at({ matrix }) or at({ skew }), pixel fields with v.pixels, hand-built lighting with group({ lighting }) (dapple docs, draw-layout, draw-pictures and light)",
+  "v.ctx": "draw with the View's calls; a transform with v.group({ matrix }, children) or v.group({ skew }, children), pixel fields with v.pixels, hand-built lighting with group({ lighting }) (dapple docs, draw-layout, draw-pictures and light)",
   "v.cache": PICTURES,
   "v.sprite": PICTURES,
   "v.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (dapple docs, brush-gestures)",
@@ -32,7 +32,7 @@ export const REPLACEMENTS = {
 /** A `draw` that makes drawing calls as statements and returns nothing: the recorder's `RemovedCallError` and the sketch type check both say it. */
 export const STATEMENT_DRAW = {
   call: "drawing calls as statements",
-  replacement: "return the drawing from draw: return [v.rect(…), v.at(options, [children])] (a node, a list, or null for nothing)",
+  replacement: "return the drawing from draw: return [v.rect(…), v.group(options, [children])] (a node, a list, or null for nothing)",
 } as const;
 
 /** A View member today's API had and the scene API removed: `call` names it, `replacement` what to use instead. */

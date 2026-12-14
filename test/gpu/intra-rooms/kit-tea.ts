@@ -104,7 +104,7 @@ function wall(v: View, r: RoomSpec): Drawing {
     out.push(stroke(v, [[x, y], [x + 14, y + 20], [x + 6, y + 38], [x + 20, y + 58]], { seed: 50 + i, strokeWidth: 1.2, amp: 1.2 }));
     if (i % 2 === 0) {
       // Tape across the crack.
-      out.push(v.at({ translate: [x + 10, y + 30], rotate: 0.5 * (180 / Math.PI) }, v.rect(-14, -4, 28, 8, { fill: "rgba(230,220,180,0.75)" })));
+      out.push(v.group({ translate: [x + 10, y + 30], rotate: 0.5 * (180 / Math.PI) }, v.rect(-14, -4, 28, 8, { fill: "rgba(230,220,180,0.75)" })));
     }
   }
   // A dado rail in the trim color.
@@ -245,7 +245,7 @@ function ends(v: View, r: RoomSpec): Drawing {
 // --- Exits ----------------------------------------------------------------------------------
 
 function sign(v: View, x: number, y: number, text: string, seed: number): Drawing {
-  return v.at({ translate: [x, y], rotate: ((hash(seed, 0, 1) - 0.5) * 0.08) * (180 / Math.PI) }, ((): Drawing => {
+  return v.group({ translate: [x, y], rotate: ((hash(seed, 0, 1) - 0.5) * 0.08) * (180 / Math.PI) }, ((): Drawing => {
     const tw = Math.max(70, text.length * 7.4 + 18);
     return [
       stroke(v, [[-tw / 2 + 8, -26], [-tw / 2 + 12, -12]], { seed, strokeWidth: 1.2 }),

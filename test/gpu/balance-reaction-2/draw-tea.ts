@@ -485,7 +485,7 @@ function drawSparkles(v: View, model: DeepReadonly<Model>): Drawing {
   const oy = PICTURE.y + PICTURE.h / 2;
   const fade = 1 - t / life;
   const ease = 1 - (1 - Math.min(1, t / 45)) ** 3;
-  out.push(v.group({ opacity: Math.min(1, fade * 1.5) }, ((): Drawing => {
+  out.push(v.group({ opacity: Math.min(1, fade * 1.5), isolate: true }, ((): Drawing => {
     const drawn: Drawing[] = [];
     for (let i = 0; i < 30; i += 1) {
       const angle = Math.PI * 2 * hash01(i, 1);

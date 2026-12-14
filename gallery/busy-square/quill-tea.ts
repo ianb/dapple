@@ -181,11 +181,11 @@ export function quill(v: View, p: QuillPose): Drawing {
   const toolTurn = p.holding === "hammer" || p.holding === "wrench" ? Math.PI / 2 - armAngle(1) + 0.3 : p.holding === "saw" ? 0.15 : 0;
   const holdingDraw =
     p.holding === undefined ? null :
-    both ? v.at({ translate: [4, bodyTop + 16] }, held(v, p.holding, f)) :
-    v.at({ translate: fh, rotate: toolTurn * (180 / Math.PI) }, held(v, p.holding, f));
-  return v.at({ translate: [p.x, p.y + hop], scale: [p.face * k, k] }, [
+    both ? v.group({ translate: [4, bodyTop + 16] }, held(v, p.holding, f)) :
+    v.group({ translate: fh, rotate: toolTurn * (180 / Math.PI) }, held(v, p.holding, f));
+  return v.group({ translate: [p.x, p.y + hop], scale: [p.face * k, k] }, [
     v.ellipse(0, 0.8 - hop / k, 13, 3, { fill: ok([0.2, 0.04, 260], 0.18) }),
-    v.at({ translate: [0, bob] }, [
+    v.group({ translate: [0, bob] }, [
       // Legs and slippers.
       sit
         ? [v.rect(-6, hip, 16, 7, { fill: ok(TROUSERS), ...OUT }), v.ellipse(13, hip + 7, 5.4, 3, { fill: ok(SLIPPER), ...OUT })]
@@ -201,7 +201,7 @@ export function quill(v: View, p: QuillPose): Drawing {
       // A patch on the elbow side and a pocket with a pencil.
       v.rect(-9, hip - 9, 6, 5, { fill: ok(shift(CARDIGAN, -0.08, 0, -20)), stroke: ok(LINE, 0.4), strokeWidth: 0.5 }),
       v.line(-7, hip - 9, -5, hip - 14, { stroke: ok([0.6, 0.15, 25]), strokeWidth: 1.2 }),
-      v.at({ translate: [1, bodyTop - 11] }, quillHead(v, p.expr, f, 1)),
+      v.group({ translate: [1, bodyTop - 11] }, quillHead(v, p.expr, f, 1)),
       arm(1),
       holdingDraw,
     ]),
@@ -211,8 +211,8 @@ export function quill(v: View, p: QuillPose): Drawing {
 /** Lying in bed: just the head on the pillow, in a nightcap, under the quilt. */
 export function quillAsleep(v: View, at: Vec2, frame: number, scale = 1): Drawing {
   const breathe = breath(frame / 60, { seed: 2, period: 4.5 }) * 2 - 1;
-  return v.at({ translate: at, scale }, [
-    v.at({ rotate: -14.324 }, [
+  return v.group({ translate: at, scale }, [
+    v.group({ rotate: -14.324 }, [
       quillHead(v, "sleep", frame, 1),
       v.path("M-12 -6 Q-4 -22 14 -20 Q20 -18 24 -10 Q8 -14 10 -6 Z", { fill: ok([0.6, 0.13, 250]), ...OUT }),
       v.circle(25, -9, 3, { fill: ok(HAIR) }),

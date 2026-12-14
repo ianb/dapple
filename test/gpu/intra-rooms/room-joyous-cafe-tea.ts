@@ -203,7 +203,7 @@ function live(v: View, t: number): Drawing {
   out.push(amaEye(v, 8.25, 2.45, t));
   // A diner at table two, eating paste with great enthusiasm; a waiter doing rounds.
   const bob = Math.sin(t * 0.25) > 0.6 ? -2 : 0;
-  out.push(v.at({ translate: [0, bob] }, citizen(v, { x: TABLES[1] - 0.6, depth: TABLE_DEPTH + 0.02, facing: 1, pose: "sit", suit: "#c89a3a", collar: "#eab308", hair: "#5a2a1a", skin: "#a87050" }, t)));
+  out.push(v.group({ translate: [0, bob] }, citizen(v, { x: TABLES[1] - 0.6, depth: TABLE_DEPTH + 0.02, facing: 1, pose: "sit", suit: "#c89a3a", collar: "#eab308", hair: "#5a2a1a", skin: "#a87050" }, t)));
   const w = pacing(t + 200, 0.9, 7.6, 0.011);
   out.push(citizen(v, { x: w.x, facing: w.facing, pose: "walk", suit: "#e8e0d0", collar: "#eab308", hair: "#2a1a10" }, t));
   // The waiter's tray.

@@ -103,10 +103,10 @@ function smith(v: View, t: number): Drawing {
   const squash = 1 - blow.impact * 0.08;
   return [
     v.rect(x + 16, y - 25, 34, 25, { fill: "#2a2b40" }),
-    v.at({ translate: [x, y], scale: [1 / squash, squash] }, [v.rect(-8, -56, 16, 56, { fill: "#6b4a3a" })]),
+    v.group({ translate: [x, y], scale: [1 / squash, squash] }, [v.rect(-8, -56, 16, 56, { fill: "#6b4a3a" })]),
     v.line(shoulder[0], shoulder[1], hand[0], hand[1], { stroke: "#6b4a3a", strokeWidth: 4, strokeLinecap: "round" }),
     v.line(hand[0], hand[1], head[0], head[1], { stroke: "#7a5a2a", strokeWidth: 2.5 }),
-    v.at({ translate: head, rotate: a * (180 / Math.PI) }, v.rect(-3, -6, 6, 12, { fill: "#4a4a52" })),
+    v.group({ translate: head, rotate: a * (180 / Math.PI) }, v.rect(-3, -6, 6, 12, { fill: "#4a4a52" })),
     face(v, { x, y: y - 66, t, seed: 3, dir: 1 }),
     blow.impact > 0.5 && v.text("clang", { x: x + 44, y: y - 36 }, { fontSize: 12, fill: "#c25a2a", fontStyle: "italic" }),
   ];

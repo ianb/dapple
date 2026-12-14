@@ -36,7 +36,7 @@ Example: [`paint`](../src/examples/paint-tea.ts) — pointer strokes on the defa
 ## Paper
 
 Grainy brushes (pencil most of all) show the paper's tooth. The grain is fixed
-to the coordinates where a mark is drawn, so a shape moved with `at` keeps its
+to the coordinates where a mark is drawn, so a shape moved with `v.group` keeps its
 texture. `v.paper({ scale, contrast, seed }, children)` sets the paper for
 every brushed mark and paper effect in its children: `scale` is the size of
 the tooth in pixels (default 3), `contrast` is 0..1 (default 0.7). Wrap the

@@ -44,7 +44,7 @@ test("marks are measured under their transforms, and a picture placed over itsel
   });
   assert.equal(countDots(twice, size).marks, 40);
   // Stretched 4× along x, a 3 px line of weight 2.5 is 12 px long and 5 wide (weight × √|det|): a stroke, though unscaled it is a dot.
-  const stretched = countDots(scene((v) => v.at({ scale: [4, 1] }, grid(40, (x, y) => dab(v, { x: x / 4, y, length: 3, strokeWidth: 2.5 })))), size);
+  const stretched = countDots(scene((v) => v.group({ scale: [4, 1] }, grid(40, (x, y) => dab(v, { x: x / 4, y, length: 3, strokeWidth: 2.5 })))), size);
   assert.deepEqual([stretched.marks, stretched.dots], [40, 0]);
 });
 
@@ -69,7 +69,7 @@ test("a group or placement at opacity 0 and a singular transform count no marks;
   const dots = (v: View): Drawing => grid(40, (x, y) => dab(v, { x, y, length: 3, strokeWidth: 7 }));
   assert.equal(countDots(scene((v) => v.group({ opacity: 0 }, dots(v))), size).marks, 0);
   assert.equal(countDots(scene((v) => v.place(v.picture({ key: "dots", width: 200, height: 100 }, () => dots(v)), 0, 0, { opacity: 0 })), size).marks, 0);
-  assert.equal(countDots(scene((v) => v.at({ scale: [1, 0] }, dots(v))), size).marks, 0);
+  assert.equal(countDots(scene((v) => v.group({ scale: [1, 0] }, dots(v))), size).marks, 0);
   const brushed = { stroke: "#335", strokeWidth: 5, brush: "ink" } as const;
   assert.equal(countDots(scene((v) => [v.line(9, 9, 13, 13, brushed), v.line(9, 13, 13, 9, brushed)]), size).marks, 2);
 });

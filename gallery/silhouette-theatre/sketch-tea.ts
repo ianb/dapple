@@ -158,14 +158,14 @@ function puppet(v: View, prefix: string, rig: Record<string, Piece>, pose: Pose,
     const img = v.place(v.image(`${prefix}-${p.id}`), p.x, p.y);
     if (p.parent === null) return [img, kids(p.id).map(node)];
     const jx = p.jx!, jy = p.jy!, tab = clamp(p.jr ?? 10, 8, 26);
-    return v.at({ rotate: (pose[p.id] ?? 0) * (180 / Math.PI), pivot: [jx, jy] }, [
+    return v.group({ rotate: (pose[p.id] ?? 0) * (180 / Math.PI), pivot: [jx, jy] }, [
       v.circle(jx, jy, tab, { fill: "#000000" }), img, kids(p.id).map(node),
       // the brass pin
       v.circle(jx, jy, 9, { fill: "#b8893a" }), v.circle(jx - 2.5, jy - 2.5, 3.5, { fill: "#f0d28a" }),
     ]);
   };
   const root = kids(null)[0]!;
-  return v.at({ translate: at, scale: [S * facing, S] }, [v.at({ rotate: tilt * (180 / Math.PI), pivot: [feet[0], feet[1] - 400] }, [v.at({ translate: [-feet[0], -feet[1]] }, [node(root)])])]);
+  return v.group({ translate: at, scale: [S * facing, S] }, [v.group({ rotate: tilt * (180 / Math.PI), pivot: [feet[0], feet[1] - 400] }, [v.group({ translate: [-feet[0], -feet[1]] }, [node(root)])])]);
 }
 
 export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
@@ -202,9 +202,9 @@ export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
     // the stage, clipped to the proscenium opening
     v.clip(opening, [
       v.rect(STAGE.x0, STAGE.y0, STAGE.x1 - STAGE.x0, STAGE.y1 - STAGE.y0, { fill: SKY(v) }),
-      v.at({ translate: [par(-0.01), 0] }, [v.line(m.moon[0], STAGE.y0, m.moon[0], m.moon[1] - 40, { stroke: "#2a1d24", strokeWidth: 1.5 }), v.circle(m.moon[0], m.moon[1], 60, { fill: "rgba(255,236,190,0.16)" }), v.circle(m.moon[0], m.moon[1], 40, { fill: "#fbefcd" })]),
-      v.at({ translate: [par(-0.015), 0] }, [v.place(v.picture({ key: "hills", width: 1200, height: 800 }, () => [hills(v, 520, 70, 0.006, 1.3, "#6b3552"), hills(v, 570, 55, 0.009, 4.1, "#3d1f33")]), 0, 0)]),
-      v.at({ translate: [par(-0.03), 0] }, [
+      v.group({ translate: [par(-0.01), 0] }, [v.line(m.moon[0], STAGE.y0, m.moon[0], m.moon[1] - 40, { stroke: "#2a1d24", strokeWidth: 1.5 }), v.circle(m.moon[0], m.moon[1], 60, { fill: "rgba(255,236,190,0.16)" }), v.circle(m.moon[0], m.moon[1], 40, { fill: "#fbefcd" })]),
+      v.group({ translate: [par(-0.015), 0] }, [v.place(v.picture({ key: "hills", width: 1200, height: 800 }, () => [hills(v, 520, 70, 0.006, 1.3, "#6b3552"), hills(v, 570, 55, 0.009, 4.1, "#3d1f33")]), 0, 0)]),
+      v.group({ translate: [par(-0.03), 0] }, [
         v.place(v.picture({ key: "trees", width: 1200, height: 800 }, () => [filigreeTree(v, 230, STAGE.floor + 4, 520, 3), filigreeTree(v, 1000, STAGE.floor + 4, 600, 11), filigreeTree(v, 610, STAGE.floor + 4, 260, 19)]), 0, 0),
         v.rect(STAGE.x0 - 40, STAGE.floor, STAGE.x1 - STAGE.x0 + 80, 80, { fill: "#140a10" }),
       ]),
@@ -213,7 +213,7 @@ export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
       puppet(v, "stag", STAG, stagPose, STAG_FEET, [st.x, STAGE.floor + bob(st.amp, ss)], st.facing === 1 ? -1 : 1, 0),
       v.line(g.x, STAGE.floor - 150 + bob(g.amp, gs), g.x - 6, STAGE.y1 + 4, { stroke: "#20151a", strokeWidth: 3 }),
       puppet(v, "girl", GIRL, girlPose, GIRL_FEET, [g.x, STAGE.floor + bob(g.amp, gs)], g.facing, 0.05 * g.amp * g.facing),
-      v.at({ translate: [par(-0.05), 0] }, [v.place(v.picture({ key: "grass", width: 1200, height: 800 }, () => grassFringe(v, STAGE.x0 - 40, STAGE.x1 + 40, STAGE.floor + 18, 5)), 0, 0)]),
+      v.group({ translate: [par(-0.05), 0] }, [v.place(v.picture({ key: "grass", width: 1200, height: 800 }, () => grassFringe(v, STAGE.x0 - 40, STAGE.x1 + 40, STAGE.floor + 18, 5)), 0, 0)]),
       curtain(true), curtain(false),
     ]),
     v.place(v.picture({ key: "frame", width: 1200, height: 800 }, () => proscenium(v, opening)), 0, 0),

@@ -25,14 +25,14 @@ const dial = regions({ key: "watch" }, [{
   details: [{
     key: "ticks", minPx: 80, fadePx: 20,
     draw: v => Array.from({ length: 12 }, (_, i) =>
-      v.at({ rotate: i * 30 }, v.line(0, -9, 0, -7, { stroke: "white" }))),
+      v.group({ rotate: i * 30 }, v.line(0, -9, 0, -7, { stroke: "white" }))),
   }],
 }]);
 
 // In draw, with zoom from the model or a param, centered on (0, 0)
 const w = v.width / zoom, h = v.height / zoom;
 const view = { x: -w / 2, y: -h / 2, w, h };
-return v.at({ translate: [v.width / 2, v.height / 2], scale: zoom },
+return v.group({ translate: [v.width / 2, v.height / 2], scale: zoom },
   dial(v, { view, scale: zoom }));
 ```
 

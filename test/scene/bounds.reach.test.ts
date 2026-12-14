@@ -21,7 +21,7 @@ test("geomBox of an arc at a huge start angle returns and holds the arc's flatte
 });
 
 test("a background under an at inside a sized picture reaches the picture's box", () => {
-  const scene = new SceneRecorder({ width: 100, height: 100 }).record((v) => v.place(v.picture({ key: "card", width: 10, height: 10 }, () => v.at({ translate: [5, 5] }, v.background("#eee"))), 0, 0)).scene;
+  const scene = new SceneRecorder({ width: 100, height: 100 }).record((v) => v.place(v.picture({ key: "card", width: 10, height: 10 }, () => v.group({ translate: [5, 5] }, v.background("#eee"))), 0, 0)).scene;
   const node = scene.children[0];
   assert.ok(node?.kind === "place" && node.picture.kind === "picture");
   assert.deepEqual(versionReach(node.picture, [1, 0, 0, 1, 0, 0]), { x0: 0, y0: 0, x1: 10, y1: 10 });

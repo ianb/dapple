@@ -153,7 +153,7 @@ Every run judges each frame it renders by the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
 pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
 simple shape tests every edge of its outline at every pixel of its box),
-texel reads by lighting, and pixels composited from layers (groups and
+texel reads by lighting, and pixels composited from layers (isolated groups and
 picture placements laid over one another). A bristle stroke's dab pixels count
 about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
 different picture keys warns once: a key made new each frame defeats the

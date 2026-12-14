@@ -5,7 +5,7 @@ import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";
 
-/** A 2D transform in the `[a, b, c, d, e, f]` form `v.at({ matrix })` takes: x' = a·x + c·y + e, y' = b·x + d·y + f. */
+/** A 2D transform in the `[a, b, c, d, e, f]` form `v.group({ matrix })` takes: x' = a·x + c·y + e, y' = b·x + d·y + f. */
 export type RigMatrix = readonly [number, number, number, number, number, number];
 
 /** One piece of a rig: its parent (null for the root) and the point, in source pixels, it turns about. */
@@ -36,7 +36,7 @@ const turnAbout = (p: Vec2, a: number): RigMatrix => {
 /**
  * Each piece's transform for a pose, as the rig's pieces in the rig's order, each with a matrix from
  * source pixels to posed source pixels: draw the piece (its outline, or its cutout placed at its box
- * corner) inside `v.at({ matrix })`. A piece turns by its angle about its pivot after its parent's
+ * corner) inside `v.group({ matrix })`. A piece turns by its angle about its pivot after its parent's
  * transform; the root turns about its own pivot, then the whole figure moves by `offset`. An empty pose
  * leaves every piece where the source has it. A missing parent, a cycle or other than one root is an error.
  */

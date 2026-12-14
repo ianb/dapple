@@ -62,7 +62,7 @@ test("one large picture turned every frame warns by the tile pixels it redraws",
     ...ticks,
     draw: (v: View, model: Model) => {
       const big = v.picture({ key: "big", width: 800, height: 600 }, () => [v.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), v.circle(400, 300, 200, { fill: "#a03020" })]);
-      return v.at({ translate: [450, 350], rotate: (model.frame * 0.05) * (180 / Math.PI) }, v.place(big, -400, -300));
+      return v.group({ translate: [450, 350], rotate: (model.frame * 0.05) * (180 / Math.PI) }, v.place(big, -400, -300));
     },
   });
   const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2, tiles: true }));
@@ -106,7 +106,7 @@ test("a blur widened past the device-space ceiling by a scale-up is drawn cut to
   const wide = toTeaModule({
     canvas: { width: 300, height: 200 },
     ...ticks,
-    draw: (v: View) => v.at({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(10, 10, 20, 20, { fill: "#888" }))),
+    draw: (v: View) => v.group({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(10, 10, 20, 20, { fill: "#888" }))),
   });
   const result = await teaRun(teaRunOptions(wide, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2 }));
   assert.deepEqual(result.errors, []);
@@ -126,7 +126,7 @@ test("drawings named alike in different pictures stay apart in the warning", asy
       const rim = (x: number, y: number): Drawing => v.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
       const a = v.picture({ key: "A" }, () => rim(10, 10));
       const b = v.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
-      return [v.at({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(a, 40, 40)), v.at({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(b, 200, 60))];
+      return [v.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(a, 40, 40)), v.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(b, 200, 60))];
     },
   });
   const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
@@ -140,7 +140,7 @@ test("a widened blur clipped out of sight draws nothing and says nothing", async
   const hidden = toTeaModule({
     canvas: { width: 300, height: 200 },
     ...ticks,
-    draw: (v: View) => v.clip([[250, 150], [260, 150], [260, 160], [250, 160]], v.at({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(-200, -200, 5, 5, { fill: "#888" })))),
+    draw: (v: View) => v.clip([[250, 150], [260, 150], [260, 160], [250, 160]], v.group({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(-200, -200, 5, 5, { fill: "#888" })))),
   });
   const result = await teaRun(teaRunOptions(hidden, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
   assert.deepEqual(result.warnings.filter((w) => w.includes("reach past")), []);
@@ -151,7 +151,7 @@ test("brush dabs are counted as the atlas lays them: erasers past a group's ink 
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
-    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.group({}, [
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.group({ isolate: true }, [
       v.rect(10, 10, 10, 10, { fill: "#000" }),
       Array.from({ length: 8 }, (_, i) => v.line(100, 40 + i * 30, 380, 40 + i * 30, { stroke: "#000", strokeWidth: 24, brush: "ink", erase: true })),
     ])).scene;

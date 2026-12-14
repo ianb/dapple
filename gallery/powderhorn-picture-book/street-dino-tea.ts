@@ -23,7 +23,7 @@ export function dinoVehicle(v: View, f: number, riders: boolean, look?: Look): D
     v.circle(x, -r, r * 0.45, { fill: "#e9e7e2", stroke: LINE, strokeWidth: 0.25 }),
     v.circle(x, -r, r * 0.15, { fill: IRON }),
   ];
-  const rider = (x: number, y: number, k: number): Drawing => riders && look ? v.at({ translate: [x, y] }, figure(v, { ...look, col: look.col + k }, 0, 0.75)) : null;
+  const rider = (x: number, y: number, k: number): Drawing => riders && look ? v.group({ translate: [x, y] }, figure(v, { ...look, col: look.col + k }, 0, 0.75)) : null;
   return [
     v.ellipse(1, 0.4, 16, 1.8, { fill: "rgba(30,20,10,0.3)" }),
     // the chassis: a welded ladder frame with a rusty claw bumper and hanging steps
@@ -124,6 +124,6 @@ export function dinoLive(v: View, t: number, nt: number, mul: string | null): Dr
   const f = Math.floor(t * 4) % 6;
   const west = at.d[0] < -0.3;
   const look: Look = { kind: "walk", col: 2, skin: 3, look: 1, elder: false };
-  const pic = v.picture({ key: "dino-roam", deps: [f, west] }, () => v.at({ scale: [west ? -0.8 : 0.8, 0.8] }, dinoVehicle(v, f, true, look)));
+  const pic = v.picture({ key: "dino-roam", deps: [f, west] }, () => v.group({ scale: [west ? -0.8 : 0.8, 0.8] }, dinoVehicle(v, f, true, look)));
   return v.place(pic, Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, mul === null ? { name: "dino-0", hitPad: 3 } : { name: "dino-0", hitPad: 3, multiply: mul });
 }

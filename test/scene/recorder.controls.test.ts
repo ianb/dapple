@@ -21,7 +21,7 @@ test("controls are kept in call order with their values, and stand-ins sit above
   let c1 = 3;
   const rec = (await recorder(() => ({ reaction: "rust", c1 }))).record((v) => {
     const out: Drawing[] = [];
-    out.push(v.at({ translate: [50, 10] }, [
+    out.push(v.group({ translate: [50, 10] }, [
       v.group({ opacity: 0.5 }, ((): Drawing => {
         const drawn: Drawing[] = [];
         drawn.push(v.rect(0, 0, 10, 10, { fill: "#000" }));

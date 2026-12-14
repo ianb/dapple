@@ -164,7 +164,7 @@ function plateInk(v: View): Drawing {
     ]),
     t("cm", 994, 694, 11, "italic"),
     // herbarium stamp
-    v.at({ rotate: -10.31324, pivot: [990, 620] }, v.group({ opacity: 0.72 }, [
+    v.group({ rotate: -10.31324, pivot: [990, 620] }, v.group({ opacity: 0.72 }, [
       v.circle(990, 620, 44, { stroke: "#a3352b", strokeWidth: 2.4, fill: "transparent", brush: { preset: "chalk", grain: 0.6 } }),
       v.circle(990, 620, 37, { stroke: "#a3352b", strokeWidth: 1, fill: "transparent" }),
       t("HERB.", 990, 609, 11, "bold", "center", "#a3352b"),
@@ -698,7 +698,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
     const u = st.changedAt === null || st.changedAt < 0 ? 1 : clamp((model.t - st.changedAt) / FADE, 0, 1);
     const fading = st.prev !== null && u < 1;
     const angle = swayAngle(st, model.t, i * 1.7);
-    return v.at({ rotate: angle * (180 / Math.PI), pivot: s.pivot, name: `spec-${s.id}` }, [
+    return v.group({ rotate: angle * (180 / Math.PI), pivot: s.pivot, name: `spec-${s.id}` }, [
       v.place(line, 0, 0),
       fading && st.prev !== null && v.place(bloom(st.prev), 0, 0, { opacity: 1 - smoothstep(0.45, 1, u) }),
       v.place(bloom(st.medium), 0, 0, { opacity: fading ? ease("out-quad", u) : 1 }),

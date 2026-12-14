@@ -25,7 +25,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const [w, h] = model.fixed ? [v.width, v.height] : [1000, 1000];
   return [
     v.background("#cfe3ea"),
-    v.at({ translate: [(SUN[0] ?? 0) * w, (SUN[1] ?? 0) * h] }, v.circle(0, 0, 16, { fill: "#e9b949" })),
+    v.group({ translate: [(SUN[0] ?? 0) * w, (SUN[1] ?? 0) * h] }, v.circle(0, 0, 16, { fill: "#e9b949" })),
     v.polygon([[0, 120], [0, 80], [60, 62], [130, 84], [200, 70], [200, 120]], { fill: "#2f6b3a" }),
   ];
 }

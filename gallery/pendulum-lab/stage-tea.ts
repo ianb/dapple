@@ -195,7 +195,7 @@ function bob(v: View, at: { x: number; y: number; opacity: number }): Drawing {
     });
   };
   if (at.opacity >= 1) out.push(body());
-  else out.push(v.group({ opacity: at.opacity }, body()));
+  else out.push(v.group({ opacity: at.opacity, isolate: true }, body()));
   return out;
 }
 

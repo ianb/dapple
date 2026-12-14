@@ -12,7 +12,7 @@ The chat asked for no changes to this piece.
 
 ## What it uses
 - `v.image` and `v.place`: the girl and the stag are 14 PNG pieces (body, braid, upper and lower arms, legs, neck, forelegs and hind legs), placed by a rig table.
-- `v.at` transforms: each piece turns about its joint, so legs and arms swing on their pins.
+- `v.group` transforms: each piece turns about its joint, so legs and arms swing on their pins.
 - `v.picture`: the hills, filigree trees, grass fringe and proscenium (the red frame) are each recorded once and placed every frame, so only the puppets are redrawn.
 - Pointer messages (`onPointer` handling in `update`): dragging picks a puppet or the moon; the pointer position also shifts the scenery layers by different amounts (parallax).
 - `@ianb/dapple/random` (`rng`): seeded randomness for the trees and grass, so the render is identical each run.

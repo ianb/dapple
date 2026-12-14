@@ -155,7 +155,7 @@ function additions<D extends readonly unknown[]>(r: Region<D>, frame: Frame<D>):
   });
 }
 
-/** Build once in back-to-front order. Call the result under the camera's v.at each frame. */
+/** Build once in back-to-front order. Call the result under the camera's v.group each frame. */
 export function regions<D extends readonly unknown[] = []>(
   options: { key: string; maxSpan?: number },
   items: readonly Region<D>[],

@@ -106,7 +106,7 @@ function bike(v: View): Drawing {
     // Where the wheel was: an empty fork, the wheel leaning on the wall behind.
     stroke(v, [[px + m(0.3), foot - m(0.5)], [px + m(0.32), foot - m(0.2)]], { seed: 4206, strokeWidth: 4, color: steel }),
     blob(v, ellipsePts(px - m(0.15), foot - m(0.5), 16, 16), { fill: "#5a5a60", seed: 4207, line: 1.6 }),
-    v.at({ translate: [px + 22, foot - m(1.2)], rotate: -0.2 * (180 / Math.PI) }, [
+    v.group({ translate: [px + 22, foot - m(1.2)], rotate: -0.2 * (180 / Math.PI) }, [
       v.rect(-16, -9, 32, 18, { fill: "#f8f048", stroke: INK, strokeWidth: 1 }),
       v.text("NEW!", { x: 0, y: 0 }, { fontSize: 9, fill: "#d02a2a", align: "center", valign: "middle", fontWeight: "bold" }),
     ]),
@@ -157,7 +157,7 @@ function mats(v: View): Drawing {
     out.push(stroke(v, rope, { seed: 4330 + i, strokeWidth: 5, color: "#8a1a2a" }));
   }
   const [qx, qy] = posts[1] ?? [0, 0];
-  out.push(v.at({ translate: [qx, qy - m(0.6)], rotate: 0.05 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [qx, qy - m(0.6)], rotate: 0.05 * (180 / Math.PI) }, [
     v.rect(-30, -10, 60, 20, { fill: "#f0e8d0", stroke: INK, strokeWidth: 1.2 }),
     v.text("SHHH! LIVE", { x: 0, y: 0 }, { fontSize: 8, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));

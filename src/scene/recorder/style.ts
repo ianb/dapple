@@ -12,11 +12,10 @@ import type { BrushStroke, Geom, LightingRec, PaperSettings, ShapeStyle } from "
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkHitPad, checkKeys, checkName } from "./options.js";
-import { checkGeom, checkNumbers } from "./checks.js";
+import { checkGeom, checkGroupTransform, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
 const STYLE_KEYS = ["fill", "fillRule", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
-const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip", "clipRule"];
 const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
 function copyPoints(points: readonly Vec2[]): Vec2[] {
@@ -217,7 +216,8 @@ export function clipGeoms(shape: ClipShape | readonly ClipShape[], options: { wh
 
 /** Group options, checked and copied. */
 export function resolveGroup(options: GroupOptions): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; effects: Effects | undefined; lighting: LightingRec | undefined; clip: Geom[] | undefined } {
-  checkKeys("group", { options, keys: GROUP_KEYS, what: "option" });
+  checkGroupTransform(options);
+  if (options.isolate !== undefined && typeof options.isolate !== "boolean") throw new SketchUsageError({ detail: "group: isolate must be a boolean" });
   if (options.clipRule !== undefined && options.clip === undefined) throw new SketchUsageError({ detail: "group: clipRule needs clip" });
   const opacity = options.opacity ?? 1;
   assertUnit(opacity, "group opacity");

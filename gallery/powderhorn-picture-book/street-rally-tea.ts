@@ -91,11 +91,11 @@ function startFlag(v: View): Drawing {
 // ── the sleds ────────────────────────────────────────────────────────────────
 // Each drawn facing downhill (+x), its runners at (0, 0), about 8 px long.
 
-const rider = (v: View, x: number, y: number, k: number, s = 0.7): Drawing => v.at({ translate: [x, y] }, figure(v, { kind: "walk", col: (k * 3 + 1) % 7, skin: (k * 5 + 2) % 7, look: (k + 2) % 6, elder: false }, 0, s));
+const rider = (v: View, x: number, y: number, k: number, s = 0.7): Drawing => v.group({ translate: [x, y] }, figure(v, { kind: "walk", col: (k * 3 + 1) % 7, skin: (k * 5 + 2) % 7, look: (k + 2) % 6, elder: false }, 0, s));
 /** lettering painted on a sled, kept the right way round when the sled is drawn flipped (facing back up the
  * hill); overlay, because sleds pass over and park beside each other and their lettering goes with them */
 const word = (v: View, text: string, x: number, y: number, size: number, fill: string, flip: boolean, halo?: string): Drawing =>
-  v.at({ translate: [x, y], scale: [flip ? -1 : 1, 1] }, v.text(text, { x: 0, y: 0 }, { fontSize: size, fontFamily: ROUND, fontWeight: "bold", fill, align: "center", valign: "middle", overlay: true, ...(halo === undefined ? {} : { halo }) }));
+  v.group({ translate: [x, y], scale: [flip ? -1 : 1, 1] }, v.text(text, { x: 0, y: 0 }, { fontSize: size, fontFamily: ROUND, fontWeight: "bold", fill, align: "center", valign: "middle", overlay: true, ...(halo === undefined ? {} : { halo }) }));
 
 function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: number, flip: boolean, loud: boolean): Drawing {
   switch (kind) {
@@ -119,19 +119,19 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
       // the hull splits in two when it comes apart
       const g = broken * 3;
       return [
-        v.at({ translate: [-g, broken * 1.2], rotate: (-broken * 0.35) * (180 / Math.PI) }, [
+        v.group({ translate: [-g, broken * 1.2], rotate: (-broken * 0.35) * (180 / Math.PI) }, [
           v.polygon([[-4.6, -2.6], [0, -2.6], [0, -0.2], [-3.8, -0.2]], { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }),
           v.rect(-3.6, -4, 3.4, 1.4, { fill: "#f4f1e8", stroke: LINE, strokeWidth: 0.25 }),
           [-3, -1.2].map((x) => [v.rect(x - 0.45, -6.2, 0.9, 2.2, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.2 }), v.rect(x - 0.45, -6.2, 0.9, 0.6, { fill: "#1e1e24" })]),
         ]),
-        v.at({ translate: [g, -broken * 0.6], rotate: (broken * 0.3) * (180 / Math.PI) }, [
+        v.group({ translate: [g, -broken * 0.6], rotate: (broken * 0.3) * (180 / Math.PI) }, [
           v.polygon([[0, -2.6], [5, -2.6], [3.8, -0.2], [0, -0.2]], { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }),
           v.rect(0.2, -4, 3, 1.4, { fill: "#f4f1e8", stroke: LINE, strokeWidth: 0.25 }),
           [0.8, 2.6].map((x) => [v.rect(x - 0.45, -6.2, 0.9, 2.2, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.2 }), v.rect(x - 0.45, -6.2, 0.9, 0.6, { fill: "#1e1e24" })]),
         ]),
         v.line(-4.4, -1.6, 4.6, -1.6, { stroke: "#c8102e", strokeWidth: 0.4 * (1 - broken) }),
         // two oil barons in top hats, tumbling out when it breaks
-        [-1.6, 1.4].map((x, k) => v.at({ translate: [x + (k === 0 ? -g * 1.4 : g * 1.6), -2.4 + broken * 2.4], rotate: (broken * (k === 0 ? -1.2 : 1.3)) * (180 / Math.PI) }, [
+        [-1.6, 1.4].map((x, k) => v.group({ translate: [x + (k === 0 ? -g * 1.4 : g * 1.6), -2.4 + broken * 2.4], rotate: (broken * (k === 0 ? -1.2 : 1.3)) * (180 / Math.PI) }, [
           figure(v, { kind: "walk", col: 6, skin: (k * 4 + 1) % 7, look: 0, elder: false }, 0, 0.65),
           v.rect(-0.8, -6.6, 1.6, 1.2, { fill: "#1e1e24" }), v.rect(-1.2, -5.5, 2.4, 0.3, { fill: "#1e1e24" }),
         ])),
@@ -194,7 +194,7 @@ function sledArt(v: View, kind: SledKind, f: number, broken: number, spin: numbe
       const ice = flip ? ["E", "C", "I"] : ["I", "C", "E"];
       return [
         rider(v, -4.2, -0.6, 7, 0.6),
-        ice.map((ch, k) => v.at({ translate: [-10 + k * 2.2, -0.9 - (k % 2) * 0.3], rotate: ((k - 1) * 0.25 + (f ? 0.06 : -0.06)) * (180 / Math.PI) }, word(v, ch, 0, 0, 2, "#bfe4f6", flip, "#4f86b5"))),
+        ice.map((ch, k) => v.group({ translate: [-10 + k * 2.2, -0.9 - (k % 2) * 0.3], rotate: ((k - 1) * 0.25 + (f ? 0.06 : -0.06)) * (180 / Math.PI) }, word(v, ch, 0, 0, 2, "#bfe4f6", flip, "#4f86b5"))),
         v.path("M0.5 -0.4 Q-4.6 -4.4 -4.1 -7.8 Q-3.5 -10.8 -0.8 -10.4 Q0.2 -10.2 0.5 -8.8 Q0.8 -10.2 1.8 -10.4 Q4.5 -10.8 5.1 -7.8 Q5.6 -4.4 0.5 -0.4 Z", { fill: "#f48fb1", stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" }),
         v.path("M-3.1 -4.3 L4.1 -4.3 Q2.6 -2 0.5 -0.4 Q-1.6 -2 -3.1 -4.3 Z", { fill: "#cfe8f7", stroke: LINE, strokeWidth: 0.25, strokeLinejoin: "round" }),
         word(v, "LOVE", 0.5, -7.2, 2.2, "#2b2140", flip),
@@ -294,7 +294,7 @@ function speech(v: View, em: Vec2, text: string, z: number): Drawing {
   const fs = 2;
   const w = text.length * fs * 0.56 + 2;
   // Keep the whole announcement together at a maximum of 12 px type.
-  return v.at({ translate: [em[0], em[1] - 9], scale: Math.min(1, 12 / (fs * z)) }, [
+  return v.group({ translate: [em[0], em[1] - 9], scale: Math.min(1, 12 / (fs * z)) }, [
     v.roundRect(-w / 2, -3.2, w, 3, 1.2, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.25 }),
     v.polygon([[-0.6, -0.3], [0.6, -0.3], [0, 0.8]], { fill: "#ffffff" }),
     v.text(text, { x: 0, y: -1.7 }, { fontSize: fs, fontFamily: ROUND, fill: LINE, align: "center", valign: "middle" }),
@@ -330,7 +330,7 @@ function fanItem(v: View, fan: Fan, c: RallyClock, box: Box): Item | null {
   if (!inBox(box, p[0], p[1])) return null;
   const walking = k < 1;
   const cheer = !walking && current(s) >= 0 && Math.abs(fan.home[0] - sledAt(Math.max(0, current(s)), s, stopAt).p[0]) < 8;
-  return { y: p[1], d: v.at({ translate: p, scale: 0.8 }, [figure(v, fan.look, walking ? Math.floor(s * 4 + fan.k) % 2 : cheer ? Math.floor(s * 3) % 2 : 0, 1), cheer && v.line(1.4, -5.4, 2.6, -7.6, { stroke: LINE, strokeWidth: 0.4, strokeLinecap: "round" })]) };
+  return { y: p[1], d: v.group({ translate: p, scale: 0.8 }, [figure(v, fan.look, walking ? Math.floor(s * 4 + fan.k) % 2 : cheer ? Math.floor(s * 3) % 2 : 0, 1), cheer && v.line(1.4, -5.4, 2.6, -7.6, { stroke: LINE, strokeWidth: 0.4, strokeLinecap: "round" })]) };
 }
 function crowdItems(v: View, c: RallyClock, box: Box, calm: boolean): Item[] {
   if (calm) return [];
@@ -343,8 +343,8 @@ function crowdItems(v: View, c: RallyClock, box: Box, calm: boolean): Item[] {
 function sledCrew(v: View, j: number, at: SledAt, s: number, calm: boolean): Drawing {
   const look = (r: number): Look => ({ kind: "walk", col: (j * 2 + 3 + r) % 7, skin: (j * 3 + r) % 7, look: (j + r) % 6, elder: false });
   if (calm) return null;
-  if (at.moving && !at.running) return [v.line(0, -1, 3.2, -2, { stroke: LINE, strokeWidth: 0.25 }), v.at({ translate: [3.6, 0] }, figure(v, look(0), Math.floor(s * 4 + j) % 2, 0.95))];
-  if (at.parked) return [0, 1].map((r) => { const a = s * (0.3 + r * 0.15) + j * 2 + r * 3; return v.at({ translate: [Math.cos(a) * 4.5, 1.5 + Math.sin(a) * 1.6] }, figure(v, look(r), Math.floor(s * 2 + r) % 2, 0.9)); });
+  if (at.moving && !at.running) return [v.line(0, -1, 3.2, -2, { stroke: LINE, strokeWidth: 0.25 }), v.group({ translate: [3.6, 0] }, figure(v, look(0), Math.floor(s * 4 + j) % 2, 0.95))];
+  if (at.parked) return [0, 1].map((r) => { const a = s * (0.3 + r * 0.15) + j * 2 + r * 3; return v.group({ translate: [Math.cos(a) * 4.5, 1.5 + Math.sin(a) * 1.6] }, figure(v, look(r), Math.floor(s * 2 + r) % 2, 0.9)); });
   return null;
 }
 // a sled and, when it has one, its crew
@@ -354,8 +354,8 @@ function sledItems(v: View, j: number, sl: Sled, c: RallyClock, box: Box, calm: 
   if (!inBox(box, at.p[0], at.p[1])) return [];
   const fl = Math.floor(s * 6) % 2, loud = sl.kind === "chicken" && at.running, br = Math.round(at.broken * 4) / 4, sp = sl.kind === "die" || sl.kind === "ball" ? Math.round(at.spin * 2) / 2 : 0;
   const hauler = sledCrew(v, j, at, s, calm);
-  const main: Item = { y: at.p[1], d: v.place(v.picture({ key: "rally-sled", deps: [j, br, at.flip, sp, fl, loud] }, () => { const art = sledArt(v, sl.kind, fl, br, sp, at.flip, loud); return v.at({ scale: [at.flip ? -1.3 : 1.3, 1.3] }, art); }), Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, { name: `rs-${j}`, hitPad: 2 }) };
-  return hauler ? [main, { y: at.p[1] + 0.1, d: v.at({ translate: at.p }, hauler) }] : [main];
+  const main: Item = { y: at.p[1], d: v.place(v.picture({ key: "rally-sled", deps: [j, br, at.flip, sp, fl, loud] }, () => { const art = sledArt(v, sl.kind, fl, br, sp, at.flip, loud); return v.group({ scale: [at.flip ? -1.3 : 1.3, 1.3] }, art); }), Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, { name: `rs-${j}`, hitPad: 2 }) };
+  return hauler ? [main, { y: at.p[1] + 0.1, d: v.group({ translate: at.p }, hauler) }] : [main];
 }
 // the bowling ball's pins at the bottom: knocked down when the ball arrives
 function pinItems(v: View, c: RallyClock, box: Box): Item[] {
@@ -365,7 +365,7 @@ function pinItems(v: View, c: RallyClock, box: Box): Item[] {
   const items: Item[] = [];
   for (const [k, w] of [-1.6, 0, 1.6].entries()) {
     const p = T(1.2, w);
-    if (inBox(box, p[0], p[1])) items.push({ y: p[1], d: v.at({ translate: p, rotate: (down ? (k - 1 || 1) * 1.3 : 0) * (180 / Math.PI) }, [v.ellipse(0, -1.6, 0.6, 1.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.25 }), v.rect(-0.55, -2.4, 1.1, 0.3, { fill: "#e63946" })]) });
+    if (inBox(box, p[0], p[1])) items.push({ y: p[1], d: v.group({ translate: p, rotate: (down ? (k - 1 || 1) * 1.3 : 0) * (180 / Math.PI) }, [v.ellipse(0, -1.6, 0.6, 1.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.25 }), v.rect(-0.55, -2.4, 1.1, 0.3, { fill: "#e63946" })]) });
   }
   return items;
 }
@@ -397,11 +397,11 @@ function rally(v: View, c: RallyClock, { mul, view: box, calm, z }: EventDrawCtx
   const em = T(-0.06, HW + 3.4);
   const cur = current(s);
   const emSeen = !calm && inBox(box, em[0], em[1]);
-  if (emSeen) items.push({ y: em[1], d: v.at({ translate: em }, [figure(v, { kind: "walk", col: 4, skin: 2, look: 4, elder: false }, 0, 1), v.polygon([[1.2, -5.8], [3.4, -6.8], [3.4, -4.6]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.25 })]) });
+  if (emSeen) items.push({ y: em[1], d: v.group({ translate: em }, [figure(v, { kind: "walk", col: 4, skin: 2, look: 4, elder: false }, 0, 1), v.polygon([[1.2, -5.8], [3.4, -6.8], [3.4, -4.6]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.25 })]) });
   const sorted = items.toSorted((a, b) => a.y - b.y);
   const say = emceeSay(c, cur);
   const awards = cur === -2 && stopS < 0 && inBox(box, T(1.3, 0)[0], T(1.3, 0)[1]);
-  return v.group({ opacity: fade * (0.3 + 0.7 * setup) }, [
+  return v.group({ opacity: fade * (0.3 + 0.7 * setup), isolate: true }, [
     still && (mul === null ? v.place(still, 0, 0) : v.place(still, 0, 0, { multiply: mul })),
     sorted.map((it) => it.d),
     awards && confetti(v, s),

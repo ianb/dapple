@@ -1,6 +1,6 @@
 // A balance with two pans, hit by name (docs/input-hits.md):
 //
-//   - each pan is a `v.at` named `pan-left` or `pan-right`; click a pan to add
+//   - each pan is a `v.group` named `pan-left` or `pan-right`; click a pan to add
 //     a weight. The bowl has `fill: "transparent"`, so its inside takes the hit.
 //   - each weight is named from its model id (`weight-3`), inside its pan, so
 //     a click on it has `targets` `["weight-3", "pan-left"]`: it removes the
@@ -85,7 +85,7 @@ function pan(v: View, opts: { side: Side; end: { x: number; y: number }; weights
   return [
     v.line(end.x, end.y, end.x - BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
     v.line(end.x, end.y, end.x + BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
-    v.at({ translate: [end.x, top], name: `pan-${side}` }, [
+    v.group({ translate: [end.x, top], name: `pan-${side}` }, [
       v.arc(0, 0, BOWL, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
       weights.map((id, i) => {
         const x = -28 + 14 * i;

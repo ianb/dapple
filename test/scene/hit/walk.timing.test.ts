@@ -16,7 +16,7 @@ import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 /** 2,000 named nodes in 40 named rows: circles, rects, labels, stroked open paths and filled bezier paths, each row under its own `at`. */
 function big(v: View): Drawing {
   return Array.from({ length: 40 }, (_, row) =>
-    v.at({ translate: [0, row * 10], name: `row-${row}` }, Array.from({ length: 49 }, (__, i) => {
+    v.group({ translate: [0, row * 10], name: `row-${row}` }, Array.from({ length: 49 }, (__, i) => {
       const x = 20 + i * 12;
       const name = `n-${row}-${i}`;
       switch (i % 5) {

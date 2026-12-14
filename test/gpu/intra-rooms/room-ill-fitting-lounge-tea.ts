@@ -99,7 +99,7 @@ export const ILL_FITTING_LOUNGE: RoomSpec = {
     out.push(citizen(v, { x: 0.97 + slide, depth: 1.52, facing: 1, pose: "sit", suit: "#7a5a3a", collar: "#22c55e", number: "52" }, t));
     // At the tall table, up on tiptoe for a cup.
     const tip = Math.max(0, Math.sin(t * 0.09)) * 0.07;
-    out.push(v.at({ translate: [0, -m(tip)] }, citizen(v, { x: TABLE_X - 0.36, depth: TABLE_D + 0.25, facing: 1, pose: "stand", suit: "#3a6a8a", collar: "#22c55e", number: "17", hair: "#d8b060" }, t)));
+    out.push(v.group({ translate: [0, -m(tip)] }, citizen(v, { x: TABLE_X - 0.36, depth: TABLE_D + 0.25, facing: 1, pose: "stand", suit: "#3a6a8a", collar: "#22c55e", number: "17", hair: "#d8b060" }, t)));
     const [ax, ay] = at(TABLE_X - 0.2, 1.42 + tip * 1.5, TABLE_D + 0.25);
     out.push(stroke(v, [[ax - 12, ay + 40], [ax, ay]], { seed: 6300, strokeWidth: 5, color: "#33607e", amp: 0 }));
     if (Math.floor(t / 120) % 2 === 0) out.push(speech(v, ax + 10, ay - 30, "nearly...", 0.85, { size: 10 }));

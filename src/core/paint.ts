@@ -160,7 +160,7 @@ export interface Style {
 /** A brush preset with some fields changed, as plain data. */
 export type BrushPreset = { readonly preset: BrushName } & BrushOverrides;
 
-/** A transform scope for `at`: applied as matrix, then translate, rotate, skew, scale; `pivot` is the point rotate, skew and scale keep in place. */
+/** Transform fields of a group, composed as matrix, translate, rotate, skew, scale. `pivot` is the point rotate, skew and scale keep in place. */
 export interface AtOptions {
   readonly translate?: readonly [number, number];
   /** The point, in this scope's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
@@ -244,12 +244,10 @@ export function radialGradient(...args: [x: number, y: number, r: number, stops:
   return { ...circle, scaleY: ry / rx };
 }
 
-/** Options for `group`: opacity applied once to the finished group, its blend mode, clip, effects and lighting. */
-export interface GroupOptions extends ClipOptions {
-  /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
-  readonly name?: string;
-  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
-  readonly hitPad?: number;
+/** A group transforms its children and composites them together only when needed. */
+export interface GroupOptions extends AtOptions, ClipOptions {
+  /** Force isolation even at full opacity. False leaves the decision to the other options. */
+  readonly isolate?: boolean;
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly effects?: Effects;

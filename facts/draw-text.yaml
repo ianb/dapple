@@ -65,8 +65,8 @@
       precede halo expansion.
     - Use `textBounds` to place a label before drawing it, for example to size a
       backing box: measure, then return the box and the text in one list.
-      `textBounds` measures where no transform moves the text; inside an `at`,
-      the bounds are in the `at`'s coordinates.
+      `textBounds` measures where no transform moves the text; inside a `v.group`,
+      the bounds are in the group's coordinates.
     - `u.textBounds` and `u.textWidth` measure in `init` and `update`, so a hit
       area or tile can be sized to its label instead of a guessed constant.
       Measure when you need it rather than storing widths in the model: a web

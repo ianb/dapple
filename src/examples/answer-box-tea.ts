@@ -73,7 +73,7 @@ const VERDICT: Record<Model["verdict"], { text: string; fill: string }> = {
 function tile(v: View, e: (typeof ELEMENTS)[number], open: boolean): Drawing {
   const label = open ? `${e.name} ${e.mass.toFixed(3)}` : e.name;
   const w = v.textWidth(label, LABEL) + 24;
-  return v.at({ name: `tile-${e.symbol}` }, [
+  return v.group({ name: `tile-${e.symbol}` }, [
     v.roundRect(0, 0, w, 34, 6, { fill: open ? "#dbeafe" : "#ffffff", stroke: "#94a3b8", strokeWidth: 1 }),
     v.text(label, { x: 12, y: 17 }, LABEL),
   ]);

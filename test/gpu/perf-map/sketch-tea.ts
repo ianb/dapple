@@ -144,7 +144,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
   const card = model.card;
   return [
     v.background("#d8d0bf"),
-    v.at({ translate: [canvas.width / 2 - model.cx * model.z, canvas.height / 2 - model.cy * model.z], scale: model.z }, [
+    v.group({ translate: [canvas.width / 2 - model.cx * model.z, canvas.height / 2 - model.cy * model.z], scale: model.z }, [
       v.place(ground(v), 0, 0),
       standing(v, p.tiled),
       walkers,

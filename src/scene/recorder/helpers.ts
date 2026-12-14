@@ -9,9 +9,10 @@ import type { ColorStop, LinearGradient, PathCommand, Vec2 } from "../../core/pa
 import { offsetPoints, tubePath } from "../../core/shapes.js";
 import type { TubeOptions } from "../../core/shapes.js";
 import { SketchUsageError } from "../../core/errors.js";
-import type { AtOptions } from "../../core/tea.js";
+import type { GroupOptions } from "../../core/tea.js";
 import { IDENTITY, apply, matrixOf, mul } from "../mat.js";
-import { checkAt } from "./checks.js";
+import { checkGroupTransform } from "./checks.js";
+import { checkHitPad } from "./options.js";
 import { RemovedCalls } from "./removed.js";
 
 export class PureHelpers extends RemovedCalls {
@@ -38,11 +39,12 @@ export class PureHelpers extends RemovedCalls {
     return ease(name, u);
   }
   /** `point` under each scope's transform, innermost first, as the walk composes them. */
-  toCanvas(point: Vec2, scopes: readonly AtOptions[]): Vec2 {
-    if (!Array.isArray(scopes)) throw new SketchUsageError({ detail: "toCanvas(point, scopes): list the at options the point is inside, outermost first, e.g. v.toCanvas([0, 33], [{ translate: [x, y] }, { rotate: a }])" });
+  toCanvas(point: Vec2, scopes: readonly GroupOptions[]): Vec2 {
+    if (!Array.isArray(scopes)) throw new SketchUsageError({ detail: "toCanvas(point, scopes): list the group options the point is inside, outermost first, e.g. v.toCanvas([0, 33], [{ translate: [x, y] }, { rotate: a }])" });
     let matrix = IDENTITY;
     for (const options of scopes) {
-      checkAt(options);
+      checkGroupTransform(options);
+      checkHitPad(options.hitPad, "group");
       matrix = mul(matrix, matrixOf(options));
     }
     return apply(matrix, point);

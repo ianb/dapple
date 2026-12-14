@@ -154,7 +154,7 @@ function mat(cx: Ctx, m: Mat, speck: number, children: Drawing, extra?: string):
 const still = (v: View, key: string, body: () => Drawing): Drawing => v.place(v.picture({ key, width: W, height: H }, body), 0, 0);
 const box = (x: number, y: number, w: number, h: number): P[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 // Soft shadow shapes, clipped to the surface they fall on.
-const shade = (cx: Ctx, clip: readonly P[], opacity: number, blur: number, children: Drawing): Drawing => cx.v.clip(clip, cx.v.group({ opacity, effects: { blur } }, children));
+const shade = (cx: Ctx, clip: readonly P[], opacity: number, blur: number, children: Drawing): Drawing => cx.v.clip(clip, cx.v.group({ opacity, effects: { blur }, isolate: true }, children));
 
 function hash(a: number, b: number): number {
   let h = (a * 374761393 + b * 668265263) | 0;

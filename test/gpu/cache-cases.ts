@@ -76,8 +76,8 @@ export function movingFrames(a: { text: TextMeasurer | undefined }): Scene[] {
     const out: Drawing[] = [];
     out.push(v.background("#20242a"));
     const pic = v.picture({ key: "room", width: 1400, height: 220 }, () => room(v, a.text !== undefined));
-    out.push(v.at({ translate: [pan, 20] }, v.place(pic, 0, 0)));
-    out.push(v.at({ translate: [100 + f * 7.5, 120] }, [
+    out.push(v.group({ translate: [pan, 20] }, v.place(pic, 0, 0)));
+    out.push(v.group({ translate: [100 + f * 7.5, 120] }, [
       v.circle(0, 0, 18, { fill: "#d8a070", stroke: "#1e1812", strokeWidth: 2 }),
       v.curve([[-20, 30], [0, 50], [20, 30]], false, { stroke: "#1e1812", strokeWidth: 3, brush: "ink" }),
     ]));
@@ -151,7 +151,7 @@ export async function washMovedAcrossOrigin(handle: GpuHandle): Promise<void> {
   const recorder = new SceneRecorder({ width: 400, height: 300 });
   const at = (dx: number): Scene => recorder.record((v) => {
     const pic = v.picture({ key: "wash" }, () => v.group({ effects: { wash: { bleed: 2 } } }, [v.rect(40, 60, 320, 180, { fill: "#48c" })]));
-    return [v.background("#fff"), v.at({ translate: [dx, 0] }, v.place(pic, 0, 0))];
+    return [v.background("#fff"), v.group({ translate: [dx, 0] }, v.place(pic, 0, 0))];
   }).scene;
   for (const ratio of [1, 2]) {
     const used = await sameWarmColdOff(handle, { scenes: [at(0), at(2), at(-2), at(0)], ratio, what: `a washed picture moved 2 px at ratio ${ratio}` });

@@ -41,7 +41,7 @@ function junk(v: View, kind: number, x: number, y: number, seed: number): { draw
         w: 42,
       };
     case 3: // A hammer handle with no head.
-      return { drawing: v.at({ translate: [x + 4, y - 3], rotate: -0.1 * (180 / Math.PI) }, blob(v, roundRectPts(0, -4, 44, 7, 3), { fill: "#a8804a", seed, line: 1.4, amp: 0.3 })), w: 50 };
+      return { drawing: v.group({ translate: [x + 4, y - 3], rotate: -0.1 * (180 / Math.PI) }, blob(v, roundRectPts(0, -4, 44, 7, 3), { fill: "#a8804a", seed, line: 1.4, amp: 0.3 })), w: 50 };
     case 4: // A cracked jar of screws.
       return {
         drawing: [
@@ -137,7 +137,7 @@ function sentraPanel(v: View): Drawing {
     return drawn;
   })()));
   // The note, taped to the wall beside it.
-  out.push(v.at({ translate: [x0 - 34, at(0, 1.45, 0)[1]], rotate: -0.08 * (180 / Math.PI) }, ((): Drawing => {
+  out.push(v.group({ translate: [x0 - 34, at(0, 1.45, 0)[1]], rotate: -0.08 * (180 / Math.PI) }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[-28, -18], [28, -18], [28, 18], [-28, 18]], { fill: "#f4f0c8", seed: 5220, line: 1.2, amp: 0.4 }));
     for (const [i, l] of ["IF YOU CAN", "READ THIS YOU", "ARE NOT CLEARED", "TO READ THIS"].entries()) drawn.push(v.text(l, { x: 0, y: -12 + i * 8 }, { fontSize: 5.5, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }));
@@ -168,7 +168,7 @@ function cleaning(v: View): Drawing {
   for (const [i, [c, label]] of bottles.entries()) {
     const x = cx + i * 22, h = 44 + (i % 2) * 10;
     out.push(blob(v, [[x, cy], [x + 18, cy], [x + 18, cy - h], [x + 12, cy - h - 8], [x + 6, cy - h - 8], [x, cy - h]], { fill: c, light: mixHex(c, "#ffffff", 0.3), seed: 5311 + i, line: 1.6 }));
-    if (label !== "") out.push(v.at({ translate: [x + 9, cy - h / 2], rotate: -90 }, v.text(label, { x: 0, y: 0 }, { fontSize: 6, fill: "#1a1a1a", align: "center", valign: "middle", fontWeight: "bold" })));
+    if (label !== "") out.push(v.group({ translate: [x + 9, cy - h / 2], rotate: -90 }, v.text(label, { x: 0, y: 0 }, { fontSize: 6, fill: "#1a1a1a", align: "center", valign: "middle", fontWeight: "bold" })));
   }
   return out;
 }

@@ -88,7 +88,7 @@ export function person(v: View, look: Look, p: Pose, g: Gesture = {}): Drawing {
   const body = fixed
     ? v.place(v.picture({ key: "person", deps: [look, kept, f] }, () => personBody(v, { look, f, g: kept, s })), 0, 0)
     : personBody(v, { look, f, g, s });
-  return v.at({ translate: [p.x, p.y], scale: s }, body);
+  return v.group({ translate: [p.x, p.y], scale: s }, body);
 }
 
 interface Facing {
@@ -129,7 +129,7 @@ function personBody(v: View, a: { look: Look; f: Facing; g: Gesture; s: number }
   const hem = look.skirt === true ? -3.2 : -5.2;
   return [
     v.ellipse(0.8, 0.3, 4.8, 1.5, { fill: ok([0.25, 0.04, 260], 0.3) }),
-    v.at({ translate: [0, -hop] }, [
+    v.group({ translate: [0, -hop] }, [
       legs,
       // The far arm is behind the body.
       arm(-side),
@@ -224,9 +224,9 @@ export function dog(v: View, p: Pose, sausage: boolean, frame: number): Drawing 
   const run = p.moving ? Math.sin(frame * 0.6) : 0;
   const fur: Lch = [0.58, 0.09, 55];
   const dark: Lch = [0.4, 0.07, 50];
-  return v.at({ translate: [p.x, p.y], scale: s }, [
+  return v.group({ translate: [p.x, p.y], scale: s }, [
     v.ellipse(0, 0.6, 7, 1.8, { fill: ok([0.25, 0.04, 260], 0.3) }),
-    v.at({ translate: [0, -Math.abs(run) * 1.2], scale: [flip, 1] }, [
+    v.group({ translate: [0, -Math.abs(run) * 1.2], scale: [flip, 1] }, [
       v.curve([[-5.5, -5], [-8, -7 - run], [-9, -9 - run * 2]], false, { stroke: ok(fur), strokeWidth: 1.3, strokeLinecap: "round" }),
       [-3.5, 3].map((lx, i) => v.line(lx, -4, lx + (i === 0 ? run : -run) * 2, 0, { stroke: ok(dark), strokeWidth: 1.4, strokeLinecap: "round" })),
       v.ellipse(0, -5, 6, 3, { fill: litFill(v, fur, -6, 6), ...OUTLINE(0.6) }),
@@ -249,7 +249,7 @@ export function cat(v: View, p: Pose, frame: number, o: { fish?: boolean; asleep
   const step = p.moving ? Math.sin(frame * 0.4) : 0;
   const gray = ok(CAT_GRAY);
   const white = ok([0.97, 0.01, 90]);
-  return v.at({ translate: [p.x, p.y], scale: s }, [
+  return v.group({ translate: [p.x, p.y], scale: s }, [
     v.ellipse(0, 0.5, 5, 1.5, { fill: ok([0.25, 0.04, 260], 0.3) }),
     o.asleep === true
       ? [
@@ -261,7 +261,7 @@ export function cat(v: View, p: Pose, frame: number, o: { fish?: boolean; asleep
           v.circle(1.8, -0.4, 0.8, { fill: white }),
           v.text("z", { x: 5 + Math.sin(frame / 30) * 1.5, y: -9 - ((frame / 3) % 6) }, { fontSize: 3.5, fill: ok(INK, 0.6), overlay: true }),
         ]
-      : v.at({ scale: [flip, 1] }, p.moving
+      : v.group({ scale: [flip, 1] }, p.moving
       ? [
           v.curve([[-4.5, -3.5], [-7.5, -6], [-8, -9]], false, { stroke: gray, strokeWidth: 1.2, strokeLinecap: "round" }),
           [-3, 2.8].map((lx, i) => [v.line(lx, -2.5, lx + (i === 0 ? step : -step), 0, { stroke: gray, strokeWidth: 1.1, strokeLinecap: "round" }), v.circle(lx + (i === 0 ? step : -step), -0.2, 0.7, { fill: white })]),
@@ -295,9 +295,9 @@ export function pigeon(v: View, at: Vec2, scare: number, f: { frame: number; i: 
   const flap = scare > 0.1 ? Math.sin(f.frame * 0.9 + f.i) : 0;
   const peck = scare < 0.1 && Math.sin(f.frame / 13 + f.i * 2) > 0.7 ? 1 : 0;
   const body: Lch = [0.62, 0.02, 260];
-  return v.at({ translate: at, scale: s }, [
+  return v.group({ translate: at, scale: s }, [
     v.ellipse(0, 0.4, 3, 0.9, { fill: ok([0.25, 0.04, 260], 0.25 * (1 - scare)) }),
-    v.at({ translate: [0, -lift] }, [
+    v.group({ translate: [0, -lift] }, [
       scare > 0.1 && [-1, 1].map((k) => v.ellipse(k * 3, -3 - flap * k * 0.6, 3, 1 + Math.abs(flap), { fill: ok(shift(body, -0.06)) })),
       v.ellipse(0, -2.4, 2.8, 1.7, { fill: litFill(v, body, -3, 3), ...OUTLINE(0.5) }),
       v.circle(2.2, -3.6 + peck * 1.5, 1.15, { fill: ok([0.45, 0.05, 190]) }),
@@ -308,7 +308,7 @@ export function pigeon(v: View, at: Vec2, scare: number, f: { frame: number; i: 
 
 export function goldenKey(v: View, at: Vec2, scale = 1): Drawing {
   const gold = ok([0.8, 0.14, 88]);
-  return v.at({ translate: at, rotate: 28.648, scale: 1.6 * scale }, [
+  return v.group({ translate: at, rotate: 28.648, scale: 1.6 * scale }, [
     v.circle(-3, 0, 2, { stroke: gold, strokeWidth: 1.2 }),
     v.line(-1, 0, 4, 0, { stroke: gold, strokeWidth: 1.1 }),
     v.line(3, 0, 3, 1.6, { stroke: gold, strokeWidth: 1 }),
@@ -323,7 +323,7 @@ export function gull(v: View, at: Vec2, f: { frame: number; i: number; flying: b
   const flap = f.flying ? Math.sin(f.frame * 0.25 + f.i * 1.7) : 0;
   const white = ok([0.97, 0.01, 90]);
   const wing = ok([0.75, 0.01, 250]);
-  return v.at({ translate: at, scale: s }, f.flying
+  return v.group({ translate: at, scale: s }, f.flying
     ? [
         v.path([["M", 0, 0], ["Q", -4, -3 - flap * 3, -9, -1 - flap * 4], ["Q", -4, -1, 0, 1], ["Q", 4, -1, 9, -1 - flap * 4], ["Q", 4, -3 - flap * 3, 0, 0], ["Z"]], { fill: wing, ...OUTLINE(0.6) }),
         v.ellipse(0, 0.5, 1.6, 2.4, { fill: white, ...OUTLINE(0.5) }),
@@ -347,7 +347,7 @@ export function duck(v: View, at: Vec2, f: { frame: number; i: number; flip?: bo
   const s = (f.duckling === true ? 0.9 : 1.7) * depth(at[1]);
   const bob = Math.sin(f.frame / 20 + f.i) * 0.3;
   const body: Lch = f.duckling === true ? [0.88, 0.13, 95] : f.i % 2 === 0 ? [0.55, 0.05, 60] : [0.72, 0.04, 70];
-  return v.at({ translate: [at[0], at[1] + bob], scale: [f.flip === true ? -s : s, s] }, [
+  return v.group({ translate: [at[0], at[1] + bob], scale: [f.flip === true ? -s : s, s] }, [
     v.ellipse(0, 0.2, 4.4, 1, { stroke: ok([0.95, 0.03, 210], 0.6), strokeWidth: 0.4 }),
     v.path("M-3.6 -1.6 Q-2 0.4 2.6 0 Q3.4 -1.6 2 -2.4 L-2.6 -2.4 L-4.2 -3.2 Z", { fill: litFill(v, body, -4, 4), ...OUTLINE(0.5) }),
     v.circle(2.4, -3.6, 1.3, { fill: ok(f.duckling === true || f.i % 2 !== 0 ? body : [0.45, 0.12, 155]), ...OUTLINE(0.5) }),
@@ -361,7 +361,7 @@ export function magpie(v: View, at: Vec2, f: { frame: number; flying: boolean; k
   const flap = f.flying ? Math.sin(f.frame * 0.4) : 0;
   const black = ok([0.2, 0.02, 260]);
   const white = ok([0.97, 0.01, 90]);
-  return v.at({ translate: at, scale: [f.flip === true ? -1.8 : 1.8, 1.8] }, [
+  return v.group({ translate: at, scale: [f.flip === true ? -1.8 : 1.8, 1.8] }, [
     v.path("M-2 -2 L-8 -1 L-7.6 -2.6 Z", { fill: ok([0.3, 0.06, 230]) }),
     f.flying && v.path([["M", -1, -3], ["Q", -2, -7 - flap * 3, 3, -9 - flap * 4], ["Q", 2, -5, 1, -3], ["Z"]], { fill: black, ...OUTLINE(0.5) }),
     v.ellipse(0, -2.8, 3, 1.9, { fill: black }),
@@ -369,7 +369,7 @@ export function magpie(v: View, at: Vec2, f: { frame: number; flying: boolean; k
     v.circle(2.6, -4, 1.3, { fill: black }),
     v.polygon([[3.6, -4.3], [5.2, -4], [3.6, -3.6]], { fill: ok(INK) }),
     !f.flying && [v.line(-0.4, -1, -0.6, 0.6, { stroke: black, strokeWidth: 0.4 }), v.line(0.6, -1, 0.6, 0.6, { stroke: black, strokeWidth: 0.4 })],
-    f.key === true && v.at({ translate: [6, -3.6], scale: 0.35 }, [v.circle(-3, 0, 2, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.4 }), v.line(-1, 0, 4, 0, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.3 })]),
+    f.key === true && v.group({ translate: [6, -3.6], scale: 0.35 }, [v.circle(-3, 0, 2, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.4 }), v.line(-1, 0, 4, 0, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.3 })]),
   ]);
 }
 

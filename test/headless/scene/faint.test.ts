@@ -51,8 +51,8 @@ test("the recorder keeps each brushed mark's transform: its center lands under t
   const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true });
   const brushed = { stroke: "#000", strokeWidth: 4, brush: "ink" } as const;
   const frame = rec.record((v: View): Drawing => [
-    v.at({ translate: [100, 20] }, v.line(0, 0, 10, 0, brushed)),
-    v.at({ translate: [50, 50] }, v.place(v.picture({ key: "tuft", width: 40, height: 40 }, () => v.at({ translate: [5, 5] }, v.line(0, 0, 0, 10, brushed))), 30, 0)),
+    v.group({ translate: [100, 20] }, v.line(0, 0, 10, 0, brushed)),
+    v.group({ translate: [50, 50] }, v.place(v.picture({ key: "tuft", width: 40, height: 40 }, () => v.group({ translate: [5, 5] }, v.line(0, 0, 0, 10, brushed))), 30, 0)),
   ]);
   const shapes: ShapeNode[] = [];
   const walk = (nodes: readonly SceneNode[]): void => {

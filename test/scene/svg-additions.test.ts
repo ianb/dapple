@@ -38,7 +38,7 @@ test("negative and positive windings, point and indexed grid hits, clips and gro
       const scenes = [
         record((v) => v.path(data, { ...paint, fillRule: rule })),
         record((v) => v.clip(data, v.rect(0, 0, 60, 60, paint), { clipRule: rule })),
-        record((v) => v.group({ clip: data, clipRule: rule }, v.rect(0, 0, 60, 60, paint))),
+        record((v) => v.group({ clip: data, clipRule: rule, isolate: true }, v.rect(0, 0, 60, 60, paint))),
       ];
       for (const scene of scenes) {
         const hits = hitGrid(scene, size).hits;
@@ -118,7 +118,7 @@ test("fitted image hits exclude letterboxes and cropped pixels, SVG preserves fr
 test("bad rules, misspellings and invalid image boxes fail at the call", () => {
   assert.throws(() => record((v) => v.polyline([[0, NaN]], paint)), /polyline.*finite/u);
   assert.throws(() => record((v) => v.path(ring, { ...paint, ...{ clipRule: "evenodd" } })), /unknown style key "clipRule"/u);
-  assert.throws(() => record((v) => v.group({ clipRule: "evenodd" }, [])), /clipRule needs clip/u);
+  assert.throws(() => record((v) => v.group({ clipRule: "evenodd", isolate: true }, [])), /clipRule needs clip/u);
   // @ts-expect-error Check JavaScript inputs too.
   assert.throws(() => record((v) => v.clip(ring, [], { clipRule: "evenOdd" })), /clipRule.*evenodd/u);
   // @ts-expect-error Check JavaScript inputs too.

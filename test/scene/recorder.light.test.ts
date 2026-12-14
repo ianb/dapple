@@ -48,7 +48,7 @@ test("a lit group, its lights and materials are recorded with their defaults; ou
   const { scene, warnings } = record((v) => {
     return v.group({ lighting: {}, name: "room" }, [
       v.rect(0, 0, 10, 10, { fill: "#888", material: { bevel: 4, castsShadow: true } }),
-      v.at({ translate: [5, 0] }, v.light({ kind: "spot", at: [1, 2] })),
+      v.group({ translate: [5, 0] }, v.light({ kind: "spot", at: [1, 2] })),
     ]);
   });
   assert.deepEqual(warnings, []);
@@ -79,12 +79,12 @@ test("a lit group is marked when its body draws a material with receivesShadow: 
   const sky = (v: View): ReturnType<View["picture"]> => v.picture({ key: "sky", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#88f", material: SKY }));
   assert.equal(marked((v) => v.rect(0, 0, 10, 10, { fill: "#888" })), false, "no material: unmarked");
   assert.equal(marked((v) => v.rect(0, 0, 10, 10, { fill: "#888", material: { receivesShadow: true } })), false, "receivesShadow: true: unmarked");
-  assert.equal(marked((v) => v.at({ translate: [1, 1] }, v.group({}, v.rect(0, 0, 10, 10, { fill: "#888", material: SKY })))), true, "a shape in a nested unlit group marks it");
+  assert.equal(marked((v) => v.group({ translate: [1, 1] }, v.group({ isolate: true }, v.rect(0, 0, 10, 10, { fill: "#888", material: SKY })))), true, "a shape in a nested unlit group marks it");
   assert.equal(marked((v) => v.place(v.picture({ key: "p", width: 1, height: 1 }, () => v.rect(0, 0, 1, 1, { fill: "#888" })), 0, 0, { material: SKY })), true, "a placement's material marks it");
   assert.equal(marked((v) => v.place(sky(v), 0, 0)), true, "a placed picture's shape marks it");
   assert.equal(marked((v) => v.mask(v.rect(0, 0, 10, 10, { fill: "#000", material: SKY }), v.rect(0, 0, 10, 10, { fill: "#888" }))), false, "mask artwork draws no material");
   assert.equal(marked((v) => v.group({ lighting: {} }, v.rect(0, 0, 10, 10, { fill: "#888", material: SKY }))), false, "a nested lit group is emissive to the outer one");
-  const [g] = record((v) => v.group({}, v.rect(0, 0, 10, 10, { fill: "#888", material: SKY }))).scene.children;
+  const [g] = record((v) => v.group({ isolate: true }, v.rect(0, 0, 10, 10, { fill: "#888", material: SKY }))).scene.children;
   assert.ok(g?.kind === "group" && !g.nonReceiving, "an unlit group is never marked");
 });
 
@@ -107,7 +107,7 @@ test("a light outside any lit group, or in a mask's artwork, warns; a picture's 
   const lamp = (v: View): ReturnType<View["picture"]> => v.picture({ key: "lamp", width: 10, height: 10 }, () => v.light({ kind: "point", at: [5, 5] }));
   assert.match(record((v) => v.light({ kind: "point", at: [1, 2] })).warnings.join("\n"), /light point at \(1,2\) is outside any lit group and does nothing/);
   assert.match(record((v) => v.group({ lighting: {} }, v.mask(v.light({ kind: "directional" }), []))).warnings.join("\n"), /inside a mask's artwork and does nothing/);
-  assert.deepEqual(record((v) => v.group({ lighting: {} }, v.group({}, v.light({ kind: "point", at: [0, 0] })))).warnings, [], "any depth inside a lit group");
+  assert.deepEqual(record((v) => v.group({ lighting: {} }, v.group({ isolate: true }, v.light({ kind: "point", at: [0, 0] })))).warnings, [], "any depth inside a lit group");
   assert.deepEqual(
     record((v) => {
       lamp(v);

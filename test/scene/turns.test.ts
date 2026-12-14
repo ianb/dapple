@@ -63,7 +63,7 @@ function placedVersion(draw: (v: View) => Drawing): PictureVersion {
 
 test("a canonical layer's reach: a nested brush under a squash keeps its round tip, and mask artwork counts", () => {
   // A 40-wide ink stroke in a nested picture squashed to a tenth vertically: its tip is 40·√0.1 ≈ 12.6 tall.
-  const squashed = placedVersion((v) => v.place(v.picture({ key: "outer" }, () => v.at({ scale: [1, 0.1] }, v.place(v.picture({ key: "inner" }, () => v.line(0, 0, 400, 0, { stroke: "#000", strokeWidth: 40, brush: "ink" })), 0, 0))), 0, 0));
+  const squashed = placedVersion((v) => v.place(v.picture({ key: "outer" }, () => v.group({ scale: [1, 0.1] }, v.place(v.picture({ key: "inner" }, () => v.line(0, 0, 400, 0, { stroke: "#000", strokeWidth: 40, brush: "ink" })), 0, 0))), 0, 0));
   const r = versionReach(squashed, [1, 0, 0, 1, 0, 0]);
   assert.ok(r.y1 >= 40 * Math.sqrt(0.1) / 2 && r.y0 <= -40 * Math.sqrt(0.1) / 2, `reach ${JSON.stringify(r)} holds the round tip`);
   // Mask artwork that reaches past the body is read by the mask's own effects and smudges.

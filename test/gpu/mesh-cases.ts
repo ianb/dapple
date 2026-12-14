@@ -79,10 +79,10 @@ const art = (v: View): Drawing => [
 /** Flat art (fills, outlines, a background) at three scales, and the cases each retained kind needs. */
 export async function meshKinds(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
-  for (const s of [0.5, 1, 2.5]) await both(handle, { name: `flat art at ${s}`, size, draw: (v) => v.at({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => art(v)), 0, 0)) });
+  for (const s of [0.5, 1, 2.5]) await both(handle, { name: `flat art at ${s}`, size, draw: (v) => v.group({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => art(v)), 0, 0)) });
   await both(handle, { name: "gradients", size, draw: (v) => v.place(v.picture({ key: "grad", width: 200, height: 120 }, () => [
     v.rect(10, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] } }),
-    v.at({ translate: [140, 60], scale: 1.5 }, v.circle(0, 0, 30, { fill: { kind: "radial-gradient", x1: 0, y1: 0, r1: 0, x2: 0, y2: 0, r2: 30, stops: [[0, "#ff0"], [1, "rgba(0,128,0,0.5)"]] }, stroke: { kind: "linear-gradient", x1: -30, y1: 0, x2: 30, y2: 0, stops: [[0, "#000"], [1, "#888"]] }, strokeWidth: 3 })),
+    v.group({ translate: [140, 60], scale: 1.5 }, v.circle(0, 0, 30, { fill: { kind: "radial-gradient", x1: 0, y1: 0, r1: 0, x2: 0, y2: 0, r2: 30, stops: [[0, "#ff0"], [1, "rgba(0,128,0,0.5)"]] }, stroke: { kind: "linear-gradient", x1: -30, y1: 0, x2: 30, y2: 0, stops: [[0, "#000"], [1, "#888"]] }, strokeWidth: 3 })),
   ]), 0, 0) });
   await gradientAndCapEdges(handle);
   await both(handle, { name: "dashes", size, draw: (v) => v.place(v.picture({ key: "dash", width: 200, height: 120 }, () => [v.curve([[10, 20], [100, 90], [190, 30]], false, { stroke: "#234", strokeWidth: 3, strokeDasharray: [8, 5], strokeLinecap: "round" }), v.rect(20, 40, 60, 50, { stroke: "#a33", strokeWidth: 2, strokeDasharray: [4, 3] })]), 0, 0) });
@@ -95,17 +95,17 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     const img = v.pixels({ key: "checker", width: 4, height: 4 }, (im) => {
       for (let i = 0; i < 16; i++) im.data.set([(i + Math.floor(i / 4)) % 2 === 0 ? 0 : 255, 0, 0, 200], i * 4);
     });
-    return v.place(v.picture({ key: "holder", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#8c8" }), v.at({ translate: [20, 20], scale: 20 }, v.place(img, 0, 0, { opacity: 0.85 }))]), 0, 0);
+    return v.place(v.picture({ key: "holder", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#8c8" }), v.group({ translate: [20, 20], scale: 20 }, v.place(img, 0, 0, { opacity: 0.85 }))]), 0, 0);
   } });
   await both(handle, { name: "a nested picture at a fractional translation", size, draw: (v) => {
     const dot = v.picture({ key: "dot", width: 20, height: 20 }, () => [v.circle(10, 10, 8, { fill: "#e33", stroke: "#000", strokeWidth: 1 })]);
     return v.place(v.picture({ key: "outer", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), Array.from({ length: 6 }, (_, i) => v.place(dot, 10.3 + i * 30.25, 40.6))]), 0, 0);
   } });
   await both(handle, { name: "a background between shapes in one run", size, draw: (v) => v.place(v.picture({ key: "bgmid", width: 200, height: 120 }, () => [v.rect(10, 10, 80, 80, { fill: "#c00" }), v.background("#00c"), v.rect(50, 30, 80, 60, { fill: "#0a0" })]), 0, 0) });
-  await both(handle, { name: "a background with its run's ink far away", size, draw: (v) => v.place(v.picture({ key: "bgfar", width: 100, height: 100 }, () => [v.background("#c00"), v.at({ translate: [1000, 0] }, v.rect(0, 0, 1, 1, { fill: "#000" }))]), 0, 0) });
+  await both(handle, { name: "a background with its run's ink far away", size, draw: (v) => v.place(v.picture({ key: "bgfar", width: 100, height: 100 }, () => [v.background("#c00"), v.group({ translate: [1000, 0] }, v.rect(0, 0, 1, 1, { fill: "#000" }))]), 0, 0) });
   await both(handle, { name: "a pixels image at a half-pixel placement", size, ratio: 1, draw: (v) => {
     const img = v.pixels({ key: "one", width: 1, height: 1 }, (im) => im.data.set([0, 0, 0, 255]));
-    return v.place(v.picture({ key: "halfpx", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.at({ scale: 20 }, v.place(img, 0.5, 0.5))]), 0, 0);
+    return v.place(v.picture({ key: "halfpx", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.group({ scale: 20 }, v.place(img, 0.5, 0.5))]), 0, 0);
   } });
   await both(handle, { name: "an opaque shape over text", size, draw: (v) => v.place(v.picture({ key: "over-text", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.rect(5, 5, 10, 10, { fill: "#888" }), v.text("Hidden", { x: 40, y: 60 }, { fontSize: 28, fill: "#c00", halo: "#fff" }), v.rect(20, 20, 160, 80, { fill: "#246" })]), 0, 0) });
   // A building footprint from the map whose edges lie on shared lines without touching (x = 33.6, x = 113.4 and
@@ -132,7 +132,7 @@ export async function meshClips(handle: GpuHandle): Promise<void> {
   await both(handle, { name: "a batch split inside nested clips", size, draw: (v) => v.place(v.picture({ key: "split", width: 200, height: 120 }, () => [
     v.clip([[10.3, 10.3], [190.6, 10.3], [190.6, 110.6], [10.3, 110.6]], [v.clip([[0, 0], [150.4, 0], [150.4, 120], [0, 120]], [v.rect(0, 0, 200, 60, { fill: "#a33" }), v.text("x", { x: 170, y: 100 }, { fontSize: 9, fill: "#000" }), v.rect(0, 60, 200, 60, { fill: "#33a" })])]),
   ]), 0, 0) });
-  await both(handle, { name: "a culled nested clip then a visible sibling", size, draw: (v) => v.at({ translate: [-400, 0] }, v.place(v.picture({ key: "cull", width: 700, height: 120 }, () => [v.clip([[0, 0], [100, 0], [100, 120], [0, 120]], v.clip([[10, 10], [90, 10], [90, 90]], fillAll(v))), v.rect(420, 20, 100, 60, { fill: "#a3a" })]), 0, 0)) });
+  await both(handle, { name: "a culled nested clip then a visible sibling", size, draw: (v) => v.group({ translate: [-400, 0] }, v.place(v.picture({ key: "cull", width: 700, height: 120 }, () => [v.clip([[0, 0], [100, 0], [100, 120], [0, 120]], v.clip([[10, 10], [90, 10], [90, 90]], fillAll(v))), v.rect(420, 20, 100, 60, { fill: "#a3a" })]), 0, 0)) });
   // A half-opacity placement of overlapping opaque shapes under a round clip composites once.
   await both(handle, { name: "a translucent placement under a round clip", size, draw: (v) => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip(Array.from({ length: 40 }, (_, i): Vec2 => [100 + 50 * Math.cos(i / 6.366), 60 + 50 * Math.sin(i / 6.366)]), v.place(v.picture({ key: "over", width: 200, height: 120 }, () => [v.rect(40, 20, 80, 80, { fill: "#c00" }), v.rect(80, 20, 80, 80, { fill: "#c00" })]), 0, 0, { opacity: 0.5 }))] });
 }
@@ -141,9 +141,9 @@ export async function meshClips(handle: GpuHandle): Promise<void> {
 export async function meshHairlines(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 100 };
   for (const [name, m] of [["plain", [1, 0, 0, 1, 0, 0]], ["squashed", [1, 0, 0, 0.5, 0, 25]], ["sheared", [1, 0, 0.4, 1, -10, 0]]] as const) {
-    const draw = (v: View): Drawing => v.at({ matrix: m }, v.place(v.picture({ key: `hair-${name}`, width: 200, height: 100 }, () => [
+    const draw = (v: View): Drawing => v.group({ matrix: m }, v.place(v.picture({ key: `hair-${name}`, width: 200, height: 100 }, () => [
       // A shear inside the picture: a horizontal line keeps its thickness, so it must still be widened.
-      v.at({ matrix: [1, 0, 3, 1, -370, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", strokeWidth: 0.3 })),
+      v.group({ matrix: [1, 0, 3, 1, -370, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", strokeWidth: 0.3 })),
       v.rect(0, 0, 200, 100, { fill: "#fff" }),
       [0.2, 0.4, 0.6].flatMap((w, i) => [v.line(5, 10 + i * 25 + i * 0.3, 195, 14 + i * 25, { stroke: "#000", strokeWidth: w * 2 }), v.line(10 + i * 60, 5, 40 + i * 60, 95, { stroke: "#000", strokeWidth: w * 2 })]),
     ]), 0, 0));
@@ -179,7 +179,7 @@ function threeClips(v: View, scope: () => Drawing): Drawing {
   return [
     v.place(v.picture({ key: "a", width: 100, height: 60 }, () => v.clip([[0, 0], [100, 0], [100, 60], [0, 60]], [background, shared])), 0, 0),
     v.place(v.picture({ key: "b", width: 100, height: 120 }, () => [v.rect(0, 0, 1, 1, { fill: "#000" }), v.clip([[100, 0], [200, 0], [200, 120], [100, 120]], [background, scope()])]), 0, 0),
-    v.at({ scale: 0.5, translate: [0, 60] }, v.place(v.picture({ key: "c", ...sharedSize }, () => v.clip([[0, 0], [200, 0], [200, 120], [0, 120]], [background, shared])), 0, 0)),
+    v.group({ scale: 0.5, translate: [0, 60] }, v.place(v.picture({ key: "c", ...sharedSize }, () => v.clip([[0, 0], [200, 0], [200, 120], [0, 120]], [background, shared])), 0, 0)),
   ];
 }
 
@@ -187,7 +187,7 @@ export async function meshShared(handle: GpuHandle): Promise<void> {
   const size = sharedSize;
   const draw = (v: View): Drawing => {
     const squares = Array.from({ length: 640 }, (_, i) => v.rect(6 + 6 * (i % 32), 2 + 6 * Math.floor(i / 32), 2, 2, { fill: "#383" }));
-    return threeClips(v, () => v.at({}, squares));
+    return threeClips(v, () => v.group({}, squares));
   };
   await both(handle, { name: "a shared scope", size, draw });
   const s = await shot(handle, { size, draw, meshes: true });
@@ -208,8 +208,8 @@ export async function meshDenseCircles(handle: GpuHandle): Promise<void> {
     const dots = Array.from({ length: 640 }, (_, i) => v.circle(7 + 6 * (i % 32), 3 + 6 * Math.floor(i / 32), 2, { fill: "#383" }));
     // Cross 512 inside one transform. The other 130 circles keep the
     // original grid visible without crossing the 1024-node layer limit.
-    const empty = pad && [v.at({}, []), v.at({}, []), v.at({}, [])];
-    return threeClips(v, () => [v.at({}, [dots.slice(0, 510), empty]), v.at({}, dots.slice(510))]);
+    const empty = pad && [v.group({}, []), v.group({}, []), v.group({}, [])];
+    return threeClips(v, () => [v.group({}, [dots.slice(0, 510), empty]), v.group({}, dots.slice(510))]);
   } });
   const baked = await render(false);
   const separate = await render(true);
@@ -223,7 +223,7 @@ export async function meshDenseCircles(handle: GpuHandle): Promise<void> {
 export async function meshCache(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
   const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
-  const at = (s: number) => rec.record((v) => v.at({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => [art(v), v.text("Label", { x: 60, y: 100 }, { fontSize: 12, fill: "#000" })]), 0, 0))).scene;
+  const at = (s: number) => rec.record((v) => v.group({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => [art(v), v.text("Label", { x: 60, y: 100 }, { fontSize: 12, fill: "#000" })]), 0, 0))).scene;
   const warm = new GpuRenderer(handle);
   const cold = new GpuRenderer(handle, { caches: false });
   try {
@@ -298,7 +298,7 @@ export async function meshStill(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
   // 2,100 nodes: a large picture (placement-cache.ts).
   const dots = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2.5, { fill: "#5a4", stroke: "#232", strokeWidth: 0.6 })), v.text("Still", { x: 70, y: 60 }, { fontSize: 20, fill: "#000", halo: "#fff" })];
-  const at = (x: number, opacity: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [x, 0] }, v.place(v.picture({ key: `dots ${String(opacity)}`, width: 200, height: 120 }, () => dots(v)), 0, 0, { opacity }))]).scene;
+  const at = (x: number, opacity: number) => rec.record((v) => [v.background("#fff"), v.group({ translate: [x, 0] }, v.place(v.picture({ key: `dots ${String(opacity)}`, width: 200, height: 120 }, () => dots(v)), 0, 0, { opacity }))]).scene;
   const r = new GpuRenderer(handle);
   const fresh = async (x: number, opacity: number): Promise<Pixels> => {
     const other = new GpuRenderer(handle);

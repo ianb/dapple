@@ -1,5 +1,5 @@
 // Names on drawings (plan:dapple-layout-text-hits.subplan, chunk B1):
-// `name` on a style, text, at, group, place and flow options is kept on the
+// `name` on a style, text, group, place and flow options is kept on the
 // node, not in the resolved style, and survives the resolve walk. A bad name
 // throws at the call; scope and placement options refuse unknown keys, and a
 // `hit` key is told that every name is a target. A `--scene` outline prints
@@ -36,8 +36,8 @@ test("each call keeps its name on the node, and the style keeps none", () => {
     return [
       v.rect(0, 0, 10, 10, { fill: "#000", name: "box" }),
       v.text("Hi", { x: 10, y: 10 }, { name: "hi" }),
-      v.at({ translate: [5, 5], name: "moved" }, []),
-      v.group({ name: "tray" }, []),
+      v.group({ translate: [5, 5], name: "moved" }, []),
+      v.group({ name: "tray", isolate: true }, []),
       v.place(pic, 20, 20, { name: "card" }),
       v.row({ gap: 4, name: "tally" }, [v.rect(0, 0, 4, 4, { fill: "#000" })]),
       v.circle(0, 0, 4, { fill: "#000" }),
@@ -49,7 +49,7 @@ test("each call keeps its name on the node, and the style keeps none", () => {
 });
 
 test("the resolve walk keeps names: a container copied for its children, and keepInside text laid out again", () => {
-  const [at] = nodes((v) => v.at({ translate: [290, 10], name: "corner" }, v.text("A long label", { x: 0, y: 0 }, { keepInside: true, name: "label" })));
+  const [at] = nodes((v) => v.group({ translate: [290, 10], name: "corner" }, v.text("A long label", { x: 0, y: 0 }, { keepInside: true, name: "label" })));
   assert.ok(at?.kind === "at");
   const inner = at.children[0];
   assert.equal(at.name, "corner");
@@ -70,21 +70,21 @@ test("a name that is empty or not a string throws at the call, naming it", () =>
   const numbered: object = { name: 5 };
   bad((v) => v.rect(0, 0, 1, 1, { fill: "#000", name: "" }), /rect: name must be a non-empty string \(got ""\)/);
   bad((v) => v.text("x", { x: 0, y: 0 }, numbered), /text: name must be a non-empty string \(got number\)/);
-  bad((v) => v.at(nameless, []), /at: name must be a non-empty string/);
   bad((v) => v.group(nameless, []), /group: name must be a non-empty string/);
+  bad((v) => v.group({ ...nameless, isolate: true }, []), /group: name must be a non-empty string/);
   bad((v) => v.column(numbered, []), /column: name must be a non-empty string/);
   bad((v) => v.place(v.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, nameless), /place: name must be a non-empty string/);
 });
 
-test("group, at, place and style refuse unknown keys; hit: true is told every name is a target", () => {
+test("group, place and style refuse unknown keys; hit: true is told every name is a target", () => {
   const hit: object = { hit: true };
   const rotation: object = { rotation: 1 };
   const cases: [(v: View) => unknown, RegExp][] = [
-    [(v) => v.group(hit, []), /group: unknown option "hit" \(name, hitPad, opacity, blend, effects, lighting, clip, clipRule\); there is no hit flag: every name is a target/],
-    [(v) => v.at(hit, []), /at: unknown option "hit" \(name, .*\); there is no hit flag/],
+    [(v) => v.group({ ...hit, isolate: true }, []), /group: unknown option "hit" \(name, hitPad, translate, rotate, scale, skew, matrix, pivot, isolate, opacity, blend, effects, lighting, clip, clipRule\); there is no hit flag: every name is a target/],
+    [(v) => v.group(hit, []), /group: unknown option "hit" \(name, .*\); there is no hit flag/],
     [(v) => v.place(v.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, hit), /place: unknown option "hit" \(name, hitPad, material, opacity, blend, erase, tint, multiply\); there is no hit flag/],
     [(v) => v.rect(0, 0, 1, 1, hit), /rect: unknown style key "hit" .*; there is no hit flag/],
-    [(v) => v.at(rotation, []), /at: unknown option "rotation"/],
+    [(v) => v.group(rotation, []), /group: unknown option "rotation"/],
   ];
   for (const [draw, re] of cases) {
     assert.throws(() => nodes((v) => {
@@ -97,9 +97,9 @@ test("group, at, place and style refuse unknown keys; hit: true is told every na
 test("a scene outline prints each name after its node's first word", () => {
   if (text === undefined) throw new Error("no text measurer");
   const { scene } = new SceneRecorder({ width: 300, height: 200 }, { text }).record((v) => [
-    v.at({ translate: [10, 10], name: "pan-left" }, [v.circle(0, 0, 4, { fill: "#000", name: "weight-2" }), v.rect(0, 0, 4, 4, { fill: "#000" })]),
+    v.group({ translate: [10, 10], name: "pan-left" }, [v.circle(0, 0, 4, { fill: "#000", name: "weight-2" }), v.rect(0, 0, 4, 4, { fill: "#000" })]),
     v.text("Reset", { x: 0, y: 0 }, { name: "reset" }),
-    v.group({ name: "tray" }, []),
+    v.group({ name: "tray", isolate: true }, []),
   ]);
   const lines = sceneOutline(scene).split("\n").map((l) => l.trim());
   assert.match(lines[1] ?? "", /^at "pan-left" \[/);

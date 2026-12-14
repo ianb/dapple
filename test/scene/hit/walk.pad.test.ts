@@ -28,10 +28,10 @@ test("a 6 px knob with hitPad 14 takes a pointer 18 px from its center and not 2
 });
 
 test("the pad is in canvas pixels under a scale, and an at's pad pads its unnamed children", () => {
-  const scaled = record((v) => v.at({ scale: 2 }, v.circle(50, 50, 6, { fill: "#000", name: "knob", hitPad: 14 }))).scene;
+  const scaled = record((v) => v.group({ scale: 2 }, v.circle(50, 50, 6, { fill: "#000", name: "knob", hitPad: 14 }))).scene;
   // The circle is 12 canvas px across its radius: its edge is 12 from the center (100, 100), the pad 14 more.
   assert.deepEqual([targetAt(scaled, [125.9, 100]), targetAt(scaled, [126.5, 100])], ["knob", undefined]);
-  const scope = record((v) => v.at({ name: "dial", hitPad: 10 }, v.circle(100, 100, 5, { fill: "#000" }))).scene;
+  const scope = record((v) => v.group({ name: "dial", hitPad: 10 }, v.circle(100, 100, 5, { fill: "#000" }))).scene;
   assert.deepEqual([targetAt(scope, [114, 100]), targetAt(scope, [116, 100])], ["dial", undefined]);
 });
 
@@ -48,7 +48,7 @@ test("a padded stroke grows by the pad around what it draws: dash gaps stay gaps
   const dashed = record((v) => v.line(50, 100, 250, 100, { stroke: "#000", strokeWidth: 2, strokeDasharray: [4, 40], name: "dashes", hitPad: 6 })).scene;
   // Dashes at 50..54 and 94..98: the middle of the gap (74) is 20 from either; 58 is 4 past the first dash's end.
   assert.deepEqual([targetAt(dashed, [74, 100]), targetAt(dashed, [58, 100])], [undefined, "dashes"]);
-  const stretched = record((v) => v.at({ scale: [10, 1] }, v.line(5, 10, 15, 10, { stroke: "#000", strokeWidth: 2, name: "bar", hitPad: 3 }))).scene;
+  const stretched = record((v) => v.group({ scale: [10, 1] }, v.line(5, 10, 15, 10, { stroke: "#000", strokeWidth: 2, name: "bar", hitPad: 3 }))).scene;
   assert.deepEqual([targetAt(stretched, [100, 13.9]), targetAt(stretched, [100, 14.1])], ["bar", undefined]);
 });
 
@@ -56,7 +56,7 @@ test("an open filled path is padded along its closing edge; an erasing shape tak
   const open = record((v) => v.path([["M", 100, 50], ["L", 150, 100], ["L", 50, 100]], { fill: "#000", name: "wedge", hitPad: 5 })).scene;
   // The closing edge runs from (50, 100) to (100, 50); (72, 72) is about 4.2 px outside it.
   assert.equal(targetAt(open, [72, 72]), "wedge");
-  const erasing = record((v) => v.group({ name: "g" }, [v.rect(0, 0, 300, 200, { fill: "#000" }), v.circle(100, 100, 6, { fill: "#000", erase: true, hitPad: 14 })])).scene;
+  const erasing = record((v) => v.group({ name: "g", isolate: true }, [v.rect(0, 0, 300, 200, { fill: "#000" }), v.circle(100, 100, 6, { fill: "#000", erase: true, hitPad: 14 })])).scene;
   assert.equal(targetAt(erasing, [110, 100]), "g", "the group's own rect is under it");
   const lone = record((v) => v.circle(100, 100, 6, { fill: "#000", erase: true, name: "hole", hitPad: 14 })).scene;
   assert.equal(targetAt(lone, [110, 100]), undefined);
@@ -78,19 +78,19 @@ test("hitPad is checked at the call; one with no name on, around or inside it wa
   assert.throws(() => record((v) => v.row({ hitPad: 100 }, [])), SketchUsageError);
   const { warnings } = record((v) => v.circle(100, 100, 6, { fill: "#000", hitPad: 14 }));
   assert.match(warnings.join("\n"), /hitPad on a drawing with no name around it takes no hits/);
-  assert.deepEqual(record((v) => v.at({ name: "knob" }, v.circle(100, 100, 6, { fill: "#000", hitPad: 14 }))).warnings, []);
-  assert.deepEqual(record((v) => v.at({ hitPad: 14 }, v.circle(100, 100, 6, { fill: "#000", name: "knob" }))).warnings, []);
+  assert.deepEqual(record((v) => v.group({ name: "knob" }, v.circle(100, 100, 6, { fill: "#000", hitPad: 14 }))).warnings, []);
+  assert.deepEqual(record((v) => v.group({ hitPad: 14 }, v.circle(100, 100, 6, { fill: "#000", name: "knob" }))).warnings, []);
 });
 
 test("a stretched brushed stroke takes its whole padded band, measured on the canvas", () => {
-  const { scene } = record((v) => v.at({ scale: [400, 1] }, v.line(0, 40, 0.5, 40, { stroke: "#000", strokeWidth: 2, brush: "ink", name: "brush", hitPad: 3 })));
+  const { scene } = record((v) => v.group({ scale: [400, 1] }, v.line(0, 40, 0.5, 40, { stroke: "#000", strokeWidth: 2, brush: "ink", name: "brush", hitPad: 3 })));
   // The band is 1 × √400 = 20 canvas px either side, the pad 3 more.
   assert.deepEqual([targetAt(scene, [100, 62]), targetAt(scene, [100, 63.5])], ["brush", undefined]);
 });
 
-test("toCanvas checks hitPad as v.at does", () => {
+test("toCanvas checks hitPad as v.group does", () => {
   assert.throws(() => record((v) => {
     v.toCanvas([1, 2], [{ hitPad: 65 }]);
     return [];
-  }), (e: unknown) => e instanceof SketchUsageError && /at: hitPad must be/.test(e.message));
+  }), (e: unknown) => e instanceof SketchUsageError && /group: hitPad must be/.test(e.message));
 });

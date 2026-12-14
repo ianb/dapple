@@ -175,7 +175,7 @@ export function draw(
     const lamp = lt !== null && lt < 0.15 && Math.floor(lt * 60) % 2 === 1 ? 0.25 : 1;
     const w = act(model, "window");
     const goat = w !== null && w > 0.04 && w < 0.94 ? 1 : 0;
-    out.push(v.group({ effects: field(time, lamp, goat) }, folk), wet);
+    out.push(v.group({ effects: field(time, lamp, goat), isolate: true }, folk), wet);
     out.push(A.lightsOver(v, s));
   }
   if (model.rain) out.push(A.rain(v, model.frame, time));

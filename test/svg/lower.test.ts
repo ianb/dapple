@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createCanvas } from "@napi-rs/canvas";
+import Sharp from "sharp";
 import { parsePath } from "../../src/core/svg-path.js";
 import type { Ctx2D } from "../../src/core/ctx2d.js";
 import type { Drawing, View } from "../../src/core/tea.js";
@@ -81,7 +82,7 @@ test("a clip with nothing blending inside cuts one layer; with a blend inside it
   assert.equal(g.attrs["opacity"], "0.9999", "drawn as one layer, so opaque shapes inside do not show at the clip's edge");
   assert.equal(g.children.length, 2);
 
-  const blended = await svgOf((v) => [v.rect(0, 0, 100, 80, { fill: "#888" }), v.at({ translate: [10, 0] }, v.clip([[0, 0], [50, 0], [50, 50]], v.rect(0, 0, 50, 50, { fill: "#f00", blend: "screen" })))]);
+  const blended = await svgOf((v) => [v.rect(0, 0, 100, 80, { fill: "#888" }), v.group({ translate: [10, 0] }, v.clip([[0, 0], [50, 0], [50, 50]], v.rect(0, 0, 50, 50, { fill: "#f00", blend: "screen" })))]);
   assert.equal(all(blended.root, "g").filter((e) => e.attrs["clip-path"] !== undefined).length, 0, "no clipped group isolates the blend");
   const rect = all(blended.root, "rect").find((e) => e.attrs["fill"] === "#ff0000");
   assert.ok(rect?.attrs["clip-path"]);
@@ -91,7 +92,7 @@ test("a clip with nothing blending inside cuts one layer; with a blend inside it
 test("a picture is defined once, isolated, and placed with <use>; a placement in the scene snaps to whole pixels (R7)", async () => {
   const { root } = await svgOf((v) => {
     const p = v.picture({ key: "dot", width: 10, height: 10 }, () => v.circle(5, 5, 4, { fill: "#000" }));
-    return [v.place(p, 10.4, 20), v.at({ translate: [0.3, 0] }, v.place(p, 30, 20.6, { opacity: 0.5, blend: "multiply" }))];
+    return [v.place(p, 10.4, 20), v.group({ translate: [0.3, 0] }, v.place(p, 30, 20.6, { opacity: 0.5, blend: "multiply" }))];
   });
   const defs = all(root, "g").filter((e) => e.attrs["data-picture"] === "dot");
   assert.equal(defs.length, 1);
@@ -180,7 +181,7 @@ test("a blending group's own clip joins the outer clips on the group itself: no 
 });
 
 test("a mask's region is its art's box, so art far from the origin still masks", async () => {
-  const { root } = await svgOf((v) => v.at({ translate: [-110000, 0] }, v.mask(v.rect(110000, 0, 50, 50, { fill: "#000" }), v.rect(110000, 0, 100, 80, { fill: "#f00" }))));
+  const { root } = await svgOf((v) => v.group({ translate: [-110000, 0] }, v.mask(v.rect(110000, 0, 50, 50, { fill: "#000" }), v.rect(110000, 0, 100, 80, { fill: "#f00" }))));
   const mask = all(root, "mask")[0];
   assert.equal(mask?.attrs["x"], "109999");
   assert.equal(mask?.attrs["width"], "52");
@@ -250,9 +251,9 @@ test("effects: blur and paper as one filter on the group or shape layer; other e
 test("background ink fills the root even under transforms in a mask or picture filter", async () => {
   const { root } = await svgOf((v) => {
     const p = v.picture({ key: "blur", width: 20, height: 10 }, () =>
-      v.group({ effects: { blur: 2 } }, v.at({ translate: [77, 0] }, v.background("blue"))));
+      v.group({ effects: { blur: 2 } }, v.group({ translate: [77, 0] }, v.background("blue"))));
     return [
-      v.at({ translate: [10, 5] }, v.mask(v.background("black"), v.circle(40, 30, 10, { fill: "red" }))),
+      v.group({ translate: [10, 5] }, v.mask(v.background("black"), v.circle(40, 30, 10, { fill: "red" }))),
       v.place(p, 0, 0),
     ];
   });
@@ -261,4 +262,34 @@ test("background ink fills the root even under transforms in a mask or picture f
   assert.equal(all(root, "ellipse").length, 1);
   assert.deepEqual(bounds("filter"), ["-7", "-7", "34", "24"]);
   assert.equal(all(root, "feGaussianBlur").length, 1);
+});
+
+/** Red multiplying blue is black. Red drawn on transparency first stays red. */
+async function multiplyPixels(wrap: (v: View, child: Drawing) => Drawing): Promise<number[][]> {
+  const { text, skipped } = await svgOf((v) => [
+    v.rect(0, 0, 100, 80, { fill: "blue" }),
+    wrap(v, v.rect(0, 0, 60, 40, { fill: "red", blend: "multiply" })),
+  ]);
+  assert.deepEqual(skipped, []);
+  const data = await Sharp(Buffer.from(text)).ensureAlpha().raw().toBuffer();
+  return [20, 50].map((x) => [...data.subarray((1000 + x) * 4, (1000 + x + 1) * 4)]);
+}
+
+test("SVG pixels: a fade reaching exactly 1 exposes the backdrop unless isolation is forced", async () => {
+  for (const isolate of [false, true]) {
+    const frames = [];
+    for (const opacity of [0.999, 1]) {
+      const [pixel] = await multiplyPixels((v, child) => v.group({ opacity, isolate }, child));
+      frames.push(pixel);
+    }
+    const red = [255, 0, 0, 255];
+    assert.deepEqual(frames, [red, isolate ? red : [0, 0, 0, 255]]);
+  }
+});
+
+test("SVG pixels: a group's own clip isolates a multiply child, a separate clip preserves access to the backdrop", async () => {
+  const clip = "M0 0H30V40H0Z";
+  const blue = [0, 0, 255, 255];
+  assert.deepEqual(await multiplyPixels((v, child) => v.group({ translate: [10, 0], clip }, child)), [[255, 0, 0, 255], blue]);
+  assert.deepEqual(await multiplyPixels((v, child) => v.group({ translate: [10, 0] }, v.clip(clip, child))), [[0, 0, 0, 255], blue]);
 });

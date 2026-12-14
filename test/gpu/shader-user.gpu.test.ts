@@ -42,7 +42,7 @@ const STRIPES = shader("  return vec3f(fract(px.pos.x / 10.0), 0.0, 0.0);");
 test("(a) an identity shade gives the same bytes as no shader, translucent edges included", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const scene = (effects: { shader?: ShaderEffect }) => (v: View): Drawing => v.group({ effects }, [v.circle(40, 30, 17.3, { fill: "rgba(200, 120, 40, 0.6)" }), v.rect(10, 8, 30, 20, { fill: "#2266aa80" })]);
+  const scene = (effects: { shader?: ShaderEffect }) => (v: View): Drawing => v.group({ effects, isolate: true }, [v.circle(40, 30, 17.3, { fill: "rgba(200, 120, 40, 0.6)" }), v.rect(10, 8, 30, 20, { fill: "#2266aa80" })]);
   const size = { width: 80, height: 60 };
   const plain = await draw(handle, { size, draw: scene({}) });
   const same = await draw(handle, { size, draw: scene({ shader: shader("  return px.color.rgb;") }) });
@@ -117,7 +117,7 @@ test("(e) a shader in a nested lit group leaves the outer group's materials as t
   const scene = (effects: { shader?: ShaderEffect }) => (v: View): Drawing => v.group({ lighting: { ambient: "#303030", shadows: "hard" } }, [
     v.rect(0, 0, 120, 80, { fill: "#a0a0a0" }),
     v.light({ kind: "point", at: [10, 10], height: 60, energy: 3 }),
-    v.group({ lighting: { ambient: "#ffffff" }, effects }, v.circle(60, 40, 15.5, { fill: "#ff0000", material: { castsShadow: true } })),
+    v.group({ lighting: { ambient: "#ffffff" }, effects, isolate: true }, v.circle(60, 40, 15.5, { fill: "#ff0000", material: { castsShadow: true } })),
   ]);
   const plain = await draw(handle, { size, draw: scene({}) });
   const shaded = await draw(handle, { size, draw: scene({ shader: shader("  return vec3f(0.0, 0.0, 1.0);") }) });

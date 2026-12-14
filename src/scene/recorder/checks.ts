@@ -5,10 +5,10 @@
 // parses them, so a bad color fails at the call rather than at render.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Paint, PathCommand, Vec2 } from "../../core/paint.js";
-import type { AtOptions, Effects } from "../../core/tea.js";
+import type { Effects, GroupOptions } from "../../core/tea.js";
 import type { ColorParser } from "../colors.js";
 import type { Geom, SceneNode } from "../nodes.js";
-import { checkHitPad, checkKeys } from "./options.js";
+import { checkKeys } from "./options.js";
 
 const NAN_HINT = " (NaN usually comes from undefined in arithmetic: a model field or param that is not there)";
 const NEGATIVE_HINT = " (a size computed from time or input can go below 0, as a shrinking ring does; clamp it with Math.max(0, …), or skip the drawing)";
@@ -108,18 +108,17 @@ export function checkGeom(call: string, g: Geom): void {
   }
 }
 
-const AT_KEYS = ["name", "hitPad", "translate", "rotate", "scale", "skew", "matrix", "pivot"];
+const GROUP_KEYS = ["name", "hitPad", "translate", "rotate", "scale", "skew", "matrix", "pivot", "isolate", "opacity", "blend", "effects", "lighting", "clip", "clipRule"];
 
-/** The `at` keys that take a list: its length, and the form a message names. */
-const AT_LISTS = [["translate", 2, "[x, y], two"], ["skew", 2, "[x, y], two"], ["pivot", 2, "[x, y], two"], ["scale", 2, "a number or [x, y], two"], ["matrix", 6, "[a, b, c, d, e, f], six"]] as const;
+/** The transform keys that take a list: its length, and the form a message names. */
+const TRANSFORM_LISTS = [["translate", 2, "[x, y], two"], ["skew", 2, "[x, y], two"], ["pivot", 2, "[x, y], two"], ["scale", 2, "a number or [x, y], two"], ["matrix", 6, "[a, b, c, d, e, f], six"]] as const;
 
-/** `at` options: known keys, each list exactly its length, and every number finite (a NaN transform hides everything inside it). */
-export function checkAt(at: AtOptions): void {
-  checkKeys("at", { options: at, keys: AT_KEYS, what: "option" });
-  checkHitPad(at.hitPad, "at");
+/** Group transforms: known keys, each list exactly its length, and every number finite (a NaN transform hides everything inside it). */
+export function checkGroupTransform(at: GroupOptions): void {
+  checkKeys("group", { options: at, keys: GROUP_KEYS, what: "option" });
   const values: Record<string, number> = {};
   if (at.rotate !== undefined) values.rotate = at.rotate;
-  for (const [key, n, want] of AT_LISTS) {
+  for (const [key, n, want] of TRANSFORM_LISTS) {
     const v: unknown = at[key];
     if (v === undefined) continue;
     if (typeof v === "number" && key === "scale") {
@@ -127,12 +126,12 @@ export function checkAt(at: AtOptions): void {
       continue;
     }
     if (!Array.isArray(v) || v.length !== n || !v.every((x) => typeof x === "number")) {
-      throw new SketchUsageError({ detail: `at: ${key} must be ${want} finite numbers (got ${Array.isArray(v) ? `[${v.map(String).join(", ")}]` : String(v)})` });
+      throw new SketchUsageError({ detail: `group: ${key} must be ${want} finite numbers (got ${Array.isArray(v) ? `[${v.map(String).join(", ")}]` : String(v)})` });
     }
     for (const [i, x] of v.entries()) values[`${key}[${i}]`] = x;
   }
   if (Object.values(values).every(fin)) return;
-  checkNumbers("at", { values });
+  checkNumbers("group", { values });
 }
 
 type Parse = (where: string, css: string) => void;

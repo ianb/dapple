@@ -195,7 +195,7 @@ export function gfsAt(x: number, y: number): GfsFeature | null {
 const QUIET = { stroke: "#4a3f45", strokeWidth: 0.6 };
 // The raised fist on its plinth, its base at (0, 0).
 function fist(v: View, p: Vec2, wood: string, knuckle: string): Drawing {
-  return v.at({ translate: p }, [
+  return v.group({ translate: p }, [
     v.ellipse(1, 0.4, 4.4, 1.6, { fill: "rgba(40,30,30,0.25)" }),
     v.rect(-2.6, -3, 5.2, 3, { fill: "#5b4b45", ...QUIET }),
     v.rect(-1.2, -9.5, 2.4, 6.5, { fill: "#5c3b26", ...QUIET }),
@@ -349,7 +349,7 @@ export function gfs(v: View): Drawing {
     fist(v, FIST2, "#8a6a4e", "#5e4630"),
     // the store wall's mural is drawn as a band on its wall (street-murals-art-tea.ts)
     // a few people standing quietly at the memorial
-    keepers.map(([dx, dy], j) => v.at({ translate: [FIST[0] + (dx ?? 0), FIST[1] + (dy ?? 0)] }, figure(v, { kind: "walk", col: j + 2, skin: [6, 4, 2, 5, 1][j] ?? 3, look: [0, 3, 1, 4, 5][j] ?? 0, elder: j === 2 }, 0, 1))),
+    keepers.map(([dx, dy], j) => v.group({ translate: [FIST[0] + (dx ?? 0), FIST[1] + (dy ?? 0)] }, figure(v, { kind: "walk", col: j + 2, skin: [6, 4, 2, 5, 1][j] ?? 3, look: [0, 3, 1, 4, 5][j] ?? 0, elder: j === 2 }, 0, 1))),
   ];
 }
 

@@ -100,7 +100,7 @@ function cabinet(v: View, c: number): Drawing {
     penLine(v, { a: [x0 - 6, top - 1], b: [x0 + CAB_W + 6, top - 1], seed: c + 31, strokeWidth: 4.5 }),
     Array.from({ length: ROWS }, (_, row) => {
       const cy = top + 8 + row * PITCH + 36;
-      return [v.rect(x0 + 10, cy - 36, 150, 72, { fill: "#0d0907" }), v.at({ translate: [0, cy] }, drawerFace(v, { variant: c, row }))];
+      return [v.rect(x0 + 10, cy - 36, 150, 72, { fill: "#0d0907" }), v.group({ translate: [0, cy] }, drawerFace(v, { variant: c, row }))];
     }),
     v.polygon(corners({ x: x0 + 4, y: -12, w: CAB_W - 8, h: 12, seed: c + 70, off: 1 }), { fill: "#241a14" }),
     penLine(v, { a: [x0 + 2, -12], b: [x0 + CAB_W - 2, -12], seed: c + 71, strokeWidth: 2 }),

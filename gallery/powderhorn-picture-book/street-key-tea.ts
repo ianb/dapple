@@ -153,7 +153,7 @@ export function leafIcon(v: View, kind: LeafKind, col: string, x: number, y: num
   const parts = LEAF[kind].map((p): Drawing => {
     if ("e" in p) {
       const [cx, cy, rx, ry, deg] = p.e;
-      return v.at({ translate: [cx, cy], rotate: deg }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
+      return v.group({ translate: [cx, cy], rotate: deg }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
     }
     if ("c" in p) {
       const [cx, cy, r] = p.c;
@@ -163,7 +163,7 @@ export function leafIcon(v: View, kind: LeafKind, col: string, x: number, y: num
     const stroke = p.stroke === false ? undefined : (p.stroke ?? LINE);
     return v.path([...p.d], { ...(fill === undefined ? {} : { fill }), ...(stroke === undefined ? {} : { stroke, strokeWidth: p.w ?? 1, strokeLinejoin: "round" as const, strokeLinecap: p.strokeLinecap ?? "butt" }) });
   });
-  return v.at({ translate: [x, y], scale: size / 24 }, parts);
+  return v.group({ translate: [x, y], scale: size / 24 }, parts);
 }
 
 // ── the key panel ────────────────────────────────────────────────────────────

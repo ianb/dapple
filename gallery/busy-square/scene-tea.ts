@@ -38,11 +38,11 @@ export interface Scene {
 
 /** A person's portrait for the list: drawn as if standing at the back, where figures are smallest. */
 export function personPortrait(look: Look, extra?: (v: View) => Drawing): Find["portrait"] {
-  return (v, x, y) => v.at({ translate: [x, y - BASE] }, [person(v, look, still(0, BASE)), extra?.(v)]);
+  return (v, x, y) => v.group({ translate: [x, y - BASE] }, [person(v, look, still(0, BASE)), extra?.(v)]);
 }
 
-export const catPortrait: Find["portrait"] = (v, x, y) => v.at({ translate: [x, y - BASE] }, cat(v, still(0, BASE), 0));
-export const dogPortrait: Find["portrait"] = (v, x, y) => v.at({ translate: [x - 3, y - BASE] }, dog(v, { ...still(0, BASE), dx: 0.01 }, false, 0));
+export const catPortrait: Find["portrait"] = (v, x, y) => v.group({ translate: [x, y - BASE] }, cat(v, still(0, BASE), 0));
+export const dogPortrait: Find["portrait"] = (v, x, y) => v.group({ translate: [x - 3, y - BASE] }, dog(v, { ...still(0, BASE), dx: 0.01 }, false, 0));
 export const keyPortrait: Find["portrait"] = (v, x, y) => goldenKey(v, [x, y - 10], 1.3);
 
 /** An object lying about that can be found. */

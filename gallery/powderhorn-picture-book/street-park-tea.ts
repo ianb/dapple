@@ -325,7 +325,7 @@ const WADERS: readonly { at: Vec2; seed: number }[] = [[58.8, 0.9, 3], [67.4, 0.
 function wader(v: View, at: Vec2, seed: number): Drawing {
   const [x, y] = at;
   return [
-    v.at({ translate: [x, y] }, figure(v, { kind: "walk", col: seed % 7, skin: (seed * 3) % 7, look: seed % 3, elder: false }, seed % 2, 0.66)),
+    v.group({ translate: [x, y] }, figure(v, { kind: "walk", col: seed % 7, skin: (seed * 3) % 7, look: seed % 3, elder: false }, seed % 2, 0.66)),
     v.ellipse(x, y - 0.2, 2, 0.7, { fill: "rgba(143,220,245,0.9)", stroke: "rgba(255,255,255,0.9)", strokeWidth: 0.35 }),
     [0, 1].map((k) => v.circle(x + (k === 0 ? -2 : 2.2), y - 3.5 - k, 0.3, { fill: "#ffffff", stroke: "#3fa7cf", strokeWidth: 0.1 })),
   ];
@@ -788,7 +788,7 @@ function caterpillar(v: View): Drawing {
   // back to front: the head is furthest north
   return [
     CATERPILLAR.map(([x, y]) => shadow(v, x, y, 2.8)),
-    v.at({ translate: [head[0], head[1]] }, [
+    v.group({ translate: [head[0], head[1]] }, [
       v.line(-0.7, -6.6, -1.8, -9.2, { stroke: LINE, strokeWidth: 0.45, strokeLinecap: "round" }), v.line(1, -6.6, 2, -9.2, { stroke: LINE, strokeWidth: 0.45, strokeLinecap: "round" }),
       v.circle(-1.8, -9.3, 0.6, { fill: "#e63946", stroke: LINE, strokeWidth: 0.25 }), v.circle(2, -9.3, 0.6, { fill: "#e63946", stroke: LINE, strokeWidth: 0.25 }),
       v.circle(0, -3.9, 3.3, { fill: "#7ed957", stroke: LINE, strokeWidth: 0.6 }),
@@ -876,7 +876,7 @@ function playMoving(v: View, t: number, day: boolean): { d: Drawing; kids: Drawi
   const m = movingAt(t, amp);
   const out: Drawing[] = [];
   const kids: Drawing[] = [];
-  const kid = (p: Vec2, seed: number, pose = 0): void => { if (day) kids.push(v.at({ translate: p }, figure(v, kidLook(seed, 0), pose, KID_S))); };
+  const kid = (p: Vec2, seed: number, pose = 0): void => { if (day) kids.push(v.group({ translate: p }, figure(v, kidLook(seed, 0), pose, KID_S))); };
   // the 33rd Street swing set: one normal swing and the saucer
   {
     const top = W_SWINGS[1] - 7;
@@ -933,7 +933,7 @@ function playMoving(v: View, t: number, day: boolean): { d: Drawing; kids: Drawi
 // Note: /_content/map/notes/Playgrounds.doc.card
 function namedKids(v: View, t: number): Drawing {
   const out: Drawing[] = [];
-  const kid = (p: Vec2, seed: number, pose = 0): void => { out.push(v.at({ translate: p }, figure(v, kidLook(seed, 0), pose, KID_S))); };
+  const kid = (p: Vec2, seed: number, pose = 0): void => { out.push(v.group({ translate: p }, figure(v, kidLook(seed, 0), pose, KID_S))); };
   const step = (u: number): number => Math.floor(u * 4) % 2;
   // the 33rd Street circuit: up the rope climber, hand over hand along the
   // monkey bars, over the stepping stones, up to the slide and down, and back
@@ -1027,11 +1027,11 @@ export function parkKids(v: View, t: number, nt: number, mul: string | null, sea
   if (season === WINTER) {
     const rest = v.picture({ key: "play-rest" }, () => playMoving(v, 0, false).d);
     const few = PLAY_SPOTS.filter((s, k) => k % 4 === 0 && s.what === "climber");
-    return [v.place(rest, 0, 0), few.map((s) => v.at({ translate: [s.x, s.y - 3] }, figure(v, kidLook(s.seed, 2), Math.floor(t * 2) % 2, KID_S))), winterPeople(v, t)];
+    return [v.place(rest, 0, 0), few.map((s) => v.group({ translate: [s.x, s.y - 3] }, figure(v, kidLook(s.seed, 2), Math.floor(t * 2) % 2, KID_S))), winterPeople(v, t)];
   }
   const live = playMoving(v, t, true);
   const out: Drawing[] = [live.d, live.kids, namedKids(v, t)];
-  const kid = (x: number, y: number, look: Look, pose: number): Drawing => v.at({ translate: [x, y] }, figure(v, look, pose, KID_S));
+  const kid = (x: number, y: number, look: Look, pose: number): Drawing => v.group({ translate: [x, y] }, figure(v, look, pose, KID_S));
   for (const s of PLAY_SPOTS) {
     const ph = (s.seed % 97) / 15;
     const tt = t + ph;
@@ -1188,7 +1188,7 @@ function winterPeople(v: View, t: number): Drawing {
     const r = 0.45 + hash(k, 153) * 0.4;
     const p: Vec2 = [RINK_C[0] + Math.cos(a) * RINK_R[0] * r, RINK_C[1] + Math.sin(a) * RINK_R[1] * r];
     const look: Look = { kind: "walk", col: (k * 3) % 7, skin: (k * 5) % 7, look: (k + 4) % 6, elder: false };
-    out.push({ y: p[1], d: v.at({ translate: p }, [figure(v, look, Math.floor(t * 1.2 + k) % 2, k % 4 === 0 ? 0.66 : 0.85), v.line(-1.2, 0.2, 1.2, 0.2, { stroke: "#c9ccd3", strokeWidth: 0.3 })]) });
+    out.push({ y: p[1], d: v.group({ translate: p }, [figure(v, look, Math.floor(t * 1.2 + k) % 2, k % 4 === 0 ? 0.66 : 0.85), v.line(-1.2, 0.2, 1.2, 0.2, { stroke: "#c9ccd3", strokeWidth: 0.3 })]) });
   }
   for (const [lane, [top, foot]] of SLED_LANES.entries()) {
     for (const j of [0, 1]) {
@@ -1200,12 +1200,12 @@ function winterPeople(v: View, t: number): Drawing {
         // down the hill, gathering speed
         const k = (u / 2.4) ** 2;
         const p: Vec2 = [top[0] + (foot[0] - top[0]) * k, top[1] + (foot[1] - top[1]) * k];
-        out.push({ y: p[1], d: v.at({ translate: p }, [figure(v, look, 0, KID_S), v.roundRect(-2.2, -1.6, 4.4, 1.7, 0.8, { fill: sledCol, stroke: LINE, strokeWidth: 0.3 }), k > 0.2 && v.circle(-3, -0.4, 0.6, { fill: "rgba(255,255,255,0.9)" })]) });
+        out.push({ y: p[1], d: v.group({ translate: p }, [figure(v, look, 0, KID_S), v.roundRect(-2.2, -1.6, 4.4, 1.7, 0.8, { fill: sledCol, stroke: LINE, strokeWidth: 0.3 }), k > 0.2 && v.circle(-3, -0.4, 0.6, { fill: "rgba(255,255,255,0.9)" })]) });
       } else {
         // and back up beside the run, pulling the sled
         const k = (u - 2.4) / (P - 2.4);
         const p: Vec2 = [foot[0] + (top[0] - foot[0]) * k, foot[1] + (top[1] - foot[1]) * k + 3];
-        out.push({ y: p[1], d: v.at({ translate: p }, [v.roundRect(2, -1.2, 3.6, 1.4, 0.7, { fill: sledCol, stroke: LINE, strokeWidth: 0.3 }), v.line(0.4, -2.8, 2.2, -0.6, { stroke: LINE, strokeWidth: 0.2 }), figure(v, look, Math.floor(u * 3) % 2, KID_S)]) });
+        out.push({ y: p[1], d: v.group({ translate: p }, [v.roundRect(2, -1.2, 3.6, 1.4, 0.7, { fill: sledCol, stroke: LINE, strokeWidth: 0.3 }), v.line(0.4, -2.8, 2.2, -0.6, { stroke: LINE, strokeWidth: 0.2 }), figure(v, look, Math.floor(u * 3) % 2, KID_S)]) });
       }
     }
   }
@@ -1321,7 +1321,7 @@ export function parkGames(v: View, t: number, nt: number, season: Season = SUMME
       const look = { kind: "walk" as const, col: (seed * 3) % 7, skin: Math.floor(hash(seed, 212) * 7), look: Math.floor(hash(seed, 213) * 6), elder: false };
       const pl = playerAt(g, t, u, j, home, seed);
       if (!pl) continue;
-      out.push(v.at({ translate: pl.p }, figure(v, look, pl.walking ? Math.floor(t * 4 + j) % 2 : 0, g.scale)));
+      out.push(v.group({ translate: pl.p }, figure(v, look, pl.walking ? Math.floor(t * 4 + j) % 2 : 0, g.scale)));
     }
     const b = g.ball?.(t);
     if (b && u > WALK_IN + ppl * 0.6 && u < g.len - WALK_IN - 2) out.push(v.circle(b[0], b[1], 0.9, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }));

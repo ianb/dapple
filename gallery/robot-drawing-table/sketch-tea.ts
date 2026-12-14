@@ -252,7 +252,7 @@ function flyingSheet(v: View, f: number): Drawing {
   const k = (f - SHEET_GONE) / 14, c: P = [lerp(800, -300, k * k * 0.6 + k * 0.4), lerp(560, 120, k) - Math.sin(k * Math.PI) * 120];
   return [
     smear(v, [880 + k * 200, 560], c, C.char, 160),
-    v.at({ translate: c }, v.at({ rotate: (-k * 3.5) * (180 / Math.PI) }, v.at({ scale: [lerp(1, 0.5, k), lerp(0.7, 1.1, k)] }, v.at({ translate: [-800, -560] }, [
+    v.group({ translate: c }, v.group({ rotate: (-k * 3.5) * (180 / Math.PI) }, v.group({ scale: [lerp(1, 0.5, k), lerp(0.7, 1.1, k)] }, v.group({ translate: [-800, -560] }, [
       v.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], { fill: C.paper }),
       PAINT.map((p) => p.mark.draw(v)),
       v.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], THIN),
@@ -460,7 +460,7 @@ function room(v: View, f: number): Drawing {
     v.polygon([[-200, 790], [1800, 730], [1800, 1100], [-200, 1100]], { fill: C.olive }),
     Array.from({ length: 11 }, (_, i) => v.line(i * 220 - 300, 1100, i * 170 + 100, 760, { stroke: C.oliveDk, strokeWidth: 3 })),
     v.line(-200, 790, 1800, 730, LINE),
-    [[360, 330], [640, 300], [1020, 310]].map(([x, y], i) => v.at({ translate: [x!, y!] }, v.at({ rotate: (i * 1.1 - 0.5 + Math.sin(f * 0.3) * 0.02) * (180 / Math.PI) }, plate(v, [[-70, 0], [0, -28], [70, 0], [52, 9], [0, -7], [-52, 9]], [C.coral, C.teal, C.coral][i]!, THIN, [3, -2])))),
+    [[360, 330], [640, 300], [1020, 310]].map(([x, y], i) => v.group({ translate: [x!, y!] }, v.group({ rotate: (i * 1.1 - 0.5 + Math.sin(f * 0.3) * 0.02) * (180 / Math.PI) }, plate(v, [[-70, 0], [0, -28], [70, 0], [52, 9], [0, -7], [-52, 9]], [C.coral, C.teal, C.coral][i]!, THIN, [3, -2])))),
     Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * TAU, r0 = 40, r1 = i % 3 === 0 ? 82 : 62;
       return [v.line(cc[0] + r0 * Math.cos(a), cc[1] + r0 * Math.sin(a), cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), LINE), v.circle(cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), i % 3 === 0 ? 9 : 5, { fill: C.char })];
@@ -478,7 +478,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const hit = [58, 102, 164].find((h) => f >= h && f < h + 6);
   const shake: P = hit === undefined ? [0, 0] : [((f - hit) / 2) % 2 ? -12 : 12, ((f - hit) / 2) % 2 ? 6 : -8];
   return v.group({ effects: { paper: 0.55 } }, [
-    v.at({ translate: add([800, 450], shake) }, v.at({ rotate: -12.60507149287811 }, v.at({ scale: 1.32 }, v.at({ translate: [-830, -560] }, [
+    v.group({ translate: add([800, 450], shake) }, v.group({ rotate: -12.60507149287811 }, v.group({ scale: 1.32 }, v.group({ translate: [-830, -560] }, [
       room(v, f),
       m.back,
       table(v),

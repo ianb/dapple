@@ -19,7 +19,7 @@ test("an isolated mesh resolves like a transparent group, through the last parti
       v.line(2, side - 1, side, side - 1, { stroke: "#0df", strokeWidth: 2 }),
     ]);
     const options = { opacity: 0.61 };
-    return [v.background("#fd9"), group ? v.group(options, v.place(art, 11, 17)) : v.place(art, 11, 17, options)];
+    return [v.background("#fd9"), group ? v.group({ ...options, isolate: true }, v.place(art, 11, 17)) : v.place(art, 11, 17, options)];
   }).scene;
   try {
     for (const side of [610, 43, 260, 610]) {
@@ -54,7 +54,7 @@ test("distant ink in a shared run leaves the visible clip, overlaps and text unc
       v.text("A", { x: 2, y: 5 }, { fontSize: 3, fill: "#fff" }),
     ]);
     return v.clip([[2, 4], [222, 4], [240, 142], [2, 150]],
-      v.at({ scale, translate: [pan, 3.2] }, v.place(art, 0, 0, { opacity: 0.75 })));
+      v.group({ scale, translate: [pan, 3.2] }, v.place(art, 0, 0, { opacity: 0.75 })));
   }).scene;
   try {
     for (const scale of [7.99, 8.01, 16.01, 32.01, 8.01]) {
@@ -106,7 +106,7 @@ test("a compact isolated mesh reuses only the inner layer, leaving plain placeme
   const scene = (...[scale, opacity, clipped]: [number, number, boolean]) => rec.record((v) => {
     const art = v.picture({ key: "dots" }, () => Array.from({ length: 64 }, (_, i) =>
       v.circle((i % 8) * 8 + 5, Math.floor(i / 8) * 8 + 5, 5, { fill: "#d62a" })));
-    const placed = v.at({ scale }, v.place(art, 0, 0, { opacity }));
+    const placed = v.group({ scale }, v.place(art, 0, 0, { opacity }));
     return [v.background("#ace"), clipped ? v.clip([[0, 0], [210, 0], [210, 210], [0, 210]], placed) : placed];
   }).scene;
   try {

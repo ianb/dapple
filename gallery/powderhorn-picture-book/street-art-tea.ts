@@ -350,7 +350,7 @@ export function hills(v: View, winter: boolean): Drawing {
     }
   });
   const [x0, y0] = toPx(SHADE.x0, SHADE.y0);
-  return v.at({ translate: [x0, y0], scale: SHADE.cell * K }, v.place(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
+  return v.group({ translate: [x0, y0], scale: SHADE.cell * K }, v.place(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
 }
 
 export const STREET_PX = STREETS.map((s) => ({ c: s.c, n: s.n, pts: ringOf(s.p) }));
@@ -402,7 +402,7 @@ export function canopyRaster(v: View): Drawing {
       data[o] = 0x5f; data[o + 1] = 0xae; data[o + 2] = 0x4a; data[o + 3] = 255 * CANOPY_ALPHA;
     }
   });
-  return v.at({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, v.place(img, 0, 0));
+  return v.group({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, v.place(img, 0, 0));
 }
 
 // `aboveAlleys` goes over the alleys, driveways and park paths and under the streets.
@@ -453,7 +453,7 @@ export function streets(v: View, aboveAlleys: Drawing = null): Drawing {
 
 // A city bus, facing right, its middle at (0, 0).
 export function bus(v: View, x: number, y: number, flip: number, colour: string): Drawing {
-  return v.at({ translate: [x, y], scale: [flip, 1] }, [
+  return v.group({ translate: [x, y], scale: [flip, 1] }, [
     v.roundRect(-13, -4.5, 26, 9, 3, { fill: colour, stroke: LINE, strokeWidth: 1 }),
     [-9, -4.5, 0, 4.5].map((wx) => v.roundRect(wx - 1.8, -3, 3.6, 2.6, 0.8, { fill: "#e8f7ff", stroke: LINE, strokeWidth: 0.5 })),
     v.roundRect(9, -3, 3.4, 6, 1, { fill: "#e8f7ff", stroke: LINE, strokeWidth: 0.5 }),
@@ -539,7 +539,7 @@ export function roofSign(v: View, b: Bld, { x, y, text, spot }: RoofSign): Drawi
   return [
     v.line(spot.x - w * 0.3 * s, spot.y, x - w * 0.3 * s, y + 3, { stroke: LINE, strokeWidth: 0.8 * s }),
     v.line(spot.x + w * 0.3 * s, spot.y, x + w * 0.3 * s, y + 3, { stroke: LINE, strokeWidth: 0.8 * s }),
-    v.at({ translate: [spot.x, spot.y], scale: s }, [
+    v.group({ translate: [spot.x, spot.y], scale: s }, [
       v.roundRect(-w / 2, -7.5, w, 8, 2, { fill: bg, stroke: LINE, strokeWidth: 0.9 }),
       bulbs && Array.from({ length: Math.floor(w / 3) }, (_, k) => v.circle(-w / 2 + 1.5 + k * 3, -7.5, 0.6, { fill: "#ffe14d" })),
       text !== "" && v.text(text, { x: 0, y: -3.4 }, o),
@@ -1381,7 +1381,7 @@ export function roofDecor(v: View, b: Bld): Drawing {
 }
 
 export function person(v: View, x: number, y: number, body: string, hair: string, s = 1): Drawing {
-  return v.at({ translate: [x, y], scale: s }, [
+  return v.group({ translate: [x, y], scale: s }, [
     v.ellipse(1, 0.5, 3, 1.2, { fill: "rgba(30,50,20,0.3)" }),
     v.roundRect(-2.2, -7, 4.4, 6.5, 2.2, { fill: body, stroke: LINE, strokeWidth: 0.8 }),
     v.circle(0, -9.4, 2.6, { fill: "#f2c29b", stroke: LINE, strokeWidth: 0.8 }),
@@ -1538,7 +1538,7 @@ function lot(v: View, r: Vec2[], seed: number): Drawing {
         if (hsh < 0.35 && s + STALL < best.len - 1) {
           const mx = bx + ux * STALL / 2 + nx * DEPTH * dir * 0.5;
           const my = by + uy * STALL / 2 + ny * DEPTH * dir * 0.5;
-          cars.push(v.at({ translate: [mx, my], rotate: Math.atan2(ny, nx) * (180 / Math.PI) }, v.roundRect(-2.1, -1.1, 4.2, 2.2, 0.8, { fill: PARK_CARS[Math.floor(hash(seed, s, 9) * PARK_CARS.length)] ?? "#fff", stroke: LINE, strokeWidth: 0.4 })));
+          cars.push(v.group({ translate: [mx, my], rotate: Math.atan2(ny, nx) * (180 / Math.PI) }, v.roundRect(-2.1, -1.1, 4.2, 2.2, 0.8, { fill: PARK_CARS[Math.floor(hash(seed, s, 9) * PARK_CARS.length)] ?? "#fff", stroke: LINE, strokeWidth: 0.4 })));
         }
       }
     }

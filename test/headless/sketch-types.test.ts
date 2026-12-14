@@ -91,7 +91,7 @@ test("a draw that returns a component's Drawing is told to wrap it in a list", a
 test("a draw that returns nothing gets the statement-draw replacement, as the recorder's RemovedCallError would say", async () => {
   const errors = errorsIn(await checkSketchTypes([cases.nothing]), cases.nothing);
   assert.equal(errors.length, 1, JSON.stringify(errors));
-  assert.ok(errors[0]?.message.endsWith("\n  drawing calls as statements was removed: return the drawing from draw: return [v.rect(…), v.at(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
+  assert.ok(errors[0]?.message.endsWith("\n  drawing calls as statements was removed: return the drawing from draw: return [v.rect(…), v.group(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
 });
 
 test("dom adds the DOM library, for a box figure's factory; packageRoot names the package", async () => {
@@ -184,4 +184,31 @@ test("examples check fails when it finds no examples", async () => {
   mkdirSync(examples, { recursive: true });
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   assert.deepEqual(result, { entries: [{ name: "(examples)", ok: false, detail: `no *-tea.ts files in ${examples}/` }], ok: false });
+});
+
+test("View hints cover group transforms, reusable artwork and positional shape arguments", async () => {
+  const path = sketch("group-tea.ts", { draw: `export function draw(v: View): RootDrawing {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const other = { rect: (x: number, y: number) => x + y };
+    return [
+      v.at({ translate: [2, 3] }, []),
+      v.group({ transform: "rotate(30 80 60)" }, []),
+      v.symbol("badge", []), v.use("badge", 0, 0),
+      v.rect({ x: 0, y: 0, width: 10, height: 10 }),
+      v.circle(box, { fill: "red" }),
+      v.path({ d: "M0 0" }, {}),
+      v.rect(0), v.circle(other.rect(box), 0, 2, {})
+    ];
+  }` });
+  const errors = errorsIn(await checkSketchTypes([path]), path);
+  assert.deepEqual(errors.map((e) => e.message.split("\n")[1]?.trim()), [
+    "v.at was removed: use v.group({ translate: [x, y] }, children) with the same transform fields",
+    "use structured fields translate, rotate, scale, skew, matrix and pivot, for example v.group({ rotate: 30, pivot: [80, 60] }, children)",
+    "use v.picture({ key }, () => children) to record reusable artwork",
+    "use v.place(picture, x, y) to draw a recorded picture",
+    "use positional arguments: v.rect(x, y, w, h, style)",
+    "use positional arguments: v.circle(x, y, radius, style)",
+    "use positional arguments: v.path(commands, style)",
+    undefined, undefined,
+  ]);
 });

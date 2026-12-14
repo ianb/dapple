@@ -106,7 +106,7 @@ export function figure(v: View, p: Look, pose: number, s: number): Drawing {
         return [v.circle(0, -7, 1.5, { fill: skin, stroke: LINE, strokeWidth: 0.45 }), v.arc(0, -7.4, 1.5, 189, 351, { fill: hair })];
     }
   })();
-  return v.at({ scale: s }, [
+  return v.group({ scale: s }, [
     longGarment
       ? v.polygon([[-1.5, -5.4], [1.5, -5.4], [2.1, 0], [-2.1, 0]], { fill: scarf ? SCARVES[(p.col + 2) % SCARVES.length] ?? shirt : shirt, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" })
       : [
@@ -124,7 +124,7 @@ export function personPic(v: View, p: Look, pose: number, flip: boolean): Pictur
     const shirt = SHIRTS[p.col % SHIRTS.length] ?? "#e63946";
     if (p.kind === "bike") {
       const skin = SKIN_TONES[p.skin % SKIN_TONES.length] ?? "#d9a27c";
-      return v.at({ scale: [f, 1] }, [
+      return v.group({ scale: [f, 1] }, [
         v.ellipse(0, 0.3, 4, 0.9, { fill: "rgba(30,50,20,0.3)" }),
         v.circle(-2.6, -1.6, 1.6, { stroke: LINE, strokeWidth: 0.6, fill: "transparent" }),
         v.circle(2.6, -1.6, 1.6, { stroke: LINE, strokeWidth: 0.6, fill: "transparent" }),
@@ -139,7 +139,7 @@ export function personPic(v: View, p: Look, pose: number, flip: boolean): Pictur
     return [
       v.ellipse(0.6, 0.3, p.kind === "family" ? 4 : 2.2, 0.8, { fill: "rgba(30,50,20,0.3)" }),
       figure(v, p, pose, 1),
-      p.kind === "family" && v.at({ translate: [3.6 * f, 0] }, figure(v, { ...p, col: p.col + 3, look: (p.look + 2) % 6 === 3 ? 0 : (p.look + 2) % 6, elder: false }, 1 - pose, 0.62)),
+      p.kind === "family" && v.group({ translate: [3.6 * f, 0] }, figure(v, { ...p, col: p.col + 3, look: (p.look + 2) % 6 === 3 ? 0 : (p.look + 2) % 6, elder: false }, 1 - pose, 0.62)),
       p.kind === "family" && v.line(1.4 * f, -3.6, 2.8 * f, -2.6, { stroke: SKIN_TONES[p.skin % SKIN_TONES.length] ?? "#d9a27c", strokeWidth: 0.5 }),
       p.kind === "dog" && [
         v.line(1.4, -3.8, 3.8 * f, -1.4, { stroke: LINE, strokeWidth: 0.3 }),
@@ -162,8 +162,8 @@ export function beamPic(v: View): Picture {
 export function vehicles(v: View, cars: readonly Car[], buses: readonly Bus[], mul: string | null): Drawing {
   const o = (name: string) => (mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   return [
-    cars.map((c) => v.at({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, v.place(carPic(v, c.col), 0, 0, o(`car-${c.id}`)))),
-    buses.map((b) => v.at({ translate: [b.x, b.y], rotate: Math.atan2(b.hy, b.hx) * (180 / Math.PI) }, v.place(busPic(v, LINES[b.r]?.ref ?? ""), 0, 0, o(`bus-${b.id}`)))),
+    cars.map((c) => v.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, v.place(carPic(v, c.col), 0, 0, o(`car-${c.id}`)))),
+    buses.map((b) => v.group({ translate: [b.x, b.y], rotate: Math.atan2(b.hy, b.hx) * (180 / Math.PI) }, v.place(busPic(v, LINES[b.r]?.ref ?? ""), 0, 0, o(`bus-${b.id}`)))),
   ];
 }
 // `riders`: only the Greenway riders (drawn over the buildings beside the trench), or everyone else
@@ -183,7 +183,7 @@ export function people(v: View, ps: readonly Person[], _active: number, mul: str
       let r = p.fl ? p.ha - Math.PI : p.ha;
       r -= Math.round(r / (Math.PI * 2)) * Math.PI * 2;
       r = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, r));
-      return v.at({ translate: [Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2], rotate: Math.round(r * 16 / Math.PI) * 11.25 }, v.place(pic, 0, 0, o));
+      return v.group({ translate: [Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2], rotate: Math.round(r * 16 / Math.PI) * 11.25 }, v.place(pic, 0, 0, o));
     }
     const pic = personPic(v, p, pose, p.hx < 0);
     return v.place(pic, Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
@@ -192,9 +192,9 @@ export function people(v: View, ps: readonly Person[], _active: number, mul: str
 // Note: /_content/map/notes/Night.doc.card
 export function headlights(v: View, cars: readonly Car[], buses: readonly Bus[], nt: number): Drawing {
   const b = beamPic(v);
-  return v.group({ blend: "screen", opacity: nt }, [
-    cars.map((c) => v.at({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, v.place(b, 0, 0))),
-    buses.map((c) => v.at({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI), scale: 1.4 }, v.place(b, 0, 0))),
+  return v.group({ blend: "screen", opacity: nt, isolate: true }, [
+    cars.map((c) => v.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, v.place(b, 0, 0))),
+    buses.map((c) => v.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI), scale: 1.4 }, v.place(b, 0, 0))),
   ]);
 }
 

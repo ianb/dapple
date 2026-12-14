@@ -7,7 +7,7 @@ import type { ClipOptions, ClipShape, ColorStop, LinearGradient, Paint, PathComm
 import type { Paper } from "./brush/types.js";
 import type { ScaleName } from "./sound/notes.js";
 import type { Voice } from "./sound/voice.js";
-import type { AtOptions, Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
+import type { Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
 
 import type { TubeOptions } from "./shapes.js";
 import type { EaseName, Keyframe } from "./ease.js";
@@ -335,7 +335,7 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
   /**
    * The bounds `v.text(content, box, options)` would draw, measured without
    * drawing: wrapping, `fit` and `keepInside` included, as for text drawn
-   * without a `v.at` transform.
+   * without a `v.group` transform.
    * @see docs/draw-text.md
    */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
@@ -344,7 +344,7 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
 /**
  * The drawing surface handed to `draw`. Each drawing call returns a node;
  * `draw` returns the frame's drawing (a node, a list, or `null`), which the
- * renderer draws; each frame starts clear. Scopes (`at`, `group`, `clip`,
+ * renderer draws; each frame starts clear. Containers (`group`, `clip`,
  * `mask`, `paper`) take their children as a list. A node belongs to the frame
  * that made it; keep drawing across frames with `picture`. No randomness and
  * no parameter store beyond the `p` argument — `draw` cannot change the world,
@@ -458,7 +458,7 @@ export interface View {
    */
   bounds(drawing: Drawing): Bounds | null;
   /**
-   * `children` left to right by their layout boxes, `gap` apart; one node holding each child in its own translating `at`.
+   * `children` left to right by their layout boxes, `gap` apart; one node holding each child in its own translating group.
    * @see docs/draw-layout.md
    */
   row(options: FlowOptions, children: Drawing): DrawingNode;
@@ -468,12 +468,8 @@ export interface View {
    */
   column(options: Omit<FlowOptions, "valign"> & { valign?: "top" | "middle" | "bottom" }, children: Drawing): DrawingNode;
   /**
-   * Transform `children` (matrix, then translate, rotate, skew, scale). No layer: they composite with their siblings.
-   * @see docs/draw-layout.md
-   */
-  at(options: AtOptions, children: Drawing): DrawingNode;
-  /**
-   * `children` as one isolated layer: opacity, blend, clip, effects and lighting apply to it as a whole.
+   * Transform children together. They draw directly onto the current target unless opacity below 1,
+   * non-normal blend, effects, lighting, a clip or `isolate: true` calls for a single composite.
    * @see docs/draw-layout.md
    */
   group(options: GroupOptions, children: Drawing): DrawingNode;
@@ -538,10 +534,10 @@ export interface View {
    */
   light(light: Light): DrawingNode;
   /**
-   * `point` in canvas coordinates, inside the `at` scopes listed outermost first (Canvas2D `getTransform` applied to it).
+   * `point` in canvas coordinates, under the group transforms listed outermost first (Canvas2D `getTransform` applied to it).
    * @see docs/draw-layout.md
    */
-  toCanvas(point: Vec2, scopes: readonly AtOptions[]): Vec2;
+  toCanvas(point: Vec2, scopes: readonly GroupOptions[]): Vec2;
   /**
    * Seeded value noise of coordinates, 0..1: a pure function, as p5 `noise`.
    * @see docs/draw-basics.md
@@ -554,7 +550,7 @@ export interface View {
   cursor(kind: CursorKind): void;
   /**
    * Put param `name`'s native input over the canvas at `box` (canvas
-   * coordinates in logical pixels; `at` scopes do not move it) for this frame. Selects use toggle rows with native radios.
+   * coordinates in logical pixels; group transforms do not move it) for this frame. Selects use toggle rows with native radios.
    * The input leaves the panel while placed and can return unless `panel: false`. Headless renders draw a stand-in showing
    * the current value. Call it every frame the input should show.
    * @see docs/input-params.md
@@ -562,7 +558,7 @@ export interface View {
   control(name: string, box: ControlBox): void;
   /**
    * An HTML card holding `markdown`, opened on `options.side` of `anchor`. The
-   * anchor moves with the `at` scopes around the node (a camera moves the
+   * anchor moves with the group transforms around the node (a camera moves the
    * card), which do not resize it; the card hides while its anchor is off the
    * canvas. `key` names it in `html` messages and keeps its element across
    * frames. Not in a picture body or mask artwork. docs/html-layer.md.

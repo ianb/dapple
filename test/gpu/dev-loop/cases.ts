@@ -97,10 +97,10 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "nan-transform",
-    mistake: "a NaN in an at() transform",
+    mistake: "a NaN in a group transform",
     channel: "error",
-    names: [/at/, /rotate/, /NaN/],
-    draw: (v) => v.at({ rotate: Number.NaN }, v.rect(0, 0, 10, 10, fill)),
+    names: [/group/, /rotate/, /NaN/],
+    draw: (v) => v.group({ rotate: Number.NaN }, v.rect(0, 0, 10, 10, fill)),
   },
   {
     id: "negative-radius",
@@ -135,7 +135,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "an unknown effect name",
     channel: "error",
     names: [/effect/, /"blurr"/, /blur/],
-    draw: (v) => v.group({ effects: loose({ blurr: 2 }) }, v.rect(0, 0, 10, 10, fill)),
+    draw: (v) => v.group({ effects: loose({ blurr: 2 }), isolate: true }, v.rect(0, 0, 10, 10, fill)),
   },
   {
     id: "unknown-style-key",
@@ -190,7 +190,7 @@ export const CASES: readonly DevLoopCase[] = [
     channel: "error",
     names: [/frame 0/, /draw/, /boom in group/, CASE_FILE],
     frames: 2,
-    draw: (v, m) => v.group({}, ((): Drawing => {
+    draw: (v, m) => v.group({ isolate: true }, ((): Drawing => {
       if (m.t === 1) throw new RangeError("boom in group");
       return v.rect(0, 0, 10, 10, fill);
     })()),
@@ -365,7 +365,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "drawing entirely off the canvas (a translate in the wrong units)",
     channel: "warning",
     names: [/^\*\*\[frame 0]\*\* warn: rect lands entirely off the 80×60 canvas on frame 0/m, /\(1000,1000\)–\(1040,1040\)/, CASE_FILE],
-    draw: (v) => v.at({ translate: [1000, 1000] }, v.rect(0, 0, 40, 40, fill)),
+    draw: (v) => v.group({ translate: [1000, 1000] }, v.rect(0, 0, 40, 40, fill)),
   },
   {
     id: "point-light-no-at",
@@ -408,7 +408,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a blur under a skew (the spike does not support it)",
     channel: "error",
     names: [/skew/, /group/, /not supported/],
-    draw: (v) => v.at({ skew: [0.4 * (180 / Math.PI), 0] }, v.group({ effects: { blur: 3 } }, v.rect(10, 10, 20, 20, fill))),
+    draw: (v) => v.group({ skew: [0.4 * (180 / Math.PI), 0] }, v.group({ effects: { blur: 3 } }, v.rect(10, 10, 20, 20, fill))),
   },
   {
     id: "deep-nesting",
@@ -431,7 +431,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a group opacity above 1 (a percentage)",
     channel: "error",
     names: [/opacity/, /0\.\.1/, /50/],
-    draw: (v) => v.group({ opacity: 50 }, v.rect(0, 0, 10, 10, fill)),
+    draw: (v) => v.group({ opacity: 50, isolate: true }, v.rect(0, 0, 10, 10, fill)),
   },
   // Chunk 3 (dapple-scene-core.subplan.md, Track 3): rows 47 on.
   {
@@ -460,7 +460,7 @@ export const CASES: readonly DevLoopCase[] = [
     names: [/^\*\*\[frame 2]\*\* warn: 2 lines draw only off the 80×60 canvas while moving, on every frame 0–2: lines \d+:\d+ \(rect\), \d+:\d+ \(circle\) in test\/gpu\/dev-loop\/cases\.ts; a camera that has not reached them, or a wrong sign \(docs\/draw-styles\.md#style\)$/m],
     frames: 3,
     draw: (v, m) =>
-      v.at({ translate: [-10 * m.t, 0] }, [
+      v.group({ translate: [-10 * m.t, 0] }, [
         v.rect(200, 10, 20, 20, fill),
         v.circle(260, 30, 8, fill),
       ]),
@@ -473,7 +473,7 @@ export const CASES: readonly DevLoopCase[] = [
     noSketchLine: "raised while lowering, after draw returned; the node path names where",
     draw: (v) => {
       const badge = v.picture({ key: "badge", width: 20, height: 20 }, () => v.group({ name: "glow", effects: { blur: 2 } }, v.rect(4, 4, 12, 12, fill)));
-      return v.at({ skew: [1.2 * (180 / Math.PI), 0] }, v.place(badge, 10, 10));
+      return v.group({ skew: [1.2 * (180 / Math.PI), 0] }, v.place(badge, 10, 10));
     },
   },
   {

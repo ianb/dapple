@@ -38,8 +38,8 @@ export async function placementReplays(handle: GpuHandle): Promise<void> {
   for (const { at, within } of cases) {
     const m = mul(matrixOf(at), matrixOf({ translate: [5, 7] }));
     const snap: [number, number] = [Math.round(m[4]) - m[4], Math.round(m[5]) - m[5]];
-    const placed = await renderOnce(handle, { size, draw: (v) => v.at(at, v.place(v.picture({ key: "p", width: 60, height: 40 }, () => body(v)), 5, 7)) });
-    const group = (shift: readonly [number, number]) => (v: View): Drawing => v.at({ translate: shift }, v.at(at, v.at({ translate: [5, 7] }, v.group({}, body(v)))));
+    const placed = await renderOnce(handle, { size, draw: (v) => v.group(at, v.place(v.picture({ key: "p", width: 60, height: 40 }, () => body(v)), 5, 7)) });
+    const group = (shift: readonly [number, number]) => (v: View): Drawing => v.group({ translate: shift }, v.group(at, v.group({ translate: [5, 7] }, v.group({ isolate: true }, body(v)))));
     const snapped = await renderOnce(handle, { size, draw: group(snap) });
     const most = maxDiff(placed.data, snapped.data);
     assert.ok(most <= within, `placing under ${JSON.stringify(at)} draws what the body draws in a group at the snapped position, within ${within} (largest difference ${most})`);
@@ -88,7 +88,7 @@ export async function placeOptions(handle: GpuHandle): Promise<void> {
   const tinted = await renderOnce(handle, { size, draw: (v) => [
     v.place(square(v), 10, 10, { tint: "rgba(0, 0, 255, 0.25)" }),
     v.place(square(v), 40, 10, { tint: "#0000ff", opacity: 0.5 }),
-    v.at({ scale: 10 }, v.place(v.pixels({ key: "red", width: 2, height: 2 }, (im) => im.data.set([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255])), 7, 1, { tint: "rgba(0, 0, 255, 0.5)" })),
+    v.group({ scale: 10 }, v.place(v.pixels({ key: "red", width: 2, height: 2 }, (im) => im.data.set([255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255, 255, 0, 0, 255])), 7, 1, { tint: "rgba(0, 0, 255, 0.5)" })),
   ] });
   // rgbaAt reads premultiplied bytes.
   for (const [x, want] of [[20, [191, 0, 64, 255]], [50, [0, 0, 128, 128]], [80, [128, 0, 128, 255]]] as const) {
@@ -99,7 +99,7 @@ export async function placeOptions(handle: GpuHandle): Promise<void> {
 
 /** `background` inside a picture fills the picture's box under the placement, not the canvas. */
 export async function pictureBackground(handle: GpuHandle): Promise<void> {
-  const px = await renderOnce(handle, { size: { width: 100, height: 100 }, draw: (v) => v.at({ rotate: 0 }, v.place(v.picture({ key: "bg", width: 20, height: 20 }, () => v.background("#ff0000")), 40, 0)) });
+  const px = await renderOnce(handle, { size: { width: 100, height: 100 }, draw: (v) => v.group({ rotate: 0 }, v.place(v.picture({ key: "bg", width: 20, height: 20 }, () => v.background("#ff0000")), 40, 0)) });
   assert.deepEqual(rgbaAt(px, [50, 10]), [255, 0, 0, 255]);
   assert.equal(alphaAt(px, [10, 50]), 0, "outside the picture's box nothing is painted");
   assert.equal(alphaAt(px, [61, 10]), 0);
@@ -115,7 +115,7 @@ export async function pixelImages(handle: GpuHandle): Promise<void> {
     const image = v.pixels({ key: "ramp", width: 2, height: 1 }, (im) => {
       im.data.set([0, 0, 0, 255, 255, 255, 255, 255]);
     });
-    return v.at({ scale: 20 }, v.place(image, 0, 0));
+    return v.group({ scale: 20 }, v.place(image, 0, 0));
   } });
   const r = (x: number): number => rgbaAt(px, [x, 10])[0] ?? 0;
   assert.equal(r(2), 0, "the first pixel's own color near its left edge");
@@ -136,7 +136,7 @@ function spill(v: View): Drawing {
     v.circle(90, 80, 6, { fill: "#264653", effects: { shadow: { x: 10, y: 14, blur: 4, color: "rgba(0,0,0,0.6)" } } }),
     v.group({ effects: { blur: 5 } }, v.rect(-10, -10, 25, 25, { fill: "#457b9d" })),
     // Squashed across: the brush's round tip keeps its width in the transformed space.
-    v.at({ translate: [-40, 60], scale: [0.15, 6] }, v.line(0, 0, 0, 4, { stroke: "#9d0208", strokeWidth: 12, brush: "ink" })),
+    v.group({ translate: [-40, 60], scale: [0.15, 6] }, v.line(0, 0, 0, 4, { stroke: "#9d0208", strokeWidth: 12, brush: "ink" })),
   ];
 }
 
@@ -150,14 +150,14 @@ export async function pictureSpill(handle: GpuHandle): Promise<void> {
   // A multiple of 4: a large glow or blur is drawn on a grid anchored in the picture's raster (fx.ts `blurFx`), which
   // lines up with the canvas's only when the placement moves it by whole grid cells.
   const at = { translate: [56, 16] as const };
-  const direct = await renderOnce(handle, { size, draw: (v) => v.at(at, v.group({}, spill(v))) });
+  const direct = await renderOnce(handle, { size, draw: (v) => v.group(at, v.group({ isolate: true }, spill(v))) });
   let box = { x: 0, y: 0, width: 0, height: 0 };
   const auto = await renderOnce(handle, { size, draw: (v) => {
     const pic = v.picture({ key: "spill" }, () => spill(v));
     box = { x: pic.x, y: pic.y, width: pic.width, height: pic.height };
-    return v.at(at, v.place(pic, 0, 0));
+    return v.group(at, v.place(pic, 0, 0));
   } });
-  const tiny = await renderOnce(handle, { size, draw: (v) => v.at(at, v.place(v.picture({ key: "spill-1", width: 1, height: 1 }, () => spill(v)), 0, 0)) });
+  const tiny = await renderOnce(handle, { size, draw: (v) => v.group(at, v.place(v.picture({ key: "spill-1", width: 1, height: 1 }, () => spill(v)), 0, 0)) });
   assert.ok(maxDiff(direct.data, auto.data) <= 1, `a self-sizing picture draws what its drawing draws (largest difference ${maxDiff(direct.data, auto.data)})`);
   assert.ok(maxDiff(direct.data, tiny.data) <= 1, `a 1×1 picture draws all of its drawing (largest difference ${maxDiff(direct.data, tiny.data)})`);
   const x0 = at.translate[0] + box.x, y0 = at.translate[1] + box.y;
@@ -179,8 +179,8 @@ export async function placeMultiply(handle: GpuHandle): Promise<void> {
     v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" }),
     v.place(white(v, "#ffffff"), 0, 20, { multiply: "rgba(255,128,0,0.5)" }),
     v.place(white(v, "rgba(255,255,255,0.5)"), 30, 0, { multiply: "#ff8000" }),
-    v.at({ translate: [40, 20], rotate: 0.3 * (180 / Math.PI) }, v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" })),
-    v.at({ scale: 10 }, v.place(v.pixels({ key: "white", width: 2, height: 2 }, (im) => im.data.fill(255)), 6, 0, { multiply: "#ff8000" })),
+    v.group({ translate: [40, 20], rotate: 0.3 * (180 / Math.PI) }, v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" })),
+    v.group({ scale: 10 }, v.place(v.pixels({ key: "white", width: 2, height: 2 }, (im) => im.data.fill(255)), 6, 0, { multiply: "#ff8000" })),
     ramp(v),
   ] });
   // rgbaAt reads premultiplied bytes.

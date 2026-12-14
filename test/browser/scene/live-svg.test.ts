@@ -108,7 +108,7 @@ test("a nested picture lives as long as its parent, and an aged-out pair drops t
 // A map: tiles under and over a moving car, all inside one moved and clipped <g>.
 const tile = (v: View, i: number): Picture => v.picture({ key: `tile-${String(i)}` }, () => [v.rect(0, 0, 20, 20, { fill: "#8c8" }), v.circle(10, 10, 5, { fill: "#363" })]);
 const map = (...[v, carX, blend]: [View, number, "multiply"?]): Drawing =>
-  v.at({ translate: [5, 5] }, [
+  v.group({ translate: [5, 5] }, [
     v.clip([[0, 0], [90, 0], [90, 70], [0, 70]], [
       v.place(tile(v, 0), 0, 0),
       v.place(tile(v, 1), 20, 0),
@@ -152,7 +152,7 @@ test("a list where something blends is not split: a blend reads only its own <sv
 test("a pan moves the layers inside the camera by CSS, and the DOM's camera follows when it holds still", async () => {
   const { svg, frame } = await live();
   svg.setBox(200, 160);
-  const cam = (...[v, x, carX]: [View, number, number]): Drawing => [v.rect(0, 0, 100, 80, { fill: "#fff" }), v.at({ matrix: [1, 0, 0, 1, x, 0] }, [map(v, carX)]), v.text("UI", { x: 2, y: 2 }, { fontSize: 8 })];
+  const cam = (...[v, x, carX]: [View, number, number]): Drawing => [v.rect(0, 0, 100, 80, { fill: "#fff" }), v.group({ matrix: [1, 0, 0, 1, x, 0] }, [map(v, carX)]), v.text("UI", { x: 2, y: 2 }, { fontSize: 8 })];
   for (let i = 0; i < 6; i++) frame((v) => cam(v, 0, 10 + i));
   const camera = (l: SVGSVGElement): string | null => [...l.children].find((c) => c.tagName.toLowerCase() === "g")?.getAttribute("transform") ?? null;
   const moving = (): SVGSVGElement[] => svg.layers.filter((l) => camera(l) !== null);
@@ -194,7 +194,7 @@ test("splitting and rejoining a moving layer preserves the uses above it in plac
   const { svg, frame } = await live();
   const show = (x: number) => frame((v) => [
     v.rect(0, 0, 100, 80, { fill: "#fed" }),
-    v.at({ translate: [4, 5] }, [
+    v.group({ translate: [4, 5] }, [
       v.place(tile(v, 0), 0, 0),
       v.rect(x, 0, 3, 8, { fill: "#d22" }),
       [1, 2, 3, 4].map((i) => v.place(tile(v, i), i * 16, 5)),

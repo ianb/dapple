@@ -17,12 +17,12 @@ import type { Bounds, ClipOptions, ClipShape, ImageBox, Drawing, DrawingNode, Fl
 import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
-import type { AtOptions, GroupOptions, Light, Paper, Picture, PictureOptions, PlaceOptions, Style, View } from "../../core/tea.js";
+import type { GroupOptions, Light, Paper, Picture, PictureOptions, PlaceOptions, Style, View } from "../../core/tea.js";
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
 import { fitImage } from "./fit-image.js";
-import { checkAt, checkColors, checkNumbers, checkPoints } from "./checks.js";
+import { checkColors, checkNumbers, checkPoints } from "./checks.js";
 import type { Geom, PaperSettings, PictureVersion, PixelsVersion, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER } from "../nodes.js";
@@ -235,17 +235,21 @@ export class SceneRecorder extends PureHelpers implements View {
   }
 
   // ── scopes ──
-  at(options: AtOptions, children: unknown): DrawingNode {
-    this.#notes.live("at");
-    const kids = this.#children.list("at", children);
-    checkAt(options);
-    return this.#stamp({ kind: "at", name: checkName(options.name, "at"), hitPad: checkHitPad(options.hitPad, "at"), matrix: matrixOf(options), children: kids }, "at");
-  }
   group(options: GroupOptions, children: unknown): DrawingNode {
     this.#notes.live("group");
     const kids = this.#children.list("group", children);
     const g = resolveGroup(options);
-    return this.#stamp({ kind: "group", ...g, nonReceiving: g.lighting !== undefined && holdsNonReceiving(kids), paper: DEFAULT_PAPER, children: kids }, "group");
+    const matrix = matrixOf(options);
+    // R3 alone unless R5 is needed. False means automatic, so opacity still
+    // applies once to the result, even when the children overlap.
+    const isolate = options.isolate === true || g.opacity < 1 || g.blend !== "normal" || g.effects !== undefined || g.lighting !== undefined || g.clip !== undefined;
+    if (!isolate) return this.#stamp({ kind: "at", name: g.name, hitPad: g.hitPad, matrix, children: kids }, "group");
+
+    // R3 outside R5: lighting, effects and the final clip all see the
+    // transform. Only R5 carries the name and hit padding.
+    const group = this.#stamp({ kind: "group", ...g, nonReceiving: g.lighting !== undefined && holdsNonReceiving(kids), paper: DEFAULT_PAPER, children: kids }, "group");
+    if (matrix === IDENTITY) return group;
+    return this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix, children: this.#children.list("group", group) }, "group");
   }
   clip(...[shape, children, options]: [ClipShape | readonly ClipShape[], unknown, ClipOptions?]): DrawingNode {
     this.#notes.live("clip");
@@ -311,7 +315,7 @@ export class SceneRecorder extends PureHelpers implements View {
     if (box === undefined) return pic;
     const fit = fitImage(pic, box);
     const placed = this.#stamp({ kind: "place", picture: placedVersion(pic, frame), x: 0, y: 0, fitted: true, ...resolvePlace(undefined) }, "image");
-    const image = this.at(fit.at, placed);
+    const image = this.group(fit.at, placed);
     return fit.clip === undefined ? image : this.clip(fit.clip, image);
   }
   place(...[picture, x, y, options]: [Picture, number, number, PlaceOptions?]): DrawingNode {

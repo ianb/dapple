@@ -75,7 +75,7 @@ function describe(node: SceneNode): string {
     case "at":
     case "clip":
     case "mask": {
-      const label = node.kind === "at" ? "`v.at`" : `a ${node.kind}`;
+      const label = node.kind === "at" ? "a group" : `a ${node.kind}`;
       const name = "name" in node && node.name !== undefined ? ` "${node.name}"` : "";
       const text = firstText([node]);
       return `${label}${name} (${weight([node]) - 1} nodes and glyphs${text === undefined ? "" : `, with text ${quoted(text)}`})`;

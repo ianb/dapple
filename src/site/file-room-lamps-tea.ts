@@ -41,7 +41,7 @@ export function lampShade(v: View, spec: LampSpec): Drawing {
   const rim = lampRim(cab);
   const { w, h } = kind === "pendant" ? PENDANT : BANKER;
   const dome = v.curve(DOME(w, h), true, { fill: blend(kind === "pendant" ? "#0d1815" : "#0b1a14", kind === "pendant" ? "#4fb98a" : "#4fc08c")(level * 0.85) });
-  return v.at({ translate: [rim.x, rim.y], scale: K }, [
+  return v.group({ translate: [rim.x, rim.y], scale: K }, [
     v.circle(0, 7, 11, { fill: blend("#2a2822", "#fff1c4")(level) }),
     dome,
     v.rect(-w, -2, 2 * w, 4, { fill: blend("#080c0b", "#9ee0b8")(level * 0.6) }),

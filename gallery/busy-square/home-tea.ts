@@ -56,7 +56,7 @@ function flat(look: Look, y: number): Look {
 /** An animal drawn at the building's scale, not the square's. */
 function flatAt(v: View, x: number, y: number, d: Drawing): Drawing {
   const k = SIZE / depth(y);
-  return v.at({ translate: [x, y], scale: k }, v.at({ translate: [-x, -y] }, d));
+  return v.group({ translate: [x, y], scale: k }, v.group({ translate: [-x, -y] }, d));
 }
 function folk(look: Look, p: ReturnType<typeof pose>, a: Parameters<typeof personFig>[2]): Figure {
   return personFig(flat(look, p.y), p, a);
@@ -818,7 +818,7 @@ function cellarFigs(figs: Figure[], frame: number): void {
   figs.push(folk({ ...randomLook(rng(640), 5), hat: "cap", hatColor: [0.45, 0.1, 255], size: 1.02 }, still(JANITOR_AT[0], JANITOR_AT[1], [1, -0.3]), { g: { armsUp: clang ? 0.9 : 0.4 }, says: clang ? "CLANG! There. That should do it." : "This boiler's older than I am." }));
   if (clang) put(figs, JANITOR_AT[1] - 1, (v) => v.text("CLANG!", { x: JANITOR_AT[0] + 18, y: JANITOR_AT[1] - 58 }, { fontSize: 9, fontWeight: "bold", fill: ok([0.55, 0.18, 25]), fontFamily: "Georgia, serif", overlay: true }));
   put(figs, on(LV.b, 30), (v) => steam(v, 760, on(LV.b, 30) - 40, frame + 40));
-  put(figs, on(LV.b, 26), (v) => WASHERS.map((x, i) => v.at({ translate: [x, LV.b - FLOOR_D - 20], rotate: (frame * (0.08 + i * 0.03)) * (180 / Math.PI) }, [v.circle(0, 0, 10, { fill: ok([0.55, 0.06, 230]) }), [0, 1, 2, 3].map((k) => v.ellipse(Math.cos(k * 1.6) * 5, Math.sin(k * 1.6) * 5, 4, 2.4, { fill: ok([0.7, 0.13, i * 110 + k * 40]) }))])));
+  put(figs, on(LV.b, 26), (v) => WASHERS.map((x, i) => v.group({ translate: [x, LV.b - FLOOR_D - 20], rotate: (frame * (0.08 + i * 0.03)) * (180 / Math.PI) }, [v.circle(0, 0, 10, { fill: ok([0.55, 0.06, 230]) }), [0, 1, 2, 3].map((k) => v.ellipse(Math.cos(k * 1.6) * 5, Math.sin(k * 1.6) * 5, 4, 2.4, { fill: ok([0.7, 0.13, i * 110 + k * 40]) }))])));
   const lady = pose(LAUNDRY_TRACK, frame);
   figs.push(folk(LAUNDRY_LOOK, lady, { g: { holding: "basket" }, says: f < 1150 ? "Is this lift ever coming?" : f < 1420 ? "Down to the cellar, please." : "Wash day, at midnight. It's the only time the machines are free." }));
 }
@@ -893,7 +893,7 @@ export function mouseDraw(v: View, p: ReturnType<typeof pose>, frame: number): D
   const vertical = Math.abs(p.dy) > Math.abs(p.dx) * 2;
   const flip = p.dx < 0 ? -1 : 1;
   const gray = ok([0.6, 0.02, 40]);
-  return v.at({ translate: [p.x, p.y], rotate: vertical ? (p.dy < 0 ? -90 : 90) : 0, scale: [flip, 1] }, [
+  return v.group({ translate: [p.x, p.y], rotate: vertical ? (p.dy < 0 ? -90 : 90) : 0, scale: [flip, 1] }, [
     v.curve([[-4, -2], [-9, -1 + Math.sin(frame / 4)], [-12, -4]], false, { stroke: ok([0.7, 0.06, 20]), strokeWidth: 0.6 }),
     v.ellipse(0, -2.5, 4.4, 2.6, { fill: gray, stroke: ok(INK, 0.5), strokeWidth: 0.4 }),
     v.circle(3.6, -3.4, 1.8, { fill: gray }),
@@ -1001,7 +1001,7 @@ function tv(v: View, x: number, y: number, frame: number): Drawing {
 function telescope(v: View, x: number, y: number): Drawing {
   return [
     [-8, 0, 8].map((k) => v.line(x, y - 22, x + k, y, { stroke: ok(INK, 0.8), strokeWidth: 1 })),
-    v.at({ translate: [x, y - 24], rotate: -34.377 }, [v.rect(-14, -3.4, 30, 6.8, { fill: lit(v, -14, 16, [0.55, 0.1, 250]), stroke: ok(INK, 0.7), strokeWidth: 0.7 }), v.rect(16, -4.4, 4, 8.8, { fill: ok([0.75, 0.12, 88]) })]),
+    v.group({ translate: [x, y - 24], rotate: -34.377 }, [v.rect(-14, -3.4, 30, 6.8, { fill: lit(v, -14, 16, [0.55, 0.1, 250]), stroke: ok(INK, 0.7), strokeWidth: 0.7 }), v.rect(16, -4.4, 4, 8.8, { fill: ok([0.75, 0.12, 88]) })]),
   ];
 }
 
@@ -1032,13 +1032,13 @@ function streetLamp(v: View): Drawing {
 function fox(v: View, pos: Vec2, frame: number, rummaging: boolean, flip: number): Drawing {
   const [x, y] = pos;
   const fur = ok([0.62, 0.17, 45]);
-  return v.at({ translate: [x, y], scale: [flip * 1.9, 1.9] }, [
+  return v.group({ translate: [x, y], scale: [flip * 1.9, 1.9] }, [
     v.ellipse(0, 0.4, 6, 1.4, { fill: ok([0.2, 0.04, 260], 0.3) }),
     v.curve([[-5, -4], [-9, -4], [-12, -2]], false, { stroke: fur, strokeWidth: 2.4, strokeLinecap: "round" }),
     v.circle(-12.2, -2, 1, { fill: ok([0.97, 0.01, 90]) }),
     [-3, 3].map((k) => v.line(k, -4, k + Math.sin(frame / 5 + k) * (rummaging ? 0 : 1), 0, { stroke: ok([0.3, 0.04, 40]), strokeWidth: 1.2 })),
     v.ellipse(0, -5, 5.4, 2.6, { fill: fur, stroke: ok(INK, 0.5), strokeWidth: 0.4 }),
-    v.at({ translate: [5.4, rummaging ? -3 + Math.sin(frame / 4) : -7] }, [
+    v.group({ translate: [5.4, rummaging ? -3 + Math.sin(frame / 4) : -7] }, [
       v.polygon([[-2, 0], [3.6, 0.6], [-1, 2.4]], { fill: fur, stroke: ok(INK, 0.5), strokeWidth: 0.3 }),
       v.polygon([[-2, -0.4], [-1.4, -3], [-0.2, -0.4]], { fill: fur }),
       v.circle(3.6, 0.6, 0.5, { fill: ok(INK) }),
@@ -1049,7 +1049,7 @@ function fox(v: View, pos: Vec2, frame: number, rummaging: boolean, flip: number
 function bin(v: View, x: number, y: number, tipped: boolean): Drawing {
   if (tipped) {
     return [
-      v.at({ translate: [x, y], rotate: 90 }, [v.rect(-10, -22, 20, 22, { fill: lit(v, -10, 10, [0.55, 0.02, 220]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })]),
+      v.group({ translate: [x, y], rotate: 90 }, [v.rect(-10, -22, 20, 22, { fill: lit(v, -10, 10, [0.55, 0.02, 220]), stroke: ok(INK, 0.6), strokeWidth: 0.6 })]),
       v.ellipse(x - 14, y + 2, 8, 2, { fill: ok([0.75, 0.04, 80]) }),
       v.circle(x - 30, y + 3, 2, { fill: ok([0.6, 0.15, 60]) }),
     ];

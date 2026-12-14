@@ -216,7 +216,7 @@ function armAngles(spec: ClerkSpec & { near: boolean; origin: Vec2 }): Angles {
 }
 
 function wing(v: View, spec: { spin: number; far: boolean }): Drawing {
-  return v.at({ translate: [spec.far ? -4 : -8, -72], rotate: (-0.35 - 0.7 * spec.spin) * (180 / Math.PI) }, v.ellipse(0, -18, 8, 21, { fill: spec.far ? "rgba(214,230,255,0.4)" : "rgba(228,240,255,0.55)", stroke: "rgba(255,255,255,0.7)", strokeWidth: 1.3 }));
+  return v.group({ translate: [spec.far ? -4 : -8, -72], rotate: (-0.35 - 0.7 * spec.spin) * (180 / Math.PI) }, v.ellipse(0, -18, 8, 21, { fill: spec.far ? "rgba(214,230,255,0.4)" : "rgba(228,240,255,0.55)", stroke: "rgba(255,255,255,0.7)", strokeWidth: 1.3 }));
 }
 
 /** The clerk: shadow, stilts, then the body parts in order. */
@@ -240,15 +240,15 @@ export function clerk(v: View, spec: ClerkSpec): Drawing {
   return [
     v.ellipse(state.x, state.y + 3, 24 - act.lift * 0.08, 4.5, { fill: "rgba(0,0,0,0.4)" }),
     stiltH > 5 && [-3, 5].map((off) => v.place(stiltPicture(v, stiltH), state.x + state.dir * off, state.y)),
-    v.at({ translate: [state.x, by - bob], scale: [S * sx, S] }, v.place(legPicture(v, legPose(spec)), 0, 0)),
-    v.at({ translate: [state.x, by + act.crouch - bob], scale: [S * sx, S] }, [
+    v.group({ translate: [state.x, by - bob], scale: [S * sx, S] }, v.place(legPicture(v, legPose(spec)), 0, 0)),
+    v.group({ translate: [state.x, by + act.crouch - bob], scale: [S * sx, S] }, [
       wing(v, { spin, far: true }),
       v.place(armPicture(v, { angles: far, near: false }), 0, 0),
       wing(v, { spin: spin * 0.8 + 0.1, far: false }),
       v.place(torsoPicture(v), 0, 0),
       v.place(armPicture(v, { angles: near, near: true }), 0, 0),
     ]),
-    card !== null && v.at({ translate: cardAt, rotate: (Math.round(card.rot / 0.3) * 0.3) * (180 / Math.PI), scale: [CARD_SCALE * (Math.round(card.sx * 2.5) / 2.5), CARD_SCALE] }, v.place(cardPicture(v), 0, 0)),
+    card !== null && v.group({ translate: cardAt, rotate: (Math.round(card.rot / 0.3) * 0.3) * (180 / Math.PI), scale: [CARD_SCALE * (Math.round(card.sx * 2.5) / 2.5), CARD_SCALE] }, v.place(cardPicture(v), 0, 0)),
     act.mark !== null && v.text("!", { x: act.mark[0] + 8, y: act.mark[1] }, { fontSize: 26, fontFamily: "Georgia, serif", fontWeight: "bold", fill: "#f4e7b8", halo: "#2a1d14", align: "center", valign: "middle" }),
   ];
 }

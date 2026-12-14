@@ -241,7 +241,7 @@ function drawDBlock(v: View): Drawing {
   const h = 3 * PITCH - 4;
   return [
     v.roundRect(x, y, STUB - 8, h, 4, { fill: "#f1f5f9", stroke: "#e2e8f0" }),
-    v.at({ translate: [x + (STUB - 8) / 2, y + h / 2], rotate: -90 }, [
+    v.group({ translate: [x + (STUB - 8) / 2, y + h / 2], rotate: -90 }, [
       v.text("transition metals (not shown)", { x: 0, y: 0 }, { fontSize: 10, fill: "#94a3b8", align: "center", valign: "middle" }),
     ]),
   ];
@@ -256,7 +256,7 @@ function drawTableLabels(v: View): Drawing {
   for (const [i, n] of PERIODS.entries()) {
     out.push(v.text(String(n), { x: TABLE_X - 10, y: rowY(i) + CELL / 2 }, { ...SMALL, align: "right", valign: "middle" }));
   }
-  out.push(v.at({ translate: [TABLE_X - 30, TABLE_Y + 3 * PITCH - 2], rotate: -90 }, [
+  out.push(v.group({ translate: [TABLE_X - 30, TABLE_Y + 3 * PITCH - 2], rotate: -90 }, [
     v.text("period", { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" }),
   ]));
   return out;
@@ -335,7 +335,7 @@ function drawTrendArrows(v: View, info: PropInfo): Drawing {
   const [top, bottom] = info.down > 0 ? [y1, y2] : [y2, y1];
   out.push(v.line(x, top, x, bottom, style));
   out.push(arrowHead(v, { x, y: bottom, dx: 0, dy: Math.sign(bottom - top) }));
-  out.push(v.at({ translate: [x, (y1 + y2) / 2], rotate: -90 }, [
+  out.push(v.group({ translate: [x, (y1 + y2) / 2], rotate: -90 }, [
     v.rect(-40, -8, 80, 16, { fill: PAGE }),
     v.text("increases", { x: 0, y: 0 }, { ...label, valign: "middle" }),
   ]));
@@ -352,7 +352,7 @@ function drawAxes(v: View, info: PropInfo): Drawing {
   }
   out.push(v.line(PLOT.x, PLOT.y, PLOT.x, PLOT.y + PLOT.h, AXIS_LINE));
   out.push(v.line(PLOT.x, PLOT.y + PLOT.h, PLOT.x + PLOT.w, PLOT.y + PLOT.h, AXIS_LINE));
-  out.push(v.at({ translate: [PLOT.x - 46, PLOT.y + PLOT.h / 2], rotate: -90 }, ((): Drawing => {
+  out.push(v.group({ translate: [PLOT.x - 46, PLOT.y + PLOT.h / 2], rotate: -90 }, ((): Drawing => {
     const unit = info.unit === "" ? "Pauling scale" : info.unit;
     return v.text(`${info.label} (${unit})`, { x: 0, y: 0 }, { ...SMALL, align: "center", valign: "middle" });
   })()));

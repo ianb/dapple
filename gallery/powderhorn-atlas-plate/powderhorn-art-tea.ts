@@ -358,7 +358,7 @@ function streetTreeSpots(parks: readonly (readonly Vec2[])[]): PathCommand[] {
 export function washes(v: View): Drawing {
   const parks = PARKS.map((p) => ringOf(p.ring));
   return v.clip(MAP_RECT, v.group({ blend: "multiply", effects: { wash: { granulate: 0.6, edges: 0.5, blotch: 0.22, bleed: 1.6 }, paper: 0.5 } },
-    v.at({ translate: [1.2, 0.9] }, [
+    v.group({ translate: [1.2, 0.9] }, [
       v.polygon(BOUND, { fill: WASH.land }),
       v.clip(BOUND, v.polygon(BOUND, { stroke: WASH.band, strokeWidth: 20, fill: "transparent", strokeLinejoin: "round" })),
       parks.map((r) => v.polygon(r, { fill: WASH.park })),
@@ -378,7 +378,7 @@ export const lettering = (size: number, o: Partial<TextOptions> = {}): TextOptio
   ({ fontSize: size, fontFamily: SERIF, fontStyle: "italic", fill: INK, align: "center", valign: "middle", ...o });
 
 export function textAt(v: View, s: string, x: number, y: number, angle: number, o: TextOptions): Drawing {
-  return v.at({ translate: [x, y], rotate: angle * (180 / Math.PI) }, v.text(s, { x: 0, y: 0 }, o));
+  return v.group({ translate: [x, y], rotate: angle * (180 / Math.PI) }, v.text(s, { x: 0, y: 0 }, o));
 }
 
 export { WINDOW };

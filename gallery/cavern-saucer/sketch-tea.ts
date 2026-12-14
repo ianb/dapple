@@ -518,7 +518,7 @@ export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
     run(fl.plants),
     smokeTrail(v, m, camX),
     alive && saucerLight(v, m.y, below, reach),
-    v.at({ translate: [sx, m.y + shake], rotate: tilt * (180 / Math.PI), scale: SHIP_SCALE }, [
+    v.group({ translate: [sx, m.y + shake], rotate: tilt * (180 / Math.PI), scale: SHIP_SCALE }, [
       v.place(ship, 0, 0, blink ? { opacity: 0.35 } : undefined),
       loose && v.circle(LOOSE_LIGHT[0], LOOSE_LIGHT[1], 2.4, { fill: "#ffe9a8", blend: "add" }),
     ]),

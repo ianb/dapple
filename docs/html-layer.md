@@ -20,9 +20,9 @@ card on `side` of the point (`"top"` by default, or `"bottom"`, `"left"`,
 shifts to stay inside the figure, and scrolls inside itself when taller
 than the figure. `maxWidth` is in logical pixels (default 280). `close:
 true` adds a close button; Esc inside the card closes it too, and so
-does Esc over the engaged figure (see [Engaging](#engaging)). The `at`
-scopes around the node move its point, so a card drawn inside a camera's
-`v.at` follows a pan and zoom; they do not resize it. The card hides
+does Esc over the engaged figure (see [Engaging](#engaging)). The group
+transforms around the node move its point, so a card drawn inside a camera's
+`v.group` follows a pan and zoom without resizing. The card hides
 while its point is off the canvas. Draw the popup on the frames it is
 open, from the model: which card is open is model state.
 

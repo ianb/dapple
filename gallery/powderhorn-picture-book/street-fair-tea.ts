@@ -291,7 +291,7 @@ function bigTent(v: View, w: number, valance: string, sign: string, inside: Draw
   ];
 }
 const LOOK0: Look = { kind: "walk", col: 0, skin: 2, look: 0, elder: false };
-const sitter = (v: View, x: number, y: number, k: number): Drawing => v.at({ translate: [x, y] }, figure(v, { ...LOOK0, col: k + 1, skin: (k * 3) % 7, look: (k * 5) % 6 }, 0, 0.42));
+const sitter = (v: View, x: number, y: number, k: number): Drawing => v.group({ translate: [x, y] }, figure(v, { ...LOOK0, col: k + 1, skin: (k * 3) % 7, look: (k * 5) % 6 }, 0, 0.42));
 function lounge(v: View): Drawing {
   return bigTent(v, 10, "#7b61c9", "ARTIST LOUNGE", [
     [-3.4, -1.2, 1.4, 3.4].map((x, k) => [v.rect(x - 0.6, -1.4, 1.2, 0.9, { fill: ["#f6c445", "#3fb27f", "#e63946", "#2ea3db"][k] ?? "#fff", stroke: LINE, strokeWidth: 0.15 }), k % 2 === 0 && sitter(v, x, -1.2, k)]),
@@ -308,7 +308,7 @@ function infoBooth(v: View): Drawing {
 }
 function familyZone(v: View): Drawing {
   const [x0, y0, x1, y1] = FAMILY;
-  const kidsTent = (x: number, y: number, c: string): Drawing => v.at({ translate: [x, y] }, [
+  const kidsTent = (x: number, y: number, c: string): Drawing => v.group({ translate: [x, y] }, [
     v.rect(-2, -3, 4, 2.4, { fill: "#d9d4cb" }),
     v.polygon([[-2.3, -3.1], [0, -5], [2.3, -3.1]], { fill: c, stroke: LINE, strokeWidth: 0.3 }),
     v.rect(-2.3, -3.3, 4.6, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }),
@@ -323,7 +323,7 @@ function familyZone(v: View): Drawing {
     v.roundRect(x0, y0, x1 - x0, y1 - y0, 3, { fill: "#c9ec9a", stroke: "#ffffff", strokeWidth: 0.5, strokeDasharray: [1, 0.8] }),
     chalk,
     kidsTent(x0 + 7, y0 + 9, "#ff8fc6"), kidsTent(x0 + 15, y0 + 9, "#f6c445"), kidsTent(x0 + 23, y0 + 9, "#3fb27f"),
-    [[x0 + 10, y1 - 9], [x0 + 21, y1 - 4], [x0 + 28, y1 - 11], [x0 + 5, y1 - 3]].map(([x, y], k) => v.at({ translate: [x ?? 0, y ?? 0] }, figure(v, { ...LOOK0, col: k + 2, skin: (k * 2 + 1) % 7, look: (k * 3) % 6 }, k % 2, 0.34))),
+    [[x0 + 10, y1 - 9], [x0 + 21, y1 - 4], [x0 + 28, y1 - 11], [x0 + 5, y1 - 3]].map(([x, y], k) => v.group({ translate: [x ?? 0, y ?? 0] }, figure(v, { ...LOOK0, col: k + 2, skin: (k * 2 + 1) % 7, look: (k * 3) % 6 }, k % 2, 0.34))),
     // balloons on the sign post
     v.line(x1 - 3, y1 - 1, x1 - 3, y0 + 2, { stroke: "#8a5a35", strokeWidth: 0.3 }),
     [["#e63946", -1, 0], ["#2ea3db", 1, -0.6], ["#f6c445", 0, -1.8]].map(([c, dx, dy]) => [
@@ -336,11 +336,11 @@ function familyZone(v: View): Drawing {
 }
 function musicStage(v: View): Drawing {
   const band: Drawing = [
-    v.at({ translate: [-3, -1.6] }, figure(v, { ...LOOK0, col: 2, skin: 5, look: 4 }, 0, 0.42)),
+    v.group({ translate: [-3, -1.6] }, figure(v, { ...LOOK0, col: 2, skin: 5, look: 4 }, 0, 0.42)),
     v.line(-3.8, -3.2, -2.2, -2.6, { stroke: "#a0663a", strokeWidth: 0.5, strokeLinecap: "round" }), // a guitar
-    v.at({ translate: [0, -2.2] }, figure(v, { ...LOOK0, col: 5, skin: 1, look: 1 }, 0, 0.42)),
+    v.group({ translate: [0, -2.2] }, figure(v, { ...LOOK0, col: 5, skin: 1, look: 1 }, 0, 0.42)),
     v.ellipse(0, -2.6, 0.9, 0.5, { fill: "#e63946", stroke: LINE, strokeWidth: 0.15 }), // a drum
-    v.at({ translate: [3, -1.6] }, figure(v, { ...LOOK0, col: 3, skin: 3, look: 3 }, 0, 0.42)),
+    v.group({ translate: [3, -1.6] }, figure(v, { ...LOOK0, col: 3, skin: 3, look: 3 }, 0, 0.42)),
     v.line(3, -4.4, 3, -1.6, { stroke: LINE, strokeWidth: 0.15 }), // a microphone
   ];
   return [
@@ -385,16 +385,16 @@ const BIG = 1.35; // the info booth, lounge and stage drawn a size up so their s
 // Note: /_content/map/notes/Performance.doc.card
 interface Piece { readonly x: number; readonly y: number; readonly d: (v: View) => Drawing }
 const PIECES: Piece[] = ([
-  ...STALLS.map((s): Piece => ({ x: s.x, y: s.y, d: (v) => v.at({ translate: [s.x, s.y] }, tent(v, s)) })),
-  ...foodSpots.map((f, k): Piece => ({ x: f.p[0], y: f.p[1], d: (v) => v.at({ translate: f.p }, [truck(v, k * 3 + f.k), v.at({ translate: [-1, 4] }, picnicTable(v))]) })),
-  ...restroomSpots.map((p): Piece => ({ x: p[0], y: p[1], d: (v) => v.at({ translate: p }, restroom(v)) })),
-  ...WATER.map((p): Piece => ({ x: p[0], y: p[1], d: (v) => v.at({ translate: p }, water(v)) })),
-  { x: INFO[0], y: INFO[1], d: (v) => v.at({ translate: INFO, scale: BIG }, infoBooth(v)) },
-  { x: LOUNGE[0], y: LOUNGE[1], d: (v) => v.at({ translate: LOUNGE, scale: BIG }, lounge(v)) },
-  { x: STAGE_C[0], y: STAGE_C[1] + 3, d: (v) => v.at({ translate: [STAGE_C[0], STAGE_C[1] + 3], scale: BIG }, musicStage(v)) },
+  ...STALLS.map((s): Piece => ({ x: s.x, y: s.y, d: (v) => v.group({ translate: [s.x, s.y] }, tent(v, s)) })),
+  ...foodSpots.map((f, k): Piece => ({ x: f.p[0], y: f.p[1], d: (v) => v.group({ translate: f.p }, [truck(v, k * 3 + f.k), v.group({ translate: [-1, 4] }, picnicTable(v))]) })),
+  ...restroomSpots.map((p): Piece => ({ x: p[0], y: p[1], d: (v) => v.group({ translate: p }, restroom(v)) })),
+  ...WATER.map((p): Piece => ({ x: p[0], y: p[1], d: (v) => v.group({ translate: p }, water(v)) })),
+  { x: INFO[0], y: INFO[1], d: (v) => v.group({ translate: INFO, scale: BIG }, infoBooth(v)) },
+  { x: LOUNGE[0], y: LOUNGE[1], d: (v) => v.group({ translate: LOUNGE, scale: BIG }, lounge(v)) },
+  { x: STAGE_C[0], y: STAGE_C[1] + 3, d: (v) => v.group({ translate: [STAGE_C[0], STAGE_C[1] + 3], scale: BIG }, musicStage(v)) },
   { x: (FAMILY[0] + FAMILY[2]) / 2, y: FAMILY[3], d: (v) => familyZone(v) },
-  ...ENTRIES.map((e): Piece => ({ x: e.at[0], y: e.at[1], d: (v) => v.at({ translate: e.at }, arch(v, e.ang)) })),
-  ...FLAGS.map((f): Piece => ({ x: f.p[0], y: f.p[1], d: (v) => { const z = ZONES.find((q) => q.id === f.z); return z ? v.at({ translate: f.p }, flag(v, z)) : null; } })),
+  ...ENTRIES.map((e): Piece => ({ x: e.at[0], y: e.at[1], d: (v) => v.group({ translate: e.at }, arch(v, e.ang)) })),
+  ...FLAGS.map((f): Piece => ({ x: f.p[0], y: f.p[1], d: (v) => { const z = ZONES.find((q) => q.id === f.z); return z ? v.group({ translate: f.p }, flag(v, z)) : null; } })),
 ] satisfies Piece[]).map((p, i) => ({ p, i })).toSorted((a, b) => a.p.y - b.p.y || a.i - b.i).map(({ p }) => p);
 
 // what is in view: the view grown by a margin wider than any piece
@@ -427,7 +427,7 @@ function walkerPic(v: View, vi: number, pose: number): Picture {
     const vt = VARIANTS[vi] ?? { look: LOOK0, extra: "none" };
     const hat = vt.extra.startsWith("sunhat");
     const tote = vt.extra.endsWith("tote");
-    return v.at({ scale: FAIR_SCALE }, [
+    return v.group({ scale: FAIR_SCALE }, [
       v.ellipse(0.6, 0.3, vt.extra === "kid" ? 4 : 2.2, 0.8, { fill: "rgba(30,50,20,0.3)" }),
       figure(v, vt.look, pose, 1),
       hat && [
@@ -440,7 +440,7 @@ function walkerPic(v: View, vi: number, pose: number): Picture {
         v.rect(1.4, -3.8, 2, 2.3, { fill: ["#efe6cf", "#3fb27f", "#f6c445"][vi % 3] ?? "#efe6cf", stroke: LINE, strokeWidth: 0.35 }),
       ],
       vt.extra === "kid" && [
-        v.at({ translate: [3.6, 0] }, figure(v, { ...vt.look, col: vt.look.col + 3, look: (vt.look.look + 2) % 6, elder: false }, 1 - pose, 0.62)),
+        v.group({ translate: [3.6, 0] }, figure(v, { ...vt.look, col: vt.look.col + 3, look: (vt.look.look + 2) % 6, elder: false }, 1 - pose, 0.62)),
         v.line(1.4, -3.6, 2.8, -2.6, { stroke: "#d9a27c", strokeWidth: 0.5 }),
       ],
     ]);
@@ -548,10 +548,10 @@ const FIXES: FixPlan[] = [
   ...ENTRIES.map((en, k) => ({ x: en.at[0], y: en.at[1], up: 0.3 + k * 0.4, down: 28 + k * 0.5, d: (v: View) => arch(v, en.ang) })),
   ...restroomSpots.map((p, k) => ({ x: p[0], y: p[1], up: 3 + hash(k, 78) * 7, down: 22 + hash(k, 79) * 5, d: (v: View) => restroom(v) })),
   ...WATER.map((p, k) => ({ x: p[0], y: p[1], up: 3 + hash(k, 80) * 7, down: 22 + hash(k, 81) * 5, d: (v: View) => water(v) })),
-  { x: INFO[0], y: INFO[1], up: 1.5, down: 27, d: (v: View) => v.at({ scale: BIG }, infoBooth(v)) },
-  { x: LOUNGE[0], y: LOUNGE[1], up: 6, down: 25, d: (v: View) => v.at({ scale: BIG }, lounge(v)) },
-  { x: STAGE_C[0], y: STAGE_C[1] + 3, up: 9, down: 23, d: (v: View) => v.at({ scale: BIG }, musicStage(v)) },
-  { x: 0, y: FAMILY[3], up: 11, down: 24, d: (v: View) => v.at({ translate: [0, -FAMILY[3]] }, familyZone(v)) },
+  { x: INFO[0], y: INFO[1], up: 1.5, down: 27, d: (v: View) => v.group({ scale: BIG }, infoBooth(v)) },
+  { x: LOUNGE[0], y: LOUNGE[1], up: 6, down: 25, d: (v: View) => v.group({ scale: BIG }, lounge(v)) },
+  { x: STAGE_C[0], y: STAGE_C[1] + 3, up: 9, down: 23, d: (v: View) => v.group({ scale: BIG }, musicStage(v)) },
+  { x: 0, y: FAMILY[3], up: 11, down: 24, d: (v: View) => v.group({ translate: [0, -FAMILY[3]] }, familyZone(v)) },
   ...FLAGS.map((f) => {
     const zv = zoneVendors(f.z);
     const z = ZONES.find((q) => q.id === f.z);
@@ -563,7 +563,7 @@ const FIXES: FixPlan[] = [
 function vendorPic(v: View, vi: number, pose: number, gear: number): Picture {
   return v.picture({ key: "fair-vendor", deps: [vi, pose, gear] }, () => {
     const vt = VARIANTS[vi] ?? { look: LOOK0, extra: "none" };
-    return v.at({ scale: FAIR_SCALE }, [
+    return v.group({ scale: FAIR_SCALE }, [
       v.ellipse(0.6, 0.3, gear === 1 ? 4.6 : 2.2, 0.8, { fill: "rgba(30,50,20,0.3)" }),
       figure(v, { ...vt.look, elder: false }, pose, 1),
       gear === 0 && v.rect(-1.9, -6.2, 3.8, 2.8, { fill: "#c9925a", stroke: LINE, strokeWidth: 0.35 }),

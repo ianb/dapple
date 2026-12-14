@@ -33,7 +33,7 @@ function card(v: View): Picture {
 }
 
 /** The card at (x, y), turned by `angle` and scaled by `scale`. */
-const cardAt = (...[v, at]: [View, { x: number; y: number; angle: number; scale: number }]): Drawing => v.at({ translate: [at.x, at.y], rotate: (at.angle) * (180 / Math.PI), scale: at.scale }, v.place(card(v), -60, -45));
+const cardAt = (...[v, at]: [View, { x: number; y: number; angle: number; scale: number }]): Drawing => v.group({ translate: [at.x, at.y], rotate: (at.angle) * (180 / Math.PI), scale: at.scale }, v.place(card(v), -60, -45));
 
 /** One target frame after five histories: each agrees with the others byte for byte, and each frame's layer draws are what the history implies. */
 export async function turnHistories(handle: GpuHandle): Promise<void> {
@@ -143,12 +143,12 @@ export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder({ width: 200, height: 120 });
   const r = new GpuRenderer(handle, { meshes: false });
   try {
-    await r.render(rec.record((v) => v.at({ translate: [20, 50], scale: [1, 0.01] }, v.place(card(v), 0, 0))).scene, 2);
+    await r.render(rec.record((v) => v.group({ translate: [20, 50], scale: [1, 0.01] }, v.place(card(v), 0, 0))).scene, 2);
     // The card's wash reads its surroundings, so at its exact transform it is one fixed whole layer (not a turned one).
     assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 1 }, "an uneven placement keeps its exact transform");
     assert.ok(r.held.tileBytes < 1024 * 1024, `no large layer kept (${r.held.tileBytes} bytes)`);
     const huge = (v: View): Picture => v.picture({ key: "mural", width: 2400, height: 300 }, () => v.rect(0, 0, 2400, 300, { fill: "#8a4f9a" }));
-    await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.1 * (180 / Math.PI) }, v.place(huge(v), -1200, -150))).scene, 2);
+    await r.render(rec.record((v) => v.group({ translate: [100, 60], rotate: 0.1 * (180 / Math.PI) }, v.place(huge(v), -1200, -150))).scene, 2);
     assert.equal(r.stats.turns.refused, 1);
     assert.equal(r.stats.turns.drawn, 0, "no canonical layer is made for it");
     const said = new CostWatch("every frame").check(r.stats.work, { frame: 3, ratio: 2 });
@@ -163,9 +163,9 @@ export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
 export async function frameBudget(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder({ width: 1280, height: 800 });
   const sheet = (v: View, i: number): Picture => v.picture({ key: `sheet${i}`, width: 1400, height: 1400 }, () => [v.rect(0, 0, 1400, 1400, { fill: "#d8c890" }), v.circle(700, 700, 600, { fill: `#${i}a4${i}6a` })]);
-  const scenes = [0.1, 0.2, 0.1].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: (angle + i * 0.01) * (180 / Math.PI), scale: 0.1 }, v.place(sheet(v, i), -700, -700)))).scene);
+  const scenes = [0.1, 0.2, 0.1].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.group({ translate: [50 * i, 150], rotate: (angle + i * 0.01) * (180 / Math.PI), scale: 0.1 }, v.place(sheet(v, i), -700, -700)))).scene);
   // At scale 0.1 each layer is small: the budget is judged at ratio 1 against a larger scale below.
-  const big = [0.1, 0.2].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: (angle + i * 0.01) * (180 / Math.PI) }, v.place(sheet(v, i), -700, -700)))).scene);
+  const big = [0.1, 0.2].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.group({ translate: [50 * i, 150], rotate: (angle + i * 0.01) * (180 / Math.PI) }, v.place(sheet(v, i), -700, -700)))).scene);
   const [small, wide, wider] = [scenes[0], big[0], big[1]];
   assert.ok(small !== undefined && wide !== undefined && wider !== undefined);
   const r = new GpuRenderer(handle, { meshes: false });
@@ -182,8 +182,8 @@ export async function frameBudget(handle: GpuHandle): Promise<void> {
     assert.equal(r.stats.turns.refused, refused, "the same placements are refused whatever is kept");
     // Sheets clipped out of sight are not drawn and take none of the budget.
     await r.render(rec.record((v) => [
-      v.clip([[0, 0], [10, 0], [10, 10], [0, 10]], Array.from({ length: 7 }, (_, i) => v.at({ translate: [250 + 15 * i, 250], rotate: (0.3 + i * 0.01) * (180 / Math.PI), scale: 0.05 }, v.place(sheet(v, i), -700, -700)))),
-      v.at({ translate: [200, 150], rotate: 0.3 * (180 / Math.PI) }, v.place(sheet(v, 7), -700, -700)),
+      v.clip([[0, 0], [10, 0], [10, 10], [0, 10]], Array.from({ length: 7 }, (_, i) => v.group({ translate: [250 + 15 * i, 250], rotate: (0.3 + i * 0.01) * (180 / Math.PI), scale: 0.05 }, v.place(sheet(v, i), -700, -700)))),
+      v.group({ translate: [200, 150], rotate: 0.3 * (180 / Math.PI) }, v.place(sheet(v, 7), -700, -700)),
     ]).scene, 1);
     assert.deepEqual([r.stats.turns.drawn + r.stats.turns.reused, r.stats.turns.refused], [1, 0], "one layer, none refused");
   } finally {
@@ -219,13 +219,13 @@ export async function turnedMaskAndBlend(handle: GpuHandle): Promise<void> {
   const art = (inner: (v: View, d: Drawing) => Drawing) => (v: View): Drawing => [
     v.background("#ffffff"),
     v.mask([
-      v.at({ translate: [70, 60], rotate: 0.35 * (180 / Math.PI) }, inner(v, disc(v))),
+      v.group({ translate: [70, 60], rotate: 0.35 * (180 / Math.PI) }, inner(v, disc(v))),
       v.rect(60, 50, 20, 20, { fill: "#000", erase: true }),
-      v.at({ translate: [100, 70], rotate: -0.6 * (180 / Math.PI) }, inner(v, disc(v))),
+      v.group({ translate: [100, 70], rotate: -0.6 * (180 / Math.PI) }, inner(v, disc(v))),
     ], v.rect(0, 0, 160, 120, { fill: "#1d3557" })),
   ];
   const placed = await renderOnce(handle, { size, draw: art((v, d) => v.place(v.picture({ key: "art", width: 60, height: 40 }, () => d), -30, -20)), ratio: 2 });
-  const grouped = await renderOnce(handle, { size, draw: art((v, d) => v.at({ translate: [-30, -20] }, v.group({}, d))), ratio: 2 });
+  const grouped = await renderOnce(handle, { size, draw: art((v, d) => v.group({ translate: [-30, -20] }, v.group({ isolate: true }, d))), ratio: 2 });
   const c = closeness(placed, grouped, 64);
   assert.ok(c.mean < 1 && c.within > 0.995, `masked through turned pictures: mean ${c.mean.toFixed(3)}, within ${(c.within * 100).toFixed(2)}%`);
   let soft = 0;
@@ -238,7 +238,7 @@ export async function turnedMaskAndBlend(handle: GpuHandle): Promise<void> {
   assert.ok((placed.data[(120 * placed.width + 140) * 4] ?? 0) > 240, "the erase cut the mask");
   const blend = (inner: (v: View, d: Drawing) => Drawing) => (v: View): Drawing => [
     v.rect(0, 0, 160, 120, { fill: "#f2c14e" }),
-    v.at({ translate: [80, 60], rotate: 0.4 * (180 / Math.PI) }, inner(v, v.circle(0, 0, 30, { fill: "#4a90c2" }))),
+    v.group({ translate: [80, 60], rotate: 0.4 * (180 / Math.PI) }, inner(v, v.circle(0, 0, 30, { fill: "#4a90c2" }))),
   ];
   const r = new GpuRenderer(handle, { meshes: false });
   try {
@@ -258,8 +258,8 @@ export async function turnedMaskAndBlend(handle: GpuHandle): Promise<void> {
 export async function nestedThinFeature(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 120 };
   const line = (v: View): Drawing => v.line(0, 0, 0, 30, { stroke: "#000", strokeWidth: 1 });
-  const placed = (v: View): Drawing => v.at({ translate: [60, 40], rotate: 45 }, v.place(v.picture({ key: "outer", width: 40, height: 40 }, () => [v.rect(0, 0, 40, 40, { fill: "#fff" }), v.place(v.picture({ key: "thin", width: 2, height: 30 }, () => line(v)), 4.49, -0.49)]), 0, 0));
-  const grouped = (v: View): Drawing => v.at({ translate: [60, 40], rotate: 45 }, [v.rect(0, 0, 40, 40, { fill: "#fff" }), v.at({ translate: [4.49, -0.49] }, line(v))]);
+  const placed = (v: View): Drawing => v.group({ translate: [60, 40], rotate: 45 }, v.place(v.picture({ key: "outer", width: 40, height: 40 }, () => [v.rect(0, 0, 40, 40, { fill: "#fff" }), v.place(v.picture({ key: "thin", width: 2, height: 30 }, () => line(v)), 4.49, -0.49)]), 0, 0));
+  const grouped = (v: View): Drawing => v.group({ translate: [60, 40], rotate: 45 }, [v.rect(0, 0, 40, 40, { fill: "#fff" }), v.group({ translate: [4.49, -0.49] }, line(v))]);
   const centroid = (p: Pixels): [number, number] => {
     let [sx, sy, w] = [0, 0, 0];
     for (let y = 0; y < p.height; y++) {
@@ -284,6 +284,6 @@ export async function nestedThinFeature(handle: GpuHandle): Promise<void> {
 
 /** A blurred group in a picture placed under a mild skew (within 2:1) now draws: its effect runs unskewed in the layer, then the layer is skewed. */
 export async function mildSkewDraws(handle: GpuHandle): Promise<void> {
-  const px = await renderOnce(handle, { size: { width: 80, height: 60 }, draw: (v) => v.at({ skew: [0.4 * (180 / Math.PI), 0] }, v.place(v.picture({ key: "badge", width: 20, height: 20 }, () => v.group({ effects: { blur: 2 } }, v.rect(4, 4, 12, 12, { fill: "#2a9d8f" }))), 10, 10)) });
+  const px = await renderOnce(handle, { size: { width: 80, height: 60 }, draw: (v) => v.group({ skew: [0.4 * (180 / Math.PI), 0] }, v.place(v.picture({ key: "badge", width: 20, height: 20 }, () => v.group({ effects: { blur: 2 } }, v.rect(4, 4, 12, 12, { fill: "#2a9d8f" }))), 10, 10)) });
   assert.ok(alphaAt(px, [24, 20]) > 200, "the skewed, blurred badge draws");
 }

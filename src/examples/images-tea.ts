@@ -5,7 +5,7 @@
 //     once, before `init`.
 //   - `v.image("badge")` is the decoded image as a Picture: its `width` and
 //     `height` are the file's, and `place` sets it down like any picture, at
-//     any scale or angle inside `v.at`, tinted or faded with `place`'s options.
+//     any scale or angle inside `v.group`, tinted or faded with `place`'s options.
 //   - the big badge is named `badge`; a click on it spins it once.
 import type { DeepReadonly, Msg, RootDrawing, Util, View } from "@ianb/dapple";
 import badge from "./images-badge.png";
@@ -63,8 +63,8 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const [w, h] = [pic.width, pic.height];
   return [
     v.background("#f1ede4"),
-    v.at({ translate: [CENTER.x, CENTER.y], rotate: turn(v, model), scale: BIG, name: "badge" }, [v.place(pic, -w / 2, -h / 2)]),
-    v.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => v.at({ scale: s }, [v.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
+    v.group({ translate: [CENTER.x, CENTER.y], rotate: turn(v, model), scale: BIG, name: "badge" }, [v.place(pic, -w / 2, -h / 2)]),
+    v.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => v.group({ scale: s }, [v.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
     v.place(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
     v.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { fontSize: 12, fill: "#57534e", align: "center" }),
   ];

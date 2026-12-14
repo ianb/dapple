@@ -88,6 +88,6 @@ axis or coincident linear endpoints give the last stop's color. No stops
 give no paint. Offsets clamp to 0..1 and cannot decrease. At a shared
 offset the last stop wins.
 
-Brushes follow `v.at({ translate, rotate, scale }, children)` as strokes do:
+Brushes follow `v.group({ translate, rotate, scale }, children)` as strokes do:
 `scale: 2` doubles a mark's position and width. Under a non-uniform scale the
 brush stays round.

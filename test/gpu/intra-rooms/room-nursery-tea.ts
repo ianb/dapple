@@ -32,7 +32,7 @@ function mural(v: View): Drawing {
   out.push(v.circle(sx + 8, sy - 5, 2.5, { fill: "#3a2a10" }));
   out.push(v.arc(sx, sy + 2, 12, 0.3 * (180 / Math.PI), (Math.PI - 0.3) * (180 / Math.PI), { stroke: "#3a2a10", strokeWidth: 2 }));
   // A rocket with a face.
-  out.push(v.at({ translate: [x0 + 70, yt + 70], rotate: 0.5 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [x0 + 70, yt + 70], rotate: 0.5 * (180 / Math.PI) }, [
     blob(v, [[-14, 30], [14, 30], [14, -20], [0, -44], [-14, -20]], { fill: "#f0f0f0", light: "#ffffff", seed: 3002, line: 2 }),
     blob(v, [[-14, 30], [-26, 42], [-14, 12]], { fill: "#e84a4a", seed: 3003, line: 1.6 }),
     blob(v, [[14, 30], [26, 42], [14, 12]], { fill: "#e84a4a", seed: 3004, line: 1.6 }),
@@ -100,7 +100,7 @@ function blocks(v: View, x: number, depth: number): Drawing {
 const HORSE: [number, number] = [5.95, 1.5];
 function rockingRocket(v: View, rock: number): Drawing {
   const [px, py] = at(HORSE[0], 0, HORSE[1]);
-  return v.at({ translate: [px, py], rotate: rock * (180 / Math.PI) }, ((): Drawing => {
+  return v.group({ translate: [px, py], rotate: rock * (180 / Math.PI) }, ((): Drawing => {
     const drawn: Drawing[] = [];
     const rk: Vec2[] = Array.from({ length: 9 }, (_, i): Vec2 => [-64 + i * 16, -Math.cos(((i - 4) / 4) * 1.1) * 10 + 4]);
     drawn.push(stroke(v, rk, { seed: 3200, strokeWidth: 6, color: "#e84a4a" }));

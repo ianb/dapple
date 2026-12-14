@@ -52,7 +52,7 @@ test("testing mode records each version again and warns when the body draws diff
     return v.place(v.picture({ key: "card", width: 20, height: 10, deps: [1] }, () => {
       return [
         v.rect(0, 0, 5, 5, { fill: "#000" }),
-        v.group({ name: "face" }, v.circle(2, 2, 1, { fill: color })),
+        v.group({ name: "face", isolate: true }, v.circle(2, 2, 1, { fill: color })),
       ];
     }), 0, 0);
   };
@@ -130,7 +130,7 @@ test("a picture body has its own coordinates and box; it may not log, snapshot o
       inside = [v.width, v.height];
       return null;
     });
-  rec.record((v) => v.at({ translate: [10, 10] }, v.place(picture(v), 0, 0)));
+  rec.record((v) => v.group({ translate: [10, 10] }, v.place(picture(v), 0, 0)));
   assert.deepEqual(inside, [30, 20]);
   const cases: [string, (v: View) => void][] = [["log", (v) => v.log("x")], ["snapshot", (v) => v.snapshot()], ["cursor", (v) => v.cursor("grab")]];
   for (const [call, body] of cases) {
@@ -244,7 +244,7 @@ test("a debug box inside a picture belongs to its recording and moves with each 
     const p = v.picture({ key: "boxed", width: 10, height: 10 }, () => v.debugBox("hit", 1, 2, 3, 4));
     return [
       v.place(p, 10, 0),
-      v.at({ translate: [0, 50] }, v.place(p, 20, 0)),
+      v.group({ translate: [0, 50] }, v.place(p, 20, 0)),
     ];
   };
   for (const frame of ["recorded", "from the cache"]) {
@@ -342,7 +342,7 @@ test("a self-sizing picture is its own version; it has no size to read, no backg
   // A brush tip under a squashing scale is weight × √|det| wide (12 here), not weight × the largest stretch (1200).
   const squashed: number[] = [];
   rec.record((v) => {
-    const pic = v.picture({ key: "squashed" }, () => v.at({ scale: [0.01, 100] }, v.line(0, 0, 0, 1, { stroke: "#000", strokeWidth: 12, brush: "ink" })));
+    const pic = v.picture({ key: "squashed" }, () => v.group({ scale: [0.01, 100] }, v.line(0, 0, 0, 1, { stroke: "#000", strokeWidth: 12, brush: "ink" })));
     squashed.push(pic.width, pic.height);
     return [v.place(pic, 0, 0)];
   });
@@ -383,7 +383,7 @@ test("a new parent version reuses a live nested image past the idle budget, then
   let fills = 0;
   const draw = (season: string) => (v: View): Drawing => v.place(v.picture({ key: "land", deps: [season] }, () => {
     const image = v.pixels({ key: "big", width: 2100, height: 2100 }, () => { fills++; });
-    return v.at({ scale: 0.01 }, v.place(image, 0, 0, { tint: season }));
+    return v.group({ scale: 0.01 }, v.place(image, 0, 0, { tint: season }));
   }), 0, 0);
   for (let i = 0; i < 5; i++) rec.record(draw("green"));
   rec.record(draw("orange"));
@@ -396,14 +396,14 @@ test("a new parent version reuses a live nested image past the idle budget, then
 test("a nested pixels version in a live picture is still audited after the first frames", () => {
   // The parent keeps the image findable between audits. Report the stale fill at its source.
   const rec = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
-  const draw = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(200)), 0, 0))), 0, 0);
+  const draw = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.group({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(200)), 0, 0))), 0, 0);
   const warnings: string[] = [];
   for (let frame = 0; frame <= 40; frame++) warnings.push(...rec.record(draw).warnings);
   assert.deepEqual(warnings, []);
   // The fill reads a value missing from deps that changes at frame 10.
   const stale = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
   let shade = 200;
-  const drawStale = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(shade)), 0, 0))), 0, 0);
+  const drawStale = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.group({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(shade)), 0, 0))), 0, 0);
   const seen: string[] = [];
   for (let frame = 0; frame <= 40; frame++) {
     if (frame === 10) shade = 100;

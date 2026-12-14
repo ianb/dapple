@@ -678,7 +678,7 @@ export function saucer(v: View, phase: number, dead: boolean, wear = 0): Drawing
     wear >= 3 && v.path("M-10 -15 L-6 -12 L-7 -8", { stroke: GALL, strokeWidth: 0.8 }),
     // rim band
     v.ellipse(0, 1, 34, 4.2, { fill: dead ? "#7a7680" : "#d6d8de", stroke: GALL, strokeWidth: 1.6 }),
-    v.group({ effects: dead ? {} : { glow: { blur: 4, color: "#ffc35a", strength: 2.5 } } }, lights),
+    v.group({ effects: dead ? {} : { glow: { blur: 4, color: "#ffc35a", strength: 2.5 } }, isolate: true }, lights),
   ];
 }
 

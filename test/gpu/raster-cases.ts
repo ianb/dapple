@@ -67,7 +67,7 @@ export async function smudgeAcrossTiles(handle: GpuHandle): Promise<void> {
     return out;
   };
   const placed = await renderOnce(handle, { size, draw: (v) => v.place(v.picture({ key: "smudged", width: 2200, height: 80 }, () => body(v)), 0, 0) });
-  const group = await renderOnce(handle, { size, draw: (v) => v.group({}, body(v)) });
+  const group = await renderOnce(handle, { size, draw: (v) => v.group({ isolate: true }, body(v)) });
   const most = maxDiff(placed.data, group.data);
   assert.ok(most <= 1, `a placed picture smudged across the tile edge matches the group (largest difference ${most})`);
 }
@@ -119,7 +119,7 @@ export async function wideReadingPicture(handle: GpuHandle): Promise<void> {
     ];
   };
   const placed = await renderOnce(handle, { size, draw: (v) => v.place(v.picture({ key: "wide", width: 10000, height: 100 }, () => body(v)), -9000, 0) });
-  const group = await renderOnce(handle, { size, draw: (v) => v.at({ translate: [-9000, 0] }, v.group({}, body(v))) });
+  const group = await renderOnce(handle, { size, draw: (v) => v.group({ translate: [-9000, 0] }, v.group({ isolate: true }, body(v))) });
   assert.equal(placed.data[(50 * 400 + 50) * 4 + 3], 255, "the rect at picture x 9000 shows at canvas x 0..100");
   const most = maxDiff(placed.data, group.data);
   assert.ok(most <= 1, `the placed wide picture matches the group (largest difference ${most})`);
@@ -209,7 +209,7 @@ export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
     v.curve([[100, 20], [2600, 22], [5100, 18]], false, { stroke: "#000", strokeWidth: 10, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
   ];
   const placed = await renderOnce(handle, { size, draw: (v) => v.place(v.picture({ key: "wide-smudge" }, () => body(v)), 0, 0) });
-  const group = await renderOnce(handle, { size, draw: (v) => v.group({}, body(v)) });
+  const group = await renderOnce(handle, { size, draw: (v) => v.group({ isolate: true }, body(v)) });
   const most = maxDiff(placed.data, group.data);
   assert.ok(most <= 1, `the placed picture matches the group (largest difference ${most})`);
 }

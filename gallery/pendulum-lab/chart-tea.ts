@@ -112,7 +112,7 @@ function drawAxes(v: View, a: Axes): Drawing {
   out.push(v.line(PLOT.left, PLOT.top - 6, PLOT.left, PLOT.bottom, axis));
   const xLabel = a.sqrt ? "square root of length, √L  (√m)" : "string length L  (m)";
   out.push(say(v, xLabel, { x: (PLOT.left + PLOT.right) / 2, y: PLOT.bottom + 26 }, { fontSize: 13, fill: INK, align: "center", valign: "top" }));
-  out.push(v.at({ translate: [GRAPH_CARD.x + 20, (PLOT.top + PLOT.bottom) / 2], rotate: -90 }, [
+  out.push(v.group({ translate: [GRAPH_CARD.x + 20, (PLOT.top + PLOT.bottom) / 2], rotate: -90 }, [
     say(v, "period T  (s)", { x: 0, y: 0 }, { fontSize: 13, fill: INK, align: "center", valign: "middle" }),
   ]));
   return out;

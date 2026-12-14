@@ -101,7 +101,7 @@ interface Dress {
 /** A label-maker strip: black tape, white raised letters. */
 function label(v: View, text: string, p: Vec2, rotate = 0): Drawing {
   const w = text.length * 5.6 + 8;
-  return v.at({ translate: p, rotate: rotate * (180 / Math.PI) }, [
+  return v.group({ translate: p, rotate: rotate * (180 / Math.PI) }, [
     v.rect(-w / 2, -6, w, 12, { fill: "#1a1a1e" }),
     v.text(text, { x: 0, y: 0 }, { fontSize: 7, fill: "#f0f0f0", align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Courier New, monospace" }),
   ]);
@@ -122,7 +122,7 @@ function stack(v: View, x: number, y: number, n: number, a: { w: number; colors:
 /** A sheet of paper lying or pinned at p, tilted. */
 function sheet(v: View, p: Vec2, a: { rotate: number; seed: number; w?: number; h?: number; color?: string }): Drawing {
   const w = a.w ?? 18, h = a.h ?? 22;
-  return v.at({ translate: p, rotate: a.rotate }, ((): Drawing => {
+  return v.group({ translate: p, rotate: a.rotate }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], { fill: a.color ?? "#f4f0e0", seed: a.seed, line: 1, amp: 0.3 }));
     for (let k = 0; k < 3; k++) drawn.push(v.line(-w / 2 + 3, -h / 2 + 5 + k * 5, w / 2 - 3 - hash(k, 0, a.seed) * 6, -h / 2 + 5 + k * 5, { stroke: "rgba(40,40,60,0.6)", strokeWidth: 0.8 }));
@@ -189,7 +189,7 @@ const DOUG: Dress = {
     out.push(v.line(cx - 12, cy - 22, cx + 12, cy - 22, { stroke: "#f8f0e0", strokeWidth: 5 }));
     out.push(blob(v, roundRectPts(cx - 26, cy - 6, 52, 6, 2), { fill: "#2a2a2a", seed: 7141, line: 1.2 }));
     const [px, py] = at(1.25, 0, 2.2);
-    out.push(v.at({ translate: [px, py - 6], rotate: 1.35 * (180 / Math.PI) }, blob(v, [[-6, 20], [6, 20], [8, 4], [4, -6], [5, -16], [0, -22], [-5, -16], [-4, -6], [-8, 4]], { fill: "#f4f0e8", seed: 7142, line: 1.6 })));
+    out.push(v.group({ translate: [px, py - 6], rotate: 1.35 * (180 / Math.PI) }, blob(v, [[-6, 20], [6, 20], [8, 4], [4, -6], [5, -16], [0, -22], [-5, -16], [-4, -6], [-8, 4]], { fill: "#f4f0e8", seed: 7142, line: 1.6 })));
     out.push(crate(v, 5.0, 0.9, { w: 0.35, h: 0.3, seed: 7143 }));
     // A bicycle wheel leaning on the wall (there are no bicycles in Intra).
     const [wx, wy] = at(3.3, 0.36, 0.4);
@@ -291,7 +291,7 @@ const FRIDA: Dress = {
     }
     for (let i = 0; i < 6; i++) {
       const [px, py] = at(0.9 + hash(i, 0, 7390) * 4.0, 0, 1.5 + hash(i, 1, 7390) * 1.2);
-      out.push(v.at({ translate: [px, py], rotate: (hash(i, 2, 7390) * 3) * (180 / Math.PI) }, v.rect(-10, -1.5, 20, 3, { fill: ["#2a4ac8", "#c82a2a", "#1a1a1a"][i % 3] ?? "#000" })));
+      out.push(v.group({ translate: [px, py], rotate: (hash(i, 2, 7390) * 3) * (180 / Math.PI) }, v.rect(-10, -1.5, 20, 3, { fill: ["#2a4ac8", "#c82a2a", "#1a1a1a"][i % 3] ?? "#000" })));
     }
     return out;
   },
@@ -424,7 +424,7 @@ const HAROLD: Dress = {
     const vols = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
     for (const [i, vol] of vols.entries()) {
       out.push(blob(v, [[sx + 2 + i * 12.5, sy], [sx + 13 + i * 12.5, sy], [sx + 13 + i * 12.5, sy - 44], [sx + 2 + i * 12.5, sy - 44]], { fill: i % 2 === 0 ? "#3a4a8a" : "#4a5aa0", seed: 7610 + i, line: 1, amp: 0.2 }));
-      out.push(v.at({ translate: [sx + 7.5 + i * 12.5, sy - 22], rotate: -90 }, v.text(vol, { x: 0, y: 0 }, { fontSize: 7, fill: "#f0e8d0", align: "center", valign: "middle", fontWeight: "bold" })));
+      out.push(v.group({ translate: [sx + 7.5 + i * 12.5, sy - 22], rotate: -90 }, v.text(vol, { x: 0, y: 0 }, { fontSize: 7, fill: "#f0e8d0", align: "center", valign: "middle", fontWeight: "bold" })));
     }
     return out;
   },
@@ -440,7 +440,7 @@ const HAROLD: Dress = {
     }
     const [gx, gy] = at(DESK.x1 - 0.2, 0.76, PLANES.wall);
     out.push(blob(v, roundRectPts(gx - 18, gy - 8, 36, 8, 2), { fill: "#5a3a1a", seed: 7690, line: 1.2 }));
-    out.push(v.at({ translate: [gx, gy - 14], rotate: -0.3 * (180 / Math.PI) }, [
+    out.push(v.group({ translate: [gx, gy - 14], rotate: -0.3 * (180 / Math.PI) }, [
       blob(v, roundRectPts(-12, -7, 24, 14, 4), { fill: "#7a4a2a", seed: 7691, line: 1.4 }),
       v.rect(-2, 6, 4, 18, { fill: "#7a4a2a" }),
     ]));
@@ -623,7 +623,7 @@ const LILY: Dress = {
     out.push(blob(v, roundRectPts(gx - 70, gy - 6, 140, 12, 5), { fill: "#5a5a60", seed: 8110, line: 1.6 }));
     out.push(glow(v, gx, gy + 120, { rx: 360, ry: 200, color: "#c86aff", alpha: 0.18 + 0.06 * Math.sin(t * 0.04) }));
     const [cx, cy] = at(3.35, 0.85, 2.0);
-    out.push(v.at({ translate: [cx, cy], rotate: 0.3 * (180 / Math.PI) }, [
+    out.push(v.group({ translate: [cx, cy], rotate: 0.3 * (180 / Math.PI) }, [
       blob(v, [[-14, 0], [14, 0], [12, -20], [-12, -20]], { fill: "#e8c83a", seed: 8120, line: 1.4 }),
       stroke(v, [[12, -8], [30, -24]], { seed: 8121, strokeWidth: 3, color: "#e8c83a" }),
     ]));
@@ -664,7 +664,7 @@ const HENRY: Dress = {
     drawn.push(blob(v, roundRectPts(sx - 34, sy - 50, 68, 50, 6), { fill: "#8a5a3a", light: "#a87a5a", dark: "#4a2a1a", seed: 8220, line: 2, shadeSide: "right" }));
     drawn.push(v.rect(sx - 34, sy - 30, 68, 4, { fill: "#4a2a1a" }));
     drawn.push(stroke(v, [[sx - 10, sy - 50], [sx - 8, sy - 60], [sx + 8, sy - 60], [sx + 10, sy - 50]], { seed: 8221, strokeWidth: 3, color: "#2a1a10" }));
-    drawn.push(v.at({ translate: [sx + 20, sy - 20], rotate: 0.2 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { fill: "#f4f0e0", stroke: INK, strokeWidth: 0.8 })));
+    drawn.push(v.group({ translate: [sx + 20, sy - 20], rotate: 0.2 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { fill: "#f4f0e0", stroke: INK, strokeWidth: 0.8 })));
     const [bx, by] = at(1.25, 0, 1.75);
     drawn.push(blob(v, [[bx - 22, by], [bx + 22, by], [bx + 18, by - 30], [bx - 18, by - 30]], { fill: "#3a5a3a", seed: 8230, line: 1.8 }));
     return drawn;
@@ -690,14 +690,14 @@ const YOURS: Dress = {
     // A towel, folded; a card on the pillow; a tag; the wet floor sign.
     const [tx, ty] = at(1.6, 0.5, BED.depth);
     out.push(blob(v, roundRectPts(tx - 22, ty - 12, 44, 12, 3), { fill: "#f4f0e8", seed: 8300, line: 1.4 }));
-    out.push(v.at({ translate: at(1.07, 0.6, BED.depth), rotate: -0.1 * (180 / Math.PI) }, [
+    out.push(v.group({ translate: at(1.07, 0.6, BED.depth), rotate: -0.1 * (180 / Math.PI) }, [
       blob(v, [[-20, -10], [20, -10], [20, 6], [-20, 6]], { fill: "#ffffff", seed: 8301, line: 1.2 }),
       v.text("WELCOME,", { x: 0, y: -4 }, { fontSize: 5.5, fill: "#2a2a2e", align: "center", valign: "middle", fontWeight: "bold" }),
       v.text("CITIZEN", { x: 0, y: 2 }, { fontSize: 5.5, fill: "#2a2a2e", align: "center", valign: "middle", fontWeight: "bold" }),
     ]));
     const [gx, gy] = at(2.7, 0.3, BED.depth + 0.1);
     out.push(stroke(v, [[gx, gy - 14], [gx + 4, gy]], { seed: 8302, strokeWidth: 1 }));
-    out.push(v.at({ translate: [gx + 6, gy + 18], rotate: 0.1 * (180 / Math.PI) }, [
+    out.push(v.group({ translate: [gx + 6, gy + 18], rotate: 0.1 * (180 / Math.PI) }, [
       blob(v, [[-30, -14], [30, -14], [30, 14], [-30, 14]], { fill: "#f8f048", seed: 8303, line: 1.2, amp: 0.3 }),
       v.text("SANITIZED FOR YOU", { x: 0, y: -6 }, { fontSize: 5.5, fill: "#2a2a2e", align: "center", valign: "middle", fontWeight: "bold" }),
       v.text("PREV. OCCUPANT:", { x: -6, y: 4 }, { fontSize: 5, fill: "#2a2a2e", align: "center", valign: "middle" }),

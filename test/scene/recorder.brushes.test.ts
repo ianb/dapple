@@ -62,7 +62,7 @@ test("paper applies to the drawing it holds, through at and group; the innermost
   const line = (v: View): Drawing => v.line(0, 0, 1, 0, { stroke: "#000", brush: "pencil" });
   const seeds = record((v) => [
     line(v),
-    v.paper({ seed: 2 }, [line(v), v.at({ translate: [1, 1] }, line(v)), v.group({}, v.paper({ seed: 3 }, line(v))), line(v)]),
+    v.paper({ seed: 2 }, [line(v), v.group({ translate: [1, 1] }, line(v)), v.group({ isolate: true }, v.paper({ seed: 3 }, line(v))), line(v)]),
     line(v),
   ]).map((s) => s.style.brush?.paper.seed);
   assert.deepEqual(seeds, [1, 2, 2, 3, 2, 1]);

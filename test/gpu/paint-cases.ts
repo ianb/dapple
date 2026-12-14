@@ -27,7 +27,7 @@ const same = (a: Pixels, b: Pixels): boolean => Buffer.from(a.data).equals(Buffe
 
 export async function painterlyRepeats(handle: GpuHandle): Promise<void> {
   const size = { width: 160, height: 110 };
-  const draw = (v: View): Drawing => v.group({ effects: ALL }, scene(v));
+  const draw = (v: View): Drawing => v.group({ effects: ALL, isolate: true }, scene(v));
   const renderer = new GpuRenderer(handle);
   try {
     const rec = new SceneRecorder(size).record(draw).scene;
@@ -45,7 +45,7 @@ export async function painterlyRepeats(handle: GpuHandle): Promise<void> {
 /** R5 bounds: a wash's bleed reaches past the content and no further; hatching and paper keep alpha exactly. */
 export async function painterlyBounds(handle: GpuHandle, t: TestContext): Promise<void> {
   const size = { width: 120, height: 120 };
-  const square = (effects: Effects) => (v: View): Drawing => v.group({ effects }, v.rect(40, 40, 40, 40, { fill: "#3b5d8a" }));
+  const square = (effects: Effects) => (v: View): Drawing => v.group({ effects, isolate: true }, v.rect(40, 40, 40, 40, { fill: "#3b5d8a" }));
   const bled = await renderOnce(handle, { size, draw: square({ wash: { bleed: 6 } }) });
   let outside = 0;
   let beyond = 0;
@@ -62,7 +62,7 @@ export async function painterlyBounds(handle: GpuHandle, t: TestContext): Promis
   assert.equal(beyond, 0, "and no further than the bleed");
   const plain = await renderOnce(handle, { size, draw: (v) => scene(v) });
   for (const effects of [{ hatching: { amount: 1 } }, { paper: 1 }, { wash: { bleed: 0 } }] satisfies Effects[]) {
-    const fx = await renderOnce(handle, { size, draw: (v) => v.group({ effects }, scene(v)) });
+    const fx = await renderOnce(handle, { size, draw: (v) => v.group({ effects, isolate: true }, scene(v)) });
     let alphaChanged = 0;
     let lighter = 0;
     for (let i = 0; i < plain.data.length; i += 4) {
@@ -78,7 +78,7 @@ export async function painterlyBounds(handle: GpuHandle, t: TestContext): Promis
 export async function pigmentMoves(handle: GpuHandle, t: TestContext): Promise<void> {
   const size = { width: 200, height: 200 };
   for (const ratio of [1, 2]) {
-    const at = (dx: number, dy: number) => (v: View): Drawing => v.at({ translate: [dx, dy] }, v.group({ effects: ALL }, scene(v)));
+    const at = (dx: number, dy: number) => (v: View): Drawing => v.group({ translate: [dx, dy] }, v.group({ effects: ALL, isolate: true }, scene(v)));
     const a = await renderOnce(handle, { size, draw: at(0, 0), ratio });
     const b = await renderOnce(handle, { size, draw: at(7, 3), ratio });
     const d = shiftedDiff({ a, b }, { rect: [0, 0, 180 * ratio, 180 * ratio], dx: 7 * ratio, dy: 3 * ratio });
@@ -88,9 +88,9 @@ export async function pigmentMoves(handle: GpuHandle, t: TestContext): Promise<v
   // A quarter turn: device (x, y) = (200 − y, x) in the group's coordinates. Shapes and brushes
   // themselves rasterize a little differently turned, so the effects must add no more than that.
   const turnDiff = async (effects: Effects | undefined): Promise<{ differ: number; max: number }> => {
-    const draw = (v: View): Drawing => v.group(effects === undefined ? {} : { effects }, scene(v));
+    const draw = (v: View): Drawing => v.group({ ...(effects === undefined ? {} : { effects }), isolate: true }, scene(v));
     const plain = await renderOnce(handle, { size, draw });
-    const turned = await renderOnce(handle, { size, draw: (v) => v.at({ matrix: [0, 1, -1, 0, 200, 0] }, draw(v)) });
+    const turned = await renderOnce(handle, { size, draw: (v) => v.group({ matrix: [0, 1, -1, 0, 200, 0] }, draw(v)) });
     let differ = 0;
     let max = 0;
     for (let y = 0; y < 200; y++) {

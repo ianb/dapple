@@ -86,7 +86,7 @@ the body stops. `spring` and `jiggle` from `/motion` give both.
 - **A hop:** a wind-up squash (about 5 frames at 24 fps, `sy` down to
   0.8), a flight stretched along the motion, a landing squash that settles
   as above.
-- **Squash from the feet:** `v.at({ scale: [sx, sy], pivot: [0, bottom] })`
+- **Squash from the feet:** `v.group({ scale: [sx, sy], pivot: [0, bottom] })`
   keeps the feet on the ground.
 - **A crowd moving up:** each member starts its hop two frames after the
   one ahead of it, so the motion runs through the line as a wave.

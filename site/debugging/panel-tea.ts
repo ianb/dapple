@@ -42,7 +42,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   return [
     v.background("#f4efe2"),
     // A window, its sky clipped to a round top.
-    v.at({ name: "window" }, v.clip(v.curvePath([[200, 120], [200, 50], [250, 20], [300, 50], [300, 120]], true), v.rect(190, 10, 120, 120, { fill: "#9cc3d5" }))),
+    v.group({ name: "window" }, v.clip(v.curvePath([[200, 120], [200, 50], [250, 20], [300, 50], [300, 120]], true), v.rect(190, 10, 120, 120, { fill: "#9cc3d5" }))),
     v.line(90, 60, 90, 140, { stroke: INK, strokeWidth: 4 }),
     v.place(shade, 50, 30, { name: "lamp" }),
     v.rect(70, 140, 40, 8, { fill: INK }),

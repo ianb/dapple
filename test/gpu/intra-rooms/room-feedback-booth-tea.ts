@@ -25,7 +25,7 @@ function corkboard(v: View): Drawing {
     const col = i % 3, row = Math.floor(i / 3);
     const nx = cx - w / 2 + 26 + col * 48 + hash(i, 0, 7002) * 6, ny = cy - h / 2 + 20 + row * 32 + hash(i, 1, 7002) * 4;
     const bg = ["#f8f0c0", "#f8d0d8", "#d0e8f8", "#f0f0e8"][i % 4] ?? "#f8f0c0";
-    out.push(v.at({ translate: [nx, ny], rotate: ((hash(i, 2, 7002) - 0.5) * 0.3) * (180 / Math.PI) }, [
+    out.push(v.group({ translate: [nx, ny], rotate: ((hash(i, 2, 7002) - 0.5) * 0.3) * (180 / Math.PI) }, [
       v.rect(-22, -13, 44, 26, { fill: bg, stroke: "#8a7a60", strokeWidth: 0.6 }),
       v.text(note, { x: -20, y: -11, w: 40 }, { fontSize: 6, fill: "#3a2a20", align: "center", lineHeight: 1.1 }),
       v.circle(0, -11, 2.2, { fill: "#d03a2a" }),
@@ -130,7 +130,7 @@ export const FEEDBACK_BOOTH: RoomSpec = {
     // A complaint, folded into a plane, making a slow lap of the booth.
     const u = (t % 240) / 240;
     const fx = m(0.3) + u * m(3.8), fy = at(0, 1.95 + Math.sin(u * Math.PI * 2) * 0.25, 1.5)[1];
-    drawn.push(v.at({ translate: [fx, fy], rotate: (Math.cos(u * Math.PI * 2) * -0.3) * (180 / Math.PI) }, [
+    drawn.push(v.group({ translate: [fx, fy], rotate: (Math.cos(u * Math.PI * 2) * -0.3) * (180 / Math.PI) }, [
       v.polygon([[14, 0], [-10, -7], [-5, 0], [-10, 7]], { fill: "#f8f4e8", stroke: "#241c17", strokeWidth: 1.2 }),
       v.line(-5, 0, 14, 0, { stroke: "#8a8070", strokeWidth: 0.8 }),
     ]));

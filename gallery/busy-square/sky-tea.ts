@@ -173,14 +173,14 @@ function moon(v: View, frame: number): Drawing {
       v.arc(x + dx, y + dy, r, 18, 198, { stroke: ok([0.72, 0.03, 90]), strokeWidth: 1.5 }),
     ]),
     // The rabbit and its rice bowl, in the moon's darker gray.
-    v.at({ translate: [x + 30, y + 30] }, [
+    v.group({ translate: [x + 30, y + 30] }, [
       v.ellipse(0, 0, 13, 10, { fill: gray }),
       v.circle(-10, -8, 6, { fill: gray }),
       v.ellipse(-12, -20, 2.4, 8, { fill: gray }),
       v.ellipse(-7, -21, 2.4, 8, { fill: gray }),
       v.circle(12, 4, 3.5, { fill: gray }),
       v.path("M22 4 L40 4 L36 12 L26 12 Z", { fill: gray }),
-      v.at({ translate: [4, -4], rotate: (-0.9 * pound) * (180 / Math.PI) }, [v.line(0, 0, 24, 0, { stroke: gray, strokeWidth: 2.5 }), v.rect(22, -4, 7, 8, { fill: gray })]),
+      v.group({ translate: [4, -4], rotate: (-0.9 * pound) * (180 / Math.PI) }, [v.line(0, 0, 24, 0, { stroke: gray, strokeWidth: 2.5 }), v.rect(22, -4, 7, 8, { fill: gray })]),
     ]),
   ];
 }
@@ -192,7 +192,7 @@ function cow(v: View, frame: number): Drawing {
   const legs = Math.sin(c.u * Math.PI * 6) * 0.5;
   const hide = ok([0.97, 0.01, 90]);
   const spot = ok([0.25, 0.02, 260]);
-  return v.at({ translate: [x, y], rotate: ((c.u - 0.5) * 0.5) * (180 / Math.PI) }, [
+  return v.group({ translate: [x, y], rotate: ((c.u - 0.5) * 0.5) * (180 / Math.PI) }, [
     [-14, -6, 6, 14].map((k, i) => v.line(k, 6, k + (i % 2 === 0 ? legs : -legs) * 10, 22, { stroke: hide, strokeWidth: 4, strokeLinecap: "round" })),
     v.ellipse(0, 0, 24, 13, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
     v.circle(-8, -4, 5, { fill: spot }),
@@ -230,7 +230,7 @@ function saturn(v: View, frame: number): Drawing {
   const [x, y] = SATURN;
   const tilt = -0.35 + Math.sin(frame / 400) * 0.05;
   const ring = (front: boolean): Drawing =>
-    v.at({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
+    v.group({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
       v.clip(front ? [[-80, 0], [80, 0], [80, 30], [-80, 30]] : [[-80, 0], [80, 0], [80, -30], [-80, -30]], [
         v.ellipse(0, 0, 58, 15, { stroke: ok([0.86, 0.06, 85], 0.9), strokeWidth: 7 }),
         v.ellipse(0, 0, 46, 11, { stroke: ok([0.75, 0.06, 75], 0.8), strokeWidth: 4 }),
@@ -249,14 +249,14 @@ function ufo(v: View, frame: number): Drawing {
   const [x, y] = p;
   const wave = Math.sin(frame / 5) * 0.6;
   const green = ok([0.75, 0.2, 145]);
-  return v.at({ translate: [x, y], rotate: (Math.sin(frame / 11) * 0.12) * (180 / Math.PI) }, [
+  return v.group({ translate: [x, y], rotate: (Math.sin(frame / 11) * 0.12) * (180 / Math.PI) }, [
     v.path("M-12 -4 Q0 -26 12 -4 Z", { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), strokeWidth: 1 }),
     v.circle(0, -10, 5, { fill: green }),
     v.circle(-2, -11, 1.2, { fill: ok(INK) }),
     v.circle(2, -11, 1.2, { fill: ok(INK) }),
     v.line(0, -15, 0, -19, { stroke: green, strokeWidth: 1 }),
     v.circle(0, -20, 1.5, { fill: ok([0.9, 0.18, 95]) }),
-    v.at({ translate: [5, -8], rotate: (-1.2 + wave) * (180 / Math.PI) }, v.line(0, 0, 8, 0, { stroke: green, strokeWidth: 1.6, strokeLinecap: "round" })),
+    v.group({ translate: [5, -8], rotate: (-1.2 + wave) * (180 / Math.PI) }, v.line(0, 0, 8, 0, { stroke: green, strokeWidth: 1.6, strokeLinecap: "round" })),
     v.ellipse(0, 0, 26, 7, { fill: ok([0.7, 0.03, 250]), stroke: ok([0.4, 0.03, 250]), strokeWidth: 1 }),
     [-16, -6, 6, 16].map((k, i) => v.circle(k, 1, 2, { fill: ok(i === Math.floor(frame / 8) % 4 ? [0.92, 0.18, 95] : [0.65, 0.12, 30]) })),
     v.polygon([[-10, 6], [10, 6], [20, 40], [-20, 40]], { fill: ok([0.9, 0.12, 95], 0.12) }),
@@ -332,7 +332,7 @@ function bats(v: View, frame: number): Drawing {
     const x = BATS[0] + Math.cos(a) * (60 + i * 12);
     const y = BATS[1] + Math.sin(a * 1.7) * (25 + i * 4);
     const flap = Math.sin(frame / 2.5 + i) * 6;
-    return v.at({ translate: [x, y], scale: 2 }, v.at({ translate: [-x, -y] }, v.path([["M", x - 10, y - flap], ["Q", x - 5, y - 2, x, y], ["Q", x + 5, y - 2, x + 10, y - flap], ["Q", x + 5, y + 2, x, y + 3], ["Q", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
+    return v.group({ translate: [x, y], scale: 2 }, v.group({ translate: [-x, -y] }, v.path([["M", x - 10, y - flap], ["Q", x - 5, y - 2, x, y], ["Q", x + 5, y - 2, x + 10, y - flap], ["Q", x + 5, y + 2, x, y + 3], ["Q", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
   });
 }
 
@@ -357,7 +357,7 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
       ];
     }),
     // The clock tower on the square.
-    v.at({ translate: [xs(cx) - cx, 0] }, [
+    v.group({ translate: [xs(cx) - cx, 0] }, [
       v.rect(cx - 22, cy - 60, 44, SKY_H - cy + 60, { fill: roof }),
       v.polygon([[cx - 26, cy - 60], [cx, cy - 100], [cx + 26, cy - 60]], { fill: roof }),
       v.circle(cx, cy - 34, 15, { fill: ok([0.93, 0.08, 90]) }),
@@ -365,7 +365,7 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
       v.line(cx, cy - 34, cx + Math.sin(tick / 12 + 0.4) * 7, cy - 34 - Math.cos(tick / 12 + 0.4) * 7, { stroke: ok(INK), strokeWidth: 1.8 }),
     ]),
     // The lighthouse, its beam sweeping.
-    v.at({ translate: [xs(lx) - lx, 0] }, [
+    v.group({ translate: [xs(lx) - lx, 0] }, [
       v.polygon([[lx, ly - 60], [lx + Math.cos(beam) * 600, ly - 60 - 50], [lx + Math.cos(beam) * 600, ly - 60 + 50]], { fill: v.linearGradient(lx, 0, lx + Math.cos(beam) * 600, 0, [[0, ok([0.95, 0.12, 95], 0.35 * Math.abs(Math.cos(beam)))], [1, ok([0.95, 0.12, 95], 0)]]) }),
       v.polygon([[lx - 14, SKY_H], [lx - 9, ly - 50], [lx + 9, ly - 50], [lx + 14, SKY_H]], { fill: ok([0.3, 0.04, 270]) }),
       [0, 1, 2].map((k) => v.rect(lx - 11 + k * 0.8, ly - 20 + k * 40, 22 - k * 1.6, 10, { fill: ok([0.35, 0.12, 25]) })),
@@ -373,7 +373,7 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
       v.polygon([[lx - 11, ly - 66], [lx, ly - 78], [lx + 11, ly - 66]], { fill: roof }),
     ]),
     // The owl on a chimney.
-    v.at({ translate: [xs(OWL[0]), OWL[1]] }, [
+    v.group({ translate: [xs(OWL[0]), OWL[1]] }, [
       v.rect(-12, 8, 24, 40, { fill: roof }),
       v.ellipse(0, -2, 10, 13, { fill: ok([0.4, 0.06, 55]) }),
       [-4.5, 4.5].map((k) => [v.circle(k, -6, 4, { fill: ok([0.9, 0.16, 90]) }), frame % 200 > 6 && v.circle(k, -6, 1.8, { fill: ok(INK) })]),
@@ -395,13 +395,13 @@ export function eyepiece(v: View, frame: number, look: Vec2, age: number, size: 
   const [lx, ly] = look;
   const xs = (x: number): number => lx + wrapDx(x - lx);
   const near = (x: number, y: number, pad: number): boolean => Math.abs(wrapDx(x - lx)) < LENS.r + pad && Math.abs(y - ly) < LENS.r + pad;
-  const there = (p: Vec2, pad: number, d: (v: View) => Drawing): Drawing => (near(p[0], p[1], pad) ? v.at({ translate: [xs(p[0]) - p[0], 0] }, d(v)) : null);
+  const there = (p: Vec2, pad: number, d: (v: View) => Drawing): Drawing => (near(p[0], p[1], pad) ? v.group({ translate: [xs(p[0]) - p[0], 0] }, d(v)) : null);
   const circle: Vec2[] = Array.from({ length: 72 }, (_, i) => [LENS.x + Math.cos((i / 72) * Math.PI * 2) * R, LENS.y + Math.sin((i / 72) * Math.PI * 2) * R]);
   const cow0 = cowAt(frame);
   const ufo0 = ufoAt(frame);
   return [
     v.rect(0, 0, size.w, size.h, { fill: ok([0.08, 0.02, 270], 0.95 * open) }),
-    v.clip(circle, v.at({ translate: [LENS.x - lx, LENS.y - ly] }, [
+    v.clip(circle, v.group({ translate: [LENS.x - lx, LENS.y - ly] }, [
       v.rect(lx - LENS.r, ly - LENS.r, LENS.r * 2, LENS.r * 2, { fill: v.linearGradient(0, 0, 0, SKY_H, [[0, ok([0.12, 0.05, 275])], [0.7, ok([0.2, 0.07, 265])], [1, ok([0.34, 0.08, 255])]]) }),
       STARS.map((s) => near(s.x, s.y, 10) && star(v, xs(s.x), s.y, s.s, 0.5 + 0.5 * Math.sin(frame / 18 + s.tw), s.hue)),
       there(DOG, 200, (w) => greatDog(w, frame)),
@@ -409,11 +409,11 @@ export function eyepiece(v: View, frame: number, look: Vec2, age: number, size: 
       there(SATURN, 120, (w) => [saturn(w, frame), ufo0 !== null && ufo(w, frame)]),
       there(JUPITER, 160, (w) => jupiter(w, frame)),
       there(MOON, 320, (w) => [moon(w, frame), cow0 !== null && cow(w, frame)]),
-      v.at({ translate: [xs(satelliteAt(frame)[0]) - satelliteAt(frame)[0], 0] }, satellite(v, frame)),
-      v.at({ translate: [xs(planeAt(frame)[0]) - planeAt(frame)[0], 0] }, plane(v, frame)),
+      v.group({ translate: [xs(satelliteAt(frame)[0]) - satelliteAt(frame)[0], 0] }, satellite(v, frame)),
+      v.group({ translate: [xs(planeAt(frame)[0]) - planeAt(frame)[0], 0] }, plane(v, frame)),
       (() => {
         const s = shootingStar(frame);
-        return s !== null && near(s.from[0], s.from[1], 300) && v.at({ translate: [xs(s.from[0]) - s.from[0], 0] }, shooting(v, frame));
+        return s !== null && near(s.from[0], s.from[1], 300) && v.group({ translate: [xs(s.from[0]) - s.from[0], 0] }, shooting(v, frame));
       })(),
       there(BATS, 140, (w) => bats(w, frame)),
       ly + LENS.r > HORIZON - 140 && town(v, frame, xs),

@@ -365,7 +365,7 @@ function bubble(v: View, b: Bubble, frame: number): Drawing {
   const x = Math.max(8, Math.min(W - w - 8, b.x - w / 2));
   const y = Math.max(8, b.y - h - 14);
   const tailX = Math.max(x + 12, Math.min(x + w - 12, b.x));
-  return v.group({ opacity: fade }, v.at({ translate: [tailX, y + h], scale: 0.7 + 0.3 * pop }, v.at({ translate: [-tailX, -(y + h)] }, [
+  return v.group({ opacity: fade, isolate: true }, v.group({ translate: [tailX, y + h], scale: 0.7 + 0.3 * pop }, v.group({ translate: [-tailX, -(y + h)] }, [
     v.roundRect(x + 2, y + 3, w, h, 9, { fill: ok([0.25, 0.04, 260], 0.2) }),
     v.polygon([[tailX - 7, y + h - 1], [tailX + 7, y + h - 1], [b.x, Math.min(b.y, y + h + 12)]], { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
     v.roundRect(x, y, w, h, 9, { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
@@ -425,9 +425,9 @@ function celebrate(v: View, model: DeepReadonly<Model>, s: Scene): Drawing {
       const y = -20 + age * (2 + (i % 5) * 0.6) - (i % 7) * 30;
       if (y > TOP) return null;
       const spin = age / 6 + i;
-      return v.at({ translate: [x, y], rotate: spin * (180 / Math.PI) }, v.rect(-3, -1.5, 6, 3 * Math.abs(Math.cos(spin)), { fill: ok(colors[i % colors.length] ?? [0.62, 0.18, 25]) }));
+      return v.group({ translate: [x, y], rotate: spin * (180 / Math.PI) }, v.rect(-3, -1.5, 6, 3 * Math.abs(Math.cos(spin)), { fill: ok(colors[i % colors.length] ?? [0.62, 0.18, 25]) }));
     }),
-    v.group({ opacity: Math.min(1, age / 30) }, [
+    v.group({ opacity: Math.min(1, age / 30), isolate: true }, [
       v.roundRect(W / 2 - 210, TOP - 50, 420, 40, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
       v.text(last ? "You found everyone! What a day." : `You found everyone! On to ${next.title.toLowerCase()} →`, { x: W / 2, y: TOP - 30 }, { fontSize: 15, align: "center", valign: "middle", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
     ]),

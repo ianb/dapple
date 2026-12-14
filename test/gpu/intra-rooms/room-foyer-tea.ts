@@ -82,7 +82,7 @@ function keypad(v: View): Drawing {
     out.push(v.rect(cx - 14 + c * 10, cy - 12 + r * 10, 8, 7, { fill: r === 3 && c === 2 ? "#5aa84a" : "#e8e4d8", stroke: INK, strokeWidth: 0.8 }));
   }
   // A sticky note with the code, and an arrow someone drew in marker.
-  out.push(v.at({ translate: [cx - 36, cy - 30], rotate: -0.12 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [cx - 36, cy - 30], rotate: -0.12 * (180 / Math.PI) }, [
     v.rect(-14, -12, 28, 24, { fill: "#f8e860" }),
     v.text("CODE:", { x: 0, y: -4 }, { fontSize: 6, fill: "#3a2a10", align: "center", valign: "middle", fontWeight: "bold" }),
     v.text("1234", { x: 0, y: 5 }, { fontSize: 7, fill: "#3a2a10", align: "center", valign: "middle", fontWeight: "bold" }),
@@ -105,7 +105,7 @@ function signpost(v: View): Drawing {
   ];
   for (const [i, [text, dir, h, c]] of arms.entries()) {
     const y = foot - m(h), len = text.length * 7 + 26;
-    out.push(v.at({ translate: [px, y], rotate: ((hash(i, 0, 3302) - 0.5) * 0.12) * (180 / Math.PI) }, ((): Drawing => {
+    out.push(v.group({ translate: [px, y], rotate: ((hash(i, 0, 3302) - 0.5) * 0.12) * (180 / Math.PI) }, ((): Drawing => {
       const drawn: Drawing[] = [];
       const pts: Vec2[] = [[0, -8], [dir * (len - 10), -8], [dir * len, 0], [dir * (len - 10), 8], [0, 8]];
       drawn.push(blob(v, pts, { fill: mixHex(c, "#e8e0c8", 0.45), seed: 3303 + i, line: 1.6, amp: 0.4 }));
@@ -130,7 +130,7 @@ function pamphlets(v: View): Drawing {
   }
   out.push(v.text("TAKE ONE", { x: px, y: foot - m(0.9) - 8 }, { fontSize: 6, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
   // One fell on the floor.
-  out.push(v.at({ translate: [px + 50, foot + 20], rotate: 0.4 * (180 / Math.PI) }, blob(v, [[-10, -4], [10, -4], [10, 4], [-10, 4]], { fill: "#f0e8d0", seed: 3410, line: 1, amp: 0.2 })));
+  out.push(v.group({ translate: [px + 50, foot + 20], rotate: 0.4 * (180 / Math.PI) }, blob(v, [[-10, -4], [10, -4], [10, 4], [-10, 4]], { fill: "#f0e8d0", seed: 3410, line: 1, amp: 0.2 })));
   return out;
 }
 
@@ -139,7 +139,7 @@ function floorArrows(v: View): Drawing {
   const out: Drawing[] = [];
   const y = footY(2.2);
   for (const [x, dir] of [[1.6, -1], [3.0, 1], [4.4, -1]] as const) {
-    out.push(v.at({ translate: [m(x), y], scale: [1, 0.35] }, arrow(v, 0, 0, dir, 26, "rgba(250,240,200,0.6)")));
+    out.push(v.group({ translate: [m(x), y], scale: [1, 0.35] }, arrow(v, 0, 0, dir, 26, "rgba(250,240,200,0.6)")));
   }
   return out;
 }

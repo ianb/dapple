@@ -97,7 +97,7 @@ export function drawDraft(v: DraftView, nodes: readonly FxNode[]): Drawing {
   const out: Drawing[] = [];
   for (const n of nodes) {
     if (n.t === "shape") out.push(draftShape(v, n));
-    else if (n.t === "group") out.push(v.group({ ...(n.opacity === undefined ? {} : { opacity: n.opacity }), ...(n.blend === undefined ? {} : { blend: n.blend }), ...(n.effects === undefined ? {} : { effects: n.effects }), ...(n.clip === undefined ? {} : { clip: n.clip }) }, drawDraft(v, n.body)));
+    else if (n.t === "group") out.push(v.group({ ...(n.opacity === undefined ? {} : { opacity: n.opacity }), ...(n.blend === undefined ? {} : { blend: n.blend }), ...(n.effects === undefined ? {} : { effects: n.effects }), ...(n.clip === undefined ? {} : { clip: n.clip }), isolate: true }, drawDraft(v, n.body)));
     else if (n.t === "clip") out.push(v.clip(n.shapes, drawDraft(v, n.body)));
     else out.push(v.mask(drawDraft(v, n.mask), drawDraft(v, n.body)));
   }

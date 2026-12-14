@@ -15,13 +15,13 @@ function plan(scale: number, mixed?: boolean) {
   const size = { width: 360, height: 260 };
   const scene = new SceneRecorder(size).record((v) => {
     const picture = v.picture({ key: "map" }, () => [
-      v.at({ translate: [0.5, 0.25], scale: 2 }, v.place(
+      v.group({ translate: [0.5, 0.25], scale: 2 }, v.place(
         v.pixels({ key: "relief", width: 128, height: 128 }, () => {}),
         0, 0, { opacity: 0.5, tint: "#3df8" })),
       mixed && v.circle(2, 2, 1, { fill: "#444" }),
     ]);
     return v.clip([[10, 20], [110, 20], [110, 90], [10, 90]],
-      v.at({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, v.place(picture, 0, 0, { multiply: "#a3f" })));
+      v.group({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, v.place(picture, 0, 0, { multiply: "#a3f" })));
   }).scene;
   return lower(scene);
 }

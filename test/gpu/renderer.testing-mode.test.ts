@@ -17,9 +17,9 @@ const nodes = (): readonly SceneNode[] =>
   new SceneRecorder({ width: 100, height: 100 }).record((v) => {
     const p = v.picture({ key: "citizen", width: 10, height: 10 }, () => v.circle(5, 5, 4, { fill: "#000" }));
     return [
-      v.group({ name: "room" }, v.place(p, 0, 0)),
-      v.group({}, v.rect(0, 0, 1, 1, { fill: "#000" })),
-      v.at({ translate: [1, 1] }, v.line(0, 0, 5, 5, { stroke: "#000", brush: "pencil" })),
+      v.group({ name: "room", isolate: true }, v.place(p, 0, 0)),
+      v.group({ isolate: true }, v.rect(0, 0, 1, 1, { fill: "#000" })),
+      v.group({ translate: [1, 1] }, v.line(0, 0, 5, 5, { stroke: "#000", brush: "pencil" })),
     ];
   }).scene.children;
 

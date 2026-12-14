@@ -15,7 +15,7 @@ export function update(model: { t: number }, msg: Msg): { t: number } {
 export function draw(v: View, model: { t: number }): RootDrawing {
   const out: Drawing[] = [];
   out.push(v.background("#f4efe4"));
-  out.push(v.at({ translate: [80, 60], rotate: (model.t * 0.1) * (180 / Math.PI) }, v.rect(-30, -20, 60, 40, { fill: "#2a9d8f", stroke: "#264653", strokeWidth: 3 })));
+  out.push(v.group({ translate: [80, 60], rotate: (model.t * 0.1) * (180 / Math.PI) }, v.rect(-30, -20, 60, 40, { fill: "#2a9d8f", stroke: "#264653", strokeWidth: 3 })));
   out.push(v.group({ effects: { glow: { blur: 4, color: "#ffd166" } } }, v.circle(30, 30, 12, { fill: "#e63946" })));
   out.push(v.curve([[10, 100], [60, 90], [110, 108]], false, { stroke: "#1d2a44", strokeWidth: 5, brush: "pencil" }));
   out.push(v.place(v.picture({ key: "badge", width: 30, height: 16 }, () => v.rect(0, 0, 30, 16, { fill: "#2a9d8f" })), 120, 96));

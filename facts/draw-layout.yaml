@@ -5,42 +5,61 @@
   evidence: ["seen: stage A music box run 2 and stage C music box 2 of 2 read Scopes, then searched src for ClipShape (the v.clip shape argument)"]
   source: TEA.md#scopes
   text: |
-    scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`
+    containers `v.group` with `isolate`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`
 
 - id: scopes-scope-takes-children
   kind: feature
   tier: topic
   source: TEA.md#scopes
   text: |
-    Each scope takes a drawing as its children and returns one node.
+    Each container takes a drawing as its children and returns one node.
 
 - id: scopes-at
   kind: api
   tier: topic
   source: TEA.md#scopes
   text: |
-    - `v.at({ translate?: [x, y], rotate?: degrees, scale?: n | [sx, sy], skew?:
-      [x, y], matrix?: [a, b, c, d, e, f], pivot?: [x, y] }, children)` transforms
-      its children. Both skew angles are in degrees. The order is matrix,
-      translate, rotate, skew, scale, so `scale` acts on the points first. `pivot`
-      is a point in the children's coordinates that `rotate`, `skew` and `scale`
-      keep in place (CSS `transform-origin`); `translate` still moves it. A needle
-      turning about its base at `(bx, by)`: `v.at({ rotate: a, pivot: [bx, by] },
-      needle)`. For another order, nest `at` calls. It has no layer: `erase`
-      inside it erases the canvas beneath.
-    - `v.group({ name?, opacity?, blend?, effects?, lighting?, clip?, clipRule? }, children)`
-      draws its children on their own layer, then composites the layer once.
-      `erase` inside a group erases only the group's pixels. `effects` adds blur,
-      a glow, a drop shadow, color adjustments, a wash or hatching; `lighting`
-      lights it (see [effects.md](effects.md)). `name` labels the group
-      in warnings and `--scene` outlines.
+    - `v.group(options, children)` works like SVG's `<g>`. Use `v.group({}, children)`
+      to keep several drawings together. Give the group a `name` for hits,
+      warnings and `--scene` outlines. `hitPad` adds room for a near miss.
+    - Use structured transform fields. For example, `v.group({ rotate: 30,
+      pivot: [80, 60] }, needle)` turns the needle about its base. There is
+      no `transform` string. The fields compose in this order, so `scale`
+      acts on a point first. Nest groups for another order.
+      1. `matrix: [a, b, c, d, e, f]` as in Canvas2D
+      2. `translate: [x, y]`
+      3. `rotate: degrees` clockwise
+      4. `skew: [x, y]` with both angles in degrees
+      5. `scale: n` or `scale: [sx, sy]`
+
+      The optional `pivot: [x, y]` is in the children's coordinates. Rotation,
+      skew and scale keep it fixed (CSS `transform-origin`). Translation moves it.
+    - A plain group draws directly over earlier artwork. A child with
+      `blend: "multiply"` multiplies against that artwork and a child with
+      `erase: true` can cut through it.
+    - An **isolated** group starts on transparent pixels. Its children can blend
+      with or erase only what the group has drawn. Set `isolate: true` to force
+      this. Isolation also happens automatically for `opacity` below 1, a
+      `blend` other than `"normal"`, or any supplied `effects`, `lighting` or
+      `clip`. Even `effects: {}` counts. `isolate: false` means automatic,
+      like omitting it, so overlapping children still fade as one.
+    - The transform surrounds the whole group, including its effects and clip.
+      In those coordinates dapple draws the children, applies `lighting`, then
+      [effects](effects.md), then the group's own `clip` with its `clipRule`.
+      It applies `opacity` once and combines the result with the backdrop using
+      `blend`. A separate `v.clip` inside the group cuts before the effects
+      and does not itself isolate its children.
+    - Isolation is decided on each draw. If only `opacity` causes isolation,
+      reaching exactly 1 lets a multiply child see the backdrop again. Use
+      `v.group({ opacity: fade, isolate: true }, children)` to keep the same
+      blending behavior through the last frame.
     - `v.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
-      proportion to its alpha: a gradient in the mask fades them out. Unlike
-      `clip`, the mask is any drawing and its edge can be soft. Like `group`, the
-      children draw on their own layer. Hits use mask geometry without sampling
-      alpha. See [Rules and gaps](input-hits.md#rules-and-gaps).
-    - `v.clip(shape, children, { clipRule? }?)` clips its children to a polygon or path, or to the
-      union of an array of them.
+      proportion to its alpha. A gradient in the mask fades them out. The
+      mask can be any drawing and its edge can be soft. The children draw in
+      isolation. Hits use mask geometry without sampling alpha.
+      See [Rules and gaps](input-hits.md#rules-and-gaps).
+    - `v.clip(shape, children, { clipRule? }?)` clips its children to a polygon
+      or path, or to the union of an array of them.
     - `v.paper(settings, children)` sets the paper grain for the brushes and
       effects in its children (see [brush-gestures.md](brush-gestures.md)).
 
@@ -51,13 +70,13 @@
   evidence: ["seen: stage A music box 2, stage C music box 1 and 2 searched src for ClipShape after reading Scopes", "audit: src/core/paint.ts:363 ClipShape = readonly Vec2[] | readonly PathCommand[]; src/core/tea.ts:282", "seen: stage D music box 2 and E music box 2 searched src for ClipShape after opening draw-layout.md; C music box 3 searched src for it; D music box 1 rewrote its first clip shape argument"]
   source: new
   text: |
-    - `v.clip(shape, children)` and `v.group({ clip: shape }, children)` take
+    - `v.clip(shape, children)` and `v.group({ clip: shape, isolate: true }, children)` take
       one `ClipShape` or an array of them for their union. Each shape can be a
       polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
       (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
       `v.curvePath(points, closed?)` gives a smooth outline as path commands.
     - `v.clip(shape, children, { clipRule: "evenodd" })` and
-      `v.group({ clip: shape, clipRule: "evenodd" }, children)` cut holes
+      `v.group({ clip: shape, clipRule: "evenodd", isolate: true }, children)` cut holes
       at every second crossing, regardless of direction. The default
       `"nonzero"` counts crossings with direction. Each shape closes for
       clipping and uses the rule separately, then the shapes form a union.
@@ -140,7 +159,7 @@
       place (`null`, a light) takes no room and no gap.
     - Every node in the flattened children is one item. A component that returns
       a list (an arrow as a line and a head) becomes two items with a gap
-      between; wrap it to make one: `v.at({}, arrow(v))`.
+      between; wrap it to make one: `v.group({}, arrow(v))`.
     - The positions are fixed when the call returns. Text with `keepInside` that
       later slides back inside the canvas moves alone; the flow keeps the box
       from the call, so the text can then overlap its neighbor.

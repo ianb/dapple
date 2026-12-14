@@ -157,7 +157,7 @@ function skyPaperPlanes(v: View, a: SkyArea, _kind: SkyKind): Drawing {
     const dir = hash(i, 2, 13) * Math.PI * 2;
     const px = x0 + ((((hash(i, 0, 13) * w + Math.cos(dir) * t * 0.4) % w) + w) % w);
     const py = y0 + ((((hash(i, 1, 13) * h + Math.sin(dir) * t * 0.2) % h) + h) % h);
-    out.push(v.at({ translate: [px, py], rotate: dir * (180 / Math.PI) }, v.polygon([[8, 0], [-6, -4], [-3, 0], [-6, 4]], { fill: "#ffffff" })));
+    out.push(v.group({ translate: [px, py], rotate: dir * (180 / Math.PI) }, v.polygon([[8, 0], [-6, -4], [-3, 0], [-6, 4]], { fill: "#ffffff" })));
   }
   return out;
 }

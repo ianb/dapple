@@ -34,8 +34,8 @@ const CASES: readonly Case[] = [
   { name: "shadow σ 10 at ratio 2 (quarter)", ratio: 2, draw: (v, dx) => v.group({ effects: { shadow: { x: 5, y: 7, blur: 10, color: "rgba(0,0,0,0.6)" } } }, v.rect(50 + dx, 35, 40, 30, { fill: "#f0f0e0" })) },
   { name: "blur σ 5 at ratio 2, odd origin", ratio: 2, draw: (v, dx) => v.group({ effects: { blur: 5 } }, v.rect(41.5 + dx, 33.5, 27, 31, { fill: "#d0402a" })) },
   { name: "glow off the top left (negative origin)", ratio: 1, draw: (v, dx) => v.group({ effects: { glow: { blur: 9, color: "#7fffd4" } } }, disc(v, { x: 3 + dx, y: 5 })) },
-  { name: "x at ½, y full (scale 3 × 1)", ratio: 1, draw: (v, dx) => v.at({ scale: [3, 1], translate: [80 + dx, 60] }, v.group({ effects: { glow: { blur: 3, color: "#ff66cc", strength: 2 } } }, v.circle(0, 0, 6, { fill: "#222" }))) },
-  { name: "x at ¼, y at ½ (scale 2 × 0.5)", ratio: 2, draw: (v, dx) => v.at({ scale: [2, 0.5], translate: [80 + dx, 60] }, v.group({ effects: { shadow: { x: 2, y: 4, blur: 9, color: "rgba(20,0,60,0.7)" } } }, v.rect(-12, -40, 24, 80, { fill: "#88aa22" }))) },
+  { name: "x at ½, y full (scale 3 × 1)", ratio: 1, draw: (v, dx) => v.group({ scale: [3, 1], translate: [80 + dx, 60] }, v.group({ effects: { glow: { blur: 3, color: "#ff66cc", strength: 2 } } }, v.circle(0, 0, 6, { fill: "#222" }))) },
+  { name: "x at ¼, y at ½ (scale 2 × 0.5)", ratio: 2, draw: (v, dx) => v.group({ scale: [2, 0.5], translate: [80 + dx, 60] }, v.group({ effects: { shadow: { x: 2, y: 4, blur: 9, color: "rgba(20,0,60,0.7)" } } }, v.rect(-12, -40, 24, 80, { fill: "#88aa22" }))) },
 ];
 
 /** Subpixel steps the drawing moves by, in logical pixels. */

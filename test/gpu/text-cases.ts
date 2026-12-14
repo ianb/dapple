@@ -88,7 +88,7 @@ export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promis
   const px = await renderOnce(handle, { size, text, ratio: 2, draw: (v) => {
     return [
       v.background(BG),
-      v.at({ translate: [20, 20], rotate: 0.5 * (180 / Math.PI) }, v.text("turned", { x: 0, y: 0 }, { fontSize: 16 })),
+      v.group({ translate: [20, 20], rotate: 0.5 * (180 / Math.PI) }, v.text("turned", { x: 0, y: 0 }, { fontSize: 16 })),
     ];
   } });
   const box = inkBox(px.data, { width: px.width, rect: [0, 0, px.width, px.height] });
@@ -123,8 +123,8 @@ export async function turnedTextStrength(handle: GpuHandle, text: TextMeasurer):
   const px = await renderOnce(handle, { size, text, draw: (v) => [
     v.background(BG),
     v.text(label, { x: 10, y: 10 }, { fontSize: 9 }),
-    v.at({ translate: [10, 50], rotate: 0.005 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
-    v.at({ translate: [10, 72], rotate: 0.3 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+    v.group({ translate: [10, 50], rotate: 0.005 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+    v.group({ translate: [10, 72], rotate: 0.3 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
   ] });
   // Pixels at least half inked (luminance under 128 on a near-white ground), in each label's band.
   const inked = (y0: number, y1: number): number => {

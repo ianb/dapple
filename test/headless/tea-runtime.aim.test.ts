@@ -31,7 +31,7 @@ const fails = (s: Scene | undefined, a: { target: string; says: string }): void 
 test("aims at the center of the named drawing's box on the canvas, rounded, through scopes and placements", () => {
   const s = scene((v) => {
     const weight = v.picture({ key: "w", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { ...FILL, name: "weight" }));
-    return [v.at({ translate: [100, 50], name: "pan" }, [v.rect(-40, 0, 80, 20, FILL), v.place(weight, 3, 2)]), v.rect(10, 10, 5, 5, { ...FILL, name: "odd" })];
+    return [v.group({ translate: [100, 50], name: "pan" }, [v.rect(-40, 0, 80, 20, FILL), v.place(weight, 3, 2)]), v.rect(10, 10, 5, 5, { ...FILL, name: "odd" })];
   });
   assert.deepEqual(aim(s, "odd").point, [13, 13], "a center at (12.5, 12.5) rounds as the browser does");
   assert.deepEqual(aim(s, "pan"), { point: [100, 60], hit: { target: "pan", targets: ["pan"] } });

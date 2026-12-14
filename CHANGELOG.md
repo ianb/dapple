@@ -5,6 +5,12 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** `v.group(options, children)` replaces `v.at`. Groups draw
+  directly onto earlier artwork unless opacity below 1, a non-normal
+  blend, effects, lighting, their own clip or `isolate: true` makes them
+  composite as one. To preserve an old group's behavior, add
+  `isolate: true`. See [Migrating groups](history/2026-12-13-migration-group.md).
+
 - **SVG shapes and clips.** `v.polyline(points, style)` strokes an open
   line and fills back to the start, as open paths already did. Set
   `fillRule: "evenodd"` for holes independent of direction. Clips take

@@ -29,7 +29,7 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
       // Stickers, every which way.
       for (let k = 0; k < 7; k++) {
         const sx = cx - 22 + hash(k, 0, 1) * 44, sy = top + 60 + hash(k, 1, 1) * 180;
-        drawn.push(v.at({ translate: [sx, sy], rotate: (hash(k, 2, 1) * 3) * (180 / Math.PI) }, blob(v, roundRectPts(-7, -5, 14, 10, 3), { fill: ["#e85a5a", "#f8d040", "#5ab8e8", "#8ae85a"][k % 4] ?? "#fff", seed: 1200 + k, line: 1 })));
+        drawn.push(v.group({ translate: [sx, sy], rotate: (hash(k, 2, 1) * 3) * (180 / Math.PI) }, blob(v, roundRectPts(-7, -5, 14, 10, 3), { fill: ["#e85a5a", "#f8d040", "#5ab8e8", "#8ae85a"][k % 4] ?? "#fff", seed: 1200 + k, line: 1 })));
       }
       break;
     case "Marta":
@@ -41,7 +41,7 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
       // Notes pinned all over it.
       for (let k = 0; k < 10; k++) {
         const sx = cx - 26 + (k % 3) * 22, sy = top + 50 + Math.floor(k / 3) * 34;
-        drawn.push(v.at({ translate: [sx, sy], rotate: ((hash(k, 0, 3) - 0.5) * 0.4) * (180 / Math.PI) }, ((): Drawing => {
+        drawn.push(v.group({ translate: [sx, sy], rotate: ((hash(k, 0, 3) - 0.5) * 0.4) * (180 / Math.PI) }, ((): Drawing => {
           const parts: Drawing[] = [];
           parts.push(blob(v, roundRectPts(-9, -11, 18, 22, 1), { fill: "#f4ecb0", seed: 1220 + k, line: 1 }));
           for (let l = 0; l < 3; l++) parts.push(v.line(-6, -6 + l * 5, 6, -6 + l * 5, { stroke: "#5a5a8a", strokeWidth: 0.8 }));
@@ -51,7 +51,7 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
       break;
     case "June":
       // A small picture beside the door, hung crooked.
-      drawn.push(v.at({ translate: [cx + m(0.75), top + 70], rotate: 0.12 * (180 / Math.PI) }, [
+      drawn.push(v.group({ translate: [cx + m(0.75), top + 70], rotate: 0.12 * (180 / Math.PI) }, [
         blob(v, roundRectPts(-16, -12, 32, 24, 2), { fill: "#c8a870", seed: 1230, line: 1.6 }),
         v.rect(-12, -8, 24, 16, { fill: "#7ab8c8" }),
       ]));
@@ -63,7 +63,7 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
       break;
     case "Milton":
       // Complaint forms, slid under the door and piling out.
-      for (let k = 0; k < 6; k++) drawn.push(v.at({ translate: [cx - 20 + k * 8, foot - 3], rotate: ((hash(k, 0, 5) - 0.5) * 0.6) * (180 / Math.PI) }, blob(v, [[-10, -3], [10, -3], [10, 2], [-10, 2]], { fill: "#f0e8d8", seed: 1250 + k, line: 1 })));
+      for (let k = 0; k < 6; k++) drawn.push(v.group({ translate: [cx - 20 + k * 8, foot - 3], rotate: ((hash(k, 0, 5) - 0.5) * 0.6) * (180 / Math.PI) }, blob(v, [[-10, -3], [10, -3], [10, 2], [-10, 2]], { fill: "#f0e8d8", seed: 1250 + k, line: 1 })));
       break;
     case "Gloria":
       // A chair by the door, angled toward the hall.

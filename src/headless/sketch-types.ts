@@ -11,6 +11,8 @@
 // root export and the ES2023 library files.
 import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
 
+import type * as Ast from "@typescript/native/unstable/ast";
+import type { Project } from "@typescript/native/unstable/sync";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -239,9 +241,37 @@ function flatten(diagnostic: ChainedDiagnostic, depth: number): string {
 function withReplacement(message: string): string {
   if (message.includes("Type 'void' is not assignable to type 'RootDrawing'")) return `${message}\n  ${STATEMENT_DRAW.call} was removed: ${STATEMENT_DRAW.replacement}`;
   if (message.includes("Type 'undefined' is not assignable to type 'RootDrawing'")) return `${message}\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(v, model)]`;
+  if (message.includes("'transform' does not exist in type 'GroupOptions'") || (message.includes("transform:") && message.includes("no properties in common with type 'GroupOptions'"))) {
+    return `${message}\n  use structured fields translate, rotate, scale, skew, matrix and pivot, for example v.group({ rotate: 30, pivot: [80, 60] }, children)`;
+  }
   const name = /^Property '(\w+)' does not exist on type 'View'/u.exec(message)?.[1];
+  if (name === "at") return `${message}\n  v.at was removed: use v.group({ translate: [x, y] }, children) with the same transform fields`;
+  if (name === "symbol") return `${message}\n  use v.picture({ key }, () => children) to record reusable artwork`;
+  if (name === "use") return `${message}\n  use v.place(picture, x, y) to draw a recorded picture`;
   const call = `v.${name ?? ""}`;
   return name !== undefined && Object.hasOwn(REPLACEMENTS, call) ? `${message}\n  ${call} was removed: ${Reflect.get(REPLACEMENTS, call)}` : message;
+}
+
+const SHAPES = new Set(["rect", "roundRect", "circle", "ellipse", "line", "arc", "polyline", "polygon", "path", "curve"]);
+
+/** Wrong arity points at the method, wrong type at the argument. Check the
+ * receiver and read parameter names from View so the hint tracks its signatures. */
+function shapeHint(project: Project, a: { file: string; pos: number; code: number; ast: typeof Ast }): string {
+  if (a.code !== 2554 && a.code !== 2345 && a.code !== 2353) return "";
+  const source = project.program.getSourceFile(a.file);
+  if (!source) return "";
+  let node = a.ast.getTokenAtPosition(source, a.pos);
+  while (!a.ast.isSourceFile(node) && !a.ast.isCallExpression(node)) node = node.parent;
+  if (!a.ast.isCallExpression(node) || !a.ast.isPropertyAccessExpression(node.expression)) return "";
+  const name = node.expression.name.getText();
+  const first = node.arguments[0];
+  if (!SHAPES.has(name) || !first || a.pos > first.end) return "";
+  const checker = project.checker;
+  if (checker.getTypeAtLocation(node.expression.expression)?.getSymbol()?.name !== "View") return "";
+  const type = checker.getTypeAtLocation(first);
+  if (!type?.isObjectType() || checker.isArrayType(type) || checker.isTupleType(type)) return "";
+  const params = checker.getResolvedSignature(node)?.getParameters().map((p) => p.name);
+  return params ? `\n  use positional arguments: v.${name}(${params.join(", ")})` : "";
 }
 
 /**
@@ -267,6 +297,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
   virtual.set(configPath, configSource([...sketches, ...helpers, ...boundaryOf.keys()], { root, dom: options?.dom === true, paths: options?.paths ?? {} }));
 
   const { API, DiagnosticCategory } = await import("@typescript/native/unstable/sync");
+  const ast = await import("@typescript/native/unstable/ast");
   const api = new API({
     cwd: root,
     fs: {
@@ -309,7 +340,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
           return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the sketch contract (TeaModule, with the model init returns and the declared params): ${message}` };
         }
         const at = locate(textOf(file), d.pos);
-        return { file, line: at.line, column: at.column, code: d.code, message };
+        return { file, line: at.line, column: at.column, code: d.code, message: message + shapeHint(project, { file, pos: d.pos, code: d.code, ast }) };
       }), hints), hints);
     } finally {
       snapshot.dispose();

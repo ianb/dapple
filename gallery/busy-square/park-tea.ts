@@ -358,7 +358,7 @@ function picnicFigs(figs: Figure[], frame: number): void {
 function mittsFigs(figs: Figure[], frame: number): void {
   // Mitts sleeps on the basket's lid.
   const mitts = catFig(still(PICNIC[0] + 74, PICNIC[1] - 21), { frame, asleep: true, says: "Zzz... (fish... more fish...)", find: "mitts" });
-  figs.push({ ...mitts, ...(mitts.hit === undefined ? {} : { hit: { ...mitts.hit, y: mitts.hit.y - 14 } }), draw: (v) => v.at({ translate: [0, -15] }, mitts.draw(v)) });
+  figs.push({ ...mitts, ...(mitts.hit === undefined ? {} : { hit: { ...mitts.hit, y: mitts.hit.y - 14 } }), draw: (v) => v.group({ translate: [0, -15] }, mitts.draw(v)) });
   put(figs, PICNIC[1] - 22, (v) => basket(v));
   // The cake, with candles.
   figs.push(thing([PICNIC[0] + 4, PICNIC[1] - 4], { says: "A birthday cake with seven candles. Granny Rose says she is seventy.", r: 12, draw: (v) => cake(v, [PICNIC[0] + 4, PICNIC[1] - 4], frame) }));
@@ -373,7 +373,7 @@ function frisbeeFigs(figs: Figure[], frame: number): void {
   const fr = frisbee(frame);
   const dogP = { x: fr.dog.x, y: fr.dog.y, dx: fr.dog.dx, dy: 0, moving: fr.dog.moving, stride: 0 };
   const dog = dogFig(dogP, { frame, says: "Woof! (Again! Again!)", find: "biscuit" });
-  figs.push({ ...dog, draw: (v) => v.at({ translate: [0, -fr.leap] }, [dog.draw(v), fr.has && v.ellipse(fr.dog.x + 16 * fr.dog.dx, fr.dog.y - 12, 5, 2, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.5), strokeWidth: 0.5 })]) });
+  figs.push({ ...dog, draw: (v) => v.group({ translate: [0, -fr.leap] }, [dog.draw(v), fr.has && v.ellipse(fr.dog.x + 16 * fr.dog.dx, fr.dog.y - 12, 5, 2, { fill: ok([0.62, 0.2, 25]), stroke: ok(INK, 0.5), strokeWidth: 0.5 })]) });
   figs.push(personFig(THROWER, still(...THROWER_AT, [1, 0]), { g: { armsUp: frame % 360 < 70 ? 0.6 : 0 }, says: "Good boy, Biscuit! Fetch!" }));
   if (fr.disc !== null) {
     const d = fr.disc;
@@ -436,7 +436,7 @@ function kite(frame: number): Vec2 {
 function kiteFront(v: View, frame: number): Drawing {
   const [x, y] = kite(frame);
   const tilt = Math.sin(frame / 70) * 0.25;
-  return v.at({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
+  return v.group({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
     v.polygon([[0, -16], [11, 0], [0, 20], [-11, 0]], { fill: ok([0.6, 0.2, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
     v.polygon([[0, -16], [11, 0], [0, 0]], { fill: ok([0.85, 0.15, 95]) }),
     v.polygon([[0, 20], [-11, 0], [0, 0]], { fill: ok([0.55, 0.13, 255]) }),
@@ -447,7 +447,7 @@ function kiteFront(v: View, frame: number): Drawing {
 
 function toyBoat(v: View, p: Vec2, frame: number): Drawing {
   const bob = Math.sin(frame / 18) * 0.6;
-  return v.at({ translate: [p[0], p[1] + bob] }, [
+  return v.group({ translate: [p[0], p[1] + bob] }, [
     v.ellipse(0, 1, 10, 2, { stroke: ok([0.95, 0.03, 210], 0.6), strokeWidth: 0.6 }),
     v.path("M-8 -2 L8 -2 L5 2 L-5 2 Z", { fill: ok([0.6, 0.18, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.5 }),
     v.line(0, -2, 0, -18, { stroke: ok(INK, 0.7), strokeWidth: 0.6 }),

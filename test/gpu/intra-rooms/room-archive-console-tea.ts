@@ -76,7 +76,7 @@ function console_(v: View): Drawing {
   for (let k = 0; k < 14; k++) for (let row = 0; row < 2; row++) out.push(v.rect(cx - w / 2 + 18 + k * 12 + row * 4, foot - m(0.86) + row * 9, 9, 6, { fill: k === 13 && row === 1 ? "#d84a3a" : "#5a5450", stroke: INK, strokeWidth: 0.6 }));
   out.push(v.text("FRIEND", { x: cx + w / 2 - 34, y: foot - m(0.72) + 10 }, { fontSize: 6, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
   // A label, and a clearance sticker smiled over in marker.
-  out.push(v.at({ translate: [cx - 50, foot - m(0.4)], rotate: -0.04 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [cx - 50, foot - m(0.4)], rotate: -0.04 * (180 / Math.PI) }, [
     v.rect(-40, -12, 80, 24, { fill: "#f8f048", stroke: INK, strokeWidth: 1 }),
     v.text("CLEARANCE:", { x: 0, y: -5 }, { fontSize: 6, fill: "#3a2010", align: "center", valign: "middle", fontWeight: "bold" }),
     v.text("ULTRAVIOLET", { x: 0, y: 4 }, { fontSize: 7, fill: "#6a1aa8", align: "center", valign: "middle", fontWeight: "bold" }),
@@ -120,7 +120,7 @@ function wallPieces(v: View): Drawing {
   out.push(amaSpeaker(v, 5.6, 1.85));
   // A small notice, by the stairs.
   const [nx, ny] = at(2.45, 1.85, 0);
-  out.push(v.at({ translate: [nx, ny], rotate: 0.05 * (180 / Math.PI) }, [
+  out.push(v.group({ translate: [nx, ny], rotate: 0.05 * (180 / Math.PI) }, [
     v.rect(-26, -16, 52, 32, { fill: "#f0ece0", stroke: INK, strokeWidth: 1.2 }),
     v.text("PLEASE DO", { x: 0, y: -8 }, { fontSize: 6, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),
     v.text("NOT ASK IT", { x: 0, y: 0 }, { fontSize: 6, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }),

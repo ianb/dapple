@@ -45,13 +45,13 @@ test("an ease that never quite arrives counts as unchanged once it is within a b
   // x += (0 - x) * 0.22 from 1: below 1e-9 after about 84 frames, never exactly 0 in 300.
   const xs: number[] = [1];
   for (let i = 1; i < 300; i++) xs.push((xs[i - 1] ?? 0) * 0.78);
-  const warned = run({ frames: 300, draw: (v, f) => v.at({ rotate: (xs[f] ?? 0) * (180 / Math.PI) }, v.rect(0, 0, 50, 10, { fill: "#333" })) });
+  const warned = run({ frames: 300, draw: (v, f) => v.group({ rotate: (xs[f] ?? 0) * (180 / Math.PI) }, v.rect(0, 0, 50, 10, { fill: "#333" })) });
   assert.equal(warned.length, 1);
   assert.ok((warned[0]?.frame ?? 0) > 84 + IDLE - 5);
 });
 
 test("motion far below a pixel in local units, under a large scale, is not idle", () => {
-  const warned = run({ frames: 300, draw: (v, f) => v.at({ scale: 10_000 }, v.rect((f % 2) * 0.00009, 0, 0.01, 0.01, { fill: "#333" })) });
+  const warned = run({ frames: 300, draw: (v, f) => v.group({ scale: 10_000 }, v.rect((f % 2) * 0.00009, 0, 0.01, 0.01, { fill: "#333" })) });
   assert.deepEqual(warned, []);
 });
 
@@ -76,8 +76,8 @@ test("two large parts that take turns changing are not static art", () => {
   const warned = run({
     frames: 300,
     draw: (v, f) => [
-      v.group({}, hills(v, 500 + Math.floor(f / 2) * 2)),
-      v.group({}, hills(v, 500 + Math.floor((f + 1) / 2) * 2)),
+      v.group({ isolate: true }, hills(v, 500 + Math.floor(f / 2) * 2)),
+      v.group({ isolate: true }, hills(v, 500 + Math.floor((f + 1) / 2) * 2)),
     ],
   });
   assert.deepEqual(warned, []);
@@ -108,7 +108,7 @@ test("a control that moves over still art is not idle", () => {
 test("static art beside a sibling that changes now and then still warns", () => {
   const warned = run({
     frames: 200,
-    draw: (v, f) => [v.group({}, [hills(v, 500), v.circle(Math.floor(f / 30), 50, 5, { fill: "#000" })]), v.circle(f, 100, 20, { fill: "#c33" })],
+    draw: (v, f) => [v.group({ isolate: true }, [hills(v, 500), v.circle(Math.floor(f / 30), 50, 5, { fill: "#000" })]), v.circle(f, 100, 20, { fill: "#c33" })],
   });
   assert.equal(warned.length, 1);
   assert.match(warned[0]?.text ?? "", /polygon "hills"/u);

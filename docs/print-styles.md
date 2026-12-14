@@ -59,7 +59,7 @@ print has been used in a sketch; the others are starting points:
 - **Offset (magazine) print:** the mottle and a little speck, no blotch.
 
 Inks may also sit a few pixels off each other, as separately pulled screens
-do: wrap each ink's shapes in its own fixed `v.at({ translate })`. It is a
+do: wrap each ink's shapes in its own fixed `v.group({ translate })`. It is a
 particular look; use it on purpose.
 
 ## Pitfalls

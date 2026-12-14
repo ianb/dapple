@@ -16,7 +16,7 @@ function isNode(x: object): x is SceneNode & { readonly [MADE_IN]: object } {
 }
 
 /** The scope calls, whose retired form took a body function. */
-const SCOPES = new Set(["at", "group", "clip", "mask", "paper"]);
+const SCOPES = new Set(["group", "clip", "mask", "paper"]);
 
 function described(x: unknown): string {
   if (typeof x === "number") return `the number ${String(x)} (a condition like \`count && v.rect(…)\` gives 0 when count is 0; write \`count > 0 && …\`)`;

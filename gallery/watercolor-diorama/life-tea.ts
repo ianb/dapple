@@ -30,7 +30,7 @@ export function clouds(v: View, t: number): Drawing {
   const span = W + 2 * MARGIN + 260;
   return CLOUDS.map((c) => {
     const x = mod(c.x + t * c.speed + 130, span) - MARGIN - 130;
-    return v.at({ translate: [x, c.y] }, cloud(v, c.s));
+    return v.group({ translate: [x, c.y] }, cloud(v, c.s));
   });
 }
 
@@ -81,9 +81,9 @@ export function windmillSails(v: View, t: number): Drawing {
   const [x, y] = WINDMILL;
   const cloth = ok(0.96, 0.02, 85);
   const wood = ok(0.4, 0.05, 50);
-  return v.at({ translate: [x, y + 2], rotate: (t * 0.9) * (180 / Math.PI) }, [
+  return v.group({ translate: [x, y + 2], rotate: (t * 0.9) * (180 / Math.PI) }, [
     [0, 1, 2, 3].map((k) =>
-      v.at({ rotate: k * 90 }, [
+      v.group({ rotate: k * 90 }, [
         v.line(0, 0, 0, -36, { stroke: wood, strokeWidth: 2 }),
         v.rect(1, -35, 8, 27, { fill: cloth, stroke: wood, strokeWidth: 1 }),
         v.line(1, -26, 9, -26, { stroke: wood, strokeWidth: 0.8 }),
@@ -125,7 +125,7 @@ export function sheep(v: View, t: number, called: number): Drawing {
     const nibble = look ? 0 : Math.max(0, Math.sin(t * 7 + i)) * 0.8;
     const head: Vec2 = look ? [10, -9] : [11, -2 + nibble];
     const shut = blink(t, { seed: 60 + i });
-    return v.at({ translate: s.at, scale: [s.dir * s.s, s.s] }, [
+    return v.group({ translate: s.at, scale: [s.dir * s.s, s.s] }, [
       fleece(v),
       v.ellipse(head[0], head[1], 3.4, 2.6, { fill: ok(0.3, 0.02, 40) }),
       v.ellipse(head[0] - 2, head[1] - 2.2, 1.6, 0.9, { fill: ok(0.3, 0.02, 40) }),
@@ -184,7 +184,7 @@ export function traveller(v: View, t: number): Drawing {
     v.path([["M", x - 1, y - 86 - rise], ["Q", x - 3, y - 108 - rise, x + 15, y - 102 - rise]], { stroke: CLOAK_DARK, strokeWidth: 2.5, strokeLinecap: "round" }),
     // The lantern on its chain.
     v.line(hook[0], hook[1], lamp[0], lamp[1], { stroke: INK, strokeWidth: 1.2 }),
-    v.at({ translate: lamp, rotate: (-Math.atan2(lamp[0] - hook[0], lamp[1] - hook[1])) * (180 / Math.PI) }, [
+    v.group({ translate: lamp, rotate: (-Math.atan2(lamp[0] - hook[0], lamp[1] - hook[1])) * (180 / Math.PI) }, [
       v.rect(-6, 2, 12, 14, { fill: ok(0.93, 0.12, 85), stroke: INK, strokeWidth: 1.4 }),
       v.path("M-7 2 L0 -3 L7 2 Z", { fill: INK }),
       v.rect(-7, 16, 14, 2.5, { fill: INK }),
@@ -217,14 +217,14 @@ export function dog(v: View, t: number, cheer: number): Drawing {
   return [
     v.ellipse(x0, y0 + 1, 20 - (y0 - y) * 0.6, 4, { fill: ok(0.3, 0.04, 280, 0.25) }),
     // Tail behind, wagging.
-    v.at({ translate: [x - 14, y - 10], rotate: (-0.9 + wag) * (180 / Math.PI) }, v.path("M0 0 Q-4 -10 2 -16", { stroke: fur, strokeWidth: 5, strokeLinecap: "round" })),
+    v.group({ translate: [x - 14, y - 10], rotate: (-0.9 + wag) * (180 / Math.PI) }, v.path("M0 0 Q-4 -10 2 -16", { stroke: fur, strokeWidth: 5, strokeLinecap: "round" })),
     // Sitting body and front legs.
     v.ellipse(x - 4, y - 10, 15, 12, { fill: fur }),
     v.ellipse(x - 10, y - 12, 6, 6, { fill: patch }),
     v.line(x + 4, y - 8, x + 5, y - 1, { stroke: fur, strokeWidth: 4.5, strokeLinecap: "round" }),
     v.line(x + 9, y - 8, x + 10, y - 1, { stroke: fur, strokeWidth: 4.5, strokeLinecap: "round" }),
     // Head, tilting as it watches the valley.
-    v.at({ translate: [x + 8, y - 26], rotate: tilt * (180 / Math.PI) }, [
+    v.group({ translate: [x + 8, y - 26], rotate: tilt * (180 / Math.PI) }, [
       v.path("M-8 -4 Q-14 4 -9 10 Q-5 4 -4 -4 Z", { fill: patch }),
       v.ellipse(0, 0, 10, 9, { fill: fur }),
       v.ellipse(8, 3, 5, 3.6, { fill: fur }),

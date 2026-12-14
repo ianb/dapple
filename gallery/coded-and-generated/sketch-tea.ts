@@ -154,8 +154,8 @@ export function draw(v: View, _m: DeepReadonly<Model>, p: ParamValues<typeof par
   return [
     v.background(C.night),
     v.group({ effects: { shader: { code: GOUACHE } } }, [
-      p.show === "Code-drawn scene in gray" ? v.group(gray, scene) : scene,
-      p.show === "Image-model figures in gray" ? v.group(gray, figures) : figures,
+      p.show === "Code-drawn scene in gray" ? v.group({ ...gray, isolate: true }, scene) : scene,
+      p.show === "Image-model figures in gray" ? v.group({ ...gray, isolate: true }, figures) : figures,
     ]),
   ];
 }

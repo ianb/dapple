@@ -114,11 +114,11 @@ original map for the colors, and match the parts by id.
 
 To pose the pieces, `poseRig(RIG, { angles, offset })` (from `/geometry`)
 takes angles in degrees and returns the pieces in order, each with a matrix; draw each piece
-inside `v.at({ matrix })`, its outline as is or its image at its box
+inside `v.group({ matrix })`, its outline as is or its image at its box
 corner:
 ```ts
 const posed = poseRig(RIG, { angles: { fUpper: -30 * Math.sin(t), braid: 15 * Math.sin(t - 0.6) } });
-v.at({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => v.at({ matrix }, [
+v.group({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => v.group({ matrix }, [
   v.place(v.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
 ])))
 ```

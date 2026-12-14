@@ -60,8 +60,8 @@ test("children: nested lists are flattened, and null, undefined and false are sk
   const { scene } = new SceneRecorder({ width: 10, height: 10 }).record((v) => [
     v.rect(0, 0, 1, 1, FILL),
     [null, [v.circle(0, 0, 1, FILL), [undefined, false]], []],
-    v.group({}, [[v.line(0, 0, 1, 1, PENCIL)], null, never() && v.rect(0, 0, 1, 1, FILL)]),
-    v.at({ rotate: 1 * (180 / Math.PI) }, v.ellipse(0, 0, 1, 1, FILL)),
+    v.group({ isolate: true }, [[v.line(0, 0, 1, 1, PENCIL)], null, never() && v.rect(0, 0, 1, 1, FILL)]),
+    v.group({ rotate: 1 * (180 / Math.PI) }, v.ellipse(0, 0, 1, 1, FILL)),
   ]);
   assert.deepEqual(shapeOf(scene.children), ["rect", "circle", ["group", ["line"]], ["at", ["ellipse"]]]);
 });
@@ -70,28 +70,28 @@ test("children: a number, a string, true, a plain object and a function are refu
   const rec = new SceneRecorder({ width: 10, height: 10 });
   // Each refused value goes in untyped (the types refuse them first), as from a sketch compiled without types.
   const refused: [string, (v: View) => unknown, RegExp][] = [
-    ["number", (v) => v.group({}, identity([0])), /group: a child must be a drawing .* got the number 0 \(a condition like `count && v\.rect\(…\)`/],
-    ["string", (v) => v.at({}, identity(["label"])), /at: .* got the string "label"/],
+    ["number", (v) => v.group({ isolate: true }, identity([0])), /group: a child must be a drawing .* got the number 0 \(a condition like `count && v\.rect\(…\)`/],
+    ["string", (v) => v.group({}, identity(["label"])), /group: .* got the string "label"/],
     ["true", (v) => v.clip([[0, 0], [1, 0], [1, 1]], identity([true])), /clip: .* got true/],
     ["object", (v) => v.mask(identity([{ kind: "shape" }]), []), /mask: .* got an object that is not a drawing/],
     ["root", () => [v0()], /draw: .* got an object that is not a drawing/],
   ];
   for (const [what, draw, message] of refused) assert.throws(() => rec.record(draw), (e: unknown) => e instanceof SketchUsageError && message.test(e.message), what);
-  for (const call of ["at", "group", "clip", "mask"] as const) {
+  for (const call of ["plain", "group", "clip", "mask"] as const) {
     const draw = (v: View): unknown => {
       const body = (): void => undefined;
       switch (call) {
-        case "at":
-          return v.at({}, identity(body));
-        case "group":
+        case "plain":
           return v.group({}, identity(body));
+        case "group":
+          return v.group({ isolate: true }, identity(body));
         case "clip":
           return v.clip([[0, 0], [1, 0], [1, 1]], identity(body));
         case "mask":
           return v.mask(identity(body), []);
       }
     };
-    assert.throws(() => rec.record(draw), (e: unknown) => e instanceof RemovedCallError && e.call === `${call}(${call === "mask" ? "mask art" : "options"}, body function)` && e.replacement.includes("as a list"), call);
+    assert.throws(() => rec.record(draw), (e: unknown) => e instanceof RemovedCallError && e.call === `${call === "plain" ? "group" : call}(${call === "mask" ? "mask art" : "options"}, body function)` && e.replacement.includes("as a list"), call);
   }
 });
 
@@ -107,7 +107,7 @@ function identity(x: unknown): Drawing {
 test("children are copied at construction: changing the list afterwards changes nothing", () => {
   const { scene } = new SceneRecorder({ width: 10, height: 10 }).record((v) => {
     const kids: DrawingNode[] = [v.rect(0, 0, 1, 1, FILL)];
-    const group = v.group({}, kids);
+    const group = v.group({ isolate: true }, kids);
     kids.push(v.circle(0, 0, 1, FILL));
     kids.length = 0;
     return [group, kids];
@@ -120,12 +120,12 @@ test("a node may appear twice in its frame; a node from an earlier frame is refu
   let kept: DrawingNode | undefined;
   const { scene } = rec.record((v) => {
     kept = v.rect(0, 0, 1, 1, FILL);
-    return [kept, v.at({ translate: [2, 0] }, kept)];
+    return [kept, v.group({ translate: [2, 0] }, kept)];
   });
   assert.deepEqual(shapeOf(scene.children), ["rect", ["at", ["rect"]]]);
   const earlier = /this drawing was made in an earlier frame; make it again in draw, or record it once as a picture/;
   assert.throws(() => rec.record(() => kept ?? null), (e: unknown) => e instanceof SketchUsageError && earlier.test(e.message));
-  assert.throws(() => rec.record((v) => v.group({}, kept ?? null)), (e: unknown) => e instanceof SketchUsageError && /^.*group: this drawing/.test(e.message));
+  assert.throws(() => rec.record((v) => v.group({ isolate: true }, kept ?? null)), (e: unknown) => e instanceof SketchUsageError && /^.*group: this drawing/.test(e.message));
 });
 
 test("a draw that returns undefined is the retired statement form, whatever it made; null, false and [] draw nothing", () => {
@@ -166,7 +166,7 @@ test("testing mode warns once per line of a node made and not returned, at most 
 
 test("made and not returned: a node inside an unreturned scope warns only for the scope; picture bodies and the frame may trade nodes", () => {
   const scoped = testing().record((v) => {
-    v.group({ name: "lost" }, [v.rect(0, 0, 1, 1, FILL), v.circle(0, 0, 1, FILL)]);
+    v.group({ name: "lost", isolate: true }, [v.rect(0, 0, 1, 1, FILL), v.circle(0, 0, 1, FILL)]);
     return null;
   });
   assert.equal(scoped.warnings.length, 1);
@@ -242,7 +242,7 @@ test("a paper scope sets brushed strokes and effects inside it, leaves no node, 
     v.rect(0, 0, 1, 1, { ...FILL, effects: { paper: 0.5 } }),
     v.paper({ seed: 4, contrast: 0.2 }, [
       v.line(0, 0, 1, 1, PENCIL),
-      v.at({ translate: [1, 1] }, v.rect(0, 0, 1, 1, { ...FILL, effects: { paper: 0.5 } })),
+      v.group({ translate: [1, 1] }, v.rect(0, 0, 1, 1, { ...FILL, effects: { paper: 0.5 } })),
       v.rect(0, 0, 1, 1, FILL),
     ]),
   ]);
@@ -261,7 +261,7 @@ test("keepInside text placed under two transforms is laid out once for each", ()
   const options = { fontSize: 16, keepInside: true } as const;
   const { scene } = testing({ width: 200, height: 100 }).record((v) => {
     const label = v.text("Label", { x: 180, y: 25 }, options);
-    return [v.at({ translate: [0, 0] }, label), v.at({ translate: [-100, 0] }, label)];
+    return [v.group({ translate: [0, 0] }, label), v.group({ translate: [-100, 0] }, label)];
   });
   const xs = scene.children.map((n) => (n.kind === "at" && n.children[0]?.kind === "text" ? textX(n.children[0]) : Number.NaN));
   assert.ok(xs[0] !== undefined && xs[1] !== undefined && xs[0] < 180, `kept inside at the right edge: ${xs[0]}`);

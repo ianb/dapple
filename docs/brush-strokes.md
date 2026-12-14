@@ -227,7 +227,8 @@ what they should mix with.
 - A smudge keeps dragging what it has already smeared, so one long zigzag
   stroke along an edge blends it better than many short ones. Wet paint mixes
   only with the paint that was there before the stroke.
-- Inside a `group`, they only move that group's paint.
+- Inside an isolated `group`, they only move that group's paint. In a
+  plain group they can also move earlier paint beneath it.
 - They cannot erase, use a blend mode or take `effects`; `wet` needs a solid
   stroke color.
 

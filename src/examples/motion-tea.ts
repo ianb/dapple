@@ -67,7 +67,7 @@ function duck(v: View, d: { w: Walk; i: number; lt: number }): Drawing {
   const bob = at.moving ? hop(at.distance / 18, 1) * 5 : 0;
   const sway = wave(lt, 1.4, { lo: -0.08, hi: 0.08, phase: i / 3 });
   const [x, y] = at.p;
-  return v.at({ translate: [x, y - bob], rotate: (at.moving ? sway : sway / 3) * (180 / Math.PI) }, [
+  return v.group({ translate: [x, y - bob], rotate: (at.moving ? sway : sway / 3) * (180 / Math.PI) }, [
     v.ellipse(0, -12, 16, 10, { fill: "#f3e9c6" }),
     v.circle(12, -24, 7, { fill: "#f3e9c6" }),
     v.polygon([[18, -25], [25, -23], [18, -21]], { fill: "#e49a3a" }),
@@ -83,12 +83,12 @@ function bell(v: View, model: DeepReadonly<Model>): Drawing {
   return [
     v.rect(BELL[0] - 3, BELL[1] - 20, 6, GROUND - BELL[1] + 20, { fill: "#1d1b22" }),
     v.rect(BELL[0] - 30, BELL[1] - 24, 60, 6, { fill: "#1d1b22" }),
-    v.at({ name: "bell", translate: BELL, rotate: angle }, [
+    v.group({ name: "bell", translate: BELL, rotate: angle }, [
       v.rect(-26, -4, 52, 56, { fill: "transparent" }),
       v.path("M-16 34 Q-16 0 0 0 Q16 0 16 34 Z", { fill: "#d4a640" }),
       v.circle(0, 38, 4, { fill: "#8a6a20" }),
     ]),
-    ringing && v.at({ translate: [BELL[0] + 40, BELL[1] - 2], scale: spring(since, POP) }, v.text("dong", { x: 0, y: 0 }, { fontSize: 14, align: "center", valign: "middle", fill: "#f3e9c6", fontStyle: "italic" })),
+    ringing && v.group({ translate: [BELL[0] + 40, BELL[1] - 2], scale: spring(since, POP) }, v.text("dong", { x: 0, y: 0 }, { fontSize: 14, align: "center", valign: "middle", fill: "#f3e9c6", fontStyle: "italic" })),
   ];
 }
 
@@ -103,7 +103,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
     v.ellipse(POND[0], POND[1] + 14, 70, 10, { fill: "#4f7fa8" }),
     DUCKS.map((w, i) => duck(v, { w, i, lt })),
     bell(v, model),
-    title > 0 && v.group({ opacity: title }, v.text("The morning parade", { x: 16, y: 16 }, { fontSize: 16, fill: "#1d1b22", fontWeight: "bold" })),
+    title > 0 && v.group({ opacity: title, isolate: true }, v.text("The morning parade", { x: 16, y: 16 }, { fontSize: 16, fill: "#1d1b22", fontWeight: "bold" })),
     within(lt, SCENE.rest) && v.text("…and rest.", { x: 16, y: 40 }, { fontSize: 13, fill: "#1d1b22" }),
     v.text("Click the bell.", { x: 400, y: 290 }, { fontSize: 12, fill: "#e8efe0" }),
   ];

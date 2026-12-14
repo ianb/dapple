@@ -53,7 +53,7 @@ function cameraX(r: RoomSpec, focus: number): number {
 function paintCached(v: View, r: RoomSpec): Drawing {
   const x0 = -300, x1 = m(r.width) + 300;
   const pic = v.picture({ key: `room-${r.id}`, width: x1 - x0, height: VIEW_H }, () => {
-    return v.at({ translate: [-x0, 0] }, paintShell(v, r));
+    return v.group({ translate: [-x0, 0] }, paintShell(v, r));
   });
   return v.place(pic, x0, 0);
 }
@@ -65,7 +65,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
   const t = model.frame;
   out.push(v.background("#0c0a0e"));
   const focus = r.focus?.(t) ?? m(r.width) / 2;
-  out.push(v.at({ translate: [cameraX(r, focus), 0] }, [
+  out.push(v.group({ translate: [cameraX(r, focus), 0] }, [
     paintCached(v, r),
     dim(v, r),
     paintSky(v, r, t),

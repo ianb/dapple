@@ -55,7 +55,7 @@ test("an unnamed label drawn over a named pan does not block it", () => {
 });
 
 test("targets: a named shape inside a named at, innermost first; the at's own hit areas are its children's", () => {
-  const s = scene((v) => v.at({ translate: [100, 100], name: "pan" }, [v.rect(-50, 0, 100, 10, FILL), v.circle(0, -10, 8, { ...FILL, name: "weight-7" })]));
+  const s = scene((v) => v.group({ translate: [100, 100], name: "pan" }, [v.rect(-50, 0, 100, 10, FILL), v.circle(0, -10, 8, { ...FILL, name: "weight-7" })]));
   assert.deepEqual(targetsAt(s, [[100, 90], [60, 105], [100, 50]]), [["weight-7", "pan"], ["pan"], []]);
 });
 
@@ -79,7 +79,7 @@ test("a brushed stroke: a band of weight / 2 either side of its path", () => {
   const s = scene((v) => v.line(50, 100, 150, 100, { stroke: "#000", strokeWidth: 10, brush: "ink", name: "b" }));
   assert.deepEqual(targetsAt(s, [[100, 104.9], [100, 105.5], [100, 100]]), [["b"], [], ["b"]]);
   // Under scale [4, 1] the renderer draws the tip round, 10 × √4 = 20 across: 8 below the path on the canvas is inside.
-  const wide = scene((v) => v.at({ scale: [4, 1] }, v.line(10, 50, 60, 50, { stroke: "#000", strokeWidth: 10, brush: "ink", name: "w" })));
+  const wide = scene((v) => v.group({ scale: [4, 1] }, v.line(10, 50, 60, 50, { stroke: "#000", strokeWidth: 10, brush: "ink", name: "w" })));
   assert.deepEqual(targetsAt(wide, [[100, 58], [100, 61]]), [["w"], []]);
 });
 
@@ -95,13 +95,13 @@ test("clips cut hit areas: a clip scope and a group's clip option", () => {
   const box: [number, number][] = [[0, 0], [100, 0], [100, 100], [0, 100]];
   const clipped = scene((v) => v.clip(box, v.rect(0, 0, 300, 200, { ...FILL, name: "big" })));
   assert.deepEqual(targetsAt(clipped, [[50, 50], [150, 50]]), [["big"], []]);
-  const grouped = scene((v) => v.group({ name: "g", clip: box }, v.rect(0, 0, 300, 200, FILL)));
+  const grouped = scene((v) => v.group({ name: "g", clip: box, isolate: true }, v.rect(0, 0, 300, 200, FILL)));
   assert.deepEqual(targetsAt(grouped, [[50, 50], [150, 50]]), [["g"], []]);
 });
 
 test("a rotated at: the point is tested in the shape's own coordinates", () => {
   // A 100 × 10 bar about its center, turned a quarter: it now runs down from y 50 to 150.
-  const s = scene((v) => v.at({ translate: [100, 100], rotate: 90 }, v.rect(-50, -5, 100, 10, { ...FILL, name: "bar" })));
+  const s = scene((v) => v.group({ translate: [100, 100], rotate: 90 }, v.rect(-50, -5, 100, 10, { ...FILL, name: "bar" })));
   assert.deepEqual(targetsAt(s, [[100, 140], [140, 100]]), [["bar"], []]);
 });
 
@@ -114,7 +114,7 @@ test("a name inside a picture placed twice returns the placement it is in", () =
 });
 
 test("a non-invertible at hits nothing", () => {
-  const s = scene((v) => v.at({ scale: 0, name: "flat" }, v.rect(-500, -500, 1000, 1000, { ...FILL, name: "r" })));
+  const s = scene((v) => v.group({ scale: 0, name: "flat" }, v.rect(-500, -500, 1000, 1000, { ...FILL, name: "r" })));
   assert.deepEqual(targetsAt(s, [[0, 0], [100, 100]]), [[], []]);
 });
 
@@ -128,7 +128,7 @@ test("erase shapes and mask artwork are not hit areas", () => {
 test("text by its box, a background by the canvas, a pixels placement by its box", () => {
   const s = scene((v) => {
     const dots = v.pixels({ key: "dots", width: 10, height: 10 }, () => {});
-    return [v.at({ name: "ground" }, v.background("#eee")), v.text("Reset", { x: 20, y: 20 }, { fontSize: 20, name: "reset" }), v.place(dots, 200, 100, { name: "dots" })];
+    return [v.group({ name: "ground" }, v.background("#eee")), v.text("Reset", { x: 20, y: 20 }, { fontSize: 20, name: "reset" }), v.place(dots, 200, 100, { name: "dots" })];
   });
   assert.deepEqual(targetsAt(s, [[25, 30], [205, 105], [250, 150], [-5, 10]]), [["reset"], ["dots"], ["ground"], []]);
 });
@@ -137,7 +137,7 @@ test("no box rejection: a picture body outside its box, a background under at in
   const outside = scene((v) => v.place(v.picture({ key: "spill", width: 20, height: 20 }, () => v.circle(60, 60, 5, { ...FILL, name: "spill" })), 100, 100));
   assert.deepEqual(targetsAt(outside, [[160, 160]]), [["spill"]]);
   // The renderer fills a body's background over the picture's box, whatever `at` it is under.
-  const ground = scene((v) => v.place(v.picture({ key: "card", width: 50, height: 50 }, () => v.at({ translate: [200, 100], name: "card-ground" }, v.background("#eee"))), 10, 10));
+  const ground = scene((v) => v.place(v.picture({ key: "card", width: 50, height: 50 }, () => v.group({ translate: [200, 100], name: "card-ground" }, v.background("#eee"))), 10, 10));
   assert.deepEqual(targetsAt(ground, [[30, 30], [215, 115]]), [["card-ground"], []]);
   let mid: [number, number] = [0, 0];
   const tall = scene((v) => {
@@ -155,7 +155,7 @@ test("masks cut hits and padding by artwork geometry, opacity alone preserves bu
     const button = (): Drawing => v.rect(0, 0, 40, 10, { ...FILL, name: "button", hitPad: 4 });
     return [
       v.group({ opacity: 0 }, v.rect(0, 0, 40, 10, { ...FILL, name: "under" })),
-      v.at({ translate: [5, 0] }, v.mask(v.rect(0, 0, 10, 10, { ...FILL, hitPad: 10 }), button())),
+      v.group({ translate: [5, 0] }, v.mask(v.rect(0, 0, 10, 10, { ...FILL, hitPad: 10 }), button())),
       v.mask(v.group({ opacity: 0 }, button()), button()),
       v.mask([], button()),
     ];
@@ -163,4 +163,28 @@ test("masks cut hits and padding by artwork geometry, opacity alone preserves bu
   assert.deepEqual(targetsAt(s, [[1, 2], [8, 2], [18, 2], [41, 2]]), [["under"], ["button"], ["under"], []]);
   const grid = hitGrid(s, { width: 50, height: 12 });
   for (let x = 0; x < 50; x++) assert.equal(grid.hits[100 + x]?.target, hitTest(s, [x, 2]).target);
+});
+
+test("nested named groups report each name once through transforms, isolation, hit padding and a local clip", () => {
+  const s = scene((v) => {
+    const outer = { name: "map", translate: [20, 10], scale: 2 } as const;
+    const inner = { name: "pin", translate: [10, 5], opacity: 0.5, clip: "M0 0H10V10H0Z", hitPad: 3 } as const;
+    assert.deepEqual(v.toCanvas([3, 4], [outer, inner]), [46, 28]);
+    return v.group(outer, v.group(inner, v.rect(2, 0, 12, 10, { ...FILL, name: "flag" })));
+  });
+  const names = ["flag", "pin", "map"];
+  assert.deepEqual(targetsAt(s, [[46, 28], [42, 28], [40, 28], [62, 28]]), [names, names, [], []]);
+});
+
+test("an eraser targets the current drawing surface and contributes no hit area", () => {
+  for (const isolate of [false, true]) {
+    const s = scene((v) => [
+      v.rect(0, 0, 80, 80, { ...FILL, name: "earlier" }),
+      v.group({ translate: [10, 10], name: "cut", isolate }, v.circle(5, 5, 4, { ...FILL, erase: true, name: "eraser" })),
+    ]);
+    const at = s.children[1];
+    assert.ok(at?.kind === "at");
+    assert.equal(at.children[0]?.kind, isolate ? "group" : "shape");
+    assert.deepEqual(targetsAt(s, [[15, 15]]), [["earlier"]]);
+  }
 });

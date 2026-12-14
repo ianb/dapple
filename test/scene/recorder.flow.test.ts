@@ -79,7 +79,7 @@ test("a child drawn away from its origin lands where one at its origin does", ()
 });
 
 test("children that draw nothing a layout can place take no room and no gap, and stay in the drawing", () => {
-  const flow = recorded((v) => v.row({ gap: 5 }, [v.rect(0, 0, 10, 10, INK), null, v.light({ kind: "point", at: [0, 0] }), v.at({}, []), v.rect(0, 0, 10, 10, INK)]));
+  const flow = recorded((v) => v.row({ gap: 5 }, [v.rect(0, 0, 10, 10, INK), null, v.light({ kind: "point", at: [0, 0] }), v.group({}, []), v.rect(0, 0, 10, 10, INK)]));
   assert.ok(flow.kind === "at");
   assert.deepEqual(flow.children.map((c) => c.kind), ["at", "light", "at", "at"]);
   assert.deepEqual(xywh(flow.children.map((c) => layoutBox([c]))), [[0, 0, 10, 10], null, null, [15, 0, 10, 10]]);
@@ -97,10 +97,10 @@ test("nested: a row in a row is one item, and a column's baseline is its first c
   assert.equal(boxes[1]?.baseline, 60, "the column's first text sits on the row's baseline");
 });
 
-test("a component that returns two shapes is two items, or one when wrapped in v.at({}, …)", () => {
+test("a component that returns two shapes is two items, or one when wrapped in v.group({}, …)", () => {
   const arrow = (v: View): Drawing => [v.line(0, 0, 30, 0, { stroke: "#000", strokeWidth: 2 }), v.polygon([[30, -4], [36, 0], [30, 4]], INK)];
   assert.equal(placed((v) => v.row({ gap: 10 }, [v.rect(0, 0, 5, 5, INK), arrow(v)])).length, 3, "unwrapped, the line and the head are two items with a gap between");
-  const wrapped = placed((v) => v.row({ gap: 10 }, [v.rect(0, 0, 5, 5, INK), v.at({}, arrow(v))]));
+  const wrapped = placed((v) => v.row({ gap: 10 }, [v.rect(0, 0, 5, 5, INK), v.group({}, arrow(v))]));
   assert.deepEqual(xywh(wrapped), [[0, 0, 5, 5], [15, 0, 37, 8]], "the line's box starts half its weight left of 0");
 });
 
@@ -118,4 +118,14 @@ test("flow options: unknown keys, bad numbers and alignments are refused naming 
     [flow("column", { valign: "baseline" }), /column: option valign must be top, middle, bottom .*baseline is its first child's/],
   ];
   for (const [draw, re] of bad) assert.throws(() => recorded(draw), usage(re));
+});
+
+test("bounds and flows use the group's local clip before its transform", () => {
+  const pair = (v: View): Drawing => {
+    const clipped = v.group({ translate: [30, 40], scale: 2, clip: "M2 3H7V9H2Z", effects: { blur: 3 } }, v.rect(0, 0, 20, 20, INK));
+    assert.deepEqual(v.bounds(clipped), { x: 34, y: 46, w: 10, h: 12, baseline: null });
+    return [clipped, v.group({ scale: 3 }, v.rect(10, 10, 2, 2, INK))];
+  };
+  assert.deepEqual(xywh(placed((v) => v.row({ gap: 2 }, pair(v)))), [[0, 0, 10, 12], [12, 0, 6, 6]]);
+  assert.deepEqual(xywh(placed((v) => v.column({ gap: 2 }, pair(v)))), [[0, 0, 10, 12], [0, 14, 6, 6]]);
 });

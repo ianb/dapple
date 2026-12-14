@@ -15,7 +15,7 @@ This was built twice as a dapple-versus-d3 test, from the same brief. In the fir
 - `keys` (a `KeysDecl`): arrow keys move the selection; hover and click go through pointer messages, with a shared hit layout.
 - `v.linearGradient`: the color-ramp legend. Each cell is shaded by interpolating the same ramp.
 - `v.text` with `align`, `valign` and `fit`: all labels, with notes fitted into boxes.
-- `v.at` with `rotate`: the rotated axis labels.
+- `v.group` with `rotate`: the rotated axis labels.
 - Shapes only (`v.roundRect`, `v.rect`, `v.line`, `v.circle`): there are no brushes, effects or pictures.
 
 ## Terms

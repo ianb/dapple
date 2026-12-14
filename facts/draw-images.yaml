@@ -30,7 +30,7 @@
       const pic = v.image("photo");
       // Fit the canvas width, keeping its shape.
       const s = v.width / pic.width;
-      return [v.at({ scale: s }, [v.place(pic, 0, 0)])];
+      return [v.group({ scale: s }, [v.place(pic, 0, 0)])];
     }
     ```
 
@@ -50,7 +50,7 @@
       that lists the declared names. A Bee Box figure lists `images` in the
       module it hands to `mountSketch`, beside `init`, `update` and `draw`.
     - **Draw** with `v.place(v.image(name), x, y, options?)`, like any picture:
-      its `width` and `height` are the file's pixels, `at` scales and rotates
+      its `width` and `height` are the file's pixels, `v.group` scales and rotates
       it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
       Call `v.image` in each `draw`; the decoded image is kept for the run.
     - **Fit in a box** with `v.image("photo", { x: 10, y: 20, width: 80, height: 80, preserveAspectRatio: "xMidYMin slice" })`.

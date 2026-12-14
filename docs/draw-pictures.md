@@ -20,7 +20,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   return [
     v.place(red, 80, 290),                           // floor's middle at (80, 290)
     v.place(STALL(v, "#1d4ed8"), 220, 290),          // a second version
-    v.at({ translate: [360, 290], scale: 0.5 }, v.place(red, 0, 0)),
+    v.group({ translate: [360, 290], scale: 0.5 }, v.place(red, 0, 0)),
   ];
 }
 ```

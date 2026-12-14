@@ -25,13 +25,14 @@
       drawing). An unknown name is an error.
     - A style's `blend` does the same for one shape.
     - A style with `erase: true` removes pixels: the fill, stroke or mark cuts a
-      hole. Inside a group it removes only the group's own pixels. Elsewhere,
-      including inside `at`, it removes the canvas's pixels.
+      hole. A plain group lets it erase earlier artwork. To confine it to the
+      group's own pixels, use [an isolated group](draw-layout.md) with
+      `isolate: true`.
     - Groups nest.
     - `clip([shapeA, shapeB, …], children)` clips to the union of several shapes,
       for example one light pass over a whole figure made of parts. A group's
       `clip` option cuts after its effects (a soft shadow stops at the clip); a
-      `clip` scope inside the group cuts before them.
+      `v.clip` inside the group cuts before them.
 
 - id: effects-index
   kind: api
@@ -98,7 +99,7 @@
   source: BRUSHES.md#effects
   text: |
     Lengths (blur, glow, shadow offset, bleed, hatch spacing) are in the
-    coordinates where the group is: under `at({ scale: 0.5 })` a blur is half as
+    coordinates where the group is: under `v.group({ scale: 0.5 }, children)` a blur is half as
     wide, and a shadow's offset turns with a rotation. A group's layer grows to
     hold its blur, glow and shadow, and a picture keeps what spills past its box
     (one without a size takes all of it into its box).

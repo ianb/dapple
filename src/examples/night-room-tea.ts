@@ -71,7 +71,7 @@ function plant(v: View, cast: Caster): Drawing {
   return [
     v.path("M176 318 L206 318 L210 284 L172 284 Z", { fill: "#7a4a32", material: { bevel: 4, castsShadow: cast(40) } }),
     v.line(190, 286, 190, 196, { stroke: "#2c3a22", strokeWidth: 3, material: m }),
-    LEAVES.map(([x, y, a, len]) => v.at({ translate: [x, y], rotate: a * (180 / Math.PI) }, v.ellipse(0, -len / 2, 7, len / 2, { fill: "#3f5a30", material: m }))),
+    LEAVES.map(([x, y, a, len]) => v.group({ translate: [x, y], rotate: a * (180 / Math.PI) }, v.ellipse(0, -len / 2, 7, len / 2, { fill: "#3f5a30", material: m }))),
   ];
 }
 

@@ -86,7 +86,7 @@ test("inPath, named shapes in regions and both kinds of clips agree on the hole 
   const scenes = [
     recorder().record((v) => layer(v, { view: box, scale: 1 })).scene,
     recorder().record((v) => v.clip(data, v.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
-    recorder().record((v) => v.group({ clip: data }, v.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
+    recorder().record((v) => v.group({ clip: data, isolate: true }, v.rect(0, 0, 100, 100, { name: "ring", fill: "red" }))).scene,
   ];
   const checks: [Vec2, boolean][] = [[[50, 50], false], [[50, 11], true], [[89, 50], true], [[11, 11], false]];
   for (const [p, inside] of checks) {

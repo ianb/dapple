@@ -24,6 +24,25 @@ What was measured before a mechanism was kept or removed is in
    expansion (a compute pass), layers, effects and lighting.
 4. The frame is drawn on WebGPU: the browser's, or Dawn headless.
 
+## From an authored group to scene nodes
+
+The author writes `v.group(options, children)`. The recorder chooses between
+two internal operations on each call. Both renderers receive the same nodes.
+
+- An ordinary group produces one `at` node (R3), even for an identity
+  transform. Children draw onto the current target. Names and hit padding
+  alone never isolate.
+- A group isolates for `opacity < 1`, a non-normal blend, any supplied
+  `effects` (even `{}`), `lighting` or `clip`, or `isolate: true`.
+  It produces a `group` node (R5), inside an unnamed `at` when transformed.
+  R3 establishes the coordinates for the whole R5 operation, including
+  lighting, effects and the final clip. Only the inner node carries the
+  name and hit padding. Layout and hits see the same nesting as lowering.
+- `isolate: false` leaves the choice automatic. Overlapping shapes still
+  fade as one. At exactly 1, opacity alone stops isolating, so a multiply
+  child can see earlier artwork again. Use `isolate: true` throughout a
+  fade to keep the boundary. A separate `v.clip` follows R4.
+
 ## The lowering contract
 
 Both runtimes produce this result, and no cache may change it. A **layer** is
@@ -34,9 +53,9 @@ lands on. The scene starts with one target, the canvas.
 |---|---|---|---|
 | shape (`rect`, `curve`, `path`, …) | R1 | no | with a blend other than `normal`, with `erase`, or with a `smudge`/`wet` brush |
 | shape with `style.effects` | R2 | yes, for its source | at its final composite |
-| `at(options, children)` | R3 | no | as its children do |
+| `at` (internal transform) | R3 | no | as its children do |
 | `clip(shape, children, options?)` | R4 | no | as its children do |
-| `group(options, children)` | R5 | yes | at its final composite |
+| `group` (internal isolated composite) | R5 | yes | at its final composite |
 | `mask(maskArt, children)` | R6 | yes, one per part | at its final composite |
 | `place(picture, x, y, options)` | R7 | yes | at its final composite |
 | `group({ lighting }, children)` | R8 | yes | at its final composite |
@@ -65,7 +84,8 @@ target with the style's `blend` (`normal` if unset), or erases with it. A
 
 **R3, at.** Changes coordinates for its children, which draw onto the current
 target. The options compose as Canvas2D calls in the order `matrix`,
-`translate`, `rotate`, `skew`, `scale`.
+`translate`, `rotate`, `skew`, `scale`. The last three act about the local
+`pivot`. A point sees scale first and matrix last.
 
 **R4, clip.** The children draw onto the current target, restricted to the
 clip shape or the union of shapes, with antialiased edges. Erase, blends and

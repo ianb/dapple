@@ -117,7 +117,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   // Drawn under the camera each frame, not as one picture: a picture this large, scaled, is drawn again at each zoom step.
   return [
     v.background("#e2e8f0"),
-    v.at({ translate: [-model.x * model.zoom, -model.y * model.zoom], scale: model.zoom }, [
+    v.group({ translate: [-model.x * model.zoom, -model.y * model.zoom], scale: model.zoom }, [
       v.rect(0, 0, WORLD.w, WORLD.h, { fill: "#f8fafc" }),
       ...Array.from({ length: WORLD.w / 100 + 1 }, (_, i) => v.line(i * 100, 0, i * 100, WORLD.h, { stroke: "#cbd5e1", strokeWidth: 1 })),
       ...Array.from({ length: WORLD.h / 100 + 1 }, (_, i) => v.line(0, i * 100, WORLD.w, i * 100, { stroke: "#cbd5e1", strokeWidth: 1 })),

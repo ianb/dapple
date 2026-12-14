@@ -41,16 +41,16 @@ const CLAY = "#8d7058", LIGHT = "#d9bf9c", DARK = "#2e2117";
 // A raised piece: shadow on the side away from the light, a bright rim toward it.
 function raised(v: View, light: P, h: number, d: (style: { fill: string }) => Drawing, body = CLAY): Drawing {
   return [
-    v.at({ translate: [-light[0] * h * 1.6, -light[1] * h * 1.6] }, v.group({ opacity: 0.75 }, d({ fill: DARK }))),
-    v.at({ translate: [light[0] * h * 0.7, light[1] * h * 0.7] }, v.group({ opacity: 0.85 }, d({ fill: LIGHT }))),
+    v.group({ translate: [-light[0] * h * 1.6, -light[1] * h * 1.6] }, v.group({ opacity: 0.75 }, d({ fill: DARK }))),
+    v.group({ translate: [light[0] * h * 0.7, light[1] * h * 0.7] }, v.group({ opacity: 0.85 }, d({ fill: LIGHT }))),
     d({ fill: body }),
   ];
 }
 // Incised: the reverse, a groove.
 function incised(v: View, light: P, d: (style: { stroke: string; strokeWidth: number; strokeLinecap: "round" }) => Drawing): Drawing {
   return [
-    v.at({ translate: [light[0] * 1.2, light[1] * 1.2] }, d({ stroke: DARK, strokeWidth: 3.2, strokeLinecap: "round" })),
-    v.at({ translate: [-light[0] * 1.4, -light[1] * 1.4] }, d({ stroke: LIGHT, strokeWidth: 1.6, strokeLinecap: "round" })),
+    v.group({ translate: [light[0] * 1.2, light[1] * 1.2] }, d({ stroke: DARK, strokeWidth: 3.2, strokeLinecap: "round" })),
+    v.group({ translate: [-light[0] * 1.4, -light[1] * 1.4] }, d({ stroke: LIGHT, strokeWidth: 1.6, strokeLinecap: "round" })),
   ];
 }
 const hash = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
