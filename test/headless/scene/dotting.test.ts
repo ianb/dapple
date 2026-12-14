@@ -15,7 +15,7 @@ const grid = (n: number, f: (x: number, y: number) => Drawing): Drawing[] => Arr
 test("a scene of dabs shorter than 1.5 of their width warns with the share, the count and the cover", () => {
   const dots = scene((v) => grid(40, (x, y) => dab(v, { x, y, length: 3, strokeWidth: 7 })));
   assert.deepEqual(countDots(dots, size), { marks: 40, dots: 40, cover: 0.28 });
-  assert.equal(dottingWarning(countDots(dots, size)), "dotting: 100% of 40 brushed marks are shorter than 1.5× their width and cover 28% of the canvas; mark length and width: brush-strokes.md; gesture pressure: brush-gestures.md");
+  assert.equal(dottingWarning(countDots(dots, size)), "dotting: 100% of 40 brushed marks are shorter than 1.5× their width and cover 28% of the canvas; lengthen the strokes or narrow the brush (docs/brush-strokes.md#oil-acrylic-and-gouache, docs/brush-gestures.md#gestures)");
 });
 
 test("strokes with a few dots among them do not warn; nor do fewer than 30 marks, all dots", () => {

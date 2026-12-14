@@ -100,3 +100,15 @@ test("a picture's nodes keep their sketch lines on the frames that reuse the cac
   assert.deepEqual(lines[1], lines[0]);
   assert.deepEqual(lines[2], lines[0]);
 });
+
+test("winding rules and subpixel changes survive in short lists and transforms", () => {
+  const d = "M1 1H9V9H1Z M2 2H8V8H2Z";
+  for (const rule of ["nonzero", "evenodd"] as const) {
+    const out = outlineOf((v) => v.clip(d, v.path(d, { fill: "red", fillRule: rule }), { clipRule: rule }));
+    assert.ok(out.includes(`fillRule ${rule}`));
+    assert.ok(out.includes(`clipRule ${rule}`));
+  }
+  const at = (x: number): string => outlineOf((v) => v.at({ translate: [x, 0] }, v.polygon([[x, 0], [3, 3], [1, 5]], { fill: "red" })));
+  assert.match(at(1.001), /\(1\.001,0\)/u);
+  assert.equal(at(1.00000001).split("1.00000001").length, 3);
+});

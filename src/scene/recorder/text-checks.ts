@@ -118,7 +118,7 @@ export function overlapMessage(o: Overlap | "more"): string {
 /** The warning for a character `char` font `font` has no glyph for. */
 export function glyphMessage(char: string, font: { style: string; family: string }): string {
   const code = (char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0");
-  return `text: the font "${font.style} ${font.family}" has no glyph for "${char}" (U+${code}); it draws as an empty box or nothing`;
+  return `text: the font "${font.style} ${font.family}" has no glyph for "${char}" (U+${code}); it draws as an empty box or nothing. Choose a font with this glyph.`;
 }
 
 // Spaces, controls, format characters and variation selectors draw nothing by design.

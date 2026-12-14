@@ -179,7 +179,7 @@ export class SceneSurface implements FrameSurface {
     this.#last = rec;
     this.#costs?.recorded(rec.pictures);
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
-    for (const message of this.#html.problems(rec.html)) this.#o.host.recordLog({ level: "warn", message });
+    for (const message of this.#html.problems(rec.html)) this.#o.host.recordLog({ level: "warn", message: `${message} (docs/html-layer.md#markdown)` });
   }
 
   htmlNodes(): readonly HtmlPlaced[] {
@@ -311,7 +311,7 @@ export class SceneSurface implements FrameSurface {
     for (const site of this.#renderer.shaderLimits) {
       if (this.#limited.has(site.key)) continue;
       this.#limited.add(site.key);
-      this.#o.host.recordLog({ level: "warn", message: `the shader in ${site.label} ran its loops past ${ITERATION_LIMIT} iterations at some pixels, so they stopped early and those pixels are wrong: bound the loops (each loop iteration counts, all loops in a pixel together)` });
+      this.#o.host.recordLog({ level: "warn", message: `the shader in ${site.label} ran its loops past ${ITERATION_LIMIT} iterations at some pixels, so they stopped early and those pixels are wrong: bound the loops (each loop iteration counts, all loops in a pixel together) (docs/effect-shader.md#pixels-inputs-and-limits)` });
     }
   }
 

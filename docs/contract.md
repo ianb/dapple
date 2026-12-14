@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # The sketch contract
 <!-- Produced from dapple/facts/contract.yaml at threshold topic; edit the base, not this file. -->
 
@@ -12,10 +14,10 @@ pnpm cli run src/examples/orbit-tea.ts \
 
 1. Write the sketch.
 2. Render it from the repo root: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
-   `--dir` runs the command in `dapple/`, so the paths are relative to it. Each run empties `--out` first.
-   `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
-3. `Read out/transcript.md`; its inline frame images render in `Read`.
-4. Fix and re-run. A re-run reproduces the exact pixels.
+   Use a dedicated output directory. Each run empties `--out` before checking
+   the sketch. Setup and type errors go in the transcript and exit 1.
+3. Read `out/transcript.md` and inspect its frame images. Check warnings even on exit 0.
+4. Fix and re-run with the same inputs to compare frames.
 
 ## Contract details
 
@@ -26,9 +28,8 @@ exports against this contract, before it runs: `update` and `draw` must take
 the model `init` returns, and `draw` must return a drawing. A type error stops
 the run and is listed in the transcript.
 
-The lint preset caps functions at 2 parameters, except in `src/examples/`.
-Elsewhere, put this exact comment on `update` and `draw`:
-`// eslint-disable-next-line max-params -- TEA contract signature`.
+The recommended sketch plugin has no parameter count limit. The repository's
+two-parameter rule exempts examples, gallery sketches and GPU fixtures.
 
 Every param may also carry `label` (the words its control shows; default: the
 param's name) and `hint` (a short line shown with it).
@@ -37,8 +38,15 @@ param's name) and `hint` (a short line shown with it).
 `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
 tuples as tuples, so `Vec2` points can live in a `Model`.
 
-`u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`
-(`Date` is disabled in a sketch); `draw` has no `u`, so keep the date in
+Use `u.log(...args)` in `init` or `update` for a frame-tagged transcript line.
+Seeded `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
+`u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
+picks uniformly and throws on an empty array or a selected `undefined`.
+
+`u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
+Headless guards block ambient time, including `Date.now()` and
+argumentless `new Date()`, during sketch calls. Explicit date arguments
+work. Module import runs before the guards. `draw` has no `u`, so keep the date in
 the model. In a browser it is the viewer's local date when the figure
 mounts, fixed for the figure's life: it does not change at midnight, and
 a restart keeps it. A host may pin it with `mountSketch`'s `today`.
@@ -50,17 +58,19 @@ error.
 
 ## Each frame
 
-For each frame N, the runtime:
+For each headless frame N, the runtime does the following.
 
-1. dispatches every scripted event for frame N, **in file order**, as msgs
+1. dispatches scripted inputs for frame N **in file order** as messages
    (a `param` event updates the runtime's param store *and* becomes a `param`
    msg; a `trigger` event becomes a `trigger` msg),
-2. then dispatches `{ type: "tick", frame: N }`,
+2. then dispatches `{ type: "tick", frame: N, t: N / fps }`,
 3. folding each through `update` in that order,
 4. then calls `draw` **once** with the resulting model.
 
 So the first event of frame N sees the state after frame **N−1**'s draw, and
 each later event sees the folds before it. `draw` runs exactly once per frame headless. `init` runs once before frame 0.
+A scripted `snapshot` requests capture and sends no message. A browser draws
+after `init`, may take several ticks between draws and skips clean frames.
 
 Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics stepped in `update` at a fixed time step.
 
@@ -81,10 +91,11 @@ at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
   (`mode: { type: "idle" } | { type: "dragging"; index: number }`) + exhaustive
   switch — a statechart's modal part, zero machinery.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
-- **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
+- **Switching on `msg.type`.** Lint checks existing switches for every kind.
+  A `default` is allowed alongside all cases. Group ignored cases and return the model.
 - **Import only `@ianb/dapple`** (types only), its pure helper
   modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`, `/regions`), and
-  sibling `./<name>-tea.js` helpers.
+  sibling images and `./<name>-tea.js` helpers.
 
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,

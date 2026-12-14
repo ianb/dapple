@@ -241,11 +241,12 @@ export interface ButtonsAnchor {
 /**
  * The runtime-defined discriminated union folded through `update`, one member
  * per kind of input: time (`tick`), the pointer, keys, the wheel, a pinch,
- * parameter edits and triggers. Switch exhaustively on `msg.type`, with
+ * parameter edits, triggers and HTML actions. Switch exhaustively on `msg.type`, with
  * grouped cases returning the model for kinds the sketch does not take. In a
  * page, keys arrive only for a sketch that exports `keys` (replay delivers
  * every key and warns), and the wheel and pinch only for one that exports
  * `gestures`.
+ * @see docs/input-messages.md
  */
 export type Msg =
   /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
@@ -262,29 +263,46 @@ export type Msg =
 /**
  * The capability object handed to `init` and `update`: seeded randomness, the
  * resolved parameter values, today's date, and `log`. No drawing — `update` cannot paint.
+ * @see docs/contract.md
  */
 export interface Util<D extends ParamsDecl = ParamsDecl> {
-  /** Seeded random in [0, 1) — or scaled to [0, max) / [min, max). */
+  /**
+   * Seeded random in [0, 1) — or scaled to [0, max) / [min, max).
+   * @see docs/contract.md
+   */
   random(): number;
+  /** @see docs/contract.md */
   random(max: number): number;
+  /** @see docs/contract.md */
   random(min: number, max: number): number;
-  /** Seeded uniform pick from a non-empty array. */
+  /**
+   * Seeded uniform pick. Throws on an empty array or a selected `undefined`.
+   * @see docs/contract.md
+   */
   randomChoice<T>(items: readonly T[]): T;
-  /** Current resolved parameter values. */
+  /**
+   * Current resolved parameter values.
+   * @see docs/input-params.md
+   */
   readonly params: ParamValues<D>;
   /**
    * Today's date, `"YYYY-MM-DD"`. In a browser: the viewer's local date when
    * the figure mounted, fixed for the figure's life (no change at midnight).
    * Headless: `--date`, else the events file's `today` line, else "2026-01-01".
    * `draw` has no `u`: keep what it needs in the model.
+   * @see docs/contract.md
    */
   readonly today: string;
-  /** Frame-tagged log line into the transcript. */
+  /**
+   * Frame-tagged log line into the transcript.
+   * @see docs/draw-basics.md
+   */
   log(...args: readonly unknown[]): void;
   /**
    * Raise a warning: headless, one `warn:` line per `key` and call line with the sketch's `file:line`, counted in the
    * run's closing summary with the frames it fired on (a frame capture is not forced); in a browser, `console.warn` once.
    * Call it every frame the condition holds; it never changes the model or the drawing.
+   * @see docs/draw-basics.md
    */
   warn(key: string, message: string): void;
   /**
@@ -293,25 +311,32 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
    * accumulate (joined by ", "). Distinct from both "code ran" and "state
    * changed": a tick changes everything and handles nothing; an absorbed click
    * handles and may change nothing. See docs/input-messages.md.
+   * @see docs/input-messages.md
    */
   handled(name: string): void;
-  /** A record with one entry per key: `u.record(IDS, () => 0)` gives `Record<Id, number>`. */
+  /**
+   * A record with one entry per key: `u.record(IDS, () => 0)` gives `Record<Id, number>`.
+   * @see docs/contract.md
+   */
   record<K extends string, V>(keys: readonly K[], value: (key: K) => V): Record<K, V>;
   /**
    * The note name `step` scale steps above `root` (default "C4"; negative
    * steps go below) on `scale` (default pentatonic, which never clashes), for
    * a `note` voice: `u.scaleNote(model.count)`.
+   * @see docs/sound-voices.md
    */
   scaleNote(step: number, options?: { root?: string; scale?: ScaleName }): string;
   /**
    * The width `v.text` gives `content` with these options, measured without
    * drawing (cached), so hit areas and layout in `update` match what `draw` shows.
+   * @see docs/draw-text.md
    */
   textWidth(content: string | readonly TextRun[], options?: TextOptions): number;
   /**
    * The bounds `v.text(content, box, options)` would draw, measured without
    * drawing: wrapping, `fit` and `keepInside` included, as for text drawn
    * without a `v.at` transform.
+   * @see docs/draw-text.md
    */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
 }
@@ -324,41 +349,89 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
  * that made it; keep drawing across frames with `picture`. No randomness and
  * no parameter store beyond the `p` argument — `draw` cannot change the world,
  * only describe it.
+ * @see docs/start.md
  */
 export interface View {
   readonly width: number;
   readonly height: number;
-  /** Fill the whole canvas, ignoring transforms. */
+  /**
+   * Fill the whole canvas, ignoring transforms.
+   * @see docs/draw-shapes.md
+   */
   background(paint: Paint): DrawingNode;
+  /** @see docs/draw-shapes.md */
   rect(x: number, y: number, w: number, h: number, style: Style): DrawingNode;
-  /** A rectangle with corners rounded to `radius`. */
+  /**
+   * A rectangle with corners rounded to `radius`.
+   * @see docs/draw-shapes.md
+   */
   roundRect(x: number, y: number, w: number, h: number, radius: number | readonly number[], style: Style): DrawingNode;
-  /** A circle of `radius` around (x, y). Round shapes take radii: `circle`, `ellipse`, `arc`, the gradients. */
+  /**
+   * A circle of `radius` around (x, y). Round shapes take radii: `circle`, `ellipse`, `arc`, the gradients.
+   * @see docs/draw-shapes.md
+   */
   circle(x: number, y: number, radius: number, style: Style): DrawingNode;
-  /** An ellipse with radii `rx` (across) and `ry` (down) around (x, y). */
+  /**
+   * An ellipse with radii `rx` (across) and `ry` (down) around (x, y).
+   * @see docs/draw-shapes.md
+   */
   ellipse(x: number, y: number, rx: number, ry: number, style: Style): DrawingNode;
+  /** @see docs/draw-shapes.md */
   line(x1: number, y1: number, x2: number, y2: number, style: Style): DrawingNode;
-  /** Clockwise from startAngle to endAngle, in degrees from +x. */
+  /**
+   * Clockwise from startAngle to endAngle, in degrees from +x.
+   * @see docs/draw-shapes.md
+   */
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number, style: Style): DrawingNode;
-  /** Straight segments through the points. A fill closes the outline, a stroke leaves it open. */
+  /**
+   * Straight segments through the points. A fill closes the outline, a stroke leaves it open.
+   * @see docs/draw-shapes.md
+   */
   polyline(points: readonly Vec2[], style: Style): DrawingNode;
-  /** Closed polygon through `points`. */
+  /**
+   * Closed polygon through `points`.
+   * @see docs/draw-shapes.md
+   */
   polygon(points: readonly Vec2[], style: Style): DrawingNode;
-  /** Draw SVG path data or a computed list of absolute commands. */
+  /**
+   * Draw SVG path data or a computed list of absolute commands.
+   * @see docs/draw-shapes.md
+   */
   path(commands: string | readonly PathCommand[], style: Style): DrawingNode;
-  /** A smooth curve through every point (Catmull-Rom). */
+  /**
+   * A smooth curve through every point (Catmull-Rom).
+   * @see docs/draw-shapes.md
+   */
   curve(points: readonly Vec2[], closed: boolean, style: Style): DrawingNode;
-  /** The path commands `curve` would draw, for `clip(...)` or `path(...)`. */
+  /**
+   * The path commands `curve` would draw, for `clip(...)` or `path(...)`.
+   * @see docs/draw-shapes.md
+   */
   curvePath(points: readonly Vec2[], closed?: boolean): PathCommand[];
-  /** A tube's closed outline around a smooth centerline (limbs, stems, tails). */
+  /**
+   * A tube's closed outline around a smooth centerline (limbs, stems, tails).
+   * @see docs/draw-shapes.md
+   */
   tube(points: readonly Vec2[], options: TubeOptions): PathCommand[];
-  /** A closed outline grown (`distance` > 0) or shrunk (< 0) along its normals. */
+  /**
+   * A closed outline grown (`distance` > 0) or shrunk (< 0) along its normals.
+   * @see docs/draw-shapes.md
+   */
   offset(points: readonly Vec2[], distance: number): Vec2[];
-  /** Build a linear-gradient handle usable anywhere a `Paint` is accepted. */
+  /**
+   * Build a linear-gradient handle for fills, backgrounds and strokes other than wet paint.
+   * @see docs/draw-shapes.md
+   */
   linearGradient(x1: number, y1: number, x2: number, y2: number, stops: readonly ColorStop[]): LinearGradient;
-  /** Build a concentric radial-gradient handle (center→radius) usable as a `Paint`. */
+  /**
+   * Build a concentric radial-gradient handle (center→radius) usable as a `Paint`.
+   * @see docs/draw-shapes.md
+   */
   radialGradient(x: number, y: number, r: number, stops: readonly ColorStop[]): RadialGradient;
-  /** A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`. */
+  /**
+   * A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`.
+   * @see docs/draw-shapes.md
+   */
   radialGradient(x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]): RadialGradient;
   /**
    * Write text at a point (`{x, y}`) or in a box (`{x, y, w, h}`: wrap, align,
@@ -366,57 +439,125 @@ export interface View {
    * the text at `x`. Options left out take the defaults: fontSize 12, sans-serif,
    * black, left, top. To place a label by its size, measure it first with
    * `textBounds` or `textWidth`.
+   * @see docs/draw-text.md
    */
   text(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): DrawingNode;
-  /** The bounds `text` would draw for these arguments where no transform moves it (inside the canvas, or the picture's box in a body). */
+  /**
+   * The bounds `text` would draw for these arguments where no transform moves it (inside the canvas, or the picture's box in a body).
+   * @see docs/draw-text.md
+   */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
-  /** How wide `text` would draw with these options (logical pixels). */
+  /**
+   * How wide `text` would draw with these options (logical pixels).
+   * @see docs/draw-text.md
+   */
   textWidth(content: string | readonly TextRun[], options?: TextOptions): number;
-  /** The layout box of `drawing` (any drawing of this frame), or null when it draws nothing. It does not count as returning it. */
+  /**
+   * The layout box of `drawing` (any drawing of this frame), or null if it has no layout box. Unpainted shapes can reserve space. It does not count as returning it.
+   * @see docs/draw-layout.md
+   */
   bounds(drawing: Drawing): Bounds | null;
-  /** `children` left to right by their layout boxes, `gap` apart; one node holding each child in its own translating `at`. */
+  /**
+   * `children` left to right by their layout boxes, `gap` apart; one node holding each child in its own translating `at`.
+   * @see docs/draw-layout.md
+   */
   row(options: FlowOptions, children: Drawing): DrawingNode;
-  /** `children` top to bottom by their layout boxes, `gap` apart; its baseline is its first child's. */
+  /**
+   * `children` top to bottom by their layout boxes, `gap` apart; its baseline is the first available child baseline.
+   * @see docs/draw-layout.md
+   */
   column(options: Omit<FlowOptions, "valign"> & { valign?: "top" | "middle" | "bottom" }, children: Drawing): DrawingNode;
-  /** Transform `children` (matrix, then translate, rotate, skew, scale). No layer: they composite with their siblings. */
+  /**
+   * Transform `children` (matrix, then translate, rotate, skew, scale). No layer: they composite with their siblings.
+   * @see docs/draw-layout.md
+   */
   at(options: AtOptions, children: Drawing): DrawingNode;
-  /** `children` as one isolated layer: opacity, blend, clip, effects and lighting apply to it as a whole. */
+  /**
+   * `children` as one isolated layer: opacity, blend, clip, effects and lighting apply to it as a whole.
+   * @see docs/draw-layout.md
+   */
   group(options: GroupOptions, children: Drawing): DrawingNode;
-  /** Draw `children` kept where `maskArt` paints, in proportion to its alpha (a gradient mask fades them). */
+  /**
+   * Draw `children` kept where `maskArt` paints, in proportion to its alpha (a gradient mask fades them).
+   * @see docs/draw-layout.md
+   */
   mask(maskArt: Drawing, children: Drawing): DrawingNode;
-  /** A number between keyframes `[[time, value], …]` at time `t`, eased within each span. */
+  /**
+   * A number between keyframes `[[time, value], …]` at time `t`, eased within each span.
+   * @see docs/motion.md
+   */
   tween(keys: readonly Keyframe<number>[], t: number, ease?: EaseName): number;
-  /** `tween` for tuples (points, color channels). */
+  /**
+   * `tween` for tuples (points, color channels).
+   * @see docs/motion.md
+   */
   tweenPoint(keys: readonly Keyframe<readonly number[]>[], t: number, ease?: EaseName): number[];
-  /** An easing curve at `u` (clamped to 0..1). */
+  /**
+   * An easing curve at `u` (clamped to 0..1).
+   * @see docs/motion.md
+   */
   ease(name: EaseName, u: number): number;
-  /** `children` clipped to a polygon/path, or to the union of several. */
+  /**
+   * `children` clipped to a polygon/path, or to the union of several.
+   * @see docs/draw-layout.md
+   */
   clip(shape: ClipShape | readonly ClipShape[], children: Drawing, options?: ClipOptions): DrawingNode;
-  /** Record a reusable drawing (see PictureOptions): `body` returns it, and runs only when the version is new. Place it with `place`. */
+  /**
+   * Record a reusable drawing (see PictureOptions): headless audits may rerun `body` on reuse. Place it with `place`.
+   * @see docs/draw-pictures.md
+   */
   picture(options: PictureOptions, body: () => Drawing): Picture;
-  /** A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) when the version is new. */
+  /**
+   * A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) on creation and in headless audits. Ignores `paper`.
+   * @see docs/draw-pictures.md
+   */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
-  /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
+  /**
+   * The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`.
+   * @see docs/draw-images.md
+   */
   image(name: string): Picture;
-  /** Draw a declared image in a viewport, fitted according to preserveAspectRatio. */
+  /**
+   * Draw a declared image in a viewport, fitted according to preserveAspectRatio.
+   * @see docs/draw-images.md
+   */
   image(name: string, box: ImageBox): DrawingNode;
-  /** A picture with its top-left at (x, y), under the transforms around it. */
+  /**
+   * A picture with its local origin at (x, y), under the transforms around it.
+   * @see docs/draw-pictures.md
+   */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
-  /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */
+  /**
+   * The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead.
+   * @see docs/brush-gestures.md
+   */
   paper(paper: Paper, children: Drawing): DrawingNode;
-  /** A light, in the coordinates around it; it lights the nearest enclosing lit group. */
+  /**
+   * A light, in the coordinates around it; it lights the nearest enclosing lit group.
+   * @see docs/light.md
+   */
   light(light: Light): DrawingNode;
-  /** `point` in canvas coordinates, inside the `at` scopes listed outermost first (Canvas2D `getTransform` applied to it). */
+  /**
+   * `point` in canvas coordinates, inside the `at` scopes listed outermost first (Canvas2D `getTransform` applied to it).
+   * @see docs/draw-layout.md
+   */
   toCanvas(point: Vec2, scopes: readonly AtOptions[]): Vec2;
-  /** Seeded value noise of coordinates, 0..1: a pure function, as p5 `noise`. */
+  /**
+   * Seeded value noise of coordinates, 0..1: a pure function, as p5 `noise`.
+   * @see docs/draw-basics.md
+   */
   noise(x: number, y?: number, z?: number): number;
-  /** The pointer's look over the canvas in a browser figure (until changed); nothing headless. */
+  /**
+   * The pointer's look over the canvas in a browser figure (until changed); nothing headless.
+   * @see docs/draw-basics.md
+   */
   cursor(kind: CursorKind): void;
   /**
    * Put param `name`'s native input over the canvas at `box` (canvas
-   * coordinates in logical pixels; `at` scopes do not move it) for this frame. In a browser figure the real `<input>`/`<select>` sits
-   * there and leaves the side panel; headless renders draw a stand-in showing
+   * coordinates in logical pixels; `at` scopes do not move it) for this frame. Selects use toggle rows with native radios.
+   * The input leaves the panel while placed and can return unless `panel: false`. Headless renders draw a stand-in showing
    * the current value. Call it every frame the input should show.
+   * @see docs/input-params.md
    */
   control(name: string, box: ControlBox): void;
   /**
@@ -425,6 +566,7 @@ export interface View {
    * card), which do not resize it; the card hides while its anchor is off the
    * canvas. `key` names it in `html` messages and keeps its element across
    * frames. Not in a picture body or mask artwork. docs/html-layer.md.
+   * @see docs/html-layer.md
    */
   popup(key: string, anchor: Vec2Like, markdown: string, options?: PopupOptions): DrawingNode;
   /**
@@ -433,15 +575,27 @@ export interface View {
    * ends. For outside
    * text (a place's name) put into a paragraph, heading, list item, table cell
    * or a link's words; not for a code span or a link's address.
+   * @see docs/html-layer.md
    */
   escapeMarkdown(text: string): string;
-  /** A group of real HTML buttons with its `corner` on the anchor; a press sends `{ type: "html", event: "press", key }` with the item's key. */
+  /**
+   * A group of real HTML buttons with its `corner` on the anchor; a press sends `{ type: "html", event: "press", key }` with the item's key.
+   * @see docs/html-layer.md
+   */
   buttons(key: string, anchor: ButtonsAnchor, items: readonly ButtonItem[]): DrawingNode;
-  /** With `run --outline`, a labelled box drawn over the frame (e.g. a hit area); otherwise nothing. */
+  /**
+   * With `run --outline`, a labelled box drawn over the frame (e.g. a hit area); otherwise nothing.
+   * @see docs/draw-basics.md
+   */
   debugBox(label: string, x: number, y: number, w: number, h: number): DrawingNode;
+  /** @see docs/draw-basics.md */
   log(...args: readonly unknown[]): void;
-  /** As `u.warn`: a warning with the sketch's line, once per `key` and line, counted with its frames. */
+  /**
+   * As `u.warn`: a warning with the sketch's line, once per `key` and line, counted with its frames.
+   * @see docs/draw-basics.md
+   */
   warn(key: string, message: string): void;
+  /** @see docs/draw-basics.md */
   snapshot(label?: string): void;
 }
 
@@ -484,18 +638,23 @@ export interface GesturesDecl {
 }
 
 /**
- * The shape of a TEA sketch module. Sketches don't have to name this type —
- * exporting `init`, `update`, `draw` (and optionally `params`/`canvas`) is
- * enough — and `cli run` checks the exports against it, with `M` taken from
- * `init`'s return type and `D` from `typeof params`, and each member's
- * parameters compared strictly (headless/sketch-types.ts).
+ * Export `init`, `update` and `draw` with strictly compatible signatures.
+ * The model is what `init` returns. The other exports are optional.
+ * @see docs/contract.md
  */
 export interface TeaModule<D extends ParamsDecl, M> {
+  /** @see docs/input-params.md */
   params?: D;
   canvas?: CanvasSize;
-  /** Optional: the keys the sketch uses in a page, and the hint shown for them. */
+  /**
+   * Optional: the keys the sketch uses in a page, and the hint shown for them.
+   * @see docs/embed-html.md
+   */
   keys?: KeysDecl;
-  /** Optional: the wheel and pinch gestures the sketch takes in a page. */
+  /**
+   * Optional: the wheel and pinch gestures the sketch takes in a page.
+   * @see docs/input-messages.md
+   */
   gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
@@ -506,8 +665,12 @@ export interface TeaModule<D extends ParamsDecl, M> {
    * Optional: the sounds the model holds, as voices. Called after every tick.
    * A voice is one occurrence (a new id for each new sound), starting at its
    * `at` frame, which may not be earlier than the frame that first returns it.
+   * @see docs/sound-voices.md
    */
   sound?(model: DeepReadonly<M>, p: ParamValues<D>): readonly Voice[];
-  /** Optional: what the state means now, as data; added to handled events. */
+  /**
+   * Optional: what the state means now, as data; added to handled events.
+   * @see docs/input-messages.md
+   */
   activity?(model: DeepReadonly<M>): Record<string, unknown>;
 }

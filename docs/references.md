@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Drawing from image-model references
 <!-- Produced from dapple/facts/references.yaml at threshold topic; edit the base, not this file. -->
 
@@ -84,10 +86,14 @@ result surprises you.
 ## Reading a part map
 
 `cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`
-reads a part map. The labels file names each part's label color and,
+reads a part map. The output defaults to `<map>-parts` beside the map.
+`--tolerance` defaults to 60 and must be positive. `--min-area` defaults
+to 40 pixels and may be zero. The labels file names each part's label color and,
 optionally, its parent: `{ "body": { "color": "#0000FF" }, "arm": { "color": "#FF0000", "parent": "body" } }`.
 It writes `piece-<id>.png` (the image's pixels inside the part, cropped to
-its box) and `partmap-data.ts`, a module a sketch imports: per part its
+its box) and `partmap-data.ts`. Copy the PNGs beside the sketch and the
+module there as `partmap-data-tea.ts`. Import it from `"./partmap-data-tea.js"`
+to satisfy the sketch import rule. The module gives each part's
 outline as path commands in source pixels (holes included), its median
 color in the image, its box and area, and, when there are two parts or
 more and every part but one names a parent, `RIG`: each part's pivot is
@@ -107,11 +113,11 @@ original map for the colors, and match the parts by id.
 ## Posing the pieces
 
 To pose the pieces, `poseRig(RIG, { angles, offset })` (from `/geometry`)
-returns the rig's pieces in order, each with a matrix; draw each piece
+takes angles in degrees and returns the pieces in order, each with a matrix; draw each piece
 inside `v.at({ matrix })`, its outline as is or its image at its box
 corner:
 ```ts
-const posed = poseRig(RIG, { angles: { fUpper: -0.5 * Math.sin(t), braid: 0.25 * Math.sin(t - 0.6) } });
+const posed = poseRig(RIG, { angles: { fUpper: -30 * Math.sin(t), braid: 15 * Math.sin(t - 0.6) } });
 v.at({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => v.at({ matrix }, [
   v.place(v.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
 ])))

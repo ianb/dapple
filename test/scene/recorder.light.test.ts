@@ -35,6 +35,7 @@ test("painterly effects, lighting, lights and materials are checked at the call"
     [/material.relief: must be a number in 0..1/, (v) => v.place(v.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, { material: { relief: 3 } })],
     // @ts-expect-error -- not a light kind
     [/light kind: must be point, spot or directional/, (v) => v.light({ kind: "area", at: [0, 0] })],
+    // @ts-expect-error A JS caller can still omit the required position.
     [/light \(point\): needs at/, (v) => v.light({ kind: "point" })],
     [/light cone: must be a number in 0.000001..180/, (v) => v.light({ kind: "spot", at: [0, 0], cone: 181 })],
     [/noise takes finite numbers/, (v) => v.noise(Number.NaN) > 0 && null],

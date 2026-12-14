@@ -5,7 +5,7 @@
 // placements around a mark is not counted, so a fade does not warn. The renderer
 // measures each mark (gpu/peaks.ts); this decides which to warn about: each
 // sketch line once per run, at most 8, then one line saying the rest are
-// suppressed. `gesture({ faint: true })` marks are never measured. A warning
+// suppressed. `gesture: { faint: true }` marks are never measured. A warning
 // says where the mark is: the center of its outline's box, in its picture's
 // coordinates or the canvas's, since a helper's line does not say which of its
 // marks is the faint one.
@@ -76,10 +76,10 @@ export function faintWarnings(marks: readonly MeasuredMark[], state: FaintState)
     state.lines.add(key);
     state.count++;
     if (state.count > MAX_FAINT_WARNINGS) {
-      out.push("faint marks: more marks are too faint to see; further warnings suppressed");
+      out.push("faint marks: more marks are too faint to see; further warnings suppressed (docs/perf.md#faint-marks)");
       continue;
     }
-    out.push(`faint mark (${where(m)}): its paint, brush and paper grain reach only ${Math.round(m.alpha * 100)}% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture({ faint: true }) if faint is intended (group and placement opacity are not counted, so fading with them does not warn)${m.line === undefined ? "" : ` (at ${m.line})`}`);
+    out.push(`faint mark (${where(m)}): its paint, brush and paper grain reach only ${Math.round(m.alpha * 100)}% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture: { faint: true } if faint is intended (group and placement opacity are not counted, so fading with them does not warn) (docs/perf.md#faint-marks)${m.line === undefined ? "" : ` (at ${m.line})`}`);
   }
   return out;
 }

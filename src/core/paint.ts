@@ -42,7 +42,7 @@ export interface TextOptions extends FontFaceOptions {
   valign?: "top" | "middle" | "bottom" | "baseline";
   /** Wrap at word breaks to the box width (default: on when `w` is set). */
   wrap?: boolean;
-  /** Shrink the size until the text fits the box (never grows it). */
+  /** Shrink to fit, down to min(4 px, requested size). Overflow is still possible before halo expansion. */
   fit?: boolean;
   /** Line spacing as a multiple of the size (default 1.25). */
   lineHeight?: number;
@@ -64,7 +64,7 @@ export interface TextOptions extends FontFaceOptions {
   hitPad?: number;
 }
 
-/** What `text` drew: the ink box in logical pixels, the line count, and the size used. */
+/** What `text` drew: the layout box in logical pixels, the line count, and the size used. */
 export interface TextBounds {
   x: number;
   y: number;
@@ -200,9 +200,8 @@ export type ColorStop = readonly [number, string];
 
 /**
  * A linear gradient handle. Opaque to sketch code — you get it from
- * `linearGradient(...)` and hand it back to `fill`/`stroke`/`background`; the
- * engine builds the real `CanvasGradient` at paint time. Plain data, so it
- * serializes.
+ * `linearGradient(...)` and use it for a fill, background or stroke.
+ * Wet strokes require a plain color.
  */
 export interface LinearGradient {
   readonly kind: "linear-gradient";
@@ -286,10 +285,11 @@ export interface Material {
   readonly receivesShadow?: boolean;
 }
 
-export interface Light {
-  readonly kind: "point" | "spot" | "directional";
-  /** Position (point, spot) in the current coordinates. */
-  readonly at?: Vec2;
+/** Point and spot lights need a position in the current coordinates. */
+export type Light = (
+  | { readonly kind: "point" | "spot"; readonly at: Vec2 }
+  | { readonly kind: "directional"; readonly at?: Vec2 }
+) & {
   /** Height above the picture plane in logical pixels: higher gives a wider, softer pool and shorter shadows; low lights rake across relief. */
   readonly height?: number;
   readonly color?: string;
@@ -301,7 +301,7 @@ export interface Light {
   readonly direction?: number;
   /** Spot: half-angle of the cone, degrees. */
   readonly cone?: number;
-}
+};
 
 /** A group with `lighting` lights everything inside it with its lights. */
 export interface Lighting {
@@ -363,7 +363,7 @@ export interface ImageBox {
 }
 
 export interface PictureOptions {
-  /** With width, height and deps, identifies a version; an existing version is reused without running `body`. */
+  /** With width, height and deps, identifies a version; headless audits may rerun `body` while reusing the cached version. */
   readonly key: string;
   /** Everything the body reads that can change. Omitted: never changes. Testing mode re-records to catch missing deps. */
   readonly deps?: readonly unknown[];

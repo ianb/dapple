@@ -207,7 +207,7 @@ test("placements snap to whole device pixels at the run's ratio; text styles are
 
 test("a skip line names where the sketch first made such a drawing", async () => {
   const { skipped } = await svgOf((v) => v.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
-  assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12)"]);
+  assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12) (docs/embed-html.md#mountsketch)"]);
 });
 
 test("a blend inside a clip reads what is below the clip (R4); the same blend inside a picture reads only the picture (R7)", async () => {

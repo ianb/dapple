@@ -72,10 +72,11 @@
     - `curve` draws a smooth curve through every point. `closed` is required.
       `v.curvePath(points, closed?)` returns the same curve as path commands.
     - `v.tube(points, { width, profile? })` and `v.offset(points, distance)` return
-      outlines as data (see [BRUSHES.md](./BRUSHES.md#shape-helpers)).
+      outlines as data (see [Shape helpers](#shape-helpers)).
     - `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, r,
       stops)` and `v.radialGradient(x, y, rx, ry, stops)` return gradient handles.
-      Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
+      Use a handle as `Paint`, for example `{ fill: v.radialGradient(…) }`.
+      String fields such as `Light.color` and a wet brush's stroke require plain colors.
 
 - id: shapes-path-holes
   kind: feature
@@ -115,7 +116,7 @@
   source: BRUSHES.md#shapes
   text: |
     All stroked shapes take their style's brush: `line`, `curve`, `path`, `polyline`, `polygon`,
-    `rect`, `circle`, `ellipse`, `arc`. Each shape is one **mark**.
+    `rect`, `roundRect`, `circle`, `ellipse`, `arc`. Each continuous stroke is a **mark**.
 
 - id: shapes-curve
   kind: api
@@ -136,8 +137,8 @@
   tier: topic
   source: BRUSHES.md#shapes
   text: |
-    A shape whose style has no `stroke` gets no mark. A fill is always flat
-    color. For textured shading, draw marks inside a `clip` (see "Faint marks").
+    A shape whose style has no `stroke` gets no mark. A fill can be a color or
+    gradient. Brushes affect strokes only. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).
 
 - id: shape-helpers-clip
   kind: feature

@@ -162,7 +162,7 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   }
   if (size === undefined) throw new AnimationError({ detail: "no frames" });
   const short = (lossy ? kept : frames).filter((f) => f.durationMs < SHORTEST_KEPT_MS).length;
-  const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps`];
+  const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps (docs/pixel-art.md#exporting-an-animation)`];
   if (lossy) {
     const r = await encodeLossy({ frames: kept, size, quality, out: o.out });
     return { out: o.out, frames: meta.frames, shown: r.shown, bytes: r.bytes, ...size, warnings: [...warnings, ...r.warnings] };

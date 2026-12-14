@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Brushes for strokes
 <!-- Produced from dapple/facts/brush-strokes.yaml at threshold topic; edit the base, not this file. -->
 
@@ -88,7 +90,7 @@ variable needs the `BrushPreset` type:
 | `strength` | smear | how far the picked-up paint is carried, 0..1; higher drags it further |
 | `color` | smear | how much of the stroke color goes into the brush at each dab, 0..1; 0 is a pure smudge |
 
-Example: [`brushes`](../src/examples/brushes-tea.ts) — every preset under every pressure, chosen with params.
+Example: [`brushes`](../src/examples/brushes-tea.ts) — ten brush presets and five pressure profiles, chosen with params.
 
 ## Oil, acrylic and gouache
 
@@ -161,8 +163,8 @@ takes strokes that follow the surface:
   flat fill next to impasto stands out.
 
 Marks shorter than about 1.5 of their width read as dots, not strokes.
-Headless runs warn once when 30% or more of a frame's brushed marks (at
-least 30 of them) are that short and they cover at least 2% of the
+Headless runs warn once when a frame has at least 30 brushed marks in
+total, at least 30% are that short and those dots cover at least 2% of the
 canvas: `dotting: 100% of 1800 brushed marks are shorter than 1.5× their
 width and cover 77% of the canvas`.
 

@@ -140,12 +140,12 @@ export class CostWatch {
     for (const s of work.clamped) {
       if (this.#clamped.has(s.key)) continue;
       this.#clamped.add(s.key);
-      out.push(`frame ${frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it.`);
+      out.push(`frame ${frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it. (docs/perf.md#cost-warnings)`);
     }
     for (const r of work.refusedTurns) {
       if (this.#refused.has(r.picture)) continue;
       this.#refused.add(r.picture);
-      out.push(`frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
+      out.push(`frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once. (docs/perf.md#cost-warnings)`);
     }
     return out;
   }
@@ -198,12 +198,12 @@ export class CostWatch {
       this.#count.set(counter, said + 1);
       const words = WORDS[counter];
       const last = said + 1 === PER_COUNTER ? " Later frames over this budget are not reported." : "";
-      out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. Inspected: ${this.#inspected}.${last}`);
+      out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. (docs/perf.md#cost-warnings) Inspected: ${this.#inspected}.${last}`);
     }
     for (const p of first) this.#painted.add(p);
     if (unkept !== undefined && !this.#tooMany) {
       this.#tooMany = true;
-      out.push(`frame ${at.frame}: this run has drawn more than ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(unkept)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`.`);
+      out.push(`frame ${at.frame}: this run has drawn more than ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(unkept)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`. (docs/perf.md#cost-warnings)`);
     }
     return out;
   }

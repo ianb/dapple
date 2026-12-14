@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Images
 <!-- Produced from dapple/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
 

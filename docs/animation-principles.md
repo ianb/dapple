@@ -1,11 +1,12 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Animation principles
 <!-- Produced from dapple/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `cli sheet`; the liveliness rubric.
 
-Work in progress: add to this page after each animation session. A fact
-names the pattern, why it reads as alive, and the code or default to start
-from.
+This guide is a work in progress. Each pattern explains what makes the
+motion read as alive and gives you a starting point.
 
 ## Start from the helpers
 
@@ -120,4 +121,4 @@ squash, one per character.
 
 Open question: gentle, happy motion tops out at "cute". "Awesome" likely
 needs stakes and contrast: a build-up and a payoff, near misses, scale
-contrast, camera moves. Record what a session learns here.
+contrast, camera moves.

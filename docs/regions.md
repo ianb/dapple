@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Regions
 <!-- Produced from dapple/facts/regions.yaml at threshold topic; edit the base, not this file. -->
 

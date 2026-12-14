@@ -27,6 +27,7 @@ test("a warning key reaches the log once, from update and from the surface's dra
     // eslint-disable-next-line max-params -- TEA contract signature
     update: (model: unknown, msg: Msg, u: Util) => {
       u.warn("x", "from update");
+      u.warn("z", "update only");
       return msg.type === "tick" ? 1 : model;
     },
     draw: () => null,
@@ -48,6 +49,7 @@ test("a warning key reaches the log once, from update and from the surface's dra
   step();
   runtime.stop();
   const warned = lines.filter((l) => l.level === "warn").map((l) => l.message);
+  assert.ok(warned.some((m) => m.includes("update only (docs/draw-basics.md#other-view-members)")));
   assert.equal(warned.filter((m) => m.includes(" x:")).length, 1, warned.join("\n"));
   assert.equal(warned.filter((m) => m.includes(" y:")).length, 1, warned.join("\n"));
 });

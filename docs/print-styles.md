@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Print styles
 <!-- Produced from dapple/facts/print-styles.yaml at threshold topic; edit the base, not this file. -->
 

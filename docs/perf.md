@@ -1,7 +1,9 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Performance, cost warnings and seeing what you made
 <!-- Produced from dapple/facts/perf.yaml at threshold topic; edit the base, not this file. -->
 
-Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
+Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
 
 ## Performance
 
@@ -82,7 +84,8 @@ mark's line and its center, in its picture's coordinates or the canvas's:
 brush and paper grain reach only 5% opacity, so it will barely show`. For a mark that is meant to be that
 faint, give its style `gesture: { faint: true }`. The `opacity` of the groups
 and placements around a mark is not counted, so fading a stain or a banner
-out with `place(…, { opacity })` does not warn.
+out with `place(…, { opacity })` does not warn. Faint warnings are grouped
+by source line with at most eight detailed reports per run.
 
 Shading inside a shape: fill the shape, clip to it and draw marks, then draw
 its outline last. The clip includes the inside half of the outline, so marks
@@ -111,11 +114,12 @@ return [
 - `run --scene` writes each captured frame's drawing into the transcript as an
   indented outline, with picture versions and each light's peak;
   `--scene first` writes only the first frame's. Use it to check what `draw`
-  returned: what is inside which group, and in what order. A line holds what
-  changes pixels: stroke width (and cap, join or dash when not the default),
-  a polygon's or path's first points and a hash of all of them, a line's
+  returned: what is inside which group, and in what order. The outline describes
+  geometry at recorded precision, `fillRule`, `clipRule`, stroke width (and cap, join or dash when not the default),
+  points or commands (long lists show the first few and a hash of all), a line's
   endpoints, gradient stops, a text's position and where its first line
-  starts, effects and material values. Each line ends with
+  starts, effects and material values. Hashes can collide. Compare frames
+  to verify the pixels. Each line ends with
   `  @sketch-tea.ts:42`, the sketch line that made it. `diff -u` of two
   outlines is the code-side complement to `cli diff`'s image: it names the
   node and the line that changed. A line inserted above shifts every `@` line
@@ -178,7 +182,8 @@ budget for turned layers, the warning names it once and gives its size.
 
 Two more warnings compare each drawing with earlier ones, on every frame of a
 run and in the same development figures. A redraw counts only when the model
-or params are new objects. One says when `draw` returned the same drawing for
+or params are new objects. Sound activity can suppress the idle warning.
+Silence from these checks cannot establish that a drawing is correct. One says when `draw` returned the same drawing for
 10 redraws in a row in `cli run`, 60 on a development page (numbers within a
 billionth, so an ease that never quite arrives counts): return the same model
 from `tick` instead. The other says when parts of 100 or more nodes, glyphs and

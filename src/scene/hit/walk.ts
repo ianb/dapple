@@ -5,8 +5,8 @@
 // stops at the first hit area that has a named node on its path. Unnamed
 // drawings are not candidates, so a label over a named pan does not block it.
 // Hit areas follow what the renderer draws (areas.ts). A point that hits nothing named is walked
-// again with each drawing's `hitPad` growing its hit areas. Clips cut;
-// mask artwork, effects, opacity and erasing drawings take no part. No box
+// again with each drawing's `hitPad` growing its hit areas. Clips and mask geometry cut.
+// Effects, ordinary opacity and erasing drawings take no part. No box
 // kept on a container contains every hit area, so containers are always
 // entered; a shape is first tested against a box around its own outline and
 // stroke, so a point far from it costs no flattening (chunk B2's timing check).
@@ -118,9 +118,10 @@ function place(n: PlaceNode, s: Scope): void {
 /** A subtree with no name in it or around it holds no candidate; on the padded pass, neither does one with no pad in it or around it. */
 const noCandidate = (n: SceneNode, outer: Scope): boolean => (outer.names.length === 0 && !holdsName(n)) || (outer.padded && outer.pad === 0 && !holdsPad(n));
 
-
 function node(n: SceneNode, outer: Scope): void {
-  if (noCandidate(n, outer)) return;
+  if (outer.masking === true) {
+    if ((n.kind === "group" || n.kind === "place") && n.opacity === 0) return;
+  } else if (noCandidate(n, outer)) return;
   const name = nameOf(n);
   const s: Scope = { ...outer, names: name === undefined ? outer.names : [...outer.names, name], pad: outer.padded ? Math.max(outer.pad, padOf(n)) : 0 };
   switch (n.kind) {
@@ -145,7 +146,12 @@ function node(n: SceneNode, outer: Scope): void {
       walk(n.children, { ...s, probe: s.probe.within(clipTest(n.shapes, s)) });
       return;
     case "mask":
-      walk(n.body, s);
+      // Only test artwork at candidate points. Its names never enter the body's path.
+      walk(n.body, { ...s, probe: s.probe.within((point) => {
+        const probe = new PointProbe(point);
+        walk(n.mask, { ...s, probe, names: [], masking: true, padded: false, pad: 0 });
+        return probe.empty;
+      }) });
       return;
     case "place":
       place(n, s);

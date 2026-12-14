@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Your own shader
 <!-- Produced from dapple/facts/effect-shader.yaml at threshold topic; edit the base, not this file. -->
 
@@ -25,7 +27,9 @@ v.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.
   center in the group's coordinates, `px.size` the group's units per device
   pixel. Return straight RGB; it is clamped to 0..1.
 - `inputs` are named numbers, or 2–4 numbers for `vec2f`–`vec4f` (a color
-  as `[r, g, b]`), at most 16. Read them as `inputs.<name>`.
+  as `[r, g, b]`), at most 16. Read them as `inputs.<name>`. Values must
+  remain finite as `f32`. Shader source including comments must be ASCII,
+  at most 16,384 characters. Directives and overrides are forbidden.
 - Changing values go in `inputs`, never into `code`: each new text compiles
   a pipeline and stalls a frame, and a run warns when the text keeps
   changing. There is no clock: pass time in as an input. Inside a picture,

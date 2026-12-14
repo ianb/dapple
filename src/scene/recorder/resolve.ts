@@ -168,7 +168,7 @@ export class Resolver {
   #unusedPad(n: SceneNode, ctx: ResolveContext): void {
     if (!("hitPad" in n) || n.hitPad === 0 || ctx.picture !== undefined || holdsName(n) || this.#open.some((o) => nameOf(o.n) !== undefined)) return;
     const line = this.#site(n)?.line;
-    this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a scope around it a name", line });
+    this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a scope around it a name (docs/input-hits.md#rules-and-gaps)", line });
   }
 
   /** Where a light here does nothing (R8): mask artwork, or outside any lit group outside a picture body (a body may be placed lit). */

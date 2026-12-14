@@ -171,3 +171,22 @@ test("neighboring triggers share one button row; a slider between them splits th
   assert.deepEqual(await rowsOf(triggerRows), [["Measure next wavelength", "Start over"]], "two neighboring triggers: one row, in declaration order");
   assert.equal((await rowsOf(splitRows)).length, 2, "a slider between two triggers keeps declaration order: two rows");
 });
+
+test("activity follows the current export on parameter changes", async () => {
+  const seen: unknown[] = [];
+  const figure = (answer: string, activity: () => Record<string, unknown>): React.ReactElement =>
+    React.createElement(SketchFigure, {
+      module: { init: countingInit, update, draw, params: textParams, activity },
+      onEvent: (e) => { if (e.type === "param") seen.push(e.activity); },
+      params: { answer }, gpu,
+    });
+  const first = (): Record<string, unknown> => ({ version: 1 });
+  const second = (): Record<string, unknown> => ({ version: 2 });
+  const { root } = await mountInto(figure("a", first));
+  await renderSettled(root, figure("b", first));
+  act(() => { pumpFrames(3); });
+  await renderSettled(root, figure("b", second));
+  await renderSettled(root, figure("c", second));
+  act(() => { pumpFrames(3); root.unmount(); });
+  assert.deepEqual(seen, [{ version: 1 }, { version: 2 }]);
+});

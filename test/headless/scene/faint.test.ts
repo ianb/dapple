@@ -11,7 +11,7 @@ import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 test("a mark under 8% warns with its call, its strength and its line; one at 8% does not", () => {
   const state = faintState();
   const out = faintWarnings([{ call: "line", alpha: 0.034, line: "a.ts:3:5" }, { call: "curve", alpha: FAINT, line: "a.ts:4:5" }], state);
-  assert.deepEqual(out, ["faint mark (line): its paint, brush and paper grain reach only 3% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture({ faint: true }) if faint is intended (group and placement opacity are not counted, so fading with them does not warn) (at a.ts:3:5)"]);
+  assert.deepEqual(out, ["faint mark (line): its paint, brush and paper grain reach only 3% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture: { faint: true } if faint is intended (group and placement opacity are not counted, so fading with them does not warn) (docs/perf.md#faint-marks) (at a.ts:3:5)"]);
   assert.deepEqual(faintWarnings([{ call: "line", alpha: 0.01, line: "a.ts:3:5" }], state), [], "each line once per run");
 });
 
@@ -25,7 +25,7 @@ test("after 8 warnings, one says the rest are suppressed, then none; a line is r
   const marks = Array.from({ length: 12 }, (_, i) => ({ call: "line", alpha: 0.01, line: `a.ts:${i}:1` }));
   const out = faintWarnings(marks, state);
   assert.equal(out.length, 9);
-  assert.equal(out.at(-1), "faint marks: more marks are too faint to see; further warnings suppressed");
+  assert.equal(out.at(-1), "faint marks: more marks are too faint to see; further warnings suppressed (docs/perf.md#faint-marks)");
   assert.deepEqual(faintWarnings([{ call: "line", alpha: 0, line: "b.ts:1:1" }], state), []);
   let read = false;
   const lazy = {

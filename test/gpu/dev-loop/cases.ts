@@ -393,7 +393,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-mark",
     mistake: "a brushed mark too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture\({ faint: true }\)/, CASE_FILE],
+    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture: { faint: true }/, CASE_FILE],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", strokeWidth: 3, brush: "pencil" }),
   },
   {
@@ -457,7 +457,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "moving-offscreen",
     mistake: "a camera pans toward drawings it never reaches in the run",
     channel: "warning",
-    names: [/^\*\*\[frame 2]\*\* warn: 2 lines draw only off the 80×60 canvas while moving, on every frame 0–2: lines \d+:\d+ \(rect\), \d+:\d+ \(circle\) in test\/gpu\/dev-loop\/cases\.ts; a camera that has not reached them, or a wrong sign$/m],
+    names: [/^\*\*\[frame 2]\*\* warn: 2 lines draw only off the 80×60 canvas while moving, on every frame 0–2: lines \d+:\d+ \(rect\), \d+:\d+ \(circle\) in test\/gpu\/dev-loop\/cases\.ts; a camera that has not reached them, or a wrong sign \(docs\/draw-styles\.md#style\)$/m],
     frames: 3,
     draw: (v, m) =>
       v.at({ translate: [-10 * m.t, 0] }, [
@@ -507,7 +507,7 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "faint-on-purpose",
-    mistake: "none: a translucent pencil line marked gesture({ faint: true })",
+    mistake: "none: a translucent pencil line marked gesture: { faint: true }",
     channel: "none",
     names: [],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", strokeWidth: 3, brush: "pencil", gesture: { faint: true } }),

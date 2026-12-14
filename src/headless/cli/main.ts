@@ -1,18 +1,17 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { loadImage, Canvas } from "@napi-rs/canvas";
 import { pathToFileURL } from "node:url";
-import { parseArgs } from "node:util";
+import { withRunOutput } from "../run-output.js";
 import { CliError } from "../errors.js";
 import { checkExamples } from "../examples-check.js";
 import type { ExampleCheckResult } from "../examples-check.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
 import { toTeaModule } from "../tea-load.js";
 import { parseTeaScript, runToday } from "../events-file.js";
-import { undeclaredKeyEvents } from "../keys-decl.js";
-import { teaRun } from "../tea-runtime/runner.js";
+import { runPrepared } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
-import { dateOption, sceneArgs } from "./args.js";
+import { dateOption, parseCommand } from "./args.js";
 import { COMMANDS, helpRequest, isCommand } from "../help.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
@@ -77,8 +76,6 @@ function reportExamplesResult(result: ExampleCheckResult): void {
 function reportTypeErrors(errors: readonly SketchTypeError[], at: { sketchArg: string; outDir: string }): void {
   const lines = errors.map((e) => formatSketchTypeError(e, process.cwd()));
   for (const line of lines) console.error(line);
-  rmSync(at.outDir, { recursive: true, force: true });
-  mkdirSync(at.outDir, { recursive: true });
   const transcript = join(at.outDir, "transcript.md");
   const count = errors.length === 1 ? "1 type error" : `${errors.length} type errors`;
   writeFileSync(transcript, [
@@ -203,41 +200,7 @@ async function main(): Promise<void> {
     await perfCli(process.argv.slice(3));
     return;
   }
-  const parsed = parseArgs({
-    args: sceneArgs(process.argv.slice(2)),
-    allowPositionals: true,
-    options: {
-      frames: { type: "string" },
-      events: { type: "string" },
-      out: { type: "string" },
-      seed: { type: "string" },
-      date: { type: "string" },
-      fps: { type: "string" },
-      every: { type: "string" },
-      scale: { type: "string" },
-      nearest: { type: "boolean" },
-      quality: { type: "string" },
-      count: { type: "string" },
-      crop: { type: "string" },
-      labels: { type: "string" },
-      tolerance: { type: "string" },
-      "min-area": { type: "string" },
-      zoom: { type: "string", multiple: true },
-      timing: { type: "boolean" },
-      tiles: { type: "boolean" },
-      outline: { type: "boolean" },
-      svg: { type: "boolean" },
-      detail: { type: "boolean" },
-      hits: { type: "boolean" },
-      ratio: { type: "string" },
-      scene: { type: "string" },
-      "no-scene-lines": { type: "boolean" },
-      note: { type: "string" },
-      title: { type: "string" },
-      name: { type: "string" },
-      "no-typecheck": { type: "boolean" },
-    },
-  });
+  const parsed = parseCommand();
   const command = parsed.positionals[0];
   if (command === "examples") {
     const sub = parsed.positionals[1];
@@ -274,16 +237,19 @@ async function main(): Promise<void> {
   if (await imageCommand(command, parsed)) return;
   const sketchArg = parsed.positionals[1];
   if (command !== "run") throw new CliError({ detail: `"${String(command)}" is in the help table but has no handler` });
+  const outDir = resolve(parsed.values.out ?? "out");
+  await withRunOutput({ outDir, sketchPath: sketchArg, eventsPath: parsed.values.events }, () => runSketch({ sketchArg, outDir, values: parsed.values }));
+}
+
+async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | undefined; outDir: string; values: ReturnType<typeof parseCommand>["values"] }): Promise<void> {
   if (sketchArg === undefined) {
     throw new CliError({ detail: `missing <sketch.ts>; usage: ${COMMANDS.run.usage}` });
   }
-  const values = parsed.values;
   const frames = intOption({ value: values.frames, fallback: 120, name: "frames" });
   const seed = intOption({ value: values.seed, fallback: 42, name: "seed" });
   const date = dateOption(values.date);
   const fps = intOption({ value: values.fps, fallback: 60, name: "fps" });
   const every = intOption({ value: values.every, fallback: 30, name: "every" });
-  const outDir = resolve(values.out ?? "out");
   const eventsPath = values.events;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
   const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
@@ -302,10 +268,9 @@ async function main(): Promise<void> {
   const module = toTeaModule(imported);
   const { events, today: recorded } = eventsPath === undefined ? { events: [], today: undefined } : parseTeaScript(readEventsJson(resolve(eventsPath)), module.params);
   const today = runToday({ date, recorded });
-  for (const warning of undeclaredKeyEvents(events, module.keys)) console.error(`warning: ${warning}`);
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);
-  finishRun(await teaRun({ module, events, today, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
+  finishRun(await runPrepared({ module, events, today, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
 }
 
 /** Report the run, and save a checkpoint when DAPPLE_CHECKPOINTS names a directory. */

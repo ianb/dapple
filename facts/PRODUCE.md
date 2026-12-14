@@ -11,7 +11,7 @@ change the base, then produce again. Fields and tiers:
 3. **Write `docs/start.md`:**
    - First line: `# Writing a dapple sketch`. Second:
      `<!-- Produced from dapple/facts/ at threshold <t>; edit the base, not this file. -->`.
-   - The loop: the `the-loop` fact and the other `contract` core facts.
+   - Use the `contract` core facts. At topic threshold the loop is in contract.md.
    - The core facts, grouped under short headings you choose, in an order
      where each fact comes after the facts in its `needs`.
    - Threshold `index` or `topic`: a section `## Index`, then one line per
@@ -25,12 +25,18 @@ change the base, then produce again. Fields and tiers:
      name in it is in a published fact. The pointer at `topic` is the topic
      file (`[helpers.md](helpers.md)`); at `index` it was a section of the
      retired TEA.md or BRUSHES.md.
+   - Say that topic files sit beside start.md in docs/. Route rotate, scale
+     and clip to draw-layout, drag, hover, pan and zoom to input-messages,
+     pan and zoom to regions, React and SketchFigure to USING.md, debugging
+     tools to perf, cli sheet to animation-principles and cli animate to pixel-art.
    - At most 15,000 characters (Claude Code shows a 2 KB preview of a Bash
-     output over about 30,000). To make room, first shorten index lines'
-     "what the file holds"; then move a core fact to `index` or `topic`
+     output over about 30,000). To make room, first shorten "Names:" lists, keeping the
+     index identifiers, then shorten the descriptions. Only then move a core fact to `index` or `topic`
      with the evidence in its `why`.
 4. **Threshold `topic`:** write one `docs/<name>.md` per facts file from its
    `index` and `topic` facts, in base order, under headings you choose.
+   Put this navigation line first, above the title and provenance comment:
+   `[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)`.
 5. **Text.** Use each fact's `text` verbatim where it reads well in place.
    Fact texts keep the links they were seeded with from the retired TEA.md
    and BRUSHES.md. Rewrite them to work from `docs/`: `./src/…` → `../src/…`;

@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encodePng, frameFileName, hashPixels } from "./capture.js";
 import type { Pixels } from "./capture.js";
@@ -69,7 +69,6 @@ export class FrameRecorder implements SketchHost {
   #deps: RecorderDeps;
   #entries: TranscriptEntry[] = [];
   #imageCount = 0;
-  #outReady = false;
   #files = new Map<string, Uint8Array>();
   /** `--svg`: what SVG skipped, warned once per run. */
   readonly #svgSkipped = new Set<string>();
@@ -89,6 +88,7 @@ export class FrameRecorder implements SketchHost {
 
   constructor(deps: RecorderDeps) {
     this.#deps = deps;
+    mkdirSync(deps.outDir, { recursive: true });
   }
 
   // ── SketchHost ─────────────────────────────────────────────────────
@@ -259,14 +259,9 @@ export class FrameRecorder implements SketchHost {
     this.#files.set(file, bytes);
   }
 
-  /** `bytes` as `file` in out/, which is emptied before the run's first file. */
+  /** Write into the directory the runner prepared before validation. */
   #write(file: string, bytes: Uint8Array | string): void {
     const { outDir } = this.#deps;
-    if (!this.#outReady) {
-      rmSync(outDir, { recursive: true, force: true });
-      mkdirSync(outDir, { recursive: true });
-      this.#outReady = true;
-    }
     writeFileSync(join(outDir, file), bytes);
   }
 

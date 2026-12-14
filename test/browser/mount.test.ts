@@ -392,6 +392,10 @@ test("a handled event carries the sketch's activity(model) after the fold; a thr
   assert.equal(failing.filter((e) => e.type === "mousedown").length, 2, "both clicks still stream");
   assert.ok(failing.every((e) => e.activity === undefined));
   assert.equal(warnings.filter((w) => w.includes("activity(model) threw")).length, 1, "one warning");
+  const invalid = await captureWarningsAsync(async () => {
+    await run({ ...make(() => ({})), activity: () => [] });
+  });
+  assert.equal(invalid.filter((w) => w.includes("returned an array") && w.includes("docs/input-messages.md#activity")).length, 1);
 });
 
 test("the mountSketch handle drives params from the host: validated like a panel edit, a user gesture, queued before the figure runs", async () => {

@@ -9,22 +9,24 @@ Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
 names the topic file in `docs/` for each feature. [USING.md](USING.md) covers
 running, events, capture and `<SketchFigure>`; the
 [examples](USING.md#examples) show how the pieces fit. For work on the
-renderer: [RENDERER.md](RENDERER.md).
+renderer, see `RENDERER.md` in the repository.
+Search docs/ and USING.md for sketch guidance and src/examples/ for working code.
 
 ## The loop
 
 1. Write the sketch. It can live anywhere; give the commands absolute paths
    when it is outside this repository, since they run from here.
 2. Render it: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
-   Each run empties `--out` first. `run` type-checks the sketch first. A type
-   or run error exits 1, listed in the transcript; warnings exit 0 with a
-   closing count: read them, each names a fix.
+   Give it a dedicated output directory. Each run empties `--out` before
+   type-checking the sketch. Setup, type and sketch errors exit 1 and go in
+   the transcript. Warnings alone exit 0 with a closing count. Read them
+   and inspect the frames even on a clean run.
 3. Read `out/transcript.md`; its inline frame images render in tools that
    show Markdown images. `pnpm cli sheet out` lays chosen frames side by side
    in one PNG.
-4. Fix and re-run. A re-run reproduces the exact pixels.
+4. Fix and re-run with the same inputs to compare frames.
 
-If `DAPPLE_CHECKPOINTS` is set, each render is saved as a checkpoint; add
+If `DAPPLE_CHECKPOINTS` is set, each recorded run (including sibling images) is saved as a checkpoint. Setup failures are skipped. Add
 `--note "what you changed and why"` to each `run` so the record reads as a story.
 
 Script interactions as events: one events file is a test, a reproduction, and a
@@ -41,7 +43,8 @@ frames against the closed form. Only aesthetic targets need many iterations.
 
 `pnpm cli page <sketch.ts>… --out page.html` builds one self-contained page
 with the sketch's controls, frames per second and picture costs; it opens
-from `file://` in a browser with WebGPU. To measure jank, `cli perf`
+from `file://` with WebGPU by default or `?renderer=svg`. Without `--out`
+it writes `dapple-pages/<name>.html` under the working directory outside Bee Box. To measure jank, `cli perf`
 ([docs/perf.md](docs/perf.md#measuring-in-a-browser)).
 
 ## GPU
@@ -61,7 +64,7 @@ wrapper for other GPU work.
 
 ## Changing dapple itself
 
-- **Docs** are produced from [facts/](facts/PRODUCE.md): edit the facts, not
+- **Docs** are produced from `facts/` (see `facts/PRODUCE.md` in the repository). Edit the facts, not
   `docs/`.
 - **Examples.** Add one only when it shows what the docs do not: one sketch,
   `src/examples/<name>-tea.ts`, with no sibling helpers, and one events file,
@@ -79,7 +82,7 @@ wrapper for other GPU work.
   goes in that subpath's list in `test/exports/motion.test.ts` once it keeps
   no state and needs no capability.
 - **Experiments.** The owner asked that experiments be written down, kept
-  or not; [EXPERIMENTS.md](EXPERIMENTS.md) quotes the request and holds
+  or not; `EXPERIMENTS.md` in the repository quotes the request and holds
   the entries. Add an entry for each measured experiment.
 - **The owner's words.** Where a document records the owner's
   instructions or decisions, quote them with their date, and label

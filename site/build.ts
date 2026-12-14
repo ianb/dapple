@@ -16,6 +16,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { exitWithHelp } from "../src/headless/help.js";
 import { buildDebugging } from "./debugging/build.js";
+import { writeDocs } from "./docs.js";
 import { frontPage, type GalleryCard } from "./html.js";
 import { checkSketches, titleScript, writePiecePage } from "./piece-build.js";
 import { FAVICON, finishPage, finishScript } from "./stamp.js";
@@ -148,6 +149,7 @@ async function main(): Promise<void> {
   const all = pieces();
   await checkSketches([SAMPLE, FAVICON_SKETCH, TITLE_SKETCH, ...all.filter((p) => p.page === undefined).map((p) => p.sketch)]);
   clearOut(out);
+  writeDocs(out);
   await buildOne(SAMPLE_PIECE, { out, all });
   for (const piece of all) await buildOne(piece, { out, all });
   execFileSync("node", ["--import", "tsx", "src/browser/build.ts", join(out, "examples.html")], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });

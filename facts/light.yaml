@@ -32,16 +32,16 @@
   source: BRUSHES.md#lighting
   text: |
     - **`lighting`:** `ambient` (the light everywhere, default `"#4d4d4d"`),
-      `shadows` (`"none"`, `"hard"`, `"soft"`, default soft), `exposure` (stops,
+      `shadows` (`"none"`, `"hard"`, `"soft"`, default soft), `exposure` (−16 to 16 stops,
       default 0), `toneCurve` (0..1, default 0: lit color clips at white; toward
       1, deeper shadows and highlights that roll off).
     - **`v.light({ kind, at?, height?, color?, energy?, reach?, direction?, cone? })`:**
-      `kind` is `"point"`, `"spot"` or `"directional"`. `at` is in the
-      coordinates around the call. `height` above the page (default 80): higher
+      `kind` is `"point"`, `"spot"` or `"directional"`. Point and spot lights require
+      `at: [x, y]` in the current coordinates. Only directional lights may omit it. `height` above the page (default 80): higher
       gives a wider, softer pool and shorter shadows. `energy` default 1,
-      `reach` (where it fades out) default 400. `direction` (spot, directional)
+      `reach` (where it fades out) defaults to 400 and must be at least 0.000001. `direction` (spot, directional)
       is degrees from +x, clockwise, as `arc` (default 90°, down); `cone` is a
-      spot's half-angle (default 30°). A directional light's `height` is its
+      spot's half-angle (0.000001° through 180°, default 30°). A directional light's `height` is its
       slope: 100 is 45°.
     - **Starting values:** ambient `"#2e3448"` and a point light at `height: 120`,
       `energy: 1.5` show a lamp's pool on the first render. `run --scene` prints

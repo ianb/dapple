@@ -33,11 +33,11 @@ test("off canvas: lines that stayed put warn one by one; lines that moved fold i
   const out = offCanvasMessages([off("a.ts:1:2", { what: "rect", moved: false }), off("a.ts:5:3", { what: "circle", moved: true }), off("b.ts:7:1", { what: "path", moved: true, count: 3 })], { canvas, frames: 90 });
   assert.equal(out.length, 2);
   assert.match(out[0] ?? "", /^rect lands entirely off the 640×400 canvas on every frame \(0–89\), the first at \(900,10\)–\(910,20\) .* \(at a\.ts:1:2\)$/);
-  assert.equal(out[1], "2 lines draw only off the 640×400 canvas while moving, on every frame 0–89: lines 5:3 (circle) in a.ts; 7:1 (path) in b.ts; a camera that has not reached them, or a wrong sign");
+  assert.equal(out[1], "2 lines draw only off the 640×400 canvas while moving, on every frame 0–89: lines 5:3 (circle) in a.ts; 7:1 (path) in b.ts; a camera that has not reached them, or a wrong sign (docs/draw-styles.md#style)");
 });
 
 test("off canvas: one moving line is told in the singular; a line with no known place says so; no lines, no warnings", () => {
-  assert.deepEqual(offCanvasMessages([off("", { what: "rect", moved: true })], { canvas, frames: 3 }), ["1 line draws only off the 640×400 canvas while moving, on every frame 0–2: line an unknown line (rect); a camera that has not reached it, or a wrong sign"]);
+  assert.deepEqual(offCanvasMessages([off("", { what: "rect", moved: true })], { canvas, frames: 3 }), ["1 line draws only off the 640×400 canvas while moving, on every frame 0–2: line an unknown line (rect); a camera that has not reached it, or a wrong sign (docs/draw-styles.md#style)"]);
   assert.deepEqual(offCanvasMessages([], { canvas, frames: 3 }), []);
 });
 
@@ -169,9 +169,9 @@ test("missing glyph, through the recorder: once per font and character, naming t
     ];
   }).warnings;
   assert.equal(first.length, 1);
-  assert.match(first[0] ?? "", /^text: the font "normal .*" has no glyph for "" \(U\+E000\); it draws as an empty box or nothing \(at test\/scene\/recorder\.checks\.test\.ts:\d+:\d+\)$/);
+  assert.match(first[0] ?? "", /^text: the font "normal .*" has no glyph for "" \(U\+E000\); it draws as an empty box or nothing. Choose a font with this glyph\. \(docs\/draw-text\.md#measuring-and-overlap\) \(at test\/scene\/recorder\.checks\.test\.ts:\d+:\d+\)$/);
   assert.ok(!asked.includes(" "), "spaces draw nothing by design and are not asked about");
-  assert.equal(glyphMessage("\u{1F600}", { style: "italic", family: "serif" }), 'text: the font "italic serif" has no glyph for "\u{1F600}" (U+1F600); it draws as an empty box or nothing');
+  assert.equal(glyphMessage("\u{1F600}", { style: "italic", family: "serif" }), 'text: the font "italic serif" has no glyph for "\u{1F600}" (U+1F600); it draws as an empty box or nothing. Choose a font with this glyph.');
 });
 
 test("missing glyph: the glyph atlas's rasterizer tells a private-use character from a letter", () => {

@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Pictures
 <!-- Produced from dapple/facts/draw-pictures.yaml at threshold topic; edit the base, not this file. -->
 
@@ -29,6 +31,8 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   a pose name or a param. Use plain data (numbers, strings, booleans, `null`,
   arrays and objects of these), compared by value. Leave `deps` out for a
   drawing that never changes.
+- Use a nonempty string for `key`. Supply both dimensions as finite positive
+  numbers or omit both.
 - **Size.** Leave `width` and `height` out and the picture sizes itself:
   its box is the box around everything its drawing paints, strokes, brush
   marks, blur, glow and shadow included. Draw it around a point that is
@@ -73,7 +77,9 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 `v.pixels({ key, width, height, deps? }, fill)` makes a fixed-resolution
 image: `fill({ data, width, height })` writes straight RGBA bytes (alpha is
 every fourth byte; 255 is opaque) into a zeroed array when the version is
-new. Place it like a picture; scaled up, it blurs as an image does.
+new. Sizes must be integers from 1 through 4096 on each axis. Pixels ignore
+`paper`. A headless audit can rerun `fill` and warn if the bytes differ,
+keeping the cached bytes. Place it like a picture; scaled up, it blurs as an image does.
 
 Example: [`paint`](../src/examples/paint-tea.ts) — finished strokes drawn through a chain of pictures.
 

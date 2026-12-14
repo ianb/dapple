@@ -27,7 +27,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import type { JSX, RefObject } from "react";
 import type { ControlBox } from "../../../core/tea.js";
 import { ControlOverlay } from "../../../browser/controls/overlay.js";
-import type { TeaScriptEvent } from "../../../headless/tea-events.js";
+import type { EmittedEvent } from "../../../browser/runtime/engine-types.js";
 import type { PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
 import { DEFAULT_CANVAS, attachSketch } from "../../../browser/mount.js";
@@ -41,14 +41,10 @@ export type { ParamRecord } from "../figure-internals.js";
 
 export interface SketchFigureProps {
   /**
-   * The TEA sketch module to run (its `init`/`update`/`draw`, `params`,
-   * `canvas`). Identity is keyed on the sub-references — `init`, `update`,
-   * `draw`, and `params` — NOT on the wrapper object. So an inline
-   * `module={{ init, update, draw, params }}` literal built from module-scope
-   * functions stays stable across parent re-renders (the sketch keeps running:
-   * no frame-0 reset, no reseed); swapping in a genuinely new function restarts
-   * it. Keep `params` a stable reference too (define it at module scope) for the
-   * same reason.
+   * The sketch restarts when a reference changes (`init`, `update`, `draw`,
+   * `params`, `activity`, `sound`, `images`, `keys` or `gestures`), or when
+   * the canvas width or height changes. An inline module wrapper is fine.
+   * Keep the exports themselves stable across parent renders.
    */
   module: PlaygroundModule;
   /** PRNG seed; changing it re-runs the sketch from frame 0. Default 42. */
@@ -72,7 +68,7 @@ export interface SketchFigureProps {
   /** Reports the applied param values after a change (host persistence hook). */
   onParamsChange?: (values: ParamRecord) => void;
   /** Streams each recorded input entry as it is dispatched (the events-file line). */
-  onEvent?: (entry: TeaScriptEvent) => void;
+  onEvent?: (entry: EmittedEvent) => void;
   /** Tests and dev tools; default the page's shared WebGPU device. */
   gpu?: FigureGpu;
 }
@@ -86,7 +82,7 @@ interface LatestProps {
   playing: boolean;
   seed: number;
   showRecorder: boolean;
-  onEvent: ((entry: TeaScriptEvent) => void) | undefined;
+  onEvent: ((entry: EmittedEvent) => void) | undefined;
   onParamsChange: ((values: ParamRecord) => void) | undefined;
   gpu: FigureGpu | undefined;
 }
@@ -114,7 +110,7 @@ function FigureToolbar(props: { frame: number; playing: boolean; disabled: boole
 }
 
 /** The module attachSketch runs, rebuilt from the sketch's stable sub-identities. */
-function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; keys: PlaygroundModule["keys"]; gestures: PlaygroundModule["gestures"]; canvas: { width: number; height: number } }): PlaygroundModule {
+function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; activity: PlaygroundModule["activity"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; keys: PlaygroundModule["keys"]; gestures: PlaygroundModule["gestures"]; canvas: { width: number; height: number } }): PlaygroundModule {
   return {
     init: m.init,
     update: m.update,
@@ -122,6 +118,7 @@ function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundMod
     canvas: m.canvas,
     // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
     ...(m.params !== undefined ? { params: m.params } : {}),
+    ...(m.activity !== undefined ? { activity: m.activity } : {}),
     ...(m.sound !== undefined ? { sound: m.sound } : {}),
     ...(m.images !== undefined ? { images: m.images } : {}),
     ...(m.keys !== undefined ? { keys: m.keys } : {}),
@@ -190,7 +187,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   // Destructure the module's stable sub-identities so the creation effect can key
   // on them (not the wrapper object's identity) — an inline module literal built
   // from module-scope functions then stays stable across re-renders.
-  const { init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures } = props.module;
+  const { init: modInit, update: modUpdate, draw: modDraw, params: modParams, activity: modActivity, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures } = props.module;
   const decl = modParams ?? {};
   const canvas = props.module.canvas ?? DEFAULT_CANVAS;
   const canvasWidth = canvas.width;
@@ -260,7 +257,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     if (el === null || stage === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
-    const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures, canvas: { width: canvasWidth, height: canvasHeight } });
+    const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, activity: modActivity, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures, canvas: { width: canvasWidth, height: canvasHeight } });
     const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: canvasWidth, height: canvasHeight }, decl: modParams ?? {}, handlers: { onParam: handleParam, onTrigger: handleTrigger }, onShownChange: setPlaced }), () => runtimeRef.current);
     const attached = attachSketch(el, {
       module,
@@ -315,7 +312,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       setEventsJson("[]");
       setReady(false);
     };
-  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, today, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger, showRecording]);
+  }, [modInit, modUpdate, modDraw, modParams, modActivity, modSound, modImages, modKeys, modGestures, seed, today, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger, showRecording]);
 
   // Opening the recorder shows the recording so far.
   useEffect(() => {

@@ -3,7 +3,7 @@
 // frame is written. The GPU entry here is a stand-in whose `requestAdapter`
 // finds none, so this file opens no real device.
 import assert from "node:assert/strict";
-import { readdirSync } from "node:fs";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { openOn } from "../../src/device/browser.js";
@@ -35,4 +35,14 @@ test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it
   assert.match(transcript, /^- canvas: 40x30$/mu);
   assert.match(transcript, /^- today: 2026-01-01$/mu, "the header names the run's date: the default without --date");
   assert.match(transcript, /^error in setup: NoGpuAdapterError: no GPU adapter: /mu);
+});
+
+test("a programmatic run replaces old output even when the options fail validation", async () => {
+  const outDir = tmpDir();
+  writeFileSync(join(outDir, "transcript.md"), "old");
+  writeFileSync(join(outDir, "frame-0000.png"), "old");
+  const module = toTeaModule({ init: () => ({}), update: (m: object) => m, draw: () => null });
+  await assert.rejects(teaRun(teaRunOptions(module, { outDir, fps: 0 })), /positive number/u);
+  assert.deepEqual(readdirSync(outDir), ["transcript.md"]);
+  assert.match(readTranscript(outDir), /fps must be a positive number/u);
 });

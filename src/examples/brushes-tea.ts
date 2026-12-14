@@ -1,4 +1,4 @@
-// Every brush preset under every pressure, chosen with params, on three
+// Ten brush presets and five pressure profiles, chosen with params, on three
 // strokes and a ring. Linked from docs/brush-strokes.md.
 import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, Util, View } from "@ianb/dapple";
 

@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Gestures, paper and determinism
 <!-- Produced from dapple/facts/brush-gestures.yaml at threshold topic; edit the base, not this file. -->
 

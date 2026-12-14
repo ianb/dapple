@@ -9,7 +9,7 @@ import { before, test } from "node:test";
 import type { Drawing, View } from "../../../src/core/tea.js";
 import type { TextMeasurer } from "../../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../../src/device/open.js";
-import { hitTest } from "../../../src/scene/hit/walk.js";
+import { hitGrid, hitTest } from "../../../src/scene/hit/walk.js";
 import type { Scene } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
@@ -148,4 +148,19 @@ test("no box rejection: a picture body outside its box, a background under at in
   });
   assert.ok(mid[1] > 30, `the line box reaches well below the first line: ${mid[1]}`);
   assert.deepEqual(targetsAt(tall, [mid]), [["tall"]]);
+});
+
+test("masks cut hits and padding by artwork geometry, opacity alone preserves buttons", () => {
+  const s = scene((v) => {
+    const button = (): Drawing => v.rect(0, 0, 40, 10, { ...FILL, name: "button", hitPad: 4 });
+    return [
+      v.group({ opacity: 0 }, v.rect(0, 0, 40, 10, { ...FILL, name: "under" })),
+      v.at({ translate: [5, 0] }, v.mask(v.rect(0, 0, 10, 10, { ...FILL, hitPad: 10 }), button())),
+      v.mask(v.group({ opacity: 0 }, button()), button()),
+      v.mask([], button()),
+    ];
+  });
+  assert.deepEqual(targetsAt(s, [[1, 2], [8, 2], [18, 2], [41, 2]]), [["under"], ["button"], ["under"], []]);
+  const grid = hitGrid(s, { width: 50, height: 12 });
+  for (let x = 0; x < 50; x++) assert.equal(grid.hits[100 + x]?.target, hitTest(s, [x, 2]).target);
 });

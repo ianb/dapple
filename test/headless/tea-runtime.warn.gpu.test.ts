@@ -31,7 +31,7 @@ test("a warning raised every frame is one line with its sketch line, a count and
   const quiet = await teaRun(teaRunOptions(sketch(false), { outDir: tmpDir(), frames: 12 }));
   assert.equal(result.errors.length, 0);
   assert.equal(result.warnLines.length, 2, result.warnLines.join("\n"));
-  assert.match(result.warnLines[0] ?? "", /^frame 3: prob-sum: probabilities sum to more than 1 \(at .*warn\.gpu\.test\.ts:\d+:\d+\)$/u);
+  assert.match(result.warnLines[0] ?? "", /^frame 3: prob-sum: probabilities sum to more than 1 \(at .*warn\.gpu\.test\.ts:\d+:\d+\) \(docs\/draw-basics\.md#other-view-members\)$/u);
   assert.match(result.warnLines[1] ?? "", /^frame 5: too-dark: /u);
   assert.equal(result.warnSummary.length, 2);
   assert.match(result.warnSummary[0] ?? "", /^prob-sum: frames 3–11, 9 frames \(at /u);

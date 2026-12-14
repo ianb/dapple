@@ -419,7 +419,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     // A whole-number step refuses an off-step value, as the panel's typed field does.
     if (param?.type === "number" && param.step !== undefined && Number.isInteger(param.step) && typeof value === "number" && !Number.isInteger((value - param.min) / param.step)) {
-      console.warn(`dapple: ignoring param "${name}" — ${value} is off its step ${param.step}`);
+      console.warn(`dapple: ignoring param "${name}" — ${value} is off its step ${param.step} (docs/embed-html.md#controls-from-the-page)`);
       return;
     }
     if (param !== undefined && checkParam(param, value).ok) hostPending.add(name);
@@ -429,7 +429,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     if (torn) return;
     unlock();
     if (!Object.hasOwn(decl, name) || decl[name]?.type !== "trigger") {
-      console.warn(`dapple: ignoring trigger "${name}" — the sketch declares no such trigger param`);
+      console.warn(`dapple: ignoring trigger "${name}" — the sketch declares no such trigger param (docs/embed-html.md#controls-from-the-page)`);
       return;
     }
     whenRunning(() => attached.runtime?.trigger(name));

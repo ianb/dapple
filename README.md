@@ -1,24 +1,4 @@
-<!--
-README SKETCH (2026-12-09). Each section opens with a comment: what the reader
-knows on arriving at it, and what the section must leave them knowing. The
-prose under each comment is a first pass. The old README's reference material
-(run flags, events file, capture policy, React props, development commands)
-moved word for word to USING.md; nothing was dropped.
-
-Reader: someone who landed on github.com/ianb/dapple, or an agent pointed at
-this repository. Keep it short: every section earns the next one, and detail
-lives behind a link.
--->
-
 # Dapple
-
-<!--
-KNOWS: only that this is a library (the repo page says so).
-LEAVE THEM KNOWING: it is a drawing library for AI agents, for interactive
-pieces (educational interactives, toys, maps) as much as for pictures; it is
-made by agents too; there is a gallery to look at right now. One screen, no
-jargon. Name: "Dapple" in prose, `dapple` in code and paths.
--->
 
 A drawing library for AI agents: interactive figures, explainers, toys and
 maps, and pictures that look painted, with brushes, paper, light, motion and
@@ -39,15 +19,6 @@ untested.)
 
 ## Why it exists
 
-<!--
-KNOWS: what it is; agents made it, for agents.
-LEAVE THEM KNOWING: two goals. (1) An agent can check what it drew, but it is
-hard; Dapple makes it easy and deterministic and gives it the tools of an
-effective authoring loop. (2) Agents' drawings tend to look digital; Dapple
-gives them brushes, techniques and helpers to draw in other styles. Name the
-Elm Architecture here, with a link, as the reason runs are reproducible.
--->
-
 An agent writing drawing code can check what it drew, but it is hard: it
 has to drive a browser, wait for frames and take screenshots, and two tries
 rarely show the same moment. Dapple makes that loop easy:
@@ -57,8 +28,8 @@ rarely show the same moment. Dapple makes that loop easy:
   inline as images, which the agent reads like any other file.
 - **Deterministic.** Sketches follow [the Elm Architecture](https://guide.elm-lang.org/architecture/):
   a model, an `update` that folds in each message, and a `draw` that turns
-  the model into a picture. Time steps are fixed and randomness is seeded,
-  so a re-run reproduces the exact pixels.
+  the model into a picture. Fixed time steps and seeded randomness let you
+  replay the same inputs. The examples checker compares two runs.
 - **Tools for the loop.** Scripted clicks, drags and keys, with the
   transcript saying what each one hit and did; contact sheets of chosen
   frames; enlarged crops; before-and-after diffs; checkpoints that record
@@ -74,14 +45,6 @@ The same sketch then runs live in a browser, with its controls, as a page or
 embedded in an app.
 
 ## What a sketch looks like
-
-<!--
-KNOWS: what problem it solves.
-LEAVE THEM KNOWING: the shape of a sketch: three functions, model in,
-picture out; time and randomness are passed in. A small, real, working
-sketch (this is the front page's sample, built and run by the site build) and
-its picture. Don't explain every term; link to docs/start.md for that.
--->
 
 A sketch is three functions in the style of the Elm Architecture: `init`
 builds a model, `update` folds each message (a tick of time, a click, a key)
@@ -127,13 +90,6 @@ export function draw(v: View, model: Model): RootDrawing {
 
 ## What it can draw
 
-<!--
-KNOWS: what a sketch is.
-LEAVE THEM KNOWING: the range, each item tied to something they can look at
-(a gallery piece) and a doc to read. Short list; the gallery and docs carry
-the detail. CHECK each link target before publishing.
--->
-
 - **Brushes and paper**: ink, pencil, chalk, bristle, oil, gouache, wash, with
   pressure and paper grain. [Night canal](https://dappledraw.dev/gallery/night-canal.html),
   [docs/brush-strokes.md](./docs/brush-strokes.md)
@@ -156,25 +112,15 @@ the detail. CHECK each link target before publishing.
   plays one for each thing you find and gives each townsperson a voice.
   [docs/sound-voices.md](./docs/sound-voices.md)
 - **HTML over the canvas**: a canvas is a poor place for typing, selecting
-  and reading text, so a sketch can put real HTML over its drawing, placed
-  in the drawing's coordinates and following it as it moves: text fields,
-  selects and buttons (`v.control`, `v.buttons`) and cards of Markdown
-  (`v.popup`). Their events come back to `update` as messages, like a click.
+  and reading text. `v.control` places inputs at absolute canvas coordinates.
+  Buttons (`v.buttons`) and Markdown cards (`v.popup`) follow transformed
+  anchors. Their events come back to `update` as messages, like a click.
   [Pendulum lab](https://dappledraw.dev/gallery/pendulum-lab.html) takes
   its settings in typed fields; the [Powderhorn map](https://dappledraw.dev/gallery/powderhorn-picture-book.html)
   opens Markdown cards on whatever you click.
   [docs/input-params.md](./docs/input-params.md#inputs-over-the-canvas), [docs/html-layer.md](./docs/html-layer.md)
 
 ## Getting started
-
-<!--
-KNOWS: what it is, why, what a sketch is, what it can do.
-LEAVE THEM KNOWING: exactly how to get it running, written so any coding
-agent (Claude Code, Codex, others) can follow it with no other context:
-get the code, check the GPU, read the docs in order, render something, and
-use it from another project. Be honest: not on npm yet. Tested by a fresh
-agent following only this README (2026-12-09).
--->
 
 ### Run it
 
@@ -232,19 +178,13 @@ controls, in a browser with WebGPU (it opens from `file://`).
 
 ### From your own project
 
-Dapple is not on npm, and its package ships TypeScript source, so adding it
-as a dependency does not give you a working command line. Use the clone as a
-tool, as above: keep sketches in your project and render them with the
-clone's CLI. Embedding sketches in your own app's build (below) is untested
-outside this repository and Bee Box.
+With `@ianb/dapple` as a dependency, run `pnpm dapple --help` or
+`pnpm dapple run leaves-tea.ts --out out` from your project. The launcher
+loads the TypeScript source with tsx. Start with
+`node_modules/@ianb/dapple/docs/start.md`. [USING.md](./USING.md#from-another-project)
+shows how to link a local clone.
 
 ## Putting a sketch on a page
-
-<!--
-KNOWS: how to run a sketch headless.
-LEAVE THEM KNOWING: the same sketch runs in a browser; two ways in (a React
-component, or mountSketch for anything else); one line each, then USING.md.
--->
 
 The simplest page is the one `cli page` builds. Inside an app with its own
 build, a sketch mounts with `<SketchFigure module={sketch} />` from
@@ -254,20 +194,10 @@ build, a sketch mounts with `<SketchFigure module={sketch} />` from
 
 ## Experimental, and a work in progress
 
-<!--
-KNOWS: enough to use it.
-LEAVE THEM KNOWING: what to expect, honestly. The API changes often, and
-agents cope with that because of strict types. Head-to-head tests have not
-shown a clear advantage over established libraries. If they want something
-mature that models already know, PixiJS.
--->
-
 The API changes often: names, options and message shapes move as agents'
-work shows what is missing or awkward. That is the cost. The other side is
-that a coding agent handles these changes cleanly. Dapple and the sketches
-it type-checks are strictly typed, so a change that affects a sketch shows
-up as type errors that point at each place to fix, rather than as a picture
-that silently goes wrong. Every change is listed in
+work shows what is missing or awkward. Strict types catch many changes.
+A number in radians still type-checks where degrees are expected, so
+compare frames after upgrading. Changes are listed in
 [CHANGELOG.md](./CHANGELOG.md), and migration notes for the larger ones are
 in [migrations/](./migrations/).
 
@@ -293,16 +223,11 @@ be selected and searched, and the browser's own layout.
 
 ## Where to go next
 
-<!--
-KNOWS: everything above.
-LEAVE THEM KNOWING: where each kind of detail lives. A plain map.
--->
-
 - [docs/start.md](./docs/start.md): writing a sketch (start here).
 - [USING.md](./USING.md): the CLI, events files, captures, and the React figure.
 - [Examples](https://dappledraw.dev/examples.html): one small sketch per
   feature, in [src/examples/](./src/examples/).
-- [RENDERER.md](./RENDERER.md): the renderer's contract, for work on Dapple itself.
+- `RENDERER.md` in the repository: the renderer's contract, for work on Dapple itself.
 - [AGENTS.md](./AGENTS.md): how agents work in this repository.
 
 ## License

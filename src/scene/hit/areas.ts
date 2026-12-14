@@ -117,6 +117,8 @@ export interface Scope {
   readonly names: readonly string[];
   readonly pad: number;
   readonly padded: boolean;
+  /** Testing mask coverage, including unnamed artwork, without padding. */
+  readonly masking?: boolean;
   /** The transforms here are too ill-conditioned for a part's canvas box to hold every point its test takes: a grid tests every open point. */
   readonly imprecise: boolean;
 }

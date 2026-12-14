@@ -1,6 +1,6 @@
 // `cli page <sketch.ts>… [--name n] [--out file.html]`: type-check the
 // sketches, bundle them into one live page (live-page.ts) and write it to
-// --out, or by default to out/pages/<name>.html in this package; inside the
+// --out, or by default to dapple-pages/<name>.html under the working directory; inside the
 // beebox monorepo the default is its ignored dev/dapple-pages/<name>.html,
 // which the dev router serves at /<worktree>/dev/dapple-pages/<name>.html.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -79,10 +79,10 @@ export function devUrl(repoRoot: string, relInDev: string): string | undefined {
   return checkout === undefined ? undefined : `http://localhost:3210/${checkout}/dev/${relInDev}`;
 }
 
-/** Inside the monorepo (it has `beebox/` and `dev/`), its served dev/ folder; otherwise this package's out/. */
-function defaultPageFile(name: string): string {
-  const inMonorepo = existsSync(join(REPO_ROOT, "beebox")) && existsSync(join(REPO_ROOT, "dev"));
-  return inMonorepo ? join(REPO_ROOT, "dev/dapple-pages", `${name}.html`) : join(PACKAGE_ROOT, "out/pages", `${name}.html`);
+/** Inside the monorepo (it has `beebox/` and `dev/`), its served dev/ folder; otherwise dapple-pages/ under the working directory. */
+export function defaultPageFile(name: string, repoRoot: string): string {
+  const inMonorepo = existsSync(join(repoRoot, "beebox")) && existsSync(join(repoRoot, "dev"));
+  return inMonorepo ? join(repoRoot, "dev/dapple-pages", `${name}.html`) : resolve("dapple-pages", `${name}.html`);
 }
 
 /** The dev-router URL of a file written under the monorepo's dev/, else undefined. */
@@ -114,7 +114,7 @@ export async function buildLivePage(args: { sketches: readonly string[]; name: s
     writeFileSync(entry, entrySource(entries, join(HERE, "live-page.ts")));
     const css = `${LIVE_PAGE_CSS}\n${readFileSync(join(HERE, "figure.css"), "utf8")}`;
     const html = htmlPage({ title: `${name} · dapple`, css, js: await bundleEntry(entry) });
-    const file = args.out === undefined ? defaultPageFile(name) : resolve(args.out);
+    const file = args.out === undefined ? defaultPageFile(name, REPO_ROOT) : resolve(args.out);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
     return { file, url: servedUrl(file) };

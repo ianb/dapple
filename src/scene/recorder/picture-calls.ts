@@ -41,7 +41,7 @@ const depsText = (v: Version): string => (v.deps === undefined ? "no deps" : `de
 function added(s: PictureScope, version: Version): PictureHandle {
   const run = s.table.add(version);
   if (run !== undefined) {
-    s.warn(`every ${version.key}`, `${version.kind} "${version.key}" recorded a new version in each of the last ${run} frames (now ${depsText(version)}, ${version.width}×${version.height}), and the versions from ${REUSE_WINDOW} frames ago were not asked for again: its deps or size change every frame, so each new version is used once; keep per-frame values out of the ${version.kind} and apply them with at, place or a drawing beside it`);
+    s.warn(`every ${version.key}`, `${version.kind} "${version.key}" recorded a new version in each of the last ${run} frames (now ${depsText(version)}, ${version.width}×${version.height}), and the versions from ${REUSE_WINDOW} frames ago were not asked for again: its deps or size change every frame, so each new version is used once; keep per-frame values out of the ${version.kind} and apply them with at, place or a drawing beside it (docs/draw-pictures.md#placing-a-picture)`);
   }
   return new PictureHandle(version, s.frame);
 }
@@ -52,7 +52,7 @@ function warnStale(s: PictureScope, a: { name: string; version: Version; diff: s
   const why = shared
     ? `was asked for twice this frame with the same key and ${deps} and drew differently: two drawings share the key, or the body reads a value (such as a loop variable) that is not in deps`
     : `drew differently from its kept version with the same key and ${deps}: the body reads a value (a model field, a param, the frame) that is not in deps, so the kept version is stale`;
-  s.warn(`${shared ? "shared" : "stale"} ${a.version.key}`, `${a.name} ${why}; first difference at ${a.diff}`);
+  s.warn(`${shared ? "shared" : "stale"} ${a.version.key}`, `${a.name} ${why}; first difference at ${a.diff}. Use distinct keys or add changing inputs to deps. (docs/draw-pictures.md#placing-a-picture)`);
 }
 
 /** A self-sizing picture's box: around everything its drawing paints (`inkBox`), out to whole logical pixels; empty at the origin when it paints nothing. */
@@ -72,7 +72,7 @@ export function regionLayers(scope: () => PictureScope): RegionLayer {
     const known = layers.get(key);
     if (known !== undefined && known !== declaration) throw new SketchUsageError({ detail: `regions "${key}" declared twice. Give each layer a unique key and build it once outside draw.` });
     layers.set(key, declaration);
-    if (hazard && s.audit) s.warn(`batch ${key}`, `regions "${key}": maxSpan groups subjects into one picture. Omit maxSpan for individual opacity, blending, erase or padded hits.`);
+    if (hazard && s.audit) s.warn(`batch ${key}`, `regions "${key}": maxSpan groups subjects into one picture. Omit maxSpan for individual opacity, blending, erase or padded hits. (docs/regions.md#checks)`);
     return ({ kind, deps }, body) => recordPicture(s, { options: { key: `${kind}:${key}`, deps }, body, region: true });
   };
 }
@@ -118,10 +118,10 @@ export function recordPixels(s: PictureScope, a: { options: PictureOptions; fill
   if (image.data !== given) throw new SketchUsageError({ detail: `${name}: the fill replaced image.data; write into the array it is given (data[(y * width + x) * 4 + channel] = …), which holds ${width}×${height}×4 bytes` });
   const data = new Uint8Array(given);
   if (found !== undefined) {
-    if (!sameData(found.kind === "pixels" ? found.data : undefined, data)) s.warn(`stale ${key}`, `${name} filled differently with the same deps: the fill reads a value that is not in deps`);
+    if (!sameData(found.kind === "pixels" ? found.data : undefined, data)) s.warn(`stale ${key}`, `${name} filled differently with the same deps: the fill reads a value that is not in deps. Include it in deps. (docs/draw-pictures.md#raw-pixels)`);
     return new PictureHandle(found, s.frame);
   }
-  if (s.audit && data.every((v, i) => i % 4 !== 3 || v === 0)) s.warn(`clear ${key}`, `${name}: the fill left every pixel transparent (alpha is every 4th byte, data[i + 3]; 255 is opaque)`);
+  if (s.audit && data.every((v, i) => i % 4 !== 3 || v === 0)) s.warn(`clear ${key}`, `${name}: the fill left every pixel transparent (alpha is every 4th byte, data[i + 3]; 255 is opaque). Set the alpha byte for visible pixels. (docs/draw-pictures.md#raw-pixels)`);
   s.recorded(key, clock() - t0);
   return added(s, { kind: "pixels", key, width, height, deps, data });
 }

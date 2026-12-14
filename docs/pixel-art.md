@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Pixel art
 <!-- Produced from dapple/facts/pixel-art.yaml at threshold topic; edit the base, not this file. -->
 
@@ -55,7 +57,9 @@ v.group({ effects: { shader: { code: SNAP } } }, [
   bands). `light` is a WGSL f32 expression in `p`, the pixel's floored
   position, added to the gray; it may read `inputs`, and `helpers` holds
   the WGSL functions it calls. The WGSL helpers `hash2(p)`, `ign(p)` and
-  `bayer4(p)` are always defined.
+  `bayer4(p)` are always defined. Import `WGSL_NOISE` for their source in
+  your own shader. The module exports `RampSpec` and `RampShaderOptions`
+  for typing ramp and shader settings.
 - `snapShader(palette)`: at most `MAX_PALETTE` (240) colors.
 - `gray(l, alpha?)`: the CSS gray for lighting `l`.
 - `toSrgb(c)` from `/color`: an OKLCH color as sRGB `[r, g, b]`, 0..1, for
@@ -97,5 +101,8 @@ whole-number `--scale`; without it the enlargement is smoothed and `--scale`
 may be fractional (0.5 halves). Quality 100, the default, is lossless; an
 opaque lossless run stores each frame as the pixels that changed. A lower
 `--quality` is lossy, through libwebp's own animation encoder, and about
-the size `img2webp -lossy` writes. A run that ended in an error is refused. Frames of 10 ms or less print a warning:
+the size `img2webp -lossy` writes. If the lossy encoder collapses the
+animation to a still, the CLI warns and writes whole frames instead, which
+can make the file larger. A run that ended in an error is refused.
+Frames of 10 ms or less print a warning:
 browsers show them for 100 ms, so lower `--fps`.

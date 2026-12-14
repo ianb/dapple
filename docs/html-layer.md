@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # HTML over the canvas: popups and buttons
 <!-- Produced from dapple/facts/html-layer.yaml at threshold topic; edit the base, not this file. -->
 
@@ -51,8 +53,9 @@ Every node and every button item has a `key`, unique among the frame's
 HTML nodes: it names the node in messages, and its element (with its
 focus, scroll and selection) stays while the key is drawn. An HTML node
 may not be in a picture body or mask artwork, nor returned twice in one
-frame; a frame holds at most 64 HTML elements and 64 KB of popup
-Markdown.
+frame; a frame holds at most 64 HTML elements and 65,536 UTF-16 code units of popup
+Markdown. In the same units keys must have length 1–64 and button labels
+1–80. Each button group needs at least one item.
 
 ## Messages
 

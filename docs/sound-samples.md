@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Recorded sounds and the rules of voices
 <!-- Produced from dapple/facts/sound-samples.yaml at threshold topic; edit the base, not this file. -->
 
@@ -57,12 +59,12 @@ variants the name has.
   click's frame.
 - At most 32 new voices a frame.
 - A voice budget keeps busy moments from piling up: a new voice is dropped
-  when 4 kept voices of the same sound, or 16 in all, start within 15 frames
-  (a quarter second) of its start, before or after it. Each voice counts for
-  that quarter second whatever its length, so a long tone repeated slowly is
+  when 4 kept voices of the same sound, or 16 in all, start fewer than 15 frames
+  before or after it (including the same frame). The 15-frame window is
+  a quarter second at 60 fps. Each voice counts regardless of duration, so a long tone repeated slowly is
   not limited. The same sound is a
   sample by name (any `variant` or `rate`), a note by instrument and note
-  name, or a `pluck` or `tone` by `freq`. The budget is a safety net: a run's
+  name, or a `pluck` or `tone` by `freq`. Noise voices count as one sound across all colors. The budget is a safety net: a run's
   first dropped voice is a warning (a development page's too), so choose which
   hits to sound. A dropped voice stays dropped; later ones show as
   `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.

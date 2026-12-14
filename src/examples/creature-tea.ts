@@ -58,7 +58,7 @@ function face(v: View, at: { x: number; y: number; t: number; seed: number; dir:
 function walker(v: View, w: Walk, i: number, t: number): Drawing {
   const g = walkGait(w, t, { stepLength: 18 });
   const { p, heading } = g.pose;
-  const dir = Math.cos(heading) >= 0 ? 1 : -1;
+  const dir = Math.cos(heading * (Math.PI / 180)) >= 0 ? 1 : -1;
   // Standing, they breathe and shift their weight; walking, they dip after each footfall and lean in.
   const idle = g.amp < 0.05 ? { rise: breath(t, { seed: i }) * 1.5, shift: sway(t, { seed: i }) * 2 } : { rise: 0, shift: 0 };
   const hip: Vec2 = [p[0] + idle.shift, p[1] - 29.5 + g.bob * 2 - idle.rise];

@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Shapes and paths
 <!-- Produced from dapple/facts/draw-shapes.yaml at threshold topic; edit the base, not this file. -->
 
@@ -50,7 +52,8 @@ v.path(data, style)                     v.curve(points, closed, style)
   outlines as data (see [Shape helpers](#shape-helpers)).
 - `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, r,
   stops)` and `v.radialGradient(x, y, rx, ry, stops)` return gradient handles.
-  Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
+  Use a handle as `Paint`, for example `{ fill: v.radialGradient(…) }`.
+  String fields such as `Light.color` and a wet brush's stroke require plain colors.
 - `fillRule` chooses the interior of a path, polygon or polyline for
   both paint and hits. With `"nonzero"` (default), count crossings from
   the point outwards, adding in one direction and subtracting in the
@@ -72,7 +75,7 @@ v.path("M20 20 H140 V140 H20 Z M50 50 H110 V110 H50 Z", { fill: "#1d4ed8", fillR
 ## Marks and strokes
 
 All stroked shapes take their style's brush: `line`, `curve`, `path`, `polyline`, `polygon`,
-`rect`, `circle`, `ellipse`, `arc`. Each shape is one **mark**.
+`rect`, `roundRect`, `circle`, `ellipse`, `arc`. Each continuous stroke is a **mark**.
 
 - `curve(points, closed, style)` draws a smooth curve through every point
   (Catmull-Rom). With `closed: true` it closes into a loop. A closed curve
@@ -83,8 +86,8 @@ All stroked shapes take their style's brush: `line`, `curve`, `path`, `polyline`
 - In `v.path(data, style)` each `M` or `m` starts a separate piece.
   Each piece tapers on its own.
 
-A shape whose style has no `stroke` gets no mark. A fill is always flat
-color. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).
+A shape whose style has no `stroke` gets no mark. A fill can be a color or
+gradient. Brushes affect strokes only. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).
 
 ## Shape helpers
 

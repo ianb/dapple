@@ -1,4 +1,4 @@
-// Every param kind, and where params end: `speed-scale` (number),
+// Every param kind except text, and where params end: `speed-scale` (number),
 // `show-orbits` (boolean), `focus` (select) and `reset` (trigger). `reset`
 // restores the model (the planets, the selection) and leaves the params as
 // they are: params are the runtime's store, the model is the sketch's. Click a

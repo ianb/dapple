@@ -78,7 +78,9 @@ export function versionName(v: Pick<PictureVersion | PixelsVersion, "kind" | "ke
 
 function shapeLine(n: ShapeNode): string {
   const s = n.style;
-  return `${n.call} ${geomText(n.geom)} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${strokeDetail(s)}${styleExtra(s)}`;
+  const winding = n.geom.kind === "path" || (n.geom.kind === "poly" && n.call !== "line") || n.geom.rule !== undefined;
+  const rule = winding ? ` fillRule ${n.geom.rule ?? "nonzero"}` : "";
+  return `${n.call} ${geomText(n.geom)}${rule} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${strokeDetail(s)}${styleExtra(s)}`;
 }
 
 /** What a line needs beyond its node: for a light, the color parser and the lit group around it, if known; for any node, where the sketch made it. */
@@ -95,7 +97,7 @@ function nodeLine(n: SceneNode, cx: LightContext): string {
     case "background":
       return `background ${paintText(n.paint)}`;
     case "at":
-      return `at [${n.matrix.map((v) => Math.round(v * 1000) / 1000).join(", ")}]`;
+      return `at [${n.matrix.join(", ")}]`;
     case "group": {
       const fx = n.effects === undefined ? "" : ` effects ${fieldsText(n.effects)}`;
       const l = n.lighting;

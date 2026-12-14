@@ -75,11 +75,11 @@ export function undeclaredKeyEvents(events: readonly { type: string; key?: strin
     if ((!site && declaresKey(keys, event.key)) || seen.has(event.key)) continue;
     seen.add(event.key);
     if (site) {
-      warnings.push(`${event.type} ${JSON.stringify(event.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the sketch`);
+      warnings.push(`${event.type} ${JSON.stringify(event.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the sketch (docs/embed-html.md#keys)`);
       continue;
     }
     const why = keys === undefined ? "the sketch exports no keys" : `the sketch's keys do not include it (${JSON.stringify(keys.use)})`;
-    warnings.push(`${event.type} ${JSON.stringify(event.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export`);
+    warnings.push(`${event.type} ${JSON.stringify(event.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export (docs/embed-html.md#keys)`);
   }
   return warnings;
 }

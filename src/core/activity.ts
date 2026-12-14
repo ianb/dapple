@@ -35,7 +35,7 @@ export class ActivityReporter {
     try {
       const data: unknown = this.#fn(model);
       if (typeof data === "object" && data !== null && !Array.isArray(data)) return { ...data };
-      this.#once(`activity(model) returned ${data === null ? "null" : typeof data}, not an object; left off the event`);
+      this.#once(`activity(model) returned ${data === null ? "null" : Array.isArray(data) ? "an array" : typeof data}, not an object; left off the event`);
     } catch (error) {
       this.#once(`activity(model) threw (${error instanceof Error ? error.message : String(error)}); left off the event`);
     }
@@ -57,7 +57,7 @@ export class ActivityReporter {
   #once(message: string): void {
     if (this.#warned) return;
     this.#warned = true;
-    this.#warn(`dapple: ${message}`);
+    this.#warn(`dapple: ${message} (docs/input-messages.md#activity)`);
   }
 }
 

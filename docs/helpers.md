@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Helper modules
 <!-- Produced from dapple/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
 
@@ -22,7 +24,11 @@ use them too.
   nudged by smooth noise, so edges waver like a hand's.
   `twoBone(root, target, { upper, lower, bend })`: where a knee or elbow goes
   for a limb reaching from `root` to `target` (`bend: -1` points the knee
-  forward for a walker facing right).
+  forward for a walker facing right). Returns `{ joint, end, reached }`.
+  When the target is unreachable, use the constrained `end`.
+  Geometry also exports `FitCurveOptions`, `RigMatrix`, `RigPiece` and `RigPose`
+  as types. The color module exports `Oklch` and the creature module
+  exports `Foot` and `Gait`.
   - Vectors: `add`, `sub`, `scale(a, k)`, `dot`, `cross` (positive when the
     second turns clockwise on screen from the first), `length`, `normalize`,
     `rotate(a, degrees, about?)`, `project(a, onto)`, `reflect(a, normal)`.

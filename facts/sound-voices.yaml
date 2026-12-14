@@ -89,6 +89,8 @@
   source: TEA.md#voice-kinds
   text: |
     Every voice has `id`, `at` (the frame it starts on) and `gain` 0..1 (default 0.5).
+    Use 20–20,000 Hz for `freq` and more than 0 through 10 seconds for
+    `duration` and `decay`. Sample `variant` must be a nonnegative integer.
 
 - id: voice-kinds-sample
   kind: feature

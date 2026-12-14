@@ -199,7 +199,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     });
     undo.add(() => rt.stop());
     rt.setPaused(opts.paused);
-    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message}`)));
+    const notice = opts.onNotice ?? ((message: string | undefined): void => void (message === undefined ? undefined : console.warn(`dapple: ${message} (docs/embed-html.md#mountsketch)`)));
     const sleep = new FigureSleep({
       suspend: () => rt.suspend(),
       resume: () => rt.resume(),

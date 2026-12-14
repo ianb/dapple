@@ -145,5 +145,5 @@ const pct = (x: number): string => `${Math.round(x * 100)}%`;
 /** The warning for a frame's count, or undefined when it does not read as dotting. */
 export function dottingWarning(c: DotCount): string | undefined {
   if (c.marks < DOT_MIN_MARKS || c.dots < DOT_SHARE * c.marks || c.cover < DOT_MIN_COVER) return undefined;
-  return `dotting: ${pct(c.dots / c.marks)} of ${c.marks} brushed marks are shorter than ${DOT_RATIO}× their width and cover ${pct(c.cover)} of the canvas; mark length and width: brush-strokes.md; gesture pressure: brush-gestures.md`;
+  return `dotting: ${pct(c.dots / c.marks)} of ${c.marks} brushed marks are shorter than ${DOT_RATIO}× their width and cover ${pct(c.cover)} of the canvas; lengthen the strokes or narrow the brush (docs/brush-strokes.md#oil-acrylic-and-gouache, docs/brush-gestures.md#gestures)`;
 }

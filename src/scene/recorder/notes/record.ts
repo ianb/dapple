@@ -67,7 +67,7 @@ export class RecorderNotes {
   /** A warning the sketch raised (`v.warn`, `u.warn`), given to the sink on every call (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands). */
   sketchWarn(a: { key: string; message: string; site?: string }): void {
     const at = a.site ?? atSketchLine();
-    this.#sink?.({ kind: "warn", message: `${a.key}: ${a.message}${at}`, sketch: { key: a.key, at } });
+    this.#sink?.({ kind: "warn", message: `${a.key}: ${a.message}${at} (docs/draw-basics.md#other-view-members)`, sketch: { key: a.key, at } });
   }
 
   /** A warning found after the call that made it (at the frame's end), naming the line `line` that call kept; once per run, as `warn`. Returns whether it was given. */
@@ -102,7 +102,7 @@ export class RecorderNotes {
     for (const [node, call] of made) {
       const line = sites?.get(node)?.line;
       // A line warned before (this frame or an earlier one) gives nothing and does not count.
-      if (this.warnAt(`unreturned ${call}`, { message: `v.${call} made a drawing that was not returned; put it in the list draw returns, or in a scope's children`, line })) given++;
+      if (this.warnAt(`unreturned ${call}`, { message: `v.${call} made a drawing that was not returned; put it in the list draw returns, or in a scope's children (docs/draw-basics.md#mistakes-and-what-you-see)`, line })) given++;
       if (given === UNRETURNED_PER_FRAME) break;
     }
   }

@@ -98,7 +98,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#canvas = size;
     this.#size = size;
     this.#text = options?.text;
-    this.#audit = options?.audit === true ? new Audit(size, { glyphMissing: options.glyphMissing, fontKnown: options.fontKnown, warn: (once, a) => this.#notes.warnAt(once, a) }) : undefined;
+    this.#audit = options?.audit === true ? new Audit(size, { glyphMissing: options.glyphMissing, fontKnown: options.fontKnown, warn: (once, a) => this.#notes.warnAt(once, { ...a, message: `${a.message} (docs/draw-text.md#measuring-and-overlap)` }) }) : undefined;
     this.#seed = options?.seed ?? 0;
     this.#params = options?.params;
     this.#colors = options?.colors;

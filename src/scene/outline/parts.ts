@@ -7,15 +7,13 @@ import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER } from "../nodes.js";
 import type { Geom, PaperSettings, SceneNode, ShapeStyle, TextNode } from "../nodes.js";
 
-export const r = (n: number): string => String(Math.round(n * 100) / 100);
-
-/** To three places, for what a small step changes: a stroke width, a gradient offset. */
-export const r3 = (n: number): string => String(Math.round(n * 1000) / 1000);
+/** Shortest decimal that round-trips to the recorded number. */
+export const r = (n: number): string => String(n);
 
 /** How many points or commands a line lists before it gives a hash of the rest. */
 const LISTED = 3;
 
-/** FNV-1a over `text`: the same data gives the same digits, any change gives other ones. */
+/** FNV-1a over `text`: the same data gives the same digits. */
 export function fnv(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ (text.codePointAt(i) ?? 0), 0x01000193) >>> 0;
@@ -25,9 +23,6 @@ export function fnv(text: string): number {
 export function shortHash(text: string): string {
   return fnv(text).toString(16).padStart(8, "0");
 }
-
-/** Numbers to four places, for the values a line prints in full (the hash behind a long one is of the exact data). */
-const rounded = (_key: string, value: unknown): unknown => (typeof value === "number" ? Math.round(value * 10000) / 10000 : value);
 
 /** `items` as text: all when few, else the first few, an ellipsis, and a hash of `full`, the data they were made from at its full precision. */
 function listed(items: readonly string[], a: { full: unknown; sep?: string }): string {
@@ -44,7 +39,7 @@ export function bytesHash(data: Uint8Array): string {
 }
 
 /** `[0 #fff, 1 #000]` for a gradient's stops. */
-const stopsText = (stops: readonly (readonly [number, string])[]): string => `[${stops.map(([at, color]) => `${r3(at)} ${color}`).join(", ")}]`;
+const stopsText = (stops: readonly (readonly [number, string])[]): string => `[${stops.map(([at, color]) => `${r(at)} ${color}`).join(", ")}]`;
 
 export function paintText(p: Paint | undefined): string {
   if (p === undefined) return "none";
@@ -70,15 +65,15 @@ export function geomText(g: Geom): string {
 }
 
 /** `2 shapes circle (0,0) r 3×3; …` for a clip's shapes. */
-export const shapesText = (shapes: readonly Geom[]): string => `${shapes.length} shape${shapes.length === 1 ? "" : "s"} ${listed(shapes.map((g) => `${g.kind} ${geomText(g)}`), { full: shapes, sep: "; " })}`;
+export const shapesText = (shapes: readonly Geom[]): string => `${shapes.length} shape${shapes.length === 1 ? "" : "s"} ${listed(shapes.map((g) => `${g.kind} ${geomText(g)}`), { full: shapes, sep: "; " })} clipRule ${shapes[0]?.rule ?? "nonzero"}`;
 
 /** `key=value` for each field of `o`, a long value as a hash. */
 export function fieldsText(o: object): string {
   return Object.entries(o)
     .filter(([, v]) => v !== undefined)
     .map(([k, v]) => {
-      const json = JSON.stringify(v, rounded);
-      return json.length > 48 ? `${k}=#${shortHash(JSON.stringify(v))}` : `${k}=${json}`;
+      const json = JSON.stringify(v);
+      return json.length > 48 ? `${k}=#${shortHash(json)}` : `${k}=${json}`;
     })
     .join(",");
 }
@@ -86,7 +81,7 @@ export function fieldsText(o: object): string {
 /** The stroke's width, and its cap, join, miter limit and dash when not the defaults: ` 5px round-cap …`; "" without a stroke. */
 export function strokeDetail(s: ShapeStyle): string {
   if (s.stroke === undefined) return "";
-  const parts = [`${r3(s.strokeWidth)}px`];
+  const parts = [`${r(s.strokeWidth)}px`];
   if (s.strokeLinecap !== "butt") parts.push(`${s.strokeLinecap}-cap`);
   if (s.strokeLinejoin !== "miter") parts.push(`${s.strokeLinejoin}-join`);
   if (s.strokeMiterlimit !== 4) parts.push(`miter-limit ${r(s.strokeMiterlimit)}`);
@@ -119,6 +114,7 @@ export function textDetail(n: TextNode): string {
   out.push(`at (${r(n.box.x)},${r(n.box.y)}) ${r(n.box.w)}×${r(n.box.h)} ${n.baseline}`);
   // Each line's first pen position: alignment moves these when the box does not change.
   out.push(`${n.lines.length} ${n.lines.length === 1 ? "line" : "lines"} from ${listed(n.lines.map((l) => `(${r(l.xs[0] ?? n.box.x)},${r(l.y)})`), { full: n.lines.map((l) => [l.xs, l.y]) })}`);
+  if (n.lines.some((l) => l.xs.length > 1)) out.push(`pens #${shortHash(JSON.stringify(n.lines.map((l) => l.xs)))}`);
   if (n.runs !== undefined) out.push(`${n.runs.length} runs #${shortHash(JSON.stringify(n.runs))}`);
   if (n.halo !== undefined) out.push(`halo ${paintText(n.halo.paint)} ${r(n.halo.width)}px`);
   if (n.blend !== "normal") out.push(`blend ${n.blend}`);

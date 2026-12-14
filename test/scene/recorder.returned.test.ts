@@ -150,7 +150,7 @@ test("testing mode warns once per line of a node made and not returned, at most 
     }
     return kept;
   };
-  assert.deepEqual(rec.record(draw).warnings, [`v.circle made a drawing that was not returned; put it in the list draw returns, or in a scope's children (at test/scene/recorder.returned.test.ts:${line}:9)`]);
+  assert.deepEqual(rec.record(draw).warnings, [`v.circle made a drawing that was not returned; put it in the list draw returns, or in a scope's children (docs/draw-basics.md#mistakes-and-what-you-see) (at test/scene/recorder.returned.test.ts:${line}:9)`]);
   assert.deepEqual(rec.record(draw).warnings, [], "a line warns once per run");
   const many = testing().record((v) => {
     v.rect(0, 0, 1, 1, FILL); v.rect(0, 0, 1, 1, FILL); v.rect(0, 0, 1, 1, FILL);

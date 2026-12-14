@@ -68,13 +68,13 @@ export function offCanvasMessages(lines: readonly OffLine[], a: { canvas: { widt
   const out: string[] = [];
   for (const s of lines.filter((l) => !l.moved)) {
     const count = s.count === 1 ? `${s.what} lands` : `${s.count} drawings (${s.what}, …) land`;
-    out.push(`${count} entirely off the ${width}×${height} canvas ${span}, the first at ${boxText(s.box)} in canvas coordinates; check the translate, the units or the sign of its position (or, under a moving camera, run enough frames to reach it)${at(s.line)}`);
+    out.push(`${count} entirely off the ${width}×${height} canvas ${span}, the first at ${boxText(s.box)} in canvas coordinates; check the translate, the units or the sign of its position (or, under a moving camera, run enough frames to reach it) (docs/draw-styles.md#style)${at(s.line)}`);
   }
   const moving = lines.filter((l) => l.moved);
   if (moving.length > 0) {
     const one = moving.length === 1;
     const list = linesByFile(moving).join("; ");
-    out.push(`${moving.length} ${one ? "line draws" : "lines draw"} only off the ${width}×${height} canvas while moving, on every frame 0–${a.frames - 1}: ${one ? "line" : "lines"} ${list}; a camera that has not reached ${one ? "it" : "them"}, or a wrong sign`);
+    out.push(`${moving.length} ${one ? "line draws" : "lines draw"} only off the ${width}×${height} canvas while moving, on every frame 0–${a.frames - 1}: ${one ? "line" : "lines"} ${list}; a camera that has not reached ${one ? "it" : "them"}, or a wrong sign (docs/draw-styles.md#style)`);
   }
   return out;
 }
@@ -198,7 +198,7 @@ export class OffCanvas {
     for (const line of this.#crossing ?? []) {
       const s = this.#crossingNow.get(line);
       if (s === undefined) continue;
-      out.push(`${s.what} crosses the edge of the ${width}×${height} canvas ${frames}, at ${boxText(s.box)} in canvas coordinates, so part of it is cut off; move it inside, give it a box (w) to wrap in, or set keepInside${at(line)}`);
+      out.push(`${s.what} crosses the edge of the ${width}×${height} canvas ${frames}, at ${boxText(s.box)} in canvas coordinates, so part of it is cut off; move it inside, give it a box (w) to wrap in, or set keepInside (docs/draw-styles.md#style)${at(line)}`);
     }
     return out;
   }

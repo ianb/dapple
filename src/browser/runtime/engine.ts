@@ -143,7 +143,7 @@ export class Runtime {
 
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
-    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message}`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-view-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
   }
 
   /** A web font finished loading: forget measured text widths, then redraw. */

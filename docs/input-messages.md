@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Messages, activity and engagement
 <!-- Produced from dapple/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
 
@@ -118,9 +120,9 @@ Example: [`answer-box`](../src/examples/answer-box-tea.ts) — `activity` after 
 
 ## Engagement verdicts
 
-Every scripted **interaction** event (pointer, key, wheel, pinch, trigger — not `tick`, not
-`param`, not `snapshot`) gets an engagement verdict on its transcript line, so
-an events file reads as a test of whether each input connected:
+Scripted pointer, key, wheel, pinch, trigger and HTML interactions get
+engagement verdicts. Repeated unhandled inputs of the same kind and target
+path fold into a summary. Check the counts when testing a sequence.
 
 ```
 **[frame 30]** pointer down (180,216) on pan-left → add-weight

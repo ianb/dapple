@@ -15,21 +15,21 @@ export const COMMANDS = {
     summary: "Render a sketch headless: writes transcript.md (frame-tagged log lines with frame PNGs inline) and the frames to --out. Type-checks the sketch first.",
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
-      ["--events <file.json>", "scripted input: pointer, keys, wheel, params, triggers, snapshots"],
+      ["--events <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, triggers, snapshots and today (USING.md#events-file)"],
       ["--frames <n>", "frames to run (default 120)"],
       ["--fps <n>", "frames per second of sketch time (default 60)"],
-      ["--every <n>", "capture every nth frame (default 30); logs, events and snapshots also capture"],
+      ["--every <n>", "capture every nth frame (default 30, 0 disables periodic capture); logs, events and snapshots also capture"],
       ["--seed <n>", "random seed (default 42)"],
       ["--date <YYYY-MM-DD>", "the date the sketch sees as u.today (default 2026-01-01)"],
-      ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each frame (repeatable)"],
+      ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each frame (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
-      ["--timing", "render every frame and add timing and work counters to the transcript"],
-      ["--tiles", "draw pictures through kept raster tiles instead of GPU geometry, to compare"],
+      ["--timing", "render every frame and add timing and work counters (docs/perf.md#performance)"],
+      ["--tiles", "disable picture meshes to compare raster tiles and whole layers (docs/perf.md#performance)"],
       ["--outline", "draw picture, clip and debugBox outlines over each frame"],
-      ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same scene; what SVG cannot draw is skipped and listed (SVG-PLAN.md)"],
-      ["--hits", "draw where a click at each point would land"],
-      ["--detail", "report where each captured frame's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key"],
-      ["--scene [first]", "write each captured frame's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first)"],
+      ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same scene; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountsketch)"],
+      ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
+      ["--detail", "report where each captured frame's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key (docs/perf.md#seeing-what-you-made)"],
+      ["--scene [first]", "write each captured frame's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
       ["--no-scene-lines", "with --scene, leave out the @file:line, so a diff of two outlines shows only changed drawing"],
       ["--note <text>", "with DAPPLE_CHECKPOINTS set, the checkpoint's note"],
       ["--no-typecheck", "skip the type check"],
@@ -39,29 +39,29 @@ export const COMMANDS = {
     usage: "cli page <sketch.ts>… [--name n] [--out file.html]",
     summary: "Build one self-contained HTML page that runs the sketches live, with their controls, frames per second and picture costs.",
     options: [
-      ["--out <file.html>", "where to write the page"],
+      ["--out <file.html>", "default dapple-pages/<name>.html under the working directory, or dev/dapple-pages/ in Bee Box"],
       ["--name <n>", "the page's name (letters, digits, - or _)"],
     ],
   },
   sheet: {
     usage: "cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
-    summary: "Lay chosen frames of a run side by side in one PNG, each labeled with its frame number, to judge motion from one image.",
+    summary: "Lay chosen frames of a run side by side in one PNG, each labeled with its frame number, to judge motion from one image. See docs/animation-principles.md#review.",
     options: [
       ["--frames <list>", "the frames to show, comma-separated"],
       ["--count <n>", "that many frames, evenly spaced (default 8)"],
-      ["--crop <x,y,w,h>", "show the same region of each frame"],
+      ["--crop <x,y,w,h>", "show the same region of each frame in PNG pixels"],
       ["--scale <s>", "scale each cell"],
       ["--out <file.png>", "where to write (default <run-out-dir>/sheet.png)"],
     ],
   },
   zoom: {
     usage: "cli zoom <frame.png> <x,y,w,h[@scale]>…",
-    summary: "Write an enlarged, nearest-pixel crop of each region of a frame you already have, beside it.",
+    summary: "Write an enlarged, nearest-pixel crop of each region of a frame you already have, beside it. Whole PNG pixels, scale 1–16 (default 3), max side 2400.",
     options: [],
   },
   animate: {
     usage: "cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]",
-    summary: "Make a run's frames into one looping animated WebP. Render with --frames <loop length> --every 1 first.",
+    summary: "Make a run's frames into one looping animated WebP. Render with --frames <loop length> --every 1 first. See docs/pixel-art.md#exporting-an-animation.",
     options: [
       ["--out <file.webp>", "where to write"],
       ["--scale <n>", "enlarge"],
@@ -93,14 +93,14 @@ export const COMMANDS = {
     summary: "Read a color-coded part map of an image into piece PNGs, outlines and, if the labels name parents, a rig (docs/references.md).",
     options: [
       ["--labels <file.json>", "which map color is which part (required)"],
-      ["--out <dir>", "where to write"],
-      ["--tolerance <n>", "how far a map color may be from its label's"],
-      ["--min-area <n>", "drop specks smaller than this, in pixels"],
+      ["--out <dir>", "default <map>-parts beside the map"],
+      ["--tolerance <n>", "how far a map color may be from its label's (positive, default 60)"],
+      ["--min-area <n>", "drop specks smaller than this, in pixels (zero or more, default 40)"],
     ],
   },
   perf: {
     usage: "cli perf <sketch.ts> [options]",
-    summary: "Measure a sketch in a real browser (a Chrome of its own; DAPPLE_CHROME names another): frame intervals, input-to-frame times, the runtime's phases and the longest frames. Writes perf.json and summary.txt.",
+    summary: "Measure a sketch in a real browser (a Chrome of its own; DAPPLE_CHROME names another): frame intervals, input-to-frame times, the runtime's phases and the longest frames. Writes perf.json and summary.txt. See docs/perf.md#measuring-in-a-browser.",
     options: [
       ["--script <steps.json>", "the input script to play as real mouse and wheel events"],
       ["--viewport <WxH>", "CSS pixels (default 1512x945)"],
@@ -113,7 +113,7 @@ export const COMMANDS = {
       ["--no-panel", "leave out the param panel"],
       ["--headed", "open a window (its frames follow the display's rate)"],
       ["--date <YYYY-MM-DD>", "the date the sketch sees as u.today"],
-      ["--renderer svg", "draw as live SVG over the canvas (a prototype, SVG-PLAN.md stage 3)"],
+      ["--renderer gpu|svg", "WebGPU (default) or live SVG (docs/embed-html.md#mountsketch)"],
     ],
   },
   examples: {
@@ -142,7 +142,7 @@ export function overviewHelp(): string {
   const names = Object.keys(COMMANDS).filter((n) => isCommand(n));
   const width = Math.max(...names.map((n) => n.length));
   const lines = names.map((n) => `  ${n.padEnd(width)}  ${COMMANDS[n].summary.split(". ")[0]?.replace(/\.$/u, "") ?? ""}`);
-  return ["usage: cli <command> [options]", "", "commands:", ...lines, "", "cli <command> --help shows a command's options."].join("\n");
+  return ["usage: cli <command> [options]", "", "commands:", ...lines, "", "cli <command> --help shows a command's options.", "Read docs/start.md whole, then the topic its index names. Installed: node_modules/@ianb/dapple/docs/start.md"].join("\n");
 }
 
 /** The help `argv` asks for, or undefined: no command, `help [command]`, or `--help`/`-h` anywhere. */

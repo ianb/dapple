@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Sound: voices and instruments
 <!-- Produced from dapple/facts/sound-voices.yaml at threshold topic; edit the base, not this file. -->
 
@@ -47,6 +49,8 @@ Rules that keep a figure pleasant:
 ## Voice kinds
 
 Every voice has `id`, `at` (the frame it starts on) and `gain` 0..1 (default 0.5).
+Use 20–20,000 Hz for `freq` and more than 0 through 10 seconds for
+`duration` and `decay`. Sample `variant` must be a nonnegative integer.
 
 - `sample`: a recorded sound. `name` (in [sound-samples.md](sound-samples.md)), `variant` (which take, default 0;
   wraps around), `rate` 0.5–2 (playback speed: faster is higher and shorter).

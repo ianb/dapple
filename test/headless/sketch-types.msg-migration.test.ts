@@ -3,11 +3,15 @@
 // migration note (plan:dapple-wheel-and-pinch, "Message categories").
 // A migrated sketch that handles wheel and pinch is clean.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { checkSketchTypes, MSG_MIGRATION_DOC } from "../../src/headless/sketch-types.js";
+
+test("the default migration path points at a shipped note", () => {
+  assert.ok(existsSync(MSG_MIGRATION_DOC));
+});
 
 const dir = mkdtempSync(join(tmpdir(), "dapple-msg-types-"));
 after(() => rmSync(dir, { recursive: true, force: true }));

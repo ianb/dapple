@@ -34,6 +34,14 @@ test("cli with no command, help, or -h lists every command", () => {
   assert.equal(helpRequest(["run", "a-tea.ts"]), undefined, "no help asked: the command runs");
 });
 
+test("help routes authors to the sketch index and inspection guides", () => {
+  assert.ok(helpRequest(["--help"])?.endsWith("node_modules/@ianb/dapple/docs/start.md"));
+  for (const command of ["perf", "sheet", "animate"]) assert.match(helpRequest([command, "--help"]) ?? "", /docs\/[a-z-]+\.md#/u);
+  for (const [flag, line] of COMMANDS.run.options) {
+    if (["--timing", "--hits", "--detail", "--scene [first]"].includes(flag)) assert.ok(line.includes("docs/"), flag);
+  }
+});
+
 test("main.ts dispatches exactly the commands the help table names", () => {
   const source = readFileSync(join(ROOT, "src/headless/cli/main.ts"), "utf8");
   const dispatched = new Set([...source.matchAll(/(?:command|process\.argv\[2\]) [!=]== "([a-z-]+)"/gu)].map((m) => m[1]));

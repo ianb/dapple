@@ -6,8 +6,9 @@
   text: |
     A dapple sketch follows The Elm Architecture (TEA). It is a pure fold:
     `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
-    model. State changes only when `update` returns a new `Model`. Types, a
-    runtime deep-freeze, a double-run byte-diff and lint enforce this.
+    model. State changes only when `update` returns a new `Model`. Types, deep-freezing
+    and lint help enforce this. `cli run` runs once. The examples checker
+    runs twice and compares the results.
 
 - id: writing-sketch-run-example
   kind: api
@@ -25,22 +26,23 @@
   why: "the TEA lint and the examples key on the -tea.ts suffix; part of the loop (plan, track 2 first chunk)."
   source: TEA.md#writing-a-sketch-tea
   text: |
-    Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
-    [USING.md](./USING.md) covers running, the events file and the capture policy.
+    Search docs/ and USING.md for sketch guidance and src/examples/ for working code.
+    Name sketch files `*-tea.ts`. The TEA lint applies to that suffix.
+    [USING.md](../USING.md) covers running, the events file and the capture policy.
 
 - id: the-loop
   kind: rule
   tier: topic
-  why: "planned core; dapple/AGENTS.md \"The loop\" states it and every agent reads it just before start.md, so start.md leaves it out to stay under 12,000 characters."
+  why: "planned core; dapple/AGENTS.md \"The loop\" states it and every agent reads it just before start.md, so start.md leaves it out to stay under 15,000 characters."
   source: new
   audience: ["author"]
   text: |
     1. Write the sketch.
     2. Render it from the repo root: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
-       `--dir` runs the command in `dapple/`, so the paths are relative to it. Each run empties `--out` first.
-       `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
-    3. `Read out/transcript.md`; its inline frame images render in `Read`.
-    4. Fix and re-run. A re-run reproduces the exact pixels.
+       Use a dedicated output directory. Each run empties `--out` before checking
+       the sketch. Setup and type errors go in the transcript and exit 1.
+    3. Read `out/transcript.md` and inspect its frame images. Check warnings even on exit 0.
+    4. Fix and re-run with the same inputs to compare frames.
 
 - id: contract-exports
   kind: api
@@ -53,10 +55,9 @@
     A TEA sketch imports **only** `@ianb/dapple` (types only), the
     pure helper modules `@ianb/dapple/motion`, `/random`,
     `/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
-    [Motion helpers](#motion-helpers), [Helpers](#helpers) and [Regions](regions.md)) and, for a large
-    sketch, sibling helper
+    [Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
     files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
-    applies to them too). It exports:
+    applies to them too). Export these functions with bodies matching the signatures below.
 
     ```ts
     import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
@@ -66,9 +67,9 @@
 
     export type Model = { /* your state */ };                          // sketch-defined
 
-    export function init(u: Util<typeof params>): Model;
-    export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model;
-    export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+    export declare function init(u: Util<typeof params>): Model;
+    export declare function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model;
+    export declare function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
     ```
 
 - id: contract-params
@@ -104,9 +105,8 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    The lint preset caps functions at 2 parameters, except in `src/examples/`.
-    Elsewhere, put this exact comment on `update` and `draw`:
-    `// eslint-disable-next-line max-params -- TEA contract signature`.
+    The recommended sketch plugin has no parameter count limit. The repository's
+    two-parameter rule exempts examples, gallery sketches and GPU fixtures.
 
 - id: contract-label
   kind: feature
@@ -125,14 +125,21 @@
     `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
     tuples as tuples, so `Vec2` points can live in a `Model`.
 
+    Use `u.log(...args)` in `init` or `update` for a frame-tagged transcript line.
+    Seeded `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
+    `u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
+    picks uniformly and throws on an empty array or a selected `undefined`.
+
 - id: contract-today
   kind: feature
   tier: topic
   why: "a box figure that opens in the season for today read the date in page-mount code, outside the sketch, because no doc named a sanctioned way (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
-    `u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`
-    (`Date` is disabled in a sketch); `draw` has no `u`, so keep the date in
+    `u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
+    Headless guards block ambient time, including `Date.now()` and
+    argumentless `new Date()`, during sketch calls. Explicit date arguments
+    work. Module import runs before the guards. `draw` has no `u`, so keep the date in
     the model. In a browser it is the viewer's local date when the figure
     mounts, fixed for the figure's life: it does not change at midnight, and
     a restart keeps it. A host may pin it with `mountSketch`'s `today`.
@@ -147,17 +154,17 @@
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    For each frame N, the runtime:
+    For each headless frame N, the runtime does the following.
 
 - id: frame-n-param
   kind: feature
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    1. dispatches every scripted event for frame N, **in file order**, as msgs
+    1. dispatches scripted inputs for frame N **in file order** as messages
        (a `param` event updates the runtime's param store *and* becomes a `param`
        msg; a `trigger` event becomes a `trigger` msg),
-    2. then dispatches `{ type: "tick", frame: N }`,
+    2. then dispatches `{ type: "tick", frame: N, t: N / fps }`,
     3. folding each through `update` in that order,
     4. then calls `draw` **once** with the resulting model.
 
@@ -168,6 +175,8 @@
   text: |
     So the first event of frame N sees the state after frame **N−1**'s draw, and
     each later event sees the folds before it. `draw` runs exactly once per frame headless. `init` runs once before frame 0.
+    A scripted `snapshot` requests capture and sends no message. A browser draws
+    after `init`, may take several ticks between draws and skips clean frames.
 
 - id: draw-runs-on-change
   kind: rule
@@ -229,10 +238,11 @@
       (`mode: { type: "idle" } | { type: "dragging"; index: number }`) + exhaustive
       switch — a statechart's modal part, zero machinery.
     - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
-    - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
+    - **Switching on `msg.type`.** Lint checks existing switches for every kind.
+      A `default` is allowed alongside all cases. Group ignored cases and return the model.
     - **Import only `@ianb/dapple`** (types only), its pure helper
       modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`, `/regions`), and
-      sibling `./<name>-tea.js` helpers.
+      sibling images and `./<name>-tea.js` helpers.
 
 - id: stated-need
   kind: rule

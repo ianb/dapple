@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Text
 <!-- Produced from dapple/facts/draw-text.yaml at threshold topic; edit the base, not this file. -->
 
@@ -27,7 +29,7 @@ u.textWidth(s, options)
 | `overlay` (the text floats over the drawing on purpose: the overlap check skips it) | off |
 | `blend`, `erase` | as for a style |
 | `wrap` | on when `w` is set |
-| `fit` (shrink until the text fits the box) | off |
+| `fit` (shrink toward a fit, down to the smaller of 4 px and the requested size) | off |
 | `lineHeight` (multiple of `fontSize`) | 1.25 |
 
 - Without `w`, `align` anchors the text at `x` like SVG `text-anchor`.
@@ -38,8 +40,10 @@ u.textWidth(s, options)
 
 ## Measuring and overlap
 
-- The bounds are `{ x, y, w, h, lines, fontSize, overflow }`. `overflow` is true
-  when the text does not fit the box.
+- `TextBounds` gives layout and line boxes, which can differ from visible ink.
+  It returns `{ x, y, w, h, lines, fontSize, overflow }`. Even with `fit`,
+  `overflow` can be true at the minimum size. Fitting and the overflow test
+  precede halo expansion.
 - Use `textBounds` to place a label before drawing it, for example to size a
   backing box: measure, then return the box and the text in one list.
   `textBounds` measures where no transform moves the text; inside an `at`,

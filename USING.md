@@ -7,11 +7,14 @@ with [docs/start.md](./docs/start.md); for the project itself, the
 
 ## What draws
 
-One renderer, on WebGPU: the browser's in a figure, and Dawn (the `webgpu`
-package) headless. A headless run needs a GPU adapter: a GPU with its driver,
+WebGPU is the browser default. Headless uses Dawn (the `webgpu`
+package). A headless run needs a GPU adapter: a GPU with its driver,
 or on Linux a software Vulkan driver such as Mesa's lavapipe. Without one,
 `run` writes the transcript and throws `NoGpuAdapterError`, whose message lists
-possible causes. A browser without WebGPU reports `NoWebGpuError`.
+possible causes. The default browser renderer reports `NoWebGpuError` without WebGPU.
+`mountSketch` also accepts `renderer: "svg"`. On a live page use
+`?renderer=svg&s=<sketch-key>` for live SVG and sketch selection.
+`cli perf --renderer gpu` (default) and `cli perf --renderer svg` measure each.
 
 Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 `Math.random` / `Date.now` / `performance.now` / argless `new Date()` are
@@ -38,12 +41,12 @@ in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
 `--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the events
-file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` draws every picture
-through kept raster tiles instead of GPU geometry, to compare the two. `--scene` writes each captured
+file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables picture meshes for comparison. Raster pictures can use
+tiles or whole layers. `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its sketch call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
-complement to `cli diff`'s image) shows only the drawing that changed. `--detail` lists, per captured frame, the
+complement to `cli diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per captured frame, the
 sketch lines that drew the most shapes (pictures counted per placement), with how many are off the canvas or under 1
 and 3 device pixels, then the pictures by key: where to simplify at a zoom. `--outline` draws picture, clip and `debugBox` outlines over each
 captured frame; `--hits` draws, over each captured frame, where a click at
@@ -56,10 +59,11 @@ work (many effect layers, brushed strokes prepared every frame, a large
 picture redrawn every frame) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
-`--svg` (experimental, [SVG-PLAN.md](./SVG-PLAN.md)) also writes every
+`--svg` (experimental, `SVG-PLAN.md` in the repository) also writes every
 captured frame as SVG (`frame-0000.svg`), drawn from the same scene: pictures
-are `<use>`s of one definition each, names are `data-name` attributes. What SVG
-cannot draw (brushed strokes, effects, lighting, erase) is left out, with one
+are `<use>`s of one definition each, names are `data-name` attributes. Blur and
+paper work. Brushed strokes (their fills survive), other effects, lighting
+and erase are skipped, with one
 warning per kind naming the sketch line. `cli raster frame-0000.svg` draws it
 in headless Chrome as `frame-0000.svg.png`, so `cli diff frame-0000.png
 frame-0000.svg.png` shows where the two differ.
@@ -70,10 +74,15 @@ lists it under the frame in the transcript. Use it to judge brush texture and
 edges, which a whole frame at 1× hides. To crop a frame you already have:
 `pnpm cli zoom out/frame-0000.png 90,80,160,120@4`
 writes `out/frame-0000-crop-90,80,160,120.png`.
+`run --zoom` uses logical canvas pixels even at `--ratio 2`. `cli zoom` and
+`sheet --crop` use PNG pixels. Both zoom commands require whole-pixel
+rectangles, a scale from 1 to 16 and at most 2400 output pixels per side.
 
 **Checkpoints.** With `DAPPLE_CHECKPOINTS=<dir>` in the environment,
-every `run` also saves a numbered checkpoint there: the sketch directory's
-`.ts` files, the events file, the rendered frames and transcript, and
+each run that reaches a recorded result saves a numbered checkpoint there.
+Setup failures (including type and import errors) have no checkpoint.
+It copies all sibling `.ts` files and eligible images, including unused
+ones, the events file, rendered frames and transcript, and
 `meta.json` (time, arguments, errors, and `run --note "what I changed"`).
 `cli checkpoints <dir> [--out page.html] [--title text]` turns them into one
 self-contained page with a slider: each render's picture, note, changed lines
@@ -103,9 +112,15 @@ frame number; `48 ← 30` means frame 48 shows the capture from frame 30.
 `--crop` shows the same region of each frame. Use it to judge motion from
 one image.
 
-Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
-emptied first. On success it prints only the transcript path and frame
-count. Each warning in the transcript prints as `warning: frame N: …`, and a
+### Run warnings
+
+`cli run` empties its output directory before checking the sketch. Give it a
+dedicated directory. The CLI refuses an existing file, a symlink, the
+working directory or a directory containing the sketch or events file.
+Type, import, date, events and gesture errors exit 1
+with a fresh `<out>/transcript.md`. A render writes `<out>/frame-NNNN.png`
+images and prints the transcript path and frame count. Undeclared scripted
+keys are delivered and warned about once per key in the transcript. Each warning in the transcript prints as `warning: frame N: …`, and a
 closing line after the transcript path counts them; warnings are advisory and
 exit 0. A sketch raises its own with `u.warn(key, message)` (in `update`) or
 `v.warn(key, message)` (in `draw`): one line per key and call line with the
@@ -182,7 +197,8 @@ events see the folds before them), and hit-testing a moving target is a calculat
   replay gives the counts the recording had.
 - `param` sets a declared param and becomes a `param` msg. `trigger` becomes a
   `trigger` msg. Both are checked against the sketch's `params` before frame
-  0: an unknown name or a wrong value type is an error.
+  0. Unknown names and wrong value types fail. A scripted number need only
+  be finite. It can exceed the bounds or miss the step, unlike a slider.
 - `snapshot` (`{ "frame", "type": "snapshot", "label"? }`) is not input. It
   captures that frame without a msg, and its `label` goes to the frame heading
   (`### frame 40 — mid-arc`). It is the scriptable twin of `v.snapshot(label?)`.
@@ -196,6 +212,8 @@ Each input line in the transcript gets an engagement verdict
 [docs/input-messages.md](./docs/input-messages.md#engagement-verdicts).
 
 ## Capture policy
+
+`--every 0` disables periodic capture. Other capture reasons still apply.
 
 To keep image counts sane, a frame's PNG is captured when it is frame 0, the
 final frame, an `--every N` multiple, or a frame that logged, ran an event
@@ -243,7 +261,7 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | Example | Shows |
 | --- | --- |
 | [`bounce`](./src/examples/bounce-tea.ts) | a drag as a mode: grab offset, throw, key reset |
-| [`orbit`](./src/examples/orbit-tea.ts) | every param kind; a trigger resets the model and leaves the params; clicking a moving body by name |
+| [`orbit`](./src/examples/orbit-tea.ts) | every param kind except `text`; a trigger resets the model and leaves the params; clicking a moving body by name |
 | [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
 | [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `v.control`); `activity` |
 | [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.frame` in the next `tick` |
@@ -256,10 +274,11 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
-| [`brushes`](./src/examples/brushes-tea.ts) | every brush preset under every pressure |
+| [`brushes`](./src/examples/brushes-tea.ts) | ten brush presets and five pressure profiles |
 | [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | color jitter, smudge, wet paint and paper |
 | [`looks`](./src/examples/looks-tea.ts) | wash and hatching on one scene |
 | [`effects`](./src/examples/effects-tea.ts) | blur, glow, shadow, mask fade, tween, color adjustment |
+| [`shader`](./src/examples/shader-tea.ts) | a WGSL paper and pigment effect with changing dusk inputs |
 | [`night-room`](./src/examples/night-room-tea.ts) | a lit room: lights, materials, caster heights, tone curve, a flickering lamp |
 
 ## React figure (`./react`)
@@ -289,7 +308,7 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `module` | TEA sketch module | — | The `init`/`update`/`draw` (+ `params`/`canvas`) to run. Identity is keyed on the sub-references, not the wrapper — see below. |
+| `module` | TEA sketch module | — | The named exports to run. See the restart rules below. |
 | `seed` | `number` | `42` | Changing it re-runs the sketch from frame 0. |
 | `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.today`; changing it re-runs the sketch. |
 | `autoplay` | `boolean` | `true` | `false` renders a paused frame 0 (a Play button starts it). |
@@ -318,8 +337,8 @@ event takes — so widgets dispatch, they never poke model state.
 
 The runtime is (re)created when the sketch identity changes — but identity is
 keyed on the module's **sub-references** (`init`, `update`, `draw`, `params`,
-`sound`; the canvas size, `seed`, `today` and `autoplay` also restart it),
-NOT on the wrapper object. So an inline literal built from module-scope
+`sound`, `activity`, `images`, `keys` and `gestures`). The canvas size, `seed`,
+`today` and `autoplay` also restart it. Wrapper identity is ignored. So an inline literal built from module-scope
 functions is stable across parent re-renders:
 
 ```tsx
@@ -347,9 +366,9 @@ than throwing uncaught every animation frame.
 - **Imperative** (`mountSketch`): the returned handle's `setParam`/`trigger`
   push values in and `onParamsChange` reports them out ([docs/embed-html.md](./docs/embed-html.md#controls-from-the-page)).
 
-`onEvent` generalizes watching past params: every input — pointer, key, param,
-trigger — is already a logged `{frame, type, …}` msg, so `onEvent` is the same
-stream the recorder captures. Saving a full replayable session is likewise a
+`onEvent` streams recorded inputs with extra fields. On a handled action
+or parameter change it includes the result of `activity(model)` when provided.
+The replay log omits this extra data. Saving a full replayable session is likewise a
 host-side choice.
 
 ### Persistence is host composition
@@ -359,6 +378,7 @@ values in the host and write them wherever you like (a beebox card,
 `localStorage`, anything):
 
 ```tsx
+import type { ParamRecord } from "@ianb/dapple/react";
 const KEY = "my-sketch-params";
 
 function PersistedFigure() {
@@ -366,7 +386,7 @@ function PersistedFigure() {
     const saved = localStorage.getItem(KEY);
     return saved ? JSON.parse(saved) : { brush: "ink", strokeWidth: 6 };
   });
-  const onParamsChange = useCallback((values) => {
+  const onParamsChange = useCallback((values: ParamRecord) => {
     setParams(values);
     localStorage.setItem(KEY, JSON.stringify(values)); // restore on reload
   }, []);
@@ -389,6 +409,8 @@ stylesheet once: `import "@ianb/dapple/browser/figure.css"`.
 
 ## From another project
 
+Read `node_modules/@ianb/dapple/docs/start.md` whole first.
+
 A project that depends on `@ianb/dapple` gets the CLI as `dapple`: `pnpm
 dapple run <sketch.ts> --out out`, `pnpm dapple page <sketch.ts> --out
 page.html`, and every other command above, with the same options. The package
@@ -399,6 +421,10 @@ a local clone with `"@ianb/dapple": "link:../dapple"` while both change.
 
 The launcher honors `DAPPLE_GPU_WRAPPER` ([GPU](./AGENTS.md#gpu)): set, it
 runs the command under that lock.
+
+Without `--out`, `cli page` writes `dapple-pages/<name>.html` under the
+working directory (the sketch key for a single sketch or `page` for several).
+In Bee Box the default is `dev/dapple-pages/<name>.html` at its root.
 
 ## Development
 

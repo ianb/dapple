@@ -1,4 +1,6 @@
 // Argument shapes `parseArgs` cannot read on its own.
+import { parseArgs } from "node:util";
+import { failedArguments } from "../run-output.js";
 import { todayProblem } from "../../core/today.js";
 import { CliError } from "../errors.js";
 
@@ -22,4 +24,53 @@ export function dateOption(value: string | undefined): string | undefined {
   const problem = todayProblem(value);
   if (problem !== undefined) throw new CliError({ detail: `--date: ${problem}` });
   return value;
+}
+
+const options = {
+  frames: { type: "string" },
+  events: { type: "string" },
+  out: { type: "string" },
+  seed: { type: "string" },
+  date: { type: "string" },
+  fps: { type: "string" },
+  every: { type: "string" },
+  scale: { type: "string" },
+  nearest: { type: "boolean" },
+  quality: { type: "string" },
+  count: { type: "string" },
+  crop: { type: "string" },
+  labels: { type: "string" },
+  tolerance: { type: "string" },
+  "min-area": { type: "string" },
+  zoom: { type: "string", multiple: true },
+  timing: { type: "boolean" },
+  tiles: { type: "boolean" },
+  outline: { type: "boolean" },
+  svg: { type: "boolean" },
+  detail: { type: "boolean" },
+  hits: { type: "boolean" },
+  ratio: { type: "string" },
+  scene: { type: "string" },
+  "no-scene-lines": { type: "boolean" },
+  note: { type: "string" },
+  title: { type: "string" },
+  name: { type: "string" },
+  "no-typecheck": { type: "boolean" },
+} as const;
+
+export function parseCommand() {
+  const args = sceneArgs(process.argv.slice(2));
+  try {
+    return parseArgs({ args, allowPositionals: true, options });
+  } catch (error) {
+    if (args[0] === "run") {
+      // Recover just the destination on a bad flag. Never recursively clear
+      // a path inferred from an invalid command.
+      const { values, positionals } = parseArgs({ args, options, strict: false, allowPositionals: true });
+      if (values.out === undefined || typeof values.out === "string") {
+        failedArguments({ outDir: values.out ?? "out", sketchPath: positionals[1], eventsPath: typeof values.events === "string" ? values.events : undefined }, error);
+      }
+    }
+    throw error;
+  }
 }

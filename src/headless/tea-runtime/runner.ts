@@ -3,7 +3,8 @@
 // transcript. Each frame is recorded as a scene and rendered by the GPU
 // renderer on Dawn (headless/scene/surface.ts). Each sketch call runs under the determinism
 // guards; the render between them is awaited outside them.
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { withRunOutput } from "../run-output.js";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CliError, UnhandledMsgError } from "../errors.js";
 import { frozen } from "../../browser/runtime/freeze.js";
@@ -19,6 +20,7 @@ import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
 import { bucketTeaByFrame } from "../tea-events.js";
+import { undeclaredKeyEvents } from "../keys-decl.js";
 import { gestureEventProblems } from "../gestures-decl.js";
 import type { TeaScriptEvent } from "../tea-events.js";
 import { TeaUtil } from "../tea-util.js";
@@ -327,8 +329,6 @@ async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder;
 function noAdapter(options: TeaRunOptions): never {
   const transcriptPath = join(options.outDir, "transcript.md");
   const error = new NoGpuAdapterError({ transcriptPath });
-  rmSync(options.outDir, { recursive: true, force: true });
-  mkdirSync(options.outDir, { recursive: true });
   writeFileSync(transcriptPath, renderTranscript(runMeta(options, undefined), [{ kind: "error", frame: undefined, step: "setup", text: `${error.name}: ${error.message}`, at: [] }]));
   throw error;
 }
@@ -340,6 +340,12 @@ function noAdapter(options: TeaRunOptions): never {
  * would not show) and, after writing the transcript, `NoGpuAdapterError`.
  */
 export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
+  if (running) throw new CliError({ detail: "teaRun is already running in this process" });
+  return withRunOutput(options, () => runPrepared(options));
+}
+
+/** The CLI has already prepared the destination before checking and importing the sketch. */
+export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
   if (running) throw new CliError({ detail: "teaRun is already running in this process: a run captures the process's console until it ends, so runs go one at a time (await the first, or use a child process)" });
   running = true;
   try {
@@ -353,6 +359,7 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
     const recorder = new FrameRecorder({ outDir: options.outDir, frames: options.frames, every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
+    for (const message of undeclaredKeyEvents(options.events, module.keys)) recorder.recordLog({ level: "warn", message, quiet: true });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);

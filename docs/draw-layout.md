@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Scopes and layout
 <!-- Produced from dapple/facts/draw-layout.yaml at threshold topic; edit the base, not this file. -->
 
@@ -25,7 +27,8 @@ Each scope takes a drawing as its children and returns one node.
 - `v.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
   proportion to its alpha: a gradient in the mask fades them out. Unlike
   `clip`, the mask is any drawing and its edge can be soft. Like `group`, the
-  children draw on their own layer.
+  children draw on their own layer. Hits use mask geometry without sampling
+  alpha. See [Rules and gaps](input-hits.md#rules-and-gaps).
 - `v.clip(shape, children, { clipRule? }?)` clips its children to a polygon or path, or to the
   union of an array of them.
 - `v.paper(settings, children)` sets the paper grain for the brushes and
@@ -49,7 +52,8 @@ Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflecti
 
 `v.bounds(drawing)` returns the layout box of any drawing of this frame:
 `{ x, y, w, h, baseline }` in the coordinates where it is returned, or `null`
-when it draws nothing. Measure a component's result instead of writing a
+when it has no layout box. An unpainted shape can reserve space. A mask
+uses its body's box and ignores the mask artwork. Measure a component's result instead of writing a
 second function that computes its size.
 
 - A shape is its geometry (a path by its curve) plus half its stroke width.
@@ -85,8 +89,8 @@ v.column({ x: 300, y: 330, gap: 6, align: "center" }, [
   `"center"` or `"right"`.
 - A column runs top to bottom. `align` lines each child up and says what `x`
   is; `valign` (`"top"`, `"middle"`, `"bottom"`) places the whole column about
-  `y`. A column's baseline is its first child's, so a column sits in a
-  baseline row by its first line.
+  `y`. A column takes the first available baseline, skipping children
+  without one.
 - Each child is moved by its box, so a child drawn at its own `(0, 0)` and one
   drawn at `(240, 80)` land the same. A child that draws nothing a layout can
   place (`null`, a light) takes no room and no gap.

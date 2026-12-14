@@ -1,10 +1,7 @@
-// dapple core (the "." export): the zero-heavy-dependency authoring
-// surface — the TEA contract, parameter/message types, the drawing-data types,
-// the seeded PRNG, and the scripted input-event types. Nothing here pulls
-// @napi-rs/canvas, `webgpu` or any node: builtin at runtime, so a bare Node
-// process can import this entry without resolving a native backend. The headless runner lives behind the "./headless"
-// subpath; the ESLint plugin behind "./eslint".
-
+/**
+ * Sketch contract, drawing types and seeded randomness. Import TeaScriptEvent from @ianb/dapple/headless.
+ * @see docs/contract.md
+ */
 export * from "../core/tea.js";
 export { isPathShape } from "../core/paint.js";
 export { SeededRandom } from "../core/prng.js";

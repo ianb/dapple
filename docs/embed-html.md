@@ -1,3 +1,5 @@
+[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+
 # Embedding a sketch in a page
 <!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
@@ -9,12 +11,17 @@ A TEA module may ALSO carry a `default` export — a host-specific figure
 factory that hands the named exports to the imperative browser API:
 
 ```ts
-export default (cl, { mount, figure }) =>
+type FigureParams = Record<string, string | number | boolean>;
+type Host<Mount, Result> = {
+  mountSketch(mount: Mount, options: { module: object; initialParams: FigureParams }): Result;
+};
+export default <Mount, Result>(cl: Host<Mount, Result>,
+  { mount, figure }: { mount: Mount; figure: { params: FigureParams } }) =>
   cl.mountSketch(mount, { module: { params, canvas, init, update, draw }, initialParams: figure.params });
 ```
 
-The CLI reads only the contract exports and ignores `default`, so one file is
-both the headless sketch and the figure entry.
+The CLI type-checks the whole file, including the factory. A run calls
+the named sketch exports and ignores `default`.
 
 ## mountSketch
 
@@ -26,10 +33,20 @@ attach). Its opts: `module` (validated TEA module object), `seed?`,
 module declares params), `transport?` (play/pause/restart; default off —
 embeds are frameless), `initialParams?` (validated against the declaration;
 unknown names or mismatched types warn and fall back to defaults),
-`onParamsChange?`, `onEvent?`, `onError?`. It draws with WebGPU: a browser
+`onParamsChange?`, `onEvent?`, `onError?`. The `renderer` option accepts `"gpu"` (default) or
+`"svg"`. With WebGPU, a browser
 without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
 `@ianb/dapple/browser/figure.css` (CSP-clean by construction).
+
+If the GPU device is lost, the figure tries to get a new one when it
+comes back into view. If a shader had run on the page, shader effects
+stay off until you reload the page.
+
+On a live page use `?renderer=svg&s=<sketch-key>` to choose live SVG and
+a sketch. SVG supports blur and paper. It skips lighting, erase and other
+unsupported effects. A brushed stroke can disappear while its fill remains.
+Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
 ## Controls from the page
 
@@ -77,7 +94,10 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys
 
-- `keys.use` lists exact `KeyboardEvent.key` values: space is `" "`, and
+- `keys.use` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
+  values. Each entry is one Unicode code point or one of ArrowUp, ArrowDown,
+  ArrowLeft, ArrowRight, Enter, Backspace, Delete, Home, End, PageUp,
+  PageDown, Shift, Alt and F1 through F12. For example, space is `" "`, and
   `"r"` and `"R"` are different keys. Esc, Tab, Control and Meta belong to
   the page and cannot be declared. `hint` (at most 48 characters) shows
   over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,

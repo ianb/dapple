@@ -71,7 +71,8 @@
   text: |
     Colors are CSS strings: hex (`"#38bdf8"`), names (`"tomato"`), `rgb()`,
     `rgba()`, `hsl()`, and the perceptual `oklch()`, `oklab()` and
-    `color-mix()` (`none` reads as 0). Build a palette in OKLCH: lightness 0..1, chroma 0..about
+    `color-mix()`. A missing CSS color component (`none`) reads as 0. The
+    standalone paint `"none"` disables painting. Build a palette in OKLCH: lightness 0..1, chroma 0..about
     0.37, hue in degrees, so equal steps look equal and a hue keeps its
     lightness. Mix two colors with `color-mix(in oklab, a, b 30%)` (also `in
     oklch`, the short way round the hue circle, and `in srgb`); the colors
@@ -101,7 +102,8 @@
     unknown brush name or a color that does not parse throws an error that names
     the call and the key. After the run, a drawing that was off the canvas on
     every frame, or text with no box (`w`) that crossed the canvas edge on every
-    frame, gets a warning naming its line.
+    frame, can produce a warning. Off-canvas checks group drawings by source
+    line. One visible drawing can prevent a warning for others on that line.
 
 - id: gradients-ellipsegradient
   kind: rule

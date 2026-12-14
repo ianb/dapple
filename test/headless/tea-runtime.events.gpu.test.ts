@@ -18,7 +18,7 @@ test("mouse and key events reach update as msgs in script order, with their coor
     draw: () => null,
   });
   const dir = tmpDir();
-  await teaRun(
+  const result = await teaRun(
     teaRunOptions(module, {
       outDir: dir,
       frames: 1,
@@ -33,6 +33,8 @@ test("mouse and key events reach update as msgs in script order, with their coor
       ],
     }),
   );
+  assert.equal(result.warnLines.length, 1);
+  assert.match(result.warnLines[0] ?? "", /exports no keys.*docs\/embed-html\.md#keys/u);
   assert.deepEqual(logged, ["pointer down(5,5)", "pointer move(8,9)", "pointer up(8,9)", "pointer move(1,2)", "key down(a)", "key up(a)", "pointer leave(,)"]);
 });
 

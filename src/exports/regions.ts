@@ -1,3 +1,5 @@
-// Static illustrations with lazy detail. The only drawing capability comes
-// from the sketch's View argument.
+/**
+ * Static illustrations with lazy detail, drawn with the sketch’s View.
+ * @see docs/regions.md
+ */
 export { regions, type Region, type Detail } from "../core/regions.js";

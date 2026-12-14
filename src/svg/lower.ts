@@ -119,7 +119,7 @@ export class Lowering {
   }
 
   get skipped(): string[] {
-    return [...this.#skipped].map(([k, site]) => (site === undefined ? SKIPS[k] : `${SKIPS[k]} (first at ${site})`));
+    return [...this.#skipped].map(([k, site]) => `${SKIPS[k]}${site === undefined ? "" : ` (first at ${site})`} (docs/embed-html.md#mountsketch)`);
   }
 
   #skip(kind: keyof typeof SKIPS, n: SceneNode): void {
