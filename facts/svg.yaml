@@ -117,8 +117,8 @@
     | `effects.shader` | draws | unsupported | SVG cannot run WGSL. The layer draws without the custom shader. |
     | `effects.glow` | draws | differs | Blurred original alpha with the same strength curve. Blur and rounding differ. |
     | `effects.shadow` | draws | differs | Blurred original alpha. The GPU rounds offsets to device pixels. |
-    | `brush.ink` | draws | differs | Presets include ink, marker. Pressure outlines with round joins, sampled fades and paper grain. Corners, overlap and transformed grain can differ. |
-    | `brush.stamp` | draws | differs | Presets include pencil, chalk, airbrush, wash. Seeded dabs with pressure, flow and grain. Tiny tips, overlap and transformed grain can differ. |
+    | `brush.ink` | draws | differs | Presets include ink, marker. Round outlines with sampled pressure and fades. Marker gets one translucent coat per stroke, with round ends and no rim or limit on darkening between strokes. |
+    | `brush.stamp` | draws | differs | Presets include pencil, chalk, airbrush, wash. Round dabs with pressure and flow. Pencil and chalk use a paper mask, lighter for pencil. Airbrush and wash use overlapping soft dabs. Overlap and transformed grain can differ. |
     | `brush.bristle` | draws | unsupported | Presets include bristle, oil, acrylic, gouache. Stroke omitted. SVG lacks bristle strips, paint relief and pickup from earlier strokes. |
     | `brush.smudge` | draws | unsupported | Presets include smudge. Stroke omitted. A smudge repeatedly samples the changing target. |
     | `brush.wet` | draws | unsupported | Presets include wet. Stroke omitted. Wet paint mixes with the changing target at each dab. |

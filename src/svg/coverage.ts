@@ -32,8 +32,8 @@ export const effects = {
 } satisfies Record<keyof Effects, Verdict>;
 
 export const brushes = {
-  ink: different("Pressure outlines with round joins, sampled fades and paper grain. Corners, overlap and transformed grain can differ."),
-  stamp: different("Seeded dabs with pressure, flow and grain. Tiny tips, overlap and transformed grain can differ."),
+  ink: different("Round outlines with sampled pressure and fades. Marker gets one translucent coat per stroke, with round ends and no rim or limit on darkening between strokes."),
+  stamp: different("Round dabs with pressure and flow. Pencil and chalk use a paper mask, lighter for pencil. Airbrush and wash use overlapping soft dabs. Overlap and transformed grain can differ."),
   bristle: missing("Stroke omitted. SVG lacks bristle strips, paint relief and pickup from earlier strokes."),
   smudge: missing("Stroke omitted. A smudge repeatedly samples the changing target."),
   wet: missing("Stroke omitted. Wet paint mixes with the changing target at each dab."),

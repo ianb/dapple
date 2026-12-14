@@ -89,5 +89,5 @@ give no paint. Offsets clamp to 0..1 and cannot decrease. At a shared
 offset the last stop wins.
 
 Brushes follow `d.group({ translate, rotate, scale }, children)` as strokes do:
-`scale: 2` doubles a mark's position and width. Under a non-uniform scale the
-brush stays round.
+`scale: 2` doubles a mark's position and width. A non-uniform scale
+keeps round tips round. The marker chisel stays at a fixed angle on the canvas.

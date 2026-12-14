@@ -159,3 +159,11 @@ test("a whole brush object changed after a call does not change the stroke alrea
   const fade = (n: typeof first): number | undefined => (n?.style.brush?.brush.kind === "ink" ? n.style.brush.brush.opacityByPressure : undefined);
   assert.deepEqual([fade(first), fade(second)], [0, 1]);
 });
+
+test("grain on marker, wash and dry bristle is checked but has no effect", () => {
+  for (const preset of ["marker", "wash", "bristle"] as const) {
+    const line = (grain: number) => record(d => d.line(0, 0, 10, 0, { stroke: "#000", brush: { preset, grain } }));
+    assert.equal(line(1)[0]?.style.brush?.brush.grain, 0);
+    assert.throws(() => line(2), usage(/grain must be a number/));
+  }
+});

@@ -24,6 +24,8 @@
 //   resolved alpha (paint alpha × coverage × paper grain × brush opacity, before
 //   any clip) into that slot of a storage buffer with an atomic max. Its color
 //   output is the plain shader's.
+import { NIB } from "../core/brush/presets.js";
+import { MEDIA_DRAW } from "./shader-media.js";
 import { COMPOSE_WGSL } from "./shader-compose.js";
 import { GRADIENT_WGSL } from "./shader-gradient.js";
 import { PAPER_WGSL } from "./shader-paper.js";
@@ -156,6 +158,7 @@ fn paint(d: Draw, pix: vec2f) -> vec4f {
   if (d.kind == 3u) { return bilinear(imgT, l, vec4f(vec2f(0), vec2f(textureDimensions(imgT))), true); }
   return gradient(l, d.kind, d.grad, d.inv1.z, d.stopStart, d.stopCount);
 }
+${MEDIA_DRAW}
 fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
   var s: vec4f;
   switch d.src {
@@ -177,14 +180,19 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
       s = vec4f(s.rgb * mix(vec3f(1.0), d.inv0.rgb, d.inv0.a), s.a);
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
     }
-    case 3u: { *cov = markAt(d, pix).a; s = paint(d, pix); }
+    case 3u: {
+      let mark = markAt(d, pix);
+      *cov = mark.a;
+      if (d.pap2.w > 0.0) { *cov = mediaCoverage(d, pix, mark); }
+      s = paint(d, pix);
+    }
     case 7u: { *cov = rectCover(d, pix); s = paint(d, pix); }
     case 4u: { *cov = 1.0; s = markAt(d, pix); }
     default: { *cov = bilinear(auxT, mapped(d, pix), vec4f(d.covA.xy, d.covO.zw), false).r; s = paint(d, pix); }
   }
   // A lit group's material layer (R8): the material in place of the color, with the paint's alpha.
   if (d.mat.w > 0) { s = vec4f(d.mat.rgb * s.a, s.a); }
-  if (d.pap1.w > 0) {
+  if (d.pap2.w == 0.0 && d.pap1.w > 0) {
     let q = vec2i(floor(mapped(d, pix)));
     *cov = *cov * (1.0 - d.pap1.w * paperAt(vec3f(d.pap1.z, d.pap2.xy), d.seed, d.pwidth, q));
   }
@@ -210,6 +218,9 @@ ${PAPER_WGSL}
   let d = draws[i.id]; let pix = pixOf(d, i.pos);
   var cov: f32; let s = source(d, pix, &cov);
   let D = ld(bdT, pix, d.bdO);
+  if (d.pap2.w == ${NIB.marker}.0 && d.mode == 1u && cov > 0.0) {
+    return markerBlend(D, s, cov, markAt(d, pix).r);
+  }
   return mix(D, blend(d.mode, s, D), cov);
 }
 `;

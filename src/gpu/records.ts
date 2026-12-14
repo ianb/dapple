@@ -1,7 +1,8 @@
 // Draw records: one per quad the draw shader runs (the WGSL `Draw` struct in
 // shader-draw.ts), packed with their gradient stops and clip edges.
+import { NIB, nibOf } from "../core/brush/presets.js";
 import type { Rgba } from "../scene/colors.js";
-import type { BrushRec, ClipMask, GlyphQuad, Item, Job, R, Slot } from "./jobs.js";
+import type { BrushRec, GpuSource, ClipMask, GlyphQuad, Item, Job, R, Slot } from "./jobs.js";
 import { heightOf, inter, widthOf } from "./jobs.js";
 import type { PaintRec } from "./paint.js";
 import { WORDS } from "./shader-draw.js";
@@ -50,7 +51,11 @@ export interface Rec {
 const rectO = (r: R): number[] => [r.x0, r.y0, widthOf(r), heightOf(r)];
 const NO_PAPER = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0] as const;
 
-function brushPap(b: BrushRec): number[] {
+function brushPap(b: BrushRec, gpu: GpuSource): number[] {
+  const id = nibOf(gpu.brush);
+  // Graphite and chalk sample the canvas directly. Reuse the unused transform
+  // for pixel ratio and width, including on transformed strokes.
+  if (id >= NIB.marker && id <= NIB.chalk) return [gpu.ratio, gpu.prepared.width, 0, 0, 0, 0, b.paper.scale, b.grain, b.paper.lo, b.paper.hi, b.opacity, id];
   const t = b.paper.toPaper;
   return [t[0], t[1], t[2], t[3], t[4], t[5], b.paper.scale, b.grain, b.paper.lo, b.paper.hi, b.opacity, 0];
 }
@@ -87,7 +92,7 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
     case "mark": {
       const cell = it.mark;
       const paper = it.brush.paper;
-      return [{ box, src: it.tinted ? 4 : 3, mode, paint: it.paint, clip, cov: { o: rectO(cell.box), slot: [cell.slot?.x ?? 0, cell.slot?.y ?? 0] }, pap: brushPap(it.brush), seed: paper.seed, pwidth: paper.width }];
+      return [{ box, src: it.tinted ? 4 : 3, mode, paint: it.paint, clip, cov: { o: rectO(cell.box), slot: [cell.slot?.x ?? 0, cell.slot?.y ?? 0] }, pap: brushPap(it.brush, cell.gpu), seed: paper.seed, pwidth: paper.width }];
     }
     case "glyphs":
       return it.quads.map((q) => ({ ...glyphRec(q, { paint: it.paint, clip, mode }), box: inter(q.box, rect) }));

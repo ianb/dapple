@@ -2,6 +2,7 @@
 // makes the tip round even under shear. Return to local space before
 // applying paint, grain, clipping or a shape filter.
 import { evalEnvelope } from "../core/brush/envelope.js";
+import { NIB, nibOf } from "../core/brush/presets.js";
 import { rand } from "../core/brush/random.js";
 import type { InkBrush, StampBrush } from "../core/brush/types.js";
 import { BrushExpander, POINT_WORDS, type PreparedContour, type Prepared } from "../scene/brush/expand.js";
@@ -163,6 +164,11 @@ export function brushMark(n: ShapeNode, a: Context): El | undefined {
       el("mask", { id, maskUnits: "userSpaceOnUse", "mask-type": type, ...region }, [marks]));
     body = el("rect", { ...region, ...a.defs.paint(paint, "fill"), mask: `url(#${mask})` });
   }
-  const grain = b.grain ? { mask: `url(#${grainMask(a, stroke.paper, b.grain, region)})` } : {};
-  return el("g", { ...grain, opacity: fine(b.opacity * (p.base?.a ?? 1)) }, [body]);
+  // Round marker strokes get one translucent coat. The SVG paper
+  // mask would erase whole patches of graphite at full strength.
+  const nib = nibOf(b);
+  const amount = nib === NIB.pencil ? 0.35 * b.grain : b.grain;
+  const opacity = nib === NIB.marker ? 0.62 * b.opacity : b.opacity;
+  const grain = amount ? { mask: `url(#${grainMask(a, stroke.paper, amount, region)})` } : {};
+  return el("g", { ...grain, opacity: fine(opacity * (p.base?.a ?? 1)) }, [body]);
 }

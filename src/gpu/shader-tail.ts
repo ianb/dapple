@@ -1,8 +1,9 @@
-// Oil in shader-bristle.ts's compute pass. A light entry grows from zero contact.
+// Bristle lift-off in shader-bristle.ts's compute pass. A light entry grows from zero contact.
 // At lift each strip thins continuously, even if it ran dry and touched down again.
 // The packed vertex stays the same size: runVs decodes lift from the end distance.
+
 export const OIL_WGSL = /* wgsl */ `
-fn isOil(st: u32) -> bool { return sf(st, 16u) == 1.0; }
+fn tapers(st: u32) -> bool { return isPaint(st) || dryBrush(st); }
 
 // Only the final descending pressure ramp, at most the last 40%. Stop
 // before an earlier dip or the loaded body. A constant or rising exit,
@@ -10,7 +11,7 @@ fn isOil(st: u32) -> bool { return sf(st, 16u) == 1.0; }
 fn liftStart(st: u32, s0: u32, n: u32) -> u32 {
   let last = n - 1u;
   let tip = smp[s0 + last];
-  if (!isOil(st) || tip.p > 0.35) { return last; }
+  if (!tapers(st) || tip.p > 0.35) { return last; }
   var j = last;
   while (j > 0u) {
     let here = smp[s0 + j];
@@ -51,7 +52,7 @@ fn liftCorner(w: Walk, c: Sample, original: Corner) -> Corner {
 // stopping at a recovery so a dip in the middle keeps its gaps.
 fn lastDescent(w: Walk) -> u32 {
   let last = w.n - 1u;
-  if (!isOil(w.st)) { return last; }
+  if (!tapers(w.st)) { return last; }
   var j = w.lift;
   while (j > 0u) {
     let c = smp[w.s0 + j];
@@ -85,7 +86,7 @@ fn lastContact(w: Walk, first: u32, avg: f32) -> Contact {
 
 fn oilCorner(w: Walk, j: u32, run: vec2u, original: Corner) -> Corner {
   let c = smp[w.s0 + j];
-  if (!isOil(w.st)) { return original; }
+  if (!tapers(w.st)) { return original; }
   var out = original;
   let span = min(0.8 * w.width, 0.25 * smp[w.s0 + w.n - 1u].s);
   if (w.tailScale != 1.0) {

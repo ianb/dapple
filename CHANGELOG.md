@@ -5,6 +5,12 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking visual change.** Seven brush presets look different. `marker`
+  has a chisel tip and limited build-up, `pencil` lays graphite, `chalk` skips
+  paper valleys and `wash` lays a smooth, feathered tint. `bristle` draws dry
+  tracks, `acrylic` runs dry sooner and `gouache` tapers without ridges.
+  `grain` has no effect on marker, wash or dry bristle. Sharp corners in
+  `oil` also turn more smoothly.
 - `oil` strokes taper into fine, dry streaks as pressure eases off. Light
   starts and bristles that run dry before lift-off also taper smoothly.
 - `cli svg <figure-dir> [--moment <name>] [--out file.svg]` exports one

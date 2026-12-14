@@ -9,7 +9,7 @@ import type { Drawing, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import { SHEET_CROPS, SMEAR_CROPS, cropParity, drawSheet, drawSmear } from "./brush-sheet.js";
+import { SHEET_CROPS, SMEAR_CROPS, cropParity, drawGoldenSheet, drawSheet, drawSmear } from "./brush-sheet.js";
 import type { SheetView } from "./brush-sheet.js";
 import { parity, premultiplied } from "./compare.js";
 import { alphaAt, renderOnce, rgbaAt, shiftedDiff } from "./render.js";
@@ -31,7 +31,7 @@ async function sheetRows(handle: GpuHandle, s: { fixture: string; size: { width:
 }
 
 export async function brushParity(handle: GpuHandle, t: TestContext): Promise<void> {
-  const sheet = await sheetRows(handle, { fixture: "brush-sheet", size: { width: 640, height: 480 }, draw: drawSheet, crops: SHEET_CROPS });
+  const sheet = await sheetRows(handle, { fixture: "brush-sheet", size: { width: 640, height: 480 }, draw: drawGoldenSheet, crops: SHEET_CROPS });
   const smear = await sheetRows(handle, { fixture: "brush-smear", size: { width: 320, height: 160 }, draw: drawSmear, crops: SMEAR_CROPS });
   t.diagnostic(`sheet: flat pixels within 4/255 ${sheet.flat}%; smear: ${smear.flat}%`);
   const rows = [...sheet.rows, ...smear.rows];
@@ -108,11 +108,11 @@ export async function brushStability(handle: GpuHandle, t: TestContext): Promise
   const moved = (dx: number) => (d: DrawTools): Drawing => {
     return [
       d.background("#f4efe2"),
-      d.group({ translate: [dx, 0] }, d.curve([[20, 30], [60, 15], [100, 40]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle", gesture: { wobble: 1 } })),
+      d.group({ translate: [dx, 0] }, d.curve([[20, 30], [60, 15], [100, 40]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: { preset: "ink", grain: 0.7 }, gesture: { wobble: 1 } })),
     ];
   };
   const diff = shiftedDiff({ a: await renderOnce(handle, { size, draw: moved(0) }), b: await renderOnce(handle, { size, draw: moved(5) }) }, { rect: [0, 0, 120, 60], dx: 5, dy: 0 });
-  t.diagnostic(`a grainy bristle stroke moved 5 px with at differs in ${diff.differ} pixels`);
+  t.diagnostic(`a grainy ink stroke moved 5 px with at differs in ${diff.differ} pixels`);
   assert.equal(diff.differ, 0, "paper is anchored to the call's coordinates: a stroke moved with at keeps its grain");
 }
 
