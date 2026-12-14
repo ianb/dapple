@@ -27,7 +27,7 @@ fn markerRim(d: Draw, pix: vec2f) -> f32 {
 // within a mark. A channel already darker than saturated dye stays dark.
 fn markerBlend(dst: vec4f, src: vec4f, cov: f32, entries: f32) -> vec4f {
   // Work with transmission over white, including the amount of light
-  // that passes through unpainted ground. Cap both colour and alpha
+  // that passes through unpainted ground. Cap both color and alpha
   // a little before pass three to allow for rounding between draws.
   // Convert back to premultiplied RGBA only at the end.
   let absorption = vec4f(src.a - src.rgb, src.a);

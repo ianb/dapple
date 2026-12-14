@@ -22,7 +22,7 @@
     Build a region set once in back-to-front order. Each `cullBox` is a world
     rectangle `{ x, y, w, h }`. The cull box must contain everything the region
     paints. It controls when dapple can skip drawing. It does not clip, and it
-    is not a click target. Batched neighbours can be drawn together.
+    is not a click target. Batched neighbors can be drawn together.
 
     Give the set a unique `key`, each region a key within the set and each
     detail a key within its region. Use stable, non-empty strings. Reuse the same declaration

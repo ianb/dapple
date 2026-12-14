@@ -22,7 +22,7 @@ export interface Region<D extends readonly unknown[] = []> extends Art<D> {
   /**
    * The cull box must contain everything the region paints, including detail, in world coordinates.
    * It controls when dapple can skip drawing. It does not clip, and it is not a click target.
-   * Batched neighbours can be drawn together.
+   * Batched neighbors can be drawn together.
    */
   readonly cullBox: Rect;
   /** Width to measure for detail, in world units. Defaults to cullBox.w. */

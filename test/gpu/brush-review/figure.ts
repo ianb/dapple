@@ -49,7 +49,7 @@ function comparisons(d: DrawTools): Drawing {
   const chalk = (pressure: number): Style => ({ brush: "chalk", stroke: INK, strokeWidth: 22, gesture: { pressure, seed: 13 } });
   const col = (k: number) => X0 + k * CW;
   return [
-    ...["marker, two strokes", "marker, two colours", "pencil, width 14", "pencil, light to heavy", "chalk, 20% pressure", "chalk, 100% pressure"].map((label, k) =>
+    ...["marker, two strokes", "marker, two colors", "pencil, width 14", "pencil, light to heavy", "chalk, 20% pressure", "chalk, 100% pressure"].map((label, k) =>
       d.text(label, { x: col(k), y: y - 47 }, { fontSize: 14, fill: "#5d5348" })),
     ...[0, 1].map((k) => [
       d.line(col(k), y - 21, col(k) + 190, y + 40, marker),

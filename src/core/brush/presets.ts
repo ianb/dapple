@@ -223,7 +223,7 @@ export function resolveBrush(base: BrushName | Brush, overrides: BrushOverrides 
     return Object.assign(merged, { grain: 0, nib: NIB[base] });
   }
   if (base === "wash") Object.assign(merged, { grain: 0 });
-  // A colour-jittered dab needs all three colour channels. A change
+  // A color-jittered dab needs all three color channels. A change
   // of tip also asks for ordinary round hard or soft dabs.
   if ((base === "pencil" || base === "chalk" || base === "wash") && merged.kind === "stamp" &&
       !merged.hueJitter && !merged.lightJitter && merged.tip === BRUSH_PRESETS[base].tip) {

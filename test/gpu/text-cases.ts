@@ -115,7 +115,7 @@ export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<voi
 
 /**
  * Small text turned a little keeps the strength of level text: its glyphs are rasterized turned and copied, not
- * resampled (a resampled 1 px stem spreads over two pixels at half strength, and small turned labels went grey).
+ * resampled (a resampled 1 px stem spreads over two pixels at half strength, and small turned labels went gray).
  */
 export async function turnedTextStrength(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 160, height: 120 };
