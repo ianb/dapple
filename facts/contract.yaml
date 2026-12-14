@@ -236,8 +236,8 @@
 
 - id: stated-need
   kind: rule
-  tier: core
-  why: "boxholder: force agents to say what they are looking for when opening a document (plan, stated preferences)."
+  tier: omit
+  why: "A study instrument, not standard practice. The owner asked for it for doc studies (\"force them to say what they are looking for when opening a document\", beebox/docs/implemented-plans/dapple-doc-staging.md) and said on 13 December 2026: \"I think that was for evals or other things, not for standard practice\" and \"I think it's good in evals though, for pushback against the docs themselves\". It was published as a core rule from 22 November to 13 December by an agent's choice. Put this line in an eval's brief, not in the docs."
   evidence: ["seen: protocol misses in stage A music box run 1 (3, one batched heading search) and stage C worksheet runs 1 and 2 (1 heading search each)"]
   source: new
   text: |

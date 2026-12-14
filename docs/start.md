@@ -3,8 +3,6 @@
 
 Read this file whole before writing a sketch; the [Index](#index) lists the rest.
 
-Before each read or search of the dapple docs, write a line `Looking for: <what you need>`.
-
 ## Sketches
 
 A dapple sketch follows The Elm Architecture (TEA). It is a pure fold:
