@@ -22,6 +22,7 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-11-27-migration-msg-categories.md](2026-11-27-migration-msg-categories.md) | Migrating a sketch to the grouped `Msg` (pointer, key, wheel, pinch). The type check still names this file for sketches that use the old message names. |
 | [2026-12-12-svg-plan.md](2026-12-12-svg-plan.md) | The SVG renderer: static export, the live prototype, layers, and the start of coverage. |
 | [2026-12-13-regions-plan.md](2026-12-13-regions-plan.md) | Regions in place of tiles, Powderhorn's deeper detail, and the owner's decisions of 13 December. |
+| [2026-12-13-vocabulary/](2026-12-13-vocabulary/README.md) | The vocabulary designed on purpose: the owner's boundary decisions, the names chosen and who chose them, and the tests with bare agents (questions and raw answers included). |
 | [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
 
 Two running logs stay at the repository root because they still take
