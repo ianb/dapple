@@ -56,7 +56,7 @@ function fixture() {
     const before = uploads;
     const pages = glyphs.build(cells, { device, pool });
     for (const { w, h, slot, alpha } of cells) {
-      assert.ok(slot);
+      assert.ok(slot && alpha);
       const tex = pages[slot.page]?.tex;
       assert.ok(tex);
       const data = textures.get(tex);

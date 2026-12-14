@@ -48,6 +48,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
 | [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
 | [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | Uploads 20× smaller, glyph work ~45% less; batched reads ~10% | Resident adopted; batched reads not | 0138af9 (switch) |
+| [Copying canvas alpha into glyph pages](#copying-canvas-alpha-into-glyph-pages) | CPU simulation matched 8,457 cells | GPU checks pending | pending |
 | [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
 
 ## Regions instead of square tiles
@@ -329,6 +330,30 @@ canvas is now the larger cost, about 900 ms on the churn journey.
 **Decision** (Claude). Resident pages adopted as the only path. Batched reads not
 adopted: a small, uncertain saving for a second code path. Next: avoid
 the CPU readback (for example by copying the canvas to the GPU).
+
+## Copying canvas alpha into glyph pages
+
+**Question.** With round 20's resident pages in both arms, can a browser
+skip reading new glyphs back into JavaScript and still draw identical
+pixels? Does the time saved cover the extra drawing and transfers?
+
+**Design and CPU check (Astra, 13 December 2026).** Round 21 selects
+`?exp=control` or `?exp=gpucopy` in `src/gpu/glyph-copy.ts`. Control
+keeps CPU alpha and writes each missing slot. In the browser copy arm a
+cell keeps its drawing parameters. On a page miss it paints at the same
+origin as control, even for turned strokes. A one-to-one canvas blit puts
+it on a sheet at its slot. Each changed page gets one external copy of
+the bounding rectangle into a pooled RGBA texture and one render pass.
+The pass loads alpha at integer texels and writes only the new rectangles
+to R8. A revisit after eviction paints again. Node and Dawn keep the CPU
+path because the queue cannot import napi canvases.
+
+A CPU stand-in took canvas snapshots with napi and simulated the pass
+with byte arrays. All 8,457 cell comparisons matched CPU coverage,
+including warm frames, four evictions and six overflow cells. The
+simulation copied 3,785 cells in 27 rectangles. It cannot check browser
+canvas conversion, shader execution, output pixels or speed. Headed
+Chrome and Dawn comparisons and the decision are pending.
 
 ## Rerunning
 
