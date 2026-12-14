@@ -36,6 +36,15 @@ decided what). Keeping them there was Claude's choice, not the owner's.
 - **SVG coverage** (the SVG plan's stage 5): effects other than blur and
   paper, more blend modes, erase as a mask, brushed strokes, a `cli svg`
   that needs no GPU, and a published table of what SVG draws.
+- **Purge the hints for old spellings.** The type check and the CLI
+  currently explain each retired name (`v.at`, `View`, `canvas`,
+  `"trigger"`, `--events`, `"frame":` and the rest) to help migration. The
+  owner, 13 December 2026: "I want to be sure to purge those hints after we
+  migrate everything. The ambiguity is a serious issue, so we should purge
+  the past!" Once Bee Box and the boxes are migrated, remove every such
+  hint, and the old words with them, from code, diagnostics and current
+  docs; only `history/` and the changelog keep them. Each hint is marked
+  `MIGRATION-HINT` in the source so they can be found.
 - **Bee Box and its boxes** have not been migrated to the December 2026
   vocabulary; the owner will sign off before that starts (the migration
   record has the quote and the regions plan has Bee Box's stills list).

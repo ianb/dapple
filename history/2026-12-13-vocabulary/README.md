@@ -24,9 +24,8 @@ names; candidate names; tests with bare agents.
   you. (Using Astra too.)"), from the tests and Astra's independent review.
   Astra agreed with each unless noted. These are open to the owner's
   review; nothing here was merged without it.
-- **Two are left for the owner**, because the tests point one way and
-  other reasons point the other: "figure" against "piece", and "picture"
-  against "symbol".
+- **Two were left for the owner** and decided on 14 December (below):
+  "figure" against "piece", and "picture" against "symbol".
 
 ## The owner's boundary decisions
 
@@ -81,7 +80,7 @@ separately.
 
 | | Decision | Evidence |
 |---|---|---|
-| The work | **figure** (provisional: the owner's lean; see "left for the owner") | Understood in context by 10 of 10 ("A Dapple figure lives in a directory; its manifest describes it"). Never produced unprompted: G piece 18, project 4, work 1, figure 1 of 24. "Give each figure in the crowd…" is read as a person, as expected, so depicted people become *characters* in the docs. |
+| The work | **figure** (the owner, 14 December) | Understood in context by 10 of 10 ("A Dapple figure lives in a directory; its manifest describes it"). Never produced unprompted: G piece 18, project 4, work 1, figure 1 of 24. "Give each figure in the crowd…" is read as a person, as expected, so depicted people become *characters* in the docs. |
 | Mounted occurrence | **mount**, noun and verb (Claude) | Understood by 10 of 10, each explaining it as "one running instance". Agents produce *instance* (G 22 of 24), but agents also call a placed picture "an instance", and the owner framed it as "mounting vs not". Define it once: a mount is one running instance of a figure. |
 | The facts file | **manifest**, named `dapple.json` (Claude) | A: manifest 22 of 24. G: metadata 13, manifest 11; file name manifest.json 10, dapple.json 6. `manifest.json` is already the web app manifest; `dapple.json` marks a directory as a dapple figure, which the probe did not measure. |
 | In the manifest | `title`, `description`, credits; **moments** (named, each given as inputs); `preview` (a moment); `presentation` (defaults a host may override); `renderers: { checked, preferred }`; `hosts` (sections dapple keeps and ignores) | moments: G 16 of 24 (bookmarks 8). checked renderers: G checkedRenderers 15, verified 9. Shape proposed by Astra from the owner's description. |
@@ -119,8 +118,8 @@ inputs at tick 40 arrive before that tick.
 | SVG's transform string | Not accepted; the structured fields (`translate`, `rotate`, `scale`, `pivot`, `matrix`) are the one spelling, with a diagnostic for `transform:` (Astra; Claude had proposed accepting both) | E: 14 to 20 of 20 guessed `transform: "rotate(30 80 60)"`, but with nothing to read. One spelling keeps type checking and a fixed order. To be tested again with an example in view. |
 | Shapes' arguments | Unchanged (positional), with diagnostics for attribute objects | E: nearly all guessed `v.rect({ x, y, width, height })`, split on where `fill` goes. Same reasoning as above. |
 | Checked afterwards | With one example in view (probe H), 0 of 40 agents wrote a transform string or an attribute object; rotation about a point was right 40 of 40. Under the old API 5 of 20 invented option names (`x`, `y`, `at`) for the move; under the new one none did, and 18 of 20 wrote `translate: [200, 100]`. | The first read of the docs needs such an example. |
-| Reusable artwork | **`picture` and `place` stay** (provisional; see "left for the owner") | |
-| "picture" for what is on screen | Retired | It is the reusable artwork's word. |
+| Reusable artwork | **`symbol` and `use`** (the owner, 14 December; Claude and Astra had provisionally kept `picture` and `place`) | G: symbol 20 of 24. D: `v.use` guessed 9 of 10 from `v.symbol`; `v.place` 3 of 10 from `v.picture`. |
+| "picture" | Retired as a dapple term | |
 | Collective word for group, clip, mask | "container" in prose; "scope" retired | "scope" was read as a namespace (B). |
 
 ### Regions
@@ -142,26 +141,59 @@ inputs at tick 40 arrive before that tick.
 | What a renderer leaves out | **unsupported** features, reported for what this drawing used | G: unsupported 24 of 24. |
 | Words kept out of author docs | scene, tile, layer (except the HTML layer), mesh, lowering | Renderer words. |
 
-## Left for the owner
+## Decided by the owner on 14 December 2026
 
-**"figure" or "piece".** The owner said "Piece is no good." Agents asked to
-name the whole unit said piece more than anything else (A: 9 of 24; G: 18
-of 24) and almost never figure (0 and 1). But they understand "figure"
-without trouble when they read it. Claude's view: keep figure. It is what
-Bee Box calls it, it reads well in "mount the figure twice", and what an
-agent produces unprompted matters less for a word it will always meet
-first in the docs.
+Claude put the open questions to the owner in conversation, after the
+owner said some of the comments "should have [been] discussed".
 
-**"picture and place" or "symbol and use".** Agents named the reusable
-recording a symbol (G: 20 of 24; picture 1) and, shown `v.symbol(…)`,
-guessed `v.use` for showing it 9 times in 10; shown `v.picture(…)`, they
-guessed `v.place` 3 times in 10. That is SVG's vocabulary doing what the
-owner's criterion says it should. Against it: a dapple picture is also a
-loaded image file or a block of pixels, which SVG's symbol is not; SVG's
-symbol sets up its own viewport; and a type named `Symbol` would shadow
-JavaScript's. Astra would keep picture, with less confidence than before.
-Claude would too, narrowly, and would make `d.symbol` and `d.use` produce
-an error that names `picture` and `place`.
+**"figure", not "piece".** "to me it has no association whatsoever. Like a
+piece is like kind of as generic as an instance, but even weirder, and so
+it doesn't make me think of this thing at all." Claude then pointed out a
+flaw in its own probes: the description of the unit said "a gallery lists
+them", and "gallery piece" is a stock phrase, so the wording led agents to
+"piece". The owner: "that is wildly wrong. That is some terrible science.
+So yeah, we keep figure." The counts for "piece" in probes A, C and G
+should not be relied on. (Agents asked what "figure" means in a sentence
+all understood it.)
+
+**"symbol" and "use", not "picture" and "place".** Shown the reusable
+recording explained plainly and the test results (symbol 20 of 24; `use`
+guessed 9 times in 10 against 3 in 10 for `place`), the owner: "symbol and
+use sound great. I think that's exactly the kind of change we wanted to
+make then… if that's an SVG symbol, then there we go." This overturns the
+provisional decision by Claude and Astra to keep `picture`. The type gets
+a name that does not shadow JavaScript's `Symbol`; a loaded image and a
+block of pixels are used the same way.
+
+**"button"**: "button seems more conventional. Trigger sounds too fancy."
+
+**`group` as SVG's `<g>`**: "your testing there was extremely productive…
+You're matching intuition there, agent intuition, not just naming".
+
+**"tick" is fine, but it was not the point.** "some figures just, they
+don't animate automatically. Like you can just have a figure that the only
+thing that can possibly change is a button click… So time isn't like a
+fixed part of it".
+
+### A design decision that came out of it: a figure declares its inputs
+
+Claude explained that dapple today sends time to every figure and makes
+every scripted input name a time. The owner had assumed otherwise: "I
+thought drawing could basically say, like, I don't want time, and then not
+receive it, and that becomes part of what it is… I would like it not to
+receive input that it doesn't want to use, because we want to know that
+it's not contingent on those inputs… that's true for like all the kinds of
+inputs, I think. That we want to like clearly identify which inputs it
+actually cares to use, because we're going to be able to reason based on
+that." And: "Maybe this is just like an accidental design issue that's
+important that we stumbled upon".
+
+So: a figure declares which inputs it uses, receives only those, and the
+declaration can be read from outside. Keyboard and wheel or pinch input
+already work this way (`keys`, `gestures`); time and the pointer do not.
+The design (one declaration, the narrowed `Msg` type, a figure with no
+time, inputs files without tick numbers) is Claude's proposal to be worked
+out with Astra; the principle is the owner's.
 
 ## Order of implementation (Astra's)
 
