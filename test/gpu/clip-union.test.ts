@@ -37,3 +37,14 @@ test("a clip keeps the opposite winding island with its own shape through cuttin
   }
   assert.deepEqual(winds, [1, -1]);
 });
+
+test("a zero signed area crossing survives cutting for both winding rules", () => {
+  const geo = new ShapeGeometry(new KeptValues(true));
+  const bow: Geom = { kind: "poly", points: [[0, 0], [20, 20], [0, 20], [20, 0]], closed: true };
+  const at = { m: IDENTITY, cut: { x0: 2, y0: 0, x1: 18, y1: 20 } };
+  assert.equal(geo.fill(bow, IDENTITY).live.length, 1);
+  const clip = geo.clip([{ ...bow, rule: "evenodd" }], at);
+  assert.ok("shapes" in clip);
+  assert.equal(clip.shapes[0]?.length, 1);
+  assert.equal(ringArea(clip.shapes[0]?.[0] ?? []), 0);
+});

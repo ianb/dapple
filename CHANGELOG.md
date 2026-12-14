@@ -5,6 +5,16 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **SVG shapes and clips.** `v.polyline(points, style)` strokes an open
+  line and fills back to the start, as open paths already did. Set
+  `fillRule: "evenodd"` for holes independent of direction. Clips take
+  `clipRule` in the third argument of `v.clip` or beside a group's `clip`.
+  Both default to `"nonzero"`. GPU fills now keep self-crossing outlines
+  whose signed areas cancel.
+- **Image boxes.** `v.image(name, { width, height, preserveAspectRatio })`
+  draws the image fitted as in SVG (default `"xMidYMid meet"`). The one-argument
+  call still returns a picture.
+
 - **Breaking. SVG names and degrees.** `weight` → `strokeWidth`, `cap` →
   `strokeLinecap`, `join` → `strokeLinejoin`, `miterLimit` → `strokeMiterlimit`
   (default 4), `dash` → `strokeDasharray` (all zeros draw solid), `dashOffset`

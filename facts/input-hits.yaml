@@ -8,7 +8,7 @@
     Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
     `update` reads the name instead of repeating `draw`'s position math. `name`
     goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
-    `v.place`, `v.row` and `v.column`; it adds no layer.
+    `v.place`, boxed `v.image`, `v.row` and `v.column`; it adds no layer.
 
 - id: hits-index
   kind: feature
@@ -79,7 +79,7 @@
   source: new
   text: |
     - `hitPad` (canvas pixels, 0..64) goes wherever `name` goes: a style and the
-      options of `v.text`, `v.at`, `v.group`, `v.place`, `v.row` and `v.column`. A
+      options of `v.text`, `v.at`, `v.group`, `v.place`, boxed `v.image`, `v.row` and `v.column`. A
       point that hits no named drawing is tried again with the pads: each hit area
       grows by its drawing's pad, or by the largest pad on a scope around it,
       measured on the canvas, so a dash gap wider than twice the pad stays a gap.

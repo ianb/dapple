@@ -5,7 +5,7 @@ This file covers scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout
 
 ## Scopes
 
-Each scope takes its children as its last argument and returns one node.
+Each scope takes a drawing as its children and returns one node.
 
 - `v.at({ translate?: [x, y], rotate?: degrees, scale?: n | [sx, sy], skew?:
   [x, y], matrix?: [a, b, c, d, e, f], pivot?: [x, y] }, children)` transforms
@@ -16,7 +16,7 @@ Each scope takes its children as its last argument and returns one node.
   turning about its base at `(bx, by)`: `v.at({ rotate: a, pivot: [bx, by] },
   needle)`. For another order, nest `at` calls. It has no layer: `erase`
   inside it erases the canvas beneath.
-- `v.group({ name?, opacity?, blend?, effects?, lighting?, clip? }, children)`
+- `v.group({ name?, opacity?, blend?, effects?, lighting?, clip?, clipRule? }, children)`
   draws its children on their own layer, then composites the layer once.
   `erase` inside a group erases only the group's pixels. `effects` adds blur,
   a glow, a drop shadow, color adjustments, a wash or hatching; `lighting`
@@ -26,7 +26,7 @@ Each scope takes its children as its last argument and returns one node.
   proportion to its alpha: a gradient in the mask fades them out. Unlike
   `clip`, the mask is any drawing and its edge can be soft. Like `group`, the
   children draw on their own layer.
-- `v.clip(shape, children)` clips its children to a polygon or path, or to the
+- `v.clip(shape, children, { clipRule? }?)` clips its children to a polygon or path, or to the
   union of an array of them.
 - `v.paper(settings, children)` sets the paper grain for the brushes and
   effects in its children (see [brush-gestures.md](brush-gestures.md)).
@@ -35,6 +35,13 @@ Each scope takes its children as its last argument and returns one node.
   polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
   (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
   `v.curvePath(points, closed?)` gives a smooth outline as path commands.
+- `v.clip(shape, children, { clipRule: "evenodd" })` and
+  `v.group({ clip: shape, clipRule: "evenodd" }, children)` cut holes
+  at every second crossing, regardless of direction. The default
+  `"nonzero"` counts crossings with direction. Each shape closes for
+  clipping and uses the rule separately, then the shapes form a union.
+  Their overlap stays visible and takes hits. Use one path with several
+  subpaths for holes.
 
 Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflection out with a gradient.
 

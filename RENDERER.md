@@ -35,7 +35,7 @@ lands on. The scene starts with one target, the canvas.
 | shape (`rect`, `curve`, `path`, …) | R1 | no | with a blend other than `normal`, with `erase`, or with a `smudge`/`wet` brush |
 | shape with `style.effects` | R2 | yes, for its source | at its final composite |
 | `at(options, children)` | R3 | no | as its children do |
-| `clip(shape, children)` | R4 | no | as its children do |
+| `clip(shape, children, options?)` | R4 | no | as its children do |
 | `group(options, children)` | R5 | yes | at its final composite |
 | `mask(maskArt, children)` | R6 | yes, one per part | at its final composite |
 | `place(picture, x, y, options)` | R7 | yes | at its final composite |
@@ -52,6 +52,11 @@ stroke starts (and, for `smudge`, as it changes along the stroke). Near an
 edge of the target, the pickup patch moves inside the target. `smudge` and
 `wet` with a blend or erase are errors.
 
+Fill and fill hits close each open subpath with a straight segment.
+A stroke follows only the given segments unless the outline is closed.
+`fillRule` tests the signed sum of crossings over all subpaths for a nonzero
+value (default) or an odd value (`"evenodd"`).
+
 **R2, shape with effects.** The shape draws with `normal` blend into a new
 transparent layer; inside it, a brushed stroke still uses its own blend over
 the fill. The effects apply to that layer. The layer then composites onto the
@@ -64,7 +69,10 @@ target. The options compose as Canvas2D calls in the order `matrix`,
 
 **R4, clip.** The children draw onto the current target, restricted to the
 clip shape or the union of shapes, with antialiased edges. Erase, blends and
-smudges inside act on the target within the clip.
+smudges inside act on the target within the clip. `clipRule` tests each
+member separately before union, including for a group's clip. The default
+is `"nonzero"`. Mesh fills and stencil clips use the same triangulation
+of nested rings, bridging holes before drawing the triangles.
 
 **R5, group.** The children draw into a new transparent layer. Then, in order:
 1. lighting, if the group is lit (R8);
@@ -102,7 +110,9 @@ and `normal`) may instead be drawn from that geometry under the placement's
 exact transform (`gpu/meshes.ts`). A stroke narrower than a device pixel
 is drawn one device pixel wide with its paint faded by its width. The
 translation part of a placement's final device transform is rounded to
-whole device pixels with or without caching.
+whole device pixels with or without caching. A boxed `image` uses its exact
+fitted transform so fractional alignment survives. `slice` also clips the
+scaled image to the requested viewport.
 
 **Edge coverage.** The mesh pass tests triangles and stencil clips at
 four hardware sample positions per device pixel and averages the samples
@@ -111,7 +121,10 @@ can cover 0, ¼, ½, ¾ or all of a pixel. Opposite edges of a small circle
 can hit different sample counts. Tiles integrate the area of the flattened
 outline in each pixel, with curves flattened at the actual device scale.
 Meshes flatten at the step described below. Fills left to ordinary
-lowering inside a mesh placement still use area coverage.
+lowering inside a mesh placement still use area coverage. Complex
+`"evenodd"` fills use the clip shader's winding test, exact along x and
+sampled in 64 horizontal bands per pixel, so parity is resolved before
+coverage is averaged.
 
 **R8, lit group.**
 - **Materials are a second layer.** Alongside color, the children draw a

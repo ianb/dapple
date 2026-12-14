@@ -2,7 +2,6 @@
 // rectangle before they reach the atlas; a
 // shape's rings under a matrix, and their bounds.
 import { polylines as flatten } from "../scene/geometry/flatten.js";
-import { ringArea } from "../scene/geometry/ring.js";
 import { maxScale, transformPoints } from "../scene/mat.js";
 import type { Geom, Mat } from "../scene/nodes.js";
 import type { ClipMask, Piece, R } from "./jobs.js";
@@ -55,7 +54,8 @@ export function cutRings(rings: readonly (readonly number[])[], box: R): number[
   for (const r of rings) {
     let c: readonly number[] = r;
     for (const s of sides) if (c.length >= 6) c = clipSide(c, s);
-    if (c.length >= 6 && ringArea(c) !== 0) out.push([...c]);
+    // A bow tie's two lobes can have equal and opposite signed areas.
+    if (c.length >= 6) out.push([...c]);
   }
   return out;
 }

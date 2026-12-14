@@ -1,13 +1,15 @@
-// A fill of several rings as triangles (mesh-geometry.ts). Rings all wound
+// A fill of several rings as triangles (mesh-geometry.ts). Under nonzero, rings all wound
 // one way fill their union, each triangulated alone (one shape id keeps an
 // overlap from blending twice). Otherwise the rings must each be simple and
-// not touch or cross one another, so the nonzero rule
+// not touch or cross one another, so the selected rule
 // fills the region inside a ring and outside the rings directly inside it
-// when the winding there is not zero. Each such face is its outer ring with
+// when its winding passes the rule. Each such face is its outer ring with
 // those inner rings bridged in as holes (a cut from each hole's leftmost
 // point to a vertex of the outer ring it can see, as earcut does), then ear
 // clipped. A triangulation whose area is not the faces' area is refused, so
 // a fill is meshed exactly or left to the ordinary path.
+import type { FillRule } from "../core/paint.js";
+import { insideByRule } from "../core/point-tests.js";
 import { ringArea } from "../scene/geometry/ring.js";
 import { triangulate } from "./mesh-geometry.js";
 import { isSimpleRing, withoutRepeats } from "./rings.js";
@@ -151,13 +153,13 @@ function bridged(...[outer, holes]: [readonly number[], readonly (readonly numbe
   return ring;
 }
 
-/** Triangles for a fill of several simple rings that do not meet, by the nonzero rule; undefined when they meet or the result is not exact. */
-export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[]; idx: number[] }[] | undefined {
+/** Triangles for a fill of several simple rings that do not meet, by the fill rule; undefined when they meet or the result is not exact. */
+export function ringsTris(rings: readonly (readonly number[])[], rule?: FillRule): { pts: number[]; idx: number[] }[] | undefined {
   if (!rings.every((r) => simple(r))) return undefined;
   const areas = rings.map(ringArea);
-  // Rings all wound one way fill their union by the nonzero rule, overlapping or not: each is triangulated alone and
+  // Rings all wound one way fill their union under nonzero, overlapping or not: each is triangulated alone and
   // drawn as one shape, whose single depth id keeps an overlap from blending twice.
-  if (areas.every((a) => a > 0) || areas.every((a) => a < 0)) {
+  if (rule !== "evenodd" && (areas.every((a) => a > 0) || areas.every((a) => a < 0))) {
     const each = rings.map((r) => ({ pts: [...r], idx: triangulate(r) }));
     return each.every((t) => t.idx !== undefined) ? each.map((t) => ({ pts: t.pts, idx: t.idx ?? [] })) : undefined;
   }
@@ -182,7 +184,7 @@ export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[
   };
   const out: { pts: number[]; idx: number[] }[] = [];
   for (const [i, r] of rings.entries()) {
-    if (windingOf(i) === 0) continue;
+    if (!insideByRule(windingOf(i), rule)) continue;
     const outer = (areas[i] ?? 0) > 0 ? [...r] : reversed(r);
     const holes = rings.flatMap((h, k) => (parent[k] === i ? [(areas[k] ?? 0) < 0 ? [...h] : reversed(h)] : []));
     const pts = holes.length === 0 ? outer : bridged(outer, holes);

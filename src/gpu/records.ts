@@ -35,7 +35,7 @@ export interface Rec {
   readonly pap?: readonly number[];
   readonly seed?: number;
   readonly pwidth?: number;
-  /** Each clip shape has its own nonzero winding test. */
+  /** Each clip shape has its own winding test. */
   readonly shapes?: ClipMask["shapes"];
   /** A layer's tint: straight color, and how far its colors move toward it (alpha). */
   readonly tint?: Rgba | undefined;

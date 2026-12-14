@@ -230,7 +230,10 @@ export class Lowering {
   #shapeNode(n: ShapeNode, here: Here): void {
     const s = n.style;
     const m = here.matrix;
-    const fill = s.fill === undefined ? undefined : this.#geo.fill(n.geom, m);
+    // The atlas sums signed area. Parity must be tested *before* integrating
+    // coverage, so a complex evenodd fill paints through its winding mask.
+    const parity = s.fill !== undefined && n.geom.rule === "evenodd" && !this.#geo.simple(n.geom, m);
+    const fill = s.fill === undefined || parity ? undefined : this.#geo.fill(n.geom, m);
     const plain = s.brush === undefined && s.stroke !== undefined && s.strokeWidth > 0;
     const stroke = plain ? this.#geo.stroke(n.geom, { style: s, m }) : undefined;
     const t = { tx: m[4], ty: m[5] };
@@ -238,7 +241,18 @@ export class Lowering {
     // Blends are color's: material composites normally (R8).
     const inMat = (mode: number): number => (mat === undefined ? mode : 0);
     const both = (at: Here, mode: { mode: number; erase: boolean; brushMode: number }): void => {
-      if (s.fill !== undefined && fill !== undefined) this.#draw({ shape: fill, ...t, paint: paintRec(s.fill, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, mat }, at);
+      if (s.fill !== undefined) {
+        const paint = paintRec(s.fill, { matrix: m, colors: this.#colors });
+        if (fill !== undefined) this.#draw({ shape: fill, ...t, paint, mode: inMat(mode.mode), erase: mode.erase, mat }, at);
+        else if (paint !== undefined) {
+          const clip = this.#clip([n.geom], at);
+          const box = clip.box;
+          if (!isEmpty(box)) {
+            const piece = { box, ox: 0, oy: 0, rings: [], rect: [0, 0, box.x1 - box.x0, box.y1 - box.y0] as const };
+            at.job.items.push({ k: "shape", piece, paint, box, clip, mode: inMat(mode.mode), erase: mode.erase, mat });
+          }
+        }
+      }
       if (s.stroke !== undefined && stroke !== undefined) this.#draw({ shape: stroke, ...t, paint: paintRec(s.stroke, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, mat }, at);
       if (s.brush !== undefined) this.#brushed(n, { here: at, mode: inMat(mode.brushMode), erase: mode.erase, mat });
     };
@@ -352,7 +366,7 @@ export class Lowering {
     const cov = this.#geo.clip(shapes, { m: here.matrix, cut: cutOf(here.visible) });
     const c: ClipMask = "piece" in cov
       ? { shapes: [], piece: cov.piece, parent, depth, box: cov.piece === undefined ? EMPTY : clipBox(parent, cov.piece.box) }
-      : { shapes: cov.shapes, piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.shapes.flat())) };
+      : { shapes: cov.shapes, evenodd: shapes[0]?.rule === "evenodd", piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.shapes.flat())) };
     if (!isEmpty(c.box)) here.job.clips.push(this.#sources.clip(c));
     return c;
   }

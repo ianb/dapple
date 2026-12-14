@@ -109,6 +109,13 @@ export interface FlowOptions {
   readonly hitPad?: number;
 }
 
+export type FillRule = "nonzero" | "evenodd";
+
+export interface ClipOptions {
+  /** SVG clip-rule, applied to each member before taking their union. */
+  readonly clipRule?: FillRule;
+}
+
 /**
  * How one drawing call paints: plain data, held in variables and spread to
  * vary (`{ ...ink, stroke: "red" }`). A key left out means none (no fill, no
@@ -117,6 +124,8 @@ export interface FlowOptions {
 export interface Style {
   /** Omitted or "none" leaves the interior unpainted. "transparent" still takes hits. */
   readonly fill?: Paint;
+  /** SVG fill-rule for points and paths. Defaults to nonzero. */
+  readonly fillRule?: FillRule;
   /** Omitted or "none" draws no stroke. */
   readonly stroke?: Paint;
   /** Stroke width in logical pixels (default 1). */
@@ -237,7 +246,7 @@ export function radialGradient(...args: [x: number, y: number, r: number, stops:
 }
 
 /** Options for `group`: opacity applied once to the finished group, its blend mode, clip, effects and lighting. */
-export interface GroupOptions {
+export interface GroupOptions extends ClipOptions {
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
@@ -336,6 +345,21 @@ export interface Picture {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+type Alignment = "Min" | "Mid" | "Max";
+export type PreserveAspectRatio = `${"none" | `x${Alignment}Y${Alignment}`}${"" | " meet" | " slice"}`;
+
+/** The viewport for a declared image, in logical pixels. */
+export interface ImageBox {
+  readonly x?: number;
+  readonly y?: number;
+  readonly width: number;
+  readonly height: number;
+  /** SVG preserveAspectRatio, default "xMidYMid meet". */
+  readonly preserveAspectRatio?: PreserveAspectRatio;
+  readonly name?: string;
+  readonly hitPad?: number;
 }
 
 export interface PictureOptions {

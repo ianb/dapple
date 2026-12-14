@@ -1,7 +1,7 @@
 # Images
 <!-- Produced from dapple/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`.
+Covers `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`, `preserveAspectRatio`.
 
 ## Drawing an image file
 
@@ -37,6 +37,17 @@ export function draw(v: View): RootDrawing {
   its `width` and `height` are the file's pixels, `at` scales and rotates
   it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
   Call `v.image` in each `draw`; the decoded image is kept for the run.
+- **Fit in a box** with `v.image("photo", { x: 10, y: 20, width: 80, height: 80, preserveAspectRatio: "xMidYMin slice" })`.
+  This returns a drawing. Give the box a `name` for hits and optionally
+  a `hitPad`. The top left defaults to (0, 0). A zero width or height
+  draws nothing. Negative sizes are errors.
+- The SVG default `"xMidYMid meet"` centers the whole image at the largest
+  scale that fits. Blank margins miss the image. Use `slice` after the
+  alignment to cover the box and crop the excess, including for hits.
+  For the nine alignments combine `xMin`, `xMid` or `xMax` (left, center,
+  right) with `YMin`, `YMid` or `YMax` (top, middle, bottom). For example,
+  `"xMaxYMin"` means `"xMaxYMin meet"`. Use `"none"` to stretch the two
+  axes independently.
 - **Decoding.** Pixels are converted to sRGB (a file with no color
   profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
   The browser and headless runs decode with different libraries, so a

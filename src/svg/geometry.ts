@@ -30,7 +30,8 @@ function arcData(g: Extract<Geom, { kind: "arc" }>): string {
 }
 
 /** A shape's outline as an element without paint. */
-export function geomEl(g: Geom): El {
+export function geomEl(g: Geom, rule?: "clip-rule"): El {
+  const attrs = g.rule === "evenodd" ? { [rule ?? "fill-rule"]: "evenodd" } : {};
   switch (g.kind) {
     case "rect":
       return el("rect", { x: num(Math.min(g.x, g.x + g.w)), y: num(Math.min(g.y, g.y + g.h)), width: num(Math.abs(g.w)), height: num(Math.abs(g.h)) });
@@ -39,9 +40,9 @@ export function geomEl(g: Geom): El {
     case "arc":
       return el("path", { d: arcData(g) });
     case "poly":
-      return el(g.closed ? "polygon" : "polyline", { points: g.points.map((p) => `${num(p[0])},${num(p[1])}`).join(" ") });
+      return el(g.closed ? "polygon" : "polyline", { ...attrs, points: g.points.map((p) => `${num(p[0])},${num(p[1])}`).join(" ") });
     case "path":
-      return el("path", { d: pathData(g.commands) });
+      return el("path", { ...attrs, d: pathData(g.commands) });
   }
 }
 

@@ -134,6 +134,7 @@ function commandCode(name: unknown): number {
 
 /** Write `g` in its kind's layout into the scratch buffer; false when it does not fit the layout. */
 function layout(g: Geom): boolean {
+  if (g.rule === "evenodd") put(106);
   switch (g.kind) {
     case "rect":
       for (const x of [101, g.x, g.y, g.w, g.h]) put(x);

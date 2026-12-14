@@ -3,13 +3,13 @@
 // target. Ported from the Stage 3 compositing probe.
 export const COMPOSE_WGSL = /* wgsl */ `
 // A union clip's coverage: the share of the pixel where at least one shape has
-// nonzero winding, so two shapes sharing an edge, or overlapping,
+// winding satisfying its rule, so two shapes sharing an edge, or overlapping,
 // give the coverage of their geometric union. Exact across x; sampled in 64
 // bands down the pixel (at most 1/128 off on a nearly horizontal edge, so
 // within two levels of a one-shape clip's exact area from the atlas).
 const BANDS = 64u;
 const NEAR = 48u;
-fn unionCover(pix: vec2f, start: u32, count: u32) -> f32 {
+fn unionCover(pix: vec2f, start: u32, count: u32, evenodd: bool) -> f32 {
   // The edges that reach this pixel's row, in order (all of them if there are too many): only they can matter.
   var near: array<u32, 48>; var n = 0u; var all = false;
   for (var k = 0u; k < count; k++) {
@@ -31,7 +31,7 @@ fn unionCover(pix: vec2f, start: u32, count: u32) -> f32 {
       for (var k = 0u; k < m0; k++) {
         let e = clipEdges[select(near[min(k, NEAR - 1u)], start + k, all)];
         if (e.y == e.w) {
-          inside = inside || winding != 0;
+          inside = inside || select(winding != 0, (winding & 1) != 0, evenodd);
           winding = 0;
           continue;
         }
@@ -47,13 +47,13 @@ fn unionCover(pix: vec2f, start: u32, count: u32) -> f32 {
   return total / f32(BANDS);
 }
 // One clip on a clip page: its box (clipO, device pixels) sits at clipA.xy. Coverage is
-// one shape's from the coverage atlas (src 0) or its rectangle (src 7), or a union's by per-shape winding (src 1,
+// one shape's from the coverage atlas (src 0) or its rectangle (src 7), or a union's by per-shape winding (src 1 nonzero or 2 evenodd,
 // edges at covA.zw), times its parent's (box srcO, at maskO.xy on the page bound as clipT).
 @fragment fn fsClipPage(i: VOut) -> @location(0) vec4f {
   let d = draws[i.id];
   let p = pixOf(d, i.pos) - d.clipA.xy + d.clipO.xy;
   var c: f32;
-  if (d.src == 0u) { c = cover(d, p); } else if (d.src == 7u) { c = rectCover(d, p); } else { c = unionCover(p, u32(d.covA.z), u32(d.covA.w)); }
+  if (d.src == 0u) { c = cover(d, p); } else if (d.src == 7u) { c = rectCover(d, p); } else { c = unionCover(p, u32(d.covA.z), u32(d.covA.w), d.src == 2u); }
   if (d.srcO.z > 0) {
     let q = p - d.srcO.xy;
     if (q.x < 0 || q.y < 0 || q.x >= d.srcO.z || q.y >= d.srcO.w) { c = 0.0; }

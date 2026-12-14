@@ -32,9 +32,9 @@ use them too.
   - Point tests for collisions and snapping in `update`, the point first and
     then the `View` call's arguments: `inRect(p, x, y, w, h)`,
     `inCircle(p, x, y, r)`, `inEllipse(p, x, y, rx, ry)`,
-    `inRoundRect(p, x, y, w, h, radius)` (one radius), `inPolygon(p, points)`,
-    `inPath(p, data)` (an SVG path string or path commands, as in `v.path`,
-    with nonzero winding so a reversed inner subpath cuts a hole) and
+    `inRoundRect(p, x, y, w, h, radius)` (one radius), `inPolygon(p, points, fillRule?)`,
+    `inPath(p, data, fillRule?)` (an SVG path string or path commands, as in
+    `v.path`). Both take `"nonzero"` (default) or `"evenodd"`. Use
     `onStroke(p, { points, strokeWidth, closed? })` (within `strokeWidth / 2`, round
     ends). Rectangles are `Rect`, `{ x, y, w, h }`, as `v.bounds` returns:
     `rectUnion(a, b)`, and `rectOverlap(a, b)`, the overlap or `undefined`

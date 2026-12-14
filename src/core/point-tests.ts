@@ -4,7 +4,7 @@
 // a negative `w` or `h` means the box from `x` to `x + w`, as `v.rect` draws it.
 import { parsePath } from "./svg-path.js";
 import { pathContours } from "./contours.js";
-import type { PathCommand, Vec2 } from "./paint.js";
+import type { FillRule, PathCommand, Vec2 } from "./paint.js";
 import { cross, dot, sub } from "./vector.js";
 
 /** A rectangle; a `v.bounds` result is one. */
@@ -65,17 +65,22 @@ function winding(p: Vec2, points: readonly Vec2[]): number {
   return w;
 }
 
-/** Whether `p` is inside the outline `points`, taken closed, by nonzero winding (as `v.polygon` fills). */
-export function inPolygon(p: Vec2, points: readonly Vec2[]): boolean {
-  return winding(p, points) !== 0;
+/** Whether a signed crossing count is inside, for either direction around the outline. */
+export function insideByRule(w: number, rule?: FillRule): boolean {
+  return rule === "evenodd" ? w % 2 !== 0 : w !== 0;
 }
 
-/** Whether `p` is inside a path's fill: every subpath taken closed, nonzero winding summed, so an inner subpath drawn the other way round is a hole. */
-export function inPath(p: Vec2, path: string | readonly PathCommand[]): boolean {
+/** Whether `p` is inside the outline, taken closed as for a polygon fill. */
+export function inPolygon(...[p, points, rule]: [Vec2, readonly Vec2[], FillRule?]): boolean {
+  return insideByRule(winding(p, points), rule);
+}
+
+/** Whether `p` is inside a path's fill: sum winding over all implicitly closed subpaths, then apply the rule. */
+export function inPath(...[p, path, rule]: [Vec2, string | readonly PathCommand[], FillRule?]): boolean {
   const commands = typeof path === "string" ? parsePath(path, "inPath") : path;
   let w = 0;
   for (const c of pathContours(commands, 0.5)) w += winding(p, c.points);
-  return w !== 0;
+  return insideByRule(w, rule);
 }
 
 /** The distance from `p` to the segment `a`–`b`. */

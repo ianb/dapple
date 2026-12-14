@@ -1,7 +1,7 @@
 # Styles, colors and gradients
 <!-- Produced from dapple/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `Style` keys `fill`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
+This file covers `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
 
 ## Style
 
@@ -25,6 +25,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 | Key | Meaning | When left out |
 | --- | --- | --- |
 | `fill` | a CSS color string, a gradient handle or `"none"` | no fill |
+| `fillRule` | interior for fills and hits on paths, polygons and polylines, `"nonzero"` or `"evenodd"` | `"nonzero"` |
 | `stroke` | a CSS color string, a gradient handle or `"none"` | no stroke |
 | `strokeWidth` | stroke width in logical pixels | 1 |
 | `brush` | strokes become brushed marks: a preset name (`"ink"`), a preset with fields changed (`{ preset: "pencil", opacity: 0.6 }`), or a `Brush` | plain strokes |

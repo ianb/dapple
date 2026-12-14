@@ -118,7 +118,7 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
   await both(handle, { name: "text under a clip", size, draw: (v) => v.place(v.picture({ key: "label", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.clip([[0, 0], [120, 0], [120, 120], [0, 120]], v.text("Main Street", { x: 60, y: 60 }, { fontSize: 22, fill: "#222" }))]), 0, 0) });
 }
 
-/** Clips by the stencil: a polygon, a union, nested and disjoint clips, a hole (tile path), a forced batch split. */
+/** Clips by the stencil: a polygon, a union, nested and disjoint clips, a hole, a forced batch split. */
 export async function meshClips(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
   const fillAll = (v: View): Drawing => v.rect(0, 0, 200, 120, { fill: "#2a6" });
@@ -126,7 +126,7 @@ export async function meshClips(handle: GpuHandle): Promise<void> {
   await both(handle, { name: "a union clip", size, draw: (v) => v.place(v.picture({ key: "union", width: 200, height: 120 }, () => v.clip([[[20, 10], [120, 10], [120, 80], [20, 80]], [[80, 40], [180, 40], [180, 110], [80, 110]]], v.rect(0, 0, 200, 120, { fill: "rgba(30,90,200,0.5)" }))), 0, 0) });
   const disjoint = await both(handle, { name: "disjoint nested clips", size, draw: (v) => v.place(v.picture({ key: "gap", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([[0, 10], [200, 10], [200, 40], [0, 40]], v.clip([[0, 70], [200, 70], [200, 100], [0, 100]], fillAll(v)))]), 0, 0) });
   assert.deepEqual(rgbaAt(disjoint.mesh, [200, 110]).slice(0, 3), [255, 255, 255], "nothing is drawn between disjoint clips");
-  const hole = await both(handle, { name: "a clip with a hole", meshed: false, size, draw: (v) => v.place(v.picture({ key: "holed", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([["M", 10, 10], ["L", 190, 10], ["L", 190, 110], ["L", 10, 110], ["Z"], ["M", 80, 40], ["L", 80, 80], ["L", 120, 80], ["L", 120, 40], ["Z"]], fillAll(v))]), 0, 0) });
+  const hole = await both(handle, { name: "a clip with a hole", size, draw: (v) => v.place(v.picture({ key: "holed", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([["M", 10, 10], ["L", 190, 10], ["L", 190, 110], ["L", 10, 110], ["Z"], ["M", 80, 40], ["L", 80, 80], ["L", 120, 80], ["L", 120, 40], ["Z"]], fillAll(v))]), 0, 0) });
   assert.deepEqual(rgbaAt(hole.mesh, [200, 120]).slice(0, 3), [255, 255, 255], "inside the hole is clear");
   // An unrelated text between two clipped fills ends a batch: the clip edge still matches the tile path's.
   await both(handle, { name: "a batch split inside nested clips", size, draw: (v) => v.place(v.picture({ key: "split", width: 200, height: 120 }, () => [

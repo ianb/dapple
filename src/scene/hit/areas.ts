@@ -2,11 +2,12 @@
 // parts with a canvas box that holds every point the part can take, so a
 // probe of many points (probe.ts) visits only the points near each part
 // and a click tests its one point as before. Hit areas follow what the
-// renderer draws (lower.ts): a fill by nonzero winding, a plain stroke by the
+// renderer draws (lower.ts): a fill by its winding rule, a plain stroke by the
 // renderer's own stroke rings, a brushed stroke by a band of strokeWidth / 2
 // without wobble, text and a pixels placement by their boxes, a background by
 // the box where its placement (or the root) set it. With a pad, each grows by
 // that many canvas pixels.
+import { insideByRule } from "../../core/point-tests.js";
 import type { Vec2 } from "../../core/paint.js";
 import { pad as grown, type Box } from "../box.js";
 import { boxOf, transformed } from "../bounds.js";
@@ -28,7 +29,7 @@ function inBox(b: { x: number; y: number; w: number; h: number }, p: Vec2): bool
   return p[0] >= Math.min(b.x, b.x + b.w) && p[0] <= Math.max(b.x, b.x + b.w) && p[1] >= Math.min(b.y, b.y + b.h) && p[1] <= Math.max(b.y, b.y + b.h);
 }
 
-/** Whether `g`'s fill covers the point: rectangles and ellipses exactly, the rest flattened for the scale on screen, by nonzero winding. */
+/** Whether `g`'s fill covers the point: rectangles and ellipses exactly, the rest flattened for the scale on screen, by its winding rule. */
 function filled(g: Geom, h: Here & { readonly rows?: () => Rows }): boolean {
   if (g.kind === "rect") return inBox(g, h.p);
   if (g.kind === "ellipse") {
@@ -38,9 +39,9 @@ function filled(g: Geom, h: Here & { readonly rows?: () => Rows }): boolean {
     return dx * dx + dy * dy <= 1;
   }
   // `rows`: the same flattening, kept for a leaf or clip visit and bucketed by y, for a grid's many points.
-  if (h.rows !== undefined) return h.rows().wind(h.p) !== 0;
+  if (h.rows !== undefined) return insideByRule(h.rows().wind(h.p), g.rule);
   const polys = polylines(g, maxScale(h.matrix));
-  return polys.reduce((w, poly) => w + winding(poly.pts, h.p), 0) !== 0;
+  return insideByRule(polys.reduce((w, poly) => w + winding(poly.pts, h.p), 0), g.rule);
 }
 
 /** The points a clip (each shape filled, their union) holds, tested in `s`; each shape is flattened once for the visit. */

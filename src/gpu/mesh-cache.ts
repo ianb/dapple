@@ -155,7 +155,7 @@ export class MeshCache {
     this.#lru.set(k, where);
   }
 
-  /** A scope clip's stencil triangles at `step`, kept like a chunk; undefined unless every member is one simple ring. */
+  /** A scope clip's stencil triangles at `step`, kept like a chunk; undefined if a member cannot be triangulated. */
   clip(...[shapes, a]: [readonly Geom[], { step: number; colors: ColorParser }]): Kept | undefined {
     if (!this.#enabled) {
       const chunk = clipChunk(shapes, a);

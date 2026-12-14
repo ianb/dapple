@@ -4,20 +4,20 @@
 // geometry is in the coordinates of its enclosing `at` scopes. Pictures are
 // versions shared by reference between the frames that place them.
 import type { Brush, Gesture } from "../core/brush/types.js";
-import type { BlendMode, Paint, PathCommand, FontFaceOptions, Vec2 } from "../core/paint.js";
+import type { BlendMode, FillRule, Paint, PathCommand, FontFaceOptions, Vec2 } from "../core/paint.js";
 import type { Effects, Light, Material } from "../core/tea.js";
 
 /** A 2D affine transform `[a, b, c, d, e, f]`: x' = a·x + c·y + e, y' = b·x + d·y + f (Canvas2D order). */
 export type Mat = readonly [number, number, number, number, number, number];
 
 /** A shape's outline as data. Round shapes stay exact here; the renderer flattens them for its pixel size. */
-export type Geom =
+export type Geom = { readonly rule?: FillRule } & (
   | { readonly kind: "rect"; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   | { readonly kind: "ellipse"; readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }
   /** Clockwise arc in degrees: the fill closes the chord; the stroke is the open arc. */
   | { readonly kind: "arc"; readonly x: number; readonly y: number; readonly r: number; readonly start: number; readonly end: number }
   | { readonly kind: "poly"; readonly points: readonly Vec2[]; readonly closed: boolean }
-  | { readonly kind: "path"; readonly commands: readonly PathCommand[] };
+  | { readonly kind: "path"; readonly commands: readonly PathCommand[] });
 
 /** The paper a brushed stroke's grain bites into (R9), defaults filled in. */
 export interface PaperSettings {
@@ -201,6 +201,8 @@ export interface PixelsVersion {
 }
 /** R7: a picture replayed under the current transform plus (x, y), into its own layer. */
 export interface PlaceNode {
+  /** A fitted image uses the exact viewport transform, without placement snapping. */
+  readonly fitted?: true;
   readonly kind: "place";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;

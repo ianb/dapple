@@ -3,11 +3,11 @@
 // constructed by the runtime and handed in, never imported. See docs/start.md.
 // Drawing-data types, re-exported (below) so a sketch, which imports only this
 // module, can name them.
-import type { ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
+import type { ClipOptions, ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
 import type { Paper } from "./brush/types.js";
 import type { ScaleName } from "./sound/notes.js";
 import type { Voice } from "./sound/voice.js";
-import type { AtOptions, Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
+import type { AtOptions, Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
 
 import type { TubeOptions } from "./shapes.js";
 import type { EaseName, Keyframe } from "./ease.js";
@@ -25,11 +25,11 @@ export interface ControlBox {
   /** Bold input text. */
   bold?: boolean;
 }
-export type { BlendMode, ClipShape, ColorStop, Gradient, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
+export type { BlendMode, ClipOptions, ClipShape, ColorStop, FillRule, Gradient, LinearGradient, Paint, PathCommand, PreserveAspectRatio, RadialGradient, Vec2 } from "./paint.js";
 export type { BristleBrush, Brush, BrushKind, BrushOverrides, Envelope, EnvelopePreset, Gesture, InkBrush, Paper, SmearBrush, StampBrush } from "./brush/types.js";
 export type { BrushName } from "./brush/presets.js";
 export type { Drawing, DrawingNode, RootDrawing } from "./paint.js";
-export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
+export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, ImageBox, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
 export type { EaseName, Keyframe } from "./ease.js";
 export type { TubeOptions } from "./shapes.js";
 export type { NoiseVoice, NoteVoice, PluckVoice, SampleVoice, ToneVoice, Voice } from "./sound/voice.js";
@@ -340,6 +340,8 @@ export interface View {
   line(x1: number, y1: number, x2: number, y2: number, style: Style): DrawingNode;
   /** Clockwise from startAngle to endAngle, in degrees from +x. */
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number, style: Style): DrawingNode;
+  /** Straight segments through the points. A fill closes the outline, a stroke leaves it open. */
+  polyline(points: readonly Vec2[], style: Style): DrawingNode;
   /** Closed polygon through `points`. */
   polygon(points: readonly Vec2[], style: Style): DrawingNode;
   /** Draw SVG path data or a computed list of absolute commands. */
@@ -389,13 +391,15 @@ export interface View {
   /** An easing curve at `u` (clamped to 0..1). */
   ease(name: EaseName, u: number): number;
   /** `children` clipped to a polygon/path, or to the union of several. */
-  clip(shape: ClipShape | readonly ClipShape[], children: Drawing): DrawingNode;
+  clip(shape: ClipShape | readonly ClipShape[], children: Drawing, options?: ClipOptions): DrawingNode;
   /** Record a reusable drawing (see PictureOptions): `body` returns it, and runs only when the version is new. Place it with `place`. */
   picture(options: PictureOptions, body: () => Drawing): Picture;
   /** A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) when the version is new. */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
   /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
   image(name: string): Picture;
+  /** Draw a declared image in a viewport, fitted according to preserveAspectRatio. */
+  image(name: string, box: ImageBox): DrawingNode;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
   /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */

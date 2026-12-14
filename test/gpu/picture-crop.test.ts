@@ -83,3 +83,16 @@ test("a cold frame lowers every visible picture even with 72 MB of new rasters",
   assert.equal(jobs.filter((j) => j.keep !== undefined).length, 150);
   assert.deepEqual(work.refusedTurns, []);
 });
+
+test("a complex evenodd fill takes the winding mask through a crop, without clipping its stroke to the fill", () => {
+  const scene = new SceneRecorder({ width: 60, height: 60 }).record((v) => v.clip("M0 0H52V50H0Z",
+    v.path("M-10 2H70V58H-10 M20 10H40V30H20", { fill: "red", stroke: "blue", fillRule: "evenodd" }))).scene;
+  const { root } = lower(scene);
+  const [fill, stroke] = root.items;
+  assert.ok(fill?.k === "shape" && stroke?.k === "shape" && fill.clip && stroke.clip);
+  assert.equal(fill.clip.evenodd, true);
+  assert.equal(fill.clip.shapes[0]?.length, 2);
+  assert.equal(fill.clip.parent, stroke.clip);
+  assert.deepEqual(fill.box, { x0: 0, y0: 2, x1: 52, y1: 50 });
+  assert.deepEqual(fill.piece.rect, [0, 0, 52, 48]);
+});

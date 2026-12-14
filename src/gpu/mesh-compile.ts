@@ -17,10 +17,10 @@ import type { ColorParser } from "../scene/colors.js";
 import { IDENTITY, det, maxScale, mul, transformPoints } from "../scene/mat.js";
 import { childLists } from "../scene/nodes.js";
 import type { Geom, Mat, PictureVersion, PlaceNode, SceneNode, ShapeNode } from "../scene/nodes.js";
-import type { ClipMemo, Tris } from "./mesh-geometry.js";
+import type { ClipMemo } from "./mesh-geometry.js";
 import type { Chunk, Cmd } from "./mesh-builder.js";
 import { Builder } from "./mesh-builder.js";
-import { clipRing, fillTris, strokeTris } from "./mesh-geometry.js";
+import { clipTris, fillTris, strokeTris } from "./mesh-geometry.js";
 
 /** The coarsest flattening step, in device px per unit. */
 export const MIN_STEP = 8;
@@ -224,7 +224,7 @@ export function chunkClipsFit(...[nodes, step, clips]: [readonly SceneNode[], nu
   const hit = memo.get(step);
   if (hit !== undefined) return hit;
   const walk = (ns: readonly SceneNode[], m: Mat): boolean => ns.every((n) => {
-    if (n.kind === "clip") return n.shapes.every((g) => clipRing(g, { m, step, clips }) !== undefined) && walk(n.children, m);
+    if (n.kind === "clip") return n.shapes.every((g) => clipTris(g, { m, step, clips }) !== undefined) && walk(n.children, m);
     if (n.kind === "at") return walk(n.children, mul(m, n.matrix));
     return n.kind === "group" ? walk(n.children, m) : true;
   });
@@ -239,12 +239,12 @@ interface CompileOptions {
   readonly clips?: ClipMemo | undefined;
 }
 
-/** A scope's clip members as stencil triangles in its list's coordinates at `step`; undefined unless each is one simple ring. */
+/** A scope's clip members as stencil triangles in its list's coordinates at `step`; undefined if a member cannot be triangulated. */
 export function clipChunk(...[shapes, a]: [readonly Geom[], CompileOptions]): Chunk | undefined {
-  const tris = shapes.map((g) => clipRing(g, { m: IDENTITY, step: a.step, clips: a.clips }));
+  const tris = shapes.map((g) => clipTris(g, { m: IDENTITY, step: a.step, clips: a.clips }));
   if (!tris.every((t) => t !== undefined)) return undefined;
   const b = new Builder(a.colors, a.step);
-  b.stencil(tris);
+  b.stencil(tris.flat());
   return b.finish();
 }
 
@@ -296,8 +296,8 @@ function node(...[n, a]: [SceneNode, Emit]): void {
       emit(n.children, a);
       return;
     case "clip": {
-      // clipsFit (checked per version and step before drawing) proved every member one simple ring.
-      const tris = n.shapes.map((g) => clipRing(g, { m: ctx.m, step: b.step, clips: a.clips })).filter((t): t is Tris => t !== undefined);
+      // chunkClipsFit proved every member can be tessellated at this step.
+      const tris = n.shapes.flatMap((g) => clipTris(g, { m: ctx.m, step: b.step, clips: a.clips }) ?? []);
       const s = b.stencil(tris);
       const enter = b.cmd({ k: "enter", first: s.first, count: s.count, box: s.box, leave: -1 });
       emit(n.children, { b, clips: a.clips, ctx: { m: ctx.m, wrap: (ns) => ctx.wrap([{ kind: "clip", shapes: n.shapes, children: ns }]) } });
@@ -327,7 +327,7 @@ function node(...[n, a]: [SceneNode, Emit]): void {
       if (paint === undefined) return;
       const quad = { pts: transformPoints(m, [0, 0, v.width, 0, v.width, v.height, 0, v.height]), off: undefined, idx: [0, 1, 2, 0, 2, 3] };
       const r = b.alone([quad], paint);
-      b.cmd({ k: "image", first: r.first, count: r.count, box: r.box, image: v, m });
+      b.cmd({ k: "image", first: r.first, count: r.count, box: r.box, image: v, m: n.fitted === true ? undefined : m });
       return;
     }
     case "debug":

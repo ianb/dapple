@@ -3,7 +3,7 @@
 // array after the call does not change the recorded scene (draft 2.2 section 6).
 import { compositeOp } from "../../core/compose.js";
 import { SketchUsageError, assertUnit } from "../../core/errors.js";
-import type { BlendMode, ClipShape, Paint, PathCommand, Vec2 } from "../../core/paint.js";
+import type { BlendMode, ClipShape, FillRule, Paint, PathCommand, Vec2 } from "../../core/paint.js";
 import { parsePath } from "../../core/svg-path.js";
 import { isPathShape } from "../../core/paint.js";
 import type { Effects, GroupOptions, Material, PlaceOptions, Style } from "../../core/tea.js";
@@ -15,8 +15,8 @@ import { checkHitPad, checkKeys, checkName } from "./options.js";
 import { checkGeom, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
-const STYLE_KEYS = ["fill", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
-const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip"];
+const STYLE_KEYS = ["fill", "fillRule", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
+const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip", "clipRule"];
 const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
 function copyPoints(points: readonly Vec2[]): Vec2[] {
@@ -186,8 +186,15 @@ export function captureGeom(call: string, g: Geom | string): Geom {
   if (typeof g === "string") return { kind: "path", commands: parsePath(g, call) };
   checkGeom(call, g);
   if (g.kind === "path" && (call === "path" || call === "clip")) return { ...g, commands: copyCommands(g.commands) };
-  if (g.kind === "poly" && (call === "polygon" || call === "clip")) return { ...g, points: copyPoints(g.points) };
+  if (g.kind === "poly" && (call === "polygon" || call === "polyline" || call === "clip")) return { ...g, points: copyPoints(g.points) };
   return g;
+}
+
+/** Both SVG rules describe the interior of an outline. Keep the default implicit. */
+export function withRule(...[g, rule, where]: [Geom, unknown, string]): Geom {
+  if (rule === undefined || rule === "nonzero") return g;
+  if (rule === "evenodd") return { ...g, rule };
+  throw new SketchUsageError({ detail: `${where} must be "nonzero" or "evenodd", got ${String(rule)}` });
 }
 
 /** A list starts with a string or a nested array (possibly an empty shape). */
@@ -198,24 +205,25 @@ function isShapeList(shape: ClipShape | readonly ClipShape[]): shape is readonly
 }
 
 /** A clip shape or a list of them (their union), as geometry. */
-export function clipGeoms(shape: ClipShape | readonly ClipShape[], where?: string): Geom[] {
+export function clipGeoms(shape: ClipShape | readonly ClipShape[], options: { where: string; rule: FillRule | undefined }): Geom[] {
   const geoms: Geom[] = [];
   // Keep the sketch call within V8's first ten frames even for a missing coordinate in a group clip.
   for (const s of isShapeList(shape) ? shape : [shape]) {
-    if (typeof s === "string") geoms.push({ kind: "path", commands: parsePath(s, where ?? "clip") });
+    if (typeof s === "string") geoms.push({ kind: "path", commands: parsePath(s, options.where) });
     else geoms.push(captureGeom("clip", isPathShape(s) ? { kind: "path", commands: s } : { kind: "poly", points: s, closed: true }));
   }
-  return geoms;
+  return options.rule === undefined ? geoms : geoms.map((g) => withRule(g, options.rule, `${options.where} clipRule`));
 }
 
 /** Group options, checked and copied. */
 export function resolveGroup(options: GroupOptions): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; effects: Effects | undefined; lighting: LightingRec | undefined; clip: Geom[] | undefined } {
   checkKeys("group", { options, keys: GROUP_KEYS, what: "option" });
+  if (options.clipRule !== undefined && options.clip === undefined) throw new SketchUsageError({ detail: "group: clipRule needs clip" });
   const opacity = options.opacity ?? 1;
   assertUnit(opacity, "group opacity");
   const blend = options.blend ?? "normal";
   compositeOp(blend);
-  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip, "group clip") };
+  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip, { where: "group clip", rule: options.clipRule }) };
 }
 
 /** Placement options (R7), checked and copied. */

@@ -1,6 +1,6 @@
 // Triangles for the mesh path (mesh-compile.ts), in a list's own coordinates.
-// A fill is one simple ring (proven by `isSimpleRing`), a fan when convex,
-// else ear clipping; anything else is not meshed. A plain stroke is the
+// Simple rings use a fan when convex, else ear clipping. Compound fills
+// and clips use ringsTris to bridge holes. A plain stroke is the
 // renderer's own stroke pieces (stroke.ts: one quad per segment, a wedge per
 // join, a cap per end, each convex), each point kept as an anchor on the
 // outline plus an offset `hw·u`, so the vertex shader can widen a stroke
@@ -95,26 +95,26 @@ export interface ClipMemo {
   last: Tris | undefined;
 }
 
-/** A clip member's triangles under `m` in list coordinates, flattened at `step` times `m`'s scale; undefined unless it is one simple ring. */
-export function clipRing(...[g, a]: [Geom, { m: Mat; step: number; clips: ClipMemo | undefined }]): Tris | undefined {
+/** A clip member's triangles under `m` in list coordinates, flattened at `step` times `m`'s scale; compound members use the same faces as fills. */
+export function clipTris(...[g, a]: [Geom, { m: Mat; step: number; clips: ClipMemo | undefined }]): Tris[] | undefined {
   const rings = polylines(g, a.step * maxScale(a.m)).map((p) => p.pts).filter((r) => r.length >= 6);
   const ring = rings.length === 1 ? rings[0] : undefined;
-  if (ring === undefined) return undefined;
+  if (ring === undefined) return ringsTris(rings.map((r) => transformPoints(a.m, r)), g.rule)?.map((t) => ({ ...t, off: undefined }));
   const pts = transformPoints(a.m, ring);
   const memo = pts.length >= 2 * 256 && pts.length <= 2 * 8192 ? a.clips : undefined;
   const hit = memo?.last;
-  if (hit !== undefined && hit.pts.length === pts.length && pts.every((x, i) => Object.is(x, hit.pts[i]))) return hit;
+  if (hit !== undefined && hit.pts.length === pts.length && pts.every((x, i) => Object.is(x, hit.pts[i]))) return [hit];
   if (!isSimpleRing(pts)) return undefined;
   const idx = triangulate(pts);
   if (idx === undefined) return undefined;
   const tris = { pts, off: undefined, idx };
   if (memo !== undefined) memo.last = tris;
-  return tris;
+  return [tris];
 }
 
 /**
  * A fill under `m` as triangles: a rect, ellipse or arc directly; any other outline through `ringsTris` (simple rings
- * that do not meet, by the nonzero rule, checked by area). Null when there is nothing to fill; undefined when the
+ * that do not meet, by the fill rule, checked by area). Null when there is nothing to fill; undefined when the
  * outline is not such rings (a crossing, rings that touch), so the shape is left to the ordinary path.
  */
 export function fillTris(g: Geom, a: { m: Mat; scale: number }): Tris[] | null | undefined {
@@ -125,7 +125,7 @@ export function fillTris(g: Geom, a: { m: Mat; scale: number }): Tris[] | null |
     const idx = triangulate(ring);
     return idx === undefined ? undefined : [{ pts: ring, off: undefined, idx }];
   }
-  return ringsTris(rings)?.map((t) => ({ ...t, off: undefined }));
+  return ringsTris(rings, g.rule)?.map((t) => ({ ...t, off: undefined }));
 }
 
 /**

@@ -23,7 +23,8 @@ export function mul(m: Mat, n: Mat): Mat {
  * A placement's device matrix `here · translate(x, y)` with its translation snapped to whole device pixels (draft
  * 2.6). Omit the offset for an already composed transform. SVG supplies its device ratio in logical space.
  */
-export function snapPlacement(...[here, at, ratio = 1]: [Mat, { x: number; y: number }?, number?]): Mat {
+export function snapPlacement(...[here, at, ratio = 1]: [Mat, { x: number; y: number; fitted?: true }?, number?]): Mat {
+  if (at?.fitted === true) return here; // Fitted images carry the full transform on the enclosing at.
   const u = at === undefined ? here : mul(here, [1, 0, 0, 1, at.x, at.y]);
   return [u[0], u[1], u[2], u[3], Math.round(u[4] * ratio) / ratio, Math.round(u[5] * ratio) / ratio];
 }

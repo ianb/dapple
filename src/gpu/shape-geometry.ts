@@ -43,7 +43,7 @@ export class ShapeGeometry {
   }
 
   /** Whether `g` under `m` is one simple closed ring (no edge touching another). */
-  #simple(g: Geom, m: Mat): boolean {
+  simple(g: Geom, m: Mat): boolean {
     if (g.kind === "rect" || g.kind === "ellipse" || g.kind === "arc") return true;
     return this.#kept.get(`simple|${geomKey(g)}|${linearKey(m)}`, () => {
       const rings = this.fill(g, m).live;
@@ -57,7 +57,7 @@ export class ShapeGeometry {
     // Repeats of one shape are that shape: the union of equal shapes is the shape.
     const distinct = [...new Map(shapes.map((g) => [geomKey(g), g])).values()];
     const only = distinct.length === 1 ? distinct[0] : undefined;
-    if (only !== undefined && this.#simple(only, m)) return { piece: placePiece(this.fill(only, m), { tx: m[4], ty: m[5], cut }) };
+    if (only !== undefined && this.simple(only, m)) return { piece: placePiece(this.fill(only, m), { tx: m[4], ty: m[5], cut }) };
     return { shapes: distinct.map((g) => cutRings(translated(this.fill(g, m).rings, [m[4], m[5]]), cut)).filter((rings) => rings.length > 0) };
   }
 }

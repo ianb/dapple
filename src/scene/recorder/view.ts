@@ -13,7 +13,7 @@ import { curveCommands } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
 import { formatArgs } from "../../core/format.js";
 import { MADE_IN } from "../../core/paint.js";
-import type { Bounds, ClipShape, Drawing, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
+import type { Bounds, ClipOptions, ClipShape, ImageBox, Drawing, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
@@ -21,6 +21,7 @@ import type { AtOptions, GroupOptions, Light, Paper, Picture, PictureOptions, Pl
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
+import { fitImage } from "./fit-image.js";
 import { checkAt, checkColors, checkNumbers, checkPoints } from "./checks.js";
 import type { Geom, PaperSettings, PictureVersion, PixelsVersion, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
@@ -30,7 +31,7 @@ import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
 import { type PictureScope, regionLayers, recordImage, recordPicture, recordPixels } from "./picture-calls.js";
 import type { DecodedImages } from "../images/preload.js";
 import { RecorderNotes, type NoteSink } from "./notes/record.js";
-import { captureGeom, clipGeoms, copyPaint, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
+import { captureGeom, clipGeoms, copyPaint, resolveGroup, resolvePlace, resolveStyle, roundRectCommands, withRule } from "./style.js";
 import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
@@ -45,7 +46,7 @@ import type { FrameOutputs, FrameRecord } from "./frame.js";
 import { Children } from "./children.js";
 import { layoutBox } from "../layout-box.js";
 import { flowChildren } from "./flow.js";
-import { checkHitPad, checkName } from "./options.js";
+import { checkHitPad, checkKeys, checkName } from "./options.js";
 
 /** Deep equality of recorded nodes, picture versions by identity: what the same-drawing watch compares frames with. */
 export { sameData } from "./pictures.js";
@@ -167,7 +168,8 @@ export class SceneRecorder extends PureHelpers implements View {
   }
   #shape(call: string, args: { geom: Geom | string; style: Style }): ShapeNode & DrawingNode {
     this.#notes.live(call);
-    const geom = captureGeom(call, args.geom);
+    const outline = captureGeom(call, args.geom);
+    const geom = args.style.fillRule === undefined ? outline : withRule(outline, args.style.fillRule, `${call} fillRule`);
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
     return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom, style }, call);
   }
@@ -192,6 +194,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly ellipse = (...[x, y, rx, ry, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("ellipse", { geom: { kind: "ellipse", x, y, rx, ry }, style });
   readonly line = (...[x1, y1, x2, y2, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("line", { geom: { kind: "poly", points: [[x1, y1], [x2, y2]], closed: false }, style });
   readonly arc = (...[x, y, r, start, end, style]: [number, number, number, number, number, Style]): DrawingNode => this.#shape("arc", { geom: { kind: "arc", x, y, r, start, end }, style });
+  readonly polyline = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polyline", { geom: { kind: "poly", points, closed: false }, style });
   readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points, closed: true }, style });
   readonly path = (commands: string | readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: typeof commands === "string" ? commands : { kind: "path", commands }, style });
   curve(...[points, closed, style]: [readonly Vec2[], boolean, Style]): DrawingNode {
@@ -244,10 +247,11 @@ export class SceneRecorder extends PureHelpers implements View {
     const g = resolveGroup(options);
     return this.#stamp({ kind: "group", ...g, nonReceiving: g.lighting !== undefined && holdsNonReceiving(kids), paper: DEFAULT_PAPER, children: kids }, "group");
   }
-  clip(shape: ClipShape | readonly ClipShape[], children: unknown): DrawingNode {
+  clip(...[shape, children, options]: [ClipShape | readonly ClipShape[], unknown, ClipOptions?]): DrawingNode {
     this.#notes.live("clip");
+    if (options !== undefined) checkKeys("clip", { options, keys: ["clipRule"], what: "option" });
     const kids = this.#children.list("clip", children);
-    return this.#stamp({ kind: "clip", shapes: clipGeoms(shape), children: kids }, "clip");
+    return this.#stamp({ kind: "clip", shapes: clipGeoms(shape, { where: "clip", rule: options?.clipRule }), children: kids }, "clip");
   }
   mask(maskArt: unknown, children: unknown): DrawingNode {
     this.#notes.live("mask");
@@ -299,8 +303,16 @@ export class SceneRecorder extends PureHelpers implements View {
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture {
     return recordPixels(this.#scope("pixels"), { options, fill });
   }
-  image(name: string): Picture {
-    return recordImage(this.#images, { name, frame: this.#scope("image").frame });
+  image(name: string): Picture;
+  image(name: string, box: ImageBox): DrawingNode;
+  image(name: string, box?: ImageBox): Picture | DrawingNode {
+    const frame = this.#scope("image").frame;
+    const pic = recordImage(this.#images, { name, frame });
+    if (box === undefined) return pic;
+    const fit = fitImage(pic, box);
+    const placed = this.#stamp({ kind: "place", picture: placedVersion(pic, frame), x: 0, y: 0, fitted: true, ...resolvePlace(undefined) }, "image");
+    const image = this.at(fit.at, placed);
+    return fit.clip === undefined ? image : this.clip(fit.clip, image);
   }
   place(...[picture, x, y, options]: [Picture, number, number, PlaceOptions?]): DrawingNode {
     this.#notes.live("place");

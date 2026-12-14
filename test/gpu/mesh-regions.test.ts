@@ -5,7 +5,7 @@ import type { Drawing, View } from "../../src/core/tea.js";
 import { Builder, half, VERTEX_BYTES } from "../../src/gpu/mesh-builder.js";
 import { MeshCache } from "../../src/gpu/mesh-cache.js";
 import type { Program } from "../../src/gpu/mesh-compile.js";
-import { chunkClipsFit, versionProgram, visitRuns } from "../../src/gpu/mesh-compile.js";
+import { chunkClipsFit, clipChunk, compileChunk, versionProgram, visitRuns } from "../../src/gpu/mesh-compile.js";
 import { ringsTris } from "../../src/gpu/mesh-fill.js";
 import { resolveSize } from "../../src/gpu/mesh-pass.js";
 import { PlacementCache } from "../../src/gpu/placement-cache.js";
@@ -206,4 +206,22 @@ test("compact layer saves are bounded per frame and in total until the placement
   still.beginFrame(rasters);
   still.beginFrame(rasters);
   assert.ok(still.reserve(version, "extra", rect));
+});
+
+test("even-odd fill and stencil bridge a same-direction hole and keep the island", () => {
+  const data = "M0 0H40V40H0 M5 5H35V35H5 M10 10H30V30H10";
+  const nodes = query(program((v) => v.clip(data, v.path(data, { fill: "red", fillRule: "evenodd" }), { clipRule: "evenodd" })), 8).flat();
+  assert.ok(chunkClipsFit(nodes, 8));
+  const opts = { step: 8, colors: (): [number, number, number, number] => [1, 0, 0, 1] };
+  const chunk = compileChunk(nodes, opts);
+  // Eight triangles around the hole and two in the island for each.
+  assert.equal(chunk.indexCount, 60);
+  assert.deepEqual(chunk.cmds.map((c) => c.k), ["enter", "tris", "leave"]);
+  const clip = nodes[0];
+  assert.ok(clip?.kind === "clip");
+  assert.equal(clipChunk(clip.shapes, opts)?.indexCount, 30);
+  const a = [0, 0, 20, 0, 20, 20, 0, 20];
+  const b = [10, 10, 30, 10, 30, 30, 10, 30];
+  assert.equal(ringsTris([a, b], "nonzero")?.length, 2);
+  assert.equal(ringsTris([a, b], "evenodd"), undefined, "intersections fall back to winding coverage");
 });

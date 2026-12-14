@@ -153,7 +153,7 @@ export class Lowering {
       const within = outer;
       outer = this.defs.keyed(`c|${c.key}|${rel.join(",")}|${within ?? ""}`, "c", (id) => {
         const t: Attrs = isIdentity(rel) ? {} : { transform: matAttr(rel) };
-        const shapes = c.shapes.map((g) => geomEl(g)).map((s) => ({ ...s, attrs: { ...s.attrs, ...t } }));
+        const shapes = c.shapes.map((g) => geomEl(g, "clip-rule")).map((s) => ({ ...s, attrs: { ...s.attrs, ...t } }));
         return el("clipPath", { id, clipPathUnits: "userSpaceOnUse", ...(within === undefined ? {} : { "clip-path": `url(#${within})` }) }, shapes);
       });
     }
@@ -319,7 +319,7 @@ export class Lowering {
     // R7: a placement's device translation rounds to whole pixels (scene/mat.ts snapPlacement). Only where the
     // transform from the canvas is known: in the scene itself, not inside a picture, whose one definition serves
     // every placement of it.
-    const [x, y] = here.top ? snapped(here.m, n, this.#ratio) : [n.x, n.y];
+    const [x, y] = here.top && n.fitted !== true ? snapped(here.m, n, this.#ratio) : [n.x, n.y];
     const use = el("use", {
       href: `#${id}`,
       ...named(n.name),

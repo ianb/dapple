@@ -9,10 +9,10 @@ import type { Piece, R } from "./jobs.js";
 import { ringArea } from "../scene/geometry/ring.js";
 import { cutRings, pieceOf } from "./rings.js";
 
-/** Rings in device pixels without the transform's translation, their bounds, and which have area. */
+/** Rings in device pixels without the transform's translation, their bounds, and which can enclose area. */
 export interface LinShape {
   readonly rings: readonly (readonly number[])[];
-  /** The rings with nonzero area: what a piece wholly inside its cut box keeps. */
+  /** Rings with at least three points, including self-crossings of zero signed area. */
   readonly live: readonly (readonly number[])[];
   readonly x0: number;
   readonly y0: number;
@@ -35,7 +35,7 @@ export function linShape(rings: readonly (readonly number[])[]): LinShape {
       if (y > y1) y1 = y;
     }
   }
-  return { rings, live: rings.filter((r) => r.length >= 6 && ringArea(r) !== 0), x0, y0, x1, y1 };
+  return { rings, live: rings.filter((r) => r.length >= 6), x0, y0, x1, y1 };
 }
 
 /** Linear rings: each point under the linear part of `m` (no translation). */
