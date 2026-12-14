@@ -236,7 +236,7 @@ export class Lowering {
   #shape(n: ShapeNode, here: Here): El[] {
     const s = n.style;
     if (s.brush !== undefined && s.stroke !== undefined && s.strokeWidth > 0) return this.#brushed(n, here);
-    const opacity = s.opacity < 1 ? { opacity: num(s.opacity) } : {};
+    const opacity: Attrs = s.opacity < 1 ? { opacity: num(s.opacity) } : {};
     const stroke = this.#stroke(s);
     const stroked = Object.keys(stroke).length > 0;
     if (s.fill === undefined && !stroked) return [];
@@ -263,7 +263,7 @@ export class Lowering {
     const missing = unsupportedBrush(stroke.brush);
     const kids: El[] = [];
     const layered = needsShapeLayer(s);
-    const opacity = s.opacity < 1 ? { opacity: num(s.opacity) } : {};
+    const opacity: Attrs = s.opacity < 1 ? { opacity: num(s.opacity) } : {};
     if (s.fill !== undefined) {
       const g = geomEl(n.geom);
       kids.push(el(g.tag, { ...g.attrs, ...this.defs.paint(s.fill, "fill"),

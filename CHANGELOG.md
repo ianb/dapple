@@ -6,6 +6,8 @@ us more. Every change lands here — hand-written and terse.
 ## Unreleased
 
 - `run` suggests `sheet` after writing more than two snapshots.
+- `manifestFacts(module)` (`@ianb/dapple/headless`) returns the generated
+  fields of `dapple.json` for a module the host loaded itself.
 
 - [Start](docs/start.md) with a working pinwheel, then find the
   [message table](docs/input-messages.md#message-types) or copy the

@@ -18,6 +18,18 @@ function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+/**
+ * The fields of dapple.json that come from the figure's module. A host that
+ * loads figures its own way (its own bundler and import) writes these.
+ */
+export function manifestFacts(mod: LoadedTeaModule) {
+  return {
+    inputVersion: mod.inputVersion, accepts: mod.accepts,
+    size: mod.size ?? { width: 400, height: 300 }, images: Object.keys(mod.images ?? {}).toSorted(),
+    sound: !!mod.sound, summary: !!mod.summary,
+  };
+}
+
 /** Update the adjacent manifest, or check it without writing. Returns its path. */
 export async function figureManifest(entry: string, options?: { out?: string | undefined; check?: boolean | undefined }): Promise<string> {
   const file = resolve(entry);
@@ -41,11 +53,7 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   compileFunction('"use strict";\n' + bundle, ["module"], { filename: file + ".cjs" })(loaded);
   const mod = toTeaModule(loaded.exports);
 
-  const facts = {
-    inputVersion: mod.inputVersion, accepts: mod.accepts,
-    size: mod.size ?? { width: 400, height: 300 }, images: Object.keys(mod.images ?? {}).toSorted(),
-    sound: !!mod.sound, summary: !!mod.summary,
-  };
+  const facts = manifestFacts(mod);
   const generated = { ...facts, digest: hash.update(JSON.stringify(facts)).digest("hex") };
   if (options?.check) {
     for (const [key, expected] of Object.entries(generated)) {

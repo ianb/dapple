@@ -110,7 +110,7 @@ export class Defs {
     const id = this.keyed(`g|${keyOf(p)}`, "g", (gid) => {
       if (p.kind === "linear-gradient") return el("linearGradient", { id: gid, gradientUnits: "userSpaceOnUse", x1: num(p.x1), y1: num(p.y1), x2: num(p.x2), y2: num(p.y2) }, this.#stops(p.stops));
       // An elliptical gradient is a circle squashed about its center (gpu/shader-draw.ts divides y by scaleY).
-      const squash = p.scaleY === undefined || p.scaleY === 1 ? {} : { gradientTransform: `translate(0 ${num(p.y2)}) scale(1 ${fine(p.scaleY)}) translate(0 ${num(-p.y2)})` };
+      const squash: Attrs = p.scaleY === undefined || p.scaleY === 1 ? {} : { gradientTransform: `translate(0 ${num(p.y2)}) scale(1 ${fine(p.scaleY)}) translate(0 ${num(-p.y2)})` };
       return el("radialGradient", { id: gid, gradientUnits: "userSpaceOnUse", cx: num(p.x2), cy: num(p.y2), r: num(p.r2), fx: num(p.x1), fy: num(p.y1), fr: num(p.r1), ...squash }, this.#stops(p.stops));
     });
     return { [which]: `url(#${id})` };

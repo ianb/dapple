@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { figureManifest } from "../../src/headless/manifest.js";
+import { figureManifest, manifestFacts } from "../../src/headless/manifest.js";
 import { momentRun, readManifest, validateManifest } from "../../src/headless/moments.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { tmpDir } from "../helpers.js";
@@ -16,6 +16,13 @@ test("a manifest reserves its schema and leaves host extensions open", () => {
     { accepts: { drag: true } }, { size: { width: 10, height: 12, other: true } }, { presentation: { panel: 1 } },
     { renderers: { checked: ["svg"] } }, { renderers: { accepted: ["all"] } }, { renderers: { preferred: "webgpu" } },
   ]) assert.throws(() => validateManifest(bad), JSON.stringify(bad));
+});
+
+test("a host derives the generated manifest fields from a module it loaded itself", () => {
+  const mod = toTeaModule({ accepts: { pointer: ["click"] }, size: { width: 320, height: 200 }, images: { b: new Uint8Array(1), a: new Uint8Array(1) }, update: () => 0, draw: () => null, summary: () => ({}) });
+  const facts = manifestFacts(mod);
+  assert.deepEqual(facts, { inputVersion: 1, accepts: { time: "none", pointer: ["click"] }, size: { width: 320, height: 200 }, images: ["a", "b"], sound: false, summary: true });
+  validateManifest(facts);
 });
 
 test("MIGRATION-HINT only top-level inputs was renamed in a manifest", () => {

@@ -15,7 +15,7 @@ import { needsShapeLayer } from "../scene/nodes.js";
 import type { Mat, PaperSettings, ShapeNode } from "../scene/nodes.js";
 import { PAPER_PERIOD, paperAt, paperParams } from "../scene/paper.js";
 import { regionOf, type Defs, type FilterRegion } from "./defs.js";
-import { el, fine, matAttr, num, type El } from "./el.js";
+import { el, fine, matAttr, num, type Attrs, type El } from "./el.js";
 import type { SvgDeps } from "./lower.js";
 
 interface Context {
@@ -170,6 +170,6 @@ export function brushMark(n: ShapeNode, a: Context): El | undefined {
   const nib = nibOf(b);
   const amount = nib === NIB.pencil ? 0.35 * b.grain : b.grain;
   const opacity = nib === NIB.marker ? 0.62 * b.opacity : b.opacity;
-  const grain = amount ? { mask: `url(#${grainMask(a, stroke.paper, amount, region)})` } : {};
+  const grain: Attrs = amount ? { mask: `url(#${grainMask(a, stroke.paper, amount, region)})` } : {};
   return el("g", { ...grain, opacity: fine(opacity * (p.base?.a ?? 1) * (needsShapeLayer(n.style) ? 1 : n.style.opacity)) }, [body]);
 }
