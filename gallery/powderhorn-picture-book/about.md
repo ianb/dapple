@@ -66,7 +66,7 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 ## What it uses
 
 - `regions` uses `v.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more pictures fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
-- `v.pixels`: one image for hill shading and another for tree-canopy outlines.
+- `v.pixels` draws the hill shading and a distant view of the tree canopy. Zoom in and the original canopy polygons take over. One translucent group keeps overlapping patches the same shade.
 - `v.place` with `multiply`, `tint` and `blend: "screen"`, and `v.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.
 - `gestures` (wheel and pinch) and `v.buttons`: pan, zoom, night, seasons, the events, the key and the favorites.

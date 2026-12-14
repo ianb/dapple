@@ -23,7 +23,12 @@ us more. Every change lands here — hand-written and terse.
   an optional fade. Testing checks the bounds (docs/regions.md).
 - **Large pictures on the GPU.** Only visible runs compile and draw.
   The placement cache reuses a layer while its transform and visible
-  area stay fixed.
+  area stay fixed. Mesh chunks are shared by recorded run and flattening
+  step. Dense small fills can show the difference between four-sample
+  mesh edges and the area coverage of tiles (RENDERER.md).
+- **Powderhorn Picture Book.** Pinch stays where the gesture ends.
+  Zoom buttons still glide. The overview fades into regional tree canopy
+  outlines up close. Winter colors no longer require full-view image crops.
 - **Live SVG** keeps placed pictures' `<use>` elements across layer splits.
   It drops a definition no frame has used for 600 frames, and keeps no
   count limit: in Chrome a limit only made revisits slower.

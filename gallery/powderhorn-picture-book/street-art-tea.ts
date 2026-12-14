@@ -13,7 +13,7 @@ import type { Override } from "./street-sim-tea.js";
 import { shopDecor, shopFacade, shopKind } from "./street-shops-tea.js";
 import { recAnchors, recCenter } from "./street-rec-tea.js";
 import type { BldInfo } from "./street-data-tea.js";
-import { CANOPY_OPACITY, CANOPY_TINT, FALL, GRASS_BY, ICE, PARK_BY, PARK_EDGE_BY, SNOW, SNOW_SHADE, SPRING, SUMMER, WINTER, crownCols } from "./street-season-tea.js";
+import { FALL, GRASS_BY, ICE, PARK_BY, PARK_EDGE_BY, SNOW, SNOW_SHADE, SPRING, SUMMER, WINTER, crownCols } from "./street-season-tea.js";
 import type { Season } from "./street-season-tea.js";
 
 const GFS_FIST = GFS.fist;
@@ -335,7 +335,7 @@ export function ground(v: View, season: Season = SUMMER): Drawing {
 }
 
 // Soft hill shade from the lidar ground, as a low-resolution overlay.
-export function hills(v: View, season: Season = SUMMER): Drawing {
+export function hills(v: View, winter: boolean): Drawing {
   const img = v.pixels({ key: "hillshade", width: SHADE.cols, height: SHADE.rows }, ({ data }) => {
     for (let i = 0; i < SHADE.cols * SHADE.rows; i++) {
       const s = (SHADE.data.codePointAt(i) ?? 0) - 48 - 32;
@@ -350,8 +350,7 @@ export function hills(v: View, season: Season = SUMMER): Drawing {
     }
   });
   const [x0, y0] = toPx(SHADE.x0, SHADE.y0);
-  // on snow the shade is blue-grey (Note: /_content/map/notes/Seasons.doc.card)
-  return v.at({ translate: [x0, y0], scale: SHADE.cell * K }, season === WINTER ? v.place(img, 0, 0, { opacity: 0.5, tint: "rgba(120,140,170,0.9)" }) : v.place(img, 0, 0, { opacity: 0.85 }));
+  return v.at({ translate: [x0, y0], scale: SHADE.cell * K }, v.place(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
 }
 
 export const STREET_PX = STREETS.map((s) => ({ c: s.c, n: s.n, pts: ringOf(s.p) }));
@@ -364,17 +363,20 @@ export const walkW = (s: { c: number; n: string }): number => (s.n === LAKE_ST ?
 const CANOPY_RES = 2;
 const CANOPY_W = Math.ceil(MAP.w * CANOPY_RES);
 const CANOPY_H = Math.ceil(MAP.h * CANOPY_RES);
-// each outline in raster px, with its box
-const CANOPY_RINGS: { r: Vec2[]; b: Box }[] = CANOPY.map((f) => {
-  const r = ringOf(f).map(([x, y]): Vec2 => [(x - MAP.x) * CANOPY_RES, (y - MAP.y) * CANOPY_RES]);
-  return { r, b: boxOf(r) };
-});
-export function canopy(v: View, season: Season = SUMMER): Drawing {
+export const CANOPY_STROKE = 2.2;
+export const CANOPY_ALPHA = 0.6;
+export const CANOPY_RINGS = CANOPY.map(ringOf);
+
+// Only distant views pay for the map-sized image. Keep the same scan
+// conversion as before, with the grow measured in raster pixels.
+export function canopyRaster(v: View): Drawing {
   const w = CANOPY_W, h = CANOPY_H;
-  const grow = 1.1 * CANOPY_RES;
+  const grow = CANOPY_STROKE / 2 * CANOPY_RES;
   const img = v.pixels({ key: "canopy-piece", width: w, height: h }, ({ data }) => {
     const cover = new Uint8Array(w * h);
-    for (const { r, b } of CANOPY_RINGS) {
+    for (const ring of CANOPY_RINGS) {
+      const r = ring.map(([x, y]): Vec2 => [(x - MAP.x) * CANOPY_RES, (y - MAP.y) * CANOPY_RES]);
+      const b = boxOf(r);
       const y0 = Math.max(0, Math.floor(b[1]) - 3);
       const y1 = Math.min(CANOPY_H - 1, Math.ceil(b[3]) + 3);
       for (let y = y0; y <= y1; y++) {
@@ -397,13 +399,10 @@ export function canopy(v: View, season: Season = SUMMER): Drawing {
     for (let i = 0; i < w * h; i++) {
       if (cover[i] === 0) continue;
       const o = i * 4;
-      data[o] = 0x5f; data[o + 1] = 0xae; data[o + 2] = 0x4a; data[o + 3] = 153;
+      data[o] = 0x5f; data[o + 1] = 0xae; data[o + 2] = 0x4a; data[o + 3] = 255 * CANOPY_ALPHA;
     }
   });
-  // Note: /_content/map/notes/Seasons.doc.card
-  const tint = CANOPY_TINT[season] ?? null;
-  const op = CANOPY_OPACITY[season] ?? 1;
-  return v.at({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, tint === null ? v.place(img, 0, 0, { opacity: op }) : v.place(img, 0, 0, { opacity: op, tint }));
+  return v.at({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, v.place(img, 0, 0));
 }
 
 // `aboveAlleys` goes over the alleys, driveways and park paths and under the streets.

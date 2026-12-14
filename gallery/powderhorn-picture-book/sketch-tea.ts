@@ -19,12 +19,12 @@ import type { GfsFeature } from "./street-gfs-tea.js";
 import { PIERS } from "./street-local-tea.js";
 import { parkGames, parkKids, PARK_FEATURES, PARK_STANDING_EXTRAS, parkAt, parkGround, parkStanding } from "./street-park-tea.js";
 import { DINO_CARD, DINO_SAY, dinoAt, dinoLive } from "./street-dino-tea.js";
-import { SEASON_NAMES, SUMMER, WINTER, nextSeason, seasonOf, seasonOfMonth } from "./street-season-tea.js";
+import { CANOPY_OPACITY, CANOPY_TINT, SEASON_NAMES, SUMMER, WINTER, nextSeason, seasonOf, seasonOfMonth } from "./street-season-tea.js";
 import type { Season } from "./street-season-tea.js";
 import { headlights, nightLights, people, signalState, signals, STOP_SIGNS, stopSigns, vehicles } from "./street-live-tea.js";
 import {
   BLDS, HAND, busStopAt, signLayout, isMuralHouse, parkingLots, setSignInputs, streetNameLabels, LAKE_C, LAKE_ST, LINE, MAP, MAP_CLIP, ROUND, STREET_PX, TREES_P,
-  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, canopy, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, roofSign, tree, streets, sunPuppet, toPx,
+  EMPTY_LOT_PX, LAND_PX, PARKING_PX, boxOf, CANOPY_ALPHA, CANOPY_RINGS, CANOPY_STROKE, canopyRaster, furniture, ground, hills, inPoly, marketDecor, meets, isHouse, moonPuppet, houseInk, roofDecor, roofSign, tree, streets, sunPuppet, toPx,
 } from "./street-art-tea.js";
 import type { Bld, Box, TreeP } from "./street-art-tea.js";
 import { muralDetails } from "./patio-tea.js";
@@ -94,11 +94,6 @@ function clampCam(c: { readonly z: number; readonly cx: number; readonly cy: num
   const cy = hh * 2 >= MAP.h ? MAP.y + MAP.h / 2 : Math.max(MAP.y + hh, Math.min(MAP.y + MAP.h - hh, c.cy));
   return { z, cx, cy, vw: vp.vw, vh: vp.vh };
 }
-// the renderer's scale step nearest z: 2^(k/4)
-const stepOf = (z: number): number => Math.pow(2, Math.round(Math.log2(z) * 4) / 4);
-const PINCH_END = 0.25;
-// zoom by a factor about a viewport point, to any scale (pinch)
-const zoomFree = (c: Cam, k: number, x: number, y: number): Cam => zoomAbout(c, c.z * k, x, y);
 // zoom to a scale about a viewport point
 function zoomAbout(c: Cam, zz: number, x: number, y: number): Cam {
   const z = Math.max(zfitOf(c), Math.min(MAX_ZOOM, zz));
@@ -116,9 +111,7 @@ function zoomCam(c: Cam, k: number, x: number, y: number): Cam {
     const i = levels.indexOf(c.z);
     best = levels[Math.max(0, Math.min(levels.length - 1, (i === -1 ? 2 : i) + (k > 1 ? 1 : -1)))] ?? c.z;
   }
-  const p = toMap(x, y, c);
-  const vc = vcOf(c);
-  return clampCam({ z: best, cx: p[0] - (x - vc[0]) / best, cy: p[1] - (y - vc[1]) / best }, c);
+  return zoomAbout(c, best, x, y);
 }
 const toMap = (x: number, y: number, c: Cam): Vec2 => [(x - c.vw / 2) / c.z + c.cx, (y - c.vh / 2) / c.z + c.cy];
 const toScr = (x: number, y: number, c: Cam): Vec2 => [(x - c.cx) * c.z + c.vw / 2, (y - c.cy) * c.z + c.vh / 2];
@@ -148,8 +141,6 @@ export interface Model {
   readonly hover: string | null; readonly hx: number; readonly hy: number;
   readonly moveT: number; readonly simDt: number; readonly glide: Glide | null; readonly season: Season;
   readonly cam: Cam; readonly press: { readonly x: number; readonly y: number; readonly cx: number; readonly cy: number; readonly moved: boolean } | null;
-  // the last pinch: where and when, so the zoom settles on a scale step once it ends
-  readonly pinch: { readonly x: number; readonly y: number; readonly t: number } | null;
 }
 
 const N_CARS = 110;
@@ -157,7 +148,7 @@ const N_PEOPLE = 46;
 const N_GW = 22; // riders on the Greenway trail
 export function init(u: Util<typeof params>): Model {
   const rand = (): number => u.random();
-  return { t: 0, cars: initCars(N_CARS, rand), buses: initBuses(), people: initPeople(N_PEOPLE, N_GW, rand), night: false, nightT: -100, nt: 0, events: {}, lm: false, key: false, hl: { k: "none" }, drag: null, dragEnd: 0, sel: null, barT: -10, hover: null, hx: 0, hy: 0, press: null, pinch: null, moveT: -10, simDt: 0, glide: null,
+  return { t: 0, cars: initCars(N_CARS, rand), buses: initBuses(), people: initPeople(N_PEOPLE, N_GW, rand), night: false, nightT: -100, nt: 0, events: {}, lm: false, key: false, hl: { k: "none" }, drag: null, dragEnd: 0, sel: null, barT: -10, hover: null, hx: 0, hy: 0, press: null, moveT: -10, simDt: 0, glide: null,
     // Note: /_content/map/notes/Seasons.doc.card
     season: u.params.season === "" ? seasonOfMonth(Number(u.today.slice(5, 7)) - 1) : seasonOf(u.params.season),
     cam: clampCam({ z: Math.SQRT2, cx: LAKE_C[0], cy: LAKE_C[1] - 120 }, vpOf(u.params.viewport)) };
@@ -664,16 +655,6 @@ function onPointer(m: Model, msg: PointerMsg, u: Util<typeof params>): Model {
 type TickMsg = Extract<Msg, { type: "tick" }>;
 type ParamMsg = Extract<Msg, { type: "param" }>;
 type HtmlMsg = Extract<Msg, { type: "html" }>;
-// A pinch that has ended (no pinch for PINCH_END s) eases to the nearest of
-// the renderer's 2^(1/4) scale steps about its point, so the map comes to
-// rest at a scale its kept pictures are drawn at exactly.
-// Note: /_content/map/notes/Performance.doc.card
-// A pan that cuts the ease short leaves the pinch to settle again after it.
-function pinchSettle(m: Model, t: number): Model {
-  if (!m.pinch || m.glide || t - m.pinch.t <= PINCH_END) return m;
-  const to = zoomAbout(m.cam, stepOf(m.cam.z), m.pinch.x, m.pinch.y);
-  return to.z === m.cam.z ? { ...m, pinch: null } : { ...m, glide: { from: m.cam, to, t0: t }, moveT: t };
-}
 // a glide steps the camera toward its target
 function glideStep(m: Model, t: number): Model {
   const g = m.glide;
@@ -686,7 +667,7 @@ function glideStep(m: Model, t: number): Model {
 function onTick(m0: Model, msg: TickMsg, u: Util<typeof params>): Model {
   // While the camera moves, the creatures step at a third of the frame rate,
   // so the plate keeps moving every frame and the sim's spikes stay out of the way.
-  const m = glideStep(pinchSettle(m0, msg.t), msg.t);
+  const m = glideStep(m0, msg.t);
   const moving = msg.t - m.moveT < 0.35;
   const dt0 = Math.max(0, Math.min(0.1, msg.t - m.t)) + m.simDt;
   if (moving && msg.frame % 3 !== 0) return { ...m, t: msg.t, simDt: Math.min(0.2, dt0) };
@@ -704,7 +685,7 @@ function onTick(m0: Model, msg: TickMsg, u: Util<typeof params>): Model {
 }
 function viewParam(m: Model, value: string): Model {
   const [z, x, y] = value.split(/\s+/).map(Number);
-  if (z && x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y)) return { ...m, glide: null, pinch: null, cam: clampCam({ z, cx: x, cy: y }, m.cam) };
+  if (z && x !== undefined && y !== undefined && Number.isFinite(x) && Number.isFinite(y)) return { ...m, glide: null, cam: clampCam({ z, cx: x, cy: y }, m.cam) };
   return m;
 }
 // the page's viewport (full screen): the same middle of the map stays in the middle
@@ -757,10 +738,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       return { ...m, glide: null, moveT: m.t, hover: null, press, cam };
     }
     case "pinch": {
-      // pinch zooms about its point; small steps add up until they pass a zoom level
       u.handled("zoom");
-      // pinch zooms live about its point, between the fit and closest zooms
-      return { ...m, glide: null, moveT: m.t, hover: null, press: null, pinch: { x: msg.x, y: msg.y, t: m.t }, cam: zoomFree(m.cam, msg.scale, msg.x, msg.y) };
+      return { ...m, glide: null, moveT: m.t, hover: null, press: null, cam: zoomAbout(m.cam, m.cam.z * msg.scale, msg.x, msg.y) };
     }
     case "tick":
       return onTick(m, msg, u);
@@ -963,9 +942,16 @@ const land = regions<[Season]>({ key: "land" }, [
   { key: "ground", box: all, draw: ground },
   { key: "park", box: park, draw: parkGround },
   { key: "shore", box: park, draw: (v, s) => [reeds(v, s), piers(v)] },
-  { key: "hills", box: all, draw: hills },
-  { key: "canopy", box: all, draw: canopy },
 ]);
+const relief = regions<[boolean]>({ key: "relief" }, [{ key: "hills", box: all, draw: hills }]);
+const distant = regions({ key: "canopy-far" }, [{ key: "mask", box: MAP, draw: canopyRaster }]);
+// Whole rings, never clipped to a grid. Paint opaque even where separate
+// batches overlap, then fade the union once. The box includes the stroke.
+const canopy = regions({ key: "canopy", maxSpan: 164 }, CANOPY_RINGS.map((ring, i): Region => ({
+  key: String(i), box: rect(boxOf(ring), CANOPY_STROKE),
+  draw: (v) => v.polygon(ring, { fill: "#5fae4a", stroke: "#5fae4a", strokeWidth: CANOPY_STROKE, strokeLinejoin: "round" }),
+})));
+
 const roads = regions({ key: "roads" }, [
   { key: "streets", box: all, draw: (v) => streets(v, parkingLots(v)) },
   { key: "square", box: square, draw: (v) => gfsGround(v) },
@@ -1047,9 +1033,31 @@ const lights = regions({ key: "night" }, [
   { key: "lamps", box: all, draw: (v) => [nightLights(v), shopNight(v)] },
 ]);
 
-const lerpHex = (a: readonly number[], b: readonly number[], t: number): string =>
-  `#${a.map((x, i) => Math.round(x + ((b[i] ?? x) - x) * t).toString(16).padStart(2, "0")).join("")}`;
-const nightMul = (nt: number): string | null => (nt <= 0.001 ? null : lerpHex([255, 255, 255], [64, 78, 150], nt));
+const nightRGB = (nt: number): number[] => [64, 78, 150].map((c) => Math.round(255 + (c - 255) * nt));
+const nightMul = (nt: number): string | null => nt <= 0.001 ? null : `#${nightRGB(nt).map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+
+// Keep image quads meshable by coloring the outer placements. The renderer
+// multiplies before tinting, so darken the tint itself by the same factor.
+function terrain(v: View, camera: Parameters<typeof canopy>[1], season: Season, nt: number): Drawing {
+  const light = nightRGB(nt <= 0.001 ? 0 : nt);
+  const tint = ([r, g, b, a]: readonly [number, number, number, number]): string =>
+    `rgba(${[r, g, b].map((c, i) => Math.round(c * (light[i] ?? 255) / 255)).join(",")},${a})`;
+  const winter = season === WINTER;
+  const shade = winter ? { ...camera, place: { ...camera.place, tint: tint([120, 140, 170, 0.9]) } } : camera;
+  const color = CANOPY_TINT[season];
+  const place = color === null ? camera.place : { ...camera.place, tint: tint(color) };
+  // Keep the overview through the opening zoom. Over the next octave,
+  // draw the rings over the mask. Solve front + (1-front)*back = alpha
+  // so a fully covered patch neither darkens nor thins in the transition.
+  const t = Math.max(0, Math.min(1, Math.log2(camera.scale / Math.SQRT2)));
+  const opacity = CANOPY_OPACITY[season] ?? 1;
+  const front = CANOPY_ALPHA * opacity * t;
+  return [
+    relief(v, shade, winter),
+    t < 1 && distant(v, { ...camera, place: { ...place, opacity: opacity * (1 - t) / (1 - front) } }),
+    t > 0 && v.group({ opacity: front }, canopy(v, { ...camera, place })),
+  ];
+}
 
 // The buttons on the map: zoom in the top right; night and the events in
 // the top left, each event's labelled by what it will do now.
@@ -1199,7 +1207,7 @@ function mapLayer(v: View, model: DeepReadonly<Model>, maskPic: Picture | null, 
   const evCtx = { view: viewOf(cam), z: cam.z, mul, calm };
   const eventLayer = (layer: MapEvent["layer"]): Drawing => running.filter(({ ev }) => ev.layer === layer).map(({ ev, c }) => ev.draw(v, c, evCtx));
   return [
-    land(v, camera, season), roads(v, camera),
+    land(v, camera, season), terrain(v, camera, season, model.nt), roads(v, camera),
     labels && lettering(v, labels),
     vehicles(v, cars, shut ? buses.filter((b) => !shut.busBlocked(b.x, b.y)) : buses, mul),
     // the Battletrain's dino vehicle out for a drive, now and then (not while an event runs)

@@ -31,7 +31,7 @@ import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothP
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
-import { meshCache, meshClips, meshHairlines, meshKinds, meshShared, meshStill, meshUploadFailure } from "./mesh-cases.js";
+import { meshCache, meshClips, meshDenseCircles, meshHairlines, meshKinds, meshShared, meshStill, meshUploadFailure } from "./mesh-cases.js";
 import { allTilesOnFirstPresent, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTiles, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
@@ -278,7 +278,8 @@ onGpu("150 canvas-sized pictures draw in the first browser frame and match an un
 onGpu("the mesh path matches the tile path for each kind it keeps (fills, strokes, gradients, dashes, holes, images, nested pictures, text)", meshKinds);
 onGpu("the mesh path's stencil clips: polygons, unions, nested and disjoint clips, holes, batch splits, culling, one composite under a clip", meshClips);
 onGpu("hairlines on the mesh path stay continuous and as dark as the tile path's", meshHairlines);
-onGpu("a drawing shared by several pictures compiles once; a background fills each picture's box", meshShared);
+onGpu("a shared scope reuses its mesh runs at the same step", meshShared);
+onGpu("dense circles match across the mesh bake boundary", meshDenseCircles);
 onGpu("mesh frames are the same warm, uncached, after a release and after any zoom history", meshCache);
 onGpu("a frame whose GPU work fails drops the mesh chunks it uploaded", meshUploadFailure);
 onGpu("a still placement keeps its layer and composites it, with the same bytes", meshStill);

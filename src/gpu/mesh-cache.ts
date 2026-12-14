@@ -1,5 +1,5 @@
-// Compiled mesh chunks (mesh-compile.ts), kept by the identity of their node
-// sequence and their flattening step, and their GPU buffers, uploaded when
+// Compiled mesh chunks (mesh-compile.ts), kept by the identity of their run
+// array and their flattening step, and their GPU buffers, uploaded when
 // first drawn. A chunk is a pure function of its nodes and step, so a frame
 // drawn from kept chunks, from fresh ones (`caches: false`: compiled and
 // uploaded every frame, freed after) or after a release gives the same bytes.
@@ -41,18 +41,22 @@ export interface Kept {
   frame: number;
 }
 
-interface Slot {
-  readonly nodes: readonly SceneNode[];
-  readonly steps: Map<number, Kept>;
+// Runs and scope clips each own a table of compiled flattening steps.
+// The LRU needs the table for eviction, but need not keep its key alive.
+type Steps = Map<number, Kept>;
+interface Location {
+  readonly steps: Steps;
+  readonly step: number;
 }
 
 export class MeshCache {
   readonly #device: GPUDevice;
   readonly #enabled: boolean;
   readonly clips: ClipMemo | undefined;
-  #byFirst = new WeakMap<SceneNode, Slot[]>();
+  readonly #byRun = new WeakMap<readonly SceneNode[], Steps>();
+  readonly #clips = new WeakMap<readonly Geom[], Steps>();
   /** Every kept chunk, least recently drawn first. */
-  readonly #lru = new Map<Kept, { slot: Slot; step: number }>();
+  readonly #lru = new Map<Kept, Location>();
   #frame = 0;
   /** Chunks awaiting frame validation: new uploads and new command-only chunks, which have no upload. */
   #pending: Kept[] = [];
@@ -107,18 +111,11 @@ export class MeshCache {
     this.#pending = [];
   }
 
-  #drop(...[k, where]: [Kept, { slot: Slot; step: number }]): void {
+  #drop(...[k, where]: [Kept, Location]): void {
     for (const b of k.gpu?.buffers ?? []) b.destroy();
     k.gpu = undefined;
-    where.slot.steps.delete(where.step);
+    where.steps.delete(where.step);
     this.#lru.delete(k);
-    // An empty slot holds its node sequence for nothing: drop it from its first node's list.
-    const first = where.slot.nodes[0];
-    if (where.slot.steps.size === 0 && first !== undefined) {
-      const slots = (this.#byFirst.get(first) ?? []).filter((s) => s !== where.slot);
-      if (slots.length > 0) this.#byFirst.set(first, slots);
-      else this.#byFirst.delete(first);
-    }
   }
 
   /** The chunk of `nodes` at `step`, compiled if not kept. */
@@ -127,27 +124,23 @@ export class MeshCache {
       this.compiled++;
       return { chunk: compileChunk(nodes, a), gpu: undefined, frame: this.#frame };
     }
-    const first = nodes[0];
-    if (first === undefined) return { chunk: compileChunk(nodes, a), gpu: undefined, frame: this.#frame };
-    const slots = this.#byFirst.get(first) ?? [];
-    this.#byFirst.set(first, slots);
-    let slot = slots.find((s) => s.nodes.length === nodes.length && s.nodes.every((n, i) => n === nodes[i]));
-    if (slot === undefined) {
-      slot = { nodes, steps: new Map() };
-      slots.push(slot);
+    let steps = this.#byRun.get(nodes);
+    if (steps === undefined) {
+      steps = new Map();
+      this.#byRun.set(nodes, steps);
     }
-    const hit = slot.steps.get(a.step);
+    const hit = steps.get(a.step);
     if (hit !== undefined) {
       this.touch(hit);
       return hit;
     }
     this.compiled++;
-    return this.#keep(compileChunk(nodes, { ...a, clips: this.clips }), { slot, step: a.step });
+    return this.#keep(compileChunk(nodes, { ...a, clips: this.clips }), { steps, step: a.step });
   }
 
-  #keep(...[chunk, where]: [Chunk, { slot: Slot; step: number }]): Kept {
+  #keep(...[chunk, where]: [Chunk, Location]): Kept {
     const kept: Kept = { chunk, gpu: undefined, frame: this.#frame };
-    where.slot.steps.set(where.step, kept);
+    where.steps.set(where.step, kept);
     this.#lru.set(kept, where);
     if (chunk.indexCount === 0) this.#pending.push(kept);
     return kept;
@@ -162,23 +155,24 @@ export class MeshCache {
     this.#lru.set(k, where);
   }
 
-  readonly #clips = new WeakMap<readonly Geom[], Slot>();
-
   /** A scope clip's stencil triangles at `step`, kept like a chunk; undefined unless every member is one simple ring. */
   clip(...[shapes, a]: [readonly Geom[], { step: number; colors: ColorParser }]): Kept | undefined {
     if (!this.#enabled) {
       const chunk = clipChunk(shapes, a);
       return chunk === undefined ? undefined : { chunk, gpu: undefined, frame: this.#frame };
     }
-    const slot = this.#clips.get(shapes) ?? { nodes: [], steps: new Map<number, Kept>() };
-    this.#clips.set(shapes, slot);
-    const hit = slot.steps.get(a.step);
+    let steps = this.#clips.get(shapes);
+    if (steps === undefined) {
+      steps = new Map();
+      this.#clips.set(shapes, steps);
+    }
+    const hit = steps.get(a.step);
     if (hit !== undefined) {
       this.touch(hit);
       return hit;
     }
     const chunk = clipChunk(shapes, { ...a, clips: this.clips });
-    return chunk === undefined ? undefined : this.#keep(chunk, { slot, step: a.step });
+    return chunk === undefined ? undefined : this.#keep(chunk, { steps, step: a.step });
   }
 
   /** `k`'s GPU buffers, uploaded if not yet; a chunk not kept (caches off) is freed with the frame (`temp`). */
@@ -222,10 +216,7 @@ export class MeshCache {
   release(options?: { keepCpu?: boolean }): void {
     this.#pending = [];
     for (const [k, where] of [...this.#lru]) if (options?.keepCpu !== true || k.gpu !== undefined || k.chunk.cpu === undefined) this.#drop(k, where);
-    if (options?.keepCpu !== true) {
-      this.#byFirst = new WeakMap();
-      if (this.clips !== undefined) this.clips.last = undefined;
-    }
+    if (options?.keepCpu !== true && this.clips !== undefined) this.clips.last = undefined;
   }
 }
 

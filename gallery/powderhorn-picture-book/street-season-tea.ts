@@ -27,8 +27,8 @@ export const ICE = "#d6ecf7";
 export const GRASS_BY: readonly string[] = ["#b3e486", "#a8dc78", "#c6d47e", SNOW];
 export const PARK_BY: readonly string[] = ["#8ad766", "#7fcb5a", "#a9c35c", "#e8eff4"];
 export const PARK_EDGE_BY: readonly string[] = ["#62b346", "#5aa83f", "#8aa047", "#c3d2dc"];
-// the yard canopy patches are one raster; each season moves it toward a colour
-export const CANOPY_TINT: readonly (string | null)[] = ["rgba(190,240,140,0.35)", null, "rgba(222,128,44,0.62)", "rgba(150,128,108,0.8)"];
+// The same seasonal tint (red, green, blue, strength) on both canopy drawings.
+export const CANOPY_TINT = [[190, 240, 140, 0.35], null, [222, 128, 44, 0.62], [150, 128, 108, 0.8]] as const;
 export const CANOPY_OPACITY: readonly number[] = [1, 1, 1, 0.45];
 
 // The trees' crown colours (light, shade) by genus and season. Genus codes as

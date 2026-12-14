@@ -1,7 +1,7 @@
 // The mesh path (plan dapple-zoom-and-tile-cost, Tracks 4 and 5), run by
-// renderer.gpu.test.ts: each scene drawn from meshes against the same scene
+// renderer.gpu.test.ts: representative scenes drawn from meshes and
 // through kept tiles (`meshes: false`), by the parity measure for the mesh
-// path (no channel over 96/255 (a 4-sample edge is within 3/8 of exact coverage), at most 5% of pixels over 16/255, mean
+// path (no channel over 96/255, at most 5% of pixels over 16/255, mean
 // luminance within 1%), plus local checks where a global number would hide a
 // failure (hairlines, clip edges, holes); and the cache and determinism
 // cases: warm, uncached, released and new-renderer frames give the same bytes.
@@ -169,21 +169,54 @@ export async function meshHairlines(handle: GpuHandle): Promise<void> {
   }
 }
 
-/** One drawing shared by several picture bodies (as a map's tiles share a layer) compiles once; a background in it fills each picture's own box. */
+const sharedSize = { width: 200, height: 120 };
+
+// The left and right clips see the drawing at full scale. The lower left
+// sees all of it at half scale. Only a and c reuse the very same scope.
+function threeClips(v: View, scope: () => Drawing): Drawing {
+  const background = v.background("#dde");
+  const shared = scope();
+  return [
+    v.place(v.picture({ key: "a", width: 100, height: 60 }, () => v.clip([[0, 0], [100, 0], [100, 60], [0, 60]], [background, shared])), 0, 0),
+    v.place(v.picture({ key: "b", width: 100, height: 120 }, () => [v.rect(0, 0, 1, 1, { fill: "#000" }), v.clip([[100, 0], [200, 0], [200, 120], [100, 120]], [background, scope()])]), 0, 0),
+    v.at({ scale: 0.5, translate: [0, 60] }, v.place(v.picture({ key: "c", ...sharedSize }, () => v.clip([[0, 0], [200, 0], [200, 120], [0, 120]], [background, shared])), 0, 0)),
+  ];
+}
+
 export async function meshShared(handle: GpuHandle): Promise<void> {
-  const size = { width: 200, height: 120 };
+  const size = sharedSize;
   const draw = (v: View): Drawing => {
-    const body = [v.background("#dde"), ...Array.from({ length: 300 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 3, { fill: "#383" }))];
-    return [
-      v.place(v.picture({ key: "a", width: 100, height: 60 }, () => v.clip([[0, 0], [100, 0], [100, 60], [0, 60]], body)), 0, 0),
-      v.place(v.picture({ key: "b", width: 100, height: 120 }, () => [v.rect(0, 0, 1, 1, { fill: "#000" }), v.clip([[100, 0], [200, 0], [200, 120], [100, 120]], body)]), 0, 0),
-      v.at({ scale: 0.5, translate: [0, 120] }, v.place(v.picture({ key: "c", width: 200, height: 120 }, () => v.clip([[0, 0], [200, 0], [200, 120], [0, 120]], body)), 0, 0)),
-    ];
+    const squares = Array.from({ length: 640 }, (_, i) => v.rect(6 + 6 * (i % 32), 2 + 6 * Math.floor(i / 32), 2, 2, { fill: "#383" }));
+    return threeClips(v, () => v.at({}, squares));
   };
-  await both(handle, { name: "a shared body", size, draw });
+  await both(handle, { name: "a shared scope", size, draw });
   const s = await shot(handle, { size, draw, meshes: true });
-  // Picture b's one-node prefix and c's scale do not stop the shared run's chunks from being shared (same step).
-  assert.ok(s.compiled <= 8, `the shared body compiles once per step and run (${s.compiled} chunks)`);
+  assert.equal(s.placements, 3);
+  // Three separate background runs and b's prefix. Past the bake limit
+  // a and c share five runs at step 8. b copies the same nodes into a
+  // different child list, so it compiles five runs of its own.
+  assert.equal(s.compiled, 3 + 1 + 2 * 5);
+  assert.deepEqual(rgbaAt(s.px, [4, 4]), [221, 221, 238, 255]);
+  assert.deepEqual(rgbaAt(s.px, [202, 4]), [0, 0, 0, 0], "b clips out its own background");
+  assert.deepEqual(rgbaAt(s.px, [206, 6]), [51, 136, 51, 255], "b draws the right half");
+  assert.deepEqual(rgbaAt(s.px, [7, 123]), [51, 136, 51, 255], "c draws at half scale");
+}
+
+/** The same dense edges must resolve identically on either side of the bake boundary. */
+export async function meshDenseCircles(handle: GpuHandle): Promise<void> {
+  const render = (pad: boolean): Promise<Shot> => shot(handle, { size: sharedSize, meshes: true, draw: (v) => {
+    const dots = Array.from({ length: 640 }, (_, i) => v.circle(7 + 6 * (i % 32), 3 + 6 * Math.floor(i / 32), 2, { fill: "#383" }));
+    // Cross 512 inside one transform. The other 130 circles keep the
+    // original grid visible without crossing the 1024-node layer limit.
+    const empty = pad && [v.at({}, []), v.at({}, []), v.at({}, [])];
+    return threeClips(v, () => [v.at({}, [dots.slice(0, 510), empty]), v.at({}, dots.slice(510))]);
+  } });
+  const baked = await render(false);
+  const separate = await render(true);
+  assert.equal(baked.placements, 3);
+  assert.equal(separate.placements, 3);
+  assert.ok(separate.compiled > baked.compiled, "the scopes split into their own runs");
+  assert.deepEqual(separate.px.data, baked.px.data);
 }
 
 /** Warm, uncached, released, CPU-kept and new-renderer frames give the same bytes; a zoom history ends where a cold render does. */

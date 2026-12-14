@@ -51,6 +51,30 @@ test("a spatial query keeps interleaved paint order, spill, unbounded entries an
   }
 });
 
+test("mesh chunks follow the run array and step, including after release", () => {
+  const p = program((v) => Array.from({ length: 257 }, (_, x) => v.rect(x, 0, 1, 1, { fill: "#aaa" })));
+  const runs = query(p, 8);
+  assert.deepEqual(runs.map((r) => r.length), [128, 128, 1]);
+  const [first] = runs;
+  assert.ok(first);
+  // eslint-disable-next-line no-restricted-syntax -- no device calls before upload
+  const cache = new MeshCache({} as GPUDevice, true);
+  const get = (nodes: readonly SceneNode[], step: number) => cache.chunk(nodes, { step, colors: () => [0, 0, 0, 1] });
+  const view = { w: 100, h: 100 };
+  cache.beginFrame(view);
+  const kept = get(first, 8);
+  assert.equal(get(first, 8), kept);
+  assert.notEqual(get([...first], 8), kept);
+  assert.notEqual(get(first, 16), kept);
+  assert.equal(cache.compiled, 3);
+  cache.endFrame(true);
+  cache.release();
+  assert.equal(cache.held.meshChunks, 0);
+  cache.beginFrame(view);
+  assert.notEqual(get(first, 8), kept);
+  cache.endFrame(true);
+});
+
 test("an isolated background keeps its command without upload arrays and follows frame validation", () => {
   const p = program((v) => [v.background("#ccc"), v.rect(9000, 0, 4, 4, { fill: "#eee" })]);
   const [nodes] = query(p, 8, 0);

@@ -6,14 +6,11 @@
 // placement, a nested meshable picture placed opaque and normal, text (glyph
 // quads in the batch when its paints are solid), and text or a fill a mesh
 // cannot hold (left over: lowered every frame). Its child
-// list becomes a program: chunks of consecutive nodes, cut where a node's
-// first-seen serial is a multiple of 128 (so lists sharing a run of nodes
-// share its chunks whatever precedes it), and scopes for containers too big
-// to bake into one chunk. Wide runs split again by extent at the flattening
-// step (visitRuns). A chunk is compiled per flattening step, in its
-// list's own coordinates: triangles, a paint table, and commands in paint
-// order. Chunk boundaries change no pixel: chunks draw in order in the same
-// batches.
+// list becomes a program of runs of up to 128 consecutive nodes and
+// scopes for containers too big to bake into one chunk. Wide runs split
+// again by extent at the flattening step (visitRuns). Each chunk compiles
+// once per step in its list's own coordinates: triangles, a paint table,
+// and commands in paint order. Chunks draw in order in the same batches.
 import { pad, type Box } from "../scene/box.js";
 import { inkBox } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
@@ -32,8 +29,8 @@ export const stepOf = (scale: number): number => (scale <= MIN_STEP || !Number.i
 
 /** Descendants past which a container is a scope of its own rather than baked into a chunk. */
 const BAKE = 512;
-/** Nodes past which a chunk ends even without a serial boundary. */
-const CHUNK_MAX = 512;
+/** Maximum siblings per run before spatial subdivision. */
+const CHUNK_MAX = 128;
 
 interface Run {
   readonly k: "chunk";
@@ -48,17 +45,6 @@ export type Entry =
 export interface Program {
   readonly entries: readonly Entry[];
 }
-
-const serials = new WeakMap<SceneNode, number>();
-let nextSerial = 1;
-const serialOf = (n: SceneNode): number => {
-  let s = serials.get(n);
-  if (s === undefined) {
-    s = nextSerial++;
-    serials.set(n, s);
-  }
-  return s;
-};
 
 const sizes = new WeakMap<SceneNode, number>();
 function sizeOf(n: SceneNode): number {
@@ -219,7 +205,7 @@ function build(list: readonly SceneNode[]): Program | string {
       entries.push({ k: "scope", m, clip, wrap, body, box: boxOfNodes([n]) });
       continue;
     }
-    if (run.length > 0 && (serialOf(n) % 128 === 0 || run.length >= CHUNK_MAX)) flush();
+    if (run.length === CHUNK_MAX) flush();
     run.push(n);
   }
   flush();

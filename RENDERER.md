@@ -5,6 +5,8 @@ authors read [docs/start.md](./docs/start.md) and the topic files it indexes. Th
 here started in `beebox/docs/plans/dapple-scene/scene-api-draft.md`
 (draft 2.11) and keep its rule numbers (R1–R9), so code comments can cite
 them. Where the draft and this file differ, this file is current.
+What was measured before a mechanism was kept or removed is in
+[EXPERIMENTS.md](./EXPERIMENTS.md).
 
 ## Pipeline
 
@@ -97,11 +99,19 @@ canonical scale and resampled (What a renderer may keep). A picture whose
 drawing a renderer can keep as geometry (flat fills and plain strokes,
 gradients, clips, text, `pixels` images, and such pictures placed in it opaque
 and `normal`) may instead be drawn from that geometry under the placement's
-exact transform (`gpu/meshes.ts`): its edges are antialiased by 4-sample
-coverage, and a stroke narrower than a device pixel is drawn one device pixel
-wide with its paint faded by its width. The translation part of a
-placement's final device transform is rounded to whole device pixels, cached
-or not.
+exact transform (`gpu/meshes.ts`). A stroke narrower than a device pixel
+is drawn one device pixel wide with its paint faded by its width. The
+translation part of a placement's final device transform is rounded to
+whole device pixels with or without caching.
+
+**Edge coverage.** The mesh pass tests triangles and stencil clips at
+four hardware sample positions per device pixel and averages the samples
+when resolving the batch. A single opaque solid edge on clear ground
+can cover 0, ¼, ½, ¾ or all of a pixel. Opposite edges of a small circle
+can hit different sample counts. Tiles integrate the area of the flattened
+outline in each pixel, with curves flattened at the actual device scale.
+Meshes flatten at the step described below. Fills left to ordinary
+lowering inside a mesh placement still use area coverage.
 
 **R8, lit group.**
 - **Materials are a second layer.** Alongside color, the children draw a
@@ -215,8 +225,10 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   never the lit result while a light in the group changes;
 - triangulated geometry for runs of a picture's drawing at a flattening step
   (the octave at or above the transform's scale, at least 8 device px per
-  unit), kept by the identity of the run's nodes, so a zoom within an octave
-  and a pan draw again from it;
+  unit). A program cuts runs at 128 siblings or a separate scope and may
+  subdivide wide runs. Placements of the same recorded scope reuse its
+  run arrays and their compiled chunks at that step. A new child list
+  containing the same nodes gets separate runs.
 - the layer of a large picture (1,024 recorded nodes or more, nested
   pictures' included) drawn from that geometry under the same exact device
   transform over the same visible region two frames running. Such a picture
@@ -301,8 +313,12 @@ reasoning:
    changes only the pixels that shape and its effects reach, except that
    where two shapes' edges meet in a picture drawn from geometry, the pixels
    may change when a node elsewhere in that picture starts or ends a batch.
-4. **Geometry against tiles** (a picture drawn from geometry, against the same
-   picture through tiles, zoom 0.5 to 4): no channel over 96/255, at most 5% of
-   pixels over 16/255, mean luminance within 1%, and a hairline's darkness
-   within 25% of the tiles' along every 8 px with no gap
-   (`test/gpu/mesh-cases.ts`).
+4. **Geometry against tiles.** For the representative parity scenes in
+   `test/gpu/mesh-cases.ts` at zoom 0.5 to 4, no channel differs by more
+   than 96/255, at most 5% of pixels differ by over 16/255, mean luminance
+   stays within 1%, and a hairline's darkness stays within 25% of the
+   tiles' along every 8 px with no gap. The global pixel limits do not
+   generalize to dense small shapes. Four-sample coverage can differ from
+   area coverage along much of the image (17.33% over 16/255 on the
+   640-circle grid). For that grid the two mesh renders, with the same
+   shapes baked into a chunk or in a separate scope, must match byte for byte.

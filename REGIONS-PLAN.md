@@ -861,6 +861,78 @@ saved SVGs, their Sharp pixels and live SVG markup matched. Check the
 GPU pixels through the cache warm-up and repeat the three headed scripts
 on both renderers before drawing conclusions about displayed frames.
 
+### Round 18, decisions from the round 18a measurements
+
+Medians of three Chrome loads per arm. Powderhorn used a 2722 × 1701
+backing. These comparisons predate the new canopy.
+
+**Remove mesh sequence matching and serial boundaries.** There were zero
+cross-list hits on every visit and seasons run. Here the arrows go from
+sequence matching to runs of at most 128 siblings, cached by array identity
+and flattening step.
+
+| Journey | Compiled MB | Uploaded MB | Retained chunks | Heap after GC, MB |
+|---|---:|---:|---:|---:|
+| Visit | 97.718 → 97.494 | 97.502 → 97.275 | 1,324 → 1,156 | 48.02 → 47.16 |
+| Seasons | 208.727 → 209.197 | 208.634 → 209.104 | 876 → 723 | 57.18 → 56.29 |
+
+The synthetic case did lose sharing. Its 20 hits went to zero and both
+compilation and upload rose from 711,080 to 1,845,800 bytes. Reusing
+a recorded scope still shares its runs. Copying nodes into another list
+no longer does. Return to fit compiled and uploaded zero bytes either way.
+
+**Remove the post-pinch glide.** Keep button glides and preset zooms.
+Arrows go from settling on a scale step to stopping on the last input.
+
+| Pinch | Final zoom | Stable after gesture, ms | p95 input latency, ms | Post-pinch tiles, MP |
+|---|---:|---:|---:|---:|
+| Market | 11.314 → 10.640 | 642.9 → 78.5 | 123.7 → 123.3 | 48.126 → 7.537 |
+| Winter | 45.255 → 42.560 | 558.0 → 24.0 | 30.1 → 28.2 | 9.260 → 4.630 |
+| Houses | 6.727 → 7.156 | 559.3 → 23.2 | 35.5 → 30.4 | 9.260 → 4.630 |
+
+The late 77.9 ms market presentation gap disappeared. The market board
+remains faintly visible at 10.64×. Late compositing rose from 21.780
+to 22.543 MP/frame and mean start to GPU finish from 9.9 to 12.1 ms.
+Both arms submitted 30 frames in the last half second. Winter still
+cropped 888.983 MP after the pinch in both arms.
+
+**Keep SVG `sharedLayer`.** With majority-overlap preservation versus
+without it, style work in the 500 ms after regrouping took 4.7 versus
+59.6 ms at first fit and 4.2 versus 55.0 ms on return. Whole-phase style
+took 88.2 versus 138.9 ms and 68.8 versus 113.9 ms respectively. Opening
+was inconclusive. Return presentation gaps were longer with preservation
+(263.6 versus 199.9 ms), so only the style saving is demonstrated.
+
+### Round 18b, coverage and canopy
+
+**Mesh edges.** Keep four samples and the existing 5% parity threshold
+for the representative scenes. The dense circles measure equality across
+the bake boundary separately (RENDERER.md, R7 and Parity). An ordinary
+fallback ends a batch, replays open clips and can send a nested placement
+through tiles. A CPU walk at fit counted 17,574 filled shapes with bounds
+touching the viewport and at most eight device pixels across and tall,
+in 4,642 stretches among visible shapes in meshable pictures. Those are
+candidate shapes, not measured pass counts. The minimum flattening step
+of eight spans many actual scales. A general fix needs placement-scale
+selection and batched coverage in paint order, with clip, nesting, cache
+and performance checks.
+
+**Canopy.** At fit the raster costs one placement versus 303 for the
+stroked rings. In a Node CPU probe, median cold recording and compilation
+took 52.5 versus 91.9 ms (nine fresh recordings after warm-up). Including
+premultiplication with stub texture writes brought the raster to 91.6 ms.
+Warm recording and mesh placement took 0.013 versus 1.23 ms (60 frames,
+excluding ordinary lowering of 37 unmeshed rings). No GPU timings here.
+
+Keep the raster through the opening √2×. Over the next octave blend into
+the original outlines, with the 2.2-unit stroke the raster approximated.
+The foreground covers a fraction of the target alpha. Reduce the raster
+behind it by the amount needed to keep overlapping interiors at that
+alpha. From 2√2× only visible batches of opaque polygons draw, under
+one seasonal opacity. Color both terrain images at the outer placement
+so neither winter image requires a private crop. Check the blend, tint,
+winter work and cold return to the overview on the GPU.
+
 ### Open before shipping
 
 - Verify the fix on the GPU. Compare captures with main and inspect
