@@ -208,6 +208,13 @@ the world; put it inside and the pigment stays on the screen.
 ## What a renderer may keep
 
 The renderer decides what to keep; the sketch has no say. It may keep:
+- up to three 1024 × 1024 R8 glyph pages (3 MiB), shared by ordinary and
+  mesh text in one renderer. A frame pins every page it needs before
+  placing new glyphs. When a page fills, the least recently used unpinned
+  page can be reused. Its cells lose their slots, including those referenced
+  by kept mesh quads. Oversized glyphs and overflow when all pages are
+  pinned use pooled textures for the frame. Release, device loss and failed
+  frames discard the pages. `held` counts their textures and bytes.
 - expanded brush geometry for a stroke whose data and transform scale are
   unchanged (the key omits the pixel ratio and uses exact values);
 - a rasterized picture whose version, placement scale and rotation, pixel
