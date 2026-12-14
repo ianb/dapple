@@ -24,7 +24,7 @@ The owner, 13 December 2026, in their words:
 
 **How entries are written** is the agents' practice, not something the
 owner set: each gives the question, how it was measured, the numbers, the
-decision and the commit. Where it is practical, experiment switches are
+decision with who made it, and the commit. Where it is practical, experiment switches are
 committed on their own before the commit that removes them, so the code
 can be found in history; where they were not (round 17), the entry
 describes them well enough to rebuild. Read an entry before reintroducing
@@ -47,7 +47,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
 | [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
 | [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
-| [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | CPU checks only | Pending GPU runs | Pending |
+| [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | Uploads 20× smaller, glyph work ~45% less; batched reads ~10% | Resident adopted; batched reads not | 0138af9 (switch) |
 | [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
 
 ## Regions instead of square tiles
@@ -61,7 +61,7 @@ visible runs compile; live SVG held 72,601 elements against 122,988 after
 the standard script. Full runs: [SVG-PLAN.md, stage 4](SVG-PLAN.md#stage-4-layers)
 and [REGIONS-PLAN.md](REGIONS-PLAN.md#what-the-experiment-bought).
 
-**Decision.** `@ianb/dapple/regions` replaced sketch-level tiling; stills,
+**Decision** (the agents built regions; the owner approved removing stills, "Seems ok to remove", and the tile recipe, "not worth the distraction of a recipe"). `@ianb/dapple/regions` replaced sketch-level tiling; stills,
 the per-frame tile limit and the square-tile recipe were removed (77c5af5).
 The renderer's own raster tiles remain.
 
@@ -71,7 +71,7 @@ The renderer's own raster tiles remain.
 save enough to justify it? See
 [SVG-PLAN.md, "Detail by zoom, tried and set aside"](SVG-PLAN.md#stage-4-layers).
 
-**Decision.** Set aside in favor of detail by subject size (regions).
+**Decision** (the agents; the owner did not rule on it). Set aside in favor of detail by subject size (regions).
 
 ## Live SVG definition count limit
 
@@ -99,7 +99,7 @@ arm. The live page's `?defs=all` lifted the limit.
 The Node figure overstated the memory saving about sevenfold. The heap
 figure leaves out the browser's own memory for the extra elements.
 
-**Decision.** Removed (39a0b2b). The age rule alone bounds memory.
+**Decision** (the owner: "Sure go ahead and remove, doesn't seem valuable"). Removed (39a0b2b). The age rule alone bounds memory.
 
 ## Rust/WASM geometry
 
@@ -137,7 +137,7 @@ is CPU time issuing individual cell writes, including cached cells.
 Neither figure measures GPU execution. The separate glyph measurements
 for `measureText`, `fillText` and `strokeText` were 76.4, 9.8 and 3.6 ms.
 
-**Decision.** Not pursued. Dapple stays TypeScript; a shared WASM geometry
+**Decision** (the agents' recommendation; the owner asked out of curiosity and made no decision). Not pursued. Dapple stays TypeScript; a shared WASM geometry
 module stays possible if geometry becomes the bottleneck.
 
 ## Mesh chunk sharing across pictures
@@ -163,7 +163,7 @@ dots was the positive control.
 | | Compiled MB | 208.73 | 209.20 |
 | | Worst latency | 363 | 385.7 (within run spread) |
 
-**Decision.** Removed (ad514b6). The mechanism worked (61.5% saved on the synthetic
+**Decision** (Claude, on Astra's analysis, while the owner had asked work to keep going). Removed (ad514b6). The mechanism worked (61.5% saved on the synthetic
 body) but never fired on a real map; the simpler cache holds fewer chunks.
 A sketch that really shares one large body among pictures now compiles it
 per picture.
@@ -195,7 +195,7 @@ edges). At the market the free end point composites 3.5% more area per
 frame (GPU time 12.1 against 9.9 ms); both hold 60 frames a second. With
 settling, Chrome showed a late 78 ms frame at the market.
 
-**Decision.** Removed (ad514b6). Buttons and their glides still stop at set levels.
+**Decision** (Claude, on Astra's analysis, while the owner had asked work to keep going). Removed (ad514b6). Buttons and their glides still stop at set levels.
 
 ## SVG layer regrouping
 
@@ -216,7 +216,7 @@ return from the mural (6 → 4 → 5).
 | Return | Style recalculation within 500 ms of the change | 4.2 | 55.0 |
 | | Chrome's longest presentation gap | 263.6 | 199.9 |
 
-**Decision.** Kept: it saves about 50 ms of style work at each regroup,
+**Decision** (Claude, on Astra's analysis). Kept: it saves about 50 ms of style work at each regroup,
 repeatably. It did not shorten the longest visible gap, so the visible
 benefit is unproven.
 
@@ -234,7 +234,7 @@ an edge covers 0, ¼, ½, ¾ or all of a pixel (one dot's row: tiles
 area. The old 300-shape test passed only because its circles were larger,
 sparser and half off the canvas.
 
-**Decision.** Kept 4-sample coverage: exact coverage on meshes would be a
+**Decision** (Astra, accepted by Claude). Kept 4-sample coverage: exact coverage on meshes would be a
 renderer project of its own (scale selection, batching, clips, nested
 pictures, cache equivalence), and routing small fills to tiles would break
 thousands of runs at fit. RENDERER.md now states the difference; the dense
@@ -273,7 +273,7 @@ of glyphs over some 710 frames, about 490 cells a frame, although 87% of
 lookups hit the cache. The glyphs are uploaded again every frame because
 the atlas is rebuilt per frame.
 
-**Decision.** Removed. The next experiment is an atlas that stays on the
+**Decision** (Claude). Removed. The next experiment is an atlas that stays on the
 GPU, so a cached glyph is uploaded once.
 
 ## Resident glyph pages and canvas reads
@@ -297,7 +297,38 @@ a mesh revisit after eviction, all 6,941 cell comparisons matched control.
 These checks cover cell geometry, alpha and upload destinations. Rendered
 pixels and end-to-end performance await the Dawn and headed Chrome runs.
 
-**Decision.** Pending.
+**GPU runs (Claude, 13 December 2026).** Pixels: 32 scenes, including a
+revisit after an eviction, hashed identical to control in every arm on
+both Dawn and headed Chrome. Timing: headed Chrome, 1512 × 945 at ratio
+2, three runs per arm, on the standard script, the mural visit and a new
+churn journey (zooming across label scales and changing seasons, which
+forces evictions). Milliseconds summed over the run.
+
+| Journey | Field | Control | Resident | Resident + batched reads |
+|---|---|---:|---:|---:|
+| Standard | Glyph upload MB | 100.1 / 100.6 / 101.6 | 4.4 / 5.0 / 5.1 | 5.2 / 5.1 / 5.4 |
+| | Page building | 356 / 381 / 373 → **373** | 30 / 31 / 31 → **31** | 31 / 31 / 29 → **31** |
+| | Canvas reads | 330 / 251 / 215 → **251** | 312 / 266 / 241 → **266** | 312 / 222 / 191 → **222** |
+| | All glyph work | 806 / 757 / 715 → **757** | 461 / 428 / 397 → **428** | 497 / 401 / 375 → **401** |
+| | p95 frame gap | 35.6 / 35.3 / 36.2 | 35.8 / 35.9 / 34.6 | 35.5 / 34.8 / 35.5 |
+| Visit | Glyph upload MB | 11.8 / 12.0 / 12.0 | 0.3 / 0.3 / 0.3 | 0.3 / 0.3 / 0.3 |
+| | All glyph work | 39.7 / 24.8 / 24.7 → **24.8** | 24.1 / 8.8 / 9.8 → **9.8** | 25.1 / 10.8 / 10.0 → **10.8** |
+| Churn | Glyph upload MB | 60.2 / 61.4 / 62.8 | 18.1 / 18.9 / 18.9 | 19.2 / 19.2 / 18.8 |
+| | Evictions | 0 | 20 / 21 / 21 | 21 / 21 / 21 |
+| | Page building | 217 / 231 / 225 → **225** | 95 / 98 / 93 → **95** | 90 / 93 / 91 → **91** |
+| | Canvas reads | 1229 / 927 / 882 → **927** | 1238 / 973 / 857 → **973** | 1104 / 818 / 692 → **818** |
+| | p95 frame gap | 40.0 / 41.6 / 42.4 | 39.7 / 43.4 / 40.2 | 42.4 / 44.5 / 41.4 |
+
+Keeping pages on the GPU cut glyph uploads twentyfold and page building
+by 58–92%, saving about 330 ms of main-thread work on the standard
+script. Frame gaps and input latency did not change: glyph work was not
+what set the slowest frames. Batched reads saved 10–15% of read time at
+the median but overlapped the run spread. Reading glyphs back from the
+canvas is now the larger cost, about 900 ms on the churn journey.
+
+**Decision** (Claude). Resident pages adopted as the only path. Batched reads not
+adopted: a small, uncertain saving for a second code path. Next: avoid
+the CPU readback (for example by copying the canvas to the GPU).
 
 ## Rerunning
 
