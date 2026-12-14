@@ -22,7 +22,7 @@ export class UnsupportedCallError extends Error {
 // MIGRATION-HINT
 export const SYMBOLS = "use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)";
 
-/** Each removed DrawTools member and what replaces it: the recorder's `RemovedCallError` and the sketch type check both say it. */
+/** Each removed DrawTools member and what replaces it: the recorder's `RemovedCallError` and the figure type check both say it. */
 // MIGRATION-HINT
 export const REPLACEMENTS = {
   // MIGRATION-HINT
@@ -39,7 +39,7 @@ export const REPLACEMENTS = {
   "d.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (dapple docs, brush-gestures)",
 } as const;
 
-/** A `draw` that makes drawing calls as statements and returns nothing: the recorder's `RemovedCallError` and the sketch type check both say it. */
+/** A `draw` that makes drawing calls as statements and returns nothing: the recorder's `RemovedCallError` and the figure type check both say it. */
 // MIGRATION-HINT
 export const STATEMENT_DRAW = {
   call: "drawing calls as statements",
@@ -116,7 +116,7 @@ export function describeError(error: unknown): string {
   return `${error.name}: ${error.message}${frozen ? " (the model is frozen: update returns a new model, and draw only reads it)" : ""}`;
 }
 
-/** A sketch's `init`, `update` or `draw`, or the frame's render, threw: the frame, the step and the sketch's line; `cause` is the original error. */
+/** A figure's `init`, `update` or `draw`, or the frame's render, threw: the frame, the step and the figure's line; `cause` is the original error. */
 export class SketchRunError extends Error {
   name = "SketchRunError";
   constructor(options: { frame: number | undefined; step: string; error: unknown; at: string | undefined }) {

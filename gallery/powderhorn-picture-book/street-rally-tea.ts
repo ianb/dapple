@@ -416,7 +416,7 @@ const TRACK_CARD: EventCard = { title: DATA.cards.title, lines: DATA.cards.lines
 function sledCard(j: number): EventCard | null {
   const sl = SLEDS[j];
   if (!sl) return null;
-  return { title: `${sl.name}, an art sled`, lines: [`Drawn by the sketch, simplified from ${sl.based}.`, `Source: ${sl.src}`, ...(sl.falls === true ? ["This one comes apart near the bottom, as some sleds do."] : []), DATA.cards.lines[0] ?? ""] };
+  return { title: `${sl.name}, an art sled`, lines: [`Drawn by the figure, simplified from ${sl.based}.`, `Source: ${sl.src}`, ...(sl.falls === true ? ["This one comes apart near the bottom, as some sleds do."] : []), DATA.cards.lines[0] ?? ""] };
 }
 
 // ── the event ────────────────────────────────────────────────────────────────

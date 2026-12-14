@@ -1,7 +1,7 @@
 // Bundles the <DappleFigure> dev demo into ONE self-contained HTML file at the
 // monorepo dev/ directory, served at /<worktree>/dev/dapple.html straight
 // from disk (so it never cold-starts the worktree). esbuild bundles
-// src/dev-demo/main.tsx (React + the component + two sketches) to an ES module with the
+// src/dev-demo/main.tsx (React + the component + two figures) to an ES module with the
 // automatic JSX runtime; this script wraps it in a light HTML shell with inline
 // CSS. The output HTML is TRACKED — regenerate after touching the demo or the
 // component with:  pnpm run build:dev-demo
@@ -94,7 +94,7 @@ async function main(): Promise<void> {
     jsx: "automatic",
     minify: true,
     write: false,
-    // A demo sketch's image import (`./photo.png`) is inlined as its bytes, checked to lie beside it.
+    // A demo figure's image import (`./photo.png`) is inlined as its bytes, checked to lie beside it.
     plugins: [tsResolve, imageBytesPlugin(undefined)],
     logLevel: "warning",
   });

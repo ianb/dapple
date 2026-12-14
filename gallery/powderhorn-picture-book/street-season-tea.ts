@@ -2,7 +2,7 @@
 // The figure's model holds the season (street-tea.ts). The drawing functions
 // take it as an argument (summer when left out), and every kept symbol that
 // depends on it lists it in its deps. This module imports nothing from the
-// sketch, so any module can use it.
+// figure, so any module can use it.
 // Note: /_content/map/notes/Seasons.doc.card
 export type Season = 0 | 1 | 2 | 3;
 export const SPRING: Season = 0;

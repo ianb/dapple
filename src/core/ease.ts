@@ -1,4 +1,4 @@
-// Easing and keyframes for animation: pure functions of a number, so a sketch
+// Easing and keyframes for animation: pure functions of a number, so a figure
 // computes a moving value from `model.tick` (or any 0..1 progress) in `draw`.
 import { SketchUsageError } from "./errors.js";
 

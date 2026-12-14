@@ -1,7 +1,7 @@
-// The gallery's viewer: a piece's page (site/piece.ts) opens over the
+// The gallery's viewer: a figure's page (site/piece.ts) opens over the
 // gallery in a modal dialog, and the address bar shows that page's own URL,
 // so a reload or a shared link opens the same page alone. The page's bar and
-// Escape post messages here (go to another piece, or close); a click outside
+// Escape post messages here (go to another figure, or close); a click outside
 // the box or the browser's back button closes it too.
 
 export const VIEWER_CSS = `
@@ -12,11 +12,11 @@ body.viewing { overflow: hidden; }
 @media (max-width: 900px) { #viewer-frame { inset: 0; width: 100vw; height: 100vh; border-radius: 0; } }
 `;
 
-export const VIEWER_HTML = "<dialog id=\"viewer\" aria-label=\"Gallery piece\"><iframe id=\"viewer-frame\" title=\"Gallery piece\"></iframe></dialog>";
+export const VIEWER_HTML = "<dialog id=\"viewer\" aria-label=\"Gallery figure\"><iframe id=\"viewer-frame\" title=\"Gallery figure\"></iframe></dialog>";
 
 export const VIEWER_JS = `(() => {
-  // Opening a piece changes this page's URL, and relative links would then
-  // resolve against the piece's; fix every link and image to its absolute URL first.
+  // Opening a figure changes this page's URL, and relative links would then
+  // resolve against the figure's; fix every link and image to its absolute URL first.
   for (const a of document.querySelectorAll("a[href]")) a.href = a.href;
   for (const img of document.querySelectorAll("img[src]")) img.src = img.src;
   const dialog = document.getElementById("viewer");

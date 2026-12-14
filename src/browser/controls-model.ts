@@ -1,5 +1,5 @@
 // The declaration → control descriptor mapping, shared by every renderer. Given
-// a sketch's `params` declaration and the current resolved values, it emits a
+// a figure's `params` declaration and the current resolved values, it emits a
 // plain data list — one `ControlModel` per param — that both the DOM control
 // builder (controls.ts) and the React `<ParamControls>` render from. Keeping the
 // type/value resolution here (not duplicated in each renderer) means the two

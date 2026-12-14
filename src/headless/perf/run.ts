@@ -1,4 +1,4 @@
-// `cli perf <figure-dir>`: measure a sketch in a real browser. Builds the perf
+// `cli perf <figure-dir>`: measure a figure in a real browser. Builds the perf
 // page (page.ts), starts a Chrome of its own (chrome.ts) at a fixed viewport
 // and device pixel ratio, and for each repeat loads the page fresh, waits for
 // the first frame, idles through a warm-up, then plays the input script
@@ -38,7 +38,8 @@ export interface PerfOptions {
   readonly panel: boolean;
   readonly headed: boolean;
   /** `u.clock.date` (`--date`). */
-  readonly today: string;
+  readonly today?: string;
+  readonly clock?: { instant: string; zone: string };
   /** What draws (`--renderer`): the GPU, or live SVG (history/2026-12-12-svg-plan.md stage 3). */
   readonly renderer: "gpu" | "svg";
 }
@@ -105,7 +106,7 @@ function isRun(v: unknown): v is PerfRun {
 export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
-  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today, renderer: options.renderer });
+  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today, clock: options.clock, renderer: options.renderer });
   const server = await serve(html);
   const browser = await launchChrome({ headed: options.headed }).catch(async (error: unknown) => {
     await server.close();

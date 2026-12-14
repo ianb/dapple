@@ -1,5 +1,5 @@
 // Point tests, rectangles and segment intersection on plain numbers, for the
-// hit and collision maths a sketch does in `update` (the "./geometry" export).
+// hit and collision maths a figure does in `update` (the "./geometry" export).
 // Arguments follow the `DrawTools` call of the same shape, with the point first;
 // a negative `w` or `h` means the box from `x` to `x + w`, as `d.rect` draws it.
 import { parsePath } from "./svg-path.js";

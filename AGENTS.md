@@ -98,11 +98,11 @@ wrapper for other GPU work.
 - **The site.** `pnpm site --out <dir>` builds dappledraw.dev: the front
   page, the gallery and the examples playground; a push to `main` publishes
   it. `/codapple/` comes from the codapple repository's `site` branch, added
-  at deploy (`.github/workflows/pages.yml`). A gallery piece is a finished figure in `gallery/<slug>/`:
+  at deploy (`.github/workflows/pages.yml`). A finished gallery figure lives in `gallery/<slug>/`:
   `figure.ts`, its siblings, `dapple.json` with `title`, `description`,
   a `preview` naming a moment in `moments`, optional `hosts.gallery.page`
   for a full-page script and `hosts.gallery.fill` for a map that hears the
-  viewport, and `about.md` describing what the piece uses in dapple, how it was made,
+  viewport, and `about.md` describing what the figure uses in dapple, how it was made,
   what the agent got right on its own and what took pushback, with each
   technical term defined. The repository is public: commit only what the
   owner approved for publication.

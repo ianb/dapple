@@ -303,8 +303,9 @@ test("the recorder shows this run's date line: once ready, after Restart, when o
 test("unpinned, u.clock.date is the date the figure opened on: read before the device arrives, kept when a seed change recreates the run", async () => {
   const RealDate = globalThis.Date;
   let clock = new RealDate(2026, 10, 29, 23, 59, 59);
-  // `localToday` reads `new Date()`: the stand-in clock answers it.
+  // Keep Date.now and new Date on the same simulated instant.
   class ClockDate extends RealDate {
+    static override now(): number { return clock.getTime(); }
     constructor(value?: number | string | Date) {
       super(value ?? clock.getTime());
     }

@@ -1,4 +1,4 @@
-// The file-room sketch as the public site's page background: one fixed canvas
+// The file-room figure as the public site's page background: one fixed canvas
 // behind the paper card, drawn at ratio 1 (the scene is large and soft, and
 // four times the pixels is too slow), moved with the reading pane's scroll.
 // The site's loader (site/room.ts) imports this bundle after the page has

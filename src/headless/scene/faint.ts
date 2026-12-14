@@ -4,7 +4,7 @@
 // spend a render cycle finding that out. The opacity of the groups and
 // uses around a mark is not counted, so a fade does not warn. The renderer
 // measures each mark (gpu/peaks.ts); this decides which to warn about: each
-// sketch line once per run, at most 8, then one line saying the rest are
+// figure line once per run, at most 8, then one line saying the rest are
 // suppressed. `gesture: { faint: true }` marks are never measured. A warning
 // says where the mark is: the center of its outline's box, in its symbol's
 // coordinates or the canvas's, since a helper's line does not say which of its
@@ -17,7 +17,7 @@ import type { Geom, Mat } from "../../scene/nodes.js";
 export const FAINT = 0.08;
 export const MAX_FAINT_WARNINGS = 8;
 
-/** One measured mark: its call, its strength, and the sketch line that drew it. */
+/** One measured mark: its call, its strength, and the figure line that drew it. */
 export interface MeasuredMark {
   readonly call: string;
   readonly alpha: number;

@@ -1,6 +1,6 @@
 // Pose a character made of pieces on a parent tree: each piece turns about its pivot on its parent, and its
 // children turn with it. Pure forward kinematics, for a character cut from a drawing (`cli partmap`) or built
-// by hand; the sketch keeps the drawing, draw order and any decoration (pins, tabs) to itself.
+// by hand; the figure keeps the drawing, draw order and any decoration (pins, tabs) to itself.
 import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";

@@ -1,19 +1,19 @@
-// The shape the browser runtime consumes a sketch through — the same contract
+// The shape the browser runtime consumes a figure through — the same contract
 // the CLI's LoadedTeaModule expresses, but for statically-imported (rather than
-// dynamically-loaded) modules. A sketch's own `update`/`draw` are typed against
+// dynamically-loaded) modules. A figure's own `update`/`draw` are typed against
 // `DeepReadonly<Model>`; the runtime treats the model as opaque `unknown`, so the
 // registry adapts each module across that one variance boundary (see registry.ts).
 import type { Wake, InputsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
 
-/** A sketch module as the runtime folds it: params/size optional, model opaque. */
+/** A figure module as the runtime folds it: params/size optional, model opaque. */
 export interface PlaygroundModule {
   inputs?: InputsDecl;
   inputVersion?: 1;
   params?: ParamsDecl;
   size?: CanvasSize;
-  /** The keys the sketch uses in a page; validated again by `attachFigure`. */
+  /** The keys the figure uses in a page; validated again by `attachFigure`. */
   keys?: KeysDecl;
-  /** The wheel and pinch gestures the sketch takes in a page; validated again by `attachFigure`. */
+  /** The wheel and pinch gestures the figure takes in a page; validated again by `attachFigure`. */
   gestures?: GesturesDecl;
   /** Image files `d.image` draws, as bytes; checked and decoded before `init`. */
   images?: Readonly<Record<string, Uint8Array>>;
@@ -26,7 +26,7 @@ export interface PlaygroundModule {
   summary?(model: unknown): Record<string, unknown>;
 }
 
-/** One selectable sketch in the playground's tab bar. */
+/** One selectable figure in the playground's tab bar. */
 export interface FigurePresentation {
   readonly title?: string;
   readonly description?: string;
@@ -43,13 +43,13 @@ export interface RegistryEntry {
 }
 
 /**
- * Adapt a statically-imported sketch namespace to `PlaygroundModule`. A sketch's
+ * Adapt a statically-imported figure namespace to `PlaygroundModule`. A figure's
  * `init`/`update`/`draw` are typed with `DeepReadonly<Model>`, compatible with
  * the runtime's opaque-`unknown` model contract but not variance-assignable — so
  * this is the single blessed boundary cast (registry, demo, and tests reuse it
  * rather than each repeating the disable).
  */
 export function asPlaygroundModule(raw: object): PlaygroundModule {
-  // eslint-disable-next-line no-restricted-syntax -- contract boundary: a sketch's init/update/draw are typed with DeepReadonly<Model>, compatible with the runtime's opaque-model contract but not variance-assignable
+  // eslint-disable-next-line no-restricted-syntax -- contract boundary: a figure's init/update/draw are typed with DeepReadonly<Model>, compatible with the runtime's opaque-model contract but not variance-assignable
   return raw as unknown as PlaygroundModule;
 }

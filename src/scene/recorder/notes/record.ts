@@ -1,7 +1,7 @@
 // The recorder's bookkeeping for messages: whether `draw` is running (DrawTools
 // kept past `draw` must refuse to record), the frame's identity (a DrawingSymbol
 // handle from another frame is refused by `use`), and testing-mode warnings,
-// each naming the sketch's line and given once per run, and performance hints.
+// each naming the figure's line and given once per run, and performance hints.
 import { SketchUsageError } from "../../../core/errors.js";
 import { atSketchLine } from "../../call-site.js";
 import type { SceneNode } from "../../nodes.js";
@@ -13,7 +13,7 @@ const UNRETURNED_PER_FRAME = 8;
 /** Where a recorder gives each log, warning and hint as it happens. */
 export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string; sketch?: SketchWarning }) => void;
 
-/** A warning the sketch raised (`u.warn`, `d.warn`), given to the sink on every call: the sink decides which calls it names and which it only counts. */
+/** A warning the figure raised (`u.warn`, `d.warn`), given to the sink on every call: the sink decides which calls it names and which it only counts. */
 export interface SketchWarning {
   readonly key: string;
   /** ` (at file:line:col)`, or "". */
@@ -59,12 +59,12 @@ export class RecorderNotes {
     return message;
   }
 
-  /** A warning naming the sketch's line, given once per run for each `once` key and line. */
+  /** A warning naming the figure's line, given once per run for each `once` key and line. */
   warn(once: string, message: string): void {
     this.#note(this.#warnings, { once, message, kind: "warn" });
   }
 
-  /** A warning the sketch raised (`d.warn`, `u.warn`), given to the sink on every call (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands). */
+  /** A warning the figure raised (`d.warn`, `u.warn`), given to the sink on every call (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands). */
   sketchWarn(a: { key: string; message: string; site?: string }): void {
     const at = a.site ?? atSketchLine();
     this.#sink?.({ kind: "warn", message: `${a.key}: ${a.message}${at} (docs/draw-basics.md#other-drawtools-members)`, sketch: { key: a.key, at } });

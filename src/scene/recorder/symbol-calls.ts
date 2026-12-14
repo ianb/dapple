@@ -32,7 +32,7 @@ export interface SymbolScope {
 
 type Version = SymbolVersion | PixelsVersion;
 
-/** The clock, kept at load: a headless run's determinism guard refuses `performance.now` while the sketch runs, and timing a body is the runtime's business. */
+/** The clock, kept at load: a headless run's determinism guard refuses `performance.now` while the figure runs, and timing a body is the runtime's business. */
 const clock = performance.now.bind(performance);
 type Fill = (image: { data: Uint8ClampedArray; width: number; height: number }) => void;
 
@@ -127,7 +127,7 @@ export function recordPixels(s: SymbolScope, a: { options: DrawingSymbolOptions;
 }
 
 /**
- * `d.image(name)`: the decoded image the sketch declared as `name`, in this
+ * `d.image(name)`: the decoded image the figure declared as `name`, in this
  * frame's DrawingSymbol. A name it did not declare lists those it did; a first
  * argument that is not a string is the removed draw-an-image call.
  */
@@ -137,6 +137,6 @@ export function recordImage(images: DecodedImages, a: { name: unknown; frame: ob
   if (typeof name !== "string") throw new RemovedCallError({ call: "d.image(image, x, y)", replacement: `d.image(name) now takes the name of an image the sketch declares in \`export const images\` (dapple docs, draw-images); for a drawing kept as an image, ${SYMBOLS}` });
   const version = images.get(name);
   if (version !== undefined) return new SymbolHandle(version, a.frame);
-  const declared = images.size === 0 ? 'the sketch declares none (export const images = { photo } with import photo from "./photo.png"; dapple docs, draw-images)' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;
+  const declared = images.size === 0 ? 'the figure declares none (export const images = { photo } with import photo from "./photo.png"; dapple docs, draw-images)' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;
   throw new SketchUsageError({ detail: `d.image("${name}"): no image is declared with that name; ${declared}` });
 }

@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { CliError } from "../errors.js";
 
 export interface Observation {
+  history?: string;
   position: number;
   through: number;
   file: string;

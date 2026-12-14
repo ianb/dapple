@@ -5,7 +5,7 @@ import { parseGesturesDecl } from "./gestures-decl.js";
 import type { Wake, InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
- * A TEA sketch module after validation; the model is opaque to the runtime.
+ * A TEA figure module after validation; the model is opaque to the runtime.
  * Defined HERE (the loader that produces it) rather than in tea-runtime/runner.ts so
  * that consumers of the validator — including the browser mount, whose type
  * graph must stay free of the node/napi-typed runner — never pull tea-runtime
@@ -16,9 +16,9 @@ export interface LoadedTeaModule {
   inputs?: InputsDecl;
   params: ParamsDecl;
   size: CanvasSize | undefined;
-  /** The keys the sketch uses in a page (`undefined`: none). */
+  /** The keys the figure uses in a page (`undefined`: none). */
   keys?: KeysDecl;
-  /** The wheel and pinch gestures the sketch takes in a page (`undefined`: none). */
+  /** The wheel and pinch gestures the figure takes in a page (`undefined`: none). */
   gestures?: GesturesDecl;
   /** The image files `d.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
   images?: Readonly<Record<string, Uint8Array>>;
@@ -37,7 +37,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readFn<T>(mod: Record<string, unknown>, name: string): T | undefined {
   const value = mod[name];
   if (typeof value !== "function") return undefined;
-  // eslint-disable-next-line no-restricted-syntax -- parse boundary: dynamic sketch exports are `unknown`; validated typeof === "function" above
+  // eslint-disable-next-line no-restricted-syntax -- parse boundary: dynamic figure exports are `unknown`; validated typeof === "function" above
   return value as T;
 }
 
@@ -308,13 +308,14 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   checkExportNames(mod);
   // MIGRATION-HINT
   if (typeof mod["setup"] === "function") {
-    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA sketch: export size, init(u), update(model, msg, u) and draw(d, model, p) (dapple docs, start)" });
+    // MIGRATION-HINT
+    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA figure: export size, init(u), update(model, msg, u) and draw(d, model, p) (dapple docs, start)" });
   }
   const init = readFn<LoadedTeaModule["init"]>(mod, "init");
   const update = readFn<LoadedTeaModule["update"]>(mod, "update");
   const draw = readFn<LoadedTeaModule["draw"]>(mod, "draw");
   if (init === undefined || update === undefined || draw === undefined) {
-    throw new CliError({ detail: "TEA sketch must export init(u), update(model, msg, u), and draw(d, model, p)" });
+    throw new CliError({ detail: "TEA figure must export init(u), update(model, msg, u), and draw(d, model, p)" });
   }
   if (mod["sound"] !== undefined && typeof mod["sound"] !== "function") {
     throw new CliError({ detail: "the \"sound\" export must be a function sound(model, p) returning voices" });
@@ -330,7 +331,7 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod);
   checkWake(inputs, mod["wake"]);
   const wake = readFn<NonNullable<LoadedTeaModule["wake"]>>(mod, "wake");
-  // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
+  // A `renderer` export (the marker of the move to the scene renderer) is ignored: every figure draws on it.
   return {
     inputVersion, ...(wake && { wake }), inputs, params, size: parseSize(mod["size"]), init, update, draw,
     ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(summary === undefined ? {} : { summary }), ...(images === undefined ? {} : { images }),

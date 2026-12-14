@@ -36,6 +36,6 @@ test("mountFigure: today reaches init; without it, the viewer's local date; a ba
   const bad = mount("tomorrow");
   await settle();
   assert.deepEqual(bad.dates, [], "init does not run");
-  assert.match(String(bad.errors[0]), /SketchUsageError: Sketch API misuse: today: a date must be "YYYY-MM-DD", got "tomorrow"/u);
+  assert.match(String(bad.errors[0]), /SketchUsageError: Figure API misuse: today: a date must be "YYYY-MM-DD", got "tomorrow"/u);
   bad.teardown();
 });

@@ -1,5 +1,5 @@
 // Build the site's debugging page, debugging.html, with its images in
-// debugging/: run each tool on the sketches beside this file and show what it
+// debugging/: run each tool on the figures beside this file and show what it
 // printed and drew. Called from site/build.ts; any command that fails, or
 // prints something other than expected, fails the build.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { pairEntries } from "./pairs.js";
 import { textEntries } from "./text.js";
 import { toolSections } from "./tools.js";
 
-/** A file's source as the page shows it: a sketch without its header comment. */
+/** A file's source as the page shows it: a figure without its header comment. */
 function sketchSource(file: string): string {
   return readFileSync(join(import.meta.dirname, file), "utf8").replace(/^(?:\/\/.*\n)+/u, "").trim();
 }

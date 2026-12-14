@@ -64,7 +64,7 @@ test("an image that does not decode ends the run before init, in the transcript"
   const result = await teaRun(teaRunOptions(sketch, { outDir, every: 1 }));
   assert.equal(inits, 0);
   assert.equal(result.errors.length, 1);
-  assert.match(result.errors[0] ?? "", /images: SketchUsageError: Sketch API misuse: image "photo" cannot be read: it is not a PNG, WebP, AVIF or JPEG file/);
+  assert.match(result.errors[0] ?? "", /images: SketchUsageError: Figure API misuse: image "photo" cannot be read: it is not a PNG, WebP, AVIF or JPEG file/);
   const transcript = readFileSync(result.transcriptPath, "utf8");
   assert.match(transcript, /^# dapple transcript/);
   assert.match(transcript, /image "photo" cannot be read/);

@@ -1,7 +1,7 @@
 // Testing mode: drawings that land entirely off the canvas, and unboxed text
 // that crosses its edge (dev-loop row "offscreen", drawing-round finding 6).
 //
-// The rule: a sketch line is reported when everything it draws is off the
+// The rule: a figure line is reported when everything it draws is off the
 // canvas on every tick of the run. A thing that moves off and back, and a
 // loop that draws past the edge (cobbles to x = 780 on a 720 canvas), are not
 // reported: some of what the line draws is on the canvas on some tick. A

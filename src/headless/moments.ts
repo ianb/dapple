@@ -4,7 +4,7 @@ import type { CanvasSize, InputsDecl } from "../core/tea.js";
 import { todayProblem } from "../core/today.js";
 import { parseDeclaration } from "./tea-load.js";
 import { CliError } from "./errors.js";
-import { parseTeaScript, runToday } from "./inputs-file.js";
+import { parseTeaScript, clockOptions } from "./inputs-file.js";
 import { startParams } from "./tea-runtime/guards.js";
 import { validateRun } from "./tea-runtime/run-options.js";
 import type { LoadedTeaModule } from "./tea-load.js";
@@ -14,7 +14,7 @@ interface Moment {
   inputs?: string;
   at?: number;
   seed?: number;
-  clock?: { date: string };
+  clock?: { date: string } | { instant: string; zone?: string };
   params?: Record<string, number | boolean | string>;
   reducedMotion?: boolean;
 }
@@ -54,16 +54,24 @@ function strings(value: unknown, ...[name, choices]: [string, string[]?]): void 
   }
 }
 
+function checkClock(value: unknown, name: string): void {
+  const clock = fields(value, name + ".clock", ["date", "instant", "zone"]);
+  if ("date" in clock) {
+    const problem = todayProblem(clock.date);
+    if (problem || Object.keys(clock).length !== 1) fail(name + ".clock: " + (problem ?? "date means UTC midnight"));
+  } else {
+    if (typeof clock.instant !== "string" || ("zone" in clock && typeof clock.zone !== "string")) fail(name + ".clock needs an instant and optional zone");
+    clockOptions({ instant: clock.instant, zone: typeof clock.zone === "string" ? clock.zone : undefined }, { today: undefined });
+  }
+}
+
 function checkMoment(value: unknown, name: string): void {
   const m = fields(value, name, ["at", "inputs", "seed", "clock", "params", "reducedMotion"]);
   if ("inputs" in m && (typeof m.inputs !== "string" || !/^[^/\\]+\.json$/u.test(m.inputs) || m.inputs === "dapple.json")) fail(name + ".inputs must name a sibling JSON file");
   if ("at" in m && (typeof m.at !== "number" || !Number.isSafeInteger(m.at + 1) || m.at < 0)) fail(name + ".at must be a nonnegative position");
   if ("seed" in m && !Number.isSafeInteger(m.seed)) fail(name + ".seed must be a safe integer");
   if ("reducedMotion" in m && typeof m.reducedMotion !== "boolean") fail(name + ".reducedMotion must be boolean");
-  if ("clock" in m) {
-    const problem = todayProblem(fields(m.clock, name + ".clock", ["date"]).date);
-    if (problem) fail(name + ".clock: " + problem);
-  }
+  if ("clock" in m) checkClock(m.clock, name);
   if ("params" in m) {
     for (const v of Object.values(fields(m.params, name + ".params"))) {
       if (typeof v !== "boolean" && typeof v !== "string" && !Number.isFinite(v)) fail(name + ".params requires scalar settings");
@@ -119,7 +127,7 @@ export function momentRun(dir: string, a: { module: LoadedTeaModule; manifest: M
   if (!m || !Object.hasOwn(manifest.moments ?? {}, name)) fail("unknown moment " + name);
   const inputsPath = sibling(dir, m.inputs);
   const script = parseTeaScript(inputsPath ? JSON.parse(readFileSync(inputsPath, "utf8")) : [], module.params);
-  const today = runToday({ date: m.clock?.date, recorded: script.today });
+  const clock = clockOptions(m.clock ?? {}, script);
   if (m.reducedMotion !== undefined && script.reducedMotion !== undefined && m.reducedMotion !== script.reducedMotion) fail("motion differs from recording");
   const initialParams = m.params ?? {};
   startParams(module.params, initialParams);
@@ -131,7 +139,7 @@ export function momentRun(dir: string, a: { module: LoadedTeaModule; manifest: M
     inputs = inputs.filter(e => e.type === "snapshot" ? i <= at : ++i <= at);
     if (at > i) fail(name + ".at exceeds the number of inputs");
   } else if (at !== undefined && inputs[0]?.tick !== undefined) inputs = inputs.filter(e => e.tick !== undefined && e.tick <= at);
-  const run = { inputsPath, inputs, today, seed: m.seed ?? 42, initialParams, reducedMotion: m.reducedMotion ?? script.reducedMotion ?? false,
+  const run = { inputsPath, inputs, ...clock, seed: m.seed ?? 42, initialParams, reducedMotion: m.reducedMotion ?? script.reducedMotion ?? false,
     ...(!none && at !== undefined && { ticks: at + 1 }) };
   validateRun({ ...run, module, tickRate: 60, every: 30, outDir: "", sketchPath: join(dir, "figure.ts") });
   return run;

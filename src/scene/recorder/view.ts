@@ -6,7 +6,7 @@
 // transform, paper, lit groups) run in the resolve walk (resolve.ts) once
 // `draw` returns, or once a symbol body records. Symbol versions live across
 // frames; in testing mode (`audit`) each asked-for version is recorded again
-// and compared, and a difference warns. Warnings name the sketch's line (each
+// and compared, and a difference warns. Warnings name the figure's line (each
 // node keeps its call's stack in testing mode) and are given once per run each;
 // testing mode also warns of a node made and never returned.
 import { curveCommands } from "../../core/contours.js";
@@ -62,7 +62,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
   readonly #params: ControlParams | undefined;
   readonly #table = new SymbolTable();
   readonly #colors: ColorParser | undefined;
-  /** The sketch's decoded images, for `image`; read at each call, so a runtime may fill the map before the first `draw`. */
+  /** The figure's decoded images, for `image`; read at each call, so a runtime may fill the map before the first `draw`. */
   readonly #images: DecodedImages;
   readonly #notes: RecorderNotes;
   readonly #resolver: Resolver;
@@ -119,7 +119,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
   /** After a run (testing mode): drawings off the canvas, or unboxed text crossing its edge, on every frame. */
   readonly offCanvasWarnings = (): string[] => this.#audit?.offCanvas.warnings() ?? [];
 
-  /** Testing mode: where the sketch drew brushed mark `node`, when the faint-mark check judges it (audit.ts). */
+  /** Testing mode: where the figure drew brushed mark `node`, when the faint-mark check judges it (audit.ts). */
   readonly markSite = (node: ShapeNode): MarkSite | undefined => this.#audit?.markSite(node);
 
   /** Forget every symbol version, so each body records again (a web font finished loading, draft section 20); or keep findable those a renderer holds (`SymbolTable.holdWhile`). */

@@ -1,5 +1,5 @@
 // What a scene is: a setting, the figures on it each frame, and the things
-// to find in it. The sketch shows one scene at a time.
+// to find in it. The figure shows one scene at a time.
 import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { type Look, cat, dog, goldenKey, person } from "./folk-tea.js";
 import { BASE } from "./paint-tea.js";

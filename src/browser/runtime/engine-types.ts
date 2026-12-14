@@ -1,3 +1,4 @@
+import type { ClockOptions } from "./live-clock.js";
 import type { Wake } from "../../core/tea.js";
 // The browser runtime's data types: what it is built from and what it reports.
 import type { ControlBox, ParamsDecl, ParamValues, Voice } from "../../core/tea.js";
@@ -39,7 +40,7 @@ export type SurfaceLog = (...a: [args: readonly unknown[], at?: LogAt]) => void;
  * on `param` (a param change is definitionally applied — no separate verdict).
  * A mouse entry also carries `targets`, the named drawings under the pointer
  * (`msg.targets`). A param change or a handled input also carries `summary`
- * when the sketch exports `summary(model)` (core/activity.ts).
+ * when the figure exports `summary(model)` (core/activity.ts).
  * Hosts render the verdict however they like; the on-disk inputs file
  * (`inputsJSON`) stays the clean `TeaScriptInput` shape.
  */
@@ -60,9 +61,9 @@ export interface DrawSurface {
   readonly textMeasure: TextMeasure;
   /** Fonts changed (a web font loaded): measure text afresh. */
   forgetTextWidths(): void;
-  /** Call the sketch's `draw` once and put its scene on screen; `sounded` when a fold since the last draw started a sound. */
+  /** Call the figure's `draw` once and put its scene on screen; `sounded` when a fold since the last draw started a sound. */
   draw(...a: [model: unknown, params: ParamValues<ParamsDecl>, sounded?: boolean, budgeted?: boolean]): Drawn;
-  /** Call the sketch's `draw` once for its scene only: nothing is shown, and its logs and warnings are dropped. */
+  /** Call the figure's `draw` once for its scene only: nothing is shown, and its logs and warnings are dropped. */
   recordScene(model: unknown, params: ParamValues<ParamsDecl>): Scene;
 }
 
@@ -71,11 +72,9 @@ export interface SurfaceDeps {
   surface: (...a: [log: SurfaceLog, tick: () => number]) => DrawSurface;
 }
 
-export type RuntimeDeps = SurfaceDeps & {
+export type RuntimeDeps = SurfaceDeps & ClockOptions & {
   module: PlaygroundModule;
   seed: number;
-  /** `u.clock.date`, `"YYYY-MM-DD"` (a bad value throws). Default: the viewer's local date now. */
-  today?: string;
   /** Fixed for the run, visible only with inputs.motion. */
   reducedMotion?: boolean;
   onWakeChange?: (wake: Wake) => void;

@@ -50,7 +50,7 @@
     `mountFigure(mount, opts)` lives at `@ianb/dapple/browser` — the
     React-free twin of `<DappleFigure>` (which delegates to the same runtime
     attach). Its opts: `module` (validated TEA module object), `seed?`,
-    `today?` (`u.clock.date`; default: the viewer's local date),
+    `clock?` (a pinned ISO instant), `zone?` (default local), or `today?` alone (UTC midnight),
     `autoplay?`, `panel?` (declaration-generated controls; default on when the
     module declares params), `transport?` (play/pause/restart; default off —
     embeds are frameless), `initialParams?` (validated against the declaration;
@@ -87,7 +87,9 @@
     means no pending inputs or model wake. Audio can still play at rest.
     `suspended` reports pause or off-screen suspension. A suspended figure can
     still have a pending alarm. Before startup `nextWake` is `undefined` and
-    `atRest` is false.
+    `atRest` is false. `clockExpiresAt` gives the next observable live wall change
+    in milliseconds since the Unix epoch. It is `undefined` with no clock or a
+    pinned one. Recheck after resume before reusing a live preview.
 
     Call the handle to tear down the mount, or call
     `dispose()`. To edit a param or press a button, use

@@ -1,4 +1,4 @@
-// The page `cli perf` drives (headless/perf/): one sketch mounted as a live
+// The page `cli perf` drives (headless/perf/): one figure mounted as a live
 // page mounts it (the figure engaged from the start), with the runtime's perf
 // probe on and a harness on `globalThis.__dapplePerf` that the tool calls
 // over the DevTools protocol: `begin` and `end` bracket a measured run,
@@ -54,7 +54,7 @@ function longFrame(e: PerformanceEntry): PerfLongFrame {
 }
 
 /** Mount `module` for measuring; `costWarnings` as a live page has them (`cli perf --dev`). */
-export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: boolean; today: string; renderer?: "gpu" | "svg" }): void {
+export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: boolean; today?: string; clock?: { instant: string; zone: string }; renderer?: "gpu" | "svg" }): void {
   const h = harness();
   const coerced = coerceModule(module);
   const size = coerced.size ?? DEFAULT_SIZE;
@@ -73,7 +73,7 @@ export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: 
     module,
     panel: opts.panel,
     costWarnings: opts.costWarnings,
-    today: opts.today,
+    ...(opts.clock ? { clock: opts.clock.instant, zone: opts.clock.zone } : { today: opts.today ?? "2026-01-01" }),
     engage: "page",
     renderer: opts.renderer ?? "gpu",
     onError: (e) => h.errors.push(`figure failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`),

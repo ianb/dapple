@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { AUDIENCES, EVIDENCE, HELD, anchors, identifiers, isKind, kindNames, loadFacts, parseSource, squash, type Tier } from "./facts-base.js";
 import { dappleRoot, interfaceBody, memberNames, read } from "./tea-members.js";
 
-const START_MAX = 15_000;
+const START_MAX = 25_000;
 const TOPIC_MAX = 24_000;
 
 const facts = loadFacts();

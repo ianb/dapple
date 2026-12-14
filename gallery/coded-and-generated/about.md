@@ -1,4 +1,4 @@
-This piece combines two ways of drawing. The night sky, the hillside village and the plaza are drawn in code. The girl, the llama and the potted plants were painted by an image model and traced into the same kind of flat shapes. The **Show** control grays out one half or the other, so you can see which part came from where.
+This figure combines two ways of drawing. The night sky, the hillside village and the plaza are drawn in code. The girl, the llama and the potted plants were painted by an image model and traced into the same kind of flat shapes. The **Show** control grays out one half or the other, so you can see which part came from where.
 
 ## Why mix them
 
@@ -8,7 +8,7 @@ So the code draws what has rules, and an image model draws the characters. As of
 
 ## How it was made
 
-The request was a piece in the manner of Mary Blair's gouache travel paintings. The first version drew everything in code. The village, sky and colors were good; the girl and the llama were not. A second version redrew the characters by hand and still read as wrong, in the llama's neck and chest and the girl's posture. In a third round three tries ran side by side: two agents drew the characters by hand, and one used the image model. The image-model version won, and it is the piece shown.
+The request was a figure in the manner of Mary Blair's gouache travel paintings. The first version drew everything in code. The village, sky and colors were good; the girl and the llama were not. A second version redrew the characters by hand and still read as wrong, in the llama's neck and chest and the girl's posture. In a third round three tries ran side by side: two agents drew the characters by hand, and one used the image model. The image-model version won, and it is the figure shown.
 
 ### What the agent got right on its own
 - The background: sky, stars, hillside village and plaza needed no major change.
@@ -19,7 +19,7 @@ The request was a piece in the manner of Mary Blair's gouache travel paintings. 
 
 ## Tools
 
-This is a stack of instructions and ordinary tools, not something built into Dapple. Dapple supplies the method (in [docs/references.md](https://github.com/ianb/dapple/blob/main/docs/references.md): when to use an image model, the steps, and requests that worked) and `cli partmap`, which reads a color-coded part map into pieces, outlines and a rig. The steps for this piece:
+This is a stack of instructions and ordinary tools, not something built into Dapple. Dapple supplies the method (in [docs/references.md](https://github.com/ianb/dapple/blob/main/docs/references.md): when to use an image model, the steps, and requests that worked) and `cli partmap`, which reads a color-coded part map into pieces, outlines and a rig. The steps for this figure:
 
 1. **Render the empty scene** with Dapple: the code-drawn village with nothing in the foreground.
 2. **Paint the characters in.** An image model edits that render, adding the girl, the llama and the plants in the image's own style and palette.

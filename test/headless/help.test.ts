@@ -34,8 +34,15 @@ test("cli with no command, help, or -h lists every command", () => {
   assert.equal(helpRequest(["run", "a-tea.ts"]), undefined, "no help asked: the command runs");
 });
 
-test("help routes authors to the sketch index and inspection guides", () => {
-  for (const argv of [["--help"], ["zoom", "--help"], ["page", "--help"], ["examples", "-h"]]) assert.ok(helpRequest(argv)?.endsWith("(installed: node_modules/@ianb/dapple/docs/start.md)."), `${argv.join(" ")} ends with where the docs are`);
+test("help routes authors to the figure index and inspection guides", () => {
+  assert.ok(helpRequest(["--help"])?.endsWith("(installed: node_modules/@ianb/dapple/docs/start.md)."));
+  for (const name of Object.keys(COMMANDS)) {
+    const closing = helpRequest([name, "--help"])?.split("\n").at(-1) ?? "";
+    const [, file, anchor] = /^See ([^#]+)#([a-z-]+)/u.exec(closing) ?? [];
+    assert.ok(file && anchor, closing);
+    const headings = readFileSync(join(ROOT, file), "utf8").split("\n").filter(l => l.startsWith("#")).map(l => l.replace(/^#+ /u, "").toLowerCase().replaceAll(" ", "-"));
+    assert.ok(headings.includes(anchor), closing);
+  }
   for (const command of ["perf", "sheet", "animate"]) assert.match(helpRequest([command, "--help"]) ?? "", /docs\/[a-z-]+\.md#/u);
   for (const [flag, line] of COMMANDS.run.options) {
     if (["--timing", "--hits", "--detail", "--scene [first]"].includes(flag)) assert.ok(line.includes("docs/"), flag);

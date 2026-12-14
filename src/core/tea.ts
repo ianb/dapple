@@ -1,7 +1,7 @@
-// The Elm-Architecture (TEA) sketch contract: the *only* module a TEA sketch
+// The Elm-Architecture (TEA) figure contract: the *only* module a TEA figure
 // imports. Everything here is a type — capability objects (DrawTools, UpdateTools) are
 // constructed by the runtime and handed in, never imported. See docs/start.md.
-// Drawing-data types, re-exported (below) so a sketch, which imports only this
+// Drawing-data types, re-exported (below) so a figure, which imports only this
 // module, can name them.
 import type { ClipOptions, ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
 import type { Paper } from "./brush/types.js";
@@ -96,7 +96,7 @@ export interface ButtonParam extends ParamText {
 }
 export type ParamDecl = NumberParam | BooleanParam | SelectParam | TextParam | ButtonParam;
 
-/** A sketch's `inputs.params`: a record of named parameter declarations. */
+/** A figure's `inputs.params`: a record of named parameter declarations. */
 export type ParamsDecl = Record<string, ParamDecl>;
 
 // Value type for a single declaration: number→number, boolean→boolean,
@@ -113,7 +113,7 @@ type ParamValue<P extends ParamDecl> = P extends NumberParam
         : never;
 
 /**
- * The resolved parameter values a sketch reads: `u.params` in `update` and the
+ * The resolved parameter values a figure reads: `u.params` in `update` and the
  * `p` argument to `draw`. Buttons are omitted (they have no value); a select
  * declared `as const` narrows to the union of its options.
  */
@@ -185,21 +185,21 @@ export type GesturePoint = Pick<Pointer, "x" | "y" | "target" | "targets">;
  * The scroll wheel (or a trackpad's two-finger scroll) over an engaged
  * figure: `dx`, `dy` are how far the page would have scrolled, in canvas
  * pixels (positive `dy` scrolls down). It does not move the pointer.
- * Reaches only a sketch with `inputs.wheel`.
+ * Reaches only a figure with `inputs.wheel`.
  */
 export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
 /**
  * A pinch (a trackpad pinch, or two fingers on a touch screen): `scale` is the
  * zoom factor since the last pinch message (above 1 zooms in), about the
- * point `x`, `y`. Reaches only a sketch with `inputs.pinch`.
+ * point `x`, `y`. Reaches only a figure with `inputs.pinch`.
  */
 export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
 
 /**
- * A person acted on an HTML node the sketch drew (`d.popup`, `d.buttons`):
+ * A person acted on an HTML node the figure drew (`d.popup`, `d.buttons`):
  * `press` on a button item (its `key`), `link` on a `#msg:` link in a popup
  * (`msg` is the text after `#msg:`), `close` on a popup's close button or
- * Esc inside it. Events files record the same shape.
+ * Esc inside it. Inputs files record the same shape.
  */
 export type HtmlMsg =
   | { type: "html"; event: "press"; key: string }
@@ -252,7 +252,7 @@ export interface InputsDecl {
   readonly params?: ParamsDecl;
   /** Enable u.random, u.randomChoice and d.noise. */
   readonly seed?: true;
-  /** Wall clock, independent of simulated ticks. Only pinned date runs so far. */
+  /** Wall clock, independent of simulated ticks. */
   readonly clock?: "date" | "hour" | "minute" | "second";
   /** Read the reduced-motion preference fixed at mount. */
   readonly motion?: true;
@@ -270,6 +270,7 @@ export type ClockReading<G extends InputsDecl["clock"]> = Readonly<{ date: strin
 export type ClickMsg = { type: "pointer"; phase: "click"; button?: MouseButton } & Pointer;
 
 type RuntimeMsg =
+  | { type: "clock" }
   /** `t` is seconds since the run began: `tick` over the tick rate (60 a second in a browser; `--tick-rate` headless). */
   | { type: "tick"; tick: number; t: number }
   | PointerMsg
@@ -289,6 +290,7 @@ type ParamMessages<D extends ParamsDecl> = {
 
 /** Exactly the messages admitted by the entry's `inputs` export. */
 export type Msg<I extends InputsDecl | undefined = undefined> = I extends InputsDecl ?
+  | (I extends { clock: string } ? { type: "clock" } : never)
   | (I extends { time: "always" | "request" } ? Extract<RuntimeMsg, { type: "tick" }> : never)
   | (I extends { pointer: readonly (infer P)[] } ? Extract<PointerMsg | ClickMsg, { phase: PointerPhases<P> }> : never)
   | (I extends { keys: "all" } ? KeyMsg : I extends { keys: readonly (infer K)[] } ? KeyMsg & { key: K } : never)
@@ -334,13 +336,7 @@ interface RuntimeTools<D extends ParamsDecl> {
    * @see docs/input-params.md
    */
   readonly params: ParamValues<D>;
-  /**
-   * Today's date, `"YYYY-MM-DD"`. In a browser: the viewer's local date when
-   * the figure mounted, fixed for the figure's life (no change at midnight).
-   * Headless: `--date`, else the inputs file's `today` line, else "2026-01-01".
-   * `draw` has no `u`: keep what it needs in the model.
-   * @see docs/contract.md
-   */
+  /** Internal date for legacy hosts. Declared figures read u.clock. */
   readonly today: string;
   /**
    * Tick-tagged log line into the transcript.
@@ -348,7 +344,7 @@ interface RuntimeTools<D extends ParamsDecl> {
    */
   log(...args: readonly unknown[]): void;
   /**
-   * Raise a warning: headless, one `warn:` line per `key` and call line with the sketch's `file:line`, counted in the
+   * Raise a warning: headless, one `warn:` line per `key` and call line with the figure's `file:line`, counted in the
    * run's closing summary with the ticks it fired on (a snapshot is not forced); in a browser, `console.warn` once.
    * Call it every tick the condition holds; it never changes the model or the drawing.
    * @see docs/draw-basics.md
@@ -569,7 +565,7 @@ interface DrawingTools {
    */
   pixels(options: DrawingSymbolOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): DrawingSymbol;
   /**
-   * The image file the sketch declared as `name` in `export const images`, decoded before tick 0 (docs/draw-images.md). Draw it with `d.use`; its size is `width` × `height`.
+   * The image file the figure declared as `name` in `export const images`, decoded before tick 0 (docs/draw-images.md). Draw it with `d.use`; its size is `width` × `height`.
    * @see docs/draw-images.md
    */
   image(name: string): DrawingSymbol;
@@ -642,7 +638,7 @@ interface DrawingTools {
   /** @see docs/draw-basics.md */
   log(...args: readonly unknown[]): void;
   /**
-   * As `u.warn`: a warning with the sketch's line, once per `key` and line, counted with its ticks.
+   * As `u.warn`: a warning with the figure's line, once per `key` and line, counted with its ticks.
    * @see docs/draw-basics.md
    */
   warn(key: string, message: string): void;
@@ -657,10 +653,10 @@ export interface CanvasSize {
 }
 
 /**
- * Internal form of inputs.keys: the keys the sketch uses in a page, and a short hint
+ * Internal form of inputs.keys: the keys the figure uses in a page, and a short hint
  * shown in a corner over the figure. Each entry of `use` is an exact `KeyboardEvent.key`
  * value (space is `" "`; `"r"` and `"R"` are different keys); `"all"` takes
- * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the sketch,
+ * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the figure,
  * and are kept from the page, only while its figure is engaged. Replay
  * checks the declaration before dispatch.
  */
@@ -673,12 +669,12 @@ export interface KeysDecl {
 
 export type KeysCorner = "bottom-left" | "bottom-right" | "top-left" | "top-right";
 
-/** A gesture a sketch can take: the scroll wheel, or a pinch. */
+/** A gesture a figure can take: the scroll wheel, or a pinch. */
 export type GestureName = "wheel" | "pinch";
 
 /**
- * Internal form of inputs.wheel and inputs.pinch: the gestures the sketch takes in a page. A pinch
- * over the figure always goes to the sketch; the wheel only while the figure
+ * Internal form of inputs.wheel and inputs.pinch: the gestures the figure takes in a page. A pinch
+ * over the figure always reaches it. The wheel reaches it only while it
  * is engaged (after a click), as keys do. Set hint and hintCorner directly on inputs.
  */
 export interface GesturesDecl {

@@ -1,6 +1,6 @@
-// The rules of a run, shared by the sketch and the autopilot: flight, the
+// The rules of a run, shared by the figure and the autopilot: flight, the
 // hull, impacts, recovery, and scooping glowing plants. No randomness and no
-// drawing; the sketch adds sparks, sound and symbols on top of the events.
+// drawing; the figure adds sparks, sound and symbols on top of the events.
 import { CW, DT, HEAL, clamp, flightStep, glowsIn, safeY, scoops, sputtering, type Flight, type GlowKind } from "./terrain-tea.js";
 
 export const FULL = 100;

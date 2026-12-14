@@ -1,3 +1,4 @@
+import { clockSettings, type ClockOptions } from "../../runtime/live-clock.js";
 import type { Wake } from "../../../core/tea.js";
 // The GPU half of `attachFigure`, loaded on the first mount as its own chunk:
 // lease the page's device, make the scene surface on the figure's canvas, and
@@ -49,7 +50,7 @@ export interface SceneFigure {
 }
 
 /** What the figure needs from `attachFigure`'s options. */
-export interface FigureOptions {
+export interface FigureOptions extends ClockOptions {
   readonly module: PlaygroundModule;
   readonly seed: number;
   readonly paused: boolean;
@@ -59,8 +60,6 @@ export interface FigureOptions {
   /** The module's images, decoded (`attachFigure` preloads them). */
   readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
-  /** `u.clock.date`; default the viewer's local date now. */
-  readonly today?: string;
   readonly onCompletedTicks: (completedTicks: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
   readonly onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
@@ -173,7 +172,7 @@ function consoleLog(module: PlaygroundModule) {
  * screen, or its device was lost first (`surface.drawn` then waits for a wake). Resolves undefined, with everything released, when `torn()` turned
  * true meanwhile or starting image failed to draw (already reported). Throws
  * `NoWebGpuError` or `NoGpuAdapterError` without a device, and whatever the
- * sketch's `init` or first `draw` threw; everything built is undone first.
+ * figure's `init` or first `draw` threw; everything built is undone first.
  */
 export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOptions; report: (error: unknown) => void; inform: (error: unknown) => void; torn: () => boolean; building: (stop: () => void) => void }): Promise<StartedFigure | undefined> {
   const { opts } = a;
@@ -208,7 +207,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       ...motionOptions(opts),
       surface: (log, tick) => surface.bind(log, tick),
       ...(initialParams === undefined ? {} : { initialParams }),
-      ...(opts.today === undefined ? {} : { today: opts.today }),
+      ...clockSettings(opts),
       onCompletedTicks: probedSpan("onCompletedTicks", (count: number) => {
         completedTicks = count;
         opts.onCompletedTicks(count);

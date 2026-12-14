@@ -1,8 +1,8 @@
 import type { FigurePresentation } from "./sketch-types.js";
-// The live page (`cli page`): a nav of sketches, the chosen one mounted with its
+// The live page (`cli page`): a nav of figures, the chosen one mounted with its
 // param panel, a frames-per-second readout from the surface's presents, one
 // fixed-height line of what new symbol versions cost, and every error kept on
-// screen until reload. page-build.ts writes an entry that imports the sketches
+// screen until reload. page-build.ts writes an entry that imports the figures
 // and calls `livePage`. Script added to the page drives the figure through
 // `exposeFigure`'s handle.
 import { mountFigure } from "./mount.js";
@@ -27,7 +27,7 @@ export function exposeFigure(container: HTMLElement, mounted: MountHandle): Page
   return figure;
 }
 
-/** One sketch on the page; `key` is its `?s=` value. */
+/** One figure on the page; `key` is its `?s=` value. */
 export interface LivePageEntry {
   readonly key: string;
   readonly label: string;
@@ -101,7 +101,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       panel: chosen.manifest?.presentation?.panel ?? true,
       costWarnings: true,
       collectSymbolCosts: true,
-      // The figure is what the page is for: a sketch with keys takes them from the start.
+      // The figure is what the page is for: a figure with keys takes them from the start.
       engage: "page",
       ...(chosen.manifest && { manifest: chosen.manifest }),
       ...((requested === "svg" || requested === "gpu") && { renderer: requested }),

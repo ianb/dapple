@@ -1,9 +1,9 @@
 // The examples check (`cli examples check`, `pnpm examples:check`): every
 // src/examples/<name>/figure.ts runs its inputs.json twice. An example
-// passes when its sketch type-checks and lints, the run is warning-free, every
+// passes when its figure type-checks and lints, the run is warning-free, every
 // scripted input engages, and the two runs write identical bytes. The inputs
 // file sets the run length: its last tick holds a snapshot, and the run goes
-// on for `TAIL_TICKS` after it, so a sketch that keeps ticking once its
+// on for `TAIL_TICKS` after it, so a figure that keeps ticking once its
 // script is done warns. Read-only; runs land in a temp directory.
 import { registerSketchImports } from "./sketch-imports.js";
 import { execFileSync } from "node:child_process";
@@ -13,7 +13,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CliError } from "./errors.js";
 import type { RunResult } from "./recorder/tick-recorder.js";
-import { parseTeaScript, runToday } from "./inputs-file.js";
+import { parseTeaScript, clockOptions } from "./inputs-file.js";
 import { checkActions } from "./input-gate.js";
 import { isTimeline, type ScriptEntry } from "./tea-inputs.js";
 import { checkSketchTypes, formatSketchTypeError } from "./sketch-types.js";
@@ -83,23 +83,23 @@ function runTicks(inputs: readonly ScriptEntry[]): number | undefined {
 interface Prepared {
   module: ReturnType<typeof toTeaModule>;
   inputs: ScriptEntry[];
-  /** The inputs file's `today` line, if it has one. */
-  today: string | undefined;
+  clock: ReturnType<typeof clockOptions>;
   reducedMotion: boolean;
   ticks: number | undefined;
 }
 
 async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
   const inputsUrl = new URL(`${name}${INPUTS_SUFFIX}`, examplesDir);
-  if (!existsSync(inputsUrl)) throw new CliError({ detail: `no inputs file: add ${name}${INPUTS_SUFFIX} beside the sketch` });
+  if (!existsSync(inputsUrl)) throw new CliError({ detail: `no inputs file: add ${name}${INPUTS_SUFFIX} beside the figure` });
   registerSketchImports();
   const imported: Record<string, unknown> = await import(sketchUrl(examplesDir, name).href);
   const module = toTeaModule(imported);
   const raw: unknown = JSON.parse(readFileSync(inputsUrl, "utf8"));
-  const { inputs, today, reducedMotion = false } = parseTeaScript(raw, module.params);
+  const script = parseTeaScript(raw, module.params);
+  const { inputs, reducedMotion = false } = script;
   const ticks = runTicks(inputs);
   checkActions(module, inputs);
-  return { module, inputs, today, reducedMotion, ticks };
+  return { module, inputs, clock: clockOptions({}, script), reducedMotion, ticks };
 }
 
 function runOnce(prepared: Prepared, at: { name: string; outDir: string }): Promise<RunResult> {
@@ -107,7 +107,7 @@ function runOnce(prepared: Prepared, at: { name: string; outDir: string }): Prom
     module: prepared.module,
     inputs: prepared.inputs,
     reducedMotion: prepared.reducedMotion,
-    today: runToday({ date: undefined, recorded: prepared.today }),
+    ...prepared.clock,
     ...(prepared.ticks !== undefined && { ticks: prepared.ticks }),
     sketchPath: `${at.name}${SKETCH_SUFFIX}`,
     inputsPath: `${at.name}${INPUTS_SUFFIX}`,
@@ -217,7 +217,7 @@ function typeErrorsByName(errors: readonly SketchTypeError[], at: { examplesDir:
 }
 
 /**
- * Check every example: type-check all sketches, then lint and render each one
+ * Check every example: type-check all figures, then lint and render each one
  * twice from its inputs file. Read-only. `examplesDir` is for tests; the
  * default is src/examples/.
  */

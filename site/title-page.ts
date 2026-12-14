@@ -1,6 +1,6 @@
 // The browser side of the front page's title (site/title/figure.ts): mount the
-// sketch over its still, in the page's color scheme, and follow the scheme
-// when it changes. Without WebGPU, or if the figure fails, the still stays.
+// figure over its preview, in the page's color scheme, and follow the scheme
+// when it changes. Without WebGPU, or if the figure fails, the preview stays.
 import manifest from "./title/dapple.json" with { type: "json" };
 import { mountFigure } from "../src/browser/mount.js";
 

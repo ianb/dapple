@@ -50,9 +50,9 @@ function noAdapter(options: TeaRunOptions): never {
 }
 
 /**
- * Run a TEA sketch module through the deterministic fold loop and write out/.
+ * Run a TEA figure module through the deterministic fold loop and write out/.
  * A step that throws ends the run: its line is in the transcript and in
- * `RunResult.errors`. Throws for bad options (a starting param the sketch
+ * `RunResult.errors`. Throws for bad options (a starting param the figure
  * would not show) and, after writing the transcript, `NoGpuAdapterError`.
  */
 export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
@@ -60,7 +60,7 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
   return withRunOutput(options, () => runPrepared(options));
 }
 
-/** The CLI has already prepared the destination before checking and importing the sketch. */
+/** The CLI has already prepared the destination before checking and importing the figure. */
 export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
   if (running) throw new CliError({ detail: "teaRun is already running in this process: a run captures the process's console until it ends, so runs go one at a time (await the first, or use a child process)" });
   running = true;
@@ -74,7 +74,14 @@ export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);
-    return await new TeaRunner(options, { recorder, state, surface, images }).run();
+    let runner: TeaRunner;
+    try {
+      runner = new TeaRunner(options, { recorder, state, surface, images });
+    } catch (error) {
+      surface.close();
+      throw error;
+    }
+    return await runner.run();
   } finally {
     running = false;
   }

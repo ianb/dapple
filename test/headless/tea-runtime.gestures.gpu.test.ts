@@ -47,7 +47,7 @@ test("an aimed pinch is at its target and leaves the scripted pointer where it w
   assert.match(transcript, /wheel \(70,80\) dy 120 → \(unhandled\)/u);
 });
 
-test("a gesture the sketch does not declare fails the run, naming the export", async () => {
+test("a gesture the figure does not declare fails the run, naming the export", async () => {
   const module = sketch([], { wheel: true });
   const inputs = parseTeaInputs([{ tick: 2, type: "pinch", x: 5, y: 5, scale: 2 }], module.params);
   await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by inputs/u);

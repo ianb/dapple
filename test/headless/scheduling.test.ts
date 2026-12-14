@@ -13,7 +13,7 @@ import { guardParams, startParams } from "../../src/headless/tea-runtime/guards.
 import { TeaRunner } from "../../src/headless/tea-runtime/fold.js";
 import { validateRun } from "../../src/headless/tea-runtime/run-options.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import { parseTeaScript } from "../../src/headless/inputs-file.js";
+import { parseTeaScript, clockOptions } from "../../src/headless/inputs-file.js";
 import { readIndex } from "../../src/headless/animation/index.js";
 import { animate } from "../../src/headless/animation/animate.js";
 import { sheet } from "../../src/headless/animation/sheet.js";
@@ -34,8 +34,9 @@ async function run(sketch: Record<string, unknown>, o?: { script?: unknown; tick
       return d.rect(0, 0, 10, 10, { name: "m" + model, fill: "#000" });
     }, ...sketch,
   });
-  const { inputs } = parseTeaScript(o?.script ?? [], module.params);
-  const options = { module, sketchPath: "test.ts", inputsPath: undefined, inputs, seed: 7, tickRate: 60, every: 1, outDir: dir,
+  const script = parseTeaScript(o?.script ?? [], module.params);
+  const { inputs } = script;
+  const options = { module, ...clockOptions({}, script), sketchPath: "test.ts", inputsPath: undefined, inputs, seed: 7, tickRate: 60, every: 1, outDir: dir,
     ...(o?.ticks !== undefined && { ticks: o.ticks }), ...(o?.restLimit !== undefined && { restLimit: o.restLimit }) };
   validateRun(options);
   const recorder = new TickRecorder({ outDir: dir, ticks: o?.ticks ?? 0, untimed: module.inputs?.time === "none", every: 1, ratio: 1 });
@@ -169,4 +170,57 @@ test("a parameter alone can arm an alarm, explicit rest observes it, and a fixed
   const b = await run(sketch, { script, ticks: 10 });
   assert.equal(b.result.ticksRun, 10);
   assert.deepEqual(b.draws, [0]);
+});
+
+test("clock replay trusts recorded readings, preserves input order and keys snapshots by their prefix", async () => {
+  const inputs = { clock: "hour", params: { go: { type: "button" } } } as const;
+  type U = UpdateTools<typeof inputs>;
+  const seen: string[] = [];
+  const figure = {
+    inputs,
+    init(u: U) {
+      assert.ok(Object.isFrozen(u.clock));
+      assert.deepEqual(Object.keys(u.clock), ["date", "hour"]);
+      return u.clock.hour;
+    },
+    // eslint-disable-next-line max-params -- TEA update
+    update(m: number, msg: Msg<typeof inputs>, u: U) {
+      seen.push(msg.type + u.clock.hour);
+      return m;
+    },
+  };
+  const date = "2026-04-01";
+  const start = { type: "clock-start", instant: date + "T01:00:00Z", zone: "UTC", reading: { date, hour: 8 } };
+  const change = { type: "clock", instant: date + "T02:00:00Z", reading: { date, hour: 9 } };
+  const go = { type: "button", name: "go" };
+  const replay = (hour: number) => run(figure, { script: [start, go, { ...change, reading: { date, hour } }, go] });
+  const a = await replay(9);
+  assert.deepEqual(a.result.errors, []);
+  assert.equal(a.result.ticksRun, 0);
+  assert.deepEqual(a.draws, [8, 8, 8, 8]);
+  assert.deepEqual(seen, ["button8", "clock9", "button9"]);
+  const b = await replay(10);
+  const history = (r: typeof a) => r.index?.captures.map(c => c.history);
+  assert.ok(history(a)?.every(h => h?.length === 64));
+  assert.deepEqual(history(a)?.slice(0, 2), history(b)?.slice(0, 2));
+  assert.notEqual(history(a)?.[2], history(b)?.[2]);
+  assert.deepEqual(history(a), history(await replay(9)));
+  await assert.rejects(run(figure, { script: [start, { ...change, reading: { date, hour: 5, minute: 6 } }] }), /grain/u);
+  await assert.rejects(run({ inputs: {} }, { script: [{ type: "clock", instant: change.instant }] }), /not allowed/u);
+});
+
+test("a scripted clock wakes request time once and does not advance with simulated time", async () => {
+  const inputs = { time: "request", clock: "second" } as const;
+  const seen: string[] = [];
+  const { result } = await run({
+    inputs, wake: (n: number) => n ? { at: 300 } : "never",
+    // eslint-disable-next-line max-params -- TEA update
+    update(_m: number, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>) {
+      seen.push(msg.type + u.clock.second);
+      return msg.type === "clock" ? 1 : 0;
+    },
+  }, { script: [{ tick: 2, type: "clock", instant: "2026-01-01T01:00:03+01:00" }] });
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(seen, ["clock3", "tick3"]);
+  assert.equal(result.ticksRun, 301);
 });

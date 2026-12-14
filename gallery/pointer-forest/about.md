@@ -2,7 +2,7 @@ A spring wood of oaks, birches, firs, beeches and blossom. Trees near the pointe
 
 ## How it was made
 
-The request was for a forest that avoids the pointer: trees die back when it arrives and grow back when it leaves. It started as a stretch piece for finding gaps in the library, and the agent kept a friction log. Fixes that came out of it include a `mouseleave` message, faster headless renders and `oklch()` colors.
+The request was for a forest that avoids the pointer: trees die back when it arrives and grow back when it leaves. It started as a stretch figure for finding gaps in the library, and the agent kept a friction log. Fixes that came out of it include a `mouseleave` message, faster headless renders and `oklch()` colors.
 
 ### What the agent got right on its own
 
@@ -16,7 +16,7 @@ The request was for a forest that avoids the pointer: trees die back when it arr
 - Growth looked choppy because each tree showed one of 16 stages at a time. The fix fades each stage in over the last.
 - The crowns looked sparse and a cherry mixed flowers with leaves. It became an all-blossom tree, and the count rose from 60 to 70 trees.
 - A gold tint near the pointer was removed.
-- After the library began drawing flat symbols as GPU triangles (meshes), the published piece took about 15 s to show its first frame in a browser and ran at about 17 frames/s. The leaves had been circles of four Bézier curves and the limbs `d.tube` outlines, which became rings of 80 to several hundred points, and preparing those rings grows with the square of their points. Polygon leaves, short limb outlines, and haze in the symbol colors instead of a `tint` on each use (a tinted use is drawn again into a layer of its own every frame) brought the first frame to under 2 s and the wood at rest to 60 frames/s.
+- After the library began drawing flat symbols as GPU triangles (meshes), the published figure took about 15 s to show its first frame in a browser and ran at about 17 frames/s. The leaves had been circles of four Bézier curves and the limbs `d.tube` outlines, which became rings of 80 to several hundred points, and preparing those rings grows with the square of their points. Polygon leaves, short limb outlines, and haze in the symbol colors instead of a `tint` on each use (a tinted use is drawn again into a layer of its own every frame) brought the first frame to under 2 s and the wood at rest to 60 frames/s.
 
 ## What it uses
 

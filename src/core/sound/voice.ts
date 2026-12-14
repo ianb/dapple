@@ -1,4 +1,4 @@
-// Sounds as data. A sketch's `sound(model, p)` returns the voices that exist;
+// Sounds as data. A figure's `sound(model, p)` returns the voices that exist;
 // each voice is one sound with a fixed start tick. The same id is the same
 // sound for the whole run, so the audio up to any tick depends only on the
 // voices declared up to that tick.

@@ -1,5 +1,5 @@
 // The debugging page: a bar turns orange at tick 30, but the legend is a kept
-// symbol whose deps leave out the color, so it stays green. The sketch also
+// symbol whose deps leave out the color, so it stays green. The figure also
 // stores the time on every tick, so it redraws a still drawing. Fixed, the
 // legend's deps name the color and the model changes only when the color does.
 import type { InputsDecl, DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";

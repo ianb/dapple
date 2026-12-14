@@ -94,7 +94,7 @@ export function matrixOf(at: AtOptions): Mat {
 
 /**
  * Device pixels per unit along each device axis, for a round blur in the effect's own coordinates.
- * The recorder calls it at the call too, so an unsupported transform fails at the sketch's line.
+ * The recorder calls it at the call too, so an unsupported transform fails at the figure's line.
  */
 export function axisScales(m: Mat, where: string): { readonly x: number; readonly y: number } {
   const [a, b, c, d] = m;

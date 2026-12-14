@@ -1,7 +1,8 @@
 // Raw actions and messages differ: a setting always changes its value but
 // only sometimes notifies. A completed click consumes several raw actions.
 import { checkParam } from "../browser/param-validate.js";
-import { CliError, InputsFileError, SketchUsageError } from "./errors.js";
+import type { WallClock } from "../core/wall-clock.js";
+import { InputsFileError, SketchUsageError } from "./errors.js";
 import { declaresKey } from "./keys-decl.js";
 import { declaresGesture, wheelProblem, pinchProblem } from "./gestures-decl.js";
 import type { ScriptEntry, TeaScriptInput } from "./tea-inputs.js";
@@ -10,8 +11,8 @@ import type { LoadedTeaModule } from "./tea-load.js";
 
 type Contract = Pick<LoadedTeaModule, "inputs" | "keys" | "gestures" | "params">;
 
-export function checkRunnable(inputs: InputsDecl | undefined): void {
-  if (inputs?.clock && inputs.clock !== "date") throw new CliError({ detail: 'only inputs.clock "date" runs yet (wall clock in progress)' });
+function moved(start: { x: number; y: number } | undefined, end: { x: number; y: number }): boolean {
+  return !!start && Math.hypot(start.x - end.x, start.y - end.y) > 6;
 }
 
 function validPosition(input: TeaScriptInput): boolean {
@@ -34,6 +35,7 @@ export class InputGate {
     const { inputs, params, keys, gestures } = this.#contract;
     if (!validPosition(input)) return false;
     switch (input.type) {
+      case "clock": return !!inputs?.clock;
       case "snapshot": return true;
       case "keydown":
       case "keyup": return declaresKey(keys, input.key ?? "");
@@ -74,19 +76,18 @@ export class InputGate {
   message<T extends Msg>(msg: T): T | ClickMsg | undefined {
     const { inputs } = this.#contract;
     if (!inputs) return undefined;
+    if (msg.type === "clock" && !inputs.clock) return undefined;
     if (msg.type === "tick" && inputs.time !== "always" && inputs.time !== "request") return undefined;
     if (msg.type === "param") {
       const p = inputs.params?.[msg.name];
       if (!p || p.type === "button" || !p.notify) return undefined;
     }
-    if (msg.type !== "pointer" || msg.phase === "leave") return msg;
-    if (!inputs.pointer?.includes("click")) return msg;
+    if (msg.type !== "pointer" || msg.phase === "leave" || !inputs.pointer?.includes("click")) return msg;
     if (msg.phase === "down") {
       this.#click = msg;
       return undefined;
     }
-    const start = this.#click;
-    if (start && Math.hypot(start.x - msg.x, start.y - msg.y) > 6) this.#click = undefined;
+    if (moved(this.#click, msg)) this.#click = undefined;
     if (msg.phase === "move") return inputs.pointer.includes("hover") ? msg : undefined;
     const press = this.#click;
     this.#click = undefined;
@@ -115,15 +116,15 @@ function deny(tools: object, ...[name, field]: [string, string]): void {
   });
 }
 
-/** Restrict the per-run utility before handing it to any sketch code. */
-export function restrictTools(tools: UpdateTools, options: { inputs: InputsDecl | undefined; reducedMotion: boolean }): void {
+/** Restrict the per-run utility before handing it to any figure code. */
+export function restrictTools(tools: UpdateTools, options: { inputs: InputsDecl | undefined; reducedMotion: boolean; clock: WallClock | undefined }): void {
   const { inputs = {}, reducedMotion } = options;
 
   if (!inputs.seed) {
     deny(tools, "random", "seed");
     deny(tools, "randomChoice", "seed");
   }
-  if (inputs.clock) Object.defineProperty(tools, "clock", { value: Object.freeze({ date: tools.today }) });
+  if (inputs.clock && options.clock) Object.defineProperty(tools, "clock", { get: () => options.clock?.reading });
   else deny(tools, "clock", "clock");
   // MIGRATION-HINT
   deny(tools, "today", "clock and use clock.date");

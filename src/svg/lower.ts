@@ -37,7 +37,7 @@ export interface SvgDeps {
   readonly prefix?: string;
   /** Device pixels per canvas pixel, for paper and R7's whole-pixel placements. Default 1. */
   readonly ratio?: number;
-  /** Where the sketch made a node (`file:line`), for unsupported features; headless runs record it. */
+  /** Where the figure made a node (`file:line`), for unsupported features; headless runs record it. */
   readonly site?: (n: SceneNode) => string | undefined;
 }
 
@@ -94,7 +94,7 @@ export class Lowering {
   readonly defs: Defs;
   readonly #d: SvgDeps;
   #ratio: number;
-  /** Each kind unsupported, with where the sketch first made one. */
+  /** Each kind unsupported, with where the figure first made one. */
   readonly #unsupported = new Map<keyof typeof UNSUPPORTED, string | undefined>();
   readonly #reading = new WeakMap<SceneNode, boolean>();
 

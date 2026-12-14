@@ -48,7 +48,7 @@ const errorsIn = (errors: readonly SketchTypeError[], file: string): SketchTypeE
 test("one check over several sketches: each case fails where it should, and the clean sketch has no errors", async () => {
   const errors = await checkSketchTypes([clean, ...Object.values(cases)]);
   assert.deepEqual(errorsIn(errors, clean), []);
-  const exportError = (file: string, name: string): boolean => errorsIn(errors, file).some((e) => e.line === undefined && e.message.startsWith(`the export "${name}" does not fit the sketch contract`));
+  const exportError = (file: string, name: string): boolean => errorsIn(errors, file).some((e) => e.line === undefined && e.message.startsWith(`the export "${name}" does not fit the figure contract`));
   assert.ok(exportError(cases.zero, "draw"), "draw returns a number");
   assert.ok(exportError(cases.nothing, "draw"), "draw returns nothing");
   assert.ok(exportError(cases.model, "draw"), "draw expects another model than init returns");
@@ -125,7 +125,7 @@ test("cli run stops before the run on a type error, with the error on stderr and
   writeFileSync(join(dir, "dapple.json"), "{}");
   const run = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", dir, "--ticks", "1", "--out", out], { encoding: "utf8" });
   assert.equal(run.status, 1, run.stderr);
-  assert.match(run.stderr, /figure\.ts - error TS2322: the export "draw" does not fit the sketch contract/);
+  assert.match(run.stderr, /figure\.ts - error TS2322: the export "draw" does not fit the figure contract/);
   const transcript = readFileSync(join(out, "transcript.md"), "utf8");
   assert.match(transcript, /: not run, 1 type error\n/);
   assert.match(transcript, /pass `--no-typecheck` to run it anyway/);
@@ -174,12 +174,12 @@ test("examples check fails an example with no inputs file, or one that does not 
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   const detail = new Map(result.entries.map((e) => [e.name, e.detail]));
   assert.deepEqual(result.entries.map((e) => e.ok), [false, false, false, false]);
-  assert.equal(detail.get("none"), "dapple: no inputs file: add none/inputs.json beside the sketch");
+  assert.equal(detail.get("none"), "dapple: no inputs file: add none/inputs.json beside the figure");
   assert.equal(detail.get("empty"), "dapple: end the sequence with a snapshot");
   for (const name of ["late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the inputs file with a snapshot at its last tick", name);
 });
 
-test("examples check fails an example whose inputs file sends a key the sketch does not declare", async () => {
+test("examples check fails an example whose inputs file sends a key the figure does not declare", async () => {
   const examples = join(dir, "examples-keys");
   mkdirSync(examples, { recursive: true });
   mkdirSync(join(examples, "keyed"));

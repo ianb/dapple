@@ -32,7 +32,7 @@ export interface FrameRecord {
   /** Headless stand-ins for `controls`, in canvas coordinates, to draw above the scene (decision 9). */
   readonly standIns: readonly SceneNode[];
   readonly warnings: readonly string[];
-  /** Testing mode: where the sketch made each drawing of the scene (the scene outline's `@file:line`); absent otherwise. */
+  /** Testing mode: where the figure made each drawing of the scene (the scene outline's `@file:line`); absent otherwise. */
   readonly sites?: WeakMap<SceneNode, CallSite> | undefined;
   /** Testing-mode performance hints (draft section 10): costs, not mistakes. */
   readonly hints: readonly string[];

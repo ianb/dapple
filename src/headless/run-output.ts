@@ -1,4 +1,4 @@
-// A run owns its output before checking types or loading the sketch.
+// A run owns its output before checking types or loading the figure.
 // A setup failure must never send the reader to evidence from an older run.
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";

@@ -4,7 +4,7 @@
 // composite draw resolves (paint alpha × coverage × paper grain × brush
 // opacity) with an atomic max. The slots are read back once per rendered
 // frame. A mark's strength is the largest over its items. The opacity of the
-// groups and placements around it is left out: a sketch sets that number on
+// groups and placements around it is left out: a figure sets that number on
 // purpose, usually to fade something in or out, and a fade passing through a
 // few faint frames is not a mistake. A symbol tile drawn this frame keeps its
 // marks' strengths beside its kept raster (rasters.ts); a later frame that

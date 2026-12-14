@@ -4,7 +4,7 @@ A paint program where each stroke keeps growing after you lift the pen, by a rul
 
 When a stroke ends, the chosen rule builds a few maps (each a rotate, scale and move) from the stroke's own shape, and copies of the stroke grow out through those maps one generation at a time. This is the idea behind an iterated function system (a set of maps applied again and again to a shape, which produces a fractal). The branch rule sprouts copies from the middle and end of the stroke, the gasket rule shrinks copies toward its ends and bend, the spiral rule turns and shrinks each copy about a point, and the mandala mirrors the stroke six ways.
 
-The request in the chat was for a fractal piece with lush, non-RGB colors, separate from the pointer forest. An agent built it as a stretch piece and logged what the library lacked. It found that a key cannot set a param, so the panel shows a stale value if a key changes the rule. The sketch keeps the rule in its model instead.
+The request in the chat was for a fractal figure with lush, non-RGB colors, separate from the pointer forest. An agent built it as a stretch figure and logged what the library lacked. It found that a key cannot set a param, so the panel shows a stale value if a key changes the rule. The figure keeps the rule in its model instead.
 
 ### What took pushback
 
@@ -16,4 +16,4 @@ The request in the chat was for a fractal piece with lush, non-RGB colors, separ
 - `gesture` and brush presets: strokes use `bristle`, with a `wet` glaze that mixes into paint it crosses, and an `airbrush` wash on the empty sheet.
 - `d.paper` and `effects: { paper }`: the sheet has grain.
 - `d.symbol` as a chain: each generation of each stroke is drawn once into a symbol laid over the one before, so a frame places one symbol plus the stroke under the pointer.
-- `u.handled` (a pointer message the sketch consumes) for the drag.
+- `u.handled` (a pointer message the figure consumes) for the drag.

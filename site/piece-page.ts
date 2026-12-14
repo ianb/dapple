@@ -1,9 +1,9 @@
 import type { MountFigureOptions } from "../src/browser/mount.js";
-// The browser side of a gallery piece's page (site/piece.ts writes the
-// HTML): mount the sketch with its param panel into #figure. The still shows
+// The browser side of a gallery figure's page (site/piece.ts writes the
+// HTML): mount the figure with its param panel into #figure. The preview shows
 // over the figure until its first frame is on screen (a large drawing can
 // take seconds to prepare). Without WebGPU, or when the figure fails, the
-// page keeps showing the still with a note, so a visitor always sees the piece.
+// page keeps showing the preview with a note, so a visitor always sees the figure.
 import { mountFigure, NoWebGpuError } from "../src/browser/mount.js";
 
 function fallBack(reason: string): void {
@@ -13,9 +13,9 @@ function fallBack(reason: string): void {
 }
 
 /**
- * A fill piece covers the stage. Its canvas is shown at the stage's width, or
+ * A fill figure covers the stage. Its canvas is shown at the stage's width, or
  * on a stage taller than the canvas's shape at its height, and the part past
- * the stage's edge is cropped; the sketch hears which top-left part of the
+ * the stage's edge is cropped; the figure hears which top-left part of the
  * canvas shows through its `viewport` param ("<width> <height>" in canvas
  * pixels), so it can keep its camera and buttons in that part. The Powderhorn
  * box's full screen did the same.
@@ -51,7 +51,7 @@ export function piecePage(module: unknown, opts: { fill: boolean; manifest: Moun
     const mounted = mountFigure(host, {
       module,
       ...(opts.manifest && { manifest: opts.manifest }),
-      // The piece is what the page is for: a sketch with keys takes them from the start.
+      // The figure is what the page is for: a figure with keys takes them from the start.
       engage: "page",
       inspect: (figure) => {
         void figure.surface.drawn.then(() => {
@@ -60,7 +60,7 @@ export function piecePage(module: unknown, opts: { fill: boolean; manifest: Moun
       },
       onError: (e) => {
         console.error(e);
-        fallBack(e instanceof NoWebGpuError ? "This piece needs WebGPU. Showing its still image." : "The live piece stopped with an error, so this is a still of it.");
+        fallBack(e instanceof NoWebGpuError ? "This figure needs WebGPU. Showing its preview." : "The live figure stopped with an error. Showing its preview.");
       },
     });
     document.body.classList.add("live");
@@ -75,6 +75,6 @@ export function piecePage(module: unknown, opts: { fill: boolean; manifest: Moun
     });
   } catch (e) {
     console.error(e);
-    fallBack("The live piece could not start, so this is a still of it.");
+    fallBack("The live figure could not start. Showing its preview.");
   }
 }

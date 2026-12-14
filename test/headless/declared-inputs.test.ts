@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { coerceModule } from "../../src/browser/coerce-module.js";
-import { checkActions, checkRunnable, InputGate, restrictDrawing } from "../../src/headless/input-gate.js";
+import { checkActions, InputGate, restrictDrawing } from "../../src/headless/input-gate.js";
 import { parseTeaScript } from "../../src/headless/inputs-file.js";
 import { registerSketchImports } from "../../src/headless/sketch-imports.js";
 import { figureManifest } from "../../src/headless/manifest.js";
@@ -139,8 +139,7 @@ test("the programmatic runner rejects undeclared actions before acquiring a devi
     await assert.rejects(teaRun(teaRunOptions(mod, { outDir: tmpDir(), inputs: [entry], openGpu: () => assert.fail("device opened") })), /not allowed by inputs/u);
   }
   checkActions(mod, [{ tick: 2, type: "mousemove" }, { tick: 0, type: "mousedown" }, { tick: 2, type: "mouseup" }]);
-  assert.throws(() => checkRunnable({ clock: "hour" }), /in progress/u);
-  checkRunnable({ time: "request" });
+  checkActions(toTeaModule({ ...base, inputs: { clock: "hour" } }), [{ type: "clock", instant: "2026-01-01T01:00:00Z" }]);
 });
 
 test("no click across targets, and no way to draw seeded noise without seed", () => {

@@ -1,6 +1,6 @@
 // `run --detail`: where a snapshot's drawing is spent, for deciding
 // what to simplify at a zoom. Every shape and text drawn, a symbol's body
-// counted once for each use, is put under the sketch line that drew
+// counted once for each use, is put under the figure line that drew
 // it, with its size on screen in device pixels: how many are off the
 // canvas, how many under 1 and under 3 pixels across. A line drawing
 // thousands of shapes that are mostly under 3 pixels is a candidate for

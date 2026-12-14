@@ -36,6 +36,8 @@ const options = {
   out: { type: "string" },
   seed: { type: "string" },
   date: { type: "string" },
+  clock: { type: "string" },
+  zone: { type: "string" },
   "tick-rate": { type: "string" },
   fps: { type: "string" },
   every: { type: "string" },

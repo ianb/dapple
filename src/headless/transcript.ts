@@ -1,3 +1,4 @@
+import type { ClockStart } from "../core/wall-clock.js";
 import { formatValue, longestRun } from "../core/format.js";
 import type { LogLevel } from "../core/types.js";
 
@@ -7,13 +8,14 @@ export type TranscriptEntry =
   | { kind: "input"; tick: number; input: string; verdict: string }
   | {
       kind: "image";
+      history?: string;
       tick: number;
       labels: string[];
       file: string;
       unchanged: boolean;
       zooms: readonly { file: string; label: string }[];
     }
-  /** A step that threw: the tick (undefined before tick 0), the step, `Name: message`, and the sketch's lines. */
+  /** A step that threw: the tick (undefined before tick 0), the step, `Name: message`, and the figure's lines. */
   | { kind: "error"; tick: number | undefined; step: string; text: string; at: readonly string[] }
   /** Preformatted text under the tick's image (`--scene`). */
   | { kind: "block"; tick: number; text: string };
@@ -23,6 +25,7 @@ export interface RunMeta {
   seed: number;
   /** The run's `u.clock.date`. */
   today: string;
+  clock?: ClockStart;
   tickRate: number;
   ticks: number;
   untimed?: boolean;
@@ -42,6 +45,7 @@ function renderHeader(meta: RunMeta): string {
     `- figure: \`${meta.sketchPath}\``,
     `- seed: ${meta.seed}`,
     `- today: ${meta.today}`,
+    ...(meta.clock ? [`- clock: ${meta.clock.instant} ${meta.clock.zone} ${JSON.stringify(meta.clock.reading)}`] : []),
     ...(meta.untimed ? [`- actions: ${Math.max(0, meta.ticks - 1)}`] : [`- tick rate: ${meta.tickRate}`, `- ticks: ${meta.ticks}`]),
     `- inputs: ${meta.inputsPath === undefined ? "none" : `\`${meta.inputsPath}\``}`,
     `- logical size: ${meta.width}x${meta.height}`,
@@ -63,7 +67,7 @@ function renderImage(entry: {
   return `${heading}\n![${unit} ${entry.tick}${suffix}](${entry.file})${zooms.join("")}`;
 }
 
-/** `tick N: error in <step>: Name: message (at the sketch's line)`, the line a failed run ends with; `RunResult.errors` holds the same text. */
+/** `tick N: error in <step>: Name: message (at the figure's line)`, the line a failed run ends with; `RunResult.errors` holds the same text. */
 export function errorLine(entry: { tick: number | undefined; step: string; text: string; at: readonly string[] }, unit?: string): string {
   const at = entry.at[0] === undefined ? "" : ` (at ${entry.at[0]})`;
   return `${entry.tick === undefined ? "" : `${unit ?? "tick"} ${entry.tick}: `}error in ${entry.step}: ${entry.text}${at}`;

@@ -62,7 +62,7 @@ export function sanitizeInitialParams(deps: { decl: ParamsDecl; overrides: Param
   for (const [name, value] of Object.entries(overrides)) {
     const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     if (param === undefined) {
-      console.warn(`dapple: ignoring initial param "${name}" — the sketch declares no such param (docs/embed-html.md#controls-from-the-page)`);
+      console.warn(`dapple: ignoring initial param "${name}" — the figure declares no such param (docs/embed-html.md#controls-from-the-page)`);
       continue;
     }
     const check = checkParam(param, value);
@@ -90,7 +90,7 @@ export function sanitizeParamChange(deps: {
   const { decl, name, value } = deps;
   const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
   if (param === undefined) {
-    console.warn(`dapple: ignoring param "${name}" — the sketch declares no such param (docs/embed-html.md#controls-from-the-page)`);
+    console.warn(`dapple: ignoring param "${name}" — the figure declares no such param (docs/embed-html.md#controls-from-the-page)`);
     return undefined;
   }
   const check = checkParam(param, value);

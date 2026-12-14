@@ -184,12 +184,12 @@ function ControlRow(props: { model: Exclude<ControlModel, ButtonModel>; onParam:
   }
 }
 
-/** The panel of param widgets for a sketch declaration — presentational only. */
+/** The panel of param widgets for a figure declaration — presentational only. */
 export function ParamControls(props: ParamControlsProps): JSX.Element {
   const models = controlModels({ decl: props.decl, values: props.values }).filter((model) => props.decl[model.name]?.panel !== false && props.exclude?.has(model.name) !== true);
   if (models.length === 0) {
     if (Object.keys(props.decl).length > 0) return <div className="dapple-params" />;
-    return <p className="dapple-muted">This sketch declares no params.</p>;
+    return <p className="dapple-muted">This figure declares no params.</p>;
   }
   return (
     <div className="dapple-params">

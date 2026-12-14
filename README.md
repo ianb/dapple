@@ -47,7 +47,7 @@ embedded in an app.
 ## What a figure looks like
 
 Write `figure.ts` in its own directory. Declare the inputs it needs. Omission
-means a still with no inputs. A figure has three functions in the style of the Elm Architecture: `init`
+means a figure with no inputs. A figure has three functions in the style of the Elm Architecture: `init`
 builds a model, `update` folds each message (a tick of time, a click, a key)
 into a new model, and `draw` returns a drawing of the model.
 
@@ -173,7 +173,7 @@ pnpm --dir "$DAPPLE" cli run "$PWD/leaves" --out "$PWD/out"
 pnpm --dir "$DAPPLE" cli page "$PWD/leaves" --out "$PWD/leaves.html"
 ```
 
-A still runs once and after each action. Requested time runs to rest and
+An untimed figure runs once and after each action. Requested time runs to rest and
 continuous time defaults to 120 ticks at 60 ticks per second. `--ticks` sets
 an exact duration for timed runs. To render with a param set, pass an inputs file
 (`--inputs`) holding `[{ "type": "param", "name": "fog", "value": 0.9 }]`.
@@ -213,16 +213,16 @@ compare snapshots after upgrading. Changes are listed in
 in [history/](./history/).
 
 **Head-to-head, it has not shown a clear advantage.** In November 2026,
-fresh agents built the same five small pieces (a worksheet, a Fourier
+fresh agents built the same five small figures (a worksheet, a Fourier
 drawing, a stacking game, a walking creature and a watercolor dusk landscape)
 in Dapple and in D3, p5.js and PixiJS. Every build finished and ran at 60
-frames per second. Dapple cost more on every piece: 1.4 to 2.7 times the
+frames per second. Dapple cost more on every figure: 1.4 to 2.7 times the
 tokens, since the models already know the other libraries and Dapple's docs
 must be read each time. A blind judge from another model family ranked
-Dapple first on none of the pieces; viewed live, the painterly dusk landscape
+Dapple first on none of the figures; viewed live, the painterly dusk landscape
 was judged at least as good as PixiJS's and better than p5.js's. Reading
 the code, Dapple's helpers (input, clock, sound, gait, paint) made three of
-the five pieces the easiest to build well. The full write-up is
+the five figures the easiest to build well. The full write-up is
 [in the Bee Box repository](https://github.com/ianb/beebox/blob/f80467fce387fdfcf4577b0397dea491c36d149e/research/canvas-loop-head-to-head/README.md).
 
 So Dapple is an experiment as much as a library. **If you want canvas

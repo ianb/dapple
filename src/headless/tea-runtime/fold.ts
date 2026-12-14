@@ -10,7 +10,6 @@ import { Score } from "../../core/sound/voice.js";
 import { SoundLines } from "./sound-lines.js";
 import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
-import type { InteractionMsg } from "../../core/engagement.js";
 import { Schedule } from "../../core/wake.js";
 import { positions, type Position } from "./positions.js";
 import { InputGate, restrictDrawing, restrictTools } from "../input-gate.js";
@@ -18,24 +17,19 @@ import type { TeaScriptInput } from "../tea-inputs.js";
 import { TeaUtil } from "../tea-util.js";
 import type { RunMeta } from "../transcript.js";
 import type { ClickMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
-import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { TickSurface } from "../tick-surface.js";
 import { RecorderNotes } from "../../scene/recorder/notes/record.js";
-import { ScriptedPointer, gestureMsg } from "./pointer.js";
+import { ScriptedPointer, type InteractionInput } from "./pointer.js";
 import { preloadImages } from "../../scene/images/preload.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { decodeHeadless } from "./image-decode.js";
 import { htmlLineNote } from "./html-line.js";
 import { DEFAULT_TODAY } from "../../core/today.js";
-import { type TeaRunOptions } from "./run-options.js";
+import { runClock, type TeaRunOptions } from "./run-options.js";
 
 /** A run reports progress once it has taken this long, and again each time this much longer has passed. */
 const PROGRESS_EVERY_MS = 3000;
-
-// A scripted INTERACTION input: everything but snapshot (a forced capture) and
-// param (which keeps its own `param:` line). These earn an engagement verdict.
-type InteractionInput = Exclude<TeaScriptInput, { type: "snapshot" } | { type: "param" }>;
 
 /** The step running, for the error line: the tick (undefined before tick 0) and init, update, sound, draw or render. */
 interface Step {
@@ -49,6 +43,7 @@ export class TeaRunner {
   #surface: TickSurface;
   #util: TeaUtil<ParamsDecl>;
   readonly #schedule: Schedule;
+  readonly #clock: ReturnType<typeof runClock>;
   /** The params now; the surface reads them live (controls), and a param input replaces them. */
   #state: { params: ParamValues<ParamsDecl> };
   #model: unknown = undefined;
@@ -71,6 +66,8 @@ export class TeaRunner {
 
   constructor(options: TeaRunOptions, a: { recorder: TickRecorder; state: { params: ParamValues<ParamsDecl> }; surface: TickSurface; images: Map<string, PixelsVersion> }) {
     this.#options = options;
+    this.#clock = runClock(options);
+    if (this.#clock) a.recorder.recordHistory({ clock: this.#clock.initial, seed: options.seed, params: a.state.params, reducedMotion: options.reducedMotion ?? false, tickRate: options.tickRate });
     this.#images = a.images;
     this.#recorder = a.recorder;
     this.#state = a.state;
@@ -89,7 +86,7 @@ export class TeaRunner {
       warn: (...[key, message, at]) => this.#notes.sketchWarn({ key, message, site: at }),
       text: a.surface.text,
     });
-    restrictTools(this.#util, { inputs: options.module.inputs, reducedMotion: options.reducedMotion ?? false });
+    restrictTools(this.#util, { clock: this.#clock, inputs: options.module.inputs, reducedMotion: options.reducedMotion ?? false });
     this.#pointer = new ScriptedPointer(options.module.inputs?.time === "none");
     this.#gate = new InputGate(options.module);
     const { inputs, wake } = options.module;
@@ -100,7 +97,7 @@ export class TeaRunner {
   async run(): Promise<RunResult> {
     let restoreConsole: (() => void) | undefined;
     try {
-      // Console output during the run (the sketch's console.log) goes to its transcript.
+      // Console output during the run (the figure's console.log) goes to its transcript.
       restoreConsole = patchConsole(this.#recorder);
       await this.#execute();
       for (const line of this.#recorder.sketchWarningSummary()) this.#recorder.recordLog({ level: "log", message: `warning summary: ${line}`, quiet: true });
@@ -108,6 +105,7 @@ export class TeaRunner {
       if (this.#timer !== undefined) this.#recorder.recordLog({ level: "log", message: this.#timer.report(this.#schedule.mode === "none") });
     } finally {
       restoreConsole?.();
+      this.#images.clear();
       this.#surface.close();
     }
     return this.#recorder.writeOutput(runMeta(this.#options, { adapter: this.#surface.adapter, completed: this.#recorder.ticksAttempted }));
@@ -138,7 +136,7 @@ export class TeaRunner {
   }
 
   /**
-   * Call a sketch function under the guards; its result must not be a
+   * Call a figure function under the guards; its result must not be a
    * Promise. `init`'s, `update`'s and `sound`'s results are frozen, under the
    * guards too, so a getter they run is guarded.
    */
@@ -248,10 +246,20 @@ export class TeaRunner {
 
   // snapshot forces a capture (no fold); param folds and keeps its dedicated
   // `param:` line (a param change is definitionally applied, so it gets no
-  // separate verdict); every other input is a scripted INTERACTION and earns an
+  // separate verdict); clock changes have no verdict. Each interaction earns an
   // engagement verdict line.
   #dispatchInput(input: TeaScriptInput): void {
+    if (this.#clock && input.type !== "clock" && input.type !== "snapshot") this.#recorder.recordHistory(input);
     switch (input.type) {
+      case "clock": {
+        const sample = this.#clock?.change(input);
+        if (sample) {
+          this.#recorder.recordHistory({ tick: input.tick, type: "clock", ...sample });
+          this.#recorder.recordLog({ level: "log", message: "clock " + sample.instant + " " + JSON.stringify(sample.reading) });
+          this.#fold({ type: "clock" });
+        }
+        return;
+      }
       case "snapshot":
         this.#recorder.requestSnapshot(input.label);
         return;
@@ -285,7 +293,7 @@ export class TeaRunner {
   }
 
   #dispatchInteraction(input: InteractionInput): void {
-    const msg = this.#gate.message(this.#toMsg(input));
+    const msg = this.#gate.message(this.#pointer.interaction(input, this.#surface.hitScene()));
     if (!msg) return;
     this.#handledNames = [];
     const changed = this.#fold(msg);
@@ -295,7 +303,7 @@ export class TeaRunner {
     if (this.#handledNames.length > 0) this.#recordSummary(quiet);
   }
 
-  /** The sketch's `summary(model)` after an action, as a transcript line (what a host would receive); `quiet` for a move inside a mousepath. */
+  /** The figure's `summary(model)` after an action, as a transcript line (what a host would receive); `quiet` for a move inside a mousepath. */
   #recordSummary(quiet: boolean): void {
     const json = withGuards(() => this.#summary.json(this.#model));
     if (json !== undefined) this.#recorder.recordLog({ level: "log", message: `summary ${json}`, quiet });
@@ -305,7 +313,7 @@ export class TeaRunner {
     if ((msg.type === "tick" || msg.type === "param") && !this.#gate.message(msg)) return false;
     const model = this.#model;
     const next = this.#sketch("update", () => this.#options.module.update(model, msg, this.#util));
-    // A box sketch (no lint) whose update switch omits a Msg case returns
+    // A box figure (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
@@ -315,30 +323,6 @@ export class TeaRunner {
     this.#model = next;
     return changed;
   }
-
-  #toMsg(input: InteractionInput): Exclude<InteractionMsg, ClickMsg> {
-    switch (input.type) {
-      case "mousedown":
-      case "mouseup":
-      case "mousemove":
-        // Tick N's inputs dispatch before tick N's draw, so this is tick N−1's scene (initial at tick 0).
-        return this.#pointer.msg(input, this.#surface.hitScene());
-      case "wheel":
-      case "pinch":
-        return gestureMsg(input, this.#surface.hitScene(), this.#schedule.mode === "none");
-      case "mouseleave":
-        return { type: "pointer", phase: "leave" };
-      case "keydown":
-      case "keyup":
-        return keyMsg(input.type, input.key ?? "");
-      case "button":
-        return { type: "button", name: input.name };
-      case "html": {
-        const { tick: _tick, ...msg } = input;
-        return msg;
-      }
-    }
-  }
 }
 
 export function runMeta(options: TeaRunOptions, { adapter, completed }: { adapter: string | undefined; completed?: number }): RunMeta {
@@ -346,5 +330,6 @@ export function runMeta(options: TeaRunOptions, { adapter, completed }: { adapte
   const { sketchPath, seed, tickRate, inputsPath } = options;
   const ticks = options.ticks ?? completed ?? 0;
   const untimed = options.module.inputs?.time === "none";
-  return { sketchPath, untimed, seed, today: options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
+  const clock = runClock(options)?.initial;
+  return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }

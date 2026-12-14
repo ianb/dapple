@@ -1,3 +1,4 @@
+import { createHash, type Hash } from "node:crypto";
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encodePng, tickFileName, hashPixels } from "./capture.js";
@@ -23,7 +24,7 @@ export interface RunResult {
   warnings: string[];
   /** Every `warn` line of the transcript, in order, as `tick N: message`: advisory. */
   warnLines: string[];
-  /** Every `error` log line of the transcript (the sketch's `console.error`), in order, as `tick N: message`. */
+  /** Every `error` log line of the transcript (the figure's `console.error`), in order, as `tick N: message`. */
   errorLines: string[];
   /** One line per `u.warn`/`d.warn` warning: its key, the ticks it fired on and how many, and its line (also the last lines of the transcript). */
   warnSummary: string[];
@@ -33,6 +34,8 @@ export interface RunResult {
 
 /** A snapshot as `RunResult.captures` lists it: the transcript's image entry without its zooms. */
 export interface Snapshot {
+  /** Input history through this position for a figure with a wall clock. */
+  history?: string;
   tick: number;
   labels: string[];
   file: string;
@@ -83,6 +86,7 @@ export class TickRecorder implements SketchHost {
   #sawSnapshot = false;
   #tickLabels: string[] = [];
   #holds = new Map<number, number>();
+  #history: Hash | undefined;
   #lastHash: string | undefined;
   #lastFile: string | undefined;
   #errors: string[] = [];
@@ -95,6 +99,12 @@ export class TickRecorder implements SketchHost {
   }
 
   // ── SketchHost ─────────────────────────────────────────────────────
+  /** Hash the prefix incrementally. Even identical pixels can follow different clock readings. */
+  recordHistory(entry: unknown): void {
+    this.#history ??= createHash("sha256");
+    this.#history.update(JSON.stringify(entry) + "\n");
+  }
+
   /** A log line; `quiet` (what a move inside a mousepath caused) does not make the tick captured. */
   recordLog(entry: { level: LogLevel; message: string; quiet?: boolean }): void {
     this.#entries.push({ kind: "log", tick: this.#currentTick, level: entry.level, message: entry.message });
@@ -103,7 +113,7 @@ export class TickRecorder implements SketchHost {
 
   /** A `u.warn`/`d.warn` call: the first one for its key and line (any column) is a `warn:` line that does not make the tick captured; every one counts its tick. */
   recordSketchWarning(entry: { key: string; at: string; message: string }): void {
-    // One identity, whichever of `u.warn` and `d.warn` raised it: the key and the sketch's file and line (not its column).
+    // One identity, whichever of `u.warn` and `d.warn` raised it: the key and the figure's file and line (not its column).
     const id = `${entry.key}${entry.at.replace(/:\d+\)$/u, ")")}`;
     const seen = this.#sketchWarnings.get(id);
     if (seen === undefined) {
@@ -115,7 +125,7 @@ export class TickRecorder implements SketchHost {
     }
   }
 
-  /** The warnings the sketch raised, each with the ticks it fired on: `prob-sum: ticks 12–40, 29 ticks (at sketch.ts:12:5)`. */
+  /** The warnings the figure raised, each with the ticks it fired on: `prob-sum: ticks 12–40, 29 ticks (at figure.ts:12:5)`. */
   sketchWarningSummary(): string[] {
     return [...this.#sketchWarnings.values()].map((w) => {
       const unit = this.#deps.untimed ? "input" : "tick";
@@ -169,7 +179,7 @@ export class TickRecorder implements SketchHost {
 
   /**
    * A step threw (`tick` undefined before tick 0): the transcript ends with
-   * the error line and the sketch's lines of the stack. The failed tick has no
+   * the error line and the figure's lines of the stack. The failed tick has no
    * image; the ticks before it stay.
    */
   recordError(failure: { tick: number | undefined; step: string; error: unknown }): void {
@@ -227,8 +237,9 @@ export class TickRecorder implements SketchHost {
   #image(tick: number, pixels: Pixels): void {
     const hash = hashPixels(pixels);
     const labels = this.#tickLabels.slice();
+    const history = this.#history ? { history: this.#history.copy().update(String(tick)).digest("hex") } : {};
     if (hash === this.#lastHash && this.#lastFile !== undefined) {
-      this.#entries.push({ kind: "image", tick, labels, file: this.#lastFile, unchanged: true, zooms: this.#lastZooms });
+      this.#entries.push({ kind: "image", ...history, tick, labels, file: this.#lastFile, unchanged: true, zooms: this.#lastZooms });
       return;
     }
     const file = this.#name(tick, tickFileName(tick));
@@ -240,7 +251,7 @@ export class TickRecorder implements SketchHost {
       return { file: zoomFile, label: zoomLabel(zoom) };
     });
     this.#lastZooms = zooms;
-    this.#entries.push({ kind: "image", tick, labels, file, unchanged: false, zooms });
+    this.#entries.push({ kind: "image", ...history, tick, labels, file, unchanged: false, zooms });
     this.#lastHash = hash;
     this.#lastFile = file;
   }
@@ -282,7 +293,7 @@ export class TickRecorder implements SketchHost {
   /** Write the files added with `addFile` and the transcript, which names the snapshots already written. */
   writeOutput(meta: RunMeta): RunResult {
     for (const [file, bytes] of this.#files) this.#write(file, bytes);
-    const captures = this.#entries.flatMap(e => e.kind === "image" ? [{ tick: e.tick, labels: e.labels, file: e.file, unchanged: e.unchanged }] : []);
+    const captures = this.#entries.flatMap(e => e.kind === "image" ? [{ ...(e.history && { history: e.history }), tick: e.tick, labels: e.labels, file: e.file, unchanged: e.unchanged }] : []);
     const untimed = this.#deps.untimed;
     const unit = untimed ? "input" : "tick";
     const complete = this.#errors.length === 0 && !this.#entries.some(e => e.kind === "log" && e.level === "error");

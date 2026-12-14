@@ -1,5 +1,5 @@
 /**
- * Run sketches, parse scripted inputs and read transcripts in Node. Rendering requires a GPU adapter.
+ * Run figures, parse scripted inputs and read transcripts in Node. Rendering requires a GPU adapter.
  * @see USING.md#run
  */
 export type { Snapshot, RunResult } from "../headless/recorder/tick-recorder.js";
@@ -20,7 +20,7 @@ export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
 
-/** The sketch contract check (`cli run`, `examples check`). @see USING.md */
+/** The figure contract check (`cli run`, `examples check`). @see USING.md */
 export { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";
 export type { SketchTypeError } from "../headless/sketch-types.js";
 

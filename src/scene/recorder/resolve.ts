@@ -137,7 +137,7 @@ export class Resolver {
   /**
    * The effects-scale check for `n`'s effects under `matrix`. Its error names
    * the node path; in testing mode it carries the stack of the call that made
-   * `n`, so the transcript lists the sketch's lines as for an error at the call.
+   * `n`, so the transcript lists the figure's lines as for an error at the call.
    */
   #axes(n: SceneNode, a: { index: number; matrix: Mat; call: string; symbol: string | undefined; effects: Effects }): void {
     const names = (): string => {
@@ -271,7 +271,7 @@ export class Resolver {
     const matrix = mul(ctx.matrix, [1, 0, 0, 1, n.x, n.y]);
     if (v.kind === "symbol" && !ctx.inMask) audit.text.placed(v.children, matrix);
     if (ctx.symbol === undefined && !ctx.inMask && !(ctx.lit > 0 && (n.material?.castsShadow ?? false) !== false)) audit.offCanvas.place(`use ${versionName(v)}`, { version: v, matrix, site });
-    // Only nodes drawn on the symbol's own paper: one in a paper container of the body has the paper its sketch chose.
+    // Only nodes drawn on the symbol's own paper: one in a paper container of the body has the paper its figure chose.
     if (ctx.scoped === true && v.kind === "symbol" && !sameData(v.paper, ctx.paper) && readsPaper(v.children, v.paper)) {
       this.#d.notes.hintAt(`paper ${v.key}`, { message: `symbol "${v.key}" keeps its own paper (its paper option, default the default paper) but is placed inside a d.paper container with other paper; to draw it on that paper, pass the same settings as the symbol's paper option`, line: site?.line });
     }

@@ -1,5 +1,6 @@
 // Generate the machine-owned fields of dapple.json from the same module
-// the runner loads. A host can then read them without importing the sketch.
+// the runner loads. A host can then read them without importing the figure.
+import { compileFunction } from "node:vm";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -25,6 +26,7 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   validateManifest(existing);
   const hash = createHash("sha256");
   const bundle = await bundleEntry(file, {
+    commonJS: true,
     dependencies(paths) {
       for (const path of paths.map((p) => relative(dirname(file), p)).toSorted()) {
         const bytes = readFileSync(resolve(dirname(file), path));
@@ -32,9 +34,11 @@ export async function figureManifest(entry: string, options?: { out?: string | u
       }
     },
   });
-  // Import these exact bytes, even if a dependency changed during this process.
-  const raw: Record<string, unknown> = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
-  const mod = toTeaModule(raw);
+  // Execute the exact bundle without entering Node's module cache. A data URL
+  // repeats the entire bundle (including images) in every audited call site.
+  const loaded = { exports: {} };
+  compileFunction('"use strict";\n' + bundle, ["module"], { filename: file + ".cjs" })(loaded);
+  const mod = toTeaModule(loaded.exports);
 
   const facts = {
     inputVersion: mod.inputVersion, inputs: mod.inputs,

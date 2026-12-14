@@ -16,8 +16,8 @@ const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
  * Wire pointer listeners on the canvas straight into the runtime's input
  * methods — the same dispatch path scripted events take. Keys are wired by
  * `wireKeys` (keys/engage.ts), from `inputs.keys`. Pointer events cover
- * mouse, touch and pen; each reaches the sketch as `mousedown`/`mousemove`/
- * `mouseup`/`mouseleave`, so sketches and inputs files are the same for every
+ * mouse, touch and pen; each reaches the figure as `mousedown`/`mousemove`/
+ * `mouseup`/`mouseleave`, so figures and inputs files are the same for every
  * device.
  * Returns a teardown that removes every listener.
  */
@@ -92,7 +92,7 @@ export function sizeCanvas(canvas: HTMLCanvasElement, size: { width: number; hei
   canvas.style.width = `${size.width}px`;
 }
 
-/** The canvas as shown: its CSS box, and logical (sketch) pixels per CSS pixel on each axis, from the declared size (the backing store's is rounded). */
+/** The canvas as shown: its CSS box, and logical (figure) pixels per CSS pixel on each axis, from the declared size (the backing store's is rounded). */
 export function shownScale(canvas: HTMLCanvasElement): { left: number; top: number; cssHeight: number; scaleX: number; scaleY: number } {
   const rect = canvas.getBoundingClientRect();
   const size = logicalSizeOf(canvas);

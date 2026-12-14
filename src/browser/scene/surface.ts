@@ -1,4 +1,4 @@
-// The browser runtime's surface for scene sketches: each `draw` is recorded
+// The browser runtime's surface for scene figures: each `draw` is recorded
 // (draft section 8) and the scene drawn through the GPU renderer into the
 // figure's WebGPU canvas. The last record is kept: waking from sleep draws it
 // again without calling `draw`, so logs and snapshots neither repeat nor go

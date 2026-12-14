@@ -1,6 +1,6 @@
-// A gallery piece's page, gallery/<slug>.html: a bar (title, previous, next,
-// back to the gallery), the live sketch (or its still), and a side panel with
-// the one-line description and the piece's about.md. The gallery shows the
+// A gallery figure's page, gallery/<slug>.html: a bar (title, previous, next,
+// back to the gallery), the live figure (or its preview), and a side panel with
+// the one-line description and the figure's about.md. The gallery shows the
 // same page in its viewer (an iframe in a dialog); there the bar's links and
 // Escape ask the gallery to navigate or close, so the page looks and works
 // the same opened alone or over the gallery.
@@ -19,9 +19,9 @@ export interface PiecePageParts {
   aboutHtml: string;
   prev: PieceLink | undefined;
   next: PieceLink | undefined;
-  /** The bundled module script that mounts the sketch; absent for a page piece, which shows its still and a link. */
+  /** The bundled module script that mounts the figure; absent for a page figure, which shows its preview and a link. */
   js: string | undefined;
-  /** For a page piece: its full page, relative to this one. */
+  /** For a page figure: its full page, relative to this one. */
   fullPage: string | undefined;
   /** figure.css, for the param panel and the figure's own states. */
   figureCss: string;
@@ -40,7 +40,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 "
 .bar a.step:hover, .bar a.close:hover { border-color: var(--accent); }
 .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
 .stage { overflow: auto; padding: 16px; display: grid; justify-items: center; align-content: start; gap: 12px; }
-/* The still and the live figure share one cell: the still covers the figure until its first frame is drawn. */
+/* The preview and the live figure share one cell: the preview covers the figure until its first frame is drawn. */
 #figure, .still { grid-area: 1 / 1; }
 .still { margin: 0; max-width: 100%; z-index: 1; pointer-events: none; }
 body.drawn .still { display: none; }
@@ -59,7 +59,7 @@ a.read { font-size: 18px; color: var(--paper); background: var(--accent); paddin
 .about dt { font-weight: 600; }
 .about dd { margin: 0 0 8px 1em; }
 a { color: var(--accent); }
-/* A fill piece covers the stage inside its margin, in the same rounded frame; piece-page.ts crops its canvas to it. On a narrow screen the stage is most of the screen's height. */
+/* A fill figure covers the stage inside its margin, in the same rounded frame; piece-page.ts crops its canvas to it. On a narrow screen the stage is most of the screen's height. */
 body.fill .stage { overflow: hidden; grid-template-rows: minmax(0, 1fr); align-content: stretch; justify-items: stretch; }
 body.fill #figure { min-height: 0; overflow: hidden; border-radius: 6px; }
 body.fill .still { overflow: hidden; }
@@ -75,7 +75,7 @@ body.fill .still img { width: 100%; height: 100%; max-width: none; object-fit: c
 /**
  * The bar's links and Escape: opened alone, they navigate; inside the
  * gallery's viewer, they ask the gallery (site/viewer.ts). Registered before
- * the sketch's scripts, so Escape arrives here before the figure's key
+ * the figure's scripts, so Escape arrives here before the figure's key
  * handling stops it.
  */
 const NAV_JS = `(() => {

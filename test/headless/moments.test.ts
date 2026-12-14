@@ -1,3 +1,4 @@
+import { TickRecorder } from "../../src/headless/recorder/tick-recorder.js";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -54,4 +55,29 @@ test("check renders every SVG moment and requires explicit acceptance of each un
   await assert.rejects(figureManifest(entry, { check: true }), /painted: unsupported in SVG: brush/u);
   writeFileSync(out, JSON.stringify({ ...readManifest(dir), renderers: { ...manifest.renderers, accepted: ["brush"] } }));
   await figureManifest(entry, { check: true });
+});
+
+test("a tick 30 moment keeps short call sites even with a large inline asset", async t => {
+  const dir = tmpDir();
+  const entry = join(dir, "figure.ts");
+  writeFileSync(entry, `export const inputs = { time: "always" };
+    let starts = 0;
+    export const init = () => {
+      if (++starts !== 1) throw Error("cached module");
+      return "${"a".repeat(100_000)}";
+    };
+    export const update = (m, msg) => {
+      if (msg.tick === 30 && new Error().stack.length > 10000) throw Error("bundle in stack");
+      return m;
+    };
+    export const draw = (d, m) => d.circle(1, 1, m.length / 100000, { fill: "red" });`);
+  writeFileSync(join(dir, "dapple.json"), JSON.stringify({ moments: { cover: { at: 30 } }, renderers: { checked: ["svg"] } }));
+  await figureManifest(entry);
+  const policy = t.mock.method(TickRecorder.prototype, "shouldCapture");
+  for (let run = 0; run < 2; run++) {
+    await figureManifest(entry, { check: true });
+    assert.equal(policy.mock.callCount(), 31);
+    assert.deepEqual(policy.mock.calls.filter(c => c.result).map(c => c.arguments[0]), [0, 30]);
+    policy.mock.resetCalls();
+  }
 });

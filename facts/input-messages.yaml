@@ -8,7 +8,7 @@
   text: |
     `Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
     `msg.type` switches.
-    Export `inputs` to declare what the figure receives. Omitting it means `{}`, a still.
+    Export `inputs` to declare what the figure receives. Omitting it means `{}`, a figure with no inputs.
 
     - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
       With `time: "request"`, export `wake(model, params)` returning `"never"`,
@@ -21,7 +21,8 @@
     - Put settings and buttons in `inputs.params`. Add `notify: true` to a
       setting for a `param` message after the edit. Buttons send `button`.
     - `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
-      `motion: true` enables `u.reducedMotion`. Only `clock: "date"` runs so far.
+      `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
+      `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
 
 # MIGRATION-HINT Old message names.
 - id: msg-union-migrate

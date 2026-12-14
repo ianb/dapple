@@ -1,5 +1,5 @@
 // Development checkpoints. With DAPPLE_CHECKPOINTS=<dir> set, every
-// `cli run` also saves what the agent just looked at: the sketch's source files,
+// `cli run` also saves what the agent just looked at: the figure's source files,
 // the inputs file, the rendered images and transcript, and an optional `--note`.
 // `cli checkpoints <dir>` turns the saved runs into one page you can step through.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -39,7 +39,7 @@ function nextSeq(dir: string): number {
 }
 
 /**
- * Save one checkpoint: the sketch directory's `.ts` files (the sketch and its
+ * Save one checkpoint: the figure directory's `.ts` files (the figure and its
  * helpers) and image files (what it imports as `./photo.png`), so the copy runs again, the inputs file, every file in the run's out directory, and `meta.json`.
  */
 export function saveCheckpoint(dir: string, run: { sketchPath: string; inputsPath: string | undefined; outDir: string; args: readonly string[]; note: string | undefined; errors: readonly string[] }): string {

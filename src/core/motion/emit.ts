@@ -1,5 +1,5 @@
 // A seeded particle emitter as a closed form of time: `emit(config, t)` gives
-// the particles alive at `t`, each from its birth index alone, so a sketch
+// the particles alive at `t`, each from its birth index alone, so a figure
 // keeps no particles in its model and `draw` stays a function of `t`.
 import { degrees, radians } from "../angles.js";
 import { SketchUsageError } from "../errors.js";

@@ -1,5 +1,5 @@
 /**
- * Sketch contract, drawing types and seeded randomness. Import TeaScriptInput from @ianb/dapple/headless.
+ * Figure contract, drawing types and seeded randomness. Import TeaScriptInput from @ianb/dapple/headless.
  * @see docs/contract.md
  */
 export * from "../core/tea.js";

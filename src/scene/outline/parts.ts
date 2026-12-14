@@ -1,6 +1,6 @@
 // The pieces of a scene outline line (`run --scene`, outline.ts): paints with their gradient stops, shapes' points
 // and path commands (the first few, then a count and a short hash of all, so a change anywhere shows in a diff),
-// stroke and text details, and the sketch line a node came from. A default stays out of the line.
+// stroke and text details, and the figure line a node came from. A default stays out of the line.
 import { fontPrefix } from "../../core/text/measure.js";
 import type { Paint } from "../../core/paint.js";
 import type { CallSite } from "../call-site.js";

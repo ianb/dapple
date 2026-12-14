@@ -1,5 +1,5 @@
 /**
- * Pure geometry helpers for sketches.
+ * Pure geometry helpers for figures.
  * @see docs/helpers.md
  */
 export { angle, arcPoint, box, dist, lerpPoint, polar, ring, twoBone, wobble } from "../core/geometry.js";

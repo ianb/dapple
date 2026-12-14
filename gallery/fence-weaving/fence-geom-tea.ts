@@ -114,7 +114,7 @@ export function segPoints(a: Vec2, b: Vec2, mat: Mat, n = 10): Vec2[] {
 
 // ── Wind ──
 // Gusts come every GUST_PERIOD seconds and die away completely between them,
-// so the sketch is idle most of the time.
+// so the figure is idle most of the time.
 const GUST_PERIOD = 10;
 const GUST_LEN = 4.5;
 const GUST_FIRST = 3;

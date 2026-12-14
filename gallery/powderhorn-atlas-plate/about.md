@@ -11,7 +11,7 @@ The request was to make a map of the neighborhood, after the author shared an ar
 - The first draft used scattered stand-in trees. The author said they were wrong and asked for hill shading and more data. The agent replaced them with the 1,114 trees in the park board's inventory, each drawn by species and trunk width, and added hachures from the elevation data.
 
 ## What it uses
-- `d.symbol` with a `paper` option: the whole plate is drawn once into a kept symbol on a laid-paper texture, then placed. The sketch itself is static.
+- `d.symbol` with a `paper` option: the whole plate is drawn once into a kept symbol on a laid-paper texture, then placed. The figure itself is static.
 - `effects: { paper }` on groups: paper grain on the paper, on the ink plate, and on the washes.
 - `effects: { wash }` with `granulate`, `edges`, `blotch` and `bleed`, inside a `blend: "multiply"` group: the watercolor layer, laid slightly off register from the ink.
 - `d.clip`, `d.mask`, `d.offset`: the ink is clipped to the map frame, and parallel offset lines make the rippled shorelines and street edges.

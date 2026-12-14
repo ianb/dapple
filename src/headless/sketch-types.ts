@@ -1,13 +1,13 @@
-// The sketch contract check (`checkSketchTypes`): one TypeScript program over
-// the given sketch files, what they import, and one boundary file per sketch
+// The figure contract check (`checkSketchTypes`): one TypeScript program over
+// the given figure files, what they import, and one boundary file per figure
 // that checks its exports together against `TeaModule<D, M>` (`M` from `init`'s
 // return type, `D` from `typeof inputs`). `cli run` runs it before it loads a
-// sketch, and `examples check` runs it once over every example.
+// figure, and `examples check` runs it once over every example.
 //
 // It uses the TypeScript 7 compiler through its API, in the compiler's Go
 // process, loaded on first use. The config and the boundary files are virtual:
 // the API's file system callbacks serve them, and every other read falls back
-// to the disk. The program holds only the sketches, their imports, dapple's
+// to the disk. The program holds only the figures, their imports, dapple's
 // root export and the ES2023 library files.
 import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
 
@@ -20,9 +20,9 @@ import { fileURLToPath } from "node:url";
 import { REPLACEMENTS, STATEMENT_DRAW } from "../scene/errors.js";
 import { CliError } from "./errors.js";
 
-/** The helper subpaths a sketch may import, for hosts that bundle sketches themselves (Bee Box figures). */
+/** The helper subpaths a figure may import, for hosts that bundle figures themselves (Bee Box figures). */
 export { HELPERS, IMAGE_EXTENSIONS, type HelperName } from "../core/helper-modules.js";
-/** The checked image loader, for hosts that bundle sketches themselves (Bee Box figures). */
+/** The checked image loader, for hosts that bundle figures themselves (Bee Box figures). */
 export { imageBytesPlugin, ImageImportError } from "./image-file.js";
 
 /** Where the image module declarations live, relative to the package root (shipped beside the other declarations). */
@@ -40,7 +40,7 @@ export interface SketchTypeOptions {
    */
   packageRoot?: string;
   /**
-   * Add the DOM library, for sketch files whose other code runs in a browser:
+   * Add the DOM library, for figure files whose other code runs in a browser:
    * a box figure's default export calls `matchMedia`. Default: no DOM types.
    */
   dom?: boolean;
@@ -51,7 +51,7 @@ export interface SketchTypeOptions {
   paths?: Readonly<Record<string, readonly string[]>>;
   /**
    * More files to type-check in the same program, with no contract on their
-   * exports: shared code checked on its own, whether or not a sketch imports
+   * exports: shared code checked on its own, whether or not a figure imports
    * it. Default: none.
    */
   helpers?: readonly string[];
@@ -141,15 +141,15 @@ function withHtmlHint(errors: SketchTypeError[], a: { doc: string; textOf: (file
     // Only a switch on the message type with no `case "html"` and no `default:` (which covers html already, so its error is another one).
     if (e.file === undefined || update === undefined || /\bcase\s+["']html["']/u.test(update.body) || /\bdefault\s*:/u.test(update.body) || !/\bswitch\s*\(\s*msg\.type\s*\)/u.test(update.body)) return e;
     const inUpdate = NO_ENDING_RETURN.has(e.code) && e.line !== undefined && e.line >= update.start && e.line <= update.end;
-    if (!inUpdate && !(e.line === undefined && e.message.startsWith('the export "update" does not fit the sketch contract'))) return e;
+    if (!inUpdate && !(e.line === undefined && e.message.startsWith('the export "update" does not fit the figure contract'))) return e;
     hinted.add(e.file);
     return { ...e, message: `${e.message}\n  ${htmlMigrationHint(a.doc)}` };
   });
 }
 
-/** One error the compiler reports for a sketch, its imports, or its exports. */
+/** One error the compiler reports for a figure, its imports, or its exports. */
 export interface SketchTypeError {
-  /** Absolute path of the file the error is in: for an error in the exports, the sketch; undefined for a global error. */
+  /** Absolute path of the file the error is in: for an error in the exports, the figure; undefined for a global error. */
   file: string | undefined;
   /** 1-based line and column of the error's start; undefined for a global error and for an error in the exports. */
   line: number | undefined;
@@ -175,9 +175,9 @@ const CHECKED_EXPORTS = [
 ] as const;
 
 /**
- * The boundary file for one sketch: its exports, typed by the contract. The
+ * The boundary file for one figure: its exports, typed by the contract. The
  * members are checked one by one so each error names its export; `M` and `D`
- * come from the sketch, so `update` and `draw` must agree with `init` on the
+ * come from the figure, so `update` and `draw` must agree with `init` on the
  * model and with `params` on the parameters.
  */
 function boundarySource(importPath: string): string {
@@ -197,7 +197,7 @@ function boundarySource(importPath: string): string {
     'export const init: Fn<Contract["init"]> = sketch.init;',
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
-    // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
+    // The index signature keeps this all-optional target from being a weak type, which a figure exporting none of these would fail (TS2559).
     'export const rest: { readonly [name: string]: unknown; inputs?: InputsDecl; size?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
     // Extra exports normally pass structural checking, even if the host would ignore them.
     // MIGRATION-HINT
@@ -228,7 +228,7 @@ function configSource(files: readonly string[], options: { root: string; dom: bo
       module: "preserve",
       moduleResolution: "bundler",
       types: [],
-      // A sketch may import a helper by its `.ts` name, as the bundler allows.
+      // A figure may import a helper by its `.ts` name, as the bundler allows.
       allowImportingTsExtensions: true,
       ...(dom ? { lib: ["ES2023", "DOM"] } : {}),
       paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORT_PATHS).map(([name, rel]) => [name, [join(root, rel)]])) },
@@ -274,6 +274,7 @@ function withReplacement(message: string): string {
   }
   // MIGRATION-HINT
   const removed = /['"]@ianb\/dapple['"]['"]? has no exported member(?: named)? '(\w+)'/u.exec(message)?.[1];
+  // MIGRATION-HINT
   const types = { View: "DrawTools", Util: "UpdateTools", TriggerParam: "ButtonParam", Picture: "DrawingSymbol", PictureOptions: "DrawingSymbolOptions", PlaceOptions: "UseOptions" };
   if (removed && Object.hasOwn(types, removed)) return `${message}\n  ${removed} was renamed to ${Reflect.get(types, removed)}`;
   // MIGRATION-HINT
@@ -323,7 +324,7 @@ function shapeHint(project: Project, a: { file: string; pos: number; code: numbe
   return params ? `\n  use positional arguments: d.${name}(${params.join(", ")})` : "";
 }
 
-// Read the literal type, never execute a sketch during a type check. A tuple
+// Read the literal type, never execute a figure during a type check. A tuple
 // retains its order and duplicates, even through an imported const.
 function declarationError(project: Project, file: string): SketchTypeError[] {
   const source = project.program.getSourceFile(file);
@@ -360,8 +361,8 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
 }
 
 /**
- * Type-check sketch files and each one's exports against the TEA contract.
- * Returns every error in the sketches, the files they import, their
+ * Type-check figure files and each one's exports against the TEA contract.
+ * Returns every error in the figures, the files they import, their
  * exports and any `helpers`, in one list; empty when all are clean. Paths may be relative to
  * the working directory.
  */
@@ -397,7 +398,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
     const snapshot = api.updateSnapshot({ openProjects: [configPath] });
     try {
       const project = snapshot.getProject(configPath);
-      if (project === undefined) throw new CliError({ detail: `TypeScript did not load the sketch check's program (${configPath})` });
+      if (project === undefined) throw new CliError({ detail: `TypeScript did not load the figure check's program (${configPath})` });
       const { program } = project;
       const diagnostics = [
         ...program.getConfigFileParsingDiagnostics(),
@@ -424,7 +425,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         const sketch = boundaryOf.get(file);
         if (sketch !== undefined) {
           const which = CHECKED_EXPORTS[locate(textOf(file), d.pos).line - FIRST_CHECKED_LINE] ?? "an export";
-          return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the sketch contract (TeaModule, with the model init returns and the declared params): ${message}` };
+          return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the figure contract (TeaModule, with the model init returns and the declared params): ${message}` };
         }
         const at = locate(textOf(file), d.pos);
         return { file, line: at.line, column: at.column, code: d.code, message: message + shapeHint(project, { file, pos: d.pos, code: d.code, ast }) };

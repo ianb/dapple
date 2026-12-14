@@ -351,3 +351,26 @@ test("a late frame catches up to a sleeping alarm before resolving the next inpu
   assert.deepEqual(fake.draws, [0, 2]);
   runtime.stop();
 });
+
+test("after a wall redraw and silent positions the next hit sees the new drawing", t => {
+  t.mock.method(performance, "now", () => rafState.now);
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-01-01T00:00:00Z") });
+  const events: EmittedEvent[] = [];
+  const runtime = new Runtime({
+    module: {
+      ...module, inputs: { time: "request", clock: "second", pointer: ["drag"] },
+      wake: () => "never", update: (m, msg) => msg.type === "clock" ? 1 : m,
+    },
+    surface: fakeSurface().surface, seed: 1, zone: "UTC",
+    onCompletedTicks: () => {}, onLog: () => {}, onEvent: e => events.push(e),
+  });
+  runtime.start();
+  rafState.now += 1000;
+  t.mock.timers.tick(1000);
+  rafState.now += 500;
+  runtime.pointer(click);
+  step();
+  runtime.stop();
+  assert.deepEqual(events.map(e => e.tick), [60, 90]);
+  assert.deepEqual(events[1]?.targets, ["m1"]);
+});

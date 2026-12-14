@@ -5,9 +5,18 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** A declared `clock` now sends a `clock` message when the
+  visible reading changes, including midnight for `"date"`. Handle it in
+  exhaustive switches. Choose date, hour, minute or second. Recordings
+  preserve civil readings and their zone. Pin headless runs with `--clock`
+  and `--zone` or use `--date` alone. See [Wall clock](docs/contract.md#wall-clock).
+- Manifest checks no longer copy a whole bundle into each audited stack
+  or keep it in the module cache. The first guide now includes two complete
+  figures and the run command. Command help links to the relevant section.
+
 - **Breaking.** Pass a figure directory to `run`, `page`, `perf` and
   `manifest`. Put the entry in `figure.ts` and metadata, moments and renderer
-  choices in `dapple.json`. Missing `inputs` means a still. Separate input
+  choices in `dapple.json`. Missing `inputs` means no inputs. Separate input
   exports are errors. See the [migration guide](history/2026-12-14-migration-figure-directories.md).
 - Untimed figures with a supported first drawing default to SVG in the browser.
   SVG reports unsupported features and labels named drawings. Mounts use the
@@ -27,7 +36,7 @@ us more. Every change lands here — hand-written and terse.
 - **Breaking.** Declare dependencies in one `inputs` export, including
   settings, buttons, keys, gestures and hints. Use `Msg<typeof inputs>`
   and `UpdateTools<typeof inputs>`. Opt into ticks, seeded randomness,
-  pinned `u.clock.date`, reduced motion and setting notifications.
+  `u.clock.date`, reduced motion and setting notifications.
   Undeclared scripted actions fail. Declared pointers have no click count.
   `cli manifest`
   generates or checks the versioned mirror. See [the contract](docs/contract.md).

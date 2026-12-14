@@ -32,7 +32,7 @@ import { CANVAS_H, CANVAS_W, KEY_BOX, KEY_TOGGLES, keyHit, keyPanel, yearAt } fr
 
 // The canvas is the map: a fixed 1440 x 900 drawing the page scales to its
 // column. A host that crops the canvas (the box's full screen did) tells the
-// sketch, with the `viewport` param, which top-left part of the canvas is on
+// figure, with the `viewport` param, which top-left part of the canvas is on
 // screen: the camera centres in it and the buttons and the key keep to its
 // corners and bottom. The gallery page does the same: it fills its stage
 // with the map (dapple.json hosts.gallery.fill, site/piece-page.ts).
@@ -251,7 +251,7 @@ function busCard(sel: SelOf<"bus">, m?: DeepReadonly<Model>): CardText {
 }
 function birdCard(sel: SelOf<"bird">): CardText {
   const sp = SAY_BY_SP.get(sel.sp);
-  return sp ? { title: sp.name, lines: [...one(sp.line, 40), ...one(`Seen at Powderhorn: ${sp.src.replace(/\s*https?:\/\/\S+/g, "")}`, 40), "This one is drawn by the sketch."] } : null;
+  return sp ? { title: sp.name, lines: [...one(sp.line, 40), ...one(`Seen at Powderhorn: ${sp.src.replace(/\s*https?:\/\/\S+/g, "")}`, 40), "This one is drawn by the figure."] } : null;
 }
 function parkCard(sel: SelOf<"park">): CardText {
   const f = PARK_FEATURES.find((q) => q.id === sel.id);
@@ -737,6 +737,8 @@ function onHtml(m: Model, msg: HtmlMsg, u: UpdateTools<typeof inputs>): Model {
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   const m: Model = model;
   switch (msg.type) {
+    case "clock":
+      return m; // Only the opening season uses the date.
     case "pointer":
       return onPointer(m, msg, u);
     case "wheel": {

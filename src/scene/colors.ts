@@ -239,7 +239,7 @@ function parseWith(ctx: Ctx2D, css: string): Rgba {
 // Animated CSS values can otherwise accumulate for the life of a figure.
 const COLOR_LIMIT = 4096;
 
-/** A parser over `ctx` that remembers recent answers: sketches repeat a few colors many times. */
+/** A parser over `ctx` that remembers recent answers: figures repeat a few colors many times. */
 export function colorsFrom(ctx: Ctx2D): ColorParser {
   const seen = new Map<string, Rgba>();
   return (css) => {

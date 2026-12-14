@@ -1,6 +1,6 @@
 // What `cli run` prints after a run, and its exit code. Warnings are advisory:
 // each is printed, and a closing line after the transcript path counts them,
-// but they leave the exit code at 0. A failed run or a sketch's
+// but they leave the exit code at 0. A failed run or a figure's
 // `console.error` (an error line) exits 1.
 import type { RunResult } from "../recorder/tick-recorder.js";
 

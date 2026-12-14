@@ -1,6 +1,6 @@
 # The renderer's contract
 
-A reference for work on dapple itself; boxes do not get it. Sketch
+A reference for work on dapple itself; boxes do not get it. Figure
 authors read [docs/start.md](./docs/start.md) and the topic files it indexes. The rules
 here started in `beebox/docs/plans/dapple-scene/scene-api-draft.md`
 (draft 2.11) and keep its rule numbers (R1–R9), so code comments can cite
@@ -214,7 +214,7 @@ the world; put it inside and the pigment stays on the screen.
   it if it does not exist. Several versions of one key can live at once.
 - **`deps`** are plain data, compared deeply by value. A function, class
   instance or cycle is an error naming the value. Omitted `deps` mean "never
-  changes". Key scope is the sketch.
+  changes". Key scope is the figure.
 - **Captured by value.** Every call captures its arguments at the call; a
   `pixels` version owns its finished bytes.
 - **Body rules.** `control`, `cursor`, `log` and `snapshot` are errors inside
@@ -227,7 +227,7 @@ the world; put it inside and the pigment stays on the screen.
 
 ## What a renderer may keep
 
-The renderer decides what to keep; the sketch has no say. It may keep:
+The renderer decides what to keep; the figure has no say. It may keep:
 - up to three 1024 × 1024 R8 glyph pages (3 MiB), shared by ordinary and
   mesh text in one renderer. A frame pins every page it needs before
   placing new glyphs. When a page fills, the least recently used unpinned
@@ -315,7 +315,7 @@ all the visible tiles it needs, even on a cold cache.
 
 Headless rendering is testing mode. Its checks name the node by its path
 (`group "room" > use symbol "citizen" at (240,360) > symbol "citizen" {…} > circle #4`)
-and, for most, the sketch line that made it.
+and, for most, the figure line that made it.
 
 | Check | Kind |
 |---|---|

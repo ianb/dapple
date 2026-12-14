@@ -1,6 +1,7 @@
-import { todayProblem } from "../../core/today.js";
+import { DEFAULT_TODAY, todayProblem } from "../../core/today.js";
 import { CliError } from "../errors.js";
-import { checkActions, checkRunnable } from "../input-gate.js";
+import { WallClock, type ClockStart } from "../../core/wall-clock.js";
+import { checkActions } from "../input-gate.js";
 // The options of one headless run (`teaRun`): what the CLI, `examples check`,
 // Bee Box's `bbx figure run` and the tests pass.
 import type { GpuHandle } from "../../device/open.js";
@@ -23,6 +24,7 @@ export interface TeaRunOptions {
   seed: number;
   /** `u.clock.date`, `"YYYY-MM-DD"` (`--date`, or the inputs file's `today` line: `runToday`). Default `DEFAULT_TODAY`. */
   today?: string;
+  clock?: ClockStart | { instant: string; zone: string };
   /** Fixed for the run, visible only with inputs.motion. */
   reducedMotion?: boolean;
   tickRate: number;
@@ -37,7 +39,7 @@ export interface TeaRunOptions {
   tiles?: boolean;
   /** Outline debug boxes, controls, clips and placed symbols over each image (`--outline`). */
   outline?: boolean;
-  /** Scene renderer: report where each snapshot's drawing is spent, by sketch line and symbol (`--detail`). */
+  /** Scene renderer: report where each snapshot's drawing is spent, by figure line and symbol (`--detail`). */
   detail?: boolean;
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   svg?: boolean;
@@ -51,7 +53,7 @@ export interface TeaRunOptions {
   ratio?: number;
   /** Scene renderer: write each snapshot's scene outline (true), only the first one's ("first"), or none (`--scene`). */
   scene?: boolean | "first";
-  /** With `scene`, end each node's line with `@file:line`, where the sketch made it (default true; `--no-scene-lines` turns it off). */
+  /** With `scene`, end each node's line with `@file:line`, where the figure made it (default true; `--no-scene-lines` turns it off). */
   sceneLines?: boolean;
   /** Scene renderer, tests: open the GPU device another way. Default: the process's one device. */
   openGpu?: () => Promise<GpuHandle | undefined>;
@@ -65,7 +67,8 @@ export function validateRun(options: TeaRunOptions): void {
   if (!(Number.isFinite(options.tickRate) && options.tickRate > 0)) throw new CliError({ detail: `tickRate must be a positive number (got ${options.tickRate}): divide the tick number by the tick rate to get seconds` });
   const todayWrong = options.today === undefined ? undefined : todayProblem(options.today);
   if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
-  checkRunnable(module.inputs);
+  const clock = runClock(options);
+  for (const e of options.inputs) if (e.type === "clock") clock?.sample(e);
   checkActions(module, options.inputs);
   validatePositions(options);
 }
@@ -89,4 +92,11 @@ function validateSteps({ inputs, none, ticks }: { inputs: readonly ScriptEntry[]
     if (e.tick !== undefined && (e.tick < 0 || !Number.isSafeInteger(e.tick + 1) || e.tick >= (ticks ?? Infinity))) error(`tick ${e.tick} lies outside the run. Extend --ticks to at least ${e.tick + 1}.`);
     if (e.type === "advance" && (!Number.isSafeInteger(e.ticks) || e.ticks < 1)) error("advance needs a positive safe integer number of ticks");
   }
+}
+
+export function runClock(options: TeaRunOptions): WallClock | undefined {
+  const grain = options.module.inputs?.clock;
+  if (options.clock && options.today !== undefined) throw new CliError({ detail: "cannot combine clock and today" });
+  if (!grain && options.clock && "reading" in options.clock) throw new CliError({ detail: "recorded clock requires inputs.clock" });
+  return grain ? new WallClock(grain, options.clock ?? { instant: (options.today ?? DEFAULT_TODAY) + "T00:00:00Z", zone: "UTC" }) : undefined;
 }

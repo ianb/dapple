@@ -2,7 +2,7 @@ A rainy riverside promenade in pixel art, seen from above: barges, ten walking p
 
 ## How it was made
 
-The question in the chat was how close dapple could get to the polished look of procedural pixel scenes. The sketch is the third approach tried and sits in a series of at least five versions. The first used whole-pixel rectangles and hand-typed sprites. A research agent then looked at how pixel-art games get their look. Its main findings were that each material needs its own hue-shifted ramp, shadows should step down the surface's own ramp, and a single shared dither pattern makes smooth areas look like checkerboards.
+The question in the chat was how close dapple could get to the polished look of procedural pixel scenes. The figure is the third approach tried and sits in a series of at least five versions. The first used whole-pixel rectangles and hand-typed sprites. A research agent then looked at how pixel-art games get their look. Its main findings were that each material needs its own hue-shifted ramp, shadows should step down the surface's own ramp, and a single shared dither pattern makes smooth areas look like checkerboards.
 
 ### What the agent got right on its own
 
@@ -17,7 +17,7 @@ The question in the chat was how close dapple could get to the polished look of 
 
 ## What it added to Dapple
 
-Dapple's pixel-art support came out of this piece. Its code still carries the first, inline versions; the same day, they became part of the library:
+Dapple's pixel-art support came out of this figure. Its code still carries the first, inline versions; the same day, they became part of the library:
 
 - **`@ianb/dapple/pixel`**: `ramp` (a hue-shifted color ramp for one material), `rampShader` (the per-material shader that turns gray lighting into that ramp's steps, with speckle and dithering near step edges), `snapShader` (every pixel to its nearest palette color) and `gray`.
 - **`toSrgb`** in `@ianb/dapple/color`, to turn the ramps' OKLCH colors into the screen colors the palette snap compares against.

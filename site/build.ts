@@ -1,12 +1,12 @@
 // pnpm site --out <dir>: build the public site (the front page, the gallery
-// pieces' stills and live pages, the teaching-example playground, the
+// figures' previews and live pages, the teaching-example playground, the
 // debugging page) into <dir>.
 // Built output is never committed; .github/workflows/pages.yml publishes it.
-// A gallery piece in gallery/<slug>/ has a dapple.json preview moment. Its
-// page, gallery/<slug>.html (site/piece.ts), runs the sketch live beside the
-// about text. With "page", the piece is a whole page of its own, built by a
+// A gallery figure in gallery/<slug>/ has a dapple.json preview moment. Its
+// page, gallery/<slug>.html (site/piece.ts), runs the figure live beside the
+// about text. With "page", the figure is a whole page of its own, built by a
 // script run as `page.ts <out-dir>` into gallery/<slug>/, and its
-// gallery/<slug>.html shows the still, the about text and a link to it. Any
+// gallery/<slug>.html shows the preview, the about text and a link to it. Any
 // failure fails the build.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +45,7 @@ interface Piece extends GalleryCard {
   fill: boolean;
 }
 
-/** A dapple.json field naming a file in the piece's directory, or undefined when the field is absent. */
+/** A dapple.json field naming a file in the figure's directory, or undefined when the field is absent. */
 function pieceFile(slug: string, field: { name: string; value: unknown }): string | undefined {
   const { name, value } = field;
   if (value === undefined) return undefined;
@@ -75,7 +75,7 @@ function pieces(): Piece[] {
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .toSorted();
-  // A piece directory without its dapple.json is a mistake, never a piece to skip.
+  // A figure directory without its dapple.json is a mistake, never a figure to skip.
   for (const slug of slugs) if (!existsSync(join(GALLERY, slug, "dapple.json"))) throw new PieceError({ slug, reason: "no dapple.json" });
   return slugs.map((slug) => readPiece(slug));
 }
@@ -95,7 +95,7 @@ function clearOut(out: string): void {
   writeFileSync(join(out, MARKER), "");
 }
 
-/** The front page's sample, as a piece of its own (no neighbors). */
+/** The front page's sample, as a figure of its own (no neighbors). */
 const SAMPLE_PIECE: Piece = {
   slug: "sample",
   title: "The figure on the front page",
@@ -107,7 +107,7 @@ const SAMPLE_PIECE: Piece = {
   fill: false,
 };
 
-/** A page piece's own page, built by its script into gallery/<slug>/. */
+/** A page figure's own page, built by its script into gallery/<slug>/. */
 function buildFullPage(piece: Piece, out: string): void {
   if (piece.page === undefined) return;
   const dir = join(out, "gallery", piece.slug);
@@ -134,7 +134,7 @@ async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[]
 }
 
 async function main(): Promise<void> {
-  exitWithHelp("usage: pnpm site --out <dir>\n\nBuild the public site into <dir>: the front page, each gallery piece's still and page, the examples playground and the debugging page. <dir> must be new or a previous site build. Renders stills, so it needs a GPU adapter (or lavapipe).");
+  exitWithHelp("usage: pnpm site --out <dir>\n\nBuild the public site into <dir>: the front page, each gallery figure's preview and page, the examples playground and the debugging page. <dir> must be new or a previous site build. Renders previews, so it needs a GPU adapter (or lavapipe).");
   const { values } = parseArgs({ options: { out: { type: "string" } } });
   if (values.out === undefined) throw new PieceError({ slug: "-", reason: "usage: pnpm site --out <dir>" });
   const out = resolve(values.out);
@@ -155,7 +155,7 @@ async function main(): Promise<void> {
   await renderStill({ sketch: FAVICON_SKETCH, moment: "preview", to: join(out, FAVICON) });
   // GitHub Pages runs Jekyll unless told not to; the site is plain files.
   writeFileSync(join(out, ".nojekyll"), "");
-  console.log(`site: ${out} (${String(all.length)} gallery pieces)`);
+  console.log(`site: ${out} (${String(all.length)} gallery figures)`);
 }
 
 await main();

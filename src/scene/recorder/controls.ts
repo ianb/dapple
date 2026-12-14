@@ -1,7 +1,7 @@
 // Control placements (draft section 8): a kept output of `draw`, apart from
 // the scene. The browser turns them into DOM inputs over the canvas, as today;
 // headless draws a stand-in for each above the scene, in call order (decision
-// 9). A stand-in looks like the browser's bare input: no param label (a sketch
+// 9). A stand-in looks like the browser's bare input: no param label (a figure
 // labels its own controls), a slider (track, thumb, value) for a `number`
 // param without `control: "field"`, a box with the value for a field, a row
 // of toggle buttons for a select (as browser/controls/choice-row.ts lays them out), a
@@ -20,7 +20,7 @@ export interface ControlPlacement {
   readonly model: ControlModel;
 }
 
-/** The sketch's params, for resolving a control's kind and value. */
+/** The figure's params, for resolving a control's kind and value. */
 export interface ControlParams {
   readonly decl: ParamsDecl;
   readonly values: () => ParamValues<ParamsDecl>;

@@ -56,7 +56,7 @@ test("a follow recorded in the same tick as the open replays, with a note instea
   assert.equal((t.match(/popup\("card-b"\): raw HTML is shown as text: ` <i> `/gu) ?? []).length, 1, "a Markdown problem warns once per popup, over ticks 3 to 4");
 });
 
-test("a press on the canvas released over a card's box reaches the sketch", async () => {
+test("a press on the canvas released over a card's box reaches the figure", async () => {
   const inputs = parseTeaInputs([
     { tick: 2, type: "mousedown", x: 40, y: 40 },
     // card-a is open below (40,80) from tick 2; the release lands inside its box.

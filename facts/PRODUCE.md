@@ -29,8 +29,9 @@ change the base, then produce again. Fields and tiers:
      and clip to draw-layout, drag, hover, pan and zoom to input-messages,
      pan and zoom to regions, React and DappleFigure to USING.md, debugging
      tools to perf, cli sheet to animation-principles and cli animate to pixel-art.
-   - At most 15,000 characters (Claude Code shows a 2 KB preview of a Bash
-     output over about 30,000). To make room, first shorten "Names:" lists, keeping the
+   - At most 25,000 characters. The two runnable examples and the run command
+     belong in the first read. The limit leaves room below the roughly 30,000
+     character Bash output where Claude Code shows only a 2 KB preview. To make room, first shorten "Names:" lists, keeping the
      index identifiers, then shorten the descriptions. Only then move a core fact to `index` or `topic`
      with the evidence in its `why`.
 4. **Threshold `topic`:** write one `docs/<name>.md` per facts file from its

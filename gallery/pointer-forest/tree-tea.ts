@@ -9,7 +9,7 @@
 // A tree is three symbols drawn around its base, (0, 0): wood, the shaded
 // back of the crown (and a birch's hanging twigs), and the lit front. Each
 // is kept per species, variant, age level (`LEVELS` of them) and haze. The
-// sketch sways the two crown layers by moving them a pixel or so. Leaf dabs
+// figure sways the two crown layers by moving them a pixel or so. Leaf dabs
 // are polygons and limbs are outlines of a few dozen points, so each new
 // version meshes in milliseconds (see `circle` and `taper`).
 import type { DeepReadonly, Drawing, PathCommand, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";

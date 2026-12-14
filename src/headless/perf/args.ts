@@ -7,7 +7,7 @@ import { COMMANDS } from "../help.js";
 import { CliError } from "../errors.js";
 import { perfCommand } from "./run.js";
 import { report } from "./report.js";
-import { runToday } from "../inputs-file.js";
+import { clockOptions } from "../inputs-file.js";
 
 const USAGE = `usage: ${COMMANDS.perf.usage}`;
 
@@ -40,6 +40,8 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
       "no-panel": { type: "boolean" },
       headed: { type: "boolean" },
       date: { type: "string" },
+      clock: { type: "string" },
+      zone: { type: "string" },
       renderer: { type: "string" },
     },
   });
@@ -62,7 +64,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
     dev: values.dev === true,
     panel: values["no-panel"] !== true,
     headed: values.headed === true,
-    today: runToday({ date: values.date, recorded: undefined }),
+    ...clockOptions({ date: values.date, instant: values.clock, zone: values.zone }, { today: undefined }),
     renderer: values.renderer === "svg" ? "svg" : "gpu",
   });
   console.log(report(result));

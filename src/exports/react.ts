@@ -1,5 +1,5 @@
 /**
- * Mount a sketch with React, an optional peer dependency.
+ * Mount a figure with React, an optional peer dependency.
  * @see USING.md#react-figure-react
  */
 export { DappleFigure } from "../react/SketchFigure/figure/view.js";

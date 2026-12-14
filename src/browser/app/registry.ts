@@ -1,8 +1,8 @@
 // The examples bundled into the playground, in the order README.md lists them.
 // Each is imported as a namespace (init/update/draw/inputs/size) and adapted
-// to PlaygroundModule across the one variance boundary between a sketch's
+// to PlaygroundModule across the one variance boundary between a figure's
 // `DeepReadonly<Model>` signatures and the runtime's opaque-model contract —
-// the browser analog of the CLI's tea-load. Sketch modules are imported
+// the browser analog of the CLI's tea-load. Figure modules are imported
 // UNCHANGED. test/browser/app/registry.test.ts holds it to src/examples/.
 import bounceManifest from "../../examples/bounce/dapple.json" with { type: "json" };
 import * as bounce from "../../examples/bounce/figure.js";

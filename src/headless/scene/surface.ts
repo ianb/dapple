@@ -72,9 +72,9 @@ export interface SceneSurfaceOptions {
   readonly seed: number;
   readonly decl: ParamsDecl;
   readonly getParams: () => ParamValues<ParamsDecl>;
-  /** The sketch's decoded images, which `d.image` draws; the runner fills the map before `init`. */
+  /** The figure's decoded images, which `d.image` draws; the runner fills the map before `init`. */
   readonly images: DecodedImages;
-  /** The names the sketch's `images` export declares: what a popup's Markdown may show. */
+  /** The names the figure's `images` export declares: what a popup's Markdown may show. */
   readonly imageNames: readonly string[];
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
@@ -82,7 +82,7 @@ export interface SceneSurfaceOptions {
   readonly scene: boolean | "first";
   /** Report where each snapshot's drawing is spent (`--detail`, detail.ts). */
   readonly detail?: boolean;
-  /** With `scene`, end each node's line with the sketch line that made it (default: yes). */
+  /** With `scene`, end each node's line with the figure line that made it (default: yes). */
   readonly sceneLines?: boolean;
   /** Outline debug boxes, controls, clips and placed symbols over each snapshot. */
   readonly outline: boolean;
@@ -272,6 +272,9 @@ export class SceneSurface implements TickSurface {
   }
 
   close(): void {
+    this.#last = undefined;
+    this.#recorder.forgetSymbols();
+    this.#overlay.forgetSymbols();
     this.#renderer.destroy();
   }
 

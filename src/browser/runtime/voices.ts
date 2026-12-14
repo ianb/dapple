@@ -1,4 +1,4 @@
-// A browser session's voices: the score the sketch's `sound` fills after each
+// A browser session's voices: the score the figure's `sound` fills after each
 // fold, the voices declared ahead and waiting for their tick, and, on a
 // development page, a warning for the session's first voice the budget drops.
 import { Score, dropWarning } from "../../core/sound/voice.js";

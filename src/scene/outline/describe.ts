@@ -83,7 +83,7 @@ function shapeLine(n: ShapeNode): string {
   return `${n.call} ${geomText(n.geom)}${rule} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${strokeDetail(s)}${styleExtra(s)}`;
 }
 
-/** What a line needs beyond its node: for a light, the color parser and the lit group around it, if known; for any node, where the sketch made it. */
+/** What a line needs beyond its node: for a light, the color parser and the lit group around it, if known; for any node, where the figure made it. */
 interface LightContext {
   readonly colors: ColorParser | undefined;
   readonly lighting: LightingRec | undefined;
@@ -152,7 +152,7 @@ function outlineInto(out: string[], args: { nodes: readonly SceneNode[]; depth: 
 /**
  * The scene as an indented outline, one node per line, then the symbol versions it places. With `colors`, each
  * light says how much it adds where it peaks and, inside a lit group, what a white floor there shows. With `sites`
- * (a frame's `sites`), each node ends with `  @file:line`, where the sketch made it.
+ * (a frame's `sites`), each node ends with `  @file:line`, where the figure made it.
  */
 export function sceneOutline(scene: Scene, a?: { colors?: ColorParser | undefined; sites?: WeakMap<SceneNode, CallSite> | undefined }): string {
   const colors = a?.colors;

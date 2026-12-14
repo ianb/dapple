@@ -2,7 +2,7 @@ A watercolor valley with a castle, a volcano, a river, a village and a traveler 
 
 ## How it was made
 
-This piece is based on [a watercolor diorama example](https://motion.dev/examples/js-threejs-ocarina-watercolour) from [Motion](https://motion.dev), the web animation library; that example is built with Motion and Three.js. It was one of seven demos built in parallel from a shared brief, each taking a published web demo's mechanics (here a three-layer painted diorama that reacts to the pointer) into Dapple's own look, with an original scene. One agent built it from a pencil underdrawing, broad strokes painted back to front over about five seconds, and idle motion.
+This figure is based on [a watercolor diorama example](https://motion.dev/examples/js-threejs-ocarina-watercolour) from [Motion](https://motion.dev), the web animation library; that example is built with Motion and Three.js. It was one of seven demos built in parallel from a shared brief, each taking a published web demo's mechanics (here a three-layer painted diorama that reacts to the pointer) into Dapple's own look, with an original scene. One agent built it from a pencil underdrawing, broad strokes painted back to front over about five seconds, and idle motion.
 
 ### What the agent got right on its own
 

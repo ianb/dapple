@@ -1,5 +1,5 @@
 // `cli page <figure-dir>… [--name n] [--out file.html]`: type-check the
-// sketches, bundle them into one live page (live-page.ts) and write it to
+// figures, bundle them into one live page (live-page.ts) and write it to
 // --out, or by default to dapple-pages/<name>.html under the working directory; inside the
 // beebox monorepo the default is its ignored dev/dapple-pages/<name>.html,
 // which the dev router serves at /<worktree>/dev/dapple-pages/<name>.html.
@@ -36,7 +36,7 @@ main { padding: 8px 16px 16px; }
 }
 `;
 
-/** One sketch file's place on the page. */
+/** One figure file's place on the page. */
 export interface PageEntry {
   key: string;
   label: string;
@@ -60,7 +60,7 @@ export function pageEntries(paths: readonly string[]): PageEntry[] {
   });
 }
 
-/** The page's entry module: import each sketch, then start the page. */
+/** The page's entry module: import each figure, then start the page. */
 export function entrySource(entries: readonly PageEntry[], livePagePath: string): string {
   const imports = entries.map((e, i) => `import * as s${String(i)} from ${JSON.stringify(e.path)};`);
   const list = entries.map((e, i) => `  { key: ${JSON.stringify(e.key)}, label: ${JSON.stringify(e.manifest?.title ?? e.label)}, module: s${String(i)}${e.manifest ? ", manifest: " + JSON.stringify(e.manifest) : ""} },`);
@@ -99,10 +99,10 @@ export interface BuiltPage {
 export async function buildLivePage(args: { sketches: readonly string[]; name: string | undefined; out: string | undefined }): Promise<BuiltPage> {
   if (args.sketches.length === 0) throw new CliError({ detail: "usage: cli page <figure-dir>… [--name page-name] [--out file.html]" });
   const entries = pageEntries(args.sketches.map((s) => resolve(s, "figure.ts"))).map(entry => ({ ...entry, manifest: readManifest(dirname(entry.path)) }));
-  // The page runs in a browser, so the sketches may use DOM globals (matchMedia).
+  // The page runs in a browser, so the figures may use DOM globals (matchMedia).
   const errors = await checkSketchTypes(entries.map((e) => e.path), { dom: true });
   if (errors.length > 0) {
-    throw new CliError({ detail: `the sketches do not type-check; no page written:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
+    throw new CliError({ detail: `the figures do not type-check; no page written:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
   }
   const name = args.name ?? (entries.length === 1 ? entries[0]?.key : undefined) ?? "page";
   if (!/^[\w-]+$/u.test(name)) throw new CliError({ detail: `--name must be letters, digits, - or _, got "${name}"` });

@@ -180,7 +180,7 @@ test("initial params start the run from other values; a bad one is an error", as
   };
   await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1, initialParams: { speed: 3, tone: "moss" } }));
   assert.deepEqual(seen, ["3 moss"]);
-  await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1, initialParams: { sped: 3 } })), /initial param "sped": the sketch declares no such param/u);
+  await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1, initialParams: { sped: 3 } })), /initial param "sped": the figure declares no such param/u);
   await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1, initialParams: { speed: 9 } })), /refused, since it would be clamped 9 to the declared \[0, 5\]/u);
   await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1, initialParams: { tone: "red" } })), /not one of the declared options/u);
 });
@@ -210,7 +210,7 @@ test("a step that throws ends the transcript with its line and the sketch's line
   assert.ok(!transcript.includes("### tick 2"), "the failed tick has no image");
 });
 
-test("reading a param the sketch does not declare is an error naming the declared ones", async () => {
+test("reading a param the figure does not declare is an error naming the declared ones", async () => {
   const params = { size: { type: "number", min: 1, max: 9, default: 3 } } as const;
   const module: LoadedTeaModule = {
     params, inputVersion: 1, inputs: { time: "always", params },
@@ -222,7 +222,7 @@ test("reading a param the sketch does not declare is an error naming the declare
   };
   const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1 }));
   assert.equal(result.errors.length, 1);
-  assert.ok(result.errors[0]?.startsWith('tick 0: error in draw: SketchUsageError: Sketch API misuse: params.speed: the sketch declares no param "speed" (declared: size); add it to inputs.params (at test/headless/tea-runtime.gpu.test.ts:'), result.errors[0]);
+  assert.ok(result.errors[0]?.startsWith('tick 0: error in draw: SketchUsageError: Figure API misuse: params.speed: the figure declares no param "speed" (declared: size); add it to inputs.params (at test/headless/tea-runtime.gpu.test.ts:'), result.errors[0]);
 });
 
 // Ported from the Canvas2D painter's tests when it was deleted (scene core chunk 6).

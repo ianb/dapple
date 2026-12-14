@@ -2,7 +2,7 @@
 // pixels, that the tool sends as real browser input (CDP mouse and wheel
 // events) or through the page handle (params, buttons). Each step is one
 // labelled phase of the report. Without a script, a default one is built from
-// the sketch's `gestures`: idle, then pinch in, wheel pan, drag, pinch out.
+// the figure's `gestures`: idle, then pinch in, wheel pan, drag, pinch out.
 import { readFileSync } from "node:fs";
 import { CdpError } from "./cdp.js";
 
@@ -102,7 +102,7 @@ export function readScript(path: string): PerfScript {
   return { steps: steps.map((s: unknown, i) => checked(parseStep(s, i), i)) };
 }
 
-/** The default script for a canvas of `size` that takes `gestures` (the sketch's `gestures.use`). */
+/** The default script for a canvas of `size` that takes `gestures` (the figure's `gestures.use`). */
 export function defaultScript(a: { size: { width: number; height: number }; gestures: readonly string[] }): PerfScript {
   const { width: w, height: h } = a.size;
   const c: Point = [w / 2, h / 2];

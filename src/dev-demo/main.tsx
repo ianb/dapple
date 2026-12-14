@@ -114,7 +114,7 @@ function App(): JSX.Element {
       <header className="demo-header">
         <h1>dapple · &lt;DappleFigure&gt;</h1>
         <p className="demo-note">
-          The <code>@ianb/dapple/react</code> component embedding two TEA sketches — no beebox in
+          The <code>@ianb/dapple/react</code> component embedding two TEA figures — no beebox in
           sight. Drag on a canvas, move the sliders, reload the page.
         </p>
       </header>

@@ -20,6 +20,7 @@ export class Playback {
     this.#work = work;
   }
 
+  get running(): boolean { return this.#running; }
   get paused(): boolean { return this.#paused; }
   get suspended(): boolean { return this.#hidden || this.#paused; }
 
@@ -66,6 +67,15 @@ export class Playback {
     const dt = Math.max(0, now - (this.#last ?? now));
     this.#last = now;
     this.#acc += this.#continuous ? this.#frame.advance(dt) : dt;
+  }
+
+  /** Account for real sleep before stamping an independent wall input.
+   * Drain only elapsed positions, never advance to force a clock delivery. */
+  settleSleep(): void {
+    if (this.suspended || this.#continuous || !this.#running || this.#last === undefined) return;
+    const now = performance.now();
+    this.#sample(now);
+    if (this.available) this.#run(now);
   }
 
   get available(): number {

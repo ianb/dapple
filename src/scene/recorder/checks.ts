@@ -1,7 +1,7 @@
 // Checks at the call that name the argument at fault: numbers that are not
 // finite (a NaN from `undefined` in arithmetic, an Infinity from a division by
 // zero) and negative radii, which would otherwise draw nothing or fail later in
-// the renderer far from the sketch's line; and colors, parsed as the runtime
+// the renderer far from the figure's line; and colors, parsed as the runtime
 // parses them, so a bad color fails at the call rather than at render.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Paint, PathCommand, Vec2 } from "../../core/paint.js";

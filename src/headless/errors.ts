@@ -4,14 +4,14 @@
 // class via `super(...)` is allowed, so each class owns its message template and
 // callers pass only structured detail.
 
-/** Thrown when a sketch reaches for a nondeterministic global (Math.random, Date, …) or schedules work (`use` absent). */
+/** Thrown when a figure reaches for a nondeterministic global (Math.random, Date, …) or schedules work (`use` absent). */
 export class DeterminismError extends Error {
   name = "DeterminismError";
   constructor(options: { api: string; use?: string }) {
     super(
       options.use === undefined
-        ? `${options.api}() is unavailable inside dapple sketches: sketch code runs synchronously; it cannot schedule work. Keep what should happen later in the model and do it on a later tick.`
-        : `${options.api}() is unavailable inside dapple sketches — runs are deterministic. Use ${options.use} instead.`,
+        ? `${options.api}() is unavailable inside dapple figures: figure code runs synchronously; it cannot schedule work. Keep what should happen later in the model and do it on a later tick.`
+        : `${options.api}() is unavailable inside dapple figures — runs are deterministic. Use ${options.use} instead.`,
     );
   }
 }
@@ -37,7 +37,7 @@ export class UnhandledMsgError extends Error {
   }
 }
 
-/** Thrown for bad CLI invocation (unknown command, non-numeric flag, missing sketch, …). */
+/** Thrown for bad CLI invocation (unknown command, non-numeric flag, missing figure, …). */
 export class CliError extends Error {
   name = "CliError";
   constructor(options: { detail: string }) {

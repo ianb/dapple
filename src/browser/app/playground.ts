@@ -119,7 +119,7 @@ class Playground {
     return panel;
   }
 
-  // ── sketch selection ─────────────────────────────────────────────
+  // ── figure selection ─────────────────────────────────────────────
   #select(entry: RegistryEntry): void {
     this.#session?.attached.teardown();
     this.#session?.overlay.remove();
@@ -136,7 +136,7 @@ class Playground {
     const stage = el("div", "dapple-stage");
     stage.append(canvas);
     this.#canvasWrap.replaceChildren(stage);
-    // The last sketch's controls go at once; this one's appear when its device is ready.
+    // The last figure's controls go at once; this one's appear when its device is ready.
     this.#controlsHost.replaceChildren();
     this.#applyScale(canvas);
     // The first draw runs before `ready`: the latest placements are kept and synced once the runtime exists.
@@ -165,7 +165,7 @@ class Playground {
     const attached = attachFigure(canvas, {
       module: entry.module,
       ...(entry.manifest && { manifest: entry.manifest }),
-      // The sketch the playground opens with is the page; one picked later engages when pressed.
+      // The figure the playground opens with is the page; one picked later engages when pressed.
       engage: this.#session === undefined ? "page" : "press",
       seed: this.#readSeed(),
       paused: false,
@@ -216,7 +216,7 @@ class Playground {
     }
   }
 
-  /** The current sketch's runtime, once its device opened. */
+  /** The current figure's runtime, once its device opened. */
   #runtime(): Runtime | undefined {
     return this.#session?.attached.runtime;
   }

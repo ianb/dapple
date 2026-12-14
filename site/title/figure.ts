@@ -1,7 +1,7 @@
 // The front page's title: "dapple" written out in oil paint, a stroke at a
 // time the way a hand writes it (site/title/title-strokes-tea.ts), then held. Each
 // stroke starts slowly, speeds up and slows to its end, and the pen pauses
-// between strokes. The site build renders the last frame as the still a page
+// between strokes. The site build renders the last tick as the preview a page
 // shows without WebGPU.
 import type { InputsDecl, Msg, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { STROKES, type P, type PenStroke } from "./title-strokes-tea.js";
@@ -9,7 +9,7 @@ import { STROKES, type P, type PenStroke } from "./title-strokes-tea.js";
 export const size = { width: 366, height: 178 };
 
 const params = {
-  // The page sets it from the reader's color scheme; the sketch can't see the page.
+  // The page sets it from the reader's color scheme; the figure can't see the page.
   dark: { notify: true, type: "boolean", default: false, label: "Dark page", panel: false },
 } as const satisfies ParamsDecl;
 

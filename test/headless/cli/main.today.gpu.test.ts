@@ -1,4 +1,4 @@
-// `cli run` gives the sketch `u.clock.date`: 2026-01-01 by default, `--date`, or the
+// `cli run` gives the figure `u.clock.date`: 2026-01-01 by default, `--date`, or the
 // inputs file's `today` line (a browser recording's date), and names it in the
 // transcript header. A bad `--date`, or one that differs from the recording, stops the run.
 import assert from "node:assert/strict";
@@ -61,4 +61,19 @@ test("cli run: a recording replays on its today line; a bad --date or one that d
   const bad = run(["--no-typecheck", "--date", "2026-02-30"]);
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /--date: "2026-02-30" is not a calendar date/u);
+});
+
+test("cli run pins a zoned clock and applies scripted changes before ordinary input", () => {
+  const { dir, run } = setup();
+  const path = join(dir, "figure.ts");
+  writeFileSync(path, SKETCH.replace('clock: "date"', 'clock: "second"')
+    .replace('if (msg.type === "key") u.log(`update ${u.clock.date}`);', "u.log(`${msg.type} ${u.clock.date} ${u.clock.hour}:${u.clock.minute}:${u.clock.second}`);"));
+  const inputs = join(dir, "clock.json");
+  writeFileSync(inputs, JSON.stringify([
+    { tick: 1, type: "clock", instant: "2026-01-01T06:00:00Z" },
+    { tick: 1, type: "keydown", key: "a" },
+  ]));
+  const result = run(["--clock", "2026-01-01T05:59:59Z", "--zone", "America/Chicago", "--inputs", inputs]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.transcript(), /tick 2025-12-31 23:59:59.*clock 2026-01-01 0:0:0.*key 2026-01-01 0:0:0/su);
 });

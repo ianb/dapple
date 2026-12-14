@@ -1,10 +1,10 @@
-// How a scripted input engaged the sketch, shared by the headless runner and
+// How a scripted input engaged the figure, shared by the headless runner and
 // the browser replay: the verdict text, and folding repeated "(unhandled)"
-// lines so a stream of moves the sketch ignores does not bury the rest.
+// lines so a stream of moves the figure ignores does not bury the rest.
 import type { Msg, PointerMsg, ClickMsg } from "./tea.js";
 
-/** The Msg an interaction folds as: the Msg union minus tick and param. */
-export type InteractionMsg = ClickMsg | Exclude<Msg, { type: "tick" } | { type: "param" }>;
+/** The Msg an interaction folds as: the Msg union minus tick, clock and param. */
+export type InteractionMsg = ClickMsg | Exclude<Msg, { type: "clock" } | { type: "tick" } | { type: "param" }>;
 
 /** The input's kind as the transcript names it: its type, and its phase when it has one (`pointer move`). */
 const kindOf = (msg: InteractionMsg): string => ("phase" in msg ? `${msg.type} ${msg.phase}` : msg.type);
@@ -29,7 +29,7 @@ function onText(msg: InteractionMsg): string {
 
 /**
  * Shows the first "(unhandled)" per input type and target path, and counts
- * the rest. The path is part of the key so that a named click the sketch did
+ * the rest. The path is part of the key so that a named click the figure did
  * not handle still shows after an earlier miss in empty space.
  */
 export class UnhandledFold {

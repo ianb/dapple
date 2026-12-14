@@ -1,4 +1,4 @@
-// The debugging page's text-only cards: a sketch's own warning, an idle-redraw
+// The debugging page's text-only cards: a figure's own warning, an idle-redraw
 // warning, an error that stops a run, and a whole run report, collapsed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

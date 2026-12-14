@@ -22,4 +22,4 @@ The request was a one-button game in the style of Flappy Bird with a random unde
 - `d.noise` for flicker.
 - Sound `Voice`s of several kinds: `noise` (ambience, scrape, crash), `sample` (thud, metal), `tone`, `pluck` and `note` (a bell). Each plant type has its own scoop sound, and the lift tune is generated from a few opening motifs.
 - `params` (`seed`, `sound`) and `keys` (Space, Up, W to rise; M to mute).
-- `core-tea.ts` holds the rules of a run (flight, damage, scooping), shared by the sketch and an autopilot that flew each version headlessly during development.
+- `core-tea.ts` holds the rules of a run (flight, damage, scooping), shared by the figure and an autopilot that flew each version headlessly during development.

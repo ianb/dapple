@@ -11,7 +11,7 @@ export interface GalleryCard {
 export interface FrontPage {
   sampleSource: string;
   cards: readonly GalleryCard[];
-  /** The bundled script that writes the title live over its still (title.png). */
+  /** The bundled script that writes the title live over its preview (title.png). */
   titleJs: string;
 }
 
@@ -42,7 +42,7 @@ export function escapeHtml(text: string): string {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-/** The site's colors, light and dark; the front page and the piece pages share them. */
+/** The site's colors, light and dark; the front page and the figure pages share them. */
 export const TOKENS_CSS = `
 :root { --paper: #f4efe2; --ink: #1d2a44; --muted: #5b6170; --rule: #ddd3bf; --card: #fbf8f1; --accent: #b0563a; }
 @media (prefers-color-scheme: dark) {
@@ -56,7 +56,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 "I
 main, header, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 header { padding-top: 56px; padding-bottom: 8px; }
 h1 { margin: 0 0 8px; line-height: 0; }
-/* The title is the word painted by site/title/figure.ts: its still until the live figure has drawn, then the figure. The text is for screen readers. */
+/* The title is the word painted by site/title/figure.ts: its preview until the live figure has drawn, then the figure. The text is for screen readers. */
 .title-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .title { display: inline-grid; width: 300px; margin-left: -12px; }
 .title > * { grid-area: 1 / 1; }
@@ -113,7 +113,7 @@ ${shareMeta({ title: "Dapple", description: FRONT_DESCRIPTION, url: SITE, image:
 <header>
 <h1><span class="title-text">Dapple</span><span class="title" aria-hidden="true"><picture class="title-still"><source srcset="title-dark.png" media="(prefers-color-scheme: dark)"><img src="title.png" alt=""></picture><span id="title-figure"></span></span></h1>
 <p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and images that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
-<p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each piece below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
+<p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each figure below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
 <nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#figure">A figure</a><a href="examples.html">Examples</a><a href="debugging.html">Debugging</a><a href="docs/start.md">Figure docs</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
 </header>
 <main>

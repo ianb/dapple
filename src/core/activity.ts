@@ -1,24 +1,24 @@
-// A sketch's optional `summary(model)` export: a second `draw` that turns the
-// state into a small data object instead of pixels. After an input the sketch
+// A figure's optional `summary(model)` export: a second `draw` that turns the
+// state into a small data object instead of pixels. After an input the figure
 // handled (or a param change), the runtime calls it on the new model and puts
 // the result on the event it streams to the host (`onEvent`). dapple does
 // not know where it goes; a host may log it.
 //
 // It is best effort: a throwing or non-object result is left off the event and
-// warned about once, and the sketch keeps running.
+// warned about once, and the figure keeps running.
 
 /** What `summary(model)` returns: plain JSON-like data. */
 export type SummaryData = Record<string, unknown>;
 
-/** The sketch's export, as the runtimes hold it (model opaque). */
+/** The figure's export, as the runtimes hold it (model opaque). */
 export type SummaryFn = (model: unknown) => SummaryData;
 
-/** Whether an event is one the sketch acted on: a param change or a handled input. */
+/** Whether an event is one the figure acted on: a param change or a handled input. */
 export function actedOn(event: { type: string; handled?: readonly string[] }): boolean {
   return event.type === "param" || (event.handled?.length ?? 0) > 0;
 }
 
-/** Calls a sketch's `summary` export safely; warns once per reporter on failure. */
+/** Calls a figure's `summary` export safely; warns once per reporter on failure. */
 export class SummaryReporter {
   #fn: SummaryFn | undefined;
   #warn: (message: string) => void;
@@ -62,7 +62,7 @@ export class SummaryReporter {
 }
 
 /**
- * Wrap a host's event callback so each event the sketch acted on carries the
+ * Wrap a host's event callback so each event the figure acted on carries the
  * summary of the model at that moment (read through `model`, after the fold).
  */
 export function streamWithSummary<E extends { type: string; handled?: readonly string[] }>(deps: {

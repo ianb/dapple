@@ -13,7 +13,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** Validate an untrusted module value against the TEA contract. */
 export function coerceModule(raw: unknown): PlaygroundModule {
   if (!isRecord(raw)) {
-    throw new SketchMountError({ detail: "module must be a TEA sketch module object (named exports: init, update, draw)" });
+    throw new SketchMountError({ detail: "module must be a TEA figure module object (named exports: init, update, draw)" });
   }
   const loaded = toTeaModule(raw);
   return {

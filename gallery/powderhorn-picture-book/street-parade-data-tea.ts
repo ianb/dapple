@@ -48,8 +48,8 @@ export const EVENT_JSON: ParadeData = {
   "sunSay": "The Sun, brought across the lake by a flotilla of red canoes",
   "cards": {
     "title": "The MayDay Parade",
-    "base": "A homage to the parade that walks down Bloomington Avenue into Powderhorn Park each May, ending with the Sun crossing the lake. Drawn by the sketch.",
-    "nameSign": "The parade's name, on a banner drawn by the sketch.",
+    "base": "A homage to the parade that walks down Bloomington Avenue into Powderhorn Park each May, ending with the Sun crossing the lake. Drawn by the figure.",
+    "nameSign": "The parade's name, on a banner drawn by the figure.",
     "madeUp": "Made up for this map: a timeless slogan in the parade's spirit, not found in a source.",
     "train": {
       "title": "The Southside Battletrain",
@@ -58,14 +58,14 @@ export const EVENT_JSON: ParadeData = {
         "Its pieces have included a three-seat scrap Ferris wheel, a playground cart that shoots flames, a pedal-powered ice-fishing shack with dinosaur heads in the window, and Tuggy, a tugboat built on a 1996 Ford Econoline van.",
         "The dinosaurs date from a year the group was given a batch of animatronic dinosaurs. The train takes at least 100 volunteers to run.",
         "Also in the train, from the boxholder and a 2017 parade video (simpletech on YouTube): rigs pulled on chains by people in harnesses, pedal-pub style vehicles, a float of skateboarders inside a chain-link cage, the rusty welded Ferris wheel on spoked wheels, and the dino vehicle, a T. rex on a welded truck chassis with seats on its back, which the boxholder calls important.",
-        "Source: MPR News, May 2025; the boxholder (local knowledge). The vehicles here are drawn by the sketch."
+        "Source: MPR News, May 2025; the boxholder (local knowledge). The vehicles here are drawn by the figure."
       ]
     },
     "dark": {
       "title": "The dark section",
       "lines": [
         "Many MayDay parades open on the trouble before turning to renewal. In 2014 the first section, “Silenced Spring”, had marchers in gas masks and the wounded Tree of Life carried on a stretcher, with a creature looming over it: its body contaminated water, its face an angry skull, its crown tangled with drones (The Mac Weekly, 2014).",
-        "This beast follows that one. The smokestacks are the sketch's addition."
+        "This beast follows that one. The smokestacks are the figure's addition."
       ]
     }
   }

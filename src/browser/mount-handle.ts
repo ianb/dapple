@@ -4,6 +4,8 @@ export interface MountHandle {
   readonly inputs: Runtime["inputs"];
   readonly nextWake: Runtime["nextWake"] | undefined;
   readonly asleepUntil: number | undefined;
+  /** Next observable wall boundary in epoch milliseconds. Undefined for pinned or absent clocks. */
+  readonly clockExpiresAt: number | undefined;
   readonly atRest: boolean;
   readonly suspended: boolean;
   /** Same as `dispose()`. */
@@ -29,6 +31,7 @@ export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "d
   return Object.defineProperties(handle, {
     nextWake: { get: () => source.runtime()?.nextWake },
     asleepUntil: { get: () => source.runtime()?.asleepUntil },
+    clockExpiresAt: { get: () => source.runtime()?.clockExpiresAt },
     atRest: { get: () => source.runtime()?.atRest ?? false },
     suspended: { get: () => source.runtime()?.suspended ?? true },
   }) as MountHandle;

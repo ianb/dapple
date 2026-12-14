@@ -35,7 +35,7 @@ export async function checkSvgMoment(options: TeaRunOptions): Promise<string[]> 
     },
     draw(paint) { last = rec.record(paint); },
     hitScene: () => last?.scene, htmlNodes: () => last?.html ?? [], readMarkdown: source => html.read(source),
-    sameDrawing: () => [], prepare: async () => {}, measure: async () => [], finish() {}, close() {},
+    sameDrawing: () => [], prepare: async () => {}, measure: async () => [], finish() {}, close() { rec.forgetSymbols(); },
     capture: () => Promise.resolve(undefined),
   } }).run();
   const errors = [...result.errors, ...result.errorLines];

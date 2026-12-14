@@ -9,7 +9,7 @@ import type { ExampleCheckResult } from "../examples-check.js";
 import type { RunResult } from "../recorder/tick-recorder.js";
 import { readManifest, momentRun } from "../moments.js";
 import { toTeaModule } from "../tea-load.js";
-import { parseTeaScript, runToday } from "../inputs-file.js";
+import { parseTeaScript, clockOptions } from "../inputs-file.js";
 import { runPrepared } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { dateOption, parseCommand } from "./args.js";
@@ -71,7 +71,7 @@ function reportExamplesResult(result: ExampleCheckResult): void {
 }
 
 /**
- * A sketch that fails its type check does not run: its errors go to stderr and
+ * A figure that fails its type check does not run: its errors go to stderr and
  * to the transcript, in an emptied `--out` as a run would leave it, and the
  * exit code is 1.
  */
@@ -83,7 +83,7 @@ function reportTypeErrors(errors: readonly SketchTypeError[], at: { sketchArg: s
   writeFileSync(transcript, [
     `# ${at.sketchArg}: not run, ${count}`,
     "",
-    "`cli run` type-checks the sketch, the files it imports, and its exports against the sketch contract before it runs. Fix these errors, or pass `--no-typecheck` to run it anyway.",
+    "`cli run` type-checks the figure, the files it imports, and its exports against the figure contract before it runs. Fix these errors, or pass `--no-typecheck` to run it anyway.",
     "",
     "```",
     ...lines,
@@ -284,12 +284,12 @@ async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | un
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);
-  if (values.moment !== undefined && [values.inputs, values.ticks, values.date, values.seed, values["tick-rate"]].some(v => v !== undefined)) {
+  if (values.moment !== undefined && [values.inputs, values.ticks, values.date, values.clock, values.zone, values.seed, values["tick-rate"]].some(v => v !== undefined)) {
     throw new CliError({ detail: "--moment supplies the inputs, ticks, clock, seed and tick rate" });
   }
   const script = parseTeaScript(inputsPath === undefined ? [] : readInputsJson(resolve(inputsPath)), module.params);
   const recipe = values.moment === undefined
-    ? { inputs: script.inputs, today: runToday({ date, recorded: script.today }), reducedMotion: script.reducedMotion ?? false, inputsPath }
+    ? { inputs: script.inputs, ...clockOptions({ date, instant: values.clock, zone: values.zone }, script), reducedMotion: script.reducedMotion ?? false, inputsPath }
     : momentRun(sketchArg, { module, manifest, name: values.moment });
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);

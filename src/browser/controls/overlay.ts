@@ -1,5 +1,5 @@
 // Auto-generated control panel — the design's core claim that data flow is data.
-// Given a sketch's `params` declaration, this emits plain HTML inputs (range /
+// Given a figure's `params` declaration, this emits plain HTML inputs (range /
 // checkbox / toggle buttons / text / button); no widget library, no two-way binding. A widget
 // edit calls back into the runtime's `setParam`/`press` — the SAME path a
 // scripted event takes — so widgets dispatch, they never touch model state. The
@@ -193,7 +193,7 @@ function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]
   }
 }
 
-/** Build the panel of param widgets for a sketch declaration. */
+/** Build the panel of param widgets for a figure declaration. */
 export function buildControls(deps: ControlDeps): HTMLElement {
   const prefix = deps.classPrefix ?? "";
   const panel = document.createElement("div");
@@ -206,7 +206,7 @@ export function buildControls(deps: ControlDeps): HTMLElement {
   if (models.length === 0) {
     const empty = document.createElement("p");
     empty.className = `${prefix}muted`;
-    empty.textContent = "This sketch declares no params.";
+    empty.textContent = "This figure declares no params.";
     panel.append(empty);
     return panel;
   }
@@ -230,9 +230,9 @@ export function buildControls(deps: ControlDeps): HTMLElement {
 }
 
 // ── over-canvas inputs ───────────────────────────────────────────────
-// Native param inputs laid over the canvas where the sketch's `d.control`
+// Native param inputs laid over the canvas where the figure's `d.control`
 // placed them. Positions are percentages of the canvas's logical size, so the
-// inputs track the canvas when CSS scales it. An input the sketch stops placing
+// inputs track the canvas when CSS scales it. An input the figure stops placing
 // is hidden, not removed, so a focused field keeps its state across frames.
 
 export class ControlOverlay {

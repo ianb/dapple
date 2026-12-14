@@ -1,3 +1,4 @@
+import { clockSettings } from "../../../browser/runtime/live-clock.js";
 import { presentationOptions } from "../../../browser/presentation.js";
 import type { AttachFigureOptions } from "../../../browser/mount.js";
 // <DappleFigure> — the browser TEA runner as a React component. This file is
@@ -38,7 +39,7 @@ import type { FigureGpu } from "../../../browser/scene/figure/start.js";
 import { ParamControls } from "./ParamControls.js";
 import { RecorderPanel } from "./RecorderPanel.js";
 import type { ParamRecord } from "../figure-internals.js";
-import { displaySize, recorderJson, resolveValues, useFigureToday } from "../figure-internals.js";
+import { displaySize, recorderJson, resolveValues } from "../figure-internals.js";
 
 export type { ParamRecord } from "../figure-internals.js";
 
@@ -52,16 +53,18 @@ type FigureModule = Pick<PlaygroundModule, "inputs" | "size" | "images"> & {
 
 export interface DappleFigureProps extends Pick<AttachFigureOptions, "renderer" | "manifest" | "reducedMotion" | "onWakeChange"> {
   /**
-   * The sketch restarts when a reference changes (`init`, `update`, `draw`,
+   * The figure restarts when a reference changes (`init`, `update`, `draw`,
    * `inputs`, `summary`, `sound`, `images` or `wake`), or when
    * the logical width or height changes. An inline module wrapper is fine.
    * Keep the exports themselves stable across parent renders.
    */
   module: FigureModule;
-  /** PRNG seed; changing it re-runs the sketch from starting image. Default 42. */
+  /** PRNG seed; changing it re-runs the figure from starting image. Default 42. */
   seed?: number;
-  /** `u.clock.date`, `"YYYY-MM-DD"`; changing it re-runs the sketch. Default: the viewer's local date when the figure mounts. */
+  /** Pin to UTC midnight, used alone. By default the clock runs live in the viewer's zone. */
   today?: string;
+  clock?: string;
+  zone?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
   autoplay?: boolean;
   /** Show the generated param panel (+ a play/pause + restart toolbar). Default true. */
@@ -121,7 +124,7 @@ function FigureToolbar(props: { completedTicks: number; playing: boolean; disabl
   );
 }
 
-/** The module attachFigure runs, rebuilt from the sketch's stable sub-identities. */
+/** The module attachFigure runs, rebuilt from the figure's stable sub-identities. */
 function sketchModule(m: { inputs: PlaygroundModule["inputs"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; summary: PlaygroundModule["summary"]; wake: PlaygroundModule["wake"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; size: { width: number; height: number } }): PlaygroundModule {
   return {
     ...(m.inputs && { inputs: m.inputs }),
@@ -204,7 +207,8 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   checkExportNames(props.module);
   const size = props.module.size ?? DEFAULT_SIZE;
   const { width: logicalWidth, height: logicalHeight } = size;
-  const today = useFigureToday(props.today);
+  const { today, clock, zone } = props;
+  const opened = useRef<number | undefined>(undefined);
   const { renderer, manifest, reducedMotion, seed = DEFAULT_SEED, autoplay = manifest?.presentation?.autoplay ?? true } = props;
   const showControls = props.showControls ?? manifest?.presentation?.panel ?? true;
   const showRecorder = props.showRecorder ?? false;
@@ -254,18 +258,17 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
     setInputsJson(recorderJson(latestRef.current?.showRecorder ?? false, rt));
   }, []);
 
-  // Create the runtime on the client whenever the sketch identity changes — but
+  // Create the runtime on the client whenever the figure identity changes — but
   // keyed on the module's stable sub-identities (init/update/draw/params), NOT
   // the wrapper object, so an inline `module={{…}}` literal built from
-  // module-scope functions doesn't reset the sketch on every parent re-render.
+  // module-scope functions doesn't reset the figure on every parent re-render.
   // The module passed to attachFigure is rebuilt here from those same references
   // (the effect never closes over `props.module` as a whole). attachFigure
   // (shared with the imperative mountFigure) owns the lifecycle: runtime
   // creation, input wiring, and teardown (stop rAF, remove listeners).
   useEffect(() => {
     if (!isClient) return;
-    const el = canvasRef.current;
-    const stage = stageRef.current;
+    const el = canvasRef.current, stage = stageRef.current;
     if (el === null || stage === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
@@ -276,7 +279,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       seed,
       ...presentationOptions({ renderer, manifest, onWakeChange: wake => latestRef.current?.onWakeChange?.(wake), reducedMotion }),
       paused: !(latest?.playing ?? autoplay),
-      today,
+      ...clockSettings({ opened: opened.current ??= Date.now(), today, clock, zone }),
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
       ...(initialParams !== undefined ? { initialParams } : {}),
       ...(latest?.gpu !== undefined ? { gpu: latest.gpu } : {}),
@@ -322,7 +325,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       setInputsJson("[]");
       setReady(false);
     };
-  }, [renderer, manifest, reducedMotion, modInputs, modInit, modUpdate, modDraw, modSummary, modWake, modSound, modImages, seed, today, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
+  }, [renderer, manifest, reducedMotion, modInputs, modInit, modUpdate, modDraw, modSummary, modWake, modSound, modImages, seed, today, clock, zone, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
 
   // Opening the recorder shows the recording so far.
   useEffect(() => {

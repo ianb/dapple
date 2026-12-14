@@ -3,6 +3,7 @@
 // recording's first line, so a headless replay reads the same date.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { LiveClock } from "../../../src/browser/runtime/live-clock.js";
 import { Runtime } from "../../../src/browser/runtime/engine.js";
 import type { DrawSurface } from "../../../src/browser/runtime/engine.js";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
@@ -57,7 +58,7 @@ test("the host's today reaches init and update, stays across a restart, and head
   step();
   assert.deepEqual(models.at(-1), ["init 2026-11-29", "update 2026-11-29"]);
   const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), inputs.params);
-  assert.equal(script.today, "2026-11-29", "a replay of this recording runs on its date");
+  assert.equal(script.clock?.reading.date, "2026-11-29", "a replay of this recording runs on its date");
   assert.deepEqual(script.inputs.map((e) => e.type), ["button"]);
   runtime.restart(2);
   assert.deepEqual(models.at(-1), ["init 2026-11-29"], "a restart keeps the date");
@@ -147,4 +148,97 @@ test("Fence Weaving admits its editing keys and leaves Escape to the page", asyn
   const recording = parseTeaScript(JSON.parse(runtime.inputsJSON()), {});
   assert.deepEqual(recording.inputs.map(i => "key" in i && i.key), ["Enter", "z", "Backspace", "w", "Shift", "Shift"]);
   runtime.stop();
+});
+
+test("one-shot live clock coalesces sleep and precedes other inputs without ticks", t => {
+  const start = Date.parse("2026-01-01T00:00:59.900Z");
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: start });
+  const contract = { ...inputs, clock: "minute" } as const;
+  const seen: string[] = [];
+  const drawn: unknown[] = [];
+  const runtime = new Runtime({
+    module: asPlaygroundModule({
+      inputs: contract,
+      init: (u: UpdateTools<typeof contract>) => u.clock.minute,
+      // eslint-disable-next-line max-params -- TEA update
+      update(_n: number, msg: Msg<typeof contract>, u: UpdateTools<typeof contract>) {
+        seen.push(msg.type + u.clock.minute);
+        return u.clock.minute;
+      },
+      draw: () => null,
+    }),
+    surface: surface(drawn), seed: 1, zone: "Asia/Kathmandu",
+    onCompletedTicks: () => assert.fail("invented tick"), onLog: () => {},
+  });
+  runtime.start();
+  assert.equal(runtime.clockExpiresAt, start + 100);
+  assert.equal(runtime.atRest, true);
+  t.mock.timers.tick(99);
+  assert.deepEqual(seen, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(seen, ["clock46"]);
+  runtime.suspend();
+  t.mock.timers.tick(180000);
+  assert.deepEqual(seen, ["clock46"]);
+  runtime.resume();
+  runtime.setPaused(true);
+  t.mock.timers.tick(120000);
+  runtime.setPaused(false);
+  t.mock.timers.setTime(start + 360100);
+  runtime.press("go");
+  step();
+  assert.deepEqual(seen, ["clock46", "clock49", "clock51", "clock52", "button52"]);
+  assert.equal(drawn.at(-1), 52);
+  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), contract.params);
+  assert.equal(script.clock?.zone, "Asia/Kathmandu");
+  assert.deepEqual(script.inputs.map(e => e.type), ["clock", "clock", "clock", "clock", "button"]);
+  runtime.restart(42);
+  assert.equal(drawn.at(-1), 45);
+  runtime.stop();
+  t.mock.timers.tick(120000);
+  assert.equal(drawn.at(-1), 45);
+});
+
+test("a wall boundary during simulated sleep preserves the alarm and records the elapsed position", t => {
+  t.mock.method(performance, "now", () => rafState.now);
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: Date.parse("2026-01-01T00:00:00Z") });
+  const contract = { time: "request", clock: "second" } as const;
+  const seen: string[] = [];
+  const runtime = new Runtime({
+    module: asPlaygroundModule({
+      inputs: contract,
+      init: () => 0,
+      update(n: number, msg: Msg<typeof contract>) { seen.push(msg.type); return n + 1; },
+      wake: () => ({ at: 36000 }),
+      draw: () => null,
+    }),
+    surface: surface([]), seed: 1, zone: "UTC",
+    onCompletedTicks: () => {}, onLog: () => {},
+  });
+  runtime.start();
+  rafState.now += 1000;
+  t.mock.timers.tick(1000);
+  assert.deepEqual(seen, ["clock"]);
+  assert.equal(runtime.asleepUntil, 36000);
+  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), {});
+  assert.deepEqual(script.inputs.map(i => i.tick), [60]);
+  runtime.stop();
+});
+
+test("an early timer rearms for the remaining time", t => {
+  let now = Date.parse("2026-01-01T00:00:00.900Z");
+  t.mock.method(Date, "now", () => now);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const clock = new LiveClock("second", { zone: "UTC" });
+  const changes: number[] = [];
+  clock.sync({ running: true, suspended: false }, () => {
+    if (clock.poll()) changes.push(now);
+  });
+  now += 90;
+  t.mock.timers.tick(100);
+  assert.deepEqual(changes, []);
+  now += 10;
+  t.mock.timers.tick(10);
+  assert.deepEqual(changes, [now]);
+  clock.stop();
 });

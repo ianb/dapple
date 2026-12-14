@@ -6,7 +6,7 @@ The request was to show the style and brush strokes of a reference painting of a
 ### What the agent got right on its own
 - The two-layer recipe: bristle alone looked like tape, and only an opaque body stroke plus bristle texture read as oil.
 - Directing strokes by area, such as along roof slopes and in arcs on the curved quay.
-- Finding why the piece stayed black for seconds before its first frame: each `wet` body stroke reads the paint under it, so the renderer drew the 13,000 bodies one pass at a time. An `ink` body under the same bristle texture looks the same at full size and up close, and the first frame in a browser came down from 3 to 11 seconds to about 1.
+- Finding why the figure stayed black for seconds before its first frame: each `wet` body stroke reads the paint under it, so the renderer drew the 13,000 bodies one pass at a time. An `ink` body under the same bristle texture looks the same at full size and up close, and the first frame in a browser came down from 3 to 11 seconds to about 1.
 
 ### What took pushback
 - Early passes had a spiky starburst glow, a lost tree trunk and leaves like rain, fixed over three passes.
@@ -26,4 +26,4 @@ The request was to show the style and brush strokes of a reference painting of a
 - **Broken color**: painting with adjacent marks of different colors, not blended ones.
 - **Direction field**: a rule giving each point a stroke angle.
 - **Wet paint** (the `wet` brush): a stroke that mixes its color with the paint already under it, so it must be drawn after that paint, one stroke at a time.
-- **First frame**: the first image a page shows of the piece; until then the canvas is empty.
+- **First frame**: the first image a page shows of the figure; until then the canvas is empty.

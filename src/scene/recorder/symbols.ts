@@ -144,7 +144,7 @@ export const AUDIT_FIRST = 2;
 /** Then at the first ask this many frames (half a second) or more after the last comparison: a stale capture that lasts that long is still found, and a symbol-heavy run does not record every body every frame. */
 export const AUDIT_EVERY = 30;
 
-/** The versions a sketch's symbols have recorded, across frames. */
+/** The versions a figure's symbols have recorded, across frames. */
 export class SymbolTable {
   #entries: Entry[] = [];
   /** The same entries by key and `dataKey` of their deps, and by version. */

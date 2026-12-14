@@ -11,7 +11,7 @@ const PACKAGE_ROOT = resolve(import.meta.dirname, "..");
 
 export class StillError extends Error {
   constructor(readonly detail: { sketch: string; reason: string }) {
-    super(`still of ${detail.sketch}: ${detail.reason}`);
+    super(`preview of ${detail.sketch}: ${detail.reason}`);
     this.name = "StillError";
   }
 }

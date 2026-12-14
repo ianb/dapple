@@ -13,8 +13,8 @@ The request was for a Cthulhu reading experience that feels like the material it
 
 ## What it uses
 The page is ordinary HTML with dapple canvases mounted in it.
-- `attachFigure` mounts three dapple sketches in canvases: the desk behind the pages, the same desk again in front of them late in the story, and a clay bas-relief tablet.
-- `params` (`progress`, plus pointer position): the page sets a "dread" value from reading progress and passes it to the sketches each frame.
+- `attachFigure` mounts three dapple figures in canvases: the desk behind the pages, the same desk again in front of them late in the story, and a clay bas-relief tablet.
+- `params` (`progress`, plus pointer position): the page sets a "dread" value from reading progress and passes it to the figures each frame.
 - `wheel` and pointer messages: raking light on the tablet follows the pointer; the tentacles slow while you move and bend toward where you rest.
 - `effects: { wash }` and `d.radialGradient`: stains and damp patches look like soaked paper.
 - Stains are rendered once by `stains/figure.ts` to six transparent PNGs (one per variant setting); the page prints them over the text with CSS `mix-blend-mode`, more the further in you are.

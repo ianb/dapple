@@ -53,7 +53,7 @@ export interface Captured {
 /**
  * Run `pnpm cli <args>` from the package root (through the GPU wrapper when it
  * renders) and capture both streams into one file, so their lines keep their
- * order. `args` use repo-relative sketch paths and scratch-directory outputs.
+ * order. `args` use repo-relative figure paths and scratch-directory outputs.
  */
 export function cli(args: readonly string[], opts: { scratch: Scratch; gpu: boolean; exit?: number }): Captured {
   const shown = scrubArgs(["pnpm", "cli", ...args], opts.scratch);

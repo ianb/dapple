@@ -1,4 +1,4 @@
-// Fixed layout of the file-room sketch: a tall dark archive of five levels, a
+// Fixed layout of the file-room figure: a tall dark archive of five levels, a
 // pair of cabinets on every level (one in each side third), the route the
 // clerk walks, and which variation of that route a given cycle gets.
 // Art is drawn at the size of the first version and placed at scale K.

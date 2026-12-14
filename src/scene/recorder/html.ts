@@ -1,6 +1,6 @@
 // HTML nodes (plan:dapple-html-layer, track A): `d.popup` and
 // `d.buttons` return an empty `at` node whose spec sits in a side map, as a
-// paper scope's does. The resolve walk meets the node where the sketch
+// paper scope's does. The resolve walk meets the node where the figure
 // returned it, maps its anchor through the `at` scopes around it into canvas
 // pixels, adds it to the frame's HTML list and leaves it out of the scene, so
 // no renderer or hit test sees it. The checks run on that real occurrence: a

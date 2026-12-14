@@ -25,9 +25,9 @@ export interface MarkSite {
 export class Audit {
   readonly offCanvas: OffCanvas;
   readonly text: TextChecks;
-  /** The run's call sites: one stack per place the sketch draws from. */
+  /** The run's call sites: one stack per place the figure draws from. */
   readonly sites = new CallSites();
-  /** Brushed marks whose strength the faint-mark check judges, with where the sketch drew them. */
+  /** Brushed marks whose strength the faint-mark check judges, with where the figure drew them. */
   readonly #marks = new WeakMap<ShapeNode, MarkSite>();
 
   constructor(canvas: { width: number; height: number }, o: { glyphMissing: GlyphMissing | undefined; fontKnown: ((family: string) => boolean) | undefined; warn: (once: string, a: { message: string; line: string | undefined }) => void }) {
@@ -56,7 +56,7 @@ export class Audit {
     if (a.seen && s.brush !== undefined && s.stroke !== undefined && !s.erase && s.brush.gesture.faint !== true) this.#marks.set(node, { line: a.site, symbol: a.symbol, matrix: a.matrix });
   }
 
-  /** Where the sketch drew brushed mark `node`, the symbol version whose body drew it, and its transform, when its strength is judged. */
+  /** Where the figure drew brushed mark `node`, the symbol version whose body drew it, and its transform, when its strength is judged. */
   markSite(node: ShapeNode): MarkSite | undefined {
     return this.#marks.get(node);
   }

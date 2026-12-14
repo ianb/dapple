@@ -8,7 +8,7 @@ import type { Emitter, Particle } from "../../../src/core/motion/emit.js";
 import { hash } from "../../../src/core/random.js";
 
 const base: Emitter = { seed: 7, from: [100, 100], rate: 30, life: [0.5, 1.5], speed: [20, 80] };
-const refused = (e: unknown): boolean => e instanceof SketchUsageError && /^Sketch API misuse: emit: /.test(e.message);
+const refused = (e: unknown): boolean => e instanceof SketchUsageError && /^Figure API misuse: emit: /.test(e.message);
 
 test("emitter angle, spread and heading are degrees", () => {
   const particles = emit({ seed: 7, from: [0, 0], burst: 10, life: 2, speed: 10, angle: 90, spread: 20 }, 1);

@@ -4,7 +4,7 @@ It opens in summer. Click a building, tree, bird, bus or mural for its card. Scr
 
 Zoom in on the mural house beside Reverie on East 35th Street. Look for the masks and jellyfish below the rainbow eye, then the round tables and mismatched chairs on the shared patio. The murals and patio come from local knowledge. Elsewhere on the map, the curtains and plants in the windows are generic details.
 
-This is the largest piece in the gallery by far, and most of what is notable about it is its size and complexity:
+This is the largest figure in the gallery by far, and most of what is notable about it is its size and complexity:
 
 - **Code** spans 19 TypeScript modules, about 10,300 lines (608 KB). They cover the map's drawing, the traffic and people simulation, the birds, the park, the shops, the key, the seasons, and one module for each event.
 - **Data:** 9 data modules, 1.35 MB: building footprints, streets, trees, canopy outlines, elevation, bus routes, signals and the events' wording. A build step on the author's computer wrote most of them from open data; they are kept here as written. The map holds 3,471 buildings and 1,433 trees.
@@ -65,7 +65,7 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `regions` uses `d.symbol` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more symbols fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
+- `regions` uses `d.symbol` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more symbols fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the figure switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
 - `d.pixels` draws the hill shading and a distant view of the tree canopy. Zoom in and the original canopy polygons take over. One translucent group keeps overlapping patches the same shade.
 - `d.use` with `multiply`, `tint` and `blend: "screen"`, and `d.mask`: night darkens the kept symbols and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.

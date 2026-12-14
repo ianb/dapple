@@ -22,9 +22,9 @@ possible causes. The GPU renderer reports `NoWebGpuError` without WebGPU.
 Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 `Math.random` / `Date.now` / `performance.now` / argless `new Date()` are
 disabled inside a figure. Declare `seed: true` for `u.random()` and `clock: "date"` for
-the date: the viewer's local date when a figure mounts, fixed for its life (no
-change at midnight), and `--date` (default `2026-01-01`) headless
-([docs/contract.md](./docs/contract.md)). Two runs give byte-identical snapshots within one
+the date. The [wall clock](./docs/contract.md#wall-clock) also supports
+`"hour"`, `"minute"` and `"second"`. It runs live in the browser and is
+frozen between scripted changes headless. Two runs give byte-identical snapshots within one
 runtime on one machine (`--timing` lines measure the clock and vary). Between a browser and a headless run, or two machines, pixels can
 differ slightly.
 
@@ -54,7 +54,7 @@ until-rest recordings include the tail.
 ```sh
 pnpm cli run <figure-dir> [--moment name] \
   [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
-  [--date 2026-01-01] [--rest-limit 36000] [--input-ms 1000] \
+  [--date 2026-01-01 | --clock 2026-01-01T00:00:00Z --zone UTC] [--rest-limit 36000] [--input-ms 1000] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
 ```
@@ -89,8 +89,10 @@ against the TEA contract; a type error stops the run with exit 1 and is listed
 in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
-`--date YYYY-MM-DD` sets `u.clock.date` (default `2026-01-01`, or the inputs
-file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Symbols then use saved pixels. `--scene` writes each
+`--clock` takes an ISO instant with Z or a numeric offset. `--zone` takes an
+IANA name. They default to `2026-01-01T00:00:00Z` and `UTC`. Use
+`--date YYYY-MM-DD` alone for midnight UTC. Omit all three for a replay.
+The transcript header gives the initial reading. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Symbols then use saved pixels. `--scene` writes each
 snapshot's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its figure call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
@@ -108,6 +110,8 @@ work (many separate effects, brushed strokes prepared every tick, a large
 symbol redrawn every tick) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
+### SVG and raster comparison
+
 `--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
 snapshot as SVG (`tick-0000.svg`), drawn from the same drawing: symbols
 are `<use>`s of one definition each, names provide `data-name`, `aria-label` and `<title>`. Blur and
@@ -116,6 +120,8 @@ and erase are unsupported, with one
 warning per kind naming the figure line. `cli raster tick-0000.svg` draws it
 in headless Chrome as `tick-0000.svg.png`, so `cli diff tick-0000.png
 tick-0000.svg.png` shows where the two differ.
+
+### Zoom
 
 `--zoom` (repeatable) also writes an enlarged crop of that region beside every
 snapshot (`tick-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
@@ -127,7 +133,9 @@ writes `out/tick-0000-crop-90,80,160,120.png`.
 `sheet --crop` use PNG pixels. Both zoom commands require whole-pixel
 rectangles, a scale from 1 to 16 and at most 2400 output pixels per side.
 
-**Checkpoints.** With `DAPPLE_CHECKPOINTS=<dir>` in the environment,
+### Checkpoints
+
+With `DAPPLE_CHECKPOINTS=<dir>` in the environment,
 each run that reaches a recorded result saves a numbered checkpoint there.
 Setup failures (including type and import errors) have no checkpoint.
 It copies all sibling `.ts` files and eligible images, including unused
@@ -137,6 +145,8 @@ ones, the inputs file, snapshots and transcript, and
 self-contained page with a slider: each render's image, note, changed lines
 per file, and source. It records how a drawing was developed, one look at a
 time.
+
+### Comparing images
 
 `cli diff <before.png> <after.png> [--out dir]` (experimental) writes views of
 what changed between two images: `highlight.png` (the second image grayed,
@@ -193,7 +203,7 @@ work in the same lock.
 
 ## Inputs file
 
-Use one JSON array. Choose one form for the whole file, apart from the recorded `today` and `motion` metadata.
+Use one JSON array. Choose one form for the whole file, apart from the recorded `clock-start`, `today` and `motion` metadata.
 
 **Sequence.** Omit tick numbers. Each action can target what the preceding
 one drew. A request figure normally runs to rest after each action. To see
@@ -278,12 +288,14 @@ drawing. At tick 0 this is the initial drawing.
 - `snapshot` (`{ "tick", "type": "snapshot", "label"? }`) saves the
   image after that tick without sending a message to `update`, and its `label` goes to the tick heading
   (`### tick 40 — mid-arc`). It is the scriptable twin of `d.snapshot(label?)`.
-- `today` (`{ "type": "today", "date": "YYYY-MM-DD" }`, no `tick`, at most
-  one) is the date the recording ran on, which a browser recording writes
-  first. A replay gives it to `u.clock.date`; a `--date` that differs is an error.
-  A file without one runs on `--date` or `2026-01-01`.
+- `{"type":"clock","instant":"2026-01-01T00:01:00Z"}` sets wall time.
+  Add a tick on a timeline. Only a change visible at the declared grain
+  sends a `clock` message. A browser recording includes `clock-start`
+  with `instant`, `zone` and `reading`, then each change with its `reading`.
+  `parseTeaScript` preserves that metadata. Pass its `clock` to `teaRun`.
+  A legacy `today` line supplies the date and rejects a conflicting `--date`.
 
-Each input line in the transcript gets an engagement verdict
+Each interaction line in the transcript gets an engagement verdict
 (`pointer down (200,150) → grab`); see
 [docs/input-messages.md](./docs/input-messages.md#engagement-verdicts).
 
@@ -399,7 +411,9 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | `reducedMotion` | boolean | viewer preference | With `motion: true`, read `u.reducedMotion` at mount. Recordings include a leading `{"type":"motion","reduced":true}` or its false counterpart for replay. |
 | `onWakeChange` | function | — | Reports changes to the wake schedule. |
 | `seed` | `number` | `42` | Changing it re-runs the figure from tick 0. |
-| `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.clock.date`; changing it re-runs the figure. |
+| `clock` | ISO instant | live | Pin wall time to this instant. |
+| `zone` | IANA name | viewer's zone at mount | Interpret the live or pinned instant in this zone. |
+| `today` | `"YYYY-MM-DD"` | unset | Pin to UTC midnight. Use alone. |
 | `autoplay` | `boolean` | `true` | `false` renders the starting image, paused before tick 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-inputs (`{tick, type, …}`) viewer. |
@@ -432,7 +446,7 @@ input takes — so widgets dispatch, they never poke model state.
 The runtime is (re)created when the figure identity changes — but identity is
 keyed on the module's **sub-references** (`init`, `update`, `draw`, `inputs`,
 `sound`, `summary` and `images`). The logical size, `seed`,
-`today`, `autoplay`, `renderer`, `manifest` and `reducedMotion` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
+`clock`, `zone`, `today`, `autoplay`, `renderer`, `manifest` and `reducedMotion` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
 functions is stable across parent re-renders:
 
 ```tsx
@@ -520,6 +534,8 @@ a local clone with `"@ianb/dapple": "link:../dapple"` while both change.
 
 The launcher honors `DAPPLE_GPU_WRAPPER` ([GPU](./AGENTS.md#gpu)): set, it
 runs the command under that lock.
+
+### Live page
 
 Without `--out`, `cli page` writes `dapple-pages/<name>.html` under the
 working directory (the figure key for a single figure or `page` for several).

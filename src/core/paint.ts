@@ -199,7 +199,7 @@ export type PathCommand =
 export type ColorStop = readonly [number, string];
 
 /**
- * A linear gradient handle. Opaque to sketch code — you get it from
+ * A linear gradient handle. Opaque to figure code — you get it from
  * `linearGradient(...)` and use it for a fill, background or stroke.
  * Wet strokes require a plain color.
  */
@@ -322,7 +322,7 @@ export interface Lighting {
 /** The key under which a drawing node keeps the frame that made it; a node from an earlier frame is refused. */
 export const MADE_IN: unique symbol = Symbol("dapple frame");
 
-/** What a drawing call returns: one node of this frame's drawing, opaque to the sketch. Return it from `draw`, or put it in a container's children. */
+/** What a drawing call returns: one node of this frame's drawing, opaque to the figure. Return it from `draw`, or put it in a container's children. */
 export interface DrawingNode {
   readonly [MADE_IN]: object;
 }

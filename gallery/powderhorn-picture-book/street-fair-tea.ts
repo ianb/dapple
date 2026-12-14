@@ -735,7 +735,7 @@ function fairAt(x: number, y: number): { title: string; lines: string[] } | null
     const d = dist(p, [s.x, s.y - 2.2]);
     if (d < bd) { bd = d; best = s; }
   }
-  if (best) return { title: `Stall ${best.label}, Zone ${best.zone}: ${ART_SAY[best.art]}`, lines: [zoneSay(best.zone) + ".", "The art shown is the sketch's, not a listed exhibitor.", DRAWN] };
+  if (best) return { title: `Stall ${best.label}, Zone ${best.zone}: ${ART_SAY[best.art]}`, lines: [zoneSay(best.zone) + ".", "The art shown is the figure's, not a listed exhibitor.", DRAWN] };
   return null;
 }
 

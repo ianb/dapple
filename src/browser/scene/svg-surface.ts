@@ -1,5 +1,5 @@
 // The browser surface that draws each frame as live SVG (history/2026-12-12-svg-plan.md, stage 3):
-// the sketch's `draw` is recorded as the GPU surface records it, and the scene
+// the figure's `draw` is recorded as the GPU surface records it, and the scene
 // is shown by kept <svg> elements stacked over the figure's canvas
 // (live-svg.ts), whose symbol definitions are built once and whose body is
 // patched frame by frame. Input, hit testing and the HTML layer are the

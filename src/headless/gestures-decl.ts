@@ -17,7 +17,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Validate normalized gestures; `undefined` means the sketch takes no gestures. */
+/** Validate normalized gestures; `undefined` means the figure takes no gestures. */
 export function parseGesturesDecl(raw: unknown, where?: string): GesturesDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {

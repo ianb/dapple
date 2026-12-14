@@ -1,5 +1,5 @@
 // Checking and copying what a call receives: styles, paints, effects, group
-// options and clip shapes. Everything is copied, so a sketch that changes an
+// options and clip shapes. Everything is copied, so a figure that changes an
 // array after the call does not change the recorded scene (draft 2.2 section 6).
 import { compositeOp } from "../../core/compose.js";
 import { SketchUsageError, assertUnit } from "../../core/errors.js";
@@ -206,7 +206,7 @@ function isShapeList(shape: ClipShape | readonly ClipShape[]): shape is readonly
 /** A clip shape or a list of them (their union), as geometry. */
 export function clipGeoms(shape: ClipShape | readonly ClipShape[], options: { where: string; rule: FillRule | undefined }): Geom[] {
   const geoms: Geom[] = [];
-  // Keep the sketch call within V8's first ten frames even for a missing coordinate in a group clip.
+  // Keep the figure call within V8's first ten frames even for a missing coordinate in a group clip.
   for (const s of isShapeList(shape) ? shape : [shape]) {
     if (typeof s === "string") geoms.push({ kind: "path", commands: parsePath(s, options.where) });
     else geoms.push(captureGeom("clip", isPathShape(s) ? { kind: "path", commands: s } : { kind: "poly", points: s, closed: true }));

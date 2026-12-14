@@ -1,4 +1,4 @@
-// Build a gallery piece's page (site/piece.ts): type-check its sketch,
+// Build a gallery figure's page (site/piece.ts): type-check its figure,
 // bundle it with the page's browser side (site/piece-page.ts), render its
 // about.md, and write gallery/<slug>.html with the license notice.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -21,15 +21,15 @@ export class PieceBuildError extends Error {
   }
 }
 
-/** Type-check the sketches as the browser runs them (DOM types allowed); throws listing every error. */
+/** Type-check the figures as the browser runs them (DOM types allowed); throws listing every error. */
 export async function checkSketches(sketches: readonly string[]): Promise<void> {
   const errors = await checkSketchTypes(sketches, { dom: true });
   if (errors.length > 0) {
-    throw new PieceBuildError({ what: "gallery sketches", reason: `type errors:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
+    throw new PieceBuildError({ what: "gallery figures", reason: `type errors:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
   }
 }
 
-/** The page's module script: the sketch and the page's mount code, bundled. */
+/** The page's module script: the figure and the page's mount code, bundled. */
 async function sketchScript(sketch: string, fill: boolean): Promise<string> {
   const temp = mkdtempSync(join(tmpdir(), "dapple-piece-"));
   try {
@@ -42,7 +42,7 @@ async function sketchScript(sketch: string, fill: boolean): Promise<string> {
   }
 }
 
-/** The front page's title script: the title sketch and its mount code (site/title-page.ts), bundled. */
+/** The front page's title script: the title figure and its mount code (site/title-page.ts), bundled. */
 export async function titleScript(sketch: string): Promise<string> {
   const temp = mkdtempSync(join(tmpdir(), "dapple-title-"));
   try {
@@ -55,7 +55,7 @@ export async function titleScript(sketch: string): Promise<string> {
   }
 }
 
-/** A piece's about.md as HTML, or an empty string without one. */
+/** A figure's about.md as HTML, or an empty string without one. */
 function aboutHtml(file: string | undefined): string {
   if (file === undefined || !existsSync(file)) return "";
   // Links open in a new window: the page may be inside the gallery's viewer, and a reader keeps their place.
@@ -66,7 +66,7 @@ export interface PieceToWrite {
   slug: string;
   title: string;
   description: string;
-  /** The sketch to run live, or undefined for a page piece (its still and a link to `fullPage`). */
+  /** The figure to run live, or undefined for a page figure (its preview and a link to `fullPage`). */
   sketch: string | undefined;
   fullPage: string | undefined;
   /** The figure fills the stage, cropped (dapple.json "fill"). */

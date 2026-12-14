@@ -28,7 +28,7 @@ test("d.image with an undeclared name lists the declared ones; with none declare
     assert.throws(() => new SceneRecorder({ width: 10, height: 10 }, { images: map }).record((d) => [d.use(d.image("photo"), 0, 0)]), (e: unknown) => e instanceof SketchUsageError && pattern.test(e.message));
   };
   throws(images, /d\.image\("photo"\): no image is declared with that name; the declared images are "dot"/);
-  throws(new Map(), /the sketch declares none \(export const images = { photo }/);
+  throws(new Map(), /the figure declares none \(export const images = { photo }/);
 });
 
 test("MIGRATION-HINT d.image given the old arguments (not a name) is the removed call, with the symbol hint", () => {

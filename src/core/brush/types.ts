@@ -1,4 +1,4 @@
-// Brush, gesture, and paper data. All plain data: a sketch passes these to
+// Brush, gesture, and paper data. All plain data: a figure passes these to
 // `brush()`, `gesture()` and `paper()`, and the engine reads them at paint time.
 import type { BlendMode } from "../paint.js";
 

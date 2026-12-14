@@ -37,6 +37,7 @@ export function* positions(options: TeaRunOptions, { schedule, snapshot }: { sch
     }
   }
 
+  const autoSettle = schedule.mode === "request" && ticks === undefined;
   function* sequence(): Generator<Position> {
     for (let i = 0; i < inputs.length; i++) {
       const e = inputs[i];
@@ -57,7 +58,7 @@ export function* positions(options: TeaRunOptions, { schedule, snapshot }: { sch
           break;
         case "mousedown": case "mouseup": case "mousemove": case "mouseleave":
         case "wheel": case "pinch": case "keydown": case "keyup":
-        case "button": case "param": case "html": {
+        case "clock": case "button": case "param": case "html": {
           const start = cursor;
           yield* visit(start, [{ ...e, tick: start }]);
           const next = inputs[i + 1];
@@ -65,7 +66,7 @@ export function* positions(options: TeaRunOptions, { schedule, snapshot }: { sch
             yield* until(start + next.ticks);
             snapshot(next.label);
             i++;
-          } else if (schedule.mode === "request" && ticks === undefined && next?.type !== "rest") yield* settle();
+          } else if (autoSettle && next?.type !== "rest") yield* settle();
           break;
         }
       }

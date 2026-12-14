@@ -28,10 +28,9 @@ Unknown fields, duplicate or empty lists, conflicting press kinds and
 separate exports for settings, keys or gestures are errors.
 
 With `motion: true`, `u.reducedMotion` is the preference at mount, false
-by default headless. With `clock: "date"`, read `u.clock.date`. Wall-clock
-updates are in progress. The declaration accepts `"hour"`, `"minute"` and
-`"second"`, adding the corresponding numeric fields in order, but a run
-with these grains is refused for now.
+by default headless. For civil time see [Wall clock](contract.md#wall-clock).
+
+## Manifest and moments
 
 `pnpm cli manifest <figure-dir>` writes the versioned `inputs` mirror,
 size, image names, sound and summary flags and revision digest in
@@ -58,7 +57,7 @@ to the manifest for a figure that declares the corresponding inputs.
 ```
 
 All recipe fields are optional. The inputs file is a sibling. Initial params
-apply before `init`. A timed `at` includes that tick. On a still it counts
+apply before `init`. A timed `at` includes that tick. Without ticks it counts
 actions, with zero for the initial drawing. Omit it for the full run.
 Try `pnpm cli run src/examples/lamps --moment warming --out out`.
 Use `pnpm cli manifest <figure-dir> --check` to verify the generated fields
@@ -86,24 +85,51 @@ With `seed: true`, `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
 `u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
 picks uniformly and throws on an empty array or a selected `undefined`.
 
-`u.clock.date` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
-Headless guards block ambient time, including `Date.now()` and
-argumentless `new Date()`, during figure calls. Explicit date arguments
-work. Module import runs before the guards. `draw` has no `u`, so keep the date in
-the model. In a browser it is the viewer's local date when the figure
-mounts, fixed for the figure's life: it does not change at midnight, and
-a restart keeps it. A host may pin it with `mountFigure`'s `today`.
-Headless, `cli run --date YYYY-MM-DD` sets it (default `2026-01-01`), so
-a transcript does not change from day to day; the transcript header names
-it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
-is the date it ran on: a replay uses it, and a `--date` that differs is an
-error.
+## Wall clock
+
+Declare `clock` in `inputs`. In `init` and `update`, `u.clock` is immutable.
+Each grain includes the previous fields.
+
+| Grain | Adds |
+| --- | --- |
+| `"date"` | `u.clock.date`, Gregorian `"YYYY-MM-DD"` |
+| `"hour"` | `u.clock.hour`, 0–23 |
+| `"minute"` | `u.clock.minute`, 0–59 |
+| `"second"` | `u.clock.second`, 0–59 |
+
+Copy what `draw` needs into the model. Headless guards block `Date.now()`
+and argumentless `new Date()` during figure calls. Explicit date arguments
+work. Module import runs before the guards.
+
+A browser uses the viewer's zone at mount unless the host gives an IANA
+`zone`. At the next civil boundary the host replaces the reading, sends one
+`{ type: "clock" }` and redraws if the visible fields changed. A repeated
+hour can look identical. A late timer or a resume reports the latest change
+once. This works even with `time: "none"`. A wall change consumes no tick.
+A model change can change `wake`. Restart begins with the original reading.
+
+For a fixed reading, pass `clock` as an ISO instant and optionally `zone` to
+`mountFigure`, or use `today` alone for UTC midnight. Headless runs freeze
+time at `2026-01-01T00:00:00Z` in UTC by default. Use
+`--clock 2026-01-01T05:59:59Z --zone America/Chicago` to start one second
+before local midnight. Supply Z or a numeric offset. Use `--date YYYY-MM-DD`
+alone for midnight UTC. A moment accepts `"clock": {"date":"2026-01-01"}`
+or `"clock": {"instant":"2026-01-01T05:59:59Z","zone":"America/Chicago"}`.
+
+Add `{"type":"clock","instant":"2026-01-01T06:00:00Z"}` to an inputs
+sequence to cross midnight in that example. On a timeline include `tick`.
+Simulated ticks alone never move the wall clock. A recording supplies
+`clock-start` metadata with the initial instant, zone and reading, then
+ordered changes with their readings. Replay uses those readings even if zone
+rules differ. Omit clock flags when replaying. Older `today` lines still work.
+For a declared clock each snapshot in `captures.json` has a `history` digest
+of the starting settings, zone, readings and inputs through that position.
 
 ## Time and sequences
 
 Choose time according to what happens if the person does nothing.
 
-- A still or a map that moves only under a drag uses `time: "none"` (the
+- A static illustration or a map that moves only under a drag uses `time: "none"` (the
   default in `inputs`). `init` gives the first drawing. Each action draws its
   result. No ticks arrive, even during a drag.
 - A pendulum that keeps swinging uses `time: "always"`.
@@ -144,7 +170,7 @@ Simulated time passes during visible sleep and freezes while paused or off
 screen. Sleeping consumes no random numbers.
 
 An inputs file is one JSON array. Give every action a `tick` for a timeline
-or omit them all for a sequence. The `today` and `motion` lines are metadata in either.
+or omit them all for a sequence. The `clock-start`, `today` and `motion` lines are metadata in either.
 This sequence shows the middle of the dip, presses again and waits for rest.
 
 ```json

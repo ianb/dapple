@@ -17,9 +17,85 @@ covers that entry and `*-tea.ts` helpers. Run `pnpm cli manifest <figure-dir>`
 to create or refresh `dapple.json`. Pass the directory to all CLI commands.
 [USING.md](../USING.md) covers running, the inputs file and the capture policy.
 
-Use an ordered sequence without tick numbers for a still. For timed runs,
+Use an ordered sequence without tick numbers for an untimed figure. For timed runs,
 `--ticks 41` includes tick 40. Its inputs precede any tick message and
 its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
+
+## Two complete figures
+
+Start with `lamp/figure.ts`. The manifest command below adds the second file.
+
+```text
+lamp/
+  figure.ts
+  dapple.json
+```
+
+Draw a lamp and its label. The group moves both together. The circle takes
+positional coordinates and a style. Text takes a box and options.
+
+```ts
+import type { DrawTools, InputsDecl, Msg } from "@ianb/dapple";
+
+export const inputs = {} as const satisfies InputsDecl;
+export const size = { width: 160, height: 96 };
+
+export function init() { return 0; }
+
+export function update(y: number, _msg: Msg<typeof inputs>) {
+  return y;
+}
+
+export function draw(d: DrawTools<typeof inputs>, y: number) {
+  return d.group({ translate: [80, 38 + y] }, [
+    d.circle(0, 0, 22, { fill: "#e89c19" }),
+    d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
+  ]);
+}
+```
+
+From the repository root, run `pnpm cli manifest lamp`, then
+`pnpm cli run lamp --out out`. Give each run a dedicated output directory.
+The command empties it first. Read `out/transcript.md` and inspect the PNG
+snapshots it links. For another directory use `pnpm cli run <dir> --out out`.
+
+Replace `figure.ts` with this version to add a panel button. A press starts
+an eight-tick dip. At four ticks left the lamp is four pixels lower.
+At zero it is back home and `wake` stops requesting ticks.
+
+```ts
+import type { DrawTools, InputsDecl, Msg, Wake } from "@ianb/dapple";
+
+export const inputs = {
+  time: "request", params: { dip: { type: "button", label: "Dip" } },
+} as const satisfies InputsDecl;
+export const size = { width: 160, height: 96 };
+
+export function init() { return 0; }
+
+export function update(left: number, msg: Msg<typeof inputs>) {
+  return msg.type === "button" ? 8 : Math.max(0, left - 1);
+}
+
+export function wake(left: number): Wake {
+  return left > 0 ? "next" : "never";
+}
+
+export function draw(d: DrawTools<typeof inputs>, left: number) {
+  const y = Math.min(left, 8 - left);
+  return d.group({ translate: [80, 38 + y] }, [
+    d.circle(0, 0, 22, { fill: "#e89c19" }),
+    d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
+  ]);
+}
+```
+
+Refresh with `pnpm cli manifest lamp`. To see the dip, save this array as
+`lamp/inputs.json` and run `pnpm cli run lamp --inputs lamp/inputs.json --out out`.
+
+```json
+[{"type":"button","name":"dip"},{"type":"advance","ticks":4,"label":"Low"},{"type":"rest","label":"Home"}]
+```
 
 ## The contract
 
@@ -66,7 +142,7 @@ paused, and a sound playing when it left is cut off.
 
 `Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
 `msg.type` switches.
-Export `inputs` to declare what the figure receives. Omitting it means `{}`, a still.
+Export `inputs` to declare what the figure receives. Omitting it means `{}`, a figure with no inputs.
 
 - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
   With `time: "request"`, export `wake(model, params)` returning `"never"`,
@@ -79,7 +155,8 @@ Export `inputs` to declare what the figure receives. Omitting it means `{}`, a s
 - Put settings and buttons in `inputs.params`. Add `notify: true` to a
   setting for a `param` message after the edit. Buttons send `button`.
 - `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
-  `motion: true` enables `u.reducedMotion`. Only `clock: "date"` runs so far.
+  `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
+  `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
 
 A `key` `down` is one per press: a held key does not repeat. For a held action,
 keep the key down from `down` to `up` and act on tick.

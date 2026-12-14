@@ -1,4 +1,4 @@
-This is the sketch whose code is on the front page: the whole program is the three functions shown there.
+This is the figure whose code is on the front page: the whole program is the three functions shown there.
 
 ## What it uses
 

@@ -9,6 +9,12 @@ export interface CommandHelp {
   options: readonly (readonly [flag: string, text: string])[];
 }
 
+const CLOCK_FLAGS = [
+  ["--clock <instant>", "freeze wall time at an ISO instant with Z or a numeric offset (default 2026-01-01T00:00:00Z)"],
+  ["--zone <name>", "IANA time zone for wall time (default UTC)"],
+  ["--date <YYYY-MM-DD>", "UTC midnight shorthand, used alone"],
+] as const;
+
 export const COMMANDS = {
   "agent-setup": {
     usage: "cli agent-setup [--apply agents|--apply skill [--copy]]",
@@ -29,14 +35,14 @@ export const COMMANDS = {
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
       ["--moment <name>", "replay a named moment from dapple.json"],
-      ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots, motion and today (USING.md#inputs-file)"],
+      ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots, motion and clock changes (USING.md#inputs-file)"],
       ["--ticks <n>", "exact timed horizon from tick 0. Omit for no time, rest on request, or 120 ticks for always"],
       ["--rest-limit <n>", "maximum deliveries per wait for rest (default 36000)"],
       ["--input-ms <n>", "untimed audio spacing between inputs in milliseconds (default 1000)"],
       ["--tick-rate <n>", "ticks per second of simulated time (default 60)"],
       ["--every <n>", "capture every nth tick (default 30, 0 disables periodic capture); logs, inputs and snapshots also capture"],
       ["--seed <n>", "random seed (default 42)"],
-      ["--date <YYYY-MM-DD>", "the date the figure sees as u.clock.date (default 2026-01-01)"],
+      ...CLOCK_FLAGS,
       ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each snapshot (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
       ["--timing", "render every drawing and add timing and work counters (docs/perf.md#performance)"],
@@ -129,7 +135,7 @@ export const COMMANDS = {
       ["--dev", "turn on the live page's cost and same-drawing checks"],
       ["--no-panel", "leave out the param panel"],
       ["--headed", "open a window (its frames follow the display's rate)"],
-      ["--date <YYYY-MM-DD>", "the date the figure sees as u.clock.date"],
+      ...CLOCK_FLAGS,
       ["--renderer gpu|svg", "WebGPU (default) or live SVG (docs/embed-html.md#mountfigure)"],
     ],
   },
@@ -149,12 +155,30 @@ export function isCommand(name: string | undefined): name is CommandName {
 /** Where the figure docs are: the last line of every help text, so any `--help` is a way in. */
 const DOCS_LINE = "Figure docs: read docs/start.md whole, then the topic its index names (installed: node_modules/@ianb/dapple/docs/start.md).";
 
+const GUIDES: Partial<Record<CommandName, string>> = {
+  "agent-setup": "USING.md#from-another-project",
+  manifest: "docs/contract.md#manifest-and-moments",
+  run: "USING.md#run",
+  page: "USING.md#live-page",
+  sheet: "docs/animation-principles.md#review",
+  zoom: "USING.md#zoom",
+  animate: "docs/pixel-art.md#exporting-an-animation",
+  diff: "USING.md#comparing-images",
+  raster: "USING.md#svg-and-raster-comparison",
+  checkpoints: "USING.md#checkpoints",
+  partmap: "docs/references.md#reading-a-part-map",
+  perf: "docs/perf.md#measuring-in-a-browser",
+  examples: "USING.md#examples",
+};
+
 /** One command's help text. */
 export function commandHelp(name: CommandName): string {
   const c: CommandHelp = COMMANDS[name];
   const width = Math.max(0, ...c.options.map(([flag]) => flag.length));
   const options = c.options.map(([flag, text]) => `  ${flag.padEnd(width)}  ${text}`);
-  return [`usage: ${c.usage}`, "", c.summary, ...(options.length > 0 ? ["", "options:", ...options] : []), "", DOCS_LINE].join("\n");
+  const guide = GUIDES[name];
+  const closing = guide ? `See ${guide} (installed: node_modules/@ianb/dapple/${guide}).` : DOCS_LINE;
+  return [`usage: ${c.usage}`, "", c.summary, ...(options.length > 0 ? ["", "options:", ...options] : []), "", closing].join("\n");
 }
 
 /** `cli --help`: every command with its summary's first sentence. */

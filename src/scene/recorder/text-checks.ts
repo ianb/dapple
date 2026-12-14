@@ -20,7 +20,7 @@ export interface TextRect {
   readonly h: number;
   /** The letter box's four corners, transformed: a placement moves these, so a rotation undone by an outer one gives an upright box again. */
   readonly corners: readonly (readonly [number, number])[];
-  /** Where the sketch drew it. */
+  /** Where the figure drew it. */
   readonly site: CallSite;
 }
 

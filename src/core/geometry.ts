@@ -1,6 +1,6 @@
 // Points and outlines: distances and angles, points on circles and boxes, and
-// the hand-drawn wobble the dapple pieces copied between folders (kept
-// exactly, so a piece that switches to it draws the same pixels).
+// the hand-drawn wobble the dapple figures copied between folders (kept
+// exactly, so a figure that switches to it draws the same pixels).
 import { degrees, radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";

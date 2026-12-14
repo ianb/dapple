@@ -53,7 +53,7 @@ function quoted(text: string): string {
   return JSON.stringify(s.length > 32 ? `${s.slice(0, 31)}…` : s);
 }
 
-/** The first text in `nodes`, depth first: what an author can search the sketch for. */
+/** The first text in `nodes`, depth first: what an author can search the figure for. */
 function firstText(nodes: readonly SceneNode[]): string | undefined {
   for (const node of nodes) {
     if (node.kind === "text") return node.content;

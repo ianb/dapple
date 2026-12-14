@@ -1,4 +1,4 @@
-// The debugging page's warning cards: each sketch in site/debugging/ drawn as
+// The debugging page's warning cards: each figure in site/debugging/ drawn as
 // written and with its `fixed` param on, side by side, and the warning the run
 // printed for the mistake. The fixed run must print no warning at all.
 import { copyFileSync, readFileSync } from "node:fs";
@@ -101,7 +101,7 @@ function pairEntry(site: Site, spec: PairSpec): { entry: Entry; drawn: Captured 
   const drawn = run("drawn");
   const intended = run("intended");
   // An untimed run draws the broken starting state before the fixed setting.
-  if (timed ? intended.out.text.includes("warning") : /^warning: input [1-9]/mu.test(intended.out.text)) throw new CaptureError({ command: intended.out.shown, reason: `the fixed sketch still warns:\n${intended.out.text}` });
+  if (timed ? intended.out.text.includes("warning") : /^warning: input [1-9]/mu.test(intended.out.text)) throw new CaptureError({ command: intended.out.shown, reason: `the fixed figure still warns:\n${intended.out.text}` });
   const line = linesWith(drawn.out, spec.phrase);
   return {
     drawn: drawn.out,

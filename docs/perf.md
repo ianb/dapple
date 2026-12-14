@@ -56,7 +56,8 @@ the DevTools Performance panel) and adds garbage-collection time and
 JavaScript time by function (self and total).
 `--dev` turns on the cost and same-drawing checks a live page runs;
 `--headed` opens a window (its frames follow the display's rate).
-`--date YYYY-MM-DD` sets `u.clock.date` (default `2026-01-01`).
+`--clock` and `--zone` pin [wall time](contract.md#wall-clock) as in `run`.
+Use `--date YYYY-MM-DD` alone for midnight UTC (default `2026-01-01`).
 
 ```
 pnpm cli perf test/gpu/perf-map --script test/gpu/perf-map/steps.json

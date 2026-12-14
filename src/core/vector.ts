@@ -1,4 +1,4 @@
-// Vector arithmetic on `Vec2` points, for the hit and collision maths a sketch
+// Vector arithmetic on `Vec2` points, for the hit and collision maths a figure
 // does in `update` (the "./geometry" export). Every function is total: a zero
 // vector has a stated answer instead of a NaN.
 import { radians } from "./angles.js";

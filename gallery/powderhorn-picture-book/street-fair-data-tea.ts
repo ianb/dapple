@@ -11,7 +11,7 @@ export const EVENT_JSON: FairData = {
   "labels": { "start": "Start the Art Fair", "setup": "Setting up the fair…", "end": "End the Art Fair", "packup": "Packing up…" },
   "_seconds": "setup: seconds of setting up before the crowd comes; packup: seconds of packing up.",
   "seconds": { "setup": 26, "packup": 33 },
-  "_layout": "Hand-placed, in map px (see toPx in street-art-tea.ts). The zones follow the fair map's lettering around the lake loop; the spots of food, restrooms, water and the info booth are the sketch's choice near where the fair map puts them, not surveyed positions.",
+  "_layout": "Hand-placed, in map px (see toPx in street-art-tea.ts). The zones follow the fair map's lettering around the lake loop; the spots of food, restrooms, water and the info booth are the figure's choice near where the fair map puts them, not surveyed positions.",
   "_zones": "Order matters: the first zone whose box (x0, y0, x1, y1) holds a slot takes it. first: the first stall number (0: A1, A2, ...).",
   "zones": [
     { "id": "G", "label": "G", "col": "#7b61c9", "first": 190, "count": 13, "say": "East, by the Recreation Center between 33rd and 34th Streets", "box": [588, 1150, 760, 1302] },
@@ -55,12 +55,12 @@ export const EVENT_JSON: FairData = {
     "dates": "August 1–2, 2026",
     "host": "Powderhorn Park Neighborhood Association with the Minneapolis Park and Recreation Board",
     "artists": "about 190 artists: main exhibitors, a Community Showcase and a Youth Showcase",
-    "drawn": "Drawn by the sketch; layout follows the fair map's zones."
+    "drawn": "Drawn by the figure; layout follows the fair map's zones."
   },
   "_cards": "Card text; {name} is replaced by that entry of facts.",
   "cards": {
     "stall": { "title": "An artist's tent", "lines": ["{artists}.", "{drawn}"] },
-    "food": { "title": "Food trucks", "lines": ["Food vendors cluster at the north-west, south-west, south and east.", "The dishes shown are the sketch's, not a vendor list.", "{drawn}"] },
+    "food": { "title": "Food trucks", "lines": ["Food vendors cluster at the north-west, south-west, south and east.", "The dishes shown are the figure's, not a vendor list.", "{drawn}"] },
     "info": { "title": "Info booth", "lines": ["{edition}, {dates}.", "Run by the {host}.", "Maps and lost-and-found.", "{drawn}"] },
     "stage": { "title": "Music on the park stage", "lines": ["A band under a canopy on the concrete stage north-west of the lake.", "No schedule is shown.", "{drawn}"] },
     "lounge": { "title": "Artist Lounge", "lines": ["A shaded rest stop for exhibiting artists, by the Recreation Center.", "{drawn}"] },

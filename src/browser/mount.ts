@@ -1,3 +1,4 @@
+import { clockSettings, type ClockOptions } from "./runtime/live-clock.js";
 import { present, presentationOptions } from "./presentation.js";
 import { mountHandle, type MountHandle } from "./mount-handle.js";
 // The imperative browser figure API — the `@ianb/dapple/browser`
@@ -29,13 +30,11 @@ import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start
 import type { FigurePresentation, PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
-import { checkRunnable } from "../headless/input-gate.js";
 import { checkExportNames, runtimeModule } from "../headless/tea-load.js";
 import { declaresGesture } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
-import { localToday } from "../core/today.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -51,13 +50,13 @@ export { coerceModule } from "./coerce-module.js";
 // definition lives in param-validate.ts, shared with Runtime.setParam).
 export { sanitizeInitialParams } from "./param-validate.js";
 
-/** Default logical size when a sketch declares no `size`. */
+/** Default logical size when a figure declares no `size`. */
 export const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 
 const DEFAULT_SEED = 42;
 
 /** Options for {@link attachFigure} on an existing canvas. */
-export interface AttachFigureOptions {
+export interface AttachFigureOptions extends ClockOptions {
   manifest?: FigurePresentation;
   reducedMotion?: boolean;
   onWakeChange?: (wake: Wake) => void;
@@ -72,8 +71,6 @@ export interface AttachFigureOptions {
    * default; an out-of-range number is clamped.
    */
   initialParams?: ParamOverrides;
-  /** `u.clock.date`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
-  today?: string;
   /** Completed count after a batch of ticks, or zero on restart. */
   onCompletedTicks: (completedTicks: number) => void;
   /** Streams each recorded input entry as it is dispatched. */
@@ -103,7 +100,7 @@ export interface AttachFigureOptions {
   /** What draws: the GPU (default), or live SVG over the canvas (a prototype, history/2026-12-12-svg-plan.md stage 3). */
   renderer?: "gpu" | "svg";
   /**
-   * How a figure whose sketch declares `keys` engages: `"press"` (default)
+   * How a figure that declares `keys` engages: `"press"` (default)
    * when it is pressed, tapped or tabbed to; `"page"` also once at start, for
    * a figure that is the whole page (a live page). See keys/engage.ts.
    */
@@ -132,12 +129,11 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
   // MIGRATION-HINT
   checkExportNames(opts.module);
   const module = runtimeModule(opts.module);
-  checkRunnable(module.inputs);
   const { renderer, restore } = present(canvas, opts);
   const { keys, gestures } = module;
   const engages = keys !== undefined || declaresGesture(gestures, "wheel");
   // The date the figure opens on, read now: the device can take a while, past midnight.
-  const today = opts.today ?? localToday();
+  const opened = opts.opened ?? Date.now();
   // A page start waits for the device; anything the person does meanwhile cancels it.
   const acted = engages && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
@@ -183,7 +179,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
       keysNotice(message);
     };
     const started = await startFigure(canvas, {
-      opts: { ...opts, ...(renderer && { renderer }), module, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
+      opts: { ...opts, ...(renderer && { renderer }), module, opened, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
@@ -245,9 +241,9 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
 }
 
 /** Options for {@link mountFigure}. */
-export interface MountFigureOptions extends Pick<AttachFigureOptions, "manifest" | "reducedMotion" | "onWakeChange" | "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
+export interface MountFigureOptions extends ClockOptions, Pick<AttachFigureOptions, "manifest" | "reducedMotion" | "onWakeChange" | "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
   /**
-   * The TEA sketch module: an object with `init`/`update`/`draw` (+ optional
+   * The TEA figure module: an object with `init`/`update`/`draw` (+ optional
    * `params`, `size`). Untrusted — validated against the TEA contract; an
    * invalid value throws a typed error (CliError from the shared validator,
    * SketchMountError for a non-object).
@@ -255,8 +251,6 @@ export interface MountFigureOptions extends Pick<AttachFigureOptions, "manifest"
   module: unknown;
   /** PRNG seed. Default 42. */
   seed?: number;
-  /** `u.clock.date`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
-  today?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
   autoplay?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
@@ -334,7 +328,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     paused: !(opts.autoplay ?? opts.manifest?.presentation?.autoplay ?? true),
     ...presentationOptions(opts),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
-    ...(opts.today === undefined ? {} : { today: opts.today }),
+    ...clockSettings(opts),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     collectSymbolCosts: opts.collectSymbolCosts === true,
@@ -430,7 +424,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     if (torn) return;
     unlock();
     if (!Object.hasOwn(decl, name) || decl[name]?.type !== "button") {
-      console.warn(`dapple: ignoring button "${name}" — the sketch declares no such button param (docs/embed-html.md#controls-from-the-page)`);
+      console.warn(`dapple: ignoring button "${name}" — the figure declares no such button param (docs/embed-html.md#controls-from-the-page)`);
       return;
     }
     whenRunning(() => attached.runtime?.press(name));

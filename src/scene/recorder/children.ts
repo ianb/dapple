@@ -1,8 +1,8 @@
-// A scope's children (draft 2.11): what a sketch passes is flattened into a
-// list the node owns, so changing the sketch's array afterwards changes
+// A scope's children (draft 2.11): what a figure passes is flattened into a
+// list the node owns, so changing the figure's array afterwards changes
 // nothing. Nested lists are walked; `null`, `undefined` and `false` are
 // skipped, as React skips them. Anything else is refused at the call, so the
-// stack names the sketch's line: a number (`count && d.rect(…)` with count 0),
+// stack names the figure's line: a number (`count && d.rect(…)` with count 0),
 // a string, `true`, a plain object, a node from an earlier draw, and a
 // function (the retired body form).
 import { SketchUsageError } from "../../core/errors.js";
