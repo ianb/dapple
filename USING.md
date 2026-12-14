@@ -549,7 +549,7 @@ and Claude Code plugin.
 
 Read `node_modules/@ianb/dapple/docs/start.md` whole first.
 
-In a TypeScript host such as `src/main.ts`, use
+In a TypeScript host (the page's `main.ts`, for example), use
 `import * as figure from "../figure/figure.js"` for `figure/figure.ts`.
 TypeScript resolves the source file. A literal `.ts` import can cause
 TS5097 unless the host enables `allowImportingTsExtensions`. Run the

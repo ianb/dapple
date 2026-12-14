@@ -1,5 +1,5 @@
 // The canonical raster transform of a turned or scaled symbol placement
-// (plan:dapple-symbol-turns). A top-level placement
+// (plan:dapple-picture-turns). A top-level placement
 // whose device linear part `L` is not already canonical draws the symbol
 // once at `C = s·I`, where `s` is the smallest step of a fixed ladder (four
 // per octave, from the pixel ratio) at or above `L`'s larger singular value,

@@ -158,7 +158,7 @@ without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
 `@ianb/dapple/browser/figure.css` (CSP-clean by construction).
 
-In a TypeScript host such as `src/main.ts`, use
+In a TypeScript host (the page's `main.ts`, for example), use
 `import * as figure from "../figure/figure.js"` for `figure/figure.ts`.
 TypeScript resolves the source file. A literal `.ts` import can cause
 TS5097 unless the host enables `allowImportingTsExtensions`. Run the
