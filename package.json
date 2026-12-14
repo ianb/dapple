@@ -10,7 +10,7 @@
     "bin",
     "src",
     "docs",
-    "migrations",
+    "history",
     "sounds",
     "tsconfig.json",
     "README.md",

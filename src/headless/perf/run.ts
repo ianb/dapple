@@ -39,7 +39,7 @@ export interface PerfOptions {
   readonly headed: boolean;
   /** `u.today` (`--date`). */
   readonly today: string;
-  /** What draws (`--renderer`): the GPU, or live SVG (SVG-PLAN.md stage 3). */
+  /** What draws (`--renderer`): the GPU, or live SVG (history/2026-12-12-svg-plan.md stage 3). */
   readonly renderer: "gpu" | "svg";
 }
 

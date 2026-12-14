@@ -60,7 +60,7 @@ export interface SketchTypeOptions {
 }
 
 /** Where the `Msg` migration guide lives in this checkout or installed package. */
-export const MSG_MIGRATION_DOC = join(PACKAGE_ROOT, "migrations/msg-categories.md");
+export const MSG_MIGRATION_DOC = join(PACKAGE_ROOT, "history/2026-11-27-migration-msg-categories.md");
 
 /** The message types the regrouping removed, as a TypeScript message quotes them (`Type '"mousedown"' is not comparable …`, or `'mousedown'`). */
 const OLD_MSG_TYPE = /["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;

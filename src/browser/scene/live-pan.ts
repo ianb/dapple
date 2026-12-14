@@ -1,4 +1,4 @@
-// A live SVG's pan and zoom moved by the compositor (SVG-PLAN.md, stage 4).
+// A live SVG's pan and zoom moved by the compositor (history/2026-12-12-svg-plan.md, stage 4).
 // Every layer inside the camera's <g> repeats its transform, so a pan that
 // set it would make Chrome raster every layer again, every frame. Instead the
 // DOM keeps the camera where it was (the anchor) and those layers are moved

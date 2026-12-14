@@ -108,7 +108,7 @@ outline crosses itself. The whole gallery was migrated this way.
   just go through all these big changes, shelve migration for when we're
   really done, and I should sign off on that, including doing another 'are
   we really done'". What Bee Box must remove for stills is listed in
-  [REGIONS-PLAN.md](../REGIONS-PLAN.md), "Bee Box, when it next updates
+  [the regions plan](2026-12-13-regions-plan.md), "Bee Box, when it next updates
   its pinned dapple". The vocabulary work begun the same day may rename
   more before that migration happens; this file will then need a sequel,
   not an edit.

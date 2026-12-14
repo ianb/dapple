@@ -84,6 +84,10 @@ wrapper for other GPU work.
 - **Experiments.** The owner asked that experiments be written down, kept
   or not; `EXPERIMENTS.md` in the repository quotes the request and holds
   the entries. Add an entry for each measured experiment.
+- **History.** A document that records the past (a finished plan, the
+  reasoning behind a change, a migration guide) goes in
+  [history/](history/README.md) under a name that starts with its date.
+  Write a new dated file rather than revising an old one.
 - **The owner's words.** Where a document records the owner's
   instructions or decisions, quote them with their date, and label
   anything an agent inferred or chose as the agent's, so a later reader

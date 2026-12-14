@@ -12,7 +12,7 @@
 // chained for nested clips). Pictures (R7), groups (R5) and both parts of a
 // mask (R6) are isolated, as the contract says.
 //
-// The plan is SVG-PLAN.md at the repository root.
+// The plan is history/2026-12-12-svg-plan.md at the repository root.
 import type { Effects } from "../core/compose.js";
 import type { PaperSettings, PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
 import { geomKey, keyOf } from "../scene/hash.js";

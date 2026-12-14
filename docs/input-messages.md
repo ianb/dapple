@@ -10,7 +10,7 @@ Covers `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messag
 The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
 sketch still written for the old `mousedown` and `keydown` names fails its
 type check with a line such as `msg.type "mousedown" was removed: …`, which
-points to [the migration guide](../migrations/msg-categories.md).
+points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
 
 ## Pointer messages
 

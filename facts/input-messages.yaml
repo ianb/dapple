@@ -29,14 +29,14 @@
   kind: feature
   tier: topic
   why: "plan:dapple-wheel-and-pinch: the old names are gone, and the type check says where to look."
-  evidence: ["audit: migrations/msg-categories.md; src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
+  evidence: ["audit: history/2026-11-27-migration-msg-categories.md; src/core/tea.ts PointerMsg, KeyMsg, WheelMsg, PinchMsg"]
   needs: ["msg-union"]
   source: new
   text: |
     The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
     sketch still written for the old `mousedown` and `keydown` names fails its
     type check with a line such as `msg.type "mousedown" was removed: …`, which
-    points to [the migration guide](../migrations/msg-categories.md).
+    points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
 
 - id: keydown-one-per-press
   kind: rule

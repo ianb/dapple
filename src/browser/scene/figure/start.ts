@@ -71,7 +71,7 @@ export interface FigureOptions {
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
   readonly collectPictureCosts?: boolean;
-  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3; needs no WebGPU). */
+  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, history/2026-12-12-svg-plan.md stage 3; needs no WebGPU). */
   readonly renderer?: "gpu" | "svg";
 }
 

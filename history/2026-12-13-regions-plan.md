@@ -24,7 +24,7 @@ Windows gain curtains and plants, and the murals and shared patio on
 East 35th Street come into focus. A late scroll no longer cancels a drag.
 
 Frames shown per second in Chrome, rounded median of three runs.
-Higher is smoother. Compare [main's tiles](SVG-PLAN.md#stage-4-layers)
+Higher is smoother. Compare [main's tiles](2026-12-12-svg-plan.md#stage-4-layers)
 with round 8 for the standard script and round 4 for the mural trip.
 The trip requests 45×, beyond main's normal limit of 5.66×.
 
@@ -125,7 +125,7 @@ the map it crosses or which renderer the reader uses.
 
 ## What the experiment bought
 
-See [Regions instead of tiles](SVG-PLAN.md#stage-4-layers) in the SVG plan
+See [Regions instead of tiles](2026-12-12-svg-plan.md#stage-4-layers) in the SVG plan
 for the headed runs. The trial replaced clipped squares with local groups
 of whole subjects and a few map-wide pictures. After the standard script,
 live SVG held 72,601 elements against 122,988. Wheel pan went from 19 to
@@ -141,7 +141,7 @@ After a visit it may occupy space in a cache.
 
 ## Stage 1, the sketch
 
-One import, [regions](docs/regions.md). Here the lettering and the bird
+One import, [regions](../docs/regions.md). Here the lettering and the bird
 appear when the house is large enough to read them. The tree in front
 always has the last word.
 
@@ -247,7 +247,7 @@ Use a **CLI contact sheet**. A sketch helper that draws the scene six
 times on one canvas changes the camera, label layout, culling, hit tests
 and picture costs. Enlarging a saved crop with `cli zoom` cannot ask for
 more detail. Today, send a sequence of camera params, pin a snapshot at
-each, and use `cli sheet`. The [example events](src/examples/regions-tea-events.json)
+each, and use `cli sheet`. The [example events](../src/examples/regions-tea-events.json)
 show the zoom-only case. Powderhorn takes `view` as "scale centerX centerY".
 
 Proposed convenience, still open: a `cli run` option that expands a spot

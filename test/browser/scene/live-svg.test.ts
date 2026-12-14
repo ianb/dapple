@@ -1,4 +1,4 @@
-// The live SVG (SVG-PLAN.md stages 3 and 4): a picture version is built into
+// The live SVG (history/2026-12-12-svg-plan.md stages 3 and 4): a picture version is built into
 // the DOM once and kept across frames; a frame that only moves a placement
 // changes one attribute; a definition no frame uses is removed after a while;
 // what keeps moving goes into its own <svg> layer.

@@ -16,7 +16,7 @@ function siteMarkdown(path: string): string {
   return text.replaceAll(/```[\s\S]*?```|`[^`]*`|\]\(([^)\s]+)\)/gu, (original: string, link?: string) => {
     if (link === undefined || /^(?:#|https?:)/u.test(link)) return original;
     const target = link.replace(/^\.\.?\//u, "");
-    if (target.startsWith("src/") || target.startsWith("migrations/") || target === "README.md") return `](${RAW}${target})`;
+    if (target.startsWith("src/") || target.startsWith("history/") || target === "README.md") return `](${RAW}${target})`;
     return `](${DOCS}${target.replace(/^docs\//u, "")})`;
   });
 }

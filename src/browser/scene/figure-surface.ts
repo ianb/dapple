@@ -1,5 +1,5 @@
 // What a running figure needs of its surface, whichever draws it: the GPU
-// scene surface (surface.ts) or the SVG one (svg-surface.ts, SVG-PLAN.md
+// scene surface (surface.ts) or the SVG one (svg-surface.ts, history/2026-12-12-svg-plan.md
 // stage 3). The runtime draws through `DrawSurface`; the figure's start,
 // sleep and the pages that report on it use the rest.
 import type { DrawSurface, SurfaceLog } from "../runtime/engine.js";

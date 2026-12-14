@@ -1,5 +1,5 @@
 # Sketch searches use docs/. Use rg --no-ignore for maintainer sources.
 /facts/
-*-PLAN.md
+/history/
 /EXPERIMENTS.md
 /CHANGELOG.md

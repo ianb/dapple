@@ -1,4 +1,4 @@
-// A live SVG's body split into stacked <svg> layers (SVG-PLAN.md, stage 4).
+// A live SVG's body split into stacked <svg> layers (history/2026-12-12-svg-plan.md, stage 4).
 // Chrome rasterizes one <svg> as one picture: anything that changes in it
 // makes Chrome raster again every tile it touches, replaying all that is drawn
 // there, and a clipped map tile (drawn as one layer, svg/lower.ts) is replayed

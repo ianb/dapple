@@ -1,0 +1,39 @@
+# History
+
+Dated records of how dapple got here: founding plans, the reasoning behind
+large changes, and guides for migrating old sketches. **These describe the
+past.** They are not kept up to date, and a name or a rule in one may have
+changed since. What is current is in [docs/](../docs/start.md) (writing a
+sketch), [USING.md](../USING.md), [RENDERER.md](../RENDERER.md) (the
+renderer's contract) and [AGENTS.md](../AGENTS.md).
+
+The owner asked for this on 13 December 2026: "all historical documents
+should be in a directory where even the filename makes it clear they are
+historical, not current, documents", and, earlier that day, "generally I do
+like to keep persistent (well marked) documents about historical changes
+and reasoning."
+
+A file's name starts with the date it was written or last worked on. To
+add to the record, write a new dated file rather than revising an old one.
+
+| File | What it records |
+| --- | --- |
+| [2026-07-library-plan.md](2026-07-library-plan.md) | The founding plan: turning the sandbox into a library. Implemented in July 2026. |
+| [2026-11-27-migration-msg-categories.md](2026-11-27-migration-msg-categories.md) | Migrating a sketch to the grouped `Msg` (pointer, key, wheel, pinch). The type check still names this file for sketches that use the old message names. |
+| [2026-12-12-svg-plan.md](2026-12-12-svg-plan.md) | The SVG renderer: static export, the live prototype, layers, and the start of coverage. |
+| [2026-12-13-regions-plan.md](2026-12-13-regions-plan.md) | Regions in place of tiles, Powderhorn's deeper detail, and the owner's decisions of 13 December. |
+| [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
+
+Two running logs stay at the repository root because they still take
+entries: [CHANGELOG.md](../CHANGELOG.md) and
+[EXPERIMENTS.md](../EXPERIMENTS.md) (every measured experiment and who
+decided what). Keeping them there was Claude's choice, not the owner's.
+
+## Still open from these records
+
+- **SVG coverage** (the SVG plan's stage 5): effects other than blur and
+  paper, more blend modes, erase as a mask, brushed strokes, a `cli svg`
+  that needs no GPU, and a published table of what SVG draws.
+- **Bee Box and its boxes** have not been migrated to the December 2026
+  vocabulary; the owner will sign off before that starts (the migration
+  record has the quote and the regions plan has Bee Box's stills list).

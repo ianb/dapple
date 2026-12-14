@@ -92,7 +92,7 @@ export interface AttachSketchOptions {
   costWarnings?: boolean;
   /** Collect per-key costs for a reader that drains figure.surface.pictureCosts() regularly. */
   collectPictureCosts?: boolean;
-  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3). */
+  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, history/2026-12-12-svg-plan.md stage 3). */
   renderer?: "gpu" | "svg";
   /**
    * How a figure whose sketch declares `keys` engages: `"press"` (default)

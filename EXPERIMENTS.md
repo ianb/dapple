@@ -4,8 +4,8 @@ Every measured experiment on dapple's renderers, whether it led to a change
 or not. Each entry gives the question, how it was measured, the numbers,
 the decision and where the code went. Read this before reintroducing
 something that was taken out, or before trying something that was tried.
-Longer write-ups live in [REGIONS-PLAN.md](REGIONS-PLAN.md),
-[SVG-PLAN.md](SVG-PLAN.md) and [RENDERER.md](RENDERER.md); this file is the
+Longer write-ups live in [the regions plan](history/2026-12-13-regions-plan.md),
+[the SVG plan](history/2026-12-12-svg-plan.md) and [RENDERER.md](RENDERER.md); this file is the
 index and keeps the deciding numbers.
 
 ## Why this file exists
@@ -59,8 +59,8 @@ groups of whole subjects (buildings, trees) with detail chosen by size?
 **Result.** Regions won on both renderers: GPU steady animation 26 → 44
 frames a second and the mural approach stall 1.5 s → 175 ms once only
 visible runs compile; live SVG held 72,601 elements against 122,988 after
-the standard script. Full runs: [SVG-PLAN.md, stage 4](SVG-PLAN.md#stage-4-layers)
-and [REGIONS-PLAN.md](REGIONS-PLAN.md#what-the-experiment-bought).
+the standard script. Full runs: [the SVG plan, stage 4](history/2026-12-12-svg-plan.md#stage-4-layers)
+and [the regions plan](history/2026-12-13-regions-plan.md#what-the-experiment-bought).
 
 **Decision** (the agents built regions; the owner approved removing stills, "Seems ok to remove", and the tile recipe, "not worth the distraction of a recipe"). `@ianb/dapple/regions` replaced sketch-level tiling; stills,
 the per-frame tile limit and the square-tile recipe were removed (77c5af5).
@@ -70,7 +70,7 @@ The renderer's own raster tiles remain.
 
 **Question.** Does choosing what to draw by zoom level, in the sketch,
 save enough to justify it? See
-[SVG-PLAN.md, "Detail by zoom, tried and set aside"](SVG-PLAN.md#stage-4-layers).
+[the SVG plan, "Detail by zoom, tried and set aside"](history/2026-12-12-svg-plan.md#stage-4-layers).
 
 **Decision** (the agents; the owner did not rule on it). Set aside in favor of detail by subject size (regions).
 

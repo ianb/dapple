@@ -9,7 +9,7 @@
 // Drop definitions no frame has used for a while (KEEP_FRAMES).
 //
 // Hit testing and the HTML layer stay dapple's (the runtime's own walk of the
-// scene); the <svg> takes no pointer events. SVG-PLAN.md, stage 3; the lowering is svg/lower.ts.
+// scene); the <svg> takes no pointer events. history/2026-12-12-svg-plan.md, stage 3; the lowering is svg/lower.ts.
 import type { PictureVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
 import { Lowering, type SvgDeps } from "../../svg/lower.js";
 import { type El, countEls, num, refsInto } from "../../svg/el.js";

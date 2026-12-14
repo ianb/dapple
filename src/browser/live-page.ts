@@ -48,7 +48,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     if (entry === chosen) a.setAttribute("aria-current", "page");
     nav.append(a);
   }
-  // How the figure draws: `?renderer=svg` as live SVG (SVG-PLAN.md stage 3).
+  // How the figure draws: `?renderer=svg` as live SVG (history/2026-12-12-svg-plan.md stage 3).
   const svg = query.get("renderer") === "svg";
   query.set("s", chosen?.key ?? "");
   const ways = document.createElement("span");

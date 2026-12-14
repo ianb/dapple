@@ -1,4 +1,4 @@
-// dapple's effects as SVG filters, where SVG says the same thing (SVG-PLAN.md,
+// dapple's effects as SVG filters, where SVG says the same thing (history/2026-12-12-svg-plan.md,
 // stage 5): `blur` as feGaussianBlur, and `paper` as a tile of the paper's
 // texture (scene/paper.ts, the function the GPU computes per pixel)
 // multiplied into the colors where the group drew. Both work in sRGB, as the

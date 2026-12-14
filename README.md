@@ -199,7 +199,7 @@ work shows what is missing or awkward. Strict types catch many changes.
 A number in radians still type-checks where degrees are expected, so
 compare frames after upgrading. Changes are listed in
 [CHANGELOG.md](./CHANGELOG.md), and migration notes for the larger ones are
-in [migrations/](./migrations/).
+in [history/](./history/).
 
 **Head-to-head, it has not shown a clear advantage.** In November 2026,
 fresh agents built the same five small pieces (a worksheet, a Fourier

@@ -59,7 +59,7 @@ work (many effect layers, brushed strokes prepared every frame, a large
 picture redrawn every frame) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
-`--svg` (experimental, `SVG-PLAN.md` in the repository) also writes every
+`--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
 captured frame as SVG (`frame-0000.svg`), drawn from the same scene: pictures
 are `<use>`s of one definition each, names are `data-name` attributes. Blur and
 paper work. Brushed strokes (their fills survive), other effects, lighting

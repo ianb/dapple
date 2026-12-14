@@ -133,7 +133,7 @@ export class PerfProbe {
   }
 
   /**
-   * The SVG surface patched the DOM to show `scene` (SVG-PLAN.md stage 3): its spans are `svg.lower` and `svg.patch`.
+   * The SVG surface patched the DOM to show `scene` (history/2026-12-12-svg-plan.md stage 3): its spans are `svg.lower` and `svg.patch`.
    * The browser's style, layout and paint come after, in the same animation frame: they show in frame intervals and
    * long animation frames, not here.
    */
