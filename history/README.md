@@ -31,6 +31,7 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
 | [2026-12-13-migration-group.md](2026-12-13-migration-group.md) | Moving transforms to `v.group` and preserving isolation. |
 | [2026-12-14-svg-coverage.md](2026-12-14-svg-coverage.md) | Stage 5 of the SVG plan, CPU export, limits, fixture measurements and renderer choices. |
+| [2026-12-14-head-to-head-2.md](2026-12-14-head-to-head-2.md) | The second comparison with D3, p5.js and PixiJS: 48 builds of four pieces, what they cost, how a blind judge ranked them, and where dapple's extra requests go. |
 | [2026-12-14-gpu-comparisons.md](2026-12-14-gpu-comparisons.md) | Two checks: old against new GPU captures across the restructuring (68 runs, all identical), and SVG against GPU for 43 moments after stage 5. |
 | [2026-12-13-migration-names.md](2026-12-13-migration-names.md) | The breaking renames of 13 December (`DrawTools`, `size`, `symbol`/`use`, `button`, `tick` and the rest), and who chose each. |
 | [2026-12-14-migration-figure-directories.md](2026-12-14-migration-figure-directories.md) | Moving a sketch file into a figure directory with `figure.ts` and `dapple.json`. |
