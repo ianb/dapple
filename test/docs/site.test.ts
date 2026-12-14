@@ -17,7 +17,8 @@ test("the site publishes readable guides with working local links and a discover
   assert.deepEqual(readdirSync(dir).toSorted(), pages.toSorted());
   const index = readFileSync(join(out, "llms.txt"), "utf8");
   assert.match(index, /^# Dapple\n\n> /u, "llmstxt.org: a title, then a summary");
-  assert.match(index, /Read https:\/\/dappledraw\.dev\/docs\/start\.md whole/u);
+  assert.match(index, /read https:\/\/dappledraw\.dev\/docs\/start\.md whole/u);
+  assert.match(index, /node_modules\/@ianb\/dapple\/docs\/start\.md/u, "an installed package's own docs come first");
   assert.equal([...index.matchAll(/\]\(([^)\s]+)\)/gu)].filter((m) => !(m[1] ?? "").startsWith("https://")).length, 0, "every llms.txt link is a full URL");
   for (const name of pages) {
     assert.ok(index.includes(`https://dappledraw.dev/docs/${name}`));
