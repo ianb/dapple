@@ -23,6 +23,7 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-12-svg-plan.md](2026-12-12-svg-plan.md) | The SVG renderer: static export, the live prototype, layers, and the start of coverage. |
 | [2026-12-13-regions-plan.md](2026-12-13-regions-plan.md) | Regions in place of tiles, Powderhorn's deeper detail, and the owner's decisions of 13 December. |
 | [2026-12-13-vocabulary/](2026-12-13-vocabulary/README.md) | The vocabulary designed on purpose: the owner's boundary decisions, the names chosen and who chose them, and the tests with bare agents (questions and raw answers included). |
+| [2026-12-14-design-declared-inputs.md](2026-12-14-design-declared-inputs.md) | Astra's design, for the owner's review, in which a figure declares the inputs it uses (time: none, on request, always; pointer, keys, settings), receives only those, and a host can read the declaration. |
 | [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
 | [2026-12-13-migration-group.md](2026-12-13-migration-group.md) | Moving transforms to `v.group` and preserving isolation. |
 
