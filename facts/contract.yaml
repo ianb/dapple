@@ -114,7 +114,7 @@
   text: |
     ## The loop
 
-    Use `npx dapple` or `pnpm dapple` in a project, `pnpm cli` in a checkout.
+    Use `npx dapple` or `pnpm dapple`, or `pnpm cli` in a checkout.
     Save `[{"type":"mousedown","target":"wheel"},{"type":"advance","ticks":10},{"type":"rest"}]` as `figure/inputs.json`.
     With `pointer: ["down"]`, omit `mouseup`.
 
@@ -124,10 +124,12 @@
     dapple page figure --out page.html
     ```
 
-    Refresh `dapple.json` after edits. Use a dedicated output directory. Each run empties it first.
-    Read `out/transcript.md` for warnings and **look at the snapshots the run names**.
-    Fix and replay the same inputs. Open the page for live controls.
-    [USING.md](../USING.md) covers inputs and capture.
+    Refresh `dapple.json` after edits. Each run clears `out`.
+    Check `out/transcript.md` for warnings. For several snapshots, run `dapple sheet out`
+    and open `out/sheet.png` (single snapshots only for detail).
+    For a still, open its one image.
+    Replay after fixes. The page has live controls.
+    [Inputs and capture](../USING.md)
 
     ## A still in five lines
 

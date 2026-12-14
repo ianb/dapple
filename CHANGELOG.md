@@ -5,6 +5,8 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `run` suggests `sheet` after writing more than two snapshots.
+
 - [Start](docs/start.md) with a working pinwheel, then find the
   [message table](docs/input-messages.md#message-types) or copy the
   [HTML host](docs/embed-html.md) to put it on your page.

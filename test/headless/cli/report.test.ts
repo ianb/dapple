@@ -37,3 +37,14 @@ test("report names written images in order and abbreviates only above twelve", (
   assert.equal(report({ ...base, imageFiles: many.slice(0, 12) }).lines.at(-1)?.split("out/").length, 13);
   assert.equal(report({ ...base, imageFiles: many }).lines.at(-1), "out 13 images: out/0.png out/1.png out/2.png out/3.png … out/9.png out/10.png out/11.png out/12.png");
 });
+
+test("suggest a sheet only above two written snapshots, excluding zooms and SVGs", () => {
+  const imageFiles = ["tick-0000.png", "tick-0000-zoom1.png", "tick-0000.svg"];
+  for (const imageCount of [1, 2, 3]) {
+    if (imageCount > 1) imageFiles.push(`tick-000${imageCount - 1}.png`);
+    const { lines } = report({ ...base, imageCount, imageFiles });
+    assert.deepEqual(lines.slice(2), imageCount > 2 ? ["out View snapshots together: dapple sheet out"] : []);
+  }
+  const custom = report({ ...base, imageCount: 3, imageFiles, transcriptPath: "my run/transcript.md" });
+  assert.equal(custom.lines.at(-1), "out View snapshots together: dapple sheet 'my run'");
+});

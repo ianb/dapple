@@ -18,7 +18,11 @@ A drawing made with dapple is a figure: a directory with `figure.ts` and
 3. Declare the inputs the figure needs in `accepts`. Omit it for a still
    figure. Run `dapple manifest <figure-dir>` to refresh `dapple.json`.
 4. See what the figure draws: `dapple run <figure-dir> --out out`, then
-   read `out/transcript.md`, which shows the snapshots. `dapple --help`
+   read `out/transcript.md` for warnings.
+   For several snapshots, run `dapple sheet out`
+   and open `out/sheet.png`, then open individual snapshots only for a closer look.
+   For a still, just open its one image.
+   `dapple --help`
    lists the other commands; each command's `--help` names its doc section.
 5. To put a figure in a page or a React app, read
    `node_modules/@ianb/dapple/USING.md`.

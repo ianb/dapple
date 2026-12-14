@@ -127,7 +127,9 @@ function select(o: SheetOptions) {
   const run = index ? { captures: index.captures.map(c => c.position), total: index.positions } : readRun(o.dir);
   if (o.inputs?.some(n => n >= run.total)) throw new SheetError({ detail: `--inputs must be in 0 to ${run.total - 1}` });
   if (run.captures.length === 0) throw new SheetError({ detail: "no captures to show" });
-  const selected = untimed && !o.inputs && !o.count ? run.captures : pickTicks({ ...o, ...run, ticks: untimed ? o.inputs : o.ticks });
+  // With nothing chosen, a sequence shows every snapshot, and so does a timed run of at most 12: the first sheet of a short run drops none.
+  const everything = !o.count && (untimed ? !o.inputs : !o.ticks && run.captures.length <= 12);
+  const selected = everything ? run.captures : pickTicks({ ...o, ...run, ticks: untimed ? o.inputs : o.ticks });
   const cells = selected.map(tick => ({ tick, capture: captureFor(tick, run.captures) }));
   const byPosition = new Map(index?.captures.map(c => [c.position, c]));
   const name = (n: number): string => join(o.dir, byPosition.get(n)?.file ?? `tick-${String(n).padStart(4, "0")}.png`);

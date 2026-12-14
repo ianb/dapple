@@ -10,6 +10,10 @@ create or refresh `dapple.json`, run `npx dapple manifest <figure-dir>`
 after editing `figure.ts`. Its `accepts` export declares which inputs the
 figure can receive. To see what a figure draws, run
 `npx dapple run <figure-dir> --out out` and
-read `out/transcript.md`, which shows the snapshots; `npx dapple --help`
+read `out/transcript.md` for warnings.
+For several snapshots, run `npx dapple sheet out`
+and open `out/sheet.png`, then open individual snapshots only for a closer look.
+For a still, just open its one image.
+`npx dapple --help`
 lists the other commands. To put a figure in a page or a React app, read
 `node_modules/@ianb/dapple/USING.md`.

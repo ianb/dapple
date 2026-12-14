@@ -179,7 +179,7 @@ below 100 is lossy and about the size `img2webp -lossy` writes.
 
 `dapple sheet <out> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
 lays snapshots for chosen ticks of a run side by side in one PNG (default
-`<out>/sheet.png`, eight evenly spaced ticks), each cell labeled with its
+`<out>/sheet.png`; every snapshot when a run has at most 12, else eight evenly spaced ticks), each cell labeled with its
 tick number; `48 ← 30` means tick 48 shows the capture from tick 30.
 `--crop` shows the same region of each snapshot. Use it to judge motion from
 one image. Untimed sheets default to all captured positions, including
@@ -206,8 +206,10 @@ exits 1 (the transcript is still written, with the line tick-tagged). The
 transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
 seconds prints `120/700 positions, 9 s` to stderr every 3 seconds.
 
-Read `transcript.md` — the inline `![tick N](tick-NNNN.png)` images render
-directly in tools that display markdown images (including Claude Code's `Read`).
+Read `transcript.md` for warnings.
+For several snapshots, run `dapple sheet out`
+and open `out/sheet.png`, then open individual snapshots only for a closer look.
+For a still, just open its one image.
 
 Run one heavy GPU process at a time on a machine: several large renders at
 once have crashed the GPU driver. The `dapple` launcher and the checkout’s GPU tests

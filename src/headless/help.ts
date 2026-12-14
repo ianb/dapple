@@ -84,7 +84,7 @@ export const COMMANDS = {
     options: [
       ["--inputs <list>", "untimed input positions, comma-separated (0 is initial)"],
       ["--ticks <list>", "the ticks to show, comma-separated"],
-      ["--count <n>", "select evenly spaced positions (default 8 ticks for timed runs, all captures for untimed runs)"],
+      ["--count <n>", "select evenly spaced positions (default: every snapshot of an untimed run or of a timed run with at most 12, else 8 ticks)"],
       ["--crop <x,y,w,h>", "show the same region of each snapshot in PNG pixels"],
       ["--scale <s>", "scale each cell"],
       ["--out <file.png>", "where to write (default <run-out-dir>/sheet.png)"],
