@@ -29,6 +29,8 @@ export function dateOption(value: string | undefined): string | undefined {
 const options = {
   check: { type: "boolean" },
   ticks: { type: "string" },
+  "input-ms": { type: "string" },
+  "rest-limit": { type: "string" },
   inputs: { type: "string" },
   out: { type: "string" },
   seed: { type: "string" },

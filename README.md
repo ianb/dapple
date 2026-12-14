@@ -170,9 +170,10 @@ pnpm --dir "$DAPPLE" cli run "$PWD/leaves-tea.ts" --out "$PWD/out"
 pnpm --dir "$DAPPLE" cli page "$PWD/leaves-tea.ts" --out "$PWD/leaves.html"
 ```
 
-A run is 120 ticks at 60 ticks per second, two seconds of motion;
-`--ticks` makes it longer. To render with a param set, pass an inputs file
-(`--inputs`) holding `[{ "tick": 0, "type": "param", "name": "fog", "value": 0.9 }]`;
+A still runs once and after each action. Requested time runs to rest and
+continuous time defaults to 120 ticks at 60 ticks per second. `--ticks` sets
+an exact duration for timed runs. To render with a param set, pass an inputs file
+(`--inputs`) holding `[{ "type": "param", "name": "fog", "value": 0.9 }]`.
 [USING.md](./USING.md#inputs-file) has the rest of that format. The `page`
 command builds a self-contained page that runs the sketch live, with its
 controls, in a browser with WebGPU (it opens from `file://`).

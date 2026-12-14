@@ -32,7 +32,7 @@ export type { Drawing, DrawingNode, RootDrawing } from "./paint.js";
 export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, ImageBox, Light, Lighting, Material, DrawingSymbol, DrawingSymbolOptions, UseOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
 export type { EaseName, Keyframe } from "./ease.js";
 export type { TubeOptions } from "./shapes.js";
-export type { NoiseVoice, NoteVoice, PluckVoice, SampleVoice, ToneVoice, Voice } from "./sound/voice.js";
+export type { NoiseVoice, NoteVoice, PluckVoice, SampleVoice, ToneVoice, Voice, ScheduledVoice } from "./sound/voice.js";
 export type { Instrument } from "./sound/instruments.js";
 export type { SampleName } from "./sound/library/catalog.js";
 export type { ScaleName } from "./sound/notes.js";
@@ -692,9 +692,12 @@ export interface GesturesDecl {
   hintCorner?: KeysCorner;
 }
 
+/** The next tick to deliver. An alarm names an absolute position. */
+export type Wake = "never" | "next" | { readonly at: number };
+
 /**
  * Export `init`, `update` and `draw` with strictly compatible signatures.
- * The model is what `init` returns. The other exports are optional.
+ * The model is what `init` returns. Export `wake` exactly for requested time.
  * @see docs/contract.md
  */
 export type TeaModule<I extends InputsDecl | ParamsDecl, M> = I extends InputsDecl ?
@@ -703,7 +706,7 @@ export type TeaModule<I extends InputsDecl | ParamsDecl, M> = I extends InputsDe
     init(u: UpdateTools<I>): M;
     update(model: DeepReadonly<M>, msg: Msg<I>, u: UpdateTools<I>): M;
     draw(d: DrawTools<I>, model: DeepReadonly<M>, p: ParamValues<Settings<I>>): RootDrawing;
-  } : I extends ParamsDecl ? LegacyTeaModule<I, M> : never;
+  } & (I extends { time: "request" } ? { wake(model: DeepReadonly<M>, p: ParamValues<Settings<I>>): Wake } : { wake?: never }) : I extends ParamsDecl ? LegacyTeaModule<I, M> : never;
 
 // LEGACY-INPUTS v0 contract for the checker until step 9.
 export interface LegacyTeaModule<D extends ParamsDecl, M> {
@@ -726,7 +729,7 @@ export interface LegacyTeaModule<D extends ParamsDecl, M> {
   update(model: DeepReadonly<M>, msg: Msg, u: LegacyTools<D>): M;
   draw(d: DrawTools, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
   /**
-   * Optional: the sounds the model holds, as voices. Called after every tick.
+   * Optional: the sounds the model holds, as voices. Called at initialization and after input or tick batches.
    * A voice is one occurrence (a new id for each new sound), starting at its
    * `at` tick, which may not be earlier than the tick that first returns it.
    * @see docs/sound-voices.md

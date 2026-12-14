@@ -93,9 +93,10 @@ in `light`), which the ramp turns into close steps with dither between them.
 
 `cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
 makes the frames of a `cli run --ticks <loop> --every 1` into one looping
-WebP (default `<dir>/animation.webp`). It reads the run's transcript for
-the tick count and tick rate, and holds each PNG until the next, so frames the
-recorder skipped as unchanged keep their time. `--fps` sets playback when the
+WebP (default `<dir>/animation.webp`). The run's `captures.json` preserves
+the tick rate and the duration of held drawings. Missing timed positions
+outside a hold are an error. For an untimed slideshow supply `--fps` to set
+the rate of successive captures. For timed runs `--fps` sets playback when the
 sketch uses the tick number instead of `msg.t`. `--nearest` needs a
 whole-number `--scale`; without it the enlargement is smoothed and `--scale`
 may be fractional (0.5 halves). Quality 100, the default, is lossless; an

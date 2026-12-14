@@ -2,10 +2,10 @@
 // you took it so it does not jump to the pointer; move to carry it; release
 // to throw it with the last move's velocity. `r` puts it back. Linked from
 // README.md "Worked example" and docs/input-messages.md.
-import type { InputsDecl, DeepReadonly, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 export const inputs = {
-  time: "always",
+  time: "request",
   pointer: ["drag", "hover"],
   keys: ["r", "R"],
   hint: "R resets the ball",
@@ -89,6 +89,11 @@ function onKeyDown(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeo
   if (key.toLowerCase() !== "r") return model;
   u.handled("reset");
   return init(u);
+}
+
+export function wake(model: DeepReadonly<Model>): Wake {
+  const b = model.ball;
+  return model.mode.type === "held" || (b.y === FLOOR - R && b.vx === 0 && b.vy === 0) ? "never" : "next";
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {

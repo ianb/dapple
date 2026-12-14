@@ -2,9 +2,9 @@
 // Each material is drawn in gray (its lighting) inside a group whose shader maps that gray onto the
 // material's own hue-shifted ramp, with world-fixed speckle and noise dither only near step edges.
 // An outer shader snaps antialiased edges to the nearest palette color, so every pixel is a palette pixel.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "always" } as const satisfies InputsDecl;
+export const inputs = { time: "request" } as const satisfies InputsDecl;
 
 export const size = { width: 360, height: 270 };
 export const LOOP = 384;
@@ -15,17 +15,22 @@ const ENV = 192;
 // drawing for several screen frames, so the model counts these steps from the tick's seconds.
 const ANIM_FPS = 12;
 
-export interface Model { readonly frame: number }
+export interface Model { readonly frame: number; readonly next: number }
 export function init(): Model {
-  return { frame: 0 };
+  return { frame: 0, next: 1 };
 }
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
-  switch (msg.type) {
-    case "tick": {
-      const frame = Math.floor(msg.t * ANIM_FPS);
-      return frame === model.frame ? model : { frame };
-    }
-  }
+export function wake(model: DeepReadonly<Model>): Wake {
+  return { at: model.next };
+}
+
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+  // Tick 1 establishes the run's rate. Match draw's floor even at floating-point boundaries.
+  const rate = Math.round(msg.tick / msg.t);
+  const frame = Math.floor(msg.t * ANIM_FPS);
+  const boundary = frame + 1;
+  let next = Math.max(msg.tick + 1, Math.ceil(boundary * rate / ANIM_FPS));
+  if (Math.floor(next / rate * ANIM_FPS) < boundary) next++;
+  return { frame, next };
 }
 
 type P = readonly [number, number];

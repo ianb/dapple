@@ -171,6 +171,7 @@ const CHECKED_EXPORTS = [
   // MIGRATION-HINT
   "the activity export (renamed to summary)",
   "the update message (use Msg<typeof inputs>)",
+  'the export "wake" (required exactly for inputs.time "request")',
 ] as const;
 
 /**
@@ -205,6 +206,7 @@ function boundarySource(importPath: string): string {
     // MIGRATION-HINT
     "export const oldSummary: { readonly [name: string]: unknown; activity?: never } = sketch;",
     "export const message: Exact = true;",
+    "export const wake: { readonly [name: string]: unknown } & (Contract extends { wake: infer W } ? { wake: Fn<W> } : { wake?: never }) = sketch;",
     "",
   ].join("\n");
 }

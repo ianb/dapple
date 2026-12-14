@@ -4,13 +4,13 @@
 // one. A file without one replays on `--date` or `DEFAULT_TODAY`.
 import { CliError, InputsFileError } from "./errors.js";
 import { parseInputLines } from "./tea-inputs.js";
-import type { TeaScriptInput } from "./tea-inputs.js";
+import type { ScriptEntry } from "./tea-inputs.js";
 import { DEFAULT_TODAY, todayProblem } from "../core/today.js";
 import type { ParamsDecl } from "../core/tea.js";
 
 /** An inputs file: its inputs, and the date its `today` line names, if it has one. */
 export interface TeaScript {
-  inputs: TeaScriptInput[];
+  inputs: ScriptEntry[];
   today: string | undefined;
 }
 

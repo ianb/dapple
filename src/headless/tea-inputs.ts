@@ -1,3 +1,4 @@
+import { parsePathInput } from "./mousepath.js";
 import { checkParam } from "../browser/param-validate.js";
 import { InputsFileError } from "./errors.js";
 import { pinchProblem, wheelProblem } from "./gestures-decl.js";
@@ -16,6 +17,14 @@ export type TeaScriptInput =
   | { tick: number; type: "snapshot"; label?: string }
   | ({ tick: number } & HtmlMsg);
 
+type Unstamped<T> = T extends unknown ? Omit<T, "tick"> & { tick?: never } : never;
+export type SequenceStep = Unstamped<TeaScriptInput> | { type: "advance"; ticks: number; label?: string; tick?: never } | { type: "rest"; label?: string; tick?: never };
+export type ScriptEntry = TeaScriptInput | SequenceStep;
+
+export function isTimeline(inputs: readonly ScriptEntry[]): inputs is readonly TeaScriptInput[] {
+  return inputs.length > 0 && inputs.every(e => e.tick !== undefined);
+}
+
 const MOUSE_TYPES: ReadonlySet<string> = new Set(["mousedown", "mouseup", "mousemove"]);
 const KEY_TYPES: ReadonlySet<string> = new Set(["keydown", "keyup"]);
 
@@ -32,7 +41,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function readTick(record: Record<string, unknown>, where: string): number {
   const tick = record["tick"];
-  if (typeof tick !== "number" || !Number.isInteger(tick) || tick < 0) {
+  if (typeof tick !== "number" || !Number.isSafeInteger(tick) || tick < 0) {
     throw new InputsFileError({ detail: `${where}: "tick" must be a non-negative integer` });
   }
   return tick;
@@ -248,53 +257,6 @@ function parseSnapshotInput(params: { record: Record<string, unknown>; tick: num
   return input;
 }
 
-/** Most moves one `mousepath` may expand to: a minute at 60 ticks a second. */
-const PATH_MOVES = 3600;
-
-function readPoints(record: Record<string, unknown>, where: string): (readonly [number, number])[] {
-  const points = record["points"];
-  const ok = (p: unknown): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && Number.isFinite(n));
-  if (!Array.isArray(points) || points.length < 2 || !points.every(ok)) throw new InputsFileError({ detail: `${where}: a mousepath's "points" must be a list of two or more [x, y] pairs of finite numbers` });
-  return points;
-}
-
-/**
- * `{ tick, type: "mousepath", points, ticks }`: one `mousemove` a tick
- * from `tick` to `tick + ticks`, walking the polyline through `points` at
- * an even speed, first at its first point and last at its last. The moves
- * between are `quiet`: they do not make their tick a captured one.
- */
-function parsePathInput(params: { record: Record<string, unknown>; tick: number; where: string }): TeaScriptInput[] {
-  const { record, tick, where } = params;
-  const extra = Object.keys(record).filter((key) => !["tick", "type", "points", "ticks", "shift", "alt", "ctrl", "meta", "pointerType"].includes(key));
-  if (extra.length > 0) throw new InputsFileError({ detail: `${where}: a mousepath takes "tick", "type", "points", "ticks" and the modifier keys and "pointerType"; got ${extra.map((k) => `"${k}"`).join(", ")}` });
-  const details = readDetails(record, { where, press: false });
-  const points = readPoints(record, where);
-  const ticks = record["ticks"];
-  if (typeof ticks !== "number" || !Number.isInteger(ticks) || ticks < 1 || ticks >= PATH_MOVES) throw new InputsFileError({ detail: `${where}: a mousepath's "ticks" must be a whole number 1..${PATH_MOVES - 1}: the ticks it takes from its first point to its last` });
-  const cum = [0];
-  for (let i = 1; i < points.length; i++) {
-    const [ax, ay] = points[i - 1] ?? [0, 0];
-    const [bx, by] = points[i] ?? [0, 0];
-    cum.push((cum[i - 1] ?? 0) + Math.hypot(bx - ax, by - ay));
-  }
-  const total = cum.at(-1) ?? 0;
-  const round = (n: number): number => Math.round(n * 100) / 100;
-  const at = (d: number): [number, number] => {
-    let i = 1;
-    while (i < points.length - 1 && (cum[i] ?? 0) < d) i++;
-    const [ax, ay] = points[i - 1] ?? [0, 0];
-    const [bx, by] = points[i] ?? [0, 0];
-    const span = (cum[i] ?? 0) - (cum[i - 1] ?? 0);
-    const t = span === 0 ? 1 : (d - (cum[i - 1] ?? 0)) / span;
-    return [round(ax + (bx - ax) * t), round(ay + (by - ay) * t)];
-  };
-  return Array.from({ length: ticks + 1 }, (_, k) => {
-    const [x, y] = at((total * k) / ticks);
-    return k === 0 || k === ticks ? { tick: tick + k, type: "mousemove", x, y, ...details } : { tick: tick + k, type: "mousemove", x, y, quiet: true, ...details };
-  });
-}
-
 function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): TeaScriptInput | TeaScriptInput[] {
   const { raw, index, decl } = params;
   const where = `input[${index}]`;
@@ -314,7 +276,7 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (type === "button") return parseButtonInput({ record: raw, tick, decl, where });
   if (type === "snapshot") return parseSnapshotInput({ record: raw, tick, where });
   if (type === "mouseleave") return parseLeaveInput({ record: raw, tick, where });
-  if (type === "mousepath") return parsePathInput({ record: raw, tick, where });
+  if (type === "mousepath") return parsePathInput({ record: raw, tick, where, details: readDetails(raw, { where, press: false }) });
   if (isMouseType(type)) return parseMouseInput({ record: raw, tick, type, where });
   if (isKeyType(type)) return parseKeyInput({ record: raw, tick, type, where });
   if (type === "wheel" || type === "pinch") return parseGestureInput({ record: raw, tick, type, where });
@@ -325,11 +287,34 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
 }
 
 /** The inputs of an inputs file, its `today` line skipped: `parseTeaScript` reads that line. */
-export function parseInputLines(raw: unknown, decl: ParamsDecl): TeaScriptInput[] {
+export function parseInputLines(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
   if (!Array.isArray(raw)) {
     throw new InputsFileError({ detail: "top level must be a JSON array of inputs" });
   }
-  return raw.flatMap((entry, index) => parseOne({ raw: entry, index, decl }));
+  let timeline: boolean | undefined;
+  return raw.flatMap((entry: unknown, index): ScriptEntry[] => {
+    if (!isRecord(entry) || entry["type"] === "today") return [parseOne({ raw: entry, index, decl })].flat();
+    const where = `input[${index}]`;
+    timeline ??= "tick" in entry;
+    if (timeline !== ("tick" in entry)) throw new InputsFileError({ detail: `${where}: cannot mix a sequence and a timeline. Give every entry a tick or omit all ticks.` });
+    if (timeline) return [parseOne({ raw: entry, index, decl })].flat();
+    const { type, ticks, label } = entry;
+    if (type === "advance" || type === "rest") {
+      const allowed = type === "advance" ? ["type", "ticks", "label"] : ["type", "label"];
+      if (Object.keys(entry).some(k => !allowed.includes(k)) || (label !== undefined && typeof label !== "string")) {
+        throw new InputsFileError({ detail: `${where}: ${type} takes ${allowed.join(", ")} with an optional string label` });
+      }
+      const named = label === undefined ? {} : { label };
+      if (type === "rest") return [{ type, ...named }];
+      if (typeof ticks !== "number" || !Number.isSafeInteger(ticks) || ticks < 1) throw new InputsFileError({ detail: `${where}: advance needs a positive integer "ticks"` });
+      return [{ type, ticks, ...named }];
+    }
+    if (type === "mousepath" && "frames" in entry) return [parseOne({ raw: entry, index, decl })].flat();
+    const parsed = type === "mousepath"
+      ? parsePathInput({ record: entry, tick: 0, where, details: readDetails(entry, { where, press: false }), sequence: true })
+      : parseOne({ raw: { ...entry, tick: 0 }, index, decl });
+    return [parsed].flat().map(({ tick: _tick, ...action }) => action);
+  });
 }
 
 /**
@@ -337,7 +322,7 @@ export function parseInputLines(raw: unknown, decl: ParamsDecl): TeaScriptInput[
  * declaration; a `mousepath` becomes its moves, in its place in file order. A
  * file with a `today` line (a recording) is refused: its date would be lost.
  */
-export function parseTeaInputs(raw: unknown, decl: ParamsDecl): TeaScriptInput[] {
+export function parseTeaInputs(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
   const today = Array.isArray(raw) ? raw.findIndex((entry) => isRecord(entry) && entry["type"] === "today") : -1;
   if (today >= 0) throw new InputsFileError({ detail: `input[${today}] is a "today" line, the date the recording ran on: read the file with parseTeaScript and give its today to the run` });
   return parseInputLines(raw, decl);

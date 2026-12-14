@@ -25,6 +25,7 @@ export interface RunMeta {
   today: string;
   tickRate: number;
   ticks: number;
+  untimed?: boolean;
   inputsPath: string | undefined;
   width: number;
   height: number;
@@ -41,8 +42,7 @@ function renderHeader(meta: RunMeta): string {
     `- sketch: \`${meta.sketchPath}\``,
     `- seed: ${meta.seed}`,
     `- today: ${meta.today}`,
-    `- tick rate: ${meta.tickRate}`,
-    `- ticks: ${meta.ticks}`,
+    ...(meta.untimed ? [`- actions: ${Math.max(0, meta.ticks - 1)}`] : [`- tick rate: ${meta.tickRate}`, `- ticks: ${meta.ticks}`]),
     `- inputs: ${meta.inputsPath === undefined ? "none" : `\`${meta.inputsPath}\``}`,
     `- logical size: ${meta.width}x${meta.height}`,
     ...(meta.ratio === undefined ? [] : [`- ratio: ${meta.ratio}`]),
@@ -56,32 +56,32 @@ function renderImage(entry: {
   file: string;
   unchanged: boolean;
   zooms: readonly { file: string; label: string }[];
-}): string {
+}, unit: string): string {
   const suffix = entry.labels.length > 0 ? ` — ${entry.labels.join(", ")}` : "";
-  const heading = `### tick ${entry.tick}${suffix}${entry.unchanged ? " (unchanged)" : ""}`;
-  const zooms = entry.zooms.map((z) => `\n\nzoom ${z.label}\n![tick ${entry.tick} zoom ${z.label}](${z.file})`);
-  return `${heading}\n![tick ${entry.tick}${suffix}](${entry.file})${zooms.join("")}`;
+  const heading = `### ${unit} ${entry.tick}${suffix}${entry.unchanged ? " (unchanged)" : ""}`;
+  const zooms = entry.zooms.map((z) => `\n\nzoom ${z.label}\n![${unit} ${entry.tick} zoom ${z.label}](${z.file})`);
+  return `${heading}\n![${unit} ${entry.tick}${suffix}](${entry.file})${zooms.join("")}`;
 }
 
 /** `tick N: error in <step>: Name: message (at the sketch's line)`, the line a failed run ends with; `RunResult.errors` holds the same text. */
-export function errorLine(entry: { tick: number | undefined; step: string; text: string; at: readonly string[] }): string {
+export function errorLine(entry: { tick: number | undefined; step: string; text: string; at: readonly string[] }, unit?: string): string {
   const at = entry.at[0] === undefined ? "" : ` (at ${entry.at[0]})`;
-  return `${entry.tick === undefined ? "" : `tick ${entry.tick}: `}error in ${entry.step}: ${entry.text}${at}`;
+  return `${entry.tick === undefined ? "" : `${unit ?? "tick"} ${entry.tick}: `}error in ${entry.step}: ${entry.text}${at}`;
 }
 
-function renderEntry(entry: TranscriptEntry): string {
+function renderEntry(entry: TranscriptEntry, unit: string): string {
   switch (entry.kind) {
     case "log":
-      return `**[tick ${entry.tick}]** ${entry.level}: ${entry.message}`;
+      return `**[${unit} ${entry.tick}]** ${entry.level}: ${entry.message}`;
     case "param":
-      return `**[tick ${entry.tick}]** param: ${entry.name} → ${formatValue(entry.value)}`;
+      return `**[${unit} ${entry.tick}]** param: ${entry.name} → ${formatValue(entry.value)}`;
     case "input":
-      return `**[tick ${entry.tick}]** ${entry.input} → ${entry.verdict}`;
+      return `**[${unit} ${entry.tick}]** ${entry.input} → ${entry.verdict}`;
     case "image":
-      return renderImage(entry);
+      return renderImage(entry, unit);
     case "error": {
       const at = entry.at.length === 0 ? "" : `\n\n\`\`\`\n${entry.at.map((line) => `  at ${line}`).join("\n")}\n\`\`\``;
-      return `${errorLine(entry)}${at}`;
+      return `${errorLine(entry, unit)}${at}`;
     }
     case "block": {
       // Longer than any backtick run in the text (a popup's Markdown can hold a fence), so the block cannot end early.
@@ -93,6 +93,6 @@ function renderEntry(entry: TranscriptEntry): string {
 
 /** Render the full transcript.md body: metadata header then chronological entries. */
 export function renderTranscript(meta: RunMeta, entries: readonly TranscriptEntry[]): string {
-  const blocks = [renderHeader(meta), ...entries.map(renderEntry)];
+  const blocks = [renderHeader(meta), ...entries.map(e => renderEntry(e, meta.untimed ? "input" : "tick"))];
   return `${blocks.join("\n\n")}\n`;
 }

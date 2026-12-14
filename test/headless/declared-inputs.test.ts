@@ -140,7 +140,7 @@ test("the programmatic runner rejects undeclared actions before acquiring a devi
   }
   checkActions(mod, [{ tick: 2, type: "mousemove" }, { tick: 0, type: "mousedown" }, { tick: 2, type: "mouseup" }]);
   assert.throws(() => checkRunnable({ clock: "hour" }), /in progress/u);
-  assert.throws(() => checkRunnable({ time: "request" }), /in progress/u);
+  checkRunnable({ time: "request" });
 });
 
 test("no click across targets, and no way to draw seeded noise without seed", () => {

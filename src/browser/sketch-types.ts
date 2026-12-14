@@ -3,7 +3,7 @@
 // dynamically-loaded) modules. A sketch's own `update`/`draw` are typed against
 // `DeepReadonly<Model>`; the runtime treats the model as opaque `unknown`, so the
 // registry adapts each module across that one variance boundary (see registry.ts).
-import type { InputsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
+import type { Wake, InputsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
 
 /** A sketch module as the runtime folds it: params/size optional, model opaque. */
 export interface PlaygroundModule {
@@ -20,6 +20,7 @@ export interface PlaygroundModule {
   init(u: UpdateTools<ParamsDecl>): unknown;
   update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools<ParamsDecl>): unknown;
   draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
+  wake?(model: unknown, p: ParamValues<ParamsDecl>): Wake;
   sound?(model: unknown, p: ParamValues<ParamsDecl>): readonly Voice[];
   /** What the state means now, as data; added to handled events (see core/activity.ts). */
   summary?(model: unknown): Record<string, unknown>;

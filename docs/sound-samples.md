@@ -52,12 +52,10 @@ variants the name has.
 - A voice is one sound. Give each new sound a new id (keep a counter in the
   model). Returning a voice again is harmless; returning its id with
   different data is an error. Dropping it from the list does not stop it.
-- `at` is the tick it starts on. A new voice may not start before the tick
-  that first returns it, so a longer run never changes earlier audio. Inputs
-  for tick N arrive before it, so a click can ask for a sound in the
-  model and tick N stamps it with `msg.tick`: it starts on the
-  click's tick.
-- At most 32 new voices a tick.
+- `at: "now"` starts a voice when first returned. Timed figures may also
+  give an absolute tick in `at`, no earlier than the position that first
+  returns it. Keep the same `at` when returning the id again.
+- At most 32 new voices per batch.
 - A voice budget keeps busy moments from piling up: a new voice is dropped
   when 4 kept voices of the same sound, or 16 in all, start fewer than 15 ticks
   before or after it (including the same tick). The 15-tick window is

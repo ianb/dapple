@@ -43,8 +43,8 @@ test("of two drawings with the name, the topmost is aimed at", () => {
   assert.deepEqual(aim(s, "dot").point, [150, 50]);
 });
 
-test("tick 0, a missing name and a center that lands elsewhere stop the run with what the center hit", () => {
-  fails(undefined, { target: "pan-left", says: 'tick 30: mousedown target "pan-left": nothing is drawn before tick 0' });
+test("a missing scene, a missing name and a center that lands elsewhere stop the run with what the center hit", () => {
+  fails(undefined, { target: "pan-left", says: 'tick 30: mousedown target "pan-left": no drawing available' });
   const s = scene((d) => [
     d.circle(50, 50, 30, { stroke: "#000", strokeWidth: 4, name: "ring" }),
     d.rect(120, 20, 60, 60, { ...FILL, name: "pan-left" }),

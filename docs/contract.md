@@ -71,19 +71,88 @@ it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
 is the date it ran on: a replay uses it, and a `--date` that differs is an
 error.
 
-## Each tick
+## Time and sequences
 
-For each headless tick N, the runtime does the following.
+Choose time according to what happens if the person does nothing.
+
+- A still or a map that moves only under a drag uses `time: "none"` (the
+  default in `inputs`). `init` gives the first drawing. Each action draws its
+  result. No ticks arrive, even during a drag.
+- A pendulum that keeps swinging uses `time: "always"`.
+- A button that dips briefly after a press uses `time: "request"`. Export
+  `wake` only in this mode. Keep the ticks left in the model. Here a second
+  press starts another dip. In `draw`, lower the button by
+  `Math.min(left, 8 - left)` pixels.
+
+```ts
+import type { InputsDecl, Msg, Wake } from "@ianb/dapple";
+
+export const inputs = {
+  time: "request", params: { dip: { type: "button" } },
+} as const satisfies InputsDecl;
+
+export function init() { return 0; }
+
+export function update(left: number, msg: Msg<typeof inputs>) {
+  return msg.type === "button" ? 8 : Math.max(0, left - 1);
+}
+
+export function wake(left: number): Wake {
+  return left > 0 ? "next" : "never";
+}
+```
+
+`wake(model, params)` is pure. The runtime asks at initialization and when
+the model or params change identity, including a setting edit without a
+`param` message. `"never"` means wait for input. `"next"` requests the next
+available tick, which can be the current position after an input.
+
+For an alarm, start with `armed` true. Return `armed ? { at: 36000 } : "never"`
+from `wake`. Set `armed` false on the tick or a cancel press. At 60 ticks
+per second this delivers just tick 36000 with `t` equal to 600. A press at
+that position can cancel it first. The number is an absolute safe integer.
+A spent alarm must be cleared or replaced, even if the drawing stays the same.
+Simulated time passes during visible sleep and freezes while paused or off
+screen. Sleeping consumes no random numbers.
+
+An inputs file is one JSON array. Give every action a `tick` for a timeline
+or omit them all for a sequence. A leading `today` line is metadata in either.
+This sequence shows the middle of the dip, presses again and waits for rest.
+
+```json
+[
+  { "type": "button", "name": "dip" },
+  { "type": "advance", "ticks": 4, "label": "halfway" },
+  { "type": "button", "name": "dip" },
+  { "type": "snapshot", "label": "back up" }
+]
+```
+
+Normally a request sequence waits for rest after each action. An immediate
+`advance` instead runs that many positions including the action's own, then
+captures. Here the first capture is at tick 3 and the second press at tick 4.
+A separate `advance` adds more positions. `rest` waits explicitly and captures.
+`snapshot` observes the current result. All three take an optional `label`.
+Without time, use only actions and snapshots.
+
+A request run ends at rest, including after the last timeline entry.
+`--rest-limit` bounds each wait at 36000 deliveries by default. Headless
+jumps straight to alarms. For ongoing motion use `--ticks N` to run exactly
+positions 0 through N−1 and disable implicit waits. Use a timeline to share
+a position or control overlapping actions. Always runs default to at least
+120 positions and extend to fit the script. Untimed runs reject `--ticks`.
+
+At a timed position N the headless runtime
 
 1. applies scripted inputs for tick N **in file order**
    (a `param` input changes its value and with `notify: true` sends a `param`
    message, and a `button` input becomes a `button` message),
-2. then with `time: "always"` sends `{ type: "tick", tick: N, t: N / tickRate }`,
-3. folding each through `update` in that order,
-4. then calls `draw` **once** with the resulting model.
+2. sends `{ type: "tick", tick: N, t: N / tickRate }` only if due,
+3. folds each message through `update` in that order,
+4. draws after inputs or a delivered tick and holds the image during sleep.
 
-So the first input of tick N sees the state after tick **N−1**'s draw, and
-each later input sees the folds before it. `draw` runs exactly once per tick headless. `init` runs once before tick 0.
+Later inputs at N see earlier changes to the model. All hit the same preceding
+drawing, starting with the result of `init` at tick 0.
 A scripted `snapshot` requests capture and sends no message. A browser draws
 after `init`, may take several ticks between draws and skips unchanged draws.
 

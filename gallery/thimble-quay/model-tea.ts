@@ -1,5 +1,5 @@
 // The town's state, the light at a given hour, and what a click at a point hits.
-import type { DeepReadonly, Voice } from "@ianb/dapple";
+import type { DeepReadonly, ScheduledVoice as Voice } from "@ianb/dapple";
 import { clamp01, ramp } from "./ink-tea.js";
 import { BACK_FEET, BASE, BOAT_Y, BUILDINGS, type Balloon, CART_FEET, CYCLIST_FEET, HALL, HOT_AIR, LAMPS, LAMP_H, MILL, MOUSE, RAIL_Y, TOWER, TRAM_H, TRAM_W, WALKERS, WINDOWS, type WalkerKind, boatX, cartX, cyclistX, duckHome, hotAirAt, tramX, walkerAt } from "./layout-tea.js";
 

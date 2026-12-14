@@ -111,12 +111,13 @@ function FigureToolbar(props: { completedTicks: number; playing: boolean; disabl
 }
 
 /** The module attachFigure runs, rebuilt from the sketch's stable sub-identities. */
-function sketchModule(m: { inputs: PlaygroundModule["inputs"]; inputVersion: PlaygroundModule["inputVersion"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; summary: PlaygroundModule["summary"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; keys: PlaygroundModule["keys"]; gestures: PlaygroundModule["gestures"]; size: { width: number; height: number } }): PlaygroundModule {
+function sketchModule(m: { inputs: PlaygroundModule["inputs"]; inputVersion: PlaygroundModule["inputVersion"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; summary: PlaygroundModule["summary"]; wake: PlaygroundModule["wake"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; keys: PlaygroundModule["keys"]; gestures: PlaygroundModule["gestures"]; size: { width: number; height: number } }): PlaygroundModule {
   return {
     ...(m.inputs && { inputs: m.inputs }),
     ...(m.inputVersion && { inputVersion: m.inputVersion }),
     init: m.init,
     update: m.update,
+    ...(m.wake && { wake: m.wake }),
     draw: m.draw,
     size: m.size,
     // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
@@ -190,7 +191,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // Destructure the module's stable sub-identities so the creation effect can key
   // on them (not the wrapper object's identity) — an inline module literal built
   // from module-scope functions then stays stable across re-renders.
-  const { inputs: modInputs, inputVersion, init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures } = props.module;
+  const { inputs: modInputs, inputVersion, init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, wake: modWake, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures } = props.module;
   const decl = runtimeModule(props.module).params;
   // MIGRATION-HINT
   checkExportNames(props.module);
@@ -261,7 +262,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
     if (el === null || stage === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
-    const module = sketchModule({ inputs: modInputs, inputVersion, init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures, size: { width: logicalWidth, height: logicalHeight } });
+    const module = sketchModule({ inputs: modInputs, inputVersion, init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, wake: modWake, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures, size: { width: logicalWidth, height: logicalHeight } });
     const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: logicalWidth, height: logicalHeight }, decl: modInputs?.params ?? modParams ?? {}, handlers: { onParam: handleParam, onPress: handlePress }, onShownChange: setPlaced }), () => runtimeRef.current);
     const attached = attachFigure(el, {
       module,
@@ -271,12 +272,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
       ...(initialParams !== undefined ? { initialParams } : {}),
       ...(latest?.gpu !== undefined ? { gpu: latest.gpu } : {}),
-      onCompletedTicks: (count) => {
-        setCompletedTicks(count);
-        // Clear any stale error once the runtime reports progress (e.g. after swapping in a
-        // working sketch). No-op re-render when already null (React bails).
-        setError(null);
-      },
+      onCompletedTicks: setCompletedTicks,
       onEvent: (entry) => {
         const now = latestRef.current;
         now?.onEvent?.(entry);
@@ -298,6 +294,8 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
     void attached.ready.then((rt) => {
       if (!live.current) return;
       runtimeRef.current = rt;
+      setError(null);
+      setCompletedTicks(0);
       dispatchedRef.current = catchUp(rt, { now: latestRef.current, autoplay });
       overlay.sync(rt);
       // The recording starts with this run's date line, before any input.
@@ -316,7 +314,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       setInputsJson("[]");
       setReady(false);
     };
-  }, [modInputs, inputVersion, modInit, modUpdate, modDraw, modParams, modSummary, modSound, modImages, modKeys, modGestures, seed, today, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
+  }, [modInputs, inputVersion, modInit, modUpdate, modDraw, modParams, modSummary, modWake, modSound, modImages, modKeys, modGestures, seed, today, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
 
   // Opening the recorder shows the recording so far.
   useEffect(() => {
@@ -376,7 +374,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
           Sketch error: {error}
         </div>
       ) : null}
-      {showControls ? <FigureToolbar completedTicks={completedTicks} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
+      {showControls && (!modInputs || modInputs.time === "always" || modInputs.time === "request") ? <FigureToolbar completedTicks={completedTicks} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
       {showControls ? <ParamControls decl={decl} values={values} exclude={placed} disabled={!ready} onParam={handleParam} onPress={handlePress} /> : null}
       {showRecorder ? <RecorderPanel json={inputsJson} count={inputCount} /> : null}
     </div>

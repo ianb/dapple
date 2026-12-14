@@ -10,7 +10,7 @@ import { tmpDir } from "../../helpers.js";
 
 const SKETCH = [
   'import type { Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";',
-  'export const inputs = { clock: "date", keys: ["a"] } as const;',
+  'export const inputs = { time: "always", clock: "date", keys: ["a"] } as const;',
   "export const size = { width: 20, height: 20 };",
   "export function init(u: UpdateTools<typeof inputs>): { today: string } { u.log(`init ${u.clock.date}`); return { today: u.clock.date }; }",
   'export function update(model: { today: string }, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): { today: string } { if (msg.type === "key") u.log(`update ${u.clock.date}`); return model; }',

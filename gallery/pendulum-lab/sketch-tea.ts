@@ -14,7 +14,7 @@
 //
 // The swing integrates the full pendulum equation (physics-tea.ts), so a 30°
 // release measures about 1.7% slower than a 5° one, as a real pendulum does.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 import {
   axesFor,
@@ -91,7 +91,7 @@ const params = {
   clear: { type: "button", label: "Clear results", panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", pointer: ["down", "hover"], params } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["down", "hover"], params } as const satisfies InputsDecl;
 
 export const size = { width: 960, height: 636 };
 
@@ -174,6 +174,10 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
     case "leave":
       return model;
   }
+}
+
+export function wake(model: DeepReadonly<Model>): Wake {
+  return model.mode.type !== "held" || (model.fresh && model.tick - model.fresh.tick <= 240) ? "next" : "never";
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {

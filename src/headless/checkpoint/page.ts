@@ -1,6 +1,7 @@
 // `cli checkpoints <dir> [--out page.html]`: one self-contained page that steps
 // through saved checkpoints: each run's image, note, time, which source files
 // changed (lines added/removed), and the source as it stood.
+import { readIndex } from "../animation/index.js";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
@@ -46,9 +47,9 @@ function readSources(dir: string): Record<string, string> {
 async function mainSnapshot(snapshotsDir: string): Promise<string | undefined> {
   if (!existsSync(snapshotsDir)) return undefined;
   const snapshots = readdirSync(snapshotsDir)
-    .filter((n) => /^tick-\d+\.png$/.test(n))
+    .filter((n) => /^(?:tick-\d+|input-\d+(?:-[\da-z-]+)?)\.png$/.test(n))
     .toSorted();
-  const last = snapshots.at(-1);
+  const last = readIndex(snapshotsDir)?.captures.at(-1)?.file ?? snapshots.at(-1);
   if (last === undefined) return undefined;
   const image = await loadImage(join(snapshotsDir, last));
   const canvas = new Canvas(image.width, image.height);

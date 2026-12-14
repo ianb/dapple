@@ -119,6 +119,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
   const container = host.querySelector(":scope > .dapple-figure");
   if (container instanceof HTMLElement) exposeFigure(container, mounted);
   else keep("no .dapple-figure element to hold the page handle");
+  fps.hidden = mounted.inputs?.time === "none";
   let last = { at: performance.now(), presents: 0 };
   setInterval(() => {
     if (figure === undefined || failed) return;
@@ -126,7 +127,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     const seconds = (now - last.at) / 1000;
     const presents = figure.surface.presents;
     const held = figure.surface instanceof SvgSurface ? figure.surface.held : undefined;
-    fps.textContent = `${held === undefined ? "" : `${(held.elements / 1000).toFixed(0)}k SVG elements · `}${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
+    fps.textContent = mounted.atRest ? "At rest" : mounted.asleepUntil !== undefined ? `Next at tick ${mounted.asleepUntil}` : `${held === undefined ? "" : `${(held.elements / 1000).toFixed(0)}k SVG elements · `}${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
     last = { at: now, presents };
     // symbolCosts() is the cost since the last read; the timer can fire late, so divide by the time that passed.
     const list = figure.surface.symbolCosts();

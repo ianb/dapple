@@ -40,7 +40,7 @@ test("a snapshot input captures without perturbing state", async () => {
   // Every tick the plain run captured is byte-identical in the snapshot run;
   // the snapshot only ADDS tick-0005.png, it changes nothing else.
   for (const [name, bytes] of plainTicks) {
-    if (name === "transcript.md") continue;
+    if (name === "transcript.md" || name === "captures.json") continue;
     assert.deepEqual(snappedTicks.get(name), bytes, `${name} is unchanged by the snapshot`);
   }
   assert.ok(snappedTicks.has("tick-0005.png"), "the snapshot added its tick");
@@ -66,7 +66,7 @@ test("the inputs parser accepts a snapshot (with and without label) and rejects 
 
 test("a mousepath the sketch handles captures its first and last ticks, not the moves between", async () => {
   const dir = tmpDir();
-  const follower: LoadedTeaModule = toTeaModule({ inputs: { pointer: ["hover"] },
+  const follower: LoadedTeaModule = toTeaModule({ inputs: { time: "always", pointer: ["hover"] },
     size: { width: 50, height: 50 },
     init: () => ({ x: 0 }),
     // Handled, with a summary: neither its verdict line nor its summary line makes a move's tick captured.

@@ -186,7 +186,7 @@ export function mix(
   const { ticks, tickRate, sampleRate } = timing;
   const out = new Float32Array(Math.ceil((ticks / tickRate) * sampleRate));
   for (const voice of voices) {
-    const start = Math.round((voice.at / tickRate) * sampleRate);
+    const start = Math.round(((voice.at === "now" ? 0 : voice.at) / tickRate) * sampleRate);
     if (start >= out.length) continue;
     const samples = renderVoice(voice, timing);
     const end = Math.min(out.length, start + samples.length);

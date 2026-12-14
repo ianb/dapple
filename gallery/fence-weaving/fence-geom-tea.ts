@@ -118,6 +118,9 @@ export function segPoints(a: Vec2, b: Vec2, mat: Mat, n = 10): Vec2[] {
 const GUST_PERIOD = 10;
 const GUST_LEN = 4.5;
 const GUST_FIRST = 3;
+export function nextGust(t: number): number {
+  return GUST_FIRST + Math.max(0, Math.ceil((t - GUST_FIRST) / GUST_PERIOD)) * GUST_PERIOD;
+}
 export function gust(t: number): number {
   if (t < GUST_FIRST) return 0;
   const n = Math.floor((t - GUST_FIRST) / GUST_PERIOD);

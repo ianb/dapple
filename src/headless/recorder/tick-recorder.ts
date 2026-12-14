@@ -16,6 +16,7 @@ import type { Capture } from "../tick-surface.js";
 export interface RunResult {
   transcriptPath: string;
   ticksRun: number;
+  inputsRun?: number;
   imageCount: number;
   errors: string[];
   /** Cost warnings (the renderer's work over budget); they are in the transcript and `warnLines` too. */
@@ -43,6 +44,7 @@ export interface RecorderDeps {
   /** Where the run's files go: emptied before the first one, each snapshot written as it is captured. */
   outDir: string;
   ticks: number;
+  untimed?: boolean;
   every: number;
   /** Regions to write as enlarged crops beside every snapshot, in canvas pixels. */
   zooms?: readonly Zoom[];
@@ -80,6 +82,7 @@ export class TickRecorder implements SketchHost {
   #tickHadSnapshot = false;
   #sawSnapshot = false;
   #tickLabels: string[] = [];
+  #holds = new Map<number, number>();
   #lastHash: string | undefined;
   #lastFile: string | undefined;
   #errors: string[] = [];
@@ -95,7 +98,7 @@ export class TickRecorder implements SketchHost {
   /** A log line; `quiet` (what a move inside a mousepath caused) does not make the tick captured. */
   recordLog(entry: { level: LogLevel; message: string; quiet?: boolean }): void {
     this.#entries.push({ kind: "log", tick: this.#currentTick, level: entry.level, message: entry.message });
-    if (entry.quiet !== true) this.#tickHadLog = true;
+    if (entry.quiet !== true && entry.level !== "warn") this.#tickHadLog = true;
   }
 
   /** A `u.warn`/`d.warn` call: the first one for its key and line (any column) is a `warn:` line that does not make the tick captured; every one counts its tick. */
@@ -115,8 +118,9 @@ export class TickRecorder implements SketchHost {
   /** The warnings the sketch raised, each with the ticks it fired on: `prob-sum: ticks 12–40, 29 ticks (at sketch.ts:12:5)`. */
   sketchWarningSummary(): string[] {
     return [...this.#sketchWarnings.values()].map((w) => {
-      const span = w.first === w.last ? `tick ${w.first}` : `ticks ${w.first}–${w.last}`;
-      return `${w.key}: ${span}, ${w.count} ${w.count === 1 ? "tick" : "ticks"}${w.at}`;
+      const unit = this.#deps.untimed ? "input" : "tick";
+      const span = w.first === w.last ? `${unit} ${w.first}` : `${unit}s ${w.first}–${w.last}`;
+      return `${w.key}: ${span}, ${w.count} ${unit}${w.count === 1 ? "" : "s"}${w.at}`;
     });
   }
 
@@ -173,7 +177,7 @@ export class TickRecorder implements SketchHost {
     const text = describeError(error);
     const at = sketchFrames(error instanceof Error ? error.stack : undefined).slice(0, 4);
     this.#entries.push({ kind: "error", tick, step, text, at });
-    this.#errors.push(errorLine({ tick, step, text, at }));
+    this.#errors.push(errorLine({ tick, step, text, at }, this.#deps.untimed ? "input" : "tick"));
   }
 
   /** Cost warnings: tick-tagged `warn:` lines that do not make the tick captured, also returned in `RunResult.warnings`. */
@@ -186,13 +190,16 @@ export class TickRecorder implements SketchHost {
    * Whether tick N is captured: the first, the last, every Nth, and ticks with a log, an input or a snapshot.
    * With `snapshotsOnly`: snapshot ticks, every Nth, and the last tick only when no snapshot came before it.
    */
-  shouldCapture(tick: number): boolean {
+  shouldCapture(tick: number, range?: { final: boolean; through: number; drew: boolean }): boolean {
     const { ticks, every } = this.#deps;
-    const nth = every > 0 && tick % every === 0;
-    if (this.#deps.snapshotsOnly === true) return this.#tickHadSnapshot || nth || (tick === ticks - 1 && !this.#sawSnapshot);
+    const last = range?.final ?? tick === ticks - 1;
+    const through = range?.through ?? tick;
+    const nth = !this.#deps.untimed && every > 0 && Math.ceil(tick / every) * every <= through;
+    if (through > tick) this.#holds.set(tick, through);
+    if (this.#deps.snapshotsOnly === true) return this.#tickHadSnapshot || nth || (last && !this.#sawSnapshot);
     return (
       tick === 0 ||
-      tick === ticks - 1 ||
+      last ||
       nth ||
       this.#tickHadLog ||
       this.#tickHadInput ||
@@ -209,6 +216,13 @@ export class TickRecorder implements SketchHost {
     this.recordCostWarnings(c.warnings);
   }
 
+  #name(tick: number, file: string): string {
+    if (!this.#deps.untimed) return file;
+    const slug = this.#tickLabels[0]?.toLowerCase().replace(/[^a-z0-9]+/gu, "-").slice(0, 48).replace(/^-|-$/gu, "");
+    const base = `input-${String(tick).padStart(4, "0")}${slug ? "-" + slug : ""}`;
+    return file.replace(/^tick-\d+/u, base);
+  }
+
   /** Tick N's rendered pixels: a new PNG, or a reference to the last one when nothing changed. */
   #image(tick: number, pixels: Pixels): void {
     const hash = hashPixels(pixels);
@@ -217,11 +231,11 @@ export class TickRecorder implements SketchHost {
       this.#entries.push({ kind: "image", tick, labels, file: this.#lastFile, unchanged: true, zooms: this.#lastZooms });
       return;
     }
-    const file = tickFileName(tick);
+    const file = this.#name(tick, tickFileName(tick));
     this.#write(file, encodePng(pixels));
     this.#imageCount += 1;
     const zooms = (this.#deps.zooms ?? []).map((zoom, index) => {
-      const zoomFile = zoomFileName(tick, index);
+      const zoomFile = this.#name(tick, zoomFileName(tick, index));
       this.#write(zoomFile, encodeZoomPng(pixels, { zoom, ratio: this.#deps.ratio ?? 1 }));
       return { file: zoomFile, label: zoomLabel(zoom) };
     });
@@ -236,7 +250,7 @@ export class TickRecorder implements SketchHost {
    * with a line naming it; what SVG skipped is a warning once per run.
    */
   #svg(tick: number, svg: NonNullable<Capture["svg"]>): void {
-    const file = tickFileName(tick).replace(/\.png$/, ".svg");
+    const file = this.#name(tick, tickFileName(tick)).replace(/\.png$/, ".svg");
     this.#write(file, svg.text);
     this.recordLog({ level: "log", message: `svg: ${file}, ${svg.elements} elements, ${Math.round(svg.text.length / 1024)} KB` });
     for (const message of svg.skipped) {
@@ -268,21 +282,33 @@ export class TickRecorder implements SketchHost {
   /** Write the files added with `addFile` and the transcript, which names the snapshots already written. */
   writeOutput(meta: RunMeta): RunResult {
     for (const [file, bytes] of this.#files) this.#write(file, bytes);
+    const captures = this.#entries.flatMap(e => e.kind === "image" ? [{ tick: e.tick, labels: e.labels, file: e.file, unchanged: e.unchanged }] : []);
+    const untimed = this.#deps.untimed;
+    const unit = untimed ? "input" : "tick";
+    const complete = this.#errors.length === 0 && !this.#entries.some(e => e.kind === "log" && e.level === "error");
+    const index = {
+      kind: untimed ? "untimed" : "timed", complete,
+      positions: this.#ticksAttempted,
+      ...(!untimed && { tickRate: meta.tickRate, duration: this.#ticksAttempted / meta.tickRate }),
+      captures: captures.map(({ tick, ...rest }) => ({ position: tick, through: this.#holds.get(tick) ?? tick, ...rest })),
+    };
+    this.#write("captures.json", JSON.stringify(index, null, 2) + "\n");
     // Written beside, then renamed: a run killed mid-write leaves no partial transcript.md.
     this.#write("transcript.md.partial", renderTranscript(meta, this.#entries));
     const transcriptPath = join(this.#deps.outDir, "transcript.md");
     renameSync(join(this.#deps.outDir, "transcript.md.partial"), transcriptPath);
-    const lines = (level: LogLevel): string[] => this.#entries.flatMap((e) => (e.kind === "log" && e.level === level ? [`tick ${e.tick}: ${e.message}`] : []));
+    const lines = (level: LogLevel): string[] => this.#entries.flatMap((e) => (e.kind === "log" && e.level === level ? [`${unit} ${e.tick}: ${e.message}`] : []));
     return {
       transcriptPath,
-      ticksRun: this.#ticksAttempted,
+      ticksRun: untimed ? 0 : this.#ticksAttempted,
+      ...(untimed && { inputsRun: Math.max(0, this.#ticksAttempted - 1) }),
       imageCount: this.#imageCount,
       errors: [...this.#errors],
       warnings: [...this.#costWarnings],
       warnLines: lines("warn"),
       warnSummary: this.sketchWarningSummary(),
       errorLines: lines("error"),
-      captures: this.#entries.flatMap((e) => (e.kind === "image" ? [{ tick: e.tick, labels: [...e.labels], file: e.file, unchanged: e.unchanged }] : [])),
+      captures,
     };
   }
 }

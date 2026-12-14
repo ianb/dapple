@@ -58,9 +58,10 @@ case "pointer": {
   Erasing shapes, text and uses take no hits.
 - `d.clip` accepts `clipRule` in its third argument. Neither `d.clip` nor
   `d.mask` takes `name`. Wrap them in `d.group({ name }, …)`.
-- Hit testing uses the last image drawn before the message: the first input
-  of tick N hits tick N−1's drawing, as an inputs file sees it. At tick 0
-  nothing is drawn, so `targets` is empty. A replay gives the same targets.
+- At tick 0 or the first untimed input, `targets` comes from the initial
+  drawing. All inputs at tick N hit the state after tick N−1, even when
+  catching up between displayed frames. Each sequence action commits a new
+  hit scene before the next action.
 - `--scene` outlines print each node's name, so you can read the names a
   tick holds; the transcript prints `on weight-3 in pan-left` after the
   position.

@@ -15,7 +15,7 @@ function transcriptBody(site: Site, dir: string): string {
 
 export function textEntries(site: Site, legend: Captured): Entry[] {
   const ball = cli(["run", "site/debugging/ball-tea.ts", "--ticks", "180", "--out", join(site.scratch.dir, "ball")], { scratch: site.scratch, gpu: true });
-  const error = cli(["run", "site/debugging/progress-tea.ts", "--ticks", "1", "--out", join(site.scratch.dir, "progress")], { scratch: site.scratch, gpu: true, exit: 1 });
+  const error = cli(["run", "site/debugging/progress-tea.ts", "--out", join(site.scratch.dir, "progress")], { scratch: site.scratch, gpu: true, exit: 1 });
   const idle = linesWith(legend, "idle redraws");
   return [
     {

@@ -7,9 +7,9 @@
 // only when the drawing changes: while a ball falls, on a hit, and when a bar
 // stops ringing; otherwise `tick` returns it unchanged. Linked from
 // docs/sound-samples.md.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 
-export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 400, height: 260 };
 
@@ -76,6 +76,12 @@ function advance(model: DeepReadonly<Model>, tick: number): Model {
   const knocks = landed.map((): Asked => ({ kind: "knock", bar: -1, note: "" }));
   const heard = [...model.asked, ...knocks].reduce<Model>((m, asked) => hear(m, { asked, at: tick }), { ...model, asked: [], balls: falling });
   return { ...heard, tick };
+}
+
+export function wake(model: DeepReadonly<Model>): Wake {
+  if (model.balls.length > 0 || model.asked.length > 0) return "next";
+  const ringing = model.heard.find(h => h.kind === "bar" && h.at + RING > model.tick);
+  return ringing ? { at: ringing.at + RING } : "never";
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {

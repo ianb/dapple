@@ -129,20 +129,21 @@ async function animateDir(...args: [dir: string | undefined, values: { out?: str
 }
 
 /** `cli sheet <dir>`: snapshots for chosen ticks side by side in one PNG (docs/animation-principles.md). */
-async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; ticks?: string; count?: string; crop?: string }]): Promise<void> {
+async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; ticks?: string; inputs?: string; count?: string; crop?: string }]): Promise<void> {
   const [dir, values] = args;
   if (dir === undefined) throw new CliError({ detail: `usage: ${COMMANDS.sheet.usage}` });
   const { borrowedNote, parseCrop, parseTickList, sheet } = await import("../animation/sheet.js");
   const r = await sheet({
     dir: resolve(dir),
     out: resolve(values.out ?? join(dir, "sheet.png")),
+    inputs: values.inputs === undefined ? undefined : parseTickList(values.inputs, true),
     ticks: values.ticks === undefined ? undefined : parseTickList(values.ticks),
     count: values.count === undefined ? undefined : Number(values.count),
     crop: values.crop === undefined ? undefined : parseCrop(values.crop),
     scale: values.scale === undefined ? undefined : Number(values.scale),
   });
-  console.log(`${r.out} — ${r.width}x${r.height}, ticks ${r.cells.map((c) => (c.capture === c.tick ? c.tick : `${c.tick}←${c.capture}`)).join(" ")}`);
-  const note = borrowedNote(r.cells);
+  console.log(`${r.out} — ${r.width}x${r.height}, positions ${r.cells.map((c) => (c.capture === c.tick ? c.tick : `${c.tick}←${c.capture}`)).join(" ")}`);
+  const note = borrowedNote(r.cells, values.inputs !== undefined);
   if (note !== undefined) console.log(`note: ${note}`);
 }
 
@@ -257,14 +258,16 @@ async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | un
   if (sketchArg === undefined) {
     throw new CliError({ detail: `missing <sketch.ts>; usage: ${COMMANDS.run.usage}` });
   }
-  const ticks = intOption({ value: values.ticks, fallback: 120, name: "ticks" });
+  const horizon = values.ticks === undefined ? {} : { ticks: intOption({ value: values.ticks, fallback: 120, name: "ticks" }) };
+  const audio = values["input-ms"] === undefined ? {} : { inputMs: intOption({ value: values["input-ms"], fallback: 1000, name: "input-ms" }) };
+  const restLimit = intOption({ value: values["rest-limit"], fallback: 36000, name: "rest-limit" });
   const seed = intOption({ value: values.seed, fallback: 42, name: "seed" });
   const date = dateOption(values.date);
   const tickRate = intOption({ value: values["tick-rate"], fallback: 60, name: "tick-rate" });
   const every = intOption({ value: values.every, fallback: 30, name: "every" });
   const inputsPath = values.inputs;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, ticks, seed, tickRate, every, inputsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
+  const common = { sketchPath: sketchArg, outDir, ...horizon, ...audio, restLimit, seed, tickRate, every, inputsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
   const sketchPath = resolve(sketchArg);
   if (values["no-typecheck"] !== true) {

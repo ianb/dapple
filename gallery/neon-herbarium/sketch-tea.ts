@@ -3,12 +3,12 @@
 // thick paint, lit pink by the night behind the sheet. Hover a specimen and it
 // sways; click it and it is repainted in the next medium. Drag the paper to
 // tear the hole wider.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { mix, oklch, shift, type Oklch } from "@ianb/dapple/color";
 import { hash, noise1 } from "@ianb/dapple/random";
 import { clamp, ease, smoothstep } from "@ianb/dapple/motion";
 
-export const inputs = { time: "always", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
 
 export const size = { width: 1080, height: 760 };
 const W = 1080;
@@ -628,6 +628,11 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
+export function wake(model: DeepReadonly<Model>): Wake {
+  if (model.peel !== model.peelTarget || model.lastClick?.tick === -1) return "next";
+  return IDS.some(id => model.hover === id || (model.specs[id]?.sway ?? 0) > 0 || model.specs[id]?.changedAt != null) ? "next" : "never";
+}
+
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
@@ -646,7 +651,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: U
           changedAt = null;
           prev = null;
         }
-        if (sway > 0 || changedAt !== null || s.changedAt !== null) moving = true;
+        if (s.sway > 0 || sway > 0 || changedAt !== null || s.changedAt !== null) moving = true;
         return { ...s, sway, changedAt, prev };
       });
       // the tear opens one level per tick toward where the drag has pulled it

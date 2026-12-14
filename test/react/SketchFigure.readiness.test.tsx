@@ -255,7 +255,7 @@ test("an uncontrolled text control is disabled while the device opens, then live
 /** A sketch whose `init` notes each `u.clock.date` it was given. */
 function datedModule(): { module: DappleFigureProps["module"]; dates: string[] } {
   const dates: string[] = [];
-  const inputs = { clock: "date" } as const;
+  const inputs = { time: "always", clock: "date" } as const;
   return {
     dates,
     module: asPlaygroundModule({
@@ -325,4 +325,31 @@ test("unpinned, u.clock.date is the date the figure opened on: read before the d
   } finally {
     Object.defineProperty(globalThis, "Date", { value: RealDate, configurable: true, writable: true });
   }
+});
+
+test("React leaves a clockless module idle and honors a replacement's wake", async () => {
+  const held = heldLeases();
+  const { module, counts } = countedModule({});
+  const deliveries: number[] = [];
+  const still = {
+    ...module, inputs: { time: "none" } as const,
+    init: () => 0,
+    update: (model: unknown, msg: Msg) => {
+      if (msg.type === "tick") deliveries.push(msg.tick);
+      return Number(model) + 1;
+    },
+  };
+  const { root, host } = await mount(props({ module: still, gpu: held.gpu }));
+  await arriving(held, [0]);
+  assert.deepEqual(disabledInputs(host), []);
+  const start = counts.draws;
+  await act(async () => { pumpFrames(120); });
+  assert.equal(counts.draws, start);
+  assert.deepEqual(deliveries, []);
+  const dip = { ...still, inputs: { time: "request" } as const, wake: (n: unknown) => Number(n) < 4 ? "next" as const : "never" as const };
+  await rerender(root, props({ module: dip, gpu: held.gpu }));
+  await arriving(held, [1]);
+  await act(async () => { pumpFrames(120); });
+  assert.deepEqual(deliveries, [0, 1, 2, 3]);
+  await act(async () => { root.unmount(); });
 });

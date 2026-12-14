@@ -126,6 +126,8 @@ class Playground {
     this.#entry = entry;
     this.#logLines = [];
     this.#logHost.textContent = "";
+    const untimed = !!entry.module.inputs && (entry.module.inputs.time ?? "none") === "none";
+    this.#frameReadout.hidden = this.#pauseBtn.hidden = untimed;
     const size = entry.module.size ?? DEFAULT_SIZE;
     const canvas = document.createElement("canvas");
     sizeCanvas(canvas, size);
@@ -168,7 +170,7 @@ class Playground {
       paused: false,
       costWarnings: true,
       onCompletedTicks: () => {},
-      inspect: (figure) => meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }),
+      inspect: (figure) => { if (!untimed) meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }); },
       onLog: (line) => this.#onLog(line),
       onError: (error) => this.#onLog({ tick: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
       onPlace: (placed) => {

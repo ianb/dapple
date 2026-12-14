@@ -2,7 +2,7 @@ import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseKeysDecl } from "./keys-decl.js";
 import { parseFigureInputs, parseGesturesDecl } from "./gestures-decl.js";
-import type { InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
+import type { Wake, InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
  * A TEA sketch module after validation; the model is opaque to the runtime.
@@ -26,6 +26,7 @@ export interface LoadedTeaModule {
   init(u: UpdateTools<ParamsDecl>): unknown;
   update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools<ParamsDecl>): unknown;
   draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
+  wake?: (model: unknown, p: ParamValues<ParamsDecl>) => Wake;
   sound?: (model: unknown, p: ParamValues<ParamsDecl>) => readonly Voice[];
   summary?: (model: unknown) => Record<string, unknown>;
 }
@@ -295,10 +296,17 @@ export function checkExportNames(mod: object): void {
 
 /** Hosts also accept already loaded modules. Rebuild the aliases together
  * so a stale keys, gestures or params copy can never grant a capability. */
-export function runtimeModule<T extends { inputs?: InputsDecl; inputVersion?: 0 | 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
+export function runtimeModule<T extends { wake?: unknown; inputs?: InputsDecl; inputVersion?: 0 | 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
   const { keys: _keys, gestures: _gestures, params: _params, inputs: _inputs, ...rest } = mod;
   const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod.inputVersion === 1 ? { inputs: mod.inputs } : mod);
+  checkWake(inputs, mod.wake);
   return { ...rest, params, inputVersion, ...(inputs && { inputs }), ...(keys && { keys }), ...(gestures && { gestures }) };
+}
+
+function checkWake(inputs: InputsDecl | undefined, wake: unknown): void {
+  if (inputs?.time === "request" ? typeof wake !== "function" : wake !== undefined) {
+    throw new CliError({ detail: 'export wake(model, params) exactly when inputs.time is "request"' });
+  }
 }
 
 /** Validate a dynamically-imported module against the TEA contract. */
@@ -327,9 +335,11 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   if ("problem" in read) throw new CliError({ detail: read.problem });
   const { images } = read;
   const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod);
+  checkWake(inputs, mod["wake"]);
+  const wake = readFn<NonNullable<LoadedTeaModule["wake"]>>(mod, "wake");
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
   return {
-    inputVersion, ...(inputs && { inputs }), params, size: parseSize(mod["size"]), init, update, draw,
+    inputVersion, ...(wake && { wake }), ...(inputs && { inputs }), params, size: parseSize(mod["size"]), init, update, draw,
     ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(summary === undefined ? {} : { summary }), ...(images === undefined ? {} : { images }),
   };
 }

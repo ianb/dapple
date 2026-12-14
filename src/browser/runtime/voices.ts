@@ -2,11 +2,12 @@
 // fold, the voices declared ahead and waiting for their tick, and, on a
 // development page, a warning for the session's first voice the budget drops.
 import { Score, dropWarning } from "../../core/sound/voice.js";
+import type { ScheduledVoice } from "../../core/sound/voice.js";
 import type { Voice } from "../../core/tea.js";
 
 export class SessionVoices {
   #score = new Score();
-  #waiting: Voice[] = [];
+  #waiting: ScheduledVoice[] = [];
   #sounded = false;
   #warnedDrop = false;
   readonly #o: { play: (voice: Voice) => void; warn: ((message: string) => void) | undefined };
@@ -17,8 +18,8 @@ export class SessionVoices {
   }
 
   /** After tick `tick`'s fold, as headless does: new voices join the score; any whose tick has come start now, the rest wait for it. */
-  add(voices: readonly Voice[], tick: number): void {
-    const { added, dropped } = this.#score.add(voices, tick);
+  add(...[voices, tick, timed = true]: [readonly Voice[], number, boolean?]): void {
+    const { added, dropped } = this.#score.add(voices, tick, timed);
     if (added.length > 0) this.#sounded = true;
     const drop = dropped[0];
     if (this.#o.warn !== undefined && !this.#warnedDrop && drop !== undefined) {
@@ -26,6 +27,14 @@ export class SessionVoices {
       this.#o.warn(dropWarning(drop));
     }
     this.#waiting.push(...added);
+    this.playDue(tick);
+  }
+
+  get next(): number {
+    return this.#waiting.reduce((n, v) => Math.min(n, v.at), Infinity);
+  }
+
+  playDue(tick: number): void {
     const due = this.#waiting.filter((voice) => voice.at <= tick);
     if (due.length === 0) return;
     this.#waiting = this.#waiting.filter((voice) => voice.at > tick);

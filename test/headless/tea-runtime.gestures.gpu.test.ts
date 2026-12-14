@@ -13,7 +13,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 function sketch(seen: string[], inputs: object): ReturnType<typeof toTeaModule> {
   return toTeaModule({
     size: { width: 100, height: 100 },
-    inputs: { pointer: ["hover"], ...inputs },
+    inputs: { time: "always", pointer: ["hover"], ...inputs },
     init: () => 0,
     update: (...[model, msg, u]: [number, Msg, UpdateTools]): number => {
       if (msg.type === "pointer" && msg.phase === "move") seen.push(`move ${msg.x},${msg.y}`);

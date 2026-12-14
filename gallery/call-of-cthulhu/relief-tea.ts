@@ -1,13 +1,13 @@
 // Wilcox's clay bas-relief. Raking light follows the pointer, so moving across
 // it brings out the carving. The figure's feelers only move while nobody is
 // looking at it: hover over the tablet and they stop.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
 
 const params = {
   progress: { type: "number", min: 0, max: 1, default: 0, step: 0.001, panel: false },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", pointer: ["hold", "hover"], params } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["hold", "hover"], params } as const satisfies InputsDecl;
 export const size = { width: 520, height: 420 };
 
 type P = readonly [number, number];
@@ -16,6 +16,10 @@ export interface Model { readonly tick: number; readonly hover: boolean; readonl
 export function init(): Model {
   return { tick: 0, hover: false, light: [-0.6, -0.8], unseen: 0 };
 }
+export function wake(model: DeepReadonly<Model>): Wake {
+  return model.hover ? "never" : "next";
+}
+
 export function update(model: Model, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {

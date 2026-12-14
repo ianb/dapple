@@ -5,7 +5,7 @@ import { checkActions, checkRunnable } from "../input-gate.js";
 // Bee Box's `bbx figure run` and the tests pass.
 import type { GpuHandle } from "../../device/open.js";
 import type { Zoom } from "../recorder/zoom.js";
-import type { TeaScriptInput } from "../tea-inputs.js";
+import type { ScriptEntry } from "../tea-inputs.js";
 // Type-only: the loader owns LoadedTeaModule (see tea-load.ts for why it
 // lives there and not here).
 import type { LoadedTeaModule } from "../tea-load.js";
@@ -14,7 +14,12 @@ export interface TeaRunOptions {
   module: LoadedTeaModule;
   sketchPath: string;
   outDir: string;
-  ticks: number;
+  /** Exact simulated horizon. Omit for the mode's default. */
+  ticks?: number;
+  /** Maximum deliveries per automatic or explicit wait for rest. */
+  restLimit?: number;
+  /** Spacing for the audio track of an untimed sequence. */
+  inputMs?: number;
   seed: number;
   /** `u.clock.date`, `"YYYY-MM-DD"` (`--date`, or the inputs file's `today` line: `runToday`). Default `DEFAULT_TODAY`. */
   today?: string;
@@ -38,7 +43,7 @@ export interface TeaRunOptions {
   svg?: boolean;
   /** Draw what a click at each integer point would hit over each snapshot, with a line of each name's area (`--hits`). */
   hits?: boolean;
-  inputs: readonly TeaScriptInput[];
+  inputs: readonly ScriptEntry[];
   inputsPath: string | undefined;
   /** Start params other than the declared defaults (checked against the declaration). */
   initialParams?: Readonly<Record<string, number | boolean | string>>;
@@ -62,4 +67,26 @@ export function validateRun(options: TeaRunOptions): void {
   if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
   checkRunnable(module.inputs);
   checkActions(module, options.inputs);
+  validatePositions(options);
+}
+
+function validatePositions(options: TeaRunOptions): void {
+  const { module, inputs, ticks, restLimit } = options;
+  if (ticks !== undefined && (!Number.isSafeInteger(ticks) || ticks < 1)) throw new CliError({ detail: "--ticks must be a positive safe integer" });
+  if (restLimit !== undefined && (!Number.isSafeInteger(restLimit) || restLimit < 1)) throw new CliError({ detail: "--rest-limit must be a positive safe integer" });
+  const none = module.inputs?.time === "none";
+  if (options.inputMs !== undefined && (!none || !Number.isSafeInteger(options.inputMs) || options.inputMs < 1)) throw new CliError({ detail: "--input-ms requires an untimed run and a positive whole number of milliseconds" });
+  if (none && ticks !== undefined) throw new CliError({ detail: "this figure has no time. Omit --ticks and use an ordered sequence." });
+  validateSteps({ inputs, none, ticks });
+}
+
+function validateSteps({ inputs, none, ticks }: { inputs: readonly ScriptEntry[]; none: boolean; ticks: number | undefined }): void {
+  const timeline = inputs[0]?.tick !== undefined;
+  for (const [i, e] of inputs.entries()) {
+    const error = (detail: string): never => { throw new CliError({ detail: `input[${i}]: ${detail}` }); };
+    if ((e.tick !== undefined) !== timeline) error("cannot mix a timeline and a sequence");
+    if (none && (timeline || e.type === "advance" || e.type === "rest")) error("this figure has no time. Remove tick numbers and time directives.");
+    if (e.tick !== undefined && (e.tick < 0 || !Number.isSafeInteger(e.tick + 1) || e.tick >= (ticks ?? Infinity))) error(`tick ${e.tick} lies outside the run. Extend --ticks to at least ${e.tick + 1}.`);
+    if (e.type === "advance" && (!Number.isSafeInteger(e.ticks) || e.ticks < 1)) error("advance needs a positive safe integer number of ticks");
+  }
 }

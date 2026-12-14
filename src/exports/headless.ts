@@ -15,7 +15,7 @@ export { parseTeaInputs, bucketTeaByTick } from "../headless/tea-inputs.js";
 export { parseTeaScript, runToday } from "../headless/inputs-file.js";
 export type { TeaScript } from "../headless/inputs-file.js";
 export { undeclaredKeyInputs } from "../headless/keys-decl.js";
-export type { TeaScriptInput } from "../headless/tea-inputs.js";
+export type { TeaScriptInput, ScriptEntry, SequenceStep } from "../headless/tea-inputs.js";
 export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";

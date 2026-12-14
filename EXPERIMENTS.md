@@ -386,3 +386,17 @@ The round 17 switches were never committed; rebuild one from its
 description above, then use `pnpm cli perf --headed --trace` with the same viewport,
 ratio, script and seed, three runs per arm, wrapped in `caffeinate -d -i -u`
 so the display does not sleep.
+
+## 2026-12-14 · Sparse delivery and recorded scenes
+
+Would skipping idle ticks change the recorded drawings? The implementing
+agent replayed `1bf093a` and the working tree through the headless fold with
+a CPU surface using `SceneRecorder`. SHA-256 covered serialized scenes,
+stand-ins and HTML, hashing typed arrays by bytes. The 49 runs covered
+20 examples, 20 gallery entries, two Powderhorn scripts, the relief and six
+stains. Comparisons used simulated positions or the number of actions
+through each former tick. The first complete comparison matched 581
+observations and lacked two quiet Paint moves. The agent added explicit
+snapshots for former ticks 30 and 60. All 583 observations then matched,
+as did three WAV and waveform pairs. This measures the drawing inputs to
+rendering. GPU image comparison remains separate.

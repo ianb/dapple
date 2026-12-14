@@ -34,7 +34,7 @@ test("two TEA runs of the same sketch produce byte-identical output", async () =
 
 test("a run that calls u.handled() is still byte-identical across two runs", async () => {
   const module = {
-    inputs: { pointer: ["down", "hover"] },
+    inputs: { time: "always", pointer: ["down", "hover"] },
     size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -91,10 +91,10 @@ test("a different seed changes the output", async () => {
   });
   const dir42 = tmpDir();
   const dir7 = tmpDir();
-  await teaRun(teaRunOptions(module, { outDir: dir42, ticks: 3, seed: 42 }));
-  await teaRun(teaRunOptions(module, { outDir: dir7, ticks: 3, seed: 7 }));
-  const first = readDirBytes(dir42).get("tick-0000.png");
-  const second = readDirBytes(dir7).get("tick-0000.png");
-  assert.ok(first !== undefined && second !== undefined, "both runs captured tick 0");
+  await teaRun(teaRunOptions(module, { outDir: dir42, seed: 42 }));
+  await teaRun(teaRunOptions(module, { outDir: dir7, seed: 7 }));
+  const first = readDirBytes(dir42).get("input-0000.png");
+  const second = readDirBytes(dir7).get("input-0000.png");
+  assert.ok(first !== undefined && second !== undefined, "both runs captured input 0");
   assert.notEqual(Buffer.compare(first, second), 0, "seed changes the seeded start position");
 });

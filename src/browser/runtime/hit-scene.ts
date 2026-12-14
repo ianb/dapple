@@ -1,7 +1,7 @@
 // The scene the browser runtime hit-tests a pointer message against
 // (plan:dapple-layout-text-hits.subplan, Track B), the same as headless:
 // for a message at tick N, the scene of the state at the end of tick N−1;
-// none at tick 0. The last draw's scene counts when it was drawn from that
+// the initial draw at tick 0. The last draw's scene counts when it was drawn from that
 // state, so a still figure keeps its constructor's draw. Otherwise (a paused
 // draw shows a newer state; several ticks ran before one draw) the state is
 // recorded again, once, without being shown. A wheel or pinch message finds
@@ -46,7 +46,7 @@ export class HitScenes {
     this.#drawn = drawn;
   }
 
-  /** Back to tick 0: no scene until a tick ends. */
+  /** Discard the old run before committing the initial state. */
   restart(): void {
     this.#end = undefined;
     this.#again = undefined;

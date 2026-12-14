@@ -10,8 +10,9 @@
     `msg.type` switches.
     Export `inputs`, even `{}` for a still. Omission selects legacy v0 for now.
 
-    - `time: "always"` delivers every `tick`. Omitted or `"none"` delivers none.
-      The host still advances its loop. `"request"` is reserved until scheduling lands.
+    - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
+      With `time: "request"`, export `wake(model, params)` returning `"never"`,
+      `"next"` or an absolute tick such as `{ at: 120 }`.
     - `pointer: ["down"]` takes immediate presses. Choose one of `"down"`,
       `"hold"` (also up), `"drag"` (also moves while pressed) or `"click"`
       (completed activation). Add `"hover"` for move and leave.

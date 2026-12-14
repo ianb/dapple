@@ -8,7 +8,7 @@
 // of f (track-tea.ts), and the stories are tracks that meet. The scenes are
 // in square-tea.ts, harbour-tea.ts and park-tea.ts; the recurring people
 // and what links their stories are in cast-tea.ts.
-import type { InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { ok } from "./color-tea.js";
 import { HARBOUR } from "./harbour-tea.js";
 import { H, INK, W } from "./paint-tea.js";

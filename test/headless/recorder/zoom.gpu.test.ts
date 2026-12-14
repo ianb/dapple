@@ -18,7 +18,7 @@ test("a run with zooms writes a crop beside each captured tick and lists it in t
     update: (model: object) => model,
     draw: (d: DrawTools): Drawing => d.background("#336699"),
   });
-  await teaRun(teaRunOptions(module, { outDir, ticks: 1, zooms: [parseZoom("5,5,10,10@4")] }));
-  assert.ok(existsSync(join(outDir, "tick-0000-zoom1.png")));
-  assert.match(readTranscript(outDir), /zoom 5,5 10×10 ×4\n!\[tick 0 zoom 5,5 10×10 ×4]\(tick-0000-zoom1\.png\)/);
+  await teaRun(teaRunOptions(module, { outDir, zooms: [parseZoom("5,5,10,10@4")] }));
+  assert.ok(existsSync(join(outDir, "input-0000-zoom1.png")));
+  assert.match(readTranscript(outDir), /zoom 5,5 10×10 ×4\n!\[input 0 zoom 5,5 10×10 ×4]\(input-0000-zoom1\.png\)/);
 });

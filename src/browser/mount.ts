@@ -1,3 +1,4 @@
+import { mountHandle, type MountHandle } from "./mount-handle.js";
 // The imperative browser figure API — the `@ianb/dapple/browser`
 // subpath. `mountFigure(mount, opts)` builds a complete figure (canvas +
 // optional transport toolbar + optional declaration-generated param panel)
@@ -276,22 +277,7 @@ export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer"
  * host's controls on it. The page pushes values in with `setParam`/`press`
  * and hears them out through `onParamsChange`.
  */
-export interface MountHandle {
-  /** Same as `dispose()`. */
-  (): void;
-  /**
-   * Set a param from the host page, as a panel edit does: it counts as a user
-   * gesture (unlocks sound), and an unknown name or a mismatched value warns
-   * and is ignored; an out-of-range number is clamped. Applies on the next
-   * frame, then `onParamsChange` reports it and the panel shows it. A call
-   * before the figure runs waits and applies when it starts.
-   */
-  setParam: (name: string, value: number | boolean | string) => void;
-  /** Press a declared button from the host page (a user gesture, like the panel's button). An undeclared name warns and is ignored. */
-  press: (name: string) => void;
-  /** Stop the loop, free the GPU resources, detach listeners and remove everything the figure added. Idempotent; later calls do nothing. */
-  dispose: () => void;
-}
+export type { MountHandle } from "./mount-handle.js";
 
 /**
  * Mount a complete figure into a host element; returns a {@link MountHandle}:
@@ -388,7 +374,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
         renderPanel();
         opts.onParamsChange?.(rt.paramValues());
       };
-      if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: restarted }));
+      if (opts.transport && module.inputs?.time !== "none") shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: restarted }));
       if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);
@@ -441,5 +427,5 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     }
     whenRunning(() => attached.runtime?.press(name));
   };
-  return Object.assign(() => dispose(), { setParam, press, dispose });
+  return mountHandle({ setParam, press, dispose }, { inputs: module.inputs, runtime: () => attached.runtime });
 }

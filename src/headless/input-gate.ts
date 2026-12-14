@@ -4,14 +4,13 @@ import { checkParam } from "../browser/param-validate.js";
 import { CliError, InputsFileError, SketchUsageError } from "./errors.js";
 import { declaresKey } from "./keys-decl.js";
 import { declaresGesture, wheelProblem, pinchProblem } from "./gestures-decl.js";
-import type { TeaScriptInput } from "./tea-inputs.js";
+import type { ScriptEntry, TeaScriptInput } from "./tea-inputs.js";
 import type { ClickMsg, InputsDecl, Msg, PointerMsg, UpdateTools } from "../core/tea.js";
 import type { LoadedTeaModule } from "./tea-load.js";
 
 type Contract = Pick<LoadedTeaModule, "inputs" | "keys" | "gestures" | "params">;
 
 export function checkRunnable(inputs: InputsDecl | undefined): void {
-  if (inputs?.time === "request") throw new CliError({ detail: 'inputs.time "request" needs the scheduler (in progress)' });
   if (inputs?.clock && inputs.clock !== "date") throw new CliError({ detail: 'only inputs.clock "date" runs yet (wall clock in progress)' });
 }
 
@@ -75,7 +74,7 @@ export class InputGate {
   message<T extends Msg>(msg: T): T | ClickMsg | undefined {
     const { inputs } = this.#contract;
     if (!inputs) return msg; // LEGACY-INPUTS v0
-    if (msg.type === "tick" && inputs.time !== "always") return undefined;
+    if (msg.type === "tick" && inputs.time !== "always" && inputs.time !== "request") return undefined;
     if (msg.type === "param") {
       const p = inputs.params?.[msg.name];
       if (!p || p.type === "button" || !p.notify) return undefined;
@@ -99,13 +98,14 @@ export class InputGate {
 }
 
 /** Fail before opening a device, even for a programmatic run or --no-typecheck. */
-export function checkActions(contract: Contract, inputs: readonly TeaScriptInput[]): void {
+export function checkActions(contract: Contract, inputs: readonly ScriptEntry[]): void {
   const gate = new InputGate(contract);
-  const ordered = inputs.map((entry, index) => ({ entry, index })).toSorted((a, b) => a.entry.tick - b.entry.tick);
+  const ordered = inputs.map((entry, index) => ({ entry, index })).toSorted((a, b) => (a.entry.tick ?? a.index) - (b.entry.tick ?? b.index));
   for (const { entry, index } of ordered) {
-    if (gate.accepts(entry)) continue;
+    if (entry.type === "advance" || entry.type === "rest") continue;
+    if (gate.accepts({ ...entry, tick: entry.tick ?? index })) continue;
     const name = "name" in entry ? entry.name : "event" in entry ? entry.event : "key" in entry ? entry.key : undefined;
-    throw new InputsFileError({ detail: `input[${index}] ${entry.type}${name ? " " + JSON.stringify(name) : ""} at tick ${entry.tick} is not allowed by inputs` });
+    throw new InputsFileError({ detail: `input[${index}] ${entry.type}${name ? " " + JSON.stringify(name) : ""} ${entry.tick === undefined ? "in sequence" : "at tick " + entry.tick} is not allowed by inputs` });
   }
 }
 

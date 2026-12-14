@@ -15,7 +15,7 @@ import { CliError } from "./errors.js";
 import type { RunResult } from "./recorder/tick-recorder.js";
 import { parseTeaScript, runToday } from "./inputs-file.js";
 import { checkActions } from "./input-gate.js";
-import type { TeaScriptInput } from "./tea-inputs.js";
+import { isTimeline, type ScriptEntry } from "./tea-inputs.js";
 import { checkSketchTypes, formatSketchTypeError } from "./sketch-types.js";
 import type { SketchTypeError } from "./sketch-types.js";
 import { toTeaModule } from "./tea-load.js";
@@ -43,8 +43,8 @@ export interface ExampleCheckResult {
   ok: boolean;
 }
 
-const TICK_LOG = /^\*\*\[tick \d+\]\*\* (?:warn|error): /u;
-const UNHANDLED_INPUT = /^\*\*\[tick \d+\]\*\* .* → \(unhandled\)$/u;
+const TICK_LOG = /^\*\*\[(?:tick|input) \d+\]\*\* (?:warn|error): /u;
+const UNHANDLED_INPUT = /^\*\*\[(?:tick|input) \d+\]\*\* .* → \(unhandled\)$/u;
 
 /** The transcript lines an example may not have: a tick-tagged `warn:` or `error:` log line, and a scripted input that read `(unhandled)`. */
 export function transcriptProblems(text: string): string[] {
@@ -69,7 +69,11 @@ function sketchUrl(examplesDir: URL, name: string): URL {
 }
 
 /** The run length the inputs file sets: ticks 0 … its last tick, whose last entry must be a snapshot (inputs or params on that tick come before it), then the tail. */
-function runTicks(inputs: readonly TeaScriptInput[]): number {
+function runTicks(inputs: readonly ScriptEntry[]): number | undefined {
+  if (!isTimeline(inputs)) {
+    if (inputs.at(-1)?.type !== "snapshot") throw new CliError({ detail: "end the sequence with a snapshot" });
+    return undefined;
+  }
   const last = Math.max(...inputs.map((input) => input.tick));
   if (inputs.findLast((input) => input.tick === last)?.type !== "snapshot") {
     throw new CliError({ detail: "end the inputs file with a snapshot at its last tick" });
@@ -79,10 +83,10 @@ function runTicks(inputs: readonly TeaScriptInput[]): number {
 
 interface Prepared {
   module: ReturnType<typeof toTeaModule>;
-  inputs: TeaScriptInput[];
+  inputs: ScriptEntry[];
   /** The inputs file's `today` line, if it has one. */
   today: string | undefined;
-  ticks: number;
+  ticks: number | undefined;
 }
 
 async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
@@ -103,7 +107,7 @@ function runOnce(prepared: Prepared, at: { name: string; outDir: string }): Prom
     module: prepared.module,
     inputs: prepared.inputs,
     today: runToday({ date: undefined, recorded: prepared.today }),
-    ticks: prepared.ticks,
+    ...(prepared.ticks !== undefined && { ticks: prepared.ticks }),
     sketchPath: `${at.name}${SKETCH_SUFFIX}`,
     inputsPath: `${at.name}${INPUTS_SUFFIX}`,
     outDir: at.outDir,
@@ -143,7 +147,7 @@ async function renderExample(prepared: Prepared, name: string): Promise<ExampleC
     if (resultB.errors.length > 0) return { name, ok: false, detail: `second run failed: ${resultB.errors.join("; ")}` };
     const diff = diffDeterminism(outA, outB);
     if (diff !== undefined) return { name, ok: false, detail: diff };
-    return { name, ok: true, detail: `${resultA.ticksRun} ticks, ${resultA.imageCount} images; clean, deterministic, types and lint clean` };
+    return { name, ok: true, detail: `${resultA.inputsRun === undefined ? resultA.ticksRun + " ticks" : resultA.inputsRun + " inputs"}, ${resultA.imageCount} images; clean, deterministic, types and lint clean` };
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

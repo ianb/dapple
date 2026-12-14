@@ -8,7 +8,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 test("mouse and key inputs reach update as msgs in script order, with their coordinates and keys", async () => {
   const logged: string[] = [];
   const module = toTeaModule({
-    inputs: { pointer: ["drag", "hover"], keys: ["a"] },
+    inputs: { time: "always", pointer: ["drag", "hover"], keys: ["a"] },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
@@ -40,7 +40,7 @@ test("mouse and key inputs reach update as msgs in script order, with their coor
 
 test("inputs within one tick are logged in file order", async () => {
   const module = toTeaModule({
-    inputs: { pointer: ["drag"] },
+    inputs: { time: "always", pointer: ["drag"] },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg) => {

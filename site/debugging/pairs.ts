@@ -23,7 +23,7 @@ export function tickImage(site: Site, run: { dir: string; tick: number; name: st
 
 /** A message shortened for the card: up to the first of `stops` ("; " and ". " unless given), past its `warning: tick N:` prefix. */
 export function firstClause(line: string, stops?: readonly string[]): string {
-  const from = /^(?:warning: )?tick \d+: /u.exec(line)?.[0].length ?? 0;
+  const from = /^(?:warning: )?(?:tick|input) \d+: /u.exec(line)?.[0].length ?? 0;
   const ends = (stops ?? ["; ", ". "]).map((stop) => line.indexOf(stop, from)).filter((at) => at !== -1);
   return ends.length === 0 ? line : `${line.slice(0, Math.min(...ends))} …`;
 }
@@ -91,15 +91,17 @@ const PAIRS: readonly PairSpec[] = [
 
 function pairEntry(site: Site, spec: PairSpec): { entry: Entry; drawn: Captured } {
   const sketch = `site/debugging/${spec.name}-tea.ts`;
-  const ticks = String(spec.tick + 1);
+  const timed = spec.name === "legend";
+  const horizon = timed ? ["--ticks", String(spec.tick + 1)] : [];
   const run = (variant: "drawn" | "intended"): { dir: string; out: Captured } => {
     const dir = join(site.scratch.dir, `${spec.name}-${variant}`);
     const inputs = variant === "intended" ? ["--inputs", "site/debugging/fixed-inputs.json"] : [];
-    return { dir, out: cli(["run", sketch, "--ticks", ticks, "--ratio", "2", ...inputs, "--out", dir], { scratch: site.scratch, gpu: true }) };
+    return { dir, out: cli(["run", sketch, ...horizon, "--ratio", "2", ...inputs, "--out", dir], { scratch: site.scratch, gpu: true }) };
   };
   const drawn = run("drawn");
   const intended = run("intended");
-  if (intended.out.text.includes("warning")) throw new CaptureError({ command: intended.out.shown, reason: `the fixed sketch still warns:\n${intended.out.text}` });
+  // An untimed run draws the broken starting state before the fixed setting.
+  if (timed ? intended.out.text.includes("warning") : /^warning: input [1-9]/mu.test(intended.out.text)) throw new CaptureError({ command: intended.out.shown, reason: `the fixed sketch still warns:\n${intended.out.text}` });
   const line = linesWith(drawn.out, spec.phrase);
   return {
     drawn: drawn.out,
@@ -107,8 +109,8 @@ function pairEntry(site: Site, spec: PairSpec): { entry: Entry; drawn: Captured 
       title: spec.title,
       caption: spec.caption,
       pair: {
-        intended: { src: tickImage(site, { dir: intended.dir, tick: spec.tick, name: `${spec.name}-intended.png` }), alt: spec.intended },
-        drawn: { src: tickImage(site, { dir: drawn.dir, tick: spec.tick, name: `${spec.name}-drawn.png` }), alt: spec.drawn },
+        intended: { src: tickImage(site, { dir: intended.dir, tick: timed ? spec.tick : 1, name: `${spec.name}-intended.png` }), alt: spec.intended },
+        drawn: { src: tickImage(site, { dir: drawn.dir, tick: timed ? spec.tick : 0, name: `${spec.name}-drawn.png` }), alt: spec.drawn },
       },
       warning: { short: firstClause(line), full: line },
       command: drawn.out.shown,

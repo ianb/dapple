@@ -1,8 +1,8 @@
 [
-  { "tick": 0, "type": "param", "name": "look", "value": "plain" },
-  { "tick": 0, "type": "snapshot", "label": "plain" },
-  { "tick": 1, "type": "param", "name": "look", "value": "wash" },
-  { "tick": 1, "type": "snapshot", "label": "wash" },
-  { "tick": 2, "type": "param", "name": "look", "value": "hatching" },
-  { "tick": 2, "type": "snapshot", "label": "hatching" }
+  { "type": "param", "name": "look", "value": "plain" },
+  { "type": "snapshot", "label": "plain" },
+  { "type": "param", "name": "look", "value": "wash" },
+  { "type": "snapshot", "label": "wash" },
+  { "type": "param", "name": "look", "value": "hatching" },
+  { "type": "snapshot", "label": "hatching" }
 ]

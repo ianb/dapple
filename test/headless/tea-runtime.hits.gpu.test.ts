@@ -1,7 +1,7 @@
 // Pointer targets in a headless run (plan:dapple-layout-text-hits.subplan,
 // chunk B2): a message at tick N is hit-tested against the scene tick N−1
-// drew, since tick N's inputs dispatch before tick N's draw. Tick 0 has no
-// scene, so no targets. The transcript names what each click landed on. An
+// drew, since tick N's inputs dispatch before tick N's draw. Tick 0 sees
+// the initial drawing. The transcript names what each click landed on. An
 // entry with a `target` aims at the named drawing's center (chunk B3), and a
 // bad aim stops the run. The scale example (B5) runs its own inputs file plus
 // one click in empty space, which examples:check would fail as unhandled.
@@ -22,7 +22,7 @@ interface Model {
   readonly clicks: number;
 }
 
-test("targets come from the scene of tick N−1: none at tick 0, and the same for every input of one tick", async () => {
+test("targets come from the scene of tick N−1: initial at tick 0, and the same for every input of one tick", async () => {
   const seen: string[][] = [];
   const module = toTeaModule({
     inputs: { time: "always", pointer: ["down", "hover"] },
@@ -53,7 +53,7 @@ test("targets come from the scene of tick N−1: none at tick 0, and the same fo
       ],
     }),
   );
-  assert.deepEqual(seen, [[], ["f4c1", "figure"], ["f4c1", "figure"], []]);
+  assert.deepEqual(seen, [["f-1c0", "figure"], ["f4c1", "figure"], ["f4c1", "figure"], []]);
   const transcript = readTranscript(dir);
   assert.match(transcript, /pointer down \(5,5\) on f4c1 in figure/);
   assert.match(transcript, /pointer down \(30,30\)(?! on)/);

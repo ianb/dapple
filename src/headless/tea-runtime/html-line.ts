@@ -17,7 +17,7 @@ function drawn(placed: readonly HtmlPlaced[]): string {
 }
 
 /** The note for `msg`, or undefined when the last tick drew what it acts on. */
-export function htmlLineNote(msg: HtmlMsg, a: { placed: readonly HtmlPlaced[]; read: (source: string) => Markdown }): string | undefined {
+export function htmlLineNote(msg: HtmlMsg, a: { sequence?: boolean; placed: readonly HtmlPlaced[]; read: (source: string) => Markdown }): string | undefined {
   const { placed } = a;
   let found = false;
   for (const { spec } of placed) {
@@ -27,5 +27,6 @@ export function htmlLineNote(msg: HtmlMsg, a: { placed: readonly HtmlPlaced[]; r
   }
   if (found) return undefined;
   const what = { press: `enabled button "${msg.key}"`, close: `closable popup "${msg.key}"`, link: `#msg:${msg.event === "link" ? msg.msg : ""} link in popup "${msg.key}"` }[msg.event];
+  if (a.sequence) return `html ${msg.event} ${msg.key}: the previous drawing has no ${what} (it drew ${drawn(placed)})`;
   return `html ${msg.event} ${msg.key}: the tick before drew no ${what} (it drew ${drawn(placed)}); folded anyway, as a recording replays`;
 }

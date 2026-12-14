@@ -27,7 +27,7 @@ const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({
 
 /** A model that counts clicks; ticks change nothing, so the figure is still. */
 const module: PlaygroundModule = {
-  inputs: { pointer: ["drag", "hover"], keys: ["a"] },
+  inputs: { time: "always", pointer: ["drag", "hover"], keys: ["a"] },
   size: { width: 10, height: 10 },
   init: () => 0,
   update: (model: unknown, msg: Msg) => (msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model),
@@ -79,12 +79,12 @@ function start(): { runtime: Runtime; fake: ReturnType<typeof fakeSurface>; even
 
 const click = { type: "mousedown", x: 5, y: 5 } as const;
 
-test("a click at tick 0 has no targets", () => {
+test("a click at tick 0 hits the initial drawing", () => {
   const { runtime, events } = start();
   runtime.pointer(click);
   step();
   assert.equal(events[0]?.tick, 0);
-  assert.deepEqual(events[0]?.targets, []);
+  assert.deepEqual(events[0]?.targets, ["m0"]);
   runtime.stop();
 });
 
@@ -150,7 +150,7 @@ test("a recorded shift double-click replays headless to the same messages, witho
   const log: unknown = JSON.parse(runtime.inputsJSON());
   assert.deepEqual(Array.isArray(log) ? log.slice(1).map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
   const pointer = new ScriptedPointer(false);
-  const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
+  const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg({ ...e, tick: e.tick ?? 0 }, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
   assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [undefined, undefined, undefined, undefined]);
@@ -162,7 +162,7 @@ test("a recorded shift double-click replays headless to the same messages, witho
 // throws; a sample that could not replay is dropped.
 test("recorded wheel and pinch lines replay headless to the same messages", () => {
   const seen: Msg[] = [];
-  const recording: PlaygroundModule = { ...module, inputs: { wheel: true, pinch: true }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
+  const recording: PlaygroundModule = { ...module, inputs: { time: "always", wheel: true, pinch: true }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
   const fake = fakeSurface();
   const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, today: "2026-11-29", onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
@@ -184,7 +184,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
     { tick: 0, type: "wheel", x: 3, y: 4, dx: 12.5, dy: -12.5 },
     { tick: 0, type: "pinch", x: 6, y: 2, scale: 1.0123 },
   ], "degenerate samples are dropped; nothing else is kept");
-  const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "wheel" || e.type === "pinch" ? [gestureMsg(e, undefined)] : []));
+  const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "wheel" || e.type === "pinch" ? [gestureMsg({ ...e, tick: e.tick ?? 0 }, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
   const keysOnly = new Runtime({ module, surface: fakeSurface().surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
@@ -195,7 +195,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
 // A wheel or pinch message finds its hit when first read (hit-scene.ts lazyAt), against the state it was made in.
 test("a wheel message read ticks later still names what was under it when it was made", () => {
   const seen: Msg[] = [];
-  const counting: PlaygroundModule = { ...module, inputs: { wheel: true }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
+  const counting: PlaygroundModule = { ...module, inputs: { time: "always", wheel: true }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
   const fake = fakeSurface();
   const events: EmittedEvent[] = [];
   const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {}, onEvent: (e) => void events.push(e) });
@@ -216,7 +216,7 @@ test("a wheel message read ticks later still names what was under it when it was
 
 test("a wheel message whose state was not drawn takes its scene again when it is made, not when it is read", () => {
   const seen: Msg[] = [];
-  const counting: PlaygroundModule = { ...module, inputs: { wheel: true, pointer: ["down"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
+  const counting: PlaygroundModule = { ...module, inputs: { time: "always", wheel: true, pointer: ["down"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
   const fake = fakeSurface();
   const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
@@ -234,4 +234,120 @@ test("a wheel message whose state was not drawn takes its scene again when it is
   runtime.stop();
   assert.equal(seen[0]?.type === "wheel" ? seen[0].target : undefined, "m0");
   assert.deepEqual(fake.records, [0], "the read walked the kept scene, recording nothing");
+});
+
+function session(sketch: PlaygroundModule) {
+  const fake = fakeSurface();
+  const events: EmittedEvent[] = [];
+  const heard: string[] = [];
+  const runtime = new Runtime({
+    module: sketch, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {},
+    onVoice: v => heard.push(v.id), onEvent: e => events.push(e), onError: error => assert.fail(String(error)),
+  });
+  runtime.start();
+  return { runtime, fake, events, heard };
+}
+
+test("no-time stillness, invalidations, successive hit scenes and one immediate voice", () => {
+  let init = 0;
+  const updates: string[] = [];
+  const { runtime, events, fake, heard } = session({
+    ...module, inputs: { pointer: ["down"] }, init: () => { init++; return 0; },
+    update(m, msg) { updates.push(msg.type); return Number(m) + 1; },
+    sound: m => m ? [{ kind: "noise", id: "once", at: "now", duration: 0.1 }] : [],
+  });
+  for (let i = 0; i < 120; i++) step();
+  assert.deepEqual([init, updates.length, fake.draws.length, rafState.pending.size], [1, 0, 1, 0]);
+  runtime.invalidate();
+  step();
+  runtime.fontsLoaded();
+  step();
+  assert.deepEqual(fake.draws, [0, 0, 0]);
+  runtime.pointer(click);
+  runtime.pointer(click);
+  assert.equal(runtime.atRest, false);
+  step();
+  assert.deepEqual(events.map(e => e.targets), [["m0"], ["m1"]]);
+  assert.deepEqual(updates, ["pointer", "pointer"]);
+  assert.deepEqual(heard, ["once"]);
+  assert.equal(runtime.atRest, true);
+  assert.doesNotMatch(runtime.inputsJSON(), /"tick"/u);
+  assert.equal(rafState.pending.size, 0);
+  runtime.stop();
+});
+
+const requested = { time: "request", pointer: ["down"] } as const;
+
+test("a second press at the midpoint interrupts the dip, suspension adds no elapsed ticks", t => {
+  t.mock.method(performance, "now", () => rafState.now);
+  const { runtime, events, fake } = session({
+    ...module, inputs: requested, wake: m => m ? "next" : "never",
+    update: (m, msg) => msg.type === "tick" ? Number(m) - 1 : 8,
+  });
+  runtime.pointer(click);
+  for (let i = 0; i < 4; i++) step();
+  assert.equal(fake.draws.at(-1), 4);
+  runtime.pointer(click);
+  step();
+  runtime.suspend();
+  rafState.now += 600000;
+  assert.equal(rafState.pending.size, 0);
+  runtime.resume();
+  for (let i = 0; i < 10; i++) step();
+  assert.deepEqual(events.map(e => e.tick), [0, 4]);
+  assert.deepEqual(fake.draws, [0, 7, 6, 5, 4, 7, 6, 5, 4, 3, 2, 1, 0]);
+  assert.equal(runtime.atRest, true);
+  assert.equal(rafState.pending.size, 0);
+  runtime.stop();
+});
+
+test("sleeping time advances, pause freezes it, audio wakes alone, and an input can cancel an alarm", t => {
+  t.mock.method(performance, "now", () => rafState.now);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const ticks: number[] = [];
+  const sketch: PlaygroundModule = {
+    ...module, inputs: requested, wake: m => m ? "never" : { at: 36000 },
+    sound: () => [{ id: "while asleep", kind: "noise", at: 5, duration: 0.1 }],
+    update(_m, msg) { if (msg.type === "tick") ticks.push(msg.tick); return 1; },
+  };
+  const { runtime, heard } = session(sketch);
+  assert.equal(runtime.asleepUntil, 36000);
+  assert.equal(runtime.atRest, false);
+  assert.equal(rafState.pending.size, 0);
+  const elapse = (ms: number): void => { rafState.now += ms; t.mock.timers.tick(ms); };
+  elapse(101);
+  assert.deepEqual(heard, ["while asleep"]);
+  runtime.setPaused(true);
+  elapse(700000);
+  runtime.setPaused(false);
+  elapse(599899);
+  assert.deepEqual(ticks, []);
+  elapse(17);
+  assert.deepEqual(ticks, [36000]);
+  assert.equal(runtime.atRest, true);
+  runtime.stop();
+  const b = session(sketch);
+  elapse(600000);
+  b.runtime.pointer(click);
+  step();
+  assert.equal(b.events[0]?.tick, 36000);
+  assert.deepEqual(ticks, [36000]);
+  assert.equal(b.runtime.atRest, true);
+  b.runtime.stop();
+});
+
+test("a late frame catches up to a sleeping alarm before resolving the next input's hit", t => {
+  t.mock.method(performance, "now", () => rafState.now);
+  const { runtime, fake, events } = session({
+    ...module, inputs: requested, wake: m => m ? "never" : { at: 5 },
+    update: m => Number(m) + 1,
+  });
+  rafState.now += 150;
+  runtime.pointer(click);
+  step();
+  assert.deepEqual(fake.records, [1]);
+  assert.deepEqual(events[0]?.targets, ["m1"]);
+  assert.equal(events[0]?.tick, 9);
+  assert.deepEqual(fake.draws, [0, 2]);
+  runtime.stop();
 });

@@ -9,9 +9,9 @@
 //
 // `update` never repeats `draw`'s position math, and the inputs file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 480, height: 340 };
 
@@ -45,6 +45,10 @@ function remove(model: DeepReadonly<Model>, id: number): Model {
 
 export function init(): Model {
   return { left: [], right: [], nextId: 1, tilt: 0 };
+}
+
+export function wake(model: DeepReadonly<Model>): Wake {
+  return model.tilt === targetTilt(model) ? "never" : "next";
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {

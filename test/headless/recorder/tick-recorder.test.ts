@@ -61,7 +61,7 @@ test("a run with no capture still empties out/ and writes its transcript", () =>
   const outDir = tmpDir();
   const recorder = new TickRecorder({ outDir: join(outDir, "out"), ticks: 1, every: 0 });
   recorder.writeOutput(meta);
-  assert.deepEqual(readdirSync(join(outDir, "out")), ["transcript.md"]);
+  assert.deepEqual(readdirSync(join(outDir, "out")), ["captures.json", "transcript.md"]);
 });
 
 /** Drive `ticks` ticks through the capture decision; `snapshots` maps a tick to its labels; `logs` are ticks with a log line. Returns the captured ticks and the result. */

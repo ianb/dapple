@@ -7,7 +7,7 @@
 //
 // The still town is painted once into symbols (town-tea.ts); the folk are pose
 // symbols (folk-tea.ts); live-tea.ts places it all each tick.
-import type { InputsDecl, DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, UpdateTools, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { BALLOON_AT_REST, H, LAMPS, W, WINDOWS, burn, stepBalloon } from "./layout-tea.js";
 import { paintScene } from "./live-tea.js";
 import { CLIMB, LASTS, type Model, type Sky, type Target, type Who, hitId, hitTest, nightOf } from "./model-tea.js";

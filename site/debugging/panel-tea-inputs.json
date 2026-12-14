@@ -1,5 +1,5 @@
 [
-  { "tick": 10, "type": "snapshot", "label": "before" },
-  { "tick": 11, "type": "mousedown", "target": "switch-off" },
-  { "tick": 12, "type": "snapshot", "label": "after" }
+  { "type": "snapshot", "label": "before" },
+  { "type": "mousedown", "target": "switch-off" },
+  { "type": "snapshot", "label": "after" }
 ]

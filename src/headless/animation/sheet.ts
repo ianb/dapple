@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
+import { readIndex } from "./index.js";
 import { SheetError } from "../errors.js";
 
 /** A rectangle of source pixels. */
@@ -21,6 +22,7 @@ export interface SheetOptions {
   readonly dir: string;
   readonly out: string;
   /** Tick numbers to show; otherwise `count` evenly spaced. */
+  readonly inputs?: readonly number[] | undefined;
   readonly ticks?: readonly number[] | undefined;
   /** How many evenly spaced ticks (default 8). */
   readonly count?: number | undefined;
@@ -48,9 +50,10 @@ const LABEL_H = 22;
  * and how to get one; undefined when every cell shows its own tick. A reader of `48 ← 30` otherwise
  * takes the repeated image for an animation that stalled.
  */
-export function borrowedNote(cells: readonly { tick: number; capture: number }[]): string | undefined {
+export function borrowedNote(cells: readonly { tick: number; capture: number }[], untimed?: boolean): string | undefined {
   const n = cells.filter((c) => c.capture !== c.tick).length;
   if (n === 0) return undefined;
+  if (untimed) return `${n} of ${cells.length} inputs show an earlier capture (input ← capture). Add a snapshot at the desired point.`;
   return `${n} of ${cells.length} ticks have no PNG of their own and show the newest capture before them (tick ← capture). ` +
     "`cli run` saves the first and last ticks, every 30th tick by default (--every), and ticks with a log or an input; " +
     "a tick that draws the same pixels as the one before it writes no new PNG. To see every tick, run again with --every 1.";
@@ -68,9 +71,9 @@ export function parseCrop(spec: string): Crop {
 }
 
 /** `0,24,48`: tick numbers. */
-export function parseTickList(spec: string): number[] {
+export function parseTickList(spec: string, untimed?: boolean): number[] {
   const out = spec.split(",").map((s) => (s.trim() === "" ? Number.NaN : Number(s)));
-  if (out.length === 0 || !out.every((n) => Number.isInteger(n) && n >= 0)) throw new SheetError({ detail: `--ticks must be tick numbers separated by commas, got "${spec}"` });
+  if (out.length === 0 || !out.every((n) => Number.isInteger(n) && n >= 0)) throw new SheetError({ detail: `${untimed ? "--inputs must be input" : "--ticks must be tick"} numbers separated by commas, got "${spec}"` });
   return out;
 }
 
@@ -117,19 +120,35 @@ function readRun(dir: string): { captures: number[]; total: number; failedAt?: n
 /** Columns for `n` cells: near square in cells, so the sheet keeps about the image's aspect. */
 const columns = (n: number): number => Math.ceil(Math.sqrt(n));
 
+function select(o: SheetOptions) {
+  const index = readIndex(o.dir);
+  const untimed = index?.kind === "untimed";
+  if (untimed ? o.ticks : o.inputs) throw new SheetError({ detail: untimed ? "use --inputs for an untimed sequence" : "use --ticks for a timed run" });
+  const run = index ? { captures: index.captures.map(c => c.position), total: index.positions } : readRun(o.dir);
+  if (o.inputs?.some(n => n >= run.total)) throw new SheetError({ detail: `--inputs must be in 0 to ${run.total - 1}` });
+  if (run.captures.length === 0) throw new SheetError({ detail: "no captures to show" });
+  const selected = untimed && !o.inputs && !o.count ? run.captures : pickTicks({ ...o, ...run, ticks: untimed ? o.inputs : o.ticks });
+  const cells = selected.map(tick => ({ tick, capture: captureFor(tick, run.captures) }));
+  const byPosition = new Map(index?.captures.map(c => [c.position, c]));
+  const name = (n: number): string => join(o.dir, byPosition.get(n)?.file ?? `tick-${String(n).padStart(4, "0")}.png`);
+  return { cells, name, byPosition };
+}
+
 /** Write `o.out`. */
 export async function sheet(o: SheetOptions): Promise<SheetResult> {
   if (o.scale !== undefined && !(o.scale > 0 && Number.isFinite(o.scale))) throw new SheetError({ detail: `--scale must be a positive number, got ${o.scale}` });
-  const run = readRun(o.dir);
-  const cells = pickTicks({ ...o, ...run }).map((tick) => ({ tick, capture: captureFor(tick, run.captures) }));
-  const name = (n: number): string => join(o.dir, `tick-${String(n).padStart(4, "0")}.png`);
+  const { cells, name, byPosition } = select(o);
   const first = await loadImage(readFileSync(name(cells[0]?.capture ?? 0)));
   const crop = o.crop ?? { x: 0, y: 0, w: first.width, h: first.height };
   const cols = columns(cells.length), rows = Math.ceil(cells.length / cols);
   const scale = o.scale ?? Math.min(1, (MAX_WIDTH - GAP * (cols + 1)) / (cols * crop.w));
   const fit = o.scale === undefined ? Math.floor : Math.round; // the default scale must keep the sheet within its width
   const iw = Math.max(1, fit(crop.w * scale)), ch = Math.max(1, fit(crop.h * scale));
-  const labels = cells.map((c) => (c.capture === c.tick ? String(c.tick) : `${c.tick} ← ${c.capture}`));
+  const labels = cells.map(c => {
+    const label = byPosition.get(c.capture)?.labels.join(", ").slice(0, 60);
+    const position = c.capture === c.tick ? String(c.tick) : `${c.tick} ← ${c.capture}`;
+    return label ? `${position}  ${label}` : position;
+  });
   const measure = new Canvas(1, 1).getContext("2d");
   measure.font = FONT;
   // a cell is at least as wide as its label, so no label runs into the next cell

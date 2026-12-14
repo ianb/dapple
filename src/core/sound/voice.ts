@@ -12,8 +12,8 @@ import { midiOf } from "./notes.js";
 interface VoiceBase {
   /** Names the sound. Return the same id while the sound exists; a new id is a new sound. */
   readonly id: string;
-  /** The tick the sound starts on (60 ticks a second by default). */
-  readonly at: number;
+  /** Start when first declared, or at this absolute tick in a timed figure. */
+  readonly at: number | "now";
   /** Loudness, 0..1 (default 0.5). */
   readonly gain?: number;
 }
@@ -67,6 +67,8 @@ export interface SampleVoice extends VoiceBase {
   /** Playback speed, 0.5..2 (default 1). Faster is higher and shorter. */
   readonly rate?: number;
 }
+
+export type ScheduledVoice = Voice & { readonly at: number };
 
 export type Voice = PluckVoice | ToneVoice | NoiseVoice | NoteVoice | SampleVoice;
 
@@ -151,7 +153,7 @@ export function assertVoice(voice: Voice): void {
       where,
       detail: `has unknown key "${key}" for a ${voice.kind}`,
     });
-  check(Number.isInteger(voice.at) && voice.at >= 0, {
+  check(voice.at === "now" || (Number.isSafeInteger(voice.at) && voice.at >= 0), {
     where,
     detail: `"at" must be a tick number ≥ 0 (got ${String(voice.at)})`,
   });
@@ -287,19 +289,21 @@ export function dropWarning(drop: Dropped): string {
  * later), so both runtimes drop the same voices.
  */
 export class Score {
-  #voices = new Map<string, { voice: Voice; key: string; kept: boolean }>();
+  #voices = new Map<string, { voice: ScheduledVoice; key: string; kept: boolean }>();
   /** Kept voices that may still count toward the budget. */
   #sounding: { at: number; sound: string }[] = [];
 
   /** Add the voices `sound` returned after this tick: the newly seen ones to play, and those the budget dropped. */
-  add(voices: readonly Voice[], tick: number): { added: Voice[]; dropped: Dropped[] } {
-    const added: Voice[] = [];
+  add(...[voices, tick, timed = true]: [readonly Voice[], number, boolean?]): { added: ScheduledVoice[]; dropped: Dropped[] } {
+    const added: ScheduledVoice[] = [];
     const dropped: Dropped[] = [];
     let fresh = 0;
     this.#sounding = this.#sounding.filter((s) => s.at > tick - SOUNDING_TICKS);
-    for (const voice of voices) {
-      assertVoice(voice);
-      const key = JSON.stringify(voice, Object.keys(voice).toSorted());
+    for (const raw of voices) {
+      assertVoice(raw);
+      if (!timed && raw.at !== "now") throw new SketchUsageError({ detail: 'sound without time needs at: "now"' });
+      const key = JSON.stringify(raw, Object.keys(raw).toSorted());
+      const voice = { ...raw, at: raw.at === "now" ? tick : raw.at };
       const seen = this.#voices.get(voice.id);
       if (seen !== undefined) {
         if (seen.key !== key) {
@@ -336,7 +340,7 @@ export class Score {
   }
 
   /** Every voice kept, in first-seen order. */
-  voices(): Voice[] {
+  voices(): ScheduledVoice[] {
     return [...this.#voices.values()].filter((entry) => entry.kept).map((entry) => entry.voice);
   }
 

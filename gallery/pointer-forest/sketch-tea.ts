@@ -10,7 +10,7 @@
 // a tree dying back fades across every fourth level. The wind
 // moves the two crown layers by a pixel or so, which reuses their kept
 // images. Far bands are hazed toward the air in the symbols' own colors.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { type Lch, ok, rng, toward } from "./color-tea.js";
 import { H, HORIZON, W, foreground, glaze, haze, landSymbol } from "./land-tea.js";
 import { HEIGHT, LEVELS, PALETTES, PLANS, SPECIES, type Species, VARIANTS, heightAt, treeSymbol } from "./tree-tea.js";

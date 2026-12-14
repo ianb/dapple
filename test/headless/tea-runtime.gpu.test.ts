@@ -101,7 +101,7 @@ test("within a tick, scripted msgs fold before the tick", async () => {
 
 test("interaction inputs get an engagement verdict: named, Δmodel, and (unhandled)", async () => {
   const module: LoadedTeaModule = {
-    params: {}, inputs: { keys: ["a"], pointer: ["down"] }, inputVersion: 1,
+    params: {}, inputs: { time: "always", keys: ["a"], pointer: ["down"] }, inputVersion: 1,
     size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -213,7 +213,7 @@ test("a step that throws ends the transcript with its line and the sketch's line
 test("reading a param the sketch does not declare is an error naming the declared ones", async () => {
   const params = { size: { type: "number", min: 1, max: 9, default: 3 } } as const;
   const module: LoadedTeaModule = {
-    params, inputVersion: 1, inputs: { params },
+    params, inputVersion: 1, inputs: { time: "always", params },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model) => model,

@@ -5,9 +5,9 @@
 // state: it keeps the tick only while a lamp is warming, then returns the
 // same model. Linked from docs/draw-basics.md (`tween`) and
 // docs/draw-symbols.md.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 520, height: 320 };
 
@@ -31,6 +31,13 @@ const WARM = 60;
 
 export function init(u: UpdateTools<typeof inputs>): Model {
   return { tick: 0, litAt: u.record(IDS, (): Lit => null) };
+}
+
+export function wake(model: DeepReadonly<Model>): Wake {
+  return IDS.some(id => {
+    const at = model.litAt[id];
+    return at === "clicked" || (typeof at === "number" && model.tick - at < WARM);
+  }) ? "next" : "never";
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {

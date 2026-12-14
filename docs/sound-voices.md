@@ -8,7 +8,16 @@ This file covers an optional `sound(model, p)` export returning voices; `note` v
 ## The sound export
 
 An optional `sound(model, p)` export returns the sounds the model holds, as
-voices. The runtime calls it after every tick, in both runtimes.
+voices. Both runtimes ask after `init` and after each batch of inputs and
+any due tick. An untimed action is a batch of its own. A queued voice starts
+even while the model sleeps, without sending it a tick.
+
+For a press, increment `n` in `update`. Return
+`n ? [{ id: String(n), at: "now", kind: "sample", name: "ding" }] : []`
+from `sound`. A new id plays once. Untimed recordings put the first input
+at zero and space inputs by `--input-ms` (default 1000 milliseconds) for
+audio only. Untimed and until-rest runs include the sound's tail. A fixed
+duration cuts off at the end of the run.
 
 ```ts
 export function sound(model: DeepReadonly<Model>): readonly Voice[] {

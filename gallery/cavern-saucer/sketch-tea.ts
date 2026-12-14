@@ -7,7 +7,7 @@
 // The cavern is painted in chunks, each a kept symbol placed with a scroll
 // offset; only the saucer, its light and the sparks are drawn fresh each
 // tick. Idle on the game-over card.
-import type { InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { FAR, FW, LOOSE_LIGHT, MID, backdrop, hud, overCard, paintCeilPlant, paintFloorPlant, paintIsland, paintLayer, paintRock, pool, saucer, shroom, titleCard, vignette, type Layer } from "./art-tea.js";
 import { coreStep, freshCore, levelOf, wearOf, type Core } from "./core-tea.js";
@@ -22,7 +22,7 @@ const params = {
 } as const satisfies ParamsDecl;
 
 export const inputs = {
-  time: "always",
+  time: "request",
   pointer: ["hold"],
   seed: true,
   keys: [" ", "ArrowUp", "w", "m"],
@@ -320,6 +320,10 @@ function step(m0: DeepReadonly<Model>, tick: number, u: U): Model {
 }
 
 const SPACE = new Set([" ", "Space", "ArrowUp", "w", "W"]);
+
+export function wake(model: DeepReadonly<Model>): Wake {
+  return model.phase === "over" ? "never" : "next";
+}
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: U): Model {
   switch (msg.type) {

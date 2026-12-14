@@ -54,7 +54,15 @@ Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
 ## Controls from the page
 
-`mountFigure` returns a `MountHandle`. Call it to tear down the mount, or call
+`mountFigure` returns a `MountHandle`. Read `inputs` for the declaration.
+Once running, `nextWake` is `"never"`, `"next"` or an alarm. `asleepUntil`
+gives the absolute tick for an alarm and otherwise `undefined`. `atRest`
+means no pending inputs or model wake. Audio can still play at rest.
+`suspended` reports pause or off-screen suspension. A suspended figure can
+still have a pending alarm. Before startup `nextWake` is `undefined` and
+`atRest` is false.
+
+Call the handle to tear down the mount, or call
 `dispose()`. To edit a param or press a button, use
 `setParam(name, value)` or `press(name)`. Each call counts as
 a user gesture (it unlocks sound) and is checked like a panel edit: an
@@ -79,8 +87,8 @@ no `dispose`. It is set as the figure mounts, before it runs, and the
 element then dispatches a bubbling `dapple-handle-ready` event whose `detail`
 is the same object. Both say the handle exists, not that the figure runs:
 a figure that fails to start ignores the calls. A call that passes the
-checks is recorded as a `param` or `button` input at the tick it applies
-on, the same as a panel edit, so an inputs file of the recorded session
+checks is recorded as a `param` or `button` input in order, with a tick
+only for timed figures. An inputs file of the recorded session
 replays it. Do not drive the param panel's inputs: their markup is not an
 interface.
 

@@ -1,11 +1,11 @@
 // Three mid-century robots fight over one drafting board: coral paints a sun, teal leaps in and paints a
 // house over it, the little green one dives from above and scribbles over both, and coral yanks the
 // sheet away, flinging everyone off. Printed inks on cream stock, off-register, with screen-print grit.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, Style, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, Style, DrawTools } from "@ianb/dapple";
 import { twoBone } from "@ianb/dapple/geometry";
 import { type PoseEase, type PoseMove, poseTrack } from "@ianb/dapple/motion";
 
-export const inputs = { time: "always" } as const satisfies InputsDecl;
+export const inputs = { time: "request" } as const satisfies InputsDecl;
 
 export const size = { width: 1600, height: 900 };
 // The timeline below is in frames of an 8-second loop (192 at 24 fps, drawn on twos). From the green
@@ -14,15 +14,22 @@ export const LOOP = 192;
 const SLOW_FROM = 108, SLOW = 1.5;
 const SHOWN = SLOW_FROM + (LOOP - SLOW_FROM) * SLOW;
 /** frame counts drawings at 24 a second, whatever the page's tick rate */
-export interface Model { readonly frame: number }
+export interface Model { readonly frame: number; readonly next: number }
 export function init(): Model {
-  return { frame: 0 };
+  return { frame: 0, next: 1 };
 }
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
-  switch (msg.type) {
-    case "tick":
-      return { frame: Math.floor(msg.t * 24) };
-  }
+export function wake(model: DeepReadonly<Model>): Wake {
+  return { at: model.next };
+}
+
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+  // Tick 1 establishes the run's rate. Match draw's floor even at floating-point boundaries.
+  const rate = Math.round(msg.tick / msg.t);
+  const frame = Math.floor(msg.t * 24);
+  const boundary = (Math.floor(frame / 2) + 1) * 2;
+  let next = Math.max(msg.tick + 1, Math.ceil(boundary * rate / 24));
+  if (Math.floor(next / rate * 24) < boundary) next++;
+  return { frame, next };
 }
 
 type P = readonly [number, number];

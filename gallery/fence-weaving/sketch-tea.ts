@@ -5,16 +5,16 @@
 // sides (running stitch) unless the stitch is set to wrap (or Shift is held).
 // Holes fill up; long floats sag; ends knot and their tails move in the wind,
 // which comes in gusts and dies away so the page goes idle.
-import type { InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import {
   CUP_R, color, cupArt, hasTail, knotsArt, lotArt, meshArt, meshShadowArt, strandShade, strandSide, tailsArt, toolbarArt, toolbarHits,
 } from "./fence-art-tea.js";
 import {
-  CAP, COLOR_NAMES, DEMO, FENCE_H, H, MATS, OP_DT, W, at, gust, holeAt, key, knuckleAt, occupancy, reach, same,
+  CAP, COLOR_NAMES, DEMO, FENCE_H, H, MATS, OP_DT, W, at, gust, nextGust, holeAt, key, knuckleAt, occupancy, reach, same,
   type Item, type Mat, type Op, type Pt, type Side,
 } from "./fence-geom-tea.js";
 
-export const inputs = { time: "always", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
+export const inputs = { time: "request", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
 
 export const size = { width: W, height: H };
 
@@ -24,6 +24,7 @@ const MAT_NAMES: readonly Mat[] = ["ribbon", "yarn", "slat", "cup", "rag"]; // p
 
 export interface Model {
   readonly t: number;
+  readonly alarm: number | null;
   readonly items: readonly Item[];
   readonly active: Item | null;
   readonly mat: Mat;
@@ -40,7 +41,7 @@ export interface Model {
 
 export function init(): Model {
   return {
-    t: 0, items: [], active: null, mat: "ribbon", col: 0, whip: false, shift: false, hover: null, down: false,
+    t: 0, alarm: null, items: [], active: null, mat: "ribbon", col: 0, whip: false, shift: false, hover: null, down: false,
     nextId: 1, demo: { i: 0, next: -1 }, flash: null, stash: null,
   };
 }
@@ -216,6 +217,23 @@ function pressBar(m: Model, target: string, u: UpdateTools<typeof inputs>): Mode
   }
 }
 
+export function wake(model: DeepReadonly<Model>): Wake {
+  if (model.flash || model.demo?.next === -1) return "next";
+  if (!model.demo && !model.items.some(hasTail)) return "never";
+  return model.alarm === null ? "next" : { at: model.alarm };
+}
+
+function schedule(n: Model, msg: Extract<Msg<typeof inputs>, { type: "tick" }>): Model {
+  const t = msg.t;
+  const tails = n.items.some(hasTail);
+  if (!t || n.flash || (tails && gust(t) > 0)) return { ...n, alarm: null };
+  const rate = Math.round(msg.tick / t);
+  const wind = tails ? Math.floor(nextGust(t) * rate) + 1 : Infinity;
+  const op = n.demo ? Math.ceil(n.demo.next * rate) : Infinity;
+  const alarm = Math.min(wind, op);
+  return { ...n, alarm: Number.isFinite(alarm) ? Math.max(msg.tick + 1, alarm) : null };
+}
+
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   const m: Model = model;
   switch (msg.type) {
@@ -236,10 +254,13 @@ export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: U
       if (n.flash !== null && !flashing) n = { ...n, flash: null };
       const windy = n.items.some(hasTail) && (gust(t) > 0 || gust(n.t) > 0);
       if (flashing || windy) n = { ...n, t };
-      return n;
+      return schedule(n, msg);
     }
-    case "pointer":
-      return onPointer(m, msg, u);
+    case "pointer": {
+      const changed = onPointer(m, msg, u);
+      // Starting a tail after a quiet interval samples the current wind.
+      return changed.items !== m.items || changed.demo !== m.demo ? { ...changed, alarm: null } : changed;
+    }
   }
 }
 

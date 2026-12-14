@@ -106,7 +106,7 @@ test("runs a sketch using DrawTools, renders only snapshots, and repeats exactly
   // Every 3rd (0, 3, 6), the logged tick (1) and the snapshot (4); ticks 2 and 5 are skipped.
   assert.deepEqual((await teaRun(teaRunOptions(sceneSketch, { ...options, outDir: a }))).errors, []);
   await teaRun(teaRunOptions(sceneSketch, { ...options, outDir: b }));
-  assert.deepEqual(readdirSync(a).toSorted(), ["tick-0000.png", "tick-0001.png", "tick-0003.png", "tick-0004.png", "tick-0006.png", "transcript.md"]);
+  assert.deepEqual(readdirSync(a).toSorted(), ["captures.json", "tick-0000.png", "tick-0001.png", "tick-0003.png", "tick-0004.png", "tick-0006.png", "transcript.md"]);
   const transcript = readTranscript(a);
   assert.match(transcript, /^- adapter: ./m);
   assert.match(transcript, /^\*\*\[tick 1]\*\* log: t 2$/m);

@@ -5,20 +5,24 @@
 // (Shiklomanov 1993) as squares whose area is the volume. In the morph the sea's ruled block grows into
 // its square, the land line drops into the ground-water square, and every flow arc shrinks into the
 // speck that is the air: all of that flow passes through a store that small.
-import type { InputsDecl, DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { clamp, ease, lerp } from "@ianb/dapple/motion";
 
 const params = {
   view: { notify: true, type: "select", options: ["Flows", "Stores"] as const, default: "Flows", label: "View" },
 } as const satisfies ParamsDecl;
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const inputs = { time: "request", params } as const satisfies InputsDecl;
 type Params = ParamValues<typeof params>;
 export const size = { width: 1000, height: 1414 };
 /** t runs 0 (flows) to 1 (stores); it moves toward the chosen view a little each tick */
 export interface Model { readonly t: number; readonly target: number }
 export function init(): Model { return { t: 0, target: 0 }; }
 const STEP = 1 / 84;
+export function wake(model: DeepReadonly<Model>): Wake {
+  return model.t === model.target ? "never" : "next";
+}
+
 export function update(m: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
   if (msg.type === "param" && msg.name === "view") return { ...m, target: msg.value === "Stores" ? 1 : 0 };
   if (msg.type === "tick" && m.t !== m.target) return { ...m, t: m.t < m.target ? Math.min(m.target, m.t + STEP) : Math.max(m.target, m.t - STEP) };

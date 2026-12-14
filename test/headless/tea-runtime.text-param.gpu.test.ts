@@ -30,7 +30,7 @@ test("u.params carries the typed text, starting from the link's value, and scrip
   const typed: string[] = [];
   let started = "";
   const sketch = toTeaModule({
-    inputs: { params: { formula: { notify: true, type: "text", default: "H2O", placeholder: "a formula" } } },
+    inputs: { time: "always", params: { formula: { notify: true, type: "text", default: "H2O", placeholder: "a formula" } } },
     size: { width: 160, height: 60 },
     init: (u: UpdateTools) => {
       started = String(u.params["formula"]);

@@ -102,7 +102,7 @@ test("a mousepath becomes one mousemove a tick along its points at an even speed
   bad({ tick: 1, type: "mousepath", points: [[0, 0], [1, "a"]], ticks: 3 }, '"points" must be');
   bad({ tick: 1, type: "mousepath", points: [[0, 0], [1, 1]], ticks: 0 }, '"ticks" must be a whole number 1..3599');
   bad({ tick: 1, type: "mousepath", points: [[0, 0], [1, 1]], ticks: 2, to: [3, 3] }, 'a mousepath takes "tick", "type", "points", "ticks" and the modifier keys and "pointerType"; got "to"');
-  bad({ tick: 1, type: "mousepath", points: [[0, 0], [1, 1]], ticks: 2, button: "right" }, 'got "button"');
+  bad({ tick: 1, type: "mousepath", points: [[0, 0], [1, 1]], ticks: 2, button: "right" }, "a move has no button");
   assert.deepEqual(parseTeaInputs([{ tick: 1, type: "mousepath", points: [[0, 0], [2, 0]], ticks: 1, shift: true }], decl).map((e) => "shift" in e && e.shift), [true, true]);
 });
 

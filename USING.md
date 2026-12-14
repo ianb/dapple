@@ -27,14 +27,31 @@ differ slightly.
 
 ## Run
 
-`--ticks 41` runs ticks 0 through 40. Inputs at tick 40 arrive before tick 40.
-Its snapshot shows the result after that tick. In a browser the first image
-shows the starting state, before tick 0.
+Choose the clock in [`inputs`](docs/contract.md#time-and-sequences).
+
+| `inputs.time` | Without `--ticks` | Script |
+|---|---|---|
+| omitted or `"none"` | Draw once, then after each input | Sequence only. Omit `--ticks`. |
+| `"request"` | Run to rest after the last action | Sequence or timeline |
+| `"always"` | Run at least 120 ticks, extending to fit the script | Sequence or timeline |
+
+`--ticks 41` runs exactly positions 0 through 40, disabling automatic waits.
+Tick 40's inputs precede its tick message, if due. Its snapshot follows both.
+A sleeping model skips messages while simulated time passes. An alarm jumps
+to its absolute tick. For continuous motion use a fixed duration.
+`--rest-limit` caps each wait for rest at 36,000 delivered ticks by default.
+Exhausting it fails the run and reports the position and outstanding wake.
+
+`sound` can return voices with `at: "now"` even without ticks. For untimed
+audio, initialization and input 1 start at zero. Each further action adds
+`--input-ms` milliseconds (default 1000). Timed figures can also queue numeric
+starts during sleep. Fixed runs cut off at their horizon. Untimed and
+until-rest recordings include the tail.
 
 ```sh
 pnpm cli run <sketch.ts> \
   [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
-  [--date 2026-01-01] \
+  [--date 2026-01-01] [--rest-limit 36000] [--input-ms 1000] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
 ```
@@ -54,7 +71,7 @@ sketch lines that drew the most shapes (symbols counted per use), with how many 
 and 3 device pixels, then the symbols by key: where to simplify at a zoom. `--outline` draws symbol, clip and `debugBox` outlines over each
 snapshot; `--hits` draws, over each snapshot, where a click at
 each point would land (each named drawing's hit area, its `hitPad` hatched)
-and adds a line of each name's area; `--timing` renders every tick and adds
+and adds a line of each name's area; `--timing` renders every drawing and adds
 render counts, work counters, CPU and GPU times and the new symbol versions by key, with their
 cost, to the transcript (see
 [docs/perf.md](./docs/perf.md#seeing-what-you-made)). A tick that does too much
@@ -103,17 +120,21 @@ change crops to judge them.
 `cli animate <out> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
 makes a run's snapshots into one looping animated WebP: render with
 `--ticks <loop length> --every 1`, then animate the out directory.
+The capture index preserves the duration of holds. Gaps in a timed run
+outside those holds are errors. For an untimed run give `--fps` to make a
+slideshow of its captures, including repeated images.
 `--nearest` enlarges with hard pixels (whole-number scales); quality 100,
 the default, is lossless. Timing and the pixel-art workflow:
 [docs/pixel-art.md](docs/pixel-art.md#exporting-an-animation). A quality
 below 100 is lossy and about the size `img2webp -lossy` writes.
 
-`cli sheet <out> [--ticks 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
+`cli sheet <out> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
 lays snapshots for chosen ticks of a run side by side in one PNG (default
 `<out>/sheet.png`, eight evenly spaced ticks), each cell labeled with its
 tick number; `48 ← 30` means tick 48 shows the capture from tick 30.
 `--crop` shows the same region of each snapshot. Use it to judge motion from
-one image.
+one image. Untimed sheets default to all captured positions, including
+input 0. Select specific input numbers with `--inputs 0,2,5`.
 
 ### Run warnings
 
@@ -121,7 +142,7 @@ one image.
 dedicated directory. The CLI refuses an existing file, a symlink, the
 working directory or a directory containing the sketch or inputs file.
 Type, import, date, inputs and gesture errors exit 1
-with a fresh `<out>/transcript.md`. A render writes `<out>/tick-NNNN.png`
+with a fresh `<out>/transcript.md`. A render writes `<out>/tick-NNNN.png` or `<out>/input-NNNN[-label].png`
 images and prints the transcript path and tick count. Undeclared scripted
 actions, including keys, fail before rendering. Each warning in the transcript prints as `warning: tick N: …`, and a
 closing line after the transcript path counts them; warnings are advisory and
@@ -131,7 +152,7 @@ sketch's `file:line`, listed in the closing summary with the ticks it fired on
 (`prob-sum: ticks 12–40, 29 ticks`), with no extra snapshot. A sketch error, or a sketch's `console.error`, prints one line and
 exits 1 (the transcript is still written, with the line tick-tagged). The
 transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
-seconds prints `120/700 ticks, 9 s` to stderr every 3 seconds.
+seconds prints `120/700 positions, 9 s` to stderr every 3 seconds.
 
 Read `transcript.md` — the inline `![tick N](tick-NNNN.png)` images render
 directly in tools that display markdown images (including Claude Code's `Read`).
@@ -143,10 +164,33 @@ work in the same lock.
 
 ## Inputs file
 
-An inputs file is a JSON array. Each scheduled input has a zero-based `tick`.
-The runtime delivers inputs for tick N in file order before the `tick` message.
-Each sees the model left by the previous message. Hit testing uses the drawing
-from tick N−1 for the whole batch. At tick 0 there are no targets.
+Use one JSON array. Choose one form for the whole file, apart from `today`.
+
+**Sequence.** Omit tick numbers. Each action can target what the preceding
+one drew. A request figure normally runs to rest after each action. To see
+the middle of the [button dip](docs/contract.md#time-and-sequences), follow
+the press immediately with `advance`. It captures after four positions here,
+including the press position. A second press interrupts the first.
+
+```json
+[
+  { "type": "button", "name": "dip" },
+  { "type": "advance", "ticks": 4, "label": "halfway" },
+  { "type": "button", "name": "dip" },
+  { "type": "rest", "label": "up again" }
+]
+```
+
+A standalone `advance` adds a positive number of positions. `rest` waits for
+`wake` to return `"never"` and captures there. Both take optional labels and
+require time. A `snapshot` labels the current result without advancing. For
+a clockless sequence see [Town map](src/examples/town-map-tea-inputs.json).
+A sequence `mousepath` visits each point once. Omit `ticks` on that path.
+
+**Timeline.** Give every entry a zero-based `tick`. Existing timed scripts
+still work. At N the runtime handles inputs in file order before any tick
+message. Each sees preceding model changes. All hit the previous committed
+drawing. At tick 0 this is the initial drawing.
 
 ```json
 [
@@ -186,7 +230,7 @@ from tick N−1 for the whole batch. At tick 0 there are no targets.
   symbols. Give `target` or `x`/`y`, not both. When no drawing has the name,
   or its center lands on another named drawing or on nothing named (a ring's
   hole), the run stops with an error that says what the center hit; aim with
-  `x` and `y` then. A tick-0 input cannot aim: nothing is drawn yet. A
+  `x` and `y` then. A tick-0 input can aim at the initial drawing. A
   browser's recorded inputs keep `x` and `y`, and the details below that
   differ from their defaults.
 - A mouse entry (and a `mousepath`) may hold `"shift"`, `"alt"`, `"ctrl"` and
@@ -216,13 +260,21 @@ Each input line in the transcript gets an engagement verdict
 
 ## Capture policy
 
-`--every 0` disables periodic capture. Other capture reasons still apply.
+The recorder saves first and final images, inputs, ordinary logs, explicit
+snapshots and transitions to rest. Warnings alone and interior `mousepath`
+moves do not trigger capture. Timed runs also capture every 30 positions by
+default. `--every 0` disables periodic capture. A single observation can cover
+many sleeping positions.
 
-To keep image counts sane, the runtime saves a snapshot at tick 0, the
-final tick, each `--every N` multiple, and any tick that logged, ran an input
-(other than a move inside a `mousepath`), or called `snapshot()`. Consecutive identical images are hashed and deduped: the
-transcript references the earlier PNG and notes `(unchanged)` instead of writing
-a duplicate.
+Timed runs use `tick-0040.png`. Untimed runs start at `input-0000.png`.
+The first action produces input 1. A following snapshot labeled “First press”
+names its image `input-0001-first-press.png`. Labels use at most 48 lowercase
+ASCII letters, digits and hyphens. A repeated image reuses the preceding PNG.
+
+`captures.json` records the run kind, completion, number of positions, timed
+rate and duration, and each capture's position, inclusive `through` position,
+labels, file and reuse flag. Inspect the index to find a held or reused image.
+Sheets and animations also read older output directories without an index.
 
 ## Worked example
 
@@ -330,6 +382,11 @@ that wants it smaller narrows its container. It draws at the device pixels it
 is shown at (at most 2 per CSS pixel, 6 megapixels in all), and draws again at
 the new size once a resize has held for 150 ms. The sketch's coordinates do
 not change.
+
+A figure without time has no playback controls. The imperative
+[`MountHandle`](docs/embed-html.md) exposes `inputs`, `nextWake`, `atRest`,
+`asleepUntil` and `suspended`. An alarm is pending work even when the figure
+is asleep. Repainting and playing sound can continue at rest.
 
 Controls are plain HTML inputs generated from the sketch's `inputs.params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit

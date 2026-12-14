@@ -1,7 +1,6 @@
 // `cli animate <dir>`: the snapshots a `cli run` wrote into `dir`, as one looping
-// animated WebP. The run's transcript says how many ticks ran and at
-// what tick rate; a frame whose pixels did not change has no PNG of its own, so frame
-// k shows the newest `tick-NNNN.png` numbered at most k. Frames are enlarged
+// animated WebP. The index gives the duration of every hold. For older
+// runs only, fall back to the transcript and numbered PNGs. Frames are enlarged
 // by `scale` (nearest-neighbor with `nearest`, which keeps pixel art hard), then
 // encoded. Lossless and opaque throughout: each frame after the first is a
 // delta, its unchanged pixels transparent, which keeps the file small.
@@ -11,6 +10,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
+import { readIndex } from "./index.js";
 import { AnimationError } from "../errors.js";
 import { type AnimFrame, checkPixelBudget, encodeLossy, holdPieces, type LossyFrame, muxAnimation } from "./webp.js";
 
@@ -110,16 +110,39 @@ const same = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean => a.length =
 const SHORTEST_KEPT_MS = 11;
 const MAX_DURATION_MS = 0xff_ffff;
 
+function playback(o: AnimateOptions) {
+  const index = readIndex(o.dir);
+  if (!index) {
+    const meta = readRunMeta(o.dir);
+    const pngs = readdirSync(o.dir).flatMap(name => {
+      const m = /^tick-(\d+)\.png$/u.exec(name);
+      return m === null ? [] : [Number(m[1])];
+    });
+    const runs = timeline(pngs, meta.ticks).map(r => ({ file: `tick-${String(r.file).padStart(4, "0")}.png`, count: r.count }));
+    return { runs, ticks: meta.ticks, fps: o.fps ?? meta.tickRate };
+  }
+  if (!index.complete) throw new AnimationError({ detail: "the run failed. Its captures do not make a complete animation." });
+  const fps = o.fps ?? index.tickRate;
+  if (fps === undefined) throw new AnimationError({ detail: "an untimed sequence has no duration. Give --fps for a slideshow of its captures." });
+  const timed = index.kind === "timed";
+  const runs: { file: string; count: number }[] = [];
+  let ticks = 0;
+  for (const c of index.captures) {
+    if (timed && ticks !== c.position) throw new AnimationError({ detail: `missing capture at tick ${ticks}. Run with --every 1 to preserve changes and holds.` });
+    const count = timed ? c.through - c.position + 1 : 1;
+    ticks += count;
+    const previous = runs.at(-1);
+    if (previous?.file === c.file) previous.count += count;
+    else runs.push({ file: c.file, count });
+  }
+  if (timed && ticks !== index.positions) throw new AnimationError({ detail: "incomplete captures. Run with --every 1." });
+  return { runs, ticks, fps };
+}
+
 /** Write `o.out` from the run in `o.dir`. */
 export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   const { scale, quality } = check(o);
-  const meta = readRunMeta(o.dir);
-  const fps = o.fps ?? meta.tickRate;
-  const pngs = readdirSync(o.dir).flatMap((name) => {
-    const m = /^tick-(\d+)\.png$/u.exec(name);
-    return m === null ? [] : [Number(m[1])];
-  });
-  const runs = timeline(pngs, meta.ticks);
+  const { runs, ticks, fps } = playback(o);
   const lossy = quality < 100;
   const frames: AnimFrame[] = [];
   const kept: LossyFrame[] = [];
@@ -127,7 +150,7 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   let size: { width: number; height: number } | undefined;
   let start = 0;
   for (const run of runs) {
-    const file = `tick-${String(run.file).padStart(4, "0")}.png`;
+    const file = run.file;
     const { canvas, data } = await scaled(join(o.dir, file), scale, o.nearest === true);
     size ??= { width: canvas.width, height: canvas.height };
     if (canvas.width !== size.width || canvas.height !== size.height) throw new AnimationError({ detail: `${file} is ${canvas.width}x${canvas.height} after scaling, but the first frame is ${size.width}x${size.height}` });
@@ -165,9 +188,9 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps (docs/pixel-art.md#exporting-an-animation)`];
   if (lossy) {
     const r = await encodeLossy({ frames: kept, size, quality, out: o.out });
-    return { out: o.out, frames: meta.ticks, shown: r.shown, bytes: r.bytes, ...size, warnings: [...warnings, ...r.warnings] };
+    return { out: o.out, frames: ticks, shown: r.shown, bytes: r.bytes, ...size, warnings: [...warnings, ...r.warnings] };
   }
   const bytes = muxAnimation(frames, size);
   writeFileSync(o.out, bytes);
-  return { out: o.out, frames: meta.ticks, shown: frames.length, bytes: bytes.length, ...size, warnings };
+  return { out: o.out, frames: ticks, shown: frames.length, bytes: bytes.length, ...size, warnings };
 }

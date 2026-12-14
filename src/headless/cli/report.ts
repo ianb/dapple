@@ -15,7 +15,7 @@ export function reportRun(result: RunResult, sink: ReportSink): 0 | 1 {
   for (const error of result.errors) sink.err(error);
   for (const line of result.errorLines) sink.err(`error: ${line}`);
   for (const line of result.warnLines) sink.err(`warning: ${line}`);
-  sink.out(`${result.transcriptPath} — ${result.ticksRun} ticks`);
+  sink.out(`${result.transcriptPath} — ${result.inputsRun === undefined ? result.ticksRun + " ticks" : result.inputsRun + " inputs"}`);
   const n = result.warnLines.length;
   if (n > 0) sink.err(`${n} ${n === 1 ? "warning" : "warnings"} (advisory, see USING.md#run-warnings)`);
   for (const line of result.warnSummary) sink.err(`  ${line}`);

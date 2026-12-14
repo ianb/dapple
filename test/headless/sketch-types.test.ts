@@ -167,7 +167,8 @@ test("examples check fails an example with no inputs file, or one that does not 
   const detail = new Map(result.entries.map((e) => [e.name, e.detail]));
   assert.deepEqual(result.entries.map((e) => e.ok), [false, false, false, false]);
   assert.equal(detail.get("none"), "dapple: no inputs file: add none-tea-inputs.json beside the sketch");
-  for (const name of ["empty", "late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the inputs file with a snapshot at its last tick", name);
+  assert.equal(detail.get("empty"), "dapple: end the sequence with a snapshot");
+  for (const name of ["late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the inputs file with a snapshot at its last tick", name);
 });
 
 test("examples check fails an example whose inputs file sends a key the sketch does not declare", async () => {
@@ -238,4 +239,17 @@ export function draw(d: DrawTools) {
   for (const name of ["DrawTools", "UpdateTools", "DrawingSymbol", "DrawingSymbolOptions", "UseOptions", "use", "size", "summary", '"button"', "cullBox"]) {
     assert.ok(messages.includes(`renamed to ${name}`), messages);
   }
+});
+
+test("request requires a typed wake, forbidden for other time modes", async () => {
+  const body = readFileSync(clean, "utf8");
+  const request = body.replace('time: "always"', 'time: "request"');
+  const wake = '\nexport function wake() { return "next" as const; }';
+  const files = [request, body + wake, request + wake.replace('"next"', '"later"'), request + wake].map((code, i) => {
+    const path = join(dir, `wake-${i}-tea.ts`);
+    writeFileSync(path, code);
+    return path;
+  });
+  const errors = await checkSketchTypes(files);
+  assert.deepEqual(files.map(file => errorsIn(errors, file).some(e => e.message.includes("wake"))), [true, true, true, false]);
 });

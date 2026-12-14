@@ -4,7 +4,7 @@
 // they are: params are the runtime's store, the model is the sketch's. Click a
 // moving planet by its name to select it; ArrowUp and ArrowDown change its
 // speed. Linked from docs/contract.md and docs/input-params.md.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 
 const params = {
   "speed-scale": { type: "number", min: 0, max: 3, default: 1, step: 0.1 },
@@ -14,7 +14,7 @@ const params = {
 } as const satisfies ParamsDecl;
 
 export const inputs = {
-  time: "always",
+  time: "request",
   pointer: ["down"],
   keys: ["ArrowUp", "ArrowDown"],
   hint: "↑ ↓ change a selected planet's speed",
@@ -65,6 +65,10 @@ function position(planet: DeepReadonly<Planet>): [number, number] {
 function nudge(model: DeepReadonly<Model>, at: { name: string; dir: 1 | -1 }): Model {
   const planets = model.planets.map((p) => (p.name === at.name ? { ...p, speed: p.speed + at.dir * Math.sign(p.speed) * STEP } : p));
   return { ...model, planets };
+}
+
+export function wake(_model: DeepReadonly<Model>, p: Params): Wake {
+  return p["speed-scale"] === 0 ? "never" : "next";
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {

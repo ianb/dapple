@@ -5,6 +5,14 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** Figures with omitted or `"none"` time in `inputs` take
+  sequences without tick numbers and reject `--ticks`. Tick 0 hits the
+  initial drawing. `"request"` requires `wake`. Use `advance` to inspect
+  motion or `--ticks` to bound a continuous run. `sound` runs after
+  initialization and input batches and supports `at: "now"`. Use
+  `captures.json` for holds and untimed names. See the
+  [migration note](history/2026-12-14-migration-runs-and-wake.md).
+
 - **Breaking.** Declare dependencies in one `inputs` export, including
   settings, buttons, keys, gestures and hints. Use `Msg<typeof inputs>`
   and `UpdateTools<typeof inputs>`. Opt into ticks, seeded randomness,

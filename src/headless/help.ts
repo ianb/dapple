@@ -25,21 +25,23 @@ export const COMMANDS = {
   },
   run: {
     usage: "cli run <sketch.ts> [options]",
-    summary: "Render a sketch headless: writes transcript.md (tick-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the sketch first.",
+    summary: "Render a sketch headless: writes transcript.md (position-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the sketch first.",
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
       ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots and today (USING.md#inputs-file)"],
-      ["--ticks <n>", "ticks to run from tick 0 (default 120)"],
+      ["--ticks <n>", "exact timed horizon from tick 0. Omit for no time, rest on request, or 120 ticks for always"],
+      ["--rest-limit <n>", "maximum deliveries per wait for rest (default 36000)"],
+      ["--input-ms <n>", "untimed audio spacing between inputs in milliseconds (default 1000)"],
       ["--tick-rate <n>", "ticks per second of simulated time (default 60)"],
       ["--every <n>", "capture every nth tick (default 30, 0 disables periodic capture); logs, inputs and snapshots also capture"],
       ["--seed <n>", "random seed (default 42)"],
       ["--date <YYYY-MM-DD>", "the date the sketch sees as u.clock.date (default 2026-01-01)"],
       ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each snapshot (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
-      ["--timing", "render every tick and add timing and work counters (docs/perf.md#performance)"],
+      ["--timing", "render every drawing and add timing and work counters (docs/perf.md#performance)"],
       ["--tiles", "disable triangle reuse to compare drawing symbols from saved pixels (docs/perf.md#performance)"],
       ["--outline", "draw symbol, clip and debugBox outlines over each snapshot"],
-      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
+      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg or input-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
       ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the sketch line that drew them (symbols counted per use), with how many are off the canvas or under 1 and 3 device px; then symbols by key (docs/perf.md#seeing-what-you-made)"],
       ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
@@ -57,9 +59,10 @@ export const COMMANDS = {
     ],
   },
   sheet: {
-    usage: "cli sheet <run-out-dir> [--ticks 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
+    usage: "cli sheet <run-out-dir> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
     summary: "Lay snapshots for chosen ticks of a run side by side in one PNG, each labeled with its tick number, to judge motion from one image. See docs/animation-principles.md#review.",
     options: [
+      ["--inputs <list>", "untimed input positions, comma-separated (0 is initial)"],
       ["--ticks <list>", "the ticks to show, comma-separated"],
       ["--count <n>", "that many ticks, evenly spaced (default 8)"],
       ["--crop <x,y,w,h>", "show the same region of each snapshot in PNG pixels"],
@@ -74,7 +77,7 @@ export const COMMANDS = {
   },
   animate: {
     usage: "cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]",
-    summary: "Make a run's snapshots into one looping animated WebP. Render with --ticks <loop length> --every 1 first. See docs/pixel-art.md#exporting-an-animation.",
+    summary: "Make a run's snapshots into one looping animated WebP. Render with --ticks <loop length> --every 1 first. For untimed captures give --fps. See docs/pixel-art.md#exporting-an-animation.",
     options: [
       ["--out <file.webp>", "where to write"],
       ["--scale <n>", "enlarge"],

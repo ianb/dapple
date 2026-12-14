@@ -15,9 +15,9 @@ Search docs/ and USING.md for sketch guidance and src/examples/ for working code
 Name sketch files `*-tea.ts`. The TEA lint applies to that suffix.
 [USING.md](../USING.md) covers running, the inputs file and the capture policy.
 
-`--ticks 41` runs ticks 0 through 40. Inputs at tick 40 arrive before tick 40.
-Its snapshot shows the result after that tick. In a browser the first image
-shows the starting state, before tick 0.
+Use an ordered sequence without tick numbers for a still. For timed runs,
+`--ticks 41` includes tick 40. Its inputs precede any tick message and
+its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
 
 ## The contract
 
@@ -53,8 +53,8 @@ params, log, `warn` and `handled`. `DrawTools` gives `draw` drawing, log,
 - **`draw`** returns the drawing of the `Model`. It has no randomness and no
   state store beyond the `p` argument. It cannot change the world.
 
-In a browser, `draw` runs only when the model is a new object, a
-param changed, or input arrived; otherwise the canvas keeps the last image.
+A browser draws after initialization, input, model or param changes,
+and repaints for resize and font changes.
 So `draw` must read only `model` and `p`: a value from anywhere else (a module
 `let`, the clock) would go stale. To animate, change the model on `tick`. A
 figure scrolled off screen sleeps: its ticks stop until it is back, as when
@@ -66,8 +66,9 @@ paused, and a sound playing when it left is cut off.
 `msg.type` switches.
 Export `inputs`, even `{}` for a still. Omission selects legacy v0 for now.
 
-- `time: "always"` delivers every `tick`. Omitted or `"none"` delivers none.
-  The host still advances its loop. `"request"` is reserved until scheduling lands.
+- Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
+  With `time: "request"`, export `wake(model, params)` returning `"never"`,
+  `"next"` or an absolute tick such as `{ at: 120 }`.
 - `pointer: ["down"]` takes immediate presses. Choose one of `"down"`,
   `"hold"` (also up), `"drag"` (also moves while pressed) or `"click"`
   (completed activation). Add `"hover"` for move and leave.

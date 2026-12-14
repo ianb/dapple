@@ -25,7 +25,7 @@ test("identical ticks are captured once and referenced as unchanged", async () =
 
   assert.equal(result.imageCount, 1, "only one PNG is written for identical ticks");
   const files = [...readDirBytes(dir).keys()];
-  assert.deepEqual(files, ["tick-0000.png", "transcript.md"], "no duplicate PNGs on disk");
+  assert.deepEqual(files, ["captures.json", "tick-0000.png", "transcript.md"], "no duplicate PNGs on disk");
 
   const transcript = readTranscript(dir);
   assert.ok(transcript.includes("### tick 2 (unchanged)"), "unchanged tick is noted");

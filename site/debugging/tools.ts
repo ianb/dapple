@@ -10,7 +10,7 @@ const PANEL = "site/debugging/panel-tea.ts";
 
 /** The `--scene` outline the transcript prints under tick `tick`'s heading. */
 function sceneAt(transcript: string, tick: number): string {
-  const heading = `### tick ${String(tick)}`;
+  const heading = `### input ${String(tick)}`;
   const lines = transcript.split("\n");
   const at = lines.findIndex((line) => line === heading || line.startsWith(`${heading} `));
   const block = at === -1 ? null : /```\n([\s\S]*?)\n```/u.exec(lines.slice(at).join("\n"));
@@ -21,7 +21,7 @@ function sceneAt(transcript: string, tick: number): string {
 function overlayEntries(site: Site): Entry[] {
   const overlay = (flag: "--outline" | "--hits"): { run: ReturnType<typeof cli>; image: string } => {
     const dir = join(site.scratch.dir, `panel${flag.slice(1)}`);
-    const run = cli(["run", PANEL, "--ticks", "1", "--ratio", "2", flag, "--out", dir], { scratch: site.scratch, gpu: true });
+    const run = cli(["run", PANEL, "--ratio", "2", flag, "--out", dir], { scratch: site.scratch, gpu: true });
     return { run, image: tickImage(site, { dir, tick: 0, name: `panel-${flag.slice(2)}.png` }) };
   };
   const outline = overlay("--outline");
@@ -46,14 +46,14 @@ function overlayEntries(site: Site): Entry[] {
 
 function compareEntries(site: Site): Entry[] {
   const dir = join(site.scratch.dir, "panel");
-  const run = cli(["run", PANEL, "--ticks", "13", "--every", "100", "--inputs", "site/debugging/panel-tea-inputs.json", "--scene", "--no-scene-lines", "--ratio", "2", "--out", dir], { scratch: site.scratch, gpu: true });
+  const run = cli(["run", PANEL, "--inputs", "site/debugging/panel-tea-inputs.json", "--scene", "--no-scene-lines", "--ratio", "2", "--out", dir], { scratch: site.scratch, gpu: true });
   const transcript = { text: readFileSync(join(dir, "transcript.md"), "utf8"), shown: run.shown };
-  const before = tickImage(site, { dir, tick: 10, name: "panel-before.png" });
-  const after = tickImage(site, { dir, tick: 12, name: "panel-after.png" });
+  const before = tickImage(site, { dir, tick: 0, name: "panel-before.png" });
+  const after = tickImage(site, { dir, tick: 1, name: "panel-after.png" });
   const diffDir = join(site.scratch.dir, "diff");
   const diff = cli(["diff", join(site.images, before), join(site.images, after), "--out", diffDir], { scratch: site.scratch, gpu: false });
   for (const f of ["side-by-side", "highlight"]) copyFileSync(join(diffDir, `${f}.png`), join(site.images, `panel-diff-${f}.png`));
-  const outlines = unifiedDiff({ a: { label: "tick 10", text: sceneAt(transcript.text, 10) }, b: { label: "tick 12", text: sceneAt(transcript.text, 12) } }, site.scratch);
+  const outlines = unifiedDiff({ a: { label: "input 0", text: sceneAt(transcript.text, 0) }, b: { label: "input 1", text: sceneAt(transcript.text, 1) } }, site.scratch);
   return [
     {
       title: "Before and after a click",
@@ -73,8 +73,8 @@ function compareEntries(site: Site): Entry[] {
     },
     {
       title: "What changed, in the drawing",
-      caption: "The two ticks' drawings as text, diffed: only the shade's fill changed.",
-      command: "diff -U1 tick-10.txt tick-12.txt",
+      caption: "The two drawings as text, diffed: only the shade's fill changed.",
+      command: "diff -U1 input-0.txt input-1.txt",
       text: outlines,
       scroll: true,
       span: 2,

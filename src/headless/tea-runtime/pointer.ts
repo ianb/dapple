@@ -19,20 +19,20 @@ type GestureEntry = Extract<TeaScriptInput, { type: "wheel" | "pinch" }>;
  * at its target. It does not move the scripted pointer, as a browser wheel
  * does not move the mouse.
  */
-export function gestureMsg(input: GestureEntry, scene: Scene | undefined): WheelMsg | PinchMsg {
-  const aimed = input.target === undefined ? undefined : aimAt(scene, { tick: input.tick, type: input.type, target: input.target });
+export function gestureMsg(...[input, scene, untimed = false]: [GestureEntry, Scene | undefined, boolean?]): WheelMsg | PinchMsg {
+  const aimed = input.target === undefined ? undefined : aimAt(scene, { untimed, tick: input.tick, type: input.type, target: input.target });
   const [x, y] = aimed?.point ?? [input.x ?? 0, input.y ?? 0];
   const hit = aimed?.hit ?? (scene === undefined ? { target: undefined, targets: [] } : hitTest(scene, [x, y]));
   return gestureAt(input, { x, y, target: hit.target, targets: hit.targets });
 }
 
 export class ScriptedPointer {
-  constructor(readonly legacyCount = true) {}
+  constructor(readonly legacyCount = true, readonly untimed = false) {}
   #x = 0;
   #y = 0;
   #clicks: ClickState = NO_CLICKS;
 
-  /** The message for `input` over `scene`, tick N−1's (undefined at tick 0). */
+  /** The message for `input` over `scene`, the preceding committed drawing (initial at tick 0). */
   msg(input: MouseEntry, scene: Scene | undefined): Exclude<PointerMsg, { phase: "leave" }> {
     let hit: { target: string | undefined; targets: readonly string[] };
     if (input.target === undefined) {
@@ -40,7 +40,7 @@ export class ScriptedPointer {
       if (input.y !== undefined) this.#y = input.y;
       hit = scene === undefined ? { target: undefined, targets: [] } : hitTest(scene, [this.#x, this.#y]);
     } else {
-      const aimed = aimAt(scene, { tick: input.tick, type: input.type, target: input.target });
+      const aimed = aimAt(scene, { untimed: this.untimed, tick: input.tick, type: input.type, target: input.target });
       [this.#x, this.#y] = aimed.point;
       hit = aimed.hit;
     }

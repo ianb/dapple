@@ -22,7 +22,7 @@ mkdirSync(out, { recursive: true });
 const parsed: unknown = JSON.parse(readFileSync(join(HERE, "ch1.json"), "utf8"));
 if (!Array.isArray(parsed) || !parsed.every((x) => typeof x === "string")) throw new PageBuildError({ reason: "ch1.json must be a list of paragraphs" });
 const paras: string[] = parsed;
-for (let k = 0; k < 6; k++) await renderStill({ sketch: join(HERE, "stains-tea.ts"), tick: k, inputs: undefined, to: join(out, `stain-${String(k)}.png`) });
+for (let k = 0; k < 6; k++) await renderStill({ sketch: join(HERE, "stains-tea.ts"), tick: 1, inputs: undefined, sequence: [{ type: "param", name: "variant", value: k }], to: join(out, `stain-${String(k)}.png`) });
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const ELD = /(Cthulhu fhtagn|Cthulhu|R'lyeh|fhtagn)/g;

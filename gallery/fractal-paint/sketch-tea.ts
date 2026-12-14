@@ -13,7 +13,7 @@
 // Each step of the chain is one generation of one stroke laid over the step
 // before, so a tick places one symbol plus the stroke under the pointer,
 // and a generation is drawn once, when it grows.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 const params = {
   rule: { notify: true, type: "select", options: ["branch", "gasket", "spiral", "mandala"] as const, default: "branch", label: "Rule", hint: "keys 1–4" },
@@ -22,7 +22,7 @@ const params = {
 } as const satisfies ParamsDecl;
 
 export const inputs = {
-  time: "always",
+  time: "request",
   pointer: ["drag"],
   keys: ["1", "2", "3", "4", "p", "c"],
   hint: "1–4 rule, p palette, c clear",
@@ -84,7 +84,6 @@ interface Stroke {
 interface Piece { readonly stroke: number; readonly gen: number }
 
 export interface Model {
-  readonly tick: number;
   /** The rule new strokes take: the param, or the last key 1–4. */
   readonly rule: Rule;
   readonly palette: PaletteName;
@@ -99,7 +98,7 @@ export interface Model {
 }
 
 export function init(u: UpdateTools<typeof inputs>): Model {
-  return { tick: 0, rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
+  return { rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
 }
 
 const GAP = 7;
@@ -230,7 +229,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
     case "leave":
       if (model.wet === null) return model;
       u.handled("finish");
-      return finish(model, model.tick);
+      return finish(model, -1);
   }
 }
 
@@ -250,15 +249,24 @@ function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof in
   return model;
 }
 
-/** Whether anything still changes: a stroke under the pointer or a generation still to grow. */
-const busy = (model: DeepReadonly<Model>): boolean => model.wet !== null || model.strokes.some((s) => s.baked <= s.gens);
+export function wake(model: DeepReadonly<Model>): Wake {
+  let at = Infinity;
+  for (const stroke of model.strokes) {
+    if (stroke.born < 0) return "next";
+    if (stroke.baked <= stroke.gens) at = Math.min(at, Math.ceil((stroke.born + Math.max(1, stroke.baked * GAP)) / STEP) * STEP);
+  }
+  return Number.isFinite(at) ? { at } : "never";
+}
 
 export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);
-    case "tick":
-      return busy(model) ? grow({ ...model, tick: msg.tick }, msg.tick) : model;
+    case "tick": {
+      // The old stroke was dated to the last position before release.
+      const strokes = model.strokes.map(s => s.born < 0 ? { ...s, born: Math.max(0, msg.tick - 1) } : s);
+      return grow({ ...model, strokes }, msg.tick);
+    }
     case "key":
       return msg.phase === "down" ? onKey(model, msg.key, u) : model;
     case "param":

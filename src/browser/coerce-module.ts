@@ -24,6 +24,7 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     ...(loaded.size !== undefined ? { size: loaded.size } : {}),
     init: loaded.init,
     update: loaded.update,
+    ...(loaded.wake && { wake: loaded.wake }),
     draw: loaded.draw,
     ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
     ...(loaded.gestures === undefined ? {} : { gestures: loaded.gestures }),

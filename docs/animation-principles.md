@@ -102,6 +102,9 @@ its place, so one loop is everyone moving up one place. `sway` from
 
 ## Review
 
+For untimed inputs `cli sheet <out>` shows captures in order. Select a few
+with `--inputs 0,1,3`. Input 0 is the initial drawing.
+
 Review motion with `cli sheet <out> --count 8` (one image of eight evenly
 spaced ticks; on a run that captured fewer, all its captures) or `--ticks 86,90,94,98` around a moment, and
 `--crop x,y,w,h` for one region across snapshots. Then ask a fresh reviewer
