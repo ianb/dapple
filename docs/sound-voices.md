@@ -14,7 +14,7 @@ even while the model sleeps, without sending it a tick.
 
 For a press, increment `n` in `update`. Return
 `n ? [{ id: String(n), at: "now", kind: "sample", name: "ding" }] : []`
-from `sound`. A new id plays once. Untimed recordings put the first input
+from `sound`. A new id plays once. Untimed headless runs put the first input
 at zero and space inputs by `--input-ms` (default 1000 milliseconds) for
 audio only. Untimed and until-rest runs include the sound's tail. A fixed
 duration cuts off at the end of the run.
@@ -57,7 +57,10 @@ Rules that keep a figure pleasant:
 
 ## Voice kinds
 
-Every voice has `id`, `at` (the tick it starts on) and `gain` 0..1 (default 0.5).
+Use `at: "now"` to start a voice when first returned. Untimed figures
+require it. Timed figures can also set `at` to an absolute tick, no
+earlier than the tick that first returns the voice. Give each voice an
+`id` and an optional `gain` from 0 to 1 (default 0.5).
 Use 20–20,000 Hz for `freq` and more than 0 through 10 seconds for
 `duration` and `decay`. Sample `variant` must be a nonnegative integer.
 

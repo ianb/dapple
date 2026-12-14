@@ -19,7 +19,7 @@
   text: |
     ```sh
     pnpm cli run src/examples/orbit \
-      --inputs src/examples/orbit/inputs.json --out out
+      --inputs src/examples/orbit/inputs.json --ticks 120 --out out
     ```
 
 - id: sketch-file-name
@@ -116,11 +116,12 @@
   audience: ["author"]
   text: |
     1. Write the figure.
-    2. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+    2. Generate or refresh `dapple.json` with `pnpm cli manifest <figure-dir>`.
+    3. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
        Use a dedicated output directory. Each run empties `--out` before checking
        the figure. Setup and type errors go in the transcript and exit 1.
-    3. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
-    4. Fix and re-run with the same inputs to compare snapshots.
+    4. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
+    5. Fix and re-run with the same inputs to compare snapshots.
 
 - id: contract-exports
   kind: api
@@ -242,8 +243,7 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    The recommended figure plugin has no parameter count limit. The repository's
-    two-parameter rule exempts examples, gallery figures and GPU fixtures.
+    The recommended figure plugin has no parameter count limit.
 
 - id: contract-label
   kind: feature

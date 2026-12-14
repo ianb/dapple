@@ -12,7 +12,7 @@ This was built twice as a dapple-versus-d3 test, from the same brief. In the fir
 
 ## What it uses
 - `params` with `select` and `boolean` and `d.control`: the property, chart direction and trend-arrow checkbox are native controls placed in the drawing.
-- `keys` (a `KeysDecl`): arrow keys move the selection; hover and click go through pointer messages, with a shared hit layout.
+- `accepts.keys` lists the four arrow keys that move the selection. Hover and press use the same hit test to find the element under the pointer.
 - `d.linearGradient`: the color-ramp legend. Each cell is shaded by interpolating the same ramp.
 - `d.text` with `align`, `valign` and `fit`: all labels, with notes fitted into boxes.
 - `d.group` with `rotate`: the rotated axis labels.

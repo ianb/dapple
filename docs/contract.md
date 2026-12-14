@@ -9,15 +9,16 @@ Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice
 
 ```sh
 pnpm cli run src/examples/orbit \
-  --inputs src/examples/orbit/inputs.json --out out
+  --inputs src/examples/orbit/inputs.json --ticks 120 --out out
 ```
 
 1. Write the figure.
-2. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+2. Generate or refresh `dapple.json` with `pnpm cli manifest <figure-dir>`.
+3. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Use a dedicated output directory. Each run empties `--out` before checking
    the figure. Setup and type errors go in the transcript and exit 1.
-3. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
-4. Fix and re-run with the same inputs to compare snapshots.
+4. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
+5. Fix and re-run with the same inputs to compare snapshots.
 
 ## Contract details
 
@@ -74,8 +75,7 @@ exports against this contract before it runs. The model passed to `update` and
 export `draw` and return a drawing from it. A type error stops
 the run and is listed in the transcript.
 
-The recommended figure plugin has no parameter count limit. The repository's
-two-parameter rule exempts examples, gallery figures and GPU fixtures.
+The recommended figure plugin has no parameter count limit.
 
 Every param may also carry `label` (the words its control shows; default: the
 param's name) and `hint` (a short line shown with it).

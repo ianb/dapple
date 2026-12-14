@@ -24,8 +24,9 @@ Search docs/ and USING.md for figure guidance and src/examples/ for working code
    the transcript. Warnings alone exit 0 with a closing count. Read them
    and inspect the snapshots even on a clean run.
 3. Read `out/transcript.md`; its inline snapshots render in tools that
-   show Markdown images. `pnpm cli sheet out` lays snapshots for chosen ticks side by side
-   in one PNG.
+   show Markdown images. `pnpm cli sheet out` lays snapshots side by side
+   in one PNG. It defaults to eight evenly spaced ticks for timed runs
+   and all captures for untimed runs.
 4. Fix and re-run with the same inputs to compare snapshots.
 
 If `DAPPLE_CHECKPOINTS` is set, each recorded run (including sibling images) is saved as a checkpoint. Setup failures are skipped. Add
@@ -68,9 +69,13 @@ wrapper for other GPU work.
 
 - **Docs** are produced from `facts/` (see `facts/PRODUCE.md` in the repository). Edit the facts, not
   `docs/`.
+- **Lint.** The repository's two-parameter rule exempts examples, gallery
+  figures and GPU fixtures.
 - **Examples.** Add one only when it shows what the docs do not: one directory,
-  `src/examples/<name>/`, with `figure.ts`, `dapple.json` and an `inputs.json` whose last tick holds a snapshot. Its header
-  comment opens with its one point and names the doc section that links it.
+  `src/examples/<name>/`, with `figure.ts`, `dapple.json` and `inputs.json`.
+  End a sequence with a snapshot. On a timeline, make a snapshot the
+  last entry at the final tick. The figure's header comment opens with
+  its one point and names the doc section that links it.
   Add it to `src/browser/app/registry.ts`, then run `pnpm run examples:check`:
   it fails on a warning and on a scripted input that reads `(unhandled)`. Do
   not commit PNGs or transcripts.

@@ -85,12 +85,17 @@
     `{ type: "html", event: "press", key }` for a button (the item's key),
     `{ type: "html", event: "link", key, msg }` for a `#msg:` link in a
     popup (`msg` is the text after `#msg:`), and `{ type: "html", event:
-    "close", key }` for a popup's close, by its button or by Esc. Inputs
-    files and browser recordings write the same shape with `tick`:
-    `{ "tick": 30, "type": "html", "event": "link", "key": "card-library", "msg": "park" }`.
-    A line whose key the tick before did not draw is folded anyway (a
-    recording made while paused can open a card and follow its link at one
-    tick) and the transcript notes what that tick drew.
+    "close", key }` for a popup's close, by its button or by Esc.
+
+    In a sequence, including an untimed browser recording, omit `tick`.
+    For example, `{ "type": "html", "event": "link", "key": "card-market", "msg": "boathouse" }`
+    follows a link in the market card. If the previous drawing lacks the
+    requested link, enabled button or closable popup, the sequence fails.
+
+    On a timeline, as in a timed browser recording, add `"tick": 30`
+    to send the message at tick 30. If the target is missing, the transcript
+    notes what the previous drawing contained and `update` still receives the
+    message. A paused recording can open a card and follow its link at one tick.
 
 - id: html-markdown
   kind: rule

@@ -139,14 +139,15 @@ return [
 - `run --hits` draws where each named drawing takes a click, `hitPad`
   included, over every snapshot, from the hit test itself
   ([input-hits.md](input-hits.md)).
-- `run --timing` renders every tick (not only the captured ones) and adds,
-  per snapshot, lines for its render passes, brushed strokes, work
-  counters, and CPU and GPU time; at the end, the average, 95th percentile and
-  worst `draw` and `update` times, the GPU and CPU percentiles over every
-  tick with the worst tick named, the first tick apart (it fills the
-  caches), how many ticks had GPU timestamps, and the drawings that did the
-  most work. Times vary run to run; time with `--ratio 2`, the screen most
-  people see.
+- `run --timing` renders every drawing, including those skipped by
+  capture. It adds no draws while the figure sleeps. Each snapshot lists
+  render passes, brushed strokes, work counters, and CPU and GPU time.
+  The summary gives average, 95th percentile and worst `draw` and
+  `update` times, GPU and CPU percentiles over rendered ticks or inputs,
+  the slowest tick or input, how many had GPU timestamps, and the
+  drawings that did the most work. The first render is reported
+  separately because it fills the caches. Times vary from run to run.
+  Measure with `--ratio 2`, the screen most people see.
 
 ## Cost warnings
 
@@ -170,8 +171,9 @@ slow tick 0: 120 effect passes, over the budget of 100 effect passes for ratio 2
 In a browser only development figures warn (the playground, live pages, a
 figure mounted with `costWarnings: true`); a published figure says nothing.
 It names up to three drawings (by `name`, else by call and position) and the
-change that fixes them, at most twice per counter in a run. Without `--timing`
-only snapshots are judged; with it, every tick. Ratio 1 and ratio 2
+change that fixes them, at most twice per counter in a run. Headless runs
+check frame budgets on captured drawings by default. With `--timing` they
+check every drawing that has a frame budget. Ratio 1 and ratio 2
 have budgets of their own; other ratios use ratio 2's. A lit group is judged
 by its own counter (its pixel count times its lights, and its bevels'
 blurs). A tick that refills emptied caches (the first, a figure waking, or a

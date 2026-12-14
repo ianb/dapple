@@ -9,7 +9,7 @@ before writing or changing a figure, rendering snapshots or embedding it.
   [paragraph](AGENTS-snippet.md) in `AGENTS.md` or `CLAUDE.md`, or use
   `pnpm dapple agent-setup --apply agents` to append it to `AGENTS.md` once.
   This creates `AGENTS.md` even if the project already has `CLAUDE.md`.
-  In the [knowledge audit](../test/docs/knowledge-audit/README.md) the
+  In the [knowledge audit](https://github.com/ianb/dapple/blob/main/test/docs/knowledge-audit/README.md) the
   paragraph was always loaded. The print-mode runs did not invoke the skill.
 - **Project skill**. Run `pnpm dapple agent-setup --apply skill` to link
   the package's [skill](skill/dapple/SKILL.md) in both project locations.

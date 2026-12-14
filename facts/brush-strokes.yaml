@@ -37,8 +37,9 @@
   tier: topic
   source: BRUSHES.md#brushes-paper-effects-light
   text: |
-    [TEA.md](./TEA.md#styles) lists every style key and how `draw` returns its
-    drawing.
+    See [draw-styles.md](draw-styles.md) for paint styles,
+    [input-hits.md](input-hits.md) for `name` and `hitPad`, and
+    [draw-basics.md](draw-basics.md) for how `draw` returns its drawing.
 
 - id: brushes-index
   kind: api

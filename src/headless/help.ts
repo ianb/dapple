@@ -57,7 +57,7 @@ export const COMMANDS = {
       ["--timing", "render every drawing and add timing and work counters (docs/perf.md#performance)"],
       ["--tiles", "disable triangle reuse to compare drawing symbols from saved pixels (docs/perf.md#performance)"],
       ["--outline", "draw symbol, clip and debugBox outlines over each snapshot"],
-      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg or input-NNNN.svg), drawn from the same drawing; what SVG cannot draw is unsupported and listed (docs/svg.md)"],
+      ["--svg", "also write each snapshot as SVG from the same drawing and list unsupported features (docs/svg.md). Timed runs use tick-NNNN.svg, untimed runs use input-NNNN[-label].svg with an optional slug from the first snapshot label"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
       ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the figure line that drew them (symbols counted per use), with how many are off the canvas or under 1 and 3 device px; then symbols by key (docs/perf.md#seeing-what-you-made)"],
       ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its figure call (first: only the first, docs/perf.md#seeing-what-you-made)"],
@@ -76,11 +76,11 @@ export const COMMANDS = {
   },
   sheet: {
     usage: "cli sheet <run-out-dir> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
-    summary: "Lay snapshots for chosen ticks of a run side by side in one PNG, each labeled with its tick number, to judge motion from one image. See docs/animation-principles.md#review.",
+    summary: "Lay snapshots side by side in one PNG, labeled by tick or untimed input position. See docs/animation-principles.md#review.",
     options: [
       ["--inputs <list>", "untimed input positions, comma-separated (0 is initial)"],
       ["--ticks <list>", "the ticks to show, comma-separated"],
-      ["--count <n>", "that many ticks, evenly spaced (default 8)"],
+      ["--count <n>", "select evenly spaced positions (default 8 ticks for timed runs, all captures for untimed runs)"],
       ["--crop <x,y,w,h>", "show the same region of each snapshot in PNG pixels"],
       ["--scale <s>", "scale each cell"],
       ["--out <file.png>", "where to write (default <run-out-dir>/sheet.png)"],

@@ -23,7 +23,7 @@ don't have to A/B test a bunch of stuff if the docs work as is!"
 | Contents: does each statement match the code? | Astra 6.3 (gpt-6.3-astra), read-only | 50 findings: [contents-findings.md](contents-findings.md). |
 | Reachability: can an agent get from each entry point to each doc? | Claude | 11 findings, listed as Part B of [fixes-report.md](fixes-report.md). A link check of 209 links found none broken; the findings were about docs the package did not ship, diagnostics naming files an installed package lacks, and entry points (`--help`, warnings, the site) that did not point to docs. |
 | Layout: is the split into files and the reading order right? | Claude | Deferred on purpose until the vocabulary was settled, then done as part of that work: `docs/start.md` opens with two complete figures and an index of topics. |
-| Knowledge audit: do fresh agents, given a project that uses dapple, find and use the docs? | Claude (harness and runs) | [test/docs/knowledge-audit/](../../test/docs/knowledge-audit/README.md) holds the audits and a table of every run. |
+| Knowledge audit: do fresh agents, given a project that uses dapple, find and use the docs? | Claude (harness and runs) | [test/docs/knowledge-audit/](https://github.com/ianb/dapple/blob/main/test/docs/knowledge-audit/README.md) holds the audits and a table of every run. |
 
 Astra then fixed the contents and reachability findings
 ([fixes-report.md](fixes-report.md)); Claude reviewed, ran the GPU checks

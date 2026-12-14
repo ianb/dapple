@@ -231,9 +231,9 @@ require time. A `snapshot` labels the current result without advancing. For
 a clockless sequence see [Town map](src/examples/town-map/inputs.json).
 A sequence `mousepath` visits each point once. Omit `ticks` on that path.
 
-**Timeline.** Give every entry a zero-based `tick`. Existing timed scripts
-still work. At N the runtime handles inputs in file order before any tick
-message. Each sees preceding model changes. All hit the previous committed
+**Timeline.** Give every entry a zero-based `tick`. Existing tick-based
+timelines still work. At N the runtime handles inputs in file order before
+any tick message. Each sees preceding model changes. All hit the previous committed
 drawing. At tick 0 this is the initial drawing.
 
 ```json
@@ -250,11 +250,16 @@ drawing. At tick 0 this is the initial drawing.
 ```
 
 - Input types are `mousedown`, `mouseup`, `mousemove`, `mouseleave` (no
-  position: the pointer left the canvas), `keydown` and `keyup`. Each becomes
-  a `pointer` or `key` message with its phase (`mousedown` is `{ type:
-  "pointer", phase: "down" }`). A `mouseup` may hold `"cancelled": true`: the
-  press ended without a lift. For `pointer: ["down", "up"]`, script a
-  `mousedown` and a `mouseup`. For `pointer: ["up"]`, script only the `mouseup`.
+  position: the pointer left the canvas), `keydown` and `keyup`. The figure's
+  `accepts` declaration determines which `pointer` or `key` messages reach
+  `update`. A `mouseup` may hold `"cancelled": true` for a press that ended
+  without a lift. For `pointer: ["down", "up"]`, script a `mousedown` and a
+  `mouseup`. For `pointer: ["up"]`, script only the `mouseup`.
+- For `pointer: ["click"]`, script a `mousedown` and a `mouseup`. Only a
+  completed click delivers a message. A change of target, too much movement
+  or cancellation can leave the pair without a verdict. `(unhandled)` means
+  `update` received a message and returned the same model without calling
+  `u.handled`. See [pointer messages](docs/input-messages.md#pointer-messages).
 - `wheel` and `pinch` script gestures for a figure whose `accepts` export
   declares them: `{ "tick": 30, "type": "wheel", "x": 400, "y": 300, "dy":
   120 }` (`dx`, `dy` default 0, not both 0) and `{ "tick": 40, "type":
@@ -420,8 +425,8 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | `clock` | ISO instant | live | Pin wall time to this instant. |
 | `zone` | IANA name | viewer's zone at mount | Interpret the live or pinned instant in this zone. |
 | `today` | `"YYYY-MM-DD"` | unset | Pin to UTC midnight. Use alone. |
-| `autoplay` | `boolean` | `true` | `false` renders the starting image, paused before tick 0 (a Play button starts it). |
-| `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
+| `autoplay` | `boolean` | `manifest.presentation.autoplay`, then `true` | `false` renders the starting image, paused before tick 0 (a Play button starts it). |
+| `showControls` | `boolean` | `manifest.presentation.panel`, then `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-inputs (`{tick, type, …}`) viewer. |
 | `height` | `number` | — | Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. |
 | `scale` | `number` | — | Display-scale multiplier over the intrinsic size (wins over `height`). |
@@ -451,21 +456,22 @@ input takes — so widgets dispatch, they never poke model state.
 
 The runtime is (re)created when the figure identity changes — but identity is
 keyed on the module's **sub-references** (`init`, `update`, `draw`, `accepts`,
-`sound`, `summary` and `images`). The logical size, `seed`,
-`clock`, `zone`, `today`, `autoplay`, `renderer`, `manifest` and `reducedMotion` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
-functions is stable across parent re-renders:
+`wake`, `sound`, `summary` and `images`). The logical size, `seed`,
+`clock`, `zone`, `today`, `autoplay`, `renderer`, `manifest` and `reducedMotion`
+also restart it. Wrapper identity is ignored. An inline literal built from
+top-level functions is stable across parent re-renders. Include `wake`
+exactly when `accepts.time` is `"request"`, as in this example.
 
 ```tsx
 // Safe: composed from stable top-level references — the figure keeps
 // running across re-renders (no reset to the starting state, no reseed).
-<DappleFigure module={{ init, update, draw, accepts }} />;
+<DappleFigure module={{ init, update, draw, accepts, wake }} />;
 ```
 
 Keep `accepts` a stable reference too (define it at the top level, or memoize it)
-— it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`accepts`
-reference restarts the figure, as intended. If an update or draw throws,
-the loop stops and a small inline error box replaces the running readout rather
-than throwing uncaught every animation frame.
+— it is keyed the same way. Changing any of those references restarts
+the figure. If an update or draw throws, the loop stops and a small inline
+error box replaces the running readout.
 
 ### Uncontrolled vs controlled
 

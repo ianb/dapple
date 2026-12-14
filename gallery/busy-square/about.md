@@ -20,7 +20,7 @@ The request was a find-the-people picture-book scene from above, with characters
 - Keyframe tracks (`track-tea.ts`): each character's position is a pure function of the frame, looping every 2,400 frames, so scenes need no simulation and replay identically.
 - `@ianb/dapple/creature` (`blink`, `breath`) for the idle motion of the main characters, plus `@ianb/dapple/motion`, `/random`, `/geometry` and `/color`.
 - OKLCH colors (a color model where equal steps look equally different) for every palette.
-- `keys` (`KeysDecl`): arrows or 1-5 change the scene; the arrow keys also pan the telescope view.
+- `accepts.keys` lists the arrow keys and digits 1–5. Left and right step through scenes, and the digits select a scene directly. In the telescope view all four arrows pan.
 - Sound `Voice`s: a `pop` sample for page turns and a kalimba `note` sequence, pitched with `u.scaleNote`, when you find someone.
 - `overlay` text for speech bubbles and the find list.
 

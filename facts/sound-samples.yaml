@@ -77,7 +77,8 @@
       name, or a `pluck` or `tone` by `freq`. Noise voices count as one sound across all colors. The budget is a safety net: a run's
       first dropped voice is a warning (a development page's too), so choose which
       hits to sound. A dropped voice stays dropped; later ones show as
-      `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.
+      `sound dropped "hit-9" thud: …`. Given the same voices in the same
+      order with the same start times, both runtimes make the same budget decisions.
     - Headless runs write `sound.wav` and `sound.png` (the waveform, a red mark at
       each voice start, a gray line each second) beside the snapshots, and a
       transcript line per voice (`sound sample "hit-3" ding #3`). The same voice
@@ -87,5 +88,9 @@
       separately when the figure first appears; a `sample` voice due while they
       load waits up to 0.25 s, then is dropped with a console line. Restart stops
       sounding voices.
-    - Replay from the start is exact. Seeking to a tick is not supported yet.
+    - Replaying the same score from the start requires matching the timing.
+      For untimed figures the browser uses elapsed time. Recordings omit
+      those intervals, so headless replay spaces inputs by `--input-ms`
+      (default 1000 milliseconds). Rapid presses can drop a voice live
+      that replay keeps. Seeking to a tick is not supported yet.
     - Example: [`sound`](../src/examples/sound/figure.ts).

@@ -4,7 +4,7 @@ Dated records of how dapple got here: founding plans, the reasoning behind
 large changes, and guides for migrating old sketches. **These describe the
 past.** They are not kept up to date, and a name or a rule in one may have
 changed since. What is current is in [docs/](../docs/start.md) (writing a
-sketch), [USING.md](../USING.md), [RENDERER.md](../RENDERER.md) (the
+sketch), [USING.md](../USING.md), [RENDERER.md](https://github.com/ianb/dapple/blob/main/RENDERER.md) (the
 renderer's contract) and [AGENTS.md](../AGENTS.md).
 
 The owner asked for this on 13 December 2026: "all historical documents
@@ -26,7 +26,7 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-14-design-declared-inputs.md](2026-12-14-design-declared-inputs.md) | Astra's design, for the owner's review, in which a figure declares the inputs it uses (time: none, on request, always; pointer, keys, settings), receives only those, and a host can read the declaration. |
 | [2026-12-14-declared-inputs-owner-review.md](2026-12-14-declared-inputs-owner-review.md) | The owner's answers to that design's questions. |
 | [2026-12-14-vocabulary-retest/](2026-12-14-vocabulary-retest/README.md) | The names as built, tested again with fresh agents: what holds, and two that do not (`hold`, and `inputs = {}`). |
-| [2026-12-13-docs-review/](2026-12-13-docs-review/README.md) | The review of the docs for agents: contents (Astra's 50 findings, kept), reachability, layout, and what changed as a result. The knowledge audit's runs are in [test/docs/knowledge-audit/](../test/docs/knowledge-audit/README.md). |
+| [2026-12-13-docs-review/](2026-12-13-docs-review/README.md) | The review of the docs for agents: contents (Astra's 50 findings, kept), reachability, layout, and what changed as a result. The knowledge audit's runs are in [test/docs/knowledge-audit/](https://github.com/ianb/dapple/blob/main/test/docs/knowledge-audit/README.md). |
 | [2026-12-14-design-declared-inputs-addendum.md](2026-12-14-design-declared-inputs-addendum.md) | Astra's addendum on the declared wall clock (date, hour, minute, second), after the owner's question. |
 | [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
 | [2026-12-13-migration-group.md](2026-12-13-migration-group.md) | Moving transforms to `v.group` and preserving isolation. |
@@ -36,10 +36,11 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-14-migration-figure-directories.md](2026-12-14-migration-figure-directories.md) | Moving a sketch file into a figure directory with `figure.ts` and `dapple.json`. |
 | [2026-12-14-migration-runs-and-wake.md](2026-12-14-migration-runs-and-wake.md) | Migrating to declared time, `wake`, and inputs files as sequences. |
 | [2026-12-14-migration-accepts.md](2026-12-14-migration-accepts.md) | The `inputs` export renamed to `accepts`, and pointer `"hold"` replaced by separate `"down"` and `"up"`. |
+| [2026-12-14-readme-plan.md](2026-12-14-readme-plan.md) | Drafting notes for the December README, formerly in `facts/README-PLAN.md`. |
 
 Two running logs stay at the repository root because they still take
 entries: [CHANGELOG.md](../CHANGELOG.md) and
-[EXPERIMENTS.md](../EXPERIMENTS.md) (every measured experiment and who
+[EXPERIMENTS.md](https://github.com/ianb/dapple/blob/main/EXPERIMENTS.md) (every measured experiment and who
 decided what). Keeping them there was Claude's choice, not the owner's.
 
 ## Still open from these records
@@ -58,7 +59,7 @@ decided what). Keeping them there was Claude's choice, not the owner's.
   docs; only `history/` and the changelog keep them. Each hint is marked
   `MIGRATION-HINT`. Run `rg -n MIGRATION-HINT src test facts` to find the checks,
   messages, tests and related facts. At purge time, empty the inventory in
-  [the inventory test](../test/migration-hints.test.ts).
+  [the inventory test](https://github.com/ianb/dapple/blob/main/test/migration-hints.test.ts).
 - **Bee Box and its boxes** have not been migrated to the December 2026
   vocabulary; the owner will sign off before that starts (the migration
   record has the quote and the regions plan has Bee Box's stills list).

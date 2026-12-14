@@ -31,8 +31,9 @@ export function draw(d: DrawTools): RootDrawing {
 }
 ```
 
-[draw-styles.md](draw-styles.md) lists every style key and how `draw` returns its
-drawing.
+See [draw-styles.md](draw-styles.md) for paint styles,
+[input-hits.md](input-hits.md) for `name` and `hitPad`, and
+[draw-basics.md](draw-basics.md) for how `draw` returns its drawing.
 
 A style's `brush` is a preset name or a preset with fields changed. The presets:
 

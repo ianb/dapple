@@ -1,5 +1,7 @@
 # README drafting notes
 
+> Historical plan archived on 14 December 2026. Some names and instructions are obsolete.
+
 Archived drafting comments from the repository README.
 
 README SKETCH (2026-12-09). Each section opens with a comment: what the reader

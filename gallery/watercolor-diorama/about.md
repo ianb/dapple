@@ -16,7 +16,7 @@ This figure is based on [a watercolor diorama example](https://motion.dev/exampl
 ## What it uses
 
 - `d.symbol` (a drawing recorded once and placed each frame): the three still layers (sky and far mountains, valley, foreground rocks) and the finished brush strokes are each kept. The torn-paper edge is a kept mask, not a clip.
-- Brush presets through `brush` and `gesture`: `bristle`, `wash`, `chalk`, `pencil` and `ink`, with `d.paper` and `effects: { wash }` (granulation, edge darkening and bleed) for the pigment look.
+- The figure uses `bristle`, `wash`, `chalk`, `pencil` and `ink` brushes with `gesture`. Its `paper(d)` helper adds grain with `effects: { paper: 0.25 }`. The `wash` effect adds granulation, edge darkening and bleed.
 - `d.mask` for the paint-in reveal, and `effects: { blur }` plus saturation and brightness for the unfocused layers.
 - `@ianb/dapple/motion`: `spring` and `springStep` (a spring stored in the model) drive the layer shift and the focus.
 - `@ianb/dapple/creature` (`blink`, `breath`, `sway`) and `wave` for the traveler, lantern, clouds, birds, smoke, sheep and windmill.

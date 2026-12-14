@@ -16,7 +16,7 @@ The request was open: make something cool, not self-expressive, perhaps a weird 
 - `effects`: `glow` for the neon and sun, `wash` for ink bleed, `hatching` for engraved leaves, `shadow` under the torn edge.
 - `d.mask` and `d.clip`: the hole shape shows the night scene through the sheet.
 - `oklch` and `mix` from `@ianb/dapple/color`; `ease` and `smoothstep` from `@ianb/dapple/motion`.
-- Pointer and `wheel` messages: hover sways a specimen, click repaints it, drag tears the paper.
+- The figure declares `pointer: ["drag", "hover"]`. Hover over a specimen to make it sway, press it to repaint it, or drag the paper to peel it back.
 - Seeded `hash` and `noise1` for petals, hatching and variation.
 
 ## Terms

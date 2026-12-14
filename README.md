@@ -47,9 +47,11 @@ embedded in an app.
 ## What a figure looks like
 
 Write `figure.ts` in its own directory. Declare the inputs it needs in
-`accepts`. An empty or omitted `accepts` means a still figure. A figure has three functions in the style of the Elm Architecture: `init`
-builds a model, `update` folds each message (a tick of time, a click, a key)
-into a new model, and `draw` returns a drawing of the model.
+`accepts`. An empty or omitted `accepts` means a still figure. A still
+illustration needs only `draw`, which returns the drawing. Add `init` for
+an initial model. If the figure receives messages, export `update` to fold
+each one into the model. Export `wake` exactly when `accepts.time` is
+`"request"` to say when the next tick is due.
 
 ```ts
 import type { AcceptsDecl, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
@@ -156,8 +158,8 @@ Use the Dapple drawing library: https://github.com/ianb/dapple
 3. Keep the figure in this project. Render it headless with the clone's
    CLI, read the transcript and look at the snapshots, and revise until it
    looks right.
-4. Build a page I can open in a browser with `cli page --out <file.html>`
-   in this project, and tell me where it is.
+4. From the clone, run `pnpm cli page <figure-dir> --out <file.html>` with
+   absolute paths into this project. Tell me where to open the page.
 ```
 
 Everything the agent needs from there is in [AGENTS.md](./AGENTS.md) and

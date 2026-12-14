@@ -47,13 +47,15 @@ apart. A right press also opens the browser's menu over the figure, so put
 a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
 button.
 
-With `"hover"`, a `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
-finger lifted (after its `up`). Clear hover state on it. A press that
-slides off the canvas with `"up"` or `"drag"` keeps sending `move` until
-its `up`. The `leave` comes after. An inputs file keeps the old line names: it sends
-this as `{ "tick": 90, "type": "mouseleave" }`, with no position, and a
-`mousedown`, `mouseup`, `mousemove`, `keydown` or `keyup` line becomes the
-matching `pointer` or `key` message. A `mouseup` line may hold
+With `"hover"`, a `pointer` `leave` says the mouse moved off the canvas
+or a finger lifted. Clear hover state on it. If you also declare `"up"`
+or `"drag"`, a press that slides off the canvas keeps sending `move` until
+its `up`. The `leave` comes after. With `"up"` alone you get only the release.
+
+Script a leave as `{ "type": "mouseleave" }` in a sequence or
+`{ "tick": 90, "type": "mouseleave" }` on a timeline, with no position.
+The other raw inputs are `mousedown`, `mouseup`, `mousemove`, `keydown`
+and `keyup`. A `mouseup` line may hold
 `"cancelled": true`, for a press that ended without a lift.
 
 Example: [`bounce`](../src/examples/bounce/figure.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
@@ -82,8 +84,11 @@ Without those fields neither reaches the figure. In a page:
 
 Example: [`pan-zoom`](../src/examples/pan-zoom/figure.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
-An inputs file sends a wheel as `{ "tick": 40, "type": "wheel", "x": 400, "y": 300, "dy": 120 }`
-and a pinch as `{ "tick": 60, "type": "pinch", "target": "park", "scale": 1.25 }`.
+In an untimed sequence like Pan Zoom's, send a wheel as
+`{ "type": "wheel", "x": 240, "y": 160, "dy": 120 }`
+and a pinch as `{ "type": "pinch", "target": "park", "scale": 1.25 }`.
+For a timed figure using a timeline, add `"tick": 40` to the wheel
+and `"tick": 60` to the pinch to schedule them at those ticks.
 Aim with both `x` and `y`, or with a `target`; one coordinate alone, or
 both forms, is an error. `dx` and `dy` are finite and default to 0, but not
 both 0; `scale` is finite, above 0 and not 1. An aimed gesture does not
@@ -115,9 +120,10 @@ Example: [`answer-box`](../src/examples/answer-box/figure.ts) — `summary` afte
 
 ## Engagement verdicts
 
-Scripted pointer, key, wheel, pinch, button and HTML interactions get
-engagement verdicts. Repeated unhandled inputs of the same kind and target
-path fold into a summary. Check the counts when testing a sequence.
+Each scripted pointer, key, wheel, pinch, button or HTML message delivered
+to `update` gets an engagement verdict. Repeated unhandled messages of
+the same kind and target path fold into a summary. Check the counts
+when testing a sequence.
 
 ```
 **[tick 30]** pointer down (180,216) on pan-left → add-weight
@@ -130,10 +136,13 @@ path fold into a summary. Check the counts when testing a sequence.
 - **Δmodel**: no name, but `update` returned a different model reference.
 - **(unhandled)**: no name and the same model. Nothing engaged.
 
-A `tick` changes everything and handles nothing; an absorbed click (a toggle
-already in its target state) handles and changes nothing. Call `u.handled`
-when `Δmodel` is too coarse. A scripted click aimed at a moving target that
-has drifted reads `(unhandled)`, so the miss shows in the transcript. `param`
-changes keep their own `param: name → value` line. The browser runtime
+With `pointer: ["click"]`, the press gets no verdict. If the target
+changes before release, the pointer moves too far or the gesture is
+cancelled, no `click` reaches `update` and the release gets no verdict
+either. A missing named `target` or a center that misses it stops the run
+with an inputs-file error. Only a delivered message can read `(unhandled)`.
+
+Call `u.handled` when `Δmodel` is too coarse. A `tick` gets no verdict.
+`param` changes keep their own `param: name → value` line. The browser runtime
 streams the same signal on its `onEvent` entries as `handled?: readonly
 string[]` and `changed?: boolean`.

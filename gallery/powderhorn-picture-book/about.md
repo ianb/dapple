@@ -68,8 +68,8 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 - `regions` uses `d.symbol` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more symbols fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the figure switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
 - `d.pixels` draws the hill shading and a distant view of the tree canopy. Zoom in and the original canopy polygons take over. One translucent group keeps overlapping patches the same shade.
 - `d.use` with `multiply`, `tint` and `blend: "screen"`, and `d.mask`: night darkens the kept symbols and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
-- `u.today`: the season the map opens in.
-- `gestures` (wheel and pinch) and `d.buttons`: pan, zoom, night, seasons, the events, the key and the favorites.
+- The `season` setting defaults to summer. When it is empty, the map chooses the opening season from the month in `u.clock.date`.
+- The map declares `wheel: true` and `pinch: true` in `accepts` for panning and zooming. `d.buttons` provides controls for zoom, night, seasons, events, the key and favorites.
 - `d.popup`: a Markdown card in the HTML layer, anchored to the clicked place.
 - `params` with `panel: false`: hooks for the highlight, the favorites, the season and the view.
 - `images`: mural photos from public sources.

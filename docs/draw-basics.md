@@ -57,8 +57,9 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 
 ## Other DrawTools members
 
-- `d.width`, `d.height`: the logical size, or the symbol's size inside a
-  symbol body.
+- `d.width`, `d.height` give the logical size of the figure. Inside an
+  explicitly sized symbol's body they give the symbol's size. Reading
+  either inside a self-sizing symbol is an error.
 - `d.tween(keys, t, ease?)`: a number moving through keyframes
   `[[time, value], …]` (sorted by time) at time `t`, eased within each span:
   `d.tween([[0, 40], [30, 260], [60, 260]], model.tick, "in-out")`. It holds

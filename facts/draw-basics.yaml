@@ -112,8 +112,9 @@
   evidence: ["seen: stage D music box 2 read it for v.ease and v.noise and used both; D music box 1 read it and used none of its calls (1 of 2 reads unused; removal run under R3)"]
   source: TEA.md#other-view-members
   text: |
-    - `d.width`, `d.height`: the logical size, or the symbol's size inside a
-      symbol body.
+    - `d.width`, `d.height` give the logical size of the figure. Inside an
+      explicitly sized symbol's body they give the symbol's size. Reading
+      either inside a self-sizing symbol is an error.
     - `d.tween(keys, t, ease?)`: a number moving through keyframes
       `[[time, value], …]` (sorted by time) at time `t`, eased within each span:
       `d.tween([[0, 40], [30, 260], [60, 260]], model.tick, "in-out")`. It holds
@@ -131,10 +132,10 @@
       For example, rotate the point before translating it with
       `d.toCanvas([0, -40], [{ translate: [200, 150] }, { rotate: angle }])`.
     - `d.light(light)`: a light node for a lit group (see
-      [BRUSHES.md](./BRUSHES.md#lighting)).
+      [light.md](light.md)).
     - `d.debugBox(label, x, y, w, h)`: a labelled box drawn only with
       `run --outline`. It is a node: return it.
-    - `d.control(name, box)`: see [Inputs over the canvas](#inputs-over-the-canvas).
+    - `d.control(name, box)`: see [Inputs over the canvas](input-params.md).
     - `d.cursor(kind)`: the pointer's look over a browser figure. It starts as
       the normal arrow. Set `pointer` over something a tap acts on, `grab` over
       something draggable, and back to `default` elsewhere. Headless, it does
