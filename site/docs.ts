@@ -1,0 +1,65 @@
+// The sketch guides as Markdown under /docs/, and /llms.txt (llmstxt.org).
+// Every link is a full URL: an agent's fetch tool may refuse a URL it has
+// not seen written out, so a relative link in a fetched page is a dead end.
+// Links into the source tree go to GitHub's raw files for the same reason.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { SITE } from "./html.js";
+
+const ROOT = resolve(import.meta.dirname, "..");
+const DOCS = `${SITE}docs/`;
+const RAW = "https://raw.githubusercontent.com/ianb/dapple/main/";
+
+function siteMarkdown(path: string): string {
+  const text = readFileSync(join(ROOT, path), "utf8");
+  // Keep command output and Markdown examples in code spans and fences intact.
+  return text.replaceAll(/```[\s\S]*?```|`[^`]*`|\]\(([^)\s]+)\)/gu, (original: string, link?: string) => {
+    if (link === undefined || /^(?:#|https?:)/u.test(link)) return original;
+    const target = link.replace(/^\.\.?\//u, "");
+    if (target.startsWith("src/") || target.startsWith("migrations/") || target === "README.md") return `](${RAW}${target})`;
+    return `](${DOCS}${target.replace(/^docs\//u, "")})`;
+  });
+}
+
+/** What each topic file holds, from the index lines of docs/start.md: "- **name**: what it holds. Names: …". */
+function topicNotes(): Map<string, string> {
+  const notes = new Map<string, string>();
+  for (const line of readFileSync(join(ROOT, "docs/start.md"), "utf8").split("\n")) {
+    const m = /^- \*\*([\w-]+)\*\*: (.*?)\. Names: /u.exec(line);
+    if (m?.[1] !== undefined && m[2] !== undefined) notes.set(`${m[1]}.md`, m[2]);
+  }
+  return notes;
+}
+
+export function writeDocs(out: string): void {
+  const dir = join(out, "docs");
+  mkdirSync(dir, { recursive: true });
+  const topics = readdirSync(join(ROOT, "docs")).filter((name) => name.endsWith(".md")).toSorted();
+  for (const name of topics) writeFileSync(join(dir, name), siteMarkdown(`docs/${name}`));
+  for (const name of ["USING.md", "AGENTS.md"]) writeFileSync(join(dir, name), siteMarkdown(name));
+  const notes = topicNotes();
+  const entry = (name: string, note: string | undefined): string => `- [${name}](${DOCS}${name})${note === undefined ? "" : `: ${note}`}`;
+  writeFileSync(join(out, "llms.txt"), [
+    "# Dapple",
+    "",
+    "> A TypeScript drawing library for AI agents: a sketch is a pure program (init, update, draw) that renders the same pixels every run, headless or in a browser.",
+    "",
+    `Read ${DOCS}start.md whole before writing a sketch, then the topic its index names. Every link here is a full URL.`,
+    "",
+    "## Start",
+    "",
+    entry("start.md", "the contract, messages, drawing, pictures, and the index of topics"),
+    entry("USING.md", "running a sketch, the events file, capture, the React figure"),
+    entry("AGENTS.md", "the write, render, read loop"),
+    "",
+    "## Topics",
+    "",
+    ...topics.filter((name) => name !== "start.md").map((name) => entry(name, notes.get(name))),
+    "",
+    "## Source",
+    "",
+    "- [Examples](https://github.com/ianb/dapple/tree/main/src/examples): one sketch per technique; a guide's example links go to the raw files",
+    "- [Repository](https://github.com/ianb/dapple)",
+    "",
+  ].join("\n"));
+}
