@@ -83,30 +83,30 @@ function diamondGround(v: View, d: Diamond): Drawing {
   const P = (pts: readonly Vec2[]): Vec2[] => pts.map(([x, y]) => d.at(x, y));
   const bases: Vec2[] = [[B, -B], [0, -2 * B], [-B, -B]];
   const baseSq = (c: Vec2, r: number): Vec2[] => P([[c[0], c[1] - r], [c[0] + r, c[1]], [c[0], c[1] + r], [c[0] - r, c[1]]]);
-  const dirtStyle = { fill: DIRT, stroke: DIRT_EDGE, weight: 0.9, join: "round" as const };
+  const dirtStyle = { fill: DIRT, stroke: DIRT_EDGE, strokeWidth: 0.9, strokeLinejoin: "round" as const };
   let field: Drawing;
   if (d.style === "rounded") {
     // rounded dirt infield with a grass centre
-    field = [v.polygon(P(FAN), dirtStyle), v.polygon(P(SQUARE(4)), { fill: INFIELD_GRASS, stroke: "#6fb84a", weight: 0.5, join: "round" })];
+    field = [v.polygon(P(FAN), dirtStyle), v.polygon(P(SQUARE(4)), { fill: INFIELD_GRASS, stroke: "#6fb84a", strokeWidth: 0.5, strokeLinejoin: "round" })];
   } else if (d.style === "dirt") {
     field = v.polygon(P(FAN), { ...dirtStyle, fill: "#d9955a" });
   } else {
     // dirt base paths round a grass square
-    field = [v.polygon(P(SQUARE(-2.2)), dirtStyle), v.polygon(P(SQUARE(2.2)), { fill: INFIELD_GRASS, stroke: "#6fb84a", weight: 0.5, join: "round" })];
+    field = [v.polygon(P(SQUARE(-2.2)), dirtStyle), v.polygon(P(SQUARE(2.2)), { fill: INFIELD_GRASS, stroke: "#6fb84a", strokeWidth: 0.5, strokeLinejoin: "round" })];
   }
   const homeDirt = P(circ([0, -0.5], 4));
   const mound = P(circ(MOUND, 2.7));
   const [h0, f1, f3] = [d.at(0, 0), d.at(43 * Math.SQRT1_2, -43 * Math.SQRT1_2), d.at(-43 * Math.SQRT1_2, -43 * Math.SQRT1_2)];
   return [
     field,
-    v.curve(homeDirt, true, { fill: DIRT, stroke: DIRT_EDGE, weight: 0.6 }),
+    v.curve(homeDirt, true, { fill: DIRT, stroke: DIRT_EDGE, strokeWidth: 0.6 }),
     // chalk foul lines and the batter's boxes
-    v.line(h0[0], h0[1], f1[0], f1[1], { stroke: CHALK, weight: 0.45, cap: "round" }),
-    v.line(h0[0], h0[1], f3[0], f3[1], { stroke: CHALK, weight: 0.45, cap: "round" }),
-    v.curve(mound, true, { fill: "#cf8a4c", stroke: DIRT_EDGE, weight: 0.6 }),
+    v.line(h0[0], h0[1], f1[0], f1[1], { stroke: CHALK, strokeWidth: 0.45, strokeLinecap: "round" }),
+    v.line(h0[0], h0[1], f3[0], f3[1], { stroke: CHALK, strokeWidth: 0.45, strokeLinecap: "round" }),
+    v.curve(mound, true, { fill: "#cf8a4c", stroke: DIRT_EDGE, strokeWidth: 0.6 }),
     v.polygon(P([[-0.6, -18.6], [0.6, -18.6], [0.6, -18.2], [-0.6, -18.2]]), { fill: CHALK }),
-    bases.map((c) => v.polygon(baseSq(c, 0.9), { fill: CHALK, stroke: LINE, weight: 0.35, join: "round" })),
-    v.polygon(P([[-0.8, -0.8], [0.8, -0.8], [0.8, 0], [0, 0.8], [-0.8, 0]]), { fill: CHALK, stroke: LINE, weight: 0.35, join: "round" }),
+    bases.map((c) => v.polygon(baseSq(c, 0.9), { fill: CHALK, stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" })),
+    v.polygon(P([[-0.8, -0.8], [0.8, -0.8], [0.8, 0], [0, 0.8], [-0.8, 0]]), { fill: CHALK, stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" }),
   ];
 }
 
@@ -126,12 +126,12 @@ function backstop(v: View, d: Diamond): Drawing {
       const q = base[k + 1] ?? p;
       return [0.25, 0.5, 0.75].map((t) => {
         const m = lerp2(p, q, t);
-        return v.line(m[0], m[1], m[0], m[1] - H, { stroke: "rgba(90,98,118,0.55)", weight: 0.2 });
+        return v.line(m[0], m[1], m[0], m[1] - H, { stroke: "rgba(90,98,118,0.55)", strokeWidth: 0.2 });
       });
     }),
-    [0.33, 0.66].map((t) => v.path(base.map(([x, y], k): ["move" | "line", number, number] => [k === 0 ? "move" : "line", x, y - H * t]), { stroke: "rgba(90,98,118,0.55)", weight: 0.2 })),
-    base.map(([x, y]) => v.line(x, y, x, y - H, { stroke: "#5d6478", weight: 0.45, cap: "round" })),
-    v.path(top.map(([x, y], k): ["move" | "line", number, number] => [k === 0 ? "move" : "line", x, y]), { stroke: LINE, weight: 0.6, cap: "round", join: "round" }),
+    [0.33, 0.66].map((t) => v.path(base.map(([x, y], k): ["M" | "L", number, number] => [k === 0 ? "M" : "L", x, y - H * t]), { stroke: "rgba(90,98,118,0.55)", strokeWidth: 0.2 })),
+    base.map(([x, y]) => v.line(x, y, x, y - H, { stroke: "#5d6478", strokeWidth: 0.45, strokeLinecap: "round" })),
+    v.path(top.map(([x, y], k): ["M" | "L", number, number] => [k === 0 ? "M" : "L", x, y]), { stroke: LINE, strokeWidth: 0.6, strokeLinecap: "round", strokeLinejoin: "round" }),
   ];
 }
 
@@ -152,7 +152,7 @@ function court(v: View, ringFlat: readonly number[]): Drawing {
   const seg = (u0: number, w0: number, u1: number, w1: number): Drawing => {
     const p = at(u0, w0);
     const q = at(u1, w1);
-    return v.line(p[0], p[1], q[0], q[1], { stroke: CHALK, weight: 0.4 });
+    return v.line(p[0], p[1], q[0], q[1], { stroke: CHALK, strokeWidth: 0.4 });
   };
   const U0 = 0.13;
   const U1 = 0.87;
@@ -164,15 +164,15 @@ function court(v: View, ringFlat: readonly number[]): Drawing {
   const n0 = at(U0 - 0.04, 0.5);
   const n1 = at(U1 + 0.04, 0.5);
   return [
-    v.polygon([a, b, c, dd], { fill: "#46b06a", stroke: "#2f7a4a", weight: 0.6, join: "round" }),
+    v.polygon([a, b, c, dd], { fill: "#46b06a", stroke: "#2f7a4a", strokeWidth: 0.6, strokeLinejoin: "round" }),
     v.polygon(quad(U0, W0, U1, W1), { fill: "#3b7fd4" }),
-    v.polygon(quad(U0, W0, U1, W1), { stroke: CHALK, weight: 0.45, join: "miter" }),
+    v.polygon(quad(U0, W0, U1, W1), { stroke: CHALK, strokeWidth: 0.45, strokeLinejoin: "miter" }),
     seg(S0, W0, S0, W1), seg(S1, W0, S1, W1),
     seg(S0, 0.5 - svc, S1, 0.5 - svc), seg(S0, 0.5 + svc, S1, 0.5 + svc),
     seg(0.5, 0.5 - svc, 0.5, 0.5 + svc),
-    v.line(n0[0], n0[1] + 0.3, n1[0], n1[1] + 0.3, { stroke: "rgba(20,30,40,0.35)", weight: 0.9 }),
-    v.line(n0[0], n0[1], n1[0], n1[1], { stroke: "#2b2d3a", weight: 0.7, cap: "round" }),
-    v.line(n0[0], n0[1] - 0.35, n1[0], n1[1] - 0.35, { stroke: CHALK, weight: 0.35, cap: "round" }),
+    v.line(n0[0], n0[1] + 0.3, n1[0], n1[1] + 0.3, { stroke: "rgba(20,30,40,0.35)", strokeWidth: 0.9 }),
+    v.line(n0[0], n0[1], n1[0], n1[1], { stroke: "#2b2d3a", strokeWidth: 0.7, strokeLinecap: "round" }),
+    v.line(n0[0], n0[1] - 0.35, n1[0], n1[1] - 0.35, { stroke: CHALK, strokeWidth: 0.35, strokeLinecap: "round" }),
   ];
 }
 
@@ -188,8 +188,8 @@ function stage(v: View, ringFlat: readonly number[]): Drawing {
   const r = ringM(ringFlat);
   return [
     v.polygon(r.map(([x, y]): Vec2 => [x + 0.8, y + 0.9]), { fill: "rgba(30,50,20,0.3)" }),
-    v.polygon(r, { fill: "#dedad2", stroke: LINE, weight: 0.9, join: "round" }),
-    v.polygon(v.offset(r, -1.2), { stroke: "rgba(255,255,255,0.7)", weight: 0.5, join: "round" }),
+    v.polygon(r, { fill: "#dedad2", stroke: LINE, strokeWidth: 0.9, strokeLinejoin: "round" }),
+    v.polygon(v.offset(r, -1.2), { stroke: "rgba(255,255,255,0.7)", strokeWidth: 0.5, strokeLinejoin: "round" }),
   ];
 }
 
@@ -222,31 +222,31 @@ function recGround(v: View, season: Season): Drawing {
   const deck = v.offset(POOL, 2.8);
   return [
     // plaza paving with joint lines
-    v.polygon(PLAZA, { fill: "#e8e3d6", stroke: "#cfc6b2", weight: 0.6, join: "round" }),
+    v.polygon(PLAZA, { fill: "#e8e3d6", stroke: "#cfc6b2", strokeWidth: 0.6, strokeLinejoin: "round" }),
     v.clip(PLAZA, Array.from({ length: 16 }, (_, k) => {
       const [x, y] = toPx(40, -8 + k * 3.2);
-      return v.line(x, y, x + 12, y, { stroke: "rgba(170,160,140,0.45)", weight: 0.25 });
+      return v.line(x, y, x + 12, y, { stroke: "rgba(170,160,140,0.45)", strokeWidth: 0.25 });
     })),
     // patio garden: beds, a paver walk, flowers
-    v.polygon(PATIO, { fill: "#e8e3d6", stroke: "#cfc6b2", weight: 0.6 }),
-    v.roundRect(gx + 0.8, gy + 0.8, 8.3, 9.6, 2, { fill: "#a9d86a", stroke: "#6f9e3c", weight: 0.6 }),
-    v.line(gx + 5, gy + 0.8, gx + 5, gy + 10.4, { stroke: "#e8e3d6", weight: 1.6, dash: [1.3, 0.5] }),
-    flowers.filter((p) => Math.abs(p[0] - gx - 5) > 1.2).map((p, k) => v.circle(p[0], p[1], 0.55, { fill: ["#ff5f8f", "#ffd23f", "#ffffff", "#b27cff"][k % 4] ?? "#fff", stroke: LINE, weight: 0.15 })),
+    v.polygon(PATIO, { fill: "#e8e3d6", stroke: "#cfc6b2", strokeWidth: 0.6 }),
+    v.roundRect(gx + 0.8, gy + 0.8, 8.3, 9.6, 2, { fill: "#a9d86a", stroke: "#6f9e3c", strokeWidth: 0.6 }),
+    v.line(gx + 5, gy + 0.8, gx + 5, gy + 10.4, { stroke: "#e8e3d6", strokeWidth: 1.6, strokeDasharray: [1.3, 0.5] }),
+    flowers.filter((p) => Math.abs(p[0] - gx - 5) > 1.2).map((p, k) => v.circle(p[0], p[1], 0.55, { fill: ["#ff5f8f", "#ffd23f", "#ffffff", "#b27cff"][k % 4] ?? "#fff", stroke: LINE, strokeWidth: 0.15 })),
     // the blue rubber playground
     BLUE_PLAY_RING.length > 2 && [
-      v.polygon(BLUE_PLAY_RING, { fill: "#3f86d8", stroke: "#2a5fa8", weight: 1.4, join: "round" }),
+      v.polygon(BLUE_PLAY_RING, { fill: "#3f86d8", stroke: "#2a5fa8", strokeWidth: 1.4, strokeLinejoin: "round" }),
       flecks.map(([x, y], k) => v.circle(x, y, 0.35, { fill: k % 3 === 0 ? "#8fc2f2" : "#2f6fc0" })),
     ],
     // pool deck, water and the fountain's basin; out of summer the wading pool
     // is drained (Note: /_content/map/notes/Seasons.doc.card), and in winter snowed in
-    v.polygon(deck, { fill: season === WINTER ? SNOW : "#ece9e1", stroke: "#bdb6a6", weight: 0.7, join: "round" }),
+    v.polygon(deck, { fill: season === WINTER ? SNOW : "#ece9e1", stroke: "#bdb6a6", strokeWidth: 0.7, strokeLinejoin: "round" }),
     season === SUMMER ? [
-      v.polygon(POOL, { fill: "#8fdcf5", stroke: "#3fa7cf", weight: 0.9, join: "round" }),
+      v.polygon(POOL, { fill: "#8fdcf5", stroke: "#3fa7cf", strokeWidth: 0.9, strokeLinejoin: "round" }),
       v.clip(POOL, [
-        [0, 1, 2, 3].map((k) => v.ellipse(POOL_C[0] + (hash(k, 91) - 0.5) * 7, POOL_C[1] + (hash(k, 92) - 0.5) * 7, 1.6, 0.5, { stroke: "rgba(255,255,255,0.8)", weight: 0.35 })),
+        [0, 1, 2, 3].map((k) => v.ellipse(POOL_C[0] + (hash(k, 91) - 0.5) * 7, POOL_C[1] + (hash(k, 92) - 0.5) * 7, 1.6, 0.5, { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.35 })),
       ]),
-    ] : v.polygon(POOL, { fill: season === WINTER ? "#e2e9ef" : "#cfd8df", stroke: "#9aa8b4", weight: 0.9, join: "round" }),
-    v.circle(FOUNTAIN[0], FOUNTAIN[1], 1.6, { fill: season === SUMMER ? "#d9f4ff" : "#b9c4cc", stroke: season === SUMMER ? "#3fa7cf" : "#8a96a2", weight: 0.4 }),
+    ] : v.polygon(POOL, { fill: season === WINTER ? "#e2e9ef" : "#cfd8df", stroke: "#9aa8b4", strokeWidth: 0.9, strokeLinejoin: "round" }),
+    v.circle(FOUNTAIN[0], FOUNTAIN[1], 1.6, { fill: season === SUMMER ? "#d9f4ff" : "#b9c4cc", stroke: season === SUMMER ? "#3fa7cf" : "#8a96a2", strokeWidth: 0.4 }),
     // snow lying over the patio garden and part of the blue rubber in winter
     season === WINTER && [v.polygon(v.offset(PATIO, -0.6), { fill: "rgba(240,245,249,0.9)" }), BLUE_PLAY_RING.length > 2 && v.polygon(BLUE_PLAY_RING, { fill: "rgba(240,245,249,0.7)" })],
   ];
@@ -258,10 +258,10 @@ function recGround(v: View, season: Season): Drawing {
 // Note: /_content/map/notes/Parking.doc.card
 export const REC_DRIVE: Vec2[] = ringM([101.0, 99.0, 94.0, 99.0, 79.0, 98.0, 72.0, 94.0, 66.0, 88.0]);
 function recDrive(v: View): Drawing {
-  const cmds: PathCommand[] = REC_DRIVE.map(([x, y], k) => [k === 0 ? "move" : "line", x, y]);
+  const cmds: PathCommand[] = REC_DRIVE.map(([x, y], k) => [k === 0 ? "M" : "L", x, y]);
   return [
-    v.path(cmds, { stroke: "#6f7286", weight: 6.6, cap: "round", join: "round" }),
-    v.path(cmds, { stroke: "#9da3b4", weight: 5.6, cap: "round", join: "round" }),
+    v.path(cmds, { stroke: "#6f7286", strokeWidth: 6.6, strokeLinecap: "round", strokeLinejoin: "round" }),
+    v.path(cmds, { stroke: "#9da3b4", strokeWidth: 5.6, strokeLinecap: "round", strokeLinejoin: "round" }),
   ];
 }
 
@@ -275,7 +275,7 @@ export function parkGround(v: View, season: Season = SUMMER): Drawing {
   // in winter the diamonds, courts and stage lie under snow
   const snowOver = (pts: readonly Vec2[]): Drawing => winter && v.polygon(pts, { fill: "rgba(240,245,249,0.86)" });
   return [
-    [...cover, ...coverNew].map((r) => v.polygon(r, { fill: green, stroke: green, weight: 3.4, join: "round" })),
+    [...cover, ...coverNew].map((r) => v.polygon(r, { fill: green, stroke: green, strokeWidth: 3.4, strokeLinejoin: "round" })),
     DIAMONDS.map((d) => [diamondGround(v, d), snowOver(FAN.map(([x, y]) => d.at(x, y)))]),
     TENNIS.map((t) => [court(v, t.ring), snowOver(ringM(t.ring))]),
     STAGES_M.map((s) => [stage(v, s.ring), snowOver(ringM(s.ring))]),
@@ -299,10 +299,10 @@ function poolFence(v: View, front: boolean): Drawing {
     out.push(v.polygon([a, b, [b[0], b[1] - H], [a[0], a[1] - H]], { fill: "rgba(200,210,225,0.28)" }));
     for (let j = 0; j <= n; j++) {
       const p = lerp2(a, b, j / n);
-      out.push(v.line(p[0], p[1], p[0], p[1] - H, { stroke: "#6d7488", weight: 0.35, cap: "round" }));
+      out.push(v.line(p[0], p[1], p[0], p[1] - H, { stroke: "#6d7488", strokeWidth: 0.35, strokeLinecap: "round" }));
     }
-    out.push(v.line(a[0], a[1] - H, b[0], b[1] - H, { stroke: "#4d5468", weight: 0.45, cap: "round" }));
-    out.push(v.line(a[0], a[1] - H * 0.45, b[0], b[1] - H * 0.45, { stroke: "rgba(77,84,104,0.6)", weight: 0.25 }));
+    out.push(v.line(a[0], a[1] - H, b[0], b[1] - H, { stroke: "#4d5468", strokeWidth: 0.45, strokeLinecap: "round" }));
+    out.push(v.line(a[0], a[1] - H * 0.45, b[0], b[1] - H * 0.45, { stroke: "rgba(77,84,104,0.6)", strokeWidth: 0.25 }));
   }
   return out;
 }
@@ -312,11 +312,11 @@ function fountain(v: View): Drawing {
   const [x, y] = FOUNTAIN;
   return [
     ([["#3fa7cf", 1.5], ["#ffffff", 0.8]] as const).map(([c, w]) => [
-      v.line(x, y, x, y - 5.6, { stroke: c, weight: w, cap: "round" }),
-      [-1, 1].map((s) => v.path([["move", x, y - 5.4], ["quad", x + s * 2, y - 6.8, x + s * 2.6, y - 0.6]], { stroke: c, weight: w * 0.6, cap: "round" })),
+      v.line(x, y, x, y - 5.6, { stroke: c, strokeWidth: w, strokeLinecap: "round" }),
+      [-1, 1].map((s) => v.path([["M", x, y - 5.4], ["Q", x + s * 2, y - 6.8, x + s * 2.6, y - 0.6]], { stroke: c, strokeWidth: w * 0.6, strokeLinecap: "round" })),
     ]),
     [-1.6, -0.8, 0.8, 1.6].map((o, k) => v.circle(x + o * 1.3, y - 1.4 - (k % 2) * 0.8, 0.3, { fill: "#ffffff" })),
-    v.ellipse(x, y, 2.2, 0.7, { stroke: "rgba(255,255,255,0.8)", weight: 0.35 }),
+    v.ellipse(x, y, 2.2, 0.7, { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.35 }),
   ];
 }
 
@@ -326,8 +326,8 @@ function wader(v: View, at: Vec2, seed: number): Drawing {
   const [x, y] = at;
   return [
     v.at({ translate: [x, y] }, figure(v, { kind: "walk", col: seed % 7, skin: (seed * 3) % 7, look: seed % 3, elder: false }, seed % 2, 0.66)),
-    v.ellipse(x, y - 0.2, 2, 0.7, { fill: "rgba(143,220,245,0.9)", stroke: "rgba(255,255,255,0.9)", weight: 0.35 }),
-    [0, 1].map((k) => v.circle(x + (k === 0 ? -2 : 2.2), y - 3.5 - k, 0.3, { fill: "#ffffff", stroke: "#3fa7cf", weight: 0.1 })),
+    v.ellipse(x, y - 0.2, 2, 0.7, { fill: "rgba(143,220,245,0.9)", stroke: "rgba(255,255,255,0.9)", strokeWidth: 0.35 }),
+    [0, 1].map((k) => v.circle(x + (k === 0 ? -2 : 2.2), y - 3.5 - k, 0.3, { fill: "#ffffff", stroke: "#3fa7cf", strokeWidth: 0.1 })),
   ];
 }
 
@@ -361,10 +361,10 @@ function shelter(v: View, ringFlat: readonly number[]): Drawing {
   return [
     v.polygon(r.map(([x, y]): Vec2 => [x + 1.5, y + 0.8]), { fill: "rgba(30,50,20,0.28)" }),
     v.polygon(r, { fill: "#cfc6b4" }),
-    inset.map(([x, y]) => v.line(x, y, x, y - H, { stroke: "#7a5235", weight: 0.8, cap: "round" })),
-    v.polygon(roof, { fill: "#e0603a", stroke: LINE, weight: 0.8, join: "round" }),
-    v.line(lerp2(ra, centre(r), 0.25)[0], lerp2(ra, centre(r), 0.25)[1] - H - 1.2, lerp2(rb, centre(r), 0.25)[0], lerp2(rb, centre(r), 0.25)[1] - H - 1.2, { stroke: LINE, weight: 0.7, cap: "round" }),
-    roof.map(([x, y]) => v.line(x, y, lerp2([x, y], centre(roof), 0.45)[0], lerp2([x, y], centre(roof), 0.45)[1] - 1.2, { stroke: LINE, weight: 0.5 })),
+    inset.map(([x, y]) => v.line(x, y, x, y - H, { stroke: "#7a5235", strokeWidth: 0.8, strokeLinecap: "round" })),
+    v.polygon(roof, { fill: "#e0603a", stroke: LINE, strokeWidth: 0.8, strokeLinejoin: "round" }),
+    v.line(lerp2(ra, centre(r), 0.25)[0], lerp2(ra, centre(r), 0.25)[1] - H - 1.2, lerp2(rb, centre(r), 0.25)[0], lerp2(rb, centre(r), 0.25)[1] - H - 1.2, { stroke: LINE, strokeWidth: 0.7, strokeLinecap: "round" }),
+    roof.map(([x, y]) => v.line(x, y, lerp2([x, y], centre(roof), 0.45)[0], lerp2([x, y], centre(roof), 0.45)[1] - 1.2, { stroke: LINE, strokeWidth: 0.5 })),
   ];
 }
 
@@ -391,38 +391,38 @@ function pergola(v: View, season: Season = SUMMER): Drawing {
     const fx = gc[0] + (hash(k, 31) - 0.5) * 26;
     const fy = gc[1] + (hash(k, 32) - 0.5) * 15;
     return inPoly([fx, fy], v.offset(garden, -1.5)) && Math.abs(fx - px) > 5.5
-      ? v.circle(fx, fy, 0.8, { fill: ["#ff5f8f", "#ffd23f", "#ffffff", "#b27cff"][k % 4] ?? "#ffffff", stroke: LINE, weight: 0.25 })
+      ? v.circle(fx, fy, 0.8, { fill: ["#ff5f8f", "#ffd23f", "#ffffff", "#b27cff"][k % 4] ?? "#ffffff", stroke: LINE, strokeWidth: 0.25 })
       : null;
   });
   return [
     // garden and paving
     // Note: /_content/map/notes/Seasons.doc.card
-    v.curve(garden, true, { fill: season === WINTER ? SNOW : "#b7e27a", stroke: season === WINTER ? SNOW_SHADE : "#7fb24a", weight: 0.8 }),
+    v.curve(garden, true, { fill: season === WINTER ? SNOW : "#b7e27a", stroke: season === WINTER ? SNOW_SHADE : "#7fb24a", strokeWidth: 0.8 }),
     flowers,
-    v.ellipse(px, py + 0.5, W / 2 + 1.5, 3.2, { fill: "#e9dcc4", stroke: "#c8b48e", weight: 0.6 }),
+    v.ellipse(px, py + 0.5, W / 2 + 1.5, 3.2, { fill: "#e9dcc4", stroke: "#c8b48e", strokeWidth: 0.6 }),
     // picket fence on the land side
-    v.curve(fencePosts.length > 1 ? fencePosts : fenceRing, false, { stroke: "#fffaf0", weight: 0.6 }),
-    fencePosts.map(([x, y]) => [v.line(x, y, x, y - 2.2, { stroke: "#fffaf0", weight: 0.7, cap: "round" }), v.line(x - 0.35, y, x - 0.35, y - 2.2, { stroke: "rgba(58,43,63,0.5)", weight: 0.2 })]),
+    v.curve(fencePosts.length > 1 ? fencePosts : fenceRing, false, { stroke: "#fffaf0", strokeWidth: 0.6 }),
+    fencePosts.map(([x, y]) => [v.line(x, y, x, y - 2.2, { stroke: "#fffaf0", strokeWidth: 0.7, strokeLinecap: "round" }), v.line(x - 0.35, y, x - 0.35, y - 2.2, { stroke: "rgba(58,43,63,0.5)", strokeWidth: 0.2 })]),
     v.ellipse(px + 1.5, py + 1, W / 2, 2.2, { fill: "rgba(30,50,20,0.25)" }),
     // columns: three slim ones per cluster
     clusters.map((t) => [-0.9, 0, 0.9].map((o, j) => {
       const x = x0 + t * W + o;
       const yb = py + (j === 1 ? 0.6 : 0);
-      return v.rect(x - 0.28, top, 0.56, yb - top, { fill: "#9fd8ff", stroke: "#3f5f86", weight: 0.2 });
+      return v.rect(x - 0.28, top, 0.56, yb - top, { fill: "#9fd8ff", stroke: "#3f5f86", strokeWidth: 0.2 });
     })),
     // the flat top
-    v.rect(x0 - 1, top - 1.3, W + 2, 1.2, { fill: "#9fd8ff", stroke: LINE, weight: 0.45 }),
+    v.rect(x0 - 1, top - 1.3, W + 2, 1.2, { fill: "#9fd8ff", stroke: LINE, strokeWidth: 0.45 }),
     // lattice: a soft rainbow sail with slats fanning up from the top's middle
     v.polygon([[x0 - 1, top - 1.3], ...wavePts, [x0 + W + 1, top - 1.3]], { fill: v.linearGradient(x0, 0, x0 + W, 0, RAINBOW.map(([o, c]): [number, string] => [o, `${c}40`])) }),
     Array.from({ length: 10 }, (_, k) => {
       const t = k / 9;
       const tip = [x0 - 1 + t * (W + 2), wave(t)] as const;
       const foot = [x0 + W * (0.12 + t * 0.76), top - 1.3] as const;
-      return v.line(foot[0], foot[1], tip[0], tip[1], { stroke: grad, weight: 0.8, cap: "round" });
+      return v.line(foot[0], foot[1], tip[0], tip[1], { stroke: grad, strokeWidth: 0.8, strokeLinecap: "round" });
     }),
-    [0.55].map((f) => v.curve(wavePts.map(([x, y]): Vec2 => [x, top - 1.3 + (y - top + 1.3) * f]), false, { stroke: grad, weight: 0.4 })),
-    v.curve(wavePts, false, { stroke: LINE, weight: 0.7, cap: "round" }),
-    v.curve(wavePts, false, { stroke: grad, weight: 0.45, cap: "round" }),
+    [0.55].map((f) => v.curve(wavePts.map(([x, y]): Vec2 => [x, top - 1.3 + (y - top + 1.3) * f]), false, { stroke: grad, strokeWidth: 0.4 })),
+    v.curve(wavePts, false, { stroke: LINE, strokeWidth: 0.7, strokeLinecap: "round" }),
+    v.curve(wavePts, false, { stroke: grad, strokeWidth: 0.45, strokeLinecap: "round" }),
   ];
 }
 
@@ -436,37 +436,37 @@ function kit(v: View, k: Kit, x: number, y: number, seed: number): Drawing {
     case "slide":
       return [
         sh(4.5),
-        v.line(x - 2.6, y, x - 2.6, y - 6, { stroke: LINE, weight: 0.6 }), v.line(x - 0.6, y, x - 0.6, y - 6, { stroke: LINE, weight: 0.6 }),
-        [1, 2, 3, 4, 5].map((r) => v.line(x - 2.6, y - r * 1.1, x - 0.6, y - r * 1.1, { stroke: LINE, weight: 0.35 })),
-        v.rect(x - 3.1, y - 6.6, 3, 1, { fill: col2, stroke: LINE, weight: 0.4 }),
-        v.path([["move", x - 0.4, y - 6.4], ["quad", x + 1.5, y - 5.8, x + 2.5, y - 2], ["line", x + 4, y - 0.2], ["line", x + 2.8, y + 0.3], ["line", x + 1.4, y - 1.6], ["quad", x + 0.6, y - 4.6, x - 0.4, y - 5.2], ["close"]], { fill: col, stroke: LINE, weight: 0.45, join: "round" }),
+        v.line(x - 2.6, y, x - 2.6, y - 6, { stroke: LINE, strokeWidth: 0.6 }), v.line(x - 0.6, y, x - 0.6, y - 6, { stroke: LINE, strokeWidth: 0.6 }),
+        [1, 2, 3, 4, 5].map((r) => v.line(x - 2.6, y - r * 1.1, x - 0.6, y - r * 1.1, { stroke: LINE, strokeWidth: 0.35 })),
+        v.rect(x - 3.1, y - 6.6, 3, 1, { fill: col2, stroke: LINE, strokeWidth: 0.4 }),
+        v.path([["M", x - 0.4, y - 6.4], ["Q", x + 1.5, y - 5.8, x + 2.5, y - 2], ["L", x + 4, y - 0.2], ["L", x + 2.8, y + 0.3], ["L", x + 1.4, y - 1.6], ["Q", x + 0.6, y - 4.6, x - 0.4, y - 5.2], ["Z"]], { fill: col, stroke: LINE, strokeWidth: 0.45, strokeLinejoin: "round" }),
       ];
     case "swings":
       return [
         sh(5),
-        [[-4.4, -3.2], [4.4, 3.2]].map(([a, b]) => [v.line(x + (a ?? 0), y, x + ((a ?? 0) + (b ?? 0)) / 2, y - 6.5, { stroke: LINE, weight: 0.6 }), v.line(x + (b ?? 0) * 1.55, y, x + ((a ?? 0) + (b ?? 0)) / 2, y - 6.5, { stroke: LINE, weight: 0.6 })]),
-        v.line(x - 3.9, y - 6.5, x + 3.9, y - 6.5, { stroke: col, weight: 1, cap: "round" }),
+        [[-4.4, -3.2], [4.4, 3.2]].map(([a, b]) => [v.line(x + (a ?? 0), y, x + ((a ?? 0) + (b ?? 0)) / 2, y - 6.5, { stroke: LINE, strokeWidth: 0.6 }), v.line(x + (b ?? 0) * 1.55, y, x + ((a ?? 0) + (b ?? 0)) / 2, y - 6.5, { stroke: LINE, strokeWidth: 0.6 })]),
+        v.line(x - 3.9, y - 6.5, x + 3.9, y - 6.5, { stroke: col, strokeWidth: 1, strokeLinecap: "round" }),
         [-1.6, 1.6].map((o) => [
-          v.line(x + o - 0.7, y - 6.4, x + o - 0.7, y - 1.6, { stroke: "#5d6478", weight: 0.25 }),
-          v.line(x + o + 0.7, y - 6.4, x + o + 0.7, y - 1.6, { stroke: "#5d6478", weight: 0.25 }),
-          v.rect(x + o - 0.9, y - 1.8, 1.8, 0.6, { fill: col2, stroke: LINE, weight: 0.3 }),
+          v.line(x + o - 0.7, y - 6.4, x + o - 0.7, y - 1.6, { stroke: "#5d6478", strokeWidth: 0.25 }),
+          v.line(x + o + 0.7, y - 6.4, x + o + 0.7, y - 1.6, { stroke: "#5d6478", strokeWidth: 0.25 }),
+          v.rect(x + o - 0.9, y - 1.8, 1.8, 0.6, { fill: col2, stroke: LINE, strokeWidth: 0.3 }),
         ]),
       ];
     case "climber":
       return [
         sh(4),
-        v.arc(x, y, 3.8, Math.PI, Math.PI * 2, { fill: "rgba(255,255,255,0.15)", stroke: col, weight: 0.7 }),
-        v.ellipse(x, y, 3.8, 1.1, { stroke: col, weight: 0.45 }),
-        [0.6, 1.2, 1.9, 2.5].map((a) => v.line(x + Math.cos(Math.PI + a) * 3.8, y + Math.sin(Math.PI + a) * 3.8, x, y - 3.8, { stroke: col, weight: 0.4 })),
-        v.ellipse(x, y - 2.1, 3.1, 0.7, { stroke: col2, weight: 0.4 }),
-        v.arc(x, y, 3.8, Math.PI, Math.PI * 2, { stroke: LINE, weight: 0.4 }),
+        v.arc(x, y, 3.8, 180, 360, { fill: "rgba(255,255,255,0.15)", stroke: col, strokeWidth: 0.7 }),
+        v.ellipse(x, y, 3.8, 1.1, { stroke: col, strokeWidth: 0.45 }),
+        [0.6, 1.2, 1.9, 2.5].map((a) => v.line(x + Math.cos(Math.PI + a) * 3.8, y + Math.sin(Math.PI + a) * 3.8, x, y - 3.8, { stroke: col, strokeWidth: 0.4 })),
+        v.ellipse(x, y - 2.1, 3.1, 0.7, { stroke: col2, strokeWidth: 0.4 }),
+        v.arc(x, y, 3.8, 180, 360, { stroke: LINE, strokeWidth: 0.4 }),
       ];
     case "sandbox":
       return [
-        v.rect(x - 3.4, y - 2.2, 6.8, 4.4, { fill: "#f5df9c", stroke: "#a8743f", weight: 0.9 }),
-        v.rect(x - 3.4, y - 2.2, 6.8, 4.4, { stroke: LINE, weight: 0.3 }),
+        v.rect(x - 3.4, y - 2.2, 6.8, 4.4, { fill: "#f5df9c", stroke: "#a8743f", strokeWidth: 0.9 }),
+        v.rect(x - 3.4, y - 2.2, 6.8, 4.4, { stroke: LINE, strokeWidth: 0.3 }),
         v.circle(x - 1.3, y + 0.3, 0.9, { fill: "#e9c97a" }),
-        v.rect(x + 0.8, y - 0.8, 1.1, 1.1, { fill: col, stroke: LINE, weight: 0.25 }),
+        v.rect(x + 0.8, y - 0.8, 1.1, 1.1, { fill: col, stroke: LINE, strokeWidth: 0.25 }),
       ];
   }
 }
@@ -562,17 +562,17 @@ const PLAY_SPOTS: Spot[] = PLAY_RINGS.flatMap((p) => spots(p.ring, p.id, PLAY_KI
 
 const shadow = (v: View, x: number, y: number, rx: number): Drawing => v.ellipse(x + 1, y + 0.4, rx, rx * 0.35, { fill: "rgba(30,50,20,0.28)" });
 const bar = (v: View, a: Vec2, b: Vec2, col: string, w: number): Drawing => [
-  v.line(a[0], a[1], b[0], b[1], { stroke: LINE, weight: w + 0.35, cap: "round" }),
-  v.line(a[0], a[1], b[0], b[1], { stroke: col, weight: w, cap: "round" }),
+  v.line(a[0], a[1], b[0], b[1], { stroke: LINE, strokeWidth: w + 0.35, strokeLinecap: "round" }),
+  v.line(a[0], a[1], b[0], b[1], { stroke: col, strokeWidth: w, strokeLinecap: "round" }),
 ];
 // a slide chute from its top to its foot, curving out and flattening at the bottom
 function chute(v: View, top: Vec2, foot: Vec2, w = 1.3): Drawing {
-  const cmds: PathCommand[] = [["move", top[0], top[1]], ["quad", top[0] + (foot[0] - top[0]) * 0.35, foot[1] - 0.6, foot[0], foot[1] - 0.4]];
+  const cmds: PathCommand[] = [["M", top[0], top[1]], ["Q", top[0] + (foot[0] - top[0]) * 0.35, foot[1] - 0.6, foot[0], foot[1] - 0.4]];
   return [
-    v.path(cmds, { stroke: LINE, weight: w + 0.6, cap: "round" }),
-    v.path(cmds, { stroke: SLIDE_GD, weight: w + 0.2, cap: "round" }),
-    v.path(cmds, { stroke: SLIDE_G, weight: w * 0.75, cap: "round" }),
-    v.path(cmds.map((c): PathCommand => (c[0] === "move" ? ["move", c[1], c[2] - 0.25] : c[0] === "quad" ? ["quad", c[1], c[2] - 0.25, c[3], c[4] - 0.25] : c)), { stroke: "rgba(255,255,255,0.55)", weight: 0.25, cap: "round" }),
+    v.path(cmds, { stroke: LINE, strokeWidth: w + 0.6, strokeLinecap: "round" }),
+    v.path(cmds, { stroke: SLIDE_GD, strokeWidth: w + 0.2, strokeLinecap: "round" }),
+    v.path(cmds, { stroke: SLIDE_G, strokeWidth: w * 0.75, strokeLinecap: "round" }),
+    v.path(cmds.map((c): PathCommand => (c[0] === "M" ? ["M", c[1], c[2] - 0.25] : c[0] === "Q" ? ["Q", c[1], c[2] - 0.25, c[3], c[4] - 0.25] : c)), { stroke: "rgba(255,255,255,0.55)", strokeWidth: 0.25, strokeLinecap: "round" }),
   ];
 }
 const chutePt = (top: Vec2, foot: Vec2, k: number): Vec2 => {
@@ -591,10 +591,10 @@ function westSwings(v: View): Drawing {
     shadow(v, x, y, 6),
     [-5, 5].map((e) => [bar(v, [x + e - 1.1, y], [x + e, y - H], WOOD, 0.75), bar(v, [x + e + 1.1, y], [x + e, y - H], WOOD, 0.75)]),
     bar(v, [x - 5.6, y - H], [x + 5.6, y - H], WOOD, 1.05),
-    v.line(x - 5.4, y - H - 0.3, x + 5.4, y - H - 0.3, { stroke: "rgba(255,230,190,0.6)", weight: 0.25 }),
+    v.line(x - 5.4, y - H - 0.3, x + 5.4, y - H - 0.3, { stroke: "rgba(255,230,190,0.6)", strokeWidth: 0.25 }),
     [x + W_SWING_X[1]].map((sx) => [
-      v.line(sx - 0.7, y - H, sx - 0.7, y - 2, { stroke: "#5d6478", weight: 0.25 }), v.line(sx + 0.7, y - H, sx + 0.7, y - 2, { stroke: "#5d6478", weight: 0.25 }),
-      v.rect(sx - 0.9, y - 2.2, 1.8, 0.6, { fill: "#2b2d3a", stroke: LINE, weight: 0.3 }),
+      v.line(sx - 0.7, y - H, sx - 0.7, y - 2, { stroke: "#5d6478", strokeWidth: 0.25 }), v.line(sx + 0.7, y - H, sx + 0.7, y - 2, { stroke: "#5d6478", strokeWidth: 0.25 }),
+      v.rect(sx - 0.9, y - 2.2, 1.8, 0.6, { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }),
     ]),
   ];
 }
@@ -607,20 +607,20 @@ function westClimber(v: View): Drawing {
   const angs = Array.from({ length: 10 }, (_, k) => (k / 10) * Math.PI * 2 + 0.2);
   const ropes = (front: boolean): Drawing => angs.filter((a) => (Math.sin(a) > 0) === front).map((a) => {
     const f = foot(a);
-    return v.line(f[0], f[1], x, y - H + 0.6, { stroke: front ? "#4d525e" : "rgba(107,111,124,0.75)", weight: front ? 0.5 : 0.4 });
+    return v.line(f[0], f[1], x, y - H + 0.6, { stroke: front ? "#4d525e" : "rgba(107,111,124,0.75)", strokeWidth: front ? 0.5 : 0.4 });
   });
   // a rope ring at height h: its front or back half
   const ringE = (h: number, front: boolean): Drawing => {
     const k = 1 - h / H;
-    const pts = Array.from({ length: 9 }, (_, j): PathCommand => { const a = (front ? 0 : Math.PI) + (j / 8) * Math.PI; return [j === 0 ? "move" : "line", x + Math.cos(a) * rx * k, y - h + Math.sin(a) * ry * k]; });
-    return v.path(pts, { stroke: front ? "#4d525e" : "rgba(107,111,124,0.75)", weight: front ? 0.5 : 0.4 });
+    const pts = Array.from({ length: 9 }, (_, j): PathCommand => { const a = (front ? 0 : Math.PI) + (j / 8) * Math.PI; return [j === 0 ? "M" : "L", x + Math.cos(a) * rx * k, y - h + Math.sin(a) * ry * k]; });
+    return v.path(pts, { stroke: front ? "#4d525e" : "rgba(107,111,124,0.75)", strokeWidth: front ? 0.5 : 0.4 });
   };
   return [
     shadow(v, x, y, 5),
-    v.ellipse(x, y, rx, ry, { stroke: METAL, weight: 0.9 }),
+    v.ellipse(x, y, rx, ry, { stroke: METAL, strokeWidth: 0.9 }),
     ropes(false), [2.6, 5.2, 7.8].map((h) => ringE(h, false)),
     bar(v, [x, y + 0.3], [x, y - H], METAL, 1.0),
-    v.circle(x, y - H, 0.7, { fill: METAL, stroke: LINE, weight: 0.3 }),
+    v.circle(x, y - H, 0.7, { fill: METAL, stroke: LINE, strokeWidth: 0.3 }),
     ropes(true), [2.6, 5.2, 7.8].map((h) => ringE(h, true)),
     angs.filter((a) => Math.sin(a) > 0).map((a) => { const f = foot(a); return v.circle(f[0], f[1], 0.35, { fill: METAL_D }); }),
   ];
@@ -632,7 +632,7 @@ function westBars(v: View): Drawing {
   return [
     shadow(v, (a[0] + b[0]) / 2, a[1], 3),
     [a, b].map((p) => [bar(v, [p[0], p[1] - d], [p[0], p[1] - H - d], METAL, 0.45), bar(v, [p[0], p[1]], [p[0], p[1] - H], METAL, 0.5)]),
-    rungs.map((rx) => v.line(rx, a[1] - H, rx, a[1] - H - d, { stroke: METAL_D, weight: 0.3 })),
+    rungs.map((rx) => v.line(rx, a[1] - H, rx, a[1] - H - d, { stroke: METAL_D, strokeWidth: 0.3 })),
     bar(v, [a[0], a[1] - H - d], [b[0], b[1] - H - d], METAL, 0.4),
     bar(v, [a[0], a[1] - H], [b[0], b[1] - H], METAL, 0.45),
   ];
@@ -643,8 +643,8 @@ function westStones(v: View): Drawing {
     const h = STONE_H[k] ?? 0.8;
     return [
       v.ellipse(x + 0.3, y + 0.2, 1.2, 0.5, { fill: "rgba(30,50,20,0.28)" }),
-      v.rect(x - 1, y - h, 2, h, { fill: "#7d828e", stroke: LINE, weight: 0.3 }),
-      v.ellipse(x, y - h, 1, 0.5, { fill: "#b9bec8", stroke: LINE, weight: 0.3 }),
+      v.rect(x - 1, y - h, 2, h, { fill: "#7d828e", stroke: LINE, strokeWidth: 0.3 }),
+      v.ellipse(x, y - h, 1, 0.5, { fill: "#b9bec8", stroke: LINE, strokeWidth: 0.3 }),
     ];
   });
 }
@@ -654,7 +654,7 @@ function westSlide(v: View): Drawing {
   return [
     shadow(v, x - 2, y, 4),
     [[0, 0], [1.4, -0.9]].map(([dx, dy]) => bar(v, [x + (dx ?? 0), y + (dy ?? 0)], [x + (dx ?? 0), y + (dy ?? 0) - H], METAL, 0.45)),
-    v.polygon([[x - 0.9, y - H], [x + 0.6, y - H], [x + 2, y - H - 0.9], [x + 0.5, y - H - 0.9]], { fill: METAL, stroke: LINE, weight: 0.35, join: "round" }),
+    v.polygon([[x - 0.9, y - H], [x + 0.6, y - H], [x + 2, y - H - 0.9], [x + 0.5, y - H - 0.9]], { fill: METAL, stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" }),
     chute(v, [x - 0.6, y - H - 0.2], W_SLIDE_END),
   ];
 }
@@ -662,18 +662,18 @@ function westSlide(v: View): Drawing {
 function boatHull(v: View): Drawing {
   const [x, y] = K_BOAT;
   return [
-    v.path([["move", x - 4.3, y - 2.6], ["line", x + 4.9, y - 3.4], ["quad", x + 3.6, y - 0.2, x + 2.4, y], ["line", x - 3, y], ["quad", x - 4, y - 1, x - 4.3, y - 2.6], ["close"]], { fill: "#e63946", stroke: LINE, weight: 0.5, join: "round" }),
-    v.line(x - 3.9, y - 1.6, x + 4.1, y - 2.2, { stroke: "#ffffff", weight: 0.45 }),
-    v.circle(x + 2.2, y - 1.3, 0.45, { fill: "#8fd0ff", stroke: LINE, weight: 0.2 }),
+    v.path([["M", x - 4.3, y - 2.6], ["L", x + 4.9, y - 3.4], ["Q", x + 3.6, y - 0.2, x + 2.4, y], ["L", x - 3, y], ["Q", x - 4, y - 1, x - 4.3, y - 2.6], ["Z"]], { fill: "#e63946", stroke: LINE, strokeWidth: 0.5, strokeLinejoin: "round" }),
+    v.line(x - 3.9, y - 1.6, x + 4.1, y - 2.2, { stroke: "#ffffff", strokeWidth: 0.45 }),
+    v.circle(x + 2.2, y - 1.3, 0.45, { fill: "#8fd0ff", stroke: LINE, strokeWidth: 0.2 }),
   ];
 }
 function boat(v: View): Drawing {
   const [x, y] = K_BOAT;
   return [
     v.ellipse(x + 0.8, y + 0.3, 4.8, 1.3, { fill: "rgba(30,50,20,0.28)" }),
-    v.line(x + 0.4, y - 2.3, x + 0.4, y - 8, { stroke: WOOD_D, weight: 0.5, cap: "round" }),
-    v.polygon([[x + 0.7, y - 7.6], [x + 0.7, y - 3], [x + 3.6, y - 3]], { fill: "#ffd23f", stroke: LINE, weight: 0.35, join: "round" }),
-    v.polygon([[x - 0.1, y - 7], [x - 0.1, y - 3.2], [x - 2.4, y - 3.2]], { fill: "#ffffff", stroke: LINE, weight: 0.3, join: "round" }),
+    v.line(x + 0.4, y - 2.3, x + 0.4, y - 8, { stroke: WOOD_D, strokeWidth: 0.5, strokeLinecap: "round" }),
+    v.polygon([[x + 0.7, y - 7.6], [x + 0.7, y - 3], [x + 3.6, y - 3]], { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" }),
+    v.polygon([[x - 0.1, y - 7], [x - 0.1, y - 3.2], [x - 2.4, y - 3.2]], { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3, strokeLinejoin: "round" }),
     boatHull(v),
   ];
 }
@@ -686,20 +686,20 @@ function playHouse(v: View): Drawing {
   return [
     shadow(v, x - 1, y, 5),
     [[-w, -d], [w, -d]].map(([dx, dy]) => bar(v, [x + (dx ?? 0) + 0.5, y + (dy ?? 0)], [x + (dx ?? 0) + 0.5, y + (dy ?? 0) - H], WOOD, 0.5)),
-    v.polygon([[x - w, y - deck], [x + w, y - deck], [x + w + 0.5, y - deck - d], [x - w + 0.5, y - deck - d]], { fill: WOOD, stroke: LINE, weight: 0.35, join: "round" }),
-    v.rect(x - w, y - deck, w * 2, 0.7, { fill: WOOD_D, stroke: LINE, weight: 0.3 }),
+    v.polygon([[x - w, y - deck], [x + w, y - deck], [x + w + 0.5, y - deck - d], [x - w + 0.5, y - deck - d]], { fill: WOOD, stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" }),
+    v.rect(x - w, y - deck, w * 2, 0.7, { fill: WOOD_D, stroke: LINE, strokeWidth: 0.3 }),
     [[-w, 0], [w, 0]].map(([dx]) => bar(v, [x + (dx ?? 0), y], [x + (dx ?? 0), y - H], WOOD, 0.55)),
     // the swing beam and its leg
     bar(v, [bx - 1, y], [bx, y - H + 0.6], WOOD, 0.45), bar(v, [bx + 1, y], [bx, y - H + 0.6], WOOD, 0.45),
     bar(v, [bx, y - H + 0.6], [x - w, y - H + 0.6], WOOD, 0.55),
     // the triangle roof
-    v.polygon([[x - w - 0.8, y - H], [x + 0.25, y - H - 3.4], [x + w + 0.8, y - H]], { fill: "#d0623a", stroke: LINE, weight: 0.5, join: "round" }),
-    v.polygon([[x + 0.25, y - H - 3.4], [x + w + 0.8, y - H], [x + w + 1.3, y - H - d], [x + 0.75, y - H - 3.4 - d]], { fill: "#a84a2a", stroke: LINE, weight: 0.4, join: "round" }),
+    v.polygon([[x - w - 0.8, y - H], [x + 0.25, y - H - 3.4], [x + w + 0.8, y - H]], { fill: "#d0623a", stroke: LINE, strokeWidth: 0.5, strokeLinejoin: "round" }),
+    v.polygon([[x + 0.25, y - H - 3.4], [x + w + 0.8, y - H], [x + w + 1.3, y - H - d], [x + 0.75, y - H - 3.4 - d]], { fill: "#a84a2a", stroke: LINE, strokeWidth: 0.4, strokeLinejoin: "round" }),
   ];
 }
 function teeterBase(v: View): Drawing {
   const [x, y] = K_TEETER;
-  return [shadow(v, x, y, 4), v.polygon([[x - 0.9, y], [x, y - 1.5], [x + 0.9, y]], { fill: "#2ea3db", stroke: LINE, weight: 0.35, join: "round" })];
+  return [shadow(v, x, y, 4), v.polygon([[x - 0.9, y], [x, y - 1.5], [x + 0.9, y]], { fill: "#2ea3db", stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" })];
 }
 // the rec center's climber: a deck on four tall blue poles with ball caps,
 // a black rope net up the front and a rope web between the pole tops
@@ -710,21 +710,21 @@ function recClimber(v: View): Drawing {
   const net: PathCommand[] = [];
   for (let k = 0; k <= 6; k++) {
     const fx = x - w + (k / 6) * w * 2;
-    net.push(["move", fx, y], ["line", Math.min(x + w, fx + 1.6), y - H], ["move", fx, y], ["line", Math.max(x - w, fx - 1.6), y - H]);
+    net.push(["M", fx, y], ["L", Math.min(x + w, fx + 1.6), y - H], ["M", fx, y], ["L", Math.max(x - w, fx - 1.6), y - H]);
   }
   const web: PathCommand[] = [];
-  for (let k = 1; k <= 3; k++) web.push(["move", x - w, y - H - k * 1.0], ["line", x + w, y - H - k * 1.0]);
-  web.push(["move", x - w, y - P], ["line", x + w, y - H], ["move", x + w, y - P], ["line", x - w, y - H]);
+  for (let k = 1; k <= 3; k++) web.push(["M", x - w, y - H - k * 1.0], ["L", x + w, y - H - k * 1.0]);
+  web.push(["M", x - w, y - P], ["L", x + w, y - H], ["M", x + w, y - P], ["L", x - w, y - H]);
   return [
     shadow(v, x, y, 5.5),
     poleTops(-d, 0.6).map((p) => bar(v, [p[0], y - d], p, REC_BLUE_C, 0.55)),
-    v.polygon([[x - w, y - H], [x + w, y - H], [x + w + 0.6, y - H - d], [x - w + 0.6, y - H - d]], { fill: METAL_D, stroke: LINE, weight: 0.35, join: "round" }),
+    v.polygon([[x - w, y - H], [x + w, y - H], [x + w + 0.6, y - H - d], [x - w + 0.6, y - H - d]], { fill: METAL_D, stroke: LINE, strokeWidth: 0.35, strokeLinejoin: "round" }),
     R_SLIDES.map(([a, b]) => chute(v, a, b, 1.1)),
-    v.path(web, { stroke: ROPE_B, weight: 0.3 }),
-    v.path(net, { stroke: ROPE_B, weight: 0.3 }),
-    v.line(x - w, y - H, x + w, y - H, { stroke: ROPE_B, weight: 0.4 }),
+    v.path(web, { stroke: ROPE_B, strokeWidth: 0.3 }),
+    v.path(net, { stroke: ROPE_B, strokeWidth: 0.3 }),
+    v.line(x - w, y - H, x + w, y - H, { stroke: ROPE_B, strokeWidth: 0.4 }),
     poleTops(0, 0).map((p) => bar(v, [p[0], y], p, REC_BLUE_C, 0.6)),
-    [...poleTops(0, 0), ...poleTops(-d, 0.6)].map((p) => v.circle(p[0], p[1] - 0.4, 0.55, { fill: REC_BLUE_C, stroke: LINE, weight: 0.3 })),
+    [...poleTops(0, 0), ...poleTops(-d, 0.6)].map((p) => v.circle(p[0], p[1] - 0.4, 0.55, { fill: REC_BLUE_C, stroke: LINE, strokeWidth: 0.3 })),
     bar(v, [x - w, y - P], [x + w, y - P], REC_BLUE_C, 0.4),
   ];
 }
@@ -733,8 +733,8 @@ function recToddlerSlide(v: View): Drawing {
   return [
     shadow(v, x + 1.5, y, 3),
     bar(v, [x, y], [x, y - 2.4], REC_BLUE_C, 0.4), bar(v, [x - 0.9, y], [x - 0.9, y - 2.4], REC_BLUE_C, 0.4),
-    [0.8, 1.6].map((h) => v.line(x - 0.9, y - h, x, y - h, { stroke: REC_BLUE_C, weight: 0.3 })),
-    v.rect(x - 1.1, y - 2.8, 1.5, 0.5, { fill: REC_BLUE_C, stroke: LINE, weight: 0.3 }),
+    [0.8, 1.6].map((h) => v.line(x - 0.9, y - h, x, y - h, { stroke: REC_BLUE_C, strokeWidth: 0.3 })),
+    v.rect(x - 1.1, y - 2.8, 1.5, 0.5, { fill: REC_BLUE_C, stroke: LINE, strokeWidth: 0.3 }),
     chute(v, [x + 0.3, y - 2.6], [x + 3.8, y + 0.6], 1),
   ];
 }
@@ -748,10 +748,10 @@ function recIgloo(v: View): Drawing {
   const r = 2.7;
   return [
     shadow(v, x, y, 3.2),
-    v.arc(x, y, r, Math.PI, Math.PI * 2, { fill: LIME, stroke: LINE, weight: 0.5 }),
-    [0.9, 1.8].map((h) => v.line(x - Math.sqrt(r * r - h * h), y - h, x + Math.sqrt(r * r - h * h), y - h, { stroke: "#8ab32a", weight: 0.3 })),
-    [-1.3, 0, 1.3].map((dx) => v.line(x + dx, y, x + dx * 0.6, y - Math.sqrt(r * r - dx * dx * 0.36), { stroke: "#8ab32a", weight: 0.3 })),
-    v.arc(x + 0.9, y, 0.9, Math.PI, Math.PI * 2, { fill: "#3a4a1e" }),
+    v.arc(x, y, r, 180, 360, { fill: LIME, stroke: LINE, strokeWidth: 0.5 }),
+    [0.9, 1.8].map((h) => v.line(x - Math.sqrt(r * r - h * h), y - h, x + Math.sqrt(r * r - h * h), y - h, { stroke: "#8ab32a", strokeWidth: 0.3 })),
+    [-1.3, 0, 1.3].map((dx) => v.line(x + dx, y, x + dx * 0.6, y - Math.sqrt(r * r - dx * dx * 0.36), { stroke: "#8ab32a", strokeWidth: 0.3 })),
+    v.arc(x + 0.9, y, 0.9, 180, 360, { fill: "#3a4a1e" }),
     [[-1.6, -0.9], [-0.6, -2.1], [0.6, -1.4], [1.7, -1.9]].map(([dx, dy], k) => v.circle(x + (dx ?? 0), y + (dy ?? 0), 0.3, { fill: ["#ffd23f", "#2ea3db", "#ff5f8f", "#ffffff"][k] ?? "#fff" })),
     v.ellipse(x - 0.9, y - 1.9, 0.6, 0.35, { fill: "rgba(255,255,255,0.5)" }),
   ];
@@ -760,15 +760,15 @@ function recMgrBase(v: View): Drawing {
   const [x, y] = R_MGR;
   return [
     shadow(v, x, y, 3.6),
-    v.ellipse(x, y, 3.6, 1.4, { fill: SLIDE_GD, stroke: LINE, weight: 0.4 }),
-    v.ellipse(x, y - 0.6, 3.6, 1.4, { fill: MGR_G, stroke: LINE, weight: 0.45 }),
-    v.ellipse(x, y - 0.6, 1.6, 0.6, { stroke: "rgba(255,255,255,0.45)", weight: 0.25 }),
+    v.ellipse(x, y, 3.6, 1.4, { fill: SLIDE_GD, stroke: LINE, strokeWidth: 0.4 }),
+    v.ellipse(x, y - 0.6, 3.6, 1.4, { fill: MGR_G, stroke: LINE, strokeWidth: 0.45 }),
+    v.ellipse(x, y - 0.6, 1.6, 0.6, { stroke: "rgba(255,255,255,0.45)", strokeWidth: 0.25 }),
   ];
 }
 // a few more tall blue poles with ball caps along the blue rubber's east side
 const R_POLES: Vec2[] = [off(REC_BLUE, 5.0, -5.6), off(REC_BLUE, 5.3, 0.6)];
 function recPole(v: View, [x, y]: Vec2): Drawing {
-  return [shadow(v, x, y, 0.8), bar(v, [x, y], [x, y - 7], REC_BLUE_C, 0.55), v.circle(x, y - 7.4, 0.6, { fill: REC_BLUE_C, stroke: LINE, weight: 0.3 })];
+  return [shadow(v, x, y, 0.8), bar(v, [x, y], [x, y - 7], REC_BLUE_C, 0.55), v.circle(x, y - 7.4, 0.6, { fill: REC_BLUE_C, stroke: LINE, strokeWidth: 0.3 })];
 }
 function recSwings(v: View): Drawing {
   const [x, y] = R_SWINGS;
@@ -789,20 +789,20 @@ function caterpillar(v: View): Drawing {
   return [
     CATERPILLAR.map(([x, y]) => shadow(v, x, y, 2.8)),
     v.at({ translate: [head[0], head[1]] }, [
-      v.line(-0.7, -6.6, -1.8, -9.2, { stroke: LINE, weight: 0.45, cap: "round" }), v.line(1, -6.6, 2, -9.2, { stroke: LINE, weight: 0.45, cap: "round" }),
-      v.circle(-1.8, -9.3, 0.6, { fill: "#e63946", stroke: LINE, weight: 0.25 }), v.circle(2, -9.3, 0.6, { fill: "#e63946", stroke: LINE, weight: 0.25 }),
-      v.circle(0, -3.9, 3.3, { fill: "#7ed957", stroke: LINE, weight: 0.6 }),
-      v.circle(-1, -4, 0.6, { fill: "#ffffff", stroke: LINE, weight: 0.2 }), v.circle(1, -4, 0.6, { fill: "#ffffff", stroke: LINE, weight: 0.2 }),
+      v.line(-0.7, -6.6, -1.8, -9.2, { stroke: LINE, strokeWidth: 0.45, strokeLinecap: "round" }), v.line(1, -6.6, 2, -9.2, { stroke: LINE, strokeWidth: 0.45, strokeLinecap: "round" }),
+      v.circle(-1.8, -9.3, 0.6, { fill: "#e63946", stroke: LINE, strokeWidth: 0.25 }), v.circle(2, -9.3, 0.6, { fill: "#e63946", stroke: LINE, strokeWidth: 0.25 }),
+      v.circle(0, -3.9, 3.3, { fill: "#7ed957", stroke: LINE, strokeWidth: 0.6 }),
+      v.circle(-1, -4, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }), v.circle(1, -4, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }),
       v.circle(-0.9, -3.9, 0.28, { fill: LINE }), v.circle(1.1, -3.9, 0.28, { fill: LINE }),
-      v.arc(0, -2.8, 1.1, 0.4, Math.PI - 0.4, { stroke: LINE, weight: 0.35 }),
+      v.arc(0, -2.8, 1.1, 22.918, 157.082, { stroke: LINE, strokeWidth: 0.35 }),
       v.circle(-1.8, -2.6, 0.45, { fill: "rgba(255,120,150,0.7)" }), v.circle(1.8, -2.6, 0.45, { fill: "rgba(255,120,150,0.7)" }),
     ]),
     [...segs].reverse().map(([x, y], k) => {
       const col = k % 2 === 0 ? "#f6c445" : "#7ed957";
       return [
-        v.arc(x, y, r, Math.PI, Math.PI * 2, { fill: col, stroke: LINE, weight: 0.5 }),
-        v.arc(x, y, r * 0.55, Math.PI, Math.PI * 2, { fill: "rgba(40,50,30,0.55)" }),
-        [-1, 1].map((s) => v.line(x + s * r * 0.8, y, x + s * r * 0.95, y + 0.6, { stroke: LINE, weight: 0.4, cap: "round" })),
+        v.arc(x, y, r, 180, 360, { fill: col, stroke: LINE, strokeWidth: 0.5 }),
+        v.arc(x, y, r * 0.55, 180, 360, { fill: "rgba(40,50,30,0.55)" }),
+        [-1, 1].map((s) => v.line(x + s * r * 0.8, y, x + s * r * 0.95, y + 0.6, { stroke: LINE, strokeWidth: 0.4, strokeLinecap: "round" })),
       ];
     }),
   ];
@@ -848,13 +848,13 @@ function swingSeat(v: View, pivot: Vec2, L: number, th: number, col: string, sau
     seat: [sx, sy],
     d: saucer
       ? [
-        [-1.3, -0.4, 0.4, 1.3].map((o) => v.line(px, py, sx + o, sy - 0.1, { stroke: "#5d6478", weight: 0.22 })),
-        v.ellipse(sx, sy + 0.1, 1.9, 0.7, { fill: "#1f77c0", stroke: LINE, weight: 0.35 }),
+        [-1.3, -0.4, 0.4, 1.3].map((o) => v.line(px, py, sx + o, sy - 0.1, { stroke: "#5d6478", strokeWidth: 0.22 })),
+        v.ellipse(sx, sy + 0.1, 1.9, 0.7, { fill: "#1f77c0", stroke: LINE, strokeWidth: 0.35 }),
         v.ellipse(sx, sy - 0.1, 1.5, 0.45, { fill: "#2ea3db" }),
       ]
       : [
-        v.line(px - 0.7, py, sx - 0.7, sy, { stroke: "#5d6478", weight: 0.25 }), v.line(px + 0.7, py, sx + 0.7, sy, { stroke: "#5d6478", weight: 0.25 }),
-        v.rect(sx - 0.9, sy - 0.2, 1.8, 0.6, { fill: col, stroke: LINE, weight: 0.3 }),
+        v.line(px - 0.7, py, sx - 0.7, sy, { stroke: "#5d6478", strokeWidth: 0.25 }), v.line(px + 0.7, py, sx + 0.7, sy, { stroke: "#5d6478", strokeWidth: 0.25 }),
+        v.rect(sx - 0.9, sy - 0.2, 1.8, 0.6, { fill: col, stroke: LINE, strokeWidth: 0.3 }),
       ],
   };
 }
@@ -866,7 +866,7 @@ function plank(v: View, pivot: Vec2, half: number, a: number, col: string, seats
     at,
     d: [
       bar(v, l, r, col, 0.7),
-      seats.map((u) => { const p = at(u); return [v.line(p[0], p[1], p[0], p[1] - 1.1, { stroke: METAL_D, weight: 0.35, cap: "round" }), v.line(p[0] - 0.4, p[1] - 1.1, p[0] + 0.4, p[1] - 1.1, { stroke: METAL_D, weight: 0.35, cap: "round" })]; }),
+      seats.map((u) => { const p = at(u); return [v.line(p[0], p[1], p[0], p[1] - 1.1, { stroke: METAL_D, strokeWidth: 0.35, strokeLinecap: "round" }), v.line(p[0] - 0.4, p[1] - 1.1, p[0] + 0.4, p[1] - 1.1, { stroke: METAL_D, strokeWidth: 0.35, strokeLinecap: "round" })]; }),
     ],
   };
 }
@@ -886,7 +886,7 @@ function playMoving(v: View, t: number, day: boolean): { d: Drawing; kids: Drawi
     out.push(s2.d);
     if (day) {
       kid([s2.seat[0], s2.seat[1] + 0.9], 23);
-      kids.push(v.path([["move", s2.seat[0] - 1.9, s2.seat[1] + 0.1], ["quad", s2.seat[0], s2.seat[1] + 1.6, s2.seat[0] + 1.9, s2.seat[1] + 0.1]], { fill: "#1f77c0", stroke: LINE, weight: 0.35 }));
+      kids.push(v.path([["M", s2.seat[0] - 1.9, s2.seat[1] + 0.1], ["Q", s2.seat[0], s2.seat[1] + 1.6, s2.seat[0] + 1.9, s2.seat[1] + 0.1]], { fill: "#1f77c0", stroke: LINE, strokeWidth: 0.35 }));
     }
   }
   // the play house's small swing
@@ -919,7 +919,7 @@ function playMoving(v: View, t: number, day: boolean): { d: Drawing; kids: Drawi
     const rim = (a: number, k: number): Vec2 => [c[0] + Math.cos(a) * 3.2 * k, c[1] + Math.sin(a) * 1.25 * k];
     const rails = [0, 1, 2, 3].map((j) => m.mgr + (j * Math.PI) / 2);
     const back = rails.filter((a) => Math.sin(a) <= 0), front = rails.filter((a) => Math.sin(a) > 0);
-    const rail = (a: number): Drawing => { const p = rim(a, 0.9); return [v.line(c[0], c[1] - 1.8, p[0], p[1] - 1.4, { stroke: REC_BLUE_C, weight: 0.4, cap: "round" }), v.line(p[0], p[1], p[0], p[1] - 1.4, { stroke: REC_BLUE_C, weight: 0.4 })]; };
+    const rail = (a: number): Drawing => { const p = rim(a, 0.9); return [v.line(c[0], c[1] - 1.8, p[0], p[1] - 1.4, { stroke: REC_BLUE_C, strokeWidth: 0.4, strokeLinecap: "round" }), v.line(p[0], p[1], p[0], p[1] - 1.4, { stroke: REC_BLUE_C, strokeWidth: 0.4 })]; };
     const riders = [0.6].map((a0) => m.mgr + a0);
     out.push(back.map(rail), bar(v, c, [c[0], c[1] - 2], REC_BLUE_C, 0.45));
     for (const [k, a] of riders.filter((r0) => Math.sin(r0) <= 0).entries()) kid(rim(a, 0.75), 121 + k);
@@ -1042,9 +1042,9 @@ export function parkKids(v: View, t: number, nt: number, mul: string | null, sea
         const px = s.x - 1.6, py = s.y - 6.4, L = 4.6;
         const sx = px + Math.sin(th) * L, sy = py + Math.cos(th) * L;
         out.push(
-          v.line(px - 0.7, py, sx - 0.7, sy, { stroke: "#5d6478", weight: 0.25 }), v.line(px + 0.7, py, sx + 0.7, sy, { stroke: "#5d6478", weight: 0.25 }),
+          v.line(px - 0.7, py, sx - 0.7, sy, { stroke: "#5d6478", strokeWidth: 0.25 }), v.line(px + 0.7, py, sx + 0.7, sy, { stroke: "#5d6478", strokeWidth: 0.25 }),
           kid(sx, sy + 2.2, kidLook(s.seed, 0), 0),
-          v.rect(sx - 0.9, sy - 0.2, 1.8, 0.6, { fill: "#f6c445", stroke: LINE, weight: 0.3 }),
+          v.rect(sx - 0.9, sy - 0.2, 1.8, 0.6, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.3 }),
         );
         break;
       }
@@ -1099,12 +1099,12 @@ function tennisFence(v: View): Drawing {
     const q = ring[(i + 1) % ring.length] ?? p;
     if (i === gi) {
       const m0: Vec2 = [p[0] + (q[0] - p[0]) * 0.44, p[1] + (q[1] - p[1]) * 0.44], m1: Vec2 = [p[0] + (q[0] - p[0]) * 0.56, p[1] + (q[1] - p[1]) * 0.56];
-      cmds.push(["move", p[0], p[1]], ["line", m0[0], m0[1]], ["move", m1[0], m1[1]], ["line", q[0], q[1]]);
-    } else cmds.push(["move", p[0], p[1]], ["line", q[0], q[1]]);
+      cmds.push(["M", p[0], p[1]], ["L", m0[0], m0[1]], ["M", m1[0], m1[1]], ["L", q[0], q[1]]);
+    } else cmds.push(["M", p[0], p[1]], ["L", q[0], q[1]]);
   }
   return [
-    v.path(cmds, { stroke: "rgba(120,124,134,0.85)", weight: 0.7, cap: "round" }),
-    v.path(cmds.map((c): PathCommand => (c[0] === "move" || c[0] === "line" ? [c[0], c[1], c[2] - 2] : c)), { stroke: "rgba(150,154,164,0.6)", weight: 0.4, cap: "round" }),
+    v.path(cmds, { stroke: "rgba(120,124,134,0.85)", strokeWidth: 0.7, strokeLinecap: "round" }),
+    v.path(cmds.map((c): PathCommand => (c[0] === "M" || c[0] === "L" ? [c[0], c[1], c[2] - 2] : c)), { stroke: "rgba(150,154,164,0.6)", strokeWidth: 0.4, strokeLinecap: "round" }),
   ];
 }
 
@@ -1121,16 +1121,16 @@ const RINK_R: Vec2 = [35, 17];
 const rinkPts = (k: number): Vec2[] => Array.from({ length: 28 }, (_, j) => { const a = (j / 28) * Math.PI * 2; return [RINK_C[0] + Math.cos(a) * RINK_R[0] * k, RINK_C[1] + Math.sin(a) * RINK_R[1] * k]; });
 function rink(v: View): Drawing {
   return [
-    v.curve(rinkPts(1.12), true, { fill: "#ffffff", stroke: SNOW_SHADE, weight: 1.2 }),
-    v.curve(rinkPts(1), true, { fill: "#c6e6f6", stroke: "#a9cfe4", weight: 0.6 }),
+    v.curve(rinkPts(1.12), true, { fill: "#ffffff", stroke: SNOW_SHADE, strokeWidth: 1.2 }),
+    v.curve(rinkPts(1), true, { fill: "#c6e6f6", stroke: "#a9cfe4", strokeWidth: 0.6 }),
     // skate marks and the shine
-    Array.from({ length: 10 }, (_, k) => { const a = hash(k, 141) * Math.PI * 2, r = 0.3 + hash(k, 142) * 0.6; const x = RINK_C[0] + Math.cos(a) * RINK_R[0] * r, y = RINK_C[1] + Math.sin(a) * RINK_R[1] * r; return v.path([["move", x - 3, y], ["quad", x, y - 1, x + 3, y + 0.3]], { stroke: "rgba(255,255,255,0.8)", weight: 0.3 }); }),
+    Array.from({ length: 10 }, (_, k) => { const a = hash(k, 141) * Math.PI * 2, r = 0.3 + hash(k, 142) * 0.6; const x = RINK_C[0] + Math.cos(a) * RINK_R[0] * r, y = RINK_C[1] + Math.sin(a) * RINK_R[1] * r; return v.path([["M", x - 3, y], ["Q", x, y - 1, x + 3, y + 0.3]], { stroke: "rgba(255,255,255,0.8)", strokeWidth: 0.3 }); }),
     v.ellipse(RINK_C[0] - 6, RINK_C[1] - 3, 5, 1.2, { fill: "rgba(255,255,255,0.45)" }),
   ];
 }
 const SLED_LANES: [Vec2, Vec2][] = [0, 1, 2].map((k) => [[WEST[0] + 12 + k * 1.5, WEST[1] + 34 + k * 11], [WEST[0] + 46, WEST[1] + 40 + k * 11]]);
 function sledTracks(v: View): Drawing {
-  return SLED_LANES.map(([a, b]) => [-0.7, 0.7].map((o) => v.line(a[0], a[1] + o, b[0], b[1] + o, { stroke: "rgba(160,180,200,0.55)", weight: 0.35 })));
+  return SLED_LANES.map(([a, b]) => [-0.7, 0.7].map((o) => v.line(a[0], a[1] + o, b[0], b[1] + o, { stroke: "rgba(160,180,200,0.55)", strokeWidth: 0.35 })));
 }
 const TRAILER: Vec2 = [PERGOLA[0] + 14, PERGOLA[1] + 15];
 // Hay bales at the bottom of the sledding hill: a ring round each tree near the
@@ -1152,9 +1152,9 @@ const HAY: Vec2[] = (() => {
 function hayBale(v: View, [x, y]: Vec2): Drawing {
   return [
     v.ellipse(x + 0.4, y + 0.3, 1.6, 0.5, { fill: "rgba(60,80,100,0.2)" }),
-    v.roundRect(x - 1.4, y - 1.4, 2.8, 1.5, 0.4, { fill: "#e3c46a", stroke: "#9c7a2e", weight: 0.3 }),
-    v.line(x - 1.2, y - 0.9, x + 1.2, y - 0.9, { stroke: "rgba(156,122,46,0.7)", weight: 0.2 }),
-    v.line(x - 1.2, y - 0.4, x + 1.2, y - 0.4, { stroke: "rgba(156,122,46,0.7)", weight: 0.2 }),
+    v.roundRect(x - 1.4, y - 1.4, 2.8, 1.5, 0.4, { fill: "#e3c46a", stroke: "#9c7a2e", strokeWidth: 0.3 }),
+    v.line(x - 1.2, y - 0.9, x + 1.2, y - 0.9, { stroke: "rgba(156,122,46,0.7)", strokeWidth: 0.2 }),
+    v.line(x - 1.2, y - 0.4, x + 1.2, y - 0.4, { stroke: "rgba(156,122,46,0.7)", strokeWidth: 0.2 }),
     v.roundRect(x - 1.3, y - 1.6, 2.6, 0.5, 0.25, { fill: SNOW }),
   ];
 }
@@ -1164,19 +1164,19 @@ function warmingHouse(v: View): Drawing {
   return [
     v.ellipse(x + 1.5, y + 0.6, W * 0.65, 1.6, { fill: "rgba(60,80,100,0.25)" }),
     // skirting and the box
-    v.rect(x - W / 2, y - 1, W, 1, { fill: "#8a8f99", stroke: LINE, weight: 0.3 }),
-    v.polygon([[x - W / 2, y - 1 - H], [x + W / 2, y - 1 - H], [x + W / 2 + D * 0.6, y - 1 - H - D * 0.6], [x - W / 2 + D * 0.6, y - 1 - H - D * 0.6]], { fill: SNOW, stroke: LINE, weight: 0.4, join: "round" }),
-    v.rect(x - W / 2, y - 1 - H, W, H, { fill: "#f4f1e8", stroke: LINE, weight: 0.5 }),
+    v.rect(x - W / 2, y - 1, W, 1, { fill: "#8a8f99", stroke: LINE, strokeWidth: 0.3 }),
+    v.polygon([[x - W / 2, y - 1 - H], [x + W / 2, y - 1 - H], [x + W / 2 + D * 0.6, y - 1 - H - D * 0.6], [x - W / 2 + D * 0.6, y - 1 - H - D * 0.6]], { fill: SNOW, stroke: LINE, strokeWidth: 0.4, strokeLinejoin: "round" }),
+    v.rect(x - W / 2, y - 1 - H, W, H, { fill: "#f4f1e8", stroke: LINE, strokeWidth: 0.5 }),
     v.rect(x - W / 2, y - 2.6, W, 0.6, { fill: "#2e6db4" }),
     // windows, the door and its metal steps
-    [-4.6, -2.4, 2.6].map((dx) => v.rect(x + dx - 0.8, y - 1 - H + 1.1, 1.6, 1.4, { fill: "#bfe6fa", stroke: LINE, weight: 0.3 })),
-    v.rect(x + 0.1, y - 1 - H + 0.9, 1.6, H - 0.9, { fill: "#cfcabc", stroke: LINE, weight: 0.3 }),
-    v.polygon([[x - 0.3, y], [x + 2.1, y], [x + 1.9, y - 1], [x - 0.1, y - 1]], { fill: "#9aa0aa", stroke: LINE, weight: 0.25 }),
-    v.line(x + 2.1, y, x + 2.4, y - 2.4, { stroke: "#6d7488", weight: 0.3 }),
+    [-4.6, -2.4, 2.6].map((dx) => v.rect(x + dx - 0.8, y - 1 - H + 1.1, 1.6, 1.4, { fill: "#bfe6fa", stroke: LINE, strokeWidth: 0.3 })),
+    v.rect(x + 0.1, y - 1 - H + 0.9, 1.6, H - 0.9, { fill: "#cfcabc", stroke: LINE, strokeWidth: 0.3 }),
+    v.polygon([[x - 0.3, y], [x + 2.1, y], [x + 1.9, y - 1], [x - 0.1, y - 1]], { fill: "#9aa0aa", stroke: LINE, strokeWidth: 0.25 }),
+    v.line(x + 2.1, y, x + 2.4, y - 2.4, { stroke: "#6d7488", strokeWidth: 0.3 }),
     // a sign over the door and a little stovepipe
-    v.rect(x - 3.2, y - 1 - H - 0.2 - 1.6, 6.4, 1.6, { fill: "#2e6db4", stroke: LINE, weight: 0.3 }),
-    v.text("WARMING HOUSE", { x, y: y - 1 - H - 1 }, { size: 0.95, font: "sans-serif", fill: "#ffffff", align: "center", valign: "middle" }),
-    v.rect(x + 4.8, y - 1 - H - D * 0.6 - 2.2, 0.7, 2.4, { fill: "#5d6478", stroke: LINE, weight: 0.2 }),
+    v.rect(x - 3.2, y - 1 - H - 0.2 - 1.6, 6.4, 1.6, { fill: "#2e6db4", stroke: LINE, strokeWidth: 0.3 }),
+    v.text("WARMING HOUSE", { x, y: y - 1 - H - 1 }, { fontSize: 0.95, fontFamily: "sans-serif", fill: "#ffffff", align: "center", valign: "middle" }),
+    v.rect(x + 4.8, y - 1 - H - D * 0.6 - 2.2, 0.7, 2.4, { fill: "#5d6478", stroke: LINE, strokeWidth: 0.2 }),
   ];
 }
 // skaters and sledders, closed-form in time, by day
@@ -1188,7 +1188,7 @@ function winterPeople(v: View, t: number): Drawing {
     const r = 0.45 + hash(k, 153) * 0.4;
     const p: Vec2 = [RINK_C[0] + Math.cos(a) * RINK_R[0] * r, RINK_C[1] + Math.sin(a) * RINK_R[1] * r];
     const look: Look = { kind: "walk", col: (k * 3) % 7, skin: (k * 5) % 7, look: (k + 4) % 6, elder: false };
-    out.push({ y: p[1], d: v.at({ translate: p }, [figure(v, look, Math.floor(t * 1.2 + k) % 2, k % 4 === 0 ? 0.66 : 0.85), v.line(-1.2, 0.2, 1.2, 0.2, { stroke: "#c9ccd3", weight: 0.3 })]) });
+    out.push({ y: p[1], d: v.at({ translate: p }, [figure(v, look, Math.floor(t * 1.2 + k) % 2, k % 4 === 0 ? 0.66 : 0.85), v.line(-1.2, 0.2, 1.2, 0.2, { stroke: "#c9ccd3", strokeWidth: 0.3 })]) });
   }
   for (const [lane, [top, foot]] of SLED_LANES.entries()) {
     for (const j of [0, 1]) {
@@ -1200,12 +1200,12 @@ function winterPeople(v: View, t: number): Drawing {
         // down the hill, gathering speed
         const k = (u / 2.4) ** 2;
         const p: Vec2 = [top[0] + (foot[0] - top[0]) * k, top[1] + (foot[1] - top[1]) * k];
-        out.push({ y: p[1], d: v.at({ translate: p }, [figure(v, look, 0, KID_S), v.roundRect(-2.2, -1.6, 4.4, 1.7, 0.8, { fill: sledCol, stroke: LINE, weight: 0.3 }), k > 0.2 && v.circle(-3, -0.4, 0.6, { fill: "rgba(255,255,255,0.9)" })]) });
+        out.push({ y: p[1], d: v.at({ translate: p }, [figure(v, look, 0, KID_S), v.roundRect(-2.2, -1.6, 4.4, 1.7, 0.8, { fill: sledCol, stroke: LINE, strokeWidth: 0.3 }), k > 0.2 && v.circle(-3, -0.4, 0.6, { fill: "rgba(255,255,255,0.9)" })]) });
       } else {
         // and back up beside the run, pulling the sled
         const k = (u - 2.4) / (P - 2.4);
         const p: Vec2 = [foot[0] + (top[0] - foot[0]) * k, foot[1] + (top[1] - foot[1]) * k + 3];
-        out.push({ y: p[1], d: v.at({ translate: p }, [v.roundRect(2, -1.2, 3.6, 1.4, 0.7, { fill: sledCol, stroke: LINE, weight: 0.3 }), v.line(0.4, -2.8, 2.2, -0.6, { stroke: LINE, weight: 0.2 }), figure(v, look, Math.floor(u * 3) % 2, KID_S)]) });
+        out.push({ y: p[1], d: v.at({ translate: p }, [v.roundRect(2, -1.2, 3.6, 1.4, 0.7, { fill: sledCol, stroke: LINE, strokeWidth: 0.3 }), v.line(0.4, -2.8, 2.2, -0.6, { stroke: LINE, strokeWidth: 0.2 }), figure(v, look, Math.floor(u * 3) % 2, KID_S)]) });
       }
     }
   }
@@ -1214,7 +1214,7 @@ function winterPeople(v: View, t: number): Drawing {
 }
 
 // The pergola stands among the shore pines, so it sorts with the trees in the
-// standing tiles (street-tea.ts) and the pines south of it cover it.
+// standing layer and the pines south of it cover it.
 export const PARK_STANDING_EXTRAS: StandingExtra[] = [
   { y: PERGOLA[1] + 4, box: [PERGOLA[0] - 30, PERGOLA[1] - 45, PERGOLA[0] + 30, PERGOLA[1] + 20], d: (v: View, season: Season) => pergola(v, season) },
   // Note: /_content/map/notes/Seasons.doc.card
@@ -1276,7 +1276,7 @@ const smoothstep = (u: number): number => { const k = Math.max(0, Math.min(1, u)
 function soccerCones(v: View, g: Game, u: number): Drawing[] {
   if (g.key !== "soccer" || !GOALS || !SOCCER_D || u <= WALK_IN + 2 || u >= g.len - WALK_IN - 1) return [];
   const cones = [[-34, -36], [34, -36], [-34, -60], [34, -60], [-32, -45], [-32, -51], [32, -45], [32, -51]].map(([x, y]) => SOCCER_D.at(x ?? 0, y ?? 0));
-  return cones.map((c) => v.polygon([[c[0] - 0.8, c[1]], [c[0], c[1] - 1.8], [c[0] + 0.8, c[1]]], { fill: "#ff7a1a", stroke: LINE, weight: 0.2 }));
+  return cones.map((c) => v.polygon([[c[0] - 0.8, c[1]], [c[0], c[1] - 1.8], [c[0] + 0.8, c[1]]], { fill: "#ff7a1a", stroke: LINE, strokeWidth: 0.2 }));
 }
 // where a player is: walking in from off the field, in play, or walking off; null when not there
 function playerAt(g: Game, t: number, u: number, j: number, home: Vec2, seed: number): { p: Vec2; walking: boolean } | null {
@@ -1313,8 +1313,8 @@ export function parkGames(v: View, t: number, nt: number, season: Season = SUMME
     const ppl = g.spots.length;
     out.push(...soccerCones(v, g, u));
     if (g.key === "volleyball") out.push(
-      v.line(VOLLEY[0], VOLLEY[1] - 9, VOLLEY[0], VOLLEY[1] + 7, { stroke: "#7a7a80", weight: 0.5 }),
-      v.rect(VOLLEY[0] - 0.4, VOLLEY[1] - 9, 0.8, 5, { fill: "rgba(255,255,255,0.75)", stroke: "#4a4c5a", weight: 0.2 }),
+      v.line(VOLLEY[0], VOLLEY[1] - 9, VOLLEY[0], VOLLEY[1] + 7, { stroke: "#7a7a80", strokeWidth: 0.5 }),
+      v.rect(VOLLEY[0] - 0.4, VOLLEY[1] - 9, 0.8, 5, { fill: "rgba(255,255,255,0.75)", stroke: "#4a4c5a", strokeWidth: 0.2 }),
     );
     for (const [j, home] of g.spots.entries()) {
       const seed = n * 31 + j;
@@ -1324,7 +1324,7 @@ export function parkGames(v: View, t: number, nt: number, season: Season = SUMME
       out.push(v.at({ translate: pl.p }, figure(v, look, pl.walking ? Math.floor(t * 4 + j) % 2 : 0, g.scale)));
     }
     const b = g.ball?.(t);
-    if (b && u > WALK_IN + ppl * 0.6 && u < g.len - WALK_IN - 2) out.push(v.circle(b[0], b[1], 0.9, { fill: "#ffffff", stroke: LINE, weight: 0.3 }));
+    if (b && u > WALK_IN + ppl * 0.6 && u < g.len - WALK_IN - 2) out.push(v.circle(b[0], b[1], 0.9, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }));
   }
   return out;
 }

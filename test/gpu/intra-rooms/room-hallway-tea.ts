@@ -29,41 +29,41 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
       // Stickers, every which way.
       for (let k = 0; k < 7; k++) {
         const sx = cx - 22 + hash(k, 0, 1) * 44, sy = top + 60 + hash(k, 1, 1) * 180;
-        drawn.push(v.at({ translate: [sx, sy], rotate: hash(k, 2, 1) * 3 }, blob(v, roundRectPts(-7, -5, 14, 10, 3), { fill: ["#e85a5a", "#f8d040", "#5ab8e8", "#8ae85a"][k % 4] ?? "#fff", seed: 1200 + k, line: 1 })));
+        drawn.push(v.at({ translate: [sx, sy], rotate: (hash(k, 2, 1) * 3) * (180 / Math.PI) }, blob(v, roundRectPts(-7, -5, 14, 10, 3), { fill: ["#e85a5a", "#f8d040", "#5ab8e8", "#8ae85a"][k % 4] ?? "#fff", seed: 1200 + k, line: 1 })));
       }
       break;
     case "Marta":
       // Polished: a gleam, and a mat squared to the door.
-      drawn.push(stroke(v, [[cx - 20, top + 40], [cx - 4, top + 24]], { seed: 1210, weight: 4, color: "rgba(255,255,255,0.6)" }));
+      drawn.push(stroke(v, [[cx - 20, top + 40], [cx - 4, top + 24]], { seed: 1210, strokeWidth: 4, color: "rgba(255,255,255,0.6)" }));
       drawn.push(blob(v, roundRectPts(cx - 36, foot - 6, 72, 8, 2), { fill: "#5a6a8a", seed: 1211, line: 1.2 }));
       break;
     case "Frida":
       // Notes pinned all over it.
       for (let k = 0; k < 10; k++) {
         const sx = cx - 26 + (k % 3) * 22, sy = top + 50 + Math.floor(k / 3) * 34;
-        drawn.push(v.at({ translate: [sx, sy], rotate: (hash(k, 0, 3) - 0.5) * 0.4 }, ((): Drawing => {
+        drawn.push(v.at({ translate: [sx, sy], rotate: ((hash(k, 0, 3) - 0.5) * 0.4) * (180 / Math.PI) }, ((): Drawing => {
           const parts: Drawing[] = [];
           parts.push(blob(v, roundRectPts(-9, -11, 18, 22, 1), { fill: "#f4ecb0", seed: 1220 + k, line: 1 }));
-          for (let l = 0; l < 3; l++) parts.push(v.line(-6, -6 + l * 5, 6, -6 + l * 5, { stroke: "#5a5a8a", weight: 0.8 }));
+          for (let l = 0; l < 3; l++) parts.push(v.line(-6, -6 + l * 5, 6, -6 + l * 5, { stroke: "#5a5a8a", strokeWidth: 0.8 }));
           return parts;
         })()));
       }
       break;
     case "June":
       // A small picture beside the door, hung crooked.
-      drawn.push(v.at({ translate: [cx + m(0.75), top + 70], rotate: 0.12 }, [
+      drawn.push(v.at({ translate: [cx + m(0.75), top + 70], rotate: 0.12 * (180 / Math.PI) }, [
         blob(v, roundRectPts(-16, -12, 32, 24, 2), { fill: "#c8a870", seed: 1230, line: 1.6 }),
         v.rect(-12, -8, 24, 16, { fill: "#7ab8c8" }),
       ]));
       break;
     case "Harold":
       drawn.push(blob(v, roundRectPts(cx - 30, top + 40, 60, 40, 3), { fill: "#e8e0c8", seed: 1240, line: 1.4 }));
-      drawn.push(v.text("RULES", { x: cx, y: top + 50 }, { size: 9, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }));
-      for (let l = 0; l < 4; l++) drawn.push(v.line(cx - 22, top + 60 + l * 5, cx + 22, top + 60 + l * 5, { stroke: "#5a5040", weight: 0.8 }));
+      drawn.push(v.text("RULES", { x: cx, y: top + 50 }, { fontSize: 9, fill: "#8a1a1a", align: "center", valign: "middle", fontWeight: "bold" }));
+      for (let l = 0; l < 4; l++) drawn.push(v.line(cx - 22, top + 60 + l * 5, cx + 22, top + 60 + l * 5, { stroke: "#5a5040", strokeWidth: 0.8 }));
       break;
     case "Milton":
       // Complaint forms, slid under the door and piling out.
-      for (let k = 0; k < 6; k++) drawn.push(v.at({ translate: [cx - 20 + k * 8, foot - 3], rotate: (hash(k, 0, 5) - 0.5) * 0.6 }, blob(v, [[-10, -3], [10, -3], [10, 2], [-10, 2]], { fill: "#f0e8d8", seed: 1250 + k, line: 1 })));
+      for (let k = 0; k < 6; k++) drawn.push(v.at({ translate: [cx - 20 + k * 8, foot - 3], rotate: ((hash(k, 0, 5) - 0.5) * 0.6) * (180 / Math.PI) }, blob(v, [[-10, -3], [10, -3], [10, 2], [-10, 2]], { fill: "#f0e8d8", seed: 1250 + k, line: 1 })));
       break;
     case "Gloria":
       // A chair by the door, angled toward the hall.
@@ -76,13 +76,13 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
     case "Henry":
       // A packed suitcase, always ready.
       drawn.push(blob(v, roundRectPts(cx + m(0.55), foot - m(0.5), m(0.42), m(0.5), 6), { fill: "#8a5a3a", light: "#a8784a", seed: 1270, line: 2 }));
-      drawn.push(stroke(v, [[cx + m(0.66), foot - m(0.5)], [cx + m(0.66), foot - m(0.58)], [cx + m(0.86), foot - m(0.58)], [cx + m(0.86), foot - m(0.5)]], { seed: 1271, weight: 2.4 }));
+      drawn.push(stroke(v, [[cx + m(0.66), foot - m(0.5)], [cx + m(0.66), foot - m(0.58)], [cx + m(0.86), foot - m(0.58)], [cx + m(0.86), foot - m(0.5)]], { seed: 1271, strokeWidth: 2.4 }));
       break;
     case "Yours": {
       // WELCOME! — a fresh banner, already peeling at one end.
       const bw = m(1.0);
       drawn.push(blob(v, [[cx - bw / 2, top - 40], [cx + bw / 2, top - 40], [cx + bw / 2 - 6, top - 14], [cx - bw / 2, top - 18]], { fill: "#f8e848", seed: 1280, line: 1.6 }));
-      drawn.push(v.text("WELCOME!", { x: cx - 4, y: top - 28 }, { size: 12, fill: "#d02a2a", align: "center", valign: "middle", style: "bold" }));
+      drawn.push(v.text("WELCOME!", { x: cx - 4, y: top - 28 }, { fontSize: 12, fill: "#d02a2a", align: "center", valign: "middle", fontWeight: "bold" }));
       break;
     }
     case "Lana":
@@ -100,7 +100,7 @@ function wallPieces(v: View): Drawing {
   out.push(poster(v, 19.1, "clearance", { h: 1.55 }));
   out.push(amaSpeaker(v, 9.9, 2.65));
   for (const [i] of NAMES.entries()) {
-    out.push(v.text(`${101 + i}`, { x: at(doorX(i), 0, 0)[0], y: BACK_FOOT_Y - m(2.35) }, { size: 9, fill: "#3a4a40", align: "center", valign: "middle" }));
+    out.push(v.text(`${101 + i}`, { x: at(doorX(i), 0, 0)[0], y: BACK_FOOT_Y - m(2.35) }, { fontSize: 9, fill: "#3a4a40", align: "center", valign: "middle" }));
   }
   return out;
 }
@@ -113,8 +113,8 @@ function endDoor(v: View): Drawing {
   out.push(blob(v, roundRectPts(x - 38, foot - m(2.2), 34, m(2.2), 6), { fill: "#6a6e72", light: "#8a9094", dark: "#3a3e42", seed: 1301, line: 2.4 }));
   for (let i = 0; i < 6; i++) out.push(v.circle(x - 21, foot - m(2.0) + i * 52, 2.5, { fill: "#2a2a2e" }));
   out.push(blob(v, roundRectPts(x - 150, foot - m(2.75), 132, 38, 4), { fill: "#e8e0c8", seed: 1302, line: 1.8 }));
-  out.push(v.text("REFLECTION CHAMBER", { x: x - 84, y: foot - m(2.75) + 13 }, { size: 9, fill: "#2a2018", align: "center", valign: "middle", style: "bold" }));
-  out.push(v.text("please reflect >", { x: x - 84, y: foot - m(2.75) + 27 }, { size: 8, fill: "#6a5a4a", align: "center", valign: "middle" }));
+  out.push(v.text("REFLECTION CHAMBER", { x: x - 84, y: foot - m(2.75) + 13 }, { fontSize: 9, fill: "#2a2018", align: "center", valign: "middle", fontWeight: "bold" }));
+  out.push(v.text("please reflect >", { x: x - 84, y: foot - m(2.75) + 27 }, { fontSize: 8, fill: "#6a5a4a", align: "center", valign: "middle" }));
   return out;
 }
 
@@ -124,8 +124,8 @@ function lights(v: View): Drawing {
   const out: Drawing[] = [];
   for (const x of LIGHTS) {
     const [cx, cy] = at(x, 2.75, 1.2);
-    out.push(stroke(v, [[cx - 30, at(x, 3, 0)[1]], [cx - 30, cy]], { seed: 1310 + x, weight: 1.2 }));
-    out.push(stroke(v, [[cx + 30, at(x, 3, 0)[1]], [cx + 30, cy]], { seed: 1311 + x, weight: 1.2 }));
+    out.push(stroke(v, [[cx - 30, at(x, 3, 0)[1]], [cx - 30, cy]], { seed: 1310 + x, strokeWidth: 1.2 }));
+    out.push(stroke(v, [[cx + 30, at(x, 3, 0)[1]], [cx + 30, cy]], { seed: 1311 + x, strokeWidth: 1.2 }));
     out.push(blob(v, roundRectPts(cx - 50, cy - 6, 100, 12, 5), { fill: "#c8c8c0", seed: 1312 + x, line: 1.8 }));
   }
   return out;

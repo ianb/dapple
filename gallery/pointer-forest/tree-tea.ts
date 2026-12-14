@@ -554,9 +554,9 @@ const DAB_ERROR = 0.13;
 function circle(c: { x: number; y: number; r: number }): PathCommand[] {
   const { x, y, r } = c;
   const n = Math.max(8, Math.min(32, Math.ceil(Math.PI / Math.acos(Math.max(0, 1 - DAB_ERROR / Math.max(r, DAB_ERROR))))));
-  const out: PathCommand[] = [["move", x + r, y]];
-  for (let i = 1; i < n; i++) out.push(["line", x + r * Math.cos((i / n) * Math.PI * 2), y + r * Math.sin((i / n) * Math.PI * 2)]);
-  out.push(["close"]);
+  const out: PathCommand[] = [["M", x + r, y]];
+  for (let i = 1; i < n; i++) out.push(["L", x + r * Math.cos((i / n) * Math.PI * 2), y + r * Math.sin((i / n) * Math.PI * 2)]);
+  out.push(["Z"]);
   return out;
 }
 
@@ -629,7 +629,7 @@ function taper(pts: readonly Vec2[], a: { width: number; profile: readonly (read
     ...side.toReversed().map((s): Vec2 => [s.p[0] - s.nx * s.r, s.p[1] - s.ny * s.r]),
     ...cap(side[0], Math.PI),
   ];
-  return ring.map(([x, y], i): PathCommand => [i === 0 ? "move" : "line", x, y]).concat([["close"]]);
+  return ring.map(([x, y], i): PathCommand => [i === 0 ? "M" : "L", x, y]).concat([["Z"]]);
 }
 
 const LIMB: readonly (readonly [number, number])[] = [[0, 1], [1, 0.3]];
@@ -648,7 +648,7 @@ function wood(v: View, g: Grown, ink: Ink): Drawing {
     g.marks.length > 0 && v.path(g.marks.flatMap((m): PathCommand[] => {
       const w = m.tw * Math.abs(m.w);
       const x = m.w < 0 ? m.x - m.tw * 0.5 : m.x + m.tw * 0.5 - w;
-      return [["move", x, m.y], ["line", x + w, m.y + 0.6], ["line", x + w, m.y + 1.8], ["line", x, m.y + 1.4], ["close"]];
+      return [["M", x, m.y], ["L", x + w, m.y + 0.6], ["L", x + w, m.y + 1.8], ["L", x, m.y + 1.4], ["Z"]];
     }), { fill: ink(pal.barkMark ?? pal.bark) }),
   ];
 }
@@ -658,7 +658,7 @@ function crownBack(v: View, g: Grown, ink: Ink): Drawing {
   const pal = g.species === "blossom" ? BLOSSOM_LEAF : PALETTES[g.species];
   const twigs = g.limbs.filter((l) => l.twig);
   return [
-    twigs.length > 0 && v.path(twigs.flatMap((l): PathCommand[] => l.pts.map((p, i) => [i === 0 ? "move" : "line", p[0], p[1]])), { stroke: ink(pal.twig ?? pal.bark), weight: 1.3 }),
+    twigs.length > 0 && v.path(twigs.flatMap((l): PathCommand[] => l.pts.map((p, i) => [i === 0 ? "M" : "L", p[0], p[1]])), { stroke: ink(pal.twig ?? pal.bark), strokeWidth: 1.3 }),
     back(v, g.leaves, pal, ink),
     // Oak and beech limbs run through the shaded mass, seen in the crown's gap.
     OPEN.has(g.species) && g.limbs.filter((l) => !l.twig && !l.trunk).map((l) => v.path(taper(l.pts, { width: l.w * 0.9, profile: LIMB }), { fill: ink(PALETTES[g.species].bark) })),

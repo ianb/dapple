@@ -11,6 +11,3 @@ export { SeededRandom } from "../core/prng.js";
 export { DEFAULT_TODAY, todayProblem } from "../core/today.js";
 export { formatArgs, formatValue } from "../core/format.js";
 export type { LogLevel, SketchHost } from "../core/types.js";
-// A host that serves built stills (plan:dapple-tiles) reads a set's manifest and hashes the build identity.
-export { STILL_BUILD, STILL_MANIFEST, StillManifestError, readStillManifest, stillTileFile, stillTileFiles } from "../scene/stills/manifest.js";
-export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";

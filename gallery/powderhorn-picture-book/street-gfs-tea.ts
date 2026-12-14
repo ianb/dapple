@@ -191,9 +191,8 @@ export function gfsAt(x: number, y: number): GfsFeature | null {
   if (SQUARE.length > 2 && inPoly(p, SQUARE)) return "square";
   return null;
 }
-export const GFS_CENTRE: Vec2 = FIST;
 
-const QUIET = { stroke: "#4a3f45", weight: 0.6 };
+const QUIET = { stroke: "#4a3f45", strokeWidth: 0.6 };
 // The raised fist on its plinth, its base at (0, 0).
 function fist(v: View, p: Vec2, wood: string, knuckle: string): Drawing {
   return v.at({ translate: p }, [
@@ -201,7 +200,7 @@ function fist(v: View, p: Vec2, wood: string, knuckle: string): Drawing {
     v.rect(-2.6, -3, 5.2, 3, { fill: "#5b4b45", ...QUIET }),
     v.rect(-1.2, -9.5, 2.4, 6.5, { fill: "#5c3b26", ...QUIET }),
     v.roundRect(-2.4, -14.5, 4.8, 5.5, 1.2, { fill: wood, ...QUIET }),
-    [0, 1, 2, 3].map((j) => v.line(-1.8 + j * 1.2, -14.5, -1.8 + j * 1.2, -12.8, { stroke: knuckle, weight: 0.4 })),
+    [0, 1, 2, 3].map((j) => v.line(-1.8 + j * 1.2, -14.5, -1.8 + j * 1.2, -12.8, { stroke: knuckle, strokeWidth: 0.4 })),
   ]);
 }
 
@@ -220,8 +219,8 @@ export function gfsGround(v: View): Drawing {
     const gy0 = GARDEN.length > 2 ? Math.min(...GARDEN.map((p) => p[1])) - 1 : y1;
     const gy1 = GARDEN.length > 2 ? Math.max(...GARDEN.map((p) => p[1])) + 1 : y1;
     const lane = (dx: number, a: number, b: number): Drawing[] => b - a < 1 ? [] : [
-      v.path([["move", chicagoX(a) + dx, a], ["line", chicagoX(b) + dx, b]], { stroke: "#7cc48a", weight: 1.3, cap: "butt" }),
-      v.path([["move", chicagoX(a) + dx - Math.sign(dx) * 0.8, a], ["line", chicagoX(b) + dx - Math.sign(dx) * 0.8, b]], { stroke: "rgba(255,255,255,0.85)", weight: 0.22, cap: "butt" }),
+      v.path([["M", chicagoX(a) + dx, a], ["L", chicagoX(b) + dx, b]], { stroke: "#7cc48a", strokeWidth: 1.3, strokeLinecap: "butt" }),
+      v.path([["M", chicagoX(a) + dx - Math.sign(dx) * 0.8, a], ["L", chicagoX(b) + dx - Math.sign(dx) * 0.8, b]], { stroke: "rgba(255,255,255,0.85)", strokeWidth: 0.22, strokeLinecap: "butt" }),
     ];
     const bl = w / 2 - 0.75;
     out.push(lane(-bl, y0 - 8, y1 + 2), lane(bl, y0 - 8, gy0), lane(bl, gy1, y1 + 2));
@@ -233,22 +232,22 @@ export function gfsGround(v: View): Drawing {
       const len = Math.min(y1 - y, 2.6 + hash(k, 41) * 2.2);
       const x = chicagoX(y + len / 2);
       const col = (k + Math.floor(hash(k, 42) * 3)) % PASTELS.length;
-      fills[col]?.push(["move", x - NW / 2, y], ["line", x + NW / 2, y], ["line", x + NW / 2, y + len - 0.25], ["line", x - NW / 2, y + len - 0.25], ["close"]);
+      fills[col]?.push(["M", x - NW / 2, y], ["L", x + NW / 2, y], ["L", x + NW / 2, y + len - 0.25], ["L", x - NW / 2, y + len - 0.25], ["Z"]);
       for (const cx of [x - 0.8, x + 0.8]) {
         for (let gy = y + 0.45, j = 0; gy < y + len - 0.75; gy += 0.55, j++) {
           const h = hash(k, j, cx > x ? 7 : 8);
           if (h < 0.14) continue; // a space between words
           const sx = cx + (hash(k, j, 9) - 0.5) * 0.25;
           // each glyph: one or two strokes across the row (the names read along the street)
-          marks.push(["move", sx - 0.45, gy], ["line", sx + 0.45, gy + (h - 0.5) * 0.2]);
-          if (h > 0.55) marks.push(["move", sx - 0.1 + (h - 0.7) * 0.6, gy - 0.18], ["line", sx - 0.1 + (h - 0.7) * 0.6, gy + 0.2]);
+          marks.push(["M", sx - 0.45, gy], ["L", sx + 0.45, gy + (h - 0.5) * 0.2]);
+          if (h > 0.55) marks.push(["M", sx - 0.1 + (h - 0.7) * 0.6, gy - 0.18], ["L", sx - 0.1 + (h - 0.7) * 0.6, gy + 0.2]);
         }
       }
       y += len;
     }
     out.push(
       fills.map((f, kk) => f.length > 0 && v.path(f, { fill: PASTELS[kk] ?? "#f6eed2" })),
-      v.path(marks, { stroke: "rgba(80,64,96,0.55)", weight: 0.16, cap: "round" }),
+      v.path(marks, { stroke: "rgba(80,64,96,0.55)", strokeWidth: 0.16, strokeLinecap: "round" }),
     );
   }
   if (PW) {
@@ -304,8 +303,8 @@ function garden(v: View): Drawing {
       const px = x + (hash(k, 31) - 0.5) * 0.4;
       const py = y + (hash(k, 32) - 0.5) * 0.4;
       const col = Math.floor(hash(k, 33) * FLOWER_COLS.length);
-      leaves.push(["move", px + 0.15, py + 0.35], ["line", px + 0.45, py + 0.15]);
-      dots[col]?.push(["move", px, py - 0.34], ["line", px + 0.3, py], ["line", px, py + 0.34], ["line", px - 0.3, py], ["close"]);
+      leaves.push(["M", px + 0.15, py + 0.35], ["L", px + 0.45, py + 0.15]);
+      dots[col]?.push(["M", px, py - 0.34], ["L", px + 0.3, py], ["L", px, py + 0.34], ["L", px - 0.3, py], ["Z"]);
     }
   }
   const extras = [0.2, 0.45, 0.7].map((t, j) => {
@@ -313,17 +312,17 @@ function garden(v: View): Drawing {
     const x = x0 + 0.7 + hash(j, 34) * (x1 - x0 - 1.6);
     return j === 1
       ? [v.rect(x - 0.3, y - 1.1, 0.6, 1.1, { fill: "#f4ead5" }), v.circle(x, y - 1.4, 0.28, { fill: "#ffcc4d" })]
-      : [v.line(x, y, x, y - 1.8, { stroke: "#6b4430", weight: 0.2 }), v.rect(x - 0.7, y - 2.6, 1.4, 1, { fill: ["#f4ead5", "#e8d16a"][j % 2] ?? "#f4ead5", stroke: "#4a3f45", weight: 0.15 })];
+      : [v.line(x, y, x, y - 1.8, { stroke: "#6b4430", strokeWidth: 0.2 }), v.rect(x - 0.7, y - 2.6, 1.4, 1, { fill: ["#f4ead5", "#e8d16a"][j % 2] ?? "#f4ead5", stroke: "#4a3f45", strokeWidth: 0.15 })];
   });
   return [
     v.rect(x0 + 0.5, y0 + 0.6, x1 - x0, y1 - y0, { fill: "rgba(40,30,30,0.22)" }),
-    v.rect(x0, y0, x1 - x0, y1 - y0, { fill: "#5f7a3e", stroke: "#4a3f45", weight: 0.5 }),
-    v.path(leaves, { stroke: "#3f7a32", weight: 0.3, cap: "round" }),
+    v.rect(x0, y0, x1 - x0, y1 - y0, { fill: "#5f7a3e", stroke: "#4a3f45", strokeWidth: 0.5 }),
+    v.path(leaves, { stroke: "#3f7a32", strokeWidth: 0.3, strokeLinecap: "round" }),
     dots.map((d, j) => d.length > 0 && v.path(d, { fill: FLOWER_COLS[j] ?? "#fff" })),
     extras,
     // the low wooden wall, its front face toward the viewer
-    v.rect(x0, y1 - H0, x1 - x0, H0, { fill: "#b88a5a", stroke: "#4a3f45", weight: 0.4 }),
-    v.rect(x0, y0, x1 - x0, y1 - y0, { stroke: "#8a6440", weight: 0.6, fill: "transparent" }),
+    v.rect(x0, y1 - H0, x1 - x0, H0, { fill: "#b88a5a", stroke: "#4a3f45", strokeWidth: 0.4 }),
+    v.rect(x0, y0, x1 - x0, y1 - y0, { stroke: "#8a6440", strokeWidth: 0.6, fill: "transparent" }),
   ];
 }
 export function gfs(v: View): Drawing {
@@ -336,13 +335,11 @@ export function gfs(v: View): Drawing {
     for (let y = Math.min(...cy) + 2.5; y < Math.max(...cy); y += 3.2) {
       for (let x = Math.min(...cx) + 1.5; x < Math.max(...cx); x += 2.4) {
         if (!inPoly([x, y], CEMETERY)) continue;
-        stones.push(v.roundRect(x - 0.8, y - 2.2, 1.6, 2.2, [0.8, 0.8, 0, 0], { fill: "#e8e4dc", stroke: "#8a8580", weight: 0.3 }));
+        stones.push(v.roundRect(x - 0.8, y - 2.2, 1.6, 2.2, [0.8, 0.8, 0, 0], { fill: "#e8e4dc", stroke: "#8a8580", strokeWidth: 0.3 }));
       }
     }
   }
   const keepers = [[-8, 7], [7, 8], [-3, 11], [10, -2], [-10, -1]];
-  const pc = PW ? centre(PW.ring) : FIST;
-  const cc = centre(CEMETERY);
   return [
     flowers,
     stones,
@@ -353,16 +350,22 @@ export function gfs(v: View): Drawing {
     // the store wall's mural is drawn as a band on its wall (street-murals-art-tea.ts)
     // a few people standing quietly at the memorial
     keepers.map(([dx, dy], j) => v.at({ translate: [FIST[0] + (dx ?? 0), FIST[1] + (dy ?? 0)] }, figure(v, { kind: "walk", col: j + 2, skin: [6, 4, 2, 5, 1][j] ?? 3, look: [0, 3, 1, 4, 5][j] ?? 0, elder: j === 2 }, 0, 1))),
-    // quiet labels
-    v.text("George Floyd Square", { x: FIST[0], y: FIST[1] + 17 }, { size: 8, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", halo: "#4a3f45", overlay: true }),
-    v.text("Listen 2 Us Studio", { x: LISTEN[0], y: LISTEN[1] }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
-    LOT.length > 2 && v.text("Paved lot", { x: centre(LOT)[0] - 2, y: centre(LOT)[1] + 8 }, { size: 4.4, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
-    PW && v.text("The People's Way", { x: pc[0], y: PW.box[1] - PW.h - 4 }, { size: 6, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
+  ];
+}
+
+export function gfsLabels(v: View): Drawing {
+  const pc = PW ? centre(PW.ring) : FIST;
+  const cc = centre(CEMETERY);
+  return [
+    v.text("George Floyd Square", { x: FIST[0], y: FIST[1] + 17 }, { fontSize: 8, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", halo: "#4a3f45", overlay: true }),
+    v.text("Listen 2 Us Studio", { x: LISTEN[0], y: LISTEN[1] }, { fontSize: 4.4, fontFamily: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
+    LOT.length > 2 && v.text("Paved lot", { x: centre(LOT)[0] - 2, y: centre(LOT)[1] + 8 }, { fontSize: 4.4, fontFamily: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
+    PW && v.text("The People's Way", { x: pc[0], y: PW.box[1] - PW.h - 4 }, { fontSize: 6, fontFamily: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
     CEMETERY.length > 2 && cc[0] < MAP.x + 4 && [
-      v.roundRect(MAP.x + 2, cc[1] - 7, 118, 14, 7, { fill: "#f4ead5", stroke: "#4a3f45", weight: 0.8 }),
-      v.text("< Say Their Names Cemetery", { x: MAP.x + 61, y: cc[1] + 0.5 }, { size: 6.4, font: ROUND, fill: "#4a3f45", align: "center", valign: "middle", overlay: true }),
+      v.roundRect(MAP.x + 2, cc[1] - 7, 118, 14, 7, { fill: "#f4ead5", stroke: "#4a3f45", strokeWidth: 0.8 }),
+      v.text("< Say Their Names Cemetery", { x: MAP.x + 61, y: cc[1] + 0.5 }, { fontSize: 6.4, fontFamily: ROUND, fill: "#4a3f45", align: "center", valign: "middle", overlay: true }),
     ],
-    CEMETERY.length > 2 && cc[0] >= MAP.x + 4 && v.text("Say Their Names", { x: cc[0], y: Math.max(...CEMETERY.map((p) => p[1])) + 5 }, { size: 6, font: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
+    CEMETERY.length > 2 && cc[0] >= MAP.x + 4 && v.text("Say Their Names", { x: cc[0], y: Math.max(...CEMETERY.map((p) => p[1])) + 5 }, { fontSize: 6, fontFamily: ROUND, fill: LINE, align: "center", valign: "middle", halo: "#f4ead5", overlay: true }),
   ];
 }
 

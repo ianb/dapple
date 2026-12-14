@@ -13,30 +13,38 @@
 // seen; chunks are compiled at the flattening step of their list's device
 // scale. Whether a placement takes the path is decided before anything is
 // drawn, from every chunk's clips at its step, so visibility never decides it.
-import type { Box } from "../scene/bounds.js";
+import { pad, union as mergeBounds, type Box } from "../scene/box.js";
 import { geomBox, transformed, versionRect } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
-import { maxScale, mul } from "../scene/mat.js";
+import { maxScale, mul, snapPlacement } from "../scene/mat.js";
 import { linearKey } from "../scene/hash.js";
 import type { Mat, PictureVersion, PixelsVersion, PlaceNode, SceneNode } from "../scene/nodes.js";
 import type { ClipMask, Job, R } from "./jobs.js";
 import { EMPTY, inter, isEmpty, union } from "./jobs.js";
-import { Builder } from "./mesh-builder.js";
-import type { Cmd } from "./mesh-builder.js";
+import { Builder, type Cmd } from "./mesh-builder.js";
 import type { GlyphCache, GlyphCell } from "./glyphs.js";
 import { lineQuads } from "./text.js";
 import type { Kept, MeshCache } from "./mesh-cache.js";
 import type { Program } from "./mesh-compile.js";
-import { chunkClipsFit, stepOf, versionProgram } from "./mesh-compile.js";
+import { chunkClipsFit, stepOf, versionProgram, visitRuns } from "./mesh-compile.js";
 import type { MeshDraws, Op } from "./mesh-pass.js";
 import { clipBox } from "./rings.js";
 import { modeOf } from "./place-pictures.js";
 import { IDS } from "./shader-mesh.js";
-import { nestedOf, snap, snapped } from "./mesh-nested.js";
 import type { RasterCache } from "./rasters.js";
 import type { ImageCache } from "./images.js";
-import type { PlacerMemo } from "./mesh-still.js";
-import { isLarge, remember, stillKey } from "./mesh-still.js";
+import { type PlacerMemo, canKeep, isLarge, remember, stillKey } from "./placement-cache.js";
+
+/**
+ * The transform an image quad draws under: its vertices are in list coordinates (`local`, its placement in the list,
+ * already applied), and R7 snaps the placement's device translation, so the quad moves by the snap's offset.
+ */
+function snapped(...[m, local]: [Mat, Mat | undefined]): Mat {
+  if (local === undefined) return m;
+  const dev = mul(m, local);
+  const s = snapPlacement(dev);
+  return [m[0], m[1], m[2], m[3], m[4] + s[4] - dev[4], m[5] + s[5] - dev[5]];
+}
 
 export interface MeshTarget {
   readonly job: Job;
@@ -72,8 +80,8 @@ export class MeshPlacer {
   readonly #colors: ColorParser;
   /** The open batch per target job: the target's last item while it is. */
   readonly #open = new WeakMap<Job, Batch>();
-  /** Placements drawn from meshes this frame, and why others were not (by picture key). */
-  readonly stats = { placements: 0, still: 0, refused: new Map<string, string>() };
+  /** Placements drawn from meshes this frame, including those reusing a cached layer. */
+  readonly stats = { placements: 0, still: 0 };
 
   readonly #glyphs: GlyphCache;
   /** Glyph cells this frame's glyph ops use: packed on the glyph pages with the frame's own (renderer.ts). */
@@ -96,17 +104,13 @@ export class MeshPlacer {
   /** Place `n` from meshes; false when it takes the tile path. */
   place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: MeshTarget; lower: LowerLeft }]): boolean {
     const p = versionProgram(a.version);
-    if (typeof p === "string") {
-      this.stats.refused.set(a.version.key, p);
-      return false;
-    }
-    if (!this.#fits(p, a.m)) {
-      this.stats.refused.set(a.version.key, "a clip that is not one simple ring at this scale");
-      return false;
-    }
+    if (typeof p === "string" || !this.#fits(p, a.m)) return false;
     this.stats.placements++;
-    // A large picture draws into a layer of its own, which a still frame keeps (mesh-still.ts).
-    const still = isLarge(a.version) ? stillKey(a.m, a.here.visible) : undefined;
+    // R7 applies the actual clip once at composite. Only its box narrows
+    // the query, and must also narrow the still layer's reuse key.
+    const visible = clipBox(a.here.clip, a.here.visible);
+    const plain = !isLarge(a.version) && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
+    const still = !plain && canKeep(a.version) ? stillKey(a.m, visible) : undefined;
     const kept = still === undefined ? undefined : this.#rasters.kept(a.version, still);
     if (still !== undefined && kept !== undefined) {
       this.stats.still++;
@@ -115,17 +119,15 @@ export class MeshPlacer {
       return true;
     }
     const keep = still !== undefined && this.#memo.still.again(a.version, still);
-    const plain = still === undefined && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
     const target: Job = plain ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
-    const walk: Walk = { target, cull: a.here.visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
+    const walk: Walk = { target, cull: visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
     this.#program(p, { walk, m: a.m, version: a.version, vm: a.m, wrap: (ns) => ns });
     if (still !== undefined) this.#memo.still.drawn(a.version, still, walk);
     if (target === a.here.job) return true;
     let rect = EMPTY;
     for (const it of target.items) if (!it.erase) rect = union(rect, it.box);
-    target.rect = inter(rect, a.here.visible);
-    if (keep) {
-      this.#memo.still.kept(a.version, still);
+    target.rect = inter(rect, visible);
+    if (keep && this.#memo.still.reserve(a.version, still, target.rect)) {
       if (isEmpty(target.rect)) this.#rasters.store(a.version, { key: still, rect: EMPTY, tex: undefined });
       else target.keep = { version: a.version, key: still };
     }
@@ -146,12 +148,18 @@ export class MeshPlacer {
     return remember(this.#memo.fitting, { p, key: linearKey(m) }, () => p.entries.every((e) => {
       const step = stepOf(maxScale(m));
       if (e.k === "scope") return (e.clip === undefined || this.#cache.clip(e.clip, { step, colors: this.#colors }) !== undefined) && this.#fits(e.body, mul(m, e.m));
-      if (!chunkClipsFit(e.nodes, step)) return false;
-      return nestedOf(e.nodes, m).every(([v, vm]) => {
-        const q = versionProgram(v);
-        return typeof q !== "string" && this.#fits(q, vm);
-      });
+      return chunkClipsFit(e.nodes, step, this.#cache.clips) && this.#nestedFit(e.nodes, m);
     }));
+  }
+
+  #nestedFit(nodes: readonly SceneNode[], m: Mat): boolean {
+    return nodes.every((n) => {
+      if (n.kind === "at") return this.#nestedFit(n.children, mul(m, n.matrix));
+      if (n.kind === "group" || n.kind === "clip") return this.#nestedFit(n.children, m);
+      if (n.kind !== "place" || n.picture.kind !== "picture") return true;
+      const p = versionProgram(n.picture);
+      return typeof p !== "string" && this.#fits(p, snapPlacement(m, n));
+    });
   }
 
   #batch(w: Walk): Batch {
@@ -204,16 +212,18 @@ export class MeshPlacer {
     const w = a.walk;
     const step = stepOf(maxScale(a.m));
     for (const e of p.entries) {
-      if (e.box !== undefined && isEmpty(this.#device(a.m, e.box, w))) continue;
       if (e.k === "chunk") {
-        const kept = this.#cache.chunk(e.nodes, { step, colors: this.#colors });
-        w.used.push(kept);
-        this.#chunk(kept, a);
+        visitRuns(e, { step, visible: (box) => !isEmpty(this.#device(a.m, box, w)), visit: (nodes) => {
+          const kept = this.#cache.chunk(nodes, { step, colors: this.#colors });
+          w.used.push(kept);
+          this.#chunk(kept, a);
+        } });
         continue;
       }
+      if (e.box !== undefined && isEmpty(this.#device(a.m, e.box, w))) continue;
       const clip = e.clip === undefined ? undefined : this.#cache.clip(e.clip, { step, colors: this.#colors });
       if (clip !== undefined) w.used.push(clip);
-      const cbox = e.clip === undefined ? undefined : e.clip.map(geomBox).reduce((u, b) => ({ x0: Math.min(u.x0, b.x0), y0: Math.min(u.y0, b.y0), x1: Math.max(u.x1, b.x1), y1: Math.max(u.y1, b.y1) }));
+      const cbox = e.clip === undefined ? undefined : e.clip.map(geomBox).reduce(mergeBounds);
       if (clip !== undefined && cbox !== undefined) this.#enter(w, { kept: clip, first: 0, count: clip.chunk.indexCount, m: a.m, box: this.#device(a.m, cbox, w) });
       this.#program(e.body, { ...a, m: mul(a.m, e.m), wrap: (ns) => a.wrap([e.wrap(ns)]) });
       if (clip !== undefined) this.#leave(w);
@@ -223,11 +233,16 @@ export class MeshPlacer {
   /** Whether `p` under `m` holds left-over nodes at its steps (nested pictures' included); decided per step, whatever can be seen. */
   #leaves(...[p, m]: [Program, Mat]): boolean {
     const step = stepOf(maxScale(m));
+    // Nested placements must decide this for the whole version, including
+    // hidden parts. Visit the same leaves so drawing reuses their geometry.
+    const leaves = (nodes: readonly SceneNode[]): boolean => {
+      const cmds = this.#cache.chunk(nodes, { step, colors: this.#colors }).chunk.cmds;
+      return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
+    };
     // Keyed by the whole linear part: nested pictures' steps follow their own scales under it.
     return remember(this.#memo.leaving, { p, key: linearKey(m) }, () => p.entries.some((e) => {
       if (e.k === "scope") return this.#leaves(e.body, mul(m, e.m));
-      const cmds = this.#cache.chunk(e.nodes, { step, colors: this.#colors }).chunk.cmds;
-      return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
+      return visitRuns(e, { step, visit: leaves });
     }));
   }
 
@@ -299,7 +314,7 @@ export class MeshPlacer {
         case "place": {
           const q = versionProgram(c.version);
           if (typeof q === "string") break;
-          const vm = snap(mul(a.m, c.m));
+          const vm = snapPlacement(mul(a.m, c.m));
           if (this.#leaves(q, vm)) {
             // A nested picture with left-over nodes at this step is not drawn in place: the placement itself is
             // lowered on the ordinary path (as a tile), in this frame's place. Only the top picture's frame gets here,
@@ -320,7 +335,7 @@ export class MeshPlacer {
   /** Text as glyph quads under device transform `m`, in the ordinary path's order (each line's halo, then its fill), each glyph its own id. */
   #text(...[c, a]: [Extract<Cmd, { k: "text" }>, { walk: Walk; m: Mat; base: number }]): void {
     const n = c.node;
-    const visible = { x0: a.walk.cull.x0 - 2, y0: a.walk.cull.y0 - 2, x1: a.walk.cull.x1 + 2, y1: a.walk.cull.y1 + 2 };
+    const visible = pad(a.walk.cull, 2);
     const key = [...a.m, visible.x0, visible.y0, visible.x1, visible.y1].join(",");
     const kept = this.#memo.quads.get(c);
     const lines = kept?.key === key ? kept.lines : n.lines.flatMap((line) => (n.halo === undefined ? [false] : [true, false]).map((halo) => lineQuads(n, { line, halo, matrix: a.m, glyphs: this.#glyphs, visible })));

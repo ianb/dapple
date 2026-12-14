@@ -205,3 +205,31 @@ export class Heat {
     return out;
   }
 }
+
+/** A layer with more shared pictures than all the others combined. Only
+ * used when the layer count changes. A hint for matching, never paint order. */
+export function sharedLayer(prev: Layers["layers"], next: Layers["layers"]): { from: number; to: number } | undefined {
+  const uses = (layers: Layers["layers"]): Map<string, number> => {
+    const at = new Map<string, number>();
+    const visit = (node: Node, i: number): void => {
+      if (typeof node === "string") return;
+      const href = node.attrs["href"];
+      if (node.tag === "use" && href !== undefined) at.set(href, i);
+      for (const child of node.children) visit(child, i);
+    };
+    for (const [i, layer] of layers.entries()) for (const node of layer) visit(node, i);
+    return at;
+  };
+  const before = uses(prev), after = uses(next);
+  const counts = prev.map(() => next.map(() => 0));
+  const half = Math.max(before.size, after.size) / 2;
+  for (const [href, to] of after) {
+    const from = before.get(href);
+    if (from === undefined || from === 0 || to === 0 || from === to) continue;
+    const row = counts[from];
+    if (row === undefined) continue;
+    row[to] = (row[to] ?? 0) + 1;
+    if (row[to] > half) return { from, to };
+  }
+  return undefined;
+}

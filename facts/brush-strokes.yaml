@@ -17,7 +17,7 @@
 
     const INK: Style = {
       stroke: "#1d2a44",
-      weight: 4,                                   // stroke width in pixels, at full pressure
+      strokeWidth: 4,                                   // stroke width in pixels, at full pressure
       brush: "ink",                                // strokes are ink marks
       gesture: { pressure: "taper", wobble: 1 },
     };
@@ -27,7 +27,7 @@
         v.background("#f6f2e7"),
         v.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
         v.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
-        v.line(40, 120, 300, 120, { stroke: "#1d2a44", weight: 4 }),  // no brush: a plain stroke
+        v.line(40, 120, 300, 120, { stroke: "#1d2a44", strokeWidth: 4 }),  // no brush: a plain stroke
       ];
     }
     ```
@@ -60,7 +60,7 @@
   tier: topic
   source: BRUSHES.md#brushes
   text: |
-    | Name | Kind | Looks like | Typical `weight` |
+    | Name | Kind | Looks like | Typical `strokeWidth` |
     | --- | --- | --- | --- |
     | `ink` | ink | smooth ink line; pressure thins it | 2–8 |
     | `marker` | ink | broad, flat, translucent; multiplies over what is under it | 8–24 |
@@ -166,7 +166,7 @@
     - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
 
     ```ts
-    v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", weight: 14, brush: "oil" })
+    v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
     ```
 
 - id: paint-pickup
@@ -259,7 +259,7 @@
 - id: brushes-fading-trail
   kind: feature
   tier: topic
-  evidence: ["diagnostic: test/gpu/mark-atlas.ink.gpu.test.ts, a 200 px ink line with opacityByPressure 1 and pressure [[0, 0], [1, 1]]: atlas alpha 10, 59, 133, 204, 250 at 10% to 90% of its length; where it crosses itself the atlas keeps the brighter pass (244 against passes of 30 and 243.5)", "diagnostic: headless run --timing --frames 200 of a 110-point figure-eight trail (scratch/batch-trail-hit/trail.ts): 1 scene draw a frame in --timing's count (the mark atlas prepares the stroke in a draw of its own), brush CPU p50 0.13 ms", "seen: the same run: a smooth fade and taper to the tail, the bright head crossing the faint tail with no darker seam", "audit: src/scene/hit/areas.ts bandParts, a brushed stroke hits on a band of weight / 2 along its whole length"]
+  evidence: ["diagnostic: test/gpu/mark-atlas.ink.gpu.test.ts, a 200 px ink line with opacityByPressure 1 and pressure [[0, 0], [1, 1]]: atlas alpha 10, 59, 133, 204, 250 at 10% to 90% of its length; where it crosses itself the atlas keeps the brighter pass (244 against passes of 30 and 243.5)", "diagnostic: headless run --timing --frames 200 of a 110-point figure-eight trail (scratch/batch-trail-hit/trail.ts): 1 scene draw a frame in --timing's count (the mark atlas prepares the stroke in a draw of its own), brush CPU p50 0.13 ms", "seen: the same run: a smooth fade and taper to the tail, the bright head crossing the faint tail with no darker seam", "audit: src/scene/hit/areas.ts bandParts, a brushed stroke hits on a band of strokeWidth / 2 along its whole length"]
   source: new
   text: |
     A fading trail is one ink stroke along a moving point's history, oldest
@@ -268,8 +268,8 @@
     ```ts
     const [first, ...rest] = model.history; // oldest first
     first !== undefined && rest.length > 0 &&
-      v.path([["move", ...first], ...rest.map(([x, y]) => ["line", x, y] as const)], {
-        stroke: "#ffb040", weight: 4,
+      v.path([["M", ...first], ...rest.map(([x, y]) => ["L", x, y] as const)], {
+        stroke: "#ffb040", strokeWidth: 4,
         brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
         gesture: { pressure: [[0, 0], [1, 1]] },
       })
@@ -281,13 +281,13 @@
       open mark tapers at both ends, so it also fades at both ends.
     - It is one stroke: one draw in `--timing`'s count. Where the trail
       crosses itself, the brighter, newer part shows, with no darkening. Its
-      ends and corners are round: `cap`, `join` and `miterLimit` on a fading
+      ends and corners are round: `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` on a fading
       ink stroke are errors.
     - `opacity` fades the whole mark; `opacityByPressure` fades it where the
       pressure is low.
     - Keep the history in the model and cap its length: sampling it is the
       sketch's job.
-    - A click hits a brushed stroke on a band of `weight / 2` along its whole
+    - A click hits a brushed stroke on a band of `strokeWidth / 2` along its whole
       length, faint tail included. Name a trail only when a click on its tail
       should count.
 
@@ -308,7 +308,7 @@
   source: BRUSHES.md#colour-variation
   text: |
     ```ts
-    v.curve(STEM, false, { stroke: "#4f7a3a", weight: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
+    v.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
     ```
 
 - id: color-variation-paint
@@ -350,8 +350,8 @@
   source: BRUSHES.md#smudge-and-wet-paint
   text: |
     ```ts
-    v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", weight: 14, brush: "smudge" }), // blend two areas
-    v.curve(SKY_STREAK, false, { stroke: "#f1c40f", weight: 18, brush: "wet" }),       // a glaze that mixes in
+    v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smudge" }), // blend two areas
+    v.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
     ```
 
 - id: smudge-wet-paint

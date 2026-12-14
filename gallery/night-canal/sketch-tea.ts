@@ -421,7 +421,7 @@ function trunkLines(v: View): Drawing {
           limb.pts.map(([x, y], j): Vec2 => [x + sgn * (limb.w / 2) * (1 - (j / limb.pts.length) * 0.6) + 1, y]),
           6,
         ),
-        { seed: 320 + i * 2 + sgn, weight: i === 0 ? 3.4 : 2.4, color: inkAt, piece: [40, 110], gap: [-10, 14] },
+        { seed: 320 + i * 2 + sgn, strokeWidth: i === 0 ? 3.4 : 2.4, color: inkAt, piece: [40, 110], gap: [-10, 14] },
       ),
     ),
   );
@@ -429,27 +429,27 @@ function trunkLines(v: View): Drawing {
 
 function houseLines(v: View): Drawing {
   return [
-    HOUSES.map((h, i) => brokenLine(v, closed([...roofPoly(h), [h.x + h.w, h.eave], [h.x + h.w, BANK], [h.x, BANK], [h.x, h.eave]]), { seed: 400 + i, weight: 4.2, color: inkAt })),
+    HOUSES.map((h, i) => brokenLine(v, closed([...roofPoly(h), [h.x + h.w, h.eave], [h.x + h.w, BANK], [h.x, BANK], [h.x, h.eave]]), { seed: 400 + i, strokeWidth: 4.2, color: inkAt })),
     // The corner and roof slope facing the lamp catch its light, brightest nearest it.
     HOUSES.map((h, i) => {
       const lit = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 2.2 ? pick(r, LIT_EDGE) : pick(r, WALL_WARM));
       return (
         lampLight(h.x, h.eave) > 0.2 && [
-          brokenLine(v, [[h.x + 4, h.eave + 4], [h.x + 4, BANK - 30]], { seed: 450 + i, weight: 3.6, color: lit, piece: [30, 70], gap: [-4, 20], opacity: 0.85 }),
-          brokenLine(v, [[h.x - 2, h.eave - 3], [h.x + h.w / 2, h.peak - 3]], { seed: 460 + i, weight: 3.2, color: lit, piece: [30, 60], gap: [-4, 14], opacity: 0.8 }),
+          brokenLine(v, [[h.x + 4, h.eave + 4], [h.x + 4, BANK - 30]], { seed: 450 + i, strokeWidth: 3.6, color: lit, piece: [30, 70], gap: [-4, 20], opacity: 0.85 }),
+          brokenLine(v, [[h.x - 2, h.eave - 3], [h.x + h.w / 2, h.peak - 3]], { seed: 460 + i, strokeWidth: 3.2, color: lit, piece: [30, 60], gap: [-4, 14], opacity: 0.8 }),
         ]
       );
     }),
     WINDOWS.map((w, i) => {
       const lit = lampLight(w.x, w.y + w.h / 2);
       return [
-        brokenLine(v, closed([[w.x, w.y], [w.x + w.w, w.y], [w.x + w.w, w.y + w.h], [w.x, w.y + w.h]]), { seed: 430 + i, weight: 3, color: inkAt, piece: [18, 46], gap: [-6, 3] }),
-        brokenLine(v, [[w.x + w.w / 2, w.y + 2], [w.x + w.w / 2, w.y + w.h - 2]], { seed: 480 + i, weight: 2, color: inkAt, piece: [16, 40], gap: [-4, 4], opacity: 0.8 }),
-        brokenLine(v, [[w.x + 2, w.y + w.h * 0.45], [w.x + w.w - 2, w.y + w.h * 0.45]], { seed: 530 + i, weight: 2, color: inkAt, piece: [30, 30], gap: [0, 0], opacity: 0.8 }),
+        brokenLine(v, closed([[w.x, w.y], [w.x + w.w, w.y], [w.x + w.w, w.y + w.h], [w.x, w.y + w.h]]), { seed: 430 + i, strokeWidth: 3, color: inkAt, piece: [18, 46], gap: [-6, 3] }),
+        brokenLine(v, [[w.x + w.w / 2, w.y + 2], [w.x + w.w / 2, w.y + w.h - 2]], { seed: 480 + i, strokeWidth: 2, color: inkAt, piece: [16, 40], gap: [-4, 4], opacity: 0.8 }),
+        brokenLine(v, [[w.x + 2, w.y + w.h * 0.45], [w.x + w.w - 2, w.y + w.h * 0.45]], { seed: 530 + i, strokeWidth: 2, color: inkAt, piece: [30, 30], gap: [0, 0], opacity: 0.8 }),
         // The frame's lamp side and sill catch the light.
         lit > 0.12 && [
-          v.line(w.x - 3, w.y + 1, w.x - 3, w.y + w.h, { stroke: pick(rng(580 + i), LIT_EDGE), weight: 3, brush: { preset: "ink", opacity: Math.min(0.95, lit * 1.8) }, gesture: { pressure: "taper", wobble: 1, seed: 580 + i } }),
-          v.line(w.x - 4, w.y + w.h + 3, w.x + w.w - 2, w.y + w.h + 3, { stroke: pick(rng(620 + i), LIT_EDGE), weight: 3, brush: { preset: "ink", opacity: Math.min(0.9, lit * 1.6) }, gesture: { pressure: "taper-out", wobble: 1, seed: 620 + i } }),
+          v.line(w.x - 3, w.y + 1, w.x - 3, w.y + w.h, { stroke: pick(rng(580 + i), LIT_EDGE), strokeWidth: 3, brush: { preset: "ink", opacity: Math.min(0.95, lit * 1.8) }, gesture: { pressure: "taper", wobble: 1, seed: 580 + i } }),
+          v.line(w.x - 4, w.y + w.h + 3, w.x + w.w - 2, w.y + w.h + 3, { stroke: pick(rng(620 + i), LIT_EDGE), strokeWidth: 3, brush: { preset: "ink", opacity: Math.min(0.9, lit * 1.6) }, gesture: { pressure: "taper-out", wobble: 1, seed: 620 + i } }),
         ],
       ];
     }),
@@ -464,13 +464,13 @@ function bridgeLines(v: View): Drawing {
   const posts = Array.from({ length: 12 }, (_, i) => 10 + i * 31);
   const railColor = (x: number, y: number, r: () => number): string => (r() < lampLight(x, y) * 1.6 + 0.15 ? pick(r, ["#e8b070", "#c8a070", "#f0c080", "#d89a60"]) : pick(r, ["#8a80b8", "#7a70a8", "#9a8ac0"]));
   return [
-    brokenLine(v, arch, { seed: 501, weight: 4.2, color: inkAt, piece: [30, 70] }),
-    brokenLine(v, [[-10, BRIDGE_TOP], [374, BRIDGE_TOP - 2]], { seed: 502, weight: 3.6, color: inkAt }),
-    brokenLine(v, [[372, BRIDGE_TOP - 2], [372, BANK + 6]], { seed: 503, weight: 3, color: inkAt }),
+    brokenLine(v, arch, { seed: 501, strokeWidth: 4.2, color: inkAt, piece: [30, 70] }),
+    brokenLine(v, [[-10, BRIDGE_TOP], [374, BRIDGE_TOP - 2]], { seed: 502, strokeWidth: 3.6, color: inkAt }),
+    brokenLine(v, [[372, BRIDGE_TOP - 2], [372, BANK + 6]], { seed: 503, strokeWidth: 3, color: inkAt }),
     // Railing: a lamp-lit top rail over dark posts.
-    brokenLine(v, [[-10, BRIDGE_TOP - 37], [372, BRIDGE_TOP - 39]], { seed: 505, weight: 7.5, color: railColor, piece: [50, 110], gap: [-14, -4], opacity: 1 }),
-    brokenLine(v, [[-10, BRIDGE_TOP - 33], [372, BRIDGE_TOP - 35]], { seed: 504, weight: 3, color: inkAt }),
-    posts.map((x, i) => brokenLine(v, [[x, BRIDGE_TOP - 35], [x + 1, BRIDGE_TOP]], { seed: 510 + i, weight: 4.6, color: inkAt, piece: [40, 40], gap: [0, 0] })),
+    brokenLine(v, [[-10, BRIDGE_TOP - 37], [372, BRIDGE_TOP - 39]], { seed: 505, strokeWidth: 7.5, color: railColor, piece: [50, 110], gap: [-14, -4], opacity: 1 }),
+    brokenLine(v, [[-10, BRIDGE_TOP - 33], [372, BRIDGE_TOP - 35]], { seed: 504, strokeWidth: 3, color: inkAt }),
+    posts.map((x, i) => brokenLine(v, [[x, BRIDGE_TOP - 35], [x + 1, BRIDGE_TOP]], { seed: 510 + i, strokeWidth: 4.6, color: inkAt, piece: [40, 40], gap: [0, 0] })),
   ];
 }
 
@@ -481,9 +481,9 @@ function quayLines(v: View): Drawing {
   });
   const edge2 = edge.map(([x, y]): Vec2 => [x, y + 18]);
   return [
-    brokenLine(v, edge, { seed: 601, weight: 4.2, color: inkAt, piece: [50, 120] }),
-    brokenLine(v, edge2, { seed: 602, weight: 2.8, color: inkAt, piece: [40, 100], gap: [-8, 18], opacity: 0.8 }),
-    brokenLine(v, [[-10, BANK], [1090, BANK]], { seed: 603, weight: 3, color: inkAt, piece: [40, 110], gap: [-8, 16], opacity: 0.85 }),
+    brokenLine(v, edge, { seed: 601, strokeWidth: 4.2, color: inkAt, piece: [50, 120] }),
+    brokenLine(v, edge2, { seed: 602, strokeWidth: 2.8, color: inkAt, piece: [40, 100], gap: [-8, 18], opacity: 0.8 }),
+    brokenLine(v, [[-10, BANK], [1090, BANK]], { seed: 603, strokeWidth: 3, color: inkAt, piece: [40, 110], gap: [-8, 16], opacity: 0.85 }),
   ];
 }
 
@@ -494,17 +494,17 @@ function bench(v: View): Drawing {
   const seat = 760;
   return [
     [0, 1, 2].map((k) => [
-      v.line(x0, seat - 54 + k * 16, x1, seat - 56 + k * 16, { ...RAIL_BODY, stroke: k === 1 ? "#e09040" : "#b85a30", weight: 12, gesture: { pressure: "even", seed: 700 + k } }),
-      v.line(x0 + 6, seat - 56 + k * 16, x1 - 6, seat - 58 + k * 16, { ...WOOD, stroke: "#f0b060", weight: 7, gesture: { pressure: "taper", seed: 705 + k } }),
+      v.line(x0, seat - 54 + k * 16, x1, seat - 56 + k * 16, { ...RAIL_BODY, stroke: k === 1 ? "#e09040" : "#b85a30", strokeWidth: 12, gesture: { pressure: "even", seed: 700 + k } }),
+      v.line(x0 + 6, seat - 56 + k * 16, x1 - 6, seat - 58 + k * 16, { ...WOOD, stroke: "#f0b060", strokeWidth: 7, gesture: { pressure: "taper", seed: 705 + k } }),
     ]),
-    v.line(x0 - 8, seat - 4, x1 + 8, seat - 6, { ...RAIL_BODY, stroke: "#d88038", weight: 12, gesture: { pressure: "even", seed: 710 } }),
-    v.line(x0, seat - 6, x1, seat - 8, { ...WOOD, stroke: "#f6c070", weight: 6, gesture: { pressure: "taper", seed: 712 } }),
-    brokenLine(v, [[x0 - 8, seat], [x1 + 8, seat - 2]], { seed: 711, weight: 3.4, color: inkAt }),
+    v.line(x0 - 8, seat - 4, x1 + 8, seat - 6, { ...RAIL_BODY, stroke: "#d88038", strokeWidth: 12, gesture: { pressure: "even", seed: 710 } }),
+    v.line(x0, seat - 6, x1, seat - 8, { ...WOOD, stroke: "#f6c070", strokeWidth: 6, gesture: { pressure: "taper", seed: 712 } }),
+    brokenLine(v, [[x0 - 8, seat], [x1 + 8, seat - 2]], { seed: 711, strokeWidth: 3.4, color: inkAt }),
     [x0, x1].map((x, i) => [
-      brokenLine(v, [[x, seat - 66], [x - 4, seat + 44]], { seed: 720 + i, weight: 5, color: inkAt, piece: [50, 70], gap: [-10, -4] }),
-      brokenLine(v, [[x + 10, seat], [x + 18, seat + 40]], { seed: 730 + i, weight: 4, color: inkAt, piece: [44, 44], gap: [0, 0] }),
+      brokenLine(v, [[x, seat - 66], [x - 4, seat + 44]], { seed: 720 + i, strokeWidth: 5, color: inkAt, piece: [50, 70], gap: [-10, -4] }),
+      brokenLine(v, [[x + 10, seat], [x + 18, seat + 40]], { seed: 730 + i, strokeWidth: 4, color: inkAt, piece: [44, 44], gap: [0, 0] }),
     ]),
-    [0, 1, 2].map((k) => brokenLine(v, [[x0, seat - 60 + k * 16], [x1, seat - 62 + k * 16]], { seed: 740 + k, weight: 2, color: inkAt, gap: [-4, 14], opacity: 0.75 })),
+    [0, 1, 2].map((k) => brokenLine(v, [[x0, seat - 60 + k * 16], [x1, seat - 62 + k * 16]], { seed: 740 + k, strokeWidth: 2, color: inkAt, gap: [-4, 14], opacity: 0.75 })),
   ];
 }
 
@@ -613,8 +613,8 @@ const FOOT_SHADOW: Mark[] = (() => {
 })();
 
 function lamp(v: View): Drawing {
-  const rim = (seed: number, pts: readonly Vec2[], colors: readonly string[], weight: number, opacity: number): Drawing =>
-    brokenLine(v, pts, { seed, weight, color: (_x, _y, r) => pick(r, colors), piece: [30, 70], gap: [-6, 10], opacity });
+  const rim = (seed: number, pts: readonly Vec2[], colors: readonly string[], strokeWidth: number, opacity: number): Drawing =>
+    brokenLine(v, pts, { seed, strokeWidth, color: (_x, _y, r) => pick(r, colors), piece: [30, 70], gap: [-6, 10], opacity });
   const FRAME = ["#2e1a22", "#3a1c18", "#24162a", "#42201a"];
   const capLine: Vec2[] = [
     [LX - 31, BRIM],
@@ -669,9 +669,9 @@ function lamp(v: View): Drawing {
     rim(824, [[LX - postHw(COLLAR_BOT) + 1.5, COLLAR_BOT + 2], [LX - postHw(LY + 140) + 1.5, LY + 140]], ["#e8a060", "#d8884a"], 1.8, 0.6),
     rim(825, [[LX + postHw(690) - 1.5, 690], [LX + postHw(FOOT_TOP) - 1.5, FOOT_TOP]], ["#e8a060", "#f0b868"], 2, 0.6),
     // A broken painted outline: the cap, then each side from the glass to the ground.
-    brokenLine(v, capLine, { seed: 830, weight: 3, color: inkAt, piece: [24, 50], gap: [-6, 8], opacity: 0.85 }),
-    brokenLine(v, side, { seed: 831, weight: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
-    brokenLine(v, mirror(side), { seed: 832, weight: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
+    brokenLine(v, capLine, { seed: 830, strokeWidth: 3, color: inkAt, piece: [24, 50], gap: [-6, 8], opacity: 0.85 }),
+    brokenLine(v, side, { seed: 831, strokeWidth: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
+    brokenLine(v, mirror(side), { seed: 832, strokeWidth: 2.6, color: inkAt, piece: [24, 70], gap: [-6, 16], opacity: 0.8 }),
   ];
 }
 

@@ -18,10 +18,10 @@ export function update(model: Model, _msg: Msg, _u: Util): Model {
   return model;
 }
 
-const SMUDGE: Style = { stroke: "#000000", weight: 18, brush: "smudge", gesture: { pressure: "even" } };
-const GLAZE: Style = { stroke: "#f6c445", weight: 30, brush: { preset: "wet", opacity: 0.7 }, gesture: { pressure: "swell" } };
-const HILL: Style = { stroke: "#4f7a3a", weight: 30, brush: { preset: "bristle", hueJitter: 14, lightJitter: 0.1 } };
-const GRASS: Style = { stroke: "#7aa346", weight: 5, brush: { preset: "pencil", hueJitter: 18, lightJitter: 0.15 } };
+const SMUDGE: Style = { stroke: "#000000", strokeWidth: 18, brush: "smudge", gesture: { pressure: "even" } };
+const GLAZE: Style = { stroke: "#f6c445", strokeWidth: 30, brush: { preset: "wet", opacity: 0.7 }, gesture: { pressure: "swell" } };
+const HILL: Style = { stroke: "#4f7a3a", strokeWidth: 30, brush: { preset: "bristle", hueJitter: 14, lightJitter: 0.1 } };
+const GRASS: Style = { stroke: "#7aa346", strokeWidth: 5, brush: { preset: "pencil", hueJitter: 18, lightJitter: 0.15 } };
 
 // One long zigzag along the seam, uneven so it does not read as a pattern.
 const SEAM = Array.from({ length: 60 }, (_, i): Vec2 => [i * 7.5 - 10 + 3 * Math.sin(i * 2.3), 100 + (i % 2 === 0 ? -1 : 1) * (8 + 5 * Math.sin(i * 0.9))]);

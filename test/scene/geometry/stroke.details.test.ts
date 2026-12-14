@@ -1,10 +1,12 @@
-// Stroke details on the CPU: where a dash pattern starts (dashOffset), when a corner takes a miter (miterLimit), the
+// Stroke details on the CPU: where a dash pattern starts (strokeDashoffset), when a corner takes a miter (strokeMiterlimit), the
 // reach rules that keep a long miter's tip, and roundRect's per-corner radii.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SketchUsageError } from "../../../src/core/errors.js";
 import type { PathCommand, Vec2 } from "../../../src/core/paint.js";
-import { inPath } from "../../../src/core/regions.js";
+import { arcSweep } from "../../../src/scene/geometry/flatten.js";
+import { ellipseContour } from "../../../src/core/contours.js";
+import { inPath, inRoundRect } from "../../../src/core/point-tests.js";
 import type { Drawing, View } from "../../../src/core/tea.js";
 import { dashPolys } from "../../../src/scene/geometry/dash.js";
 import type { Poly } from "../../../src/scene/geometry/flatten.js";
@@ -12,52 +14,52 @@ import { strokeRings } from "../../../src/scene/geometry/stroke.js";
 import type { ShapeStyle } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
-const style = (s: Partial<ShapeStyle>): ShapeStyle => ({ fill: undefined, stroke: "#000", weight: 2, cap: "butt", join: "miter", dash: undefined, dashOffset: 0, miterLimit: 10, blend: "normal", erase: false, effects: undefined, brush: undefined, material: undefined, effectsPaper: undefined, ...s });
+const style = (s: Partial<ShapeStyle>): ShapeStyle => ({ fill: undefined, stroke: "#000", strokeWidth: 2, strokeLinecap: "butt", strokeLinejoin: "miter", strokeDasharray: undefined, strokeDashoffset: 0, strokeMiterlimit: 4, blend: "normal", erase: false, effects: undefined, brush: undefined, material: undefined, effectsPaper: undefined, ...s });
 const line: Poly = { pts: [0, 0, 40, 0], closed: false };
 
-test("dashOffset: a dotted [0, 8] line keeps its dot at the start for offset 0 and 8; an offset of the pattern length is offset 0", () => {
+test("strokeDashoffset: a dotted [0, 8] line keeps its dot at the start for offset 0 and 8; an offset of the pattern length is offset 0", () => {
   for (const offset of [0, 8]) {
-    const { dots } = dashPolys(line, { dash: [0, 8], offset });
+    const { dots } = dashPolys(line, { strokeDasharray: [0, 8], offset });
     assert.deepEqual(dots[0]?.p, [0, 0], `offset ${offset}`);
   }
-  assert.deepEqual(dashPolys(line, { dash: [6, 4], offset: 10 }), dashPolys(line, { dash: [6, 4], offset: 0 }));
-  assert.deepEqual(dashPolys(line, { dash: [6, 4], offset: -10 }), dashPolys(line, { dash: [6, 4], offset: 0 }));
+  assert.deepEqual(dashPolys(line, { strokeDasharray: [6, 4], offset: 10 }), dashPolys(line, { strokeDasharray: [6, 4], offset: 0 }));
+  assert.deepEqual(dashPolys(line, { strokeDasharray: [6, 4], offset: -10 }), dashPolys(line, { strokeDasharray: [6, 4], offset: 0 }));
   // Offset 3 into [6, 4]: the first dash is the 3 left of the first entry.
-  assert.deepEqual(dashPolys(line, { dash: [6, 4], offset: 3 }).pieces[0]?.pts, [0, 0, 3, 0]);
+  assert.deepEqual(dashPolys(line, { strokeDasharray: [6, 4], offset: 3 }).pieces[0]?.pts, [0, 0, 3, 0]);
   // Offset 8 starts in the gap: the first dash starts at 2.
-  assert.deepEqual(dashPolys(line, { dash: [6, 4], offset: 8 }).pieces[0]?.pts, [2, 0, 8, 0]);
+  assert.deepEqual(dashPolys(line, { strokeDasharray: [6, 4], offset: 8 }).pieces[0]?.pts, [2, 0, 8, 0]);
 });
 
-test("dashOffset on a closed square: a dash through the seam joins only when the path starts inside a dash", () => {
+test("strokeDashoffset on a closed square: a dash through the seam joins only when the path starts inside a dash", () => {
   const square: Poly = { pts: [0, 0, 20, 0, 20, 20, 0, 20], closed: true };
   // Perimeter 80, pattern [12, 8]: offset 0 starts in a dash and ends in one (80 = 4 × 20, so the last dash is a whole
   // one ending at the seam and none runs on). Offset 14 starts in a gap: no join across the seam.
-  const inGap = dashPolys(square, { dash: [12, 8], offset: 14 });
+  const inGap = dashPolys(square, { strokeDasharray: [12, 8], offset: 14 });
   const first = inGap.pieces[0]?.pts;
   assert.deepEqual(first?.slice(0, 2), [6, 0], "the first dash starts where the gap ends");
-  const inDash = dashPolys(square, { dash: [12, 8], offset: 6 });
+  const inDash = dashPolys(square, { strokeDasharray: [12, 8], offset: 6 });
   // Starting 6 into a dash: the last dash (from 74) runs on through the seam into the first, one piece.
   assert.equal(inDash.pieces.length, 4);
   assert.deepEqual(inDash.pieces[0]?.pts.slice(0, 2), [0, 6], "the joined dash begins 74 along, on the closing side");
 });
 
-test("miterLimit: a 90° corner is mitered at √2 and bevelled at 1.41; a reversal at a huge limit takes a bevel and no NaN", () => {
+test("strokeMiterlimit: a 90° corner is mitered at √2 and bevelled at 1.41; a reversal at a huge limit takes a bevel and no NaN", () => {
   const corner: Poly = { pts: [0, 0, 10, 0, 10, 10], closed: false };
-  const join = (miterLimit: number): number => strokeRings(corner, { style: style({ miterLimit }), scale: 1 }).filter((r) => r.length === 8 && r[0] === 10 && r[1] === 0).length;
+  const join = (strokeMiterlimit: number): number => strokeRings(corner, { style: style({ strokeMiterlimit }), scale: 1 }).filter((r) => r.length === 8 && r[0] === 10 && r[1] === 0).length;
   assert.equal(join(Math.SQRT2), 1, "a miter is a four-point ring at the corner");
   assert.equal(join(1.41), 0);
   const back: Poly = { pts: [0, 0, 10, 0, 0, 0], closed: false };
-  const huge = strokeRings(back, { style: style({ miterLimit: 1e12 }), scale: 1 });
+  const huge = strokeRings(back, { style: style({ strokeMiterlimit: 1e12 }), scale: 1 });
   assert.ok(huge.flat().every(Number.isFinite));
-  assert.deepEqual(huge, strokeRings(back, { style: style({ join: "bevel" }), scale: 1 }));
+  assert.deepEqual(huge, strokeRings(back, { style: style({ strokeLinejoin: "bevel" }), scale: 1 }));
 });
 
 const recorder = (): SceneRecorder => new SceneRecorder({ width: 200, height: 200 });
 
-test("a sizeless picture holds a thin ellipse's miter tips at miterLimit 20", () => {
+test("a sizeless picture holds a thin ellipse's miter tips at strokeMiterlimit 20", () => {
   let width = 0;
   recorder().record((v) => {
-    const pic = v.picture({ key: "thin" }, () => v.ellipse(0, 0, 100, 0.25, { stroke: "#000", weight: 2, miterLimit: 20 }));
+    const pic = v.picture({ key: "thin" }, () => v.ellipse(0, 0, 100, 0.25, { stroke: "#000", strokeWidth: 2, strokeMiterlimit: 20 }));
     width = pic.width;
     return v.place(pic, 100, 100);
   });
@@ -87,15 +89,15 @@ test("roundRect radii: [r] is the number r; Canvas2D order; a negative size swap
   assert.deepEqual([cut(flippedY, [1.5, 38.5]), cut(flippedY, [38.5, 38.5])], [true, false]);
   // [30, 30, 30, 30] on a 40-wide box: each side's two radii (60) scale to 40, so every radius is 20 and the box is round.
   const pill = commandsOf((v) => v.roundRect(0, 0, 40, 40, [30, 30, 30, 30], fill));
-  assert.deepEqual(pill.slice(0, 2), [["move", 20, 0], ["line", 20, 0]]);
+  assert.deepEqual(pill.slice(0, 2), [["M", 20, 0], ["L", 20, 0]]);
 });
 
 test("stroke details are checked at the call", () => {
   const usage = (message: RegExp) => (e: unknown): boolean => e instanceof SketchUsageError && message.test(e.message);
   const cases: readonly [(v: View) => Drawing, RegExp][] = [
-    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", miterLimit: 0 }), /line: style\.miterLimit must be a number > 0 \(got 0\)/],
-    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", dashOffset: 3 }), /line: style\.dashOffset needs dash/],
-    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", dash: [2, 2], dashOffset: Number.NaN }), /line: style\.dashOffset must be a finite number/],
+    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", strokeMiterlimit: 0 }), /line: style\.strokeMiterlimit must be a number > 0 \(got 0\)/],
+    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", strokeDashoffset: 3 }), /line: style\.strokeDashoffset needs strokeDasharray/],
+    [(v) => v.line(0, 0, 9, 9, { stroke: "#000", strokeDasharray: [2, 2], strokeDashoffset: Number.NaN }), /line: style\.strokeDashoffset must be a finite number/],
     [(v) => v.roundRect(0, 0, 9, 9, [-1], { fill: "#000" }), /roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order \(got \[-1]\)/],
     [(v) => v.roundRect(0, 0, 9, 9, [], { fill: "#000" }), /roundRect: radius must be .*\(got \[]\)/],
     [(v) => v.roundRect(0, 0, 9, 9, [1, 2, 3, 4, 5], { fill: "#000" }), /roundRect: radius must be .*\(got \[1, 2, 3, 4, 5]\)/],
@@ -106,7 +108,7 @@ test("stroke details are checked at the call", () => {
 test("a stroked circle in a sizeless picture keeps its size: only an ellipse sharper than a weight at its tips takes the miter reach", () => {
   let widths: number[] = [];
   recorder().record((v) => {
-    const ring = v.picture({ key: "ring" }, () => v.circle(0, 0, 10, { stroke: "#000", weight: 2 }));
+    const ring = v.picture({ key: "ring" }, () => v.circle(0, 0, 10, { stroke: "#000", strokeWidth: 2 }));
     widths = [ring.width];
     return v.row({}, [v.place(ring, 0, 0), v.rect(0, 0, 5, 5, { fill: "#000" })]);
   });
@@ -116,7 +118,7 @@ test("a stroked circle in a sizeless picture keeps its size: only an ellipse sha
 test("a closed dash that ends exactly at the seam joins the first dash, as one that runs on does", () => {
   // Perimeter 68, [12, 8] from 4 into its first dash: the last dash runs 56..68 and ends at the seam.
   const rect: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38], closed: true };
-  const { pieces } = dashPolys(rect, { dash: [12, 8], offset: 4 });
+  const { pieces } = dashPolys(rect, { strokeDasharray: [12, 8], offset: 4 });
   assert.equal(pieces.length, 3);
   assert.deepEqual(pieces[0]?.pts.slice(0, 2), [20, 32], "the joined dash starts 56 along, on the closing side");
   assert.deepEqual(pieces[0]?.pts.slice(-2), [28, 20], "and ends 8 past the seam");
@@ -125,11 +127,49 @@ test("a closed dash that ends exactly at the seam joins the first dash, as one t
 test("a small circle stays un-cornered, and a repeated closing vertex keeps the seam join", () => {
   let width = 0;
   recorder().record((v) => {
-    const dot = v.picture({ key: "dot" }, () => v.circle(0, 0, 1, { stroke: "#000", weight: 2 }));
+    const dot = v.picture({ key: "dot" }, () => v.circle(0, 0, 1, { stroke: "#000", strokeWidth: 2 }));
     width = dot.width;
     return v.place(dot, 10, 10);
   });
   assert.equal(width, 6);
   const repeated: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38, 20, 20], closed: true };
-  assert.equal(dashPolys(repeated, { dash: [12, 8], offset: 4 }).pieces.length, 3);
+  assert.equal(dashPolys(repeated, { strokeDasharray: [12, 8], offset: 4 }).pieces.length, 3);
+});
+
+test("negative round rect sizes mirror both forms and point tests follow the quadratic", () => {
+  for (const [w, h] of [[-40, 40], [40, -40], [-40, -40], [40, 40]] as const) {
+    const path = (r: number | number[]) => commandsOf((v) => v.roundRect(0, 0, w, h, r, { fill: "red" }));
+    assert.deepEqual(path(20), path([20]));
+    for (const d of [4.9, 5.4, 10]) {
+      const p: Vec2 = [Math.sign(w) * d, Math.sign(h) * d];
+      assert.equal(inRoundRect(p, 0, 0, w, h, 20), inPath(p, path(20)));
+    }
+  }
+});
+
+test("zero-length segments have two caps, with no ink for butt", () => {
+  const at = (strokeLinecap: ShapeStyle["strokeLinecap"]) => strokeRings({ pts: [3, 4, 3, 4], closed: false }, { style: style({ strokeLinecap }), scale: 1 });
+  const dashed = (offset: number) => dashPolys({ pts: [3, 4, 3, 4], closed: false }, { strokeDasharray: [3, 3], offset });
+  assert.deepEqual(dashed(0).dots, [{ p: [3, 4], d: [1, 0] }]);
+  assert.deepEqual(dashed(4).dots, []);
+  assert.deepEqual(at("butt"), []);
+  assert.equal(at("square").length, 2);
+  assert.ok(at("round").every((r) => r.length > 8) && at("round").length === 2);
+});
+
+test("arc contours wrap clockwise through zero in degrees", () => {
+  assert.deepEqual(arcSweep(270, 0), { sweep: 90, full: false });
+  const { points } = ellipseContour({ x: 0, y: 0, rx: 10, ry: 5, start: 270, end: 0, step: 1 });
+  assert.equal(points[0]?.[1], -5);
+  assert.equal(points.at(-1)?.[0], 10);
+});
+
+test("tiny positive sweeps stay tiny for both plain and brush outlines", () => {
+  for (const end of [0, 1e-10, 360, -360]) {
+    const arc = arcSweep(0, end);
+    const contour = ellipseContour({ x: 0, y: 0, rx: 10, ry: 10, start: 0, end, step: 1 });
+    assert.equal(arc.full, Math.abs(end) > 1);
+    assert.equal(contour.closed, arc.full);
+    if (!arc.full) assert.ok(arc.sweep < 1e-9 && contour.points.every(([x]) => x > 9.99));
+  }
 });

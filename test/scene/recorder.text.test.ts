@@ -20,7 +20,7 @@ function recorder(size: { width: number; height: number }): SceneRecorder {
 }
 
 test("textBounds returns what text would and draws nothing", () => {
-  const options = { size: 14, align: "center", valign: "middle" } as const;
+  const options = { fontSize: 14, align: "center", valign: "middle" } as const;
   const wrapped = { x: 5, y: 5, w: 50 };
   const got: TextBounds[] = [];
   const measuring = recorder({ width: 120, height: 60 }).record((v) => {
@@ -37,8 +37,8 @@ test("textBounds returns what text would and draws nothing", () => {
 
 test("a halo widens the bounds by its band on every side", () => {
   recorder({ width: 400, height: 200 }).record((v) => {
-    const plain = v.textBounds("H", { x: 40, y: 40 }, { size: 80 });
-    const haloed = v.textBounds("H", { x: 40, y: 40 }, { size: 80, halo: "#fff" });
+    const plain = v.textBounds("H", { x: 40, y: 40 }, { fontSize: 80 });
+    const haloed = v.textBounds("H", { x: 40, y: 40 }, { fontSize: 80, halo: "#fff" });
     assert.deepEqual([haloed.x, haloed.y, haloed.w], [plain.x - 10, plain.y - 10, plain.w + 20]);
     return null;
   });
@@ -46,7 +46,7 @@ test("a halo widens the bounds by its band on every side", () => {
 
 test("keepInside slides a centered label back inside the canvas; textBounds measures where no transform moves it", () => {
   recorder({ width: 200, height: 100 }).record((v) => {
-    const options = { size: 16, align: "center", valign: "middle", keepInside: true } as const;
+    const options = { fontSize: 16, align: "center", valign: "middle", keepInside: true } as const;
     const plain = v.textBounds("Hydrogen · 1.008 u", { x: 10, y: 50 }, { ...options, keepInside: false });
     assert.ok(plain.x < 0, "the plain label crosses the left edge");
     const kept = v.textBounds("Hydrogen · 1.008 u", { x: 10, y: 50 }, options);

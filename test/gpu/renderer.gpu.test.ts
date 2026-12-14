@@ -18,22 +18,21 @@ import { sharedGpu } from "../../src/headless/scene/surface.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import type { Scene } from "../../src/scene/nodes.js";
-import type { Drawing, Picture, View } from "../../src/core/tea.js";
-import type { Model } from "./dev-loop/cases.js";
+import type { Drawing } from "../../src/core/tea.js";
 import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 import { parity } from "./compare.js";
 import { CASE_NAMES, drawDraft, fixtures } from "./fixtures.js";
 import { brushBlends, brushParity, frozen, brushStability, expansionCache, paperScopes } from "./brush-cases.js";
 import { pictureBackground, pictureSpill, pixelImages, placeMultiply, placeOptions, placementReplays } from "./picture-cases.js";
-import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, twoRadiiBlur } from "./renderer-cases.js";
+import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, svgPaths, twoRadiiBlur } from "./renderer-cases.js";
 import { rotatedText, subRun, textParity, turnedTextStrength } from "./text-cases.js";
 import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigmentMoves, washCanvasEdge } from "./paint-cases.js";
 import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
-import { meshCache, meshClips, meshHairlines, meshKinds, meshShared, meshStill, meshUploadFailure } from "./mesh-cases.js";
-import { budgetConverges, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTilesNeverRefused, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
+import { meshCache, meshClips, meshDenseCircles, meshHairlines, meshKinds, meshShared, meshStill, meshUploadFailure } from "./mesh-cases.js";
+import { allTilesOnFirstPresent, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTiles, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
@@ -168,6 +167,8 @@ test("shapes off the canvas are culled or cut, never aborting the frame", async 
   if (handle !== undefined) await offscreenShapes(handle);
 });
 
+onGpu("SVG paths: corrected and rotated arcs, holes, mixed clips and a magnified picture", svgPaths);
+
 test("a clip union is the geometric union: repeats, shared edges, overlaps, holes", async (t) => {
   const handle = needGpu(t);
   if (handle !== undefined) await clipUnions(handle);
@@ -178,7 +179,7 @@ test("effects follow an axis-aligned non-uniform scale; rotated non-uniform scal
   if (handle !== undefined) await anisotropicEffects(handle);
 });
 
-onGpu("a blur with two radii follows axis-aligned transforms and quarter turns, and is refused in a picture body", twoRadiiBlur);
+onGpu("a blur with two standard deviations follows axis-aligned transforms and quarter turns, and is refused in a picture body", twoRadiiBlur);
 
 test("a failed frame closes its error scopes and frees its resources", async (t) => {
   const handle = needGpu(t);
@@ -272,12 +273,13 @@ onGpu("kept rasters stay inside the budget: dropped versions' textures are destr
 onGpu("a walk cycle's poses are each drawn once and reused when they come back", poseCycleReuse);
 onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
 onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTwice);
-onGpu("nested picture tiles are never refused, so a kept parent misses no part", nestedTilesNeverRefused);
-onGpu("a scene past the new-tile budget converges to the full image in the browser path; captures and complete presents draw it at once", budgetConverges);
+onGpu("a kept parent includes all nested picture tiles", nestedTiles);
+onGpu("150 canvas-sized pictures draw in the first browser frame and match an uncached capture", allTilesOnFirstPresent);
 onGpu("the mesh path matches the tile path for each kind it keeps (fills, strokes, gradients, dashes, holes, images, nested pictures, text)", meshKinds);
 onGpu("the mesh path's stencil clips: polygons, unions, nested and disjoint clips, holes, batch splits, culling, one composite under a clip", meshClips);
 onGpu("hairlines on the mesh path stay continuous and as dark as the tile path's", meshHairlines);
-onGpu("a drawing shared by several pictures compiles once; a background fills each picture's box", meshShared);
+onGpu("a shared scope reuses its mesh runs at the same step", meshShared);
+onGpu("dense circles match across the mesh bake boundary", meshDenseCircles);
 onGpu("mesh frames are the same warm, uncached, after a release and after any zoom history", meshCache);
 onGpu("a frame whose GPU work fails drops the mesh chunks it uploaded", meshUploadFailure);
 onGpu("a still placement keeps its layer and composites it, with the same bytes", meshStill);
@@ -339,97 +341,6 @@ for (const c of CASES) {
   });
 }
 
-onGpu("section 10: a key with a new version each frame, placed at two fixed scales, gets a hint naming new versions, not scale", async () => {
-  const out = await runCase({
-    id: "growing-picture",
-    mistake: "a growing picture with a new version every frame, placed at two depths",
-    channel: "none",
-    names: [],
-    frames: 6,
-    draw: (v, m) => {
-      const grow = v.picture({ key: "sapling", width: 20, height: 20, deps: [m.t] }, () => v.rect(0, 20 - m.t, 4, m.t, { fill: "#2a9d8f" }));
-      return [0.5, 1].map((s) => v.at({ scale: s }, v.place(grow, 2, 2)));
-    },
-  });
-  const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /hint: picture "sapling" got new versions in each of the last 3 frames \(now deps \[\d+]\), each placed at more than one scale \(now \[1, 0, 0, 1]\)/);
-  // One version, placed at two scales in its first frame and at a new scale in each of the next two: the scale is the cause.
-  const scaled = await runCase({
-    id: "one-version-new-scales",
-    mistake: "one version placed at a new scale each frame",
-    channel: "none",
-    names: [],
-    frames: 4,
-    draw: (v, m) => {
-      const pic = v.picture({ key: "stone", width: 20, height: 20 }, () => v.rect(0, 0, 4, 4, { fill: "#2a9d8f" }));
-      return (m.t === 1 ? [0.5, 1] : [1 + m.t * 0.25]).map((s) => v.at({ scale: s }, v.place(pic, 2, 2)));
-    },
-  });
-  const said = scaled.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0] ?? "", /hint: picture "stone" was placed at a scale or turn it has no kept image for/);
-  // An old version at a new scale each frame, beside a new version of the same key placed once each frame: still the scale.
-  const beside = await runCase({
-    id: "old-version-new-scales",
-    mistake: "an old version at new scales while the key adds versions",
-    channel: "none",
-    names: [],
-    frames: 6,
-    draw: (v, m) => {
-      const pic = (n: number): Picture => v.picture({ key: "moss", width: 20, height: 20, deps: [n] }, () => v.rect(0, 0, 2 + n, 4, { fill: "#2a9d8f" }));
-      return [v.place(pic(m.t), 30, 2), v.at({ scale: 1 + m.t * 0.25 }, v.place(pic(0), 2, 2))];
-    },
-  });
-  const besideSaid = beside.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(besideSaid.length, 1, besideSaid.join("\n"));
-  assert.match(besideSaid[0] ?? "", /hint: picture "moss" was placed at a scale or turn it has no kept image for/);
-});
-
-onGpu("section 10: a picture scaled past a ladder step every frame gets one performance hint; turning ones and fixed scales get none", async () => {
-  const out = await runCase({
-    id: "growing-turning-picture",
-    mistake: "a picture placed under a scale that grows a step every frame",
-    channel: "none",
-    names: [],
-    frames: 6,
-    draw: (v, m) => {
-      const drawn: Drawing[] = [];
-      const badge = v.picture({ key: "badge", width: 20, height: 20 }, () => v.rect(0, 0, 20, 20, { fill: "#2a9d8f" }));
-      drawn.push(v.at({ translate: [30, 30], rotate: m.t * 0.1, scale: 0.5 * 1.2 ** m.t }, v.place(badge, -10, -10)));
-      // Turning every frame at one scale reuses its image.
-      const spinner = v.picture({ key: "spinner", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#264653" }));
-      drawn.push(v.at({ translate: [60, 30], rotate: m.t * 0.3, scale: 0.9 }, v.place(spinner, -5, -5)));
-      // Two fixed scales of one key, every frame: two kept versions, nothing to hint.
-      const dot = v.picture({ key: "dot", width: 6, height: 6 }, () => v.circle(3, 3, 3, { fill: "#e63946" }));
-      for (const s of [1, 2]) drawn.push(v.at({ scale: s }, v.place(dot, 2, 2)));
-      return drawn;
-    },
-  });
-  const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
-  assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /^\*\*\[frame 3]\*\* hint: picture "badge" was placed at a scale or turn it has no kept image for in each of the last 3 frames .*\(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
-  assert.deepEqual(out.warnings, []);
-  // As the raster cache keys them: fixed scales placed in turn reuse their images (kept two frames); a scale that
-  // creeps within one ladder step keeps one image, and one that grows a step a frame does not.
-  const hintsFor = async (draw: (v: View, m: Model) => Drawing): Promise<string[]> => (await runCase({ id: "scales", mistake: "", channel: "none", names: [], frames: 8, draw })).transcript.split("\n").filter((l) => l.includes("hint:"));
-  const tile = (v: View): Picture => v.picture({ key: "tile", width: 6, height: 6 }, () => v.rect(0, 0, 6, 6, { fill: "#2a9d8f" }));
-  assert.deepEqual(await hintsFor((v, m) => {
-    const drawn: Drawing[] = [];
-    const p = tile(v);
-    for (const s of [1, m.t % 2 === 0 ? 2 : 3]) drawn.push(v.at({ scale: s }, v.place(p, 2, 2)));
-    return drawn;
-  }), [], "scales {1, 2} and {1, 3} in turn");
-  assert.equal((await hintsFor((v, m) => {
-    const p = tile(v);
-    return v.at({ scale: 1 + m.t * 1e-9 }, v.place(p, 2, 2));
-  })).length, 0, "a scale growing by 1e-9 a frame");
-  assert.equal((await hintsFor((v, m) => {
-    const p = tile(v);
-    return v.at({ scale: 1.2 ** m.t }, v.place(p, 2, 2));
-  })).length, 1, "a scale growing 20% a frame");
-});
-
 onGpu("off the canvas: only what is off on every frame warns, once; unboxed text crossing the edge warns; a glow reaching in does not", async () => {
   const fill = { fill: "#2a9d8f" };
   const out = await runCase({
@@ -445,8 +356,8 @@ onGpu("off the canvas: only what is off on every frame warns, once; unboxed text
         // Off the canvas, but its glow reaches 30 px in.
         v.group({ effects: { glow: { blur: 10, color: "#ffd166" } } }, v.rect(-30, 10, 25, 10, fill)),
         // A boxed label wraps inside its box; it is not checked for crossing.
-        v.text("a long boxed label", { x: 60, y: 30, w: 15 }, { size: 10 }),
-        v.text("Period: 2.00 s", { x: 60, y: 10 }, { size: 12 }),
+        v.text("a long boxed label", { x: 60, y: 30, w: 15 }, { fontSize: 10 }),
+        v.text("Period: 2.00 s", { x: 60, y: 10 }, { fontSize: 12 }),
       ];
     },
   });
@@ -469,7 +380,7 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
       for (let i = 0; i < m.t; i++) drawn.push(v.rect(i === 0 ? 200 : 10, 10, 10, 10, fill));
       const p = v.picture({ key: "badge", width: 20, height: 10 }, () => v.rect(0, 0, 20, 10, fill));
       drawn.push(v.place(p, 1000, 1000));
-      drawn.push(v.arc(150, 30, 100, -0.2, 0.2, { stroke: "#000000", weight: 2 }));
+      drawn.push(v.arc(150, 30, 100, -0.2 * (180 / Math.PI), 0.2 * (180 / Math.PI), { stroke: "#000000", strokeWidth: 2 }));
       return drawn;
     },
   });

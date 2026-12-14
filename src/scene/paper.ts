@@ -3,6 +3,7 @@
 // SVG's paper effect, svg/effects.ts). It repeats every `PAPER_PERIOD` paper
 // pixels, so one tile of it covers any drawing; a paper pixel is a logical
 // pixel of the call's coordinates times the pixel ratio.
+import { mix } from "../core/brush/random.js";
 import type { PaperSettings } from "./nodes.js";
 
 /** Paper pixels after which the texture repeats. */
@@ -21,18 +22,8 @@ export function paperParams(...[paper, ratio]: [PaperSettings, number]): PaperPa
   return { scale: paper.scale * ratio, lo: 0.5 - 0.35 * c, hi: 0.5 + 0.15 * (1 - c), seed: paper.seed >>> 0 };
 }
 
-/** lowbias32, as WGSL's u32 arithmetic computes it. */
-function mix32(v0: number): number {
-  let x = v0 >>> 0;
-  x = (x ^ (x >>> 16)) >>> 0;
-  x = Math.imul(x, 0x7feb352d) >>> 0;
-  x = (x ^ (x >>> 15)) >>> 0;
-  x = Math.imul(x, 0x846ca68b) >>> 0;
-  return (x ^ (x >>> 16)) >>> 0;
-}
-
 function rnd(...[seed, ch, idx]: [number, number, number]): number {
-  return mix32((seed ^ mix32((Math.imul(ch, 0x9e3779b1) + mix32(idx)) >>> 0)) >>> 0) / 4294967296;
+  return mix((seed ^ mix((Math.imul(ch, 0x9e3779b1) + mix(idx)) >>> 0)) >>> 0) / 4294967296;
 }
 
 function lattice(...[seed, ch, x, y]: [number, number, number, number]): number {

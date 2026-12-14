@@ -55,8 +55,8 @@ test("row: align left, center and right place the whole row about x", () => {
 
 test("row: valign baseline puts each text's baseline on y, and a box with no baseline by its bottom", () => {
   const boxes = placed((v) => v.row({ y: 80, gap: 4, valign: "baseline" }, [
-    v.text("Small", { x: 0, y: 0 }, { size: 12 }),
-    v.text("Big", { x: 0, y: 0 }, { size: 32, valign: "middle" }),
+    v.text("Small", { x: 0, y: 0 }, { fontSize: 12 }),
+    v.text("Big", { x: 0, y: 0 }, { fontSize: 32, valign: "middle" }),
     v.rect(0, 0, 8, 8, INK),
   ]));
   assert.equal(boxes[0]?.baseline, 80);
@@ -90,15 +90,15 @@ test("children that draw nothing a layout can place take no room and no gap, and
 test("nested: a row in a row is one item, and a column's baseline is its first child's", () => {
   assert.deepEqual(xywh(placed((v) => v.row({ gap: 10 }, [v.row({ gap: 1 }, bars(v)), v.rect(0, 0, 5, 5, INK)]))), [[0, 0, 32, 30], [42, 0, 5, 5]]);
   const boxes = placed((v) => v.row({ y: 60, valign: "baseline" }, [
-    v.text("a", { x: 0, y: 0 }, { size: 14 }),
-    v.column({ gap: 3 }, [v.text("top", { x: 0, y: 0 }, { size: 20 }), v.text("under", { x: 0, y: 0 }, { size: 20 })]),
+    v.text("a", { x: 0, y: 0 }, { fontSize: 14 }),
+    v.column({ gap: 3 }, [v.text("top", { x: 0, y: 0 }, { fontSize: 20 }), v.text("under", { x: 0, y: 0 }, { fontSize: 20 })]),
   ]));
   assert.equal(boxes[0]?.baseline, 60);
   assert.equal(boxes[1]?.baseline, 60, "the column's first text sits on the row's baseline");
 });
 
 test("a component that returns two shapes is two items, or one when wrapped in v.at({}, …)", () => {
-  const arrow = (v: View): Drawing => [v.line(0, 0, 30, 0, { stroke: "#000", weight: 2 }), v.polygon([[30, -4], [36, 0], [30, 4]], INK)];
+  const arrow = (v: View): Drawing => [v.line(0, 0, 30, 0, { stroke: "#000", strokeWidth: 2 }), v.polygon([[30, -4], [36, 0], [30, 4]], INK)];
   assert.equal(placed((v) => v.row({ gap: 10 }, [v.rect(0, 0, 5, 5, INK), arrow(v)])).length, 3, "unwrapped, the line and the head are two items with a gap between");
   const wrapped = placed((v) => v.row({ gap: 10 }, [v.rect(0, 0, 5, 5, INK), v.at({}, arrow(v))]));
   assert.deepEqual(xywh(wrapped), [[0, 0, 5, 5], [15, 0, 37, 8]], "the line's box starts half its weight left of 0");

@@ -66,7 +66,7 @@ test("a target entry clicks the named drawing's center; a later move keeps the p
       if (msg.type === "pointer" && (msg.phase === "down" || msg.phase === "move")) seen.push(`pointer ${msg.phase} ${msg.x},${msg.y} ${msg.targets.join("/")}`);
       return model;
     },
-    draw: (v: View) => [v.rect(10, 10, 20, 20, { fill: "#000", name: "left" }), v.at({ translate: [60, 10], name: "right" }, v.circle(10, 10, 10, { stroke: "#000", weight: 2, name: "ring" }))],
+    draw: (v: View) => [v.rect(10, 10, 20, 20, { fill: "#000", name: "left" }), v.at({ translate: [60, 10], name: "right" }, v.circle(10, 10, 10, { stroke: "#000", strokeWidth: 2, name: "ring" }))],
   });
   const ok = tmpDir();
   await teaRun(teaRunOptions(module, { outDir: ok, frames: 3, events: [{ frame: 1, type: "mousedown", target: "left" }, { frame: 2, type: "mousemove" }] }));

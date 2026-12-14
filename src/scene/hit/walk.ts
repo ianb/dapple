@@ -17,6 +17,7 @@ import { versionRect } from "../bounds.js";
 import type { Scope } from "./areas.js";
 import { BoxPart, GroundPart, MISS, claimParts, clipTest, shapeLeaf } from "./areas.js";
 import { IDENTITY, apply, det, invert, maxScale, mul } from "../mat.js";
+import { childLists } from "../nodes.js";
 import type { Mat, PictureVersion, PlaceNode, Scene, SceneNode } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
 import { GridProbe, PointProbe } from "./probe.js";
@@ -40,9 +41,9 @@ function holdsPad(n: SceneNode | PictureVersion): boolean {
   if (known !== undefined) return known;
   let found = n.kind !== "picture" && padOf(n) > 0;
   if (!found) {
-    if (n.kind === "picture" || n.kind === "at" || n.kind === "group" || n.kind === "clip") found = n.children.some(holdsPad);
-    else if (n.kind === "mask") found = n.body.some(holdsPad);
+    if (n.kind === "picture") found = n.children.some(holdsPad);
     else if (n.kind === "place" && n.picture.kind === "picture") found = holdsPad(n.picture);
+    else found = childLists(n, { mask: "body", pictures: false }).some((list) => list.some(holdsPad));
   }
   pads.set(n, found);
   return found;
@@ -53,9 +54,8 @@ export function holdsName(n: SceneNode): boolean {
   if (known !== undefined) return known;
   let found = nameOf(n) !== undefined;
   if (!found) {
-    if (n.kind === "at" || n.kind === "group" || n.kind === "clip") found = n.children.some(holdsName);
-    else if (n.kind === "mask") found = n.body.some(holdsName);
-    else if (n.kind === "place" && n.picture.kind === "picture") found = bodyHoldsName(n.picture);
+    if (n.kind === "place" && n.picture.kind === "picture") found = bodyHoldsName(n.picture);
+    else found = childLists(n, { mask: "body", pictures: false }).some((list) => list.some(holdsName));
   }
   holds.set(n, found);
   return found;
@@ -128,7 +128,7 @@ function node(n: SceneNode, outer: Scope): void {
       shapeLeaf(n, s);
       return;
     case "text":
-      if (!n.erase) claimParts([new BoxPart(n.box, s)], { s });
+      if (!n.erase && (n.fill !== undefined || n.halo !== undefined)) claimParts([new BoxPart(n.box, s)], { s });
       return;
     case "background":
       claimParts([new GroundPart(s.ground)], { s });

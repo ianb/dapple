@@ -28,8 +28,8 @@ const DROP = 90;
 const BOWL = 56;
 const FULL = 5;
 const INK = "#334155";
-const LABEL = { size: 15, fill: INK } as const;
-const SMALL = { size: 13, fill: "#64748b" } as const;
+const LABEL = { fontSize: 15, fill: INK } as const;
+const SMALL = { fontSize: 13, fill: "#64748b" } as const;
 
 /** Where the beam tilts to: positive lowers the left end. */
 function targetTilt(model: DeepReadonly<Model>): number {
@@ -83,13 +83,13 @@ function pan(v: View, opts: { side: Side; end: { x: number; y: number }; weights
   const { side, end, weights } = opts;
   const top = end.y + DROP;
   return [
-    v.line(end.x, end.y, end.x - BOWL, top, { stroke: INK, weight: 1.5 }),
-    v.line(end.x, end.y, end.x + BOWL, top, { stroke: INK, weight: 1.5 }),
+    v.line(end.x, end.y, end.x - BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
+    v.line(end.x, end.y, end.x + BOWL, top, { stroke: INK, strokeWidth: 1.5 }),
     v.at({ translate: [end.x, top], name: `pan-${side}` }, [
-      v.arc(0, 0, BOWL, 0, Math.PI, { fill: "transparent", stroke: INK, weight: 3 }),
+      v.arc(0, 0, BOWL, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
       weights.map((id, i) => {
         const x = -28 + 14 * i;
-        return v.circle(x, Math.sqrt(BOWL * BOWL - x * x) - 11, 7, { fill: "#d4a017", stroke: "#8a6a0c", weight: 1.5, name: `weight-${id}` });
+        return v.circle(x, Math.sqrt(BOWL * BOWL - x * x) - 11, 7, { fill: "#d4a017", stroke: "#8a6a0c", strokeWidth: 1.5, name: `weight-${id}` });
       }),
     ]),
   ];
@@ -116,7 +116,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   return [
     v.background("#f8fafc"),
     v.polygon([[PIVOT.x, PIVOT.y], [PIVOT.x - 30, 300], [PIVOT.x + 30, 300]], { fill: "#cbd5e1" }),
-    v.line(PIVOT.x - dx, PIVOT.y + dy, PIVOT.x + dx, PIVOT.y - dy, { stroke: INK, weight: 5 }),
+    v.line(PIVOT.x - dx, PIVOT.y + dy, PIVOT.x + dx, PIVOT.y - dy, { stroke: INK, strokeWidth: 5 }),
     pan(v, { side: "left", end: { x: PIVOT.x - dx, y: PIVOT.y + dy }, weights: model.left }),
     pan(v, { side: "right", end: { x: PIVOT.x + dx, y: PIVOT.y - dy }, weights: model.right }),
     // The caption changes only with the weights; a picture keeps it while the beam swings.

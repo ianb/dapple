@@ -19,8 +19,8 @@ export function brushRequests(scene: Scene, colors: ColorParser): PlacedRequest[
   const out: PlacedRequest[] = [];
   const walk = (nodes: readonly SceneNode[], m: Mat): void => {
     for (const n of nodes) {
-      if (n.kind === "shape" && n.style.brush !== undefined && n.style.stroke !== undefined && n.style.weight > 0) {
-        out.push({ geom: n.geom, weight: n.style.weight, stroke: n.style.brush, paint: n.style.stroke, linear: [m[0], m[1], m[2], m[3], 0, 0], colors, translate: [m[4], m[5]] });
+      if (n.kind === "shape" && n.style.brush !== undefined && n.style.stroke !== undefined && n.style.strokeWidth > 0) {
+        out.push({ geom: n.geom, strokeWidth: n.style.strokeWidth, stroke: n.style.brush, paint: n.style.stroke, linear: [m[0], m[1], m[2], m[3], 0, 0], colors, translate: [m[4], m[5]] });
       }
       if (n.kind === "at") walk(n.children, mul(m, n.matrix));
       else if (n.kind === "group" || n.kind === "clip") walk(n.children, m);

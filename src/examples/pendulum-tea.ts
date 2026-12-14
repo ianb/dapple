@@ -20,7 +20,7 @@ const RELEASE = 0.3;
 const PX_PER_M = 180;
 const PIVOT = { x: 240, y: 60 } as const;
 const INK = "#2b2a33";
-const LABEL: TextOptions = { size: 14, fill: INK };
+const LABEL: TextOptions = { fontSize: 14, fill: INK };
 
 export interface Model {
   /** Angle from straight down, radians, and its rate. */
@@ -67,10 +67,10 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
   return [
     v.background("#f1ece2"),
     // The swing's range, and the line straight down.
-    v.arc(PIVOT.x, PIVOT.y, r, Math.PI / 2 - RELEASE, Math.PI / 2 + RELEASE, { stroke: "#c9bfae", weight: 1.5, dash: [4, 5] }),
-    v.line(PIVOT.x, PIVOT.y, PIVOT.x, PIVOT.y + r + 26, { stroke: "#d8cfbf", weight: 1 }),
+    v.arc(PIVOT.x, PIVOT.y, r, (Math.PI / 2 - RELEASE) * (180 / Math.PI), (Math.PI / 2 + RELEASE) * (180 / Math.PI), { stroke: "#c9bfae", strokeWidth: 1.5, strokeDasharray: [4, 5] }),
+    v.line(PIVOT.x, PIVOT.y, PIVOT.x, PIVOT.y + r + 26, { stroke: "#d8cfbf", strokeWidth: 1 }),
     v.rect(PIVOT.x - 70, PIVOT.y - 14, 140, 14, { fill: "#6b5b4b" }),
-    v.line(PIVOT.x, PIVOT.y, bob.x, bob.y, { stroke: INK, weight: 1.5 }),
+    v.line(PIVOT.x, PIVOT.y, bob.x, bob.y, { stroke: INK, strokeWidth: 1.5 }),
     v.circle(PIVOT.x, PIVOT.y, 3, { fill: INK }),
     v.circle(bob.x, bob.y, 16, { fill: v.radialGradient(bob.x - 5, bob.y - 6, 22, [[0, "#f4d58a"], [0.6, "#c48a2c"], [1, "#6e4a12"]]) }),
     v.text(`L = ${p.length.toFixed(2)} m    T = 2π√(L/g) = ${period.toFixed(2)} s`, { x: 20, y: 360 }, LABEL),

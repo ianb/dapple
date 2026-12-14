@@ -1,11 +1,11 @@
 // The glyph atlas (draft section 7): each glyph is rasterized once by the
 // runtime's own 2D canvas, at its device size, baseline, halo width,
-// quarter-pixel offset and turn, and its coverage kept on the CPU. Each frame packs the
-// glyphs it uses onto r8 pages. Headless testing mode also asks the same
+// quarter-pixel offset and turn, and its coverage kept on the CPU. The
+// frame reads it from resident R8 pages. Headless testing mode also asks the same
 // rasterizer which characters a font has no glyph for (`GlyphWatch`).
 import type { MakeRaster, RasterCtx } from "../device/open.js";
 import type { AtlasPage } from "./atlas.js";
-import { shelfPack } from "./atlas.js";
+import { ResidentGlyphs } from "./glyph-pages.js";
 import type { R, Slot } from "./jobs.js";
 import type { TexturePool } from "./pool.js";
 
@@ -44,6 +44,7 @@ export interface GlyphCell {
 const CACHE_LIMIT = 20_000;
 
 export class GlyphCache {
+  readonly #resident = new ResidentGlyphs();
   readonly #make: MakeRaster;
   #ctx: RasterCtx | undefined;
   #cap = 0;
@@ -53,8 +54,22 @@ export class GlyphCache {
     this.#make = make;
   }
 
-  /** Forget every rasterized glyph and the 2D canvas they were drawn on (sleep). */
-  clear(): void {
+  get pageCount(): number {
+    return this.#resident.count;
+  }
+
+  get pageBytes(): number {
+    return this.#resident.bytes;
+  }
+
+  endFrame(ok: boolean): void {
+    this.#resident.endFrame(ok);
+  }
+
+  /** Always drop GPU slots, even when keeping rasterized cells. */
+  release(options?: { keepCpu?: boolean }): void {
+    this.endFrame(false);
+    if (options?.keepCpu === true) return;
     this.#cells.clear();
     this.#ctx = undefined;
     this.#cap = 0;
@@ -129,17 +144,9 @@ export class GlyphCache {
     }
   }
 
-  /** Pack this frame's cells onto r8 pages and upload them (pool textures the caller releases). */
+  /** Update slots before encoding ordinary and mesh text draws. */
   build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
-    const sizes = shelfPack(cells, Math.max(1024, ...cells.map((c) => c.w + 1)));
-    return sizes.map((size, page) => {
-      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm", exact: true });
-      for (const c of cells) {
-        if (c.slot?.page !== page) continue;
-        f.device.queue.writeTexture({ texture: tex, origin: [c.slot.x, c.slot.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
-      }
-      return { tex, width: tex.width, height: tex.height };
-    });
+    return this.#resident.build(cells, f);
   }
 }
 

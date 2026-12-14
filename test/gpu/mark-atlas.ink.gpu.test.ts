@@ -279,7 +279,7 @@ test("a self-crossing ink loop is no darker where it crosses itself", async (t) 
   const handle = needGpu(t);
   if (handle === undefined) return;
   const size = { width: 120, height: 120 };
-  for (const [what, style] of [["half-alpha ink", { stroke: "rgba(29,42,68,0.5)", weight: 6, brush: "ink" }], ["marker (no grain)", { stroke: "#2f7bbf", weight: 6, brush: { preset: "marker", grain: 0 } }]] as const) {
+  for (const [what, style] of [["half-alpha ink", { stroke: "rgba(29,42,68,0.5)", strokeWidth: 6, brush: "ink" }], ["marker (no grain)", { stroke: "#2f7bbf", strokeWidth: 6, brush: { preset: "marker", grain: 0 } }]] as const) {
     // A closed bowtie: its sides cross at (60, 60).
     const px = await renderOnce(handle, { size, draw: (v) => [v.background("#f4efe2"), v.polygon([[20, 20], [100, 100], [100, 20], [20, 100]], { ...style, gesture: { pressure: "even" } })] });
     const lum = (at: readonly [number, number]): number => {
@@ -300,7 +300,7 @@ test("a far contour of the same ink stroke does not move a near one (per-contour
   if (handle === undefined) return;
   // At x = 67108864, f32 steps by 8: a near contour stored relative to it would land up to 4 px off.
   const scene = new SceneRecorder({ width: 40, height: 40 }).record((v) => {
-    return v.path([["move", 67108864, 20], ["line", 67108864, 20], ["move", 10.25, 20], ["line", 10.25, 20]], { stroke: "#000", weight: 2, brush: "ink", gesture: { pressure: "even" } });
+    return v.path([["M", 67108864, 20], ["L", 67108864, 20], ["M", 10.25, 20], ["L", 10.25, 20]], { stroke: "#000", strokeWidth: 2, brush: "ink", gesture: { pressure: "even" } });
   }).scene;
   const [p] = placeInk(brushRequests(scene, handle.colors), { ratio: 1 });
   assert.ok(p !== undefined);
@@ -317,9 +317,9 @@ test("a far contour of the same ink stroke does not move a near one (per-contour
 // A fading ink line (`opacityByPressure`): each capsule carries a fade at each end, and the atlas keeps the largest
 // coverage × (1 − fade).
 const RAMP = [[0, 0], [1, 1]] as const;
-const LINE = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.line(20, 30, 220, 30, { stroke: "#000", weight: 8, brush, gesture: { pressure: RAMP } });
+const LINE = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.line(20, 30, 220, 30, { stroke: "#000", strokeWidth: 8, brush, gesture: { pressure: RAMP } });
 // An open path whose second pass crosses its first at (100, 60).
-const CROSSING = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.path([["move", 40, 60], ["line", 160, 60], ["line", 160, 100], ["line", 100, 100], ["line", 100, 20]], { stroke: "#000", weight: 8, brush, gesture: { pressure: RAMP } });
+const CROSSING = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.path([["M", 40, 60], ["L", 160, 60], ["L", 160, 100], ["L", 100, 100], ["L", 100, 20]], { stroke: "#000", strokeWidth: 8, brush, gesture: { pressure: RAMP } });
 
 /** The mark atlas's alpha for the one ink stroke `draw` records, in its own cell, and its box (device px at ratio 1). */
 async function inkAtlas(handle: GpuHandle, draw: (v: View) => Drawing): Promise<{ alpha: Uint8Array; box: R; at: (x: number, y: number) => number }> {

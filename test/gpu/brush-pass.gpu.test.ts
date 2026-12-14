@@ -383,7 +383,7 @@ test("a stamp far from the origin, translated back, lands where the CPU puts it 
   if (handle === undefined) return;
   // At x = 16777217, f32 cannot hold the point: rounded to 16777216, the dab would land one device pixel off.
   const scene = new SceneRecorder({ width: 40, height: 20 }).record((v) => {
-    return v.at({ translate: [-16777207, 0] }, v.line(16777217, 10, 16777217, 10, { stroke: "#000", weight: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
+    return v.at({ translate: [-16777207, 0] }, v.line(16777217, 10, 16777217, 10, { stroke: "#000", strokeWidth: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
   }).scene;
   const reqs = brushRequests(scene, handle.colors);
   const [p] = placeStamps(reqs, { ratio: 1, golden: "far", translate: [-16777207, 0] });
@@ -403,7 +403,7 @@ test("a far contour of the same stamp stroke does not move a near one (per-conto
   if (handle === undefined) return;
   // At x = 67108864, f32 steps by 8: a near contour stored relative to it would land up to 4 px off.
   const scene = new SceneRecorder({ width: 40, height: 40 }).record((v) => {
-    return v.path([["move", 67108864, 20], ["line", 67108864, 20], ["move", 10.25, 20], ["line", 10.25, 20]], { stroke: "#000", weight: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } });
+    return v.path([["M", 67108864, 20], ["L", 67108864, 20], ["M", 10.25, 20], ["L", 10.25, 20]], { stroke: "#000", strokeWidth: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } });
   }).scene;
   const reqs = brushRequests(scene, handle.colors);
   const [p] = placeStamps(reqs, { ratio: 1, translate: [0, 0] });
@@ -560,7 +560,7 @@ test("stats.cpu.brush counts brush work inside lowering and the atlas, and none 
   if (handle === undefined || text === undefined) return;
   const [scene] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(scene !== undefined);
-  const plain = new SceneRecorder({ width: 64, height: 64 }).record((v) => v.line(4, 4, 60, 60, { stroke: "#000", weight: 2 })).scene;
+  const plain = new SceneRecorder({ width: 64, height: 64 }).record((v) => v.line(4, 4, 60, 60, { stroke: "#000", strokeWidth: 2 })).scene;
   const renderer = new GpuRenderer(handle);
   try {
     await renderer.render(scene, 2);
@@ -580,8 +580,8 @@ test("a brushed contour larger than one buffer fails, naming its call", async (t
   const points = Array.from({ length: 400 }, (_, i) => [10 + i * 0.5, 20 + (i % 2)] as const);
   const scene = new SceneRecorder({ width: 240, height: 40 }).record((v) => {
     return [
-      v.line(4, 4, 30, 4, { stroke: "#000", weight: 2, brush: "ink" }),
-      v.curve(points, false, { stroke: "#000", weight: 2, brush: "ink" }),
+      v.line(4, 4, 30, 4, { stroke: "#000", strokeWidth: 2, brush: "ink" }),
+      v.curve(points, false, { stroke: "#000", strokeWidth: 2, brush: "ink" }),
     ];
   }).scene;
   const renderer = new GpuRenderer(handle, { brushLimit: 4096 });
@@ -642,7 +642,7 @@ test("with the buffer limit forced small, marks over several atlas pages draw th
   const scene = new SceneRecorder({ width: 3000, height: 3000 }).record((v) => {
     const out: Drawing[] = [];
     for (let i = 0; i < 6; i++) {
-      const style = { stroke: "#1d2a44", weight: 3 + i, brush: i % 2 === 0 ? "pencil" : "ink" } as const;
+      const style = { stroke: "#1d2a44", strokeWidth: 3 + i, brush: i % 2 === 0 ? "pencil" : "ink" } as const;
       out.push(v.line(40 + i * 10, 40, 2950 - i * 10, 2950, style));
     }
     return out;

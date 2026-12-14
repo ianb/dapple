@@ -4,20 +4,20 @@
 // geometry is in the coordinates of its enclosing `at` scopes. Pictures are
 // versions shared by reference between the frames that place them.
 import type { Brush, Gesture } from "../core/brush/types.js";
-import type { BlendMode, Paint, PathCommand, TextStyle, Vec2 } from "../core/paint.js";
+import type { BlendMode, FillRule, Paint, PathCommand, FontFaceOptions, Vec2 } from "../core/paint.js";
 import type { Effects, Light, Material } from "../core/tea.js";
 
 /** A 2D affine transform `[a, b, c, d, e, f]`: x' = a·x + c·y + e, y' = b·x + d·y + f (Canvas2D order). */
 export type Mat = readonly [number, number, number, number, number, number];
 
 /** A shape's outline as data. Round shapes stay exact here; the renderer flattens them for its pixel size. */
-export type Geom =
+export type Geom = { readonly rule?: FillRule } & (
   | { readonly kind: "rect"; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   | { readonly kind: "ellipse"; readonly x: number; readonly y: number; readonly rx: number; readonly ry: number }
-  /** Canvas2D `arc`: the fill closes the chord; the stroke is the open arc. */
+  /** Clockwise arc in degrees: the fill closes the chord; the stroke is the open arc. */
   | { readonly kind: "arc"; readonly x: number; readonly y: number; readonly r: number; readonly start: number; readonly end: number }
   | { readonly kind: "poly"; readonly points: readonly Vec2[]; readonly closed: boolean }
-  | { readonly kind: "path"; readonly commands: readonly PathCommand[] };
+  | { readonly kind: "path"; readonly commands: readonly PathCommand[] });
 
 /** The paper a brushed stroke's grain bites into (R9), defaults filled in. */
 export interface PaperSettings {
@@ -43,15 +43,15 @@ export interface BrushStroke {
 export interface ShapeStyle {
   readonly fill: Paint | undefined;
   readonly stroke: Paint | undefined;
-  readonly weight: number;
-  readonly cap: "butt" | "round" | "square";
-  readonly join: "miter" | "round" | "bevel";
+  readonly strokeWidth: number;
+  readonly strokeLinecap: "butt" | "round" | "square";
+  readonly strokeLinejoin: "miter" | "round" | "bevel";
   /** A plain stroke's dash lengths, on, off, … (Canvas2D `setLineDash`); undefined for a solid stroke. */
-  readonly dash: readonly number[] | undefined;
+  readonly strokeDasharray: readonly number[] | undefined;
   /** Where the dash pattern starts along each subpath (Canvas2D `lineDashOffset`); 0 without a dash. */
-  readonly dashOffset: number;
-  /** The longest a miter may grow, in stroke widths (Canvas2D `miterLimit`). */
-  readonly miterLimit: number;
+  readonly strokeDashoffset: number;
+  /** The longest a miter may grow, in stroke widths (SVG `stroke-miterlimit`). */
+  readonly strokeMiterlimit: number;
   readonly blend: BlendMode;
   readonly erase: boolean;
   /** R2: the shape draws into its own layer, these apply, then the layer composites with `blend` or `erase`. */
@@ -141,24 +141,22 @@ export interface TextLine {
   readonly y: number;
 }
 /** One run of a runs text, over line 0's glyphs `from` to `to`: its size, style, and baseline move (down positive). */
-export interface TextRunSpan {
+export interface TextRunSpan extends Readonly<Required<FontFaceOptions>> {
   readonly from: number;
   readonly to: number;
-  readonly size: number;
-  readonly style: TextStyle;
+  readonly fontSize: number;
   readonly dy: number;
 }
 /** `text`: measured and laid out when recorded (draft section 7); drawn through a glyph atlas. */
-export interface TextNode {
+export interface TextNode extends Readonly<Required<FontFaceOptions>> {
   readonly kind: "text";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
   /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
   readonly hitPad: number;
   readonly content: string;
-  readonly family: string;
-  readonly style: TextStyle;
-  readonly size: number;
+  readonly fontFamily: string;
+  readonly fontSize: number;
   /** The Canvas2D `textBaseline` each line's `y` is measured to. */
   readonly baseline: "top" | "middle" | "bottom" | "alphabetic";
   readonly lines: readonly TextLine[];
@@ -168,7 +166,7 @@ export interface TextNode {
   readonly baselineY: number;
   /** A runs text's runs; its one line is then on the alphabetic baseline. Undefined for plain text. */
   readonly runs: readonly TextRunSpan[] | undefined;
-  readonly fill: Paint;
+  readonly fill: Paint | undefined;
   readonly halo: { readonly paint: Paint; readonly width: number } | undefined;
   readonly blend: BlendMode;
   readonly erase: boolean;
@@ -203,6 +201,8 @@ export interface PixelsVersion {
 }
 /** R7: a picture replayed under the current transform plus (x, y), into its own layer. */
 export interface PlaceNode {
+  /** A fitted image uses the exact viewport transform, without placement snapping. */
+  readonly fitted?: true;
   readonly kind: "place";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
@@ -247,4 +247,27 @@ export interface Scene {
   readonly width: number;
   readonly height: number;
   readonly children: readonly SceneNode[];
+}
+
+const NO_CHILDREN: readonly (readonly SceneNode[])[] = [];
+
+/** Direct child lists in drawing order. Walks that memoize picture versions
+ * handle placements themselves. Mask artwork precedes the masked body. */
+export function childLists(n: SceneNode, visit: { mask: "both" | "body" | "skip"; pictures: boolean }): readonly (readonly SceneNode[])[] {
+  switch (n.kind) {
+    case "at":
+    case "group":
+    case "clip":
+      return [n.children];
+    case "mask":
+      return visit.mask === "both" ? [n.mask, n.body] : visit.mask === "body" ? [n.body] : NO_CHILDREN;
+    case "place":
+      return visit.pictures && n.picture.kind === "picture" ? [n.picture.children] : NO_CHILDREN;
+    case "shape":
+    case "background":
+    case "text":
+    case "light":
+    case "debug":
+      return NO_CHILDREN;
+  }
 }

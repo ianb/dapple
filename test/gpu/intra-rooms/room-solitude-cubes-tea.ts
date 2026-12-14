@@ -33,13 +33,13 @@ function cubeBox(v: View, i: number, tier: number): Drawing {
   } else {
     out.push(blob(v, roundRectPts(dx, dy, dw, dh, 10), { fill: "#a8a2c4", light: "#c8c2e0", dark: "#5a5478", seed: seed + 1, line: 1.4, shadeSide: "right" }));
     out.push(blob(v, ellipsePts(dx + dw / 2, dy + dh * 0.35, 12, 12), { fill: "#1e2034", seed: seed + 2, line: 1.4 }));
-    out.push(v.line(dx + dw - 10, dy + dh * 0.55, dx + dw - 10, dy + dh * 0.75, { stroke: "#e8e4d8", weight: 3 }));
+    out.push(v.line(dx + dw - 10, dy + dh * 0.55, dx + dw - 10, dy + dh * 0.75, { stroke: "#e8e4d8", strokeWidth: 3 }));
   }
   // Number plate and the lamp housing.
   const n = String(tier * CUBES + i + 1).padStart(2, "0");
-  out.push(v.roundRect(ax + 10, by + 3, 26, 11, 3, { fill: "#2a2440", stroke: "#241c17", weight: 1 }));
-  out.push(v.text(n, { x: ax + 23, y: by + 9 }, { size: 8, fill: "#e8e0c8", align: "center", valign: "middle", style: "bold" }));
-  out.push(v.circle(bx - 14, by + 9, 5, { fill: "#2a2228", stroke: "#241c17", weight: 1 }));
+  out.push(v.roundRect(ax + 10, by + 3, 26, 11, 3, { fill: "#2a2440", stroke: "#241c17", strokeWidth: 1 }));
+  out.push(v.text(n, { x: ax + 23, y: by + 9 }, { fontSize: 8, fill: "#e8e0c8", align: "center", valign: "middle", fontWeight: "bold" }));
+  out.push(v.circle(bx - 14, by + 9, 5, { fill: "#2a2228", stroke: "#241c17", strokeWidth: 1 }));
   return out;
 }
 
@@ -54,7 +54,7 @@ function paintWall(v: View): Drawing {
     const [rx] = at(CUBE_X0 + i * CUBE_W, 0, CUBE_D);
     for (let k = 0; k < 4; k++) {
       const [, ry] = at(0, 0.25 + k * 0.28, CUBE_D);
-      out.push(stroke(v, [[rx - 7, ry], [rx + 7, ry]], { seed: 3100 + i * 5 + k, weight: 3, color: "#a8a8b0", amp: 0.2 }));
+      out.push(stroke(v, [[rx - 7, ry], [rx + 7, ry]], { seed: 3100 + i * 5 + k, strokeWidth: 3, color: "#a8a8b0", amp: 0.2 }));
     }
   }
   out.push(amaSpeaker(v, 3.15, 2.8));
@@ -133,13 +133,13 @@ export const SOLITUDE_CUBES: RoomSpec = {
     }
     // The shooting-star ticker, amber dots crawling left.
     const [tx0, ty] = at(3.6, 2.78, 0), [tx1] = at(7.4, 2.78, 0);
-    const style = { size: 13, fill: "#ffb030", style: "bold" as const, font: "Courier New, monospace" };
+    const style = { fontSize: 13, fill: "#ffb030", fontWeight: "bold" as const, fontFamily: "Courier New, monospace" };
     const tw = v.textWidth(TICKER, style);
     const off = (t * 2.2) % tw;
     out.push(v.clip([[tx0, ty - 10], [tx1, ty - 10], [tx1, ty + 10], [tx0, ty + 10]], ((): Drawing => {
       const drawn: Drawing[] = [];
       for (let k = 0; k < 3; k++) drawn.push(v.text(TICKER, { x: tx0 - off + k * tw, y: ty + 1 }, { ...style, valign: "middle" }));
-      for (let y = ty - 10; y < ty + 10; y += 3) drawn.push(v.line(tx0, y, tx1, y, { stroke: "rgba(0,0,0,0.45)", weight: 1 }));
+      for (let y = ty - 10; y < ty + 10; y += 3) drawn.push(v.line(tx0, y, tx1, y, { stroke: "rgba(0,0,0,0.45)", strokeWidth: 1 }));
       return drawn;
     })()));
     out.push(glow(v, (tx0 + tx1) / 2, ty, { rx: (tx1 - tx0) * 0.55, ry: 30, color: "#ff9a30", alpha: 0.18 }));

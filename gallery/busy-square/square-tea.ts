@@ -93,8 +93,8 @@ const RED: Lch = [0.6, 0.21, 25];
 
 export function balloonAt(v: View, x: number, y: number, s: number): Drawing {
   return [
-    v.ellipse(x, y, 8 * s, 9.5 * s, { fill: v.radialGradient(x - 3 * s, y - 4 * s, 11 * s, [[0, ok([0.78, 0.15, 25])], [1, ok(RED)]]), stroke: ok(INK, 0.5), weight: 0.6 }),
-    v.triangle(x - 1.5 * s, y + 10.5 * s, x + 1.5 * s, y + 10.5 * s, x, y + 8.5 * s, { fill: ok(RED) }),
+    v.ellipse(x, y, 8 * s, 9.5 * s, { fill: v.radialGradient(x - 3 * s, y - 4 * s, 11 * s, [[0, ok([0.78, 0.15, 25])], [1, ok(RED)]]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+    v.polygon([[x - 1.5 * s, y + 10.5 * s], [x + 1.5 * s, y + 10.5 * s], [x, y + 8.5 * s]], { fill: ok(RED) }),
   ];
 }
 
@@ -105,7 +105,7 @@ function balloon(v: View, frame: number): Drawing {
   if (f < RELEASE) {
     const bx = hand[0] + 4 + Math.sin(f / 40) * 2;
     const by = hand[1] - 36;
-    return [v.line(hand[0], hand[1], bx, by + 10, { stroke: ok(INK, 0.6), weight: 0.6 }), balloonAt(v, bx, by, s)];
+    return [v.line(hand[0], hand[1], bx, by + 10, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }), balloonAt(v, bx, by, s)];
   }
   const u = (f - RELEASE) / 600;
   if (u > 1) return null;
@@ -113,7 +113,7 @@ function balloon(v: View, frame: number): Drawing {
   const bx = hand[0] + 4 + u * 160 + Math.sin(f / 30) * 8;
   const by = hand[1] - 36 - u * u * 700;
   const g = s * (1 + u * 0.35);
-  return [v.curve([[bx, by + 10 * g], [bx - 4 + Math.sin(f / 9) * 3, by + 22 * g], [bx - 2, by + 34 * g]], false, { stroke: ok(INK, 0.6), weight: 0.6 }), balloonAt(v, bx, by, g)];
+  return [v.curve([[bx, by + 10 * g], [bx - 4 + Math.sin(f / 9) * 3, by + 22 * g], [bx - 2, by + 34 * g]], false, { stroke: ok(INK, 0.6), strokeWidth: 0.6 }), balloonAt(v, bx, by, g)];
 }
 
 // ── the apple ────────────────────────────────────────────────────────
@@ -165,7 +165,7 @@ function queueFigs(frame: number): Figure[] {
   if (f >= dropAt) {
     const sx = QUEUE_AT(0)[0] + 0.35 * 260 + 8;
     const sy = QUEUE_AT(0)[1] + 0.35 * 150 + 4;
-    figs.push(thing([sx, sy], { says: "Someone's ice cream. Pigeons will have that.", draw: (v) => [v.ellipse(sx, sy, 6, 2.5, { fill: ok([0.85, 0.1, 350]) }), v.triangle(sx + 2, sy - 1, sx + 10, sy + 1, sx + 3, sy + 2, { fill: ok([0.78, 0.1, 75]), stroke: ok(INK, 0.5), weight: 0.4 })] }));
+    figs.push(thing([sx, sy], { says: "Someone's ice cream. Pigeons will have that.", draw: (v) => [v.ellipse(sx, sy, 6, 2.5, { fill: ok([0.85, 0.1, 350]) }), v.polygon([[sx + 2, sy - 1], [sx + 10, sy + 1], [sx + 3, sy + 2]], { fill: ok([0.78, 0.1, 75]), stroke: ok(INK, 0.5), strokeWidth: 0.4 })] }));
   }
   return figs;
 }
@@ -210,10 +210,10 @@ function juggling(v: View, frame: number): Drawing {
   return colors.map((c, i) => {
     if (dropped && i === 2) {
       const u = Math.min(1, (cycle - 420) / 40);
-      return v.circle(x + 10 + u * 24, y + 3 - Math.sin(u * Math.PI) * 8 + u * 6, 3, { fill: ok(c), stroke: ok(INK, 0.5), weight: 0.5 });
+      return v.circle(x + 10 + u * 24, y + 3 - Math.sin(u * Math.PI) * 8 + u * 6, 3, { fill: ok(c), stroke: ok(INK, 0.5), strokeWidth: 0.5 });
     }
     const b = balls[i];
-    return b === undefined ? null : v.circle(b.x, b.y, 3, { fill: ok(c), stroke: ok(INK, 0.5), weight: 0.5 });
+    return b === undefined ? null : v.circle(b.x, b.y, 3, { fill: ok(c), stroke: ok(INK, 0.5), strokeWidth: 0.5 });
   });
 }
 
@@ -242,11 +242,11 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
       if (w.act === "cat") {
         const tail = Math.sin(frame / 30) * 3;
         return [
-          v.curve([[cx + 4, by - 1], [cx + 9 + tail, by + 4], [cx + 7 + tail, by + 10]], false, { stroke: ok([0.7, 0.14, 60]), weight: 1.8, cap: "round" }),
-          v.ellipse(cx, by - 6, 5, 6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), weight: 0.6 }),
-          v.circle(cx, by - 14, 3.6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), weight: 0.6 }),
-          v.triangle(cx - 3.4, by - 16, cx - 2.4, by - 20, cx - 0.6, by - 17, { fill: ok([0.72, 0.14, 60]) }),
-          v.triangle(cx + 0.6, by - 17, cx + 2.4, by - 20, cx + 3.4, by - 16, { fill: ok([0.72, 0.14, 60]) }),
+          v.curve([[cx + 4, by - 1], [cx + 9 + tail, by + 4], [cx + 7 + tail, by + 10]], false, { stroke: ok([0.7, 0.14, 60]), strokeWidth: 1.8, strokeLinecap: "round" }),
+          v.ellipse(cx, by - 6, 5, 6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+          v.circle(cx, by - 14, 3.6, { fill: ok([0.72, 0.14, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
+          v.polygon([[cx - 3.4, by - 16], [cx - 2.4, by - 20], [cx - 0.6, by - 17]], { fill: ok([0.72, 0.14, 60]) }),
+          v.polygon([[cx + 0.6, by - 17], [cx + 2.4, by - 20], [cx + 3.4, by - 16]], { fill: ok([0.72, 0.14, 60]) }),
         ];
       }
       const lean = w.act === "rug" || w.act === "water" ? 4 : 0;
@@ -260,14 +260,14 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
           case "water": {
             const tip = 0.5 + 0.5 * Math.sin(frame / 50);
             return [
-              v.at({ translate: [cx + 8, by - 6], rotate: 0.2 + tip * 0.5 }, [v.rect(-4, -4, 8, 7, { fill: ok([0.6, 0.12, 150]), stroke: ok(INK, 0.5), weight: 0.5 }), v.line(4, -2, 10, -6, { stroke: ok([0.6, 0.12, 150]), weight: 1.4 })]),
+              v.at({ translate: [cx + 8, by - 6], rotate: (0.2 + tip * 0.5) * (180 / Math.PI) }, [v.rect(-4, -4, 8, 7, { fill: ok([0.6, 0.12, 150]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }), v.line(4, -2, 10, -6, { stroke: ok([0.6, 0.12, 150]), strokeWidth: 1.4 })]),
               tip > 0.6 && [0, 1, 2].map((k) => v.circle(cx + 14 + k, by + 2 + ((frame / 2 + k * 3) % 8), 0.7, { fill: ok([0.7, 0.1, 220]) })),
             ];
           }
           case "rug": {
             const flap = Math.sin(frame / 6);
             return [
-              v.path([["move", r.x - 2, by], ["line", r.x + r.w + 2, by], ["line", r.x + r.w + 4 + flap * 2, by + 26], ["line", r.x - 4 + flap * 2, by + 26], ["close"]], { fill: ok([0.55, 0.15, 25]), stroke: ok(INK, 0.6), weight: 0.6 }),
+              v.path([["M", r.x - 2, by], ["L", r.x + r.w + 2, by], ["L", r.x + r.w + 4 + flap * 2, by + 26], ["L", r.x - 4 + flap * 2, by + 26], ["Z"]], { fill: ok([0.55, 0.15, 25]), stroke: ok(INK, 0.6), strokeWidth: 0.6 }),
               v.rect(r.x + 2 + flap * 2, by + 8, r.w - 4, 3, { fill: ok([0.85, 0.12, 90]) }),
               Array.from({ length: 6 }, (_, k) => {
                 const u = ((frame / 80 + k / 6) % 1);
@@ -277,15 +277,15 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
           }
           case "trumpet":
             return [
-              v.line(cx + 2, by - 13, cx + 14, by - 12, { stroke: ok([0.8, 0.14, 88]), weight: 1.4 }),
+              v.line(cx + 2, by - 13, cx + 14, by - 12, { stroke: ok([0.8, 0.14, 88]), strokeWidth: 1.4 }),
               v.ellipse(cx + 15, by - 12, 1.5, 3, { fill: ok([0.8, 0.14, 88]) }),
               [0, 1].map((k) => {
                 const u = ((frame / 90 + k / 2) % 1);
-                return v.text("♪", { x: cx + 16 + u * 20, y: by - 20 - u * 30 }, { size: 9, fill: ok(INK, 1 - u), overlay: true });
+                return v.text("♪", { x: cx + 16 + u * 20, y: by - 20 - u * 30 }, { fontSize: 9, fill: ok(INK, 1 - u), overlay: true });
               }),
             ];
           case "read":
-            return v.rect(cx - 5, by - 6, 10, 6, { fill: ok([0.95, 0.03, 90]), stroke: ok(INK, 0.5), weight: 0.4 });
+            return v.rect(cx - 5, by - 6, 10, 6, { fill: ok([0.95, 0.03, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.4 });
           case "wave":
             return null;
         }
@@ -307,18 +307,18 @@ function bicycle(v: View, p: { x: number; y: number; dx: number; dy: number }, f
   const uy = p.dy / len;
   const across = Math.abs(ux);
   const crank = frame * 0.25;
-  const wheel = (k: number): Drawing => v.ellipse(ux * k * 7, uy * k * 3 - 3, 1 + across * 3.2, 3.4, { stroke: ok([0.25, 0.02, 250]), weight: 0.6 });
+  const wheel = (k: number): Drawing => v.ellipse(ux * k * 7, uy * k * 3 - 3, 1 + across * 3.2, 3.4, { stroke: ok([0.25, 0.02, 250]), strokeWidth: 0.6 });
   return v.at({ translate: [p.x, p.y], scale: s }, [
     v.ellipse(0, 0.3, 7, 1.6, { fill: ok([0.25, 0.04, 260], 0.3) }),
     wheel(-1),
     wheel(1),
-    v.line(-ux * 7, -uy * 3 - 3, 0, -6, { stroke: ok([0.6, 0.18, 25]), weight: 0.8 }),
-    v.line(ux * 7, uy * 3 - 3, ux * 5, -9, { stroke: ok([0.6, 0.18, 25]), weight: 0.8 }),
-    v.line(0, -6, ux * 5, -8, { stroke: ok([0.6, 0.18, 25]), weight: 0.8 }),
+    v.line(-ux * 7, -uy * 3 - 3, 0, -6, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
+    v.line(ux * 7, uy * 3 - 3, ux * 5, -9, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
+    v.line(0, -6, ux * 5, -8, { stroke: ok([0.6, 0.18, 25]), strokeWidth: 0.8 }),
     // Pedalling legs.
-    [-1, 1].map((k) => v.line(0, -9, Math.cos(crank + k * 1.6) * 1.5 * across, -4.5 + Math.sin(crank + k * 1.6) * 1.5, { stroke: ok(POSTIE.pants), weight: 1.6, cap: "round" })),
+    [-1, 1].map((k) => v.line(0, -9, Math.cos(crank + k * 1.6) * 1.5 * across, -4.5 + Math.sin(crank + k * 1.6) * 1.5, { stroke: ok(POSTIE.pants), strokeWidth: 1.6, strokeLinecap: "round" })),
     // Letters in the front basket.
-    v.rect(ux * 6 - 2, uy * 3 - 9, 4, 2.6, { fill: ok([0.6, 0.08, 60]), stroke: ok(INK, 0.4), weight: 0.3 }),
+    v.rect(ux * 6 - 2, uy * 3 - 9, 4, 2.6, { fill: ok([0.6, 0.08, 60]), stroke: ok(INK, 0.4), strokeWidth: 0.3 }),
   ]);
 }
 
@@ -397,7 +397,7 @@ function orangeFigs(figs: Figure[], frame: number): void {
       const x = SPILL_AT[0] + 8 + (o.to[0] - SPILL_AT[0] - 8) * e;
       const y = SPILL_AT[1] + (o.to[1] - SPILL_AT[1]) * e;
       const bounce = Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u) * 14;
-      figs.push(thing([x, y], { says: "A runaway orange.", r: 8, draw: (v) => v.circle(x, y - 3 - bounce, 3.6, { fill: v.radialGradient(x - 1, y - 4 - bounce, 4.6, [[0, ok([0.86, 0.13, 70])], [1, ok(ORANGE)]]), stroke: ok(INK, 0.5), weight: 0.5 }) }));
+      figs.push(thing([x, y], { says: "A runaway orange.", r: 8, draw: (v) => v.circle(x, y - 3 - bounce, 3.6, { fill: v.radialGradient(x - 1, y - 4 - bounce, 4.6, [[0, ok([0.86, 0.13, 70])], [1, ok(ORANGE)]]), stroke: ok(INK, 0.5), strokeWidth: 0.5 }) }));
     }
   }
   const bending = f > SPILL + 100 && f < SPILL + 430;
@@ -493,8 +493,8 @@ function beeFigs(figs: Figure[], frame: number): void {
   figs.push(personFig(STUNG_LOOK, victimP, { g: { armsUp: chased ? 0.5 + 0.5 * Math.sin(frame * 0.5) : 0 }, says: chased ? "Shoo! Shoo! Go away, bee!" : "Mmm, these sweet peas smell lovely." }));
   const bee = beeAt(frame, [victimP.x, victimP.y]);
   figs.push({ y: 2, hit: { x: bee[0], y: bee[1], r: 9, says: "Bzzzz! (Sweet peas, sweet peas...)" }, draw: (v) => [
-    v.ellipse(bee[0], bee[1], 2.6, 1.8, { fill: ok([0.84, 0.16, 90]), stroke: ok(INK, 0.6), weight: 0.4 }),
-    v.line(bee[0] - 0.6, bee[1] - 1.6, bee[0] - 0.6, bee[1] + 1.6, { stroke: ok(INK), weight: 0.7 }),
+    v.ellipse(bee[0], bee[1], 2.6, 1.8, { fill: ok([0.84, 0.16, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.4 }),
+    v.line(bee[0] - 0.6, bee[1] - 1.6, bee[0] - 0.6, bee[1] + 1.6, { stroke: ok(INK), strokeWidth: 0.7 }),
     v.ellipse(bee[0] - 1, bee[1] - 2.6, 1.6, 1 + Math.abs(Math.sin(frame)), { fill: ok([0.97, 0.01, 230], 0.7) }),
   ] });
 }

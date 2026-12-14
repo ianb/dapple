@@ -6,17 +6,18 @@
 // (or as one layer over the tiles it can be seen in when it reads its
 // surroundings), and each tile seen is a layer moved back by the snapped
 // translation. Tiles are disjoint, so compositing each with the placement's
-// opacity and blend is compositing the one layer. A tile or layer drawn this
-// frame is shared by every placement that needs it. Lowering a picture's
-// body is the caller's (`lower`).
+// opacity and blend is compositing the one layer. Kept tiles and layers are
+// shared within the frame. A large colored image can instead draw just the
+// visible crop from its source texture. Lowering the body is the caller's.
 import type { BlendMode } from "../core/paint.js";
 import { BLEND_MODES } from "../core/compose.js";
 import type { ColorParser } from "../scene/colors.js";
 import { versionReach, versionRect } from "../scene/bounds.js";
 import { linearKey } from "../scene/hash.js";
 import type { Mat, PictureVersion, PixelsVersion, PlaceNode } from "../scene/nodes.js";
+import { turnOf } from "../scene/turns.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
-import { EMPTY, inter, isEmpty, pad } from "./jobs.js";
+import { ATLAS_MAX, EMPTY, heightOf, inter, isEmpty, pad, widthOf } from "./jobs.js";
 import { readsSurroundings } from "./picture-reads.js";
 import type { RasterCache } from "./rasters.js";
 import { TILE, gridPhase, tilesOver, wholeLayer } from "./rasters.js";
@@ -24,10 +25,28 @@ import { clipBox, fillRings } from "./rings.js";
 import { TurnedLayers, fixedWindow } from "./turns.js";
 import type { WorkTally } from "./work.js";
 
-/** A box rounded out to whole pixels: an estimate of a tile's raster before it is lowered (bounds.ts boxes are conservative for most kinds). */
-const reachRect = (b: { x0: number; y0: number; x1: number; y1: number }): R => ({ x0: Math.floor(b.x0) - 1, y0: Math.floor(b.y0) - 1, x1: Math.ceil(b.x1) + 1, y1: Math.ceil(b.y1) + 1 });
-
 export const modeOf = (b: BlendMode): number => BLEND_MODES.indexOf(b);
+
+/** A single axis-aligned image that the mesh path cannot color. Its source
+ * texture already supports sampling any crop. Keep canonical resampling
+ * whenever it could fit, even if this frame's budget would refuse it. */
+function imageCrop(...[v, m, here, ratio]: [PictureVersion, Mat, PlaceTarget, number]): R | undefined {
+  if (m[1] !== 0 || m[2] !== 0) return undefined;
+  let nodes = v.children;
+  while (nodes.length === 1 && nodes[0]?.kind === "at") {
+    const at = nodes[0];
+    if (at.matrix[1] !== 0 || at.matrix[2] !== 0) return undefined;
+    nodes = at.children;
+  }
+  const image = nodes.length === 1 ? nodes[0] : undefined;
+  if (image?.kind !== "place" || image.picture.kind !== "pixels" || image.blend !== "normal" || image.erase) return undefined;
+  if (image.tint === undefined && image.multiply === undefined) return undefined;
+  const turn = turnOf(m, ratio);
+  const window = fixedWindow(v, turn.kind === "canonical" ? [turn.scale, 0, 0, turn.scale, 0, 0] : m);
+  if (window !== undefined) return undefined;
+  const view = clipBox(here.clip, here.visible);
+  return widthOf(view) <= ATLAS_MAX && heightOf(view) <= ATLAS_MAX ? view : undefined;
+}
 
 /** A version's box as a rect geometry (a self-sizing picture's from its drawing), where its `background` fills. */
 export const rectOf = (v: PictureVersion | PixelsVersion): { kind: "rect"; x: number; y: number; w: number; h: number } => {
@@ -57,12 +76,12 @@ export class PicturePlacer<H extends PlaceTarget> {
   /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
   readonly #cost = new Map<string, { key: string; tiles: number; ms: number }>();
 
-  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R; defer: boolean }) {
+  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R }) {
     this.#rasters = a.rasters;
     this.#ratio = a.ratio;
     this.#colors = a.colors;
     this.#lower = a.lower;
-    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas, defer: a.defer });
+    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas });
   }
 
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */
@@ -77,7 +96,10 @@ export class PicturePlacer<H extends PlaceTarget> {
 
   /** Place `n` (picture `version`) under `m`, its device transform with the translation snapped. */
   place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): void {
-    if (!(a.here.top && this.#rasters.turns && this.#placeTurned(n, a))) this.#placeTiles(n, a);
+    const top = a.here.top && this.#rasters.turns;
+    const crop = top ? imageCrop(a.version, a.m, a.here, this.#ratio) : undefined;
+    if (top && crop === undefined && this.#placeTurned(n, a)) return;
+    this.#placeExact(n, a, crop);
   }
 
   #item(...[n, a]: [PlaceNode, { job: Job; box: R; here: H; shift?: readonly [number, number]; warp?: Extract<Item, { k: "layer" }>["warp"] }]): void {
@@ -87,14 +109,26 @@ export class PicturePlacer<H extends PlaceTarget> {
     a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, ...moved, box, clip: a.here.clip, tint: n.tint === undefined ? undefined : this.#colors(n.tint), multiply: n.multiply === undefined ? undefined : this.#colors(n.multiply) });
   }
 
-  #placeTiles(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): void {
+  #placeExact(...[n, a, crop]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }, R | undefined]): void {
     const { version: v, m, here } = a;
     const [ix, iy] = [Math.round(m[4]), Math.round(m[5])];
     const rm: Mat = [m[0], m[1], m[2], m[3], 0, 0];
-    const vis = { x0: here.visible.x0 - ix, y0: here.visible.y0 - iy, x1: here.visible.x1 - ix, y1: here.visible.y1 - iy };
+    const view = crop ?? here.visible;
+    const vis = { x0: view.x0 - ix, y0: view.y0 - iy, x1: view.x1 - ix, y1: view.y1 - iy };
     if (isEmpty(vis)) return;
-    const raster = `${linearKey(rm)}|${this.#ratio}`;
     const ground = fillRings(rectOf(v), rm);
+    const place = (job: Job): void => {
+      if (!isEmpty(job.rect)) this.#item(n, { job, here, shift: [ix, iy], box: { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy } });
+    };
+    // Preserve raster coordinates, both RGBA8 roundings and the outer clip.
+    // A crop is private to this placement, never a partial tile in the cache.
+    if (crop !== undefined) {
+      const job = this.#lower(v, { key: "crop", region: { visible: vis, seen: vis }, rm, ground, here });
+      job.picture = v.key;
+      place(job);
+      return;
+    }
+    const raster = `${linearKey(rm)}|${this.#ratio}`;
     // A picture that reads its surroundings draws its whole extent once, keyed by its transform alone: a move or a
     // change in what can be seen reuses it (one over the size limits draws what can be seen, below).
     const fixed = readsSurroundings(v) && here.top ? fixedWindow(v, rm) : undefined;
@@ -105,8 +139,7 @@ export class PicturePlacer<H extends PlaceTarget> {
       const key = `${raster}|fixed`;
       if (this.#turned.admitFixed(v, { key, window: fixed })) {
         // As a turned layer: transparent past its drawn extent (no `hold`), one transparent texel round it.
-        const job = this.#tileJob(v, { key, region: { visible: fixed, seen: undefined }, rm, ground, here, fixed: true });
-        if (!isEmpty(job.rect)) this.#item(n, { job, here, shift: [ix, iy], box: { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy } });
+        place(this.#tileJob(v, { key, region: { visible: fixed, seen: undefined }, rm, ground, here, fixed: true }));
         return;
       }
     }
@@ -117,9 +150,7 @@ export class PicturePlacer<H extends PlaceTarget> {
     const grid = tilesOver(vis, { phase: reads ? [0, 0] : gridPhase(versionReach(v, rm), side), tile: side });
     const tiles = reads ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0},${t.y0}`, tile: t }));
     for (const { key, tile } of tiles) {
-      const job = this.#tileJob(v, { key, region: { visible: tile, seen: tile }, rm, ground, here });
-      if (isEmpty(job.rect)) continue;
-      this.#item(n, { job, here, shift: [ix, iy], box: { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy } });
+      place(this.#tileJob(v, { key, region: { visible: tile, seen: tile }, rm, ground, here }));
     }
   }
 
@@ -150,14 +181,8 @@ export class PicturePlacer<H extends PlaceTarget> {
     }
     const drawing = this.#drawing.get(v)?.get(key);
     if (drawing !== undefined) return drawing;
-    // A top-level grid tile whose whole cell is past the frame's budget for new rasters is refused before it is
-    // lowered (named): its placements skip it this frame, nothing is kept, and it is not shared with a nested
-    // placement of the same tile, which draws its own. A nested tile is always drawn, so no kept tile misses a part.
-    if (!canonical && a.here.top && !this.#turned.fits(v, inter(a.region.visible, reachRect(versionReach(v, a.rm))))) return { name: `refused tile ${key} of "${v.key}"`, rect: EMPTY, items: [], clips: [], fx: undefined };
     const t0 = performance.now();
-    const lowered = this.#lower(v, a);
-    if (!canonical && !isEmpty(lowered.rect)) this.#turned.charge(lowered.rect);
-    const job = lowered;
+    const job = this.#lower(v, a);
     if (canonical && !isEmpty(job.rect)) {
       job.rect = pad(job.rect, 1);
       if (turned) this.#turned.stats.drawn++;

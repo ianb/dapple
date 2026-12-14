@@ -49,7 +49,7 @@ test("brushed strokes prepared afresh every frame warn from the second frame", a
     canvas: { width: 400, height: 300 },
     ...ticks,
     // Each stroke's points move every frame, so each frame prepares every stroke again.
-    draw: (v: View, model: Model) => Array.from({ length: 130 }, (_, i) => v.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.frame], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", weight: 2, name: `line-${i}` })),
+    draw: (v: View, model: Model) => Array.from({ length: 130 }, (_, i) => v.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.frame], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", strokeWidth: 2, name: `line-${i}` })),
   });
   const result = await teaRun(teaRunOptions(boiling, { outDir: tmpDir(), frames: 3, every: 1 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
@@ -62,7 +62,7 @@ test("one large picture turned every frame warns by the tile pixels it redraws",
     ...ticks,
     draw: (v: View, model: Model) => {
       const big = v.picture({ key: "big", width: 800, height: 600 }, () => [v.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), v.circle(400, 300, 200, { fill: "#a03020" })]);
-      return v.at({ translate: [450, 350], rotate: model.frame * 0.05 }, v.place(big, -400, -300));
+      return v.at({ translate: [450, 350], rotate: (model.frame * 0.05) * (180 / Math.PI) }, v.place(big, -400, -300));
     },
   });
   const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2, tiles: true }));
@@ -126,7 +126,7 @@ test("drawings named alike in different pictures stay apart in the warning", asy
       const rim = (x: number, y: number): Drawing => v.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
       const a = v.picture({ key: "A" }, () => rim(10, 10));
       const b = v.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
-      return [v.at({ rotate: model.frame * 0.01 }, v.place(a, 40, 40)), v.at({ rotate: model.frame * 0.01 }, v.place(b, 200, 60))];
+      return [v.at({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(a, 40, 40)), v.at({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, v.place(b, 200, 60))];
     },
   });
   const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
@@ -153,7 +153,7 @@ test("brush dabs are counted as the atlas lays them: erasers past a group's ink 
   try {
     const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.group({}, [
       v.rect(10, 10, 10, 10, { fill: "#000" }),
-      Array.from({ length: 8 }, (_, i) => v.line(100, 40 + i * 30, 380, 40 + i * 30, { stroke: "#000", weight: 24, brush: "ink", erase: true })),
+      Array.from({ length: 8 }, (_, i) => v.line(100, 40 + i * 30, 380, 40 + i * 30, { stroke: "#000", strokeWidth: 24, brush: "ink", erase: true })),
     ])).scene;
     await renderer.render(scene, 1);
     assert.equal(renderer.stats.markPages, 0, "no mark is laid");
@@ -197,19 +197,6 @@ test("twelve large washed pictures share one frame's budget for fixed layers; th
   } finally {
     renderer.destroy();
   }
-});
-
-test("new picture rasters past the frame's grid budget are named once; a headless run draws them all", async () => {
-  // 150 distinct canvas-sized pictures on a 400×300 canvas: past 64 MB of new rasters (the floor) a browser frame would wait for them.
-  const many = toTeaModule({
-    canvas: { width: 400, height: 300 },
-    ...ticks,
-    draw: (v: View) => Array.from({ length: 150 }, (_, i) => v.place(v.picture({ key: `sheet-${i}`, width: 400, height: 300 }, () => v.rect(0, 0, 400, 300, { fill: `rgba(${i * 3},90,140,0.02)` })), 0, 0)),
-  });
-  const result = await teaRun(teaRunOptions(many, { outDir: tmpDir(), frames: 1, tiles: true }));
-  const named = result.warnings.filter((w) => w.includes("would wait for a later frame"));
-  assert.ok(named.length > 0, result.warnings.join("\n"));
-  assert.match(named[0] ?? "", /^frame 0: picture "sheet-\d+" would wait for a later frame in a browser: its new raster \(\d+×\d+ device px\) would take this frame's new picture rasters past 64 MB/u);
 });
 
 test("a washed picture wholly off the canvas draws nothing", async () => {

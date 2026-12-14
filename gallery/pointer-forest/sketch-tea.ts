@@ -261,7 +261,7 @@ const FLOWERS = Array.from({ length: 4 }, () => Array.from({ length: 6 }, () => 
 function tuft(v: View, k: number): Drawing {
   const blades = TUFTS[k % TUFTS.length] ?? [];
   return v.place(v.picture({ key: "tuft", deps: [k % TUFTS.length] }, () =>
-    blades.map((b, i) => v.line(b.x, 0, b.x + b.lean, -b.h, { stroke: ok(toward([0.46, 0.13, 150], [0.8, 0.17, 118], b.tone)), weight: 2.2, brush: "ink", gesture: { pressure: "taper-out", seed: i + (k % TUFTS.length) * 20 } })),
+    blades.map((b, i) => v.line(b.x, 0, b.x + b.lean, -b.h, { stroke: ok(toward([0.46, 0.13, 150], [0.8, 0.17, 118], b.tone)), strokeWidth: 2.2, brush: "ink", gesture: { pressure: "taper-out", seed: i + (k % TUFTS.length) * 20 } })),
   ), 0, 2);
 }
 
@@ -269,7 +269,7 @@ function tuft(v: View, k: number): Drawing {
 function flowers(v: View, k: number, opacity: number): Drawing {
   const fl = FLOWERS[k % FLOWERS.length] ?? [];
   return v.place(v.picture({ key: "flowers", deps: [k % FLOWERS.length] }, () => [
-    fl.map((f, i) => v.line(f.x, f.y, f.x + 1, f.y - f.h, { stroke: ok([0.52, 0.13, 140]), weight: 1.4, brush: "ink", gesture: { seed: i + 40 * (k % FLOWERS.length) } })),
+    fl.map((f, i) => v.line(f.x, f.y, f.x + 1, f.y - f.h, { stroke: ok([0.52, 0.13, 140]), strokeWidth: 1.4, brush: "ink", gesture: { seed: i + 40 * (k % FLOWERS.length) } })),
     fl.map((f) => v.circle(f.x + 1, f.y - f.h, 2.4, { fill: FLOWER_COLORS[Math.floor(f.hue * FLOWER_COLORS.length)] ?? "#fff" })),
   ]), 0, 0, { opacity });
 }
@@ -301,7 +301,7 @@ function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
     t.growth > 0 && [
       // A long shadow away from the low sun on the left.
       v.ellipse(crown * 1.8, 3, crown * 2.4, crown * 0.26, {
-        fill: v.ellipseGradient(crown * 1.4, 3, crown * 2.6, crown * 0.26, [[0, ok([0.34, 0.1, 265], 0.42)], [0.6, ok([0.34, 0.1, 265], 0.2)], [1, ok([0.34, 0.1, 265], 0)]]),
+        fill: v.radialGradient(crown * 1.4, 3, crown * 2.6, crown * 0.26, [[0, ok([0.34, 0.1, 265], 0.42)], [0.6, ok([0.34, 0.1, 265], 0.2)], [1, ok([0.34, 0.1, 265], 0)]]),
         blend: "multiply",
       }),
       v.at({ scale }, [part("wood", 0), part("back", sway * 0.55), part("front", sway)]),
@@ -313,7 +313,7 @@ function drawTree(v: View, t: DeepReadonly<Tree>, frame: number): Drawing {
 function drawLeaf(v: View, l: DeepReadonly<FallingLeaf>): Drawing {
   // A landed leaf shrinks into the grass.
   const fade = l.landed < 0 ? 1 : Math.max(0, 1 - l.landed / 120);
-  return v.at({ translate: [l.x, l.y], rotate: l.rot }, v.ellipse(0, 0, l.size * fade, l.size * 0.5 * fade, { fill: l.color }));
+  return v.at({ translate: [l.x, l.y], rotate: l.rot * (180 / Math.PI) }, v.ellipse(0, 0, l.size * fade, l.size * 0.5 * fade, { fill: l.color }));
 }
 
 export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {
@@ -327,8 +327,8 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<P>): Ro
     v.place(foreground(v), 0, H - 130),
     glaze(v),
     p.marker && model.pointer !== null && [
-      v.circle(model.pointer[0], model.pointer[1], R_IN, { stroke: "rgba(255,255,255,0.5)", weight: 1.5, dash: [5, 5] }),
-      v.circle(model.pointer[0], model.pointer[1], 4, { fill: "rgba(40,30,60,0.8)", stroke: "#fff", weight: 1.5 }),
+      v.circle(model.pointer[0], model.pointer[1], R_IN, { stroke: "rgba(255,255,255,0.5)", strokeWidth: 1.5, strokeDasharray: [5, 5] }),
+      v.circle(model.pointer[0], model.pointer[1], 4, { fill: "rgba(40,30,60,0.8)", stroke: "#fff", strokeWidth: 1.5 }),
     ],
   ];
 }

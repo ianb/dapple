@@ -4,20 +4,15 @@
 // laid-out lines, and a picture version's whole body. A box may be larger
 // than the ink, never smaller; `undefined` means "can reach anywhere" (a light,
 // or a shadow caster in a lit room).
+import { radians } from "../core/angles.js";
 import type { Effects, Material } from "../core/tea.js";
 import { arcSweep } from "./geometry/flatten.js";
 import { brushGrowth } from "./brush-reach.js";
 import { det, matrixOf, maxScale, mul, snapPlacement } from "./mat.js";
 import type { Geom, Mat, PictureVersion, PixelsVersion, SceneNode, ShapeStyle } from "./nodes.js";
+import { EMPTY, isEmpty, pad, union, type Box } from "./box.js";
 
-export interface Box {
-  readonly x0: number;
-  readonly y0: number;
-  readonly x1: number;
-  readonly y1: number;
-}
-
-const EMPTY: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+export type { Box } from "./box.js";
 
 export function boxOf(points: readonly (readonly [number, number])[]): Box {
   let x0 = Infinity;
@@ -32,9 +27,6 @@ export function boxOf(points: readonly (readonly [number, number])[]): Box {
   }
   return { x0, y0, x1, y1 };
 }
-
-const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
-const pad = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 
 /**
  * `b` under `m`: the box around its four corners, each corner summed as `apply` sums it (so a corner that adds
@@ -58,11 +50,11 @@ export function transformed(m: Mat, b: Box): Box {
 /** An arc's swept part (its fill closes the chord): the end points and every axis direction it passes. */
 function arcBox(g: Extract<Geom, { kind: "arc" }>): Box {
   const { sweep } = arcSweep(g.start, g.end);
-  // Past 2^30 radians the quarter-turn count loses precision (and past 2^53 `k++` stops changing it): the whole circle.
+  // Past 2^30 degrees the quarter-turn count loses precision (and past 2^53 `k++` stops changing it): the whole circle.
   if (!(Math.abs(g.start) <= 2 ** 30)) return { x0: g.x - g.r, y0: g.y - g.r, x1: g.x + g.r, y1: g.y + g.r };
-  const at = (a: number): [number, number] => [g.x + g.r * Math.cos(a), g.y + g.r * Math.sin(a)];
+  const at = (a: number): [number, number] => [g.x + g.r * Math.cos(radians(a)), g.y + g.r * Math.sin(radians(a))];
   const pts = [at(g.start), at(g.start + sweep)];
-  for (let k = Math.ceil(g.start / (Math.PI / 2)); k * (Math.PI / 2) <= g.start + sweep; k++) pts.push(at(k * (Math.PI / 2)));
+  for (let k = Math.ceil(g.start / 90); k * 90 <= g.start + sweep; k++) pts.push(at(k * 90));
   return boxOf(pts);
 }
 
@@ -95,25 +87,25 @@ export function effectsReach(e: Effects | undefined): number {
 
 /**
  * Whether a stroke along `g` turns a corner, where a miter join can reach past it. A stroked ellipse is flattened and
- * joined like a polygon: where its tip curves more tightly than a stroke weight (radius of curvature b² / a), the tip's
- * joins are sharp corners; a rounder ellipse's joins turn by little and reach about half a weight.
+ * joined like a polygon: where its tip curves more tightly than a stroke width (radius of curvature b² / a), the tip's
+ * joins are sharp corners; a rounder ellipse's joins turn by little and reach about half a stroke width.
  */
-function hasCorners(g: Geom, weight: number): boolean {
-  // A circle's flattened joins all turn alike and by little, so even a small one's miters stay within a weight.
-  if (g.kind === "ellipse") return g.rx !== g.ry && Math.min(g.rx, g.ry) ** 2 < weight * Math.max(g.rx, g.ry);
+function hasCorners(g: Geom, strokeWidth: number): boolean {
+  // A circle's flattened joins all turn alike and by little, so even a small one's miters stay within a stroke width.
+  if (g.kind === "ellipse") return g.rx !== g.ry && Math.min(g.rx, g.ry) ** 2 < strokeWidth * Math.max(g.rx, g.ry);
   return !(g.kind === "poly" && !g.closed && g.points.length <= 2);
 }
 
-/** How far a plain stroke reaches past the outline: up to a weight (a square cap), a miter at a corner up to `miterLimit / 2` weights. */
+/** How far a plain stroke reaches past the outline: up to a stroke width (a square cap), a miter at a corner up to `strokeMiterlimit / 2` stroke widths. */
 function plainReach(g: Geom, s: ShapeStyle): number {
   if (s.stroke === undefined || s.brush !== undefined) return 0;
-  return s.join === "miter" && hasCorners(g, s.weight) ? Math.max(1, s.miterLimit / 2) * s.weight : s.weight;
+  return s.strokeLinejoin === "miter" && hasCorners(g, s.strokeWidth) ? Math.max(1, s.strokeMiterlimit / 2) * s.strokeWidth : s.strokeWidth;
 }
 
 /**
  * A shape's box under `m`: its outline padded by its plain stroke and its own
  * effects, transformed. A brushed mark is laid in brush space, after the
- * transform (scene/brush/expand.ts): its tip is `weight × √|det|` wide even
+ * transform (scene/brush/expand.ts): its tip is `strokeWidth × √|det|` wide even
  * under a scale that squashes one axis, and its wobble is in those units. So
  * its reach (brush-reach.ts) at that width, its wobble and a 2 px edge pad
  * the transformed box.
@@ -122,7 +114,7 @@ export function shapeBoxUnder(m: Mat, a: { geom: Geom; style: ShapeStyle }): Box
   const { geom: g, style: s } = a;
   const box = transformed(m, pad(geomBox(g), plainReach(g, s) + effectsReach(s.effects)));
   if (s.brush === undefined) return box;
-  return pad(box, (s.brush.gesture.wobble ?? 0) + brushGrowth(s.brush.brush, s.weight * Math.sqrt(Math.abs(det(m)))) + 2);
+  return pad(box, (s.brush.gesture.wobble ?? 0) + brushGrowth(s.brush.brush, s.strokeWidth * Math.sqrt(Math.abs(det(m)))) + 2);
 }
 
 const casts = (m: Material | undefined): boolean => (m?.castsShadow ?? false) !== false;
@@ -148,12 +140,12 @@ export function versionBox(v: PictureVersion | PixelsVersion): Box | undefined {
  * Everything `nodes` can paint themselves, in their own coordinates, or null
  * when they paint nothing: a light adds nothing and a shadow caster counts by
  * its own ink (the shadows it casts fall where a lit room puts them). A
- * self-sizing picture's box (`v.picture` without a size). `background` has no
- * box here: the caller refuses it.
+ * self-sizing picture omits the ground. For masks and effects pass the
+ * canvas or picture rectangle in the coordinates of this query.
  */
-export function inkBox(nodes: readonly SceneNode[]): Box | null {
-  const box = nodesBox(nodes, { m: [1, 0, 0, 1, 0, 0], ground: EMPTY, own: true }) ?? EMPTY;
-  return box.x0 > box.x1 || box.y0 > box.y1 ? null : box;
+export function inkBox(nodes: readonly SceneNode[], ground?: Box): Box | null {
+  const box = nodesBox(nodes, { m: [1, 0, 0, 1, 0, 0], ground: ground ?? EMPTY, own: true }) ?? EMPTY;
+  return isEmpty(box) ? null : box;
 }
 
 const reached = new WeakMap<PictureVersion, Map<string, Box>>();
@@ -251,11 +243,11 @@ function nodeBox(n: SceneNode, a: { m: Mat; ground: Box; own: boolean }): Box | 
     case "text": {
       // Each line from its first pen position to two sizes past its last (a glyph is narrower), a line height either side.
       const halo = n.halo?.width ?? 0;
-      const lines = n.lines.map((l): Box => pad({ x0: Math.min(...l.xs), y0: l.y - 1.5 * n.size, x1: Math.max(...l.xs) + 2 * n.size, y1: l.y + 1.5 * n.size }, halo));
+      const lines = n.lines.map((l): Box => pad({ x0: Math.min(...l.xs), y0: l.y - 1.5 * n.fontSize, x1: Math.max(...l.xs) + 2 * n.fontSize, y1: l.y + 1.5 * n.fontSize }, halo));
       return transformed(m, lines.reduce(union, EMPTY));
     }
     case "background":
-      return transformed(m, a.ground);
+      return a.ground; // A background ignores all enclosing at scopes.
     case "at":
       return nodesBox(n.children, { ...a, m: mul(m, n.matrix) });
     case "group": {

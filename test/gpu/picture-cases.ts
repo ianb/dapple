@@ -10,10 +10,10 @@ import { matrixOf, mul } from "../../src/scene/mat.js";
 
 function body(v: View): Drawing {
   return [
-    v.rect(0, 0, 60, 40, { fill: "#cfe0ea", stroke: "#1d3557", weight: 2 }),
+    v.rect(0, 0, 60, 40, { fill: "#cfe0ea", stroke: "#1d3557", strokeWidth: 2 }),
     v.circle(30, 20, 12, { fill: "rgba(230,57,70,0.8)" }),
     // Ink has no grain: a grainy brush would differ, its paper being the picture's coordinates (R9).
-    v.curve([[5, 35], [30, 8], [55, 35]], false, { stroke: "#2b2b2b", weight: 4, brush: "ink" }),
+    v.curve([[5, 35], [30, 8], [55, 35]], false, { stroke: "#2b2b2b", strokeWidth: 4, brush: "ink" }),
     v.group({ effects: { blur: 2 } }, v.rect(40, 5, 10, 10, { fill: "#000" })),
   ];
 }
@@ -32,7 +32,7 @@ export async function placementReplays(handle: GpuHandle): Promise<void> {
   const cases = [
     { at: { translate: [30, 20] as const, scale: 2 }, within: 0 },
     { at: { translate: [30, 20] as const, scale: [2, 1] as const }, within: 255 },
-    { at: { translate: [80, 10] as const, rotate: 0.4 }, within: 255 },
+    { at: { translate: [80, 10] as const, rotate: 0.4 * (180 / Math.PI) }, within: 255 },
     { at: { translate: [80.3, 10.7] as const }, within: 1 },
   ];
   for (const { at, within } of cases) {
@@ -128,15 +128,15 @@ export async function pixelImages(handle: GpuHandle): Promise<void> {
 /** Ink that reaches well past its outline: a wide stroke, brush marks that scatter and spread, a glow, a shadow, a blurred group, and a part at negative coordinates. */
 function spill(v: View): Drawing {
   return [
-    v.rect(70, 40, 30, 20, { stroke: "#1d3557", weight: 14, join: "round" }),
-    v.line(20, 20, 60, 90, { stroke: "#2a9d8f", weight: 10, brush: { preset: "pencil" }, gesture: { wobble: 3, seed: 2 } }),
-    v.curve([[120, 20], [150, 60], [130, 100]], false, { stroke: "#e76f51", weight: 12, brush: { preset: "bristle", spread: 1 }, gesture: { seed: 4 } }),
-    v.line(40, 110, 140, 110, { stroke: "#6d597a", weight: 8, brush: { kind: "stamp", opacity: 1, grain: 0, tip: "hard", spacing: 0.3, flow: 1, sizeByPressure: 0, opacityByPressure: 0, scatter: 8, sizeJitter: 0.5 } }),
+    v.rect(70, 40, 30, 20, { stroke: "#1d3557", strokeWidth: 14, strokeLinejoin: "round" }),
+    v.line(20, 20, 60, 90, { stroke: "#2a9d8f", strokeWidth: 10, brush: { preset: "pencil" }, gesture: { wobble: 3, seed: 2 } }),
+    v.curve([[120, 20], [150, 60], [130, 100]], false, { stroke: "#e76f51", strokeWidth: 12, brush: { preset: "bristle", spread: 1 }, gesture: { seed: 4 } }),
+    v.line(40, 110, 140, 110, { stroke: "#6d597a", strokeWidth: 8, brush: { kind: "stamp", opacity: 1, grain: 0, tip: "hard", spacing: 0.3, flow: 1, sizeByPressure: 0, opacityByPressure: 0, scatter: 8, sizeJitter: 0.5 } }),
     v.circle(170, 50, 8, { fill: "#f4a261", effects: { glow: { blur: 12, color: "#e9c46a", strength: 2 } } }),
     v.circle(90, 80, 6, { fill: "#264653", effects: { shadow: { x: 10, y: 14, blur: 4, color: "rgba(0,0,0,0.6)" } } }),
     v.group({ effects: { blur: 5 } }, v.rect(-10, -10, 25, 25, { fill: "#457b9d" })),
     // Squashed across: the brush's round tip keeps its width in the transformed space.
-    v.at({ translate: [-40, 60], scale: [0.15, 6] }, v.line(0, 0, 0, 4, { stroke: "#9d0208", weight: 12, brush: "ink" })),
+    v.at({ translate: [-40, 60], scale: [0.15, 6] }, v.line(0, 0, 0, 4, { stroke: "#9d0208", strokeWidth: 12, brush: "ink" })),
   ];
 }
 
@@ -179,7 +179,7 @@ export async function placeMultiply(handle: GpuHandle): Promise<void> {
     v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" }),
     v.place(white(v, "#ffffff"), 0, 20, { multiply: "rgba(255,128,0,0.5)" }),
     v.place(white(v, "rgba(255,255,255,0.5)"), 30, 0, { multiply: "#ff8000" }),
-    v.at({ translate: [40, 20], rotate: 0.3 }, v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" })),
+    v.at({ translate: [40, 20], rotate: 0.3 * (180 / Math.PI) }, v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" })),
     v.at({ scale: 10 }, v.place(v.pixels({ key: "white", width: 2, height: 2 }, (im) => im.data.fill(255)), 6, 0, { multiply: "#ff8000" })),
     ramp(v),
   ] });

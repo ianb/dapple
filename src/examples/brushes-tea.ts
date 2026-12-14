@@ -5,7 +5,7 @@ import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, Util, V
 export const params = {
   brush: { type: "select", options: ["ink", "marker", "pencil", "chalk", "airbrush", "wash", "bristle", "oil", "acrylic", "gouache"] as const, default: "bristle" },
   pressure: { type: "select", options: ["taper", "even", "swell", "press", "taper-out"] as const, default: "taper" },
-  weight: { type: "number", min: 1, max: 60, step: 1, default: 18 },
+  strokeWidth: { type: "number", min: 1, max: 60, step: 1, default: 18 },
   wobble: { type: "number", min: 0, max: 8, step: 0.5, default: 1.5 },
   paper: { type: "number", min: 0, max: 1, step: 0.05, default: 0.2 },
 } as const satisfies ParamsDecl;
@@ -32,7 +32,7 @@ function strokes(v: View, brush: Style): Drawing {
 }
 
 export function draw(v: View, _model: Model, p: ParamValues<typeof params>): RootDrawing {
-  const brush: Style = { brush: p.brush, gesture: { pressure: p.pressure, wobble: p.wobble }, weight: p.weight };
+  const brush: Style = { brush: p.brush, gesture: { pressure: p.pressure, wobble: p.wobble }, strokeWidth: p.strokeWidth };
   return v.group({ effects: { paper: p.paper } }, [
     v.background("#f4efe2"),
     strokes(v, brush),

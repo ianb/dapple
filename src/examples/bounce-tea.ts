@@ -119,6 +119,6 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
       fill: v.radialGradient(ball.x - R / 3, ball.y - R / 3, R * 1.4, [[0, "#ffb489"], [0.5, "#e2572f"], [1, "#8f2a14"]]),
       name: "ball",
     }),
-    v.text(mode.type === "held" ? "let go to throw" : "drag the ball and throw it · r resets", { x: 16, y: 16 }, { size: 13, fill: "#6b5d4a" }),
+    v.text(mode.type === "held" ? "let go to throw" : "drag the ball and throw it · r resets", { x: 16, y: 16 }, { fontSize: 13, fill: "#6b5d4a" }),
   ];
 }

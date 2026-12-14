@@ -196,7 +196,7 @@ const FLAGS: { z: ZoneId; p: Vec2 }[] = ZONES.flatMap((z) => {
 
 // ── pictures of things ───────────────────────────────────────────────────────
 
-const OUT = { stroke: LINE, weight: 0.3, join: "round" as const };
+const OUT = { stroke: LINE, strokeWidth: 0.3, strokeLinejoin: "round" as const };
 const TABLE_COLS = ["#2ea3db", "#e63946", "#3fb27f", "#7b61c9", "#f6c445", "#ff8fc6", "#f28f3b", "#1d3557"];
 const VALANCE = ["#ffffff", "#ffffff", "#ffffff", "#e9f4ff"];
 // A 10 ft canopy, base front-middle at (0, 0): about 4.4 px wide.
@@ -207,8 +207,8 @@ function tent(v: View, s: Stall, stage = 3): Drawing {
     switch (s.art) {
       case "pottery": return [v.circle(-1.1, -1.25, 0.42, { fill: "#b5651d" }), v.circle(0, -1.3, 0.48, { fill: "#2f6fb0" }), v.circle(1.1, -1.25, 0.4, { fill: "#c98b4a" })];
       case "ceramics": return [v.rect(-1.4, -1.6, 0.7, 0.6, { fill: "#e8e2d6" }), v.rect(-0.3, -1.7, 0.6, 0.7, { fill: "#4f9e8f" }), v.rect(0.7, -1.55, 0.7, 0.55, { fill: "#e8b04a" })];
-      case "paintings": return [v.rect(-1.7, -2.9, 1.3, 1, { fill: "#f28f3b", stroke: "#8a5a35", weight: 0.2 }), v.rect(0.3, -3, 1.4, 1.1, { fill: "#2ea3db", stroke: "#8a5a35", weight: 0.2 })];
-      case "prints": return [v.rect(-1.6, -2.9, 1, 1.2, { fill: "#fff6dc", stroke: LINE, weight: 0.15 }), v.rect(-0.3, -2.9, 1, 1.2, { fill: "#d9f1ff", stroke: LINE, weight: 0.15 }), v.rect(1, -2.9, 0.7, 1.2, { fill: "#ffe0ef", stroke: LINE, weight: 0.15 })];
+      case "paintings": return [v.rect(-1.7, -2.9, 1.3, 1, { fill: "#f28f3b", stroke: "#8a5a35", strokeWidth: 0.2 }), v.rect(0.3, -3, 1.4, 1.1, { fill: "#2ea3db", stroke: "#8a5a35", strokeWidth: 0.2 })];
+      case "prints": return [v.rect(-1.6, -2.9, 1, 1.2, { fill: "#fff6dc", stroke: LINE, strokeWidth: 0.15 }), v.rect(-0.3, -2.9, 1, 1.2, { fill: "#d9f1ff", stroke: LINE, strokeWidth: 0.15 }), v.rect(1, -2.9, 0.7, 1.2, { fill: "#ffe0ef", stroke: LINE, strokeWidth: 0.15 })];
       case "jewelry": return [-1.2, -0.4, 0.4, 1.2].map((x, k) => v.circle(x, -1.2, 0.22, { fill: ["#ffd23f", "#c0c6d0", "#e63946", "#3fb27f"][k] ?? "#ffd23f" }));
       case "glass": return [v.circle(-1, -1.3, 0.4, { fill: "rgba(70,180,239,0.9)" }), v.circle(0.1, -1.35, 0.45, { fill: "rgba(63,178,127,0.9)" }), v.circle(1.1, -1.3, 0.38, { fill: "rgba(224,90,168,0.9)" })];
       case "textiles": return [v.rect(-1.7, -2.9, 0.8, 1.7, { fill: "#e63946" }), v.rect(-0.6, -2.9, 0.8, 1.7, { fill: "#f6c445" }), v.rect(0.5, -2.9, 0.8, 1.7, { fill: "#7b61c9" })];
@@ -221,15 +221,15 @@ function tent(v: View, s: Stall, stage = 3): Drawing {
     stage >= 2 && v.ellipse(0.4, -0.6, 2.9, 1.1, { fill: "rgba(30,50,20,0.28)" }),
     stage >= 2 && v.rect(-2.1, -3.2, 4.2, 2.4, { fill: "#d9d4cb" }), // the tent's shaded inside
     stage >= 3 && hung ? art() : null,
-    v.line(-2.15, -3.3, -2.15, -0.5, { stroke: "#8f939e", weight: 0.28 }),
-    v.line(2.15, -3.3, 2.15, -0.5, { stroke: "#8f939e", weight: 0.28 }),
-    stage < 2 && v.line(-2.15, -3.3, 2.15, -3.3, { stroke: "#8f939e", weight: 0.28 }),
-    v.rect(-1.8, -1.0, 3.6, 0.9, { fill: stage >= 3 ? tc : "#efe6cf", ...OUT, weight: 0.2 }), // the table and its cloth
+    v.line(-2.15, -3.3, -2.15, -0.5, { stroke: "#8f939e", strokeWidth: 0.28 }),
+    v.line(2.15, -3.3, 2.15, -0.5, { stroke: "#8f939e", strokeWidth: 0.28 }),
+    stage < 2 && v.line(-2.15, -3.3, 2.15, -3.3, { stroke: "#8f939e", strokeWidth: 0.28 }),
+    v.rect(-1.8, -1.0, 3.6, 0.9, { fill: stage >= 3 ? tc : "#efe6cf", ...OUT, strokeWidth: 0.2 }), // the table and its cloth
     stage >= 3 && !hung ? art() : null,
     stage >= 2 && [
       v.polygon([[-2.4, -3.3], [0, -5.1], [2.4, -3.3]], { fill: "#ffffff", ...OUT }), // the peaked roof
       v.polygon([[0, -5.1], [2.4, -3.3], [0.9, -3.3]], { fill: "#e6ebf2" }),
-      v.rect(-2.4, -3.45, 4.8, 0.65, { fill: val, ...OUT, weight: 0.22 }), // the valance
+      v.rect(-2.4, -3.45, 4.8, 0.65, { fill: val, ...OUT, strokeWidth: 0.22 }), // the valance
     ],
   ];
 }
@@ -241,39 +241,39 @@ function truck(v: View, k: number): Drawing {
   const c = TRUCK_COLS[k % TRUCK_COLS.length] ?? "#e63946";
   return [
     v.ellipse(0.5, 0, 4.8, 1.1, { fill: "rgba(30,50,20,0.3)" }),
-    v.roundRect(-4, -4.6, 6.2, 4, 0.6, { fill: c, stroke: LINE, weight: 0.35 }),
-    v.roundRect(2.2, -3.4, 1.9, 2.8, 0.5, { fill: c, stroke: LINE, weight: 0.35 }), // the cab
+    v.roundRect(-4, -4.6, 6.2, 4, 0.6, { fill: c, stroke: LINE, strokeWidth: 0.35 }),
+    v.roundRect(2.2, -3.4, 1.9, 2.8, 0.5, { fill: c, stroke: LINE, strokeWidth: 0.35 }), // the cab
     v.rect(2.6, -3.1, 1.2, 1, { fill: "#bfe6fa" }),
     v.rect(-3.2, -3.6, 4.4, 1.5, { fill: "#3a2b3f" }), // the serving window
     v.rect(-3.1, -3.5, 1.2, 1.3, { fill: "#fff6c8" }),
-    v.polygon([[-3.6, -3.9], [1.6, -3.9], [2, -2.9], [-4, -2.9]], { fill: k % 2 ? "#ffffff" : "#ffd23f", stroke: LINE, weight: 0.2 }), // the awning
-    v.rect(-3.8, -5.6, 5.6, 1, { fill: "#fff6dc", stroke: LINE, weight: 0.2 }), // the menu board
-    v.line(-3.3, -5.1, 1.2, -5.1, { stroke: c, weight: 0.35, dash: [0.6, 0.4] }),
+    v.polygon([[-3.6, -3.9], [1.6, -3.9], [2, -2.9], [-4, -2.9]], { fill: k % 2 ? "#ffffff" : "#ffd23f", stroke: LINE, strokeWidth: 0.2 }), // the awning
+    v.rect(-3.8, -5.6, 5.6, 1, { fill: "#fff6dc", stroke: LINE, strokeWidth: 0.2 }), // the menu board
+    v.line(-3.3, -5.1, 1.2, -5.1, { stroke: c, strokeWidth: 0.35, strokeDasharray: [0.6, 0.4] }),
     v.circle(-2.6, -0.5, 0.75, { fill: "#2b2d3a" }), v.circle(1.4, -0.5, 0.75, { fill: "#2b2d3a" }), v.circle(3.2, -0.5, 0.7, { fill: "#2b2d3a" }),
   ];
 }
 function picnicTable(v: View): Drawing {
   return [
-    v.rect(-1.8, -0.9, 3.6, 1.2, { fill: "#a0663a", stroke: LINE, weight: 0.2 }),
-    v.line(-1.8, -1.4, 1.8, -1.4, { stroke: "#8a5a35", weight: 0.4 }), v.line(-1.8, 0.8, 1.8, 0.8, { stroke: "#8a5a35", weight: 0.4 }),
+    v.rect(-1.8, -0.9, 3.6, 1.2, { fill: "#a0663a", stroke: LINE, strokeWidth: 0.2 }),
+    v.line(-1.8, -1.4, 1.8, -1.4, { stroke: "#8a5a35", strokeWidth: 0.4 }), v.line(-1.8, 0.8, 1.8, 0.8, { stroke: "#8a5a35", strokeWidth: 0.4 }),
   ];
 }
 function restroom(v: View): Drawing {
   return [
     v.ellipse(0.3, 0, 1.4, 0.5, { fill: "rgba(30,50,20,0.3)" }),
-    v.rect(-1, -3.1, 2, 3.1, { fill: "#2e86de", stroke: LINE, weight: 0.25 }),
-    v.rect(-1.1, -3.5, 2.2, 0.5, { fill: "#ffffff", stroke: LINE, weight: 0.2 }),
-    v.line(0, -2.8, 0, -0.3, { stroke: "#1d5fa8", weight: 0.2 }),
+    v.rect(-1, -3.1, 2, 3.1, { fill: "#2e86de", stroke: LINE, strokeWidth: 0.25 }),
+    v.rect(-1.1, -3.5, 2.2, 0.5, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }),
+    v.line(0, -2.8, 0, -0.3, { stroke: "#1d5fa8", strokeWidth: 0.2 }),
   ];
 }
 function water(v: View): Drawing {
   return [
     v.ellipse(0.3, 0, 2, 0.6, { fill: "rgba(30,50,20,0.3)" }),
-    v.rect(-1.8, -1.4, 3.6, 1.2, { fill: "#ffffff", stroke: LINE, weight: 0.2 }),
-    v.roundRect(-1.4, -2.9, 1.2, 1.6, 0.4, { fill: "#46b4ef", stroke: LINE, weight: 0.2 }),
-    v.roundRect(0.2, -2.9, 1.2, 1.6, 0.4, { fill: "#46b4ef", stroke: LINE, weight: 0.2 }),
-    v.line(2.4, -0.2, 2.4, -4.4, { stroke: "#8a5a35", weight: 0.25 }),
-    v.path([["move", 2.4, -6.3], ["quad", 1.4, -4.9, 2.4, -4.4], ["quad", 3.4, -4.9, 2.4, -6.3], ["close"]], { fill: "#2e86de", stroke: "#ffffff", weight: 0.2 }),
+    v.rect(-1.8, -1.4, 3.6, 1.2, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }),
+    v.roundRect(-1.4, -2.9, 1.2, 1.6, 0.4, { fill: "#46b4ef", stroke: LINE, strokeWidth: 0.2 }),
+    v.roundRect(0.2, -2.9, 1.2, 1.6, 0.4, { fill: "#46b4ef", stroke: LINE, strokeWidth: 0.2 }),
+    v.line(2.4, -0.2, 2.4, -4.4, { stroke: "#8a5a35", strokeWidth: 0.25 }),
+    v.path("M2.4 -6.3 Q1.4 -4.9 2.4 -4.4 Q3.4 -4.9 2.4 -6.3 Z", { fill: "#2e86de", stroke: "#ffffff", strokeWidth: 0.2 }),
   ];
 }
 // A larger canopy with a coloured valance and a sign.
@@ -283,69 +283,69 @@ function bigTent(v: View, w: number, valance: string, sign: string, inside: Draw
     v.ellipse(0.6, -0.8, h + 0.8, 1.6, { fill: "rgba(30,50,20,0.28)" }),
     v.rect(-h, -4, w, 3.4, { fill: "#d9d4cb" }),
     inside,
-    v.line(-h, -4.2, -h, -0.4, { stroke: "#8f939e", weight: 0.3 }), v.line(h, -4.2, h, -0.4, { stroke: "#8f939e", weight: 0.3 }),
+    v.line(-h, -4.2, -h, -0.4, { stroke: "#8f939e", strokeWidth: 0.3 }), v.line(h, -4.2, h, -0.4, { stroke: "#8f939e", strokeWidth: 0.3 }),
     v.polygon([[-h - 0.3, -4.2], [-h + 1.5, -6.3], [h - 1.5, -6.3], [h + 0.3, -4.2]], { fill: "#ffffff", ...OUT }),
     v.polygon([[0.2, -6.3], [h - 1.5, -6.3], [h + 0.3, -4.2], [1.4, -4.2]], { fill: "#e6ebf2" }),
-    v.rect(-h - 0.3, -4.4, w + 0.6, 0.9, { fill: valance, ...OUT, weight: 0.22 }),
-    sign !== "" && v.text(sign, { x: 0, y: -3.93 }, { size: 0.82, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    v.rect(-h - 0.3, -4.4, w + 0.6, 0.9, { fill: valance, ...OUT, strokeWidth: 0.22 }),
+    sign !== "" && v.text(sign, { x: 0, y: -3.93 }, { fontSize: 0.82, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
   ];
 }
 const LOOK0: Look = { kind: "walk", col: 0, skin: 2, look: 0, elder: false };
 const sitter = (v: View, x: number, y: number, k: number): Drawing => v.at({ translate: [x, y] }, figure(v, { ...LOOK0, col: k + 1, skin: (k * 3) % 7, look: (k * 5) % 6 }, 0, 0.42));
 function lounge(v: View): Drawing {
   return bigTent(v, 10, "#7b61c9", "ARTIST LOUNGE", [
-    [-3.4, -1.2, 1.4, 3.4].map((x, k) => [v.rect(x - 0.6, -1.4, 1.2, 0.9, { fill: ["#f6c445", "#3fb27f", "#e63946", "#2ea3db"][k] ?? "#fff", stroke: LINE, weight: 0.15 }), k % 2 === 0 && sitter(v, x, -1.2, k)]),
-    v.rect(-0.7, -2.4, 1.4, 0.9, { fill: "#fff6dc", stroke: LINE, weight: 0.15 }), // a coffee urn table
+    [-3.4, -1.2, 1.4, 3.4].map((x, k) => [v.rect(x - 0.6, -1.4, 1.2, 0.9, { fill: ["#f6c445", "#3fb27f", "#e63946", "#2ea3db"][k] ?? "#fff", stroke: LINE, strokeWidth: 0.15 }), k % 2 === 0 && sitter(v, x, -1.2, k)]),
+    v.rect(-0.7, -2.4, 1.4, 0.9, { fill: "#fff6dc", stroke: LINE, strokeWidth: 0.15 }), // a coffee urn table
   ]);
 }
 function infoBooth(v: View): Drawing {
   return [
-    bigTent(v, 6.4, "#2e86de", "INFO", [v.rect(-2.6, -1.4, 5.2, 1.1, { fill: "#f6c445", stroke: LINE, weight: 0.2 }), sitter(v, -1.2, -1.4, 3), sitter(v, 1.4, -1.4, 5)]),
-    v.line(4.2, 0, 4.2, -7, { stroke: "#8a5a35", weight: 0.3 }),
-    v.circle(4.2, -7.8, 1.25, { fill: "#2e86de", stroke: "#ffffff", weight: 0.3 }),
-    v.text("i", { x: 4.2, y: -7.75 }, { size: 1.9, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    bigTent(v, 6.4, "#2e86de", "INFO", [v.rect(-2.6, -1.4, 5.2, 1.1, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.2 }), sitter(v, -1.2, -1.4, 3), sitter(v, 1.4, -1.4, 5)]),
+    v.line(4.2, 0, 4.2, -7, { stroke: "#8a5a35", strokeWidth: 0.3 }),
+    v.circle(4.2, -7.8, 1.25, { fill: "#2e86de", stroke: "#ffffff", strokeWidth: 0.3 }),
+    v.text("i", { x: 4.2, y: -7.75 }, { fontSize: 1.9, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
   ];
 }
 function familyZone(v: View): Drawing {
   const [x0, y0, x1, y1] = FAMILY;
   const kidsTent = (x: number, y: number, c: string): Drawing => v.at({ translate: [x, y] }, [
     v.rect(-2, -3, 4, 2.4, { fill: "#d9d4cb" }),
-    v.polygon([[-2.3, -3.1], [0, -5], [2.3, -3.1]], { fill: c, stroke: LINE, weight: 0.3 }),
-    v.rect(-2.3, -3.3, 4.6, 0.6, { fill: "#ffffff", stroke: LINE, weight: 0.2 }),
-    v.rect(-1.7, -1.1, 3.4, 0.8, { fill: "#fff6dc", stroke: LINE, weight: 0.2 }),
+    v.polygon([[-2.3, -3.1], [0, -5], [2.3, -3.1]], { fill: c, stroke: LINE, strokeWidth: 0.3 }),
+    v.rect(-2.3, -3.3, 4.6, 0.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.2 }),
+    v.rect(-1.7, -1.1, 3.4, 0.8, { fill: "#fff6dc", stroke: LINE, strokeWidth: 0.2 }),
   ]);
   const chalk: Drawing = [
-    v.circle(x0 + 7, y1 - 6, 1.4, { stroke: "#ff8fc6", weight: 0.35 }),
-    v.line(x0 + 11, y1 - 8, x0 + 14, y1 - 5, { stroke: "#f6c445", weight: 0.35 }),
-    [0, 1, 2, 3].map((k) => v.rect(x0 + 17 + k * 1.6, y1 - 7 + (k % 2) * 0.8, 1.4, 1.4, { stroke: "#ffffff", weight: 0.25 })), // hopscotch
+    v.circle(x0 + 7, y1 - 6, 1.4, { stroke: "#ff8fc6", strokeWidth: 0.35 }),
+    v.line(x0 + 11, y1 - 8, x0 + 14, y1 - 5, { stroke: "#f6c445", strokeWidth: 0.35 }),
+    [0, 1, 2, 3].map((k) => v.rect(x0 + 17 + k * 1.6, y1 - 7 + (k % 2) * 0.8, 1.4, 1.4, { stroke: "#ffffff", strokeWidth: 0.25 })), // hopscotch
   ];
   return [
-    v.roundRect(x0, y0, x1 - x0, y1 - y0, 3, { fill: "#c9ec9a", stroke: "#ffffff", weight: 0.5, dash: [1, 0.8] }),
+    v.roundRect(x0, y0, x1 - x0, y1 - y0, 3, { fill: "#c9ec9a", stroke: "#ffffff", strokeWidth: 0.5, strokeDasharray: [1, 0.8] }),
     chalk,
     kidsTent(x0 + 7, y0 + 9, "#ff8fc6"), kidsTent(x0 + 15, y0 + 9, "#f6c445"), kidsTent(x0 + 23, y0 + 9, "#3fb27f"),
     [[x0 + 10, y1 - 9], [x0 + 21, y1 - 4], [x0 + 28, y1 - 11], [x0 + 5, y1 - 3]].map(([x, y], k) => v.at({ translate: [x ?? 0, y ?? 0] }, figure(v, { ...LOOK0, col: k + 2, skin: (k * 2 + 1) % 7, look: (k * 3) % 6 }, k % 2, 0.34))),
     // balloons on the sign post
-    v.line(x1 - 3, y1 - 1, x1 - 3, y0 + 2, { stroke: "#8a5a35", weight: 0.3 }),
+    v.line(x1 - 3, y1 - 1, x1 - 3, y0 + 2, { stroke: "#8a5a35", strokeWidth: 0.3 }),
     [["#e63946", -1, 0], ["#2ea3db", 1, -0.6], ["#f6c445", 0, -1.8]].map(([c, dx, dy]) => [
-      v.line(x1 - 3, y0 + 2, x1 - 3 + Number(dx), y0 + Number(dy), { stroke: LINE, weight: 0.12 }),
-      v.ellipse(x1 - 3 + Number(dx), y0 - 0.9 + Number(dy), 0.9, 1.1, { fill: String(c), stroke: LINE, weight: 0.15 }),
+      v.line(x1 - 3, y0 + 2, x1 - 3 + Number(dx), y0 + Number(dy), { stroke: LINE, strokeWidth: 0.12 }),
+      v.ellipse(x1 - 3 + Number(dx), y0 - 0.9 + Number(dy), 0.9, 1.1, { fill: String(c), stroke: LINE, strokeWidth: 0.15 }),
     ]),
-    v.roundRect(x0 + 1, y0 + 0.5, 15, 3, 1, { fill: "#3fb27f", stroke: LINE, weight: 0.25 }),
-    v.text("FAMILY ZONE", { x: x0 + 8.5, y: y0 + 2.05 }, { size: 1.9, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    v.roundRect(x0 + 1, y0 + 0.5, 15, 3, 1, { fill: "#3fb27f", stroke: LINE, strokeWidth: 0.25 }),
+    v.text("FAMILY ZONE", { x: x0 + 8.5, y: y0 + 2.05 }, { fontSize: 1.9, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
   ];
 }
 function musicStage(v: View): Drawing {
   const band: Drawing = [
     v.at({ translate: [-3, -1.6] }, figure(v, { ...LOOK0, col: 2, skin: 5, look: 4 }, 0, 0.42)),
-    v.line(-3.8, -3.2, -2.2, -2.6, { stroke: "#a0663a", weight: 0.5, cap: "round" }), // a guitar
+    v.line(-3.8, -3.2, -2.2, -2.6, { stroke: "#a0663a", strokeWidth: 0.5, strokeLinecap: "round" }), // a guitar
     v.at({ translate: [0, -2.2] }, figure(v, { ...LOOK0, col: 5, skin: 1, look: 1 }, 0, 0.42)),
-    v.ellipse(0, -2.6, 0.9, 0.5, { fill: "#e63946", stroke: LINE, weight: 0.15 }), // a drum
+    v.ellipse(0, -2.6, 0.9, 0.5, { fill: "#e63946", stroke: LINE, strokeWidth: 0.15 }), // a drum
     v.at({ translate: [3, -1.6] }, figure(v, { ...LOOK0, col: 3, skin: 3, look: 3 }, 0, 0.42)),
-    v.line(3, -4.4, 3, -1.6, { stroke: LINE, weight: 0.15 }), // a microphone
+    v.line(3, -4.4, 3, -1.6, { stroke: LINE, strokeWidth: 0.15 }), // a microphone
   ];
   return [
-    bigTent(v, 10, "#e63946", "MUSIC", [v.rect(-5, -1.6, 10, 1.3, { fill: "#8a5a35", stroke: LINE, weight: 0.2 }), band, v.rect(-4.8, -3.2, 1, 1.6, { fill: "#2b2d3a" }), v.rect(3.8, -3.2, 1, 1.6, { fill: "#2b2d3a" })]),
-    [[-7, -8], [6.5, -9], [8, -6.5]].map(([x, y], k) => v.text(k % 2 ? "♫" : "♪", { x: x ?? 0, y: y ?? 0 }, { size: 2.2, font: ROUND, fill: "#7b61c9", align: "center", valign: "middle", overlay: true })),
+    bigTent(v, 10, "#e63946", "MUSIC", [v.rect(-5, -1.6, 10, 1.3, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.2 }), band, v.rect(-4.8, -3.2, 1, 1.6, { fill: "#2b2d3a" }), v.rect(3.8, -3.2, 1, 1.6, { fill: "#2b2d3a" })]),
+    [[-7, -8], [6.5, -9], [8, -6.5]].map(([x, y], k) => v.text(k % 2 ? "♫" : "♪", { x: x ?? 0, y: y ?? 0 }, { fontSize: 2.2, fontFamily: ROUND, fill: "#7b61c9", align: "center", valign: "middle", overlay: true })),
   ];
 }
 // A balloon arch across a path, drawn around its foot-line's middle.
@@ -357,20 +357,20 @@ function arch(v: View, ang: number): Drawing {
   const balloons = Array.from({ length: 15 }, (_, k) => {
     const u = k / 14;
     const a = Math.PI * u;
-    return v.circle(-Math.cos(a) * w * c, -Math.cos(a) * w * s - Math.sin(a) * 7.5, 0.85, { fill: cols[k % cols.length] ?? "#e63946", stroke: LINE, weight: 0.15 });
+    return v.circle(-Math.cos(a) * w * c, -Math.cos(a) * w * s - Math.sin(a) * 7.5, 0.85, { fill: cols[k % cols.length] ?? "#e63946", stroke: LINE, strokeWidth: 0.15 });
   });
   return [
     v.ellipse(-w * c, -w * s, 1, 0.4, { fill: "rgba(30,50,20,0.3)" }), v.ellipse(w * c, w * s, 1, 0.4, { fill: "rgba(30,50,20,0.3)" }),
     balloons,
-    v.roundRect(-4.2, -9.6 - 1.1, 8.4, 2.2, 0.6, { fill: "#fff6dc", stroke: LINE, weight: 0.25 }),
-    v.text("ART FAIR", { x: 0, y: -9.55 }, { size: 1.55, font: ROUND, fill: "#e63946", align: "center", valign: "middle", overlay: true }),
+    v.roundRect(-4.2, -9.6 - 1.1, 8.4, 2.2, 0.6, { fill: "#fff6dc", stroke: LINE, strokeWidth: 0.25 }),
+    v.text("ART FAIR", { x: 0, y: -9.55 }, { fontSize: 1.55, fontFamily: ROUND, fill: "#e63946", align: "center", valign: "middle", overlay: true }),
   ];
 }
 function flag(v: View, z: (typeof ZONES)[number]): Drawing {
   return [
-    v.line(0, 0, 0, -7.5, { stroke: "#8a5a35", weight: 0.35 }),
-    v.polygon([[0, -7.5], [4, -6.4], [0, -5.2]], { fill: z.col, stroke: LINE, weight: 0.2 }),
-    v.text(z.label, { x: 1.45, y: -6.38 }, { size: 1.6, font: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
+    v.line(0, 0, 0, -7.5, { stroke: "#8a5a35", strokeWidth: 0.35 }),
+    v.polygon([[0, -7.5], [4, -6.4], [0, -5.2]], { fill: z.col, stroke: LINE, strokeWidth: 0.2 }),
+    v.text(z.label, { x: 1.45, y: -6.38 }, { fontSize: 1.6, fontFamily: ROUND, fill: "#ffffff", align: "center", valign: "middle", overlay: true }),
   ];
 }
 
@@ -431,17 +431,17 @@ function walkerPic(v: View, vi: number, pose: number): Picture {
       v.ellipse(0.6, 0.3, vt.extra === "kid" ? 4 : 2.2, 0.8, { fill: "rgba(30,50,20,0.3)" }),
       figure(v, vt.look, pose, 1),
       hat && [
-        v.ellipse(0, -8, 2.7, 0.75, { fill: ["#f1d38a", "#ffffff", "#ff8fc6"][vi % 3] ?? "#f1d38a", stroke: LINE, weight: 0.35 }),
-        v.arc(0, -8.1, 1.45, Math.PI, Math.PI * 2, { fill: ["#e9c46a", "#f3f3f3", "#ff8fc6"][vi % 3] ?? "#e9c46a", stroke: LINE, weight: 0.35 }),
-        v.line(-1.4, -8.2, 1.4, -8.2, { stroke: ["#e63946", "#2ea3db", "#7b61c9"][vi % 3] ?? "#e63946", weight: 0.4 }),
+        v.ellipse(0, -8, 2.7, 0.75, { fill: ["#f1d38a", "#ffffff", "#ff8fc6"][vi % 3] ?? "#f1d38a", stroke: LINE, strokeWidth: 0.35 }),
+        v.arc(0, -8.1, 1.45, 180, 360, { fill: ["#e9c46a", "#f3f3f3", "#ff8fc6"][vi % 3] ?? "#e9c46a", stroke: LINE, strokeWidth: 0.35 }),
+        v.line(-1.4, -8.2, 1.4, -8.2, { stroke: ["#e63946", "#2ea3db", "#7b61c9"][vi % 3] ?? "#e63946", strokeWidth: 0.4 }),
       ],
       tote && [
-        v.line(1.2, -5.3, 2.2, -3.6, { stroke: "#c9b98f", weight: 0.35 }),
-        v.rect(1.4, -3.8, 2, 2.3, { fill: ["#efe6cf", "#3fb27f", "#f6c445"][vi % 3] ?? "#efe6cf", stroke: LINE, weight: 0.35 }),
+        v.line(1.2, -5.3, 2.2, -3.6, { stroke: "#c9b98f", strokeWidth: 0.35 }),
+        v.rect(1.4, -3.8, 2, 2.3, { fill: ["#efe6cf", "#3fb27f", "#f6c445"][vi % 3] ?? "#efe6cf", stroke: LINE, strokeWidth: 0.35 }),
       ],
       vt.extra === "kid" && [
         v.at({ translate: [3.6, 0] }, figure(v, { ...vt.look, col: vt.look.col + 3, look: (vt.look.look + 2) % 6, elder: false }, 1 - pose, 0.62)),
-        v.line(1.4, -3.6, 2.8, -2.6, { stroke: "#d9a27c", weight: 0.5 }),
+        v.line(1.4, -3.6, 2.8, -2.6, { stroke: "#d9a27c", strokeWidth: 0.5 }),
       ],
     ]);
   });
@@ -566,17 +566,17 @@ function vendorPic(v: View, vi: number, pose: number, gear: number): Picture {
     return v.at({ scale: FAIR_SCALE }, [
       v.ellipse(0.6, 0.3, gear === 1 ? 4.6 : 2.2, 0.8, { fill: "rgba(30,50,20,0.3)" }),
       figure(v, { ...vt.look, elder: false }, pose, 1),
-      gear === 0 && v.rect(-1.9, -6.2, 3.8, 2.8, { fill: "#c9925a", stroke: LINE, weight: 0.35 }),
+      gear === 0 && v.rect(-1.9, -6.2, 3.8, 2.8, { fill: "#c9925a", stroke: LINE, strokeWidth: 0.35 }),
       gear === 1 && [
-        v.line(1.3, -4.6, 3, -3.2, { stroke: "#3a2b3f", weight: 0.45 }),
-        v.rect(3, -4.6, 4.4, 3.2, { fill: "#8f939e", stroke: LINE, weight: 0.35 }),
-        v.rect(3.4, -6.6, 2, 2, { fill: "#c9925a", stroke: LINE, weight: 0.3 }), v.rect(5.4, -6, 1.7, 1.4, { fill: "#efe6cf", stroke: LINE, weight: 0.3 }),
+        v.line(1.3, -4.6, 3, -3.2, { stroke: "#3a2b3f", strokeWidth: 0.45 }),
+        v.rect(3, -4.6, 4.4, 3.2, { fill: "#8f939e", stroke: LINE, strokeWidth: 0.35 }),
+        v.rect(3.4, -6.6, 2, 2, { fill: "#c9925a", stroke: LINE, strokeWidth: 0.3 }), v.rect(5.4, -6, 1.7, 1.4, { fill: "#efe6cf", stroke: LINE, strokeWidth: 0.3 }),
         v.circle(3.8, -1.2, 0.8, { fill: "#2b2d3a" }), v.circle(6.6, -1.2, 0.8, { fill: "#2b2d3a" }),
       ],
       gear === 2 && [
-        v.line(-3.6, -3.2, 3.8, -8.4, { stroke: "#8f939e", weight: 0.7, cap: "round" }),
-        v.line(-3.2, -2.6, 4.2, -7.8, { stroke: "#b4b8c2", weight: 0.6, cap: "round" }),
-        v.rect(-1, -7.6, 2.6, 1.6, { fill: "#ffffff", stroke: LINE, weight: 0.3 }),
+        v.line(-3.6, -3.2, 3.8, -8.4, { stroke: "#8f939e", strokeWidth: 0.7, strokeLinecap: "round" }),
+        v.line(-3.2, -2.6, 4.2, -7.8, { stroke: "#b4b8c2", strokeWidth: 0.6, strokeLinecap: "round" }),
+        v.rect(-1, -7.6, 2.6, 1.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }),
       ],
     ]);
   });

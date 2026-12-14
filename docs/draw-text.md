@@ -15,9 +15,10 @@ u.textWidth(s, options)
 
 | Option | Default |
 | --- | --- |
-| `size` | 12 |
-| `font` (CSS family, e.g. `"Georgia, serif"`) | `"sans-serif"` |
-| `style` (`"normal"`, `"italic"`, `"bold"`, `"bold italic"`) | `"normal"` |
+| `fontSize` | 12 |
+| `fontFamily` (CSS family, e.g. `"Georgia, serif"`) | `"sans-serif"` |
+| `fontWeight` (`"bold"` or a number from 1 to 1000) | 400 |
+| `fontStyle` (`"italic"` or `"normal"`) | `"normal"` |
 | `fill` | `"#000000"` |
 | `align` (`"left"`, `"center"`, `"right"`) | `"left"` |
 | `valign` (`"top"`, `"middle"`, `"bottom"`, `"baseline"`) | `"top"` |
@@ -27,17 +28,17 @@ u.textWidth(s, options)
 | `blend`, `erase` | as for a style |
 | `wrap` | on when `w` is set |
 | `fit` (shrink until the text fits the box) | off |
-| `lineHeight` (multiple of `size`) | 1.25 |
+| `lineHeight` (multiple of `fontSize`) | 1.25 |
 
-- One line with no `w` draws at (x, y): `align` places it about `x` and
-  `valign` about `y`. `"baseline"` puts the alphabetic baseline on `y`.
-- With `w`, `x` is the box's left edge (not an anchor) and lines wrap at word
-  breaks to the box width; `align` places each line inside the box. With `h`,
+- Without `w`, `align` anchors the text at `x` like SVG `text-anchor`.
+  `valign` anchors it at `y`. `"baseline"` puts the alphabetic baseline on `y`.
+- With `w`, `x` is the box's left edge. Lines wrap at word breaks to the
+  box width and `align` places each line inside the box. With `h`,
   `valign` places the lines inside the box.
 
 ## Measuring and overlap
 
-- The bounds are `{ x, y, w, h, lines, size, overflow }`. `overflow` is true
+- The bounds are `{ x, y, w, h, lines, fontSize, overflow }`. `overflow` is true
   when the text does not fit the box.
 - Use `textBounds` to place a label before drawing it, for example to size a
   backing box: measure, then return the box and the text in one list.
@@ -69,19 +70,20 @@ u.textWidth(s, options)
 ## Runs: subscripts and superscripts
 
 Text content can be a list of runs instead of a string, for formulas,
-units and exponents. A run is a string or `{ text, sub?, sup?, style? }`:
+units and exponents. A run is a string or `{ text, sub?, sup?, fontWeight?, fontStyle? }`:
 
 ```ts
 const sub = (text: string) => ({ text, sub: true });
-v.text(["H", sub("2"), "O"], { x: 40, y: 80 }, { size: 28, valign: "baseline" }) // H₂O
+v.text(["H", sub("2"), "O"], { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" }) // H₂O
 v.text(["10", { text: "−3", sup: true }, " mol L", { text: "−1", sup: true }], { x: 40, y: 120 }, UNITS)
-v.text(["k", { text: "obs", sub: true, style: "italic" }], { x: 40, y: 160 }, LABEL)
+v.text(["k", { text: "obs", sub: true, fontStyle: "italic" }], { x: 40, y: 160 }, LABEL)
 ```
 
-- `sub` and `sup` draw at 0.7 × `size`; `sub` moves the baseline down by
-  0.22 × `size`, `sup` up by 0.38 × `size`. `style` sets that run's style.
+- `sub` and `sup` draw at 0.7 × `fontSize`; `sub` moves the baseline down by
+  0.22 × `fontSize`, `sup` up by 0.38 × `fontSize`. A run can set `fontWeight` and
+  `fontStyle` independently. Each omitted field inherits from the text.
 - Runs are one line, measured and drawn as one text: one box (the line box
-  at `size`, which layout and `keepInside` use; a large subscript's
+  at `fontSize`, which layout and `keepInside` use; a large subscript's
   descender can reach a little below it), one baseline, one `fill`, one
   `name`.
   `textWidth` and `textBounds` (on `v` and `u`) take runs too.

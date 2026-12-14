@@ -335,17 +335,17 @@ function markers(v: View, m: Model): Drawing {
   const full = (p: Pt, extra: number): boolean => (occ.get(key(p)) ?? 0) + extra > CAP;
   const cross = (p: Pt, r: number): Drawing => {
     const [x, y] = at(p);
-    return v.path([["move", x - r, y - r], ["line", x + r, y + r], ["move", x + r, y - r], ["line", x - r, y + r]], { stroke: "#e23b3b", weight: 2.2, cap: "round" });
+    return v.path([["M", x - r, y - r], ["L", x + r, y + r], ["M", x + r, y - r], ["L", x - r, y + r]], { stroke: "#e23b3b", strokeWidth: 2.2, strokeLinecap: "round" });
   };
   if (a !== null && isStrand(a.mat)) {
     for (const p of reach(a)) {
       const [x, y] = at(p);
-      out.push(full(p, MATS[a.mat].units) ? cross(p, 3.5) : v.circle(x, y, 3.6, { fill: "rgba(255,255,255,0.9)", stroke: "rgba(20,24,30,0.7)", weight: 1.2 }));
+      out.push(full(p, MATS[a.mat].units) ? cross(p, 3.5) : v.circle(x, y, 3.6, { fill: "rgba(255,255,255,0.9)", stroke: "rgba(20,24,30,0.7)", strokeWidth: 1.2 }));
     }
     const end = a.holes[a.holes.length - 1];
     if (end !== undefined) {
       const [x, y] = at(end);
-      out.push(v.circle(x, y, 9, { stroke: "rgba(255,255,255,0.8)", weight: 1.5, dash: [3, 3] }));
+      out.push(v.circle(x, y, 9, { stroke: "rgba(255,255,255,0.8)", strokeWidth: 1.5, strokeDasharray: [3, 3] }));
     }
   }
   const h = m.hover;
@@ -353,7 +353,7 @@ function markers(v: View, m: Model): Drawing {
     const [x, y] = at(h);
     if (m.mat === "rag") {
       const taken = m.items.some((it) => it.mat === "rag" && it.holes[0] !== undefined && same(it.holes[0], h));
-      out.push(v.circle(x, y, 7, { stroke: taken ? "#e23b3b" : "#ffffff", weight: 2 }));
+      out.push(v.circle(x, y, 7, { stroke: taken ? "#e23b3b" : "#ffffff", strokeWidth: 2 }));
     } else if (m.mat === "cup") {
       out.push((occ.get(key(h)) ?? 0) > 0 ? cross(h, 6) : cupArt(v, h, color(m.col), true));
     } else {
@@ -361,8 +361,8 @@ function markers(v: View, m: Model): Drawing {
       const startable = a === null || (end !== undefined && same(end, h)) || !reach(a).some((q) => same(q, h));
       const bad = startable ? full(h, MATS[m.mat].units) && !(end !== undefined && same(end, h)) : preview(m) === null;
       out.push(
-        v.circle(x, y, 12.5, { stroke: "rgba(10,12,16,0.6)", weight: 4.5 }),
-        v.circle(x, y, 12.5, { stroke: bad ? "#e23b3b" : color(m.col), weight: 2.5 }),
+        v.circle(x, y, 12.5, { stroke: "rgba(10,12,16,0.6)", strokeWidth: 4.5 }),
+        v.circle(x, y, 12.5, { stroke: bad ? "#e23b3b" : color(m.col), strokeWidth: 2.5 }),
       );
     }
   }
@@ -372,8 +372,8 @@ function markers(v: View, m: Model): Drawing {
     const k = Math.max(0, 1 - age / FLASH);
     const [x, y] = at(f.p);
     out.push(
-      v.circle(x, y, (f.knuckle ? 8 : CUP_R) + age * 10, { stroke: `rgba(226,59,59,${k})`, weight: 3 }),
-      v.text("full", { x, y: y - 24 }, { size: 12, fill: `rgba(255,255,255,${k})`, align: "center", halo: `rgba(180,30,30,${k})`, overlay: true }),
+      v.circle(x, y, (f.knuckle ? 8 : CUP_R) + age * 10, { stroke: `rgba(226,59,59,${k})`, strokeWidth: 3 }),
+      v.text("full", { x, y: y - 24 }, { fontSize: 12, fill: `rgba(255,255,255,${k})`, align: "center", halo: `rgba(180,30,30,${k})`, overlay: true }),
     );
   }
   return out;
@@ -420,7 +420,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const tails = g > 0 ? tailsArt(v, tailed, g, m.t) : v.place(v.picture({ key: "tails-still", deps: [last?.id ?? 0, tailed.length] }, () => tailsArt(v, tailed, 0, 0)), 0, 0);
   const knots = v.place(v.picture({ key: "knots", deps: [last?.id ?? 0, tailed.length] }, () => knotsArt(v, tailed)), 0, 0);
   const tip = hint(m);
-  const hintPic = v.picture({ key: "hint", deps: [tip] }, () => v.text(tip, { x: 12, y: FENCE_H + 86 }, { size: 11.5, fill: "#c9cfd4", valign: "middle" }));
+  const hintPic = v.picture({ key: "hint", deps: [tip] }, () => v.text(tip, { x: 12, y: FENCE_H + 86 }, { fontSize: 11.5, fill: "#c9cfd4", valign: "middle" }));
   const bar = v.picture({ key: "toolbar", width: W, height: H, deps: [m.mat, m.col, m.whip !== m.shift] }, () => toolbarArt(v, m.mat, m.col, m.whip !== m.shift));
   return [
     v.place(lot, 0, 0),

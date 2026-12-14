@@ -117,11 +117,3 @@ export async function leaseGpu(): Promise<GpuLease> {
     },
   };
 }
-
-/** Testing: destroy the page's device as a driver reset would, so every figure on it sees a lost device. */
-export async function loseSharedDevice(): Promise<void> {
-  const entry = shared;
-  if (entry === undefined) return;
-  const gpu = await entry.opening;
-  gpu.destroy();
-}

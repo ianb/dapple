@@ -33,18 +33,18 @@ function svgPath(d: string): PathCommand[] {
     switch (op.toUpperCase()) {
       case "M": {
         x = ox + num(); y = oy + num(); sx = x; sy = y;
-        out.push(["move", x, y]);
+        out.push(["M", x, y]);
         op = rel ? "l" : "L"; c2 = null;
         break;
       }
-      case "L": x = ox + num(); y = oy + num(); out.push(["line", x, y]); c2 = null; break;
-      case "H": x = (rel ? x : 0) + num(); out.push(["line", x, y]); c2 = null; break;
-      case "V": y = (rel ? y : 0) + num(); out.push(["line", x, y]); c2 = null; break;
+      case "L": x = ox + num(); y = oy + num(); out.push(["L", x, y]); c2 = null; break;
+      case "H": x = (rel ? x : 0) + num(); out.push(["L", x, y]); c2 = null; break;
+      case "V": y = (rel ? y : 0) + num(); out.push(["L", x, y]); c2 = null; break;
       case "C": {
         const a: Vec2 = [ox + num(), oy + num()];
         const b: Vec2 = [ox + num(), oy + num()];
         x = ox + num(); y = oy + num();
-        out.push(["bezier", a[0], a[1], b[0], b[1], x, y]);
+        out.push(["C", a[0], a[1], b[0], b[1], x, y]);
         c2 = b;
         break;
       }
@@ -52,18 +52,18 @@ function svgPath(d: string): PathCommand[] {
         const a: Vec2 = c2 ? [2 * x - c2[0], 2 * y - c2[1]] : [x, y];
         const b: Vec2 = [ox + num(), oy + num()];
         x = ox + num(); y = oy + num();
-        out.push(["bezier", a[0], a[1], b[0], b[1], x, y]);
+        out.push(["C", a[0], a[1], b[0], b[1], x, y]);
         c2 = b;
         break;
       }
       case "Q": {
         const a: Vec2 = [ox + num(), oy + num()];
         x = ox + num(); y = oy + num();
-        out.push(["quad", a[0], a[1], x, y]);
+        out.push(["Q", a[0], a[1], x, y]);
         c2 = null;
         break;
       }
-      case "Z": out.push(["close"]); x = sx; y = sy; c2 = null; break;
+      case "Z": out.push(["Z"]); x = sx; y = sy; c2 = null; break;
       default: i++;
     }
   }
@@ -73,7 +73,7 @@ function svgPath(d: string): PathCommand[] {
 // One part of an icon: a path, circle or (turned) ellipse. `fill` is the
 // genus colour unless given; `stroke: false` draws no outline.
 type Part =
-  | { readonly d: readonly PathCommand[]; readonly fill?: string; readonly stroke?: string | false; readonly w?: number; readonly cap?: "round" }
+  | { readonly d: readonly PathCommand[]; readonly fill?: string; readonly stroke?: string | false; readonly w?: number; readonly strokeLinecap?: "round" }
   | { readonly c: readonly [number, number, number]; readonly fill?: string; readonly stroke?: false }
   | { readonly e: readonly [number, number, number, number, number] };
 type LeafKind = "maple" | "oak" | "ash" | "elm" | "linden" | "crab" | "cotton" | "pine" | "other";
@@ -102,11 +102,11 @@ const PINE: readonly Part[] = (() => {
     const sn = Math.sin(ang);
     const vx = ux * c - uy * sn;
     const vy = ux * sn + uy * c;
-    needles.push(["move", px, py], ["line", px + vx * len, py + vy * len]);
+    needles.push(["M", px, py], ["L", px + vx * len, py + vy * len]);
   }
   return [
-    { d: [["move", a[0], a[1]], ["line", b[0], b[1]]], fill: "none", stroke: "#7a5230", w: 1.4 },
-    { d: needles, fill: "none", stroke: "#2f8f5b", w: 0.9, cap: "round" },
+    { d: [["M", a[0], a[1]], ["L", b[0], b[1]]], fill: "none", stroke: "#7a5230", w: 1.4 },
+    { d: needles, fill: "none", stroke: "#2f8f5b", w: 0.9, strokeLinecap: "round" },
   ];
 })();
 const OAK_LOBES: readonly (readonly [number, number, number])[] = [[12, 4.2, 2.7], [6.4, 8, 2.6], [17.6, 8, 2.6], [5.6, 13.4, 2.8], [18.4, 13.4, 2.8], [8.6, 18, 2.4], [15.4, 18, 2.4]];
@@ -153,15 +153,15 @@ export function leafIcon(v: View, kind: LeafKind, col: string, x: number, y: num
   const parts = LEAF[kind].map((p): Drawing => {
     if ("e" in p) {
       const [cx, cy, rx, ry, deg] = p.e;
-      return v.at({ translate: [cx, cy], rotate: (deg * Math.PI) / 180 }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, weight: 1, join: "round" }));
+      return v.at({ translate: [cx, cy], rotate: deg }, v.ellipse(0, 0, rx, ry, { fill: col, stroke: LINE, strokeWidth: 1, strokeLinejoin: "round" }));
     }
     if ("c" in p) {
       const [cx, cy, r] = p.c;
-      return v.circle(cx, cy, r, p.stroke === false ? { fill: p.fill ?? col } : { fill: p.fill ?? col, stroke: LINE, weight: 1 });
+      return v.circle(cx, cy, r, p.stroke === false ? { fill: p.fill ?? col } : { fill: p.fill ?? col, stroke: LINE, strokeWidth: 1 });
     }
     const fill = p.fill === "none" ? undefined : (p.fill ?? col);
     const stroke = p.stroke === false ? undefined : (p.stroke ?? LINE);
-    return v.path([...p.d], { ...(fill === undefined ? {} : { fill }), ...(stroke === undefined ? {} : { stroke, weight: p.w ?? 1, join: "round" as const, cap: p.cap ?? "butt" }) });
+    return v.path([...p.d], { ...(fill === undefined ? {} : { fill }), ...(stroke === undefined ? {} : { stroke, strokeWidth: p.w ?? 1, strokeLinejoin: "round" as const, strokeLinecap: p.strokeLinecap ?? "butt" }) });
   });
   return v.at({ translate: [x, y], scale: size / 24 }, parts);
 }
@@ -183,7 +183,7 @@ const BAR = { x: KEY_BOX.x + 150, y: KEY_BOX.y + 40, w: 1010, h: 24 } as const;
 const CHIP_Y = KEY_BOX.y + 140;
 const CHIP_H = 42;
 const ICON = 30;
-const LABEL = { size: 20, font: ROUND, fill: LINE, valign: "middle" as const, overlay: true };
+const LABEL = { fontSize: 20, fontFamily: ROUND, fill: LINE, valign: "middle" as const, overlay: true };
 
 /** The year under a screen x on the bar, clamped to its ends. */
 export function yearAt(x: number): number {
@@ -223,25 +223,25 @@ function keyArt(v: View, tree: number | null): Drawing {
   for (let y = 1880; y <= 2020; y += 10) {
     const x = xOf(y);
     const major = y % 20 === 0;
-    ticks.push(v.line(x, BAR.y + BAR.h, x, BAR.y + BAR.h + (major ? 8 : 4), { stroke: LINE, weight: major ? 2 : 1.2 }));
-    if (major) ticks.push(v.text(String(y), { x, y: BAR.y + BAR.h + 10 }, { size: 17, font: ROUND, fill: LINE, align: "center", valign: "top", overlay: true }));
+    ticks.push(v.line(x, BAR.y + BAR.h, x, BAR.y + BAR.h + (major ? 8 : 4), { stroke: LINE, strokeWidth: major ? 2 : 1.2 }));
+    if (major) ticks.push(v.text(String(y), { x, y: BAR.y + BAR.h + 10 }, { fontSize: 17, fontFamily: ROUND, fill: LINE, align: "center", valign: "top", overlay: true }));
   }
   const nx = BAR.x + BAR.w + 34;
   return [
     v.roundRect(k.x + 2, k.y + 4, k.w, k.h, 18, { fill: "rgba(58,43,63,0.25)" }),
-    v.roundRect(k.x, k.y, k.w, k.h, 18, { fill: "#fff6dc", stroke: LINE, weight: 3 }),
-    v.roundRect(BAR.x, BAR.y, BAR.w, BAR.h, 10, { fill: grad, stroke: LINE, weight: 2 }),
-    v.text("Built in", { x: KEY_BOX.x + 20, y: BAR.y + BAR.h / 2 }, { ...LABEL, size: 22, style: "bold" }),
+    v.roundRect(k.x, k.y, k.w, k.h, 18, { fill: "#fff6dc", stroke: LINE, strokeWidth: 3 }),
+    v.roundRect(BAR.x, BAR.y, BAR.w, BAR.h, 10, { fill: grad, stroke: LINE, strokeWidth: 2 }),
+    v.text("Built in", { x: KEY_BOX.x + 20, y: BAR.y + BAR.h / 2 }, { ...LABEL, fontSize: 22, fontWeight: "bold" }),
     ticks,
-    v.roundRect(nx, BAR.y, 30, BAR.h, 5, { fill: NO_YEAR.roof, stroke: LINE, weight: 2 }),
-    v.text("no record", { x: nx + 40, y: BAR.y + BAR.h / 2 }, { ...LABEL, size: 19 }),
-    v.text("Drag across the years to light up what was built then; double-click to clear.", { x: KEY_BOX.x + KEY_BOX.w - 18, y: KEY_TOGGLES[1] + 13 }, { size: 17, font: HAND, fill: "#6b5a70", align: "right", valign: "middle", overlay: true }),
+    v.roundRect(nx, BAR.y, 30, BAR.h, 5, { fill: NO_YEAR.roof, stroke: LINE, strokeWidth: 2 }),
+    v.text("no record", { x: nx + 40, y: BAR.y + BAR.h / 2 }, { ...LABEL, fontSize: 19 }),
+    v.text("Drag across the years to light up what was built then; double-click to clear.", { x: KEY_BOX.x + KEY_BOX.w - 18, y: KEY_TOGGLES[1] + 13 }, { fontSize: 17, fontFamily: HAND, fill: "#6b5a70", align: "right", valign: "middle", overlay: true }),
     chips.map((c) => {
       const chip = TREE_CHIPS.find(([g]) => g === c.g);
       const kind = chip?.[2] ?? null;
       const tx = c.x + 14 + (kind ? ICON + 6 : 0);
       return [
-        v.roundRect(c.x, CHIP_Y, c.w, CHIP_H, CHIP_H / 2, { fill: tree === c.g ? "#ffd23f" : "#fffdf2", stroke: LINE, weight: tree === c.g ? 3 : 2 }),
+        v.roundRect(c.x, CHIP_Y, c.w, CHIP_H, CHIP_H / 2, { fill: tree === c.g ? "#ffd23f" : "#fffdf2", stroke: LINE, strokeWidth: tree === c.g ? 3 : 2 }),
         kind && leafIcon(v, kind, GENUS_COL[c.g]?.[0] ?? "#6fcf5a", c.x + 12, CHIP_Y + (CHIP_H - ICON) / 2, ICON),
         v.text(chip?.[1] ?? "", { x: tx, y: CHIP_Y + CHIP_H / 2 + 1 }, LABEL),
       ];
@@ -263,8 +263,8 @@ export function keyPanel(v: View, years: readonly [number, number] | null, tree:
     const x1 = Math.max(x0 + 4, xOf(b));
     const lx = Math.max(BAR.x + 30, Math.min(BAR.x + BAR.w - 30, (x0 + x1) / 2));
     return [
-      v.roundRect(x0 - 2, BAR.y - 5, x1 - x0 + 4, BAR.h + 10, 6, { fill: "rgba(255,255,255,0.3)", stroke: LINE, weight: 3 }),
-      v.text(a === b ? String(a) : `${a}–${b}`, { x: lx, y: BAR.y - 7 }, { size: 18, font: ROUND, style: "bold", fill: LINE, align: "center", valign: "bottom", overlay: true, halo: "#fff6dc" }),
+      v.roundRect(x0 - 2, BAR.y - 5, x1 - x0 + 4, BAR.h + 10, 6, { fill: "rgba(255,255,255,0.3)", stroke: LINE, strokeWidth: 3 }),
+      v.text(a === b ? String(a) : `${a}–${b}`, { x: lx, y: BAR.y - 7 }, { fontSize: 18, fontFamily: ROUND, fontWeight: "bold", fill: LINE, align: "center", valign: "bottom", overlay: true, halo: "#fff6dc" }),
     ];
   })();
   return [v.place(art, 0, 0), sel];

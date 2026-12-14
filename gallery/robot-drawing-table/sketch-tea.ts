@@ -48,8 +48,8 @@ const C = {
   red: "#d2412c",
   pink: "#eab3a0",
 };
-const LINE: Style = { stroke: C.char, weight: 2.6, brush: { preset: "ink", thinning: 0.35 }, join: "round", cap: "round" };
-const THIN: Style = { ...LINE, weight: 1.8 };
+const LINE: Style = { stroke: C.char, strokeWidth: 2.6, brush: { preset: "ink", thinning: 0.35 }, strokeLinejoin: "round", strokeLinecap: "round" };
+const THIN: Style = { ...LINE, strokeWidth: 1.8 };
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
@@ -108,21 +108,21 @@ const onTop = (r: Rig, tilt: number, pts: readonly P[]): P[] => pts.map((q) => a
 // A noodle limb, bowed.
 function noodle(v: View, a: P, b: P, bow: number, color: string, w = 4.5): Drawing {
   const m = add(mixP(a, b, 0.5), scl([-(b[1] - a[1]), b[0] - a[0]], bow / (len(sub(b, a)) || 1)));
-  return [v.curve([a, m, b], false, { stroke: C.char, weight: w + 4.5, cap: "round" }), v.curve([a, m, b], false, { stroke: color, weight: w, cap: "round" })];
+  return [v.curve([a, m, b], false, { stroke: C.char, strokeWidth: w + 4.5, strokeLinecap: "round" }), v.curve([a, m, b], false, { stroke: color, strokeWidth: w, strokeLinecap: "round" })];
 }
 // A limb through its joints, drawn as one smooth noodle.
 function limb(v: View, pts: readonly P[], color: string, w = 4.5): Drawing {
-  return [v.curve(pts, false, { stroke: C.char, weight: w + 4.5, cap: "round" }), v.curve(pts, false, { stroke: color, weight: w, cap: "round" })];
+  return [v.curve(pts, false, { stroke: C.char, strokeWidth: w + 4.5, strokeLinecap: "round" }), v.curve(pts, false, { stroke: color, strokeWidth: w, strokeLinecap: "round" })];
 }
 function hand(v: View, p: P, r = 18): Drawing {
-  return v.circle(p[0], p[1], r, { fill: C.cream, stroke: C.char, weight: 2.4 });
+  return v.circle(p[0], p[1], r, { fill: C.cream, stroke: C.char, strokeWidth: 2.4 });
 }
 function brushAt(v: View, h: P, tip: P, paint: string): Drawing {
   const d = sub(tip, h), L = len(d) || 1, n: P = [-d[1] / L, d[0] / L], neck = add(h, scl(d, 0.7));
   return [
-    v.line(h[0], h[1], neck[0], neck[1], { stroke: C.char, weight: 15, cap: "round" }),
-    v.line(h[0], h[1], neck[0], neck[1], { stroke: C.wood, weight: 10, cap: "round" }),
-    v.polygon([add(neck, scl(n, 11)), tip, add(neck, scl(n, -11))], { fill: paint, stroke: C.char, weight: 1.6 }),
+    v.line(h[0], h[1], neck[0], neck[1], { stroke: C.char, strokeWidth: 15, strokeLinecap: "round" }),
+    v.line(h[0], h[1], neck[0], neck[1], { stroke: C.wood, strokeWidth: 10, strokeLinecap: "round" }),
+    v.polygon([add(neck, scl(n, 11)), tip, add(neck, scl(n, -11))], { fill: paint, stroke: C.char, strokeWidth: 1.6 }),
   ];
 }
 // Dry-brush speed streaks from where a thing was to where it is.
@@ -131,13 +131,13 @@ function smear(v: View, from: P, to: P, color: string, width = 26): Drawing {
   if (L < 40) return [];
   const n: P = [-d[1] / L, d[0] / L];
   return [-1, -0.4, 0.3, 1].map((o, i) =>
-    v.line(...add(from, scl(n, o * width * 0.5)), ...add(mixP(from, to, 0.85 - i * 0.05), scl(n, o * width * 0.5)), { stroke: color, weight: 5 - Math.abs(o) * 2, brush: { preset: "chalk" }, cap: "round" }),
+    v.line(...add(from, scl(n, o * width * 0.5)), ...add(mixP(from, to, 0.85 - i * 0.05), scl(n, o * width * 0.5)), { stroke: color, strokeWidth: 5 - Math.abs(o) * 2, brush: { preset: "chalk" }, strokeLinecap: "round" }),
   );
 }
 function eyes(v: View, c: P, angle: number, look: P, r: number, open: number): Drawing {
   return [-1, 1].map((s) => {
     const e = add(c, rot([s * r * 2.2, 0], angle));
-    return [v.ellipse(e[0], e[1], r * (open > 1 ? 1.2 : 1), r * open, { fill: C.paper, stroke: C.char, weight: 2 }), v.circle(e[0] + look[0] * r * 0.45, e[1] + look[1] * r * 0.45 * open, r * 0.5, { fill: C.char })];
+    return [v.ellipse(e[0], e[1], r * (open > 1 ? 1.2 : 1), r * open, { fill: C.paper, stroke: C.char, strokeWidth: 2 }), v.circle(e[0] + look[0] * r * 0.45, e[1] + look[1] * r * 0.45 * open, r * 0.5, { fill: C.char })];
   });
 }
 function burst(v: View, c: P, mark: string, size: number, color = C.mustard): Drawing {
@@ -145,7 +145,7 @@ function burst(v: View, c: P, mark: string, size: number, color = C.mustard): Dr
     const r = (i % 2 ? 0.5 : 1) * size;
     return [c[0] + r * Math.cos((i / 24) * TAU + 0.2), c[1] + r * Math.sin((i / 24) * TAU + 0.2)];
   });
-  return [plate(v, pts, color, THIN, [3, -2]), mark ? v.text(mark, { x: c[0], y: c[1] + 1 }, { size: size * 0.9, fill: C.char, align: "center", valign: "middle", style: "bold" }) : []];
+  return [plate(v, pts, color, THIN, [3, -2]), mark ? v.text(mark, { x: c[0], y: c[1] + 1 }, { fontSize: size * 0.9, fill: C.char, align: "center", valign: "middle", fontWeight: "bold" }) : []];
 }
 
 const HEAD: readonly P[] = [[-62, 12], [62, 12], [56, -100], [-56, -100]];
@@ -165,7 +165,7 @@ const SUN: Mark = {
       return v.polygon(mapAll([[c[0] + 0.1 * Math.cos(a - 0.13), c[1] + 0.25 * Math.sin(a - 0.13)], [c[0] + 0.19 * Math.cos(a), c[1] + 0.47 * Math.sin(a)], [c[0] + 0.1 * Math.cos(a + 0.13), c[1] + 0.25 * Math.sin(a + 0.13)]]), { fill: C.mustard });
     }),
     v.polygon(mapAll(ell([0.4, 0.5], 0.1, 0.25)), { fill: C.red }),
-    v.curve(mapAll(ell([0.4, 0.5], 0.085, 0.21, 9)), true, { stroke: "#b8321f", weight: 12, brush: { preset: "gouache" } }),
+    v.curve(mapAll(ell([0.4, 0.5], 0.085, 0.21, 9)), true, { stroke: "#b8321f", strokeWidth: 12, brush: { preset: "gouache" } }),
   ],
 };
 const HOUSE: Mark = {
@@ -174,8 +174,8 @@ const HOUSE: Mark = {
     v.polygon(mapAll([[0.48, 0.45], [0.82, 0.45], [0.82, 0.92], [0.48, 0.92]]), { fill: C.blue }),
     v.polygon(mapAll([[0.43, 0.48], [0.65, 0.06], [0.87, 0.48]]), { fill: C.teal }),
     v.polygon(mapAll([[0.6, 0.65], [0.68, 0.65], [0.68, 0.92], [0.6, 0.92]]), { fill: C.mustard }),
-    v.curve(mapAll([[0.46, 0.47], [0.65, 0.1], [0.84, 0.47]]), false, { stroke: "#1f5552", weight: 12, brush: { preset: "gouache" } }),
-    v.curve(mapAll([[0.5, 0.6], [0.66, 0.58], [0.8, 0.62]]), false, { stroke: "#2c4a73", weight: 10, brush: { preset: "gouache" } }),
+    v.curve(mapAll([[0.46, 0.47], [0.65, 0.1], [0.84, 0.47]]), false, { stroke: "#1f5552", strokeWidth: 12, brush: { preset: "gouache" } }),
+    v.curve(mapAll([[0.5, 0.6], [0.66, 0.58], [0.8, 0.62]]), false, { stroke: "#2c4a73", strokeWidth: 10, brush: { preset: "gouache" } }),
   ],
 };
 const SCRIB: P[] = Array.from({ length: 46 }, (_, i): P => {
@@ -184,7 +184,7 @@ const SCRIB: P[] = Array.from({ length: 46 }, (_, i): P => {
 });
 const SCRIBBLE: Mark = {
   dabs: SCRIB.filter((_, i) => i % 2 === 0),
-  draw: (v) => v.curve(mapAll(SCRIB), false, { stroke: "#4d5222", weight: 9, brush: { preset: "ink", thinning: 0.6 } }),
+  draw: (v) => v.curve(mapAll(SCRIB), false, { stroke: "#4d5222", strokeWidth: 9, brush: { preset: "ink", thinning: 0.6 } }),
 };
 
 // Painting schedule: [mark, first frame, frames per dab].
@@ -237,7 +237,7 @@ function table(v: View): Drawing {
     v.polygon([[470, 740], [380, 880], [398, 880], [494, 740]], { fill: C.char }),
     v.polygon([[1140, 684], [1250, 880], [1232, 880], [1116, 684]], { fill: C.char }),
     v.polygon([[760, 720], [740, 860], [754, 860], [778, 720]], { fill: C.char }),
-    [[389, 882], [1241, 882], [747, 862]].map(([x, y]) => v.circle(x!, y!, 8, { fill: C.mustard, stroke: C.char, weight: 2 })),
+    [[389, 882], [1241, 882], [747, 862]].map(([x, y]) => v.circle(x!, y!, 8, { fill: C.mustard, stroke: C.char, strokeWidth: 2 })),
     plate(v, [[420, 722], [1182, 664], [1182, 688], [420, 746]], C.wood),
     plate(v, top, C.wood),
   ];
@@ -252,7 +252,7 @@ function flyingSheet(v: View, f: number): Drawing {
   const k = (f - SHEET_GONE) / 14, c: P = [lerp(800, -300, k * k * 0.6 + k * 0.4), lerp(560, 120, k) - Math.sin(k * Math.PI) * 120];
   return [
     smear(v, [880 + k * 200, 560], c, C.char, 160),
-    v.at({ translate: c }, v.at({ rotate: -k * 3.5 }, v.at({ scale: [lerp(1, 0.5, k), lerp(0.7, 1.1, k)] }, v.at({ translate: [-800, -560] }, [
+    v.at({ translate: c }, v.at({ rotate: (-k * 3.5) * (180 / Math.PI) }, v.at({ scale: [lerp(1, 0.5, k), lerp(0.7, 1.1, k)] }, v.at({ translate: [-800, -560] }, [
       v.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], { fill: C.paper }),
       PAINT.map((p) => p.mark.draw(v)),
       v.polygon([PAPER.fl, PAPER.fr, PAPER.br, PAPER.bl], THIN),
@@ -294,7 +294,7 @@ function coral(v: View, f: number): Drawing {
   const ant = onTop(r, p.tilt, [[4, -100 * K * HK], [10, -150 * K * HK]]);
   const ha = r.angle + p.tilt;
   const grit = f >= 150 && f < 164;
-  const mouth = grit ? [v.polygon(onTop(r, p.tilt, [[-36, -54 * K * HK + 36], [36, -54 * K * HK + 36], [36, -54 * K * HK + 58], [-36, -54 * K * HK + 58]]), { fill: C.paper, stroke: C.char, weight: 3 }), [-18, 0, 18].map((x) => v.line(...onTop(r, p.tilt, [[x, -54 * K * HK + 36]])[0]!, ...onTop(r, p.tilt, [[x, -54 * K * HK + 58]])[0]!, THIN))]
+  const mouth = grit ? [v.polygon(onTop(r, p.tilt, [[-36, -54 * K * HK + 36], [36, -54 * K * HK + 36], [36, -54 * K * HK + 58], [-36, -54 * K * HK + 58]]), { fill: C.paper, stroke: C.char, strokeWidth: 3 }), [-18, 0, 18].map((x) => v.line(...onTop(r, p.tilt, [[x, -54 * K * HK + 36]])[0]!, ...onTop(r, p.tilt, [[x, -54 * K * HK + 58]])[0]!, THIN))]
     : p.eye > 1.2 ? v.ellipse(...add(hc, rot([0, 50], ha)), 14, 18, { fill: C.char })
     : paintTip || f >= 164 ? v.polygon(onTop(r, p.tilt, Array.from({ length: 12 }, (_, i): P => [Math.cos((i / 11) * Math.PI) * 40, -54 * K * HK + 40 + Math.sin((i / 11) * Math.PI) * 34])), { fill: C.char })
     : p.eye < 0.8 ? v.curve([add(hc, rot([-20, 40], ha)), add(hc, rot([0, 32], ha)), add(hc, rot([20, 40], ha))], false, THIN)
@@ -307,9 +307,9 @@ function coral(v: View, f: number): Drawing {
     noodle(v, r.at(0.82), handL, 30, C.coral),
     hand(v, handL),
     plate(v, r.outline, C.coral),
-    v.circle(chest[0], chest[1], 32 / Math.sqrt(p.stretch), { fill: C.cream, stroke: C.char, weight: 2.4 }),
+    v.circle(chest[0], chest[1], 32 / Math.sqrt(p.stretch), { fill: C.cream, stroke: C.char, strokeWidth: 2.4 }),
     v.line(...ant[0]!, ...ant[1]!, LINE),
-    v.circle(ant[1]![0], ant[1]![1], 12, { fill: C.mustard, stroke: C.char, weight: 2 }),
+    v.circle(ant[1]![0], ant[1]![1], 12, { fill: C.mustard, stroke: C.char, strokeWidth: 2 }),
     plate(v, head, C.pink),
     eyes(v, add(hc, rot([0, -14], ha)), ha, [p.lookX, p.lookY], 21, p.eye),
     mouth,
@@ -382,10 +382,10 @@ function teal(v: View, f: number): Drawing {
     plate(v, r.outline, C.teal),
     plate(v, ell(belly, 50 / Math.sqrt(p.stretch), 38 * p.stretch), C.sky, THIN, [4, -3]),
     plate(v, dome, C.mustard),
-    v.polygon(band, { fill: C.tealDk, stroke: C.char, weight: 2.4 }),
+    v.polygon(band, { fill: C.tealDk, stroke: C.char, strokeWidth: 2.4 }),
     v.line(...ant[0]!, ...ant[1]!, LINE),
-    v.polygon(onTop(r, p.tilt, [[-14, -82], [14, -82], [0, -104]]), { fill: C.coral, stroke: C.char, weight: 2 }),
-    v.ellipse(eyeC[0], eyeC[1], 32, 32 * p.eye, { fill: C.paper, stroke: C.char, weight: 2.6 }),
+    v.polygon(onTop(r, p.tilt, [[-14, -82], [14, -82], [0, -104]]), { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
+    v.ellipse(eyeC[0], eyeC[1], 32, 32 * p.eye, { fill: C.paper, stroke: C.char, strokeWidth: 2.6 }),
     v.circle(eyeC[0] + p.lookX * 14, eyeC[1] + p.lookY * 14 * p.eye, 14, { fill: C.char }),
     paintTip || air ? v.polygon(onTop(r, p.tilt, Array.from({ length: 12 }, (_, i): P => [Math.cos((i / 11) * Math.PI) * 24, 34 + Math.sin((i / 11) * Math.PI) * (air ? 26 : 18)])), { fill: C.char })
       : v.curve(onTop(r, p.tilt, [[-18, 40], [0, p.eye > 1.2 ? 36 : 46], [18, 40]]), false, LINE),
@@ -432,8 +432,8 @@ function mustard(v: View, f: number): { back: Drawing; front: Drawing } {
     air ? smear(v, [prevBody.x, prevBody.y], [p.x, p.y], C.oliveDk, 120) : [],
     v.line(...ants[0]!, ...ants[1]!, LINE),
     v.line(...ants[2]!, ...ants[3]!, LINE),
-    v.circle(ants[1]![0], ants[1]![1], 7, { fill: C.coral, stroke: C.char, weight: 2 }),
-    v.circle(ants[3]![0], ants[3]![1], 7, { fill: C.coral, stroke: C.char, weight: 2 }),
+    v.circle(ants[1]![0], ants[1]![1], 7, { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
+    v.circle(ants[3]![0], ants[3]![1], 7, { fill: C.coral, stroke: C.char, strokeWidth: 2 }),
     plate(v, r.outline, C.olive),
     eyes(v, c, r.angle, [p.lookX, p.lookY], 10, p.eye),
     v.polygon(onTop(r, 0, [[-12, 70], [12, 70], [0, 78]]), { fill: C.char }),
@@ -458,16 +458,16 @@ function room(v: View, f: number): Drawing {
     plate(v, [[60, 40], [700, 10], [740, 470], [100, 500]], C.sky, null),
     v.circle(1210, 300, 120, { fill: C.mustard }),
     v.polygon([[-200, 790], [1800, 730], [1800, 1100], [-200, 1100]], { fill: C.olive }),
-    Array.from({ length: 11 }, (_, i) => v.line(i * 220 - 300, 1100, i * 170 + 100, 760, { stroke: C.oliveDk, weight: 3 })),
+    Array.from({ length: 11 }, (_, i) => v.line(i * 220 - 300, 1100, i * 170 + 100, 760, { stroke: C.oliveDk, strokeWidth: 3 })),
     v.line(-200, 790, 1800, 730, LINE),
-    [[360, 330], [640, 300], [1020, 310]].map(([x, y], i) => v.at({ translate: [x!, y!] }, v.at({ rotate: i * 1.1 - 0.5 + Math.sin(f * 0.3) * 0.02 }, plate(v, [[-70, 0], [0, -28], [70, 0], [52, 9], [0, -7], [-52, 9]], [C.coral, C.teal, C.coral][i]!, THIN, [3, -2])))),
+    [[360, 330], [640, 300], [1020, 310]].map(([x, y], i) => v.at({ translate: [x!, y!] }, v.at({ rotate: (i * 1.1 - 0.5 + Math.sin(f * 0.3) * 0.02) * (180 / Math.PI) }, plate(v, [[-70, 0], [0, -28], [70, 0], [52, 9], [0, -7], [-52, 9]], [C.coral, C.teal, C.coral][i]!, THIN, [3, -2])))),
     Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * TAU, r0 = 40, r1 = i % 3 === 0 ? 82 : 62;
       return [v.line(cc[0] + r0 * Math.cos(a), cc[1] + r0 * Math.sin(a), cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), LINE), v.circle(cc[0] + r1 * Math.cos(a), cc[1] + r1 * Math.sin(a), i % 3 === 0 ? 9 : 5, { fill: C.char })];
     }),
     plate(v, ell(cc, 38), C.paper),
-    v.line(cc[0], cc[1], cc[0] + 34 * Math.sin(hands * 6), cc[1] - 34 * Math.cos(hands * 6), { ...LINE, weight: 3 }),
-    v.line(cc[0], cc[1], cc[0] + 24 * Math.sin(hands), cc[1] - 24 * Math.cos(hands), { ...LINE, weight: 5 }),
+    v.line(cc[0], cc[1], cc[0] + 34 * Math.sin(hands * 6), cc[1] - 34 * Math.cos(hands * 6), { ...LINE, strokeWidth: 3 }),
+    v.line(cc[0], cc[1], cc[0] + 24 * Math.sin(hands), cc[1] - 24 * Math.cos(hands), { ...LINE, strokeWidth: 5 }),
   ];
 }
 
@@ -478,7 +478,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const hit = [58, 102, 164].find((h) => f >= h && f < h + 6);
   const shake: P = hit === undefined ? [0, 0] : [((f - hit) / 2) % 2 ? -12 : 12, ((f - hit) / 2) % 2 ? 6 : -8];
   return v.group({ effects: { paper: 0.55 } }, [
-    v.at({ translate: add([800, 450], shake) }, v.at({ rotate: -0.22 }, v.at({ scale: 1.32 }, v.at({ translate: [-830, -560] }, [
+    v.at({ translate: add([800, 450], shake) }, v.at({ rotate: -12.60507149287811 }, v.at({ scale: 1.32 }, v.at({ translate: [-830, -560] }, [
       room(v, f),
       m.back,
       table(v),

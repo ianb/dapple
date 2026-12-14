@@ -157,7 +157,7 @@ function tentacle(v: View, r: Root, m: DeepReadonly<Model>, progress: number, lu
     const open = Math.max(0, Math.sin(c * (1.3 + hash(k, r.seed) * 2.5) + k * 2.1));
     return v.circle(q[0], q[1], Math.max(1, r.wid * 0.17 * (1 - k / 13) * (0.5 + open)), { fill: `rgba(70,84,72,${(0.18 + 0.25 * open).toFixed(3)})` });
   }) : [];
-  return [v.polygon(shape, { fill: "#070b09" }), v.curve(left.slice(2, -2), false, { stroke: "rgba(60,96,80,0.3)", weight: 2 }), suckers];
+  return [v.polygon(shape, { fill: "#070b09" }), v.curve(left.slice(2, -2), false, { stroke: "rgba(60,96,80,0.3)", strokeWidth: 2 }), suckers];
 }
 
 // ---------- stains: they spread in lurches ----------
@@ -193,7 +193,7 @@ function angles(v: View, t: number, progress: number): Drawing {
   const col = `rgba(120,210,160,${a.toFixed(3)})`;
   const poly = (c: P, n: number, r: number, rot: number): Drawing => {
     const pts = Array.from({ length: n }, (_, i): P => [c[0] + r * Math.cos(rot + (i / n) * TAU), c[1] + r * Math.sin(rot + (i / n) * TAU) * 0.62]);
-    return [v.polygon(pts, { stroke: col, weight: 1.3 }), v.line(pts[0]![0], pts[0]![1], pts[2]![0] + 30, pts[2]![1] - 18, { stroke: col, weight: 1.3 })];
+    return [v.polygon(pts, { stroke: col, strokeWidth: 1.3 }), v.line(pts[0]![0], pts[0]![1], pts[2]![0] + 30, pts[2]![1] - 18, { stroke: col, strokeWidth: 1.3 })];
   };
   return [
     poly([230, 300], 3, 150, t * 0.05), poly([230, 300], 5, 110, -t * 0.07), poly([230, 300], 7, 70, t * 0.11),
@@ -242,15 +242,15 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
   const dark = 0.45 + 0.5 * pr;
   const grain = Array.from({ length: 46 }, (_, i) => {
     const y = (i / 46) * 1000 + hash(i, 5) * 20;
-    return v.curve([[-20, y], [400, y + (hash(i, 6) - 0.5) * 30], [900, y + (hash(i, 7) - 0.5) * 34], [1620, y + (hash(i, 8) - 0.5) * 20]], false, { stroke: `rgba(0,0,0,${(0.12 + hash(i, 9) * 0.18).toFixed(3)})`, weight: 1 + hash(i, 10) * 3 });
+    return v.curve([[-20, y], [400, y + (hash(i, 6) - 0.5) * 30], [900, y + (hash(i, 7) - 0.5) * 34], [1620, y + (hash(i, 8) - 0.5) * 20]], false, { stroke: `rgba(0,0,0,${(0.12 + hash(i, 9) * 0.18).toFixed(3)})`, strokeWidth: 1 + hash(i, 10) * 3 });
   });
   return [
     v.background("#2b1d13"),
     grain,
     stains(v, pr),
     angles(v, t, pr),
-    v.ellipse(800, 380, 1100, 900, { fill: v.ellipseGradient(800, 380, 1100, 900, [[0, lampCol(0.42 * lamp)], [0.45, lampCol(0.16 * lamp)], [1, lampCol(0)]]) }),
-    v.rect(0, 0, 1600, 1000, { fill: v.ellipseGradient(800, 480, lerp(1150, 760, pr), lerp(900, 560, pr), [[0, "rgba(0,0,0,0)"], [0.55, `rgba(0,0,0,${(dark * 0.35).toFixed(3)})`], [1, `rgba(0,0,0,${dark.toFixed(3)})`]]) }),
+    v.ellipse(800, 380, 1100, 900, { fill: v.radialGradient(800, 380, 1100, 900, [[0, lampCol(0.42 * lamp)], [0.45, lampCol(0.16 * lamp)], [1, lampCol(0)]]) }),
+    v.rect(0, 0, 1600, 1000, { fill: v.radialGradient(800, 480, lerp(1150, 760, pr), lerp(900, 560, pr), [[0, "rgba(0,0,0,0)"], [0.55, `rgba(0,0,0,${(dark * 0.35).toFixed(3)})`], [1, `rgba(0,0,0,${dark.toFixed(3)})`]]) }),
     BACK_ROOTS.map((r) => tentacle(v, r, model, pr)),
     eye(v, model, pr),
   ];

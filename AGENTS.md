@@ -78,6 +78,14 @@ wrapper for other GPU work.
   `src/headless/sketch-types.ts`. A new runtime export from a helper subpath
   goes in that subpath's list in `test/exports/motion.test.ts` once it keeps
   no state and needs no capability.
+- **Experiments.** The owner asked that experiments be written down, kept
+  or not; [EXPERIMENTS.md](EXPERIMENTS.md) quotes the request and holds
+  the entries. Add an entry for each measured experiment.
+- **The owner's words.** Where a document records the owner's
+  instructions or decisions, quote them with their date, and label
+  anything an agent inferred or chose as the agent's, so a later reader
+  does not take it for something the owner approved. The owner asked for
+  this on 13 December 2026 (quoted in EXPERIMENTS.md).
 - **GPU tests** go in `*.gpu.test.ts` files; `pnpm test` runs those one at a
   time, after the rest. `pnpm run test:cpu` runs the others.
 - **The site.** `pnpm site --out <dir>` builds dappledraw.dev: the front

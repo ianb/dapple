@@ -316,11 +316,11 @@ export function mailbox(v: View, open: boolean): Picture {
       out.push(v.line(20, 40, 20, 64, ink(3)));
       out.push(v.path(
         [
-          ["move", 4, 42],
-          ["line", 4, 18],
-          ["quad", 20, 2, 36, 18],
-          ["line", 36, 42],
-          ["close"],
+          ["M", 4, 42],
+          ["L", 4, 18],
+          ["Q", 20, 2, 36, 18],
+          ["L", 36, 42],
+          ["Z"],
         ],
         inked("#3a6fc0", 2.2),
       ));
@@ -402,11 +402,11 @@ export function hydrant(v: View): Picture {
     return [
       v.path(
         [
-          ["move", 6, 42],
-          ["line", 6, 14],
-          ["quad", 14, 2, 22, 14],
-          ["line", 22, 42],
-          ["close"],
+          ["M", 6, 42],
+          ["L", 6, 14],
+          ["Q", 14, 2, 22, 14],
+          ["L", 22, 42],
+          ["Z"],
         ],
         inked("#d8443a", 2),
       ),
@@ -474,8 +474,8 @@ export function lantern(v: View): Picture {
   return v.picture({ key: "lantern", width: 16, height: 26 }, () => [
     v.path(
       [
-        ["move", 3, 6],
-        ["quad", 8, -4, 13, 6],
+        ["M", 3, 6],
+        ["Q", 8, -4, 13, 6],
       ],
       ink(1.4),
     ),
@@ -603,7 +603,7 @@ function busWindows(v: View, lit: boolean): Drawing {
   people.push(v.at({ translate: [176, 8], scale: 0.55 }, paintFolk(v, { ...DRIVER, plain: true })));
   if (!lit)
     for (const [a] of PANES)
-      people.push(v.line(a + 6, 44, a + 16, 18, { stroke: "rgba(255,255,255,0.55)", weight: 2 }));
+      people.push(v.line(a + 6, 44, a + 16, 18, { stroke: "rgba(255,255,255,0.55)", strokeWidth: 2 }));
   out.push(v.clip(
     [
       [12, 14],
@@ -630,13 +630,13 @@ export function bus(v: View): Picture {
     out.push(busWindows(v, false));
     out.push(v.path(
       [
-        ["move", 8, 2],
-        ["line", 210, 2],
-        ["quad", 218, 2, 218, 12],
-        ["line", 218, 94],
-        ["line", 2, 94],
-        ["line", 2, 8],
-        ["quad", 2, 2, 8, 2],
+        ["M", 8, 2],
+        ["L", 210, 2],
+        ["Q", 218, 2, 218, 12],
+        ["L", 218, 94],
+        ["L", 2, 94],
+        ["L", 2, 8],
+        ["Q", 2, 2, 8, 2],
       ],
       ink(2.6),
     ));

@@ -33,7 +33,7 @@ function sky(v: View, top: string, bottom: string): Drawing {
 function ground(v: View, fill: string, rim: string): Drawing {
   return [
     v.rect(STAGE.x, GROUND_Y, STAGE.w, STAGE.y + STAGE.h - GROUND_Y, { fill }),
-    v.line(STAGE.x, GROUND_Y, STAGE.x + STAGE.w, GROUND_Y, { stroke: rim, weight: 2 }),
+    v.line(STAGE.x, GROUND_Y, STAGE.x + STAGE.w, GROUND_Y, { stroke: rim, strokeWidth: 2 }),
   ];
 }
 
@@ -50,7 +50,7 @@ function earth(v: View): Drawing {
   }
   out.push(ground(v, "#7fb35f", "#5f9443"));
   for (let x = 30; x < 440; x += 13) {
-    out.push(v.line(x, GROUND_Y + 2, x + 3, GROUND_Y - 5, { stroke: "#5f9443", weight: 1.5 }));
+    out.push(v.line(x, GROUND_Y + 2, x + 3, GROUND_Y - 5, { stroke: "#5f9443", strokeWidth: 1.5 }));
   }
   return out;
 }
@@ -72,7 +72,7 @@ function moon(v: View): Drawing {
   for (const [rx, ry] of ROCKS.slice(0, 7)) {
     const x = STAGE.x + 20 + rx * (STAGE.w - 40);
     const y = GROUND_Y + 8 + ry * 14;
-    out.push(v.ellipse(x, y, (22 + rx * 16) / 2, 3, { fill: "#8d8c93", stroke: "#77767d", weight: 1 }));
+    out.push(v.ellipse(x, y, (22 + rx * 16) / 2, 3, { fill: "#8d8c93", stroke: "#77767d", strokeWidth: 1 }));
   }
   return out;
 }
@@ -109,25 +109,25 @@ function jupiter(v: View): Drawing {
   return out;
 }
 
-const WOOD: Style = { fill: "#a8743f", stroke: "#6e4723", weight: 1.25 };
+const WOOD: Style = { fill: "#a8743f", stroke: "#6e4723", strokeWidth: 1.25 };
 
 function stand(v: View): Drawing {
   const out: Drawing[] = [];
   // base, post and the arm the pivot hangs from
-  out.push(v.roundRect(26, GROUND_Y - 6, 50, 10, 3, { fill: "#4b4f5a", stroke: "#2f323a", weight: 1 }));
+  out.push(v.roundRect(26, GROUND_Y - 6, 50, 10, 3, { fill: "#4b4f5a", stroke: "#2f323a", strokeWidth: 1 }));
   out.push(v.rect(30, PIVOT.y - 16, 12, GROUND_Y - PIVOT.y + 10, WOOD));
   out.push(v.rect(30, PIVOT.y - 16, PIVOT.x - 30 + 24, 12, WOOD));
   out.push(v.rect(PIVOT.x - 6, PIVOT.y - 6, 12, 8, { fill: "#4b4f5a" }));
   // a metre rule hung from the arm, zero at the pivot
   const left = 44;
   const right = left + 24;
-  out.push(v.rect(left, PIVOT.y, 24, 2 * PX_PER_M + 4, { fill: "#f7e7a6", stroke: "#b49a45", weight: 1 }));
+  out.push(v.rect(left, PIVOT.y, 24, 2 * PX_PER_M + 4, { fill: "#f7e7a6", stroke: "#b49a45", strokeWidth: 1 }));
   for (let cm = 10; cm <= 200; cm += 10) {
     const y = PIVOT.y + (cm / 100) * PX_PER_M;
     const major = cm % 50 === 0;
-    out.push(v.line(right - (major ? 9 : 5), y, right, y, { stroke: "#5c4b17", weight: major ? 1.4 : 0.8 }));
+    out.push(v.line(right - (major ? 9 : 5), y, right, y, { stroke: "#5c4b17", strokeWidth: major ? 1.4 : 0.8 }));
     if (major) {
-      out.push(v.text((cm / 100).toFixed(1), { x: left + 2, y }, { size: 9, font: FONT, style: "bold", fill: "#5c4b17", align: "left", valign: "middle" }));
+      out.push(v.text((cm / 100).toFixed(1), { x: left + 2, y }, { fontSize: 9, fontFamily: FONT, fontWeight: "bold", fill: "#5c4b17", align: "left", valign: "middle" }));
     }
   }
   return out;
@@ -191,7 +191,7 @@ function bob(v: View, at: { x: number; y: number; opacity: number }): Drawing {
     return v.circle(x, y, BOB_D / 2, {
       fill: v.radialGradient(x - 4, y - 5, BOB_D * 0.65, [[0, "#ffe9a8"], [0.45, "#d9a43a"], [1, "#8a5a14"]]),
       stroke: "#6b440f",
-      weight: 1.25,
+      strokeWidth: 1.25,
     });
   };
   if (at.opacity >= 1) out.push(body());
@@ -215,19 +215,19 @@ export function drawPendulum(v: View, pose: PendulumPose): Drawing {
   const { theta, length } = pose;
   const r = length * PX_PER_M;
   const restEnd: Vec2 = [PIVOT.x, PIVOT.y + r + 22];
-  out.push(dashedLine(v, { from: [PIVOT.x, PIVOT.y], to: restEnd, dash: 5, style: { stroke: pose.dark ? "rgba(255, 255, 255, 0.4)" : "rgba(42, 40, 51, 0.35)", weight: 1 } }));
+  out.push(dashedLine(v, { from: [PIVOT.x, PIVOT.y], to: restEnd, dash: 5, style: { stroke: pose.dark ? "rgba(255, 255, 255, 0.4)" : "rgba(42, 40, 51, 0.35)", strokeWidth: 1 } }));
   const amp = (pose.angle * Math.PI) / 180;
   // the path the bob travels, faintly
   if (!pose.held) {
-    out.push(v.arc(PIVOT.x, PIVOT.y, r, Math.PI / 2 - amp, Math.PI / 2 + amp, { stroke: "rgba(255, 255, 255, 0.55)", weight: 3 }));
+    out.push(v.arc(PIVOT.x, PIVOT.y, r, 90 - pose.angle, 90 + pose.angle, { stroke: "rgba(255, 255, 255, 0.55)", strokeWidth: 3 }));
   }
   // angle guide
   const guideR = Math.min(56, r * 0.6);
   if (pose.held) {
     const ink = pose.dark ? "#f4ead8" : INK;
-    out.push(v.arc(PIVOT.x, PIVOT.y, guideR, Math.PI / 2 - amp, Math.PI / 2, { stroke: ink, weight: 1.5 }));
+    out.push(v.arc(PIVOT.x, PIVOT.y, guideR, 90 - pose.angle, 90, { stroke: ink, strokeWidth: 1.5 }));
     const mid = Math.PI / 2 - amp - 0.1;
-    out.push(say(v, `${pose.angle}°`, { x: PIVOT.x + (guideR + 14) * Math.cos(mid), y: PIVOT.y + (guideR + 14) * Math.sin(mid) }, { size: 13, bold: true, fill: ink, align: "left", valign: "middle" }));
+    out.push(say(v, `${pose.angle}°`, { x: PIVOT.x + (guideR + 14) * Math.cos(mid), y: PIVOT.y + (guideR + 14) * Math.sin(mid) }, { fontSize: 13, bold: true, fill: ink, align: "left", valign: "middle" }));
   }
   // shadow on the ground
   const p = bobAt({ theta, length });
@@ -238,19 +238,19 @@ export function drawPendulum(v: View, pose: PendulumPose): Drawing {
     const g = bobAt({ theta: theta - pose.omega * k * 0.035, length });
     if (Math.abs(pose.omega) > 0.05) out.push(bob(v, { x: g.x, y: g.y, opacity: 0.12 * (4 - k) }));
   }
-  out.push(v.line(PIVOT.x, PIVOT.y, p.x, p.y, { stroke: pose.dark ? "#d8d2e4" : "#3a3540", weight: 1.5 }));
+  out.push(v.line(PIVOT.x, PIVOT.y, p.x, p.y, { stroke: pose.dark ? "#d8d2e4" : "#3a3540", strokeWidth: 1.5 }));
   out.push(v.circle(PIVOT.x, PIVOT.y, 3, { fill: "#2f323a" }));
   out.push(bob(v, { x: p.x, y: p.y, opacity: 1 }));
   // the length, marked on the rule
   const markY = PIVOT.y + r;
-  out.push(v.triangle(70, markY, 78, markY - 5, 78, markY + 5, { fill: "#c03a2b" }));
-  out.push(say(v, `${length.toFixed(2)} m`, { x: 81, y: markY }, { size: 12, bold: true, fill: "#c03a2b", valign: "middle" }));
+  out.push(v.polygon([[70, markY], [78, markY - 5], [78, markY + 5]], { fill: "#c03a2b" }));
+  out.push(say(v, `${length.toFixed(2)} m`, { x: 81, y: markY }, { fontSize: 12, bold: true, fill: "#c03a2b", valign: "middle" }));
   if (pose.held) {
     const hint = "held: click the ball to let go";
-    const hw = sayWidth(v, hint, { size: 11, italic: true }) + 14;
+    const hw = sayWidth(v, hint, { fontSize: 11, italic: true }) + 14;
     const hy = Math.min(p.y + 18, GROUND_Y - 4);
     out.push(v.roundRect(p.x - hw / 2, hy, hw, 18, 9, { fill: "rgba(255, 255, 255, 0.85)" }));
-    out.push(say(v, hint, { x: p.x, y: hy + 9 }, { size: 11, fill: INK, align: "center", valign: "middle", italic: true }));
+    out.push(say(v, hint, { x: p.x, y: hy + 9 }, { fontSize: 11, fill: INK, align: "center", valign: "middle", italic: true }));
   }
   return out;
 }

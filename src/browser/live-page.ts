@@ -5,6 +5,7 @@
 // and calls `livePage`. Script added to the page drives the figure through
 // `exposeFigure`'s handle.
 import { mountSketch } from "./mount.js";
+import { SvgSurface } from "./scene/svg-surface.js";
 import type { MountedSketch, SceneFigure } from "./mount.js";
 
 /** What page script may call on a live page's figure: `mountSketch`'s own `setParam` and `trigger`. */
@@ -47,6 +48,25 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     if (entry === chosen) a.setAttribute("aria-current", "page");
     nav.append(a);
   }
+  // How the figure draws: `?renderer=svg` as live SVG (SVG-PLAN.md stage 3).
+  const svg = query.get("renderer") === "svg";
+  query.set("s", chosen?.key ?? "");
+  const ways = document.createElement("span");
+  ways.className = "ways";
+  for (const [label, renderer, current] of [
+    ["GPU", undefined, !svg],
+    ["SVG", "svg", svg],
+  ] as const) {
+    const q = new URLSearchParams(query);
+    if (renderer === undefined) q.delete("renderer");
+    else q.set("renderer", renderer);
+    const a = document.createElement("a");
+    a.href = `?${q.toString()}`;
+    a.textContent = label;
+    if (current) a.setAttribute("aria-current", "page");
+    ways.append(a);
+  }
+  nav.append(ways);
   const fps = document.createElement("span");
   fps.className = "fps";
   fps.textContent = "starting…";
@@ -78,10 +98,10 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       module: chosen.module,
       panel: true,
       costWarnings: true,
+      collectPictureCosts: true,
       // The figure is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
-      // `?renderer=svg`: drawn as live SVG (SVG-PLAN.md stage 3).
-      ...(new URLSearchParams(location.search).get("renderer") === "svg" ? { renderer: "svg" as const } : {}),
+      ...(svg ? { renderer: "svg" as const } : {}),
       onError: (e) => {
         failed = true;
         fps.textContent = "stopped";
@@ -105,10 +125,11 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     const now = performance.now();
     const seconds = (now - last.at) / 1000;
     const presents = figure.surface.presents;
-    fps.textContent = `${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
+    const held = figure.surface instanceof SvgSurface ? figure.surface.held : undefined;
+    fps.textContent = `${held === undefined ? "" : `${(held.elements / 1000).toFixed(0)}k SVG elements · `}${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
     last = { at: now, presents };
     // pictureCosts() is the cost since the last read; the timer can fire late, so divide by the time that passed.
-    const list = figure.surface.pictureCosts().toSorted((a, b) => b.recordMs + b.rasterMs - (a.recordMs + a.rasterMs));
+    const list = figure.surface.pictureCosts();
     const ms = list.reduce((n, c) => n + c.recordMs + c.rasterMs, 0);
     costs.textContent =
       list.length === 0

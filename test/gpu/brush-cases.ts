@@ -42,7 +42,7 @@ export async function brushParity(handle: GpuHandle, t: TestContext): Promise<vo
 /** R1: the brush's blend unless the style sets one (decision 8); erase removes by the mark's alpha. */
 export async function brushBlends(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 60 };
-  const line = (v: View, extra: { blend?: "normal"; erase?: boolean }): Drawing => v.line(10, 30, 110, 30, { stroke: "#ff0000", weight: 14, brush: "marker", gesture: { pressure: "even" }, ...extra });
+  const line = (v: View, extra: { blend?: "normal"; erase?: boolean }): Drawing => v.line(10, 30, 110, 30, { stroke: "#ff0000", strokeWidth: 14, brush: "marker", gesture: { pressure: "even" }, ...extra });
   const base = (v: View): Drawing => v.rect(0, 0, 120, 60, { fill: "#0000ff" });
   const multiplied = await renderOnce(handle, { size, draw: (v) => [base(v), line(v, {})] });
   const normal = await renderOnce(handle, { size, draw: (v) => [base(v), line(v, { blend: "normal" })] });
@@ -50,10 +50,10 @@ export async function brushBlends(handle: GpuHandle): Promise<void> {
   const [nr = 0, , nb = 0] = rgbaAt(normal, [60, 30]);
   assert.ok(mr < 10 && mb < 100, `a marker multiplies red over blue to near black (got ${mr}, ${mb})`);
   assert.ok(nr > 150 && nb > 40, `blend "normal" lays red over blue at the marker's opacity (got ${nr}, ${nb})`);
-  const erased = await renderOnce(handle, { size, draw: (v) => [base(v), v.line(10, 30, 110, 30, { stroke: "#000", weight: 14, brush: "ink", erase: true, gesture: { pressure: "even" } })] });
+  const erased = await renderOnce(handle, { size, draw: (v) => [base(v), v.line(10, 30, 110, 30, { stroke: "#000", strokeWidth: 14, brush: "ink", erase: true, gesture: { pressure: "even" } })] });
   assert.equal(alphaAt(erased, [60, 30]), 0, "an ink erase removes the target under the mark");
   assert.equal(alphaAt(erased, [60, 5]), 255);
-  const half = await renderOnce(handle, { size, draw: (v) => [base(v), v.line(10, 30, 110, 30, { stroke: "rgba(0,0,0,0.5)", weight: 14, brush: "ink", erase: true, gesture: { pressure: "even" } })] });
+  const half = await renderOnce(handle, { size, draw: (v) => [base(v), v.line(10, 30, 110, 30, { stroke: "rgba(0,0,0,0.5)", strokeWidth: 14, brush: "ink", erase: true, gesture: { pressure: "even" } })] });
   assert.ok(Math.abs(alphaAt(half, [60, 30]) - 128) <= 2, `a half-alpha brush erases half (alpha ${alphaAt(half, [60, 30])})`);
 }
 
@@ -85,10 +85,10 @@ export async function expansionCache(handle: GpuHandle, t: TestContext): Promise
 export async function brushStability(handle: GpuHandle, t: TestContext): Promise<void> {
   const figure = (v: View): Drawing => {
     return [
-      v.curve([[20, 20], [70, 12], [90, 60], [40, 75], [15, 50]], true, { stroke: "#2b2b2b", weight: 4, brush: "pencil", gesture: { wobble: 1 } }),
-      v.curve([[25, 40], [55, 32], [85, 48]], false, { stroke: "#b0563a", weight: 10, brush: "chalk" }),
-      v.curve([[20, 62], [50, 55], [88, 66]], false, { stroke: "#3b5d8a", weight: 12, brush: "bristle" }),
-      v.curve([[30, 30], [70, 34]], false, { stroke: "#3b4a8a", weight: 16, brush: "wash", gesture: { pressure: "swell" } }),
+      v.curve([[20, 20], [70, 12], [90, 60], [40, 75], [15, 50]], true, { stroke: "#2b2b2b", strokeWidth: 4, brush: "pencil", gesture: { wobble: 1 } }),
+      v.curve([[25, 40], [55, 32], [85, 48]], false, { stroke: "#b0563a", strokeWidth: 10, brush: "chalk" }),
+      v.curve([[20, 62], [50, 55], [88, 66]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle" }),
+      v.curve([[30, 30], [70, 34]], false, { stroke: "#3b4a8a", strokeWidth: 16, brush: "wash", gesture: { pressure: "swell" } }),
     ];
   };
   const size = { width: 200, height: 100 };
@@ -108,7 +108,7 @@ export async function brushStability(handle: GpuHandle, t: TestContext): Promise
   const moved = (dx: number) => (v: View): Drawing => {
     return [
       v.background("#f4efe2"),
-      v.at({ translate: [dx, 0] }, v.curve([[20, 30], [60, 15], [100, 40]], false, { stroke: "#3b5d8a", weight: 12, brush: "bristle", gesture: { wobble: 1 } })),
+      v.at({ translate: [dx, 0] }, v.curve([[20, 30], [60, 15], [100, 40]], false, { stroke: "#3b5d8a", strokeWidth: 12, brush: "bristle", gesture: { wobble: 1 } })),
     ];
   };
   const d = shiftedDiff({ a: await renderOnce(handle, { size, draw: moved(0) }), b: await renderOnce(handle, { size, draw: moved(5) }) }, { rect: [0, 0, 120, 60], dx: 5, dy: 0 });
@@ -119,7 +119,7 @@ export async function brushStability(handle: GpuHandle, t: TestContext): Promise
 /** R9 (draft 2.11): v.paper applies to the drawing it holds; a picture uses its own paper option, never the paper where it is placed. */
 export async function paperScopes(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 40 };
-  const stroke = (v: View): Drawing => v.line(10, 20, 110, 20, { stroke: "#000", weight: 10, brush: "chalk", gesture: { pressure: "even" } });
+  const stroke = (v: View): Drawing => v.line(10, 20, 110, 20, { stroke: "#000", strokeWidth: 10, brush: "chalk", gesture: { pressure: "even" } });
   const plain = await renderOnce(handle, { size, draw: stroke });
   const other = await renderOnce(handle, { size, draw: (v) => v.paper({ seed: 9 }, stroke(v)) });
   const scoped = await renderOnce(handle, { size, draw: (v) => [v.paper({ seed: 9 }, []), stroke(v)] });

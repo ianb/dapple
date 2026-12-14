@@ -295,7 +295,7 @@ export class ControlOverlay {
     const { box } = at;
     const { width, height } = this.#size;
     const style = input.style;
-    style.fontSize = `${(box.size ?? 14) * at.scale}px`;
+    style.fontSize = `${(box.fontSize ?? 14) * at.scale}px`;
     style.fontWeight = box.bold === true ? "bold" : "";
     style.textAlign = box.align ?? "";
     style.display = "";

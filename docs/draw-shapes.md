@@ -1,7 +1,7 @@
 # Shapes and paths
 <!-- Produced from dapple/facts/draw-shapes.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient`.
+This file covers `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polyline`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient`.
 
 ## Calls
 
@@ -9,15 +9,22 @@ This file covers `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse
 v.background(paint)
 v.rect(x, y, w, h, style)               v.roundRect(x, y, w, h, radius | radii, style)
 v.circle(x, y, radius, style)           v.ellipse(x, y, rx, ry, style)
-v.line(x1, y1, x2, y2, style)           v.triangle(x1, y1, x2, y2, x3, y3, style)
+v.line(x1, y1, x2, y2, style)           v.polyline(points, style)
 v.arc(x, y, radius, start, end, style)  v.polygon(points, style)
-v.path(commands, style)                 v.curve(points, closed, style)
+v.path(data, style)                     v.curve(points, closed, style)
 ```
 
 - Points are `Vec2` tuples, `[x, y]`.
+- `v.polyline` joins the points in order. Like an open path, curve or arc,
+  its fill and fill hits include the straight edge back to the start.
+  `v.polygon` also strokes that edge. For example,
+  `v.polyline([[0, 20], [10, 0], [20, 20]], { fill: "gold", stroke: "red" })`
+  draws a gold triangle with red sides and no red base.
 - `rect` and `roundRect` take the top-left corner and a width and height.
-  `circle`, `ellipse` and `arc` take the center and radii, as Canvas2D and SVG
-  do (not p5's diameter): `v.circle(50, 50, 10, …)` is 20 across.
+  `circle`, `ellipse` and `arc` take the center and radii. For example,
+  `v.circle(50, 50, 10, …)` is 20 across.
+- `arc` runs clockwise from `start` to `end` in degrees. A full turn is
+  360°. For a triangle, pass three points to `v.polygon`.
 - `roundRect` takes one radius, or a list of 1 to 4 in Canvas2D order: `[a]`
   every corner; `[a, b]` top-left and bottom-right `a`, the others `b`;
   `[a, b, c]` top-left `a`, top-right and bottom-left `b`, bottom-right `c`;
@@ -25,26 +32,36 @@ v.path(commands, style)                 v.curve(points, closed, style)
   When two radii on one side add to more than the side, every radius shrinks
   by the same factor. Corners are quadratic curves, a little flatter than
   Canvas2D's arcs.
-- `path` takes data-encoded commands: `["move", x, y]`, `["line", x, y]`,
-  `["quad", cx, cy, x, y]`, `["bezier", c1x, c1y, c2x, c2y, x, y]`,
-  `["close"]`.
+- `v.path("M10 20 C30 0 50 0 70 20 Z", style)` takes SVG path data.
+  Start with `M` or `m`. Uppercase commands use absolute coordinates,
+  lowercase ones relative offsets. Repeat the arguments to repeat a
+  command. Extra pairs after a move draw lines. Use `L H V` for lines,
+  `C S` for cubic curves, `Q T` for quadratic curves and `Z` to close.
+  `A rx ry rotation largeArc sweep x y` draws an elliptical arc. Rotation
+  is in degrees, each flag is `0` or `1`, and a zero radius draws a line.
+  A syntax error gives the zero-based position in the string.
+- For computed geometry pass a list of absolute `PathCommand` tuples.
+  The commands are `["M", x, y]`, `["L", x, y]`, `["Q", cx, cy, x, y]`,
+  `["C", c1x, c1y, c2x, c2y, x, y]` and `["Z"]`. Both forms work in
+  `v.clip`, a group's `clip` and `inPath`.
 - `curve` draws a smooth curve through every point. `closed` is required.
   `v.curvePath(points, closed?)` returns the same curve as path commands.
 - `v.tube(points, { width, profile? })` and `v.offset(points, distance)` return
   outlines as data (see [Shape helpers](#shape-helpers)).
-- `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, radius,
-  stops)` and `v.ellipseGradient(x, y, rx, ry, stops)` return gradient handles.
+- `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, r,
+  stops)` and `v.radialGradient(x, y, rx, ry, stops)` return gradient handles.
   Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
-- A fill uses the nonzero winding rule, and so does its hit. In a `path`,
-  an inner subpath drawn the other way round cuts a hole; drawn the same
-  way round, it fills in. A press in the hole does not hit the path.
+- `fillRule` chooses the interior of a path, polygon or polyline for
+  both paint and hits. With `"nonzero"` (default), count crossings from
+  the point outwards, adding in one direction and subtracting in the
+  other. A nonzero total is inside. With `"evenodd"`, an odd number of
+  crossings is inside. An inner loop cuts a hole in either direction
+  with `"evenodd"`, and only in the opposite direction with `"nonzero"`.
+  A press in the hole misses the fill.
 
 ```ts
-// A square frame: the outer square clockwise, the inner one counter-clockwise.
-v.path([
-  ["move", 20, 20], ["line", 140, 20], ["line", 140, 140], ["line", 20, 140], ["close"],
-  ["move", 50, 50], ["line", 50, 110], ["line", 110, 110], ["line", 110, 50], ["close"],
-], { fill: "#1d4ed8", name: "frame" })
+// Both squares run clockwise. Even-odd leaves the middle open.
+v.path("M20 20 H140 V140 H20 Z M50 50 H110 V110 H50 Z", { fill: "#1d4ed8", fillRule: "evenodd", name: "frame" })
 ```
 
 - A gradient's `stops` is a list of `ColorStop` pairs, `[offset, color]`:
@@ -54,8 +71,8 @@ v.path([
 
 ## Marks and strokes
 
-All stroked shapes take their style's brush: `line`, `curve`, `path`, `polygon`,
-`rect`, `circle`, `ellipse`, `arc`, `triangle`. Each shape is one **mark**.
+All stroked shapes take their style's brush: `line`, `curve`, `path`, `polyline`, `polygon`,
+`rect`, `circle`, `ellipse`, `arc`. Each shape is one **mark**.
 
 - `curve(points, closed, style)` draws a smooth curve through every point
   (Catmull-Rom). With `closed: true` it closes into a loop. A closed curve
@@ -63,9 +80,8 @@ All stroked shapes take their style's brush: `line`, `curve`, `path`, `polygon`,
   two points close together.
 - `curvePath(points, closed?)` returns the same curve as path commands, for
   `clip(...)` or `path(...)`.
-- `path(commands, style)` takes `["move", x, y]`, `["line", x, y]`,
-  `["quad", cx, cy, x, y]`, `["bezier", c1x, c1y, c2x, c2y, x, y]` and
-  `["close"]`. Each `move` starts a separate piece. Each piece tapers on its own.
+- In `v.path(data, style)` each `M` or `m` starts a separate piece.
+  Each piece tapers on its own.
 
 A shape whose style has no `stroke` gets no mark. A fill is always flat
 color. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).

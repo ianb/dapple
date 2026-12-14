@@ -13,17 +13,17 @@ import { parity } from "./compare.js";
 import { renderOnce } from "./render.js";
 
 export const LABELS: readonly (readonly [string, TextBox, TextOptions])[] = [
-  ["Hello world", { x: 20, y: 20 }, { size: 12 }],
-  ["Centred label", { x: 320, y: 50 }, { size: 18, align: "center" }],
-  ["Right, middle", { x: 620, y: 100 }, { size: 14, align: "right", valign: "middle" }],
-  ["Baseline Ag", { x: 20, y: 150 }, { size: 24, valign: "baseline" }],
-  ["Bottom edge", { x: 220, y: 150 }, { size: 16, valign: "bottom" }],
-  ["Wrapped text in a box that wraps over several lines", { x: 20, y: 180, w: 200, h: 90 }, { size: 14 }],
-  ["Bold teal", { x: 330, y: 190 }, { size: 20, style: "bold", fill: "#2a9d8f" }],
-  ["Halo", { x: 330, y: 250 }, { size: 28, fill: "#ffffff", halo: "#1d3557" }],
-  ["Italic serif", { x: 20, y: 300 }, { size: 18, font: "serif", style: "italic" }],
-  ["0123456789 small", { x: 330, y: 320 }, { size: 10 }],
-  ["Centred in a box", { x: 400, y: 360, w: 200, h: 60 }, { size: 16, align: "center", valign: "middle" }],
+  ["Hello world", { x: 20, y: 20 }, { fontSize: 12 }],
+  ["Centred label", { x: 320, y: 50 }, { fontSize: 18, align: "center" }],
+  ["Right, middle", { x: 620, y: 100 }, { fontSize: 14, align: "right", valign: "middle" }],
+  ["Baseline Ag", { x: 20, y: 150 }, { fontSize: 24, valign: "baseline" }],
+  ["Bottom edge", { x: 220, y: 150 }, { fontSize: 16, valign: "bottom" }],
+  ["Wrapped text in a box that wraps over several lines", { x: 20, y: 180, w: 200, h: 90 }, { fontSize: 14 }],
+  ["Bold teal", { x: 330, y: 190 }, { fontSize: 20, fontWeight: "bold", fill: "#2a9d8f" }],
+  ["Halo", { x: 330, y: 250 }, { fontSize: 28, fill: "#ffffff", halo: "#1d3557" }],
+  ["Italic serif", { x: 20, y: 300 }, { fontSize: 18, fontFamily: "serif", fontStyle: "italic" }],
+  ["0123456789 small", { x: 330, y: 320 }, { fontSize: 10 }],
+  ["Centred in a box", { x: 400, y: 360, w: 200, h: 60 }, { fontSize: 16, align: "center", valign: "middle" }],
 ];
 
 export const BG = "#fdfcf8";
@@ -88,7 +88,7 @@ export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promis
   const px = await renderOnce(handle, { size, text, ratio: 2, draw: (v) => {
     return [
       v.background(BG),
-      v.at({ translate: [20, 20], rotate: 0.5 }, v.text("turned", { x: 0, y: 0 }, { size: 16 })),
+      v.at({ translate: [20, 20], rotate: 0.5 * (180 / Math.PI) }, v.text("turned", { x: 0, y: 0 }, { fontSize: 16 })),
     ];
   } });
   const box = inkBox(px.data, { width: px.width, rect: [0, 0, px.width, px.height] });
@@ -98,7 +98,7 @@ export async function rotatedText(handle: GpuHandle, text: TextMeasurer): Promis
 /** A sub run (plan:dapple-layout-text-hits.subplan, C2) draws smaller and lower than the same glyph in plain text; its base run lands where plain text does. */
 export async function subRun(handle: GpuHandle, text: TextMeasurer): Promise<void> {
   const size = { width: 120, height: 200 };
-  const o = { size: 40, valign: "baseline" } as const;
+  const o = { fontSize: 40, valign: "baseline" } as const;
   const px = await renderOnce(handle, { size, text, draw: (v) => [v.background(BG), v.text(["H", { text: "2", sub: true }], { x: 20, y: 60 }, o), v.text("H2", { x: 20, y: 150 }, o)] });
   const split = Math.round(20 + text.width("H", o));
   const ink = (rect: readonly [number, number, number, number]): readonly [number, number, number, number] => {
@@ -122,9 +122,9 @@ export async function turnedTextStrength(handle: GpuHandle, text: TextMeasurer):
   const label = "Illinois Ave 1234";
   const px = await renderOnce(handle, { size, text, draw: (v) => [
     v.background(BG),
-    v.text(label, { x: 10, y: 10 }, { size: 9 }),
-    v.at({ translate: [10, 50], rotate: 0.005 }, v.text(label, { x: 0, y: 0 }, { size: 9 })),
-    v.at({ translate: [10, 72], rotate: 0.3 }, v.text(label, { x: 0, y: 0 }, { size: 9 })),
+    v.text(label, { x: 10, y: 10 }, { fontSize: 9 }),
+    v.at({ translate: [10, 50], rotate: 0.005 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
+    v.at({ translate: [10, 72], rotate: 0.3 * (180 / Math.PI) }, v.text(label, { x: 0, y: 0 }, { fontSize: 9 })),
   ] });
   // Pixels at least half inked (luminance under 128 on a near-white ground), in each label's band.
   const inked = (y0: number, y1: number): number => {

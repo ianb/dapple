@@ -18,7 +18,7 @@ export function slab(v: View, r: { x0: number; x1: number; h0: number; h1: numbe
 
 /** Lettering in the room's hand: bold, a little rotated. */
 export function stencil(v: View, text: string, p: { x: number; y: number }, a: { size?: number; color?: string; rotate?: number; font?: string } = {}): Drawing {
-  return v.at({ translate: [p.x, p.y], rotate: a.rotate ?? 0 }, v.text(text, { x: 0, y: 0 }, { size: a.size ?? 9, fill: a.color ?? "#2a2018", align: "center", valign: "middle", style: "bold", ...(a.font === undefined ? {} : { font: a.font }) }));
+  return v.at({ translate: [p.x, p.y], rotate: a.rotate ?? 0 }, v.text(text, { x: 0, y: 0 }, { fontSize: a.size ?? 9, fill: a.color ?? "#2a2018", align: "center", valign: "middle", fontWeight: "bold", ...(a.font === undefined ? {} : { fontFamily: a.font }) }));
 }
 
 /** Metal shelving against the wall: uprights, shelves at the given heights (meters),
@@ -27,7 +27,7 @@ export function shelfUnit(v: View, s: { x: number; w: number; h: number; depth?:
   const depth = s.depth ?? PLANES.wall;
   const [fx, fy] = at(s.x, 0, depth);
   const c = s.color ?? "#7a7e82";
-  return v.at({ translate: [fx, fy], rotate: s.lean ?? 0 }, v.at({ translate: [-fx, -fy] }, ((): Drawing => {
+  return v.at({ translate: [fx, fy], rotate: (s.lean ?? 0) * (180 / Math.PI) }, v.at({ translate: [-fx, -fy] }, ((): Drawing => {
     const drawn: Drawing[] = [];
     const x0 = m(s.x - s.w / 2), x1 = m(s.x + s.w / 2), top = fy - m(s.h);
     for (const ux of [x0, x1 - 8]) drawn.push(blob(v, [[ux, fy], [ux + 8, fy], [ux + 8, top], [ux, top]], { fill: c, dark: mixHex(c, "#000000", 0.4), seed: s.seed + ux, line: 1.8, amp: 0.6 }));
@@ -39,7 +39,7 @@ export function shelfUnit(v: View, s: { x: number; w: number; h: number; depth?:
       drawn.push(rivet(v, x1 - 4, y + 3.5));
       if (s.rust === true) for (let k = 0; k < 3; k++) {
         const rx = x0 + hash(i, k, s.seed) * (x1 - x0);
-        drawn.push(stroke(v, [[rx, y + 6], [rx + 1, y + 14 + hash(k, i, s.seed + 1) * 16]], { seed: s.seed + 60 + i * 3 + k, weight: 3, color: "rgba(140,60,24,0.6)", amp: 0.5 }));
+        drawn.push(stroke(v, [[rx, y + 6], [rx + 1, y + 14 + hash(k, i, s.seed + 1) * 16]], { seed: s.seed + 60 + i * 3 + k, strokeWidth: 3, color: "rgba(140,60,24,0.6)", amp: 0.5 }));
       }
     }
     return drawn;
@@ -51,8 +51,8 @@ export function shelfUnit(v: View, s: { x: number; w: number; h: number; depth?:
 export function frame(v: View, f: { x: number; h: number; w: number; hh: number; tilt?: number; color?: string; seed: number }, body?: (w: number, h: number) => Drawing): Drawing {
   const [cx, cy] = at(f.x, f.h, 0);
   const w = m(f.w), h = m(f.hh);
-  return v.at({ translate: [cx, cy], rotate: f.tilt ?? 0 }, [
-    stroke(v, [[-w * 0.3, -h / 2], [0, -h / 2 - 16], [w * 0.3, -h / 2]], { seed: f.seed, weight: 1 }),
+  return v.at({ translate: [cx, cy], rotate: (f.tilt ?? 0) * (180 / Math.PI) }, [
+    stroke(v, [[-w * 0.3, -h / 2], [0, -h / 2 - 16], [w * 0.3, -h / 2]], { seed: f.seed, strokeWidth: 1 }),
     blob(v, roundRectPts(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, 3), { fill: f.color ?? "#8a6a42", seed: f.seed + 1, line: 2 }),
     blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], { fill: "#e8e0cc", seed: f.seed + 2, line: 1.4, amp: 0.4 }),
     body?.(w, h),
@@ -65,7 +65,7 @@ export function bareBulb(v: View, x: number, h: number, ceilingH: number, swing 
   const [, top] = at(x, ceilingH, 0);
   const bx = cx + Math.sin(swing) * (cy - top);
   return [
-    stroke(v, [[cx, top], [bx, cy - 16]], { seed: 1500 + x, weight: 1.4, amp: 0.4 }),
+    stroke(v, [[cx, top], [bx, cy - 16]], { seed: 1500 + x, strokeWidth: 1.4, amp: 0.4 }),
     blob(v, roundRectPts(bx - 5, cy - 18, 10, 9, 2), { fill: "#3a302a", seed: 1501 + x, line: 1.2, amp: 0.3 }),
     blob(v, ellipsePts(bx, cy, 8, 10), { fill: "#e8e0b8", light: "#fff8d8", seed: 1502 + x, line: 1.4, amp: 0.4 }),
   ];
@@ -77,17 +77,17 @@ export function bulbPoint(x: number, h: number, ceilingH: number, swing = 0): Ve
 }
 
 /** A run of old cable (px points), with a taped splice and a frayed end if asked. */
-export function cable(v: View, pts: readonly Vec2[], a: { seed: number; color?: string; weight?: number; frayAt?: number }): Drawing {
+export function cable(v: View, pts: readonly Vec2[], a: { seed: number; color?: string; strokeWidth?: number; frayAt?: number }): Drawing {
   const out: Drawing[] = [];
-  out.push(stroke(v, pts, { seed: a.seed, weight: a.weight ?? 4, color: a.color ?? "#1c1814", amp: 1.4 }));
+  out.push(stroke(v, pts, { seed: a.seed, strokeWidth: a.strokeWidth ?? 4, color: a.color ?? "#1c1814", amp: 1.4 }));
   const mid = pts[Math.floor(pts.length / 2)] ?? [0, 0];
-  out.push(v.at({ translate: mid, rotate: 0.3 }, v.rect(-8, -5, 16, 10, { fill: "#c8a838" })));
-  out.push(v.at({ translate: mid, rotate: 0.3 }, v.rect(-8, -5, 16, 10, { stroke: INK, weight: 1 })));
+  out.push(v.at({ translate: mid, rotate: 0.3 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { fill: "#c8a838" })));
+  out.push(v.at({ translate: mid, rotate: 0.3 * (180 / Math.PI) }, v.rect(-8, -5, 16, 10, { stroke: INK, strokeWidth: 1 })));
   if (a.frayAt !== undefined) {
     const p = pts[a.frayAt] ?? mid;
     for (let k = 0; k < 5; k++) {
       const ang = -1.2 + k * 0.5;
-      out.push(stroke(v, [p, [p[0] + Math.cos(ang) * 10, p[1] + Math.sin(ang) * 10]], { seed: a.seed + 10 + k, weight: 1.2, color: k % 2 === 0 ? "#c87a3a" : "#d8c8a8", amp: 0.4 }));
+      out.push(stroke(v, [p, [p[0] + Math.cos(ang) * 10, p[1] + Math.sin(ang) * 10]], { seed: a.seed + 10 + k, strokeWidth: 1.2, color: k % 2 === 0 ? "#c87a3a" : "#d8c8a8", amp: 0.4 }));
     }
   }
   return out;
@@ -100,7 +100,7 @@ export function sparks(v: View, p: Vec2, t: number, on: boolean): Drawing {
   out.push(glow(v, p[0], p[1], { rx: 40, color: "#bfe0ff", alpha: 0.55 }));
   for (let k = 0; k < 6; k++) {
     const ang = hash(k, t, 1501) * Math.PI * 2, len = 6 + hash(k, t, 1502) * 16;
-    out.push(v.line(p[0], p[1], p[0] + Math.cos(ang) * len, p[1] + Math.sin(ang) * len * 0.7 + len * 0.3, { stroke: k % 2 === 0 ? "#fff8d0" : "#9ad0ff", weight: 1.4 }));
+    out.push(v.line(p[0], p[1], p[0] + Math.cos(ang) * len, p[1] + Math.sin(ang) * len * 0.7 + len * 0.3, { stroke: k % 2 === 0 ? "#fff8d0" : "#9ad0ff", strokeWidth: 1.4 }));
   }
   return out;
 }
@@ -111,7 +111,7 @@ export function mascot(v: View, p: Vec2, r: number, seed: number): Drawing {
     blob(v, ellipsePts(p[0], p[1], r, r), { fill: "#f8e0b8", seed, line: 1.2, amp: 0.3 }),
     v.circle(p[0] - r * 0.35, p[1] - r * 0.2, r * 0.1, { fill: INK }),
     v.circle(p[0] + r * 0.35, p[1] - r * 0.2, r * 0.1, { fill: INK }),
-    v.arc(p[0], p[1] + r * 0.1, r * 0.5, 0.2, Math.PI - 0.2, { stroke: INK, weight: 1.2 }),
+    v.arc(p[0], p[1] + r * 0.1, r * 0.5, 0.2 * (180 / Math.PI), (Math.PI - 0.2) * (180 / Math.PI), { stroke: INK, strokeWidth: 1.2 }),
     blob(v, roundRectPts(p[0] + r * 0.9, p[1] - r * 0.3, r * 0.55, r * 0.9, r * 0.2), { fill: "#f8e0b8", seed: seed + 1, line: 1, amp: 0.2 }),
   ];
 }

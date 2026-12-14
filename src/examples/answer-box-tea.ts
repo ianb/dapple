@@ -16,8 +16,8 @@ const ELEMENTS = [
   { symbol: "O", name: "Oxygen", mass: 16.0 },
 ] as const;
 const MOLAR_MASS = 2 * 1.008 + 16.0;
-const LABEL: TextOptions = { size: 15, style: "bold", valign: "middle", fill: "#1e293b" };
-const BODY: TextOptions = { size: 15, valign: "middle", fill: "#0f172a" };
+const LABEL: TextOptions = { fontSize: 15, fontWeight: "bold", valign: "middle", fill: "#1e293b" };
+const BODY: TextOptions = { fontSize: 15, valign: "middle", fill: "#0f172a" };
 
 export interface Model {
   shown: readonly string[];
@@ -74,20 +74,20 @@ function tile(v: View, e: (typeof ELEMENTS)[number], open: boolean): Drawing {
   const label = open ? `${e.name} ${e.mass.toFixed(3)}` : e.name;
   const w = v.textWidth(label, LABEL) + 24;
   return v.at({ name: `tile-${e.symbol}` }, [
-    v.roundRect(0, 0, w, 34, 6, { fill: open ? "#dbeafe" : "#ffffff", stroke: "#94a3b8", weight: 1 }),
+    v.roundRect(0, 0, w, 34, 6, { fill: open ? "#dbeafe" : "#ffffff", stroke: "#94a3b8", strokeWidth: 1 }),
     v.text(label, { x: 12, y: 17 }, LABEL),
   ]);
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const verdict = VERDICT[model.verdict];
-  v.control("answer", { x: 90, y: 128, w: 120, h: 28, size: 15 });
+  v.control("answer", { x: 90, y: 128, w: 120, h: 28, fontSize: 15 });
   return [
     v.background("#f8fafc"),
-    v.text(["What is the molar mass of water (H", { text: "2", sub: true }, "O)?"], { x: 20, y: 22 }, { size: 17, fill: "#0f172a" }),
+    v.text(["What is the molar mass of water (H", { text: "2", sub: true }, "O)?"], { x: 20, y: 22 }, { fontSize: 17, fill: "#0f172a" }),
     v.row({ x: 20, y: 70, gap: 12 }, ELEMENTS.map((e) => tile(v, e, model.shown.includes(e.symbol)))),
     v.text("Answer:", { x: 20, y: 142 }, BODY),
     v.text("g/mol", { x: 218, y: 142 }, { ...BODY, fill: "#475569" }),
-    v.text(verdict.text, { x: 20, y: 186 }, { size: 15, fill: verdict.fill }),
+    v.text(verdict.text, { x: 20, y: 186 }, { fontSize: 15, fill: verdict.fill }),
   ];
 }

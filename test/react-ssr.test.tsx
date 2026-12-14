@@ -41,7 +41,7 @@ test("renderToString is safe with controls, recorder, and controlled params enab
         module: brushesModule,
         showControls: true,
         showRecorder: true,
-        params: { weight: 30, brush: "chalk" },
+        params: { strokeWidth: 30, brush: "chalk" },
         onParamsChange: () => {},
         onEvent: () => {},
       }),
@@ -55,8 +55,8 @@ test("renderToString is safe with controls, recorder, and controlled params enab
 // the browser and is exercised on the dev demo page (dev/dapple.html).
 test("controlled params override declaration defaults in the rendered controls", () => {
   const decl = brushesModule.params ?? {};
-  const values = resolveValues({ decl, overrides: { weight: 30, brush: "chalk" } });
-  assert.equal(values["weight"], 30, "the host-supplied value wins over the default");
+  const values = resolveValues({ decl, overrides: { strokeWidth: 30, brush: "chalk" } });
+  assert.equal(values["strokeWidth"], 30, "the host-supplied value wins over the default");
   assert.equal(values["brush"], "chalk", "the host-supplied select value wins over the default");
 });
 

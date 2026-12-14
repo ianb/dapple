@@ -423,7 +423,7 @@ function sparks(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
       return v.circle(px, py, rad, { fill: v.radialGradient(px, py, rad, [[0, `rgba(150,142,160,${0.5 * life})`], [0.6, `rgba(120,112,130,${0.25 * life})`], [1, "rgba(120,112,130,0)"]]) });
     }
     const px = sx + s.vx * tau, py = cy + s.vy * tau + 420 * tau * tau;
-    return v.line(px, py, px - s.vx * 0.035, py - (s.vy + 840 * tau) * 0.035, { stroke: k % 3 === 0 ? "#fff3c0" : "#ffb340", weight: 1.8, blend: "add" });
+    return v.line(px, py, px - s.vx * 0.035, py - (s.vy + 840 * tau) * 0.035, { stroke: k % 3 === 0 ? "#fff3c0" : "#ffb340", strokeWidth: 1.8, blend: "add" });
   });
 }
 
@@ -438,7 +438,7 @@ function grazeSparks(v: View, m: DeepReadonly<Model>, camX: number): Drawing {
     const age = ((tick + k * 2) % 12) / 12;
     const h = hash(k, tick - (tick % 12), 5);
     const x = gx - camX - age * (50 + 90 * h), y = gy + up * age * (10 + 30 * hash(k, 3, tick)) + 40 * age * age;
-    return v.line(x, y, x + 9 + 9 * h, y - up * 2.5, { stroke: `rgba(${k % 3 === 0 ? "255,245,200" : "255,180,74"},${(fade * (1 - age)).toFixed(3)})`, weight: 2, blend: "add" });
+    return v.line(x, y, x + 9 + 9 * h, y - up * 2.5, { stroke: `rgba(${k % 3 === 0 ? "255,245,200" : "255,180,74"},${(fade * (1 - age)).toFixed(3)})`, strokeWidth: 2, blend: "add" });
   });
 }
 
@@ -480,9 +480,9 @@ function beam(v: View, m: DeepReadonly<Model>, flick: number): Drawing {
 function saucerLight(v: View, y: number, below: number, reach: number): Drawing {
   const sx = SAUCER_SX;
   return [
-    v.ellipse(sx, y + 40, 240, 210, { fill: v.ellipseGradient(sx, y + 40, 240, 210, [[0, "rgba(255,226,180,0.62)"], [0.45, "rgba(255,214,160,0.22)"], [1, "rgba(255,214,160,0)"]]), blend: "overlay" }),
-    reach > 0 && v.ellipse(sx + 4, below + 2, 60, 12, { fill: v.ellipseGradient(sx + 4, below + 2, 60, 12, [[0, `rgba(255,230,190,${0.5 * reach})`], [1, "rgba(255,230,190,0)"]]), blend: "add" }),
-    v.ellipse(sx, y + 9, 30, 8, { fill: v.ellipseGradient(sx, y + 9, 30, 8, [[0, "rgba(255,236,200,0.6)"], [1, "rgba(255,236,200,0)"]]), blend: "add" }),
+    v.ellipse(sx, y + 40, 240, 210, { fill: v.radialGradient(sx, y + 40, 240, 210, [[0, "rgba(255,226,180,0.62)"], [0.45, "rgba(255,214,160,0.22)"], [1, "rgba(255,214,160,0)"]]), blend: "overlay" }),
+    reach > 0 && v.ellipse(sx + 4, below + 2, 60, 12, { fill: v.radialGradient(sx + 4, below + 2, 60, 12, [[0, `rgba(255,230,190,${0.5 * reach})`], [1, "rgba(255,230,190,0)"]]), blend: "add" }),
+    v.ellipse(sx, y + 9, 30, 8, { fill: v.radialGradient(sx, y + 9, 30, 8, [[0, "rgba(255,236,200,0.6)"], [1, "rgba(255,236,200,0)"]]), blend: "add" }),
   ];
 }
 
@@ -518,7 +518,7 @@ export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
     run(fl.plants),
     smokeTrail(v, m, camX),
     alive && saucerLight(v, m.y, below, reach),
-    v.at({ translate: [sx, m.y + shake], rotate: tilt, scale: SHIP_SCALE }, [
+    v.at({ translate: [sx, m.y + shake], rotate: tilt * (180 / Math.PI), scale: SHIP_SCALE }, [
       v.place(ship, 0, 0, blink ? { opacity: 0.35 } : undefined),
       loose && v.circle(LOOSE_LIGHT[0], LOOSE_LIGHT[1], 2.4, { fill: "#ffe9a8", blend: "add" }),
     ]),

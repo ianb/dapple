@@ -5,6 +5,7 @@
 // where the path's area meets another path or none. One label per path, at
 // the top-left point of its largest connected region, or the nearest free
 // place; a label with no free place is left out and marked in the line.
+import { fnv } from "../../scene/outline/parts.js";
 import type { Hit } from "../../scene/hit/walk.js";
 
 /** The hit grid of one frame: `hitGrid`'s answer and its size in points. */
@@ -57,8 +58,7 @@ export const pathText = (targets: readonly string[]): string => targets.map((t) 
 
 /** A fixed color per path (FNV-1a of its text). */
 export function colorOf(path: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < path.length; i++) h = Math.imul(h ^ (path.codePointAt(i) ?? 0), 0x01000193) >>> 0;
+  const h = fnv(path);
   return PALETTE[h % PALETTE.length] ?? PALETTE[0];
 }
 

@@ -82,7 +82,7 @@ function lamp(v: View): Drawing {
 function sign(v: View): Drawing {
   return v.group({ effects: { shadow: { x: 5, y: 7, blur: 6, color: "rgba(0,0,0,0.55)" } } }, [
     v.roundRect(330, 30, 120, 54, 6, { fill: "#f3ead2" }),
-    v.text("Night Lake", { x: 390, y: 57 }, { size: 16, align: "center", valign: "middle", fill: "#3a2f1c" }),
+    v.text("Night Lake", { x: 390, y: 57 }, { fontSize: 16, align: "center", valign: "middle", fill: "#3a2f1c" }),
   ]);
 }
 
@@ -92,7 +92,7 @@ function photo(v: View): Drawing {
     v.rect(26, 36, 98, 56, { fill: "#4aa3df" }),
     v.circle(95, 55, 7, { fill: "#ffcc33" }),
     v.polygon([[26, 92], [60, 66], [90, 92]], { fill: "#2e8b57" }),
-    v.text("summer", { x: 75, y: 101 }, { size: 9, align: "center", valign: "middle", fill: "#444444" }),
+    v.text("summer", { x: 75, y: 101 }, { fontSize: 9, align: "center", valign: "middle", fill: "#444444" }),
   ]);
 }
 

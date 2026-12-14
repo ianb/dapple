@@ -5,18 +5,18 @@ This file covers scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout
 
 ## Scopes
 
-Each scope takes its children as its last argument and returns one node.
+Each scope takes a drawing as its children and returns one node.
 
-- `v.at({ translate?: [x, y], rotate?: radians, scale?: n | [sx, sy], skew?:
+- `v.at({ translate?: [x, y], rotate?: degrees, scale?: n | [sx, sy], skew?:
   [x, y], matrix?: [a, b, c, d, e, f], pivot?: [x, y] }, children)` transforms
-  its children. The options apply as Canvas2D calls in the order matrix,
+  its children. Both skew angles are in degrees. The order is matrix,
   translate, rotate, skew, scale, so `scale` acts on the points first. `pivot`
   is a point in the children's coordinates that `rotate`, `skew` and `scale`
   keep in place (CSS `transform-origin`); `translate` still moves it. A needle
   turning about its base at `(bx, by)`: `v.at({ rotate: a, pivot: [bx, by] },
   needle)`. For another order, nest `at` calls. It has no layer: `erase`
   inside it erases the canvas beneath.
-- `v.group({ name?, opacity?, blend?, effects?, lighting?, clip? }, children)`
+- `v.group({ name?, opacity?, blend?, effects?, lighting?, clip?, clipRule? }, children)`
   draws its children on their own layer, then composites the layer once.
   `erase` inside a group erases only the group's pixels. `effects` adds blur,
   a glow, a drop shadow, color adjustments, a wash or hatching; `lighting`
@@ -26,14 +26,22 @@ Each scope takes its children as its last argument and returns one node.
   proportion to its alpha: a gradient in the mask fades them out. Unlike
   `clip`, the mask is any drawing and its edge can be soft. Like `group`, the
   children draw on their own layer.
-- `v.clip(shape, children)` clips its children to a polygon or path, or to the
+- `v.clip(shape, children, { clipRule? }?)` clips its children to a polygon or path, or to the
   union of an array of them.
 - `v.paper(settings, children)` sets the paper grain for the brushes and
   effects in its children (see [brush-gestures.md](brush-gestures.md)).
-- `v.clip(shape, children)`: `shape` is a `ClipShape`, either a polygon as
-  `Vec2` points (`[[x, y], …]`) or `path` commands (`[["move", x, y],
-  ["line", x, y], …, ["close"]]`), or an array of these for their union.
+- `v.clip(shape, children)` and `v.group({ clip: shape }, children)` take
+  one `ClipShape` or an array of them for their union. Each shape can be a
+  polygon of `Vec2` points (`[[x, y], …]`), an SVG path string
+  (`"M0 0 H40 V60 Z"`) or path commands (`[["M", x, y], ["L", x, y], …, ["Z"]]`).
   `v.curvePath(points, closed?)` gives a smooth outline as path commands.
+- `v.clip(shape, children, { clipRule: "evenodd" })` and
+  `v.group({ clip: shape, clipRule: "evenodd" }, children)` cut holes
+  at every second crossing, regardless of direction. The default
+  `"nonzero"` counts crossings with direction. Each shape closes for
+  clipping and uses the rule separately, then the shapes form a union.
+  Their overlap stays visible and takes hits. Use one path with several
+  subpaths for holes.
 
 Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflection out with a gradient.
 
@@ -44,7 +52,7 @@ Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflecti
 when it draws nothing. Measure a component's result instead of writing a
 second function that computes its size.
 
-- A shape is its geometry (a path by its curve) plus half its stroke weight.
+- A shape is its geometry (a path by its curve) plus half its stroke width.
   Miter spikes, brush wobble and effects are not counted.
 - Text is exactly what `textBounds` gives. `baseline` is the first text's
   alphabetic baseline y, or `null` when the drawing has no text or a rotation

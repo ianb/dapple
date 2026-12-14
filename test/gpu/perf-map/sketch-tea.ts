@@ -2,10 +2,8 @@
 // map shaped like a heavy real one. A 2880 × 1800 world under a camera the
 // wheel pans and a pinch zooms (zoom levels on the renderer's 2^(1/4) steps),
 // drawn as two big kept pictures: ground (blocks, streets, a lake) and
-// standing art (about 36,000 calls: houses with roofs, trees, labels). The
-// `tiled` param splits the standing art into 256-px tile pictures, each
-// holding only what reaches into it, as the real map does to keep panning
-// cheap. 600 walkers move every frame; a click opens a Markdown card
+// standing art (about 36,000 calls: houses with roofs, trees, labels).
+// 600 walkers move every frame. A click opens a Markdown card
 // (`v.popup`) at that spot; the `cmd` text param stands in for a page that
 // streams params.
 //
@@ -110,20 +108,20 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
 const ground = (v: View): Picture =>
   v.picture({ key: "ground", width: WORLD.w, height: WORLD.h }, () => [
     v.background("#efe6d2"),
-    v.ellipse(1900, 1100, 260, 160, { fill: "#8fc3e0", stroke: "#5f8fb0", weight: 3 }),
-    BLOCKS.map((pts) => v.polygon(pts, { fill: "#e3d6b8", stroke: "#cbb994", weight: 1 })),
-    STREETS.map(([x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => v.line(x0, y0, x1, y1, { stroke: "#ffffff", weight: 7 })),
+    v.ellipse(1900, 1100, 260, 160, { fill: "#8fc3e0", stroke: "#5f8fb0", strokeWidth: 3 }),
+    BLOCKS.map((pts) => v.polygon(pts, { fill: "#e3d6b8", stroke: "#cbb994", strokeWidth: 1 })),
+    STREETS.map(([x0 = 0, y0 = 0, x1 = 0, y1 = 0]) => v.line(x0, y0, x1, y1, { stroke: "#ffffff", strokeWidth: 7 })),
   ]);
 
 function standingArt(v: View, box: { x0: number; y0: number; x1: number; y1: number } | undefined): Drawing {
   const inside = (x: number, y: number, pad: number): boolean => box === undefined || (x + pad > box.x0 && x - pad < box.x1 && y + pad > box.y0 && y - pad < box.y1);
   return [
     HOUSES.filter((h) => inside(h.x, h.y, 24)).map((h) => [
-      v.rect(h.x, h.y, h.w, h.h, { fill: h.c, stroke: "#6b5b4b", weight: 0.8 }),
+      v.rect(h.x, h.y, h.w, h.h, { fill: h.c, stroke: "#6b5b4b", strokeWidth: 0.8 }),
       v.polygon([[h.x - 1, h.y], [h.x + h.w / 2, h.y - h.h * 0.5], [h.x + h.w + 1, h.y]], { fill: "#9a5b45" }),
     ]),
     TREES.filter((t) => inside(t.x, t.y, 8)).map((t) => v.circle(t.x, t.y, t.r, { fill: t.c })),
-    LABELS.filter((l) => inside(l.x, l.y, 60)).map((l) => v.text(l.t, { x: l.x, y: l.y }, { size: 11, fill: "#3b3226" })),
+    LABELS.filter((l) => inside(l.x, l.y, 60)).map((l) => v.text(l.t, { x: l.x, y: l.y }, { fontSize: 11, fill: "#3b3226" })),
   ];
 }
 
@@ -152,6 +150,6 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
       walkers,
       card !== undefined && v.popup("card", { x: card.x, y: card.y }, `### A place\nAt **${card.x.toFixed(0)}, ${card.y.toFixed(0)}**.\n\n- built long ago\n- [a link](https://example.org)`, { side: "top", maxWidth: 260, close: true }),
     ]),
-    v.text(`zoom ${model.z.toFixed(2)} · cmds ${String(model.cmds)}`, { x: 10, y: 10 }, { size: 13, fill: "#333" }),
+    v.text(`zoom ${model.z.toFixed(2)} · cmds ${String(model.cmds)}`, { x: 10, y: 10 }, { fontSize: 13, fill: "#333" }),
   ];
 }

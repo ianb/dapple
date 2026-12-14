@@ -155,12 +155,12 @@ export class OffCanvas {
   }
 
   /** Text's laid-out bounds (with any halo) under `matrix`; `unboxed` text that crosses the edge is reported too. */
-  text(what: string, a: { bounds: { x: number; y: number; w: number; h: number; size: number }; matrix: Mat; unboxed: boolean; site: CallSite | undefined }): void {
+  text(what: string, a: { bounds: { x: number; y: number; w: number; h: number; fontSize: number }; matrix: Mat; unboxed: boolean; site: CallSite | undefined }): void {
     if (!this.#open) return;
     const t = a.bounds;
     const box = transformed(a.matrix, { x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h });
     // The line box is taller than the ink: allow a fifth of the size above and below, and a pixel at the sides.
-    const slack = 0.2 * t.size * maxScale(a.matrix);
+    const slack = 0.2 * t.fontSize * maxScale(a.matrix);
     const { width, height } = this.#canvas;
     const crossing = a.unboxed && this.#outer === 0 && (box.x0 < -1 || box.x1 > width + 1 || box.y0 < -slack || box.y1 > height + slack);
     this.#drawing(what, { box, crossing, site: a.site });

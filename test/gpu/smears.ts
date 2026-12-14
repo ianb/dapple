@@ -9,7 +9,7 @@ export const SMEARS_SIZE = { width: 320, height: 160 };
 export function drawSmears(v: View): Drawing {
   return [
     drawSmear(v),
-    v.at({ translate: [160, 80], rotate: 0.4, scale: [1.3, 0.8] }, v.curve([[-60, 0], [0, 12], [60, -6]], false, { stroke: "#000", weight: 10, brush: "smudge", gesture: { wobble: 1.5 } })),
-    v.path([["move", 40, 140], ["line", 40, 140], ["move", 60, 140], ["line", 200, 150]], { stroke: "#f2f2f2", weight: 8, brush: "wet" }),
+    v.at({ translate: [160, 80], rotate: 0.4 * (180 / Math.PI), scale: [1.3, 0.8] }, v.curve([[-60, 0], [0, 12], [60, -6]], false, { stroke: "#000", strokeWidth: 10, brush: "smudge", gesture: { wobble: 1.5 } })),
+    v.path([["M", 40, 140], ["L", 40, 140], ["M", 60, 140], ["L", 200, 150]], { stroke: "#f2f2f2", strokeWidth: 8, brush: "wet" }),
   ];
 }

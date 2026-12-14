@@ -38,13 +38,13 @@ function near(got: Bounds | null, want: { x: number; y: number; w: number; h: nu
   for (const k of ["x", "y", "w", "h"] as const) assert.ok(Math.abs(got[k] - want[k]) <= t, `${k}: got ${got[k]}, want ${want[k]} (${JSON.stringify(got)})`);
 }
 
-const STROKE = { stroke: "#000", weight: 4 } as const;
+const STROKE = { stroke: "#000", strokeWidth: 4 } as const;
 
 test("text: v.bounds is textBounds' rectangle, for one line, a wrapped box and fit", () => {
   const cases: [string, { x: number; y: number; w?: number; h?: number }, TextOptions][] = [
-    ["Hello", { x: 40, y: 30 }, { size: 18, align: "center", valign: "middle" }],
-    ["one two three four five", { x: 10, y: 10, w: 60 }, { size: 14 }],
-    ["a long label that must shrink", { x: 10, y: 10, w: 80, h: 20 }, { size: 20, fit: true }],
+    ["Hello", { x: 40, y: 30 }, { fontSize: 18, align: "center", valign: "middle" }],
+    ["one two three four five", { x: 10, y: 10, w: 60 }, { fontSize: 14 }],
+    ["a long label that must shrink", { x: 10, y: 10, w: 80, h: 20 }, { fontSize: 20, fit: true }],
   ];
   for (const [s, box, o] of cases) {
     const [b, t] = measured((v) => [v.bounds(v.text(s, box, o)), v.textBounds(s, box, o)] as const);
@@ -53,11 +53,11 @@ test("text: v.bounds is textBounds' rectangle, for one line, a wrapped box and f
 });
 
 test("text baseline: on y with valign baseline, below the top otherwise", () => {
-  const [onY, top] = measured((v) => [v.bounds(v.text("Hg", { x: 0, y: 50 }, { size: 24, valign: "baseline" })), v.bounds(v.text("Hg", { x: 0, y: 50 }, { size: 24 }))]);
+  const [onY, top] = measured((v) => [v.bounds(v.text("Hg", { x: 0, y: 50 }, { fontSize: 24, valign: "baseline" })), v.bounds(v.text("Hg", { x: 0, y: 50 }, { fontSize: 24 }))]);
   assert.equal(onY?.baseline, 50);
   const b = top?.baseline ?? Number.NaN;
   assert.ok(b > 50 + 12 && b < 50 + 24, `a 24px baseline below the top at 50: ${b}`);
-  const boxed = measured((v) => v.bounds(v.text("one two three", { x: 0, y: 0, w: 40 }, { size: 12, valign: "baseline" })));
+  const boxed = measured((v) => v.bounds(v.text("one two three", { x: 0, y: 0, w: 40 }, { fontSize: 12, valign: "baseline" })));
   assert.equal(boxed?.baseline, 0, "boxed text on the baseline puts the first line's baseline on y");
 });
 
@@ -69,18 +69,18 @@ test("a stroked rect grows by half its weight; a fill-only one does not", () => 
 });
 
 test("an ellipse under a rotated at is the box around the rotated box's corners, without a baseline", () => {
-  const got = measured((v) => v.bounds(v.at({ translate: [100, 100], rotate: Math.PI / 4 }, v.ellipse(0, 0, 20, 10, { fill: "#000" }))));
+  const got = measured((v) => v.bounds(v.at({ translate: [100, 100], rotate: 45 }, v.ellipse(0, 0, 20, 10, { fill: "#000" }))));
   const half = (30 * Math.SQRT2) / 2;
   near(got, { x: 100 - half, y: 100 - half, w: 2 * half, h: 2 * half });
   assert.equal(got?.baseline, null);
-  const turned = measured((v) => v.bounds(v.at({ rotate: 0.3 }, v.text("A", { x: 0, y: 0 }))));
+  const turned = measured((v) => v.bounds(v.at({ rotate: 0.3 * (180 / Math.PI) }, v.text("A", { x: 0, y: 0 }))));
   assert.equal(turned?.baseline, null, "a rotation drops the baseline");
   const moved = measured((v) => [v.bounds(v.text("A", { x: 0, y: 0 })), v.bounds(v.at({ translate: [5, 7], scale: 2 }, v.text("A", { x: 0, y: 0 })))] as const);
   assert.equal(moved[1]?.baseline, 7 + 2 * (moved[0]?.baseline ?? Number.NaN), "a translate and scale move the baseline");
 });
 
 test("a path with a bezier is bounded by its curve, not its control points", () => {
-  const got = measured((v) => v.bounds(v.path([["move", 0, 0], ["bezier", 0, 100, 100, 100, 100, 0]], { fill: "#000" })));
+  const got = measured((v) => v.bounds(v.path([["M", 0, 0], ["C", 0, 100, 100, 100, 100, 0]], { fill: "#000" })));
   // The curve peaks at y = 75 (3/4 of the control height) at t = 0.5.
   near(got, { x: 0, y: 0, w: 100, h: 75, tol: 0.1 });
 });

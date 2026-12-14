@@ -12,9 +12,9 @@ export function amaSpeaker(v: View, x: number, h: number): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, h, 0);
   out.push(blob(v, ellipsePts(cx, cy, 24, 24), { fill: "#c8c0b0", light: "#e8e0d0", dark: "#7a7468", seed: 900, line: 2.2 }));
-  for (let i = -3; i <= 3; i++) out.push(stroke(v, [[cx - 16 + Math.abs(i), cy + i * 5], [cx + 16 - Math.abs(i), cy + i * 5]], { seed: 901 + i, weight: 1.4, amp: 0.2 }));
+  for (let i = -3; i <= 3; i++) out.push(stroke(v, [[cx - 16 + Math.abs(i), cy + i * 5], [cx + 16 - Math.abs(i), cy + i * 5]], { seed: 901 + i, strokeWidth: 1.4, amp: 0.2 }));
   out.push(blob(v, ellipsePts(cx, cy, 8, 8), { fill: "#2a1a1a", seed: 908, line: 1.6 }));
-  out.push(v.text("AMA", { x: cx, y: cy + 34 }, { size: 8, fill: "#3a3028", align: "center", valign: "middle", style: "bold" }));
+  out.push(v.text("AMA", { x: cx, y: cy + 34 }, { fontSize: 8, fill: "#3a3028", align: "center", valign: "middle", fontWeight: "bold" }));
   return out;
 }
 /** Ama's eye, glowing: brighter when she is talking. */
@@ -48,7 +48,7 @@ export function poster(v: View, x: number, kind: PosterKind, a: { h?: number; se
   const seed = a.seed ?? x * 13;
   const [cx, cy] = at(x, a.h ?? 1.6, 0);
   const w = m(0.6), h = m(0.82);
-  return v.at({ translate: [cx, cy], rotate: (hash(seed, 0, 1) - 0.5) * 0.08 }, ((): Drawing => {
+  return v.at({ translate: [cx, cy], rotate: ((hash(seed, 0, 1) - 0.5) * 0.08) * (180 / Math.PI) }, ((): Drawing => {
     const drawn: Drawing[] = [];
     drawn.push(blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2 - 14], [w / 2 - 14, h / 2], [-w / 2, h / 2]], { fill: mixHex(p.bg, "#d8d0c0", 0.3), dark: mixHex(p.bg, "#000000", 0.3), seed, line: 1.8 }));
     drawn.push(v.polygon([[w / 2, h / 2 - 14], [w / 2 - 14, h / 2], [w / 2 - 12, h / 2 - 12]], { fill: "#d8d0c0" }));
@@ -58,7 +58,7 @@ export function poster(v: View, x: number, kind: PosterKind, a: { h?: number; se
       drawn.push(blob(v, ellipsePts(0, fy, 20, 20), { fill: "#f8e0b8", seed: seed + 1, line: 1.6 }));
       drawn.push(v.circle(-7, fy - 4, 2, { fill: INK }));
       drawn.push(v.circle(7, fy - 4, 2, { fill: INK }));
-      drawn.push(v.arc(0, fy + 2, 10, 0.2, Math.PI - 0.2, { stroke: INK, weight: 2 }));
+      drawn.push(v.arc(0, fy + 2, 10, 0.2 * (180 / Math.PI), (Math.PI - 0.2) * (180 / Math.PI), { stroke: INK, strokeWidth: 2 }));
       if (kind === "thumbs") drawn.push(blob(v, roundRectPts(18, fy - 4, 12, 20, 4), { fill: "#f8e0b8", seed: seed + 2, line: 1.4 }));
     } else if (kind === "trust") {
       drawn.push(blob(v, ellipsePts(0, -h * 0.22, 26, 14), { fill: "#f8f0e0", seed: seed + 1, line: 1.6 }));
@@ -66,9 +66,9 @@ export function poster(v: View, x: number, kind: PosterKind, a: { h?: number; se
       drawn.push(v.circle(0, -h * 0.22, 3, { fill: "#ff4030" }));
     }
     const top = kind === "thumbs" || kind === "smile" || kind === "happiness" || kind === "trust" ? h * 0.06 : -h * 0.2;
-    for (const [i, line] of p.lines.entries()) drawn.push(v.text(line, { x: 0, y: top + i * 17 }, { size: 12, fill: p.ink, align: "center", valign: "middle", style: "bold", font: "Helvetica, Arial, sans-serif" }));
-    drawn.push(v.at({ translate: [-w / 2 + 6, -h / 2 + 2], rotate: -0.6 }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
-    drawn.push(v.at({ translate: [w / 2 - 6, -h / 2 + 2], rotate: 0.6 }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
+    for (const [i, line] of p.lines.entries()) drawn.push(v.text(line, { x: 0, y: top + i * 17 }, { fontSize: 12, fill: p.ink, align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Helvetica, Arial, sans-serif" }));
+    drawn.push(v.at({ translate: [-w / 2 + 6, -h / 2 + 2], rotate: -0.6 * (180 / Math.PI) }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
+    drawn.push(v.at({ translate: [w / 2 - 6, -h / 2 + 2], rotate: 0.6 * (180 / Math.PI) }, v.rect(-10, -4, 20, 8, { fill: "rgba(230,220,180,0.8)" })));
     return drawn;
   })());
 }
@@ -78,7 +78,7 @@ export function vent(v: View, x: number, h: number, w = 0.6): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, h, 0);
   out.push(blob(v, roundRectPts(cx - m(w) / 2, cy - 18, m(w), 36, 5), { fill: "#8a8a8e", dark: "#4a4a4e", seed: 910 + x, line: 2 }));
-  for (let i = 0; i < 5; i++) out.push(stroke(v, [[cx - m(w) / 2 + 8, cy - 12 + i * 6], [cx + m(w) / 2 - 8, cy - 12 + i * 6]], { seed: 911 + i + x, weight: 2, color: "#2a2a2e", amp: 0.2 }));
+  for (let i = 0; i < 5; i++) out.push(stroke(v, [[cx - m(w) / 2 + 8, cy - 12 + i * 6], [cx + m(w) / 2 - 8, cy - 12 + i * 6]], { seed: 911 + i + x, strokeWidth: 2, color: "#2a2a2e", amp: 0.2 }));
   return out;
 }
 
@@ -89,7 +89,7 @@ export function pipe(v: View, pts: readonly (readonly [number, number])[], a: { 
   const t = v.tube(run, { width: m(a.width ?? 0.11) });
   const c = a.color ?? "#7a6650";
   out.push(v.path(t, { fill: c }));
-  out.push(stroke(v, run.map(([x, y]): Vec2 => [x, y - m(a.width ?? 0.11) * 0.25]), { seed: (a.seed ?? 920) + 1, weight: 2.5, color: mixHex(c, "#ffffff", 0.35), amp: 0.5 }));
+  out.push(stroke(v, run.map(([x, y]): Vec2 => [x, y - m(a.width ?? 0.11) * 0.25]), { seed: (a.seed ?? 920) + 1, strokeWidth: 2.5, color: mixHex(c, "#ffffff", 0.35), amp: 0.5 }));
   out.push(v.path(t, ink(a.seed ?? 920, 2)));
   for (const [i, [x, y]] of run.entries()) if (i > 0 && i < run.length - 1) out.push(blob(v, roundRectPts(x - 6, y - m(a.width ?? 0.11) * 0.75, 12, m(a.width ?? 0.11) * 1.5, 3), { fill: mixHex(c, "#000000", 0.25), seed: (a.seed ?? 920) + 2 + i, line: 1.4, amp: 0.3 }));
   return out;
@@ -100,10 +100,10 @@ export function clock(v: View, x: number, h: number, time: number): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, h, 0);
   out.push(blob(v, ellipsePts(cx, cy, 20, 20), { fill: "#f0e8d8", seed: 930 + x, line: 2.4 }));
-  for (let k = 0; k < 12; k++) out.push(v.line(cx + Math.cos((k / 12) * Math.PI * 2) * 15, cy + Math.sin((k / 12) * Math.PI * 2) * 15, cx + Math.cos((k / 12) * Math.PI * 2) * 17, cy + Math.sin((k / 12) * Math.PI * 2) * 17, { stroke: INK, weight: 1 }));
+  for (let k = 0; k < 12; k++) out.push(v.line(cx + Math.cos((k / 12) * Math.PI * 2) * 15, cy + Math.sin((k / 12) * Math.PI * 2) * 15, cx + Math.cos((k / 12) * Math.PI * 2) * 17, cy + Math.sin((k / 12) * Math.PI * 2) * 17, { stroke: INK, strokeWidth: 1 }));
   const hr = (time / 12) * Math.PI * 2 - Math.PI / 2, mn = (time % 1) * Math.PI * 2 - Math.PI / 2;
-  out.push(v.line(cx, cy, cx + Math.cos(hr) * 9, cy + Math.sin(hr) * 9, { stroke: INK, weight: 2 }));
-  out.push(v.line(cx, cy, cx + Math.cos(mn) * 14, cy + Math.sin(mn) * 14, { stroke: INK, weight: 1.2 }));
+  out.push(v.line(cx, cy, cx + Math.cos(hr) * 9, cy + Math.sin(hr) * 9, { stroke: INK, strokeWidth: 2 }));
+  out.push(v.line(cx, cy, cx + Math.cos(mn) * 14, cy + Math.sin(mn) * 14, { stroke: INK, strokeWidth: 1.2 }));
   return out;
 }
 
@@ -113,7 +113,7 @@ export function bunting(v: View, x0: number, x1: number, h: number, colors: read
   const [ax, ay] = at(x0, h, 0), [bx] = at(x1, h, 0);
   const sag = 30;
   const curve = (u: number): Vec2 => [ax + (bx - ax) * u, ay + Math.sin(u * Math.PI) * sag];
-  out.push(stroke(v, Array.from({ length: 9 }, (_, i) => curve(i / 8)), { seed: 940 + x0, weight: 1.2 }));
+  out.push(stroke(v, Array.from({ length: 9 }, (_, i) => curve(i / 8)), { seed: 940 + x0, strokeWidth: 1.2 }));
   const n = Math.floor((bx - ax) / 34);
   for (let i = 0; i < n; i++) {
     const [px, py] = curve((i + 0.5) / n);
@@ -147,7 +147,7 @@ export function globeLamp(v: View, x: number, h: number, ceilingH: number, color
   const [cx, cy] = at(x, h, PLANES.sofa);
   const [, top] = at(x, ceilingH, 0);
   return [
-    stroke(v, [[cx, top], [cx + 2, (top + cy) / 2], [cx, cy - 22]], { seed: 960 + x, weight: 1.6 }),
+    stroke(v, [[cx, top], [cx + 2, (top + cy) / 2], [cx, cy - 22]], { seed: 960 + x, strokeWidth: 1.6 }),
     blob(v, ellipsePts(cx, cy, 22, 22), { fill: color, light: mixHex(color, "#ffffff", 0.4), dark: mixHex(color, "#000000", 0.3), seed: 961 + x, line: 2 }),
     blob(v, ellipsePts(cx, cy + 12, 12, 5), { fill: "#fff0c0", seed: 962 + x, line: 1.2 }),
   ];
@@ -165,7 +165,7 @@ export function shellChair(v: View, x: number, depth: number, a: { color?: strin
   const c = a.color ?? "#e86a2a", f = a.facing ?? 1, seed = a.seed ?? x * 7;
   const [px, py] = at(x, 0, depth);
   out.push(blob(v, ellipsePts(px, py - 3, m(0.24), 5), { fill: "#a8a8ac", seed, line: 1.6 }));
-  out.push(stroke(v, [[px, py - 4], [px, py - m(0.4)]], { seed: seed + 1, weight: 4, color: "#b8b8bc" }));
+  out.push(stroke(v, [[px, py - 4], [px, py - m(0.4)]], { seed: seed + 1, strokeWidth: 4, color: "#b8b8bc" }));
   const shell: Vec2[] = [[px - f * m(0.28), py - m(0.4)], [px + f * m(0.3), py - m(0.42)], [px + f * m(0.3), py - m(0.5)], [px - f * m(0.12), py - m(0.5)], [px - f * m(0.24), py - m(0.95)], [px - f * m(0.34), py - m(0.9)], [px - f * m(0.36), py - m(0.5)]];
   out.push(blob(v, shell, { fill: c, light: mixHex(c, "#ffffff", 0.35), dark: mixHex(c, "#000000", 0.35), seed: seed + 2, line: 2.2 }));
   out.push(blob(v, [[px - f * m(0.1), py - m(0.5)], [px + f * m(0.26), py - m(0.5)], [px + f * m(0.24), py - m(0.56)], [px - f * m(0.08), py - m(0.58)]], { fill: "#e8dcc0", seed: seed + 3, line: 1.4 }));
@@ -223,7 +223,7 @@ export function crate(v: View, x: number, depth: number, a: { w: number; h: numb
   const c = a.color ?? "#8a6a42";
   return [
     blob(v, [[px - m(a.w) / 2, py], [px + m(a.w) / 2, py], [px + m(a.w) / 2, py - m(a.h)], [px - m(a.w) / 2, py - m(a.h)]], { fill: c, light: mixHex(c, "#ffffff", 0.25), dark: mixHex(c, "#000000", 0.35), seed: a.seed ?? x * 17, line: 2.2, shadeSide: "right" }),
-    stroke(v, [[px - m(a.w) / 2 + 4, py - m(a.h) + 10], [px + m(a.w) / 2 - 4, py - m(a.h) + 10]], { seed: (a.seed ?? x * 17) + 1, weight: 1.4, amp: 0.4 }),
+    stroke(v, [[px - m(a.w) / 2 + 4, py - m(a.h) + 10], [px + m(a.w) / 2 - 4, py - m(a.h) + 10]], { seed: (a.seed ?? x * 17) + 1, strokeWidth: 1.4, amp: 0.4 }),
   ];
 }
 
@@ -266,7 +266,7 @@ export function crtPivot(c: Crt): Vec2 {
 }
 export function leaning(v: View, c: Crt, body: () => Drawing): Drawing {
   const [px, py] = crtPivot(c);
-  return v.at({ translate: [px, py], rotate: c.tilt ?? 0 }, v.at({ translate: [-px, -py] }, body()));
+  return v.at({ translate: [px, py], rotate: (c.tilt ?? 0) * (180 / Math.PI) }, v.at({ translate: [-px, -py] }, body()));
 }
 /** An old television set: bulging casing, knobs, a grille. Its picture is drawn per frame. */
 export function crt(v: View, c: Crt, seed: number): Drawing {
@@ -284,7 +284,7 @@ export function crt(v: View, c: Crt, seed: number): Drawing {
       drawn.push(v.circle(kx, top + h * (0.25 + k * 0.24), w * 0.05, { fill: "#3a302a" }));
       drawn.push(v.circle(kx, top + h * (0.25 + k * 0.24), w * 0.05, ink(seed + 3 + k, 1.2)));
     }
-    for (let g = 0; g < 4; g++) drawn.push(stroke(v, [[kx - w * 0.05, top + h * 0.66 + g * 4], [kx + w * 0.05, top + h * 0.66 + g * 4]], { seed: seed + 10 + g, weight: 1, amp: 0.2 }));
+    for (let g = 0; g < 4; g++) drawn.push(stroke(v, [[kx - w * 0.05, top + h * 0.66 + g * 4], [kx + w * 0.05, top + h * 0.66 + g * 4]], { seed: seed + 10 + g, strokeWidth: 1, amp: 0.2 }));
     drawn.push(rivet(v, x + 7, top + 7));
     return drawn;
   });
@@ -330,10 +330,10 @@ export function citizen(v: View, p: Citizen, t: number): Drawing {
     const ty = sit ? 12 : 0;
     drawn.push(blob(v, [[-14, -58 + ty], [14, -58 + ty], [12, -112 + ty], [0, -116 + ty], [-12, -112 + ty]], { fill: suit, light: mixHex(suit, "#ffffff", 0.25), dark: mixHex(suit, "#000000", 0.3), seed: 808, shadeSide: "left", line: 2 }));
     // A belt, the collar in the room color, a number on the chest.
-    drawn.push(stroke(v, [[-13, -66 + ty], [13, -66 + ty]], { seed: 809, weight: 3, color: "#2a2420", amp: 0.3 }));
+    drawn.push(stroke(v, [[-13, -66 + ty], [13, -66 + ty]], { seed: 809, strokeWidth: 3, color: "#2a2420", amp: 0.3 }));
     drawn.push(blob(v, [[-10, -112 + ty], [10, -112 + ty], [6, -104 + ty], [-6, -104 + ty]], { fill: collar, seed: 810, line: 1.4 }));
     // The number reads the right way round whichever way they face.
-    if (p.number !== undefined) drawn.push(v.at({ translate: [3, -92 + ty], scale: [f, 1] }, v.text(p.number ?? "", { x: 0, y: 0 }, { size: 7, fill: "#f0e8d0", align: "center", valign: "middle", style: "bold" })));
+    if (p.number !== undefined) drawn.push(v.at({ translate: [3, -92 + ty], scale: [f, 1] }, v.text(p.number ?? "", { x: 0, y: 0 }, { fontSize: 7, fill: "#f0e8d0", align: "center", valign: "middle", fontWeight: "bold" })));
     drawn.push(blob(v, ellipsePts(2, -127 + ty, 11, 13, 14), { fill: skin, light: mixHex(skin, "#ffffff", 0.2), seed: 811, line: 1.8 }));
     drawn.push(blob(v, [[-11, -129 + ty], [10, -138 + ty], [12, -128 + ty], [0, -141 + ty], [-10, -138 + ty]], { fill: hair, seed: 812, line: 1.4 }));
     drawn.push(v.circle(9, -127 + ty, 1.3, { fill: "#1a1010" }));

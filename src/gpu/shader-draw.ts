@@ -25,6 +25,7 @@
 //   any clip) into that slot of a storage buffer with an atomic max. Its color
 //   output is the plain shader's.
 import { COMPOSE_WGSL } from "./shader-compose.js";
+import { GRADIENT_WGSL } from "./shader-gradient.js";
 import { PAPER_WGSL } from "./shader-paper.js";
 
 /** 32-bit words per draw record (the WGSL `Draw` struct). */
@@ -147,29 +148,13 @@ fn mapped(d: Draw, pix: vec2f) -> vec2f {
   let p = pix + 0.5;
   return vec2f(d.pap0.x * p.x + d.pap0.z * p.y + d.pap1.x, d.pap0.y * p.x + d.pap0.w * p.y + d.pap1.y);
 }
+${GRADIENT_WGSL}
 fn paint(d: Draw, pix: vec2f) -> vec4f {
   if (d.kind == 0u) { return d.color; }
   let p = pix + 0.5;
-  var l = vec2f(d.inv0.x * p.x + d.inv0.z * p.y + d.inv1.x, d.inv0.y * p.x + d.inv0.w * p.y + d.inv1.y);
+  let l = vec2f(d.inv0.x * p.x + d.inv0.z * p.y + d.inv1.x, d.inv0.y * p.x + d.inv0.w * p.y + d.inv1.y);
   if (d.kind == 3u) { return bilinear(imgT, l, vec4f(vec2f(0), vec2f(textureDimensions(imgT))), true); }
-  var t: f32;
-  if (d.kind == 1u) {
-    let v = d.grad.zw - d.grad.xy; let vv = dot(v, v);
-    t = select(0.0, dot(l - d.grad.xy, v) / vv, vv > 0);
-  } else {
-    l.y = d.grad.y + (l.y - d.grad.y) / d.inv1.z;
-    t = (length(l - d.grad.xy) - d.grad.z) / max(d.grad.w - d.grad.z, 1e-6);
-  }
-  t = clamp(t, 0.0, 1.0);
-  var c = stops[d.stopStart + 1u];
-  for (var i = 1u; i < d.stopCount; i++) {
-    let o0 = stops[d.stopStart + 2u * (i - 1u)].x; let o1 = stops[d.stopStart + 2u * i].x;
-    if (t >= o0) {
-      let c0 = stops[d.stopStart + 2u * (i - 1u) + 1u]; let c1 = stops[d.stopStart + 2u * i + 1u];
-      c = select(c1, mix(c0, c1, (t - o0) / max(o1 - o0, 1e-6)), t <= o1);
-    }
-  }
-  return vec4f(c.rgb * c.a, c.a);
+  return gradient(l, d.kind, d.grad, d.inv1.z, d.stopStart, d.stopCount);
 }
 fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
   var s: vec4f;

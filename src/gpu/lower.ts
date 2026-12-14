@@ -83,12 +83,12 @@ export class Lowering {
   /** Whether a shader effect with this source draws (compiled here, shaders not off); one that does not is planned as absent. */
   readonly #shaderOk: (source: string) => boolean;
 
-  constructor(options: { defer: boolean; meshes: MeshPlacer | undefined; colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
+  constructor(options: { meshes: MeshPlacer | undefined; colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
     this.#shaderOk = options.shaderOk;
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#pictures = new PicturePlacer<Here>({
-      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas, defer: options.defer,
+      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas,
       lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);
@@ -230,15 +230,29 @@ export class Lowering {
   #shapeNode(n: ShapeNode, here: Here): void {
     const s = n.style;
     const m = here.matrix;
-    const fill = s.fill === undefined ? undefined : this.#geo.fill(n.geom, m);
-    const plain = s.brush === undefined && s.stroke !== undefined && s.weight > 0;
+    // The atlas sums signed area. Parity must be tested *before* integrating
+    // coverage, so a complex evenodd fill paints through its winding mask.
+    const parity = s.fill !== undefined && n.geom.rule === "evenodd" && !this.#geo.simple(n.geom, m);
+    const fill = s.fill === undefined || parity ? undefined : this.#geo.fill(n.geom, m);
+    const plain = s.brush === undefined && s.stroke !== undefined && s.strokeWidth > 0;
     const stroke = plain ? this.#geo.stroke(n.geom, { style: s, m }) : undefined;
     const t = { tx: m[4], ty: m[5] };
     const mat = this.#matColor(here, s.material);
     // Blends are color's: material composites normally (R8).
     const inMat = (mode: number): number => (mat === undefined ? mode : 0);
     const both = (at: Here, mode: { mode: number; erase: boolean; brushMode: number }): void => {
-      if (s.fill !== undefined && fill !== undefined) this.#draw({ shape: fill, ...t, paint: paintRec(s.fill, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, mat }, at);
+      if (s.fill !== undefined) {
+        const paint = paintRec(s.fill, { matrix: m, colors: this.#colors });
+        if (fill !== undefined) this.#draw({ shape: fill, ...t, paint, mode: inMat(mode.mode), erase: mode.erase, mat }, at);
+        else if (paint !== undefined) {
+          const clip = this.#clip([n.geom], at);
+          const box = clip.box;
+          if (!isEmpty(box)) {
+            const piece = { box, ox: 0, oy: 0, rings: [], rect: [0, 0, box.x1 - box.x0, box.y1 - box.y0] as const };
+            at.job.items.push({ k: "shape", piece, paint, box, clip, mode: inMat(mode.mode), erase: mode.erase, mat });
+          }
+        }
+      }
       if (s.stroke !== undefined && stroke !== undefined) this.#draw({ shape: stroke, ...t, paint: paintRec(s.stroke, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, mat }, at);
       if (s.brush !== undefined) this.#brushed(n, { here: at, mode: inMat(mode.brushMode), erase: mode.erase, mat });
     };
@@ -288,7 +302,9 @@ export class Lowering {
     const mode = mat === undefined ? modeOf(n.blend) : 0;
     for (const line of n.lines) {
       for (const halo of n.halo === undefined ? [false] : [true, false]) {
-        const paint = paintRec(halo && n.halo !== undefined ? n.halo.paint : n.fill, { matrix: here.matrix, colors: this.#colors });
+        const color = halo ? n.halo?.paint : n.fill;
+        if (color === undefined) continue;
+        const paint = paintRec(color, { matrix: here.matrix, colors: this.#colors });
         const quads = lineQuads(n, { line, halo, matrix: here.matrix, glyphs: this.#glyphs, visible: pad(here.visible, 2) });
         if (paint === undefined || quads.length === 0) continue;
         const box = clipBox(here.clip, quads.reduce((b, q) => union(b, q.box), EMPTY));
@@ -349,8 +365,8 @@ export class Lowering {
     const depth = parent === null ? 0 : parent.depth + 1;
     const cov = this.#geo.clip(shapes, { m: here.matrix, cut: cutOf(here.visible) });
     const c: ClipMask = "piece" in cov
-      ? { rings: [], piece: cov.piece, parent, depth, box: cov.piece === undefined ? EMPTY : clipBox(parent, cov.piece.box) }
-      : { rings: cov.rings, piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.rings)) };
+      ? { shapes: [], piece: cov.piece, parent, depth, box: cov.piece === undefined ? EMPTY : clipBox(parent, cov.piece.box) }
+      : { shapes: cov.shapes, evenodd: shapes[0]?.rule === "evenodd", piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.shapes.flat())) };
     if (!isEmpty(c.box)) here.job.clips.push(this.#sources.clip(c));
     return c;
   }

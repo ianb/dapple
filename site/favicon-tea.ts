@@ -24,7 +24,7 @@ export function draw(v: View): RootDrawing {
     return [cx + r * Math.cos(-a), cy + r * 1.04 * Math.sin(-a)];
   });
   const stem: [number, number][] = [[350, 40], [350, 250], [350, 420], [362, 456], [414, 462]];
-  const gouache = (seed: number, weight: number) => ({ brush: "gouache", gesture: { seed }, weight, stroke: INK }) as const;
+  const gouache = (seed: number, strokeWidth: number) => ({ brush: "gouache", gesture: { seed }, strokeWidth, stroke: INK }) as const;
   // Kept as a picture: the strokes are laid once, not every frame.
   const letter = v.picture({ key: "d", width: v.width, height: v.height }, () => [v.curve(bowl, false, gouache(3, 84)), v.curve(stem, false, gouache(7, 88))]);
   return v.group({ effects: { paper: 0.25 } }, [v.background(PAPER), v.place(letter, 0, 0)]);

@@ -90,7 +90,7 @@ function skyBirds(v: View, a: SkyArea, _kind: SkyKind): Drawing {
       by += Math.sin(t * 0.08 + i) * 10;
     }
     const flap = Math.sin(t * 0.4 + i) * 3;
-    out.push(v.path([["move", bx - 6, by - flap], ["line", bx, by], ["line", bx + 6, by - flap]], { stroke: "#1e293b", weight: 1.4 }));
+    out.push(v.path([["M", bx - 6, by - flap], ["L", bx, by], ["L", bx + 6, by - flap]], { stroke: "#1e293b", strokeWidth: 1.4 }));
   }
   return out;
 }
@@ -105,7 +105,7 @@ function skyBalloons(v: View, a: SkyArea, _kind: SkyKind): Drawing {
     const by = y1 + 10 - (((hash(i, 1, 9) * h * 2 + t * 0.6) % (h * 2)));
     const c = ["#ff5a7a", "#ffcf3a", "#4ac0ff", "#8a5aff", "#5ae08a"][i % 5] ?? "#ff5a7a";
     out.push(v.ellipse(bx, by, 7, 9, { fill: c }));
-    out.push(v.line(bx, by + 9, bx + 2, by + 22, { stroke: "rgba(80,60,60,0.6)", weight: 0.8 }));
+    out.push(v.line(bx, by + 9, bx + 2, by + 22, { stroke: "rgba(80,60,60,0.6)", strokeWidth: 0.8 }));
     out.push(v.rect(x0 + hash(i, 2, 9) * w, y0 + ((hash(i, 3, 9) * h + t * 0.9) % h), 3, 3, { fill: c }));
   }
   return out;
@@ -129,10 +129,10 @@ function skyNightStars(v: View, a: SkyArea, kind: SkyKind): Drawing {
   }
   if (kind === "shifting-stars") for (let i = 0; i + 1 < pts.length; i += 3) {
     const p = pts[i] ?? [0, 0], q = pts[i + 1] ?? p;
-    if (Math.abs(p[0] - q[0]) < 120) out.push(v.line(p[0], p[1], q[0], q[1], { stroke: "rgba(160,170,255,0.35)", weight: 0.8 }));
+    if (Math.abs(p[0] - q[0]) < 120) out.push(v.line(p[0], p[1], q[0], q[1], { stroke: "rgba(160,170,255,0.35)", strokeWidth: 0.8 }));
   }
   const s = (t % 160) / 160;
-  if (kind === "night-stars" && s < 0.25) out.push(v.line(x0 + w * (0.2 + s), y0 + h * (0.2 + s), x0 + w * (0.2 + s) - 16, y0 + h * (0.2 + s) - 6, { stroke: "#fef9c3", weight: 1.4 }));
+  if (kind === "night-stars" && s < 0.25) out.push(v.line(x0 + w * (0.2 + s), y0 + h * (0.2 + s), x0 + w * (0.2 + s) - 16, y0 + h * (0.2 + s) - 6, { stroke: "#fef9c3", strokeWidth: 1.4 }));
   return out;}
 
 function skyBeach(v: View, a: SkyArea, _kind: SkyKind): Drawing {
@@ -143,7 +143,7 @@ function skyBeach(v: View, a: SkyArea, _kind: SkyKind): Drawing {
   // Waves, unnaturally slow.
   for (let k = 0; k < 3; k++) {
     const y = y0 + h * (0.66 + k * 0.1) + Math.sin(t * 0.01 + k) * 2;
-    out.push(v.line(x0, y, x1, y, { stroke: "rgba(255,255,255,0.5)", weight: 1.2, dash: [18, 26] }));
+    out.push(v.line(x0, y, x1, y, { stroke: "rgba(255,255,255,0.5)", strokeWidth: 1.2, strokeDasharray: [18, 26] }));
   }
   out.push(v.rect(x0, y1 - 6, w, 6, { fill: "#e8d8a8" }));
   return out;}
@@ -157,7 +157,7 @@ function skyPaperPlanes(v: View, a: SkyArea, _kind: SkyKind): Drawing {
     const dir = hash(i, 2, 13) * Math.PI * 2;
     const px = x0 + ((((hash(i, 0, 13) * w + Math.cos(dir) * t * 0.4) % w) + w) % w);
     const py = y0 + ((((hash(i, 1, 13) * h + Math.sin(dir) * t * 0.2) % h) + h) % h);
-    out.push(v.at({ translate: [px, py], rotate: dir }, v.polygon([[8, 0], [-6, -4], [-3, 0], [-6, 4]], { fill: "#ffffff" })));
+    out.push(v.at({ translate: [px, py], rotate: dir * (180 / Math.PI) }, v.polygon([[8, 0], [-6, -4], [-3, 0], [-6, 4]], { fill: "#ffffff" })));
   }
   return out;
 }
@@ -201,7 +201,7 @@ function skyTestCard(v: View, a: SkyArea, _kind: SkyKind): Drawing {
   for (let x = x0; x < x1; x += bw) out.push(v.rect(x, y0, bw, h, { fill: bars[Math.floor((x - x0) / bw) % bars.length] ?? "#c0c0c0" }));
   if (Math.floor(t / 30) % 2 === 0) for (let x = x0 + 120; x < x1; x += 520) {
     out.push(v.rect(x, y0 + h / 2 - 10, 150, 20, { fill: "#000000" }));
-    out.push(v.text("PLEASE STAND BY", { x: x + 75, y: y0 + h / 2 }, { size: 11, fill: "#ffffff", align: "center", valign: "middle", style: "bold" }));
+    out.push(v.text("PLEASE STAND BY", { x: x + 75, y: y0 + h / 2 }, { fontSize: 11, fill: "#ffffff", align: "center", valign: "middle", fontWeight: "bold" }));
   }
   return out;
 }
@@ -216,7 +216,7 @@ function skyCheerful(v: View, a: SkyArea, _kind: SkyKind): Drawing {
     out.push(v.circle(cx, cy, 8, { fill: "#fff36a" }));
     out.push(v.circle(cx - 3, cy - 2, 1.2, { fill: "#2a2a2a" }));
     out.push(v.circle(cx + 3, cy - 2, 1.2, { fill: "#2a2a2a" }));
-    out.push(v.arc(cx, cy + 1, 4, 0.3, Math.PI - 0.3, { stroke: "#2a2a2a", weight: 1.2 }));
+    out.push(v.arc(cx, cy + 1, 4, 0.3 * (180 / Math.PI), (Math.PI - 0.3) * (180 / Math.PI), { stroke: "#2a2a2a", strokeWidth: 1.2 }));
   }
   return out;
 }
@@ -259,7 +259,7 @@ export function paintSky(v: View, r: RoomSpec, t: number): Drawing {
     out.push(v.mask(v.rect(a + 2, y0 + 2, b - a - 4, y1 - y0 - 2, { fill: "#000" }), ((): Drawing => {
       const drawn: Drawing[] = [];
       drawn.push(SKIES[r.sky](v, { x0: a, x1: b, y0, y1, t, seed: 5 }, r.sky));
-      for (let y = y0; y < y1; y += 3) drawn.push(v.line(a, y, b, y, { stroke: "rgba(0,0,0,0.12)", weight: 1 }));
+      for (let y = y0; y < y1; y += 3) drawn.push(v.line(a, y, b, y, { stroke: "rgba(0,0,0,0.12)", strokeWidth: 1 }));
       return drawn;
     })()));
   }

@@ -7,7 +7,7 @@ import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, Picture, PlaceOptions, View } from "../../src/core/tea.js";
 import { sceneOutline } from "../../src/scene/outline/describe.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import { dataKey, sameData } from "../../src/scene/recorder/pictures.js";
+import { dataKey, PictureTable, REUSE_WINDOW, sameData } from "../../src/scene/recorder/pictures.js";
 import { createCanvas } from "@napi-rs/canvas";
 import type { Ctx2D } from "../../src/core/ctx2d.js";
 import { colorsFrom } from "../../src/scene/colors.js";
@@ -299,7 +299,7 @@ test("a picture without a size sizes itself to everything its drawing paints, an
     const pic = v.picture({ key: "tree", deps: [1] }, () => {
       runs++;
       return [
-        v.line(0, 0, 0, -40, { stroke: "#000", weight: 6 }),
+        v.line(0, 0, 0, -40, { stroke: "#000", strokeWidth: 6 }),
         v.circle(10, -40, 10, { fill: "#0a0", effects: { glow: { blur: 4, color: "#ff0", strength: 1 } } }),
         v.light({ kind: "point", at: [500, 500] }),
       ];
@@ -342,7 +342,7 @@ test("a self-sizing picture is its own version; it has no size to read, no backg
   // A brush tip under a squashing scale is weight × √|det| wide (12 here), not weight × the largest stretch (1200).
   const squashed: number[] = [];
   rec.record((v) => {
-    const pic = v.picture({ key: "squashed" }, () => v.at({ scale: [0.01, 100] }, v.line(0, 0, 0, 1, { stroke: "#000", weight: 12, brush: "ink" })));
+    const pic = v.picture({ key: "squashed" }, () => v.at({ scale: [0.01, 100] }, v.line(0, 0, 0, 1, { stroke: "#000", strokeWidth: 12, brush: "ink" })));
     squashed.push(pic.width, pic.height);
     return [v.place(pic, 0, 0)];
   });
@@ -378,15 +378,29 @@ test("dataKey is equal wherever sameData is: holes, extra array properties, key 
   assert.notEqual(dataKey([1, 2]), dataKey({ 0: 1, 1: 2 }));
 });
 
-test("a nested pixels version dropped while its picture is kept is the same version when the audit records it again, unless it draws differently", () => {
-  // A 2,100 px square image (about 17 MB) inside a kept picture: its body does not run between audits, so the image
-  // is not asked for and passes the idle budget; the audit at frame 32 records it again as a new version object.
+test("a new parent version reuses a live nested image past the idle budget, then both can be evicted", () => {
+  const rec = new SceneRecorder({ width: 10, height: 10 });
+  let fills = 0;
+  const draw = (season: string) => (v: View): Drawing => v.place(v.picture({ key: "land", deps: [season] }, () => {
+    const image = v.pixels({ key: "big", width: 2100, height: 2100 }, () => { fills++; });
+    return v.at({ scale: 0.01 }, v.place(image, 0, 0, { tint: season }));
+  }), 0, 0);
+  for (let i = 0; i < 5; i++) rec.record(draw("green"));
+  rec.record(draw("orange"));
+  assert.equal(fills, 1);
+  for (let i = 0; i < 3; i++) rec.record(() => null);
+  rec.record(draw("orange"));
+  assert.equal(fills, 2, "an idle wrapper cannot keep a 17 MB child alive outside the budget");
+});
+
+test("a nested pixels version in a live picture is still audited after the first frames", () => {
+  // The parent keeps the image findable between audits. Report the stale fill at its source.
   const rec = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
   const draw = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(200)), 0, 0))), 0, 0);
   const warnings: string[] = [];
   for (let frame = 0; frame <= 40; frame++) warnings.push(...rec.record(draw).warnings);
   assert.deepEqual(warnings, []);
-  // The same, its fill reading a value not in deps that changes at frame 10: recorded again, it differs, and warns.
+  // The fill reads a value missing from deps that changes at frame 10.
   const stale = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
   let shade = 200;
   const drawStale = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(shade)), 0, 0))), 0, 0);
@@ -395,5 +409,18 @@ test("a nested pixels version dropped while its picture is kept is the same vers
     if (frame === 10) shade = 100;
     seen.push(...stale.record(drawStale).warnings);
   }
-  assert.ok(seen.some((w) => /picture "ground" drew differently from its kept version/.test(w)), seen.join("\n"));
+  assert.ok(seen.some((w) => /pixels "big" filled differently/.test(w)), seen.join("\n"));
+});
+
+test("a frame without a new version breaks the churn run for that key", () => {
+  const table = new PictureTable();
+  let id = 0;
+  function frame(key: string): number | undefined {
+    table.beginFrame();
+    return table.add({ kind: "pixels", key, width: 1, height: 1, data: new Uint8Array(4), deps: [id++] });
+  }
+  for (let i = 0; i < REUSE_WINDOW + 2; i++) assert.equal(frame("bar"), undefined);
+  frame("other");
+  for (let i = 0; i < REUSE_WINDOW + 2; i++) assert.equal(frame("bar"), undefined);
+  assert.equal(frame("bar"), REUSE_WINDOW + 3);
 });

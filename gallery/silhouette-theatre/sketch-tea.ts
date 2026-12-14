@@ -109,7 +109,7 @@ function filigreeTree(v: View, x: number, y: number, h: number, seed: number): D
   const branch = (bx: number, by: number, ang: number, len: number, w: number, depth: number): void => {
     const bend = (r() - 0.5) * 0.5, pts: Vec2[] = [];
     for (let i = 0; i <= 6; i++) { const t = i / 6, a = ang + bend * t; pts.push([bx + Math.cos(a) * len * t, by + Math.sin(a) * len * t]); }
-    marks.push(v.curve(pts, false, { stroke: INK_TREE, weight: w, cap: "round" }));
+    marks.push(v.curve(pts, false, { stroke: INK_TREE, strokeWidth: w, strokeLinecap: "round" }));
     const [ex, ey] = pts[6]!;
     // leaves along the branch: little teardrops alternating left and right
     if (depth < 3) for (let i = 1; i < 5; i++) {
@@ -120,7 +120,7 @@ function filigreeTree(v: View, x: number, y: number, h: number, seed: number): D
       // a curl at the tip
       const curl: Vec2[] = [], dir = r() < 0.5 ? 1 : -1;
       for (let k = 0; k < 18; k++) { const rr = 9 * (1 - k / 20), a = ang + bend + dir * (k / 18) * Math.PI * 2.2; curl.push([ex + Math.cos(a - dir * Math.PI / 2) * rr, ey + Math.sin(a - dir * Math.PI / 2) * rr]); }
-      marks.push(v.curve(curl, false, { stroke: INK_TREE, weight: 1.6, cap: "round" }));
+      marks.push(v.curve(curl, false, { stroke: INK_TREE, strokeWidth: 1.6, strokeLinecap: "round" }));
       return;
     }
     const n = depth > 2 ? 2 : 2 + (r() < 0.5 ? 1 : 0);
@@ -134,7 +134,7 @@ function grassFringe(v: View, x0: number, x1: number, y: number, seed: number): 
   const r = rng(seed), out: Drawing[] = [];
   for (let x = x0; x < x1; x += 7 + r() * 6) {
     const h = 14 + r() * 26, lean = (r() - 0.5) * 16;
-    out.push(v.curve([[x, y], [x + lean * 0.4, y - h * 0.6], [x + lean, y - h]], false, { stroke: "#0b0709", weight: 2.2, cap: "round" }));
+    out.push(v.curve([[x, y], [x + lean * 0.4, y - h * 0.6], [x + lean, y - h]], false, { stroke: "#0b0709", strokeWidth: 2.2, strokeLinecap: "round" }));
     if (r() < 0.12) out.push(v.circle(x + lean, y - h - 4, 4.5, { fill: "#0b0709" }), v.circle(x + lean, y - h - 4, 1.8, { fill: "#e9b45e" }));
   }
   return out;
@@ -158,14 +158,14 @@ function puppet(v: View, prefix: string, rig: Record<string, Piece>, pose: Pose,
     const img = v.place(v.image(`${prefix}-${p.id}`), p.x, p.y);
     if (p.parent === null) return [img, kids(p.id).map(node)];
     const jx = p.jx!, jy = p.jy!, tab = clamp(p.jr ?? 10, 8, 26);
-    return v.at({ rotate: pose[p.id] ?? 0, pivot: [jx, jy] }, [
+    return v.at({ rotate: (pose[p.id] ?? 0) * (180 / Math.PI), pivot: [jx, jy] }, [
       v.circle(jx, jy, tab, { fill: "#000000" }), img, kids(p.id).map(node),
       // the brass pin
       v.circle(jx, jy, 9, { fill: "#b8893a" }), v.circle(jx - 2.5, jy - 2.5, 3.5, { fill: "#f0d28a" }),
     ]);
   };
   const root = kids(null)[0]!;
-  return v.at({ translate: at, scale: [S * facing, S] }, [v.at({ rotate: tilt, pivot: [feet[0], feet[1] - 400] }, [v.at({ translate: [-feet[0], -feet[1]] }, [node(root)])])]);
+  return v.at({ translate: at, scale: [S * facing, S] }, [v.at({ rotate: tilt * (180 / Math.PI), pivot: [feet[0], feet[1] - 400] }, [v.at({ translate: [-feet[0], -feet[1]] }, [node(root)])])]);
 }
 
 export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
@@ -202,16 +202,16 @@ export function draw(v: View, m: DeepReadonly<Model>): RootDrawing {
     // the stage, clipped to the proscenium opening
     v.clip(opening, [
       v.rect(STAGE.x0, STAGE.y0, STAGE.x1 - STAGE.x0, STAGE.y1 - STAGE.y0, { fill: SKY(v) }),
-      v.at({ translate: [par(-0.01), 0] }, [v.line(m.moon[0], STAGE.y0, m.moon[0], m.moon[1] - 40, { stroke: "#2a1d24", weight: 1.5 }), v.circle(m.moon[0], m.moon[1], 60, { fill: "rgba(255,236,190,0.16)" }), v.circle(m.moon[0], m.moon[1], 40, { fill: "#fbefcd" })]),
+      v.at({ translate: [par(-0.01), 0] }, [v.line(m.moon[0], STAGE.y0, m.moon[0], m.moon[1] - 40, { stroke: "#2a1d24", strokeWidth: 1.5 }), v.circle(m.moon[0], m.moon[1], 60, { fill: "rgba(255,236,190,0.16)" }), v.circle(m.moon[0], m.moon[1], 40, { fill: "#fbefcd" })]),
       v.at({ translate: [par(-0.015), 0] }, [v.place(v.picture({ key: "hills", width: 1200, height: 800 }, () => [hills(v, 520, 70, 0.006, 1.3, "#6b3552"), hills(v, 570, 55, 0.009, 4.1, "#3d1f33")]), 0, 0)]),
       v.at({ translate: [par(-0.03), 0] }, [
         v.place(v.picture({ key: "trees", width: 1200, height: 800 }, () => [filigreeTree(v, 230, STAGE.floor + 4, 520, 3), filigreeTree(v, 1000, STAGE.floor + 4, 600, 11), filigreeTree(v, 610, STAGE.floor + 4, 260, 19)]), 0, 0),
         v.rect(STAGE.x0 - 40, STAGE.floor, STAGE.x1 - STAGE.x0 + 80, 80, { fill: "#140a10" }),
       ]),
       // the puppets on their rods
-      v.line(st.x, STAGE.floor - 120 + bob(st.amp, ss), st.x + 6, STAGE.y1 + 4, { stroke: "#20151a", weight: 3 }),
+      v.line(st.x, STAGE.floor - 120 + bob(st.amp, ss), st.x + 6, STAGE.y1 + 4, { stroke: "#20151a", strokeWidth: 3 }),
       puppet(v, "stag", STAG, stagPose, STAG_FEET, [st.x, STAGE.floor + bob(st.amp, ss)], st.facing === 1 ? -1 : 1, 0),
-      v.line(g.x, STAGE.floor - 150 + bob(g.amp, gs), g.x - 6, STAGE.y1 + 4, { stroke: "#20151a", weight: 3 }),
+      v.line(g.x, STAGE.floor - 150 + bob(g.amp, gs), g.x - 6, STAGE.y1 + 4, { stroke: "#20151a", strokeWidth: 3 }),
       puppet(v, "girl", GIRL, girlPose, GIRL_FEET, [g.x, STAGE.floor + bob(g.amp, gs)], g.facing, 0.05 * g.amp * g.facing),
       v.at({ translate: [par(-0.05), 0] }, [v.place(v.picture({ key: "grass", width: 1200, height: 800 }, () => grassFringe(v, STAGE.x0 - 40, STAGE.x1 + 40, STAGE.floor + 18, 5)), 0, 0)]),
       curtain(true), curtain(false),
@@ -227,16 +227,16 @@ function proscenium(v: View, opening: readonly Vec2[]): Drawing {
     Array.from({ length: 9 }, (_, i) => { const x = STAGE.x0 + 50 + i * ((STAGE.x1 - STAGE.x0 - 100) / 8); return [v.circle(x, STAGE.y1 + 4, 26, { fill: v.radialGradient(x, STAGE.y1 + 4, 26, [[0, "rgba(255,214,140,0.55)"], [1, "rgba(255,214,140,0)"]]) }), v.ellipse(x, STAGE.y1 + 6, 9, 5, { fill: "#f3d088" })]; }),
     // the proscenium: red paper with gilt edging, scallops along the arch, a medallion at the top
     v.path([
-      ["move", 0, 0], ["line", 1200, 0], ["line", 1200, 800], ["line", 0, 800], ["close"],
+      ["M", 0, 0], ["L", 1200, 0], ["L", 1200, 800], ["L", 0, 800], ["Z"],
       // the opening, the other way round, so it is cut out of the frame
-      ...opening.slice().reverse().map((p, i): ["move" | "line", number, number] => [i === 0 ? "move" : "line", p[0], p[1]]), ["close"],
+      ...opening.slice().reverse().map((p, i): ["M" | "L", number, number] => [i === 0 ? "M" : "L", p[0], p[1]]), ["Z"],
     ], { fill: "#6d1a26" }),
-    v.curve(opening.slice(1, -1), false, { stroke: "#d6a84a", weight: 5 }),
-    v.line(STAGE.x0, opening[1]![1], STAGE.x0, STAGE.y1, { stroke: "#d6a84a", weight: 5 }), v.line(STAGE.x1, opening[1]![1], STAGE.x1, STAGE.y1, { stroke: "#d6a84a", weight: 5 }),
+    v.curve(opening.slice(1, -1), false, { stroke: "#d6a84a", strokeWidth: 5 }),
+    v.line(STAGE.x0, opening[1]![1], STAGE.x0, STAGE.y1, { stroke: "#d6a84a", strokeWidth: 5 }), v.line(STAGE.x1, opening[1]![1], STAGE.x1, STAGE.y1, { stroke: "#d6a84a", strokeWidth: 5 }),
     opening.slice(1, -1).filter((_, i) => i % 2 === 0).map((p) => v.circle(p[0], p[1] - 9, 6, { fill: "#d6a84a" })),
     v.rect(STAGE.x0 - 30, STAGE.y1, STAGE.x1 - STAGE.x0 + 60, 14, { fill: "#d6a84a" }),
     v.circle(600, STAGE.y0 - 34, 26, { fill: "#d6a84a" }), v.circle(600, STAGE.y0 - 34, 18, { fill: "#6d1a26" }), v.circle(600, STAGE.y0 - 34, 8, { fill: "#d6a84a" }),
-    [-1, 1].map((s) => v.curve([[600 + s * 30, STAGE.y0 - 34], [600 + s * 70, STAGE.y0 - 56], [600 + s * 120, STAGE.y0 - 40], [600 + s * 150, STAGE.y0 - 58]], false, { stroke: "#d6a84a", weight: 4, cap: "round" })),
-    v.text("drag the puppets · drag the moon · click the stage to draw the curtains", { x: 600, y: 770 }, { size: 15, font: "Georgia, serif", style: "italic", fill: "#d6a84a", align: "center", valign: "middle" }),
+    [-1, 1].map((s) => v.curve([[600 + s * 30, STAGE.y0 - 34], [600 + s * 70, STAGE.y0 - 56], [600 + s * 120, STAGE.y0 - 40], [600 + s * 150, STAGE.y0 - 58]], false, { stroke: "#d6a84a", strokeWidth: 4, strokeLinecap: "round" })),
+    v.text("drag the puppets · drag the moon · click the stage to draw the curtains", { x: 600, y: 770 }, { fontSize: 15, fontFamily: "Georgia, serif", fontStyle: "italic", fill: "#d6a84a", align: "center", valign: "middle" }),
   ];
 }

@@ -7,7 +7,7 @@ This file covers `msg.targets`, where a shape hits, `hitPad`, names built from m
 
 ```ts
 v.at({ translate: [150, 200], name: "pan-left" }, [
-  v.arc(0, 0, 60, 0, Math.PI, { fill: "transparent", stroke: INK, weight: 3 }),
+  v.arc(0, 0, 60, 0, 180, { fill: "transparent", stroke: INK, strokeWidth: 3 }),
   model.left.map((w, i) => v.circle(-30 + 20 * i, 12, 9, { fill: GOLD, name: `weight-${w.id}` })),
 ]),
 v.text("Left", { x: 150, y: 290 }, LABEL),        // unnamed: does not block the pan
@@ -35,7 +35,7 @@ case "pointer": {
   every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
   `targets.includes(…)` for a name that can hold named drawings.
 - `hitPad` (canvas pixels, 0..64) goes wherever `name` goes: a style and the
-  options of `v.text`, `v.at`, `v.group`, `v.place`, `v.row` and `v.column`. A
+  options of `v.text`, `v.at`, `v.group`, `v.place`, boxed `v.image`, `v.row` and `v.column`. A
   point that hits no named drawing is tried again with the pads: each hit area
   grows by its drawing's pad, or by the largest pad on a scope around it,
   measured on the canvas, so a dash gap wider than twice the pad stays a gap.

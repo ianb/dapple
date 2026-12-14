@@ -44,7 +44,7 @@ export class WorkSources {
 
   /** A clip, with the drawing its edge tests are charged to when it is drawn from its rings (`chargeDrawn`). */
   clip(c: ClipMask): ClipMask {
-    if (c.rings.length > 0) c.src = this.of({ name: undefined, call: "clip", box: c.box });
+    if (c.shapes.length > 0) c.src = this.of({ name: undefined, call: "clip", box: c.box });
     return c;
   }
 
@@ -88,7 +88,7 @@ export function chargeDrawn(...[jobs, work]: [readonly Job[], WorkTally]): void 
     if (j.src?.clamped === true && j.fx !== undefined) work.clamped.push(j.src);
     for (const it of drawnItems(j)) if (it.k === "mark" || it.k === "smear") work.charge("brushArea", dabArea(it), it.src);
     for (const c of j.clips) {
-      const edges = c.rings.reduce((n, r) => n + r.length / 2, 0);
+      const edges = c.shapes.reduce((total, rings) => rings.reduce((n, r) => n + r.length / 2, total), 0);
       if (edges > 0 && !isEmpty(c.box)) work.charge("clipEdges", widthOf(c.box) * heightOf(c.box) * edges, c.src);
     }
   }

@@ -154,11 +154,11 @@ function areaLetters(v: View): Drawing {
   const nbLabels = NB.filter(([n]) => NEIGHBORS.some((x) => x.name === n));
   return [
     textAt(v, "Powderhorn Lake", lake[0], lake[1] + 4, -0.08, lettering(8.5, { fill: INK, halo })),
-    v.text(spaced("POWDERHORN PARK"), { x: centroid(parkR)[0], y: centroid(parkR)[1] - 52 }, { size: 11, font: CAPS, fill: INK, align: "center", valign: "middle", halo }),
+    v.text(spaced("POWDERHORN PARK"), { x: centroid(parkR)[0], y: centroid(parkR)[1] - 52 }, { fontSize: 11, fontFamily: CAPS, fill: INK, align: "center", valign: "middle", halo }),
     rec && v.text("Recreation Center", { x: MX + rec.x * S, y: MY + rec.y * S - 9 }, lettering(5.4, { halo })),
     gw.length > 0 && v.text("Midtown Greenway", { x: 320, y: gwY }, lettering(6.8, { halo })),
     cem && v.text("Pioneers and Soldiers Cemetery", { x: Math.min(cem[0], X1 - 34) - 30, y: cem[1] - 8, w: 60, h: 16 }, lettering(6, { halo })),
-    nbLabels.map(([n, x, y, a]) => textAt(v, spaced(n.toUpperCase()), x, y, a, { size: 8, font: SERIF, fill: SEPIA, align: "center", valign: "middle", halo })),
+    nbLabels.map(([n, x, y, a]) => textAt(v, spaced(n.toUpperCase()), x, y, a, { fontSize: 8, fontFamily: SERIF, fill: SEPIA, align: "center", valign: "middle", halo })),
   ];
 }
 
@@ -202,9 +202,9 @@ function frame(v: View): Drawing {
     const w = (xs[i + 1] ?? 0) - xa;
     blocks.push(v.rect(xa, Y0 - B, w, B, { fill: INK }), v.rect(xa, Y1, w, B, { fill: INK }));
   }
-  const lab = { size: 8.2, font: SERIF, style: "italic" as const, fill: INK, align: "center" as const, valign: "middle" as const };
-  const rule = (x: number, y: number, w: number, h: number, weight: number): Drawing =>
-    v.rect(x, y, w, h, { stroke: INK, weight, fill: "transparent" });
+  const lab = { fontSize: 8.2, fontFamily: SERIF, fontStyle: "italic" as const, fill: INK, align: "center" as const, valign: "middle" as const };
+  const rule = (x: number, y: number, w: number, h: number, strokeWidth: number): Drawing =>
+    v.rect(x, y, w, h, { stroke: INK, strokeWidth, fill: "transparent" });
   return [
     // a thin fill of the band so it reads as one strip
     rule(X0 - B, Y0 - B, X1 - X0 + 2 * B, Y1 - Y0 + 2 * B, 0.8),
@@ -216,7 +216,7 @@ function frame(v: View): Drawing {
     lats.map((lat) => {
       const y = yOfLat(lat);
       return [
-        v.line(X0, y, X0 + 5, y, { stroke: INK, weight: 0.7 }), v.line(X1 - 5, y, X1, y, { stroke: INK, weight: 0.7 }),
+        v.line(X0, y, X0 + 5, y, { stroke: INK, strokeWidth: 0.7 }), v.line(X1 - 5, y, X1, y, { stroke: INK, strokeWidth: 0.7 }),
         textAt(v, dms(lat, "N"), X0 - B - 6.5, y, -Math.PI / 2, lab),
         textAt(v, dms(lat, "N"), X1 + B + 6.5, y, Math.PI / 2, lab),
       ];
@@ -224,13 +224,13 @@ function frame(v: View): Drawing {
     lons.map((lon) => {
       const x = xOfLon(lon);
       return [
-        v.line(x, Y0, x, Y0 + 5, { stroke: INK, weight: 0.7 }), v.line(x, Y1 - 5, x, Y1, { stroke: INK, weight: 0.7 }),
+        v.line(x, Y0, x, Y0 + 5, { stroke: INK, strokeWidth: 0.7 }), v.line(x, Y1 - 5, x, Y1, { stroke: INK, strokeWidth: 0.7 }),
         v.text(dms(lon, "W"), { x, y: Y0 - B - 6.5 }, lab),
         v.text(dms(lon, "W"), { x, y: Y1 + B + 6.5 }, lab),
       ];
     }),
-    v.text("Data © OpenStreetMap contributors (ODbL) · Trees: Minneapolis Park & Recreation Board inventory · Elevation: USGS 3DEP", { x: X1 + B + 17, y: Y1 + B + 30 }, { size: 7, font: SERIF, style: "italic", fill: SEPIA, align: "right", valign: "middle" }),
-    v.text(`Longitude West of Greenwich. Hachures follow slopes steeper than 1 in 15 in the lidar ground survey; the ground lies ${Math.round(RELIEF.min)}–${Math.round(RELIEF.max)} m above sea level, and Powderhorn Lake ${Math.round(RELIEF.parkTop - RELIEF.lake)} m below the top of its park.`, { x: X0 - B - 17, y: Y1 + B + 42 }, { size: 7, font: SERIF, style: "italic", fill: SEPIA, align: "left", valign: "middle" }),
+    v.text("Data © OpenStreetMap contributors (ODbL) · Trees: Minneapolis Park & Recreation Board inventory · Elevation: USGS 3DEP", { x: X1 + B + 17, y: Y1 + B + 30 }, { fontSize: 7, fontFamily: SERIF, fontStyle: "italic", fill: SEPIA, align: "right", valign: "middle" }),
+    v.text(`Longitude West of Greenwich. Hachures follow slopes steeper than 1 in 15 in the lidar ground survey; the ground lies ${Math.round(RELIEF.min)}–${Math.round(RELIEF.max)} m above sea level, and Powderhorn Lake ${Math.round(RELIEF.parkTop - RELIEF.lake)} m below the top of its park.`, { x: X0 - B - 17, y: Y1 + B + 42 }, { fontSize: 7, fontFamily: SERIF, fontStyle: "italic", fill: SEPIA, align: "left", valign: "middle" }),
   ];
 }
 
@@ -254,8 +254,8 @@ function rose(v: View): Drawing {
       const rr: Vec2 = [cx + Math.cos(a + Math.PI / 2) * wr * 0.55 + Math.cos(a) * wr * 0.6, cy + Math.sin(a + Math.PI / 2) * wr * 0.55 + Math.sin(a) * wr * 0.6];
       const c: Vec2 = [cx, cy];
       pts.push(
-        v.polygon([c, l, tip], { fill: k.n === 4 && k.off === 0 ? RED : PAPER_MID, stroke: INK, weight: 0.6, join: "round" }),
-        v.polygon([c, tip, rr], { fill: INK, stroke: INK, weight: 0.6, join: "round" }),
+        v.polygon([c, l, tip], { fill: k.n === 4 && k.off === 0 ? RED : PAPER_MID, stroke: INK, strokeWidth: 0.6, strokeLinejoin: "round" }),
+        v.polygon([c, tip, rr], { fill: INK, stroke: INK, strokeWidth: 0.6, strokeLinejoin: "round" }),
       );
     }
   }
@@ -263,27 +263,27 @@ function rose(v: View): Drawing {
   for (let d = 0; d < 360; d += 5) {
     const a = (d * Math.PI) / 180;
     const r0 = d % 45 === 0 ? R * 0.74 : d % 15 === 0 ? R * 0.78 : R * 0.8;
-    ticks.push(["move", cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], ["line", cx + Math.cos(a) * R * 0.84, cy + Math.sin(a) * R * 0.84]);
+    ticks.push(["M", cx + Math.cos(a) * r0, cy + Math.sin(a) * r0], ["L", cx + Math.cos(a) * R * 0.84, cy + Math.sin(a) * R * 0.84]);
   }
   // fleur-de-lis above north
   const fx = cx;
   const fy = cy - R - 8;
-  const pen: Style = { stroke: INK, weight: 0.9, fill: PAPER_MID };
+  const pen: Style = { stroke: INK, strokeWidth: 0.9, fill: PAPER_MID };
   return [
     v.circle(cx, cy, R * 0.9, { fill: "rgba(238,226,196,0.92)" }),
-    v.circle(cx, cy, R * 0.84, { stroke: INK, weight: 0.8, fill: "transparent" }),
-    v.circle(cx, cy, R * 0.74, { stroke: INK, weight: 0.5, fill: "transparent" }),
-    v.path(ticks, { stroke: INK, weight: 0.45 }),
+    v.circle(cx, cy, R * 0.84, { stroke: INK, strokeWidth: 0.8, fill: "transparent" }),
+    v.circle(cx, cy, R * 0.74, { stroke: INK, strokeWidth: 0.5, fill: "transparent" }),
+    v.path(ticks, { stroke: INK, strokeWidth: 0.45 }),
     pts,
-    v.circle(cx, cy, 2.6, { fill: RED, stroke: INK, weight: 0.6 }),
-    v.path([["move", fx, fy - 9], ["bezier", fx + 3.5, fy - 5, fx + 3, fy - 1, fx, fy + 2], ["bezier", fx - 3, fy - 1, fx - 3.5, fy - 5, fx, fy - 9], ["close"]], pen),
-    v.path([["move", fx - 1.5, fy + 1], ["bezier", fx - 4, fy - 6, fx - 9, fy - 4, fx - 7, fy + 0.5], ["bezier", fx - 6, fy + 2, fx - 4, fy + 1.5, fx - 3.5, fy]], { stroke: INK, weight: 0.9 }),
-    v.path([["move", fx + 1.5, fy + 1], ["bezier", fx + 4, fy - 6, fx + 9, fy - 4, fx + 7, fy + 0.5], ["bezier", fx + 6, fy + 2, fx + 4, fy + 1.5, fx + 3.5, fy]], { stroke: INK, weight: 0.9 }),
+    v.circle(cx, cy, 2.6, { fill: RED, stroke: INK, strokeWidth: 0.6 }),
+    v.path([["M", fx, fy - 9], ["C", fx + 3.5, fy - 5, fx + 3, fy - 1, fx, fy + 2], ["C", fx - 3, fy - 1, fx - 3.5, fy - 5, fx, fy - 9], ["Z"]], pen),
+    v.path([["M", fx - 1.5, fy + 1], ["C", fx - 4, fy - 6, fx - 9, fy - 4, fx - 7, fy + 0.5], ["C", fx - 6, fy + 2, fx - 4, fy + 1.5, fx - 3.5, fy]], { stroke: INK, strokeWidth: 0.9 }),
+    v.path([["M", fx + 1.5, fy + 1], ["C", fx + 4, fy - 6, fx + 9, fy - 4, fx + 7, fy + 0.5], ["C", fx + 6, fy + 2, fx + 4, fy + 1.5, fx + 3.5, fy]], { stroke: INK, strokeWidth: 0.9 }),
     v.rect(fx - 4.5, fy + 2, 9, 1.6, { fill: INK }),
-    v.line(fx, fy + 3.6, fx, fy + 7, { stroke: INK, weight: 1 }),
-    v.text("E", { x: cx + R + 7, y: cy }, { size: 9, font: CAPS, fill: INK, align: "center", valign: "middle" }),
-    v.text("S", { x: cx, y: cy + R + 7 }, { size: 9, font: CAPS, fill: INK, align: "center", valign: "middle" }),
-    v.text("W", { x: cx - R - 7, y: cy }, { size: 9, font: CAPS, fill: INK, align: "center", valign: "middle" }),
+    v.line(fx, fy + 3.6, fx, fy + 7, { stroke: INK, strokeWidth: 1 }),
+    v.text("E", { x: cx + R + 7, y: cy }, { fontSize: 9, fontFamily: CAPS, fill: INK, align: "center", valign: "middle" }),
+    v.text("S", { x: cx, y: cy + R + 7 }, { fontSize: 9, fontFamily: CAPS, fill: INK, align: "center", valign: "middle" }),
+    v.text("W", { x: cx - R - 7, y: cy }, { fontSize: 9, fontFamily: CAPS, fill: INK, align: "center", valign: "middle" }),
   ];
 }
 
@@ -297,13 +297,13 @@ function scales(v: View, x: number, y: number): Drawing {
     const segs: Drawing[] = [];
     for (let i = 0; i < n; i++) if (i % 2 === 0) segs.push(v.rect(x + i * unit, y0, unit, 3.2, { fill: INK }));
     return [
-      v.rect(x, y0, w, 3.2, { stroke: INK, weight: 0.6, fill: "transparent" }),
+      v.rect(x, y0, w, 3.2, { stroke: INK, strokeWidth: 0.6, fill: "transparent" }),
       segs,
       Array.from({ length: n / major + 1 }, (_, i) => [
-        v.line(x + i * unit * major, y0 - 2, x + i * unit * major, y0 + 3.2, { stroke: INK, weight: 0.6 }),
-        v.text(ends[i] ?? "", { x: x + i * unit * major, y: y0 - 5 }, { size: 6.2, font: SERIF, fill: INK, align: "center", valign: "middle" }),
+        v.line(x + i * unit * major, y0 - 2, x + i * unit * major, y0 + 3.2, { stroke: INK, strokeWidth: 0.6 }),
+        v.text(ends[i] ?? "", { x: x + i * unit * major, y: y0 - 5 }, { fontSize: 6.2, fontFamily: SERIF, fill: INK, align: "center", valign: "middle" }),
       ]),
-      v.text(label, { x: x + w / 2, y: y0 + 10 }, { size: 6.8, font: SERIF, style: "italic", fill: INK, align: "center", valign: "middle" }),
+      v.text(label, { x: x + w / 2, y: y0 + 10 }, { fontSize: 6.8, fontFamily: SERIF, fontStyle: "italic", fill: INK, align: "center", valign: "middle" }),
     ];
   };
   return [
@@ -322,15 +322,15 @@ function initial(v: View, x: number, y: number, s: number): Drawing {
       const t = j / 14;
       const r = s * 0.09 * (1 - t * 0.8);
       const b = a + t * 5.5;
-      vine.push(j === 0 ? ["move", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["line", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
+      vine.push(j === 0 ? ["M", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["L", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
     }
   }
   return [
-    v.rect(x - 2, y - 2, s + 4, s + 4, { stroke: INK, weight: 0.8, fill: "transparent" }),
-    v.rect(x, y, s, s, { fill: RED, stroke: INK, weight: 0.6 }),
-    v.rect(x + 2.5, y + 2.5, s - 5, s - 5, { stroke: "#d9a441", weight: 0.9, fill: "transparent" }),
-    v.path(vine, { stroke: "#f0dcae", weight: 0.7 }),
-    v.text("P", { x: x + s / 2 + 1, y: y + s / 2 + 2 }, { size: s * 0.82, font: CAPS, fill: "#f6ead0", align: "center", valign: "middle" }),
+    v.rect(x - 2, y - 2, s + 4, s + 4, { stroke: INK, strokeWidth: 0.8, fill: "transparent" }),
+    v.rect(x, y, s, s, { fill: RED, stroke: INK, strokeWidth: 0.6 }),
+    v.rect(x + 2.5, y + 2.5, s - 5, s - 5, { stroke: "#d9a441", strokeWidth: 0.9, fill: "transparent" }),
+    v.path(vine, { stroke: "#f0dcae", strokeWidth: 0.7 }),
+    v.text("P", { x: x + s / 2 + 1, y: y + s / 2 + 2 }, { fontSize: s * 0.82, fontFamily: CAPS, fill: "#f6ead0", align: "center", valign: "middle" }),
   ];
 }
 
@@ -348,25 +348,25 @@ function cartouche(v: View): Drawing {
       const t = j / 24;
       const r = 9 * (1 - t * 0.85);
       const b = dir * (t * 9.5) + (dir > 0 ? Math.PI : 0);
-      p.push(j === 0 ? ["move", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["line", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
+      p.push(j === 0 ? ["M", cx + Math.cos(b) * r, cy + Math.sin(b) * r] : ["L", cx + Math.cos(b) * r, cy + Math.sin(b) * r]);
     }
-    return v.path(p, { stroke: INK, weight: 0.9 });
+    return v.path(p, { stroke: INK, strokeWidth: 0.9 });
   };
   const IS = 60;
   const tx = x + 22 + IS + 8;
   return [
     v.group({ effects: { shadow: { x: 2, y: 2.5, blur: 3, color: "rgba(60,40,20,0.35)" } } }, v.polygon(outline, { fill: PAPER_MID })),
     v.group({ effects: { paper: 0.4 } }, v.polygon(outline, { fill: "rgba(232,214,170,0.55)" })),
-    v.polygon(outline, { stroke: INK, weight: 1.6, fill: "transparent" }),
-    v.rect(x + 4, y + 4, w - 8, h - 8, { stroke: INK, weight: 0.5, fill: "transparent" }),
+    v.polygon(outline, { stroke: INK, strokeWidth: 1.6, fill: "transparent" }),
+    v.rect(x + 4, y + 4, w - 8, h - 8, { stroke: INK, strokeWidth: 0.5, fill: "transparent" }),
     curl(x + 2, y + h / 2, 1),
     curl(x + w - 2, y + h / 2, -1),
     initial(v, x + 20, y + 16, IS),
-    v.text("OWDERHORN PARK", { x: tx, y: y + 40 }, { size: 22, font: CAPS, fill: INK, valign: "baseline" }),
-    v.text("A Neighborhood of the City of Minneapolis,", { x: tx + 2, y: y + 58 }, { size: 10.5, font: SERIF, style: "italic", fill: INK, valign: "baseline" }),
-    v.text("in the Community of Powderhorn.", { x: tx + 2, y: y + 72 }, { size: 10.5, font: SERIF, style: "italic", fill: INK, valign: "baseline" }),
-    v.text("Laid down from the OpenStreetMap survey, MMXXVI", { x: tx + 2, y: y + 88 }, { size: 7, font: SERIF, style: "italic", fill: SEPIA, valign: "baseline" }),
-    v.line(x + w - 150, y + 12, x + w - 150, y + h - 12, { stroke: INK, weight: 0.5 }),
+    v.text("OWDERHORN PARK", { x: tx, y: y + 40 }, { fontSize: 22, fontFamily: CAPS, fill: INK, valign: "baseline" }),
+    v.text("A Neighborhood of the City of Minneapolis,", { x: tx + 2, y: y + 58 }, { fontSize: 10.5, fontFamily: SERIF, fontStyle: "italic", fill: INK, valign: "baseline" }),
+    v.text("in the Community of Powderhorn.", { x: tx + 2, y: y + 72 }, { fontSize: 10.5, fontFamily: SERIF, fontStyle: "italic", fill: INK, valign: "baseline" }),
+    v.text("Laid down from the OpenStreetMap survey, MMXXVI", { x: tx + 2, y: y + 88 }, { fontSize: 7, fontFamily: SERIF, fontStyle: "italic", fill: SEPIA, valign: "baseline" }),
+    v.line(x + w - 150, y + 12, x + w - 150, y + h - 12, { stroke: INK, strokeWidth: 0.5 }),
     scales(v, x + w - 136, y + 24),
   ];
 }

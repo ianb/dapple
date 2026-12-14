@@ -94,7 +94,7 @@ test("label overlap: after 10 pairs in a run, one message says no more are repor
 });
 
 test("label overlap: a text's box is its bounds under the transform, trimmed above and below; a placement moves it", () => {
-  const r = textRect("a", { bounds: { x: 0, y: 0, w: 20, h: 10, size: 10 }, matrix: [2, 0, 0, 2, 5, 5], site: site("x") });
+  const r = textRect("a", { bounds: { x: 0, y: 0, w: 20, h: 10, fontSize: 10 }, matrix: [2, 0, 0, 2, 5, 5], site: site("x") });
   assert.deepEqual([r.x, r.y, r.w, r.h].map((n) => Math.round(n * 100) / 100), [5, 7.4, 40, 15.2]);
   const p = placedRect(r, [0, 1, -1, 0, 100, 0]);
   assert.deepEqual([p.x, p.y, p.w, p.h].map((n) => Math.round(n * 100) / 100), [77.4, 5, 15.2, 40]);
@@ -108,33 +108,33 @@ function warningsOf(draw: (v: View) => Drawing, options?: { glyphMissing?: (char
 test("label overlap, through the recorder: top-level labels, labels inside a placed picture where it lands, not mask artwork", () => {
   const plain = warningsOf((v) => {
     return [
-      v.text("left", { x: 10, y: 20 }, { size: 14 }),
-      v.text("right", { x: 16, y: 22 }, { size: 14 }),
+      v.text("left", { x: 10, y: 20 }, { fontSize: 14 }),
+      v.text("right", { x: 16, y: 22 }, { fontSize: 14 }),
     ];
   });
   assert.equal(plain.length, 1);
   assert.match(plain[0] ?? "", /^text "right" overlaps text "left" near \(\d+, \d+\); .* \(at test\/scene\/recorder\.checks\.test\.ts:\d+:\d+\)$/);
   const placed = warningsOf((v) => {
-    const tag = v.picture({ key: "tag", width: 60, height: 30 }, () => v.text("in a picture", { x: 2, y: 2 }, { size: 14 }));
+    const tag = v.picture({ key: "tag", width: 60, height: 30 }, () => v.text("in a picture", { x: 2, y: 2 }, { fontSize: 14 }));
     return [
-      v.text("over it", { x: 105, y: 52 }, { size: 14 }),
+      v.text("over it", { x: 105, y: 52 }, { fontSize: 14 }),
       v.place(tag, 100, 50),
       v.place(tag, 10, 10),
     ];
   });
   assert.equal(placed.length, 1, "the placement at (100, 50) overlaps; the one at (10, 10) does not");
   assert.match(placed[0] ?? "", /text "in a picture" overlaps text "over it"/);
-  assert.deepEqual(warningsOf((v) => v.mask(v.text("stencil", { x: 10, y: 20 }, { size: 14 }), v.text("seen", { x: 12, y: 22 }, { size: 14 }))), []);
+  assert.deepEqual(warningsOf((v) => v.mask(v.text("stencil", { x: 10, y: 20 }, { fontSize: 14 }), v.text("seen", { x: 12, y: 22 }, { fontSize: 14 }))), []);
 });
 
 test("label overlap: overlay text (a hover hint) is skipped, also with keepInside; the text under it still counts against other text", () => {
   const out = warningsOf((v) => {
     return [
-      v.text("sign", { x: 10, y: 20 }, { size: 14 }),
-      v.text("hint", { x: 14, y: 22 }, { size: 14, overlay: true }),
-      v.text("tip", { x: 150, y: 22 }, { size: 14, overlay: true, keepInside: true }),
-      v.text("label", { x: 152, y: 24 }, { size: 14 }),
-      v.text("other", { x: 16, y: 24 }, { size: 14 }),
+      v.text("sign", { x: 10, y: 20 }, { fontSize: 14 }),
+      v.text("hint", { x: 14, y: 22 }, { fontSize: 14, overlay: true }),
+      v.text("tip", { x: 150, y: 22 }, { fontSize: 14, overlay: true, keepInside: true }),
+      v.text("label", { x: 152, y: 24 }, { fontSize: 14 }),
+      v.text("other", { x: 16, y: 24 }, { fontSize: 14 }),
     ];
   });
   assert.equal(out.length, 1);
@@ -142,14 +142,14 @@ test("label overlap: overlay text (a hover hint) is skipped, also with keepInsid
 });
 
 test("label overlap: a rotation inside a picture undone by its placement leaves the label upright, not a box around a box (review probe)", () => {
-  const r = textRect("a", { bounds: { x: 0, y: 0, w: 100, h: 10, size: 10 }, matrix: [Math.SQRT1_2, Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, 0, 0], site: site("x") });
+  const r = textRect("a", { bounds: { x: 0, y: 0, w: 100, h: 10, fontSize: 10 }, matrix: [Math.SQRT1_2, Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, 0, 0], site: site("x") });
   const back = placedRect(r, [Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, Math.SQRT1_2, 0, 0]);
   assert.deepEqual([back.x, back.y, back.w, back.h].map((n) => Math.round(n * 100) / 100), [0, 1.2, 100, 7.6]);
   const out = warningsOf((v) => {
-    const tag = v.picture({ key: "tag", width: 200, height: 200 }, () => v.at({ rotate: Math.PI / 4 }, v.text("a long label in a turned picture", { x: 0, y: 0 }, { size: 14 })));
+    const tag = v.picture({ key: "tag", width: 200, height: 200 }, () => v.at({ rotate: 45 }, v.text("a long label in a turned picture", { x: 0, y: 0 }, { fontSize: 14 })));
     return [
-      v.at({ rotate: -Math.PI / 4 }, v.place(tag, 0, 0)),
-      v.text("below it", { x: 20, y: 30 }, { size: 14 }),
+      v.at({ rotate: -45 }, v.place(tag, 0, 0)),
+      v.text("below it", { x: 20, y: 30 }, { fontSize: 14 }),
     ];
   });
   assert.deepEqual(out, []);
@@ -164,8 +164,8 @@ test("missing glyph, through the recorder: once per font and character, naming t
   const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true, text, glyphMissing });
   const first = rec.record((v) => {
     return [
-      v.text("a b", { x: 10, y: 20 }, { size: 14 }),
-      v.text("", { x: 10, y: 60 }, { size: 14 }),
+      v.text("a b", { x: 10, y: 20 }, { fontSize: 14 }),
+      v.text("", { x: 10, y: 60 }, { fontSize: 14 }),
     ];
   }).warnings;
   assert.equal(first.length, 1);

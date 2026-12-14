@@ -19,8 +19,8 @@ Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
 
 A TEA sketch imports **only** `@ianb/dapple` (types only), the
 pure helper modules `@ianb/dapple/motion`, `/random`,
-`/geometry`, `/color`, `/creature` and `/pixel` (values; see
-[Motion helpers](motion.md) and [Helpers](helpers.md)) and, for a large
+`/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
+[Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)) and, for a large
 sketch, sibling helper
 files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
 applies to them too). It exports:
@@ -98,8 +98,9 @@ Per-step simulation (`vy += GRAVITY` each tick) stays per step;
 Each drawing call on `v` returns a node and draws nothing by itself. `draw`
 returns the frame's drawing, and the renderer draws it on a clear canvas.
 Later items draw over earlier ones. Nothing on `View` sets state that a later
-call reads: each call says how it paints. The calls keep the Canvas2D and p5
-names and argument order.
+call reads: each call says how it paints. Drawing names follow SVG. Angles are in
+degrees, clockwise from +x on screen. JavaScript’s `Math` uses radians.
+Convert an `atan2` result with `Math.atan2(dy, dx) * 180 / Math.PI`.
 
 - A **`Drawing`** is a node, a list of drawings (nested lists are flattened),
   or `null`, `undefined` or `false` for nothing. A component is a function
@@ -110,8 +111,8 @@ names and argument order.
 
 A picture records a drawing once and places it any number of times. Use one
 for anything that does not change every frame: a background, a character
-drawn in a few poses, a sign. A picture's drawing is reused across frames, so
-a still part costs nothing to keep.
+drawn in a few poses, a sign. Reusing the recording saves work in `draw`.
+It takes memory, and placing it can still cost time each frame.
 
 - `v.picture({ key, width?, height?, deps?, paper? }, body)` returns a
   `Picture`. `body` returns the picture's drawing in the picture's own
@@ -144,7 +145,7 @@ a still part costs nothing to keep.
 Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
 `update` reads the name instead of repeating `draw`'s position math. `name`
 goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
-`v.place`, `v.row` and `v.column`; it adds no layer.
+`v.place`, boxed `v.image`, `v.row` and `v.column`; it adds no layer.
 
 ## Index
 
@@ -155,13 +156,13 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **embed-html**: the default export, mounting, page controls, the log, key states. Names: `mountSketch(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: what a drawing may hold, common mistakes, other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
-- **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
-- **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
+- **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
+- **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polyline`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: options, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: `v.at` transforms; groups, masks, clips, `ClipShape`; layout boxes, rows, columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
 - **draw-pictures**: before animating pictures or when a warning names one: size, version cost, raw pixels, moving one, recipes. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
-- **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
-- **stills**: when a large still backdrop is slow: frame shape, contents, image. Names: `stills` export, `v.still`, `under: true` → [stills.md](stills.md)
+- **regions**: zooming into illustrations, lazy detail by on-screen width, paint order and bounds checks. Names: `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail` → [regions.md](regions.md)
+- **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`, `preserveAspectRatio` → [draw-images.md](draw-images.md)
 - **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)
 - **animation-principles**: work in progress: lively motion, settles, hops, loops, review. Names: `cli sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
 - **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
@@ -171,7 +172,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **perf**: open it when a run is slow or a cost warning prints: timing, work counters, same-drawing warnings, effect cost, faint marks, debug flags. Names: `--timing --ratio 2`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
 - **brush-strokes**: each brush's look, paint bodies, color variation, smudge and wet paint, trails. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: paper grain; what keeps marks identical across runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
-- **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
+- **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`; shape `erase` → [effects.md](effects.md)
 - **effect-shader**: a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
 - **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate` → [pixel-art.md](pixel-art.md)
 - **print-styles**: printed looks: screen print, risograph, offset. Names: one `effects: { shader }` for worn ink and paper → [print-styles.md](print-styles.md)

@@ -322,20 +322,20 @@ function stripBody(v: View, a: { scene: number; s: Scene; found: Readonly<Record
   return [
     v.rect(0, TOP - 3, W, 3, { fill: ok([0.25, 0.04, 260], 0.25) }),
     v.rect(0, TOP, W, STRIP, { fill: PAPER }),
-    v.line(0, TOP, W, TOP, { stroke: ok([0.5, 0.06, 60]), weight: 1.5 }),
-    v.text(`${a.scene + 1} · ${s.title}`, { x: 16, y: TOP + 14 }, { size: 19, fill: BROWN, style: "bold", font: "Georgia, serif" }),
-    v.text(`${s.time} · found ${Object.keys(found).length} of ${n}`, { x: 16, y: TOP + 42 }, { size: 12, fill: ok([0.45, 0.05, 60]), font: "Georgia, serif", style: "italic" }),
+    v.line(0, TOP, W, TOP, { stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
+    v.text(`${a.scene + 1} · ${s.title}`, { x: 16, y: TOP + 14 }, { fontSize: 19, fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif" }),
+    v.text(`${s.time} · found ${Object.keys(found).length} of ${n}`, { x: 16, y: TOP + 42 }, { fontSize: 12, fill: ok([0.45, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic" }),
     s.finds.map((f, i) => {
       const x = TITLE_W + i * cell;
       const done = found[f.id] !== undefined;
       const cy = TOP + STRIP / 2;
       return [
-        v.line(x, TOP + 10, x, H - 10, { stroke: ok([0.6, 0.05, 70], 0.5), weight: 1 }),
-        v.circle(x + 30, cy, 22, { fill: done ? ok([0.82, 0.1, 145]) : ok([0.9, 0.04, 85]), stroke: ok([0.5, 0.06, 60], 0.7), weight: 1 }),
+        v.line(x, TOP + 10, x, H - 10, { stroke: ok([0.6, 0.05, 70], 0.5), strokeWidth: 1 }),
+        v.circle(x + 30, cy, 22, { fill: done ? ok([0.82, 0.1, 145]) : ok([0.9, 0.04, 85]), stroke: ok([0.5, 0.06, 60], 0.7), strokeWidth: 1 }),
         f.portrait(v, x + 30, cy + 18),
-        done && [v.circle(x + 47, cy - 15, 7, { fill: ok([0.6, 0.16, 145]) }), v.curve([[x + 43.5, cy - 15], [x + 46.5, cy - 12], [x + 51, cy - 18.5]], false, { stroke: "white", weight: 1.8, cap: "round" })],
-        v.text(f.name, { x: x + 57, y: cy - 22, w: cell - 60, h: 18 }, { size: 13, valign: "bottom", wrap: false, fit: true, fill: done ? ok([0.5, 0.1, 145]) : BROWN, style: "bold", font: "Georgia, serif" }),
-        v.text(f.hint, { x: x + 57, y: cy - 2, w: cell - 60, h: 26 }, { size: 10.5, lineHeight: 1.1, fit: true, fill: ok([0.45, 0.04, 60]), font: "Georgia, serif" }),
+        done && [v.circle(x + 47, cy - 15, 7, { fill: ok([0.6, 0.16, 145]) }), v.curve([[x + 43.5, cy - 15], [x + 46.5, cy - 12], [x + 51, cy - 18.5]], false, { stroke: "white", strokeWidth: 1.8, strokeLinecap: "round" })],
+        v.text(f.name, { x: x + 57, y: cy - 22, w: cell - 60, h: 18 }, { fontSize: 13, valign: "bottom", wrap: false, fit: true, fill: done ? ok([0.5, 0.1, 145]) : BROWN, fontWeight: "bold", fontFamily: "Georgia, serif" }),
+        v.text(f.hint, { x: x + 57, y: cy - 2, w: cell - 60, h: 26 }, { fontSize: 10.5, lineHeight: 1.1, fit: true, fill: ok([0.45, 0.04, 60]), fontFamily: "Georgia, serif" }),
       ];
     }),
     // The arrows, and a dot for each scene.
@@ -344,8 +344,8 @@ function stripBody(v: View, a: { scene: number; s: Scene; found: Readonly<Record
       const cy = TOP + STRIP / 2 - 4;
       const d = b === "prev" ? -1 : 1;
       return [
-        v.circle(x, cy, 18, { fill: hover === b ? ok([0.85, 0.08, 85]) : ok([0.92, 0.04, 85]), stroke: ok([0.5, 0.06, 60]), weight: 1.2 }),
-        v.triangle(x + d * 7, cy, x - d * 5, cy - 8, x - d * 5, cy + 8, { fill: BROWN }),
+        v.circle(x, cy, 18, { fill: hover === b ? ok([0.85, 0.08, 85]) : ok([0.92, 0.04, 85]), stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.2 }),
+        v.polygon([[x + d * 7, cy], [x - d * 5, cy - 8], [x - d * 5, cy + 8]], { fill: BROWN }),
       ];
     }),
     SCENES.map((_, i) => v.circle(W - NAV_W / 2 - 2 + (i - (SCENES.length - 1) / 2) * 12, H - 12, 3.5, { fill: i === a.scene ? BROWN : ok([0.75, 0.04, 70]) })),
@@ -358,8 +358,8 @@ function bubble(v: View, b: Bubble, frame: number): Drawing {
   const pop = Math.min(1, age / 8);
   const size = 13;
   const maxW = 220;
-  const tw = Math.min(maxW, v.textWidth(b.text, { size, font: "Georgia, serif" }));
-  const lines = Math.ceil(v.textWidth(b.text, { size, font: "Georgia, serif" }) / maxW + 0.15);
+  const tw = Math.min(maxW, v.textWidth(b.text, { fontSize: size, fontFamily: "Georgia, serif" }));
+  const lines = Math.ceil(v.textWidth(b.text, { fontSize: size, fontFamily: "Georgia, serif" }) / maxW + 0.15);
   const w = tw + 20;
   const h = lines * size * 1.3 + 12;
   const x = Math.max(8, Math.min(W - w - 8, b.x - w / 2));
@@ -367,10 +367,10 @@ function bubble(v: View, b: Bubble, frame: number): Drawing {
   const tailX = Math.max(x + 12, Math.min(x + w - 12, b.x));
   return v.group({ opacity: fade }, v.at({ translate: [tailX, y + h], scale: 0.7 + 0.3 * pop }, v.at({ translate: [-tailX, -(y + h)] }, [
     v.roundRect(x + 2, y + 3, w, h, 9, { fill: ok([0.25, 0.04, 260], 0.2) }),
-    v.triangle(tailX - 7, y + h - 1, tailX + 7, y + h - 1, b.x, Math.min(b.y, y + h + 12), { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), weight: 1 }),
-    v.roundRect(x, y, w, h, 9, { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), weight: 1 }),
+    v.polygon([[tailX - 7, y + h - 1], [tailX + 7, y + h - 1], [b.x, Math.min(b.y, y + h + 12)]], { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
+    v.roundRect(x, y, w, h, 9, { fill: ok([0.99, 0.01, 90]), stroke: ok(INK, 0.6), strokeWidth: 1 }),
     v.rect(tailX - 6, y + h - 2, 12, 3, { fill: ok([0.99, 0.01, 90]) }),
-    v.text(b.text, { x: x + 10, y: y + 6, w: w - 20, h: h - 8 }, { size, font: "Georgia, serif", fill: BROWN, overlay: true }),
+    v.text(b.text, { x: x + 10, y: y + 6, w: w - 20, h: h - 8 }, { fontSize: size, fontFamily: "Georgia, serif", fill: BROWN, overlay: true }),
   ])));
 }
 
@@ -382,9 +382,9 @@ function intro(v: View, s: Scene, age: number): Drawing {
   const x = (W - w) / 2;
   const card = v.picture({ key: "intro", deps: [s.id] }, () => [
     v.roundRect(x + 3, 22, w, 66, 10, { fill: ok([0.25, 0.04, 260], 0.25) }),
-    v.roundRect(x, 18, w, 66, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), weight: 1.5 }),
-    v.text(`${s.title}, ${s.time}`, { x: W / 2, y: 26 }, { size: 18, align: "center", fill: BROWN, style: "bold", font: "Georgia, serif", overlay: true }),
-    v.text(s.intro, { x: x + 20, y: 50, w: w - 40, h: 30 }, { size: 13, align: "center", fill: ok([0.4, 0.05, 60]), font: "Georgia, serif", style: "italic", overlay: true }),
+    v.roundRect(x, 18, w, 66, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
+    v.text(`${s.title}, ${s.time}`, { x: W / 2, y: 26 }, { fontSize: 18, align: "center", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
+    v.text(s.intro, { x: x + 20, y: 50, w: w - 40, h: 30 }, { fontSize: 13, align: "center", fill: ok([0.4, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic", overlay: true }),
   ]);
   return v.place(card, 0, 0, { opacity: a });
 }
@@ -400,11 +400,11 @@ function marks(v: View, model: DeepReadonly<Model>, s: Scene, figs: readonly Fig
       const age = model.clock - when;
       if (age > 240) return null;
       const grow = Math.min(1, age / 15);
-      return v.circle(fig.hit.x, fig.hit.y, fig.hit.r * (0.8 + 0.6 * grow), { stroke: ok([0.75, 0.18, 145], 1 - age / 240), weight: 3 });
+      return v.circle(fig.hit.x, fig.hit.y, fig.hit.r * (0.8 + 0.6 * grow), { stroke: ok([0.75, 0.18, 145], 1 - age / 240), strokeWidth: 3 });
     }),
     model.miss !== null && model.clock - model.miss.at < 40 && (() => {
       const u = (model.clock - (model.miss?.at ?? 0)) / 40;
-      return v.circle(model.miss?.x ?? 0, model.miss?.y ?? 0, 5 + u * 14, { stroke: ok([0.4, 0.03, 260], 0.5 * (1 - u)), weight: 1.2 });
+      return v.circle(model.miss?.x ?? 0, model.miss?.y ?? 0, 5 + u * 14, { stroke: ok([0.4, 0.03, 260], 0.5 * (1 - u)), strokeWidth: 1.2 });
     })(),
   ];
 }
@@ -425,11 +425,11 @@ function celebrate(v: View, model: DeepReadonly<Model>, s: Scene): Drawing {
       const y = -20 + age * (2 + (i % 5) * 0.6) - (i % 7) * 30;
       if (y > TOP) return null;
       const spin = age / 6 + i;
-      return v.at({ translate: [x, y], rotate: spin }, v.rect(-3, -1.5, 6, 3 * Math.abs(Math.cos(spin)), { fill: ok(colors[i % colors.length] ?? [0.62, 0.18, 25]) }));
+      return v.at({ translate: [x, y], rotate: spin * (180 / Math.PI) }, v.rect(-3, -1.5, 6, 3 * Math.abs(Math.cos(spin)), { fill: ok(colors[i % colors.length] ?? [0.62, 0.18, 25]) }));
     }),
     v.group({ opacity: Math.min(1, age / 30) }, [
-      v.roundRect(W / 2 - 210, TOP - 50, 420, 40, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), weight: 1.5 }),
-      v.text(last ? "You found everyone! What a day." : `You found everyone! On to ${next.title.toLowerCase()} →`, { x: W / 2, y: TOP - 30 }, { size: 15, align: "center", valign: "middle", fill: BROWN, style: "bold", font: "Georgia, serif", overlay: true }),
+      v.roundRect(W / 2 - 210, TOP - 50, 420, 40, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
+      v.text(last ? "You found everyone! What a day." : `You found everyone! On to ${next.title.toLowerCase()} →`, { x: W / 2, y: TOP - 30 }, { fontSize: 15, align: "center", valign: "middle", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
     ]),
   ];
 }

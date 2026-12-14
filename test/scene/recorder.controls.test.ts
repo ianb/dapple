@@ -81,7 +81,7 @@ test("a stand-in is the bare input, as the browser shows it: a slider's track, t
   const [track, , thumb] = rec.standIns;
   assert.ok(track?.kind === "shape" && track.geom.kind === "path" && thumb?.kind === "shape" && thumb.geom.kind === "ellipse");
   // The thumb sits (4 - 1) / (12 - 1) of the way along the track.
-  const xs = track.geom.commands.flatMap((c) => (c[0] === "move" || c[0] === "line" ? [c[1]] : []));
+  const xs = track.geom.commands.flatMap((c) => (c[0] === "M" || c[0] === "L" ? [c[1]] : []));
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
   assert.ok(Math.abs(thumb.geom.x - (x0 + ((4 - 1) / 11) * (x1 - x0))) < 0.01, `thumb at ${thumb.geom.x}, track ${x0}..${x1}`);
 });

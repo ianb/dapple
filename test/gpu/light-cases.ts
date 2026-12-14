@@ -365,11 +365,11 @@ export async function featheredCoverage(handle: GpuHandle): Promise<void> {
   assert.ok(fullRed(nested, [46, 60]), `a nested lit group's blurred fringe is not darkened by the outer group (got ${rgbaAt(nested, [46, 60]).join(",")})`);
 }
 
-/** A spot whose cone is π lights every way, exactly as a point light. */
+/** A spot whose cone is 180° lights every way, exactly as a point light. */
 export async function fullCone(handle: GpuHandle): Promise<void> {
   const lamp = (spot: boolean) => (v: View): Drawing => v.group({ lighting: { ambient: "#202020" } }, [
     v.rect(0, 0, 200, 120, { fill: "#a0a0a0" }),
-    v.light(spot ? { kind: "spot", at: [100, 60], height: 40, direction: 0, cone: Math.PI } : { kind: "point", at: [100, 60], height: 40 }),
+    v.light(spot ? { kind: "spot", at: [100, 60], height: 40, direction: 0, cone: 180 } : { kind: "point", at: [100, 60], height: 40 }),
   ]);
   const spot = await renderOnce(handle, { size, draw: lamp(true) });
   const point = await renderOnce(handle, { size, draw: lamp(false) });
@@ -385,7 +385,7 @@ export async function lightPeaks(handle: GpuHandle, t: TestContext): Promise<voi
   const lighting: Lighting = { ambient: "#2e3448", exposure: 0.3, toneCurve: 0.6 };
   const cases = [
     { light: { kind: "point", at: [50, 60], height: 40, color: "#ffd8a0", energy: 0.6, reach: 60 }, peak: [50, 60], place: /below \(50,60\)/ },
-    { light: { kind: "spot", at: [50, 60], height: 40, color: "#ffd8a0", energy: 0.6, reach: 60, direction: 0, cone: 0.25 }, peak: [52, 60], behind: [47, 60], place: /beside \(50,60\) on its beam, toward 0 rad/ },
+    { light: { kind: "spot", at: [50, 60], height: 40, color: "#ffd8a0", energy: 0.6, reach: 60, direction: 0, cone: 0.25 * (180 / Math.PI) }, peak: [52, 60], behind: [47, 60], place: /beside \(50,60\) on its beam, toward 0°/ },
   ] satisfies { light: Light; peak: [number, number]; behind?: [number, number]; place: RegExp }[];
   for (const c of cases) {
     const scene = new SceneRecorder({ width: 200, height: 120 }).record((v) => v.group({ lighting }, [

@@ -30,7 +30,7 @@ import { series, progress, walk, walkAt, wave, spring } from "@ianb/dapple/motio
   half-life: a struck bell, a shake, a landing wobble.
 - **Walks.** `walk(stops, { start, speed })` times a walk through
   `{ at, wait?, speed? }` stops (a stop's `speed` is the leg into it, for
-  stairs). `walkAt(w, t)` gives `p`, `heading` (radians), `speed`, `moving`,
+  stairs). `walkAt(w, t)` gives `p`, `heading` (degrees), `speed`, `moving`,
   `distance` and `stop`; `arrival(w, i)` is the span spent at stop `i`, so a
   story can start when someone arrives. Drive a gait from `distance`, not
   time, and feet keep pace: `hop(at.distance / stride, 1)`.
@@ -65,7 +65,7 @@ previous `t`.
 ```ts
 case "pointer": return msg.phase === "down" ? { ...model, struck: true } : model;
 case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt, struck: false };
-// in draw: angle = 0.5 * jiggle(model.t - struckAt, 0.9, 0.6)
+// in draw: angle = 30 * jiggle(model.t - struckAt, 0.9, 0.6)
 ```
 
 Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
@@ -77,11 +77,11 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
   integer), `from` (`[x, y]`, or `(born) => [x, y]` for a moving source),
   exactly one of `rate` (particles a second from `start` until `stop`) and
   `burst` (a count, all at `start`), `life` and `speed` (a number, or
-  `[min, max]` picked per particle), `angle` (default `-Math.PI / 2`, up),
-  `spread` (the full cone, default `2 * Math.PI`), `gravity` (`[x, y]` in px
+  `[min, max]` picked per particle), `angle` (degrees, default `-90`, up),
+  `spread` (the full cone in degrees, default `360`), `gravity` (`[x, y]` in px
   a second²) and `radius` (a birth disc). Each `Particle` has `id` (its birth
   index, the same in every frame), `x`, `y`, `age`, `u` (`age / life`,
-  0..1), `heading` and `r` (a fixed random 0..1). The same config and `t`
+  0..1), `heading` in degrees and `r` (a fixed random 0..1). The same config and `t`
   give the same particles. More than 10,000 alive is an error. Place one
   kept picture per particle: placements of one picture batch.
 

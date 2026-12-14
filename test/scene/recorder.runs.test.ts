@@ -33,21 +33,21 @@ const WATER: readonly TextRun[] = ["H", { text: "2", sub: true }, "O"];
 
 test("runs: [\"H\"] lands where \"H\" does, unboxed, boxed and with fit", () => {
   const boxes: readonly TextBox[] = [{ x: 40, y: 80 }, { x: 20, y: 30, w: 120, h: 60 }];
-  const cases = boxes.flatMap((box) => (["top", "middle", "bottom", "baseline"] as const).map((valign) => ({ box, options: { size: 24, valign } })));
-  for (const at of [...cases, { box: { x: 10, y: 10, w: 8, h: 40 }, options: { size: 24, fit: true } }]) {
+  const cases = boxes.flatMap((box) => (["top", "middle", "bottom", "baseline"] as const).map((valign) => ({ box, options: { fontSize: 24, valign } })));
+  for (const at of [...cases, { box: { x: 10, y: 10, w: 8, h: 40 }, options: { fontSize: 24, fit: true } }]) {
     const plain = textAt("H", at);
     const runs = textAt(["H"], at);
     const what = JSON.stringify(at);
-    assert.deepEqual([runs.size, runs.box, runs.baselineY, runs.lines[0]?.xs], [plain.size, plain.box, plain.baselineY, plain.lines[0]?.xs], what);
+    assert.deepEqual([runs.fontSize, runs.box, runs.baselineY, runs.lines[0]?.xs], [plain.fontSize, plain.box, plain.baselineY, plain.lines[0]?.xs], what);
     assert.equal(runs.baseline, "alphabetic", what);
     assert.equal(runs.lines[0]?.y, plain.baselineY, `the line is on the alphabetic baseline: ${what}`);
   }
 });
 
 test("runs: the node keeps the joined content and each run's glyphs, size and move", () => {
-  const n = textAt(WATER, { box: { x: 40, y: 80 }, options: { size: 20, valign: "baseline" } });
+  const n = textAt(WATER, { box: { x: 40, y: 80 }, options: { fontSize: 20, valign: "baseline" } });
   assert.equal(n.content, "H2O");
-  assert.deepEqual(n.runs, [{ from: 0, to: 1, size: 20, style: "normal", dy: 0 }, { from: 1, to: 2, size: 14, style: "normal", dy: 4.4 }, { from: 2, to: 3, size: 20, style: "normal", dy: 0 }]);
+  assert.deepEqual(n.runs, [{ from: 0, to: 1, fontSize: 20, fontWeight: 400, fontStyle: "normal", dy: 0 }, { from: 1, to: 2, fontSize: 14, fontWeight: 400, fontStyle: "normal", dy: 4.4 }, { from: 2, to: 3, fontSize: 20, fontWeight: 400, fontStyle: "normal", dy: 0 }]);
   assert.equal(textAt("H2O", { box: { x: 0, y: 0 }, options: {} }).runs, undefined, "plain text has no runs");
   const red = { text: "2", fill: "red" };
   assert.throws(() => textAt(["H", red], { box: { x: 0, y: 0 }, options: {} }), /v\.text: unknown run key "fill"/);
@@ -55,7 +55,7 @@ test("runs: the node keeps the joined content and each run's glyphs, size and mo
 
 test("runs: a w box aligns the one line and does not wrap", () => {
   if (text === undefined) throw new Error("no text measurer");
-  const options = { size: 20, align: "center" } as const;
+  const options = { fontSize: 20, align: "center" } as const;
   const width = text.width(WATER, options);
   const n = textAt(WATER, { box: { x: 10, y: 10, w: 200 }, options });
   assert.ok(Math.abs((n.lines[0]?.xs[0] ?? 0) - (10 + (200 - width) / 2)) < 1e-9);
@@ -65,11 +65,11 @@ test("runs: a w box aligns the one line and does not wrap", () => {
 
 test("runs: keepInside under an at keeps the run sizes and the box", () => {
   const formula = ["CH", { text: "3", sub: true }, "COOH"];
-  const [at] = scene((v) => v.at({ translate: [280, 10] }, v.text(formula, { x: 0, y: 0 }, { size: 20, keepInside: true, name: "acid" }))).children;
+  const [at] = scene((v) => v.at({ translate: [280, 10] }, v.text(formula, { x: 0, y: 0 }, { fontSize: 20, keepInside: true, name: "acid" }))).children;
   assert.ok(at?.kind === "at" && at.children[0]?.kind === "text");
   const kept = at.children[0];
   assert.ok(kept.box.x + 280 < 300 - 3.9, `moved back inside: ${kept.box.x}`);
-  assert.deepEqual(kept.runs?.map((r) => r.size), [20, 14, 20]);
+  assert.deepEqual(kept.runs?.map((r) => r.fontSize), [20, 14, 20]);
   assert.equal(kept.content, "CH3COOH");
   assert.equal(kept.name, "acid");
 });
@@ -77,8 +77,8 @@ test("runs: keepInside under an at keeps the run sizes and the box", () => {
 test("runs: v.bounds is the text's box and baseline; a click on it names it", () => {
   let got: unknown;
   const s = scene((v) => {
-    const t = v.text(WATER, { x: 40, y: 80 }, { size: 28, valign: "baseline", name: "water" });
-    const b = v.textBounds(WATER, { x: 40, y: 80 }, { size: 28, valign: "baseline" });
+    const t = v.text(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline", name: "water" });
+    const b = v.textBounds(WATER, { x: 40, y: 80 }, { fontSize: 28, valign: "baseline" });
     got = [v.bounds(t), { x: b.x, y: b.y, w: b.w, h: b.h, baseline: 80 }];
     return t;
   });

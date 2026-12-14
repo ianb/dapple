@@ -16,7 +16,7 @@ before(async () => {
 });
 
 const SIZE = { width: 360, height: 100 };
-/** The stroke: from x 30 to 330 along y 50, weight 24. */
+/** The stroke: from x 30 to 330 along y 50, width 24. */
 const Y = 50;
 const HALF = 12;
 const GRAY = "#808080";
@@ -27,7 +27,7 @@ async function stroke(t: TestContext, s: { brush: BrushPreset | "oil" | "acrylic
     return undefined;
   }
   const { brush, color } = s;
-  return renderOnce(gpu, { size: SIZE, draw: (v: View): Drawing => v.line(30, Y, 330, Y, { stroke: color, weight: 24, brush, gesture: { pressure: "even", seed: 11 } }) });
+  return renderOnce(gpu, { size: SIZE, draw: (v: View): Drawing => v.line(30, Y, 330, Y, { stroke: color, strokeWidth: 24, brush, gesture: { pressure: "even", seed: 11 } }) });
 }
 
 const at = (px: Pixels, [x, y]: readonly [number, number]): number[] => [...px.data.subarray((y * px.width + x) * 4, (y * px.width + x) * 4 + 4)];
@@ -117,13 +117,13 @@ async function overPaint(t: TestContext, s: { under: (v: View) => Drawing; picku
   return renderOnce(gpu, {
     size: SIZE,
     draw: (v: View): Drawing => {
-      const yellow = v.line(40, Y, 300, Y, { stroke: "#f0d040", weight: 24, brush: { preset: "oil", pickup: s.pickup }, gesture: { pressure: "even", seed: 11 } });
+      const yellow = v.line(40, Y, 300, Y, { stroke: "#f0d040", strokeWidth: 24, brush: { preset: "oil", pickup: s.pickup }, gesture: { pressure: "even", seed: 11 } });
       return s.first === true ? [yellow, s.under(v)] : [s.under(v), yellow];
     },
   });
 }
 
-const slab = (color: string) => (v: View): Drawing => v.line(20, Y, 70, Y, { stroke: color, weight: 40, brush: "bristle", gesture: { pressure: "even", seed: 3 } });
+const slab = (color: string) => (v: View): Drawing => v.line(20, Y, 70, Y, { stroke: color, strokeWidth: 40, brush: "bristle", gesture: { pressure: "even", seed: 3 } });
 /** Red under the start, then blue over it inside a clip that hides it all. */
 const hiddenBlue = (v: View): Drawing => [slab("#d02020")(v), v.clip([[200, 0], [210, 0], [210, 5]], slab("#2040e0")(v))];
 

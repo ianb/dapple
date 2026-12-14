@@ -12,23 +12,23 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 The rules every sketch follows (the same model when nothing moves, static
 art in a picture) are in [start.md](start.md#performance).
 
-- Clip only to a simple shape. A clip tests every edge of its outline at every
-  pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
-  of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
+- Prefer a clip with one simple outline. The GPU can reuse its coverage
+  or draw it as triangles. Complex clips can require testing every edge
+  at every pixel of the clip box. For a complex outline that stays put,
+  try a `v.mask` with the outline in a picture and measure both versions.
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.
-- A picture of flat drawing (fills, plain strokes, gradients, clips,
-  text, `pixels` images and such pictures placed in it) is kept as
-  shapes on the GPU and zooms and pans without being drawn again:
-  zoom steps on a 36,000-call picture took 5 to 14 ms. A picture
-  holding a brush, an effect, a mask, lighting or a blend other than
-  `normal` is drawn in 2048-device-pixel tiles, and each new tile
-  (one scrolling into view, or every visible one at a new zoom step)
-  walks its whole drawing; split such a picture into tile pictures,
-  each holding only what reaches into its square (clip it there), and
-  step a zoom, do not animate it. `run --tiles` draws every picture
-  through tiles, to compare.
+- Flat pictures with fills, plain strokes, gradients, simple clips, text
+  or images can reuse meshes (triangles) on the GPU. Panning draws the
+  visible parts again from those meshes. Zooming may need finer triangles.
+  Zoom steps on a 36,000-call picture took 5 to 14 ms.
+- Brushes, effects, masks, lighting or blends can put a picture on the
+  raster path. The GPU saves pixels in tiles up to 2048 device pixels
+  across or in a single layer for effects that need their surroundings.
+  Each new tile can walk the entire recording. For a large drawing,
+  use [regions](regions.md) to select the subjects in view and add
+  detail as you zoom in. Use `run --tiles` to compare with meshes disabled.
 
 ## Measuring in a browser
 
@@ -89,8 +89,8 @@ its outline last. The clip includes the inside half of the outline, so marks
 drawn after the outline cover part of it.
 
 ```ts
-const HATCH: Style = { stroke: "#3f7f3a", weight: 2.5, brush: "pencil" };
-const OUTLINE: Style = { stroke: "#1f2a1f", weight: 3, brush: "ink" };
+const HATCH: Style = { stroke: "#3f7f3a", strokeWidth: 2.5, brush: "pencil" };
+const OUTLINE: Style = { stroke: "#1f2a1f", strokeWidth: 3, brush: "ink" };
 const ROWS = Array.from({ length: 20 }, (_, i) => i);
 
 return [
@@ -112,7 +112,7 @@ return [
   indented outline, with picture versions and each light's peak;
   `--scene first` writes only the first frame's. Use it to check what `draw`
   returned: what is inside which group, and in what order. A line holds what
-  changes pixels: stroke weight (and cap, join or dash when not the default),
+  changes pixels: stroke width (and cap, join or dash when not the default),
   a polygon's or path's first points and a hash of all of them, a line's
   endpoints, gradient stops, a text's position and where its first line
   starts, effects and material values. Each line ends with
@@ -171,12 +171,10 @@ blurs). A frame that refills emptied caches (the first, a figure waking, or a
 captured frame after frames a run did not render)
 is not judged on brush preparations or picture tiles, and a picture's first
 paint is not judged on the frame it is first drawn; a picture drawn again (a
-new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
-the frame's budget for turned layers) is named once, with its size. New
-picture tiles a frame draws are capped too (the lesser of 256 MB and 64
-backing stores, at least 64 MB): one past it waits for a later frame, named
-once. `examples:check` fails
-on these warnings like any other.
+new version, a new scale step) is, and so is one replayed in a lit group.
+If a turned picture is too large for one layer or exceeds the frame's
+budget for turned layers, the warning names it once and gives its size.
+`examples:check` fails on these warnings like any other.
 
 Two more warnings compare each drawing with earlier ones, on every frame of a
 run and in the same development figures. A redraw counts only when the model

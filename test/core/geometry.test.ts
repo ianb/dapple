@@ -9,9 +9,10 @@ const near = (...args: [a: readonly number[], b: readonly number[], what: string
 
 test("points, distances and angles", () => {
   assert.equal(dist([0, 0], [3, 4]), 5);
-  assert.equal(angle([0, 0], [0, 10]), Math.PI / 2, "y down: straight down is a quarter turn clockwise");
+  assert.equal(angle([0, 0], [0, 10]), 90, "y down: straight down is a quarter turn clockwise");
   assert.deepEqual(lerpPoint([0, 0], [10, 20], 0.25), [2.5, 5]);
-  near(polar([10, 10], 5, Math.PI), [5, 10], "polar");
+  near(polar([10, 10], 5, 180), [5, 10], "polar");
+  near(ring([0, 0], { r: 10, n: 4, start: 90 })[0] ?? [], [0, 10], "ring starts at a clockwise quarter turn");
   near(ring([0, 0], { r: 10, ry: 5, n: 4 })[1] ?? [], [0, 5], "an ellipse's second point");
   assert.deepEqual(box(1, 2, 3, 4), [[1, 2], [4, 2], [4, 6], [1, 6]]);
 });

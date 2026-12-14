@@ -11,17 +11,17 @@ import type { Drawing, DrawingNode, Vec2 } from "../../src/core/paint.js";
 export interface SheetView {
   background(paint: string): DrawingNode;
   rect(...args: [number, number, number, number, { fill: string }]): DrawingNode;
-  curve(...args: [readonly Vec2[], boolean, { stroke: string; weight: number; brush: BrushName; gesture: { pressure: EnvelopePreset; wobble: number } }]): DrawingNode;
+  curve(...args: [readonly Vec2[], boolean, { stroke: string; strokeWidth: number; brush: BrushName; gesture: { pressure: EnvelopePreset; wobble: number } }]): DrawingNode;
 }
 
-const ROWS: readonly { brush: BrushName; weight: number; colors: readonly [string, string, string] }[] = [
-  { brush: "ink", weight: 4, colors: ["#1d2a44", "#7a2f1d", "#1d2a44"] },
-  { brush: "marker", weight: 12, colors: ["#d0453a", "#2f7bbf", "#e0b02a"] },
-  { brush: "pencil", weight: 3, colors: ["#2b2b2b", "#2b2b2b", "#3a4a8a"] },
-  { brush: "chalk", weight: 10, colors: ["#3b5d8a", "#b0563a", "#2f6b3a"] },
-  { brush: "airbrush", weight: 18, colors: ["#c04a7a", "#3a6ab0", "#e09a2a"] },
-  { brush: "wash", weight: 18, colors: ["#3b4a8a", "#6a7d4a", "#8a3b5a"] },
-  { brush: "bristle", weight: 14, colors: ["#1d2a44", "#b0563a", "#2f6b3a"] },
+const ROWS: readonly { brush: BrushName; strokeWidth: number; colors: readonly [string, string, string] }[] = [
+  { brush: "ink", strokeWidth: 4, colors: ["#1d2a44", "#7a2f1d", "#1d2a44"] },
+  { brush: "marker", strokeWidth: 12, colors: ["#d0453a", "#2f7bbf", "#e0b02a"] },
+  { brush: "pencil", strokeWidth: 3, colors: ["#2b2b2b", "#2b2b2b", "#3a4a8a"] },
+  { brush: "chalk", strokeWidth: 10, colors: ["#3b5d8a", "#b0563a", "#2f6b3a"] },
+  { brush: "airbrush", strokeWidth: 18, colors: ["#c04a7a", "#3a6ab0", "#e09a2a"] },
+  { brush: "wash", strokeWidth: 18, colors: ["#3b4a8a", "#6a7d4a", "#8a3b5a"] },
+  { brush: "bristle", strokeWidth: 14, colors: ["#1d2a44", "#b0563a", "#2f6b3a"] },
 ];
 const PRESSURES: readonly EnvelopePreset[] = ["taper", "even", "swell"];
 const WIDTHS = [0.6, 1, 1.4];
@@ -42,10 +42,10 @@ export function drawSheet(v: SheetView): Drawing {
     for (let i = 0; i < 3; i++) {
       const x0 = 14 + i * 160;
       const points: Vec2[] = [[x0, cy + 12], [x0 + 50, cy - 14], [x0 + 100, cy + 12], [x0 + 148, cy - 8]];
-      out.push(v.curve(points, false, { stroke: row.colors[i] ?? "#000", weight: row.weight * (WIDTHS[i] ?? 1), brush: row.brush, gesture: { pressure: PRESSURES[i] ?? "even", wobble: 1 } }));
+      out.push(v.curve(points, false, { stroke: row.colors[i] ?? "#000", strokeWidth: row.strokeWidth * (WIDTHS[i] ?? 1), brush: row.brush, gesture: { pressure: PRESSURES[i] ?? "even", wobble: 1 } }));
     }
-    out.push(v.curve([[500, cy - 22], [560, cy], [628, cy + 22]], false, { stroke: row.colors[1], weight: row.weight, brush: row.brush, gesture: { pressure: "taper", wobble: 0 } }));
-    out.push(v.curve([[500, cy + 22], [566, cy + 3], [628, cy - 22]], false, { stroke: row.colors[2], weight: row.weight, brush: row.brush, gesture: { pressure: "taper", wobble: 0 } }));
+    out.push(v.curve([[500, cy - 22], [560, cy], [628, cy + 22]], false, { stroke: row.colors[1], strokeWidth: row.strokeWidth, brush: row.brush, gesture: { pressure: "taper", wobble: 0 } }));
+    out.push(v.curve([[500, cy + 22], [566, cy + 3], [628, cy - 22]], false, { stroke: row.colors[2], strokeWidth: row.strokeWidth, brush: row.brush, gesture: { pressure: "taper", wobble: 0 } }));
   }
   return out;
 }
@@ -56,10 +56,10 @@ export function drawSmear(v: SheetView): Drawing {
   out.push(v.background("#f4efe2"));
   const colors = ["#d0453a", "#e0b02a", "#2f7bbf", "#2f6b3a", "#6a3b7a", "#f4efe2"];
   for (let i = 0; i < 12; i++) out.push(v.rect(10 + i * 25, 10, 13, 140, { fill: colors[i % colors.length] ?? "#000" }));
-  out.push(v.curve([[15, 40], [150, 28], [305, 48]], false, { stroke: "#1d2a44", weight: 4, brush: "ink", gesture: { pressure: "even", wobble: 0 } }));
-  out.push(v.curve([[15, 120], [150, 132], [305, 112]], false, { stroke: "#1d2a44", weight: 4, brush: "ink", gesture: { pressure: "even", wobble: 0 } }));
-  out.push(v.curve([[15, 58], [110, 44], [210, 70], [312, 52]], false, { stroke: "#000000", weight: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }));
-  out.push(v.curve([[15, 100], [120, 118], [215, 92], [312, 106]], false, { stroke: "#f2f2f2", weight: 18, brush: "wet", gesture: { pressure: "even", wobble: 0 } }));
+  out.push(v.curve([[15, 40], [150, 28], [305, 48]], false, { stroke: "#1d2a44", strokeWidth: 4, brush: "ink", gesture: { pressure: "even", wobble: 0 } }));
+  out.push(v.curve([[15, 120], [150, 132], [305, 112]], false, { stroke: "#1d2a44", strokeWidth: 4, brush: "ink", gesture: { pressure: "even", wobble: 0 } }));
+  out.push(v.curve([[15, 58], [110, 44], [210, 70], [312, 52]], false, { stroke: "#000000", strokeWidth: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }));
+  out.push(v.curve([[15, 100], [120, 118], [215, 92], [312, 106]], false, { stroke: "#f2f2f2", strokeWidth: 18, brush: "wet", gesture: { pressure: "even", wobble: 0 } }));
   return out;
 }
 

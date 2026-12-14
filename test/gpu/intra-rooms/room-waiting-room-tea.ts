@@ -19,7 +19,7 @@ function paintWall(v: View): Drawing {
   for (const [x, time, label] of CLOCKS) {
     drawn.push(clock(v, x, 2.3, time));
     const [lx, ly] = at(x, 2.3, 0);
-    drawn.push(v.text(label, { x: lx, y: ly + 30 }, { size: 8, fill: "#2a2a30", align: "center", valign: "middle", style: "bold" }));
+    drawn.push(v.text(label, { x: lx, y: ly + 30 }, { fontSize: 8, fill: "#2a2a30", align: "center", valign: "middle", fontWeight: "bold" }));
   }
   drawn.push(tubeLight(v, 1.6, 2.75, 1.0));
   drawn.push(tubeLight(v, 4.4, 2.75, 1.0));
@@ -29,24 +29,24 @@ function paintWall(v: View): Drawing {
   const hw = m(0.9), hh = m(0.8);
   drawn.push(blob(v, roundRectPts(hx - hw / 2 - 10, hy - hh / 2 - 10, hw + 20, hh + 30, 6), { fill: "#8a8478", light: "#a8a296", seed: 4000, line: 2.2 }));
   drawn.push(blob(v, [[hx - hw / 2, hy - hh / 2], [hx + hw / 2, hy - hh / 2], [hx + hw / 2, hy + hh / 2], [hx - hw / 2, hy + hh / 2]], { fill: "#b8b0a0", dark: "#6a6458", seed: 4001, line: 1.8, shadeSide: "bottom" }));
-  for (let y = hy - hh / 2 + 8; y < hy + hh / 2; y += 9) drawn.push(stroke(v, [[hx - hw / 2 + 2, y], [hx + hw / 2 - 2, y]], { seed: 4002 + y, weight: 1, color: "#6a6458", amp: 0.3 }));
+  for (let y = hy - hh / 2 + 8; y < hy + hh / 2; y += 9) drawn.push(stroke(v, [[hx - hw / 2 + 2, y], [hx + hw / 2 - 2, y]], { seed: 4002 + y, strokeWidth: 1, color: "#6a6458", amp: 0.3 }));
   drawn.push(blob(v, [[hx - hw / 2 - 14, hy + hh / 2 + 4], [hx + hw / 2 + 14, hy + hh / 2 + 4], [hx + hw / 2 + 14, hy + hh / 2 + 16], [hx - hw / 2 - 14, hy + hh / 2 + 16]], { fill: "#6a5040", seed: 4010, line: 2 }));
-  drawn.push(v.arc(hx + 34, hy + hh / 2 + 4, 8, Math.PI, Math.PI * 2, { fill: "#c8b060", stroke: "#241c17", weight: 1.4 }));
+  drawn.push(v.arc(hx + 34, hy + hh / 2 + 4, 8, 180, 360, { fill: "#c8b060", stroke: "#241c17", strokeWidth: 1.4 }));
   drawn.push(placard(v, hx - 6, hy - 4, ["BACK IN", "5 MINUTES"], { w: 78, size: 10, bg: "#f0ead8", ink: "#3a2a20", seed: 4011, rot: -0.05 }));
   // NOW SERVING board above it.
   const [nx, ny] = at(6.0, 2.4, 0);
   drawn.push(blob(v, roundRectPts(nx - 62, ny - 26, 124, 52, 6), { fill: "#2a2a2e", light: "#4a4a50", seed: 4020, line: 2.2 }));
-  drawn.push(v.text("NOW SERVING", { x: nx, y: ny - 14 }, { size: 9, fill: "#e8e0c8", align: "center", valign: "middle", style: "bold" }));
+  drawn.push(v.text("NOW SERVING", { x: nx, y: ny - 14 }, { fontSize: 9, fill: "#e8e0c8", align: "center", valign: "middle", fontWeight: "bold" }));
   drawn.push(v.rect(nx - 40, ny - 4, 80, 26, { fill: "#140808" }));
   // Ticket dispenser on a post, one ticket out.
   const [dx, dy] = at(0.55, 0, 0.6);
-  drawn.push(stroke(v, [[dx, dy], [dx, dy - m(1.0)]], { seed: 4030, weight: 6, color: "#9a9aa0" }));
+  drawn.push(stroke(v, [[dx, dy], [dx, dy - m(1.0)]], { seed: 4030, strokeWidth: 6, color: "#9a9aa0" }));
   drawn.push(blob(v, roundRectPts(dx - 22, dy - m(1.3), 44, m(0.32), 10), { fill: "#c83a2a", light: "#e86a5a", dark: "#7a1a10", seed: 4031, line: 2, shadeSide: "right" }));
-  drawn.push(v.text("TAKE A", { x: dx, y: dy - m(1.22) }, { size: 7, fill: "#f8f0e0", align: "center", valign: "middle", style: "bold" }));
-  drawn.push(v.text("NUMBER", { x: dx, y: dy - m(1.13) }, { size: 7, fill: "#f8f0e0", align: "center", valign: "middle", style: "bold" }));
-  drawn.push(v.at({ translate: [dx + 26, dy - m(1.05)], rotate: 0.25 }, [
+  drawn.push(v.text("TAKE A", { x: dx, y: dy - m(1.22) }, { fontSize: 7, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
+  drawn.push(v.text("NUMBER", { x: dx, y: dy - m(1.13) }, { fontSize: 7, fill: "#f8f0e0", align: "center", valign: "middle", fontWeight: "bold" }));
+  drawn.push(v.at({ translate: [dx + 26, dy - m(1.05)], rotate: 0.25 * (180 / Math.PI) }, [
     blob(v, [[-4, -9], [56, -9], [56, 9], [-4, 9]], { fill: "#f4ecd0", seed: 4032, line: 1.2, amp: 0.4 }),
-    v.text("9,413,882", { x: 26, y: 0 }, { size: 9, fill: "#3a2a20", align: "center", valign: "middle", style: "bold" }),
+    v.text("9,413,882", { x: 26, y: 0 }, { fontSize: 9, fill: "#3a2a20", align: "center", valign: "middle", fontWeight: "bold" }),
   ]));
   drawn.push(amaSpeaker(v, 6.75, 2.5));
   return drawn;
@@ -60,9 +60,9 @@ function magazines(v: View, x: number, h: number, depth: number, titles: readonl
   for (const [i, title] of titles.entries()) {
     const shift = (hash(i, 0, seed) - 0.5) * 14, th = 7 + hash(i, 1, seed) * 3;
     const c = ["#d8604a", "#e8c84a", "#4a8ac8", "#e8e0d0", "#7ab85a", "#c87ab8"][(i + seed) % 6] ?? "#e8e0d0";
-    out.push(v.at({ translate: [px + shift, y - th / 2], rotate: (hash(i, 2, seed) - 0.5) * 0.12 }, [
+    out.push(v.at({ translate: [px + shift, y - th / 2], rotate: ((hash(i, 2, seed) - 0.5) * 0.12) * (180 / Math.PI) }, [
       blob(v, [[-34, -th / 2], [34, -th / 2], [34, th / 2], [-34, th / 2]], { fill: mixHex(c, "#c8c0a8", 0.35), seed: seed + i, line: 1.2, amp: 0.3 }),
-      v.text(title, { x: 0, y: 0.5 }, { size: 6, fill: "#2a2018", align: "center", valign: "middle", style: "bold" }),
+      v.text(title, { x: 0, y: 0.5 }, { fontSize: 6, fill: "#2a2018", align: "center", valign: "middle", fontWeight: "bold" }),
     ]));
     y -= th;
   }
@@ -83,7 +83,7 @@ function furniture(v: View): Drawing {
   // A side table buried in magazines, and a pile on the floor.
   const [tx, ty] = at(4.4, 0, 1.4);
   out.push(blob(v, roundRectPts(tx - m(0.35), ty - m(0.42), m(0.7), 10, 3), { fill: "#6a5040", light: "#8a7060", seed: 4160, line: 2 }));
-  for (const lx of [-m(0.3), m(0.27)]) out.push(stroke(v, [[tx + lx, ty - m(0.4)], [tx + lx, ty]], { seed: 4161 + lx, weight: 4, color: "#3a2a20" }));
+  for (const lx of [-m(0.3), m(0.27)]) out.push(stroke(v, [[tx + lx, ty - m(0.4)], [tx + lx, ty]], { seed: 4161 + lx, strokeWidth: 4, color: "#3a2a20" }));
   out.push(magazines(v, 4.38, 0.44, 1.4, ["TUMBLERS TODAY", "SURFACE LIVING '77", "OXYGEN DIGEST", "GROGNAK #3", "WAITING MONTHLY"], 4170));
   out.push(magazines(v, 3.95, 0, 2.3, ["BUNKER & GARDEN", "POPULAR HYGIENE", "TUMBLERS TODAY", "AMA'S WEEKLY"], 4180));
   out.push(magazines(v, 5.0, 0, 2.2, ["WHAT TO EXPECT", "WHEN WAITING", "THE NEW 1978", "SPRING LOOKS"], 4190));
@@ -121,7 +121,7 @@ export const WAITING_ROOM: RoomSpec = {
     // NOW SERVING: 047, a ding, 048 for a moment, then back to 047.
     const [nx, ny] = at(6.0, 2.4, 0);
     const k = t % 110, ding = k > 70 && k < 84;
-    out.push(v.text(ding ? "048" : "047", { x: nx, y: ny + 9 }, { size: 20, fill: "#ff3a2a", align: "center", valign: "middle", style: "bold", font: "Courier New, monospace" }));
+    out.push(v.text(ding ? "048" : "047", { x: nx, y: ny + 9 }, { fontSize: 20, fill: "#ff3a2a", align: "center", valign: "middle", fontWeight: "bold", fontFamily: "Courier New, monospace" }));
     out.push(glow(v, nx, ny + 9, { rx: 50, ry: 20, color: "#ff3a2a", alpha: 0.3 }));
     if (ding) out.push(speech(v, nx + 40, ny - 24, "ding!", 1, { size: 10 }));
     else if (k >= 84 && k < 100) out.push(speech(v, nx + 40, ny - 24, "...correction.", 0.9, { size: 10 }));
@@ -132,12 +132,12 @@ export const WAITING_ROOM: RoomSpec = {
     out.push(citizen(v, { x: ROW_B[3] + 0.02, depth: DB + 0.05, pose: "sit", suit: "#4a5a7a", collar: "#a8a29e", number: "40" }, t));
     // A magazine held up by 23.
     const [mx, my] = at(ROW_A[1] + 0.27, 1.0, DA + 0.05);
-    out.push(v.at({ translate: [mx, my], rotate: -0.3 + Math.sin(t * 0.03) * 0.04 }, blob(v, [[-4, -18], [6, -16], [6, 16], [-4, 18]], { fill: "#e8c84a", seed: 4310, line: 1.4 })));
+    out.push(v.at({ translate: [mx, my], rotate: (-0.3 + Math.sin(t * 0.03) * 0.04) * (180 / Math.PI) }, blob(v, [[-4, -18], [6, -16], [6, 16], [-4, 18]], { fill: "#e8c84a", seed: 4310, line: 1.4 })));
     // 61 is asleep.
     const [zx, zy] = at(ROW_A[3] + 0.1, 1.45, DA);
     for (let i = 0; i < 3; i++) {
       const u = ((t * 0.012 + i / 3) % 1);
-      out.push(v.text("z", { x: zx + u * 30 + i * 2, y: zy - u * 50 }, { size: 9 + u * 9, fill: `rgba(40,40,60,${(1 - u).toFixed(3)})`, align: "center", valign: "middle", style: "bold italic" }));
+      out.push(v.text("z", { x: zx + u * 30 + i * 2, y: zy - u * 50 }, { fontSize: 9 + u * 9, fill: `rgba(40,40,60,${(1 - u).toFixed(3)})`, align: "center", valign: "middle", fontWeight: "bold", fontStyle: "italic" }));
     }
     out.push(amaEye(v, 6.75, 2.5, t));
     return out;

@@ -25,11 +25,6 @@ export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
 
-// ── Stills builds (plan:dapple-tiles): one opaque image per declared still, and the manifest ──
-export { buildStills } from "../headless/stills/build.js";
-export { STILL_MANIFEST, readStillManifest, stillTileFile, stillTileFiles } from "../scene/stills/manifest.js";
-export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";
-
 // ── The sketch contract check (`cli run`, `examples check`) ──────────────
 export { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";
 export type { SketchTypeError } from "../headless/sketch-types.js";

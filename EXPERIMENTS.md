@@ -1,0 +1,388 @@
+# Experiments
+
+Every measured experiment on dapple's renderers, whether it led to a change
+or not. Each entry gives the question, how it was measured, the numbers,
+the decision and where the code went. Read this before reintroducing
+something that was taken out, or before trying something that was tried.
+Longer write-ups live in [REGIONS-PLAN.md](REGIONS-PLAN.md),
+[SVG-PLAN.md](SVG-PLAN.md) and [RENDERER.md](RENDERER.md); this file is the
+index and keeps the deciding numbers.
+
+## Why this file exists
+
+The owner, 13 December 2026, in their words:
+
+> Note we should keep these findings, both positive and negative
+> experiments, in committed documents in the repo
+
+> it's okay if some experiments aren't fully reproducible from git
+> history, though that's nice when it is possible. But better to document
+> than not.
+
+> You have to be careful in a document like that, where principles are
+> being kept, that you don't confuse what I said with what you inferred.
+
+**How entries are written** is the agents' practice, not something the
+owner set: each gives the question, how it was measured, the numbers, the
+decision with who made it, and the commit. Where it is practical, experiment switches are
+committed on their own before the commit that removes them, so the code
+can be found in history; where they were not (round 17), the entry
+describes them well enough to rebuild. Read an entry before reintroducing
+what it removed.
+
+Unless noted: Apple M2 Pro, headed Chrome on its own display, Powderhorn
+(`gallery/powderhorn-picture-book`), 1440 × 900 at a device pixel ratio
+near 2, three runs per arm, figures as run 1 / 2 / 3 → median. Times are
+milliseconds. Agent-run experiments say who designed and who ran them.
+
+## Summary
+
+| Experiment | Result | Decision | Commit |
+|---|---|---|---|
+| [Regions instead of square tiles](#regions-instead-of-square-tiles) | Faster on both renderers | Adopted | 849e1dd and after |
+| [Detail by zoom in the sketch](#detail-by-zoom-in-the-sketch) | No saving worth the complexity | Set aside | 174ce0b |
+| [Live SVG definition count limit](#live-svg-definition-count-limit) | Limit slowed revisits, saved ~20 MB | Removed | 39a0b2b |
+| [Rust/WASM geometry](#rustwasm-geometry) | Strokes 2.3× faster, ~3–5% overall | Not pursued | none |
+| [Mesh chunk sharing across pictures](#mesh-chunk-sharing-across-pictures) | Never used on a real map | Removed | ad514b6 |
+| [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
+| [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
+| [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
+| [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | Uploads 20× smaller, glyph work ~45% less; batched reads ~10% | Resident adopted; batched reads not | 0138af9 (switch) |
+| [Copying canvas alpha into glyph pages](#copying-canvas-alpha-into-glyph-pages) | Identical pixels, 40% more glyph time | Removed | 691bbfb (switch) |
+| [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
+
+## Regions instead of square tiles
+
+**Question.** Should a large map be cut into square tiles, or into local
+groups of whole subjects (buildings, trees) with detail chosen by size?
+
+**Result.** Regions won on both renderers: GPU steady animation 26 → 44
+frames a second and the mural approach stall 1.5 s → 175 ms once only
+visible runs compile; live SVG held 72,601 elements against 122,988 after
+the standard script. Full runs: [SVG-PLAN.md, stage 4](SVG-PLAN.md#stage-4-layers)
+and [REGIONS-PLAN.md](REGIONS-PLAN.md#what-the-experiment-bought).
+
+**Decision** (the agents built regions; the owner approved removing stills, "Seems ok to remove", and the tile recipe, "not worth the distraction of a recipe"). `@ianb/dapple/regions` replaced sketch-level tiling; stills,
+the per-frame tile limit and the square-tile recipe were removed (77c5af5).
+The renderer's own raster tiles remain.
+
+## Detail by zoom in the sketch
+
+**Question.** Does choosing what to draw by zoom level, in the sketch,
+save enough to justify it? See
+[SVG-PLAN.md, "Detail by zoom, tried and set aside"](SVG-PLAN.md#stage-4-layers).
+
+**Decision** (the agents; the owner did not rule on it). Set aside in favor of detail by subject size (regions).
+
+## Live SVG definition count limit
+
+**Question.** Live SVG keeps unused definitions for 600 frames. A second
+rule dropped the least recently used once definitions passed 70,000
+elements. Is that limit worth it?
+
+**Earlier evidence.** A Node replay of a four-season tour suggested the
+limit cut peak heap from 477 to 333 MB, at the cost of 211–462 ms to
+revisit a dropped season.
+
+**Measurement (Claude, 13 December).** Headed Chrome, a fast tour of four
+seasons at four views each (whole map and three spots at 5.66×), fast
+enough that nothing aged out, then a return to each season; two runs per
+arm. The live page's `?defs=all` lifted the limit.
+
+| | With limit | Without |
+|---|---:|---:|
+| Peak SVG elements | 69,352 | 126,486 |
+| JS heap after GC, MB | 143 / 147 | 164 / 164 |
+| Long tasks revisiting the seasons, total | 1,205 / 1,321 | 468 / 382 |
+| Longest of them | 363 / 418 | 193 / 111 |
+| Frames a second, idle and after a pan | 60 | 60 |
+
+The Node figure overstated the memory saving about sevenfold. The heap
+figure leaves out the browser's own memory for the extra elements.
+
+**Decision** (the owner: "Sure go ahead and remove, doesn't seem valuable"). Removed (39a0b2b). The age rule alone bounds memory.
+
+## Rust/WASM geometry
+
+**Question.** What would compiling dapple's geometry (or whole sketches)
+to WebAssembly from Rust buy?
+
+**Measurement (designed and run by Astra, gpt-6.3-astra; reproduced by
+Claude).** Curve flattening, stroke construction and polygon triangulation
+ported to Rust (no_std, no dependencies, 21 KB module), replayed on every
+call Powderhorn's standard script and mural visit make after cache and
+visibility decisions, in Node 24, 18 warmed rounds. Times include copying
+in and out of WASM memory.
+
+| Inputs | Calls | JS | WASM | Speedup |
+|---|---:|---:|---:|---:|
+| Standard: strokes | 39,507 | 391.4 | 169.7 | 2.31× |
+| Standard: fills | 53,412 | 19.1 | 15.9 | 1.20× |
+| Visit: strokes | 12,958 | 204.0 | 91.6 | 2.23× |
+| Visit: clips | 585 | 68.3 | 52.5 | 1.30× |
+
+Output matched exactly across all 123,278 calls (zero difference, signed
+zero included), and the packed mesh buffers matched byte for byte. The
+first version managed only 1.19× on strokes: the cost of crossing between
+JavaScript and WASM decided the result. Against Chrome profiles of the
+same scripts, the saving is about 2.9% of sampled JavaScript time on the
+standard script and 5.2% on the visit, roughly 50 ms of a 200 ms season
+change. Glyph readback and upload took 674 ms of the standard run, more
+than all the ported geometry.
+
+**Round 19 attribution of the same run.** Grouping the standard trace's
+V8 self samples by caller gives 470.4 ms in `getImageData` under glyph
+rasterization and 203.4 ms in `writeTexture` under the glyph page builder.
+The first may include canvas work deferred until the read. The second
+is CPU time issuing individual cell writes, including cached cells.
+Neither figure measures GPU execution. The separate glyph measurements
+for `measureText`, `fillText` and `strokeText` were 76.4, 9.8 and 3.6 ms.
+
+**Decision** (the agents' recommendation; the owner asked out of curiosity and made no decision). Not pursued. Dapple stays TypeScript; a shared WASM geometry
+module stays possible if geometry becomes the bottleneck.
+
+## Mesh chunk sharing across pictures
+
+**Question.** The GPU mesh cache recognized identical runs of drawing in
+different pictures' child lists, so a body shared by several pictures
+compiled once. How often does that happen?
+
+**Measurement (switches and counters by Astra; headed runs by Claude).**
+`?exp=nochunkshare` keyed chunks by the run array itself, with fixed
+128-node boundaries. A synthetic sketch with three pictures sharing 640
+dots was the positive control.
+
+| Journey | Field | Sharing | Without |
+|---|---|---:|---:|
+| Synthetic | Cross-picture hits | 20 | 0 |
+| | Compiled bytes | 711,080 | 1,845,800 |
+| Map visit | Cross-picture hits | 0 / 0 / 0 | 0 / 0 / 0 |
+| | Compiled MB | 97.72 | 97.49 |
+| | Whole-run worst gap | 271.3 | 270.3 |
+| | Mesh chunks held | 1,324 | 1,156 |
+| Four seasons | Cross-picture hits | 0 / 0 / 0 | 0 / 0 / 0 |
+| | Compiled MB | 208.73 | 209.20 |
+| | Worst latency | 363 | 385.7 (within run spread) |
+
+**Decision** (Claude, on Astra's analysis, while the owner had asked work to keep going). Removed (ad514b6). The mechanism worked (61.5% saved on the synthetic
+body) but never fired on a real map; the simpler cache holds fewer chunks.
+A sketch that really shares one large body among pictures now compiles it
+per picture.
+
+## Settling the camera after a pinch
+
+**Question.** After a pinch, Powderhorn waited 250 ms and then eased over
+280 ms to the nearest quarter-octave scale, so saved rasters landed at
+their preferred resolution. Do meshes and regions make that unnecessary?
+
+**Measurement.** `?exp=freepinch` left the camera where the gesture ended.
+Thirty Ctrl-wheel steps over 480 ms per gesture at the market (zoom 8 →
+11.3 or 10.6), the winter canopy (32 → 45.3 or 42.6) and a row of houses
+crossing the detail threshold (5.66 → 6.73 or 7.16).
+
+| Gesture | Field | Settling | Free |
+|---|---|---:|---:|
+| Market | Last input to stable camera | 642.9 | 78.5 |
+| | Last slow frame | 730 | 110.5 |
+| | Raster area after the gesture, MP | 48.1 | 7.5 |
+| | Worst input latency | 123.7 | 123.3 |
+| Winter | Last input to stable camera | 558 | 24 |
+| | Raster area after, MP | 9.26 | 4.63 |
+| Houses | Last input to stable camera | 559.3 | 23.2 |
+| | Raster area after, MP | 9.26 | 4.63 |
+
+Stills at each end point were equally sharp (windows, branches, building
+edges). At the market the free end point composites 3.5% more area per
+frame (GPU time 12.1 against 9.9 ms); both hold 60 frames a second. With
+settling, Chrome showed a late 78 ms frame at the market.
+
+**Decision** (Claude, on Astra's analysis, while the owner had asked work to keep going). Removed (ad514b6). Buttons and their glides still stop at set levels.
+
+## SVG layer regrouping
+
+**Question.** When the number of live SVG layers changes, a search keeps
+the layer that shares most picture uses with the old one, so most elements
+survive (434 of 477 at the opening, up from 37). Does preserving elements
+save the browser work, or only DOM identity?
+
+**Measurement.** `?exp=noregroup` skipped the search but kept ordinary
+keyed matching. Opening (layers 0 → 2 → 6), first fit (6 → 5) and the
+return from the mural (6 → 4 → 5).
+
+| Transition | Field | Regrouping | Without |
+|---|---|---:|---:|
+| Opening | Largest layout after the split | 8.8 | 9.1 |
+| First fit | Style recalculation within 500 ms of the change | 4.7 | 59.6 |
+| | Paint | 70.2 | 86.5 |
+| Return | Style recalculation within 500 ms of the change | 4.2 | 55.0 |
+| | Chrome's longest presentation gap | 263.6 | 199.9 |
+
+**Decision** (Claude, on Astra's analysis). Kept: it saves about 50 ms of style work at each regroup,
+repeatably. It did not shorten the longest visible gap, so the visible
+benefit is unproven.
+
+## Mesh edges against tile edges
+
+**Question.** Found by a stronger test, not planned: do meshes and tiles
+agree on a body of 640 small circles (radius 2, a 6-unit grid) shared by
+three pictures?
+
+**Result.** No: 17.33% of pixels differ by more than 16/255 (the contract
+allows 5%), largest difference 40, mean luminance 0.86%. The dots look the
+same; their edges differ. Meshes test four sample positions per pixel, so
+an edge covers 0, ¼, ½, ¾ or all of a pixel (one dot's row: tiles
+`121 51 … 51 121`, meshes `153 51 … 51 102`); tiles integrate the exact
+area. The old 300-shape test passed only because its circles were larger,
+sparser and half off the canvas.
+
+**Decision** (Astra, accepted by Claude). Kept 4-sample coverage: exact coverage on meshes would be a
+renderer project of its own (scale selection, batching, clips, nested
+pictures, cache equivalence), and routing small fills to tiles would break
+thousands of runs at fit. RENDERER.md now states the difference; the dense
+grid instead must render byte-identically with its shapes baked into one
+chunk or split into a separate scope.
+
+## Glyph uploads by page
+
+**Question.** Round 10's profile put 674 ms of the standard script in
+glyph work: 470 ms in `getImageData` reading new glyphs back from the
+canvas, 203 ms in `writeTexture`. Each frame writes every visible glyph
+cell with its own call. Would one write per atlas page be cheaper?
+
+**Measurement (switch and plan by Astra; runs by Claude, 13 December).**
+`?exp=glyphpages` against `?exp=control`, the switch committed as
+1b98477. Glyph pages were byte-identical in both arms, and so were the
+rendered pixels. Headed Chrome, 1512 × 945 at ratio 2, round 10's
+standard script and the mural visit, three runs each.
+
+| Script | Field | One write per cell | One write per page |
+|---|---|---:|---:|
+| Standard | Writes | 346,472 / 353,071 / 354,707 | 734 / 736 / 736 |
+| | Upload MB | 100.2 / 102.0 / 102.4 | 128.0 / 128.6 / 128.5 |
+| | Write calls, ms | 293.7 / 300.1 / 289.5 | 9.9 / 9.9 / 11.5 |
+| | Staging pages, ms | 0 | 293.6 / 296.5 / 300.4 |
+| | Page building total, ms | 373.4 / 379.6 / 364.3 → **373.4** | 394.5 / 393.3 / 394.6 → **394.5** |
+| | p95 frame gap | 35.8 / 34.8 / 35.5 | 34.5 / 35.1 / 34.4 |
+| Visit | Page building total, ms | 17.6 / 16.9 / 19.0 → **17.6** | 22.5 / 22.5 / 23.5 → **22.5** |
+
+Fewer calls saved what copying into page buffers spent, and sent 25–50%
+more bytes. Frame gaps and input latency did not change. Glyph readback
+in the same runs took 234–339 ms of the standard script.
+
+The counts show the real cost: the standard script uploads about 100 MB
+of glyphs over some 710 frames, about 490 cells a frame, although 87% of
+lookups hit the cache. The glyphs are uploaded again every frame because
+the atlas is rebuilt per frame.
+
+**Decision** (Claude). Removed. The next experiment is an atlas that stays on the
+GPU, so a cached glyph is uploaded once.
+
+## Resident glyph pages and canvas reads
+
+**Question.** Does retaining R8 glyph pages save time across frames? With
+the same resident pages, does reading several new glyphs from a single
+canvas save more?
+
+**CPU check (Astra, 13 December 2026).** The round 20 switch in
+`src/gpu/glyphs.ts` selects `control`, `resident` or `resident,batchread`.
+Astra chose three 1024 × 1024 pages per renderer, evicting the least
+recently used page outside the current frame. Overflow uses pooled pages.
+The second arm batches level glyphs on a 512 × 512 canvas. Moving a turned,
+stroked “q” right by 105 whole pixels changed one alpha sample from 13 to
+5 in napi-rs canvas, so turned glyphs still use individual reads.
+
+A synthetic CPU fixture with a fake queue made 8,505 uploads (6,946,338
+bytes) in control and 3,773 (3,259,700 bytes) in both resident arms.
+Batching reduced canvas reads from 3,773 to 769. Across that fixture and
+a mesh revisit after eviction, all 6,941 cell comparisons matched control.
+These checks cover cell geometry, alpha and upload destinations. Rendered
+pixels and end-to-end performance await the Dawn and headed Chrome runs.
+
+**GPU runs (Claude, 13 December 2026).** Pixels: 32 scenes, including a
+revisit after an eviction, hashed identical to control in every arm on
+both Dawn and headed Chrome. Timing: headed Chrome, 1512 × 945 at ratio
+2, three runs per arm, on the standard script, the mural visit and a new
+churn journey (zooming across label scales and changing seasons, which
+forces evictions). Milliseconds summed over the run.
+
+| Journey | Field | Control | Resident | Resident + batched reads |
+|---|---|---:|---:|---:|
+| Standard | Glyph upload MB | 100.1 / 100.6 / 101.6 | 4.4 / 5.0 / 5.1 | 5.2 / 5.1 / 5.4 |
+| | Page building | 356 / 381 / 373 → **373** | 30 / 31 / 31 → **31** | 31 / 31 / 29 → **31** |
+| | Canvas reads | 330 / 251 / 215 → **251** | 312 / 266 / 241 → **266** | 312 / 222 / 191 → **222** |
+| | All glyph work | 806 / 757 / 715 → **757** | 461 / 428 / 397 → **428** | 497 / 401 / 375 → **401** |
+| | p95 frame gap | 35.6 / 35.3 / 36.2 | 35.8 / 35.9 / 34.6 | 35.5 / 34.8 / 35.5 |
+| Visit | Glyph upload MB | 11.8 / 12.0 / 12.0 | 0.3 / 0.3 / 0.3 | 0.3 / 0.3 / 0.3 |
+| | All glyph work | 39.7 / 24.8 / 24.7 → **24.8** | 24.1 / 8.8 / 9.8 → **9.8** | 25.1 / 10.8 / 10.0 → **10.8** |
+| Churn | Glyph upload MB | 60.2 / 61.4 / 62.8 | 18.1 / 18.9 / 18.9 | 19.2 / 19.2 / 18.8 |
+| | Evictions | 0 | 20 / 21 / 21 | 21 / 21 / 21 |
+| | Page building | 217 / 231 / 225 → **225** | 95 / 98 / 93 → **95** | 90 / 93 / 91 → **91** |
+| | Canvas reads | 1229 / 927 / 882 → **927** | 1238 / 973 / 857 → **973** | 1104 / 818 / 692 → **818** |
+| | p95 frame gap | 40.0 / 41.6 / 42.4 | 39.7 / 43.4 / 40.2 | 42.4 / 44.5 / 41.4 |
+
+Keeping pages on the GPU cut glyph uploads twentyfold and page building
+by 58–92%, saving about 330 ms of main-thread work on the standard
+script. Frame gaps and input latency did not change: glyph work was not
+what set the slowest frames. Batched reads saved 10–15% of read time at
+the median but overlapped the run spread. Reading glyphs back from the
+canvas is now the larger cost, about 900 ms on the churn journey.
+
+**Decision** (Claude). Resident pages adopted as the only path. Batched reads not
+adopted: a small, uncertain saving for a second code path. Next: avoid
+the CPU readback (for example by copying the canvas to the GPU).
+
+## Copying canvas alpha into glyph pages
+
+**Question.** With round 20's resident pages in both arms, can a browser
+skip reading new glyphs back into JavaScript and still draw identical
+pixels? Does the time saved cover the extra drawing and transfers?
+
+**Design and CPU check (Astra, 13 December 2026).** Round 21 selects
+`?exp=control` or `?exp=gpucopy` in `src/gpu/glyph-copy.ts`. Control
+keeps CPU alpha and writes each missing slot. In the browser copy arm a
+cell keeps its drawing parameters. On a page miss it paints at the same
+origin as control, even for turned strokes. A one-to-one canvas blit puts
+it on a sheet at its slot. Each changed page gets one external copy of
+the bounding rectangle into a pooled RGBA texture and one render pass.
+The pass loads alpha at integer texels and writes only the new rectangles
+to R8. A revisit after eviction paints again. Node and Dawn keep the CPU
+path because the queue cannot import napi canvases.
+
+A CPU stand-in took canvas snapshots with napi and simulated the pass
+with byte arrays. All 8,457 cell comparisons matched CPU coverage,
+including warm frames, four evictions and six overflow cells. The
+simulation copied 3,785 cells in 27 rectangles. It cannot check browser
+canvas conversion, shader execution, output pixels or speed.
+
+**GPU runs (Claude, 13 December 2026).** Pixels: 35 scenes (cold, warm,
+churn with evictions, returns, quarter-pixel shifts, transparent text,
+turned outlines and an overflow) hashed identical to control on Dawn and
+headed Chrome. Timing: headed Chrome, 1512 × 945 at ratio 2, three runs
+per arm. Milliseconds summed over the run.
+
+| Journey | Field | Control | GPU copy |
+|---|---|---:|---:|
+| Standard | Canvas reads | 321 / 245 / 216 → **245** | 0 |
+| | Painting the glyph sheet | 0 | 526 / 451 / 439 → **451** |
+| | All glyph work | 478 / 391 / 361 → **391** | 628 / 558 / 550 → **558** |
+| | p95 input latency | 81.5 / 75.4 / 75.3 → **75.4** | 94.9 / 95.6 / 100.0 → **95.6** |
+| Visit | All glyph work | 23.0 / 8.5 / 10.2 → **10.2** | 19.2 / 13.9 / 10.0 → **13.9** |
+| Churn | Canvas reads | 1192 / 935 / 861 → **935** | 0 |
+| | Painting the glyph sheet | 0 | 1999 / 1691 / 1527 → **1691** |
+| | All glyph work | 1682 / 1440 / 1387 → **1440** | 2285 / 1969 / 1804 → **1969** |
+
+The copies themselves were cheap (25 ms on the standard script). The
+time attributed to `getImageData` was mostly Chrome's 2D canvas drawing
+the text, deferred until the read forced it; painting the same glyphs
+onto a sheet for copying cost more than the read had. What text costs is
+drawing it on the canvas, not moving its pixels.
+
+**Decision** (Claude). Removed. A further saving would have to draw less
+text or draw it another way, not move it differently.
+
+## Rerunning
+
+The round 17 switches were never committed; rebuild one from its
+description above, then use `pnpm cli perf --headed --trace` with the same viewport,
+ratio, script and seed, three runs per arm, wrapped in `caffeinate -d -i -u`
+so the display does not sleep.

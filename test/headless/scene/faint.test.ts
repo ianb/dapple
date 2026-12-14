@@ -49,7 +49,7 @@ test("a faint mark says where it is: on the canvas at the top level, in its pict
 
 test("the recorder keeps each brushed mark's transform: its center lands under the translates around it, and a picture body's starts at the picture's origin", () => {
   const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true });
-  const brushed = { stroke: "#000", weight: 4, brush: "ink" } as const;
+  const brushed = { stroke: "#000", strokeWidth: 4, brush: "ink" } as const;
   const frame = rec.record((v: View): Drawing => [
     v.at({ translate: [100, 20] }, v.line(0, 0, 10, 0, brushed)),
     v.at({ translate: [50, 50] }, v.place(v.picture({ key: "tuft", width: 40, height: 40 }, () => v.at({ translate: [5, 5] }, v.line(0, 0, 0, 10, brushed))), 30, 0)),
@@ -72,7 +72,7 @@ test("the recorder keeps each brushed mark's transform: its center lands under t
 });
 
 test("a path's trailing move draws nothing and does not move the center; an outline with nothing drawn gives no position", () => {
-  const path = { kind: "path", commands: [["move", 10, 10], ["line", 20, 10], ["move", 10000, 10000]] } as const;
+  const path = { kind: "path", commands: [["M", 10, 10], ["L", 20, 10], ["M", 10000, 10000]] } as const;
   assert.deepEqual(markCenter(path, [1, 0, 0, 1, 0, 0]), [15, 10]);
   const empty = markCenter({ kind: "poly", points: [], closed: false }, [1, 0, 0, 1, 0, 0]);
   const [out] = faintWarnings([{ call: "polygon", alpha: 0.02, line: "a.ts:3:5", center: empty }], faintState());

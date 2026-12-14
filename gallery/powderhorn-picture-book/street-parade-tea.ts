@@ -256,26 +256,26 @@ const flame = (v: View, x: number, y: number, h: number, f: number): Drawing => 
   const hh = h * (0.75 + ((f * 7) % 3) * 0.17);
   const w = h * 0.32;
   return [
-    v.path([["move", x - w, y], ["quad", x - w * 1.2, y - hh * 0.5, x + (f % 2 ? 0.6 : -0.6), y - hh], ["quad", x + w * 1.2, y - hh * 0.5, x + w, y], ["close"]], { fill: "#ff7a1a", stroke: "#c2410c", weight: 0.3 }),
-    v.path([["move", x - w * 0.5, y], ["quad", x - w * 0.6, y - hh * 0.35, x, y - hh * 0.62], ["quad", x + w * 0.6, y - hh * 0.35, x + w * 0.5, y], ["close"]], { fill: "#ffd23f" }),
+    v.path([["M", x - w, y], ["Q", x - w * 1.2, y - hh * 0.5, x + (f % 2 ? 0.6 : -0.6), y - hh], ["Q", x + w * 1.2, y - hh * 0.5, x + w, y], ["Z"]], { fill: "#ff7a1a", stroke: "#c2410c", strokeWidth: 0.3 }),
+    v.path([["M", x - w * 0.5, y], ["Q", x - w * 0.6, y - hh * 0.35, x, y - hh * 0.62], ["Q", x + w * 0.6, y - hh * 0.35, x + w * 0.5, y], ["Z"]], { fill: "#ffd23f" }),
   ];
 };
 const rivets = (v: View, x0: number, x1: number, y: number): Drawing => Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 2.4)) }, (_, k) => v.circle(x0 + 1 + k * 2.4, y, 0.28, { fill: "#3a2b3f" }));
-const spikes = (v: View, x0: number, x1: number, y: number): Drawing => Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 2.2)) }, (_, k) => v.polygon([[x0 + k * 2.2, y], [x0 + k * 2.2 + 1.1, y - 1.8], [x0 + k * 2.2 + 2.2, y]], { fill: "#c9ccd3", stroke: LINE, weight: 0.25 }));
+const spikes = (v: View, x0: number, x1: number, y: number): Drawing => Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 2.2)) }, (_, k) => v.polygon([[x0 + k * 2.2, y], [x0 + k * 2.2 + 1.1, y - 1.8], [x0 + k * 2.2 + 2.2, y]], { fill: "#c9ccd3", stroke: LINE, strokeWidth: 0.25 }));
 const wheel = (v: View, x: number, r: number): Drawing => [v.circle(x, -r, r, { fill: "#2b2d3a" }), v.circle(x, -r, r * 0.4, { fill: STEEL })];
 // A cartoon T-rex, feet at (0, 0), facing right, ~11 px tall: green sculpture, bolted on.
 function trex(v: View, col: string): Drawing {
   return [
-    v.path([["move", -6, -4], ["quad", -3, -7.5, 1, -7], ["quad", 3, -7.2, 3.5, -9.5], ["line", 7.4, -10.4], ["quad", 8.4, -8.8, 7, -8], ["line", 4.8, -7.8], ["quad", 4.6, -5, 2, -3.6], ["line", 1.6, 0], ["line", 0.2, 0], ["line", 0.2, -3], ["line", -2, -3], ["line", -2.2, 0], ["line", -3.6, 0], ["line", -3.4, -3.4], ["quad", -6, -3.6, -9, -2.5], ["close"]], { fill: col, stroke: LINE, weight: 0.4, join: "round" }),
-    v.circle(5.4, -9.4, 0.45, { fill: "#ffd23f", stroke: LINE, weight: 0.15 }),
-    v.line(5, -8.3, 7.2, -8.6, { stroke: "#ffffff", weight: 0.3, dash: [0.4, 0.3] }),
-    v.line(2.6, -5.6, 3.8, -4.6, { stroke: LINE, weight: 0.5, cap: "round" }),
+    v.path("M-6 -4 Q-3 -7.5 1 -7 Q3 -7.2 3.5 -9.5 L7.4 -10.4 Q8.4 -8.8 7 -8 L4.8 -7.8 Q4.6 -5 2 -3.6 L1.6 0 L0.2 0 L0.2 -3 L-2 -3 L-2.2 0 L-3.6 0 L-3.4 -3.4 Q-6 -3.6 -9 -2.5 Z", { fill: col, stroke: LINE, strokeWidth: 0.4, strokeLinejoin: "round" }),
+    v.circle(5.4, -9.4, 0.45, { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.15 }),
+    v.line(5, -8.3, 7.2, -8.6, { stroke: "#ffffff", strokeWidth: 0.3, strokeDasharray: [0.4, 0.3] }),
+    v.line(2.6, -5.6, 3.8, -4.6, { stroke: LINE, strokeWidth: 0.5, strokeLinecap: "round" }),
   ];
 }
 // A long-neck, head and neck only, out of a window; base at (0, 0).
 function longNeck(v: View, col: string, bob: number): Drawing {
   return [
-    v.path([["move", -1.2, 0], ["quad", -1.4, -6, 2 + bob * 0.4, -9.5], ["quad", 4.4, -10.6, 5.4, -9.4], ["quad", 4.6, -8.2, 2.8, -8.2], ["quad", 1, -5, 1.2, 0], ["close"]], { fill: col, stroke: LINE, weight: 0.4, join: "round" }),
+    v.path([["M", -1.2, 0], ["Q", -1.4, -6, 2 + bob * 0.4, -9.5], ["Q", 4.4, -10.6, 5.4, -9.4], ["Q", 4.6, -8.2, 2.8, -8.2], ["Q", 1, -5, 1.2, 0], ["Z"]], { fill: col, stroke: LINE, strokeWidth: 0.4, strokeLinejoin: "round" }),
     v.circle(3.9, -9.6, 0.35, { fill: LINE }),
   ];
 }
@@ -283,10 +283,10 @@ function crewman(v: View, look: Look, pose: number, i: number): Drawing {
   const job = i % 3;
   return [
     figure(v, { ...look, col: 6 + (i % 2) }, pose, 1),
-    v.rect(-1.6, -8.9, 3.2, 1, { fill: "#f6c445", stroke: LINE, weight: 0.25 }), // welding cap
-    job === 0 && [v.ellipse(0, -3.6, 2.2, 1.2, { fill: STEEL, stroke: LINE, weight: 0.4 }), v.line(-2, -6, -1, -4.2, { stroke: LINE, weight: 0.4 })], // a steel-drum
-    job === 1 && v.line(1.4, -4.5, 3.6, -7.6, { stroke: STEEL2, weight: 0.6, cap: "round" }), // a wrench
-    job === 2 && v.rect(1.2, -6.2, 2.4, 1.6, { fill: "#e63946", stroke: LINE, weight: 0.3 }), // a megaphone box
+    v.rect(-1.6, -8.9, 3.2, 1, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.25 }), // welding cap
+    job === 0 && [v.ellipse(0, -3.6, 2.2, 1.2, { fill: STEEL, stroke: LINE, strokeWidth: 0.4 }), v.line(-2, -6, -1, -4.2, { stroke: LINE, strokeWidth: 0.4 })], // a steel-drum
+    job === 1 && v.line(1.4, -4.5, 3.6, -7.6, { stroke: STEEL2, strokeWidth: 0.6, strokeLinecap: "round" }), // a wrench
+    job === 2 && v.rect(1.2, -6.2, 2.4, 1.6, { fill: "#e63946", stroke: LINE, strokeWidth: 0.3 }), // a megaphone box
   ];
 }
 type BattleKind = "btRex" | "btWheel" | "btShack" | "btTug" | "btDino" | "btChain" | "btPedal" | "btCage";
@@ -297,40 +297,40 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
       return [
         v.ellipse(0, 0, 12, 1.5, { fill: "rgba(30,20,10,0.3)" }),
         wheel(v, -7, 2.2), wheel(v, 7, 2.2),
-        v.rect(-10, -9, 20, 6.8, { fill: RUST, stroke: LINE, weight: 0.5 }),
-        v.rect(-10, -9, 6, 6.8, { fill: STEEL, stroke: LINE, weight: 0.3 }), v.rect(3, -7.5, 5, 4, { fill: RUST2, stroke: LINE, weight: 0.3 }),
+        v.rect(-10, -9, 20, 6.8, { fill: RUST, stroke: LINE, strokeWidth: 0.5 }),
+        v.rect(-10, -9, 6, 6.8, { fill: STEEL, stroke: LINE, strokeWidth: 0.3 }), v.rect(3, -7.5, 5, 4, { fill: RUST2, stroke: LINE, strokeWidth: 0.3 }),
         rivets(v, -9.5, 9.5, -8.2), rivets(v, -9.5, 9.5, -3), spikes(v, -10, 10, -9),
-        v.line(-9, -9, -9, -18, { stroke: STEEL2, weight: 0.6 }), v.line(-4, -9, -4, -18, { stroke: STEEL2, weight: 0.6 }), v.line(-9.4, -18, -3.6, -18, { stroke: STEEL2, weight: 0.6 }), // the slide frame
-        v.line(-4, -18, 0, -11, { stroke: "#f6c445", weight: 1, cap: "round" }),
+        v.line(-9, -9, -9, -18, { stroke: STEEL2, strokeWidth: 0.6 }), v.line(-4, -9, -4, -18, { stroke: STEEL2, strokeWidth: 0.6 }), v.line(-9.4, -18, -3.6, -18, { stroke: STEEL2, strokeWidth: 0.6 }), // the slide frame
+        v.line(-4, -18, 0, -11, { stroke: "#f6c445", strokeWidth: 1, strokeLinecap: "round" }),
         v.at({ translate: [3, -11], scale: 1.05 }, trex(v, "#3fb27f")),
-        v.rect(8.4, -14, 1.6, 5, { fill: STEEL2, stroke: LINE, weight: 0.3 }), flame(v, 9.2, -14, 7, f),
-        v.rect(-11, -12, 1.4, 3, { fill: STEEL2, stroke: LINE, weight: 0.3 }), flame(v, -10.3, -12, 4.5, f + 1),
+        v.rect(8.4, -14, 1.6, 5, { fill: STEEL2, stroke: LINE, strokeWidth: 0.3 }), flame(v, 9.2, -14, 7, f),
+        v.rect(-11, -12, 1.4, 3, { fill: STEEL2, stroke: LINE, strokeWidth: 0.3 }), flame(v, -10.3, -12, 4.5, f + 1),
         rider(-6.5, -9.4, 1),
       ];
     case "btWheel": { // the rusty welded Ferris wheel on big spoked wagon wheels
       // Note: /_content/map/notes/MayDay_Parade.doc.card
       const a0 = f * 0.35;
       const spoked = (x: number, r: number): Drawing => [
-        v.circle(x, -r, r, { stroke: RUST2, weight: 0.7 }),
-        Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI; return v.line(x - Math.cos(a) * r, -r - Math.sin(a) * r, x + Math.cos(a) * r, -r + Math.sin(a) * r, { stroke: RUST2, weight: 0.3 }); }),
-        v.circle(x, -r, r * 0.25, { fill: IRON, stroke: LINE, weight: 0.2 }),
+        v.circle(x, -r, r, { stroke: RUST2, strokeWidth: 0.7 }),
+        Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * Math.PI; return v.line(x - Math.cos(a) * r, -r - Math.sin(a) * r, x + Math.cos(a) * r, -r + Math.sin(a) * r, { stroke: RUST2, strokeWidth: 0.3 }); }),
+        v.circle(x, -r, r * 0.25, { fill: IRON, stroke: LINE, strokeWidth: 0.2 }),
       ];
       const hub: Vec2 = [0, -17];
       const R = 9;
       return [
         v.ellipse(0, 0, 13, 1.5, { fill: "rgba(30,20,10,0.3)" }),
-        v.line(-16, -3.6, -11, -3.6, { stroke: STEEL2, weight: 0.6 }), v.circle(-16.4, -3.6, 0.6, { stroke: STEEL2, weight: 0.4 }), // the tow bar
-        v.rect(-11, -5, 22, 2, { fill: RUST, stroke: LINE, weight: 0.45 }), rivets(v, -10.5, 10.5, -4),
+        v.line(-16, -3.6, -11, -3.6, { stroke: STEEL2, strokeWidth: 0.6 }), v.circle(-16.4, -3.6, 0.6, { stroke: STEEL2, strokeWidth: 0.4 }), // the tow bar
+        v.rect(-11, -5, 22, 2, { fill: RUST, stroke: LINE, strokeWidth: 0.45 }), rivets(v, -10.5, 10.5, -4),
         // the A-frame and the lattice of the wheel
-        [-1, 1].map((sd) => [v.line(sd * 7, -5, hub[0], hub[1], { stroke: RUST2, weight: 0.9 }), v.line(sd * 4.5, -5, hub[0], hub[1] + 2, { stroke: RUST, weight: 0.4 })]),
-        v.circle(hub[0], hub[1], R, { stroke: RUST, weight: 0.8 }),
-        v.circle(hub[0], hub[1], R * 0.7, { stroke: RUST2, weight: 0.35 }),
+        [-1, 1].map((sd) => [v.line(sd * 7, -5, hub[0], hub[1], { stroke: RUST2, strokeWidth: 0.9 }), v.line(sd * 4.5, -5, hub[0], hub[1] + 2, { stroke: RUST, strokeWidth: 0.4 })]),
+        v.circle(hub[0], hub[1], R, { stroke: RUST, strokeWidth: 0.8 }),
+        v.circle(hub[0], hub[1], R * 0.7, { stroke: RUST2, strokeWidth: 0.35 }),
         Array.from({ length: 8 }, (_, k) => {
           const a = a0 + (k * Math.PI) / 4;
           const b = a + Math.PI / 4;
           return [
-            v.line(hub[0], hub[1], hub[0] + Math.cos(a) * R, hub[1] + Math.sin(a) * R, { stroke: RUST2, weight: 0.4 }),
-            v.line(hub[0] + Math.cos(a) * R * 0.7, hub[1] + Math.sin(a) * R * 0.7, hub[0] + Math.cos(b) * R, hub[1] + Math.sin(b) * R, { stroke: RUST, weight: 0.25 }),
+            v.line(hub[0], hub[1], hub[0] + Math.cos(a) * R, hub[1] + Math.sin(a) * R, { stroke: RUST2, strokeWidth: 0.4 }),
+            v.line(hub[0] + Math.cos(a) * R * 0.7, hub[1] + Math.sin(a) * R * 0.7, hub[0] + Math.cos(b) * R, hub[1] + Math.sin(b) * R, { stroke: RUST, strokeWidth: 0.25 }),
           ];
         }),
         // three open cage seats that hang level, a rider in each
@@ -338,13 +338,13 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
           const a = a0 + (k * Math.PI * 2) / 3;
           const x = hub[0] + Math.cos(a) * R, y = hub[1] + Math.sin(a) * R;
           return [
-            v.line(x, y, x, y + 1.4, { stroke: IRON, weight: 0.4 }),
+            v.line(x, y, x, y + 1.4, { stroke: IRON, strokeWidth: 0.4 }),
             v.at({ translate: [x, y + 4.2] }, figure(v, { ...look, col: look.col + k }, 0, 0.6)),
-            v.path([["move", x - 2.2, y + 1.4], ["line", x - 2.2, y + 4.2], ["line", x + 2.2, y + 4.2], ["line", x + 2.2, y + 1.4]], { stroke: IRON, weight: 0.45 }),
-            v.line(x - 2.2, y + 2.8, x + 2.2, y + 2.8, { stroke: IRON, weight: 0.3 }),
+            v.path([["M", x - 2.2, y + 1.4], ["L", x - 2.2, y + 4.2], ["L", x + 2.2, y + 4.2], ["L", x + 2.2, y + 1.4]], { stroke: IRON, strokeWidth: 0.45 }),
+            v.line(x - 2.2, y + 2.8, x + 2.2, y + 2.8, { stroke: IRON, strokeWidth: 0.3 }),
           ];
         }),
-        v.circle(hub[0], hub[1], 1.1, { fill: STEEL, stroke: LINE, weight: 0.3 }),
+        v.circle(hub[0], hub[1], 1.1, { fill: STEEL, stroke: LINE, strokeWidth: 0.3 }),
         spoked(-7.5, 3.8), spoked(7.5, 3.8),
       ];
     }
@@ -354,22 +354,22 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
     case "btChain": { // a welded rig pulled on chains by people in harnesses
       // Note: /_content/map/notes/MayDay_Parade.doc.card
       const pullers = [6, 11, 16, 21];
-      const chain = (y: number): Drawing => v.line(2, y, 23, y, { stroke: IRON, weight: 0.45, dash: [0.7, 0.35] });
+      const chain = (y: number): Drawing => v.line(2, y, 23, y, { stroke: IRON, strokeWidth: 0.45, strokeDasharray: [0.7, 0.35] });
       return [
         v.ellipse(8, 0, 18, 1.6, { fill: "rgba(30,20,10,0.3)" }),
         // the rig: a rusty drum on a tall tricycle frame, a hooded driver on top
-        v.line(-9, -4, -3, -4, { stroke: RUST2, weight: 0.8 }),
-        v.circle(-8, -2.6, 2.6, { stroke: RUST2, weight: 0.6 }), v.circle(-2.4, -3, 3, { stroke: RUST2, weight: 0.6 }),
-        v.line(-8, -2.6, -6, -12, { stroke: RUST2, weight: 0.6 }), v.line(-2.4, -3, -4.4, -12, { stroke: RUST2, weight: 0.6 }),
-        v.rect(-8.6, -12.2, 6, 4.6, { fill: "#8d8a80", stroke: LINE, weight: 0.4 }),
-        [-11.2, -10.2, -9.2].map((y) => v.line(-8.6, y, -2.6, y, { stroke: "#6d6a62", weight: 0.3 })),
+        v.line(-9, -4, -3, -4, { stroke: RUST2, strokeWidth: 0.8 }),
+        v.circle(-8, -2.6, 2.6, { stroke: RUST2, strokeWidth: 0.6 }), v.circle(-2.4, -3, 3, { stroke: RUST2, strokeWidth: 0.6 }),
+        v.line(-8, -2.6, -6, -12, { stroke: RUST2, strokeWidth: 0.6 }), v.line(-2.4, -3, -4.4, -12, { stroke: RUST2, strokeWidth: 0.6 }),
+        v.rect(-8.6, -12.2, 6, 4.6, { fill: "#8d8a80", stroke: LINE, strokeWidth: 0.4 }),
+        [-11.2, -10.2, -9.2].map((y) => v.line(-8.6, y, -2.6, y, { stroke: "#6d6a62", strokeWidth: 0.3 })),
         v.at({ translate: [-5.6, -12.2] }, figure(v, { ...look, col: 6 }, 0, 0.85)),
-        v.path([["move", -6.9, -17.6], ["quad", -5.6, -19.6, -4.3, -17.6], ["line", -4.6, -16], ["line", -6.6, -16], ["close"]], { fill: "#2b2d3a" }), // the hood
+        v.path("M-6.9 -17.6 Q-5.6 -19.6 -4.3 -17.6 L-4.6 -16 L-6.6 -16 Z", { fill: "#2b2d3a" }), // the hood
         chain(-5), chain(-4),
         // the pullers, leaning into their harnesses
-        pullers.map((x, k) => v.at({ translate: [x, 0], skew: [-0.18, 0] }, [
+        pullers.map((x, k) => v.at({ translate: [x, 0], skew: [-10.31324, 0] }, [
           figure(v, { ...look, col: (look.col + k * 2) % 7 }, (pose + k) % 2, 0.95),
-          v.line(-1.4, -5, 1.4, -3, { stroke: "#e63946", weight: 0.5 }), v.line(1.4, -5, -1.4, -3, { stroke: "#e63946", weight: 0.5 }),
+          v.line(-1.4, -5, 1.4, -3, { stroke: "#e63946", strokeWidth: 0.5 }), v.line(1.4, -5, -1.4, -3, { stroke: "#e63946", strokeWidth: 0.5 }),
         ])),
       ];
     }
@@ -378,39 +378,39 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
       const seats = [-8, -4, 0, 4, 8];
       return [
         v.ellipse(0, 0, 13, 1.5, { fill: "rgba(30,20,10,0.3)" }),
-        v.rect(-12, -5.4, 24, 2.2, { fill: RUST, stroke: LINE, weight: 0.45 }), rivets(v, -11.5, 11.5, -4.3),
+        v.rect(-12, -5.4, 24, 2.2, { fill: RUST, stroke: LINE, strokeWidth: 0.45 }), rivets(v, -11.5, 11.5, -4.3),
         [-10, 10].map((x) => [v.circle(x, -2.4, 2.4, { fill: "#2b2d3a" }), v.circle(x, -2.4, 0.9, { fill: STEEL })]),
-        [-11.4, 11.4].map((x) => v.line(x, -5.4, x, -16, { stroke: IRON, weight: 0.5 })),
-        v.rect(-10.5, -9.2, 21, 1.4, { fill: "#6b4a32", stroke: LINE, weight: 0.35 }), // the bar
+        [-11.4, 11.4].map((x) => v.line(x, -5.4, x, -16, { stroke: IRON, strokeWidth: 0.5 })),
+        v.rect(-10.5, -9.2, 21, 1.4, { fill: "#6b4a32", stroke: LINE, strokeWidth: 0.35 }), // the bar
         seats.map((x, k) => [
           v.at({ translate: [x, -5.4 + ((f + k) % 2) * 0.3] }, figure(v, { ...look, col: (look.col + k) % 7 }, (f + k) % 2, 0.8)),
-          v.circle(x + 0.6, -3.2, 0.9, { stroke: STEEL2, weight: 0.3 }), // the pedals' crank
+          v.circle(x + 0.6, -3.2, 0.9, { stroke: STEEL2, strokeWidth: 0.3 }), // the pedals' crank
         ]),
-        v.path([["move", -13, -16], ["line", 13, -16], ["line", 12, -14.4], ["line", -12, -14.4], ["close"]], { fill: "#3a3a40", stroke: LINE, weight: 0.4 }),
-        [-9, -3, 3, 9].map((x) => v.line(x, -14.4, x + 1.2, -14.4, { stroke: RUST, weight: 0.5 })),
+        v.path("M-13 -16 L13 -16 L12 -14.4 L-12 -14.4 Z", { fill: "#3a3a40", stroke: LINE, strokeWidth: 0.4 }),
+        [-9, -3, 3, 9].map((x) => v.line(x, -14.4, x + 1.2, -14.4, { stroke: RUST, strokeWidth: 0.5 })),
       ];
     }
     case "btCage": { // a trailer float: skateboarders on a ramp inside a chain-link cage
       // Note: /_content/map/notes/MayDay_Parade.doc.card
       const air = [0, 1.2, 2.2, 2.6, 2.2, 1.2][f % 6] ?? 0;
       const mesh: Drawing[] = [];
-      for (let x = -11; x <= 11; x += 1.4) mesh.push(v.line(x, -6, x + 1.6, -21, { stroke: "rgba(150,155,165,0.55)", weight: 0.2 }), v.line(x + 1.6, -6, x, -21, { stroke: "rgba(150,155,165,0.55)", weight: 0.2 }));
+      for (let x = -11; x <= 11; x += 1.4) mesh.push(v.line(x, -6, x + 1.6, -21, { stroke: "rgba(150,155,165,0.55)", strokeWidth: 0.2 }), v.line(x + 1.6, -6, x, -21, { stroke: "rgba(150,155,165,0.55)", strokeWidth: 0.2 }));
       return [
         v.ellipse(0, 0, 13, 1.5, { fill: "rgba(30,20,10,0.3)" }),
-        v.line(-16, -3.6, -12, -3.6, { stroke: STEEL2, weight: 0.6 }),
-        v.rect(-12, -6, 24, 2.4, { fill: RUST, stroke: LINE, weight: 0.45 }),
+        v.line(-16, -3.6, -12, -3.6, { stroke: STEEL2, strokeWidth: 0.6 }),
+        v.rect(-12, -6, 24, 2.4, { fill: RUST, stroke: LINE, strokeWidth: 0.45 }),
         [-7, 7].map((x) => [v.circle(x, -2, 2, { fill: "#2b2d3a" }), v.circle(x, -2, 0.8, { fill: STEEL })]),
         // the ramp: a wooden quarter-pipe at the back end
-        v.path([["move", -11.6, -6], ["line", -11.6, -15], ["quad", -11, -7, -3, -6], ["close"]], { fill: "#7a5a3a", stroke: LINE, weight: 0.45 }),
-        [-13, -10.5, -8].map((y) => v.line(-11.6, y, -11.6 + (y + 15) * 0.5, y, { stroke: "#5a4028", weight: 0.25 })),
-        v.rect(-3, -6.8, 15, 0.8, { fill: "#e0c060", stroke: LINE, weight: 0.2 }), // the deck
+        v.path("M-11.6 -6 L-11.6 -15 Q-11 -7 -3 -6 Z", { fill: "#7a5a3a", stroke: LINE, strokeWidth: 0.45 }),
+        [-13, -10.5, -8].map((y) => v.line(-11.6, y, -11.6 + (y + 15) * 0.5, y, { stroke: "#5a4028", strokeWidth: 0.25 })),
+        v.rect(-3, -6.8, 15, 0.8, { fill: "#e0c060", stroke: LINE, strokeWidth: 0.2 }), // the deck
         // two skaters: one in the air off the ramp, one rolling
-        v.at({ translate: [-6 + air, -9 - air * 2] }, [figure(v, { ...look, col: 3 }, 1, 0.85), v.rect(-1.8, 0, 3.6, 0.5, { fill: "#e63946", stroke: LINE, weight: 0.2 })]),
-        v.at({ translate: [4 + Math.sin(f) * 1.5, -7.4] }, [figure(v, { ...look, col: 5 }, 0, 0.85), v.rect(-1.8, 0, 3.6, 0.5, { fill: "#2ea3db", stroke: LINE, weight: 0.2 })]),
+        v.at({ translate: [-6 + air, -9 - air * 2] }, [figure(v, { ...look, col: 3 }, 1, 0.85), v.rect(-1.8, 0, 3.6, 0.5, { fill: "#e63946", stroke: LINE, strokeWidth: 0.2 })]),
+        v.at({ translate: [4 + Math.sin(f) * 1.5, -7.4] }, [figure(v, { ...look, col: 5 }, 0, 0.85), v.rect(-1.8, 0, 3.6, 0.5, { fill: "#2ea3db", stroke: LINE, strokeWidth: 0.2 })]),
         // the chain-link cage: posts, top rails and the mesh
         mesh,
-        [-12, -4, 4, 12].map((x) => v.line(x, -6, x, -21, { stroke: "#8a8f99", weight: 0.5 })),
-        v.line(-12, -21, 12, -21, { stroke: "#8a8f99", weight: 0.5 }), v.line(-12, -13.5, 12, -13.5, { stroke: "rgba(138,143,153,0.6)", weight: 0.3 }),
+        [-12, -4, 4, 12].map((x) => v.line(x, -6, x, -21, { stroke: "#8a8f99", strokeWidth: 0.5 })),
+        v.line(-12, -21, 12, -21, { stroke: "#8a8f99", strokeWidth: 0.5 }), v.line(-12, -13.5, 12, -13.5, { stroke: "rgba(138,143,153,0.6)", strokeWidth: 0.3 }),
         v.rect(9.6, -24, 1.6, 3, { fill: "#e63946" }), // a little red flag
       ];
     }
@@ -418,26 +418,26 @@ function battle(v: View, kind: BattleKind, look: Look, pose: number, f: number):
       return [
         v.ellipse(0, 0, 11, 1.4, { fill: "rgba(30,20,10,0.3)" }),
         wheel(v, -7, 2.4), wheel(v, 7, 2.4),
-        v.rect(-9, -12, 15, 10, { fill: "#7a8a6a", stroke: LINE, weight: 0.5 }),
-        v.polygon([[-10, -12], [-1.5, -16], [7, -12]], { fill: RUST, stroke: LINE, weight: 0.5 }),
-        v.rect(-3.5, -10.5, 6, 4, { fill: "#2b2d3a", stroke: LINE, weight: 0.3 }),
+        v.rect(-9, -12, 15, 10, { fill: "#7a8a6a", stroke: LINE, strokeWidth: 0.5 }),
+        v.polygon([[-10, -12], [-1.5, -16], [7, -12]], { fill: RUST, stroke: LINE, strokeWidth: 0.5 }),
+        v.rect(-3.5, -10.5, 6, 4, { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }),
         v.at({ translate: [-1, -7.5] }, longNeck(v, "#7b61c9", f % 2)),
         v.at({ translate: [1.6, -7.5], scale: 0.6 }, longNeck(v, "#ff8fc6", (f + 1) % 2)),
-        v.rect(-2, -16.8, 1.4, 3, { fill: STEEL2, stroke: LINE, weight: 0.3 }), // the stovepipe
+        v.rect(-2, -16.8, 1.4, 3, { fill: STEEL2, stroke: LINE, strokeWidth: 0.3 }), // the stovepipe
         [0, 1].map((k) => v.circle(-1.3 + k * 0.8 + (f % 3) * 0.3, -18.5 - k * 1.8, 1 + k * 0.4, { fill: "rgba(200,200,205,0.75)" })),
-        v.at({ translate: [9, -2] }, figure(v, look, pose, 0.9)), v.circle(9, -1.6, 1.6, { stroke: LINE, weight: 0.4 }), // the pedaller
+        v.at({ translate: [9, -2] }, figure(v, look, pose, 0.9)), v.circle(9, -1.6, 1.6, { stroke: LINE, strokeWidth: 0.4 }), // the pedaller
       ];
     case "btTug": // Tuggy: a tugboat on a van frame, with a smokestack and a fire jet
       return [
         v.ellipse(0, 0, 12, 1.5, { fill: "rgba(30,20,10,0.3)" }),
         wheel(v, -7, 2.3), wheel(v, 7, 2.3),
-        v.path([["move", -11, -9], ["line", 11, -9], ["quad", 11, -3, 8, -2], ["line", -9, -2], ["quad", -11, -4, -11, -9], ["close"]], { fill: "#e63946", stroke: LINE, weight: 0.5 }),
-        v.rect(-11, -9, 22, 1.6, { fill: "#ffffff", stroke: LINE, weight: 0.3 }), rivets(v, -9, 9, -5),
-        v.rect(-6, -15, 9, 6, { fill: "#efe6cf", stroke: LINE, weight: 0.4 }), v.rect(-4.8, -13.8, 2.4, 2, { fill: "#bfe6fa" }), v.rect(-1.4, -13.8, 2.4, 2, { fill: "#bfe6fa" }),
-        v.rect(4.5, -18, 2.6, 9, { fill: "#2b2d3a", stroke: LINE, weight: 0.3 }), v.rect(4.5, -17, 2.6, 1.2, { fill: "#f6c445" }),
+        v.path("M-11 -9 L11 -9 Q11 -3 8 -2 L-9 -2 Q-11 -4 -11 -9 Z", { fill: "#e63946", stroke: LINE, strokeWidth: 0.5 }),
+        v.rect(-11, -9, 22, 1.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.3 }), rivets(v, -9, 9, -5),
+        v.rect(-6, -15, 9, 6, { fill: "#efe6cf", stroke: LINE, strokeWidth: 0.4 }), v.rect(-4.8, -13.8, 2.4, 2, { fill: "#bfe6fa" }), v.rect(-1.4, -13.8, 2.4, 2, { fill: "#bfe6fa" }),
+        v.rect(4.5, -18, 2.6, 9, { fill: "#2b2d3a", stroke: LINE, strokeWidth: 0.3 }), v.rect(4.5, -17, 2.6, 1.2, { fill: "#f6c445" }),
         flame(v, 5.8, -18, 6, f),
-        v.ellipse(-8.6, -10.5, 1.7, 1, { fill: "#f6c445", stroke: LINE, weight: 0.3 }), // the foghorn
-        [-11.5, 11.5].map((x) => v.circle(x, -5, 1.1, { fill: "#2b2d3a", stroke: STEEL, weight: 0.5 })), // tyre fenders
+        v.ellipse(-8.6, -10.5, 1.7, 1, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.3 }), // the foghorn
+        [-11.5, 11.5].map((x) => v.circle(x, -5, 1.1, { fill: "#2b2d3a", stroke: STEEL, strokeWidth: 0.5 })), // tyre fenders
       ];
   }
 }
@@ -451,16 +451,16 @@ function beast(v: View, look: Look, pose: number, f: number): Drawing {
   });
   return [
     v.ellipse(0, 0, 14, 2, { fill: "rgba(20,20,20,0.35)" }),
-    [-9, -3, 3, 9].map((x, k) => [v.line(x, -9, x, -2, { stroke: "#5b4636", weight: 0.6 }), v.at({ translate: [x, 0] }, figure(v, { ...look, col: k + 3, look: 0 }, (pose + k) % 2, 0.95)), v.circle(x, -7.6, 1.2, { fill: "#6b6f6a", stroke: LINE, weight: 0.3 })]),
-    v.curve(body, true, { fill: "#4b5a4a", stroke: "#1f2a20", weight: 0.7 }),
-    [-6, 0, 6].map((x, k) => v.path([["move", x - 2.5, -13 + k], ["quad", x, -14.5 + k, x + 2.5, -13 + k]], { stroke: "#7c8a5a", weight: 0.5 })), // oily ripples
-    [-8, 3, 8].map((x, k) => v.path([["move", x - 0.6, -9], ["quad", x, -6.5 - k * 0.5, x + 0.6, -9]], { fill: "#1f2a20" })), // drips
-    v.rect(-10, -26, 2.2, 6, { fill: "#5b5d63", stroke: LINE, weight: 0.3 }), v.rect(7.8, -25, 2.2, 5, { fill: "#5b5d63", stroke: LINE, weight: 0.3 }), // smokestacks
-    v.circle(0, -24, 5, { fill: "#efeadf", stroke: LINE, weight: 0.5 }), v.rect(-2.6, -21, 5.2, 2.6, { fill: "#efeadf", stroke: LINE, weight: 0.4 }),
+    [-9, -3, 3, 9].map((x, k) => [v.line(x, -9, x, -2, { stroke: "#5b4636", strokeWidth: 0.6 }), v.at({ translate: [x, 0] }, figure(v, { ...look, col: k + 3, look: 0 }, (pose + k) % 2, 0.95)), v.circle(x, -7.6, 1.2, { fill: "#6b6f6a", stroke: LINE, strokeWidth: 0.3 })]),
+    v.curve(body, true, { fill: "#4b5a4a", stroke: "#1f2a20", strokeWidth: 0.7 }),
+    [-6, 0, 6].map((x, k) => v.path([["M", x - 2.5, -13 + k], ["Q", x, -14.5 + k, x + 2.5, -13 + k]], { stroke: "#7c8a5a", strokeWidth: 0.5 })), // oily ripples
+    [-8, 3, 8].map((x, k) => v.path([["M", x - 0.6, -9], ["Q", x, -6.5 - k * 0.5, x + 0.6, -9]], { fill: "#1f2a20" })), // drips
+    v.rect(-10, -26, 2.2, 6, { fill: "#5b5d63", stroke: LINE, strokeWidth: 0.3 }), v.rect(7.8, -25, 2.2, 5, { fill: "#5b5d63", stroke: LINE, strokeWidth: 0.3 }), // smokestacks
+    v.circle(0, -24, 5, { fill: "#efeadf", stroke: LINE, strokeWidth: 0.5 }), v.rect(-2.6, -21, 5.2, 2.6, { fill: "#efeadf", stroke: LINE, strokeWidth: 0.4 }),
     v.polygon([[-3.2, -26.5], [-0.8, -24.8], [-3.6, -24]], { fill: "#d7263d" }), v.polygon([[3.2, -26.5], [0.8, -24.8], [3.6, -24]], { fill: "#d7263d" }), // angry eyes
-    v.line(-1.8, -20, -1.8, -18.6, { stroke: LINE, weight: 0.3 }), v.line(0, -20, 0, -18.6, { stroke: LINE, weight: 0.3 }), v.line(1.8, -20, 1.8, -18.6, { stroke: LINE, weight: 0.3 }),
-    v.polygon([[-4.5, -28.2], [-3, -31], [-1.5, -28.6], [0, -31.6], [1.5, -28.6], [3, -31], [4.5, -28.2]], { fill: "#3a3d45", stroke: LINE, weight: 0.3 }), // the crown
-    [-3.5, 0, 3.5].map((x, k) => { const y = -33 - (k % 2) * 1.5 - (f % 2) * 0.4; return [v.line(x - 1.3, y, x + 1.3, y, { stroke: LINE, weight: 0.35 }), v.line(x, y, x, y + 1.6, { stroke: "#8f939e", weight: 0.25 }), v.circle(x - 1.3, y, 0.5, { fill: "#8f939e" }), v.circle(x + 1.3, y, 0.5, { fill: "#8f939e" })]; }), // drones
+    v.line(-1.8, -20, -1.8, -18.6, { stroke: LINE, strokeWidth: 0.3 }), v.line(0, -20, 0, -18.6, { stroke: LINE, strokeWidth: 0.3 }), v.line(1.8, -20, 1.8, -18.6, { stroke: LINE, strokeWidth: 0.3 }),
+    v.polygon([[-4.5, -28.2], [-3, -31], [-1.5, -28.6], [0, -31.6], [1.5, -28.6], [3, -31], [4.5, -28.2]], { fill: "#3a3d45", stroke: LINE, strokeWidth: 0.3 }), // the crown
+    [-3.5, 0, 3.5].map((x, k) => { const y = -33 - (k % 2) * 1.5 - (f % 2) * 0.4; return [v.line(x - 1.3, y, x + 1.3, y, { stroke: LINE, strokeWidth: 0.35 }), v.line(x, y, x, y + 1.6, { stroke: "#8f939e", strokeWidth: 0.25 }), v.circle(x - 1.3, y, 0.5, { fill: "#8f939e" }), v.circle(x + 1.3, y, 0.5, { fill: "#8f939e" })]; }), // drones
   ];
 }
 const signWidth = (t: string, size: number): number => t.length * size * 0.62 + 2.5;
@@ -477,17 +477,17 @@ function propBig(v: View, kind: BigKind, i: number, pose: number, f: number, loo
       case "beast": return beast(v, look, pose, f);
       case "stilt":
         return [
-          v.line(-1, -9, -1.6 + (pose ? 0.8 : -0.8), 0, { stroke: "#8a5a35", weight: 0.9 }),
-          v.line(1, -9, 1.6 - (pose ? 0.8 : -0.8), 0, { stroke: "#8a5a35", weight: 0.9 }),
-          v.polygon([[-2.2, -16], [2.2, -16], [3.6, -8.5], [-3.6, -8.5]], { fill: BANNER_COLS[i % 5] ?? "#e63946", stroke: LINE, weight: 0.5 }),
+          v.line(-1, -9, -1.6 + (pose ? 0.8 : -0.8), 0, { stroke: "#8a5a35", strokeWidth: 0.9 }),
+          v.line(1, -9, 1.6 - (pose ? 0.8 : -0.8), 0, { stroke: "#8a5a35", strokeWidth: 0.9 }),
+          v.polygon([[-2.2, -16], [2.2, -16], [3.6, -8.5], [-3.6, -8.5]], { fill: BANNER_COLS[i % 5] ?? "#e63946", stroke: LINE, strokeWidth: 0.5 }),
           v.at({ translate: [0, -9] }, figure(v, { ...look, kind: "walk" }, pose, 1)),
-          v.polygon([[-2, -18.5], [0, -22], [2, -18.5]], { fill: "#ffd23f", stroke: LINE, weight: 0.4 }),
+          v.polygon([[-2, -18.5], [0, -22], [2, -18.5]], { fill: "#ffd23f", stroke: LINE, strokeWidth: 0.4 }),
         ];
       case "river": {
         const band = Array.from({ length: 14 }, (_, k): Vec2 => [Math.sin(k * 0.9 + pose * 1.6) * 3.5, -k * 3.6]);
         return [
-          v.curve(band, false, { stroke: "#2e86de", weight: 6, cap: "round" }),
-          v.curve(band, false, { stroke: "#8fd3ff", weight: 2.2, cap: "round", dash: [3, 3] }),
+          v.curve(band, false, { stroke: "#2e86de", strokeWidth: 6, strokeLinecap: "round" }),
+          v.curve(band, false, { stroke: "#8fd3ff", strokeWidth: 2.2, strokeLinecap: "round", strokeDasharray: [3, 3] }),
           [0, 4, 8, 12].map((k) => v.at({ translate: [(band[k]?.[0] ?? 0) + 5, (band[k]?.[1] ?? 0) + 5] }, figure(v, { ...look, col: k }, (pose + k) % 2, 0.9))),
         ];
       }
@@ -504,34 +504,34 @@ function propFolk(v: View, kind: Exclude<UnitKind, BigKind>, i: number, pose: nu
         const carrier = (x: number, lk: Look, ps: number): Drawing => [v.at({ translate: [x, 0] }, figure(v, dark ? { ...lk, look: 0 } : lk, ps, 1)), dark && gasMask(v, x)];
         return [
           carrier(-h, look, pose), carrier(h, { ...look, col: look.col + 2, skin: (look.skin + 3) % 7 }, 1 - pose),
-          v.line(-h, -9, -h, -15, { stroke: "#8a5a35", weight: 0.6 }), v.line(h, -9, h, -15, { stroke: "#8a5a35", weight: 0.6 }),
-          v.rect(-h, -15, w, 4.5, { fill: dark ? "#3a3d45" : "#fff6dc", stroke: LINE, weight: 0.5 }),
-          v.text(sign.t, { x: 0, y: -12.6 }, { size, font: ROUND, fill: dark ? "#d9d4cb" : BANNER_COLS[c.signIdx % 5] ?? "#e63946", align: "center", valign: "middle", overlay: true }),
+          v.line(-h, -9, -h, -15, { stroke: "#8a5a35", strokeWidth: 0.6 }), v.line(h, -9, h, -15, { stroke: "#8a5a35", strokeWidth: 0.6 }),
+          v.rect(-h, -15, w, 4.5, { fill: dark ? "#3a3d45" : "#fff6dc", stroke: LINE, strokeWidth: 0.5 }),
+          v.text(sign.t, { x: 0, y: -12.6 }, { fontSize: size, fontFamily: ROUND, fill: dark ? "#d9d4cb" : BANNER_COLS[c.signIdx % 5] ?? "#e63946", align: "center", valign: "middle", overlay: true }),
         ];
       }
       case "sign": {
         const size = 1.25;
         const w = Math.max(5, signWidth(sign.t, size));
-        return [figure(v, look, pose, 1), v.line(1.4, -4.5, 1.4, -12, { stroke: "#8a5a35", weight: 0.45 }), v.rect(1.4 - w / 2, -15.5, w, 3.6, { fill: "#ffffff", stroke: LINE, weight: 0.4 }),
-          v.text(sign.t, { x: 1.4, y: -13.7 }, { size, font: ROUND, fill: BANNER_COLS[i % 5] ?? "#3fb27f", align: "center", valign: "middle", overlay: true })];
+        return [figure(v, look, pose, 1), v.line(1.4, -4.5, 1.4, -12, { stroke: "#8a5a35", strokeWidth: 0.45 }), v.rect(1.4 - w / 2, -15.5, w, 3.6, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.4 }),
+          v.text(sign.t, { x: 1.4, y: -13.7 }, { fontSize: size, fontFamily: ROUND, fill: BANNER_COLS[i % 5] ?? "#3fb27f", align: "center", valign: "middle", overlay: true })];
       }
       case "mask":
-        return [figure(v, { ...look, col: 5, look: 0 }, pose, 1), gasMask(v, 0), i % 2 === 0 && [v.rect(1.4, -6.6, 1.6, 2.6, { fill: "#8a9a5b", stroke: LINE, weight: 0.3 }), v.circle(2.2, -5.5, 0.5, { fill: "#efeadf" }), v.circle(2, -5.6, 0.12, { fill: LINE }), v.circle(2.4, -5.6, 0.12, { fill: LINE })]];
+        return [figure(v, { ...look, col: 5, look: 0 }, pose, 1), gasMask(v, 0), i % 2 === 0 && [v.rect(1.4, -6.6, 1.6, 2.6, { fill: "#8a9a5b", stroke: LINE, strokeWidth: 0.3 }), v.circle(2.2, -5.5, 0.5, { fill: "#efeadf" }), v.circle(2, -5.6, 0.12, { fill: LINE }), v.circle(2.4, -5.6, 0.12, { fill: LINE })]];
       case "bee":
         return [figure(v, { ...look, col: 1 }, pose, 1),
-          v.ellipse(-2.4, -6.4, 1.8, 1.1, { fill: "rgba(220,240,255,0.85)", stroke: LINE, weight: 0.25 }), v.ellipse(2.4, -6.4, 1.8, 1.1, { fill: "rgba(220,240,255,0.85)", stroke: LINE, weight: 0.25 }),
-          v.line(-1.4, -5.2, 1.4, -5.2, { stroke: "#1e1e1e", weight: 0.6 }), v.line(-1.4, -3.9, 1.4, -3.9, { stroke: "#1e1e1e", weight: 0.6 }),
-          v.line(-0.5, -8.6, -1.2, -10, { stroke: LINE, weight: 0.25 }), v.line(0.5, -8.6, 1.2, -10, { stroke: LINE, weight: 0.25 })];
+          v.ellipse(-2.4, -6.4, 1.8, 1.1, { fill: "rgba(220,240,255,0.85)", stroke: LINE, strokeWidth: 0.25 }), v.ellipse(2.4, -6.4, 1.8, 1.1, { fill: "rgba(220,240,255,0.85)", stroke: LINE, strokeWidth: 0.25 }),
+          v.line(-1.4, -5.2, 1.4, -5.2, { stroke: "#1e1e1e", strokeWidth: 0.6 }), v.line(-1.4, -3.9, 1.4, -3.9, { stroke: "#1e1e1e", strokeWidth: 0.6 }),
+          v.line(-0.5, -8.6, -1.2, -10, { stroke: LINE, strokeWidth: 0.25 }), v.line(0.5, -8.6, 1.2, -10, { stroke: LINE, strokeWidth: 0.25 })];
       case "band":
-        return [figure(v, look, pose, 1), v.circle(2.2, -4.2, 1.3, { fill: "#f6c445", stroke: LINE, weight: 0.4 }), v.line(1, -6.8, 2.2, -4.4, { stroke: "#d4a017", weight: 0.6 })];
+        return [figure(v, look, pose, 1), v.circle(2.2, -4.2, 1.3, { fill: "#f6c445", stroke: LINE, strokeWidth: 0.4 }), v.line(1, -6.8, 2.2, -4.4, { stroke: "#d4a017", strokeWidth: 0.6 })];
       case "drum":
-        return [figure(v, look, pose, 1), v.ellipse(0, -3.5, 2.4, 1.4, { fill: "#e63946", stroke: LINE, weight: 0.5 }), v.line(-2, -6, -1, -4.2, { stroke: LINE, weight: 0.4 })];
+        return [figure(v, look, pose, 1), v.ellipse(0, -3.5, 2.4, 1.4, { fill: "#e63946", stroke: LINE, strokeWidth: 0.5 }), v.line(-2, -6, -1, -4.2, { stroke: LINE, strokeWidth: 0.4 })];
       case "flag":
-        return [figure(v, look, pose, 1), v.line(1.6, -4, 1.6, -13, { stroke: "#8a5a35", weight: 0.5 }), v.polygon([[1.6, -13], [6.5, -12 + (pose ? 0.6 : 0)], [1.6, -10]], { fill: BANNER_COLS[i % 5] ?? "#3fb27f", stroke: LINE, weight: 0.3 })];
+        return [figure(v, look, pose, 1), v.line(1.6, -4, 1.6, -13, { stroke: "#8a5a35", strokeWidth: 0.5 }), v.polygon([[1.6, -13], [6.5, -12 + (pose ? 0.6 : 0)], [1.6, -10]], { fill: BANNER_COLS[i % 5] ?? "#3fb27f", stroke: LINE, strokeWidth: 0.3 })];
       case "flower":
         return [figure(v, look, pose, 1), [0, 1, 2].map((k) => v.circle(1.5 + k * 0.9, -6.5 - k * 0.7, 0.9, { fill: ["#ff8fc6", "#ffd23f", "#e63946"][k] ?? "#fff" }))];
       case "costume":
-        return [figure(v, { ...look, look: 0 }, pose, 1), v.circle(0, -7, 1.9, { fill: BANNER_COLS[(i + 2) % 5] ?? "#7b61c9", stroke: LINE, weight: 0.5 }), v.circle(-0.7, -7.2, 0.35, { fill: "#fff" }), v.circle(0.7, -7.2, 0.35, { fill: "#fff" })];
+        return [figure(v, { ...look, look: 0 }, pose, 1), v.circle(0, -7, 1.9, { fill: BANNER_COLS[(i + 2) % 5] ?? "#7b61c9", stroke: LINE, strokeWidth: 0.5 }), v.circle(-0.7, -7.2, 0.35, { fill: "#fff" }), v.circle(0.7, -7.2, 0.35, { fill: "#fff" })];
       case "kid":
         return figure(v, look, pose, 0.66);
   }
@@ -548,7 +548,7 @@ function propPic(v: View, kind: UnitKind, i: number, pose: number, f: number): P
 }
 // a grey gas mask with goggles over a figure's face at x
 function gasMask(v: View, x: number): Drawing {
-  return [v.circle(x, -7.6, 1.25, { fill: "#6b6f6a", stroke: LINE, weight: 0.3 }), v.circle(x - 0.5, -7.9, 0.4, { fill: "#bfe6fa" }), v.circle(x + 0.5, -7.9, 0.4, { fill: "#bfe6fa" }), v.circle(x, -6.7, 0.55, { fill: "#3a3d45" })];
+  return [v.circle(x, -7.6, 1.25, { fill: "#6b6f6a", stroke: LINE, strokeWidth: 0.3 }), v.circle(x - 0.5, -7.9, 0.4, { fill: "#bfe6fa" }), v.circle(x + 0.5, -7.9, 0.4, { fill: "#bfe6fa" }), v.circle(x, -6.7, 0.55, { fill: "#3a3d45" })];
 }
 const UNIT_SAY = DATA.say;
 const CARDS = DATA.cards;
@@ -566,8 +566,8 @@ function unitCard(i: number): CardText | null {
 
 function flotilla(v: View, p: Vec2, lifted: number): Drawing {
   const canoe = (dx: number, dy: number): Drawing => v.at({ translate: [p[0] + dx, p[1] + dy] }, [
-    v.ellipse(0, 0, 7, 2, { fill: "#d7263d", stroke: LINE, weight: 0.6 }),
-    [-3.5, 0, 3.5].map((x) => [v.circle(x, -1.6, 1, { fill: "#f2c29b", stroke: LINE, weight: 0.3 }), v.line(x + 0.6, -1, x + 2, 1.6, { stroke: "#8a5a35", weight: 0.4 })]),
+    v.ellipse(0, 0, 7, 2, { fill: "#d7263d", stroke: LINE, strokeWidth: 0.6 }),
+    [-3.5, 0, 3.5].map((x) => [v.circle(x, -1.6, 1, { fill: "#f2c29b", stroke: LINE, strokeWidth: 0.3 }), v.line(x + 0.6, -1, x + 2, 1.6, { stroke: "#8a5a35", strokeWidth: 0.4 })]),
   ]);
   return [
     canoe(-9, 6), canoe(9, 6), canoe(0, 12),
@@ -583,8 +583,8 @@ function specPic(v: View, vi: number, kind: SpecKind, pose: number): Picture {
   return v.picture({ key: "parade-spec", deps: [vi, kind, pose] }, () => {
     const lk = specLook(vi);
     switch (kind) {
-      case 1: return [v.rect(-3.2, -1.6, 6.4, 3, { fill: ["#e63946", "#2ea3db", "#f6c445", "#3fb27f"][vi % 4] ?? "#e63946", stroke: LINE, weight: 0.3 }), v.line(-3.2, -0.1, 3.2, -0.1, { stroke: "#ffffff", weight: 0.4, dash: [0.8, 0.8] }), v.at({ translate: [0, 0.6] }, figure(v, lk, 0, 0.7))];
-      case 2: return [v.line(-1.6, 0, -1.6, -4.4, { stroke: "#5b5d63", weight: 0.4 }), v.line(1.6, 0, 1.6, -3, { stroke: "#5b5d63", weight: 0.4 }), v.rect(-1.9, -5, 3.8, 2.4, { fill: "#2e86de", stroke: LINE, weight: 0.3 }), v.at({ translate: [0, -1.2] }, figure(v, lk, 0, 0.82))];
+      case 1: return [v.rect(-3.2, -1.6, 6.4, 3, { fill: ["#e63946", "#2ea3db", "#f6c445", "#3fb27f"][vi % 4] ?? "#e63946", stroke: LINE, strokeWidth: 0.3 }), v.line(-3.2, -0.1, 3.2, -0.1, { stroke: "#ffffff", strokeWidth: 0.4, strokeDasharray: [0.8, 0.8] }), v.at({ translate: [0, 0.6] }, figure(v, lk, 0, 0.7))];
+      case 2: return [v.line(-1.6, 0, -1.6, -4.4, { stroke: "#5b5d63", strokeWidth: 0.4 }), v.line(1.6, 0, 1.6, -3, { stroke: "#5b5d63", strokeWidth: 0.4 }), v.rect(-1.9, -5, 3.8, 2.4, { fill: "#2e86de", stroke: LINE, strokeWidth: 0.3 }), v.at({ translate: [0, -1.2] }, figure(v, lk, 0, 0.82))];
       case 3: return [figure(v, lk, pose, 1), v.at({ translate: [0, -7.4] }, figure(v, { ...specLook(vi + 5), elder: false }, 0, 0.55))];
       case 4: return figure(v, { ...lk, elder: false }, pose, 0.66);
       case 0: return figure(v, lk, pose, 1);
@@ -609,10 +609,10 @@ function bubble(v: View, b: Say, z: number): Drawing {
   const fs = 11 / z;
   const [bx, by, w, h] = sayRect(b, z);
   return [
-    v.path([["move", bx + w * 0.22, by + h - 0.1], ["line", x, y - fs * 0.15], ["line", bx + w * 0.42, by + h - 0.1], ["close"]], { fill: "#ffffff", stroke: LINE, weight: 0.9 / z }),
-    v.roundRect(bx, by, w, h, h * 0.45, { fill: "#ffffff", stroke: LINE, weight: 0.9 / z }),
+    v.path([["M", bx + w * 0.22, by + h - 0.1], ["L", x, y - fs * 0.15], ["L", bx + w * 0.42, by + h - 0.1], ["Z"]], { fill: "#ffffff", stroke: LINE, strokeWidth: 0.9 / z }),
+    v.roundRect(bx, by, w, h, h * 0.45, { fill: "#ffffff", stroke: LINE, strokeWidth: 0.9 / z }),
     v.rect(bx + w * 0.2, by + h - 1.2 / z, w * 0.26, 1.6 / z, { fill: "#ffffff" }),
-    v.text(text, { x: bx + w / 2, y: by + h / 2 }, { size: fs, font: ROUND, fill: LINE, align: "center", valign: "middle" }),
+    v.text(text, { x: bx + w / 2, y: by + h / 2 }, { fontSize: fs, fontFamily: ROUND, fill: LINE, align: "center", valign: "middle" }),
   ];
 }
 

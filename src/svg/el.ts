@@ -13,7 +13,14 @@ export type Attrs = Record<string, string>;
 
 /** An element; attributes with an empty value (an unset `style`) are left out. */
 export function el(...[tag, attrs, children]: [tag: string, attrs?: Attrs, children?: (El | string)[]]): El {
-  return { tag, attrs: Object.fromEntries(Object.entries(attrs ?? {}).filter((e) => e[1] !== "")), children: children ?? [] };
+  // Most attributes are already complete. Avoid copying them all on
+  // every shape, including its intermediate geometry element.
+  if (attrs !== undefined) {
+    for (const k in attrs) {
+      if (attrs[k] === "") return { tag, attrs: Object.fromEntries(Object.entries(attrs).filter((e) => e[1] !== "")), children: children ?? [] };
+    }
+  }
+  return { tag, attrs: attrs ?? {}, children: children ?? [] };
 }
 
 /** An opacity that changes no 8-bit pixel but makes Chrome draw the element as one layer. */
@@ -53,17 +60,29 @@ export function blendCss(b: string): string | undefined {
   return b === "add" ? "plus-lighter" : b;
 }
 
-/** Font attributes for a family, a size and a dapple text style ("bold italic" and so on). */
-export function fontAttrs(...[family, size, s]: [family: string, size: number, style: string]): Attrs {
+/** Set both attributes so a run can override either part of its parent's face. */
+export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold"; fontStyle: string }): Attrs {
   return {
     "font-family": family,
-    "font-size": num(size),
-    // Both always: a run inside bold italic text that is "normal" must say so, or it inherits the text's.
-    "font-weight": s.includes("bold") ? "bold" : "normal",
-    "font-style": s.includes("italic") ? "italic" : "normal",
+    "font-size": num(face.fontSize),
+    "font-weight": String(face.fontWeight),
+    "font-style": face.fontStyle,
   };
 }
 
 export function countEls(e: El): number {
   return 1 + e.children.reduce((n, c) => n + (typeof c === "string" ? 0 : countEls(c)), 0);
+}
+
+const REF = /url\(#([^)]+)\)/g;
+
+/** Add to `out` the ids `e` and its children refer to (`url(#…)` and `href="#…"`); returns `out`. */
+export function refsInto(...[e, out]: [e: El | string, out: Set<string>]): Set<string> {
+  if (typeof e === "string") return out;
+  for (const [k, v] of Object.entries(e.attrs)) {
+    if (k === "href" && v.startsWith("#")) out.add(v.slice(1));
+    else if (v.includes("url(#")) for (const m of v.matchAll(REF)) if (m[1] !== undefined) out.add(m[1]);
+  }
+  for (const c of e.children) refsInto(c, out);
+  return out;
 }

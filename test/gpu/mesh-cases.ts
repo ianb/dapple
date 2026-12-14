@@ -1,7 +1,7 @@
 // The mesh path (plan dapple-zoom-and-tile-cost, Tracks 4 and 5), run by
-// renderer.gpu.test.ts: each scene drawn from meshes against the same scene
+// renderer.gpu.test.ts: representative scenes drawn from meshes and
 // through kept tiles (`meshes: false`), by the parity measure for the mesh
-// path (no channel over 96/255 (a 4-sample edge is within 3/8 of exact coverage), at most 5% of pixels over 16/255, mean
+// path (no channel over 96/255, at most 5% of pixels over 16/255, mean
 // luminance within 1%), plus local checks where a global number would hide a
 // failure (hairlines, clip edges, holes); and the cache and determinism
 // cases: warm, uncached, released and new-renderer frames give the same bytes.
@@ -71,8 +71,8 @@ async function both(...[handle, s]: [GpuHandle, { name: string; size: Size; draw
 const HOUSES = Array.from({ length: 40 }, (_, i) => ({ x: (i % 8) * 24 + 6, y: Math.floor(i / 8) * 22 + 8, c: ["#e7b98a", "#d9a6a0", "#b7c7d9"][i % 3] ?? "#ccc" }));
 const art = (v: View): Drawing => [
   v.background("#efe6d2"),
-  v.line(0, 60, 200, 64, { stroke: "#ffffff", weight: 7 }),
-  HOUSES.map((h) => [v.rect(h.x, h.y, 12, 10, { fill: h.c, stroke: "#6b5b4b", weight: 0.8 }), v.polygon([[h.x - 1, h.y], [h.x + 6, h.y - 5], [h.x + 13, h.y]], { fill: "#9a5b45" })]),
+  v.line(0, 60, 200, 64, { stroke: "#ffffff", strokeWidth: 7 }),
+  HOUSES.map((h) => [v.rect(h.x, h.y, 12, 10, { fill: h.c, stroke: "#6b5b4b", strokeWidth: 0.8 }), v.polygon([[h.x - 1, h.y], [h.x + 6, h.y - 5], [h.x + 13, h.y]], { fill: "#9a5b45" })]),
   HOUSES.map((h, i) => v.circle(h.x + 14, h.y + 9, 2 + (i % 3), { fill: "#5d8a4a" })),
 ];
 
@@ -82,13 +82,14 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
   for (const s of [0.5, 1, 2.5]) await both(handle, { name: `flat art at ${s}`, size, draw: (v) => v.at({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => art(v)), 0, 0)) });
   await both(handle, { name: "gradients", size, draw: (v) => v.place(v.picture({ key: "grad", width: 200, height: 120 }, () => [
     v.rect(10, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] } }),
-    v.at({ translate: [140, 60], scale: 1.5 }, v.circle(0, 0, 30, { fill: { kind: "radial-gradient", x1: 0, y1: 0, r1: 0, x2: 0, y2: 0, r2: 30, stops: [[0, "#ff0"], [1, "rgba(0,128,0,0.5)"]] }, stroke: { kind: "linear-gradient", x1: -30, y1: 0, x2: 30, y2: 0, stops: [[0, "#000"], [1, "#888"]] }, weight: 3 })),
+    v.at({ translate: [140, 60], scale: 1.5 }, v.circle(0, 0, 30, { fill: { kind: "radial-gradient", x1: 0, y1: 0, r1: 0, x2: 0, y2: 0, r2: 30, stops: [[0, "#ff0"], [1, "rgba(0,128,0,0.5)"]] }, stroke: { kind: "linear-gradient", x1: -30, y1: 0, x2: 30, y2: 0, stops: [[0, "#000"], [1, "#888"]] }, strokeWidth: 3 })),
   ]), 0, 0) });
-  await both(handle, { name: "dashes", size, draw: (v) => v.place(v.picture({ key: "dash", width: 200, height: 120 }, () => [v.curve([[10, 20], [100, 90], [190, 30]], false, { stroke: "#234", weight: 3, dash: [8, 5], cap: "round" }), v.rect(20, 40, 60, 50, { stroke: "#a33", weight: 2, dash: [4, 3] })]), 0, 0) });
+  await gradientAndCapEdges(handle);
+  await both(handle, { name: "dashes", size, draw: (v) => v.place(v.picture({ key: "dash", width: 200, height: 120 }, () => [v.curve([[10, 20], [100, 90], [190, 30]], false, { stroke: "#234", strokeWidth: 3, strokeDasharray: [8, 5], strokeLinecap: "round" }), v.rect(20, 40, 60, 50, { stroke: "#a33", strokeWidth: 2, strokeDasharray: [4, 3] })]), 0, 0) });
   await both(handle, { name: "a crossing ring (left to the ordinary path)", size, draw: (v) => v.place(v.picture({ key: "star", width: 200, height: 120 }, () => v.polygon([0, 2, 4, 1, 3].map((k): Vec2 => [100 + 50 * Math.sin((k * 2 * Math.PI) / 5), 60 - 50 * Math.cos((k * 2 * Math.PI) / 5)]), { fill: "#c33" })), 0, 0) });
   await both(handle, { name: "rings with a hole and rings wound one way", size, draw: (v) => v.place(v.picture({ key: "holes", width: 200, height: 120 }, () => [
-    v.path([["move", 10, 10], ["line", 90, 10], ["line", 90, 90], ["line", 10, 90], ["close"], ["move", 30, 30], ["line", 30, 70], ["line", 70, 70], ["line", 70, 30], ["close"]], { fill: "#363" }),
-    v.path([["move", 110, 20], ["line", 160, 20], ["line", 160, 70], ["line", 110, 70], ["close"], ["move", 140, 50], ["line", 190, 50], ["line", 190, 100], ["line", 140, 100], ["close"]], { fill: "rgba(40,60,160,0.6)" }),
+    v.path([["M", 10, 10], ["L", 90, 10], ["L", 90, 90], ["L", 10, 90], ["Z"], ["M", 30, 30], ["L", 30, 70], ["L", 70, 70], ["L", 70, 30], ["Z"]], { fill: "#363" }),
+    v.path([["M", 110, 20], ["L", 160, 20], ["L", 160, 70], ["L", 110, 70], ["Z"], ["M", 140, 50], ["L", 190, 50], ["L", 190, 100], ["L", 140, 100], ["Z"]], { fill: "rgba(40,60,160,0.6)" }),
   ]), 0, 0) });
   await both(handle, { name: "a pixels image at opacity", size, draw: (v) => {
     const img = v.pixels({ key: "checker", width: 4, height: 4 }, (im) => {
@@ -97,7 +98,7 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     return v.place(v.picture({ key: "holder", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#8c8" }), v.at({ translate: [20, 20], scale: 20 }, v.place(img, 0, 0, { opacity: 0.85 }))]), 0, 0);
   } });
   await both(handle, { name: "a nested picture at a fractional translation", size, draw: (v) => {
-    const dot = v.picture({ key: "dot", width: 20, height: 20 }, () => [v.circle(10, 10, 8, { fill: "#e33", stroke: "#000", weight: 1 })]);
+    const dot = v.picture({ key: "dot", width: 20, height: 20 }, () => [v.circle(10, 10, 8, { fill: "#e33", stroke: "#000", strokeWidth: 1 })]);
     return v.place(v.picture({ key: "outer", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), Array.from({ length: 6 }, (_, i) => v.place(dot, 10.3 + i * 30.25, 40.6))]), 0, 0);
   } });
   await both(handle, { name: "a background between shapes in one run", size, draw: (v) => v.place(v.picture({ key: "bgmid", width: 200, height: 120 }, () => [v.rect(10, 10, 80, 80, { fill: "#c00" }), v.background("#00c"), v.rect(50, 30, 80, 60, { fill: "#0a0" })]), 0, 0) });
@@ -106,18 +107,18 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     const img = v.pixels({ key: "one", width: 1, height: 1 }, (im) => im.data.set([0, 0, 0, 255]));
     return v.place(v.picture({ key: "halfpx", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.at({ scale: 20 }, v.place(img, 0.5, 0.5))]), 0, 0);
   } });
-  await both(handle, { name: "an opaque shape over text", size, draw: (v) => v.place(v.picture({ key: "over-text", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.rect(5, 5, 10, 10, { fill: "#888" }), v.text("Hidden", { x: 40, y: 60 }, { size: 28, fill: "#c00", halo: "#fff" }), v.rect(20, 20, 160, 80, { fill: "#246" })]), 0, 0) });
+  await both(handle, { name: "an opaque shape over text", size, draw: (v) => v.place(v.picture({ key: "over-text", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.rect(5, 5, 10, 10, { fill: "#888" }), v.text("Hidden", { x: 40, y: 60 }, { fontSize: 28, fill: "#c00", halo: "#fff" }), v.rect(20, 20, 160, 80, { fill: "#246" })]), 0, 0) });
   // A building footprint from the map whose edges lie on shared lines without touching (x = 33.6, x = 113.4 and
   // y = 82.8 here) is one simple ring: it meshes whole, in as many passes as a rectangle, where `isSimpleRing`, which
   // counts collinear edges as touching, left it to the ordinary path.
   const footprint: Vec2[] = [[33.6, 34.35], [93.45, 34.35], [113.4, 37.2], [113.4, 48.6], [136.2, 48.6], [136.2, 99.9], [113.4, 99.9], [113.4, 82.8], [33.6, 88.5], [33.6, 82.8], [19.35, 82.8], [19.35, 37.2]];
-  await both(handle, { name: "a footprint with two edges on one line", size, draw: (v) => v.place(v.picture({ key: "footprint", width: 200, height: 120 }, () => v.polygon(footprint, { fill: "#c96", stroke: "#433", weight: 1 })), 0, 0) });
+  await both(handle, { name: "a footprint with two edges on one line", size, draw: (v) => v.place(v.picture({ key: "footprint", width: 200, height: 120 }, () => v.polygon(footprint, { fill: "#c96", stroke: "#433", strokeWidth: 1 })), 0, 0) });
   const passes = async (draw: (v: View) => Drawing): Promise<number> => (await shot(handle, { size, draw: (v) => [v.background("#fff"), draw(v)], meshes: true })).passes;
-  assert.equal(await passes((v) => v.place(v.picture({ key: "footprint", width: 200, height: 120 }, () => v.polygon(footprint, { fill: "#c96", stroke: "#433", weight: 1 })), 0, 0)), await passes((v) => v.place(v.picture({ key: "box", width: 200, height: 120 }, () => v.rect(20, 20, 70, 80, { fill: "#c96", stroke: "#433", weight: 1 })), 0, 0)), "the footprint draws from meshes alone");
-  await both(handle, { name: "text under a clip", size, draw: (v) => v.place(v.picture({ key: "label", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.clip([[0, 0], [120, 0], [120, 120], [0, 120]], v.text("Main Street", { x: 60, y: 60 }, { size: 22, fill: "#222" }))]), 0, 0) });
+  assert.equal(await passes((v) => v.place(v.picture({ key: "footprint", width: 200, height: 120 }, () => v.polygon(footprint, { fill: "#c96", stroke: "#433", strokeWidth: 1 })), 0, 0)), await passes((v) => v.place(v.picture({ key: "box", width: 200, height: 120 }, () => v.rect(20, 20, 70, 80, { fill: "#c96", stroke: "#433", strokeWidth: 1 })), 0, 0)), "the footprint draws from meshes alone");
+  await both(handle, { name: "text under a clip", size, draw: (v) => v.place(v.picture({ key: "label", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.clip([[0, 0], [120, 0], [120, 120], [0, 120]], v.text("Main Street", { x: 60, y: 60 }, { fontSize: 22, fill: "#222" }))]), 0, 0) });
 }
 
-/** Clips by the stencil: a polygon, a union, nested and disjoint clips, a hole (tile path), a forced batch split. */
+/** Clips by the stencil: a polygon, a union, nested and disjoint clips, a hole, a forced batch split. */
 export async function meshClips(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
   const fillAll = (v: View): Drawing => v.rect(0, 0, 200, 120, { fill: "#2a6" });
@@ -125,11 +126,11 @@ export async function meshClips(handle: GpuHandle): Promise<void> {
   await both(handle, { name: "a union clip", size, draw: (v) => v.place(v.picture({ key: "union", width: 200, height: 120 }, () => v.clip([[[20, 10], [120, 10], [120, 80], [20, 80]], [[80, 40], [180, 40], [180, 110], [80, 110]]], v.rect(0, 0, 200, 120, { fill: "rgba(30,90,200,0.5)" }))), 0, 0) });
   const disjoint = await both(handle, { name: "disjoint nested clips", size, draw: (v) => v.place(v.picture({ key: "gap", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([[0, 10], [200, 10], [200, 40], [0, 40]], v.clip([[0, 70], [200, 70], [200, 100], [0, 100]], fillAll(v)))]), 0, 0) });
   assert.deepEqual(rgbaAt(disjoint.mesh, [200, 110]).slice(0, 3), [255, 255, 255], "nothing is drawn between disjoint clips");
-  const hole = await both(handle, { name: "a clip with a hole", meshed: false, size, draw: (v) => v.place(v.picture({ key: "holed", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([["move", 10, 10], ["line", 190, 10], ["line", 190, 110], ["line", 10, 110], ["close"], ["move", 80, 40], ["line", 80, 80], ["line", 120, 80], ["line", 120, 40], ["close"]], fillAll(v))]), 0, 0) });
+  const hole = await both(handle, { name: "a clip with a hole", size, draw: (v) => v.place(v.picture({ key: "holed", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.clip([["M", 10, 10], ["L", 190, 10], ["L", 190, 110], ["L", 10, 110], ["Z"], ["M", 80, 40], ["L", 80, 80], ["L", 120, 80], ["L", 120, 40], ["Z"]], fillAll(v))]), 0, 0) });
   assert.deepEqual(rgbaAt(hole.mesh, [200, 120]).slice(0, 3), [255, 255, 255], "inside the hole is clear");
   // An unrelated text between two clipped fills ends a batch: the clip edge still matches the tile path's.
   await both(handle, { name: "a batch split inside nested clips", size, draw: (v) => v.place(v.picture({ key: "split", width: 200, height: 120 }, () => [
-    v.clip([[10.3, 10.3], [190.6, 10.3], [190.6, 110.6], [10.3, 110.6]], [v.clip([[0, 0], [150.4, 0], [150.4, 120], [0, 120]], [v.rect(0, 0, 200, 60, { fill: "#a33" }), v.text("x", { x: 170, y: 100 }, { size: 9, fill: "#000" }), v.rect(0, 60, 200, 60, { fill: "#33a" })])]),
+    v.clip([[10.3, 10.3], [190.6, 10.3], [190.6, 110.6], [10.3, 110.6]], [v.clip([[0, 0], [150.4, 0], [150.4, 120], [0, 120]], [v.rect(0, 0, 200, 60, { fill: "#a33" }), v.text("x", { x: 170, y: 100 }, { fontSize: 9, fill: "#000" }), v.rect(0, 60, 200, 60, { fill: "#33a" })])]),
   ]), 0, 0) });
   await both(handle, { name: "a culled nested clip then a visible sibling", size, draw: (v) => v.at({ translate: [-400, 0] }, v.place(v.picture({ key: "cull", width: 700, height: 120 }, () => [v.clip([[0, 0], [100, 0], [100, 120], [0, 120]], v.clip([[10, 10], [90, 10], [90, 90]], fillAll(v))), v.rect(420, 20, 100, 60, { fill: "#a3a" })]), 0, 0)) });
   // A half-opacity placement of overlapping opaque shapes under a round clip composites once.
@@ -142,9 +143,9 @@ export async function meshHairlines(handle: GpuHandle): Promise<void> {
   for (const [name, m] of [["plain", [1, 0, 0, 1, 0, 0]], ["squashed", [1, 0, 0, 0.5, 0, 25]], ["sheared", [1, 0, 0.4, 1, -10, 0]]] as const) {
     const draw = (v: View): Drawing => v.at({ matrix: m }, v.place(v.picture({ key: `hair-${name}`, width: 200, height: 100 }, () => [
       // A shear inside the picture: a horizontal line keeps its thickness, so it must still be widened.
-      v.at({ matrix: [1, 0, 3, 1, -370, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", weight: 0.3 })),
+      v.at({ matrix: [1, 0, 3, 1, -370, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", strokeWidth: 0.3 })),
       v.rect(0, 0, 200, 100, { fill: "#fff" }),
-      [0.2, 0.4, 0.6].flatMap((w, i) => [v.line(5, 10 + i * 25 + i * 0.3, 195, 14 + i * 25, { stroke: "#000", weight: w * 2 }), v.line(10 + i * 60, 5, 40 + i * 60, 95, { stroke: "#000", weight: w * 2 })]),
+      [0.2, 0.4, 0.6].flatMap((w, i) => [v.line(5, 10 + i * 25 + i * 0.3, 195, 14 + i * 25, { stroke: "#000", strokeWidth: w * 2 }), v.line(10 + i * 60, 5, 40 + i * 60, 95, { stroke: "#000", strokeWidth: w * 2 })]),
     ]), 0, 0));
     // Under a shear the tile path resamples a turned layer (softer): only the local checks hold there.
     const { tile, mesh } = await both(handle, { name: `hairlines, ${name}`, size, draw, ratio: 1, global: name !== "sheared" });
@@ -168,28 +169,61 @@ export async function meshHairlines(handle: GpuHandle): Promise<void> {
   }
 }
 
-/** One drawing shared by several picture bodies (as a map's tiles share a layer) compiles once; a background in it fills each picture's own box. */
+const sharedSize = { width: 200, height: 120 };
+
+// The left and right clips see the drawing at full scale. The lower left
+// sees all of it at half scale. Only a and c reuse the very same scope.
+function threeClips(v: View, scope: () => Drawing): Drawing {
+  const background = v.background("#dde");
+  const shared = scope();
+  return [
+    v.place(v.picture({ key: "a", width: 100, height: 60 }, () => v.clip([[0, 0], [100, 0], [100, 60], [0, 60]], [background, shared])), 0, 0),
+    v.place(v.picture({ key: "b", width: 100, height: 120 }, () => [v.rect(0, 0, 1, 1, { fill: "#000" }), v.clip([[100, 0], [200, 0], [200, 120], [100, 120]], [background, scope()])]), 0, 0),
+    v.at({ scale: 0.5, translate: [0, 60] }, v.place(v.picture({ key: "c", ...sharedSize }, () => v.clip([[0, 0], [200, 0], [200, 120], [0, 120]], [background, shared])), 0, 0)),
+  ];
+}
+
 export async function meshShared(handle: GpuHandle): Promise<void> {
-  const size = { width: 200, height: 120 };
+  const size = sharedSize;
   const draw = (v: View): Drawing => {
-    const body = [v.background("#dde"), ...Array.from({ length: 300 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 3, { fill: "#383" }))];
-    return [
-      v.place(v.picture({ key: "a", width: 100, height: 60 }, () => v.clip([[0, 0], [100, 0], [100, 60], [0, 60]], body)), 0, 0),
-      v.place(v.picture({ key: "b", width: 100, height: 120 }, () => [v.rect(0, 0, 1, 1, { fill: "#000" }), v.clip([[100, 0], [200, 0], [200, 120], [100, 120]], body)]), 0, 0),
-      v.at({ scale: 0.5, translate: [0, 120] }, v.place(v.picture({ key: "c", width: 200, height: 120 }, () => v.clip([[0, 0], [200, 0], [200, 120], [0, 120]], body)), 0, 0)),
-    ];
+    const squares = Array.from({ length: 640 }, (_, i) => v.rect(6 + 6 * (i % 32), 2 + 6 * Math.floor(i / 32), 2, 2, { fill: "#383" }));
+    return threeClips(v, () => v.at({}, squares));
   };
-  await both(handle, { name: "a shared body", size, draw });
+  await both(handle, { name: "a shared scope", size, draw });
   const s = await shot(handle, { size, draw, meshes: true });
-  // Picture b's one-node prefix and c's scale do not stop the shared run's chunks from being shared (same step).
-  assert.ok(s.compiled <= 8, `the shared body compiles once per step and run (${s.compiled} chunks)`);
+  assert.equal(s.placements, 3);
+  // Three separate background runs and b's prefix. Past the bake limit
+  // a and c share five runs at step 8. b copies the same nodes into a
+  // different child list, so it compiles five runs of its own.
+  assert.equal(s.compiled, 3 + 1 + 2 * 5);
+  assert.deepEqual(rgbaAt(s.px, [4, 4]), [221, 221, 238, 255]);
+  assert.deepEqual(rgbaAt(s.px, [202, 4]), [0, 0, 0, 0], "b clips out its own background");
+  assert.deepEqual(rgbaAt(s.px, [206, 6]), [51, 136, 51, 255], "b draws the right half");
+  assert.deepEqual(rgbaAt(s.px, [7, 123]), [51, 136, 51, 255], "c draws at half scale");
+}
+
+/** The same dense edges must resolve identically on either side of the bake boundary. */
+export async function meshDenseCircles(handle: GpuHandle): Promise<void> {
+  const render = (pad: boolean): Promise<Shot> => shot(handle, { size: sharedSize, meshes: true, draw: (v) => {
+    const dots = Array.from({ length: 640 }, (_, i) => v.circle(7 + 6 * (i % 32), 3 + 6 * Math.floor(i / 32), 2, { fill: "#383" }));
+    // Cross 512 inside one transform. The other 130 circles keep the
+    // original grid visible without crossing the 1024-node layer limit.
+    const empty = pad && [v.at({}, []), v.at({}, []), v.at({}, [])];
+    return threeClips(v, () => [v.at({}, [dots.slice(0, 510), empty]), v.at({}, dots.slice(510))]);
+  } });
+  const baked = await render(false);
+  const separate = await render(true);
+  assert.equal(baked.placements, 3);
+  assert.equal(separate.placements, 3);
+  assert.ok(separate.compiled > baked.compiled, "the scopes split into their own runs");
+  assert.deepEqual(separate.px.data, baked.px.data);
 }
 
 /** Warm, uncached, released, CPU-kept and new-renderer frames give the same bytes; a zoom history ends where a cold render does. */
 export async function meshCache(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
   const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
-  const at = (s: number) => rec.record((v) => v.at({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => [art(v), v.text("Label", { x: 60, y: 100 }, { size: 12, fill: "#000" })]), 0, 0))).scene;
+  const at = (s: number) => rec.record((v) => v.at({ scale: s }, v.place(v.picture({ key: "art", width: 200, height: 120 }, () => [art(v), v.text("Label", { x: 60, y: 100 }, { fontSize: 12, fill: "#000" })]), 0, 0))).scene;
   const warm = new GpuRenderer(handle);
   const cold = new GpuRenderer(handle, { caches: false });
   try {
@@ -262,8 +296,8 @@ export async function meshUploadFailure(handle: GpuHandle): Promise<void> {
 export async function meshStill(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
   const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
-  // 2,100 nodes: a large picture (mesh-still.ts).
-  const dots = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2.5, { fill: "#5a4", stroke: "#232", weight: 0.6 })), v.text("Still", { x: 70, y: 60 }, { size: 20, fill: "#000", halo: "#fff" })];
+  // 2,100 nodes: a large picture (placement-cache.ts).
+  const dots = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2.5, { fill: "#5a4", stroke: "#232", strokeWidth: 0.6 })), v.text("Still", { x: 70, y: 60 }, { fontSize: 20, fill: "#000", halo: "#fff" })];
   const at = (x: number, opacity: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [x, 0] }, v.place(v.picture({ key: `dots ${String(opacity)}`, width: 200, height: 120 }, () => dots(v)), 0, 0, { opacity }))]).scene;
   const r = new GpuRenderer(handle);
   const fresh = async (x: number, opacity: number): Promise<Pixels> => {
@@ -292,5 +326,28 @@ export async function meshStill(handle: GpuHandle): Promise<void> {
     assert.ok(r.held.tileBytes > 0, "the kept layer is held with the picture rasters");
   } finally {
     r.destroy();
+  }
+}
+
+/** Sample interiors on each path independently. Agreement alone can miss a shared shader bug. */
+async function gradientAndCapEdges(handle: GpuHandle): Promise<void> {
+  const stops = [[-1, "red"], [.5, "red"], [.25, "blue"], [2, "blue"]] as const;
+  const size = { width: 100, height: 60 };
+  const result = await both(handle, { name: "gradient and cap edges", size, ratio: 1, draw: (v) =>
+    v.place(v.picture({ key: "edges", ...size }, () => [
+      v.rect(0, 0, 20, 20, { fill: v.linearGradient(1, 1, 1, 1, stops) }),
+      v.rect(20, 0, 20, 20, { fill: v.radialGradient(30, 10, 0, 4, stops) }),
+      v.rect(40, 0, 20, 20, { fill: v.radialGradient(50, 10, 4, []) }),
+      v.rect(60, 0, 40, 20, { fill: v.linearGradient(60, 0, 100, 0, stops) }),
+      v.line(20, 40, 20, 40, { stroke: "red", strokeWidth: 16, strokeLinecap: "round" }),
+      v.line(60, 40, 60, 40, { stroke: "blue", strokeWidth: 16, strokeLinecap: "square" }),
+    ]), 0, 0) });
+  for (const px of [result.mesh, result.tile]) {
+    for (const x of [10, 30, 85]) assert.deepEqual(rgbaAt(px, [x, 10]), [0, 0, 255, 255]);
+    assert.deepEqual(rgbaAt(px, [50, 10]), [255, 255, 255, 255]);
+    assert.deepEqual(rgbaAt(px, [75, 10]), [255, 0, 0, 255]);
+    assert.deepEqual(rgbaAt(px, [20, 40]), [255, 0, 0, 255]);
+    assert.deepEqual(rgbaAt(px, [27, 47]), [255, 255, 255, 255]);
+    assert.deepEqual(rgbaAt(px, [67, 47]), [0, 0, 255, 255]);
   }
 }

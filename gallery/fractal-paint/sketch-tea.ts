@@ -282,15 +282,15 @@ function strokeStyle(pal: Palette, a: { color: number; gen: number; scale: numbe
   const c = ok(paintOf(pal, a.color, a.gen));
   // Bristle reads only when the mark is wide on screen; thin copies are ink.
   return a.scale * WEIGHT >= 6
-    ? { stroke: c, weight: WEIGHT, brush: { preset: "bristle", hueJitter: 9, lightJitter: 0.07, load: 1.4 }, gesture: { seed: a.seed, pressure: "taper" } }
-    : { stroke: c, weight: WEIGHT, brush: "ink", gesture: { seed: a.seed, pressure: "taper", faint: true } };
+    ? { stroke: c, strokeWidth: WEIGHT, brush: { preset: "bristle", hueJitter: 9, lightJitter: 0.07, load: 1.4 }, gesture: { seed: a.seed, pressure: "taper" } }
+    : { stroke: c, strokeWidth: WEIGHT, brush: "ink", gesture: { seed: a.seed, pressure: "taper", faint: true } };
 }
 
 /** On paper, under the person's own stroke, a wet glaze a little along the hue wheel: it mixes with the paint it crosses, as watercolor. */
 function glaze(pal: Palette, color: number, seed: number): Style | undefined {
   if (pal.dark) return undefined;
   const [l, c, h] = paintOf(pal, color, 0);
-  return { stroke: ok([l, c, (h + 40) % 360]), weight: WEIGHT * 1.2, brush: { preset: "wet", color: 0.45, strength: 0.7 }, gesture: { seed, pressure: "swell" } };
+  return { stroke: ok([l, c, (h + 40) % 360]), strokeWidth: WEIGHT * 1.2, brush: { preset: "wet", color: 0.45, strength: 0.7 }, gesture: { seed, pressure: "swell" } };
 }
 
 function piece(v: View, pal: Palette, s: DeepReadonly<Stroke>, gen: number): Drawing {
@@ -345,7 +345,7 @@ function ground(v: View, pal: Palette, sheet: number): Drawing {
   const [gl, gc, gh] = pal.ground;
   return v.paper({ scale: 3, contrast: 0.5 }, [
     washes.map((w, i) => v.line(w.x - Math.cos(w.ang) * w.len / 2, w.y - Math.sin(w.ang) * w.len / 2, w.x + Math.cos(w.ang) * w.len / 2, w.y + Math.sin(w.ang) * w.len / 2, {
-      stroke: ok([gl + w.dl, gc * (pal.dark ? 2.2 : 1.6), gh + w.dh]), weight: 160 + i * 12, brush: { preset: "airbrush", opacity: pal.dark ? 0.5 : 0.35 }, gesture: { seed: i, pressure: "swell", faint: true },
+      stroke: ok([gl + w.dl, gc * (pal.dark ? 2.2 : 1.6), gh + w.dh]), strokeWidth: 160 + i * 12, brush: { preset: "airbrush", opacity: pal.dark ? 0.5 : 0.35 }, gesture: { seed: i, pressure: "swell", faint: true },
     })),
     v.rect(0, 0, W, H, {
       fill: v.radialGradient(C[0], C[1] * 0.9, 640, [[0, ok(pal.grain, 0.0)], [0.7, ok(pal.grain, 0.35)], [1, ok(pal.grain, 0.8)]]),
@@ -368,6 +368,6 @@ export function draw(v: View, model: DeepReadonly<Model>, _p: ParamValues<P>): R
   return [
     chain(v, model, model.steps.length),
     live(v, model),
-    v.text(`${model.rule} · ${model.palette}    1–4 rule   p palette   c clean sheet`, { x: 14, y: H - 12 }, { size: 12, valign: "bottom", fill: ok(pal.dark ? [0.85, 0.03, 90] : [0.35, 0.03, 60], 0.55), font: "Georgia, serif", style: "italic" }),
+    v.text(`${model.rule} · ${model.palette}    1–4 rule   p palette   c clean sheet`, { x: 14, y: H - 12 }, { fontSize: 12, valign: "bottom", fill: ok(pal.dark ? [0.85, 0.03, 90] : [0.35, 0.03, 60], 0.55), fontFamily: "Georgia, serif", fontStyle: "italic" }),
   ];
 }

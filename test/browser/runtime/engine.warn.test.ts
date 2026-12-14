@@ -32,7 +32,7 @@ test("a warning key reaches the log once, from update and from the surface's dra
     draw: () => null,
   };
   const surface = (log: SurfaceLog): DrawSurface => ({
-    textMeasure: { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, size: 0, overflow: false }) },
+    textMeasure: { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, fontSize: 0, overflow: false }) },
     forgetTextWidths: () => {},
     draw: () => {
       log(["warning: x: from draw (at a.ts:1:1)"], { level: "warn", once: "x" });

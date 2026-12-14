@@ -24,7 +24,7 @@ const SCREENS = 20;
 /** 20 views of circles, in order along x, so each run of nodes (a chunk) lies in one place. */
 const strip = (v: View): Drawing => [
   v.rect(0, 0, SIZE.width * SCREENS, SIZE.height, { fill: "#f4efe4" }),
-  Array.from({ length: SCREENS * 300 }, (_, i) => v.circle(i * (SIZE.width / 300) + 3, 20 + ((i * 53) % 260), 5 + (i % 4), { fill: ["#5a4", "#a54", "#45a"][i % 3] ?? "#000", stroke: "#222", weight: 1 })),
+  Array.from({ length: SCREENS * 300 }, (_, i) => v.circle(i * (SIZE.width / 300) + 3, 20 + ((i * 53) % 260), 5 + (i % 4), { fill: ["#5a4", "#a54", "#45a"][i % 3] ?? "#000", stroke: "#222", strokeWidth: 1 })),
 ];
 
 async function panAndBack(...[t, meshes]: [TestContext, boolean]): Promise<void> {

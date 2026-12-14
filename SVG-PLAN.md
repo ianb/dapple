@@ -84,10 +84,8 @@ and relies on its lifecycle: `bind`, `sleep`, `wake`, `state`, `ratio`,
 first step is a surface lifecycle interface both surfaces implement, with the
 GPU-only diagnostics (cost watch, shader loss) split off. The recording half
 of `browser/scene/surface.ts` (text measuring, picture recording, warnings,
-HTML nodes, font invalidation) moves into a shared piece. The SVG surface
-(`src/browser/svg/surface.ts`) keeps the difference between the foreground it
-shows and the whole scene hits are tested against (the under-still split,
-`surface.ts:201–215`).
+HTML nodes, font invalidation) moves into a shared piece. Both surfaces use the same
+recorded scene for display and hit testing.
 
 - **Backend choice** in `startFigure()` (`browser/scene/figure/start.ts`),
   before any GPU lease: `mountSketch(…, { renderer: "svg" })`. The gallery

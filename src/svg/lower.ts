@@ -15,8 +15,9 @@
 // The plan is SVG-PLAN.md at the repository root.
 import type { Effects } from "../core/compose.js";
 import type { PaperSettings, PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
+import { geomKey, keyOf } from "../scene/hash.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
-import { inkBox, versionBox, versionRect } from "../scene/bounds.js";
+import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
 import type { Rgba } from "../scene/colors.js";
 import { Defs, regionOf } from "./defs.js";
 import type { Attrs, El } from "./el.js";
@@ -34,7 +35,7 @@ export interface SvgDeps {
   readonly png: (v: PixelsVersion) => string;
   /** Element ids start with this (several SVGs on one page must not share ids). Default "d". */
   readonly prefix?: string;
-  /** Device pixels per canvas pixel, for R7's whole-pixel placements. Default 1. */
+  /** Device pixels per canvas pixel, for paper and R7's whole-pixel placements. Default 1. */
   readonly ratio?: number;
   /** Where the sketch made a node (`file:line`), for the skip lines; headless runs record it. */
   readonly site?: (n: SceneNode) => string | undefined;
@@ -56,7 +57,7 @@ interface PendingClip {
   readonly key: string;
 }
 
-const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, key: JSON.stringify(shapes) });
+const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, key: shapes.map(geomKey).join("") });
 
 /** Where the walk is. */
 interface Here {
@@ -68,6 +69,11 @@ interface Here {
   readonly clips: readonly PendingClip[];
   /** In the scene itself (not a picture's definition): `m` is the transform from the canvas. */
   readonly top: boolean;
+}
+
+/** Backgrounds undo the enclosing transform, including any at scopes inside the queried nodes. */
+function localInk(nodes: readonly SceneNode[], { m, box: b }: Here) {
+  return inkBox(nodes, transformed(invert(m) ?? IDENTITY, { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
 }
 
 const SKIPS = {
@@ -86,6 +92,7 @@ const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" },
 export class Lowering {
   readonly defs: Defs;
   readonly #d: SvgDeps;
+  #ratio: number;
   /** Each kind skipped, with where the sketch first made one. */
   readonly #skipped = new Map<keyof typeof SKIPS, string | undefined>();
   readonly #reading = new WeakMap<SceneNode, boolean>();
@@ -93,6 +100,17 @@ export class Lowering {
   constructor(d: SvgDeps) {
     this.defs = new Defs({ prefix: d.prefix ?? "d", colors: d.colors });
     this.#d = d;
+    this.#ratio = d.ratio ?? 1;
+  }
+
+  /** A picture definition may itself refer to a ratio-dependent paper filter. */
+  clear(ratio?: number): void {
+    this.#ratio = ratio ?? this.#ratio;
+    this.defs.clear();
+  }
+
+  get ratio(): number {
+    return this.#ratio;
   }
 
   /** The scene's body (its definitions go to `defs`), in canvas coordinates. */
@@ -135,7 +153,7 @@ export class Lowering {
       const within = outer;
       outer = this.defs.keyed(`c|${c.key}|${rel.join(",")}|${within ?? ""}`, "c", (id) => {
         const t: Attrs = isIdentity(rel) ? {} : { transform: matAttr(rel) };
-        const shapes = c.shapes.map((g) => geomEl(g)).map((s) => ({ ...s, attrs: { ...s.attrs, ...t } }));
+        const shapes = c.shapes.map((g) => geomEl(g, "clip-rule")).map((s) => ({ ...s, attrs: { ...s.attrs, ...t } }));
         return el("clipPath", { id, clipPathUnits: "userSpaceOnUse", ...(within === undefined ? {} : { "clip-path": `url(#${within})` }) }, shapes);
       });
     }
@@ -168,12 +186,12 @@ export class Lowering {
         return this.#group(n, here);
       case "mask": {
         // Nothing shows outside what the mask art draws, so its box is the mask's region.
-        const box = inkBox(n.mask);
+        const box = localInk(n.mask, here);
         if (box === null) return [];
         // R6 masks by alpha; SVG's default is luminance, which would hide everything under black mask art.
         const art = isolated(this.nodes(n.mask, { ...here, clips: [] }));
         const region = regionOf(box);
-        const id = this.defs.keyed(`m|${JSON.stringify(region)}|${JSON.stringify(art)}`, "m", (mid) => el("mask", { id: mid, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...region }, [art]));
+        const id = this.defs.keyed(`m|${keyOf(region)}|${keyOf(art)}`, "m", (mid) => el("mask", { id: mid, "mask-type": "alpha", maskUnits: "userSpaceOnUse", ...region }, [art]));
         return [this.#clipped(el("g", { mask: `url(#${id})` }, [isolated(this.nodes(n.body, { ...here, clips: [] }))]), here)];
       }
       case "text":
@@ -202,14 +220,14 @@ export class Lowering {
 
   #stroke(s: ShapeNode["style"]): Attrs {
     if (s.brush !== undefined) return {};
-    if (s.stroke === undefined || s.weight <= 0) return {};
+    if (s.stroke === undefined || s.strokeWidth <= 0) return {};
     return {
       ...this.defs.paint(s.stroke, "stroke"),
-      "stroke-width": num(s.weight),
-      ...(s.cap === "butt" ? {} : { "stroke-linecap": s.cap }),
-      ...(s.join === "miter" ? {} : { "stroke-linejoin": s.join }),
-      ...(s.join === "miter" && s.miterLimit !== 4 ? { "stroke-miterlimit": num(s.miterLimit) } : {}),
-      ...(s.dash === undefined ? {} : { "stroke-dasharray": s.dash.map(num).join(" "), ...(s.dashOffset === 0 ? {} : { "stroke-dashoffset": num(s.dashOffset) }) }),
+      "stroke-width": num(s.strokeWidth),
+      ...(s.strokeLinecap === "butt" ? {} : { "stroke-linecap": s.strokeLinecap }),
+      ...(s.strokeLinejoin === "miter" ? {} : { "stroke-linejoin": s.strokeLinejoin }),
+      ...(s.strokeLinejoin === "miter" && s.strokeMiterlimit !== 4 ? { "stroke-miterlimit": num(s.strokeMiterlimit) } : {}),
+      ...(s.strokeDasharray === undefined ? {} : { "stroke-dasharray": s.strokeDasharray.map(num).join(" "), ...(s.strokeDashoffset === 0 ? {} : { "stroke-dashoffset": num(s.strokeDashoffset) }) }),
     };
   }
 
@@ -233,15 +251,15 @@ export class Lowering {
     }
     // R2: a shape with effects is one layer (its fill and stroke together), composited once with its blend.
     if (s.effects !== undefined) {
-      const fx = this.#effects(s.effects, s.effectsPaper, [n], n);
+      const fx = this.#effects(s.effects, s.effectsPaper, [n], n, here);
       return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
     }
-    return [at({ ...fill, ...stroke, style: style({ "mix-blend-mode": blend }) })];
+    return [at({ ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
   }
 
   #group(n: GroupNode, here: Here): El[] {
     if (n.lighting !== undefined) this.#skip("lighting", n);
-    const fx = this.#effects(n.effects, n.paper, n.children, n);
+    const fx = this.#effects(n.effects, n.paper, n.children, n, here);
     const kids = this.nodes(n.children, { ...here, clips: [] });
     if (kids.length === 0 || n.opacity <= 0) return [];
     const g = el("g", { ...named(n.name), ...(n.opacity < 1 ? { opacity: num(n.opacity) } : {}), ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blendCss(n.blend) }) }, kids);
@@ -252,9 +270,9 @@ export class Lowering {
   }
 
   /** The filter attribute for `effects` on `drawn` (svg/effects.ts); an effect SVG cannot draw is skipped, once a kind. */
-  #effects(...[effects, paper, drawn, n]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode]): Attrs {
+  #effects(...[effects, paper, drawn, n, here]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode, Here]): Attrs {
     if (effects === undefined) return {};
-    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#d.ratio ?? 1, box: inkBox(drawn), png: this.#d.png });
+    const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#ratio, box: localInk(drawn, here), png: this.#d.png });
     if (fx.skipped) this.#skip("effects", n);
     return fx.id === undefined ? {} : { filter: `url(#${fx.id})` };
   }
@@ -273,11 +291,11 @@ export class Lowering {
         ? n.lines.filter((l) => l.glyphs.length > 0).map((l) => el("tspan", { x: l.xs.map(num).join(" "), y: num(base(l.y)) }, [l.glyphs.join("")]))
         : n.runs
             .filter((r) => r.to > r.from)
-            .map((r) => el("tspan", { x: first.xs.slice(r.from, r.to).map(num).join(" "), y: num(base(first.y) + r.dy), ...fontAttrs(n.family, r.size, r.style) }, [first.glyphs.slice(r.from, r.to).join("")]));
+            .map((r) => el("tspan", { x: first.xs.slice(r.from, r.to).map(num).join(" "), y: num(base(first.y) + r.dy), ...fontAttrs(n.fontFamily, r) }, [first.glyphs.slice(r.from, r.to).join("")]));
     if (spans.length === 0) return [];
     // A halo is a band around the letters, under them: a round-joined stroke painted first (gpu/glyphs.ts).
     const halo: Attrs = n.halo === undefined ? {} : { ...this.defs.paint(n.halo.paint, "stroke"), "stroke-width": num(n.halo.width), "stroke-linejoin": "round", "paint-order": "stroke" };
-    const t = el("text", { ...named(n.name), ...fontAttrs(n.family, n.size, n.style), ...this.defs.paint(n.fill, "fill"), ...halo, style: style({ "white-space": "pre", "mix-blend-mode": blendCss(n.blend) }) }, spans);
+    const t = el("text", { ...named(n.name), ...fontAttrs(n.fontFamily, n), ...(n.fill === undefined ? { fill: "none" } : this.defs.paint(n.fill, "fill")), ...halo, style: style({ "white-space": "pre", "mix-blend-mode": blendCss(n.blend) }) }, spans);
     return [this.#clipped(t, here)];
   }
 
@@ -301,7 +319,7 @@ export class Lowering {
     // R7: a placement's device translation rounds to whole pixels (scene/mat.ts snapPlacement). Only where the
     // transform from the canvas is known: in the scene itself, not inside a picture, whose one definition serves
     // every placement of it.
-    const [x, y] = here.top ? snapped(here.m, n, this.#d.ratio ?? 1) : [n.x, n.y];
+    const [x, y] = here.top && n.fitted !== true ? snapped(here.m, n, this.#ratio) : [n.x, n.y];
     const use = el("use", {
       href: `#${id}`,
       ...named(n.name),

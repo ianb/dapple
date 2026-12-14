@@ -45,6 +45,28 @@ export async function offscreenShapes(handle: GpuHandle): Promise<void> {
   await assert.rejects(render(handle, { size: { width: 9000, height: 4 }, draw: (v) => v.rect(0, 0, 9000, 4, { fill: "#000" }) }), (e: unknown) => e instanceof GpuRenderError && /the canvas 9000×4 .* larger than this GPU's largest texture/.test(e.message));
 }
 
+export async function svgPaths(handle: GpuHandle): Promise<void> {
+  const size = { width: 100, height: 100 };
+  const ring = "M10 50a1 2 90 0180 0 1 2 90 01-80 0z M40 40v20h20v-20z";
+  // Both arcs must grow to radii 40 horizontally and 20 vertically.
+  for (const draw of [
+    (v: View) => v.path(ring, { fill: "#000" }),
+    (v: View) => v.clip(ring, v.rect(0, 0, 100, 100, { fill: "#000" })),
+    (v: View) => v.group({ clip: [ring, [[0, 0], [3, 0], [0, 3]]] }, v.rect(0, 0, 100, 100, { fill: "#000" })),
+  ]) {
+    const px = await render(handle, { size, draw });
+    for (const p of [[12, 50], [50, 32], [50, 68], [87, 50]] as const) assert.equal(alpha(px, p), 255);
+    for (const p of [[50, 50], [50, 28], [50, 72], [8, 50]] as const) assert.equal(alpha(px, p), 0);
+  }
+  const zoom = await render(handle, { size, draw: (v) => {
+    const pic = v.picture({ key: "disk" }, () => v.path("M.0001 .0005a.0004 .0004 0 01.0008 0 .0004 .0004 0 01-.0008 0z", { fill: "#000" }));
+    return v.at({ scale: 100000 }, v.place(pic, 0, 0));
+  } });
+  assert.equal(alpha(zoom, [50, 50]), 255);
+  assert.equal(alpha(zoom, [50, 11]), 255);
+  assert.equal(alpha(zoom, [50, 8]), 0);
+}
+
 export async function clipUnions(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 90 };
   const clipped = (shapes: readonly (readonly Vec2[] | readonly PathCommand[])[]) => (v: View): Drawing => {
@@ -57,7 +79,7 @@ export async function clipUnions(handle: GpuHandle): Promise<void> {
   const one = await render(handle, { size, draw: clipped([star]) });
   assert.equal(maxDiff(one, await render(handle, { size, draw: clipped([star, star, star]) })), 0, "a repeated shape clips as the shape once");
   const rect = (...[x0, y0, x1, y1]: [number, number, number, number]): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  // A union sums windings in 64 bands down each pixel; one shape takes its exact area from the atlas: within two levels.
+  // A union tests each winding in 64 bands down each pixel; one shape takes its exact area from the atlas: within two levels.
   const halves = await render(handle, { size, draw: clipped([rect(10.3, 10.4, 50.5, 70.6), rect(50.5, 10.4, 100.7, 70.6)]) });
   const seam = maxDiff(halves, await render(handle, { size, draw: clipped([rect(10.3, 10.4, 100.7, 70.6)]) }));
   assert.ok(seam <= 2, `two shapes sharing an edge leave no seam (largest difference ${seam})`);
@@ -66,7 +88,11 @@ export async function clipUnions(handle: GpuHandle): Promise<void> {
   const outline = maxDiff(overlap, await render(handle, { size, draw: clipped([ell]) }));
   assert.ok(outline <= 2, `overlapping shapes clip as their outline (largest difference ${outline})`);
   // A path with a hole keeps the hole; another shape in the union fills part of it.
-  const ring: PathCommand[] = [["move", 10, 10], ["line", 110, 10], ["line", 110, 80], ["line", 10, 80], ["close"], ["move", 30, 25], ["line", 30, 65], ["line", 90, 65], ["line", 90, 25], ["close"]];
+  const ring: PathCommand[] = [["M", 10, 10], ["L", 110, 10], ["L", 110, 80], ["L", 10, 80], ["Z"], ["M", 30, 25], ["L", 30, 65], ["L", 90, 65], ["L", 90, 25], ["Z"]];
+  const islands: PathCommand[] = [["M", 0, 0], ["L", 50, 0], ["L", 50, 50], ["L", 0, 50], ["Z"],
+    ["M", 60, 10], ["L", 60, 30], ["L", 80, 30], ["L", 80, 10], ["Z"]];
+  const mixed = await render(handle, { size, draw: clipped([islands, rect(70, 10, 90, 30)]) });
+  for (const x of [65, 75, 85]) assert.equal(mixed.data[(20 * size.width + x) * 4], 0, "the opposite winding island and its overlap stay black");
   const holed = await render(handle, { size, draw: clipped([ring, rect(35, 30, 55, 60)]) });
   assert.equal(holed.data[(45 * 120 + 45) * 4], 0, "the second shape covers part of the hole");
   assert.equal(holed.data[(45 * 120 + 75) * 4], 255, "the rest of the hole stays open");
@@ -84,8 +110,8 @@ export async function anisotropicEffects(handle: GpuHandle): Promise<void> {
   const down = await render(handle, { size, draw: (v) => v.at({ scale: [4, 1] }, v.group({ effects: { blur: 4 } }, v.rect(-100, 20, 300, 20, { fill: "#000" }))) });
   const tall = await render(handle, { size, draw: (v) => v.group({ effects: { blur: 4 } }, v.rect(-400, 20, 1200, 20, { fill: "#000" })) });
   assert.ok(close(col(down, 80), col(tall, 80)), "and 4 device px down");
-  await render(handle, { size, draw: (v) => v.at({ rotate: 0.5, scale: 2 }, v.group({ effects: { blur: 2, shadow: { y: 3, blur: 2, color: "#000" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) });
-  for (const at of [{ rotate: 0.5, scale: [2, 1] as const }, { skew: [0.3, 0] as const }]) {
+  await render(handle, { size, draw: (v) => v.at({ rotate: 0.5 * (180 / Math.PI), scale: 2 }, v.group({ effects: { blur: 2, shadow: { y: 3, blur: 2, color: "#000" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) });
+  for (const at of [{ rotate: 0.5 * (180 / Math.PI), scale: [2, 1] as const }, { skew: [0.3, 0] as const }]) {
     await assert.rejects(render(handle, { size, draw: (v) => v.at(at, v.group({ effects: { glow: { blur: 3, color: "#ff0" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) }), (e: unknown) => e instanceof UnsupportedCallError && /effects under a rotated non-uniform scale or a skew/.test(e.message));
   }
 }
@@ -99,23 +125,23 @@ export async function twoRadiiBlur(handle: GpuHandle): Promise<void> {
   const along = await render(handle, { size, draw: (v) => dot(v, [6, 0]) });
   assert.ok(alpha(along, [50, 30]) > 0, "spreads along x");
   assert.deepEqual([row(along, 24), row(along, 35)], [0, 0], "the rows 3 px above and below the dot stay empty");
-  const turned = await render(handle, { size, draw: (v) => v.at({ translate: [80, 0], rotate: Math.PI / 2 }, dot(v, [6, 0])) });
+  const turned = await render(handle, { size, draw: (v) => v.at({ translate: [80, 0], rotate: 90 }, dot(v, [6, 0])) });
   // The dot's x axis lies along the device's y: it is at device (48..52, 38..42) and spreads down the canvas.
   assert.ok(alpha(turned, [50, 50]) > 0, "under a quarter turn the spread is along device y");
   assert.deepEqual([col(turned, 44), col(turned, 55)], [0, 0], "and the columns beside it stay empty");
-  await assert.rejects(render(handle, { size, draw: (v) => v.at({ rotate: 0.3 }, dot(v, [6, 0])) }), (e: unknown) => e instanceof UnsupportedCallError && /blur: \[x, y] with two radii .*axis-aligned transforms and quarter turns only/.test(e.message));
-  assert.ok(alpha(await render(handle, { size, draw: (v) => v.at({ rotate: 0.3 }, dot(v, [6, 6])) }), [40, 30]) > 0, "two equal radii are a round blur under any turn");
+  await assert.rejects(render(handle, { size, draw: (v) => v.at({ rotate: 0.3 * (180 / Math.PI) }, dot(v, [6, 0])) }), (e: unknown) => e instanceof UnsupportedCallError && /blur: \[x, y] with two standard deviations .*axis-aligned transforms and quarter turns only/.test(e.message));
+  assert.ok(alpha(await render(handle, { size, draw: (v) => v.at({ rotate: 0.3 * (180 / Math.PI) }, dot(v, [6, 6])) }), [40, 30]) > 0, "two equal radii are a round blur under any turn");
   const r = new GpuRenderer(handle);
   try {
     const rec = new SceneRecorder({ width: 200, height: 120 });
     const inBody = (v: View, blur: readonly [number, number]): Picture => v.picture({ key: `streak-${blur.join("-")}`, width: 40, height: 20 }, () => dot(v, blur));
-    assert.throws(() => rec.record((v) => v.place(inBody(v, [6, 0]), 0, 0)), (e: unknown) => e instanceof SketchUsageError && /a blur with two radii cannot be inside a picture/.test(e.message));
+    assert.throws(() => rec.record((v) => v.place(inBody(v, [6, 0]), 0, 0)), (e: unknown) => e instanceof SketchUsageError && /a blur with two standard deviations cannot be inside a picture/.test(e.message));
     // Canonical path: a small picture turned.
-    const canon = await r.render(rec.record((v) => v.at({ translate: [60, 60], rotate: 0.3 }, v.place(inBody(v, [6, 6]), -40, -30))).scene, 2);
+    const canon = await r.render(rec.record((v) => v.at({ translate: [60, 60], rotate: 0.3 * (180 / Math.PI) }, v.place(inBody(v, [6, 6]), -40, -30))).scene, 2);
     assert.ok(r.stats.turns.drawn + r.stats.turns.reused >= 1 && alpha(canon, [120, 120]) > 0, "a round blur in a turned picture draws on the canonical path");
     // Exact path: a picture whose turned layer is over the size limit is refused a canonical layer.
     const wide = (v: View): Picture => v.picture({ key: "wide", width: 2400, height: 20 }, () => v.group({ effects: { blur: [6, 6] } }, v.rect(0, 5, 2400, 10, { fill: "#000" })));
-    const exact = await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.3 }, v.place(wide(v), -1200, -10))).scene, 2);
+    const exact = await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.3 * (180 / Math.PI) }, v.place(wide(v), -1200, -10))).scene, 2);
     assert.equal(r.stats.turns.refused, 1, "the wide picture takes the exact path");
     assert.ok(alpha(exact, [200, 120]) > 0, "and draws its blur there");
   } finally {
@@ -132,7 +158,7 @@ export async function failedFrames(handle: GpuHandle): Promise<void> {
     const late = new SceneRecorder({ width: 8192, height: 8 }).record((v) => {
       return [
         v.circle(5, 4, 4, { fill: "#000" }),
-        v.group({ effects: { blur: 4 } }, v.line(-50, 4, 8300, 4, { stroke: "#000", weight: 3, brush: "pencil" })),
+        v.group({ effects: { blur: 4 } }, v.line(-50, 4, 8300, 4, { stroke: "#000", strokeWidth: 3, brush: "pencil" })),
       ];
     }).scene;
     await assert.rejects(renderer.render(late, 1), (e: unknown) => e instanceof GpuRenderError && /larger than the atlas/.test(e.message));

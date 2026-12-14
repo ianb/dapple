@@ -6,7 +6,7 @@
 // GPU device per process, opened on first use and kept. The runner loads this
 // module on its first run, so importing `./headless` does not load Dawn.
 import type { TextMeasurer } from "../../core/text/measure.js";
-import type { ParamsDecl, ParamValues, StillsDecl } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { SketchHost } from "../../core/types.js";
 import { openGpu, openTextMeasurer } from "../../device/open.js";
 import type { GpuHandle } from "../../device/open.js";
@@ -76,8 +76,6 @@ export interface SceneSurfaceOptions {
   readonly images: DecodedImages;
   /** The names the sketch's `images` export declares: what a popup's Markdown may show. */
   readonly imageNames: readonly string[];
-  /** The sketch's stills, which `v.still` draws (always live headless). */
-  readonly stills?: StillsDecl;
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
@@ -134,7 +132,7 @@ export class SceneSurface implements FrameSurface {
   readonly #renderer: GpuRenderer;
   readonly #text: TextMeasurer;
   readonly #faint = faintState();
-  readonly #costs = new PictureCosts();
+  readonly #costs: PictureCosts | undefined;
   readonly #watch: CostWatch;
   readonly #same = new SameDrawingWatch(RUN_LIMITS, { summary: true });
   /** The frame rendered last, to tell a frame that follows unrendered ones. */
@@ -151,18 +149,19 @@ export class SceneSurface implements FrameSurface {
 
   constructor(o: SceneSurfaceOptions, a: { gpu: GpuHandle; text: TextMeasurer; fontKnown: (family: string) => boolean }) {
     this.#o = o;
+    if (o.timing) this.#costs = new PictureCosts();
     this.#gpu = a.gpu;
     this.#watch = new CostWatch(o.timing ? "every frame (--timing)" : "captured frames only; run with --timing to inspect every frame");
     this.adapter = a.gpu.description;
     const size = { width: o.width, height: o.height };
-    // Headless rendering is testing mode: pictures are re-recorded and compared every frame.
+    // Headless rendering is testing mode: reused pictures are sampled for comparison.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote: NoteSink = (note) => {
       if (note.sketch === undefined) o.host.recordLog({ level: note.kind, message: note.message });
       else o.host.recordSketchWarning({ ...note.sketch, message: note.message });
     };
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true, meshes: !o.tiles });
-    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images, ...(o.stills === undefined ? {} : { stills: o.stills }) });
+    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
     this.#overlay = new SceneRecorder(size, { text: a.text });
     this.#html = new HtmlBoxes({ images: new Set(o.imageNames), width: o.width, height: o.height });
     this.#text = a.text;
@@ -178,7 +177,7 @@ export class SceneSurface implements FrameSurface {
     this.#last = undefined;
     const rec = this.#recorder.record((v) => paint(v));
     this.#last = rec;
-    this.#costs.recorded(rec.pictures);
+    this.#costs?.recorded(rec.pictures);
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
     for (const message of this.#html.problems(rec.html)) this.#o.host.recordLog({ level: "warn", message });
   }
@@ -251,7 +250,7 @@ export class SceneSurface implements FrameSurface {
     if (rec === undefined) throw new GpuRenderError({ detail: "measure before a frame was drawn" });
     await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
     this.#warnLimits();
-    this.#costs.lowered(this.#renderer.stats.pictures);
+    this.#costs?.lowered(this.#renderer.stats.pictures);
     return this.#rendered(frame);
   }
 
@@ -324,9 +323,9 @@ export class SceneSurface implements FrameSurface {
         const first = points[0];
         if (first === undefined) return null;
         return [
-          v.polygon(points, { stroke: OUTLINE_COLORS[kind], weight: 1.5 }),
+          v.polygon(points, { stroke: OUTLINE_COLORS[kind], strokeWidth: 1.5 }),
           v.rect(first[0], first[1] - 12, label.length * 5.6 + 6, 12, { fill: "rgba(0,0,0,0.35)" }),
-          v.text(label, { x: first[0] + 3, y: first[1] - 11 }, { size: 10, fill: "#ffffff" }),
+          v.text(label, { x: first[0] + 3, y: first[1] - 11 }, { fontSize: 10, fill: "#ffffff" }),
         ];
       }),
     ).scene.children;
@@ -337,13 +336,13 @@ export class SceneSurface implements FrameSurface {
     const t0 = performance.now();
     const size = { width: this.#o.width, height: this.#o.height };
     const map = { ...hitGrid(scene, size), width: Math.max(0, Math.ceil(size.width)), height: Math.max(0, Math.ceil(size.height)) };
-    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { size: 10 }) + 6 });
+    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { fontSize: 10 }) + 6 });
     // Each frame's image is a new version: the frame is in its deps.
     const nodes = this.#overlay.record((v) => [
       ...chunks.map((c) => v.place(v.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),
       ...labels.map((l) => [
-        v.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, weight: 1 }),
-        v.text(l.text, { x: l.x + 3, y: l.y + 1 }, { size: 10, fill: "#ffffff" }),
+        v.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, strokeWidth: 1 }),
+        v.text(l.text, { x: l.x + 3, y: l.y + 1 }, { fontSize: 10, fill: "#ffffff" }),
       ]),
     ]).scene.children;
     return { nodes, line };
@@ -353,8 +352,8 @@ export class SceneSurface implements FrameSurface {
   #timingLines(): string[] {
     const s = this.#renderer.stats;
     const held = this.#renderer.held;
-    this.#costs.lowered(s.pictures);
-    const pictures = costLine(this.#costs.take());
+    this.#costs?.lowered(s.pictures);
+    const pictures = costLine(this.#costs?.take() ?? []);
     const lines = [
       `render: passes ${s.passes}, effect passes ${s.effectPasses}, copies ${s.copies}, draws ${s.draws}; brushed strokes ${s.strokes} (expanded ${s.expanded}, cache hits ${s.cacheHits}); kept rasters ${held.tiles} (${held.tileBytes} bytes); cpu lower ${round(s.cpu.lower)} ms (brush ${round(s.cpu.brush)} ms), encode ${round(s.cpu.encode)} ms`,
     ];

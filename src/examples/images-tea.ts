@@ -55,7 +55,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 /** The big badge's turn: one full turn over `SPIN` seconds after a click, eased out. */
 function turn(v: View, model: DeepReadonly<Model>): number {
   if (model.spunAt === undefined) return 0;
-  return v.ease("out-cubic", model.spun / SPIN) * Math.PI * 2;
+  return v.ease("out-cubic", model.spun / SPIN) * 360;
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
@@ -66,6 +66,6 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
     v.at({ translate: [CENTER.x, CENTER.y], rotate: turn(v, model), scale: BIG, name: "badge" }, [v.place(pic, -w / 2, -h / 2)]),
     v.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => v.at({ scale: s }, [v.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
     v.place(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
-    v.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { size: 12, fill: "#57534e", align: "center" }),
+    v.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { fontSize: 12, fill: "#57534e", align: "center" }),
   ];
 }

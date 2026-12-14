@@ -14,9 +14,9 @@
 // 32 MB, least recently placed destroyed first, so a pose a walk cycle shows again is reused; past the
 // budget in all (view-budget.ts: six views' worth, at most 256 MB), the least recently placed go first,
 // never one placed in the frame just drawn. No texture is held outside that count.
-import type { PictureVersion } from "../scene/nodes.js";
+import type { PictureVersion, PixelsVersion } from "../scene/nodes.js";
 import type { MarkPeak } from "./peaks.js";
-import { weightOf } from "../scene/weight.js";
+import { recordingOf } from "../scene/weight.js";
 import type { R } from "./jobs.js";
 import { heightOf, widthOf } from "./jobs.js";
 import { GpuRenderError } from "../scene/errors.js";
@@ -161,7 +161,7 @@ export class RasterCache {
     if (t !== undefined) t.peaks = a.peaks;
   }
 
-  /** Drop a kept tile now (a still mesh layer whose placement moved, mesh-still.ts). */
+  /** Drop a kept tile now (a still mesh layer whose placement moved, placement-cache.ts). */
   forget(version: PictureVersion, key: string): void {
     this.#drop(version, key);
   }
@@ -174,19 +174,39 @@ export class RasterCache {
   /** After a frame: destroy the least recently placed tiles while those not placed in the last two frames pass `IDLE_BUDGET`, or all of them pass the budget; never one placed this frame. */
   endFrame(): void {
     const all: { version: PictureVersion; key: string; tile: KeptTile }[] = [];
-    for (const [version, map] of this.#tiles) for (const [key, tile] of map) all.push({ version, key, tile });
-    const idle = (t: KeptTile): boolean => t.frame < this.#frame - 1;
-    let bytes = all.reduce((n, e) => n + tileBytes(e.tile), 0);
-    // A kept tile keeps its version's recording alive (the recorder may have dropped it): it counts with the tile.
-    const idleCost = (e: { version: PictureVersion; tile: KeptTile }): number => (idle(e.tile) ? tileBytes(e.tile) + weightOf(e.version) : 0);
-    let idleBytes = all.reduce((n, e) => n + idleCost(e), 0);
-    const budget = this.#budget;
-    if (bytes <= budget && idleBytes <= IDLE_BUDGET) return;
-    for (const e of all.toSorted((a, b) => a.tile.frame - b.tile.frame)) {
-      if ((bytes <= budget && idleBytes <= IDLE_BUDGET) || e.tile.frame === this.#frame) break;
-      bytes -= tileBytes(e.tile);
-      idleBytes -= idleCost(e);
-      this.#drop(e.version, e.key);
+    let total = 0;
+    let hasIdle = false;
+    for (const [version, map] of this.#tiles) for (const [key, tile] of map) {
+      total += tileBytes(tile);
+      if (tile.frame < this.#frame - 1) hasIdle = true;
+      all.push({ version, key, tile });
+    }
+    if (!hasIdle && total <= this.#budget) return;
+    // Visit newest first. A recording costs space only at its newest tile,
+    // including when several parents retain the same child. Recent tiles
+    // already pin their recordings, so those don't use the idle allowance.
+    const seen = new Set<PictureVersion | PixelsVersion>();
+    const charge = (v: PictureVersion | PixelsVersion): number => {
+      if (seen.has(v)) return 0;
+      seen.add(v);
+      const { weight, nested } = recordingOf(v);
+      let bytes = weight;
+      for (const child of nested) bytes += charge(child);
+      return bytes;
+    };
+    let bytes = 0;
+    let idleBytes = 0;
+    // Reverse a stable oldest-first sort to preserve eviction order on ties.
+    all.sort((a, b) => a.tile.frame - b.tile.frame);
+    for (let i = all.length - 1; i >= 0; i--) {
+      const e = all[i];
+      if (e === undefined) continue;
+      const { version, key, tile } = e;
+      const texture = tileBytes(tile);
+      bytes += texture;
+      const recording = hasIdle ? charge(version) : 0;
+      if (tile.frame < this.#frame - 1) idleBytes += texture + recording;
+      if (tile.frame !== this.#frame && (bytes > this.#budget || idleBytes > IDLE_BUDGET)) this.#drop(version, key);
     }
   }
 

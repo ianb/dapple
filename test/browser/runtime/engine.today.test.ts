@@ -18,7 +18,7 @@ const EMPTY: Scene = { width: 10, height: 10, children: [] };
 /** A surface that keeps each model it draws in `drawn`. */
 function surface(drawn: unknown[]): () => DrawSurface {
   return () => ({
-    textMeasure: { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, size: 0, overflow: false }) },
+    textMeasure: { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, fontSize: 0, overflow: false }) },
     forgetTextWidths: () => {},
     draw: (model) => {
       drawn.push(model);

@@ -1,6 +1,7 @@
 // Pose a figure made of pieces on a parent tree: each piece turns about its pivot on its parent, and its
 // children turn with it. Pure forward kinematics, for a figure cut from a drawing (`cli partmap`) or built
 // by hand; the sketch keeps the drawing, draw order and any decoration (pins, tabs) to itself.
+import { radians } from "./angles.js";
 import { SketchUsageError } from "./errors.js";
 import type { Vec2 } from "./paint.js";
 
@@ -14,7 +15,7 @@ export interface RigPiece {
   readonly pivot: Vec2;
 }
 
-/** Angles in radians, each relative to the piece's parent (the root's about its own pivot), and a move for the whole figure. */
+/** Angles in degrees, each relative to the piece's parent (the root's about its own pivot), and a move for the whole figure. */
 export interface RigPose {
   readonly angles?: Readonly<Record<string, number>>;
   readonly offset?: Vec2;
@@ -26,9 +27,9 @@ const compose = (m: RigMatrix, n: RigMatrix): RigMatrix => [
   m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
   m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
 ];
-/** A turn by `a` radians about point `p`. */
+/** A turn by `a` degrees about point `p`. */
 const turnAbout = (p: Vec2, a: number): RigMatrix => {
-  const c = Math.cos(a), s = Math.sin(a);
+  const c = Math.cos(radians(a)), s = Math.sin(radians(a));
   return [c, s, -s, c, p[0] - c * p[0] + s * p[1], p[1] - s * p[0] - c * p[1]];
 };
 
@@ -83,8 +84,8 @@ const angleOf = (pose: RigPose, id: string): number => {
 /** The angle between `a` and `b`, `t` of the way, going the shorter way round. */
 const blendAngle = (...args: [a: number, b: number, t: number]): number => {
   const [a, b, t] = args;
-  const d = Math.atan2(Math.sin(b - a), Math.cos(b - a));
-  return a + d * t;
+  const d = (b - a) % 360;
+  return a + (d > 180 ? d - 360 : d < -180 ? d + 360 : d) * t;
 };
 
 /** The pose `t` of the way from `a` to `b` (0 gives `a`, 1 gives `b`): each angle the shorter way round, the offset in a straight line. An angle missing from one pose counts as 0. */

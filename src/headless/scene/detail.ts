@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { shapeBoxUnder, transformed } from "../../scene/bounds.js";
 import type { CallSite } from "../../scene/call-site.js";
 import { IDENTITY, mul } from "../../scene/mat.js";
+import { childLists } from "../../scene/nodes.js";
 import type { Mat, Scene, SceneNode } from "../../scene/nodes.js";
 
 interface Tally {
@@ -33,9 +34,8 @@ function shapesIn(nodes: readonly SceneNode[]): number {
   let n = 0;
   for (const c of nodes) {
     if (c.kind === "shape" || c.kind === "text") n++;
-    else if (c.kind === "place") n += c.picture.kind === "picture" ? shapesIn(c.picture.children) : 1;
-    else if (c.kind === "mask") n += shapesIn(c.mask) + shapesIn(c.body);
-    else if ("children" in c) n += shapesIn(c.children);
+    else if (c.kind === "place" && c.picture.kind === "pixels") n++;
+    for (const list of childLists(c, { mask: "both", pictures: true })) n += shapesIn(list);
   }
   return n;
 }

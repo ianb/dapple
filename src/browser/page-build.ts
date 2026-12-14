@@ -22,6 +22,7 @@ body { margin: 0; background: #f4f1ea; color: #222; font: 14px system-ui, sans-s
 nav { padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 nav a { color: #245; }
 nav a[aria-current] { font-weight: 600; color: #000; text-decoration: none; }
+.ways { display: flex; gap: 10px; padding-left: 14px; border-left: 1px solid #8884; }
 .fps { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
 .costs { padding: 0 16px; height: 16px; line-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
 .errors { margin: 0; padding: 0 16px 0 32px; color: #b91c1c; }

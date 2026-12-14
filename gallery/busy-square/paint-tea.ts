@@ -36,11 +36,11 @@ export const vec = (x: number, y: number): Vec2 => [x, y];
 export const INK: Lch = [0.28, 0.04, 40];
 
 /** A brushed ink line that swells in the middle. */
-export function ink(seed: number, weight = 1.2, color: Lch = INK, alpha = 0.9): Style {
-  return { stroke: ok(color, alpha), weight, brush: { preset: "ink", thinning: 0.5 }, gesture: { wobble: 0.5, seed, pressure: [[0, 0.5], [0.3, 1], [0.8, 0.9], [1, 0.45]] } };
+export function ink(seed: number, strokeWidth = 1.2, color: Lch = INK, alpha = 0.9): Style {
+  return { stroke: ok(color, alpha), strokeWidth, brush: { preset: "ink", thinning: 0.5 }, gesture: { wobble: 0.5, seed, pressure: [[0, 0.5], [0.3, 1], [0.8, 0.9], [1, 0.45]] } };
 }
 
 /** A soft wash stroke, for shading and tone. */
-export function wash(seed: number, color: Lch, weight: number, alpha = 0.4): Style {
-  return { stroke: ok(color, alpha), weight, brush: { preset: "wash", opacity: alpha }, gesture: { seed, wobble: 2, faint: true } };
+export function wash(seed: number, color: Lch, strokeWidth: number, alpha = 0.4): Style {
+  return { stroke: ok(color, alpha), strokeWidth, brush: { preset: "wash", opacity: alpha }, gesture: { seed, wobble: 2, faint: true } };
 }

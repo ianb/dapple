@@ -23,7 +23,7 @@ before(async () => {
   text = await openTextMeasurer();
 });
 
-const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, size: 0, overflow: false }) };
+const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({ x: box.x, y: box.y, w: 0, h: 0, lines: 0, fontSize: 0, overflow: false }) };
 
 /** A model that counts clicks; ticks change nothing, so the figure is still. */
 const module: PlaygroundModule = {

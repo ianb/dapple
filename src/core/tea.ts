@@ -3,11 +3,11 @@
 // constructed by the runtime and handed in, never imported. See docs/start.md.
 // Drawing-data types, re-exported (below) so a sketch, which imports only this
 // module, can name them.
-import type { ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
+import type { ClipOptions, ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
 import type { Paper } from "./brush/types.js";
 import type { ScaleName } from "./sound/notes.js";
 import type { Voice } from "./sound/voice.js";
-import type { AtOptions, Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
+import type { AtOptions, Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
 
 import type { TubeOptions } from "./shapes.js";
 import type { EaseName, Keyframe } from "./ease.js";
@@ -19,17 +19,17 @@ export interface ControlBox {
   w: number;
   h?: number;
   /** The input's text size in logical pixels (default 14). */
-  size?: number;
+  fontSize?: number;
   /** The input's text alignment (default left). */
   align?: "left" | "center" | "right";
   /** Bold input text. */
   bold?: boolean;
 }
-export type { BlendMode, ClipShape, ColorStop, Gradient, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
+export type { BlendMode, ClipOptions, ClipShape, ColorStop, FillRule, Gradient, LinearGradient, Paint, PathCommand, PreserveAspectRatio, RadialGradient, Vec2 } from "./paint.js";
 export type { BristleBrush, Brush, BrushKind, BrushOverrides, Envelope, EnvelopePreset, Gesture, InkBrush, Paper, SmearBrush, StampBrush } from "./brush/types.js";
 export type { BrushName } from "./brush/presets.js";
 export type { Drawing, DrawingNode, RootDrawing } from "./paint.js";
-export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
+export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, ImageBox, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
 export type { EaseName, Keyframe } from "./ease.js";
 export type { TubeOptions } from "./shapes.js";
 export type { NoiseVoice, NoteVoice, PluckVoice, SampleVoice, ToneVoice, Voice } from "./sound/voice.js";
@@ -37,7 +37,6 @@ export type { Instrument } from "./sound/instruments.js";
 export type { SampleName } from "./sound/library/catalog.js";
 export type { ScaleName } from "./sound/notes.js";
 
-export type { TextStyle } from "./paint.js";
 /** Pointer shapes for `cursor`. */
 export type CursorKind = "default" | "pointer" | "grab" | "grabbing" | "crosshair" | "move" | "text" | "not-allowed";
 
@@ -339,12 +338,14 @@ export interface View {
   /** An ellipse with radii `rx` (across) and `ry` (down) around (x, y). */
   ellipse(x: number, y: number, rx: number, ry: number, style: Style): DrawingNode;
   line(x1: number, y1: number, x2: number, y2: number, style: Style): DrawingNode;
-  triangle(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number, style: Style): DrawingNode;
+  /** Clockwise from startAngle to endAngle, in degrees from +x. */
   arc(x: number, y: number, radius: number, startAngle: number, endAngle: number, style: Style): DrawingNode;
+  /** Straight segments through the points. A fill closes the outline, a stroke leaves it open. */
+  polyline(points: readonly Vec2[], style: Style): DrawingNode;
   /** Closed polygon through `points`. */
   polygon(points: readonly Vec2[], style: Style): DrawingNode;
-  /** Render a data-encoded `PathCommand` list. */
-  path(commands: readonly PathCommand[], style: Style): DrawingNode;
+  /** Draw SVG path data or a computed list of absolute commands. */
+  path(commands: string | readonly PathCommand[], style: Style): DrawingNode;
   /** A smooth curve through every point (Catmull-Rom). */
   curve(points: readonly Vec2[], closed: boolean, style: Style): DrawingNode;
   /** The path commands `curve` would draw, for `clip(...)` or `path(...)`. */
@@ -356,12 +357,13 @@ export interface View {
   /** Build a linear-gradient handle usable anywhere a `Paint` is accepted. */
   linearGradient(x1: number, y1: number, x2: number, y2: number, stops: readonly ColorStop[]): LinearGradient;
   /** Build a concentric radial-gradient handle (center→radius) usable as a `Paint`. */
-  radialGradient(x: number, y: number, radius: number, stops: readonly ColorStop[]): RadialGradient;
+  radialGradient(x: number, y: number, r: number, stops: readonly ColorStop[]): RadialGradient;
   /** A radial gradient filling an ellipse with radii `rx` and `ry` around (x, y), like `ellipse`. */
-  ellipseGradient(x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]): RadialGradient;
+  radialGradient(x: number, y: number, rx: number, ry: number, stops: readonly ColorStop[]): RadialGradient;
   /**
    * Write text at a point (`{x, y}`) or in a box (`{x, y, w, h}`: wrap, align,
-   * valign, fit). Options left out take the defaults: size 12, sans-serif,
+   * valign, fit). With `w`, `x` is the left edge. Otherwise `align` anchors
+   * the text at `x`. Options left out take the defaults: fontSize 12, sans-serif,
    * black, left, top. To place a label by its size, measure it first with
    * `textBounds` or `textWidth`.
    */
@@ -389,15 +391,15 @@ export interface View {
   /** An easing curve at `u` (clamped to 0..1). */
   ease(name: EaseName, u: number): number;
   /** `children` clipped to a polygon/path, or to the union of several. */
-  clip(shape: ClipShape | readonly ClipShape[], children: Drawing): DrawingNode;
+  clip(shape: ClipShape | readonly ClipShape[], children: Drawing, options?: ClipOptions): DrawingNode;
   /** Record a reusable drawing (see PictureOptions): `body` returns it, and runs only when the version is new. Place it with `place`. */
   picture(options: PictureOptions, body: () => Drawing): Picture;
   /** A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) when the version is new. */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
   /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
   image(name: string): Picture;
-  /** The still the sketch declared as `name` in `export const stills`: a sized Picture (no deps) clipped to its rectangle. Place it with `place`; `{ under: true }` puts it beneath everything the canvas draws (docs/stills.md). */
-  still(name: string): Picture;
+  /** Draw a declared image in a viewport, fitted according to preserveAspectRatio. */
+  image(name: string, box: ImageBox): DrawingNode;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
   /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */
@@ -442,25 +444,6 @@ export interface View {
   warn(key: string, message: string): void;
   snapshot(label?: string): void;
 }
-
-/** What a still's `draw` gets: `View` without the calls a still cannot make (they are refused at run time too). */
-export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "warn" | "snapshot" | "cursor" | "text" | "textWidth" | "textBounds">;
-
-/**
- * One still: a part of the scene that depends on nothing. `width` × `height`
- * in still units; its drawing is clipped to 0..width × 0..height. `scale` is
- * image texels per unit (default 2; each side × scale at most 8192). `draw`
- * reads only what the declaration closes over and never reassigns.
- */
-export interface StillDecl {
-  readonly width: number;
-  readonly height: number;
-  readonly scale?: number;
-  readonly draw: (v: StillView) => Drawing;
-}
-
-/** Optional `stills` export: the sketch's stills by name (`[a-z][a-z0-9-]*`), each drawn by `v.still(name)`. */
-export type StillsDecl = Readonly<Record<string, StillDecl>>;
 
 /** Optional `canvas` export: the drawing surface size (default 400×300). */
 export interface CanvasSize {
@@ -516,8 +499,6 @@ export interface TeaModule<D extends ParamsDecl, M> {
   gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
-  /** Optional: the stills `v.still(name)` draws, each a part of the scene that depends on nothing. */
-  stills?: StillsDecl;
   init(u: Util<D>): M;
   update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
   draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;

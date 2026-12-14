@@ -66,10 +66,10 @@ function runs(): Run[] {
       out.push({
         front: Q.v[0] > P.v[0],
         cmds: [
-          ["move", tipP[0], tipP[1]],
-          ["bezier", tipP[0], tipP[1] + TAN, aP[0] - u[0], aP[1] - u[1], aP[0], aP[1]],
-          ["line", aQ[0], aQ[1]],
-          ["bezier", aQ[0] + u[0], aQ[1] + u[1], tipQ[0], tipQ[1] - TAN, tipQ[0], tipQ[1]],
+          ["M", tipP[0], tipP[1]],
+          ["C", tipP[0], tipP[1] + TAN, aP[0] - u[0], aP[1] - u[1], aP[0], aP[1]],
+          ["L", aQ[0], aQ[1]],
+          ["C", aQ[0] + u[0], aQ[1] + u[1], tipQ[0], tipQ[1] - TAN, tipQ[0], tipQ[1]],
         ],
         mid: [aP, aQ],
       });
@@ -80,7 +80,7 @@ function runs(): Run[] {
 const RUNS = runs();
 const part = (r: Run, t0: number, t1: number, dx = 0, dy = 0): PathCommand[] => {
   const [a, b] = r.mid;
-  return [["move", a[0] + (b[0] - a[0]) * t0 + dx, a[1] + (b[1] - a[1]) * t0 + dy], ["line", a[0] + (b[0] - a[0]) * t1 + dx, a[1] + (b[1] - a[1]) * t1 + dy]];
+  return [["M", a[0] + (b[0] - a[0]) * t0 + dx, a[1] + (b[1] - a[1]) * t0 + dy], ["L", a[0] + (b[0] - a[0]) * t1 + dx, a[1] + (b[1] - a[1]) * t1 + dy]];
 };
 const allCmds = (front: boolean | null): PathCommand[] => RUNS.filter((r) => front === null || r.front === front).flatMap((r) => r.cmds);
 
@@ -91,7 +91,7 @@ function railArt(v: View): Drawing {
     v.rect(0, y, W, 16, { fill: v.linearGradient(0, y, 0, y + 16, [[0, "#6d757c"], [0.25, "#eef2f4"], [0.45, "#b9c1c7"], [1, "#545b62"]]) }),
     ...Array.from({ length: 12 }, (_, n) => {
       const x = 40 + n * 80;
-      return v.path([["move", x - 3, y + 2], ["line", x + 3, y + 14], ["move", x + 3, y + 2], ["line", x - 3, y + 14]], { stroke: "#7d868d", weight: 1.6, cap: "round" });
+      return v.path([["M", x - 3, y + 2], ["L", x + 3, y + 14], ["M", x + 3, y + 2], ["L", x - 3, y + 14]], { stroke: "#7d868d", strokeWidth: 1.6, strokeLinecap: "round" });
     }),
   ];
 }
@@ -102,19 +102,19 @@ export function meshArt(v: View): Drawing {
   const front = allCmds(true);
   const fronts = RUNS.filter((r) => r.front);
   const backs = RUNS.filter((r) => !r.front);
-  const ROUNDED = { cap: "round", join: "round" } as const;
+  const ROUNDED = { strokeLinecap: "round", strokeLinejoin: "round" } as const;
   return [
     // the runs behind: duller, their highlight short and dim
-    v.path(back, { stroke: "#2c3237", weight: 3.6, ...ROUNDED }),
-    v.path(back, { stroke: "#7f878e", weight: 2.4, ...ROUNDED }),
-    v.path(backs.flatMap((r) => part(r, 0.25, 0.75, -0.5, -0.6)), { stroke: "#b9c1c7", weight: 0.8, cap: "round" }),
+    v.path(back, { stroke: "#2c3237", strokeWidth: 3.6, ...ROUNDED }),
+    v.path(back, { stroke: "#7f878e", strokeWidth: 2.4, ...ROUNDED }),
+    v.path(backs.flatMap((r) => part(r, 0.25, 0.75, -0.5, -0.6)), { stroke: "#b9c1c7", strokeWidth: 0.8, strokeLinecap: "round" }),
     // the front runs' shadow, where it falls on the back runs
-    v.mask(v.path(back, { stroke: "#000", weight: 3.6, ...ROUNDED }), v.group({ effects: { blur: 0.8 } }, v.at({ translate: [1.3, 1.7] }, v.path(front, { stroke: "rgba(10,12,16,0.7)", weight: 3.6, ...ROUNDED })))),
+    v.mask(v.path(back, { stroke: "#000", strokeWidth: 3.6, ...ROUNDED }), v.group({ effects: { blur: 0.8 } }, v.at({ translate: [1.3, 1.7] }, v.path(front, { stroke: "rgba(10,12,16,0.7)", strokeWidth: 3.6, ...ROUNDED })))),
     // the front runs: bright in the middle, where the helix is nearest
-    v.path(front, { stroke: "#353b41", weight: 3.7, ...ROUNDED }),
-    v.path(front, { stroke: "#a4adb4", weight: 2.5, ...ROUNDED }),
-    v.path(fronts.flatMap((r) => part(r, 0.05, 0.95, -0.5, -0.6)), { stroke: "#d6dde2", weight: 1, cap: "round" }),
-    v.path(fronts.flatMap((r) => part(r, 0.3, 0.7, -0.55, -0.65)), { stroke: "#ffffff", weight: 1.1, cap: "round" }),
+    v.path(front, { stroke: "#353b41", strokeWidth: 3.7, ...ROUNDED }),
+    v.path(front, { stroke: "#a4adb4", strokeWidth: 2.5, ...ROUNDED }),
+    v.path(fronts.flatMap((r) => part(r, 0.05, 0.95, -0.5, -0.6)), { stroke: "#d6dde2", strokeWidth: 1, strokeLinecap: "round" }),
+    v.path(fronts.flatMap((r) => part(r, 0.3, 0.7, -0.55, -0.65)), { stroke: "#ffffff", strokeWidth: 1.1, strokeLinecap: "round" }),
     railArt(v),
   ];
 }
@@ -125,10 +125,10 @@ export function meshArt(v: View): Drawing {
  */
 export function meshShadowArt(v: View): Drawing {
   // Plain zig-zags: blurred, they read the same as the full runs and lower far faster.
-  const all = WIRES.flatMap((bends) => bends.map((b, n): PathCommand => [n === 0 ? "move" : "line", b.v[0] + b.dir * TIP * 0.5, b.v[1]]));
+  const all = WIRES.flatMap((bends) => bends.map((b, n): PathCommand => [n === 0 ? "M" : "L", b.v[0] + b.dir * TIP * 0.5, b.v[1]]));
   return [
-    v.group({ effects: { blur: 2.5 } }, v.at({ translate: [-1.5, -1.5] }, v.path(all, { stroke: "rgba(6,8,14,0.4)", weight: 7, cap: "round", join: "round" }))),
-    v.group({ effects: { blur: 0.9 } }, v.path(all, { stroke: "rgba(6,8,14,0.78)", weight: 3.4, cap: "round", join: "round" })),
+    v.group({ effects: { blur: 2.5 } }, v.at({ translate: [-1.5, -1.5] }, v.path(all, { stroke: "rgba(6,8,14,0.4)", strokeWidth: 7, strokeLinecap: "round", strokeLinejoin: "round" }))),
+    v.group({ effects: { blur: 0.9 } }, v.path(all, { stroke: "rgba(6,8,14,0.78)", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round" })),
   ];
 }
 
@@ -174,12 +174,12 @@ function groundShadowArt(v: View): Drawing {
       if (a === undefined || b === undefined || a[1] < 30) continue;
       const pa = groundShadow(a);
       const pb = groundShadow(b);
-      cmds.push(["move", pa[0], pa[1]], ["line", pb[0], pb[1]]);
+      cmds.push(["M", pa[0], pa[1]], ["L", pb[0], pb[1]]);
     }
   }
   const top = groundShadow([0, 34])[1];
   return v.group({ effects: { blur: 1.2 } }, [
-    v.path(cmds, { stroke: "rgba(52,38,24,0.38)", weight: 1.5 }),
+    v.path(cmds, { stroke: "rgba(52,38,24,0.38)", strokeWidth: 1.5 }),
     v.rect(0, top - 3, W, 7, { fill: "rgba(52,38,24,0.28)" }),
   ]);
 }
@@ -196,18 +196,18 @@ export function lotArt(v: View): Drawing {
     v.polygon(SKYLINE, { fill: "#a3acb3" }),
     v.rect(612, HORIZON - 92, 4, 90, { fill: "#8c959c" }),
     v.ellipse(614, HORIZON - 98, 18, 12, { fill: "#8c959c" }),
-    v.line(120, HORIZON - 70, 120, HORIZON, { stroke: "#6f6156", weight: 2 }),
-    v.line(108, HORIZON - 64, 132, HORIZON - 64, { stroke: "#6f6156", weight: 1.5 }),
-    v.curve([[120, HORIZON - 63], [300, HORIZON - 50], [480, HORIZON - 58]], false, { stroke: "#57504a", weight: 0.8 }),
+    v.line(120, HORIZON - 70, 120, HORIZON, { stroke: "#6f6156", strokeWidth: 2 }),
+    v.line(108, HORIZON - 64, 132, HORIZON - 64, { stroke: "#6f6156", strokeWidth: 1.5 }),
+    v.curve([[120, HORIZON - 63], [300, HORIZON - 50], [480, HORIZON - 58]], false, { stroke: "#57504a", strokeWidth: 0.8 }),
     v.rect(0, HORIZON, W, FENCE_H - HORIZON, { fill: v.linearGradient(0, HORIZON, 0, FENCE_H, [[0, "#c6b597"], [0.35, "#ad9877"], [1, "#857057"]]) }),
     // puddle with the sky in it
-    v.ellipse(640, 470, 90, 16, { fill: v.ellipseGradient(640, 470, 90, 16, [[0, "#b8cbd8"], [0.8, "#97a9b4"], [1, "#857057"]]) }),
+    v.ellipse(640, 470, 90, 16, { fill: v.radialGradient(640, 470, 90, 16, [[0, "#b8cbd8"], [0.8, "#97a9b4"], [1, "#857057"]]) }),
     // tyre tracks
-    v.curve([[80, FENCE_H], [260, 420], [430, 300], [520, HORIZON + 6]], false, { stroke: "rgba(70,55,40,0.35)", weight: 9 }),
-    v.curve([[180, FENCE_H], [330, 430], [470, 310], [540, HORIZON + 6]], false, { stroke: "rgba(70,55,40,0.3)", weight: 8 }),
+    v.curve([[80, FENCE_H], [260, 420], [430, 300], [520, HORIZON + 6]], false, { stroke: "rgba(70,55,40,0.35)", strokeWidth: 9 }),
+    v.curve([[180, FENCE_H], [330, 430], [470, 310], [540, HORIZON + 6]], false, { stroke: "rgba(70,55,40,0.3)", strokeWidth: 8 }),
     tones.map((tone, n) =>
       v.path(
-        GRAVEL.filter((g) => g.tone === n).flatMap((g): PathCommand[] => [["move", g.x - g.r, g.y], ["line", g.x, g.y - g.r * 0.7], ["line", g.x + g.r, g.y], ["line", g.x, g.y + g.r * 0.6], ["close"]]),
+        GRAVEL.filter((g) => g.tone === n).flatMap((g): PathCommand[] => [["M", g.x - g.r, g.y], ["L", g.x, g.y - g.r * 0.7], ["L", g.x + g.r, g.y], ["L", g.x, g.y + g.r * 0.6], ["Z"]]),
         { fill: tone },
       ),
     ),
@@ -220,7 +220,7 @@ export function lotArt(v: View): Drawing {
         const a = -Math.PI / 2 + (k / (w.n - 1) - 0.5) * 1.3;
         return v.curve([[w.x, w.y], [w.x + Math.cos(a) * w.h * 0.5 + 2, w.y + Math.sin(a) * w.h * 0.5], [w.x + Math.cos(a) * w.h, w.y + Math.sin(a) * w.h + 2]], false, {
           stroke: k % 2 === 0 ? "#6d7a3e" : "#8a8a4a",
-          weight: 1 + w.h / 30,
+          strokeWidth: 1 + w.h / 30,
           brush: "ink",
           gesture: { pressure: "taper", seed: w.seed + k },
         });
@@ -276,15 +276,15 @@ function ribbonSeg(v: View, pts: readonly Vec2[], c: string, back: boolean, twis
   const body = back ? behind(c) : c;
   const outline = band(pts, wf);
   return [
-    v.polygon(outline, { fill: body, stroke: dark(body, 0.35), weight: 0.7, join: "round" }),
+    v.polygon(outline, { fill: body, stroke: dark(body, 0.35), strokeWidth: 0.7, strokeLinejoin: "round" }),
     !back && v.polygon(band(shift(pts, RIBBON_W * 0.22), (u) => wf(u) * 0.18), { fill: light(c, 0.4) }),
   ];
 }
 function yarnLine(v: View, pts: readonly Vec2[], c: string, seed: number, w = 8): Drawing {
   return [
-    v.curve(pts, false, { stroke: dark(c, 0.18), weight: w * 0.6, cap: "round" }),
-    v.curve(pts, false, { stroke: c, weight: w * 1.15, brush: { preset: "chalk", grain: 0.45 }, gesture: { seed } }),
-    v.curve(shift(pts, w * 0.15), false, { stroke: light(c, 0.35), weight: w * 0.3, brush: { preset: "pencil", opacity: 0.8 }, gesture: { seed: seed + 1 } }),
+    v.curve(pts, false, { stroke: dark(c, 0.18), strokeWidth: w * 0.6, strokeLinecap: "round" }),
+    v.curve(pts, false, { stroke: c, strokeWidth: w * 1.15, brush: { preset: "chalk", grain: 0.45 }, gesture: { seed } }),
+    v.curve(shift(pts, w * 0.15), false, { stroke: light(c, 0.35), strokeWidth: w * 0.3, brush: { preset: "pencil", opacity: 0.8 }, gesture: { seed: seed + 1 } }),
   ];
 }
 const SLAT_W = 14;
@@ -301,8 +301,8 @@ function slatSeg(v: View, a: Vec2, b: Vec2, c: string, back: boolean): Drawing {
   const mid: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const grad = v.linearGradient(mid[0] + nx, mid[1] + ny, mid[0] - nx, mid[1] - ny, [[0, dark(body, 0.25)], [0.3, light(body, back ? 0.05 : 0.3)], [0.55, body], [1, dark(body, 0.3)]]);
   return [
-    v.polygon(quad, { fill: grad, stroke: dark(body, 0.45), weight: 0.8, join: "round" }),
-    !back && v.line(a2[0] + nx * 0.45, a2[1] + ny * 0.45, b2[0] + nx * 0.45, b2[1] + ny * 0.45, { stroke: "rgba(255,255,255,0.55)", weight: 1.2 }),
+    v.polygon(quad, { fill: grad, stroke: dark(body, 0.45), strokeWidth: 0.8, strokeLinejoin: "round" }),
+    !back && v.line(a2[0] + nx * 0.45, a2[1] + ny * 0.45, b2[0] + nx * 0.45, b2[1] + ny * 0.45, { stroke: "rgba(255,255,255,0.55)", strokeWidth: 1.2 }),
   ];
 }
 
@@ -311,8 +311,8 @@ function knot(v: View, p: Vec2, c: string, mat: Mat, back: boolean): Drawing {
   if (mat === "slat") return null;
   const r = mat === "ribbon" ? 6.5 : 4;
   return [
-    v.ellipse(p[0], p[1], r * 1.15, r, { fill: body, stroke: dark(body, 0.4), weight: 0.9 }),
-    v.ellipse(p[0] + r * 0.45, p[1] + r * 0.2, r * 0.6, r * 0.55, { fill: dark(body, 0.1), stroke: dark(body, 0.4), weight: 0.7 }),
+    v.ellipse(p[0], p[1], r * 1.15, r, { fill: body, stroke: dark(body, 0.4), strokeWidth: 0.9 }),
+    v.ellipse(p[0] + r * 0.45, p[1] + r * 0.2, r * 0.6, r * 0.55, { fill: dark(body, 0.1), stroke: dark(body, 0.4), strokeWidth: 0.7 }),
     !back && v.circle(p[0] - r * 0.4, p[1] - r * 0.35, r * 0.3, { fill: light(c, 0.5) }),
   ];
 }
@@ -376,7 +376,7 @@ export function strandShade(v: View, it: Item, side: Side): Drawing {
     const stops: [number, string][] = back
       ? [[0, `rgba(4,6,12,${d0})`], [0.42, "rgba(4,6,12,0.04)"], [0.58, "rgba(4,6,12,0.04)"], [1, `rgba(4,6,12,${d1})`]]
       : [[0, `rgba(4,6,12,${d0})`], [0.2, "rgba(4,6,12,0)"], [0.8, "rgba(4,6,12,0)"], [1, `rgba(4,6,12,${d1})`]];
-    out.push(v.line(a[0] - u[0], a[1] - u[1], b[0] + u[0], b[1] + u[1], { stroke: v.linearGradient(a[0], a[1], b[0], b[1], stops), weight: 40 }));
+    out.push(v.line(a[0] - u[0], a[1] - u[1], b[0] + u[0], b[1] + u[1], { stroke: v.linearGradient(a[0], a[1], b[0], b[1], stops), strokeWidth: 40 }));
   }
   return out;
 }
@@ -386,11 +386,11 @@ export const CUP_R = 15.5;
 export function cupArt(v: View, p: Pt, c: string, ghost = false): Drawing {
   const [x, y] = at(p);
   const body = [
-    v.circle(x, y, CUP_R, { fill: c, stroke: dark(c, 0.4), weight: 1 }),
+    v.circle(x, y, CUP_R, { fill: c, stroke: dark(c, 0.4), strokeWidth: 1 }),
     v.circle(x + 0.6, y + 0.8, CUP_R - 3.2, { fill: v.radialGradient(x + 4, y + 5, CUP_R, [[0, dark(c, 0.05)], [0.55, dark(c, 0.3)], [1, dark(c, 0.62)]]) }),
-    v.ellipse(x + 2.6, y + 3.2, 6.2, 5.6, { fill: dark(c, 0.22), stroke: dark(c, 0.4), weight: 0.6 }),
-    v.arc(x, y, CUP_R - 1.6, Math.PI * 0.95, Math.PI * 1.55, { stroke: light(c, 0.55), weight: 2, cap: "round" }),
-    v.arc(x, y, CUP_R - 1.6, Math.PI * 0.1, Math.PI * 0.4, { stroke: dark(c, 0.25), weight: 1.5, cap: "round" }),
+    v.ellipse(x + 2.6, y + 3.2, 6.2, 5.6, { fill: dark(c, 0.22), stroke: dark(c, 0.4), strokeWidth: 0.6 }),
+    v.arc(x, y, CUP_R - 1.6, 171, 279, { stroke: light(c, 0.55), strokeWidth: 2, strokeLinecap: "round" }),
+    v.arc(x, y, CUP_R - 1.6, 18, 72, { stroke: dark(c, 0.25), strokeWidth: 1.5, strokeLinecap: "round" }),
   ];
   return ghost ? v.group({ opacity: 0.55 }, body) : body;
 }
@@ -399,9 +399,9 @@ export function cupArt(v: View, p: Pt, c: string, ghost = false): Drawing {
 export function ragKnot(v: View, p: Pt, c: string): Drawing {
   const [x, y] = at(p);
   return [
-    v.polygon([[x - 11, y - 3], [x - 3, y - 6], [x + 4, y - 5], [x + 11, y - 1], [x + 6, y + 6], [x - 2, y + 7], [x - 9, y + 4]], { fill: c, stroke: dark(c, 0.4), weight: 0.9, join: "round" }),
-    v.curve([[x - 7, y - 1], [x - 1, y + 3], [x + 6, y]], false, { stroke: dark(c, 0.35), weight: 1.2 }),
-    v.curve([[x - 3, y - 4], [x + 1, y - 1], [x + 3, y + 5]], false, { stroke: dark(c, 0.25), weight: 1 }),
+    v.polygon([[x - 11, y - 3], [x - 3, y - 6], [x + 4, y - 5], [x + 11, y - 1], [x + 6, y + 6], [x - 2, y + 7], [x - 9, y + 4]], { fill: c, stroke: dark(c, 0.4), strokeWidth: 0.9, strokeLinejoin: "round" }),
+    v.curve([[x - 7, y - 1], [x - 1, y + 3], [x + 6, y]], false, { stroke: dark(c, 0.35), strokeWidth: 1.2 }),
+    v.curve([[x - 3, y - 4], [x + 1, y - 1], [x + 3, y + 5]], false, { stroke: dark(c, 0.25), strokeWidth: 1 }),
     v.ellipse(x - 4, y - 2.5, 3.5, 1.8, { fill: light(c, 0.4) }),
   ];
 }
@@ -413,9 +413,9 @@ function fabricEnd(v: View, pts: readonly Vec2[], c: string, w: number, seed: nu
   const half = outline.length / 2;
   const full = [...outline.slice(0, half), ...ragged.reverse(), ...outline.slice(half)];
   return [
-    v.polygon(full, { fill: c, stroke: dark(c, 0.4), weight: 0.8, join: "round" }),
-    v.curve(shift(pts, w * 0.18), false, { stroke: light(c, 0.3), weight: 1.2 }),
-    v.curve(shift(pts, -w * 0.25), false, { stroke: dark(c, 0.2), weight: 1 }),
+    v.polygon(full, { fill: c, stroke: dark(c, 0.4), strokeWidth: 0.8, strokeLinejoin: "round" }),
+    v.curve(shift(pts, w * 0.18), false, { stroke: light(c, 0.3), strokeWidth: 1.2 }),
+    v.curve(shift(pts, -w * 0.25), false, { stroke: dark(c, 0.2), strokeWidth: 1 }),
   ];
 }
 
@@ -435,8 +435,8 @@ export function tailsArt(v: View, items: readonly Item[], g: number, t: number):
     if (it.holes.length < 2) return null;
     if (it.mat === "ribbon") {
       return [
-        v.polygon(band(tailPoints([p[0] + 2, p[1] + 3], 30, g, t, it.id, -0.25), (u) => 9 - u, 4), { fill: c, stroke: dark(c, 0.35), weight: 0.7, join: "round" }),
-        v.polygon(band(tailPoints([p[0] - 2, p[1] + 3], 24, g * 1.15, t + 0.3, it.id + 3, 0.3), (u) => 9 - u, 4), { fill: dark(c, 0.08), stroke: dark(c, 0.35), weight: 0.7, join: "round" }),
+        v.polygon(band(tailPoints([p[0] + 2, p[1] + 3], 30, g, t, it.id, -0.25), (u) => 9 - u, 4), { fill: c, stroke: dark(c, 0.35), strokeWidth: 0.7, strokeLinejoin: "round" }),
+        v.polygon(band(tailPoints([p[0] - 2, p[1] + 3], 24, g * 1.15, t + 0.3, it.id + 3, 0.3), (u) => 9 - u, 4), { fill: dark(c, 0.08), stroke: dark(c, 0.35), strokeWidth: 0.7, strokeLinejoin: "round" }),
       ];
     }
     if (it.mat === "yarn") {
@@ -475,26 +475,26 @@ export const BAR = {
 export function matIcon(v: View, mat: Mat, x: number, y: number, c: string): Drawing {
   switch (mat) {
     case "ribbon":
-      return v.polygon(band([[x - 18, y + 4], [x - 6, y - 6], [x + 6, y + 4], [x + 18, y - 6]], () => 7), { fill: c, stroke: dark(c, 0.4), weight: 0.7 });
+      return v.polygon(band([[x - 18, y + 4], [x - 6, y - 6], [x + 6, y + 4], [x + 18, y - 6]], () => 7), { fill: c, stroke: dark(c, 0.4), strokeWidth: 0.7 });
     case "yarn":
       return yarnLine(v, [[x - 18, y + 3], [x - 6, y - 6], [x + 6, y + 5], [x + 18, y - 4]], c, 7, 5);
     case "slat":
       return slatSeg(v, [x, y - 12], [x, y + 10], c, false);
     case "cup": {
       const r = 11;
-      return [v.circle(x, y, r, { fill: c, stroke: dark(c, 0.4), weight: 1 }), v.circle(x + 0.6, y + 0.8, r - 2.6, { fill: dark(c, 0.4) }), v.circle(x + 2, y + 2, 4, { fill: dark(c, 0.2) })];
+      return [v.circle(x, y, r, { fill: c, stroke: dark(c, 0.4), strokeWidth: 1 }), v.circle(x + 0.6, y + 0.8, r - 2.6, { fill: dark(c, 0.4) }), v.circle(x + 2, y + 2, 4, { fill: dark(c, 0.2) })];
     }
     case "rag":
       return [
         fabricEnd(v, [[x - 3, y - 4], [x - 7, y + 4], [x - 6, y + 12]], c, 7, 3),
         fabricEnd(v, [[x + 3, y - 4], [x + 6, y + 3], [x + 8, y + 10]], c, 6, 4),
-        v.ellipse(x, y - 5, 6, 5, { fill: c, stroke: dark(c, 0.4), weight: 0.8 }),
+        v.ellipse(x, y - 5, 6, 5, { fill: c, stroke: dark(c, 0.4), strokeWidth: 0.8 }),
       ];
   }
 }
 
-const BTN: Style = { fill: "#33383e", stroke: "#4a5058", weight: 1 };
-const LABEL = { size: 11, fill: "#d9dde1", align: "center", valign: "middle" } as const;
+const BTN: Style = { fill: "#33383e", stroke: "#4a5058", strokeWidth: 1 };
+const LABEL = { fontSize: 11, fill: "#d9dde1", align: "center", valign: "middle" } as const;
 export function toolbarArt(v: View, mat: Mat, col: number, whip: boolean): Drawing {
   const c = color(col);
   const box = (b: { x: number; y: number; w: number; h: number }, label: string, on = false): Drawing => [
@@ -503,22 +503,22 @@ export function toolbarArt(v: View, mat: Mat, col: number, whip: boolean): Drawi
   ];
   return [
     v.rect(0, FENCE_H, W, 96, { fill: v.linearGradient(0, FENCE_H, 0, FENCE_H + 96, [[0, "#2b2f34"], [1, "#1e2125"]]) }),
-    v.line(0, FENCE_H + 0.5, W, FENCE_H + 0.5, { stroke: "#53595f", weight: 1 }),
+    v.line(0, FENCE_H + 0.5, W, FENCE_H + 0.5, { stroke: "#53595f", strokeWidth: 1 }),
     (["ribbon", "yarn", "slat", "cup", "rag"] satisfies Mat[]).map((m, n) => {
       const x = BAR.matX(n);
       const on = m === mat;
       return [
-        v.roundRect(x, BAR.matY, BAR.matW, BAR.matH, 7, on ? { fill: "#4b535c", stroke: "#e8ecef", weight: 1.5 } : BTN),
+        v.roundRect(x, BAR.matY, BAR.matW, BAR.matH, 7, on ? { fill: "#4b535c", stroke: "#e8ecef", strokeWidth: 1.5 } : BTN),
         matIcon(v, m, x + BAR.matW / 2, BAR.matY + 20, on ? c : "#9aa2a9"),
         v.text(m === "rag" ? "Rag tie" : m[0]?.toUpperCase() + m.slice(1), { x: x + BAR.matW / 2, y: BAR.matY + 45 }, { ...LABEL, fill: on ? "#ffffff" : "#b5bcc2" }),
       ];
     }),
     COLORS.map((cc, n) => [
-      n === col && v.circle(BAR.colX(n), BAR.colY, BAR.colR + 3.5, { stroke: "#ffffff", weight: 2 }),
-      v.circle(BAR.colX(n), BAR.colY, BAR.colR, { fill: cc, stroke: "rgba(0,0,0,0.5)", weight: 1 }),
+      n === col && v.circle(BAR.colX(n), BAR.colY, BAR.colR + 3.5, { stroke: "#ffffff", strokeWidth: 2 }),
+      v.circle(BAR.colX(n), BAR.colY, BAR.colR, { fill: cc, stroke: "rgba(0,0,0,0.5)", strokeWidth: 1 }),
     ]),
     box(BAR.stitch, whip ? "Wrap stitch" : "Running stitch", whip),
-    v.text(whip ? "stays on one side" : "front, back, front…", { x: BAR.stitch.x + BAR.stitch.w / 2, y: BAR.stitch.y + BAR.stitch.h + 9 }, { ...LABEL, size: 9.5, fill: "#9aa2a9" }),
+    v.text(whip ? "stays on one side" : "front, back, front…", { x: BAR.stitch.x + BAR.stitch.w / 2, y: BAR.stitch.y + BAR.stitch.h + 9 }, { ...LABEL, fontSize: 9.5, fill: "#9aa2a9" }),
     box(BAR.undo, "Undo"),
     box(BAR.clear, "Clear"),
     box(BAR.demo, "Demo"),

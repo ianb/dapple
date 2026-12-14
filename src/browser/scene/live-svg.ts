@@ -6,23 +6,20 @@
 // body (the scene outside picture definitions: for a map, its placements and
 // what moves) is lowered each frame and patched into the DOM element by
 // element against the last frame's, so a moving car changes one transform.
-// A definition no frame has used for `KEEP_FRAMES` frames is removed.
+// Drop definitions no frame has used for a while (KEEP_FRAMES).
 //
 // Hit testing and the HTML layer stay dapple's (the runtime's own walk of the
 // scene); the <svg> takes no pointer events. SVG-PLAN.md, stage 3; the lowering is svg/lower.ts.
 import type { PictureVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
-import { Lowering } from "../../svg/lower.js";
-import type { SvgDeps } from "../../svg/lower.js";
-import type { El } from "../../svg/el.js";
-import { countEls, num } from "../../svg/el.js";
-import { blends, Heat, keysOf, layered, listAt, runsOf, splitPath } from "../../svg/layers.js";
-import type { Layers } from "../../svg/layers.js";
-import { oversize, Pan } from "./live-pan.js";
-import type { FigureBox } from "./live-pan.js";
+import { Lowering, type SvgDeps } from "../../svg/lower.js";
+import { type El, countEls, num, refsInto } from "../../svg/el.js";
+import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath, type Layers } from "../../svg/layers.js";
+import { oversize, Pan, type FigureBox } from "./live-pan.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** Frames a definition stays in the DOM after the last frame that used it (a toggled layer comes back at once). */
 const KEEP_FRAMES = 600;
+/** About two seasons of the whole Powderhorn map. A live frame always fits. */
 /** How often (in frames) unused definitions are looked for. */
 const SWEEP_EVERY = 60;
 
@@ -52,22 +49,10 @@ export interface LiveHeld {
 
 interface Kept {
   readonly node: Element;
+  readonly elements: number;
   /** Definitions this one refers to. */
   readonly refs: readonly string[];
   used: number;
-}
-
-const REF = /url\(#([^)]+)\)/g;
-
-/** Add to `out` the ids `e` and its children refer to (`url(#…)` and `href="#…"`); returns `out`. */
-function refsInto(...[e, out]: [e: El | string, out: Set<string>]): Set<string> {
-  if (typeof e === "string") return out;
-  for (const [k, v] of Object.entries(e.attrs)) {
-    if (k === "href" && v.startsWith("#")) out.add(v.slice(1));
-    else for (const m of v.matchAll(REF)) if (m[1] !== undefined) out.add(m[1]);
-  }
-  for (const c of e.children) refsInto(c, out);
-  return out;
 }
 
 /** A layer inside the camera with the camera's <g> (its one top-level element) at `transform`. */
@@ -94,6 +79,7 @@ export class LiveSvg {
   #prev: (El | string)[][] = [];
   readonly #heat = new Heat();
   readonly #kept = new Map<string, Kept>();
+  #elements = 0;
   #frame = 0;
   #changes = 0;
   #size = "";
@@ -103,7 +89,7 @@ export class LiveSvg {
   readonly #pan = new Pan(() => this.#settle());
   /** Which layers are inside the camera (moved by the pan), and their CSS transform now. */
   #moves: boolean[] = [];
-  #css = "";
+  #css: string | undefined;
 
   constructor(...[host, d]: [host: Element, d: SvgDeps]) {
     this.host = host;
@@ -128,13 +114,12 @@ export class LiveSvg {
   }
 
   get held(): LiveHeld {
-    let all = 0;
-    for (const k of this.#kept.values()) all += 1 + k.node.getElementsByTagName("*").length;
-    return { defs: this.#kept.size, bodyElements: this.#bodyElements, elements: all + this.#bodyElements, layers: this.#layers.length };
+    return { defs: this.#kept.size, bodyElements: this.#bodyElements, elements: this.#elements + this.#bodyElements, layers: this.#layers.length };
   }
 
   /** Show `scene`: new definitions added, the body split into layers and each patched to match, old definitions swept. */
-  show(scene: Scene): LiveFrame {
+  show(scene: Scene, ratio?: number): LiveFrame {
+    if (ratio !== undefined && ratio !== this.#lowering.ratio) this.clear(ratio);
     this.#frame++;
     const size = `${num(scene.width)} ${num(scene.height)}`;
     const t0 = performance.now();
@@ -147,11 +132,13 @@ export class LiveSvg {
       const node = build(e);
       if (!(node instanceof Element)) continue;
       this.#defs.append(node);
-      this.#kept.set(id, { node, refs: [...refsInto(e, new Set())].filter((r) => r !== id), used: this.#frame });
+      const elements = countEls(e);
+      this.#elements += elements;
+      this.#kept.set(id, { node, elements, refs: [...refsInto(e, new Set())].filter((r) => r !== id), used: this.#frame });
     }
     const { layers: split, moves, camera } = this.#split(body);
     this.#changes = 0;
-    this.#stack(split.length, size, scene);
+    this.#stack(split, size, scene);
     const pan = this.#pan.update(camera, this.#box);
     const keep = pan.keep;
     const layers = keep === undefined || keep === camera ? split : split.map((l, i) => (moves[i] === true ? withCamera(l, keep) : l));
@@ -162,6 +149,7 @@ export class LiveSvg {
       this.#patchChildren(svg, i === 0 ? 1 : 0, this.#prev[i] ?? [], next);
     }
     this.#prev = layers;
+    if (this.#css !== "" && (moves.length !== this.#moves.length || moves.some((m, i) => m !== this.#moves[i]))) this.#css = undefined;
     this.#moves = moves;
     this.#move(pan.css);
     this.#bodyElements = body.reduce((n, e) => n + (typeof e === "string" ? 0 : countEls(e)), 0);
@@ -174,6 +162,7 @@ export class LiveSvg {
   /** The figure's size on the page, in CSS pixels: the layers are drawn larger than it, for the pan. */
   setBox(...[cssW, cssH]: [cssW: number, cssH: number]): void {
     if (cssW === this.#box.cssW && cssH === this.#box.cssH) return;
+    this.#settle(); // Placing the resized layers clears any pending CSS transform.
     this.#box = { ...this.#box, cssW, cssH };
     this.#place();
   }
@@ -183,24 +172,39 @@ export class LiveSvg {
     const path = splitPath(body);
     const list = listAt(body, path);
     const hot = this.#heat.update(path, list);
-    if (list.some(blends)) return { layers: [body], moves: [false], camera: undefined };
+    // Layering also separates siblings of every group on the split path.
+    if (body.some(blends)) return { layers: [body], moves: [false], camera: undefined };
     const first = path[0] === undefined ? undefined : body[path[0]];
     const camera = first === undefined || typeof first === "string" ? undefined : first.attrs["transform"];
     return { ...layered(body, path, runsOf(hot)), camera };
   }
 
-  /** `n` layers. */
-  #stack(...[n, size, scene]: [n: number, size: string, scene: Scene]): void {
+  /** When motion splits or joins layers, keep the largest run of pictures
+   * in its SVG. Removing and reinserting a use rebuilds its instance tree. */
+  #stack(...[split, size, scene]: [split: Layers["layers"], size: string, scene: Scene]): void {
+    const n = split.length;
     const resized = size !== this.#size;
     this.#size = size;
     let added = false;
-    while (this.#layers.length < n) {
+    // Leave the first SVG (the definitions) in place. Add/remove siblings
+    // before the retained layer, then adjust the rest at the end as usual.
+    const match = n === this.#layers.length ? undefined : sharedLayer(this.#prev, split);
+    if (match !== undefined && match.from > match.to) {
+      this.#prev.splice(match.to, match.from - match.to);
+      for (const svg of this.#layers.splice(match.to, match.from - match.to)) {
+        svg.remove();
+        this.#changes++;
+      }
+    }
+    let insert = match?.from ?? 0;
+    while (this.#layers.length < n || (match !== undefined && insert < match.to)) {
       const svg = document.createElementNS(SVG_NS, "svg");
       svg.setAttribute("preserveAspectRatio", "none");
       if (this.#layers.length === 0) svg.append(this.#defs);
-      this.host.append(svg);
-      this.#layers.push(svg);
-      this.#prev.push([]);
+      const at = match !== undefined && insert < match.to ? insert++ : this.#layers.length;
+      this.host.insertBefore(svg, this.#layers[at] ?? null);
+      this.#layers.splice(at, 0, svg);
+      this.#prev.splice(at, 0, []);
       added = true;
     }
     while (this.#layers.length > n && this.#layers.length > 1) {
@@ -260,9 +264,13 @@ export class LiveSvg {
   }
 
   #sweep(): number {
+    // Marking follows references, so a dependency was used at least as
+    // recently as its parent: an age cutoff leaves every retained definition reusable.
+    const cutoff = this.#frame - KEEP_FRAMES;
     let n = 0;
     for (const [id, k] of this.#kept) {
-      if (this.#frame - k.used <= KEEP_FRAMES) continue;
+      if (k.used >= cutoff) continue;
+      this.#elements -= k.elements;
       k.node.remove();
       this.#kept.delete(id);
       this.#lowering.defs.drop(id);
@@ -341,7 +349,7 @@ export class LiveSvg {
   }
 
   /** Empty the layers and forget every definition. */
-  clear(): void {
+  clear(ratio?: number): void {
     this.#pan.cancel();
     this.#moves = [];
     this.#css = "";
@@ -349,8 +357,10 @@ export class LiveSvg {
     this.#layers.length = 0;
     this.#prev = [];
     this.#defs.replaceChildren();
-    for (const id of this.#kept.keys()) this.#lowering.defs.drop(id);
+    this.#lowering.clear(ratio);
     this.#kept.clear();
+    this.#elements = 0;
+    this.#bodyElements = 0;
     this.#size = "";
   }
 }

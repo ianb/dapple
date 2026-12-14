@@ -29,7 +29,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const deps = model.fixed ? [model.color] : [];
   const legend = v.picture({ key: "legend", width: 90, height: 30, deps }, () => [
     v.rect(0, 3, 24, 24, { fill: model.color }),
-    v.text("best", { x: 30, y: 6 }, { size: 16 }),
+    v.text("best", { x: 30, y: 6 }, { fontSize: 16 }),
   ]);
   return [
     v.background("#f4efe2"),

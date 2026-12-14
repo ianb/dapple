@@ -5,6 +5,59 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **SVG shapes and clips.** `v.polyline(points, style)` strokes an open
+  line and fills back to the start, as open paths already did. Set
+  `fillRule: "evenodd"` for holes independent of direction. Clips take
+  `clipRule` in the third argument of `v.clip` or beside a group's `clip`.
+  Both default to `"nonzero"`. GPU fills now keep self-crossing outlines
+  whose signed areas cancel.
+- **Image boxes.** `v.image(name, { width, height, preserveAspectRatio })`
+  draws the image fitted as in SVG (default `"xMidYMid meet"`). The one-argument
+  call still returns a picture.
+
+- **Breaking. SVG names and degrees.** `weight` → `strokeWidth`, `cap` →
+  `strokeLinecap`, `join` → `strokeLinejoin`, `miterLimit` → `strokeMiterlimit`
+  (default 4), `dash` → `strokeDasharray` (all zeros draw solid), `dashOffset`
+  → `strokeDashoffset`. Text `size` → `fontSize`, `font` → `fontFamily`, `style`
+  → `fontWeight` and `fontStyle`. `triangle` → `polygon`, `ellipseGradient` →
+  `radialGradient`. Angles use degrees. `"none"` turns off fill or stroke.
+
+- **SVG path strings.** `v.path("M10 20 C30 0 50 0 70 20 Z", style)`,
+  `v.clip`, a group's `clip` and `inPath` read SVG path data, arcs included.
+  **Breaking** for computed paths. The five `PathCommand` tags are now
+  `M`, `L`, `Q`, `C`, `Z` in place of `move`, `line`, `quad`, `bezier`,
+  `close`. Regenerate old `cli partmap` data. SVG keeps path coordinates
+  at full precision for deep zoom.
+- **`@ianb/dapple/regions`.** Declare bounded drawings in paint order.
+  `regions` draws those in view and adds detail by on-screen width, with
+  an optional fade. Testing checks the bounds (docs/regions.md).
+- **Large pictures on the GPU.** Only visible runs compile and draw.
+  The placement cache reuses a layer while its transform and visible
+  area stay fixed. Mesh chunks are shared by recorded run and flattening
+  step. Dense small fills can show the difference between four-sample
+  mesh edges and the area coverage of tiles (RENDERER.md).
+- **Powderhorn Picture Book.** Pinch stays where the gesture ends.
+  Zoom buttons still glide. The overview fades into regional tree canopy
+  outlines up close. Winter colors no longer require full-view image crops.
+- **Live SVG** keeps placed pictures' `<use>` elements across layer splits.
+  It drops a definition no frame has used for 600 frames, and keeps no
+  count limit: in Chrome a limit only made revisits slower.
+- **Errors at the sketch call.** Shapes, clips and text options are checked
+  there. Negative corner radii are refused. Picture keys starting with
+  `regions:` or `detail:` are reserved, and two region layers cannot
+  declare the same key in one recorder.
+- **SVG drawing rules on both renderers.** Gradient offsets clamp and
+  never decrease. Empty gradients paint nothing and coincident endpoints
+  or a zero outer radius give the last color. Zero-length strokes show
+  round and square caps. Negative-size rounded boxes mirror their corners.
+- **Internal renames.** `core/region-layer.ts` is now `core/regions.ts`,
+  the point tests moved to `core/point-tests.ts`, and `StillLayers` in
+  `gpu/mesh-still.ts` became `PlacementCache` in `gpu/placement-cache.ts`.
+- **Stills, the per-frame tile limit and the square-tile recipe are gone.**
+  `v.still`, `export const stills` and the backdrop example are removed;
+  draw a backdrop as an ordinary picture, and group a big drawing's subjects
+  with `regions` (docs/regions.md). A frame now draws every raster tile it
+  needs. Bee Box drops its stills support when it next updates.
 - **`--scene` outlines are complete, with source lines.** A line now holds
   stroke weight (and cap, join, miter limit, dash when not the default), a
   polygon's or path's first points with a hash of all of them, a line's
@@ -47,13 +100,6 @@ us more. Every change lands here — hand-written and terse.
   center, gray and -ize. No API name changes; the `paint` example's param is
   `color` and its events file names it so. CSS color names in British
   spelling still parse.
-- **Stills.** `export const stills = { name: { width, height, scale?, draw } }`
-  declares a part of the scene that depends on nothing; `v.still(name)` is
-  its picture. `v.place(v.still(name), x, y, { under: true })` puts it
-  beneath everything the canvas draws, in a frame of one fixed shape
-  (background, the placement alone in its `v.at`, one plain `v.group`), so a
-  host can show it as an image; every headless run draws it live.
-  docs/stills.md; example `backdrop`.
 - **`v.control` in `<SketchFigure>` and the playground.** Both now place
   the input over the canvas and leave it out of the panel, as `mountSketch`
   does; the playground's Answer box example takes typed answers.

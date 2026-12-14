@@ -56,8 +56,6 @@ export interface FigureOptions {
   readonly ratio: number;
   /** The module's images, decoded (`attachSketch` preloads them). */
   readonly images?: DecodedImages;
-  /** The stills the host shows as an image beneath the canvas, and where each submitted frame's under still goes (`SceneSurfaceDeps`). */
-  readonly under?: { readonly images: ReadonlySet<string>; readonly submitted: NonNullable<SceneSurfaceDeps["onUnder"]> };
   readonly initialParams?: ParamOverrides;
   /** `u.today`; default the viewer's local date now. */
   readonly today?: string;
@@ -72,6 +70,7 @@ export interface FigureOptions {
   readonly gpu?: FigureGpu;
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
+  readonly collectPictureCosts?: boolean;
   /** What draws: the GPU (default), or live SVG over the canvas (a prototype, SVG-PLAN.md stage 3; needs no WebGPU). */
   readonly renderer?: "gpu" | "svg";
 }
@@ -119,9 +118,8 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     lease: a.lease,
     onError: a.report,
     costWarnings: opts.costWarnings === true,
+    collectPictureCosts: opts.collectPictureCosts === true,
     ...(opts.images === undefined ? {} : { images: opts.images }),
-    ...(opts.module.stills === undefined ? {} : { stills: opts.module.stills }),
-    ...(opts.under === undefined ? {} : { stillImages: opts.under.images, onUnder: opts.under.submitted }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
     ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),
@@ -133,6 +131,8 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
   const { opts } = a;
   const gpu = opts.gpu ?? {};
   return new SvgSurface({
+    costWarnings: opts.costWarnings === true,
+    collectPictureCosts: opts.collectPictureCosts === true,
     canvas,
     size: opts.size,
     ratio: opts.ratio,
@@ -143,7 +143,6 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
     colors: gpu.colors ?? colorsFrom(browser2d()),
     onError: a.report,
     ...(opts.images === undefined ? {} : { images: opts.images }),
-    ...(opts.module.stills === undefined ? {} : { stills: opts.module.stills }),
     ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),
   });
 }

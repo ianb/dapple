@@ -38,12 +38,12 @@ function scene(v: View): Drawing[] {
       v.ellipse(470, 290, 34, 8, { fill: "rgba(50,30,15,0.55)" }),
     ]),
     // A blue mug: body, rim and handle.
-    v.path([["move", 110, 140], ["quad", 96, 200, 120, 276], ["line", 220, 276], ["quad", 244, 200, 230, 140], ["close"]], { fill: lit(v, { x0: 100, x1: 240 }, ["#9cc0e6", "#3f6fa8", "#1b3156"]) }),
+    v.path("M110 140 Q96 200 120 276 L220 276 Q244 200 230 140 Z", { fill: lit(v, { x0: 100, x1: 240 }, ["#9cc0e6", "#3f6fa8", "#1b3156"]) }),
     v.ellipse(170, 140, 60, 10, { fill: "#20365c" }),
-    v.path([["move", 228, 160], ["quad", 278, 170, 236, 236]], { stroke: "#284a7a", weight: 10, cap: "round" }),
+    v.path("M228 160 Q278 170 236 236", { stroke: "#284a7a", strokeWidth: 10, strokeLinecap: "round" }),
     // A pear and an orange.
-    v.path([["move", 330, 270], ["quad", 300, 250, 322, 214], ["quad", 338, 190, 336, 160], ["quad", 352, 150, 362, 162], ["quad", 364, 196, 386, 220], ["quad", 404, 252, 376, 272], ["close"]], { fill: lit(v, { x0: 306, x1: 402 }, ["#eef0a0", "#b7c24a", "#5d6a1c"]) }),
-    v.line(350, 160, 356, 142, { stroke: "#4a3420", weight: 3, cap: "round" }),
+    v.path("M330 270 Q300 250 322 214 Q338 190 336 160 Q352 150 362 162 Q364 196 386 220 Q404 252 376 272 Z", { fill: lit(v, { x0: 306, x1: 402 }, ["#eef0a0", "#b7c24a", "#5d6a1c"]) }),
+    v.line(350, 160, 356, 142, { stroke: "#4a3420", strokeWidth: 3, strokeLinecap: "round" }),
     v.circle(468, 254, 34, { fill: v.radialGradient(454, 240, 50, [[0, "#ffd08a"], [0.45, "#f08a24"], [1, "#9a4a0c"]]) }),
   ];
 }

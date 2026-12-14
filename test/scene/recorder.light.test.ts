@@ -36,11 +36,11 @@ test("painterly effects, lighting, lights and materials are checked at the call"
     // @ts-expect-error -- not a light kind
     [/light kind: must be point, spot or directional/, (v) => v.light({ kind: "area", at: [0, 0] })],
     [/light \(point\): needs at/, (v) => v.light({ kind: "point" })],
-    [/light cone: must be a number in 0.000001..3.14/, (v) => v.light({ kind: "spot", at: [0, 0], cone: 4 })],
+    [/light cone: must be a number in 0.000001..180/, (v) => v.light({ kind: "spot", at: [0, 0], cone: 181 })],
     [/noise takes finite numbers/, (v) => v.noise(Number.NaN) > 0 && null],
   ];
   for (const [message, draw] of cases) assert.throws(() => record(draw), usage(message), String(message));
-  assert.doesNotThrow(() => record((v) => v.group({ lighting: {} }, v.light({ kind: "spot", at: [0, 0], cone: Math.PI }))), "a full-angle cone is allowed");
+  assert.doesNotThrow(() => record((v) => v.group({ lighting: {} }, v.light({ kind: "spot", at: [0, 0], cone: 180 }))), "a full-angle cone is allowed");
 });
 
 test("a lit group, its lights and materials are recorded with their defaults; outlines show them", () => {
@@ -58,7 +58,7 @@ test("a lit group, its lights and materials are recorded with their defaults; ou
   assert.ok(shape?.kind === "shape");
   assert.deepEqual(shape.style.material, { bevel: 4, castsShadow: true });
   assert.ok(at?.kind === "at" && at.children[0]?.kind === "light");
-  assert.deepEqual(at.children[0].light, { kind: "spot", at: [1, 2], height: 80, color: "#ffffff", energy: 1, reach: 400, direction: Math.PI / 2, cone: Math.PI / 6 });
+  assert.deepEqual(at.children[0].light, { kind: "spot", at: [1, 2], height: 80, color: "#ffffff", energy: 1, reach: 400, direction: 90, cone: 30 });
   const outline = sceneOutline(scene);
   assert.match(outline, /group "room" opacity 1 blend normal lit ambient #4d4d4d shadows soft/);
   assert.match(outline, /rect \(0,0\) 10×10 fill #888 stroke none material bevel=4,castsShadow=true/);

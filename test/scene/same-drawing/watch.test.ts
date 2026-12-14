@@ -45,7 +45,7 @@ test("an ease that never quite arrives counts as unchanged once it is within a b
   // x += (0 - x) * 0.22 from 1: below 1e-9 after about 84 frames, never exactly 0 in 300.
   const xs: number[] = [1];
   for (let i = 1; i < 300; i++) xs.push((xs[i - 1] ?? 0) * 0.78);
-  const warned = run({ frames: 300, draw: (v, f) => v.at({ rotate: xs[f] ?? 0 }, v.rect(0, 0, 50, 10, { fill: "#333" })) });
+  const warned = run({ frames: 300, draw: (v, f) => v.at({ rotate: (xs[f] ?? 0) * (180 / Math.PI) }, v.rect(0, 0, 50, 10, { fill: "#333" })) });
   assert.equal(warned.length, 1);
   assert.ok((warned[0]?.frame ?? 0) > 84 + IDLE - 5);
 });

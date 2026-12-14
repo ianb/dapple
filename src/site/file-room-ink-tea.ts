@@ -36,13 +36,13 @@ export interface LineSpec {
   a: Vec2;
   b: Vec2;
   seed: number;
-  weight?: number | undefined;
+  strokeWidth?: number | undefined;
   color?: string | undefined;
 }
 
 /** One ink stroke from a to b that overshoots both ends a little, as a hand does. */
 export function penLine(v: View, spec: LineSpec): Drawing {
-  const { a, b, seed, weight = 2.4, color = INK } = spec;
+  const { a, b, seed, strokeWidth = 2.4, color = INK } = spec;
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const len = Math.hypot(dx, dy) || 1;
@@ -50,18 +50,18 @@ export function penLine(v: View, spec: LineSpec): Drawing {
   const o2 = 1.5 + hash(seed + 5) * 2.5;
   return v.line(a[0] - (dx / len) * o1, a[1] - (dy / len) * o1, b[0] + (dx / len) * o2, b[1] + (dy / len) * o2, {
     stroke: color,
-    weight,
+    strokeWidth,
     brush: PEN,
     gesture: { pressure: "taper", wobble: 0.9, seed },
   });
 }
 
 /** A rectangle drawn as four separate ink strokes, with the corners crossing slightly. */
-export function penBox(v: View, spec: BoxSpec & { weight?: number; color?: string }): Drawing {
+export function penBox(v: View, spec: BoxSpec & { strokeWidth?: number; color?: string }): Drawing {
   const c = corners(spec);
-  const { seed, weight, color } = spec;
+  const { seed, strokeWidth, color } = spec;
   const sides: [Vec2, Vec2][] = [[c[0] ?? [0, 0], c[1] ?? [0, 0]], [c[1] ?? [0, 0], c[2] ?? [0, 0]], [c[2] ?? [0, 0], c[3] ?? [0, 0]], [c[3] ?? [0, 0], c[0] ?? [0, 0]]];
-  return sides.map(([a, b], i) => penLine(v, { a, b, seed: seed * 4 + i, weight, color }));
+  return sides.map(([a, b], i) => penLine(v, { a, b, seed: seed * 4 + i, strokeWidth, color }));
 }
 
 export interface HatchSpec {
@@ -74,13 +74,13 @@ export interface HatchSpec {
   seed: number;
   spacing?: number;
   color?: string;
-  weight?: number;
+  strokeWidth?: number;
 }
 
 /** Slanted pencil lines over a box, clipped to a shape: shadow tone drawn by hand. */
 export function pencilHatch(v: View, spec: HatchSpec): Drawing {
-  const { clip, x, y, w, h, seed, spacing = 6, color = "rgba(15,10,12,0.55)", weight = 1.6 } = spec;
-  const style: Style = { stroke: color, weight, brush: { preset: "pencil", opacity: 0.8 } };
+  const { clip, x, y, w, h, seed, spacing = 6, color = "rgba(15,10,12,0.55)", strokeWidth = 1.6 } = spec;
+  const style: Style = { stroke: color, strokeWidth, brush: { preset: "pencil", opacity: 0.8 } };
   const n = Math.ceil((w + h) / spacing);
   return v.clip(
     clip,

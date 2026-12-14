@@ -83,7 +83,7 @@ at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
 - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
 - **Import only `@ianb/dapple`** (types only), its pure helper
-  modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`), and
+  modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`, `/regions`), and
   sibling `./<name>-tea.js` helpers.
 
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
@@ -109,7 +109,7 @@ the mode turns on, and a small component per planet:
 ```ts
 return [
   v.background("#0b1020"),
-  p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", weight: 1 })),
+  p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", strokeWidth: 1 })),
   v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
   model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
   v.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),

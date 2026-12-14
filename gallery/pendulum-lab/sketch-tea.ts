@@ -209,19 +209,19 @@ function drawStopwatch(v: View, a: { mode: DeepReadonly<Mode>; frame: number }):
   const cy = CONTROLS.y + 64;
   out.push(v.place(v.picture({ key: "dial", deps: [done] }, () => drawDial(v, { cx, cy, done })), 0, 0));
   const hand = (t / 10) * Math.PI * 2 - Math.PI / 2;
-  out.push(v.line(cx, cy, cx + 18 * Math.cos(hand), cy + 18 * Math.sin(hand), { stroke: "#c03a2b", weight: 2 }));
+  out.push(v.line(cx, cy, cx + 18 * Math.cos(hand), cy + 18 * Math.sin(hand), { stroke: "#c03a2b", strokeWidth: 2 }));
   out.push(v.circle(cx, cy, 2, { fill: "#c03a2b" }));
   // reading
   const fill = done ? GOOD : running ? INK : FAINT;
-  out.push(say(v, `${t.toFixed(2)} s`, { x: x0 + 62, y: cy + 2 }, { size: 24, bold: true, fill, valign: "middle" }));
+  out.push(say(v, `${t.toFixed(2)} s`, { x: x0 + 62, y: cy + 2 }, { fontSize: 24, bold: true, fill, valign: "middle" }));
   // ten swing pips
   for (let i = 0; i < SWINGS_PER_TRIAL; i += 1) {
     const filled = i < swings;
-    out.push(v.circle(x0 + 6 + i * 15, CONTROLS.y + 106, 5, filled ? { fill: done ? GOOD : "#d9a43a" } : { stroke: FAINT, weight: 1.25 }));
+    out.push(v.circle(x0 + 6 + i * 15, CONTROLS.y + 106, 5, filled ? { fill: done ? GOOD : "#d9a43a" } : { stroke: FAINT, strokeWidth: 1.25 }));
   }
   const caption = done ? "10 swings: done" : running ? `swing ${Math.min(swings + 1, SWINGS_PER_TRIAL)} of 10` : "ready";
-  out.push(say(v, caption, { x: x0, y: CONTROLS.y + 128 }, { size: 12, fill: SOFT }));
-  v.control("time", { x: x0, y: CONTROLS.y + 134, w: 150, h: 26, size: 13, bold: true });
+  out.push(say(v, caption, { x: x0, y: CONTROLS.y + 128 }, { fontSize: 12, fill: SOFT }));
+  v.control("time", { x: x0, y: CONTROLS.y + 134, w: 150, h: 26, fontSize: 13, bold: true });
   return out;
 }
 
@@ -229,10 +229,10 @@ function drawDial(v: View, d: { cx: number; cy: number; done: boolean }): Drawin
   const { cx, cy } = d;
   const out: Drawing[] = [];
   out.push(v.circle(cx, cy - 27, 4, { fill: "#4b4f5a" }));
-  out.push(v.circle(cx, cy, 25, { fill: "#ffffff", stroke: d.done ? GOOD : INK, weight: 2.5 }));
+  out.push(v.circle(cx, cy, 25, { fill: "#ffffff", stroke: d.done ? GOOD : INK, strokeWidth: 2.5 }));
   for (let i = 0; i < 10; i += 1) {
     const ang = (i / 10) * Math.PI * 2 - Math.PI / 2;
-    out.push(v.line(cx + 19 * Math.cos(ang), cy + 19 * Math.sin(ang), cx + 22 * Math.cos(ang), cy + 22 * Math.sin(ang), { stroke: SOFT, weight: 1 }));
+    out.push(v.line(cx + 19 * Math.cos(ang), cy + 19 * Math.sin(ang), cx + 22 * Math.cos(ang), cy + 22 * Math.sin(ang), { stroke: SOFT, strokeWidth: 1 }));
   }
   return out;
 }
@@ -251,33 +251,33 @@ const rowTop = (i: number): number => CONTROLS.y + 68 + i * 31;
 /** The page's fixed lettering and cards, kept in one picture. */
 function drawChrome(v: View): Drawing {
   const out: Drawing[] = [];
-  out.push(say(v, "Pendulum Lab", { x: 22, y: 38 }, { size: 24, bold: true }));
-  out.push(say(v, "How does the length of the string change the time for one swing?", { x: 196, y: 37 }, { size: 14, fill: SOFT, italic: true }));
+  out.push(say(v, "Pendulum Lab", { x: 22, y: 38 }, { fontSize: 24, bold: true }));
+  out.push(say(v, "How does the length of the string change the time for one swing?", { x: 196, y: 37 }, { fontSize: 14, fill: SOFT, italic: true }));
   out.push(card(v, CONTROLS));
-  out.push(say(v, "Stopwatch", { x: CONTROLS.x + 16, y: CONTROLS.y + 24 }, { size: 14, bold: true }));
+  out.push(say(v, "Stopwatch", { x: CONTROLS.x + 16, y: CONTROLS.y + 24 }, { fontSize: 14, bold: true }));
   const lx = SETTINGS_X;
-  out.push(v.line(lx - 12, CONTROLS.y + 14, lx - 12, CONTROLS.y + CONTROLS.h - 14, { stroke: "#ece5d6", weight: 1.5 }));
-  out.push(say(v, "Gravity", { x: lx, y: GRAVITY_TOP - 10 }, { size: 13, fill: INK, valign: "middle" }));
+  out.push(v.line(lx - 12, CONTROLS.y + 14, lx - 12, CONTROLS.y + CONTROLS.h - 14, { stroke: "#ece5d6", strokeWidth: 1.5 }));
+  out.push(say(v, "Gravity", { x: lx, y: GRAVITY_TOP - 10 }, { fontSize: 13, fill: INK, valign: "middle" }));
   for (const [i, r] of SETTING_ROWS.entries()) {
     const top = rowTop(i);
-    out.push(say(v, r.label, { x: lx, y: top + 13 }, { size: 13, fill: INK, valign: "middle" }));
-    if (r.unit !== "") out.push(say(v, r.unit, { x: lx + 100 + r.w + 6, y: top + 13 }, { size: 14, fill: SOFT, valign: "middle" }));
+    out.push(say(v, r.label, { x: lx, y: top + 13 }, { fontSize: 13, fill: INK, valign: "middle" }));
+    if (r.unit !== "") out.push(say(v, r.unit, { x: lx + 100 + r.w + 6, y: top + 13 }, { fontSize: 14, fill: SOFT, valign: "middle" }));
   }
   return out;
 }
 
 function drawSettings(v: View): void {
-  v.control("gravity", { x: SETTINGS_X, y: GRAVITY_TOP, w: SETTINGS_W, h: 26, size: 13 });
+  v.control("gravity", { x: SETTINGS_X, y: GRAVITY_TOP, w: SETTINGS_W, h: 26, fontSize: 13 });
   for (const [i, r] of SETTING_ROWS.entries()) {
-    v.control(r.name, { x: SETTINGS_X + 100, y: rowTop(i), w: r.w, h: 26, size: r.name === "speed" ? 13 : 14 });
+    v.control(r.name, { x: SETTINGS_X + 100, y: rowTop(i), w: r.w, h: 26, fontSize: r.name === "speed" ? 13 : 14 });
   }
 }
 
 /** The labels beside the graph's two checkboxes; drawn over the graph card, so kept apart from the page chrome. */
 function drawGraphLabels(v: View): Drawing {
   return [
-    say(v, "Theory curve", { x: GRAPH_CARD.x + 254, y: GRAPH_CARD.y + 23 }, { size: 13, valign: "middle" }),
-    say(v, "Plot against √L", { x: GRAPH_CARD.x + 368, y: GRAPH_CARD.y + 23 }, { size: 13, valign: "middle" }),
+    say(v, "Theory curve", { x: GRAPH_CARD.x + 254, y: GRAPH_CARD.y + 23 }, { fontSize: 13, valign: "middle" }),
+    say(v, "Plot against √L", { x: GRAPH_CARD.x + 368, y: GRAPH_CARD.y + 23 }, { fontSize: 13, valign: "middle" }),
   ];
 }
 
@@ -292,21 +292,21 @@ function drawBanner(v: View, model: DeepReadonly<Model>): Drawing {
   const x = STAGE.x + STAGE.w - w - 12;
   const y = STAGE.y + 40;
   out.push(v.group({ opacity: age > 200 ? (240 - age) / 40 : 1 }, [
-    v.roundRect(x, y, w, 50, 10, { fill: "rgba(255, 255, 255, 0.94)", stroke: GOOD, weight: 1.5 }),
-    say(v, `10 swings in ${trial.total.toFixed(2)} s`, { x: x + w / 2, y: y + 17 }, { size: 12, fill: GOOD, align: "center", valign: "middle" }),
-    say(v, `T = ${trial.period.toFixed(3)} s`, { x: x + w / 2, y: y + 35 }, { size: 17, bold: true, fill: GOOD, align: "center", valign: "middle" }),
+    v.roundRect(x, y, w, 50, 10, { fill: "rgba(255, 255, 255, 0.94)", stroke: GOOD, strokeWidth: 1.5 }),
+    say(v, `10 swings in ${trial.total.toFixed(2)} s`, { x: x + w / 2, y: y + 17 }, { fontSize: 12, fill: GOOD, align: "center", valign: "middle" }),
+    say(v, `T = ${trial.period.toFixed(3)} s`, { x: x + w / 2, y: y + 35 }, { fontSize: 17, bold: true, fill: GOOD, align: "center", valign: "middle" }),
   ]));
   return out;
 }
 
 function drawPlace(v: View, planet: Params["gravity"]): Drawing {
   const s = `${planet === "Jupiter" ? "Jupiter cloud tops" : planet}  ·  g = ${planetG(planet)} m/s²`;
-  const w = sayWidth(v, s, { size: 12, bold: true }) + 20;
+  const w = sayWidth(v, s, { fontSize: 12, bold: true }) + 20;
   const x = STAGE.x + STAGE.w - w - 10;
   const y = STAGE.y + 10;
   return [
     v.roundRect(x, y, w, 22, 11, { fill: "rgba(32, 30, 40, 0.72)" }),
-    say(v, s, { x: x + 10, y: y + 11 }, { size: 12, bold: true, fill: "#ffffff", valign: "middle" }),
+    say(v, s, { x: x + 10, y: y + 11 }, { fontSize: 12, bold: true, fill: "#ffffff", valign: "middle" }),
   ];
 }
 
@@ -340,7 +340,7 @@ export function draw(v: View, model: DeepReadonly<Model>, p: Params): RootDrawin
   out.push(v.place(v.picture({ key: "graph-labels" }, () => drawGraphLabels(v)), 0, 0));
 
   out.push(drawTable(v, { trials: model.trials, theory: p.theory, focus, fresh }));
-  v.control("clear", { x: TABLE_CARD.x + TABLE_CARD.w - 116, y: TABLE_CARD.y + 12, w: 100, h: 26, size: 12 });
+  v.control("clear", { x: TABLE_CARD.x + TABLE_CARD.w - 116, y: TABLE_CARD.y + 12, w: 100, h: 26, fontSize: 12 });
   return out;
 }
 

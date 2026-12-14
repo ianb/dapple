@@ -36,19 +36,30 @@ export function checkPoints(call: string, points: readonly Vec2[]): void {
   for (const p of points) {
     i++;
     const parts: unknown = p;
-    if (!Array.isArray(parts) || parts.length < 2 || !fin(p[0]) || !fin(p[1])) {
+    if (!Array.isArray(parts) || parts.length !== 2 || !fin(p[0]) || !fin(p[1])) {
       const nan = Array.isArray(parts) && parts.some((v) => typeof v === "number" && Number.isNaN(v));
       throw new SketchUsageError({ detail: `${call}: points[${i}] must be [x, y] with finite numbers, got ${Array.isArray(parts) ? `[${parts.map(String).join(", ")}]` : String(parts)}${nan ? NAN_HINT : ""}` });
     }
   }
 }
 
-/** Every number in every path command finite. */
+const ARGS: Record<PathCommand[0], number> = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
+
+/** Validate before copying so extra arguments and unknown commands cannot disappear. */
 export function checkCommands(call: string, commands: readonly PathCommand[]): void {
   let i = -1;
   for (const c of commands) {
     i++;
-    if (commandFinite(c)) continue;
+    const tuple: unknown = c;
+    if (!Array.isArray(tuple) || typeof c[0] !== "string" || !Object.hasOwn(ARGS, c[0])) {
+      throw new SketchUsageError({ detail: `${call}: unknown command ${i} "${String(Array.isArray(tuple) ? c[0] : tuple)}". Use M, L, Q, C (cubic curve) or Z.` });
+    }
+    if (i === 0 && c[0] === "Z") throw new SketchUsageError({ detail: `${call}: cannot start with Z. Start the path with ["M", x, y].` });
+    if (commandFinite(c)) {
+      const count = ARGS[c[0]];
+      if (c.length !== count + 1) throw new SketchUsageError({ detail: `${call}: command ${i} (${c[0]}) needs ${count} numeric arguments, got ${c.length - 1}` });
+      continue;
+    }
     const nan = c.some((v) => typeof v === "number" && Number.isNaN(v));
     throw new SketchUsageError({ detail: `${call}: command ${i} (${c[0]}) must hold finite numbers, got [${c.map(String).join(", ")}]${nan ? NAN_HINT : ""}` });
   }
@@ -63,7 +74,7 @@ function commandFinite(c: PathCommand): boolean {
   return true;
 }
 
-/** `line` and `triangle` points, named as their arguments (x1, y1, …). */
+/** `line` points, named as their arguments (x1, y1, …). */
 function checkNamedPoints(call: string, points: readonly Vec2[]): void {
   let i = 0;
   for (const p of points) {
@@ -88,7 +99,7 @@ export function checkGeom(call: string, g: Geom): void {
       if (!(fin(g.x) && fin(g.y) && fin(g.r) && g.r >= 0 && fin(g.start) && fin(g.end))) checkNumbers(call, { values: { x: g.x, y: g.y, radius: g.r, startAngle: g.start, endAngle: g.end }, nonNegative: ["radius"] });
       return;
     case "poly":
-      if (call === "line" || call === "triangle") checkNamedPoints(call, g.points);
+      if (call === "line") checkNamedPoints(call, g.points);
       else checkPoints(call, g.points);
       return;
     case "path":

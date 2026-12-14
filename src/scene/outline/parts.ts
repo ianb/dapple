@@ -1,6 +1,7 @@
 // The pieces of a scene outline line (`run --scene`, outline.ts): paints with their gradient stops, shapes' points
 // and path commands (the first few, then a count and a short hash of all, so a change anywhere shows in a diff),
 // stroke and text details, and the sketch line a node came from. A default stays out of the line.
+import { fontPrefix } from "../../core/text/measure.js";
 import type { Paint } from "../../core/paint.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER } from "../nodes.js";
@@ -8,17 +9,21 @@ import type { Geom, PaperSettings, SceneNode, ShapeStyle, TextNode } from "../no
 
 export const r = (n: number): string => String(Math.round(n * 100) / 100);
 
-/** To three places, for what a small step changes: a stroke weight, a gradient offset. */
+/** To three places, for what a small step changes: a stroke width, a gradient offset. */
 export const r3 = (n: number): string => String(Math.round(n * 1000) / 1000);
 
 /** How many points or commands a line lists before it gives a hash of the rest. */
 const LISTED = 3;
 
-/** Eight hex digits of FNV-1a over `text`: the same data gives the same digits, any change gives other ones. */
-export function shortHash(text: string): string {
+/** FNV-1a over `text`: the same data gives the same digits, any change gives other ones. */
+export function fnv(text: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ (text.codePointAt(i) ?? 0), 0x01000193) >>> 0;
-  return h.toString(16).padStart(8, "0");
+  return h;
+}
+
+export function shortHash(text: string): string {
+  return fnv(text).toString(16).padStart(8, "0");
 }
 
 /** Numbers to four places, for the values a line prints in full (the hash behind a long one is of the exact data). */
@@ -78,13 +83,13 @@ export function fieldsText(o: object): string {
     .join(",");
 }
 
-/** The stroke's weight, and its cap, join, miter limit and dash when not the defaults: ` 5px round-cap …`; "" without a stroke. */
+/** The stroke's width, and its cap, join, miter limit and dash when not the defaults: ` 5px round-cap …`; "" without a stroke. */
 export function strokeDetail(s: ShapeStyle): string {
   if (s.stroke === undefined) return "";
-  const parts = [`${r3(s.weight)}px`];
-  if (s.cap !== "butt") parts.push(`${s.cap}-cap`);
-  if (s.join !== "miter") parts.push(`${s.join}-join`);
-  if (s.miterLimit !== 10) parts.push(`miter-limit ${r(s.miterLimit)}`);
+  const parts = [`${r3(s.strokeWidth)}px`];
+  if (s.strokeLinecap !== "butt") parts.push(`${s.strokeLinecap}-cap`);
+  if (s.strokeLinejoin !== "miter") parts.push(`${s.strokeLinejoin}-join`);
+  if (s.strokeMiterlimit !== 4) parts.push(`miter-limit ${r(s.strokeMiterlimit)}`);
   return ` ${parts.join(" ")}`;
 }
 
@@ -101,14 +106,15 @@ export function styleExtra(s: ShapeStyle): string {
   if (s.effects !== undefined) out.push(`effects ${fieldsText(s.effects)}${paperText(s.effectsPaper)}`);
   if (s.brush !== undefined) out.push(`brush ${s.brush.brush.kind} blend ${s.brush.blend} #${shortHash(JSON.stringify([s.brush.brush, s.brush.gesture]))}${paperText(s.brush.paper)}`);
   if (s.material !== undefined) out.push(`material ${fieldsText(s.material)}`);
-  if (s.dash !== undefined) out.push(`dash ${s.dash.map(r).join(",")}${s.dashOffset === 0 ? "" : ` offset ${r(s.dashOffset)}`}`);
+  if (s.strokeDasharray !== undefined) out.push(`dash ${s.strokeDasharray.map(r).join(",")}${s.strokeDashoffset === 0 ? "" : ` offset ${r(s.strokeDashoffset)}`}`);
   return out.map((p) => ` ${p}`).join("");
 }
 
 /** A text node's position, alignment (where its first line starts), style and halo. */
 export function textDetail(n: TextNode): string {
-  const out = [`${n.size}px ${n.family}`];
-  if (n.style !== "normal") out.push(n.style);
+  const out = [`${n.fontSize}px ${n.fontFamily}`];
+  const prefix = fontPrefix(n);
+  if (prefix !== "normal") out.push(prefix);
   out.push(`fill ${paintText(n.fill)}`);
   out.push(`at (${r(n.box.x)},${r(n.box.y)}) ${r(n.box.w)}×${r(n.box.h)} ${n.baseline}`);
   // Each line's first pen position: alignment moves these when the box does not change.

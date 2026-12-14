@@ -25,9 +25,9 @@ function corkboard(v: View): Drawing {
     const col = i % 3, row = Math.floor(i / 3);
     const nx = cx - w / 2 + 26 + col * 48 + hash(i, 0, 7002) * 6, ny = cy - h / 2 + 20 + row * 32 + hash(i, 1, 7002) * 4;
     const bg = ["#f8f0c0", "#f8d0d8", "#d0e8f8", "#f0f0e8"][i % 4] ?? "#f8f0c0";
-    out.push(v.at({ translate: [nx, ny], rotate: (hash(i, 2, 7002) - 0.5) * 0.3 }, [
-      v.rect(-22, -13, 44, 26, { fill: bg, stroke: "#8a7a60", weight: 0.6 }),
-      v.text(note, { x: -20, y: -11, w: 40 }, { size: 6, fill: "#3a2a20", align: "center", lineHeight: 1.1 }),
+    out.push(v.at({ translate: [nx, ny], rotate: ((hash(i, 2, 7002) - 0.5) * 0.3) * (180 / Math.PI) }, [
+      v.rect(-22, -13, 44, 26, { fill: bg, stroke: "#8a7a60", strokeWidth: 0.6 }),
+      v.text(note, { x: -20, y: -11, w: 40 }, { fontSize: 6, fill: "#3a2a20", align: "center", lineHeight: 1.1 }),
       v.circle(0, -11, 2.2, { fill: "#d03a2a" }),
     ]));
   }
@@ -40,21 +40,21 @@ function paintWall(v: View): Drawing {
   // DAYS SINCE LAST COMPLAINT: 0.
   const [dx, dy] = at(2.65, 2.25, 0);
   out.push(blob(v, roundRectPts(dx - 80, dy - 14, 160, 28, 4), { fill: "#2a5a3a", seed: 7010, line: 1.8 }));
-  out.push(v.text("DAYS SINCE LAST COMPLAINT:", { x: dx - 14, y: dy }, { size: 8, fill: "#e8f0d8", align: "center", valign: "middle", style: "bold" }));
+  out.push(v.text("DAYS SINCE LAST COMPLAINT:", { x: dx - 14, y: dy }, { fontSize: 8, fill: "#e8f0d8", align: "center", valign: "middle", fontWeight: "bold" }));
   out.push(v.rect(dx + 54, dy - 9, 20, 18, { fill: "#f0ead8" }));
-  out.push(v.text("0", { x: dx + 64, y: dy + 1 }, { size: 13, fill: "#2a2a2a", align: "center", valign: "middle", style: "bold" }));
+  out.push(v.text("0", { x: dx + 64, y: dy + 1 }, { fontSize: 13, fill: "#2a2a2a", align: "center", valign: "middle", fontWeight: "bold" }));
   // The SUGGESTIONS slot: brass, polished by use, its pipe running down to the floor.
   const [sx, sy] = at(SLOT_X, 1.3, 0);
   out.push(blob(v, roundRectPts(sx - 34, sy - 22, 68, 44, 8), { fill: "#c8a050", light: "#f0d080", dark: "#8a6a2a", seed: 7020, line: 2.2, shadeSide: "right" }));
   out.push(v.rect(sx - 22, sy - 3, 44, 6, { fill: "#1a1210" }));
-  out.push(v.text("SUGGESTIONS", { x: sx, y: sy - 12 }, { size: 7, fill: "#3a2a10", align: "center", valign: "middle", style: "bold" }));
-  out.push(v.text("all considered", { x: sx, y: sy + 13 }, { size: 6, fill: "#3a2a10", align: "center", valign: "middle", style: "italic" }));
+  out.push(v.text("SUGGESTIONS", { x: sx, y: sy - 12 }, { fontSize: 7, fill: "#3a2a10", align: "center", valign: "middle", fontWeight: "bold" }));
+  out.push(v.text("all considered", { x: sx, y: sy + 13 }, { fontSize: 6, fill: "#3a2a10", align: "center", valign: "middle", fontStyle: "italic" }));
   out.push(pipe(v, [[SLOT_X, 1.12], [SLOT_X, 0.5], [SLOT_X + 0.25, 0.25], [SLOT_X + 0.25, -0.1]], { color: "#8a6a4a", width: 0.14, seed: 7030 }));
   out.push(amaSpeaker(v, 1.2, 2.05));
   // The terminal's label.
   const [lx, ly] = at(TERM.x, 1.62, 0);
   out.push(placard(v, lx, ly, ["YOUR VOICE MATTERS*"], { w: 120, size: 9, bg: "#e8e0c8", ink: "#2a3a5a", seed: 7040, rot: -0.02 }));
-  out.push(v.text("*to Ama", { x: lx + 46, y: ly + 16 }, { size: 8, fill: "#1a1a20", align: "center", valign: "middle", style: "italic" }));
+  out.push(v.text("*to Ama", { x: lx + 46, y: ly + 16 }, { fontSize: 8, fill: "#1a1a20", align: "center", valign: "middle", fontStyle: "italic" }));
   return out;
 }
 
@@ -69,7 +69,7 @@ function furniture(v: View): Drawing {
   // The incinerator hatch the suggestion pipe feeds.
   const [ix, iy] = at(SLOT_X + 0.25, 0, 0.55);
   out.push(blob(v, ellipsePts(ix, iy, 30, 8), { fill: "#3a3a3e", light: "#5a5a60", seed: 7120, line: 2 }));
-  out.push(v.text("INCINERATOR", { x: ix, y: iy + 16 }, { size: 6, fill: "#e8b83a", align: "center", valign: "middle", style: "bold" }));
+  out.push(v.text("INCINERATOR", { x: ix, y: iy + 16 }, { fontSize: 6, fill: "#e8b83a", align: "center", valign: "middle", fontWeight: "bold" }));
   // A coffee urn on a cabinet: the real reason people come.
   out.push(crate(v, 3.42, 0.45, { w: 0.55, h: 0.8, color: "#7a5a3a", seed: 7130 }));
   const [ux, uy] = at(3.42, 0.8, 0.45);
@@ -111,7 +111,7 @@ export const FEEDBACK_BOOTH: RoomSpec = {
     for (const [i, line] of REPLIES.entries()) {
       const shown = line.slice(0, Math.max(0, Math.min(line.length, left)));
       left -= line.length;
-      drawn.push(v.text(shown, { x: s.x + 4, y: s.y + 6 + i * 8 }, { size: 6, fill: "#70ff90", style: "bold", font: "Courier New, monospace" }));
+      drawn.push(v.text(shown, { x: s.x + 4, y: s.y + 6 + i * 8 }, { fontSize: 6, fill: "#70ff90", fontWeight: "bold", fontFamily: "Courier New, monospace" }));
     }
     if (Math.floor(t / 10) % 2 === 0) drawn.push(v.rect(s.x + 4, s.y + 36, 4, 6, { fill: "#70ff90" }));
     drawn.push(glow(v, s.x + s.w / 2, s.y + s.h / 2, { rx: 90, ry: 70, color: "#60ff90", alpha: 0.28 + 0.04 * Math.sin(t * 0.3) }));
@@ -130,9 +130,9 @@ export const FEEDBACK_BOOTH: RoomSpec = {
     // A complaint, folded into a plane, making a slow lap of the booth.
     const u = (t % 240) / 240;
     const fx = m(0.3) + u * m(3.8), fy = at(0, 1.95 + Math.sin(u * Math.PI * 2) * 0.25, 1.5)[1];
-    drawn.push(v.at({ translate: [fx, fy], rotate: Math.cos(u * Math.PI * 2) * -0.3 }, [
-      v.polygon([[14, 0], [-10, -7], [-5, 0], [-10, 7]], { fill: "#f8f4e8", stroke: "#241c17", weight: 1.2 }),
-      v.line(-5, 0, 14, 0, { stroke: "#8a8070", weight: 0.8 }),
+    drawn.push(v.at({ translate: [fx, fy], rotate: (Math.cos(u * Math.PI * 2) * -0.3) * (180 / Math.PI) }, [
+      v.polygon([[14, 0], [-10, -7], [-5, 0], [-10, 7]], { fill: "#f8f4e8", stroke: "#241c17", strokeWidth: 1.2 }),
+      v.line(-5, 0, 14, 0, { stroke: "#8a8070", strokeWidth: 0.8 }),
     ]));
     drawn.push(amaEye(v, 1.2, 2.05, t));
     return drawn;

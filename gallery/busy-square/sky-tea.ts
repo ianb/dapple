@@ -170,7 +170,7 @@ function moon(v: View, frame: number): Drawing {
     v.circle(x, y, MOON_R, { fill: v.radialGradient(x - 30, y - 30, MOON_R * 1.3, [[0, ok([0.98, 0.03, 95])], [1, ok([0.86, 0.04, 90])]]) }),
     ([[-50, -40, 16], [20, -60, 10], [-20, 50, 22], [60, 10, 12], [-70, 20, 9], [40, 70, 8], [-5, -10, 7]] as const).map(([dx, dy, r]) => [
       v.circle(x + dx, y + dy, r, { fill: ok([0.82, 0.03, 90]) }),
-      v.arc(x + dx, y + dy, r, Math.PI * 0.1, Math.PI * 1.1, { stroke: ok([0.72, 0.03, 90]), weight: 1.5 }),
+      v.arc(x + dx, y + dy, r, 18, 198, { stroke: ok([0.72, 0.03, 90]), strokeWidth: 1.5 }),
     ]),
     // The rabbit and its rice bowl, in the moon's darker gray.
     v.at({ translate: [x + 30, y + 30] }, [
@@ -179,8 +179,8 @@ function moon(v: View, frame: number): Drawing {
       v.ellipse(-12, -20, 2.4, 8, { fill: gray }),
       v.ellipse(-7, -21, 2.4, 8, { fill: gray }),
       v.circle(12, 4, 3.5, { fill: gray }),
-      v.path([["move", 22, 4], ["line", 40, 4], ["line", 36, 12], ["line", 26, 12], ["close"]], { fill: gray }),
-      v.at({ translate: [4, -4], rotate: -0.9 * pound }, [v.line(0, 0, 24, 0, { stroke: gray, weight: 2.5 }), v.rect(22, -4, 7, 8, { fill: gray })]),
+      v.path("M22 4 L40 4 L36 12 L26 12 Z", { fill: gray }),
+      v.at({ translate: [4, -4], rotate: (-0.9 * pound) * (180 / Math.PI) }, [v.line(0, 0, 24, 0, { stroke: gray, strokeWidth: 2.5 }), v.rect(22, -4, 7, 8, { fill: gray })]),
     ]),
   ];
 }
@@ -192,17 +192,17 @@ function cow(v: View, frame: number): Drawing {
   const legs = Math.sin(c.u * Math.PI * 6) * 0.5;
   const hide = ok([0.97, 0.01, 90]);
   const spot = ok([0.25, 0.02, 260]);
-  return v.at({ translate: [x, y], rotate: (c.u - 0.5) * 0.5 }, [
-    [-14, -6, 6, 14].map((k, i) => v.line(k, 6, k + (i % 2 === 0 ? legs : -legs) * 10, 22, { stroke: hide, weight: 4, cap: "round" })),
-    v.ellipse(0, 0, 24, 13, { fill: hide, stroke: ok(INK, 0.6), weight: 1 }),
+  return v.at({ translate: [x, y], rotate: ((c.u - 0.5) * 0.5) * (180 / Math.PI) }, [
+    [-14, -6, 6, 14].map((k, i) => v.line(k, 6, k + (i % 2 === 0 ? legs : -legs) * 10, 22, { stroke: hide, strokeWidth: 4, strokeLinecap: "round" })),
+    v.ellipse(0, 0, 24, 13, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
     v.circle(-8, -4, 5, { fill: spot }),
     v.circle(9, 3, 4, { fill: spot }),
-    v.curve([[-24, -2], [-32, 2], [-34, 10]], false, { stroke: hide, weight: 2 }),
-    v.ellipse(28, -8, 10, 8, { fill: hide, stroke: ok(INK, 0.6), weight: 1 }),
+    v.curve([[-24, -2], [-32, 2], [-34, 10]], false, { stroke: hide, strokeWidth: 2 }),
+    v.ellipse(28, -8, 10, 8, { fill: hide, stroke: ok(INK, 0.6), strokeWidth: 1 }),
     v.ellipse(34, -4, 5, 4, { fill: ok([0.82, 0.07, 10]) }),
     v.circle(27, -11, 1.4, { fill: spot }),
-    v.line(24, -15, 21, -22, { stroke: ok([0.85, 0.05, 80]), weight: 2, cap: "round" }),
-    v.line(30, -15, 33, -22, { stroke: ok([0.85, 0.05, 80]), weight: 2, cap: "round" }),
+    v.line(24, -15, 21, -22, { stroke: ok([0.85, 0.05, 80]), strokeWidth: 2, strokeLinecap: "round" }),
+    v.line(30, -15, 33, -22, { stroke: ok([0.85, 0.05, 80]), strokeWidth: 2, strokeLinecap: "round" }),
   ]);
 }
 
@@ -230,10 +230,10 @@ function saturn(v: View, frame: number): Drawing {
   const [x, y] = SATURN;
   const tilt = -0.35 + Math.sin(frame / 400) * 0.05;
   const ring = (front: boolean): Drawing =>
-    v.at({ translate: [x, y], rotate: tilt }, [
+    v.at({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
       v.clip(front ? [[-80, 0], [80, 0], [80, 30], [-80, 30]] : [[-80, 0], [80, 0], [80, -30], [-80, -30]], [
-        v.ellipse(0, 0, 58, 15, { stroke: ok([0.86, 0.06, 85], 0.9), weight: 7 }),
-        v.ellipse(0, 0, 46, 11, { stroke: ok([0.75, 0.06, 75], 0.8), weight: 4 }),
+        v.ellipse(0, 0, 58, 15, { stroke: ok([0.86, 0.06, 85], 0.9), strokeWidth: 7 }),
+        v.ellipse(0, 0, 46, 11, { stroke: ok([0.75, 0.06, 75], 0.8), strokeWidth: 4 }),
       ]),
     ]);
   return [
@@ -249,15 +249,15 @@ function ufo(v: View, frame: number): Drawing {
   const [x, y] = p;
   const wave = Math.sin(frame / 5) * 0.6;
   const green = ok([0.75, 0.2, 145]);
-  return v.at({ translate: [x, y], rotate: Math.sin(frame / 11) * 0.12 }, [
-    v.path([["move", -12, -4], ["quad", 0, -26, 12, -4], ["close"]], { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), weight: 1 }),
+  return v.at({ translate: [x, y], rotate: (Math.sin(frame / 11) * 0.12) * (180 / Math.PI) }, [
+    v.path("M-12 -4 Q0 -26 12 -4 Z", { fill: ok([0.85, 0.06, 220], 0.5), stroke: ok([0.95, 0.03, 220], 0.8), strokeWidth: 1 }),
     v.circle(0, -10, 5, { fill: green }),
     v.circle(-2, -11, 1.2, { fill: ok(INK) }),
     v.circle(2, -11, 1.2, { fill: ok(INK) }),
-    v.line(0, -15, 0, -19, { stroke: green, weight: 1 }),
+    v.line(0, -15, 0, -19, { stroke: green, strokeWidth: 1 }),
     v.circle(0, -20, 1.5, { fill: ok([0.9, 0.18, 95]) }),
-    v.at({ translate: [5, -8], rotate: -1.2 + wave }, v.line(0, 0, 8, 0, { stroke: green, weight: 1.6, cap: "round" })),
-    v.ellipse(0, 0, 26, 7, { fill: ok([0.7, 0.03, 250]), stroke: ok([0.4, 0.03, 250]), weight: 1 }),
+    v.at({ translate: [5, -8], rotate: (-1.2 + wave) * (180 / Math.PI) }, v.line(0, 0, 8, 0, { stroke: green, strokeWidth: 1.6, strokeLinecap: "round" })),
+    v.ellipse(0, 0, 26, 7, { fill: ok([0.7, 0.03, 250]), stroke: ok([0.4, 0.03, 250]), strokeWidth: 1 }),
     [-16, -6, 6, 16].map((k, i) => v.circle(k, 1, 2, { fill: ok(i === Math.floor(frame / 8) % 4 ? [0.92, 0.18, 95] : [0.65, 0.12, 30]) })),
     v.polygon([[-10, 6], [10, 6], [20, 40], [-20, 40]], { fill: ok([0.9, 0.12, 95], 0.12) }),
   ]);
@@ -296,7 +296,7 @@ function greatDog(v: View, frame: number): Drawing {
     DOG_LINES.map(([a, b]) => {
       const p = pts[a];
       const q = pts[b];
-      return p !== undefined && q !== undefined && v.line(p[0], p[1], q[0], q[1], { stroke: ok([0.8, 0.06, 240], 0.25), weight: 1 });
+      return p !== undefined && q !== undefined && v.line(p[0], p[1], q[0], q[1], { stroke: ok([0.8, 0.06, 240], 0.25), strokeWidth: 1 });
     }),
     pts.map(([px, py], i) => star(v, px, py, i === 0 ? 2.6 : 1.6, 0.7 + 0.3 * Math.sin(frame / 20 + i), 230)),
   ];
@@ -307,7 +307,7 @@ function comet(v: View, frame: number): Drawing {
   return [
     Array.from({ length: 5 }, (_, i) => {
       const s = Math.sin(frame / 30 + i) * 4;
-      return v.path([["move", x, y], ["quad", x - 90, y + 20 + s, x - 220 - i * 10, y + 60 + i * 8 + s], ["line", x - 210 - i * 10, y + 70 + i * 8], ["quad", x - 90, y + 30, x, y + 4], ["close"]], { fill: ok([0.9, 0.06, 200], 0.08) });
+      return v.path([["M", x, y], ["Q", x - 90, y + 20 + s, x - 220 - i * 10, y + 60 + i * 8 + s], ["L", x - 210 - i * 10, y + 70 + i * 8], ["Q", x - 90, y + 30, x, y + 4], ["Z"]], { fill: ok([0.9, 0.06, 200], 0.08) });
     }),
     v.circle(x, y, 14, { fill: v.radialGradient(x, y, 14, [[0, ok([0.98, 0.04, 200], 0.9)], [1, ok([0.9, 0.06, 200], 0)]]) }),
     v.circle(x, y, 3, { fill: ok([0.99, 0.02, 200]) }),
@@ -321,7 +321,7 @@ function shooting(v: View, frame: number): Drawing {
   const len = 60 * Math.min(1, s.u * 4);
   const fade = 1 - s.u;
   return [
-    v.line(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, { stroke: v.linearGradient(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, [[0, ok([0.98, 0.04, 95], fade)], [1, ok([0.98, 0.04, 95], 0)]]), weight: 2, cap: "round" }),
+    v.line(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, { stroke: v.linearGradient(head[0], head[1], head[0] - s.dir[0] * len, head[1] - s.dir[1] * len, [[0, ok([0.98, 0.04, 95], fade)], [1, ok([0.98, 0.04, 95], 0)]]), strokeWidth: 2, strokeLinecap: "round" }),
     v.circle(head[0], head[1], 2, { fill: ok([0.99, 0.03, 95], fade) }),
   ];
 }
@@ -332,7 +332,7 @@ function bats(v: View, frame: number): Drawing {
     const x = BATS[0] + Math.cos(a) * (60 + i * 12);
     const y = BATS[1] + Math.sin(a * 1.7) * (25 + i * 4);
     const flap = Math.sin(frame / 2.5 + i) * 6;
-    return v.at({ translate: [x, y], scale: 2 }, v.at({ translate: [-x, -y] }, v.path([["move", x - 10, y - flap], ["quad", x - 5, y - 2, x, y], ["quad", x + 5, y - 2, x + 10, y - flap], ["quad", x + 5, y + 2, x, y + 3], ["quad", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
+    return v.at({ translate: [x, y], scale: 2 }, v.at({ translate: [-x, -y] }, v.path([["M", x - 10, y - flap], ["Q", x - 5, y - 2, x, y], ["Q", x + 5, y - 2, x + 10, y - flap], ["Q", x + 5, y + 2, x, y + 3], ["Q", x - 5, y + 2, x - 10, y - flap]], { fill: ok([0.15, 0.03, 280]) })));
   });
 }
 
@@ -361,8 +361,8 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
       v.rect(cx - 22, cy - 60, 44, SKY_H - cy + 60, { fill: roof }),
       v.polygon([[cx - 26, cy - 60], [cx, cy - 100], [cx + 26, cy - 60]], { fill: roof }),
       v.circle(cx, cy - 34, 15, { fill: ok([0.93, 0.08, 90]) }),
-      v.line(cx, cy - 34, cx + Math.sin(tick) * 11, cy - 34 - Math.cos(tick) * 11, { stroke: ok(INK), weight: 1.2 }),
-      v.line(cx, cy - 34, cx + Math.sin(tick / 12 + 0.4) * 7, cy - 34 - Math.cos(tick / 12 + 0.4) * 7, { stroke: ok(INK), weight: 1.8 }),
+      v.line(cx, cy - 34, cx + Math.sin(tick) * 11, cy - 34 - Math.cos(tick) * 11, { stroke: ok(INK), strokeWidth: 1.2 }),
+      v.line(cx, cy - 34, cx + Math.sin(tick / 12 + 0.4) * 7, cy - 34 - Math.cos(tick / 12 + 0.4) * 7, { stroke: ok(INK), strokeWidth: 1.8 }),
     ]),
     // The lighthouse, its beam sweeping.
     v.at({ translate: [xs(lx) - lx, 0] }, [
@@ -377,9 +377,9 @@ function town(v: View, frame: number, xs: (x: number) => number): Drawing {
       v.rect(-12, 8, 24, 40, { fill: roof }),
       v.ellipse(0, -2, 10, 13, { fill: ok([0.4, 0.06, 55]) }),
       [-4.5, 4.5].map((k) => [v.circle(k, -6, 4, { fill: ok([0.9, 0.16, 90]) }), frame % 200 > 6 && v.circle(k, -6, 1.8, { fill: ok(INK) })]),
-      v.triangle(-1.5, -2, 1.5, -2, 0, 1.5, { fill: ok([0.7, 0.12, 70]) }),
-      v.triangle(-9, -13, -5, -13, -8, -19, { fill: ok([0.4, 0.06, 55]) }),
-      v.triangle(9, -13, 5, -13, 8, -19, { fill: ok([0.4, 0.06, 55]) }),
+      v.polygon([[-1.5, -2], [1.5, -2], [0, 1.5]], { fill: ok([0.7, 0.12, 70]) }),
+      v.polygon([[-9, -13], [-5, -13], [-8, -19]], { fill: ok([0.4, 0.06, 55]) }),
+      v.polygon([[9, -13], [5, -13], [8, -19]], { fill: ok([0.4, 0.06, 55]) }),
     ]),
   ];
 }
@@ -420,14 +420,14 @@ export function eyepiece(v: View, frame: number, look: Vec2, age: number, size: 
     ])),
     // The lens: dark at the rim, a brass ring, a glint.
     v.circle(LENS.x, LENS.y, R, { fill: v.radialGradient(LENS.x, LENS.y, R, [[0.75, ok([0.05, 0.02, 270], 0)], [1, ok([0.05, 0.02, 270], 0.85)]]) }),
-    v.circle(LENS.x, LENS.y, R + 9, { stroke: v.linearGradient(LENS.x - R, LENS.y - R, LENS.x + R, LENS.y + R, [[0, ok([0.85, 0.12, 85])], [0.5, ok([0.55, 0.1, 70])], [1, ok([0.75, 0.12, 80])]]), weight: 16 }),
-    v.circle(LENS.x, LENS.y, R + 1, { stroke: ok([0.2, 0.03, 60]), weight: 2 }),
-    v.arc(LENS.x, LENS.y, R - 14, Math.PI * 1.1, Math.PI * 1.35, { stroke: ok([1, 0, 0], 0.06 * open), weight: 4, cap: "round" }),
+    v.circle(LENS.x, LENS.y, R + 9, { stroke: v.linearGradient(LENS.x - R, LENS.y - R, LENS.x + R, LENS.y + R, [[0, ok([0.85, 0.12, 85])], [0.5, ok([0.55, 0.1, 70])], [1, ok([0.75, 0.12, 80])]]), strokeWidth: 16 }),
+    v.circle(LENS.x, LENS.y, R + 1, { stroke: ok([0.2, 0.03, 60]), strokeWidth: 2 }),
+    v.arc(LENS.x, LENS.y, R - 14, 198, 243, { stroke: ok([1, 0, 0], 0.06 * open), strokeWidth: 4, strokeLinecap: "round" }),
     open > 0.95 && [
-      v.circle(LENS.x + LENS.r * 0.78, LENS.y - LENS.r * 0.78, 16, { fill: ok([0.75, 0.12, 80]), stroke: ok([0.3, 0.05, 60]), weight: 1.5 }),
-      v.line(LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), weight: 2.2, cap: "round" }),
-      v.line(LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), weight: 2.2, cap: "round" }),
-      v.text("Drag to look around · click things to hear about them · Esc or × to come back down", { x: LENS.x, y: LENS.y + LENS.r + 20 }, { size: 12, align: "center", fill: ok([0.85, 0.05, 85], 0.8), font: "Georgia, serif", style: "italic" }),
+      v.circle(LENS.x + LENS.r * 0.78, LENS.y - LENS.r * 0.78, 16, { fill: ok([0.75, 0.12, 80]), stroke: ok([0.3, 0.05, 60]), strokeWidth: 1.5 }),
+      v.line(LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), strokeWidth: 2.2, strokeLinecap: "round" }),
+      v.line(LENS.x + LENS.r * 0.78 + 5, LENS.y - LENS.r * 0.78 - 5, LENS.x + LENS.r * 0.78 - 5, LENS.y - LENS.r * 0.78 + 5, { stroke: ok([0.25, 0.04, 60]), strokeWidth: 2.2, strokeLinecap: "round" }),
+      v.text("Drag to look around · click things to hear about them · Esc or × to come back down", { x: LENS.x, y: LENS.y + LENS.r + 20 }, { fontSize: 12, align: "center", fill: ok([0.85, 0.05, 85], 0.8), fontFamily: "Georgia, serif", fontStyle: "italic" }),
     ],
   ];
 }

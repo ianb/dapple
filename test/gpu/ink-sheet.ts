@@ -20,7 +20,7 @@ export function drawThin(v: SheetView): Drawing {
   out.push(v.background(PAPER));
   for (const [r, [weight, pressure]] of LINES.entries()) {
     const cy = r * ROW + ROW / 2;
-    const style = { stroke: "#1d2a44", weight, brush: "ink", gesture: { pressure, wobble: 0 } } as const;
+    const style = { stroke: "#1d2a44", strokeWidth: weight, brush: "ink", gesture: { pressure, wobble: 0 } } as const;
     out.push(v.curve([[10, cy + 0.25], [100, cy + 0.25]], false, style));
     out.push(v.curve([[110, cy - 8], [200, cy + 7]], false, style));
     out.push(v.curve([[210, cy + 6], [250, cy - 8], [310, cy + 5]], false, style));

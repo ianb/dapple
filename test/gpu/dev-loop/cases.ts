@@ -93,7 +93,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a NaN in a point list",
     channel: "error",
     names: [/curve/, /points\[1]/, /NaN/],
-    draw: (v) => v.curve([[0, 0], [Number.NaN, 4], [9, 9]], false, { stroke: "#000", weight: 2 }),
+    draw: (v) => v.curve([[0, 0], [Number.NaN, 4], [9, 9]], false, { stroke: "#000", strokeWidth: 2 }),
   },
   {
     id: "nan-transform",
@@ -121,7 +121,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "an unknown brush name",
     channel: "error",
     names: [/brush/, /"pen"/, /ink/],
-    draw: (v) => v.line(0, 0, 50, 50, { stroke: "#000", weight: 3, brush: loose("pen") }),
+    draw: (v) => v.line(0, 0, 50, 50, { stroke: "#000", strokeWidth: 3, brush: loose("pen") }),
   },
   {
     id: "unknown-blend",
@@ -269,7 +269,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a smudge brush with effects",
     channel: "error",
     names: [/line/, /smudge/, /effects/, /group/],
-    draw: (v) => v.line(0, 0, 40, 40, { stroke: "#000", weight: 8, brush: "smudge", effects: { blur: 2 } }),
+    draw: (v) => v.line(0, 0, 40, 40, { stroke: "#000", strokeWidth: 8, brush: "smudge", effects: { blur: 2 } }),
   },
   {
     id: "light-unlit",
@@ -297,7 +297,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "text in a font that is not loaded",
     channel: "warning",
     names: [/font/, /"Comic Neuee"/, CASE_FILE],
-    draw: (v) => v.text("hello", { x: 10, y: 20 }, { font: "Comic Neuee", size: 14 }),
+    draw: (v) => v.text("hello", { x: 10, y: 20 }, { fontFamily: "Comic Neuee", fontSize: 14 }),
   },
   {
     id: "transparent-pixels",
@@ -394,21 +394,21 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a brushed mark too faint to see",
     channel: "warning",
     names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture\({ faint: true }\)/, CASE_FILE],
-    draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", weight: 3, brush: "pencil" }),
+    draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", strokeWidth: 3, brush: "pencil" }),
   },
   {
     id: "missing-glyph",
     mistake: "text with a character the font has no glyph for",
     channel: "warning",
     names: [/no glyph for "\uE000"/, /U\+E000/, CASE_FILE],
-    draw: (v) => v.text("a\uE000b", { x: 10, y: 20 }, { size: 14 }),
+    draw: (v) => v.text("a\uE000b", { x: 10, y: 20 }, { fontSize: 14 }),
   },
   {
     id: "skewed-effects",
     mistake: "a blur under a skew (the spike does not support it)",
     channel: "error",
     names: [/skew/, /group/, /not supported/],
-    draw: (v) => v.at({ skew: [0.4, 0] }, v.group({ effects: { blur: 3 } }, v.rect(10, 10, 20, 20, fill))),
+    draw: (v) => v.at({ skew: [0.4 * (180 / Math.PI), 0] }, v.group({ effects: { blur: 3 } }, v.rect(10, 10, 20, 20, fill))),
   },
   {
     id: "deep-nesting",
@@ -441,8 +441,8 @@ export const CASES: readonly DevLoopCase[] = [
     names: [/^\*\*\[frame 0]\*\* warn: text "right" overlaps text "left" near \(\d+, \d+\); move one, or place them with v\.textBounds first/m, CASE_FILE],
     draw: (v) => {
       return [
-        v.text("left", { x: 10, y: 20 }, { size: 14 }),
-        v.text("right", { x: 16, y: 22 }, { size: 14 }),
+        v.text("left", { x: 10, y: 20 }, { fontSize: 14 }),
+        v.text("right", { x: 16, y: 22 }, { fontSize: 14 }),
       ];
     },
   },
@@ -473,7 +473,7 @@ export const CASES: readonly DevLoopCase[] = [
     noSketchLine: "raised while lowering, after draw returned; the node path names where",
     draw: (v) => {
       const badge = v.picture({ key: "badge", width: 20, height: 20 }, () => v.group({ name: "glow", effects: { blur: 2 } }, v.rect(4, 4, 12, 12, fill)));
-      return v.at({ skew: [1.2, 0] }, v.place(badge, 10, 10));
+      return v.at({ skew: [1.2 * (180 / Math.PI), 0] }, v.place(badge, 10, 10));
     },
   },
   {
@@ -482,42 +482,42 @@ export const CASES: readonly DevLoopCase[] = [
     channel: "none",
     names: [],
     canvas: { width: 8192, height: 8 },
-    draw: (v) => v.line(-50, 4, 8300, 4, { stroke: "#000", weight: 3, brush: "pencil" }),
+    draw: (v) => v.line(-50, 4, 8300, 4, { stroke: "#000", strokeWidth: 3, brush: "pencil" }),
   },
   {
     id: "faint-ink",
     mistake: "a translucent ink line too faint to see",
     channel: "warning",
     names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
-    draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", weight: 3, brush: "ink" }),
+    draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", strokeWidth: 3, brush: "ink" }),
   },
   {
     id: "faint-in-group",
     mistake: "none: an opaque ink line inside a group at 5% opacity (the sketch set the opacity, as a fade does; the check leaves it out)",
     channel: "none",
     names: [],
-    draw: (v) => v.group({ opacity: 0.05 }, v.line(5, 5, 70, 50, { stroke: "#000", weight: 3, brush: "ink" })),
+    draw: (v) => v.group({ opacity: 0.05 }, v.line(5, 5, 70, 50, { stroke: "#000", strokeWidth: 3, brush: "ink" })),
   },
   {
     id: "opaque-marker",
     mistake: "none: an opaque marker line is plainly visible",
     channel: "none",
     names: [],
-    draw: (v) => v.line(5, 5, 70, 50, { stroke: "#000", weight: 6, brush: "marker" }),
+    draw: (v) => v.line(5, 5, 70, 50, { stroke: "#000", strokeWidth: 6, brush: "marker" }),
   },
   {
     id: "faint-on-purpose",
     mistake: "none: a translucent pencil line marked gesture({ faint: true })",
     channel: "none",
     names: [],
-    draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", weight: 3, brush: "pencil", gesture: { faint: true } }),
+    draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", strokeWidth: 3, brush: "pencil", gesture: { faint: true } }),
   },
   {
     id: "corner-miss-brushed",
     mistake: "none: a brushed mark whose box crosses the canvas corner while the mark itself misses it (no pixel of it is measured, so it is not faint)",
     channel: "none",
     names: [],
-    draw: (v) => v.line(-40, 25, 25, -40, { stroke: "#000", weight: 4, brush: "marker" }),
+    draw: (v) => v.line(-40, 25, 25, -40, { stroke: "#000", strokeWidth: 4, brush: "marker" }),
   },
   {
     id: "dotting",
@@ -526,6 +526,6 @@ export const CASES: readonly DevLoopCase[] = [
     // Once: the second frame draws the same dots and does not warn again.
     names: [/^(?![\S\s]*dotting[\S\s]*dotting)[\S\s]*\*\*\[frame 0]\*\* warn: dotting: 100% of 40 brushed marks are shorter than 1\.5× their width/],
     frames: 2,
-    draw: (v) => Array.from({ length: 40 }, (_, i) => v.line(6 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, 9 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, { stroke: "#334", weight: 5, brush: "ink" })),
+    draw: (v) => Array.from({ length: 40 }, (_, i) => v.line(6 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, 9 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, { stroke: "#334", strokeWidth: 5, brush: "ink" })),
   },
 ];

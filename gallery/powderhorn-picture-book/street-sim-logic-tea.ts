@@ -177,7 +177,6 @@ function markStops(): void {
 })();
 
 export const SIGNAL_NODES = NODES.map((n, i) => (n.signal ? i : -1)).filter((i) => i >= 0);
-export const STOP_COUNT = EDGES.reduce((a, e) => a + (e.stopA ? 1 : 0) + (e.stopB ? 1 : 0), 0);
 
 // ── signals: closed-form in time ─────────────────────────────────────────────
 

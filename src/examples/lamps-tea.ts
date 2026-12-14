@@ -66,7 +66,7 @@ function lamp(v: View, id: Id, since: number | null): Drawing {
   const glow = v.tween([[0, 0], [4, 0.7], [9, 0.25], [50, 1]], t, "out");
   const pool = v.tween([[0, 0], [60, 1]], t, "in-out");
   return [
-    v.group({ opacity: pool, blend: "screen" }, v.ellipse(x, GROUND + 8, 90, 22, { fill: v.ellipseGradient(x, GROUND + 8, 90, 22, [[0, "rgba(255,200,120,0.8)"], [1, "rgba(255,196,110,0)"]]) })),
+    v.group({ opacity: pool, blend: "screen" }, v.ellipse(x, GROUND + 8, 90, 22, { fill: v.radialGradient(x, GROUND + 8, 90, 22, [[0, "rgba(255,200,120,0.8)"], [1, "rgba(255,196,110,0)"]]) })),
     v.rect(x - 3, 118, 6, GROUND - 118, { fill: "#1d1b22" }),
     v.at({ name: `lamp-${id}` }, [
       // A larger transparent box under the name gives a fingertip room.
@@ -87,6 +87,6 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
       const at = model.litAt[id];
       return lamp(v, id, typeof at === "number" ? model.frame - at : null);
     }),
-    v.text("Click a lamp to light it.", { x: 16, y: 16 }, { size: 13, fill: "#c9c3d8" }),
+    v.text("Click a lamp to light it.", { x: 16, y: 16 }, { fontSize: 13, fill: "#c9c3d8" }),
   ];
 }

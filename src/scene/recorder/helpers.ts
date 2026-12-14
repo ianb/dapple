@@ -4,8 +4,8 @@
 import { curveCommands } from "../../core/contours.js";
 import { ease, tween, tweenPoint } from "../../core/ease.js";
 import type { EaseName, Keyframe } from "../../core/ease.js";
-import { ellipseGradient, linearGradient, radialGradient } from "../../core/paint.js";
-import type { ColorStop, LinearGradient, PathCommand, RadialGradient, Vec2 } from "../../core/paint.js";
+import { linearGradient, radialGradient } from "../../core/paint.js";
+import type { ColorStop, LinearGradient, PathCommand, Vec2 } from "../../core/paint.js";
 import { offsetPoints, tubePath } from "../../core/shapes.js";
 import type { TubeOptions } from "../../core/shapes.js";
 import { SketchUsageError } from "../../core/errors.js";
@@ -27,12 +27,7 @@ export class PureHelpers extends RemovedCalls {
   linearGradient(...args: [number, number, number, number, readonly ColorStop[]]): LinearGradient {
     return linearGradient(...args);
   }
-  radialGradient(...args: [number, number, number, readonly ColorStop[]]): RadialGradient {
-    return radialGradient(...args);
-  }
-  ellipseGradient(...args: [number, number, number, number, readonly ColorStop[]]): RadialGradient {
-    return ellipseGradient(...args);
-  }
+  readonly radialGradient = radialGradient;
   tween(...args: [readonly Keyframe<number>[], number, EaseName?]): number {
     return tween(...args);
   }
