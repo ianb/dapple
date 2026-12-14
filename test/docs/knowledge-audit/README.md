@@ -31,6 +31,8 @@ it is not part of `pnpm test`.
 | 2026-12-13 | `6bc9c29` (before the vocabulary and layout changes) | sonnet | 11 of 11 | 48 | |
 | 2026-12-13 | `6bc9c29` | haiku | 10 of 11 | 59 | The written sketch failed the type check on `update`'s signature. `run` took 11 reads. |
 
-The first set is too easy for Sonnet to show an improvement by pass count;
-add harder items (a multi-file figure, a region set, an inputs file, a
-host embedding) before the layout change is judged by it.
+The owner, 13 December 2026: "knowledge audits don't have to be adversarial
+or a huge deal. It's okay if the docs are good enough! We don't have to A/B
+test a bunch of stuff if the docs work as is!" So this is a check that the
+docs still work after a change, not a contest: run it after a large change
+to the docs, read where the agent went, and fix what it tripped on.
