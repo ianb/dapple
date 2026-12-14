@@ -299,6 +299,53 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   attached.teardown();
 });
 
+for (const [pointer, recorded] of [
+  [["up"], ["mouseup"]],
+  [["down", "up"], ["mousedown", "mouseup"]],
+  [["click"], ["mousedown", "mouseup"]],
+] as const) {
+  test(`a mouse press and release on a resting figure delivers ${pointer.join(" then ")}`, async () => {
+    const accepts = { time: "request", keys: ["r"], pointer } as const;
+    const seen: string[] = [];
+    const events: EmittedEvent[] = [];
+    const module = {
+      accepts,
+      size: { width: 500, height: 300 },
+      init: () => false,
+      // eslint-disable-next-line max-params -- TEA update receives the model, message and tools
+      update(lit: boolean, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>) {
+        if (msg.type !== "pointer") return lit;
+        seen.push(msg.phase);
+        if (msg.phase === "down" || (msg.phase === "up" && msg.cancelled)) return lit;
+        u.handled("light");
+        return !lit;
+      },
+      summary: (lit: boolean) => ({ lit }),
+      wake: () => "never",
+      draw: () => null,
+    };
+    const mount = new FakeElement("div");
+    const handle = mountFigure(asHTMLElement(mount), { module, gpu: fakeGpu(), onEvent: e => events.push(e) });
+    await settle();
+    const canvas = mount.find(el => el.tagName === "canvas");
+    assert.ok(canvas);
+    assert.ok(handle.atRest);
+    assert.equal(canvas.getAttribute("data-dapple-keys"), "wants");
+    const mouse = { pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, clientX: 250, clientY: 150 };
+    // An unmatched DOM release is ignored, even for a figure that asks only for up.
+    canvas.fire("pointerup", { ...mouse, type: "pointerup" });
+    canvas.fire("pointerdown", { ...mouse, type: "pointerdown" });
+    assert.ok(canvas.captured.has(1));
+    canvas.fire("pointerup", { ...mouse, type: "pointerup" });
+    canvas.fire("lostpointercapture", { ...mouse, type: "lostpointercapture" });
+    runFrames(2);
+    assert.deepEqual(seen, pointer);
+    assert.deepEqual(events.map(e => e.type), recorded);
+    assert.deepEqual(events.at(-1)?.summary, { lit: true });
+    handle.dispose();
+  });
+}
+
 test("up alone captures the press but only delivers and records releases, including cancellation", async () => {
   const seen: string[] = [];
   const module = asPlaygroundModule({

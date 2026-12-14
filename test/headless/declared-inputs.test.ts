@@ -244,17 +244,20 @@ test("the programmatic runner rejects undeclared actions before acquiring a devi
 });
 
 test("a release can be scripted alone or paired with a press, without drag moves", async () => {
-  const up = toTeaModule({ ...base, accepts: { pointer: ["up"] } });
   const seen: string[] = [];
-  const pair = toTeaModule({
-    ...base, accepts: { pointer: ["down", "up"] },
-    update(model: number, msg: { phase: string; cancelled?: true }) {
-      seen.push(msg.cancelled ? "cancel" : msg.phase);
-      return model + 1;
-    },
-  });
+  function update(model: number, msg: { phase: string; cancelled?: true }) {
+    seen.push(msg.cancelled ? "cancel" : msg.phase);
+    return model + 1;
+  }
+  const up = toTeaModule({ ...base, accepts: { pointer: ["up"] }, update });
+  const { inputs } = parseTeaScript([{ type: "mouseup", x: 250, y: 150 }], up.params);
+  await checkSvgMoment(teaRunOptions(up, { outDir: tmpDir(), inputs }));
+  assert.deepEqual(seen, ["up"]);
   checkActions(up, [{ type: "mouseup", cancelled: true }]);
   assert.throws(() => checkActions(up, [{ type: "mousedown" }]), /not allowed/u);
+
+  seen.length = 0;
+  const pair = toTeaModule({ ...base, accepts: { pointer: ["down", "up"] }, update });
   await checkSvgMoment(teaRunOptions(pair, { outDir: tmpDir(), inputs: [
     { type: "mousedown" }, { type: "mouseup" }, { type: "mousedown" }, { type: "mouseup", cancelled: true },
   ] }));
