@@ -4,7 +4,7 @@
 // pieces whose joints were measured from where the parts meet (rig.py, the prototype of `cli partmap`); everything else is drawn in code.
 // Drag the girl or the stag along the stage and they walk; the girl's braid swings behind her; the stag
 // turns its head toward her and bows when she is near. Drag the moon on its wire. Click a curtain to draw it.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, PointerMsg, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
 import { rng } from "@ianb/dapple/random";
 import gBody from "./piece-girl-body.png";
 import gBraid from "./piece-girl-braid.png";
@@ -22,7 +22,7 @@ import sHl1 from "./piece-stag-hl1.png";
 import sHl2 from "./piece-stag-hl2.png";
 import { GIRL, STAG, type Piece } from "./rig-data-tea.js";
 
-export const inputs = { time: "always", pointer: ["drag"] } as const satisfies InputsDecl;
+export const accepts = { time: "always", pointer: ["drag"] } as const satisfies AcceptsDecl;
 
 export const images = {
   "girl-body": gBody, "girl-braid": gBraid, "girl-fUpper": gFUpper, "girl-fFore": gFFore, "girl-bUpper": gBUpper, "girl-bFore": gBFore, "girl-rLeg": gRLeg, "girl-lLeg": gLLeg,
@@ -59,7 +59,7 @@ const walkTo = (w: Walker, x: number): Walker => {
 };
 const settle = (w: Walker, dragged: boolean): Walker => ({ ...w, vx: dragged ? w.vx * 0.5 : w.vx * 0.7, amp: dragged ? w.amp * 0.97 : w.amp * 0.9 });
 
-export function update(m: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+export function update(m: DeepReadonly<Model>, msg: Msg<typeof accepts>): Model {
   const model: Model = m;
   if (msg.type === "tick") {
     const g = settle(model.girl, model.drag?.who === "girl"), st = settle(model.stag, model.drag?.who === "stag");

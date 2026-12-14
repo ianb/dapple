@@ -21,7 +21,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function parseGesturesDecl(raw: unknown, where?: string): GesturesDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `${where ?? "inputs"}: ${detail}` });
+    throw new CliError({ detail: `${where ?? "accepts"}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: ["wheel", "pinch"], hint?: string }');
   const { use, hint, hintCorner } = raw;

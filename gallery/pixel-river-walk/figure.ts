@@ -2,9 +2,9 @@
 // Each material is drawn in gray (its lighting) inside a group whose shader maps that gray onto the
 // material's own hue-shifted ramp, with world-fixed speckle and noise dither only near step edges.
 // An outer shader snaps antialiased edges to the nearest palette color, so every pixel is a palette pixel.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "request" } as const satisfies InputsDecl;
+export const accepts = { time: "request" } as const satisfies AcceptsDecl;
 
 export const size = { width: 360, height: 270 };
 export const LOOP = 384;
@@ -23,7 +23,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return { at: model.next };
 }
 
-export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof accepts>): Model {
   // Tick 1 establishes the run's rate. Match draw's floor even at floating-point boundaries.
   const rate = Math.round(msg.tick / msg.t);
   const frame = Math.floor(msg.t * ANIM_FPS);

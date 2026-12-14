@@ -46,15 +46,15 @@ embedded in an app.
 
 ## What a figure looks like
 
-Write `figure.ts` in its own directory. Declare the inputs it needs. Omission
-means a figure with no inputs. A figure has three functions in the style of the Elm Architecture: `init`
+Write `figure.ts` in its own directory. Declare the inputs it needs in
+`accepts`. An empty or omitted `accepts` means a still figure. A figure has three functions in the style of the Elm Architecture: `init`
 builds a model, `update` folds each message (a tick of time, a click, a key)
 into a new model, and `draw` returns a drawing of the model.
 
 ```ts
-import type { InputsDecl, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "always" } as const satisfies InputsDecl;
+export const accepts = { time: "always" } as const satisfies AcceptsDecl;
 export const size = { width: 480, height: 240 };
 
 interface Model {
@@ -65,7 +65,7 @@ export function init(): Model {
   return { t: 0 };
 }
 
-export function update(_model: Model, msg: Msg<typeof inputs>): Model {
+export function update(_model: Model, msg: Msg<typeof accepts>): Model {
   return { t: msg.t };
 }
 
@@ -174,8 +174,8 @@ pnpm --dir "$DAPPLE" cli page "$PWD/leaves" --out "$PWD/leaves.html"
 ```
 
 An untimed figure runs once and after each action. Requested time runs to rest and
-continuous time defaults to 120 ticks at 60 ticks per second. `--ticks` sets
-an exact duration for timed runs. To render with a param set, pass an inputs file
+continuous time defaults to 120 ticks at 60 ticks per second.
+`--ticks N` runs ticks 0 through N−1. To render with a param set, pass an inputs file
 (`--inputs`) holding `[{ "type": "param", "name": "fog", "value": 0.9 }]`.
 [USING.md](./USING.md#inputs-file) has the rest of that format. The `page`
 command builds a self-contained page that runs the figure live, with its

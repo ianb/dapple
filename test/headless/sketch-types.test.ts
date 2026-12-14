@@ -18,10 +18,10 @@ const dir = mkdtempSync(join(tmpdir(), "dapple-sketch-types-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 const HEAD = 'import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";\n';
-const PARAMS = 'const params = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const satisfies ParamsDecl; export const inputs = { time: "always", params } as const;\n';
+const PARAMS = 'const params = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const satisfies ParamsDecl; export const accepts = { time: "always", params } as const;\n';
 const INIT_UPDATE = [
-  "export function init(_u: UpdateTools<typeof inputs>): { n: number } { return { n: 0 }; }",
-  "export function update(model: DeepReadonly<{ n: number }>, _msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): { n: number } { return { n: model.n + 1 }; }",
+  "export function init(_u: UpdateTools<typeof accepts>): { n: number } { return { n: 0 }; }",
+  "export function update(model: DeepReadonly<{ n: number }>, _msg: Msg<typeof accepts>, _u: UpdateTools<typeof accepts>): { n: number } { return { n: model.n + 1 }; }",
   "",
 ].join("\n");
 
@@ -186,7 +186,7 @@ test("examples check fails an example whose inputs file sends a key the figure d
   writeFileSync(join(examples, "keyed/figure.ts"), readFileSync(clean, "utf8"));
   writeFileSync(join(examples, "keyed/inputs.json"), '[{ "tick": 1, "type": "keydown", "key": "r" }, { "tick": 2, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
-  assert.match(result.entries.find((e) => e.name === "keyed")?.detail ?? "", /keydown "r" at tick 1 is not allowed by inputs/u);
+  assert.match(result.entries.find((e) => e.name === "keyed")?.detail ?? "", /keydown "r" at tick 1 is not allowed by accepts/u);
 });
 
 test("examples check fails when it finds no examples", async () => {

@@ -14,7 +14,7 @@ const REAL_THEN = Promise.prototype.then;
 
 function guardModule(offend: () => void): LoadedTeaModule {
   return toTeaModule({
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object) => model,
@@ -64,7 +64,7 @@ test("scheduling from a sketch call is refused at the call: a microtask, a promi
   };
   for (const [api, schedule] of Object.entries(schedulers)) {
     const module = toTeaModule({
-      inputs: { time: "always" },
+      accepts: { time: "always" },
       size: { width: 20, height: 20 },
       init: () => {
         schedule();
@@ -88,7 +88,7 @@ test("scheduling from a sketch call is refused at the call: a microtask, a promi
 test("accepted limitation: an async function the sketch starts and does not return runs its continuation unguarded", async () => {
   let after: number | undefined;
   const module = toTeaModule({
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => {
       // Native await does not call Promise.prototype.then, so nothing refuses it; the continuation runs after init returned.
@@ -109,7 +109,7 @@ test("accepted limitation: an async function the sketch starts and does not retu
 test("a getter in the model runs under the guards when the runner freezes it", async () => {
   let cached: number | undefined;
   const module = toTeaModule({
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({
       get x(): number {
@@ -127,7 +127,7 @@ test("a getter in the model runs under the guards when the runner freezes it", a
 });
 
 test("a second teaRun while one is running is refused, and the first restores the console", async () => {
-  const module = toTeaModule({ inputs: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => d.background("#000000") });
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => d.background("#000000") });
   const log = console.log;
   const [first, second] = await Promise.allSettled([teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3 })), teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3 }))]);
   assert.equal(first.status, "fulfilled");
@@ -138,7 +138,7 @@ test("a second teaRun while one is running is refused, and the first restores th
 
 test("a throwing init that scheduled nothing leaves the process as it was", async () => {
   const before = { then: Promise.prototype.then, setTimeout, queueMicrotask, nextTick: process.nextTick, random: Math.random, log: console.log };
-  const module = toTeaModule({ inputs: { time: "always" }, size: { width: 20, height: 20 }, init: () => {
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => {
     throw new RangeError("init failed");
   }, update: (m: object) => m, draw: () => null });
   const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 2 }));
@@ -154,7 +154,7 @@ test("a pre-installed once listener and uncaught-exception capture callback are 
   process.setUncaughtExceptionCaptureCallback(capture);
   try {
     const raw = process.rawListeners("unhandledRejection");
-    const module = toTeaModule({ inputs: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+    const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m: object) => m, draw: () => null });
     assert.deepEqual((await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 2 }))).errors, []);
     assert.deepEqual(process.rawListeners("unhandledRejection"), raw, "the once wrapper is the same, in the same place");
     assert.ok(process.hasUncaughtExceptionCaptureCallback());
@@ -173,7 +173,7 @@ import { teaRun } from ${JSON.stringify(src("tea-runtime/runner.ts"))};
 import { toTeaModule } from ${JSON.stringify(src("tea-load.ts"))};
 test("host", async () => {
   setTimeout(() => { throw new Error("HOST TEST BUG"); }, 0);
-  const module = toTeaModule({ inputs: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m) => m, draw: () => null });
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 20, height: 20 }, init: () => ({}), update: (m) => m, draw: () => null });
   await teaRun({ module, sketchPath: "host", outDir: ${JSON.stringify(join(dir, "out"))}, ticks: 30, seed: 1, tickRate: 60, every: 1, inputs: [], inputsPath: undefined });
   await new Promise((resolve) => setTimeout(resolve, 20));
 });

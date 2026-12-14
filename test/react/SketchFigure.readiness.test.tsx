@@ -113,10 +113,10 @@ interface Counted {
 }
 
 /** A moving sketch (each tick a new model, so each frame draws) that records what it is told. */
-function countedModule(params: NonNullable<DappleFigureProps["module"]["inputs"]>["params"]): Counted {
+function countedModule(params: NonNullable<DappleFigureProps["module"]["accepts"]>["params"]): Counted {
   const counts: Counted["counts"] = { draws: 0, params: [] };
   const module: DappleFigureProps["module"] = {
-    inputs: { time: "always", ...(params === undefined ? {} : { params }) },
+    accepts: { time: "always", ...(params === undefined ? {} : { params }) },
     size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: (model: unknown, msg: Msg) => {
@@ -257,13 +257,13 @@ test("an uncontrolled text control is disabled while the device opens, then live
 /** A sketch whose `init` notes each `u.clock.date` it was given. */
 function datedModule(): { module: DappleFigureProps["module"]; dates: string[] } {
   const dates: string[] = [];
-  const inputs = { time: "always", clock: "date" } as const;
+  const accepts = { time: "always", clock: "date" } as const;
   return {
     dates,
     module: asPlaygroundModule({
       size: { width: 40, height: 30 },
-      inputs,
-      init: (u: UpdateTools<typeof inputs>) => {
+      accepts,
+      init: (u: UpdateTools<typeof accepts>) => {
         dates.push(u.clock.date);
         return {};
       },
@@ -335,7 +335,7 @@ test("React leaves a clockless module idle and honors a replacement's wake", asy
   const { module, counts } = countedModule({});
   const deliveries: number[] = [];
   const still = {
-    ...module, inputs: { time: "none" } as const,
+    ...module, accepts: { time: "none" } as const,
     init: () => 0,
     update: (model: unknown, msg: Msg) => {
       if (msg.type === "tick") deliveries.push(msg.tick);
@@ -349,7 +349,7 @@ test("React leaves a clockless module idle and honors a replacement's wake", asy
   await act(async () => { pumpFrames(120); });
   assert.equal(counts.draws, start);
   assert.deepEqual(deliveries, []);
-  const dip = { ...still, inputs: { time: "request" } as const, wake: (n: unknown) => Number(n) < 4 ? "next" as const : "never" as const };
+  const dip = { ...still, accepts: { time: "request" } as const, wake: (n: unknown) => Number(n) < 4 ? "next" as const : "never" as const };
   await rerender(root, props({ module: dip, gpu: held.gpu }));
   await arriving(held, [1]);
   await act(async () => { pumpFrames(120); });

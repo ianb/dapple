@@ -1,6 +1,6 @@
 // A map that pans by dragging or the scroll wheel and zooms by a pinch (docs/input-messages.md):
 //
-//   - `inputs.wheel` and `inputs.pinch` take the wheel and pinch. In a page the pinch
+//   - `accepts.wheel` and `accepts.pinch` take the wheel and pinch. In a page the pinch
 //     always reaches the figure; the wheel only after a click on it, so the
 //     page scrolls past it until then.
 //   - the camera is the model: `x`, `y` (the world point at the canvas's top
@@ -13,14 +13,14 @@
 //
 // The inputs file pans with `wheel` lines, zooms with a `pinch` aimed at the
 // park by `"target"`, then clicks it.
-import type { InputsDecl, DeepReadonly, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   pointer: ["drag"],
   wheel: true,
   pinch: true,
   hint: "Drag or scroll to move, pinch to zoom",
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export const size = { width: 480, height: 320 };
 
@@ -65,7 +65,7 @@ export function init(): Model {
  * the park marks it: a press that began on the park and is released on it
  * without moving. A release the browser took (`cancelled`) is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "down": {
       const onPark = msg.targets.includes("park");
@@ -94,7 +94,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "wheel":
       u.handled("pan");

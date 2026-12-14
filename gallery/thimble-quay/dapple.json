@@ -13,7 +13,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always",
     "pointer": [
       "down",
@@ -77,5 +77,5 @@
   "images": [],
   "sound": true,
   "summary": false,
-  "digest": "97dead1487d80b49d603169d7d0391cc703a844bcd9fdbaab7276acd1221be07"
+  "digest": "9b295d2e24d3aa0a64dd7b9beda077f249467a2b8649e8ddc57e166c079064b7"
 }

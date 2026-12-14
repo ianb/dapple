@@ -16,7 +16,7 @@ const CASES: readonly (readonly [string, TextBox, TextOptions])[] = [
 test("u.textBounds in update gives what d.text then draws, and u.textWidth what d.textWidth gives", async () => {
   const measured: { update: TextBounds[]; draw: TextBounds[]; widths: [number, number] } = { update: [], draw: [], widths: [0, 0] };
   const sketch = toTeaModule({
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 200, height: 120 },
     init: (u: UpdateTools) => {
       measured.update = CASES.map(([s, box, options]) => u.textBounds(s, box, options));

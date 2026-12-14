@@ -27,7 +27,7 @@ const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({
 
 /** A model that counts clicks; ticks change nothing, so the figure is still. */
 const module: PlaygroundModule = {
-  inputs: { time: "always", pointer: ["drag", "hover"], keys: ["a"] },
+  accepts: { time: "always", pointer: ["drag", "hover"], keys: ["a"] },
   size: { width: 10, height: 10 },
   init: () => 0,
   update: (model: unknown, msg: Msg) => (msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model),
@@ -162,7 +162,7 @@ test("a recorded shift double-click replays headless to the same messages, witho
 // throws; a sample that could not replay is dropped.
 test("recorded wheel and pinch lines replay headless to the same messages", () => {
   const seen: Msg[] = [];
-  const recording: PlaygroundModule = { ...module, inputs: { time: "always", wheel: true, pinch: true }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
+  const recording: PlaygroundModule = { ...module, accepts: { time: "always", wheel: true, pinch: true }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
   const fake = fakeSurface();
   const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, today: "2026-11-29", onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
@@ -195,7 +195,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
 // A wheel or pinch message finds its hit when first read (hit-scene.ts lazyAt), against the state it was made in.
 test("a wheel message read ticks later still names what was under it when it was made", () => {
   const seen: Msg[] = [];
-  const counting: PlaygroundModule = { ...module, inputs: { time: "always", wheel: true }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
+  const counting: PlaygroundModule = { ...module, accepts: { time: "always", wheel: true }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
   const fake = fakeSurface();
   const events: EmittedEvent[] = [];
   const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {}, onEvent: (e) => void events.push(e) });
@@ -216,7 +216,7 @@ test("a wheel message read ticks later still names what was under it when it was
 
 test("a wheel message whose state was not drawn takes its scene again when it is made, not when it is read", () => {
   const seen: Msg[] = [];
-  const counting: PlaygroundModule = { ...module, inputs: { time: "always", wheel: true, pointer: ["down"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
+  const counting: PlaygroundModule = { ...module, accepts: { time: "always", wheel: true, pointer: ["down"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
   const fake = fakeSurface();
   const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
@@ -252,7 +252,7 @@ test("no-time stillness, invalidations, successive hit scenes and one immediate 
   let init = 0;
   const updates: string[] = [];
   const { runtime, events, fake, heard } = session({
-    ...module, inputs: { pointer: ["down"] }, init: () => { init++; return 0; },
+    ...module, accepts: { pointer: ["down"] }, init: () => { init++; return 0; },
     update(m, msg) { updates.push(msg.type); return Number(m) + 1; },
     sound: m => m ? [{ kind: "noise", id: "once", at: "now", duration: 0.1 }] : [],
   });
@@ -281,7 +281,7 @@ const requested = { time: "request", pointer: ["down"] } as const;
 test("a second press at the midpoint interrupts the dip, suspension adds no elapsed ticks", t => {
   t.mock.method(performance, "now", () => rafState.now);
   const { runtime, events, fake } = session({
-    ...module, inputs: requested, wake: m => m ? "next" : "never",
+    ...module, accepts: requested, wake: m => m ? "next" : "never",
     update: (m, msg) => msg.type === "tick" ? Number(m) - 1 : 8,
   });
   runtime.pointer(click);
@@ -306,7 +306,7 @@ test("sleeping time advances, pause freezes it, audio wakes alone, and an input 
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const ticks: number[] = [];
   const sketch: PlaygroundModule = {
-    ...module, inputs: requested, wake: m => m ? "never" : { at: 36000 },
+    ...module, accepts: requested, wake: m => m ? "never" : { at: 36000 },
     sound: () => [{ id: "while asleep", kind: "noise", at: 5, duration: 0.1 }],
     update(_m, msg) { if (msg.type === "tick") ticks.push(msg.tick); return 1; },
   };
@@ -339,7 +339,7 @@ test("sleeping time advances, pause freezes it, audio wakes alone, and an input 
 test("a late frame catches up to a sleeping alarm before resolving the next input's hit", t => {
   t.mock.method(performance, "now", () => rafState.now);
   const { runtime, fake, events } = session({
-    ...module, inputs: requested, wake: m => m ? "never" : { at: 5 },
+    ...module, accepts: requested, wake: m => m ? "never" : { at: 5 },
     update: m => Number(m) + 1,
   });
   rafState.now += 150;
@@ -358,7 +358,7 @@ test("after a wall redraw and silent positions the next hit sees the new drawing
   const events: EmittedEvent[] = [];
   const runtime = new Runtime({
     module: {
-      ...module, inputs: { time: "request", clock: "second", pointer: ["drag"] },
+      ...module, accepts: { time: "request", clock: "second", pointer: ["drag"] },
       wake: () => "never", update: (m, msg) => msg.type === "clock" ? 1 : m,
     },
     surface: fakeSurface().surface, seed: 1, zone: "UTC",

@@ -37,16 +37,16 @@ test("failed setup replaces stale ticks and transcript before opening a device",
   const { fails, sketch, inputs } = setupFailure();
   fails([], /import failed/u);
   fails(["--bogus"], /Unknown option/u);
-  writeFileSync(sketch, "export const inputs = {}; export function init(){} export function draw(){} export function update(){}");
+  writeFileSync(sketch, "export const accepts = {}; export function init(){} export function draw(){} export function update(){}");
   fails(["--date", "bad"], /--date/u);
   writeFileSync(inputs, "[");
   fails(["--inputs", inputs], /valid JSON/u);
   writeFileSync(inputs, '[{"tick":0,"type":"bogus"}]');
   fails(["--inputs", inputs], /Invalid inputs file/u);
   writeFileSync(inputs, '[{"tick":0,"type":"wheel","x":1,"y":2,"dy":1}]');
-  fails(["--inputs", inputs], /wheel at tick 0 is not allowed by inputs/u);
+  fails(["--inputs", inputs], /wheel at tick 0 is not allowed by accepts/u);
   writeFileSync(inputs, '[{"tick":1,"type":"keydown","key":"r"}]');
-  fails(["--inputs", inputs], /keydown "r" at tick 1 is not allowed by inputs/u);
+  fails(["--inputs", inputs], /keydown "r" at tick 1 is not allowed by accepts/u);
 });
 
 test("a bad destination cannot erase the sketch or replace a file", async () => {

@@ -25,7 +25,7 @@ export interface TeaRunOptions {
   /** `u.clock.date`, `"YYYY-MM-DD"` (`--date`, or the inputs file's `today` line: `runToday`). Default `DEFAULT_TODAY`. */
   today?: string;
   clock?: ClockStart | { instant: string; zone: string };
-  /** Fixed for the run, visible only with inputs.motion. */
+  /** Fixed for the run, visible only with accepts.motion. */
   reducedMotion?: boolean;
   tickRate: number;
   every: number;
@@ -77,7 +77,7 @@ function validatePositions(options: TeaRunOptions): void {
   const { module, inputs, ticks, restLimit } = options;
   if (ticks !== undefined && (!Number.isSafeInteger(ticks) || ticks < 1)) throw new CliError({ detail: "--ticks must be a positive safe integer" });
   if (restLimit !== undefined && (!Number.isSafeInteger(restLimit) || restLimit < 1)) throw new CliError({ detail: "--rest-limit must be a positive safe integer" });
-  const none = module.inputs?.time === "none";
+  const none = module.accepts?.time === "none";
   if (options.inputMs !== undefined && (!none || !Number.isSafeInteger(options.inputMs) || options.inputMs < 1)) throw new CliError({ detail: "--input-ms requires an untimed run and a positive whole number of milliseconds" });
   if (none && ticks !== undefined) throw new CliError({ detail: "this figure has no time. Omit --ticks and use an ordered sequence." });
   validateSteps({ inputs, none, ticks });
@@ -95,8 +95,8 @@ function validateSteps({ inputs, none, ticks }: { inputs: readonly ScriptEntry[]
 }
 
 export function runClock(options: TeaRunOptions): WallClock | undefined {
-  const grain = options.module.inputs?.clock;
+  const grain = options.module.accepts?.clock;
   if (options.clock && options.today !== undefined) throw new CliError({ detail: "cannot combine clock and today" });
-  if (!grain && options.clock && "reading" in options.clock) throw new CliError({ detail: "recorded clock requires inputs.clock" });
+  if (!grain && options.clock && "reading" in options.clock) throw new CliError({ detail: "recorded clock requires accepts.clock" });
   return grain ? new WallClock(grain, options.clock ?? { instant: (options.today ?? DEFAULT_TODAY) + "T00:00:00Z", zone: "UTC" }) : undefined;
 }

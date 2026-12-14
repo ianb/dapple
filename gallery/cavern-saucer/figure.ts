@@ -7,7 +7,7 @@
 // The cavern is painted in chunks, each a kept symbol placed with a scroll
 // offset; only the saucer, its light and the sparks are drawn fresh each
 // tick. Idle on the game-over card.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { FAR, FW, LOOSE_LIGHT, MID, backdrop, hud, overCard, paintCeilPlant, paintFloorPlant, paintIsland, paintLayer, paintRock, pool, saucer, shroom, titleCard, vignette, type Layer } from "./art-tea.js";
 import { coreStep, freshCore, levelOf, wearOf, type Core } from "./core-tea.js";
@@ -21,15 +21,15 @@ const params = {
   sound: { type: "boolean", default: true, label: "Sound (M)" },
 } as const satisfies ParamsDecl;
 
-export const inputs = {
+export const accepts = {
   time: "request",
-  pointer: ["hold"],
+  pointer: ["down", "up"],
   seed: true,
   keys: [" ", "ArrowUp", "w", "m"],
   hint: "Hold Space or ↑ to fly",
   params,
-} as const satisfies InputsDecl;
-type U = UpdateTools<typeof inputs>;
+} as const satisfies AcceptsDecl;
+type U = UpdateTools<typeof accepts>;
 
 /** The keys the game reads: hold Space, Up or W to rise; M mutes. */
 
@@ -325,7 +325,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return model.phase === "over" ? "never" : "next";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: U): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: U): Model {
   switch (msg.type) {
     case "tick":
       return step(model, msg.tick, u);
@@ -358,7 +358,7 @@ function onKey(model: DeepReadonly<Model>, msg: KeyMsg, u: U): Model {
 // the crash plays out.
 type Part = () => Drawing;
 
-function layer(d: DrawTools<typeof inputs>, L: Layer, camX: number, seed: number): Part[] {
+function layer(d: DrawTools<typeof accepts>, L: Layer, camX: number, seed: number): Part[] {
   const lx = camX * L.factor;
   const out: Part[] = [];
   for (let j = Math.floor((lx - 40) / FW); j <= Math.floor((lx + W + 40) / FW); j++) {
@@ -367,7 +367,7 @@ function layer(d: DrawTools<typeof inputs>, L: Layer, camX: number, seed: number
   return out;
 }
 
-function rock(d: DrawTools<typeof inputs>, camX: number, seed: number): Part[] {
+function rock(d: DrawTools<typeof accepts>, camX: number, seed: number): Part[] {
   const out: Part[] = [];
   // ceiling chunks start at i*CW, floor chunks half a chunk later, so new
   // chunks arrive one at a time
@@ -383,7 +383,7 @@ function rock(d: DrawTools<typeof inputs>, camX: number, seed: number): Part[] {
 }
 
 /** Light pools (placed with overlay) and the plants themselves; a scooped plant is dark and lights nothing. */
-function flora(d: DrawTools<typeof inputs>, camX: number, seed: number, got: readonly number[]): { pools: Part[]; plants: Part[] } {
+function flora(d: DrawTools<typeof accepts>, camX: number, seed: number, got: readonly number[]): { pools: Part[]; plants: Part[] } {
   const pools: Part[] = [];
   const plants: Part[] = [];
   const poolPic = (c: "teal" | "magenta"): ReturnType<DrawTools["symbol"]> => d.symbol({ key: `pool-${c}` }, () => pool(d, c));
@@ -409,14 +409,14 @@ function flora(d: DrawTools<typeof inputs>, camX: number, seed: number, got: rea
 const run = (parts: readonly Part[]): Drawing => parts.map((p) => p());
 
 /** The next cavern's opening screen, the first `share` of it, hidden under the backdrop. */
-function preload(d: DrawTools<typeof inputs>, seed: number, share: number): Drawing {
+function preload(d: DrawTools<typeof accepts>, seed: number, share: number): Drawing {
   const camX = 40;
   const fl = flora(d, camX, seed, []);
   const parts = [...rock(d, camX, seed), ...layer(d, MID, camX, seed), ...layer(d, FAR, camX, seed), ...fl.plants];
   return run(parts.slice(0, Math.ceil(parts.length * clamp(share, 0, 1))));
 }
 
-function sparks(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: number): Drawing {
+function sparks(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, camX: number): Drawing {
   const tau = (m.tick - m.crashTick) / 60;
   if (tau > 1.5) return null;
   const [cx, cy] = m.crashAt;
@@ -435,7 +435,7 @@ function sparks(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: numbe
 }
 
 /** Sparks streaming back from the last graze, for a quarter second after it. */
-function grazeSparks(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: number): Drawing {
+function grazeSparks(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, camX: number): Drawing {
   if (m.grazeT > 0.25) return null;
   const fade = 1 - m.grazeT / 0.25;
   const [gx, gy] = m.grazeAt;
@@ -450,7 +450,7 @@ function grazeSparks(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: 
 }
 
 /** The scooped light rising from the fungus to the saucer, 0.6 s. */
-function motes(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: number): Drawing {
+function motes(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, camX: number): Drawing {
   return d.group({ effects: { glow: { blur: 5, color: "#c8ff70", strength: 2 } } }, m.motes.flatMap((s) => {
     const age = (m.tick - s.tick) / 36;
     if (age >= 1) return [];
@@ -465,7 +465,7 @@ function motes(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: number
 }
 
 /** Gray puffs left behind a badly worn saucer, rising and fading. */
-function smokeTrail(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: number): Drawing {
+function smokeTrail(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, camX: number): Drawing {
   return m.trail.map((p) => {
     const age = (m.tick - p.tick) / 60;
     if (age >= 1) return null;
@@ -475,7 +475,7 @@ function smokeTrail(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, camX: n
 }
 
 // The tractor beam under the saucer while thrust is held.
-function beam(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, flick: number): Drawing {
+function beam(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, flick: number): Drawing {
   const sx = SAUCER_SX;
   return d.polygon([[sx - 9, m.y + 8], [sx + 9, m.y + 8], [sx + 30, m.y + 120], [sx - 30, m.y + 120]], {
     fill: d.linearGradient(sx, m.y + 8, sx, m.y + 120, [[0, `rgba(200,250,255,${0.42 * flick * m.thr})`], [1, "rgba(200,250,255,0)"]]),
@@ -484,7 +484,7 @@ function beam(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>, flick: number
 }
 
 // The saucer's own light on the rock around it, its pool on the ground below, and its underglow.
-function saucerLight(d: DrawTools<typeof inputs>, y: number, below: number, reach: number): Drawing {
+function saucerLight(d: DrawTools<typeof accepts>, y: number, below: number, reach: number): Drawing {
   const sx = SAUCER_SX;
   return [
     d.ellipse(sx, y + 40, 240, 210, { fill: d.radialGradient(sx, y + 40, 240, 210, [[0, "rgba(255,226,180,0.62)"], [0.45, "rgba(255,214,160,0.22)"], [1, "rgba(255,214,160,0)"]]), blend: "overlay" }),
@@ -493,7 +493,7 @@ function saucerLight(d: DrawTools<typeof inputs>, y: number, below: number, reac
   ];
 }
 
-export function draw(d: DrawTools<typeof inputs>, m: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): RootDrawing {
   const camX = m.x - SAUCER_SX;
   const sx = SAUCER_SX;
   const alive = m.phase === "title" || m.phase === "play";

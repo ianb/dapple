@@ -26,7 +26,7 @@ export const COMMANDS = {
   },
   manifest: {
     usage: "cli manifest <figure-dir> [--check]",
-    summary: "Generate the input declaration and revision in dapple.json, preserving authored fields.",
+    summary: "Write the `accepts` declaration and revision to dapple.json, preserving authored fields.",
     options: [["--check", "check generated fields and render every moment on each checked renderer"]],
   },
   run: {
@@ -36,7 +36,7 @@ export const COMMANDS = {
       ["--out <dir>", "where to write (default out); emptied first"],
       ["--moment <name>", "replay a named moment from dapple.json"],
       ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots, motion and clock changes (USING.md#inputs-file)"],
-      ["--ticks <n>", "exact timed horizon from tick 0. Omit for no time, rest on request, or 120 ticks for always"],
+      ["--ticks <N>", "runs ticks 0 through N−1. Omit for no time, rest on request, or 120 ticks for always"],
       ["--rest-limit <n>", "maximum deliveries per wait for rest (default 36000)"],
       ["--input-ms <n>", "untimed audio spacing between inputs in milliseconds (default 1000)"],
       ["--tick-rate <n>", "ticks per second of simulated time (default 60)"],

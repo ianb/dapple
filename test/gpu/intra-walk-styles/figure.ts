@@ -3,7 +3,7 @@
 // their own speed), twelve acted walks, a jog, a run and two blends.
 // sheet=clothes: a skirt, a long coat walking and running, a person drawn without
 // limbs, crossing a room at the rooms' scale; below, the garments' skeletons.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { CLIPS } from "./clips-tea.js";
 import type { ClipName } from "./clips-tea.js";
 import { cadence, progress, stepBody, strideLength } from "./gait-tea.js";
@@ -24,12 +24,12 @@ const params = {
   quality: { notify: true, type: "select", options: ["ink", "fast"], default: "ink", label: "Drawing" },
 } as const satisfies ParamsDecl;
 
-export const inputs = {
+export const accepts = {
   time: "always",
   keys: ["ArrowLeft", "ArrowRight", "a", "d"],
   hint: "← → or A D to walk; tap twice to run",
   params,
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export const size = { width: 1280, height: 1000 };
 
@@ -113,7 +113,7 @@ function withParam(m: DeepReadonly<Model>, name: string, value: number | boolean
   return { ...m, body, lastUp: { ...m.lastUp }, soles: [] };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return advance(model);

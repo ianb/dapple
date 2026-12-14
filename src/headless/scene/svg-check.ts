@@ -26,7 +26,7 @@ export async function checkSvgMoment(options: TeaRunOptions): Promise<string[]> 
   const html = new HtmlBoxes({ ...size, images: new Set(Object.keys(module.images ?? {})) });
   const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: size };
   let last: ReturnType<typeof rec.record> | undefined;
-  const recorder = new TickRecorder({ outDir, ticks: options.ticks ?? 0, untimed: module.inputs?.time === "none", every: options.every, ratio: 1 });
+  const recorder = new TickRecorder({ outDir, ticks: options.ticks ?? 0, untimed: module.accepts?.time === "none", every: options.every, ratio: 1 });
   const result = await new TeaRunner(options, { state, images, recorder, surface: {
     adapter: undefined,
     text: {

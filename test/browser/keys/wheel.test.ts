@@ -66,7 +66,7 @@ function wheel(more: { dy?: number; ctrl?: boolean }): Wheel {
 async function attach(decl: { gestures?: GesturesDecl; keys?: KeysDecl }, opts?: { throwOnWheel?: boolean }): Promise<{ canvas: FakeElement; types: () => string[]; errors: unknown[]; teardown: () => void }> {
   const raw = {
     size: { width: 50, height: 50 },
-    inputs: { pointer: ["drag", "hover"], ...(decl.keys && { keys: decl.keys.use }), ...(decl.gestures?.use.includes("wheel") && { wheel: true }), ...(decl.gestures?.use.includes("pinch") && { pinch: true }), ...(decl.gestures?.hint && { hint: decl.gestures.hint }) },
+    accepts: { pointer: ["drag", "hover"], ...(decl.keys && { keys: decl.keys.use }), ...(decl.gestures?.use.includes("wheel") && { wheel: true }), ...(decl.gestures?.use.includes("pinch") && { pinch: true }), ...(decl.gestures?.hint && { hint: decl.gestures.hint }) },
     init: (): null => null,
     update: (model: null, msg: { type: string }): null => {
       if (msg.type === "wheel" && opts?.throwOnWheel === true) throw new RangeError("boom");
@@ -176,7 +176,7 @@ test("a figure that fails gives the wheel and the pinch back to the page", async
   teardown();
 });
 
-test("old engagement exports point to inputs", () => {
+test("old engagement exports point to accepts", () => {
   const raw = { init: () => null, update: (m: null) => m, draw: () => null, keys: { use: ["a"], hint: "A" }, gestures: { use: ["wheel"], hint: "B" } };
-  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() }), /move the "keys" export into inputs/u);
+  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() }), /move the "keys" export into accepts/u);
 });

@@ -41,7 +41,7 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   const mod = toTeaModule(loaded.exports);
 
   const facts = {
-    inputVersion: mod.inputVersion, inputs: mod.inputs,
+    inputVersion: mod.inputVersion, accepts: mod.accepts,
     size: mod.size ?? { width: 400, height: 300 }, images: Object.keys(mod.images ?? {}).toSorted(),
     sound: !!mod.sound, summary: !!mod.summary,
   };

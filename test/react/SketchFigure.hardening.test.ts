@@ -12,7 +12,7 @@ import { FakeElement, asHTMLCanvas, asHTMLElement, captureWarningsAsync, capture
 
 function makeModule(update?: () => unknown): PlaygroundModule {
   return asPlaygroundModule({
-    inputs: { time: "always", params: decl },
+    accepts: { time: "always", params: decl },
     size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: update ?? ((model: unknown) => model),
@@ -27,7 +27,7 @@ test("a throwing frame stops the loop and reports the error exactly once via onE
   // Paramless so mountFigure renders no panel (keeping the fake DOM minimal)
   // while still exercising mountFigure's onError forward → attachFigure → Runtime.
   const module = {
-    inputs: { time: "always" },
+    accepts: { time: "always" },
     size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: () => {

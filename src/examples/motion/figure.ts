@@ -3,11 +3,11 @@
 // walked (so their feet keep pace) and sway on their own `wave` phase, and a
 // bell that `jiggle`s from the moment it is clicked while its "dong" pops on a
 // `spring`. Linked from docs/motion.md.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import type { Walk } from "@ianb/dapple/motion";
 import { cycle, envelope, hop, jiggle, progress, series, spring, walk, walkAt, wave, within } from "@ianb/dapple/motion";
 
-export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
+export const accepts = { time: "always", pointer: ["down"] } as const satisfies AcceptsDecl;
 
 export const size = { width: 520, height: 320 };
 
@@ -42,7 +42,7 @@ export function init(): Model {
   return { t: 0, struckAt: null, struck: false };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       // A click arrives before its tick; stamping it here starts the swing on that tick exactly.

@@ -13,7 +13,7 @@
 // Each step of the chain is one generation of one stroke laid over the step
 // before, so a tick places one symbol plus the stroke under the pointer,
 // and a generation is drawn once, when it grows.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 const params = {
   rule: { notify: true, type: "select", options: ["branch", "gasket", "spiral", "mandala"] as const, default: "branch", label: "Rule", hint: "keys 1–4" },
@@ -21,13 +21,13 @@ const params = {
   clear: { type: "button", label: "Clean sheet", hint: "c" },
 } as const satisfies ParamsDecl;
 
-export const inputs = {
+export const accepts = {
   time: "request",
   pointer: ["drag"],
   keys: ["1", "2", "3", "4", "p", "c"],
   hint: "1–4 rule, p palette, c clear",
   params,
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 type P = typeof params;
 type Rule = P["rule"]["options"][number];
 type PaletteName = P["palette"]["options"][number];
@@ -97,7 +97,7 @@ export interface Model {
   readonly nextColor: number;
 }
 
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   return { rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
 }
 
@@ -212,7 +212,7 @@ function grow(model: DeepReadonly<Model>, tick: number): Model {
 
 const clean = (model: DeepReadonly<Model>, palette: PaletteName): Model => ({ ...model, palette, sheet: model.sheet + 1, strokes: [], steps: [], wet: null });
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "down":
       u.handled("start");
@@ -233,7 +233,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof inputs>): Model {
+function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof accepts>): Model {
   const n = Number(key);
   const rule = RULES[n - 1];
   if (Number.isInteger(n) && rule !== undefined) {
@@ -258,7 +258,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return Number.isFinite(at) ? { at } : "never";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);

@@ -8,7 +8,7 @@
 // of f (track-tea.ts), and the stories are tracks that meet. The scenes are
 // in square-tea.ts, harbour-tea.ts and park-tea.ts; the recurring people
 // and what links their stories are in cast-tea.ts.
-import type { InputsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Drawing, KeyMsg, Msg, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools, ScheduledVoice as Voice } from "@ianb/dapple";
 import { ok } from "./color-tea.js";
 import { HARBOUR } from "./harbour-tea.js";
 import { H, INK, W } from "./paint-tea.js";
@@ -22,13 +22,13 @@ import { LENS, SKY_START, clampLook, eyepiece, onClose, skyHitAt } from "./sky-t
 import type { Figure, Hit } from "./track-tea.js";
 
 
-export const inputs = {
+export const accepts = {
   time: "always",
   pointer: ["drag", "hover"],
   seed: true,
   keys: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "1", "2", "3", "4", "5"],
   hint: "Arrows or 1–5 change the scene",
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 
 export const size = { width: W, height: H };
@@ -106,7 +106,7 @@ export function init(): Model {
 const inLens = (x: number, y: number): boolean => Math.hypot(x - LENS.x, y - LENS.y) < LENS.r;
 
 /** Keys while looking through the telescope; null leaves them to the scene. */
-function scopeKey(m: Model, sc: Scope, msg: KeyMsg, u: UpdateTools<typeof inputs>): Model | null {
+function scopeKey(m: Model, sc: Scope, msg: KeyMsg, u: UpdateTools<typeof accepts>): Model | null {
   if (msg.phase === "up") return PAN[msg.key] === undefined ? null : { ...m, scope: { ...sc, held: sc.held.filter((k) => k !== msg.key) } };
   if (msg.key === "Escape") return closeScope(m, u);
   if (PAN[msg.key] === undefined) return null;
@@ -115,13 +115,13 @@ function scopeKey(m: Model, sc: Scope, msg: KeyMsg, u: UpdateTools<typeof inputs
   return { ...m, bubble: null, scope: { ...sc, held: [...sc.held, msg.key] } };
 }
 
-function closeScope(m: Model, u: UpdateTools<typeof inputs>): Model {
+function closeScope(m: Model, u: UpdateTools<typeof accepts>): Model {
   u.handled("back down from the telescope");
   return { ...m, scope: null, bubble: null };
 }
 
 /** Pointer input while looking through the telescope; null leaves it to the scene. */
-function scopePointer(m: Model, sc: Scope, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model | null {
+function scopePointer(m: Model, sc: Scope, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model | null {
   switch (msg.phase) {
     case "down":
       if (msg.y >= TOP) return null;
@@ -152,7 +152,7 @@ function scopePointer(m: Model, sc: Scope, msg: PointerMsg, u: UpdateTools<typeo
 }
 
 /** Messages while looking through the telescope; null leaves them to the scene. */
-function scopeUpdate(m: Model, sc: Scope, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model | null {
+function scopeUpdate(m: Model, sc: Scope, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model | null {
   switch (msg.type) {
     case "key":
       return scopeKey(m, sc, msg, u);
@@ -207,7 +207,7 @@ function go(m: Model, scene: number): Model {
   return { ...m, scene: n, opened: m.clock, bubble: null, miss: null, scope: null };
 }
 
-function onKey(m: Model, k: string, u: UpdateTools<typeof inputs>): Model {
+function onKey(m: Model, k: string, u: UpdateTools<typeof accepts>): Model {
   if (k === "ArrowRight" || k === "ArrowLeft" || k === "1" || k === "2" || k === "3" || k === "4" || k === "5") {
     u.handled(`scene ${k}`);
     const next = k === "ArrowRight" ? m.scene + 1 : k === "ArrowLeft" ? m.scene - 1 : Number(k) - 1;
@@ -216,7 +216,7 @@ function onKey(m: Model, k: string, u: UpdateTools<typeof inputs>): Model {
   return m;
 }
 
-function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "move":
       return { ...m, pointer: { x: msg.x, y: msg.y } };
@@ -271,7 +271,7 @@ function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<typeof inputs>): Mo
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   const m = model;
   if (m.scope !== null) {
     const r = scopeUpdate(m, m.scope, msg, u);
@@ -302,14 +302,14 @@ const PAPER = ok([0.96, 0.03, 88]);
 const BROWN = ok([0.32, 0.05, 55]);
 
 /** The strip along the bottom, kept as a symbol: it changes only with the scene, the finds and the arrow under the pointer. */
-function strip(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, s: Scene): Drawing {
+function strip(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, s: Scene): Drawing {
   const found = foundIn(model, s);
   const hover = model.pointer === null ? null : navAt(model.pointer.x, model.pointer.y);
   const kept = d.symbol({ key: "strip", deps: [model.scene, Object.keys(found), hover] }, () => stripBody(d, { scene: model.scene, s, found, hover }));
   return d.use(kept, 0, 0);
 }
 
-function stripBody(d: DrawTools<typeof inputs>, a: { scene: number; s: Scene; found: Readonly<Record<string, number>>; hover: NavButton | null }): Drawing {
+function stripBody(d: DrawTools<typeof accepts>, a: { scene: number; s: Scene; found: Readonly<Record<string, number>>; hover: NavButton | null }): Drawing {
   const { s, found, hover } = a;
   const n = s.finds.length;
   const cell = (W - TITLE_W - NAV_W) / n;
@@ -346,7 +346,7 @@ function stripBody(d: DrawTools<typeof inputs>, a: { scene: number; s: Scene; fo
   ];
 }
 
-function bubble(d: DrawTools<typeof inputs>, b: Bubble, frame: number): Drawing {
+function bubble(d: DrawTools<typeof accepts>, b: Bubble, frame: number): Drawing {
   const age = frame - b.at;
   const fade = Math.min(1, (260 - age) / 30);
   const pop = Math.min(1, age / 8);
@@ -369,7 +369,7 @@ function bubble(d: DrawTools<typeof inputs>, b: Bubble, frame: number): Drawing 
 }
 
 /** The scene's opening line, in a banner across the top. */
-function intro(d: DrawTools<typeof inputs>, s: Scene, age: number): Drawing {
+function intro(d: DrawTools<typeof accepts>, s: Scene, age: number): Drawing {
   if (age > INTRO_FRAMES) return null;
   const a = Math.min(1, age / 20, (INTRO_FRAMES - age) / 40);
   const w = 640;
@@ -384,7 +384,7 @@ function intro(d: DrawTools<typeof inputs>, s: Scene, age: number): Drawing {
 }
 
 /** A ring that follows each newly found thing for a few seconds; a ripple where a look found nobody. */
-function marks(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, s: Scene, figs: readonly Figure[]): Drawing {
+function marks(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, s: Scene, figs: readonly Figure[]): Drawing {
   const found = foundIn(model, s);
   return [
     figs.map((fig) => {
@@ -404,7 +404,7 @@ function marks(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, s: Scene
 }
 
 /** Confetti when the last find in a scene is found, and a note pointing on. */
-function celebrate(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, s: Scene): Drawing {
+function celebrate(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, s: Scene): Drawing {
   const found = foundIn(model, s);
   const times = Object.values(found);
   if (times.length < s.finds.length) return null;
@@ -435,7 +435,7 @@ function onCanvas(f: Figure): boolean {
   return h === undefined || (h.x > -h.r * 3 && h.x < W + h.r * 3 && h.y > -h.r * 3 && h.y < H + h.r * 3);
 }
 
-export function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>): RootDrawing {
   const s = sceneOf(model);
   const frame = model.clock;
   const pokes = pokesIn(model, s);

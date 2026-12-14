@@ -20,7 +20,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always",
     "params": {
       "dark": {
@@ -39,5 +39,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "70c7dc3a8776fba395b1f2d05eeee1e386c3193b3a895095a273ab284869fb1d"
+  "digest": "08d1e599f39714841d4599e54036f8c925e5e30f2038383b9b1e68eafc388dd1"
 }

@@ -96,7 +96,7 @@ export interface ButtonParam extends ParamText {
 }
 export type ParamDecl = NumberParam | BooleanParam | SelectParam | TextParam | ButtonParam;
 
-/** A figure's `inputs.params`: a record of named parameter declarations. */
+/** A figure's `accepts.params`: a record of named parameter declarations. */
 export type ParamsDecl = Record<string, ParamDecl>;
 
 // Value type for a single declaration: number→number, boolean→boolean,
@@ -185,13 +185,13 @@ export type GesturePoint = Pick<Pointer, "x" | "y" | "target" | "targets">;
  * The scroll wheel (or a trackpad's two-finger scroll) over an engaged
  * figure: `dx`, `dy` are how far the page would have scrolled, in canvas
  * pixels (positive `dy` scrolls down). It does not move the pointer.
- * Reaches only a figure with `inputs.wheel`.
+ * Reaches only a figure with `accepts.wheel`.
  */
 export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
 /**
  * A pinch (a trackpad pinch, or two fingers on a touch screen): `scale` is the
  * zoom factor since the last pinch message (above 1 zooms in), about the
- * point `x`, `y`. Reaches only a figure with `inputs.pinch`.
+ * point `x`, `y`. Reaches only a figure with `accepts.pinch`.
  */
 export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
 
@@ -241,10 +241,10 @@ export interface ButtonsAnchor {
   direction?: "row" | "column";
 }
 
-/** Dependencies of an entry module. Preserve literals with `as const satisfies InputsDecl`. */
-export interface InputsDecl {
+/** Dependencies of an entry module. Preserve literals with `as const satisfies AcceptsDecl`. */
+export interface AcceptsDecl {
   readonly time?: "none" | "request" | "always";
-  readonly pointer?: readonly ("down" | "hold" | "drag" | "hover" | "click")[];
+  readonly pointer?: readonly ("down" | "up" | "drag" | "hover" | "click")[];
   readonly keys?: readonly string[] | "all";
   readonly wheel?: true;
   readonly pinch?: true;
@@ -261,7 +261,7 @@ export interface InputsDecl {
 }
 
 /** The fields visible at each wall-clock grain. */
-export type ClockReading<G extends InputsDecl["clock"]> = Readonly<{ date: string }
+export type ClockReading<G extends AcceptsDecl["clock"]> = Readonly<{ date: string }
   & (G extends "hour" | "minute" | "second" ? { hour: number } : unknown)
   & (G extends "minute" | "second" ? { minute: number } : unknown)
   & (G extends "second" ? { second: number } : unknown)>;
@@ -282,14 +282,14 @@ type RuntimeMsg =
   | HtmlMsg;
 
 type PointerPhases<P> = P extends "drag" ? "down" | "up" | "move"
-  : P extends "hold" ? "down" | "up" : P extends "hover" ? "move" | "leave" : P;
+  : P extends "hover" ? "move" | "leave" : P;
 type ParamMessages<D extends ParamsDecl> = {
   [K in keyof D & string]: D[K] extends ButtonParam ? { type: "button"; name: K }
     : D[K] extends { notify: true } ? { type: "param"; name: K; value: ParamValue<D[K]> } : never
 }[keyof D & string];
 
-/** Exactly the messages admitted by the entry's `inputs` export. */
-export type Msg<I extends InputsDecl | undefined = undefined> = I extends InputsDecl ?
+/** Exactly the messages admitted by the entry's `accepts` export. */
+export type Msg<I extends AcceptsDecl | undefined = undefined> = I extends AcceptsDecl ?
   | (I extends { clock: string } ? { type: "clock" } : never)
   | (I extends { time: "always" | "request" } ? Extract<RuntimeMsg, { type: "tick" }> : never)
   | (I extends { pointer: readonly (infer P)[] } ? Extract<PointerMsg | ClickMsg, { phase: PointerPhases<P> }> : never)
@@ -304,17 +304,17 @@ export type Msg<I extends InputsDecl | undefined = undefined> = I extends Inputs
 export type Settings<I> = I extends { params: infer D extends ParamsDecl } ? D : Record<never, never>;
 
 // ── Injected capabilities ────────────────────────────────────────────
-interface EnvironmentTools<G extends InputsDecl["clock"]> {
+interface EnvironmentTools<G extends AcceptsDecl["clock"]> {
   readonly clock: ClockReading<G>;
   readonly reducedMotion: boolean;
 }
 type DeclaredTools<I> = Omit<RuntimeTools<Settings<I>>, "today" | "random" | "randomChoice">
   & (I extends { seed: true } ? Pick<RuntimeTools<ParamsDecl>, "random" | "randomChoice"> : unknown)
-  & (I extends { clock: infer G extends InputsDecl["clock"] } ? Pick<EnvironmentTools<G>, "clock"> : unknown)
+  & (I extends { clock: infer G extends AcceptsDecl["clock"] } ? Pick<EnvironmentTools<G>, "clock"> : unknown)
   & (I extends { motion: true } ? Pick<EnvironmentTools<undefined>, "reducedMotion"> : unknown);
 
-/** Use UpdateTools<typeof inputs> in init and update. */
-export type UpdateTools<I extends InputsDecl | undefined = undefined> = I extends InputsDecl ? DeclaredTools<I> : RuntimeTools<ParamsDecl>;
+/** Use UpdateTools<typeof accepts> in init and update. */
+export type UpdateTools<I extends AcceptsDecl | undefined = undefined> = I extends AcceptsDecl ? DeclaredTools<I> : RuntimeTools<ParamsDecl>;
 
 interface RuntimeTools<D extends ParamsDecl> {
   /**
@@ -396,7 +396,7 @@ interface RuntimeTools<D extends ParamsDecl> {
  * only describe it.
  * @see docs/start.md
  */
-export type DrawTools<I extends InputsDecl = Record<never, never>> = DrawingTools
+export type DrawTools<I extends AcceptsDecl = Record<never, never>> = DrawingTools
   & (I extends { seed: true } ? NoiseTools : unknown);
 
 interface NoiseTools {
@@ -653,7 +653,7 @@ export interface CanvasSize {
 }
 
 /**
- * Internal form of inputs.keys: the keys the figure uses in a page, and a short hint
+ * Internal form of accepts.keys: the keys the figure uses in a page, and a short hint
  * shown in a corner over the figure. Each entry of `use` is an exact `KeyboardEvent.key`
  * value (space is `" "`; `"r"` and `"R"` are different keys); `"all"` takes
  * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the figure,
@@ -673,9 +673,9 @@ export type KeysCorner = "bottom-left" | "bottom-right" | "top-left" | "top-righ
 export type GestureName = "wheel" | "pinch";
 
 /**
- * Internal form of inputs.wheel and inputs.pinch: the gestures the figure takes in a page. A pinch
+ * Internal form of accepts.wheel and accepts.pinch: the gestures the figure takes in a page. A pinch
  * over the figure always reaches it. The wheel reaches it only while it
- * is engaged (after a click), as keys do. Set hint and hintCorner directly on inputs.
+ * is engaged (after a click), as keys do. Set hint and hintCorner directly on accepts.
  */
 export interface GesturesDecl {
   use: readonly GestureName[];
@@ -691,7 +691,7 @@ export type Wake = "never" | "next" | { readonly at: number };
  * Without `init` the model is undefined. Export `wake` exactly for requested time.
  * @see docs/contract.md
  */
-export type TeaModule<I extends InputsDecl = Record<never, never>, M = undefined> = {
+export type TeaModule<I extends AcceptsDecl = Record<never, never>, M = undefined> = {
   size?: CanvasSize;
   draw(d: DrawTools<I>, model: DeepReadonly<M>, p: ParamValues<Settings<I>>): RootDrawing;
   images?: Readonly<Record<string, Uint8Array>>;
@@ -707,7 +707,7 @@ export type TeaModule<I extends InputsDecl = Record<never, never>, M = undefined
    * @see docs/input-messages.md
    */
   summary?(model: DeepReadonly<M>): Record<string, unknown>;
-} & (keyof I extends never ? { inputs?: Record<string, never> } : { inputs: I })
+} & (keyof I extends never ? { accepts?: Record<string, never> } : { accepts: I })
   & ([M] extends [undefined] ? { init?(u: UpdateTools<I>): M } : { init(u: UpdateTools<I>): M })
   & ([Msg<I>] extends [never]
     ? { update?(model: DeepReadonly<M>, msg: never, u: UpdateTools<I>): M }

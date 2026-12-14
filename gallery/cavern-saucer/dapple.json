@@ -13,10 +13,11 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "request",
     "pointer": [
-      "hold"
+      "down",
+      "up"
     ],
     "params": {
       "seed": {
@@ -51,5 +52,5 @@
   "images": [],
   "sound": true,
   "summary": false,
-  "digest": "67e6b8f9090c46938b441e51f23f52a308fc04b5d69108b371ce0c40efc5c8f3"
+  "digest": "bc45b69fe6481750e35b55d7c5d161b8d3bfbeae70c3f87f78485cf97175fe21"
 }

@@ -2,7 +2,7 @@
 // input wired into a runtime (shared by `attachFigure` and the playground), and
 // what `mountFigure` builds around the canvas: the stage, the lost-device
 // notice and the transport toolbar.
-import type { InputsDecl, MouseButton, PointerType } from "../core/tea.js";
+import type { AcceptsDecl, MouseButton, PointerType } from "../core/tea.js";
 import type { Runtime } from "./runtime/engine.js";
 import { fillWidth, logicalSizeOf, setDensity } from "./density.js";
 
@@ -15,21 +15,22 @@ const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
 /**
  * Wire pointer listeners on the canvas straight into the runtime's input
  * methods — the same dispatch path scripted events take. Keys are wired by
- * `wireKeys` (keys/engage.ts), from `inputs.keys`. Pointer events cover
+ * `wireKeys` (keys/engage.ts), from `accepts.keys`. Pointer events cover
  * mouse, touch and pen; each reaches the figure as `mousedown`/`mousemove`/
  * `mouseup`/`mouseleave`, so figures and inputs files are the same for every
  * device.
  * Returns a teardown that removes every listener.
  */
-export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; inputs: InputsDecl; sound: boolean }): () => void {
-  const { runtime, inputs, sound } = opts;
-  const modes = inputs.pointer ?? [];
+export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; accepts: AcceptsDecl; sound: boolean }): () => void {
+  const { runtime, accepts, sound } = opts;
+  const modes = accepts.pointer ?? [];
   const hover = modes.includes("hover");
   const follow = modes.includes("drag") || modes.includes("click");
-  const capture = follow || modes.includes("hold");
-  const down = capture || modes.includes("down");
+  // Even an up-only figure needs capture to hear a release outside the canvas.
+  const capture = follow || modes.includes("up");
+  const down = follow || modes.includes("down");
   const previous = canvas.style.touchAction;
-  if (inputs.pinch || capture) canvas.style.touchAction = "none";
+  if (accepts.pinch || capture) canvas.style.touchAction = "none";
   // The one pointer (finger or mouse) that pressed, with its button; others are ignored until it lifts.
   let pressedId: number | undefined;
   let pressedButton: MouseButton = "left";
@@ -41,13 +42,13 @@ export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; i
   const onDown = (e: PointerEvent): void => {
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.enableSound();
-    if (!down) return;
+    if (!down && !capture) return;
     pressedButton = buttonName(e.button);
     if (capture) {
       pressedId = e.pointerId;
       canvas.setPointerCapture(e.pointerId);
     }
-    send("mousedown", e);
+    if (down) send("mousedown", e);
   };
   // Without hover, moves only matter during a drag or potential click.
   const onMove = (e: PointerEvent): void => {
@@ -70,14 +71,14 @@ export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; i
     runtime.pointer({ type: "mouseleave" });
   };
   const listeners: ["pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "lostpointercapture" | "pointerleave", (e: PointerEvent) => void][] = [];
-  if (down || sound) listeners.push(["pointerdown", onDown]);
+  if (down || capture || sound) listeners.push(["pointerdown", onDown]);
   if (hover || follow) listeners.push(["pointermove", onMove]);
   if (capture || sound) listeners.push(["pointerup", release]);
   if (capture) listeners.push(["pointercancel", release], ["lostpointercapture", release]);
   if (hover) listeners.push(["pointerleave", onLeave]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
   return () => {
-    if (inputs.pinch || capture) canvas.style.touchAction = previous;
+    if (accepts.pinch || capture) canvas.style.touchAction = previous;
     for (const [type, fn] of listeners) canvas.removeEventListener(type, fn);
   };
 }

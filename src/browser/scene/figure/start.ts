@@ -115,11 +115,11 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     ratio: opts.ratio,
     seed: opts.seed,
     decl: opts.module.params ?? {},
-    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.inputs), model, params),
+    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.accepts), model, params),
     text: gpu.text ?? browserTextMeasurer(),
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
-    untimed: opts.module.inputs?.time === "none",
+    untimed: opts.module.accepts?.time === "none",
     onError: a.report,
     costWarnings: opts.costWarnings === true,
     collectSymbolCosts: opts.collectSymbolCosts === true,
@@ -142,7 +142,7 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
     ratio: opts.ratio,
     seed: opts.seed,
     decl: opts.module.params ?? {},
-    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.inputs), model, params),
+    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.accepts), model, params),
     text: gpu.text ?? browserTextMeasurer(),
     colors: gpu.colors ?? colorsFrom(browser2d()),
     onError: a.report,
@@ -152,7 +152,7 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
 }
 
 function automaticSvg(opts: FigureOptions): boolean {
-  return opts.renderer === undefined && (opts.module.inputs?.time ?? "none") === "none";
+  return opts.renderer === undefined && (opts.module.accepts?.time ?? "none") === "none";
 }
 
 function motionOptions(opts: FigureOptions) {
@@ -163,7 +163,7 @@ function motionOptions(opts: FigureOptions) {
 }
 
 function consoleLog(module: PlaygroundModule) {
-  const unit = module.inputs?.time === "none" ? "input" : "tick";
+  const unit = module.accepts?.time === "none" ? "input" : "tick";
   return (entry: RuntimeLog): void => (entry.level === "warn" ? console.warn : console.log)(`[dapple] ${unit} ${entry.tick}: ${entry.message}`);
 }
 

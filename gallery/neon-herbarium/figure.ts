@@ -3,12 +3,12 @@
 // thick paint, lit pink by the night behind the sheet. Hover a specimen and it
 // sways; click it and it is repainted in the next medium. Drag the paper to
 // tear the hole wider.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { mix, oklch, shift, type Oklch } from "@ianb/dapple/color";
 import { hash, noise1 } from "@ianb/dapple/random";
 import { clamp, ease, smoothstep } from "@ianb/dapple/motion";
 
-export const inputs = { time: "request", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
+export const accepts = { time: "request", pointer: ["drag", "hover"] } as const satisfies AcceptsDecl;
 
 export const size = { width: 1080, height: 760 };
 const W = 1080;
@@ -571,7 +571,7 @@ export interface Model {
   readonly lastClick: { readonly id: string; readonly tick: number; readonly n: number } | null;
 }
 
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   return {
     t: 0,
     hover: null,
@@ -585,7 +585,7 @@ export function init(u: UpdateTools<typeof inputs>): Model {
 
 const specTarget = (targets: readonly string[]): string | undefined => targets.find((t) => t.startsWith("spec-"))?.slice(5);
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof accepts>): Model {
   switch (msg.phase) {
     case "move": {
       const hover = specTarget(msg.targets) ?? null;
@@ -633,7 +633,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   return IDS.some(id => model.hover === id || (model.specs[id]?.sway ?? 0) > 0 || model.specs[id]?.changedAt != null) ? "next" : "never";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick": {
       const dt = 1 / 60;

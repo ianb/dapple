@@ -1,8 +1,8 @@
 // Ten brush presets and five pressure profiles, chosen with params, on three
 // strokes and a ring. Linked from docs/brush-strokes.md.
-import type { InputsDecl, Drawing, ParamValues, RootDrawing, Style, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, Drawing, ParamValues, RootDrawing, Style, DrawTools } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   params: {
     brush: { type: "select", options: ["ink", "marker", "pencil", "chalk", "airbrush", "wash", "bristle", "oil", "acrylic", "gouache"], default: "bristle" },
     pressure: { type: "select", options: ["taper", "even", "swell", "press", "taper-out"], default: "taper" },
@@ -10,7 +10,7 @@ export const inputs = {
     wobble: { type: "number", min: 0, max: 8, step: 0.5, default: 1.5 },
     paper: { type: "number", min: 0, max: 1, step: 0.05, default: 0.2 },
   },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
 export const size = { width: 480, height: 320 };
 
@@ -23,7 +23,7 @@ function strokes(d: DrawTools, brush: Style): Drawing {
   });
 }
 
-export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof inputs.params>): RootDrawing {
+export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof accepts.params>): RootDrawing {
   const brush: Style = { brush: p.brush, gesture: { pressure: p.pressure, wobble: p.wobble }, strokeWidth: p.strokeWidth };
   return d.group({ effects: { paper: p.paper } }, [
     d.background("#f4efe2"),

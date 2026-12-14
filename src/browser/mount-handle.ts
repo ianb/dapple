@@ -1,7 +1,7 @@
 import type { Runtime } from "./runtime/engine.js";
 
 export interface MountHandle {
-  readonly inputs: Runtime["inputs"];
+  readonly accepts: Runtime["accepts"];
   readonly nextWake: Runtime["nextWake"] | undefined;
   readonly asleepUntil: number | undefined;
   /** Next observable wall boundary in epoch milliseconds. Undefined for pinned or absent clocks. */
@@ -25,8 +25,8 @@ export interface MountHandle {
 }
 
 /** Define getters on the callable itself. Object.assign would read them just once. */
-export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "dispose">, source: { inputs: Runtime["inputs"]; runtime: () => Runtime | undefined }): MountHandle {
-  const handle = Object.assign(() => actions.dispose(), actions, { inputs: source.inputs });
+export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "dispose">, source: { accepts: Runtime["accepts"]; runtime: () => Runtime | undefined }): MountHandle {
+  const handle = Object.assign(() => actions.dispose(), actions, { accepts: source.accepts });
   // eslint-disable-next-line no-restricted-syntax -- defineProperties adds the live getters to the callable handle
   return Object.defineProperties(handle, {
     nextWake: { get: () => source.runtime()?.nextWake },

@@ -126,7 +126,7 @@ class Playground {
     this.#entry = entry;
     this.#logLines = [];
     this.#logHost.textContent = "";
-    const untimed = (entry.module.inputs?.time ?? "none") === "none";
+    const untimed = (entry.module.accepts?.time ?? "none") === "none";
     this.#frameReadout.hidden = this.#pauseBtn.hidden = untimed;
     const size = entry.module.size ?? DEFAULT_SIZE;
     const canvas = document.createElement("canvas");
@@ -144,7 +144,7 @@ class Playground {
     const overlay = new ControlOverlay({
       stage,
       size,
-      decl: entry.module.inputs?.params ?? {},
+      decl: entry.module.accepts?.params ?? {},
       // An edit is a user gesture: it may unlock sound, as the panel's does.
       handlers: {
         onParam: (name, value) => {
@@ -195,7 +195,7 @@ class Playground {
 
   #renderControls(runtime: Runtime): void {
     const panel = buildControls({
-      decl: this.#entry.module.inputs?.params ?? {},
+      decl: this.#entry.module.accepts?.params ?? {},
       values: runtime.paramValues(),
       onParam: (name, value) => {
         runtime.enableSound();
@@ -256,7 +256,7 @@ class Playground {
 
 
   #onLog(line: RuntimeLog): void {
-    const unit = (this.#entry.module.inputs?.time ?? "none") === "none" ? "input" : "tick";
+    const unit = (this.#entry.module.accepts?.time ?? "none") === "none" ? "input" : "tick";
     this.#logLines.push(`[${unit} ${line.tick}] ${line.message}`);
     if (this.#logLines.length > MAX_LOG_LINES) this.#logLines = this.#logLines.slice(-MAX_LOG_LINES);
     this.#logHost.textContent = this.#logLines.join("\n");

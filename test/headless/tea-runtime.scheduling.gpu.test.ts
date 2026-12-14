@@ -23,7 +23,7 @@ const box = {
 
 test("pressing the moving button halfway through a dip gives the same PNGs as a timeline replay", async () => {
   const module = toTeaModule({
-    ...box, inputs: { time: "request", pointer: ["down"] },
+    ...box, accepts: { time: "request", pointer: ["down"] },
     wake: (left: number) => left ? "next" : "never",
     update: (left: number, msg: Msg) => msg.type === "tick" ? left - 1 : 8,
   });
@@ -44,7 +44,7 @@ test("pressing the moving button halfway through a dip gives the same PNGs as a 
 
 test("a held PNG covers the full sleep and the alarm changes the last image", async () => {
   const module = toTeaModule({
-    ...box, inputs: { time: "request" },
+    ...box, accepts: { time: "request" },
     wake: (left: number) => left ? "never" : { at: 36000 },
     update: () => 4,
   });

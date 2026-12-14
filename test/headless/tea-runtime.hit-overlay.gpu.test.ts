@@ -23,7 +23,7 @@ async function framePixels(file: string): Promise<(x: number, y: number) => Rgba
 }
 
 /** A white canvas with a gray rect named "box" (30..90 × 30..50, hitPad 4), moved 40 px right each tick, and a named rect at y = 0. */
-const sketch = (size: { width: number; height: number }) => toTeaModule({ inputs: { time: "always" },
+const sketch = (size: { width: number; height: number }) => toTeaModule({ accepts: { time: "always" },
   size,
   init: () => ({ tick: 0 }),
   update: (model: { tick: number }, msg: Msg) => (msg.type === "tick" ? { tick: msg.tick } : model),

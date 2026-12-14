@@ -34,7 +34,7 @@ test("two TEA runs of the same sketch produce byte-identical output", async () =
 
 test("a run that calls u.handled() is still byte-identical across two runs", async () => {
   const module = {
-    inputs: { time: "always", pointer: ["down", "hover"] },
+    accepts: { time: "always", pointer: ["down", "hover"] },
     size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -78,7 +78,7 @@ test("param changes are logged and selection hit-tests land on moving planets", 
 
 test("a different seed changes the output", async () => {
   const module = toTeaModule({
-    inputs: { seed: true },
+    accepts: { seed: true },
     size: { width: 60, height: 20 },
     init: (u: { random: (min: number, max: number) => number }) => ({ x: u.random(5, 55) }),
     draw: (d: DrawTools, model: { x: number }) => {

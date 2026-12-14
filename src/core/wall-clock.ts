@@ -1,8 +1,8 @@
-import type { InputsDecl } from "./tea.js";
+import type { AcceptsDecl } from "./tea.js";
 import { todayProblem } from "./today.js";
 import { SketchUsageError } from "./errors.js";
 
-export type Grain = NonNullable<InputsDecl["clock"]>;
+export type Grain = NonNullable<AcceptsDecl["clock"]>;
 export type Reading = Readonly<{ date: string; hour?: number; minute?: number; second?: number }>;
 export interface ClockSample { instant: string; reading: Reading }
 export interface ClockStart extends ClockSample { zone: string }

@@ -2,12 +2,12 @@
 // symbol whose deps leave out the color, so it stays green. The figure also
 // stores the time on every tick, so it redraws a still drawing. Fixed, the
 // legend's deps name the color and the model changes only when the color does.
-import type { InputsDecl, DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 import { setFixed } from "./fixed-tea.js";
 
 import { params } from "./fixed-tea.js";
 
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const accepts = { time: "always", params } as const satisfies AcceptsDecl;
 export const size = { width: 200, height: 120 };
 
 interface Model {
@@ -20,7 +20,7 @@ export function init(): Model {
   return { fixed: false, t: 0, color: "#2f6b3a" };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): DeepReadonly<Model> {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>): DeepReadonly<Model> {
   if (msg.type !== "tick") return setFixed(model, msg);
   const color = msg.tick >= 30 ? "#e07a3a" : model.color;
   if (model.fixed) return color === model.color ? model : { ...model, color };

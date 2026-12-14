@@ -15,7 +15,7 @@ function noop(): null {
 test("mutating a frozen model throws and is recorded as an error", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    inputVersion: 1, inputs: { time: "always" },
+    inputVersion: 1, accepts: { time: "always" },
     size: undefined,
     init: () => ({ n: 0 }),
     update: (model) => {
@@ -34,7 +34,7 @@ test("mutating a frozen model throws and is recorded as an error", async () => {
 test("a Promise returned from update is rejected with a clear error", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    inputVersion: 1, inputs: { time: "always" },
+    inputVersion: 1, accepts: { time: "always" },
     size: undefined,
     init: () => ({}),
     update: () => Promise.resolve({}),
@@ -50,7 +50,7 @@ test("a Promise returned from update is rejected with a clear error", async () =
 test("update returning undefined (an unhandled msg) surfaces a typed error naming the msg type", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    inputVersion: 1, inputs: { time: "always" },
+    inputVersion: 1, accepts: { time: "always" },
     size: undefined,
     init: () => ({ n: 0 }),
     // A box sketch whose update switch has no case for "tick" — no lint runs in
@@ -71,7 +71,7 @@ test("within a tick, scripted msgs fold before the tick", async () => {
   const params: ParamsDecl = { speed: { notify: true, type: "number", min: 0, max: 5, default: 1 } };
   const module: LoadedTeaModule = {
     params,
-    inputVersion: 1, inputs: { time: "always", params },
+    inputVersion: 1, accepts: { time: "always", params },
     size: undefined,
     init: () => ({}),
     // console.log routes into the same tick-tagged transcript, so a 2-param
@@ -101,7 +101,7 @@ test("within a tick, scripted msgs fold before the tick", async () => {
 
 test("interaction inputs get an engagement verdict: named, Δmodel, and (unhandled)", async () => {
   const module: LoadedTeaModule = {
-    params: {}, inputs: { time: "always", keys: ["a"], pointer: ["down"] }, inputVersion: 1,
+    params: {}, accepts: { time: "always", keys: ["a"], pointer: ["down"] }, inputVersion: 1,
     size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -145,7 +145,7 @@ test("param values reach draw and update through u.params / p", async () => {
   const seen: number[] = [];
   const module: LoadedTeaModule = {
     params,
-    inputVersion: 1, inputs: { time: "always", params },
+    inputVersion: 1, accepts: { time: "always", params },
     size: undefined,
     init: () => ({}),
     update: (model) => model,
@@ -172,7 +172,7 @@ test("initial params start the run from other values; a bad one is an error", as
   const seen: string[] = [];
   const module: LoadedTeaModule = {
     params,
-    inputVersion: 1, inputs: { time: "always", params },
+    inputVersion: 1, accepts: { time: "always", params },
     size: undefined,
     init: (u) => `${String(u.params["speed"])} ${String(u.params["tone"])}`,
     update: (model) => model,
@@ -188,7 +188,7 @@ test("initial params start the run from other values; a bad one is an error", as
 test("a step that throws ends the transcript with its line and the sketch's line; the ticks before it stay", async () => {
   const module: LoadedTeaModule = {
     params: {},
-    inputVersion: 1, inputs: { time: "always" },
+    inputVersion: 1, accepts: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({ t: 0 }),
     update: (model, msg: Msg) => (msg.type === "tick" ? { t: msg.tick } : model),
@@ -213,7 +213,7 @@ test("a step that throws ends the transcript with its line and the sketch's line
 test("reading a param the figure does not declare is an error naming the declared ones", async () => {
   const params = { size: { type: "number", min: 1, max: 9, default: 3 } } as const;
   const module: LoadedTeaModule = {
-    params, inputVersion: 1, inputs: { time: "always", params },
+    params, inputVersion: 1, accepts: { time: "always", params },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model) => model,
@@ -222,12 +222,12 @@ test("reading a param the figure does not declare is an error naming the declare
   };
   const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1 }));
   assert.equal(result.errors.length, 1);
-  assert.ok(result.errors[0]?.startsWith('tick 0: error in draw: SketchUsageError: Figure API misuse: params.speed: the figure declares no param "speed" (declared: size); add it to inputs.params (at test/headless/tea-runtime.gpu.test.ts:'), result.errors[0]);
+  assert.ok(result.errors[0]?.startsWith('tick 0: error in draw: SketchUsageError: Figure API misuse: params.speed: the figure declares no param "speed" (declared: size); add it to accepts.params (at test/headless/tea-runtime.gpu.test.ts:'), result.errors[0]);
 });
 
 // Ported from the Canvas2D painter's tests when it was deleted (scene core chunk 6).
 const debugBoxSketch = toTeaModule({
-  inputs: { time: "always" },
+  accepts: { time: "always" },
   size: { width: 60, height: 40 },
   init: () => ({}),
   update: (model: object) => model,
@@ -254,7 +254,7 @@ test("debugBox draws only with --outline, over the finished tick", async () => {
 
 test("--timing adds one timing summary line to the transcript", async () => {
   const outDir = tmpDir();
-  const module = toTeaModule({ inputs: { time: "always" }, size: { width: 10, height: 10 }, init: () => ({}), update: (model: object) => model, draw: (d: DrawTools): Drawing => d.background("#000") });
+  const module = toTeaModule({ accepts: { time: "always" }, size: { width: 10, height: 10 }, init: () => ({}), update: (model: object) => model, draw: (d: DrawTools): Drawing => d.background("#000") });
   await teaRun(teaRunOptions(module, { outDir, ticks: 5, timing: true }));
   assert.equal(readTranscript(outDir).match(/timing: draw avg [\d.]+ ms, p95 [\d.]+ ms, max [\d.]+ ms \(tick \d+\); update avg [^;]+; tick 0 draw/g)?.length, 1);
 });

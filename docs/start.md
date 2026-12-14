@@ -14,14 +14,14 @@ and lint help enforce this. `cli run` runs once. The examples checker
 runs twice and compares the results.
 
 Search docs/ and USING.md for figure guidance and src/examples/ for working code.
-Put `figure.ts` in its own directory with assets and inputs. The TEA purity lint
+Put `figure.ts` in its own directory with assets and inputs files. The TEA purity lint
 covers that entry and `*-tea.ts` helpers. Run `pnpm cli manifest <figure-dir>`
 to create or refresh `dapple.json`. Pass the directory to all CLI commands.
 [USING.md](../USING.md) covers running, the inputs file and the capture policy.
 
 Use an ordered sequence without tick numbers for an untimed figure. For timed runs,
-`--ticks 41` includes tick 40. Its inputs precede any tick message and
-its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
+`--ticks N` runs ticks 0 through N−1. With `--ticks 41`, tick 40 is last.
+Its inputs precede any tick message and its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
 
 ## Two complete figures
 
@@ -33,8 +33,9 @@ lamp/
   dapple.json
 ```
 
-Draw a lamp and its label. This version omits `inputs` to show the shortest
-form. Writing `export const inputs = {}` says the same thing explicitly.
+Draw a lamp and its label.
+`accepts` declares the inputs a figure accepts; it receives no others.
+For a still figure, omit `accepts` as here or write `export const accepts = {}`.
 The group positions both parts together. The circle takes positional
 coordinates and a style. Text takes a box and options.
 
@@ -59,16 +60,16 @@ an eight-tick dip. At four ticks left the lamp is four pixels lower.
 At zero it is back home and `wake` stops requesting ticks.
 
 ```ts
-import type { DrawTools, InputsDecl, Msg, Wake } from "@ianb/dapple";
+import type { DrawTools, AcceptsDecl, Msg, Wake } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   time: "request", params: { dip: { type: "button", label: "Dip" } },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 export const size = { width: 160, height: 96 };
 
 export function init() { return 0; }
 
-export function update(left: number, msg: Msg<typeof inputs>) {
+export function update(left: number, msg: Msg<typeof accepts>) {
   return msg.type === "button" ? 8 : Math.max(0, left - 1);
 }
 
@@ -76,7 +77,7 @@ export function wake(left: number): Wake {
   return left > 0 ? "next" : "never";
 }
 
-export function draw(d: DrawTools<typeof inputs>, left: number) {
+export function draw(d: DrawTools<typeof accepts>, left: number) {
   const y = Math.min(left, 8 - left);
   return d.group({ translate: [80, 38 + y] }, [
     d.circle(0, 0, 22, { fill: "#e89c19" }),
@@ -109,22 +110,22 @@ setting with `notify: true`. Other settings, `seed` and `motion` need no
 `update`.
 
 Here are the signatures for a figure with a model, ticks and a speed setting.
-Write the setting inside `inputs.params`.
+Write the setting inside `accepts.params`.
 
 ```ts
-import type { DeepReadonly, InputsDecl, Msg, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, AcceptsDecl, Msg, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   time: "always",
   params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
 export type Model = { /* your state */ };                          // figure-defined
 
-export declare function init(u: UpdateTools<typeof inputs>): Model;
-export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model;
-export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof inputs.params>): RootDrawing;
+export declare function init(u: UpdateTools<typeof accepts>): Model;
+export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model;
+export declare function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>): RootDrawing;
 ```
 
 Injected `UpdateTools` gives `update` declared randomness,
@@ -147,20 +148,23 @@ paused, and a sound playing when it left is cut off.
 
 ## Messages
 
-`Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
+`Msg<typeof accepts>` narrows to declared messages or `never`. Lint checks
 `msg.type` switches.
-Export `inputs` to declare what the figure receives. Omitting it means `{}`, a figure with no inputs.
+An empty or omitted `accepts` means a still figure with no inputs.
 
 - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
   With `time: "request"`, export `wake(model, params)` returning `"never"`,
   `"next"` or an absolute tick such as `{ at: 120 }`.
-- `pointer: ["down"]` takes immediate presses. Choose one of `"down"`,
-  `"hold"` (also up), `"drag"` (also moves while pressed) or `"click"`
-  (completed activation). Add `"hover"` for move and leave.
+- `pointer: ["down", "up"]` delivers presses and releases, including
+  cancelled releases. Use `["down"]` for presses alone or `["up"]` for
+  releases alone. Use `["drag"]` for both plus moves while pressed,
+  or `["click"]` for completed activations. Add `"hover"` to any of
+  these for move and leave.
 - `wheel: true`, `pinch: true` and `html: ["press", "link", "close"]`
   opt into gestures and HTML actions.
-- Put settings and buttons in `inputs.params`. Add `notify: true` to a
-  setting for a `param` message after the edit. Buttons send `button`.
+- Put settings and buttons in `accepts.params`. Add `notify: true` to a
+  setting for a `param` message after the edit. A button has no value
+  in `params`. Pressing it sends a `button` message.
 - `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
   `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
   `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
@@ -170,7 +174,7 @@ keep the key down from `down` to `up` and act on tick.
 An inputs file sends exactly the `keydown` lines it lists.
 
 Declare exact keys with `keys: [" ", "ArrowUp"], hint: "Hold Space to fly"`
-inside `inputs`. A page sends them while engaged. An inputs file that
+inside `accepts`. A page sends them while engaged. An inputs file that
 sends an undeclared action fails the run.
 
 `msg.tick` is the zero-based tick number. `msg.t` is seconds
@@ -240,11 +244,11 @@ goes in a shape's style and in the options of `d.text`, `d.group`,
 Topic files sit beside start.md in docs/. For React and DappleFigure, see
 [USING.md](../USING.md#react-figure-react).
 
-- **contract**: manifests, moments, time, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>/figure.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
-- **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
+- **contract**: manifests, moments, time, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `AcceptsDecl`, `Msg`, `DeepReadonly`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>/figure.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
+- **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `accepts.wheel`, `accepts.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
 - **input-params**: params and canvas controls. Names: `params` kinds `number`, `boolean`, `select`, `text`, `button`; `panel: false`; `u.params`; `d.control` → [input-params.md](input-params.md)
 - **input-hits**: click targets, clips and replay. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
-- **embed-html**: default export, mounting, controls, logs and keys. Names: `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues → [embed-html.md](embed-html.md)
+- **embed-html**: default export, mounting, controls, logs and keys. Names: `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `accepts.keys` and `accepts.wheel` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups, buttons and messages. Names: `d.popup`, `d.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: drawing rules and mistakes. Names: `d.tween`, `d.ease`, `d.noise`, `d.toCanvas`, `d.cursor`, `d.debugBox`, `d.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: color, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)

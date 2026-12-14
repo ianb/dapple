@@ -13,10 +13,11 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "request",
     "pointer": [
-      "hold",
+      "down",
+      "up",
       "hover"
     ],
     "params": {
@@ -37,5 +38,5 @@
   "images": [],
   "sound": false,
   "summary": false,
-  "digest": "e9f07ae4824cbd8c87f3514e0c4eb5fd66145aa52e8f2a3a2d6de6f52328db91"
+  "digest": "49841b20bb797e7ab42a7a4edd372d8dfb8cba090485e48da3a9fcaefc04d72a"
 }

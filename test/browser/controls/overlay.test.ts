@@ -8,7 +8,7 @@ import { FakeElement, asHTMLElement, runFrames, fakeGpu, settle } from "../../fa
 
 function placingModule(place: { on: boolean }): Record<string, unknown> {
   return {
-    inputs: { time: "always", params: {
+    accepts: { time: "always", params: {
       count: { type: "number", min: 1, max: 9, default: 3, control: "field" },
       hidden: { type: "number", min: 0, max: 1, default: 0, panel: false },
       speed: { type: "number", min: 0, max: 5, default: 1 },
@@ -70,7 +70,7 @@ test("a text param places a native text box that sends every edit, empty include
   const mount = new FakeElement("div");
   const seen: string[] = [];
   const module = {
-    inputs: { params: { answer: { notify: true, type: "text", default: "", placeholder: "number or calculation", maxLength: 20, panel: false } } },
+    accepts: { params: { answer: { notify: true, type: "text", default: "", placeholder: "number or calculation", maxLength: 20, panel: false } } },
     size: { width: 200, height: 100 },
     init: () => ({ answer: "" }),
     update: (model: { answer: string }, msg: { type: string; name?: string; value?: unknown }) => {

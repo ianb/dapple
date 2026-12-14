@@ -5,9 +5,9 @@
 // state: it keeps the tick only while a lamp is warming, then returns the
 // same model. Linked from docs/draw-basics.md (`tween`) and
 // docs/draw-symbols.md.
-import type { Wake, InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { Wake, AcceptsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const inputs = { time: "request", pointer: ["down"] } as const satisfies InputsDecl;
+export const accepts = { time: "request", pointer: ["down"] } as const satisfies AcceptsDecl;
 
 export const size = { width: 520, height: 320 };
 
@@ -29,7 +29,7 @@ export interface Model {
 /** Ticks a lamp takes to warm fully: the longest of its tweens. */
 const WARM = 60;
 
-export function init(u: UpdateTools<typeof inputs>): Model {
+export function init(u: UpdateTools<typeof accepts>): Model {
   return { tick: 0, litAt: u.record(IDS, (): Lit => null) };
 }
 
@@ -40,7 +40,7 @@ export function wake(model: DeepReadonly<Model>): Wake {
   }) ? "next" : "never";
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick": {
       // Events for tick N run before its tick, so a lamp clicked on tick N starts on tick N.

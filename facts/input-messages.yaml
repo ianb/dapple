@@ -6,20 +6,23 @@
   evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Msg union section; stage A 3 of 4 read it"]
   source: TEA.md#the-msg-union
   text: |
-    `Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
+    `Msg<typeof accepts>` narrows to declared messages or `never`. Lint checks
     `msg.type` switches.
-    Export `inputs` to declare what the figure receives. Omitting it means `{}`, a figure with no inputs.
+    An empty or omitted `accepts` means a still figure with no inputs.
 
     - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
       With `time: "request"`, export `wake(model, params)` returning `"never"`,
       `"next"` or an absolute tick such as `{ at: 120 }`.
-    - `pointer: ["down"]` takes immediate presses. Choose one of `"down"`,
-      `"hold"` (also up), `"drag"` (also moves while pressed) or `"click"`
-      (completed activation). Add `"hover"` for move and leave.
+    - `pointer: ["down", "up"]` delivers presses and releases, including
+      cancelled releases. Use `["down"]` for presses alone or `["up"]` for
+      releases alone. Use `["drag"]` for both plus moves while pressed,
+      or `["click"]` for completed activations. Add `"hover"` to any of
+      these for move and leave.
     - `wheel: true`, `pinch: true` and `html: ["press", "link", "close"]`
       opt into gestures and HTML actions.
-    - Put settings and buttons in `inputs.params`. Add `notify: true` to a
-      setting for a `param` message after the edit. Buttons send `button`.
+    - Put settings and buttons in `accepts.params`. Add `notify: true` to a
+      setting for a `param` message after the edit. A button has no value
+      in `params`. Pressing it sends a `button` message.
     - `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
       `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
       `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
@@ -59,7 +62,7 @@
   source: new
   text: |
     Declare exact keys with `keys: [" ", "ArrowUp"], hint: "Hold Space to fly"`
-    inside `inputs`. A page sends them while engaged. An inputs file that
+    inside `accepts`. A page sends them while engaged. An inputs file that
     sends an undeclared action fails the run.
 
 - id: msg-union-mouse
@@ -68,9 +71,14 @@
   source: TEA.md#the-msg-union
   text: |
     In a browser, mouse, touch and pen all arrive as `pointer` messages, so
-    one figure serves a phone too. A drag that starts on the canvas does not scroll
-    the page, and a `hold` or `drag` ends with a `pointer` `up`, even when the finger
-    leaves the canvas or the browser cancels the touch. An `up` for a press that
+    one figure serves a phone too. Declare `pointer: ["down", "up"]` for press
+    and release. With `pointer: ["up"]` alone, the browser tracks a press on the
+    canvas but delivers only its release. Script just a `mouseup` in that case.
+    Use `["drag"]` for press, moves while pressed and release. Combining `"drag"`
+    with `"down"` or `"up"` is an error. Each of `"drag"` and `"click"` can combine
+    only with `"hover"`, which adds move and leave to any declaration.
+    A drag that starts on the canvas does not scroll the page. With `"up"` or
+    `"drag"`, the release arrives even outside the canvas. An `up` for a press that
     ended without a lift (the browser took the touch, or capture was lost) has
     `cancelled: true`: a figure that acts on a release does not take it for a click. A finger has no hover: a touch
     figure gets `move` only while pressed. Hit areas a fingertip must land
@@ -116,8 +124,8 @@
   text: |
     With `"hover"`, a `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
     finger lifted (after its `up`). Clear hover state on it. A press that
-    slides off the canvas keeps sending `move` until its `up`; the
-    `leave` comes after. An inputs file keeps the old line names: it sends
+    slides off the canvas with `"up"` or `"drag"` keeps sending `move` until
+    its `up`. The `leave` comes after. An inputs file keeps the old line names: it sends
     this as `{ "tick": 90, "type": "mouseleave" }`, with no position, and a
     `mousedown`, `mouseup`, `mousemove`, `keydown` or `keyup` line becomes the
     matching `pointer` or `key` message. A `mouseup` line may hold
@@ -153,7 +161,7 @@
   needs: ["gesture-msgs"]
   source: new
   text: |
-    Declare gestures independently in `inputs`, for example
+    Declare gestures independently in `accepts`, for example
     `{ wheel: true, pinch: true, hint: "Scroll to move, pinch to zoom" }`.
     Without those fields neither reaches the figure. In a page:
 
@@ -164,7 +172,7 @@
       engaged, as keys are (after a click or tap); otherwise the page scrolls.
       A figure that takes the wheel shows the same brackets and pill as one
       that takes keys; until a click its pill reads "Click to scroll the figure".
-    - Write `hint` and `hintCorner` once in `inputs`.
+    - Write `hint` and `hintCorner` once in `accepts`.
 
     Example: [`pan-zoom`](../src/examples/pan-zoom/figure.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
@@ -191,7 +199,7 @@
   why: "plan:dapple-wheel-and-pinch: a sketch that does not know the export never gets the gesture."
   source: new
   text: |
-    `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages
+    `accepts.wheel`, `accepts.pinch`; `wheel` and `pinch` messages
 
 - id: activity-index
   kind: feature

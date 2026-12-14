@@ -7,24 +7,25 @@ This file covers `params` kinds `number`, `boolean`, `select`, `text`, `button`;
 
 ## Param declarations
 
-Write settings inside `inputs.params`. Moving this slider redraws the circle
+Write settings inside `accepts.params`. Moving this slider redraws the circle
 with the new radius. The figure needs no model or `update`.
 
 ```ts
-import type { DrawTools, InputsDecl, ParamValues } from "@ianb/dapple";
+import type { DrawTools, AcceptsDecl, ParamValues } from "@ianb/dapple";
 
-export const inputs = {
+export const accepts = {
   params: { radius: { type: "number", min: 1, max: 80, default: 24 } },
-} as const satisfies InputsDecl;
+} as const satisfies AcceptsDecl;
 
-export function draw(d: DrawTools<typeof inputs>, _model: undefined, p: ParamValues<typeof inputs.params>) {
+export function draw(d: DrawTools<typeof accepts>, _model: undefined, p: ParamValues<typeof accepts.params>) {
   return d.circle(100, 100, p.radius, { fill: "#e89c19" });
 }
 ```
 
 Add `notify: true` to send `update` the new value too.
 For example, `answer: { type: "text", default: "", notify: true }`.
-A button always sends its name and cannot take `notify`. Five types follow.
+A button has no value in `params`. Pressing it sends a `button` message
+with its name. A button cannot take `notify`.
 
 | Type | Declaration | `p` value |
 | --- | --- | --- |
@@ -34,12 +35,12 @@ A button always sends its name and cannot take `notify`. Five types follow.
 | text | `{ type: "text", default, placeholder?, multiline?, maxLength? }` | `string`, empty allowed — a text box (a textarea with `multiline`) for typed answers, formulas, predictions |
 | button | `{ type: "button" }` | — (arrives only as a `button` msg) |
 
-Use `as const satisfies InputsDecl` so selects narrow to their option union.
+Use `as const satisfies AcceptsDecl` so selects narrow to their option union.
 Read values via `u.params.name` in `init` and `update`, and via `p` in `draw`.
-Buttons carry no value. Handle the `{ type: "button", name }` message in `update`.
+Handle the `{ type: "button", name }` message in `update`.
 
 For a long settings record, you can import the type `ParamsDecl` from
-`@ianb/dapple` to check a local constant used as `inputs.params`.
+`@ianb/dapple` to check a local constant used as `accepts.params`.
 
 Every declaration also takes `label`, `hint` and `panel`. `panel: false`
 keeps the param out of the side panel.

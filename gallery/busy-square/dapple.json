@@ -13,7 +13,7 @@
     ]
   },
   "inputVersion": 1,
-  "inputs": {
+  "accepts": {
     "time": "always",
     "pointer": [
       "drag",
@@ -40,5 +40,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "b19dbda045bac5d95307bd4ed077744e54883f063639a88507d7ff86df869c5e"
+  "digest": "5193d310dd2b238163c3d0f8d79a1062db8e4727fb25936064a682483c39c01f"
 }

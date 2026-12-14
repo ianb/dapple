@@ -104,7 +104,7 @@ export function guardParams(decl: ParamsDecl, values: ParamValues<ParamsDecl>): 
   return new Proxy(frozen, {
     get(target, key): unknown {
       if (typeof key === "string" && !Object.hasOwn(decl, key) && !PROBES.has(key)) {
-        throw new SketchUsageError({ detail: `params.${key}: the figure declares no param "${key}" (declared: ${declared.length === 0 ? "none" : declared.join(", ")}); add it to inputs.params` });
+        throw new SketchUsageError({ detail: `params.${key}: the figure declares no param "${key}" (declared: ${declared.length === 0 ? "none" : declared.join(", ")}); add it to accepts.params` });
       }
       return Reflect.get(target, key);
     },

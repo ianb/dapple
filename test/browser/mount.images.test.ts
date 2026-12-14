@@ -56,7 +56,7 @@ function attach(a: { errors: unknown[]; leases: { n: number }; images: unknown }
   const canvas = new FakeElement("canvas");
   return attachFigure(asHTMLCanvas(canvas), {
     renderer: "gpu",
-    module: asPlaygroundModule({ inputs: {}, images: a.images, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => [d.use(d.image("dot"), 0, 0)] }),
+    module: asPlaygroundModule({ accepts: {}, images: a.images, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => [d.use(d.image("dot"), 0, 0)] }),
     seed: 1,
     paused: true,
     onCompletedTicks: () => {},

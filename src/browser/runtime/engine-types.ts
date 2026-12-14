@@ -75,7 +75,7 @@ export interface SurfaceDeps {
 export type RuntimeDeps = SurfaceDeps & ClockOptions & {
   module: PlaygroundModule;
   seed: number;
-  /** Fixed for the run, visible only with inputs.motion. */
+  /** Fixed for the run, visible only with accepts.motion. */
   reducedMotion?: boolean;
   onWakeChange?: (wake: Wake) => void;
   /** Completed count after a batch of ticks, or zero on restart. */
