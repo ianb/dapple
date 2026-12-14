@@ -50,6 +50,67 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | Uploads 20× smaller, glyph work ~45% less; batched reads ~10% | Resident adopted; batched reads not | 0138af9 (switch) |
 | [Copying canvas alpha into glyph pages](#copying-canvas-alpha-into-glyph-pages) | Identical pixels, 40% more glyph time | Removed | 691bbfb (switch) |
 | [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
+| [SVG coverage against the frozen painter](#svg-coverage-against-the-frozen-painter) | Erase means 0.151–0.395, additive blend 35.333 in librsvg | Kept masks and CSS modes, documented viewer limits | uncommitted |
+| [SVG painterly tiles](#svg-painterly-tiles) | A tile beyond the viewport lost the hatching and much of the atlas | Kept phase, moved the source tile | uncommitted |
+| [SVG renderer choices](#svg-renderer-choices) | 27 of 43 moments without omissions, 19 new checked manifests | Town Map automatic, two visual reviews pending | uncommitted |
+
+## SVG coverage against the frozen painter
+
+Astra designed and ran these three CPU experiments on 14 December 2026.
+The decisions are Astra's. Software Chrome timed out opening DevTools in
+the sandbox, so Astra used Sharp with librsvg 2.62.90. No GPU ran.
+
+How closely does SVG draw the old scene sheets? Record the fixtures with
+`SceneRecorder`, lower and serialize them, then rasterize at ratio 1.
+Compare each crop with the old Skia PNG by the largest channel difference
+per pixel in premultiplied RGBA. The [full table](history/2026-12-14-svg-coverage.md#measurements)
+gives means, maxima and fractions over 8.
+
+- Erase means ranged from 0.151 to 0.395. Glow, shadow and the seven
+  adjustments together in their respective crops gave 0.314, 0.198 and
+  1.003. The clipped screen group with opacity and blur gave 0.205.
+  Keep the masks and filter order in `src/svg/erase.ts` and `effects.ts`.
+- Six non-additive modes gave means of 0.370–0.630. Add gave 35.333,
+  with 34.01% over 8. Replacing `plus-lighter` with `normal` produced
+  byte-identical raw pixels across the whole sheet in this viewer.
+  Keep the CSS mapping and check Chrome separately.
+- Thin ink averaged 0.532. At crossings, airbrush averaged 0.417 and
+  chalk 13.590. Keep pressure geometry, dabs and grain in `src/svg/brush.ts`
+  with the differences published. The bristle row was blank as intended.
+  A horizontal line eraser also gave alpha 0 inside and 255 outside.
+- By inspection Astra ruled out SVG diffuse and specular filters for lit
+  groups. Alpha-derived normals lose material layers, relief, emission and
+  cast shadows. No lighting prototype or matching score was produced.
+
+## SVG painterly tiles
+
+Why did Looks lose its hatch lines? At 560 × 380 the PNG with the source
+tile at (−256, −256) was 50,492 bytes. Switching to `xlink:href` alone
+left the same size. Moving the tile to (0, 0) gave 209,216 bytes and
+visible lines. The offscreen tile also left most of the atlas blank.
+Astra chose a whole-period offset near the drawing's center, preserving
+phase (`src/svg/effects.ts`). The final 560 × 380 hatch, 920 × 1180
+atlas and 480 × 320 map had zero nonopaque pixels at native size.
+Rendering the atlas at a reduced scale can show fine tile seams.
+
+An early arithmetic wash lost color when a negative coefficient drove
+the intermediate alpha to zero. Astra dropped that version and used
+coverage to mix lighter and darker pigment, then restored the displaced
+alpha (`src/svg/painterly.ts`). In the final Looks wash, 982 pixels had
+alpha below 255, six fully clear. The snapshot shows a soft uneven edge.
+The pixel test in `test/svg/coverage.test.ts` checks coverage, line contrast
+and transparent space with wash, hatching and paper together.
+
+## SVG renderer choices
+
+Astra replayed the 43 named moments of 40 figures and drew the initial
+state of all 12 untimed figures, then checked temporary manifest copies
+with just SVG enabled. 27 moments passed, covering every moment of 24
+figures. Of those, Brushes opened on unsupported bristles. Four already
+checked SVG. Astra added the [remaining 19](history/2026-12-14-svg-coverage.md#which-figures)
+and removed Town Map's GPU preference. Looks and the atlas keep theirs
+until visual comparison. Expanded geometry can be expensive even in a
+partial export. Pointer Forest's forced SVG was 105,639,936 bytes.
 
 ## Regions instead of square tiles
 

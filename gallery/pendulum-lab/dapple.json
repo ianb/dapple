@@ -10,7 +10,8 @@
   "preview": "cover",
   "renderers": {
     "checked": [
-      "gpu"
+      "gpu",
+      "svg"
     ]
   },
   "inputVersion": 1,

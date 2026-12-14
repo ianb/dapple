@@ -1,3 +1,4 @@
+import { svgCommand } from "./svg.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { loadImage, Canvas } from "@napi-rs/canvas";
@@ -209,6 +210,7 @@ async function main(): Promise<void> {
   }
   const parsed = parseCommand();
   const command = parsed.positionals[0];
+  if (command === "svg") return svgCommand(parsed, runSketch);
   if (command === "manifest") {
     const sketch = parsed.positionals[1];
     if (!sketch) throw new CliError({ detail: COMMANDS.manifest.usage });
@@ -256,7 +258,7 @@ async function main(): Promise<void> {
   await withRunOutput({ outDir, sketchPath: sketchArg, inputsPath: parsed.values.inputs }, () => runSketch({ sketchArg, outDir, values: parsed.values }));
 }
 
-async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | undefined; outDir: string; values: ReturnType<typeof parseCommand>["values"] }): Promise<void> {
+async function runSketch({ sketchArg, outDir, values, svgFile }: { svgFile?: string; sketchArg: string | undefined; outDir: string; values: ReturnType<typeof parseCommand>["values"] }): Promise<void> {
   if (sketchArg === undefined) {
     throw new CliError({ detail: `missing <figure-dir>; usage: ${COMMANDS.run.usage}` });
   }
@@ -291,9 +293,18 @@ async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | un
   const recipe = values.moment === undefined
     ? { inputs: script.inputs, ...clockOptions({ date, instant: values.clock, zone: values.zone }, script), reducedMotion: script.reducedMotion ?? false, inputsPath }
     : momentRun(sketchArg, { module, manifest, name: values.moment });
+  const options = { module, ...common, ...recipe, svgMetadata: manifest };
+  if (svgFile !== undefined) {
+    const { renderSvg } = await import("../scene/svg-check.js");
+    const result = await renderSvg(options, values.moment === undefined);
+    for (const message of result.unsupported) console.warn(message);
+    writeFileSync(svgFile, result.text);
+    console.log(svgFile);
+    return;
+  }
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);
-  finishRun(await runPrepared({ module, progress, ...common, ...recipe }), { sketchPath, inputsPath: recipe.inputsPath, outDir, note: values.note });
+  finishRun(await runPrepared({ ...options, progress }), { sketchPath, inputsPath: recipe.inputsPath, outDir, note: values.note });
 }
 
 /** Report the run, and save a checkpoint when DAPPLE_CHECKPOINTS names a directory. */

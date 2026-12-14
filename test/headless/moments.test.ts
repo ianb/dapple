@@ -47,13 +47,13 @@ test("check renders every SVG moment and requires explicit acceptance of each un
   const entry = join(dir, "figure.ts");
   writeFileSync(entry, `export const inputs = {params:{ink:{type:"boolean",default:false}}};
     export const init = () => 0, update = () => 0;
-    export const draw = (d, m, p) => d.line(0,0,50,50,{stroke:"black",strokeWidth:2,...(p.ink && {brush:"ink"})});`);
+    export const draw = (d, m, p) => d.line(0,0,50,50,{stroke:"black",strokeWidth:2,...(p.ink && {brush:"bristle"})});`);
   const out = join(dir, "dapple.json");
   const manifest = { moments: { plain: {}, painted: { params: { ink: true } } }, preview: "plain", renderers: { checked: ["svg"] } };
   writeFileSync(out, JSON.stringify(manifest));
   await figureManifest(entry);
-  await assert.rejects(figureManifest(entry, { check: true }), /painted: unsupported in SVG: brush/u);
-  writeFileSync(out, JSON.stringify({ ...readManifest(dir), renderers: { ...manifest.renderers, accepted: ["brush"] } }));
+  await assert.rejects(figureManifest(entry, { check: true }), /painted: bristle unsupported in SVG/u);
+  writeFileSync(out, JSON.stringify({ ...readManifest(dir), renderers: { ...manifest.renderers, accepted: ["bristle"] } }));
   await figureManifest(entry, { check: true });
 });
 

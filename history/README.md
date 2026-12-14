@@ -27,6 +27,7 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-14-declared-inputs-owner-review.md](2026-12-14-declared-inputs-owner-review.md) | The owner's answers to that design's questions. |
 | [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
 | [2026-12-13-migration-group.md](2026-12-13-migration-group.md) | Moving transforms to `v.group` and preserving isolation. |
+| [2026-12-14-svg-coverage.md](2026-12-14-svg-coverage.md) | Stage 5 of the SVG plan, CPU export, limits, fixture measurements and renderer choices. |
 
 Two running logs stay at the repository root because they still take
 entries: [CHANGELOG.md](../CHANGELOG.md) and
@@ -35,9 +36,10 @@ decided what). Keeping them there was Claude's choice, not the owner's.
 
 ## Still open from these records
 
-- **SVG coverage** (the SVG plan's stage 5): effects other than blur and
-  paper, more blend modes, erase as a mask, brushed strokes, a `cli svg`
-  that needs no GPU, and a published table of what SVG draws.
+- **SVG visual verification.** Compare the [stage 5 results](2026-12-14-svg-coverage.md)
+  with current GPU frames in Chrome, especially additive blending, textured
+  strokes and painterly filters. Review the GPU preferences for Looks and
+  the Powderhorn atlas after that comparison.
 - **Purge the hints for old spellings.** The type check and the CLI
   currently explain each retired name (`v.at`, `View`, `canvas`,
   `"trigger"`, `--events`, `"frame":` and the rest) to help migration. The

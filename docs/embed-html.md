@@ -54,8 +54,8 @@ comes back into view. If a shader had run on the page, shader effects
 stay off until you reload the page.
 
 On a live page use `?renderer=svg&s=<figure-key>` to choose live SVG and
-a figure. SVG supports blur and paper. It reports lighting, erase and other
-unsupported effects. A brushed stroke can disappear while its fill remains.
+a figure. See [renderer coverage](svg.md#renderer-coverage) for supported
+filters, brush differences and the omissions reported in SVG.
 Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
 ## Controls from the page

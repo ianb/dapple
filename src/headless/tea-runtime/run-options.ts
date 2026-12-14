@@ -43,6 +43,7 @@ export interface TeaRunOptions {
   detail?: boolean;
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   svg?: boolean;
+  svgMetadata?: { title?: string; description?: string };
   /** Draw what a click at each integer point would hit over each snapshot, with a line of each name's area (`--hits`). */
   hits?: boolean;
   inputs: readonly ScriptEntry[];

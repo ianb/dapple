@@ -8,7 +8,7 @@ import { parseTeaScript, clockOptions } from "./inputs-file.js";
 import { startParams } from "./tea-runtime/guards.js";
 import { validateRun } from "./tea-runtime/run-options.js";
 import type { LoadedTeaModule } from "./tea-load.js";
-import { UNSUPPORTED } from "../svg/lower.js";
+import { unsupportedKinds } from "../svg/coverage.js";
 
 interface Moment {
   inputs?: string;
@@ -101,7 +101,7 @@ export function validateManifest(value: unknown): asserts value is Manifest {
     const r = fields(m.renderers, "renderers", ["preferred", "checked", "accepted"]);
     if ("preferred" in r && r.preferred !== "svg" && r.preferred !== "gpu") fail("renderers.preferred must be gpu or svg");
     if ("checked" in r) strings(r.checked, "renderers.checked", ["gpu", "svg"]);
-    if ("accepted" in r) strings(r.accepted, "renderers.accepted", Object.keys(UNSUPPORTED));
+    if ("accepted" in r) strings(r.accepted, "renderers.accepted", unsupportedKinds);
     if (Array.isArray(r.checked) && r.checked.length > 0 && Object.keys(moments).length === 0) fail("renderer checks require at least one moment");
   }
 }

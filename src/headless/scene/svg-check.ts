@@ -14,7 +14,17 @@ import type { PixelsVersion } from "../../scene/nodes.js";
 import { CliError } from "../errors.js";
 import { HtmlBoxes } from "./html-boxes.js";
 
-export async function checkSvgMoment(options: TeaRunOptions): Promise<string[]> {
+export async function checkSvgMoment(options: TeaRunOptions) {
+  return (await lowerMoment(options)).unsupportedKinds;
+}
+
+export async function renderSvg(options: TeaRunOptions, initialOnly?: boolean) {
+  const svg = await lowerMoment(options, initialOnly);
+  return { text: serializeSvg(svg.root), unsupported: svg.unsupported, unsupportedKinds: svg.unsupportedKinds };
+}
+
+// A manifest check can discard the tree without serializing a large document.
+async function lowerMoment(options: TeaRunOptions, initialOnly?: boolean) {
   validateRun(options);
   const { module, seed, outDir } = options;
   const size = module.size ?? { width: 400, height: 300 };
@@ -37,10 +47,12 @@ export async function checkSvgMoment(options: TeaRunOptions): Promise<string[]> 
     hitScene: () => last?.scene, htmlNodes: () => last?.html ?? [], readMarkdown: source => html.read(source),
     sameDrawing: () => [], prepare: async () => {}, measure: async () => [], finish() {}, close() { rec.forgetSymbols(); },
     capture: () => Promise.resolve(undefined),
-  } }).run();
+  } }).run(initialOnly);
   const errors = [...result.errors, ...result.errorLines];
   if (!last || errors.length > 0) throw new CliError({ detail: errors.join("\n") || "no drawing" });
-  const svg = lowerScene(last.scene, { colors, png: v => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
-  serializeSvg(svg.root);
-  return [...svg.unsupportedKinds];
+  const frame = last;
+  const overlay = new SceneRecorder(size, { text, colors });
+  const boxes = frame.html.length > 0 ? overlay.record(d => html.draw(d, frame.html).drawing).scene.children : [];
+  const scene = { ...frame.scene, children: [...frame.scene.children, ...frame.standIns, ...boxes] };
+  return lowerScene(scene, { metadata: options.svgMetadata, colors, png: v => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
 }

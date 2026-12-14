@@ -94,12 +94,12 @@ export class TeaRunner {
     this.#summary = new SummaryReporter(options.module.summary, (message) => this.#recorder.recordLog({ level: "warn", message }));
   }
 
-  async run(): Promise<RunResult> {
+  async run(initialOnly?: boolean): Promise<RunResult> {
     let restoreConsole: (() => void) | undefined;
     try {
       // Console output during the run (the figure's console.log) goes to its transcript.
       restoreConsole = patchConsole(this.#recorder);
-      await this.#execute();
+      await this.#execute(initialOnly === true);
       for (const line of this.#recorder.sketchWarningSummary()) this.#recorder.recordLog({ level: "log", message: `warning summary: ${line}`, quiet: true });
       for (const message of this.#unhandled.summary()) this.#recorder.recordLog({ level: "log", message });
       if (this.#timer !== undefined) this.#recorder.recordLog({ level: "log", message: this.#timer.report(this.#schedule.mode === "none") });
@@ -111,12 +111,17 @@ export class TeaRunner {
     return this.#recorder.writeOutput(runMeta(this.#options, { adapter: this.#surface.adapter, completed: this.#recorder.ticksAttempted }));
   }
 
-  async #execute(): Promise<void> {
+  async #execute(initialOnly: boolean): Promise<void> {
     try {
       // Every image decodes before `init`; a failure ends the run as an `init` error would.
       for (const [name, version] of (await preloadImages(this.#options.module.images, { decode: decodeHeadless })) ?? []) this.#images.set(name, version);
       this.#step = { tick: undefined, name: "init" };
       this.#model = this.#sketch("init", () => this.#options.module.init(this.#util));
+      if (initialOnly) {
+        this.#draw(0, false);
+        this.#surface.finish();
+        return;
+      }
       this.#refresh(0);
       this.#step.name = "sound";
       this.#collectSound(0);

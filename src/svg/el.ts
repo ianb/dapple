@@ -56,12 +56,6 @@ export function named(name: string | undefined): Attrs {
   return name === undefined ? {} : { "data-name": name, "aria-label": name };
 }
 
-/** SVG's `mix-blend-mode` for a dapple blend: the same names, but `add` is `plus-lighter`; undefined for normal. */
-export function blendCss(b: string): string | undefined {
-  if (b === "normal") return undefined;
-  return b === "add" ? "plus-lighter" : b;
-}
-
 /** Set both attributes so a run can override either part of its parent's face. */
 export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold"; fontStyle: string }): Attrs {
   return {

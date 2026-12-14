@@ -63,7 +63,7 @@ Try `pnpm cli run src/examples/lamps --moment warming --out out`.
 Use `pnpm cli manifest <figure-dir> --check` to verify the generated fields
 and render every moment on each checked renderer. SVG reports unsupported
 features and fails the check unless their kinds appear in `renderers.accepted`
-(a list drawn from `brush`, `erase`, `lighting` and `effects`).
+(see [renderer coverage](svg.md#renderer-coverage) for the recognized kinds).
 
 `cli run` type-checks the figure and the files it imports, and checks its
 exports against this contract before it runs. The model passed to `update` and

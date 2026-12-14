@@ -6,8 +6,7 @@
 // runtime's, as on the GPU: the SVG takes no pointer events, so presses reach
 // the canvas below.
 //
-// A prototype: what SVG cannot draw (brushed strokes, effects, lighting,
-// erase) is left out with one warning per kind.
+// See docs/svg.md for approximations and the omissions reported once per kind.
 import type { Scene, PixelsVersion } from "../../scene/nodes.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import type { FrameRecord } from "../../scene/recorder/frame.js";

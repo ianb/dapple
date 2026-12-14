@@ -565,13 +565,13 @@ test("the host can override a preferred SVG renderer", async () => {
   attached.teardown();
 });
 
-test("a still that needs a brush falls back from automatic SVG before ready", async () => {
+test("a still that needs bristles falls back from automatic SVG before ready", async () => {
   const parent = new FakeElement("div");
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
   const module = asPlaygroundModule({
     init: () => 0, update: () => 0,
-    draw: (d: DrawTools) => d.line(0, 0, 50, 50, { stroke: "black", strokeWidth: 2, brush: "ink" }),
+    draw: (d: DrawTools) => d.line(0, 0, 50, 50, { stroke: "black", strokeWidth: 2, brush: "bristle" }),
   });
   const logs: string[] = [];
   const attached = attachFigure(asHTMLCanvas(canvas), {

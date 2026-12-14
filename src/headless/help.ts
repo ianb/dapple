@@ -29,6 +29,15 @@ export const COMMANDS = {
     summary: "Generate the input declaration and revision in dapple.json, preserving authored fields.",
     options: [["--check", "check generated fields and render every moment on each checked renderer"]],
   },
+  svg: {
+    usage: "cli svg <figure-dir> [--moment <name>] [--out file.svg]",
+    summary: "Export the initial drawing or a named moment as SVG without opening a GPU.",
+    options: [
+      ["--moment <name>", "replay a named moment from dapple.json"],
+      ["--out <file.svg>", "destination (default <figure-name>.svg in the current directory)"],
+      ["--no-typecheck", "skip the figure type check"],
+    ],
+  },
   run: {
     usage: "cli run <figure-dir> [options]",
     summary: "Render a figure headless: writes transcript.md (position-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the figure first.",
@@ -48,7 +57,7 @@ export const COMMANDS = {
       ["--timing", "render every drawing and add timing and work counters (docs/perf.md#performance)"],
       ["--tiles", "disable triangle reuse to compare drawing symbols from saved pixels (docs/perf.md#performance)"],
       ["--outline", "draw symbol, clip and debugBox outlines over each snapshot"],
-      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg or input-NNNN.svg), drawn from the same drawing; what SVG cannot draw is unsupported and listed (docs/embed-html.md#mountfigure)"],
+      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg or input-NNNN.svg), drawn from the same drawing; what SVG cannot draw is unsupported and listed (docs/svg.md)"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
       ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the figure line that drew them (symbols counted per use), with how many are off the canvas or under 1 and 3 device px; then symbols by key (docs/perf.md#seeing-what-you-made)"],
       ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its figure call (first: only the first, docs/perf.md#seeing-what-you-made)"],
@@ -158,6 +167,7 @@ const DOCS_LINE = "Figure docs: read docs/start.md whole, then the topic its ind
 const GUIDES: Partial<Record<CommandName, string>> = {
   "agent-setup": "USING.md#from-another-project",
   manifest: "docs/contract.md#manifest-and-moments",
+  svg: "docs/svg.md#export",
   run: "USING.md#run",
   page: "USING.md#live-page",
   sheet: "docs/animation-principles.md#review",

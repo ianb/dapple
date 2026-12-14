@@ -263,6 +263,7 @@ Topic files sit beside start.md in docs/. For React and DappleFigure, see
 - **perf**: debugging tools, slow runs, cost warnings, faint marks. Names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
 - **brush-strokes**: presets, variation and trails. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: paper grain and repeatable marks. Names: `gesture: { pressure, wobble, seed }`, `d.paper` → [brush-gestures.md](brush-gestures.md)
+- **svg**: CPU export, renderer coverage, visual differences and missing features. Names: `cli svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted` → [svg.md](svg.md)
 - **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`; shape `erase` → [effects.md](effects.md)
 - **effect-shader**: a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
 - **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate` → [pixel-art.md](pixel-art.md)

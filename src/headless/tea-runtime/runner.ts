@@ -26,7 +26,7 @@ let running = false;
 async function openSurface(options: TeaRunOptions, a: { recorder: TickRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<TickSurface | undefined> {
   const { module } = options;
   const size = module.size ?? DEFAULT_SIZE;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, svg: options.svg === true, hits: options.hits === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, svg: options.svg === true, svgMetadata: options.svgMetadata, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({

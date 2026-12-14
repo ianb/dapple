@@ -8,9 +8,9 @@
   },
   "preview": "preview",
   "renderers": {
-    "preferred": "gpu",
     "checked": [
-      "gpu"
+      "gpu",
+      "svg"
     ]
   },
   "inputVersion": 1,

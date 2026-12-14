@@ -112,12 +112,16 @@ symbol redrawn every tick) warns on stderr and in the transcript
 
 ### SVG and raster comparison
 
-`--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
-snapshot as SVG (`tick-0000.svg`), drawn from the same drawing: symbols
-are `<use>`s of one definition each, names provide `data-name`, `aria-label` and `<title>`. Blur and
-paper work. Brushed strokes (their fills survive), other effects, lighting
-and erase are unsupported, with one
-warning per kind naming the figure line. `cli raster tick-0000.svg` draws it
+Use `pnpm cli svg src/examples/lamps --moment warming --out lamps.svg` for
+one file without a GPU. Omit the moment to draw immediately after init.
+The default destination is `<figure-name>.svg` in the current directory.
+
+`cli run --svg` also writes every captured GPU drawing as an SVG. Both
+exports use the manifest title and description, keep text as text, and
+give named drawings titles and accessible labels. See [renderer coverage](docs/svg.md)
+for differences, omissions and the names used by manifest checks.
+
+`cli raster tick-0000.svg` draws it
 in headless Chrome as `tick-0000.svg.png`, so `cli diff tick-0000.png
 tick-0000.svg.png` shows where the two differ.
 

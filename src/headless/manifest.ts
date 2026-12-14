@@ -9,6 +9,7 @@ import { bundleEntry } from "../browser/bundle.js";
 import { CliError } from "./errors.js";
 import { tmpdir } from "node:os";
 import { momentRun, validateManifest, type Manifest } from "./moments.js";
+import { unsupportedMessage } from "../svg/coverage.js";
 import { checkSvgMoment } from "./scene/svg-check.js";
 import { teaRun } from "./tea-runtime/runner.js";
 import { toTeaModule, type LoadedTeaModule } from "./tea-load.js";
@@ -70,7 +71,7 @@ async function verifyMoments(file: string, a: { manifest: Manifest; module: Load
         if (renderer === "svg") {
           const unsupported = await checkSvgMoment(run);
           const unexpected = unsupported.filter(k => !renderers?.accepted?.includes(k));
-          if (unexpected.length > 0) throw new CliError({ detail: `${name}: unsupported in SVG: ${unexpected.join(", ")}` });
+          if (unexpected.length > 0) throw new CliError({ detail: `${name}: ${unexpected.map(unsupportedMessage).join(" ")}` });
           if (unsupported.length > 0) console.warn(`${name}: unsupported in SVG (accepted): ${unsupported.join(", ")}`);
         } else {
           const result = await teaRun(run);

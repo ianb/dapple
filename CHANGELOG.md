@@ -5,6 +5,14 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `cli svg <figure-dir> [--moment <name>] [--out file.svg]` exports one
+  drawing without a GPU. Both SVG export paths include manifest titles and
+  descriptions. SVG now draws erase masks, pressure strokes, stamped brushes,
+  glow, shadow, color adjustments and approximations of wash and hatching.
+  [Renderer coverage](docs/svg.md) lists differences and all 17 blend modes.
+- **Breaking.** In `renderers.accepted`, remove `erase`, replace `effects`
+  with `shader` where needed and replace `brush` with the specific omissions
+  you accept (`bristle`, `smudge`, `wet`). `lighting` remains valid.
 - **Breaking.** A declared `clock` now sends a `clock` message when the
   visible reading changes, including midnight for `"date"`. Handle it in
   exhaustive switches. Choose date, hour, minute or second. Recordings

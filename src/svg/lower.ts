@@ -1,8 +1,6 @@
 // A resolved Scene (scene/nodes.ts) as SVG elements: the second reader of a
 // scene, beside gpu/lower.ts. It follows the lowering contract (RENDERER.md,
-// R1–R9) where SVG can say the same thing, and reports unsupported features (brushed
-// strokes, most effects, lighting, erase), once per kind, with a line saying so;
-// blur and paper are filters (svg/effects.ts).
+// R1–R9) and reports omissions once per kind.
 //
 // Isolation is the delicate part. In SVG an element with `clip-path`, `mask`,
 // `opacity` or `filter` composites as an isolated group, while dapple's `clip`
@@ -21,7 +19,10 @@ import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js
 import type { Rgba } from "../scene/colors.js";
 import { Defs, regionOf } from "./defs.js";
 import type { Attrs, El } from "./el.js";
-import { blendCss, countEls, el, fontAttrs, isIdentity, LAYER, matAttr, named, num, style } from "./el.js";
+import { blendCss, unsupportedBrush, unsupportedMessage, type UnsupportedKind } from "./coverage.js";
+import { Eraser } from "./erase.js";
+import { brushMark } from "./brush.js";
+import { countEls, el, fontAttrs, isIdentity, LAYER, matAttr, named, num, style } from "./el.js";
 import { geomEl, snapped } from "./geometry.js";
 import { effectsFilter } from "./effects.js";
 
@@ -29,6 +30,7 @@ export type { El } from "./el.js";
 export { pathData } from "./geometry.js";
 
 export interface SvgDeps {
+  readonly metadata?: { title?: string; description?: string } | undefined;
   /** Parses a CSS color to sRGB 0..1 (`scene/colors.ts`); dapple's perceptual colors come out as the GPU draws them. */
   readonly colors: (css: string) => Rgba;
   /** A `pixels` version as a PNG data URI. */
@@ -45,7 +47,7 @@ export interface SvgResult {
   readonly root: El;
   /** What was unsupported, one line per kind. */
   readonly unsupported: readonly string[];
-  readonly unsupportedKinds: readonly (keyof typeof UNSUPPORTED)[];
+  readonly unsupportedKinds: readonly UnsupportedKind[];
   /** Elements written, defs included. */
   readonly elements: number;
 }
@@ -61,7 +63,7 @@ interface PendingClip {
 const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, key: shapes.map(geomKey).join("") });
 
 /** Where the walk is. */
-interface Here {
+export interface Here {
   /** The transform from the current definition's root: the canvas, or a symbol's own coordinates. */
   readonly m: Mat;
   /** What `background` fills: the canvas, or the symbol's box. */
@@ -77,13 +79,6 @@ function localInk(nodes: readonly SceneNode[], { m, box: b }: Here) {
   return inkBox(nodes, transformed(invert(m) ?? IDENTITY, { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
 }
 
-export const UNSUPPORTED = {
-  erase: "erasing shapes are unsupported in SVG",
-  effects: "effects other than blur and paper (glow, shadow, wash, hatching, shader, color adjustments) are unsupported in SVG: the shapes and groups draw without them",
-  brush: "brushed strokes are unsupported in SVG (their shapes' fills still draw)",
-  lighting: "lights and lit groups (R8) are unsupported in SVG: lit groups draw unlit",
-} as const;
-
 const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" }, children);
 
 /**
@@ -95,7 +90,7 @@ export class Lowering {
   readonly #d: SvgDeps;
   #ratio: number;
   /** Each kind unsupported, with where the figure first made one. */
-  readonly #unsupported = new Map<keyof typeof UNSUPPORTED, string | undefined>();
+  readonly #unsupported = new Map<UnsupportedKind, string | undefined>();
   readonly #reading = new WeakMap<SceneNode, boolean>();
 
   constructor(d: SvgDeps) {
@@ -122,10 +117,10 @@ export class Lowering {
   get unsupportedKinds() { return [...this.#unsupported.keys()]; }
 
   get unsupported(): string[] {
-    return [...this.#unsupported].map(([k, site]) => `${UNSUPPORTED[k]}${site === undefined ? "" : ` (first at ${site})`} (docs/embed-html.md#mountfigure)`);
+    return [...this.#unsupported].map(([k, site]) => `${unsupportedMessage(k)}${site === undefined ? "" : ` (first at ${site})`} (docs/svg.md)`);
   }
 
-  #unsupportedFeature(kind: keyof typeof UNSUPPORTED, n: SceneNode): void {
+  #unsupportedFeature(kind: UnsupportedKind, n: SceneNode): void {
     if (!this.#unsupported.has(kind)) this.#unsupported.set(kind, this.#d.site?.(n));
   }
 
@@ -134,7 +129,7 @@ export class Lowering {
     const known = this.#reading.get(n);
     if (known !== undefined) return known;
     let r = false;
-    if (n.kind === "shape") r = n.style.blend !== "normal" || n.style.erase;
+    if (n.kind === "shape") r = n.style.blend !== "normal" || (n.style.brush?.blend ?? "normal") !== "normal" || n.style.erase;
     else if (n.kind === "text" || n.kind === "use") r = n.blend !== "normal" || n.erase;
     else if (n.kind === "group") r = n.blend !== "normal";
     else if (n.kind === "at" || n.kind === "clip") r = n.children.some((c) => this.#reads(c));
@@ -163,8 +158,11 @@ export class Lowering {
     return { ...e, attrs: { ...e.attrs, "clip-path": `url(#${outer ?? ""})` } };
   }
 
+  readonly #erase = new Eraser();
+
   nodes(ns: readonly SceneNode[], here: Here): El[] {
-    return ns.flatMap((n) => this.#node(n, here));
+    if (!ns.some(n => this.#erase.reads(n))) return ns.flatMap(n => this.#node(n, here));
+    return this.#erase.draw(ns, { here, defs: this.defs, box: localInk(ns, here), node: (n, at) => this.#node(n, at), pending });
   }
 
   #node(n: SceneNode, here: Here): El[] {
@@ -236,11 +234,7 @@ export class Lowering {
 
   #shape(n: ShapeNode, here: Here): El[] {
     const s = n.style;
-    if (s.erase) {
-      this.#unsupportedFeature("erase", n);
-      return [];
-    }
-    if (s.brush !== undefined) this.#unsupportedFeature("brush", n);
+    if (s.brush !== undefined) return this.#brushed(n, here);
     const stroke = this.#stroke(s);
     const stroked = Object.keys(stroke).length > 0;
     if (s.fill === undefined && !stroked) return [];
@@ -260,6 +254,30 @@ export class Lowering {
     return [at({ ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
   }
 
+  #brushed(n: ShapeNode, here: Here): El[] {
+    const s = n.style;
+    const stroke = s.brush;
+    if (!stroke) return [];
+    const missing = unsupportedBrush(stroke.brush);
+    const kids: El[] = [];
+    const fx = s.effects !== undefined;
+    if (s.fill !== undefined) {
+      const g = geomEl(n.geom);
+      kids.push(el(g.tag, { ...g.attrs, ...this.defs.paint(s.fill, "fill"),
+        style: style({ "mix-blend-mode": fx ? undefined : blendCss(s.blend) }) }));
+    }
+    if (missing) this.#unsupportedFeature(missing, n);
+    else if (s.stroke && s.strokeWidth > 0) {
+      const mark = brushMark(n, { defs: this.defs, deps: this.#d, ratio: this.#ratio, matrix: here.m });
+      if (mark) kids.push({ ...mark, attrs: { ...mark.attrs, style: style({ "mix-blend-mode": blendCss(fx ? stroke.own : stroke.blend) }) } });
+    }
+    const filter = this.#effects(s.effects, s.effectsPaper, [n], n, here);
+    if (kids.length === 0) return [];
+    if (fx) return [this.#clipped(el("g", { ...named(n.name), ...filter,
+      style: style({ isolation: "isolate", "mix-blend-mode": blendCss(s.blend) }) }, kids), here)];
+    return [el("g", named(n.name), kids.map(k => this.#clipped(k, here)))];
+  }
+
   #group(n: GroupNode, here: Here): El[] {
     if (n.lighting !== undefined) this.#unsupportedFeature("lighting", n);
     const fx = this.#effects(n.effects, n.paper, n.children, n, here);
@@ -276,15 +294,11 @@ export class Lowering {
   #effects(...[effects, paper, drawn, n, here]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode, Here]): Attrs {
     if (effects === undefined) return {};
     const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#ratio, box: localInk(drawn, here), png: this.#d.png });
-    if (fx.unsupported) this.#unsupportedFeature("effects", n);
+    for (const kind of fx.unsupported) this.#unsupportedFeature(kind, n);
     return fx.id === undefined ? {} : { filter: `url(#${fx.id})` };
   }
 
   #text(n: TextNode, here: Here): El[] {
-    if (n.erase) {
-      this.#unsupportedFeature("erase", n);
-      return [];
-    }
     const first = n.lines[0];
     if (first === undefined) return [];
     // Each line's alphabetic baseline: `baselineY` is line 0's; the lines keep their recorded spacing.
@@ -312,10 +326,6 @@ export class Lowering {
   }
 
   #place(n: UseNode, here: Here): El[] {
-    if (n.erase) {
-      this.#unsupportedFeature("erase", n);
-      return [];
-    }
     if (n.opacity <= 0) return [];
     const id = this.#symbol(n.symbol);
     const filter = this.defs.recolor(n.multiply, n.tint, regionOf(versionBox(n.symbol) ?? versionRect(n.symbol)));
@@ -343,6 +353,9 @@ export function lowerScene(scene: Scene, d: SvgDeps): SvgResult {
   const size = { width: num(scene.width), height: num(scene.height) };
   const made = l.defs.take();
   const defs = made.length === 0 ? [] : [el("defs", {}, made)];
-  const root = el("svg", { xmlns: "http://www.w3.org/2000/svg", ...size, viewBox: `0 0 ${size.width} ${size.height}` }, [...defs, ...body]);
+  const meta: El[] = [];
+  if (d.metadata?.title) meta.push(el("title", {}, [d.metadata.title]));
+  if (d.metadata?.description) meta.push(el("desc", {}, [d.metadata.description]));
+  const root = el("svg", { role: "img", xmlns: "http://www.w3.org/2000/svg", ...size, viewBox: `0 0 ${size.width} ${size.height}` }, [...meta, ...defs, ...body]);
   return { root, unsupported: l.unsupported, unsupportedKinds: l.unsupportedKinds, elements: countEls(root) };
 }

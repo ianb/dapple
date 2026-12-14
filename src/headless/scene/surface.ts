@@ -88,6 +88,7 @@ export interface SceneSurfaceOptions {
   readonly outline: boolean;
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   readonly svg?: boolean;
+  readonly svgMetadata?: { title?: string; description?: string } | undefined;
   /** Draw what a click at each integer point would hit (hit-overlay.ts) over each snapshot, with its line. */
   readonly hits: boolean;
   /** Per snapshot, the renderer's counts and (when the device grants timestamps) pass times. */
@@ -242,7 +243,7 @@ export class SceneSurface implements TickSurface {
 
   /** `--svg`: the scene the tick drew, as SVG (src/svg/). */
   #svg(...[scene, sites]: [scene: Scene, sites: FrameRecord["sites"]]): NonNullable<Capture["svg"]> {
-    const r = lowerScene(scene, { colors: this.#gpu.colors, ratio: this.#o.ratio, site: (n) => sites?.get(n)?.line, png: (v) => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
+    const r = lowerScene(scene, { metadata: this.#o.svgMetadata, colors: this.#gpu.colors, ratio: this.#o.ratio, site: (n) => sites?.get(n)?.line, png: (v) => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
     return { text: serializeSvg(r.root), elements: r.elements, unsupported: r.unsupported };
   }
 
