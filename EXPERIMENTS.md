@@ -53,6 +53,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [SVG coverage against the frozen painter](#svg-coverage-against-the-frozen-painter) | Erase means 0.151–0.395, additive blend 35.333 in librsvg | Kept masks and CSS modes, documented viewer limits | uncommitted |
 | [SVG painterly tiles](#svg-painterly-tiles) | A tile beyond the viewport lost the hatching and much of the atlas | Kept phase, moved the source tile | uncommitted |
 | [SVG renderer choices](#svg-renderer-choices) | 27 of 43 moments without omissions, 19 new checked manifests | Town Map automatic, two visual reviews pending | uncommitted |
+| [Oil lift-off](#oil-lift-off) | Dry streaks with a smoother taper | Owner chose 5 | uncommitted |
 
 ## SVG coverage against the frozen painter
 
@@ -461,3 +462,70 @@ observations and lacked two quiet Paint moves. The agent added explicit
 snapshots for former ticks 30 and 60. All 583 observations then matched,
 as did three WAV and waveform pairs. This measures the drawing inputs to
 rendering. GPU image comparison remains separate.
+
+## Oil lift-off
+
+The owner on the site title, 14 December 2026
+
+> I don't like the end of these brush strokes, aesthetically ... It narrows in chunks, loses the texture, feels more like a masked version of the other paintbrush than the easing off of the brush.
+
+Astra designed the five candidates and traced the bristles on the CPU.
+Claude rendered the comparisons on the GPU. The diagnosis, treatments
+and measurement choices were ours. The owner's words and choice follow.
+
+At the title's width of 11, the brush has just six bristles. The paint
+film thins gradually, but an on/off test cut a whole strip whenever its
+film fell below a noisy threshold. Each cut took a visible piece of the
+outline with it. The outer strips carried the raised rims. The strips
+left behind kept their average width and the relief of loaded paint.
+
+On a 406-unit line at width 11, seed 5, bristle 1 of 0–5 ran dry 78.6%
+of the way along and came back at 78.9%. Pressure was still 1 at both
+points. It only began to fall at 92%. With the default taper the same
+bristle first cut out at 78.2%, at pressure 0.93. Treating only the
+final lift missed both cuts.
+
+1. **Gathered point.** Bring the bristles and raised rims together into one fine point.
+2. **Dry brush.** Keep the bristles spread, thin the film and relief, and let paper show through in long streaks.
+3. **Split tips.** Stagger the ends, leaving one central bristle to reach the tip.
+4. **Broken dry brush.** Carry strips through early drying, soften light starts, stagger tips and break up wide streaks.
+5. **Smooth dry brush.** Keep 2's streaks, join intermittent contacts, taper each last cut and soften light starts.
+
+The owner after round one (1–3), 14 December 2026
+
+> 2 and 3 are both good, but maybe 2 is my favorite
+
+The owner after round two (4), 14 December 2026
+
+> I'm not really a fan of the refined version, the breaking is just a bit too much, I prefer the smoother finish of the original dry brush
+
+The owner after round three (5), 14 December 2026
+
+> 5 looks good, we can go with that
+
+We adopted 5 for oil. In `src/gpu/shader-bristle.ts` the helpers from
+`shader-tail.ts` join dry gaps on the final pressure descent and the
+plateau before it. A recovery stops the search. Bristle 1 went from five
+runs to one on the short release and from three to one on the default taper.
+Keeping the loaded width throughout made one strip 31% wider at lift,
+so we blend back to the later run's width. Astra checked segment coverage,
+the last painted segment and run widths against 2 in 11,520 CPU cases.
+`shader-mark.ts` passes the lift to `shader-paint.ts`, which lowers the
+relief and opens fine streaks across neighboring strips.
+
+All five candidates compiled on the first try in Claude's GPU runs. Claude
+rendered the comparison sheet at 4× and compared 5 with the pre-change
+brush at 2× on Metal. Claude reported the share of pixels that changed
+by more than 8/255. Astra recounted the saved PNG pairs with Dapple's
+`diffStats`, which counts a pixel if any RGBA channel changes by more
+than 8/255. We could not establish why the first three counts differ.
+
+| Image | Claude's GPU comparison | Astra's PNG recount |
+|---|---:|---:|
+| Neon Herbarium cover (tick 0) | 0.26% | 0.616% |
+| Cavern Saucer cover (tick 60) | 1.6% | 2.499% |
+| Site title (final tick 191) | 1.4% | 2.145% |
+| Brushes example (14 captures) | 0% | 0% |
+
+One limit remains. A stroke ending at full pressure still has a small
+blocky cut, as in the control that dipped to 0.1 and recovered to 1.

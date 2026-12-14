@@ -97,13 +97,14 @@ Example: [`brushes`](../src/examples/brushes/figure.ts) — ten brush presets an
 
 `oil`, `acrylic` and `gouache` are paint: each stroke is one opaque body
 of paint with raised rims along its edges, grooves left by the bristles,
-a loaded start and a ragged, cut end. A fixed light from the upper left
-lights the rims, so each mark reads as raised paint at any size. Detail
-scales with the mark: a 10 px dab shows a lit rim and a dark rim, a 40 px
-stroke shows its grooves.
+and a loaded start. At full pressure the end has a ragged cut. A fixed
+light from the upper left lights the rims, so each mark reads as raised
+paint at any size. Detail scales with the mark: a 10 px dab shows a lit
+rim and a dark rim, a 40 px stroke shows its grooves.
 
 - `oil` invites wet blending and glazing: soft rims, a gloss on the
-  ridges, and strokes that drag the color under their start.
+  ridges, and strokes that drag the color under their start. As pressure
+  eases to zero, the bristles leave fine, dry streaks that taper away.
 - `acrylic` invites layering and hard edges: crisp rims, little gloss,
   and paint that runs dry and breaks up sooner.
 - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.

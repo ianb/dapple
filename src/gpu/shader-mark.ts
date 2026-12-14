@@ -56,12 +56,17 @@ struct RunOut {
   @location(5) @interpolate(flat) uc: vec4f,
   @location(6) iv: vec4f,
   @location(7) iw: vec4f,
+  @location(8) lift: f32,
 };
 // ph: the vertex on the page, and the run's half width. c: r, g, b, alpha. ab, cu.xy: the
 // triangle's corners in the mark's pixels; cu.zw, uc.x: their signed distances across. A paint
 // body's ph.w, uc.yzw, iv and iw: shader-bristle.ts \`RUN_FLOATS\` lists them; zeros for bristle lines.
 @vertex fn runVs(@location(0) ph: vec4f, @location(1) c: vec4f, @location(2) slot: vec4f, @location(3) ab: vec4f, @location(4) cu: vec4f, @location(5) uc: vec4f, @location(6) iv: vec4f, @location(7) iw: vec4f) -> RunOut {
-  var o: RunOut; o.pos = ndc(ph.xy); o.ph = ph; o.c = c; o.slot = slot; o.ab = ab; o.cu = cu; o.uc = uc; o.iv = iv; o.iw = iw; return o;
+  var o: RunOut; o.pos = ndc(ph.xy); o.ph = ph; o.c = c; o.slot = slot; o.ab = ab; o.cu = cu; o.uc = uc; o.iv = iv; o.iw = iw;
+  // Decode the negative end distance before interpolation. Lift already fades the tip.
+  o.lift = max(0.0, -iw.y);
+  if (iw.y < 0.0) { o.iw.y = 0.5; }
+  return o;
 }
 fn cross2(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
 @fragment fn runFs(i: RunOut) -> @location(0) vec4f {

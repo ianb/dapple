@@ -247,6 +247,44 @@ function reportStrips(t: TestContext, a: { w: StripWorst; what: string }): void 
 
 const scene = (size: { width: number; height: number }, draw: Parameters<SceneRecorder["record"]>[0]): Scene => new SceneRecorder(size).record(draw).scene;
 
+test("oil joins early dry gaps into a taper and leaves a recovered dip alone", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  // At width 11 the stroke has six bristles. Bristle 1 runs dry at 78.6%,
+  // well before the short release starts at 92%, then makes contact again.
+  const release = [[0, 1], [0.92, 1], [1, 0]] as const;
+  const dip = [[0, 1], [0.2, 1], [0.5, 0.1], [0.8, 1], [1, 1]] as const;
+  const renderer = new GpuRenderer(handle);
+  try {
+    for (const [brush, pressure] of [["oil", release], ["oil", "taper"], ["oil", dip], ["gouache", release]] as const) {
+      const stroke = scene({ width: 446, height: 40 }, (d) => d.line(20, 20, 426, 20, { brush, strokeWidth: 11, stroke: "#b0563a", gesture: { seed: 5, pressure } }));
+      const [placed] = placeBristles(brushRequests(stroke, handle.colors), 1);
+      assert.ok(placed);
+      assert.equal(placed.brush.bristles, 6);
+      const { data, count } = await renderer.bristleStrips([placed.job]);
+      const length = count / placed.brush.bristles * RUN_FLOATS;
+      const strip = new Float32Array(data).subarray(length, 2 * length);
+      // Each vertex carries alpha at 7, film at 27, width taper at 28 and
+      // either end distance or negative lift at 29 (shader-bristle.ts).
+      const start = strip.findIndex((v, i) => i % RUN_FLOATS === 7 && v > 0) - 7;
+      assert.ok(start >= 0);
+      if (brush !== "oil" || pressure === dip) {
+        assert.ok(strip.every((v, i) => i % RUN_FLOATS !== 29 || v >= 0), "no lift on the control");
+        continue;
+      }
+      assert.equal(strip[start + 28] === 0, pressure === "taper", "only a light entry starts at zero width");
+      for (let i = start; i < length; i += RUN_VERTICES * RUN_FLOATS) {
+        assert.ok((strip[i + 7] ?? 0) > 0, "one continuous strip through the dry gaps");
+      }
+      const tip = strip.subarray(-RUN_FLOATS);
+      assert.ok((tip[29] ?? 0) < -0.99, "lift reaches the tip");
+      assert.ok((tip[28] ?? 1) < 0.001, "the tip closes");
+    }
+  } finally {
+    renderer.destroy();
+  }
+});
+
 test("the bristles entry writes the brush sheet's and the focused bristle strips as the CPU did, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;

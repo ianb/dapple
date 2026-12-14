@@ -5,6 +5,8 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `oil` strokes taper into fine, dry streaks as pressure eases off. Light
+  starts and bristles that run dry before lift-off also taper smoothly.
 - `cli svg <figure-dir> [--moment <name>] [--out file.svg]` exports one
   drawing without a GPU. Both SVG export paths include manifest titles and
   descriptions. SVG now draws erase masks, pressure strokes, stamped brushes,

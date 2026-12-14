@@ -136,11 +136,11 @@ fn pickupMask(o: f32, t: f32, F: f32, sd: u32) -> f32 {
 // go and gt the screen derivatives of o and t (taken by runFs in uniform control flow).
 fn paintFs(i: RunOut, u: f32, o: f32, d: mat2x2f) -> vec4f {
   let go = d[0]; let gt = d[1];
-  let m = mediumOf(i32(round(i.uc.y)));
+  var m = mediumOf(i32(round(i.uc.y)));
   // Coverage across the strip's tapered width, times the film's opacity and the fade at a run's ends.
   let hw = i.ph.z * clamp(i.iw.x, 0.0, 1.0);
   let cov = max(0.0, min(u + 0.5, hw) - max(u - 0.5, -hw));
-  let a = i.c.w * cov * smoothstep(0.04, 0.55, i.iv.w) * clamp(i.iw.y + 0.5, 0.0, 1.0);
+  var a = i.c.w * cov * smoothstep(0.04, 0.55, i.iv.w) * clamp(i.iw.y + 0.5, 0.0, 1.0);
   let W = max(i.iv.y, 0.5); let F = max(i.iw.z, 1.0); let t = i.iv.z;
   let sd = u32(i.ph.w);
   let tone = 0.1 * (vn2(vec2f((o + 1.0) * 0.5 * clamp(floor(F / 4.0), 2.0, max(i.iw.w, 2.0)), t / 1.6), sd + 7u) - 0.5);
@@ -152,6 +152,17 @@ fn paintFs(i: RunOut, u: f32, o: f32, d: mat2x2f) -> vec4f {
   }
   let p = clamp((2.0 * W / F - 0.35) / 0.65, 0.0, 1.0);
   let fo = length(go); let ft = length(gt);
+  if (i.lift > 0.0) {
+    // Thin paint has less relief, including its specular crest.
+    m.x *= 1.0 - 0.85 * i.lift;
+    // Shared coordinates keep neighboring strips from filling each
+    // other's gaps. Filter the lanes when too fine to resolve.
+    let lanes = 2.6 * i.iw.w;
+    let track = vn2(vec2f((o + 1.0) * 0.5 * lanes, t / 1.3), sd + 31u);
+    let edge = 0.7 * i.lift;
+    let streak = smoothstep(edge - 0.14, edge + 0.14, track);
+    a *= mix(1.0 - edge, streak, lod(2.0 / lanes, fo) * smoothstep(0.0, 0.35, i.lift));
+  }
   var offs = array(vec2f(0.125, 0.375), vec2f(-0.375, 0.125), vec2f(0.375, -0.125), vec2f(-0.125, -0.375));
   var rgb = vec3f(0.0);
   for (var k = 0; k < 4; k++) {
