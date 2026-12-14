@@ -8,6 +8,7 @@
 // limit fails naming its call. `brushStability` (renderer.gpu.test.ts) moves a
 // bristle stroke. One Dawn device for the file; skipped, with a message, where
 // Dawn finds no adapter.
+import { GOLDEN } from "../brushes/golden-brushes.js";
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
@@ -31,7 +32,7 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { brushRequests } from "../brushes/requests.js";
 import type { GoldenBristleContour, GoldenRun } from "../brushes/golden.js";
 import { goldenBristles } from "../brushes/golden.js";
-import { drawSheet } from "./brush-sheet.js";
+import { drawGoldenSheet, drawSheet } from "./brush-sheet.js";
 import { BRISTLES_SIZE, drawBristleJitter, drawBristles } from "./bristles.js";
 
 let gpu: GpuHandle | undefined;
@@ -247,7 +248,7 @@ function reportStrips(t: TestContext, a: { w: StripWorst; what: string }): void 
 
 const scene = (size: { width: number; height: number }, draw: Parameters<SceneRecorder["record"]>[0]): Scene => new SceneRecorder(size).record(draw).scene;
 
-test("oil joins early dry gaps into a taper and leaves a recovered dip alone", async (t) => {
+test("paint tapers at lift-off and oil leaves a recovered dip alone", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
   // At width 11 the stroke has six bristles. Bristle 1 runs dry at 78.6%,
@@ -256,7 +257,7 @@ test("oil joins early dry gaps into a taper and leaves a recovered dip alone", a
   const dip = [[0, 1], [0.2, 1], [0.5, 0.1], [0.8, 1], [1, 1]] as const;
   const renderer = new GpuRenderer(handle);
   try {
-    for (const [brush, pressure] of [["oil", release], ["oil", "taper"], ["oil", dip], ["gouache", release]] as const) {
+    for (const [brush, pressure] of [["oil", release], ["oil", "taper"], ["oil", dip], ["gouache", release], ["acrylic", release]] as const) {
       const stroke = scene({ width: 446, height: 40 }, (d) => d.line(20, 20, 426, 20, { brush, strokeWidth: 11, stroke: "#b0563a", gesture: { seed: 5, pressure } }));
       const [placed] = placeBristles(brushRequests(stroke, handle.colors), 1);
       assert.ok(placed);
@@ -268,7 +269,7 @@ test("oil joins early dry gaps into a taper and leaves a recovered dip alone", a
       // either end distance or negative lift at 29 (shader-bristle.ts).
       const start = strip.findIndex((v, i) => i % RUN_FLOATS === 7 && v > 0) - 7;
       assert.ok(start >= 0);
-      if (brush !== "oil" || pressure === dip) {
+      if (pressure === dip) {
         assert.ok(strip.every((v, i) => i % RUN_FLOATS !== 29 || v >= 0), "no lift on the control");
         continue;
       }
@@ -288,7 +289,7 @@ test("oil joins early dry gaps into a taper and leaves a recovered dip alone", a
 test("the bristles entry writes the brush sheet's and the focused bristle strips as the CPU did, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const cases = [["brush sheet", scene({ width: 640, height: 480 }, (d) => drawSheet(d)), "sheet"], ["focused", scene(BRISTLES_SIZE, drawBristles), "focused"]] as const;
+  const cases = [["brush sheet", scene({ width: 640, height: 480 }, drawGoldenSheet), "sheet"], ["focused", scene(BRISTLES_SIZE, drawBristles), "focused"]] as const;
   for (const [what, s, golden] of cases) {
     for (const ratio of [1, 2]) {
       const w = await compareStrips(handle, { reqs: brushRequests(s, handle.colors), ratio, golden: `${golden}-r${ratio}` });
@@ -405,7 +406,7 @@ test("a one-sample bristle dot far below 0.05 brush px is drawn at a high pixel 
   const handle = needGpu(t);
   if (handle === undefined) return;
   // Weight 0.1, even pressure: radius 0.05 brush px, 1.6 device px at ratio 32. The stamp rule would skip it.
-  const draw = (d: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]): Drawing => d.line(5, 5, 5, 5, { stroke: "#000", strokeWidth: 0.1, brush: "bristle", gesture: { pressure: "even" } });
+  const draw = (d: Parameters<Parameters<SceneRecorder["record"]>[0]>[0]): Drawing => d.line(5, 5, 5, 5, { stroke: "#000", strokeWidth: 0.1, brush: GOLDEN.bristle, gesture: { pressure: "even" } });
   const s = scene({ width: 10, height: 10 }, draw);
   const w = await compareStrips(handle, { reqs: brushRequests(s, handle.colors), ratio: 32, golden: "dot-r32" });
   reportStrips(t, { w, what: "dot, ratio 32" });

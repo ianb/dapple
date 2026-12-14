@@ -3,15 +3,16 @@
 // widths and pressures, and two crossing strokes over a tinted strip. Drawn
 // with the same calls through today's DrawTools and the draft's, so the crops can
 // be compared by mean luminance and contrast (parity-criteria.md section 2).
+import { GOLDEN } from "../brushes/golden-brushes.js";
 import type { BrushName } from "../../src/core/brush/presets.js";
-import type { EnvelopePreset } from "../../src/core/brush/types.js";
+import type { Brush, EnvelopePreset } from "../../src/core/brush/types.js";
 import type { Drawing, DrawingNode, Vec2 } from "../../src/core/paint.js";
 
 /** The calls the sheet uses, as both Views have them. */
 export interface SheetView {
   background(paint: string): DrawingNode;
   rect(...args: [number, number, number, number, { fill: string }]): DrawingNode;
-  curve(...args: [readonly Vec2[], boolean, { stroke: string; strokeWidth: number; brush: BrushName; gesture: { pressure: EnvelopePreset; wobble: number } }]): DrawingNode;
+  curve(...args: [readonly Vec2[], boolean, { stroke: string; strokeWidth: number; brush: BrushName | Brush; gesture: { pressure: EnvelopePreset; wobble: number } }]): DrawingNode;
 }
 
 const ROWS: readonly { brush: BrushName; strokeWidth: number; colors: readonly [string, string, string] }[] = [
@@ -34,6 +35,14 @@ export const SHEET_CROPS: readonly { name: string; rect: readonly [number, numbe
 ]);
 
 export function drawSheet(d: SheetView): Drawing {
+  return sheet(d, {});
+}
+
+export function drawGoldenSheet(d: SheetView): Drawing {
+  return sheet(d, GOLDEN);
+}
+
+function sheet(d: SheetView, settings: Partial<Record<BrushName, Brush>>): Drawing {
   const out: Drawing[] = [];
   out.push(d.background("#f4efe2"));
   for (const [r, row] of ROWS.entries()) {
@@ -42,10 +51,10 @@ export function drawSheet(d: SheetView): Drawing {
     for (let i = 0; i < 3; i++) {
       const x0 = 14 + i * 160;
       const points: Vec2[] = [[x0, cy + 12], [x0 + 50, cy - 14], [x0 + 100, cy + 12], [x0 + 148, cy - 8]];
-      out.push(d.curve(points, false, { stroke: row.colors[i] ?? "#000", strokeWidth: row.strokeWidth * (WIDTHS[i] ?? 1), brush: row.brush, gesture: { pressure: PRESSURES[i] ?? "even", wobble: 1 } }));
+      out.push(d.curve(points, false, { stroke: row.colors[i] ?? "#000", strokeWidth: row.strokeWidth * (WIDTHS[i] ?? 1), brush: settings[row.brush] ?? row.brush, gesture: { pressure: PRESSURES[i] ?? "even", wobble: 1 } }));
     }
-    out.push(d.curve([[500, cy - 22], [560, cy], [628, cy + 22]], false, { stroke: row.colors[1], strokeWidth: row.strokeWidth, brush: row.brush, gesture: { pressure: "taper", wobble: 0 } }));
-    out.push(d.curve([[500, cy + 22], [566, cy + 3], [628, cy - 22]], false, { stroke: row.colors[2], strokeWidth: row.strokeWidth, brush: row.brush, gesture: { pressure: "taper", wobble: 0 } }));
+    out.push(d.curve([[500, cy - 22], [560, cy], [628, cy + 22]], false, { stroke: row.colors[1], strokeWidth: row.strokeWidth, brush: settings[row.brush] ?? row.brush, gesture: { pressure: "taper", wobble: 0 } }));
+    out.push(d.curve([[500, cy + 22], [566, cy + 3], [628, cy - 22]], false, { stroke: row.colors[2], strokeWidth: row.strokeWidth, brush: settings[row.brush] ?? row.brush, gesture: { pressure: "taper", wobble: 0 } }));
   }
   return out;
 }

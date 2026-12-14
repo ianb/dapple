@@ -54,6 +54,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [SVG painterly tiles](#svg-painterly-tiles) | A tile beyond the viewport lost the hatching and much of the atlas | Kept phase, moved the source tile | uncommitted |
 | [SVG renderer choices](#svg-renderer-choices) | 27 of 43 moments without omissions, 19 new checked manifests | Town Map automatic, two visual reviews pending | uncommitted |
 | [Oil lift-off](#oil-lift-off) | Dry streaks with a smoother taper | Owner chose 5 | uncommitted |
+| [Brush review](#brush-review) | One paper mask made five different marks look mottled | Seven new preset looks and smoother corners | uncommitted |
 
 ## SVG coverage against the frozen painter
 
@@ -529,3 +530,224 @@ than 8/255. We could not establish why the first three counts differ.
 
 One limit remains. A stroke ending at full pressure still has a small
 blocky cut, as in the control that dipped to 0.1 and recovered to 1.
+
+## Brush review
+
+14 December 2026. Can a single stroke identify the medium at its usual
+width? Astra diagnosed the original sheet at `2d0895f` and implemented
+two comparisons on `986ecb3`, which already had the oil lift-off change.
+The owner judged the rendered sheets. The designs and implementation
+choices below are the agents' unless quoted as the owner's.
+
+[The sheet](test/gpu/brush-review/figure.ts) draws ten rows on
+`#f4efe2`, in `#2a3550` or `#b0563a`. Each row shows falling pressure at
+full and half width, a default taper and three short dabs, a curve,
+sharp turns, a self-crossing loop and a circle. We added a row for marker
+crossings in one and two colors, wide pencil, a pencil pressure ramp and
+light and heavy chalk over two grounds. To render the adopted strokes:
+
+```sh
+pnpm cli run test/gpu/brush-review --ratio 2 --seed 42 --out out/brush-review \
+  --note "Check brush bodies, lift-off, crossings and closed seams"
+```
+
+### What the owner saw
+
+The owner's first review, 14 December 2026, from the diagnosis request:
+
+> Ink: quite decent
+
+> Marker: I have no idea what this is supposed to be. Just randomly blotchy? We should be clear what kind of marker we are talking about. Alcohol, probably?
+
+> Pencil: no, quite bad, not even clear what it's trying to be
+
+> Chalk: doesn't make sense? It should have breaks, not different colors. It doesn't apply that evenly to the surface (though really it's very dependent on surface)
+
+> Airbrush: fine
+
+> Wash: not sure what it's trying to be? Just weird.
+
+> Bristle: also weird. This mottled look is a weird and bad addition. I would have guessed a basically dryer brush from "bristle"
+
+> Oil: decent
+
+> Acrylic: not sure how it's supposed to be different than oil. Has the same issues that we just fix in oil
+
+> Gouache: same issues as in oil, but otherwise okay I think
+
+The owner's comments on the plan that day, recorded in the round-two request:
+
+> yes, markers build up until they reach full saturation (which happens fairly quickly). Sometimes a little darker at the edges.
+
+> OK, pencil sounds right. A little variation in the width.
+
+> Wash has the mottled look which I don't get.
+
+> Not sure why bristle has no grain?
+
+### Diagnosis and research
+
+We found one paper mask multiplied over every assembled mark, with a
+different strength per preset. A zero strength bypassed it. In the deepest
+valleys, `coverage × (1 − grain × paperAt)` kept 90% of marker coverage,
+25% of pencil, 20% of chalk, 75% of wash and 65% of bristle before opacity.
+The same islands showed through all five. Even chalk covered the valleys
+with a paler color. A jump in the path normal also folded the inner
+bristles back at sharp turns. Five discrete levels of bristle contact
+left steps at lift-off.
+
+A Claude subagent gathered the research digest on 14 December 2026.
+It named the Procreate handbook (Texturized), Krita documentation
+(Subtract and Height texture modes, bristle contact and ink depletion),
+Corel Painter help (grain penetration), Clip Studio help, Curtis et al.
+(1997, watercolor), Sousa and Buchanan (graphite), Rudolf, Mould and
+Neufeld (crayon), Copic and Vanilla Arts marker guides, and Wikipedia.
+The digest supplied source names without individual links. Its main
+suggestions were:
+
+- Fix the paper to the canvas. Pressure determines how far dry pigment
+  reaches into the valleys. Within a glaze, cap the coverage of successive
+  dabs. Separate strokes may darken or cover the ground.
+- Give alcohol dye a flat translucent body, a recognizable nib and a
+  slight bleed. Let crossings darken. For graphite, try fine tooth
+  (1–3 px), a gray ceiling, little width change and pale side shading.
+  For chalk, use opaque pigment, coarser clumps (2–6 px), real gaps
+  and lengthwise streaks.
+- For wet-on-dry watercolor, try a translucent interior, a narrow dark
+  edge around the whole stroke, darker valleys and possible pooling at
+  lift-off. The final choice for shadows departs from that model.
+- Give a dry brush separate tracks that lose contact as paint runs out.
+  Distinguish oil's pickup and raised ridges, acrylic's faint drag and
+  sheen, and gouache's flat matte body.
+
+The digest explicitly marked three suggestions as unsourced general
+knowledge: extra marker dye where the nib rests, square or angled
+untapered chalk ends, and a streaky tail on thin gouache.
+
+### Two comparisons
+
+The agents chose these candidates. The control was the original set.
+A and B were 1 and 2. Round two and its variant were 3 and 4.
+
+| Brush | A | B | Round two | Variant |
+| --- | --- | --- | --- | --- |
+| Marker | Round bullet, light bleed and dwell deposits | 38° chisel, faint streaks and estimated revisits | Even chisel, capped dye and faint rim | Same dye on a round bullet |
+| Pencil | Fine pressure threshold with holes | Paler, broader side shading with holes | Continuous graphite, tonal tooth and slow width changes | Fine streaks and softer, paler shading from width 10 |
+| Chalk | Coarse gaps and squared ends | Flatter face with grooves | Finer, softer gaps and more coverage | Finer again |
+| Wash | Translucent multiply glaze, dark outline and slight granulation | Paler with pooling at release | Smooth tint with a thin rim | Faint granulation |
+| Bristle | 14 separate tracks with staggered ends | 10 paired tracks with paper skips | 12 independently wandering hairs of varying widths and loads | Added paper skips |
+| Acrylic | Level opaque body, slight sheen, no pickup | Earlier drying | B with continuous lift | Same |
+| Gouache | Flat with smooth lift | Streakier release | A | Same |
+
+The owner's verdict on A and B, 14 December 2026:
+
+> Marker: B is far better
+
+> Pencil: neither is right, they look more like chalk than pencil
+
+> Chalk: B, I think. Could use another round.
+
+> Wash: A, I guess
+
+> Bristle: A, kind of. But it feels too evenly patterned, not like bristles that move
+
+> Acrylic: B I guess
+
+> Gouache: A and B look the same to me
+
+The agents chose A for gouache after the tie. We also removed the bands
+that made the chisel look folded on curves. We checked a concern about
+wash width by counting pixels below red 210 in columns 300–459 of A's
+first full-pressure line. Its 67–72 device pixels at 2× agreed with the
+requested 34 logical pixels.
+
+The owner's final verdict, 14 December 2026:
+
+> OK, marker: stay with round 2, though round the chisel tip just slightly / Pencil: variant is better / Chalk: also variant / Wash: eh. Needs a softer edge, more like the original, but without mottle / Bristle: round 2. Variant isn't bad, but a little too broken / Acrylic: round 2, sure / Goache: fine / I think that's enough to go on now
+
+### What we kept and checked
+
+Astra kept the round-two marker, bristle, acrylic and gouache, the
+variant pencil and chalk, and the corner correction on oil. Ink and
+airbrush stayed as they were. The comparison switches are gone.
+
+- We rounded the chisel by 14% of its short side. The mark atlas takes
+  maximum coverage in alpha and adds new visits in red. Counting in
+  units of 85 out of 255 allows three visits. Rounding two half entries
+  separately gave 86 in Astra's CPU check. Rounding before subtraction
+  gave 85. For `#2a3550` on `#f4efe2` the calculated RGB values for one,
+  two and three passes were (118, 122, 130), (57, 62, 75) and (35, 40, 56).
+  Four and five stayed at the third value.
+- We used the stroke color at 40% opacity for wash, with a flat core and
+  a smooth fade across the outer 65% of the radius. Maximum coverage
+  across dabs keeps the tint even. We dropped the outline and granulation.
+  Grain overrides on wash, marker and dry bristle are checked and ignored,
+  like spread on a paint body. Color-jittered stamps still need RGB for
+  the dab color and use ordinary round dabs.
+- We spread sharp changes of normal across neighboring samples. Dry
+  bristle, acrylic and gouache vary contact along continuous strips and
+  share a miter at the seam of a closed contour with equal end pressures.
+- Astra checked the saved 2× Metal sheets against the new test regions.
+  In the variant, 60% of the light chalk sample and 7% of the heavy
+  sample showed bare paper. The pencil core had no bare pixels. On
+  round two, all 720 points on the acrylic circle had red 179–180
+  against the paper's 244.
+- Astra measured the review frame with Dawn's null backend. At 2× all
+  sets encoded 108 strokes, two brush batches, 15 passes and 14 copies.
+  A and B needed 55 draws for the two-part multiply wash. The control,
+  both second-round sets and the final brush set needed 36. The final
+  set also passed validation at 1× and 2× with peak measurement off and
+  on (16 shader modules, eight compute pipelines).
+
+The null backend checks encoding only. The final GPU pixel tests,
+especially the new nib corners and wash profile, the full figure
+rerenders and GPU timings remain unverified. The sandbox exposed no
+adapter. The SVG renderer still draws a round translucent marker and
+round stamp dabs, and omits bristle and paint strokes.
+
+### Brush rerender list
+
+This list includes oil for its corners. It excludes the separate
+`effects.wash` filter and the pointer marker in Pointer Forest.
+
+| Directory | Figures | Brushes |
+| --- | --- | --- |
+| `src/examples` | `brushes` | All eight. The inputs file skips oil, acrylic and gouache. |
+| `src/examples` | `paint` | Bristle |
+| `src/examples` | `paint-mixing` | Bristle, pencil |
+| `src/examples` | `town-map` | Pencil |
+| `gallery` | `busy-square` | Bristle, wash |
+| `gallery` | `cavern-saucer` | Oil, acrylic, gouache |
+| `gallery` | `day-and-night`, `thimble-quay`, `watercolor-diorama` | Bristle, chalk, pencil, wash |
+| `gallery` | `fence-weaving` | Chalk, pencil |
+| `gallery` | `fractal-paint`, `night-canal`, `pointer-forest` | Bristle |
+| `gallery` | `neon-herbarium` | Chalk, gouache, oil, pencil, wash |
+| `gallery` | `robot-drawing-table` | Chalk, gouache |
+| `site` | `debugging/grid`, `favicon`, `sample`, `title` | Pencil, gouache, bristle and oil respectively |
+| `src/site` | `file-room` | Bristle, pencil |
+
+Test paths are relative to `test/`. The GPU cases below include the
+fixtures and helpers that select the presets.
+
+| Test | What to check |
+| --- | --- |
+| `gpu/brush-review.gpu.test.ts` | All eight in `gpu/brush-review/figure.ts`, plus marker saturation |
+| `gpu/renderer.gpu.test.ts` | `gpu/brush-sheet.ts`, `gpu/brush-cases.ts`, `gpu/peak-cases.ts`, `gpu/cache-cases.ts`, `gpu/renderer-cases.ts`, `gpu/symbol-cases.ts`, `gpu/scene-sketch.ts`, `gpu/dev-loop/cases.ts` (marker, pencil, chalk, wash, bristle) |
+| Same renderer test | `gpu/balance-reaction-2/draw-tea.ts` (marker), `gpu/intra-rooms/ink-tea.ts` and `gpu/intra-walk-styles/ink-tea.ts` (pencil, chalk, wash), `gpu/intra-rooms/room-archive-lounge-tea.ts` (chalk), `gpu/intra-rooms/room-yellow-room-tea.ts` (wash) |
+| `gpu/brush-pass.gpu.test.ts` | Sheet, `gpu/walker-frame.ts`, walker, pencil and `gpu/stamps.ts` (pencil and chalk) |
+| `gpu/mark-atlas.ink.gpu.test.ts` | Sheet, walker and marker crossings |
+| `gpu/mark-atlas.bristle.gpu.test.ts` | Sheet, bristle, oil, acrylic and gouache |
+| `gpu/mark-atlas.paint.gpu.test.ts` | Bristle, oil, acrylic and gouache |
+| `gpu/smear.gpu.test.ts` | Bristle |
+| `gpu/renderer.testing-mode.test.ts`, `headless/tea-runtime.cost-warning.gpu.test.ts`, `scene/brush.prepare.test.ts`, `scene/recorder.returned.test.ts` | Pencil |
+| `scene/recorder.brushes.test.ts` | Marker, pencil, wash, bristle and oil |
+| `browser/mount.test.ts`, `headless/moments.test.ts` | Bristle |
+| `examples/town-map-tea.gpu.test.ts`, `browser/runtime/engine.today.test.ts`, `react-ssr.test.tsx` | Town Map, Fence Weaving and the chalk selection in Brushes respectively |
+| `svg/lower.test.ts`, `svg/coverage.test.ts`, `docs/svg-topic.ts` | Bristle and oil omissions, marker, wash and pencil rendering, and the preset registry |
+
+For the historical comparisons, `brushes/focused.ts`, `gpu/bristles.ts`
+and the frozen parts of the sheet, walker and stamp tests now use explicit
+brush data from `brushes/golden-brushes.ts`. The old samples, strips,
+dabs and Skia images still test the inputs they recorded. The translated
+paper test in `gpu/paint-cases.ts` uses ink with grain so the paper follows
+the group.

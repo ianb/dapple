@@ -275,11 +275,11 @@ test("thin ink lines (0.6 and 1.0 px) keep their tone, row by row, within 3%", a
   assert.deepEqual(rows.filter((r) => !(r.offSkia <= (r.name.startsWith("width 1,") ? 3 : 8))).map((r) => r.name), []);
 });
 
-test("a self-crossing ink loop is no darker where it crosses itself", async (t) => {
+test("a self-crossing loop darkens in marker and stays even in ink", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
   const size = { width: 120, height: 120 };
-  for (const [what, style] of [["half-alpha ink", { stroke: "rgba(29,42,68,0.5)", strokeWidth: 6, brush: "ink" }], ["marker (no grain)", { stroke: "#2f7bbf", strokeWidth: 6, brush: { preset: "marker", grain: 0 } }]] as const) {
+  for (const [what, style] of [["half-alpha ink", { stroke: "rgba(29,42,68,0.5)", strokeWidth: 6, brush: "ink" }], ["marker", { stroke: "#2f7bbf", strokeWidth: 14, brush: "marker" }]] as const) {
     // A closed bowtie: its sides cross at (60, 60).
     const px = await renderOnce(handle, { size, draw: (d) => [d.background("#f4efe2"), d.polygon([[20, 20], [100, 100], [100, 20], [20, 100]], { ...style, gesture: { pressure: "even" } })] });
     const lum = (at: readonly [number, number]): number => {
@@ -290,6 +290,10 @@ test("a self-crossing ink loop is no darker where it crosses itself", async (t) 
     let darkest = Infinity;
     for (let y = 50; y <= 70; y++) for (let x = 50; x <= 70; x++) darkest = Math.min(darkest, lum([x, y]));
     t.diagnostic(`${what}: luminance ${lum([60, 60]).toFixed(1)} at the crossing, ${body.toFixed(1)} along a side; darkest near the crossing ${darkest.toFixed(1)}`);
+    if (what === "marker") {
+      assert.ok(lum([60, 60]) < body - 15, "a second visit deposits more dye");
+      continue;
+    }
     assert.deepEqual(rgbaAt(px, [60, 60]), rgbaAt(px, [40, 40]), `${what}: the crossing takes the side's color`);
     assert.ok(darkest >= body, `${what}: no pixel near the crossing is darker than the side`);
   }

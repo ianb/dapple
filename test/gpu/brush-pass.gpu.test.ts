@@ -12,6 +12,8 @@
 // `release()` and wake, split and unsplit, and warm, cold and with caches
 // off. One Dawn device for the file; skipped, with a message, where Dawn
 // finds no adapter.
+import { NIB, nibOf } from "../../src/core/brush/presets.js";
+import { GOLDEN } from "../brushes/golden-brushes.js";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -42,7 +44,7 @@ import { brushRequests } from "../brushes/requests.js";
 import type { GoldenSample } from "../brushes/golden.js";
 import { goldenDabs, goldenSamples } from "../brushes/golden.js";
 import { STAMPS_SIZE, drawExtremes, drawJitter } from "./stamps.js";
-import { drawSheet, drawSmear } from "./brush-sheet.js";
+import { drawGoldenSheet, drawSheet, drawSmear } from "./brush-sheet.js";
 import { THIN_SIZE, drawThin } from "./ink-sheet.js";
 import { portFrames, sameWarmColdOff } from "./cache-cases.js";
 import { kindScenes, walkerHashes } from "./walker-frame.js";
@@ -143,7 +145,7 @@ function report(t: TestContext, a: { w: Worst; what: string }): void {
 test("the sample pass places the brush sheet's samples as the CPU sampling did", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  const sheet = new SceneRecorder({ width: 640, height: 480 }).record((d) => drawSheet(d)).scene;
+  const sheet = new SceneRecorder({ width: 640, height: 480 }).record(drawGoldenSheet).scene;
   const smear = new SceneRecorder({ width: 320, height: 160 }).record((d) => drawSmear(d)).scene;
   const reqs = [...brushRequests(sheet, handle.colors), ...brushRequests(smear, handle.colors)];
   report(t, { w: await compareSamples(handle, { reqs, golden: [...goldenSamples("sheet"), ...goldenSamples("smear")] }), what: "brush sheet and smear sheet" });
@@ -162,12 +164,22 @@ test("the sample pass places focused contours as the CPU sampling did", async (t
   assert.deepEqual(counts.slice(-3), [[17], [0], [1]], "the corner path, the empty contour, the closed dot");
 });
 
+// The walker uses the three named stamp tips with opacity overrides.
+// Replay their original dab settings only for comparisons to frozen data.
+function walkerRequest(req: ExpandRequest): ExpandRequest {
+  const id = nibOf(req.stroke.brush);
+  const stamp = id === NIB.pencil ? GOLDEN.pencil : id === NIB.chalk ? GOLDEN.chalk : id === NIB.wash ? GOLDEN.wash : undefined;
+  if (!stamp) return req;
+  const brush = { ...stamp, opacity: req.stroke.brush.opacity };
+  return { ...req, stroke: { ...req.stroke, brush } };
+}
+
 test("the sample pass places the walker's first frame as the CPU sampling did, and repeats exactly", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined || text === undefined) return;
   const [scene] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(scene !== undefined);
-  const reqs = brushRequests(scene, handle.colors);
+  const reqs = brushRequests(scene, handle.colors).map(walkerRequest);
   report(t, { w: await compareSamples(handle, { reqs, golden: goldenSamples("walker") }), what: `walker frame 0 (${reqs.length} strokes)` });
   const [a, b] = [await gpuSamples(handle, reqs), await gpuSamples(handle, reqs)];
   assert.ok(Buffer.from(a.f.buffer).equals(Buffer.from(b.f.buffer)), "a second run writes the same bytes");
@@ -318,12 +330,14 @@ function reportDabs(t: TestContext, a: { w: DabWorst; what: string }): void {
 test("the dabs entry lays the brush sheet's, focused and walker stamp dabs as the CPU did, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined || text === undefined) return;
-  const sheet = new SceneRecorder({ width: 640, height: 480 }).record((d) => drawSheet(d)).scene;
+  const sheet = new SceneRecorder({ width: 640, height: 480 }).record(drawGoldenSheet).scene;
   const focused = new SceneRecorder(FOCUSED_SIZE).record(drawFocused).scene;
   const [walker] = portFrames(walkerSheet, { at: [0], text });
   assert.ok(walker !== undefined);
   for (const [what, scene, golden] of [["brush sheet", sheet, "sheet"], ["focused", focused, "focused"], ["walker frame 0", walker, "walker"]] as const) {
-    for (const ratio of [1, 2]) reportDabs(t, { w: await compareDabs(handle, { reqs: brushRequests(scene, handle.colors), ratio, golden }), what: `${what}, ratio ${ratio}` });
+    const requests = brushRequests(scene, handle.colors);
+    const reqs = golden === "walker" ? requests.map(walkerRequest) : requests;
+    for (const ratio of [1, 2]) reportDabs(t, { w: await compareDabs(handle, { reqs, ratio, golden }), what: `${what}, ratio ${ratio}` });
   }
 });
 
@@ -383,7 +397,7 @@ test("a stamp far from the origin, translated back, lands where the CPU puts it 
   if (handle === undefined) return;
   // At x = 16777217, f32 cannot hold the point: rounded to 16777216, the dab would land one device pixel off.
   const scene = new SceneRecorder({ width: 40, height: 20 }).record((d) => {
-    return d.group({ translate: [-16777207, 0] }, d.line(16777217, 10, 16777217, 10, { stroke: "#000", strokeWidth: 4, brush: { preset: "pencil", scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
+    return d.group({ translate: [-16777207, 0] }, d.line(16777217, 10, 16777217, 10, { stroke: "#000", strokeWidth: 4, brush: { ...GOLDEN.pencil, scatter: 0, sizeJitter: 0 }, gesture: { pressure: 1 } }));
   }).scene;
   const reqs = brushRequests(scene, handle.colors);
   const [p] = placeStamps(reqs, { ratio: 1, golden: "far", translate: [-16777207, 0] });

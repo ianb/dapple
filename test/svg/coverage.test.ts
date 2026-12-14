@@ -155,3 +155,17 @@ test("shader and lighting keep the rest of the layer and give distinct verdicts"
   assert.deepEqual(omitted.toSorted(), ["lighting", "shader"]);
   assert.match(xml, /feGaussianBlur/u);
 });
+
+test("SVG keeps marker translucent and wash soft even with a grain override", async () => {
+  const { xml, pixel, omitted } = await render(d => [
+    d.line(15, 12, 105, 12, { brush: { preset: "marker", grain: 1 }, stroke: "blue", strokeWidth: 12 }),
+    d.line(15, 40, 105, 40, { brush: { preset: "wash", grain: 1 }, stroke: "blue", strokeWidth: 26, gesture: { pressure: "even" } }),
+  ]);
+  assert.deepEqual(omitted, []);
+  assert.doesNotMatch(xml, /<pattern /u);
+  const alpha = (y: number) => pixel(60, y)[3] ?? 0;
+  assert.ok(Math.abs(alpha(12) - 158) <= 2);
+  assert.ok(alpha(40) > 90 && alpha(40) <= 104);
+  assert.ok(alpha(51) > 0 && alpha(51) < alpha(40));
+  assert.equal(alpha(54), 0);
+});

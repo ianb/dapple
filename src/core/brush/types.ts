@@ -29,9 +29,9 @@ export interface Gesture {
 }
 
 interface BrushCommon {
-  /** Opacity of the whole finished mark, 0..1. Overlaps inside one mark do not darken. */
+  /** Opacity of the whole finished mark, 0..1. Marker dye builds up at crossings. */
   readonly opacity: number;
-  /** How much the paper texture bites into the mark, 0..1. */
+  /** Paper texture, 0..1. Ignored by marker, wash and the dry bristle preset. */
   readonly grain: number;
   /** Blend with the drawing below. A non-normal `blend` in the call's style wins. */
   readonly blend?: BlendMode;

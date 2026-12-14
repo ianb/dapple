@@ -99,7 +99,7 @@ export function brushDraw(n: ShapeNode, a: { frame: BrushFrame; matrix: Mat; vis
   if (ex === undefined) return undefined;
   const q = ex.q;
   const e: Mat = [ratio * q[0], ratio * q[1], ratio * q[2], ratio * q[3], m[4], m[5]];
-  // Paper pixels are the call's own coordinates times the pixel ratio, so grain moves with the stroke (draft 2.4).
+  // The paper mask moves with the call. Graphite and chalk sample the canvas directly (records.ts).
   const inv = invert(m);
   if (inv === undefined) return undefined;
   const toPaper: Mat = [inv[0] * ratio, inv[1] * ratio, inv[2] * ratio, inv[3] * ratio, inv[4] * ratio, inv[5] * ratio];

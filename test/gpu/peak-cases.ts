@@ -59,7 +59,7 @@ export async function peaksMeasured(handle: GpuHandle): Promise<void> {
   const { peaks } = await renderWith(handle, { scene, peaks: true });
   const [marker, half, nested, ...rest] = peaks;
   assert.deepEqual(rest, [], "an erasing mark is not measured");
-  assert.ok(marker !== undefined && Math.abs(marker - 0.7) < 0.01, `an opaque marker peaks at its preset's brush opacity, 0.7 (${String(marker)})`);
+  assert.ok(marker !== undefined && marker >= 0.61 && marker <= 0.68, `a single pass peaks between the body and rim dye levels (${String(marker)})`);
   assert.ok(half !== undefined && Math.abs(half - 0.5) < 0.02, `paint alpha 0.5 peaks at 0.5 (${String(half)})`);
   assert.ok(nested !== undefined && nested > 0.9, `group opacities are left out: a fade does not make a mark faint (${String(nested)})`);
 }

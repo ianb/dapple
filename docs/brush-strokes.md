@@ -40,23 +40,25 @@ A style's `brush` is a preset name or a preset with fields changed. The presets:
 | Name | Kind | Looks like | Typical `strokeWidth` |
 | --- | --- | --- | --- |
 | `ink` | ink | smooth ink line; pressure thins it | 2–8 |
-| `marker` | ink | broad, flat, translucent; multiplies over what is under it | 8–24 |
-| `pencil` | stamp | graphite: grainy, light; build tone with several strokes | 2–5 |
-| `chalk` | stamp | coarse, broken by the paper grain | 8–20 |
+| `marker` | ink | alcohol marker with a chisel tip and a faint rim. Overlaps darken to a limit | 8–24 |
+| `pencil` | stamp | graphite that darkens with pressure. Wide strokes shade like the side of the lead | 2–5 |
+| `chalk` | stamp | chalk that leaves gaps in the paper's valleys. Press harder to fill more of them | 8–20 |
 | `airbrush` | stamp | soft, even spray with no texture: glows and gradients | 20–80 |
-| `wash` | stamp | broad, soft-edged, translucent tone with a little paper texture: shadows | 20–80 |
-| `bristle` | bristle | a loaded paint brush; separate bristle lines that dry out on long strokes | 12–40 |
+| `wash` | stamp | smooth, translucent color with feathered edges for broad soft tone and shadows | 20–80 |
+| `bristle` | bristle | a dry brush whose hairs wander and leave separate tracks as they run dry | 12–40 |
 | `oil` | bristle | thick opaque paint: soft raised rims, grooves, a gloss on the ridges; drags the color under its start | 6–40 |
-| `acrylic` | bristle | the same body with crisp rims, little gloss, and paint that runs dry sooner | 6–40 |
-| `gouache` | bristle | flat, matte, opaque paint with almost no relief | 6–40 |
+| `acrylic` | bristle | opaque paint with faint brush lines and a slight sheen. Runs dry sooner than oil | 6–40 |
+| `gouache` | bristle | flat, matte, opaque paint that tapers smoothly as the brush lifts | 6–40 |
 | `smudge` | smear | drags the paint already under it along the stroke; adds no color | 10–40 |
 | `wet` | smear | wet paint: lays down the stroke color mixed with the paint it crosses | 10–40 |
 
 The `wash` brush is one stroke of tone; `effects: { wash }` ([effects.md](effects.md)) turns a
 whole group into watercolor.
 
-To stop a marker multiplying, set the blend: `brush: { preset: "marker", blend: "normal" }`,
-or `blend: "normal"` in the style.
+By default, `marker` multiplies over the drawing. The dye reaches its limit
+in about three full passes of the same color, including crossings within
+one stroke. To turn off this build-up, use
+`brush: { preset: "marker", blend: "normal" }` or `blend: "normal"` in the style.
 
 Texture needs size and contrast. A brush in a color close to the color under
 it, or a bristle or chalk mark shorter than a few widths, reads as flat tone
@@ -70,8 +72,8 @@ variable needs the `BrushPreset` type:
 
 | Field | Kinds | Meaning |
 | --- | --- | --- |
-| `opacity` | all | opacity of the whole mark, 0..1. A mark does not darken where it crosses itself. A smear brush applies it to each dab instead. |
-| `grain` | all | how much the paper texture shows through, 0..1 |
+| `opacity` | all | opacity of the whole mark, 0..1. Marker dye builds up even at self-crossings. A smear brush applies opacity to each dab. |
+| `grain` | all | strength of the paper texture, 0..1. Ignored by `marker`, `wash` and dry `bristle` |
 | `blend` | all | blend with the drawing underneath, e.g. `"multiply"` |
 | `thinning` | ink | how much low pressure thins the line, 0..1 |
 | `tip` | stamp | `"hard"` or `"soft"` |
@@ -84,7 +86,7 @@ variable needs the `BrushPreset` type:
 | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
 | `spread` | bristle | random variation between bristle lines; a paint body (`medium`) keeps its own |
 | `medium` | bristle | `"oil"`, `"acrylic"` or `"gouache"`: one opaque paint body with that medium's relief, rims and sheen; absent, separate bristle lines |
-| `pickup` | bristle | with a `medium`: how much of the color under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0.1, `gouache` 0) |
+| `pickup` | bristle | with a `medium`: how much of the color under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0, `gouache` 0) |
 | `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
 | `lightJitter` | stamp, bristle | each dab or bristle shifts its lightness by up to ± this much, 0..1 |
 | `tip`, `spacing`, `flow`, `sizeByPressure`, `opacityByPressure` | smear | as for stamp brushes |
@@ -95,19 +97,17 @@ Example: [`brushes`](../src/examples/brushes/figure.ts) — ten brush presets an
 
 ## Oil, acrylic and gouache
 
-`oil`, `acrylic` and `gouache` are paint: each stroke is one opaque body
-of paint with raised rims along its edges, grooves left by the bristles,
-and a loaded start. At full pressure the end has a ragged cut. A fixed
-light from the upper left lights the rims, so each mark reads as raised
-paint at any size. Detail scales with the mark: a 10 px dab shows a lit
-rim and a dark rim, a 40 px stroke shows its grooves.
+`oil`, `acrylic` and `gouache` lay opaque paint. As pressure eases to zero,
+individual bristles taper away.
 
-- `oil` invites wet blending and glazing: soft rims, a gloss on the
-  ridges, and strokes that drag the color under their start. As pressure
-  eases to zero, the bristles leave fine, dry streaks that taper away.
-- `acrylic` invites layering and hard edges: crisp rims, little gloss,
-  and paint that runs dry and breaks up sooner.
-- `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
+- `oil` has raised rims, grooves and glossy ridges. A light from the upper
+  left brings out the detail. A 10 px dab shows a lit rim and a dark rim,
+  a 40 px stroke shows its grooves. Oil drags the color under its start
+  and leaves fine, dry streaks as the brush lifts.
+- `acrylic` has a smoother surface, a narrow sheen along the edges and
+  faint bristle lines. It runs dry sooner than oil.
+- `gouache` gives flat, matte shapes. Like `acrylic`, it leaves the color
+  underneath alone unless you set `pickup`.
 
 ```ts
 d.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", strokeWidth: 14, brush: "oil" })
@@ -129,14 +129,13 @@ at the top level). Lower it with `pickup`:
   contours.
 
 - A paint brush needs a solid stroke color, not a gradient.
-- The light is fixed, from the upper left, and baked into the stroke's
+- On `oil` and `acrylic` the light is fixed, from the upper left, and baked into the stroke's
   color, so a kept symbol that is turned turns its light with it. It
   is not a lit group's light, and `material.relief` is a different
   setting that works only inside a lit group.
 - A mark shorter than one sample step (an eighth of its width, at most
   3 px) draws as a flat dot.
-- Each stroke has its own relief: a stroke over another hides the rims
-  under it.
+- Opaque paint covers the rims of strokes underneath.
 
 How the marks are laid matters more than the brush. To paint a landscape in
 oil or acrylic:

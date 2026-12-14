@@ -129,7 +129,7 @@ export async function pixelImages(handle: GpuHandle): Promise<void> {
 function spill(d: DrawTools): Drawing {
   return [
     d.rect(70, 40, 30, 20, { stroke: "#1d3557", strokeWidth: 14, strokeLinejoin: "round" }),
-    d.line(20, 20, 60, 90, { stroke: "#2a9d8f", strokeWidth: 10, brush: { preset: "pencil" }, gesture: { wobble: 3, seed: 2 } }),
+    d.line(20, 20, 60, 90, { stroke: "#2a9d8f", strokeWidth: 10, brush: { preset: "pencil", grain: 0 }, gesture: { wobble: 3, seed: 2 } }),
     d.curve([[120, 20], [150, 60], [130, 100]], false, { stroke: "#e76f51", strokeWidth: 12, brush: { preset: "bristle", spread: 1 }, gesture: { seed: 4 } }),
     d.line(40, 110, 140, 110, { stroke: "#6d597a", strokeWidth: 8, brush: { kind: "stamp", opacity: 1, grain: 0, tip: "hard", spacing: 0.3, flow: 1, sizeByPressure: 0, opacityByPressure: 0, scatter: 8, sizeJitter: 0.5 } }),
     d.circle(170, 50, 8, { fill: "#f4a261", effects: { glow: { blur: 12, color: "#e9c46a", strength: 2 } } }),
@@ -141,8 +141,8 @@ function spill(d: DrawTools): Drawing {
 }
 
 /**
- * A symbol's size never clips: placed at the origin (so brush paper lines
- * up), a self-sizing symbol and one declared 1×1 both draw what the drawing
+ * A symbol's size never clips. Disable canvas-fixed graphite grain so
+ * the placements sample the same tone. A self-sizing symbol and one declared 1×1 both draw what the drawing
  * draws in a group, and the self-sizing one's box holds every painted pixel.
  */
 export async function symbolSpill(handle: GpuHandle): Promise<void> {
