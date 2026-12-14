@@ -1,16 +1,13 @@
 // Stains for the paper, rendered once to transparent PNGs (one per
 // variant): coffee rings, water blooms with tide lines, a few spatters. The
 // page prints them over its documents, more of them the further in you are.
-import type { InputsDecl, ParamValues, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, ParamValues, Drawing, RootDrawing, DrawTools } from "@ianb/dapple";
 
 export const inputs = { params: { variant: { type: "number", min: 0, max: 5, step: 1, default: 0 } } } as const satisfies InputsDecl;
 
 export const size = { width: 700, height: 700 };
 type P = readonly [number, number];
 const TAU = Math.PI * 2;
-export type Model = Record<string, never>;
-export function init(): Model { return {}; }
-export function update(model: Model, _msg: Msg<typeof inputs>): Model { return model; }
 const hash = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 function noisy(c: P, r: number, seed: number, rough: number, n = 90): P[] {
@@ -47,7 +44,7 @@ function spatter(d: DrawTools, c: P, seed: number, col: string): Drawing {
   });
 }
 
-export function draw(d: DrawTools, _m: Model, p: ParamValues<typeof inputs.params>): RootDrawing {
+export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof inputs.params>): RootDrawing {
   const s = p.variant;
   const brown = "rgba(98,62,24,A)", green = "rgba(36,62,44,A)", rust = "rgba(120,50,30,A)", ink = "rgba(20,24,30,A)";
   const variants: (() => Drawing)[] = [

@@ -5,7 +5,7 @@
 // houses stacked up the hill with lit windows, a bell tower, and in front a woman in a bell skirt with a
 // basket of fruit on her head beside a llama in a striped blanket. Every shape is built from points and
 // given a slight hand-cut wobble; flat gouache colors under a paper texture.
-import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Drawing, ParamValues, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
 import { ring, wobble } from "@ianb/dapple/geometry";
 import { rng } from "@ianb/dapple/random";
 import { FIG } from "./fig-data-tea.js";
@@ -13,14 +13,11 @@ import { FIG } from "./fig-data-tea.js";
 export const size = { width: 1000, height: 1000 };
 
 /** Which half to gray out, to see what the image model made and what was drawn in code. */
-const params = {
-  show: { type: "select", options: ["Everything in color", "Image-model figures in gray", "Code-drawn scene in gray"], default: "Everything in color", label: "Show" },
-} as const satisfies ParamsDecl;
-
-export const inputs = { params } as const satisfies InputsDecl;
-export interface Model { readonly f: number }
-export function init(): Model { return { f: 0 }; }
-export function update(m: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model { void msg; return m; }
+export const inputs = {
+  params: {
+    show: { type: "select", options: ["Everything in color", "Image-model figures in gray", "Code-drawn scene in gray"], default: "Everything in color", label: "Show" },
+  },
+} as const satisfies InputsDecl;
 
 const C = {
   night: "#17151f", violet: "#4a2c69", teal: "#1f6b68", plaza: "#b65231", dust: "#d77a45",
@@ -147,8 +144,7 @@ function plaza(d: DrawTools, cut: Cut): Drawing {
   return [d.polygon(cut(top, 2), { fill: C.plaza }), dots];
 }
 
-
-export function draw(d: DrawTools, _m: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
+export function draw(d: DrawTools, _model: undefined, p: ParamValues<typeof inputs.params>): RootDrawing {
   const cut = cutter();
   const gray = { effects: { grayscale: 1 } };
   const scene = [d.rect(0, 0, size.width, size.height, { fill: C.night }), sky(d, cut), hills(d, cut), village(d, cut), plaza(d, cut)];

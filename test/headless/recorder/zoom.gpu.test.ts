@@ -12,10 +12,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../../helpers.js";
 test("a run with zooms writes a crop beside each captured tick and lists it in the transcript", async () => {
   const outDir = tmpDir();
   const module = toTeaModule({
-    inputs: {},
     size: { width: 40, height: 40 },
-    init: () => ({}),
-    update: (model: object) => model,
     draw: (d: DrawTools): Drawing => d.background("#336699"),
   });
   await teaRun(teaRunOptions(module, { outDir, zooms: [parseZoom("5,5,10,10@4")] }));

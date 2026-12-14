@@ -12,6 +12,7 @@
 import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
 
 import type * as Ast from "@typescript/native/unstable/ast";
+import { checkMissingUpdate } from "./input-gate.js";
 import { parseDeclaration } from "./tea-load.js";
 import type { Project, Type } from "@typescript/native/unstable/sync";
 import { readFileSync } from "node:fs";
@@ -184,18 +185,17 @@ function boundarySource(importPath: string): string {
   return [
     'import type { InputsDecl, Msg, CanvasSize, TeaModule } from "@ianb/dapple";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
-    "type M = ReturnType<typeof sketch.init>;",
+    "type M = typeof sketch extends { init: (...args: never[]) => infer R } ? R : undefined;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
     "type I = typeof sketch extends { inputs: infer T extends InputsDecl } ? T : {};",
     "type Contract = TeaModule<I, M>;",
-    "type Args = Parameters<typeof sketch.update>;",
     "type Second<A extends unknown[]> = '1' extends keyof A ? A[1] : never;",
-    "type Actual = Second<Args>;",
+    "type Actual = typeof sketch extends { update: (...args: infer A) => unknown } ? Second<A> : Msg<I>;",
     "type Exact = 0 extends (1 & Actual) ? false : [Actual] extends [Msg<I>] ? [Msg<I>] extends [Actual] ? true : false : false;",
     // These lines match CHECKED_EXPORTS, in order.
-    'export const init: Fn<Contract["init"]> = sketch.init;',
-    'export const update: Fn<Contract["update"]> = sketch.update;',
+    'export const init: { readonly [name: string]: unknown; init?: Fn<Contract["init"]> } = sketch;',
+    'export const update: { readonly [name: string]: unknown; update?: Fn<Contract["update"]> } = sketch;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a figure exporting none of these would fail (TS2559).
     'export const rest: { readonly [name: string]: unknown; inputs?: InputsDecl; size?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
@@ -330,8 +330,10 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
   const source = project.program.getSourceFile(file);
   const checker = project.checker;
   const symbol = source && checker.getSymbolAtLocation(source);
-  if (!symbol) return [];
-  const exports = checker.getExportsOfModule(symbol);
+  // Only value exports count. A type named update cannot receive messages.
+  const namespace = symbol && checker.getTypeOfSymbol(symbol);
+  if (!namespace) return [];
+  const exports = checker.getPropertiesOfType(namespace);
   const inputs = exports.find((e) => e.name === "inputs");
   function literal(type: Type | undefined, depth: number): unknown {
     if (type?.isLiteralType()) return type.value;
@@ -352,7 +354,8 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
   try {
     // MIGRATION-HINT
     const old = exports.filter((e) => ["params", "keys", "gestures", "hint", "hintCorner"].includes(e.name));
-    parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), inputs: !inputs || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(inputs), 0) });
+    const decl = parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), inputs: !inputs || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(inputs), 0) });
+    if (!exports.some((e) => e.name === "update")) checkMissingUpdate(decl.inputs);
     return [];
   } catch (error) {
     if (!(error instanceof CliError)) throw error;

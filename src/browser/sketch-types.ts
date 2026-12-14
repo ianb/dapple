@@ -17,8 +17,8 @@ export interface PlaygroundModule {
   gestures?: GesturesDecl;
   /** Image files `d.image` draws, as bytes; checked and decoded before `init`. */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: UpdateTools): unknown;
-  update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools): unknown;
+  init?(u: UpdateTools): unknown;
+  update?(model: unknown, msg: Msg | ClickMsg, u: UpdateTools): unknown;
   draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
   wake?(model: unknown, p: ParamValues<ParamsDecl>): Wake;
   sound?(model: unknown, p: ParamValues<ParamsDecl>): readonly Voice[];

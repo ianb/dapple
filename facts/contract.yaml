@@ -4,7 +4,9 @@
   why: "inventory core: state lives only in the model and draw returns the drawing (diagnostics-inventory.md:90); a mutable class or module state is the model's default."
   source: TEA.md#writing-a-sketch-tea
   text: |
-    A dapple figure follows The Elm Architecture (TEA). It is a pure fold:
+    A still illustration needs only `draw`. Add `init` for a model and `update`
+    for messages. A figure with state follows The Elm Architecture (TEA).
+    It computes the model with a pure fold,
     `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
     model. State changes only when `update` returns a new `Model`. Types, deep-freezing
     and lint help enforce this. `cli run` runs once. The examples checker
@@ -46,23 +48,16 @@
       dapple.json
     ```
 
-    Draw a lamp and its label. The group moves both together. The circle takes
-    positional coordinates and a style. Text takes a box and options.
+    Draw a lamp and its label. This version omits `inputs` to show the shortest
+    form. Writing `export const inputs = {}` says the same thing explicitly.
+    The group positions both parts together. The circle takes positional
+    coordinates and a style. Text takes a box and options.
 
     ```ts
-    import type { DrawTools, InputsDecl, Msg } from "@ianb/dapple";
+    import type { DrawTools } from "@ianb/dapple";
 
-    export const inputs = {} as const satisfies InputsDecl;
-    export const size = { width: 160, height: 96 };
-
-    export function init() { return 0; }
-
-    export function update(y: number, _msg: Msg<typeof inputs>) {
-      return y;
-    }
-
-    export function draw(d: DrawTools<typeof inputs>, y: number) {
-      return d.group({ translate: [80, 38 + y] }, [
+    export function draw(d: DrawTools) {
+      return d.group({ translate: [d.width / 2, d.height / 2 - 10] }, [
         d.circle(0, 0, 22, { fill: "#e89c19" }),
         d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
       ]);
@@ -139,20 +134,32 @@
     `/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
     [Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
     files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
-    applies to them too). Export these functions with bodies matching the signatures below.
+    applies to them too).
+
+    Export `draw` in every figure. Without `init`, the model is `undefined`.
+    Write `draw(d)` or, for settings, `draw(d, _model: undefined, p)`.
+    Export `update` when the figure can receive messages from `time` (except
+    `"none"`), `pointer`, `keys`, `wheel`, `pinch`, `html`, `clock`, a button or a
+    setting with `notify: true`. Other settings, `seed` and `motion` need no
+    `update`.
+
+    Here are the signatures for a figure with a model, ticks and a speed setting.
+    Write the setting inside `inputs.params`.
 
     ```ts
-    import type { DeepReadonly, InputsDecl, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+    import type { DeepReadonly, InputsDecl, Msg, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-    const params = { /* settings */ } as const satisfies ParamsDecl;
-    export const inputs = { time: "always", params } as const satisfies InputsDecl;
+    export const inputs = {
+      time: "always",
+      params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
+    } as const satisfies InputsDecl;
     export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
     export type Model = { /* your state */ };                          // figure-defined
 
     export declare function init(u: UpdateTools<typeof inputs>): Model;
     export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model;
-    export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+    export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof inputs.params>): RootDrawing;
     ```
 
 - id: contract-params
@@ -162,7 +169,7 @@
   text: |
     Keep the literal declaration with `as const satisfies InputsDecl`. Use
     `UpdateTools<typeof inputs>` even without settings and omit `p` in that
-    case. Use a local `params` constant for a long record. Export it via `inputs`.
+    case.
     Unknown fields, duplicate or empty lists, conflicting press kinds and
     separate exports for settings, keys or gestures are errors.
 
@@ -210,8 +217,9 @@
   source: TEA.md#contract
   text: |
     `cli run` type-checks the figure and the files it imports, and checks its
-    exports against this contract, before it runs: `update` and `draw` must take
-    the model `init` returns, and `draw` must return a drawing. A type error stops
+    exports against this contract before it runs. The model passed to `update` and
+    `draw` is what `init` returns, or `undefined` if omitted. The figure must
+    export `draw` and return a drawing from it. A type error stops
     the run and is listed in the transcript.
 
 - id: capabilities-injected
@@ -309,8 +317,8 @@
     Choose time according to what happens if the person does nothing.
 
     - A static illustration or a map that moves only under a drag uses `time: "none"` (the
-      default in `inputs`). `init` gives the first drawing. Each action draws its
-      result. No ticks arrive, even during a drag.
+      default in `inputs`). The runtime draws once at the start and again after
+      each action. No ticks arrive, even during a drag.
     - A pendulum that keeps swinging uses `time: "always"`.
     - A button that dips briefly after a press uses `time: "request"`. Export
       `wake` only in this mode. Keep the ticks left in the model. Here a second
@@ -580,7 +588,7 @@
   source: new
   text: |
     - `@ianb/dapple` (types only, `import type`) exports the
-      contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+      contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`,
       `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
       `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
       `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound

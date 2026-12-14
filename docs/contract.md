@@ -23,7 +23,7 @@ pnpm cli run src/examples/orbit \
 
 Keep the literal declaration with `as const satisfies InputsDecl`. Use
 `UpdateTools<typeof inputs>` even without settings and omit `p` in that
-case. Use a local `params` constant for a long record. Export it via `inputs`.
+case.
 Unknown fields, duplicate or empty lists, conflicting press kinds and
 separate exports for settings, keys or gestures are errors.
 
@@ -66,8 +66,9 @@ features and fails the check unless their kinds appear in `renderers.accepted`
 (a list drawn from `brush`, `erase`, `lighting` and `effects`).
 
 `cli run` type-checks the figure and the files it imports, and checks its
-exports against this contract, before it runs: `update` and `draw` must take
-the model `init` returns, and `draw` must return a drawing. A type error stops
+exports against this contract before it runs. The model passed to `update` and
+`draw` is what `init` returns, or `undefined` if omitted. The figure must
+export `draw` and return a drawing from it. A type error stops
 the run and is listed in the transcript.
 
 The recommended figure plugin has no parameter count limit. The repository's
@@ -130,8 +131,8 @@ of the starting settings, zone, readings and inputs through that position.
 Choose time according to what happens if the person does nothing.
 
 - A static illustration or a map that moves only under a drag uses `time: "none"` (the
-  default in `inputs`). `init` gives the first drawing. Each action draws its
-  result. No ticks arrive, even during a drag.
+  default in `inputs`). The runtime draws once at the start and again after
+  each action. No ticks arrive, even during a drag.
 - A pendulum that keeps swinging uses `time: "always"`.
 - A button that dips briefly after a press uses `time: "request"`. Export
   `wake` only in this mode. Keep the ticks left in the model. Here a second
@@ -284,7 +285,7 @@ the runtime's store, model is the figure's.
 ## Types to import
 
 - `@ianb/dapple` (types only, `import type`) exports the
-  contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+  contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`,
   `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
   `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
   `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound

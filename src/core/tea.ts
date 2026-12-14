@@ -687,15 +687,12 @@ export interface GesturesDecl {
 export type Wake = "never" | "next" | { readonly at: number };
 
 /**
- * Export `init`, `update` and `draw` with strictly compatible signatures.
- * The model is what `init` returns. Export `wake` exactly for requested time.
+ * Export `draw`, plus `init` for a model and `update` for declared messages.
+ * Without `init` the model is undefined. Export `wake` exactly for requested time.
  * @see docs/contract.md
  */
-export type TeaModule<I extends InputsDecl, M> = {
+export type TeaModule<I extends InputsDecl = Record<never, never>, M = undefined> = {
   size?: CanvasSize;
-  inputs: I;
-  init(u: UpdateTools<I>): M;
-  update(model: DeepReadonly<M>, msg: Msg<I>, u: UpdateTools<I>): M;
   draw(d: DrawTools<I>, model: DeepReadonly<M>, p: ParamValues<Settings<I>>): RootDrawing;
   images?: Readonly<Record<string, Uint8Array>>;
   /**
@@ -710,4 +707,9 @@ export type TeaModule<I extends InputsDecl, M> = {
    * @see docs/input-messages.md
    */
   summary?(model: DeepReadonly<M>): Record<string, unknown>;
-} & (I extends { time: "request" } ? { wake(model: DeepReadonly<M>, p: ParamValues<Settings<I>>): Wake } : { wake?: never });
+} & (keyof I extends never ? { inputs?: Record<string, never> } : { inputs: I })
+  & ([M] extends [undefined] ? { init?(u: UpdateTools<I>): M } : { init(u: UpdateTools<I>): M })
+  & ([Msg<I>] extends [never]
+    ? { update?(model: DeepReadonly<M>, msg: never, u: UpdateTools<I>): M }
+    : { update(model: DeepReadonly<M>, msg: Msg<I>, u: UpdateTools<I>): M })
+  & (I extends { time: "request" } ? { wake(model: DeepReadonly<M>, p: ParamValues<Settings<I>>): Wake } : { wake?: never });

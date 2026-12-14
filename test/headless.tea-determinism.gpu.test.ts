@@ -81,7 +81,6 @@ test("a different seed changes the output", async () => {
     inputs: { seed: true },
     size: { width: 60, height: 20 },
     init: (u: { random: (min: number, max: number) => number }) => ({ x: u.random(5, 55) }),
-    update: (model: { x: number }) => model,
     draw: (d: DrawTools, model: { x: number }) => {
       return [
         d.background("#000000"),

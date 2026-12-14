@@ -2,7 +2,7 @@
 // only sometimes notifies. A completed click consumes several raw actions.
 import { checkParam } from "../browser/param-validate.js";
 import type { WallClock } from "../core/wall-clock.js";
-import { InputsFileError, SketchUsageError } from "./errors.js";
+import { CliError, InputsFileError, SketchUsageError } from "./errors.js";
 import { declaresKey } from "./keys-decl.js";
 import { declaresGesture, wheelProblem, pinchProblem } from "./gestures-decl.js";
 import type { ScriptEntry, TeaScriptInput } from "./tea-inputs.js";
@@ -96,6 +96,20 @@ export class InputGate {
     const { cancelled: _cancelled, ...at } = up;
     return { ...at, phase: "click" };
   }
+}
+
+/** Used by the literal checker too, so a missing update names every source of messages. */
+export function checkMissingUpdate(inputs: InputsDecl): void {
+  const sources: string[] = [];
+  if (inputs.time === "always" || inputs.time === "request") sources.push("inputs.time");
+  for (const key of ["pointer", "keys", "wheel", "pinch", "html", "clock"] as const) {
+    if (inputs[key]) sources.push(`inputs.${key}`);
+  }
+  for (const [name, param] of Object.entries(inputs.params ?? {})) {
+    if (param.type === "button") sources.push(`inputs.params.${name} (button)`);
+    else if (param.notify) sources.push(`inputs.params.${name}.notify`);
+  }
+  if (sources.length > 0) throw new CliError({ detail: `export update(model, msg, u) to handle messages from ${sources.join(", ")}` });
 }
 
 /** Fail before opening a device, even for a programmatic run or --no-typecheck. */

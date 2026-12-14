@@ -9,10 +9,8 @@ import { tmpDir } from "../../helpers.js";
 
 const SKETCH = [
   'import type { RootDrawing, DrawTools } from "@ianb/dapple";',
-  "export const inputs = {};",
   "export const size = { width: 20, height: 20 };",
   "export function init(): { n: number } { return { n: 0 }; }",
-  "export function update(model: { n: number }): { n: number } { return model; }",
   // init's model has no label: a type error at the boundary, harmless at run time.
   "export function draw(d: DrawTools, model: { n: number; label: string }): RootDrawing {",
   '  return d.background(model.label === undefined ? "#000" : "#fff");',

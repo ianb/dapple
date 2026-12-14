@@ -29,11 +29,8 @@ async function framePixels(file: string): Promise<(x: number, y: number) => numb
 test("a declared PNG is drawn where d.use puts it, with its own pixels", async () => {
   const bytes = new Uint8Array(writePng({ width: 4, height: 4, rgba: quads() }));
   const sketch = toTeaModule({
-    inputs: {},
     size: { width: 20, height: 20 },
     images: { quads: bytes },
-    init: () => ({}),
-    update: (model: object) => model,
     draw: (d: DrawTools) => [d.background("#ffffff"), d.use(d.image("quads"), 8, 6)],
   });
   const outDir = tmpDir();
@@ -51,13 +48,11 @@ test("a declared PNG is drawn where d.use puts it, with its own pixels", async (
 test("an image that does not decode ends the run before init, in the transcript", async () => {
   let inits = 0;
   const sketch = toTeaModule({
-    inputs: {},
     images: { photo: new Uint8Array([1, 2, 3, 4]) },
     init: () => {
       inits++;
       return {};
     },
-    update: (model: object) => model,
     draw: () => null,
   });
   const outDir = tmpDir();

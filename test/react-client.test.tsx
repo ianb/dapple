@@ -83,6 +83,23 @@ const countingInit = (): { t: number } => {
   return { t: 0 };
 };
 
+test("a settings-only figure receives undefined and redraws with the new value", async () => {
+  const seen: unknown[] = [];
+  const settings = { params: { dark: { type: "boolean", default: false } } } as const;
+  // eslint-disable-next-line max-params -- TEA draw signature
+  const paint = (_d: unknown, model: undefined, p: { dark: boolean }): null => {
+    seen.push([model, p.dark]);
+    return null;
+  };
+  const figure = (dark: boolean) => React.createElement(DappleFigure, { module: { inputs: settings, draw: paint }, params: { dark }, gpu });
+  const { root } = await mountInto(figure(false));
+  assert.deepEqual(seen.at(-1), [undefined, false]);
+  await renderSettled(root, figure(true));
+  act(() => pumpFrames(2));
+  assert.deepEqual(seen.at(-1), [undefined, true]);
+  act(() => root.unmount());
+});
+
 test("an inline module literal (stable sub-refs) does NOT reset the sketch on parent re-render", async () => {
   inits = 0;
   const { root } = await mountInto(React.createElement(DappleFigure, { module: { init: countingInit, update, draw, inputs }, gpu }));

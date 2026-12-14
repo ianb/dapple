@@ -60,11 +60,11 @@ test("one check over several sketches: each case fails where it should, and the 
   assert.deepEqual(errors.filter((e) => e.file === undefined || !e.file.startsWith(dir)), []);
 });
 
-test("a sketch without init names the missing export", async () => {
+test("without init the model is undefined, and a draw that requires a model fails", async () => {
   const path = join(dir, "no-init-tea.ts");
-  writeFileSync(path, `${HEAD}export function draw(d: DrawTools): RootDrawing {\n  return d.background("#fff");\n}\n`);
+  writeFileSync(path, `${HEAD}export function draw(d: DrawTools, model: number) { return d.circle(model, 5, 1); }`);
   const errors = await checkSketchTypes([path]);
-  assert.ok(errors.some((e) => e.file === path && e.message.startsWith('the export "init" does not fit') && e.message.includes("init")), JSON.stringify(errors));
+  assert.ok(errors.some((e) => e.file === path && e.message.startsWith('the export "draw" does not fit') && e.message.includes("undefined")), JSON.stringify(errors));
 });
 
 test("a sketch exporting only init, update and draw has no errors", async () => {

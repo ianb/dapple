@@ -5,7 +5,9 @@ Read this file whole before writing a figure; the [Index](#index) lists the rest
 
 ## Figures
 
-A dapple figure follows The Elm Architecture (TEA). It is a pure fold:
+A still illustration needs only `draw`. Add `init` for a model and `update`
+for messages. A figure with state follows The Elm Architecture (TEA).
+It computes the model with a pure fold,
 `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
 model. State changes only when `update` returns a new `Model`. Types, deep-freezing
 and lint help enforce this. `cli run` runs once. The examples checker
@@ -31,23 +33,16 @@ lamp/
   dapple.json
 ```
 
-Draw a lamp and its label. The group moves both together. The circle takes
-positional coordinates and a style. Text takes a box and options.
+Draw a lamp and its label. This version omits `inputs` to show the shortest
+form. Writing `export const inputs = {}` says the same thing explicitly.
+The group positions both parts together. The circle takes positional
+coordinates and a style. Text takes a box and options.
 
 ```ts
-import type { DrawTools, InputsDecl, Msg } from "@ianb/dapple";
+import type { DrawTools } from "@ianb/dapple";
 
-export const inputs = {} as const satisfies InputsDecl;
-export const size = { width: 160, height: 96 };
-
-export function init() { return 0; }
-
-export function update(y: number, _msg: Msg<typeof inputs>) {
-  return y;
-}
-
-export function draw(d: DrawTools<typeof inputs>, y: number) {
-  return d.group({ translate: [80, 38 + y] }, [
+export function draw(d: DrawTools) {
+  return d.group({ translate: [d.width / 2, d.height / 2 - 10] }, [
     d.circle(0, 0, 22, { fill: "#e89c19" }),
     d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
   ]);
@@ -104,20 +99,32 @@ pure helper modules `@ianb/dapple/motion`, `/random`,
 `/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
 [Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
 files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
-applies to them too). Export these functions with bodies matching the signatures below.
+applies to them too).
+
+Export `draw` in every figure. Without `init`, the model is `undefined`.
+Write `draw(d)` or, for settings, `draw(d, _model: undefined, p)`.
+Export `update` when the figure can receive messages from `time` (except
+`"none"`), `pointer`, `keys`, `wheel`, `pinch`, `html`, `clock`, a button or a
+setting with `notify: true`. Other settings, `seed` and `motion` need no
+`update`.
+
+Here are the signatures for a figure with a model, ticks and a speed setting.
+Write the setting inside `inputs.params`.
 
 ```ts
-import type { DeepReadonly, InputsDecl, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, InputsDecl, Msg, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-const params = { /* settings */ } as const satisfies ParamsDecl;
-export const inputs = { time: "always", params } as const satisfies InputsDecl;
+export const inputs = {
+  time: "always",
+  params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
+} as const satisfies InputsDecl;
 export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
 export type Model = { /* your state */ };                          // figure-defined
 
 export declare function init(u: UpdateTools<typeof inputs>): Model;
 export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model;
-export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof inputs.params>): RootDrawing;
 ```
 
 Injected `UpdateTools` gives `update` declared randomness,
@@ -233,7 +240,7 @@ goes in a shape's style and in the options of `d.text`, `d.group`,
 Topic files sit beside start.md in docs/. For React and DappleFigure, see
 [USING.md](../USING.md#react-figure-react).
 
-- **contract**: manifests, moments, time, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>/figure.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
+- **contract**: manifests, moments, time, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>/figure.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
 - **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
 - **input-params**: params and canvas controls. Names: `params` kinds `number`, `boolean`, `select`, `text`, `button`; `panel: false`; `u.params`; `d.control` → [input-params.md](input-params.md)
 - **input-hits**: click targets, clips and replay. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)

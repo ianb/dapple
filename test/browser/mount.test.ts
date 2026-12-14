@@ -75,9 +75,9 @@ test("a non-TEA module throws a typed error and mounts nothing", () => {
     "a non-object module is a SketchMountError",
   );
   assert.throws(
-    () => mountFigure(asHTMLElement(mount), { module: { params: decl } }),
-    (e: unknown) => e instanceof Error && e.name === "CliError" && e.message.includes("must export init"),
-    "a module without init/update/draw fails the shared TEA validator",
+    () => mountFigure(asHTMLElement(mount), { module: {} }),
+    (e: unknown) => e instanceof Error && e.name === "CliError" && e.message.includes("must export draw"),
+    "a module without draw fails the shared TEA validator",
   );
   assert.equal(mount.children.length, 0, "nothing is left mounted after a throw");
 });
@@ -497,11 +497,31 @@ test("the panel puts neighboring buttons in one button row; a slider between the
 
 test("an input-free figure leaves pointer handling to the page", async () => {
   const canvas = new FakeElement("canvas");
-  const module = asPlaygroundModule({ inputs: {}, init: () => 0, update: () => 0, draw: () => null });
+  const module = { draw: () => null };
   const attached = attachFigure(asHTMLCanvas(canvas), { module, seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await settle();
   assert.equal(canvas.addedListeners, 0);
   attached.teardown();
+});
+
+test("a figure with messages but no model can return its undefined model", async () => {
+  const seen: string[] = [];
+  const module = {
+    inputs: { params: { go: { type: "button" } } },
+    update(model: undefined, msg: { type: "button" }) {
+      seen.push(msg.type);
+      return model;
+    },
+    draw: () => null,
+  };
+  const errors: unknown[] = [];
+  const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(module), seed: 1, paused: false, onCompletedTicks: () => {}, onError: e => errors.push(e), gpu: fakeGpu() });
+  const runtime = await attached.ready;
+  runtime.press("go");
+  runFrames(2);
+  attached.teardown();
+  assert.deepEqual(seen, ["button"]);
+  assert.deepEqual(errors, []);
 });
 
 test("automatic SVG, accessible description and focus follow the figure declaration", async () => {

@@ -1,3 +1,4 @@
+import { checkMissingUpdate } from "./input-gate.js";
 import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseKeysDecl } from "./keys-decl.js";
@@ -34,8 +35,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function readFn<T>(mod: Record<string, unknown>, name: string): T | undefined {
-  const value = mod[name];
+function readFn<T>(mod: object, name: string): T | undefined {
+  const value: unknown = Reflect.get(mod, name);
   if (typeof value !== "function") return undefined;
   // eslint-disable-next-line no-restricted-syntax -- parse boundary: dynamic figure exports are `unknown`; validated typeof === "function" above
   return value as T;
@@ -287,19 +288,31 @@ export function checkExportNames(mod: object): void {
   if (Object.hasOwn(mod, "activity")) throw new CliError({ detail: "the activity export was renamed to summary" });
 }
 
-/** Hosts also accept already loaded modules. Rebuild the aliases together
- * so a stale keys, gestures or params copy can never grant a capability. */
-export function runtimeModule<T extends { wake?: unknown; inputs?: InputsDecl; inputVersion?: 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
-  const { keys: _keys, gestures: _gestures, params: _params, inputs: _inputs, ...rest } = mod;
-  const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod.inputVersion === 1 ? { inputs: mod.inputs } : mod);
-  checkWake(inputs, mod.wake);
-  return { ...rest, params, inputVersion, inputs, ...(keys && { keys }), ...(gestures && { gestures }) };
-}
+// Stable defaults keep a still figure mounted across React renders.
+function noModel(): undefined { return undefined; }
+function unchanged(model: unknown): unknown { return model; }
 
-function checkWake(inputs: InputsDecl | undefined, wake: unknown): void {
-  if (inputs?.time === "request" ? typeof wake !== "function" : wake !== undefined) {
+function figureFunctions(mod: object, inputs: InputsDecl) {
+  const draw = readFn<LoadedTeaModule["draw"]>(mod, "draw");
+  if (!draw) throw new CliError({ detail: "TEA figure must export draw(d, model, p)" });
+  const init = readFn<LoadedTeaModule["init"]>(mod, "init");
+  const update = readFn<LoadedTeaModule["update"]>(mod, "update");
+  if (!init && Object.hasOwn(mod, "init")) throw new CliError({ detail: 'the "init" export must be a function' });
+  if (!update) checkMissingUpdate(inputs);
+  if (!update && Object.hasOwn(mod, "update")) throw new CliError({ detail: 'the "update" export must be a function' });
+  const wake: unknown = Reflect.get(mod, "wake");
+  if (inputs.time === "request" ? typeof wake !== "function" : wake !== undefined) {
     throw new CliError({ detail: 'export wake(model, params) exactly when inputs.time is "request"' });
   }
+  return { init: init ?? noModel, update: update ?? unchanged, draw };
+}
+
+/** Hosts also accept already loaded modules. Rebuild the aliases together
+ * so a stale keys, gestures or params copy can never grant a capability. */
+export function runtimeModule<T extends { draw: unknown; inputs?: InputsDecl; inputVersion?: 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
+  const { keys: _keys, gestures: _gestures, params: _params, inputs: _inputs, ...rest } = mod;
+  const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod.inputVersion === 1 ? { inputs: mod.inputs } : mod);
+  return { ...rest, ...figureFunctions(mod, inputs), params, inputVersion, inputs, ...(keys && { keys }), ...(gestures && { gestures }) };
 }
 
 /** Validate a dynamically-imported module against the TEA contract. */
@@ -309,14 +322,10 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   // MIGRATION-HINT
   if (typeof mod["setup"] === "function") {
     // MIGRATION-HINT
-    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA figure: export size, init(u), update(model, msg, u) and draw(d, model, p) (dapple docs, start)" });
+    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA figure with draw(d), adding init(u) for a model and update(model, msg, u) for messages (dapple docs, start)" });
   }
-  const init = readFn<LoadedTeaModule["init"]>(mod, "init");
-  const update = readFn<LoadedTeaModule["update"]>(mod, "update");
-  const draw = readFn<LoadedTeaModule["draw"]>(mod, "draw");
-  if (init === undefined || update === undefined || draw === undefined) {
-    throw new CliError({ detail: "TEA figure must export init(u), update(model, msg, u), and draw(d, model, p)" });
-  }
+  const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod);
+  const { init, update, draw } = figureFunctions(mod, inputs);
   if (mod["sound"] !== undefined && typeof mod["sound"] !== "function") {
     throw new CliError({ detail: "the \"sound\" export must be a function sound(model, p) returning voices" });
   }
@@ -328,8 +337,6 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   const read = readImagesExport(mod["images"]);
   if ("problem" in read) throw new CliError({ detail: read.problem });
   const { images } = read;
-  const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod);
-  checkWake(inputs, mod["wake"]);
   const wake = readFn<NonNullable<LoadedTeaModule["wake"]>>(mod, "wake");
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every figure draws on it.
   return {

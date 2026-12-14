@@ -83,3 +83,10 @@ test("the React view validates the declaration before mounting", () => {
   const module = asPlaygroundModule({ ...orbit, inputs: { pointer: ["drag", "click"] } });
   assert.throws(() => renderToString(createElement(DappleFigure, { module })), /inputs.pointer: choose only one of down, hold, drag or click/u);
 });
+
+test("the React view accepts draw alone and names the inputs missing an update", () => {
+  const draw = (): null => null;
+  assert.match(renderToString(createElement(DappleFigure, { module: { draw } })), /dapple-placeholder/u);
+  const module = { draw, inputs: { params: { go: { type: "button" } } } } as const;
+  assert.throws(() => renderToString(createElement(DappleFigure, { module })), /update.*inputs.params.go/u);
+});

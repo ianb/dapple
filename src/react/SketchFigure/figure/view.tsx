@@ -46,9 +46,9 @@ export type { ParamRecord } from "../figure-internals.js";
 // A figure's functions can require narrower arguments than the host's
 // opaque model, messages and tools. The runtime supplies them after validation.
 type FigureModule = Pick<PlaygroundModule, "inputs" | "size" | "images"> & {
-  [K in "init" | "update" | "draw"]: (...args: never[]) => unknown;
+  draw: (...args: never[]) => unknown;
 } & {
-  [K in "summary" | "sound" | "wake"]?: (...args: never[]) => ReturnType<NonNullable<PlaygroundModule[K]>>;
+  [K in "init" | "update" | "summary" | "sound" | "wake"]?: (...args: never[]) => ReturnType<NonNullable<PlaygroundModule[K]>>;
 };
 
 export interface DappleFigureProps extends Pick<AttachFigureOptions, "renderer" | "manifest" | "reducedMotion" | "onWakeChange"> {
@@ -128,8 +128,8 @@ function FigureToolbar(props: { completedTicks: number; playing: boolean; disabl
 function sketchModule(m: { inputs: PlaygroundModule["inputs"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; summary: PlaygroundModule["summary"]; wake: PlaygroundModule["wake"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; size: { width: number; height: number } }): PlaygroundModule {
   return {
     ...(m.inputs && { inputs: m.inputs }),
-    init: m.init,
-    update: m.update,
+    ...(m.init && { init: m.init }),
+    ...(m.update && { update: m.update }),
     ...(m.wake && { wake: m.wake }),
     draw: m.draw,
     size: m.size,

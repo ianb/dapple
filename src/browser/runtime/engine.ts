@@ -32,7 +32,7 @@ import { looped, probe, timed } from "../perf-probe.js";
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
 export class Runtime {
-  #module: PlaygroundModule & { params: ParamsDecl };
+  #module: PlaygroundModule & Required<Pick<PlaygroundModule, "init" | "update" | "params">>;
   readonly #actions: LiveInputs;
   readonly #reducedMotion: boolean;
   #surface: DrawSurface;
@@ -361,7 +361,8 @@ export class Runtime {
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
+    // A figure without a model can return its unchanged undefined model.
+    if (next === undefined && this.#model !== undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal — compute before freezing
     // (frozen() returns the same reference it froze, so it must run first).
     const changed = next !== this.#model;

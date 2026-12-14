@@ -7,8 +7,22 @@ This file covers `params` kinds `number`, `boolean`, `select`, `text`, `button`;
 
 ## Param declarations
 
-`inputs.params` is a record of declarations. Each setting changes what
-`draw` reads. Add `notify: true` to send `update` the new value too.
+Write settings inside `inputs.params`. Moving this slider redraws the circle
+with the new radius. The figure needs no model or `update`.
+
+```ts
+import type { DrawTools, InputsDecl, ParamValues } from "@ianb/dapple";
+
+export const inputs = {
+  params: { radius: { type: "number", min: 1, max: 80, default: 24 } },
+} as const satisfies InputsDecl;
+
+export function draw(d: DrawTools<typeof inputs>, _model: undefined, p: ParamValues<typeof inputs.params>) {
+  return d.circle(100, 100, p.radius, { fill: "#e89c19" });
+}
+```
+
+Add `notify: true` to send `update` the new value too.
 For example, `answer: { type: "text", default: "", notify: true }`.
 A button always sends its name and cannot take `notify`. Five types follow.
 
@@ -20,9 +34,12 @@ A button always sends its name and cannot take `notify`. Five types follow.
 | text | `{ type: "text", default, placeholder?, multiline?, maxLength? }` | `string`, empty allowed — a text box (a textarea with `multiline`) for typed answers, formulas, predictions |
 | button | `{ type: "button" }` | — (arrives only as a `button` msg) |
 
-Declare with `as const satisfies ParamsDecl` so selects narrow to their option
-union. Read values via `u.params.name` (in `update`) and the `p` argument (in
-`draw`). Buttons carry no value — handle the `{ type: "button", name }` msg.
+Use `as const satisfies InputsDecl` so selects narrow to their option union.
+Read values via `u.params.name` in `init` and `update`, and via `p` in `draw`.
+Buttons carry no value. Handle the `{ type: "button", name }` message in `update`.
+
+For a long settings record, you can import the type `ParamsDecl` from
+`@ianb/dapple` to check a local constant used as `inputs.params`.
 
 Every declaration also takes `label`, `hint` and `panel`. `panel: false`
 keeps the param out of the side panel.

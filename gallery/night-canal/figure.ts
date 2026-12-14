@@ -1,20 +1,11 @@
 // Night canal under a gas lamp, in a post-impressionist digital-oil manner.
 // Order: flat underpainting, sky, stars, houses, bridge, water, quay, lamp glow, outlines, tree, bench, then the lamp itself.
-import type { InputsDecl, Drawing, Msg, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, RootDrawing, Style, Vec2, DrawTools } from "@ianb/dapple";
 import { inPolygon } from "@ianb/dapple/geometry";
 import { hash, noise1, rng } from "@ianb/dapple/random";
 import { brokenLine, field, paintLayered, pick, smooth, type Mark } from "./brushwork-tea.js";
 
-export const inputs = {} as const satisfies InputsDecl;
-
 export const size = { width: 1080, height: 864 };
-type Model = Record<string, never>;
-export function init(_u: UpdateTools<typeof inputs>): Model {
-  return {};
-}
-export function update(model: Model, _msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
-  return model;
-}
 
 const W = 1080;
 const H = 864;
@@ -722,7 +713,7 @@ function scene(d: DrawTools): Drawing {
   ];
 }
 
-export function draw(d: DrawTools, _model: Model): RootDrawing {
+export function draw(d: DrawTools): RootDrawing {
   const pic = d.symbol({ key: "canal", width: W, height: H }, () => scene(d));
   return [d.background("#000000"), d.use(pic, 0, 0)];
 }

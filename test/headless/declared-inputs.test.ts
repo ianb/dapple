@@ -7,9 +7,10 @@ import { coerceModule } from "../../src/browser/coerce-module.js";
 import { checkActions, InputGate, restrictDrawing } from "../../src/headless/input-gate.js";
 import { parseTeaScript } from "../../src/headless/inputs-file.js";
 import { registerSketchImports } from "../../src/headless/sketch-imports.js";
+import { checkSvgMoment } from "../../src/headless/scene/svg-check.js";
 import { figureManifest } from "../../src/headless/manifest.js";
 import { checkSketchTypes } from "../../src/headless/sketch-types.js";
-import { parseDeclaration, toTeaModule } from "../../src/headless/tea-load.js";
+import { parseDeclaration, runtimeModule, toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import type { TeaScriptInput } from "../../src/headless/tea-inputs.js";
 import { teaRunOptions, tmpDir } from "../helpers.js";
@@ -44,6 +45,81 @@ test("Omitted inputs declare a still, the declaration is a frozen copy and canno
   for (const inputs of [undefined, null, [], new Date(), { seed: undefined }, { get time() { return "none"; } }]) {
     assert.throws(() => parseDeclaration({ inputs }), /inputs must be/u);
   }
+});
+
+test("stills need only draw, including settings, seed and motion without messages", async () => {
+  const minimal = fixture("still", `
+    import type { DrawTools, TeaModule } from "@ianb/dapple";
+    export function draw(d: DrawTools) { return d.background("#fff"); }
+    const still: TeaModule = { draw };
+    const explicit: TeaModule = { inputs: {}, draw };
+    // @ts-expect-error the default declaration cannot hide messages
+    const hidden: TeaModule = { inputs: { time: "always" }, draw };
+    // @ts-expect-error a non-undefined model needs init
+    const missing: TeaModule<{}, number> = { draw };
+    // @ts-expect-error declared messages need update
+    const timed: TeaModule<{ time: "always" }> = { inputs: { time: "always" }, draw };
+  `);
+  const seeded = fixture("seeded", `
+    import type { UpdateTools, DrawTools } from "@ianb/dapple";
+    export const inputs = { seed: true, motion: true, time: "none" } as const;
+    export const init = (u: UpdateTools<typeof inputs>) => u.reducedMotion ? 1 : u.random(1, 10);
+    export const draw = (d: DrawTools, radius: number) => d.circle(10, 10, radius, { fill: "#fff" });
+  `);
+  const settings = fixture("settings", `
+    import type { InputsDecl, ParamValues, DrawTools } from "@ianb/dapple";
+    export const inputs = { params: { dark: { type: "boolean", default: true } } } as const satisfies InputsDecl;
+    export const draw = (d: DrawTools, _model: undefined, p: ParamValues<typeof inputs.params>) => d.background(p.dark ? "#000" : "#fff");
+  `);
+  const stateless = fixture("stateless", `
+    import type { Msg } from "@ianb/dapple";
+    export const inputs = { keys: ["x"] } as const;
+    export const update = (model: undefined, _msg: Msg<typeof inputs>) => model;
+    export const draw = () => null;
+  `);
+  assert.deepEqual(await checkSketchTypes([minimal, seeded, settings, stateless]), []);
+  for (const loader of [toTeaModule, coerceModule]) {
+    const still = loader({ draw: base.draw });
+    assert.equal(Reflect.apply(still.init, undefined, []), undefined);
+    const init = () => 42;
+    assert.equal(loader({ init, draw: base.draw, inputs: { seed: true, motion: true } }).init, init);
+    for (const name of ["init", "update"]) assert.throws(() => loader({ draw: base.draw, [name]: 0 }), /must be a function/u);
+  }
+});
+
+test("the headless fold passes undefined through a stateless update and a settings edit", async () => {
+  const seen: unknown[] = [];
+  const module = toTeaModule({
+    inputs: { params: { dark: { type: "boolean", default: false, notify: true } } },
+    update(model: undefined, msg: { type: "param" }) {
+      seen.push([msg.type, model]);
+      return model;
+    },
+    // eslint-disable-next-line max-params -- TEA draw signature
+    draw(_d: unknown, model: undefined, p: { dark: boolean }) {
+      seen.push(["draw", model, p.dark]);
+      return null;
+    },
+  });
+  await checkSvgMoment(teaRunOptions(module, { outDir: tmpDir(), inputs: [{ type: "param", name: "dark", value: true }] }));
+  assert.deepEqual(seen, [["draw", undefined, false], ["param", undefined], ["draw", undefined, true]]);
+});
+
+test("missing update names only the inputs that deliver messages in every reader", async () => {
+  const inputs = {
+    time: "always", pointer: ["down"], keys: ["x"], wheel: true, pinch: true, html: ["press"], clock: "date",
+    seed: true, motion: true, params: {
+      go: { type: "button" }, flag: { type: "boolean", default: true, notify: true }, quiet: { type: "boolean", default: false },
+    },
+  } as const;
+  const body = `export const inputs = ${JSON.stringify(inputs)} as const; export const draw = () => null;`;
+  const files = [fixture("missing-update", body), fixture("type-only", body + "export type update = never;")];
+  const errors = await checkSketchTypes(files);
+  const message = "dapple: export update(model, msg, u) to handle messages from inputs.time, inputs.pointer, inputs.keys, inputs.wheel, inputs.pinch, inputs.html, inputs.clock, inputs.params.go (button), inputs.params.flag.notify";
+  for (const file of files) assert.deepEqual(errors.filter(e => e.file === file).map(e => e.message), [message]);
+  const raw = { inputs, draw: base.draw };
+  for (const loader of [toTeaModule, coerceModule, runtimeModule]) assert.throws(() => loader(raw), { message });
+  assert.throws(() => toTeaModule({ inputs: { time: "request" }, wake: () => "never", draw: base.draw }), /update.*inputs.time/u);
 });
 
 test("literal checker and both loaders use the same declaration errors", async () => {

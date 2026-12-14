@@ -21,7 +21,7 @@ test("a text value is checked against maxLength by every door: link, panel and i
 });
 
 test("a declaration with a bad text default is rejected when the sketch loads", () => {
-  const base = { init: () => ({}), update: (m: object) => m, draw: () => null };
+  const base = { draw: () => null };
   assert.throws(() => toTeaModule({ ...base, inputs: { params: { a: { type: "text", default: 3 } } } }), /must be a string/u);
   assert.throws(() => toTeaModule({ ...base, inputs: { params: { a: { type: "text", default: "long", maxLength: 2 } } } }), /longer than "maxLength"/u);
 });

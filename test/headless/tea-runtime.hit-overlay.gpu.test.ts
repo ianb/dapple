@@ -69,7 +69,7 @@ test("--hits draws tint, hatch, edge and label over each captured tick; off, the
 test("--hits on a 4,200 px wide canvas draws its overlay in pieces", async () => {
   const size = { width: 4200, height: 60 };
   const outDir = tmpDir();
-  await teaRun(teaRunOptions(toTeaModule({ inputs: {}, size, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools): Drawing => [d.background("#ffffff"), d.rect(4100, 10, 80, 40, { fill: "#808080", name: "far" })] }), { outDir, hits: true }));
+  await teaRun(teaRunOptions(toTeaModule({ size, draw: (d: DrawTools): Drawing => [d.background("#ffffff"), d.rect(4100, 10, 80, 40, { fill: "#808080", name: "far" })] }), { outDir, hits: true }));
   const px = await framePixels(join(outDir, "input-0000.png"));
   assert.ok(near(px(4140, 30), blend([128, 128, 128], { color: colorOf('"far"'), alpha: TINT })), `the tint past x 4096: ${px(4140, 30).join(",")}`);
 });

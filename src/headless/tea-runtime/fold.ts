@@ -317,7 +317,8 @@ export class TeaRunner {
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
+    // A figure without a model can return its unchanged undefined model.
+    if (next === undefined && model !== undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal (freezing keeps the reference).
     const changed = next !== model;
     this.#model = next;

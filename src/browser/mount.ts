@@ -243,8 +243,8 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
 /** Options for {@link mountFigure}. */
 export interface MountFigureOptions extends ClockOptions, Pick<AttachFigureOptions, "manifest" | "reducedMotion" | "onWakeChange" | "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
   /**
-   * The TEA figure module: an object with `init`/`update`/`draw` (+ optional
-   * `params`, `size`). Untrusted — validated against the TEA contract; an
+   * A figure exports `draw`, `init` for a model and `update` for messages.
+   * The shared loader validates the module against the TEA contract. An
    * invalid value throws a typed error (CliError from the shared validator,
    * SketchMountError for a non-object).
    */

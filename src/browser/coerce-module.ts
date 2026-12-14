@@ -11,9 +11,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Validate an untrusted module value against the TEA contract. */
-export function coerceModule(raw: unknown): PlaygroundModule {
+export function coerceModule(raw: unknown): PlaygroundModule & Required<Pick<PlaygroundModule, "init" | "update">> {
   if (!isRecord(raw)) {
-    throw new SketchMountError({ detail: "module must be a TEA figure module object (named exports: init, update, draw)" });
+    throw new SketchMountError({ detail: "module must be a TEA figure module object with a draw export" });
   }
   const loaded = toTeaModule(raw);
   return {
