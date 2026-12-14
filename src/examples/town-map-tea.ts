@@ -17,12 +17,19 @@
 // The inputs file drags and scrolls the map, pinches in on the market, opens
 // its card, follows its links to the boathouse and the mill, closes the card,
 // and zooms out two steps.
-import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, HtmlMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { rng } from "@ianb/dapple/random";
+
+export const inputs = {
+  pointer: ["drag"],
+  html: ["press", "link", "close"],
+  wheel: true,
+  pinch: true,
+  hint: "Drag or scroll to move, pinch to zoom",
+} as const satisfies InputsDecl;
 
 export const size = { width: 480, height: 320 };
 
-export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Drag or scroll to move, pinch to zoom" };
 
 /** The town's size in world units: one unit is a meter. */
 const WORLD = { w: 1600, h: 1100 } as const;
@@ -238,7 +245,7 @@ export function init(): Model {
   return clamp({ x: 290, y: 235, steps: -3, open: undefined, labels: true, drag: undefined });
 }
 
-function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools): Model {
+function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.event) {
     case "link":
       if (!isPlace(msg.msg)) return model;
@@ -261,7 +268,7 @@ function onHtml(model: Model, msg: HtmlMsg, u: UpdateTools): Model {
  * released without moving is a click: on a landmark it opens the card, on
  * the map it closes an open one. A release the browser took is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "down": {
       const on = msg.targets.find(isPlace);
@@ -297,7 +304,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools):
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "html":
       return onHtml(model, msg, u);
@@ -309,11 +316,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
     case "pinch":
       u.handled("zoom");
       return zoomBy(model, { k: 4 * Math.log2(msg.scale), cx: msg.x, cy: msg.y });
-    case "tick":
-    case "key":
-    case "param":
-    case "button":
-      return model;
   }
 }
 

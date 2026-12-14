@@ -30,7 +30,7 @@ interface Model {
 async function sketch(): Promise<{ attached: ReturnType<typeof attachFigure>; runtime: Runtime; counts: { draws: number; ticks: number } }> {
   const counts = { draws: 0, ticks: 0 };
   const raw = {
-    params: { size: { type: "number", min: 1, max: 10, default: 3 } },
+    inputs: { time: "always", pointer: ["down", "hover"], params: { size: { type: "number", min: 1, max: 10, default: 3 } } },
     size: { width: 40, height: 40 },
     init: (): Model => ({ clicks: 0, frames: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature

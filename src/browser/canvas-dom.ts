@@ -2,7 +2,7 @@
 // input wired into a runtime (shared by `attachFigure` and the playground), and
 // what `mountFigure` builds around the canvas: the stage, the lost-device
 // notice and the transport toolbar.
-import type { MouseButton, PointerType } from "../core/tea.js";
+import type { InputsDecl, MouseButton, PointerType } from "../core/tea.js";
 import type { Runtime } from "./runtime/engine.js";
 import { fillWidth, logicalSizeOf, setDensity } from "./density.js";
 
@@ -15,15 +15,21 @@ const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
 /**
  * Wire pointer listeners on the canvas straight into the runtime's input
  * methods — the same dispatch path scripted events take. Keys are wired by
- * `wireKeys` (keys/engage.ts), from the sketch's `keys` export. Pointer events cover
+ * `wireKeys` (keys/engage.ts), from `inputs.keys`. Pointer events cover
  * mouse, touch and pen; each reaches the sketch as `mousedown`/`mousemove`/
  * `mouseup`/`mouseleave`, so sketches and inputs files are the same for every
  * device.
  * Returns a teardown that removes every listener.
  */
-export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => void {
-  // A drag that starts on the canvas belongs to the sketch, not to page scrolling.
-  canvas.style.touchAction = "none";
+export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; inputs: InputsDecl | undefined; sound: boolean }): () => void {
+  const { runtime, inputs, sound } = opts;
+  const modes = inputs?.pointer ?? [];
+  const hover = !inputs || modes.includes("hover");
+  const follow = !inputs || modes.includes("drag") || modes.includes("click");
+  const capture = follow || modes.includes("hold");
+  const down = capture || modes.includes("down");
+  const previous = canvas.style.touchAction;
+  if (inputs?.pinch || capture) canvas.style.touchAction = "none";
   // The one pointer (finger or mouse) that pressed, with its button; others are ignored until it lifts.
   let pressedId: number | undefined;
   let pressedButton: MouseButton = "left";
@@ -35,16 +41,17 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
   const onDown = (e: PointerEvent): void => {
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.enableSound();
-    pressedId = e.pointerId;
+    if (!down) return;
     pressedButton = buttonName(e.button);
-    // Keep this pointer's moves and its release even when it slides off the canvas.
-    canvas.setPointerCapture(e.pointerId);
+    if (capture) {
+      pressedId = e.pointerId;
+      canvas.setPointerCapture(e.pointerId);
+    }
     send("mousedown", e);
   };
-  // Every move of the primary pointer is sent, pressed or not (as in a scripted
-  // inputs file), so a sketch can react to hover; a finger only moves while down.
+  // Without hover, moves only matter during a drag or potential click.
   const onMove = (e: PointerEvent): void => {
-    if (!e.isPrimary || (pressedId !== undefined && e.pointerId !== pressedId)) return;
+    if (!e.isPrimary || (pressedId === undefined ? !hover : e.pointerId !== pressedId)) return;
     send("mousemove", e);
   };
   // A lift, a cancel (the browser took the touch) and a lost capture all end the press once, with the press's button; the last two as `cancelled: true`:
@@ -62,16 +69,15 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.pointer({ type: "mouseleave" });
   };
-  const listeners = [
-    ["pointerdown", onDown],
-    ["pointermove", onMove],
-    ["pointerup", release],
-    ["pointercancel", release],
-    ["lostpointercapture", release],
-    ["pointerleave", onLeave],
-  ] as const;
+  const listeners: ["pointerdown" | "pointermove" | "pointerup" | "pointercancel" | "lostpointercapture" | "pointerleave", (e: PointerEvent) => void][] = [];
+  if (down || sound) listeners.push(["pointerdown", onDown]);
+  if (hover || follow) listeners.push(["pointermove", onMove]);
+  if (capture || sound) listeners.push(["pointerup", release]);
+  if (capture) listeners.push(["pointercancel", release], ["lostpointercapture", release]);
+  if (hover) listeners.push(["pointerleave", onLeave]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
   return () => {
+    if (inputs?.pinch || capture) canvas.style.touchAction = previous;
     for (const [type, fn] of listeners) canvas.removeEventListener(type, fn);
   };
 }

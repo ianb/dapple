@@ -1,10 +1,10 @@
 // How a scripted input engaged the sketch, shared by the headless runner and
 // the browser replay: the verdict text, and folding repeated "(unhandled)"
 // lines so a stream of moves the sketch ignores does not bury the rest.
-import type { Msg, PointerMsg } from "./tea.js";
+import type { Msg, PointerMsg, ClickMsg } from "./tea.js";
 
 /** The Msg an interaction folds as: the Msg union minus tick and param. */
-export type InteractionMsg = Exclude<Msg, { type: "tick" } | { type: "param" }>;
+export type InteractionMsg = ClickMsg | Exclude<Msg, { type: "tick" } | { type: "param" }>;
 
 /** The input's kind as the transcript names it: its type, and its phase when it has one (`pointer move`). */
 const kindOf = (msg: InteractionMsg): string => ("phase" in msg ? `${msg.type} ${msg.phase}` : msg.type);
@@ -58,12 +58,12 @@ export class UnhandledFold {
 }
 
 /** A pointer message's details that differ from the defaults, each with a space before it: ` shift right ×2`. */
-function detailText(msg: Exclude<PointerMsg, { phase: "leave" }>): string {
+function detailText(msg: ClickMsg | Exclude<PointerMsg, { phase: "leave" }>): string {
   const words: string[] = (["shift", "alt", "ctrl", "meta"] as const).filter((k) => msg[k] === true);
   if (msg.pointerType !== undefined && msg.pointerType !== "mouse") words.push(msg.pointerType);
   if (msg.phase !== "move") {
     if (msg.button !== undefined && msg.button !== "left") words.push(msg.button);
-    if (msg.clicks !== undefined && msg.clicks > 1) words.push(`×${msg.clicks}`);
+    if ("clicks" in msg && msg.clicks > 1) words.push(`×${msg.clicks}`);
   }
   if (msg.phase === "up" && msg.cancelled === true) words.push("cancelled");
   return words.map((w) => ` ${w}`).join("");

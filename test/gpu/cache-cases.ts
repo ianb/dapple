@@ -102,7 +102,7 @@ export async function cacheEquivalence(handle: GpuHandle, a: { t: TestContext; t
 
 interface PortModule {
   readonly size: { readonly width: number; readonly height: number };
-  readonly params: ParamsDecl;
+  readonly inputs: { readonly params: ParamsDecl };
   init(...a: never[]): unknown;
   update(...a: never[]): unknown;
   draw(...a: never[]): void;
@@ -111,12 +111,12 @@ interface PortModule {
 /** A ported sketch's frames `at` (ticks run for the frames between), recorded as the browser records them, with default params except `params`. */
 export function portFrames(mod: PortModule, a: { at: readonly number[]; text: TextMeasurer; params?: Readonly<Record<string, number | boolean | string>> }): Scene[] {
   const params: Record<string, number | boolean | string> = {};
-  for (const [k, p] of Object.entries(mod.params)) if (p.type !== "button") params[k] = p.default;
+  for (const [k, p] of Object.entries(mod.inputs.params)) if (p.type !== "button") params[k] = p.default;
   Object.assign(params, a.params);
   const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: mod.size };
   const text = { width: a.text.width.bind(a.text), bounds: (...[content, box, options]: Parameters<TeaUtil<ParamsDecl>["textBounds"]>) => a.text.place(content, { box, options: options ?? {}, where }).bounds };
   const util = new TeaUtil({ random: new SeededRandom(42), getParams: () => params, today: "2026-01-01", onHandled: () => {}, log: () => {}, warn: () => {}, text });
-  const rec = new SceneRecorder(mod.size, { text: a.text, seed: 42, params: { decl: mod.params, values: () => params } });
+  const rec = new SceneRecorder(mod.size, { text: a.text, seed: 42, params: { decl: mod.inputs.params, values: () => params } });
   const call = (n: "init" | "update" | "draw", args: unknown[]): unknown => Reflect.apply(mod[n], undefined, args);
   let model = call("init", [util]);
   const out: Scene[] = [];

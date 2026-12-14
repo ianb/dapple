@@ -22,7 +22,7 @@ export async function runCase(c: DevLoopCase): Promise<CaseOutput> {
   const outDir = tmpDir();
   const module = toTeaModule({
     size: c.size ?? { width: 80, height: 60 },
-    params: c.params ?? {},
+    inputs: { time: "always", params: c.params ?? {} },
     init: (): Model => ({ t: 0, color: "#2a9d8f" }),
     update: c.update ?? tick,
     draw: c.draw,

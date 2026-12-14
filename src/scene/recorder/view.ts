@@ -127,7 +127,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
   readonly holdSymbols = (held: (v: SymbolVersion | PixelsVersion) => boolean): void => this.#table.holdWhile(held);
 
   /** Run `draw`, resolve the drawing it returns, and return the frame. A `draw` that returns `undefined` is the retired statement form. */
-  record(draw: (d: DrawTools) => unknown): FrameRecord {
+  record(draw: (d: DrawTools<{ seed: true }>) => unknown): FrameRecord {
     const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], symbols: [] };
     ({ size: this.#size, symbol: this.#symbol, out: this.#out } = { size: this.#canvas, symbol: undefined, out });
     this.#sites = this.#frameSites = this.#audit === undefined ? undefined : (this.#frameSites ?? new WeakMap());

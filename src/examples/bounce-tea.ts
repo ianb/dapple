@@ -2,10 +2,16 @@
 // you took it so it does not jump to the pointer; move to carry it; release
 // to throw it with the last move's velocity. `r` puts it back. Linked from
 // README.md "Worked example" and docs/input-messages.md.
-import type { DeepReadonly, KeysDecl, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+
+export const inputs = {
+  time: "always",
+  pointer: ["drag", "hover"],
+  keys: ["r", "R"],
+  hint: "R resets the ball",
+} as const satisfies InputsDecl;
 
 export const size = { width: 480, height: 320 };
-export const keys: KeysDecl = { use: ["r", "R"], hint: "R resets the ball" };
 
 interface Ball {
   x: number;
@@ -34,7 +40,7 @@ const REST_VY = 1;
 /** Slower than this along the floor and it no longer rolls. */
 const REST_VX = 0.05;
 
-export function init(_u: UpdateTools): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return { ball: START, mode: { type: "free" }, hover: false };
 }
 
@@ -53,7 +59,7 @@ function settle(b: Ball): Ball {
   return b.y === FLOOR - R && Math.abs(b.vy) < REST_VY && Math.abs(b.vx) < REST_VX ? { ...b, vx: 0, vy: 0 } : b;
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "down":
       if (!msg.targets.includes("ball")) return model;
@@ -79,13 +85,13 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools):
   }
 }
 
-function onKeyDown(model: DeepReadonly<Model>, key: string, u: UpdateTools): Model {
+function onKeyDown(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof inputs>): Model {
   if (key.toLowerCase() !== "r") return model;
   u.handled("reset");
   return init(u);
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       const b = model.ball;
@@ -97,12 +103,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
       return onPointer(model, msg, u);
     case "key":
       return msg.phase === "down" ? onKeyDown(model, msg.key, u) : model;
-    case "param":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return model;
   }
 }
 

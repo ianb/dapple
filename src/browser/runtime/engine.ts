@@ -3,13 +3,15 @@
 // animation frame can run several ticks. Queued inputs arrive before the
 // next tick and carry its number in the recording for replay through the CLI.
 // The model is deep-frozen between messages as in the headless runner.
-import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js";
-import type { ClickState, PointerDetails } from "../../core/clicks.js";
+import { recordedDetails } from "../../core/clicks.js";
+import type { PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
 import { hostToday } from "../../core/today.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
-import type { ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
-import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
+import { runtimeModule } from "../../headless/tea-load.js";
+import { checkRunnable, InputGate, restrictTools } from "../../headless/input-gate.js";
+import type { ClickMsg, ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import { gestureMsg, keyMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
 import type { TeaScriptInput } from "../../headless/tea-inputs.js";
@@ -24,6 +26,7 @@ import { HitScenes, carryTargets, withHit } from "./hit-scene.js";
 import { FrameClock, TICK_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
+import { LivePointer } from "./live-pointer.js";
 import { gestureIntent } from "./gesture-input.js";
 import { looped, probe, timed } from "../perf-probe.js";
 
@@ -40,12 +43,13 @@ type Intent = InputIntent<Exclude<TeaScriptInput, { type: "snapshot" }>>;
 
 
 export class Runtime {
-  #module: PlaygroundModule;
-  #decl: ParamsDecl;
+  #module: PlaygroundModule & { params: ParamsDecl };
+  #gate: InputGate;
+  readonly #reducedMotion: boolean;
   #surface: DrawSurface;
   #util: BrowserUtil<ParamsDecl>;
   #seed: number;
-  /** `u.today`: fixed when the figure mounts, kept across restarts. */
+  /** `u.clock.date`: fixed when the figure mounts, kept across restarts. */
   readonly #today: string;
   #params: ParamValues<ParamsDecl>;
   #model: unknown = undefined;
@@ -55,9 +59,7 @@ export class Runtime {
   // Inputs and update use the next number. A draw after a batch still belongs
   // to its last tick, even though the completed count has advanced.
   #currentTick = 0;
-  #mouseX = 0;
-  #mouseY = 0;
-  #clicks: ClickState = NO_CLICKS;
+  #pointer = new LivePointer();
   #paused = false;
   #raf: number | undefined;
   // Off screen: the loop is stopped until `resume` (see `suspend`).
@@ -84,12 +86,15 @@ export class Runtime {
   #hits = new HitScenes((s) => this.#surface.recordScene(s.model, s.params));
 
   constructor(deps: RuntimeDeps) {
-    this.#module = deps.module;
-    this.#decl = deps.module.params ?? {};
+    const module = runtimeModule(deps.module);
+    checkRunnable(module.inputs);
+    this.#module = module;
+    this.#gate = new InputGate(module);
+    this.#reducedMotion = module.inputs?.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
     this.#seed = deps.seed;
     this.#today = hostToday(deps.today);
     this.#overrides = deps.initialParams;
-    this.#params = initialParams(this.#decl, this.#overrides);
+    this.#params = initialParams(this.#module.params, this.#overrides);
     this.#onCompletedTicks = deps.onCompletedTicks;
     this.#player = deps.module.sound === undefined ? undefined : new SoundPlayer((message) => console.info(message));
     this.#onLog = onceLog(deps.onLog);
@@ -143,7 +148,9 @@ export class Runtime {
 
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
-    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    const util = new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    restrictTools(util, { inputs: this.#module.inputs, reducedMotion: this.#reducedMotion });
+    return util;
   }
 
   /** A web font finished loading: forget measured text widths, then redraw. */
@@ -168,21 +175,20 @@ export class Runtime {
     if (!paused) this.#last = undefined;
   }
 
-  get paused(): boolean {
-    return this.#paused;
-  }
+  get paused(): boolean { return this.#paused; }
 
   /** Reseed and re-run from the starting image, clearing the recorded input log. */
   restart(seed: number): void {
     this.#seed = seed;
     this.#util = this.#makeUtil();
-    this.#params = initialParams(this.#decl, this.#overrides);
+    this.#params = initialParams(this.#module.params, this.#overrides);
     this.#pending = [];
     this.#log = [];
     this.#completedTicks = 0;
     this.#currentTick = 0;
     this.#hits.restart();
-    this.#clicks = NO_CLICKS;
+    this.#gate = new InputGate(this.#module);
+    this.#pointer = new LivePointer();
     this.#acc = 0;
     this.#clock.reset();
     this.#last = undefined;
@@ -193,9 +199,7 @@ export class Runtime {
     this.#draw();
   }
 
-  get seed(): number {
-    return this.#seed;
-  }
+  get seed(): number { return this.#seed; }
 
   // ── input (the one path controls and pointer/key listeners share) ─
   setParam(name: string, value: number | boolean | string): void {
@@ -203,7 +207,7 @@ export class Runtime {
     // controlled host dispatch, scripted inputs all land here): validate +
     // coerce against the declaration, dropping an unknown/mismatched value and
     // clamping an out-of-range number — the same `checkParam` initial overrides use.
-    const coerced = sanitizeParamChange({ decl: this.#decl, name, value });
+    const coerced = sanitizeParamChange({ decl: this.#module.params, name, value });
     if (coerced === undefined) return;
     this.#pending.push({ type: "param", name, value: coerced });
   }
@@ -227,12 +231,14 @@ export class Runtime {
   }
 
   /** A person acted on an HTML node over the canvas (a press, a `#msg:` link, a close); recorded as an `html` line. */
-  readonly html = (msg: HtmlMsg): void => void this.#pending.push(msg);
+  readonly html = (msg: HtmlMsg): void => void this.#pending.push(msg.event === "link"
+    ? { type: "html", event: msg.event, key: msg.key, msg: msg.msg }
+    : { type: "html", event: msg.event, key: msg.key });
 
   readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#pending.push({ type: ev.type, key: ev.key });
 
   // ── recorded output ──────────────────────────────────────────────
-  /** The recorded session as an inputs file: its `today` line first, so a replay sees the same `u.today`. */
+  /** The recorded session as an inputs file: its `today` line first, so a replay sees the same `u.clock.date`. */
   inputsJSON(): string {
     return JSON.stringify([{ type: "today", date: this.#today }, ...this.#log], null, 2);
   }
@@ -312,9 +318,13 @@ export class Runtime {
     this.#pending = [];
     // Input redraws even when the model is unchanged, so what draw derives from
     // the moment (the cursor, over-canvas inputs) never lags an interaction.
-    this.#dirty = true;
     for (const intent of intents) {
       const entry: TeaScriptInput = { tick: this.#completedTicks, ...intent };
+      if (!this.#gate.accepts(entry)) {
+        if (entry.type === "button") console.warn(`dapple: ignoring undeclared button "${entry.name}"`);
+        continue;
+      }
+      this.#dirty = true;
       this.#log.push(entry);
       const emitted = this.#foldIntent(entry, intent);
       // Fire after the fold so a `param` entry's value is already applied to
@@ -328,13 +338,11 @@ export class Runtime {
   // clean shape (definitionally applied, no verdict); every interaction carries
   // the engagement verdict (accumulated `handled` names + model-reference change).
   #foldIntent(entry: TeaScriptInput, intent: Intent): EmittedEvent {
-    if (intent.type === "param") {
-      this.#fold(this.#toMsg(intent));
-      return entry;
-    }
     this.#handledNames = [];
-    const msg = this.#toMsg(intent);
+    const msg = this.#gate.message(this.#toMsg(intent));
+    if (!msg) return entry;
     const changed = this.#fold(msg);
+    if (msg.type === "param") return entry;
     const emitted = { ...entry, handled: [...this.#handledNames], changed };
     return "targets" in msg ? carryTargets(emitted, msg) : emitted;
   }
@@ -343,14 +351,7 @@ export class Runtime {
     switch (intent.type) {
       case "mousedown":
       case "mouseup":
-      case "mousemove": {
-        if (intent.x !== undefined) this.#mouseX = intent.x;
-        if (intent.y !== undefined) this.#mouseY = intent.y;
-        const { target, targets } = this.#hits.at([this.#mouseX, this.#mouseY]);
-        const { details, state } = pointerDetails(this.#clicks, { ...intent, tick: this.#completedTicks, x: this.#mouseX, y: this.#mouseY });
-        this.#clicks = state;
-        return pointerMsg(intent.type, { at: { x: this.#mouseX, y: this.#mouseY, target, targets, ...details }, cancelled: intent.cancelled === true });
-      }
+      case "mousemove": return this.#pointer.message(intent, { tick: this.#completedTicks, hits: this.#hits, legacyCount: !this.#module.inputs });
       case "wheel":
       case "pinch":
         // A gesture is at its own point; it does not move the pointer.
@@ -371,7 +372,8 @@ export class Runtime {
     }
   }
 
-  #fold(msg: Msg): boolean {
+  #fold(msg: Msg | ClickMsg): boolean {
+    if (msg.type === "tick" && !this.#gate.message(msg)) return false;
     const next = probe === undefined ? this.#module.update(this.#model, msg, this.#util) : probe.time(`update:${msg.type}`, () => this.#module.update(this.#model, msg, this.#util));
     // A box sketch (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined

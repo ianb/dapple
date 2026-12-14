@@ -33,7 +33,7 @@ export interface Scene {
   /** Everything standing on the ground this frame; drawn in order of their feet. */
   readonly figures: (frame: number, pokes: readonly Poke[]) => readonly Figure[];
   /** Over everything (bunting, birds in the sky, evening light). */
-  readonly front?: (d: DrawTools, frame: number, pokes: readonly Poke[]) => Drawing;
+  readonly front?: (d: DrawTools<{ seed: true }>, frame: number, pokes: readonly Poke[]) => Drawing;
 }
 
 /** A person's portrait for the list: drawn as if standing at the back, where figures are smallest. */

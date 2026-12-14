@@ -4,13 +4,15 @@
 // not the whole page, and each tick draws one symbol plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
 // docs/draw-symbols.md.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 const COLORS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
 
-export const params = {
+const params = {
   color: { type: "select", options: ["indigo", "ochre", "madder", "sap"], default: "indigo", label: "Color" },
 } as const satisfies ParamsDecl;
+
+export const inputs = { pointer: ["drag"], params } as const satisfies InputsDecl;
 
 export const size = { width: 560, height: 380 };
 
@@ -25,11 +27,11 @@ export interface Model {
   wet: Stroke | null;
 }
 
-export function init(_u: UpdateTools<typeof params>): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return { strokes: [], wet: null };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "down":
       u.handled("start");
@@ -47,19 +49,8 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
-  switch (msg.type) {
-    case "pointer":
-      return onPointer(model, msg, u);
-    case "tick":
-    case "param":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return model;
-  }
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
+  return onPointer(model, msg, u);
 }
 
 function paint(d: DrawTools, stroke: DeepReadonly<Stroke>, seed: number): Drawing {

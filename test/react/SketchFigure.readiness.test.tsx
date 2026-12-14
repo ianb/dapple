@@ -8,7 +8,8 @@ import { test } from "node:test";
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { parseHTML } from "linkedom";
-import type { Msg } from "../../src/core/tea.js";
+import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
+import type { Msg, UpdateTools } from "../../src/core/tea.js";
 import type { GpuLease } from "../../src/browser/scene/shared-gpu.js";
 import { DappleFigure } from "../../src/react/SketchFigure/figure/view.js";
 import type { DappleFigureProps } from "../../src/react/SketchFigure/figure/view.js";
@@ -113,7 +114,7 @@ interface Counted {
 function countedModule(params: DappleFigureProps["module"]["params"]): Counted {
   const counts: Counted["counts"] = { draws: 0, params: [] };
   const module: DappleFigureProps["module"] = {
-    ...(params === undefined ? {} : { params }),
+    inputs: { time: "always", ...(params === undefined ? {} : { params }) },
     size: { width: 40, height: 30 },
     init: () => ({ t: 0 }),
     update: (model: unknown, msg: Msg) => {
@@ -128,8 +129,8 @@ function countedModule(params: DappleFigureProps["module"]["params"]): Counted {
   return { module, counts };
 }
 
-const decl = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const;
-const textDecl = { answer: { type: "text", default: "" } } as const;
+const decl = { speed: { notify: true, type: "number", min: 0, max: 5, default: 1 } } as const;
+const textDecl = { answer: { notify: true, type: "text", default: "" } } as const;
 
 function props(extra: Omit<DappleFigureProps, "module"> & { module: DappleFigureProps["module"] }): React.ReactElement {
   return React.createElement(DappleFigure, extra);
@@ -251,20 +252,22 @@ test("an uncontrolled text control is disabled while the device opens, then live
   });
 });
 
-/** A sketch whose `init` notes each `u.today` it was given. */
+/** A sketch whose `init` notes each `u.clock.date` it was given. */
 function datedModule(): { module: DappleFigureProps["module"]; dates: string[] } {
   const dates: string[] = [];
+  const inputs = { clock: "date" } as const;
   return {
     dates,
-    module: {
+    module: asPlaygroundModule({
       size: { width: 40, height: 30 },
-      init: (u) => {
-        dates.push(u.today);
+      inputs,
+      init: (u: UpdateTools<typeof inputs>) => {
+        dates.push(u.clock.date);
         return {};
       },
       update: (model: unknown) => model,
       draw: () => null,
-    },
+    }),
   };
 }
 
@@ -295,7 +298,7 @@ test("the recorder shows this run's date line: once ready, after Restart, when o
   });
 });
 
-test("unpinned, u.today is the date the figure opened on: read before the device arrives, kept when a seed change recreates the run", async () => {
+test("unpinned, u.clock.date is the date the figure opened on: read before the device arrives, kept when a seed change recreates the run", async () => {
   const RealDate = globalThis.Date;
   let clock = new RealDate(2026, 10, 29, 23, 59, 59);
   // `localToday` reads `new Date()`: the stand-in clock answers it.

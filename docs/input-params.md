@@ -7,7 +7,10 @@ This file covers `params` kinds `number`, `boolean`, `select`, `text`, `button`;
 
 ## Param declarations
 
-`params` is a record of declarations. Five types:
+`inputs.params` is a record of declarations. Each setting changes what
+`draw` reads. Add `notify: true` to send `update` the new value too.
+For example, `answer: { type: "text", default: "", notify: true }`.
+A button always sends its name and cannot take `notify`. Five types follow.
 
 | Type | Declaration | `p` value |
 | --- | --- | --- |
@@ -42,7 +45,7 @@ of the panel; headless renders draw a stand-in showing the current value, so
 snapshots show the layout. Coordinates are absolute. `d.group` does not move the
 control. Call it each draw where the overlay should appear. When you stop calling it,
 the panel widget can return unless the declaration has `panel: false`.
-Scripted `param` inputs drive it headless as before. A text box sends every
+Scripted `param` inputs drive it headless as before. A text box with `notify: true` sends every
 edit (empty included) as a `param` msg, so `update` sees the answer as it is
 typed; keys typed into it are not `key` msgs. Use `u.handled` and a check
 button, or check on each edit, as the exercise needs. `mountFigure`,

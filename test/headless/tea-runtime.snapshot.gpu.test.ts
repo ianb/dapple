@@ -10,7 +10,7 @@ import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.
 
 // A sketch whose pixels move with the tick number, so an unperturbed run is
 // a meaningful thing to diff against.
-const mover: LoadedTeaModule = toTeaModule({
+const mover: LoadedTeaModule = toTeaModule({ inputs: { time: "always" },
   size: { width: 50, height: 50 },
   init: () => ({ tick: 0 }),
   update: (model: { tick: number }, msg: Msg) => (msg.type === "tick" ? { tick: msg.tick } : model),
@@ -66,7 +66,7 @@ test("the inputs parser accepts a snapshot (with and without label) and rejects 
 
 test("a mousepath the sketch handles captures its first and last ticks, not the moves between", async () => {
   const dir = tmpDir();
-  const follower: LoadedTeaModule = toTeaModule({
+  const follower: LoadedTeaModule = toTeaModule({ inputs: { pointer: ["hover"] },
     size: { width: 50, height: 50 },
     init: () => ({ x: 0 }),
     // Handled, with a summary: neither its verdict line nor its summary line makes a move's tick captured.

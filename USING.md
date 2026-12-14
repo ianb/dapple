@@ -18,7 +18,7 @@ possible causes. The default browser renderer reports `NoWebGpuError` without We
 
 Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 `Math.random` / `Date.now` / `performance.now` / argless `new Date()` are
-disabled inside a sketch. Use `u.random()` for randomness and `u.today` for
+disabled inside a sketch. Declare `seed: true` for `u.random()` and `clock: "date"` for
 the date: the viewer's local date when a figure mounts, fixed for its life (no
 change at midnight), and `--date` (default `2026-01-01`) headless
 ([docs/contract.md](./docs/contract.md)). Two runs give byte-identical snapshots within one
@@ -44,7 +44,7 @@ against the TEA contract; a type error stops the run with exit 1 and is listed
 in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
-`--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the inputs
+`--date YYYY-MM-DD` sets `u.clock.date` (default `2026-01-01`, or the inputs
 file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Symbols then use saved pixels. `--scene` writes each
 snapshot's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its sketch call;
@@ -123,7 +123,7 @@ working directory or a directory containing the sketch or inputs file.
 Type, import, date, inputs and gesture errors exit 1
 with a fresh `<out>/transcript.md`. A render writes `<out>/tick-NNNN.png`
 images and prints the transcript path and tick count. Undeclared scripted
-keys are delivered and warned about once per key in the transcript. Each warning in the transcript prints as `warning: tick N: …`, and a
+actions, including keys, fail before rendering. Each warning in the transcript prints as `warning: tick N: …`, and a
 closing line after the transcript path counts them; warnings are advisory and
 exit 0. A sketch raises its own with `u.warn(key, message)` (in `update`) or
 `d.warn(key, message)` (in `draw`): one line per key and call line with the
@@ -166,7 +166,7 @@ from tick N−1 for the whole batch. At tick 0 there are no targets.
   a `pointer` or `key` message with its phase (`mousedown` is `{ type:
   "pointer", phase: "down" }`). A `mouseup` may hold `"cancelled": true`: the
   press ended without a lift.
-- `wheel` and `pinch` script gestures for a sketch whose `gestures` export
+- `wheel` and `pinch` script gestures for a sketch whose `inputs` export
   declares them: `{ "tick": 30, "type": "wheel", "x": 400, "y": 300, "dy":
   120 }` (`dx`, `dy` default 0, not both 0) and `{ "tick": 40, "type":
   "pinch", "target": "park", "scale": 1.25 }` (above 0, not 1). Give both `x`
@@ -195,11 +195,11 @@ from tick N−1 for the whole batch. At tick 0 there are no targets.
   `"button"` (`"left"`, `"middle"`, `"right"`, `"back"` or `"forward"`;
   default `"left"`). These names are reserved: a wrong value is an error naming
   the key, and `button` on a move is refused. Other keys are ignored, so saved
-  host events that carry `handled`, `changed` and `targets` replay. The click count
-  is never read from the file: the runtime counts it from the ticks, so a
-  replay gives the counts the recording had.
-- `param` sets a declared param and becomes a `param` message. `button` presses a declared
-  button and becomes a `button` message. Both are checked against the sketch's `params` before tick
+  host events that carry `handled`, `changed` and `targets` replay. A declared `click`
+  takes a press and release on the same target within 6 canvas pixels.
+  Declared inputs carry no click count.
+- `param` sets a declared param and sends a `param` message only with `notify: true`. `button` presses a declared
+  button and becomes a `button` message. Both are checked against the sketch's `inputs.params` before tick
   0. Unknown names and wrong value types fail. A scripted number need only
   be finite. It can exceed the bounds or miss the step, unlike a slider.
 - `snapshot` (`{ "tick", "type": "snapshot", "label"? }`) saves the
@@ -207,7 +207,7 @@ from tick N−1 for the whole batch. At tick 0 there are no targets.
   (`### tick 40 — mid-arc`). It is the scriptable twin of `d.snapshot(label?)`.
 - `today` (`{ "type": "today", "date": "YYYY-MM-DD" }`, no `tick`, at most
   one) is the date the recording ran on, which a browser recording writes
-  first. A replay gives it to `u.today`; a `--date` that differs is an error.
+  first. A replay gives it to `u.clock.date`; a `--date` that differs is an error.
   A file without one runs on `--date` or `2026-01-01`.
 
 Each input line in the transcript gets an engagement verdict
@@ -271,7 +271,7 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`lamps`](./src/examples/lamps-tea.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
-| [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (the `gestures` export), clamped at the map's edges; a click that skips a cancelled release |
+| [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (`inputs.wheel` and `inputs.pinch`), clamped at the map's edges; a click that skips a cancelled release |
 | [`regions`](./src/examples/regions-tea.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
 | [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one symbol, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
@@ -313,7 +313,7 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | --- | --- | --- | --- |
 | `module` | TEA sketch module | — | The named exports to run. See the restart rules below. |
 | `seed` | `number` | `42` | Changing it re-runs the sketch from tick 0. |
-| `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.today`; changing it re-runs the sketch. |
+| `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.clock.date`; changing it re-runs the sketch. |
 | `autoplay` | `boolean` | `true` | `false` renders the starting image, paused before tick 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-inputs (`{tick, type, …}`) viewer. |
@@ -331,7 +331,7 @@ is shown at (at most 2 per CSS pixel, 6 megapixels in all), and draws again at
 the new size once a resize has held for 150 ms. The sketch's coordinates do
 not change.
 
-Controls are plain HTML inputs generated from the sketch's `params` declaration
+Controls are plain HTML inputs generated from the sketch's `inputs.params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
 calls back into the runtime's `setParam`/`press` — the same path a scripted
 input takes — so widgets dispatch, they never poke model state.
@@ -339,8 +339,8 @@ input takes — so widgets dispatch, they never poke model state.
 ### Module identity
 
 The runtime is (re)created when the sketch identity changes — but identity is
-keyed on the module's **sub-references** (`init`, `update`, `draw`, `params`,
-`sound`, `summary`, `images`, `keys` and `gestures`). The logical size, `seed`,
+keyed on the module's **sub-references** (`init`, `update`, `draw`, `inputs`,
+`sound`, `summary` and `images`). The logical size, `seed`,
 `today` and `autoplay` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
 functions is stable across parent re-renders:
 
@@ -351,7 +351,7 @@ functions is stable across parent re-renders:
 ```
 
 Keep `params` a stable reference too (define it at the top level, or memoize it)
-— it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`params`
+— it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`inputs`
 reference restarts the sketch, as intended. If an update or draw throws,
 the loop stops and a small inline error box replaces the running readout rather
 than throwing uncaught every animation frame.

@@ -3,10 +3,12 @@
 // thick paint, lit pink by the night behind the sheet. Hover a specimen and it
 // sways; click it and it is repainted in the next medium. Drag the paper to
 // tear the hole wider.
-import type { DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { mix, oklch, shift, type Oklch } from "@ianb/dapple/color";
 import { hash, noise1 } from "@ianb/dapple/random";
 import { clamp, ease, smoothstep } from "@ianb/dapple/motion";
+
+export const inputs = { time: "always", pointer: ["drag", "hover"] } as const satisfies InputsDecl;
 
 export const size = { width: 1080, height: 760 };
 const W = 1080;
@@ -569,7 +571,7 @@ export interface Model {
   readonly lastClick: { readonly id: string; readonly tick: number; readonly n: number } | null;
 }
 
-export function init(u: UpdateTools): Model {
+export function init(u: UpdateTools<typeof inputs>): Model {
   return {
     t: 0,
     hover: null,
@@ -583,7 +585,7 @@ export function init(u: UpdateTools): Model {
 
 const specTarget = (targets: readonly string[]): string | undefined => targets.find((t) => t.startsWith("spec-"))?.slice(5);
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "move": {
       const hover = specTarget(msg.targets) ?? null;
@@ -626,7 +628,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools):
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       const dt = 1 / 60;
@@ -656,13 +658,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
     }
     case "pointer":
       return onPointer(model, msg, u);
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "param":
-    case "button":
-      return model;
   }
 }
 

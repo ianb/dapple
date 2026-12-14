@@ -13,6 +13,7 @@ const code = (k: number): string => `fn shade(px: Pixel) -> vec3f {\n  return px
 
 function sketch(shaders: (tick: number) => readonly string[]): ReturnType<typeof toTeaModule> {
   return toTeaModule({
+    inputs: { time: "always" },
     size: { width: 30, height: 30 },
     init: () => ({ tick: 0 }),
     update: (model: { tick: number }, msg: { type: string; tick?: number }) => (msg.type === "tick" ? { tick: msg.tick ?? 0 } : model),

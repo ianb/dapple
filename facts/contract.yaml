@@ -64,16 +64,17 @@
     applies to them too). Export these functions with bodies matching the signatures below.
 
     ```ts
-    import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+    import type { DeepReadonly, InputsDecl, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-    export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
+    const params = { /* settings */ } as const satisfies ParamsDecl;
+    export const inputs = { time: "always", params } as const satisfies InputsDecl;
     export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
     export type Model = { /* your state */ };                          // sketch-defined
 
-    export declare function init(u: UpdateTools<typeof params>): Model;
-    export declare function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model;
-    export declare function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+    export declare function init(u: UpdateTools<typeof inputs>): Model;
+    export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model;
+    export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
     ```
 
 - id: contract-params
@@ -81,7 +82,22 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    A sketch without `params` writes `UpdateTools` (no type argument) and leaves out `p`.
+    Keep the literal declaration with `as const satisfies InputsDecl`. Use
+    `UpdateTools<typeof inputs>` even without settings and omit `p` in that
+    case. Use a local `params` constant for a long record. Export it via `inputs`.
+    Unknown fields, duplicate or empty lists, conflicting press kinds and
+    mixing the old exports with the new one are errors.
+
+    With `motion: true`, `u.reducedMotion` is the preference at mount, false
+    by default headless. With `clock: "date"`, read `u.clock.date`. Wall-clock
+    updates are in progress. The declaration accepts `"hour"`, `"minute"` and
+    `"second"`, adding the corresponding numeric fields in order, but a run
+    with these grains is refused for now.
+
+    `cli manifest sketch-tea.ts` generates the versioned `inputs` mirror,
+    size, image names, sound and summary flags and revision digest in
+    `dapple.json` beside the figure. It preserves authored fields.
+    Use `--check` to detect stale fields and `--out` to choose another file.
 
 - id: contract-cli
   kind: pitfall
@@ -100,9 +116,9 @@
   needs: ["contract-exports"]
   source: TEA.md#contract
   text: |
-    Capabilities are injected, not ambient — `update` gets `UpdateTools` (randomness,
-    params, log, `warn`, `handled`) and no drawing; `draw` gets `DrawTools` (drawing, log,
-    `warn`, snapshot) and no randomness. That withholding *is* the enforcement.
+    Injected `UpdateTools` gives `update` declared randomness,
+    params, log, `warn` and `handled`. `DrawTools` gives `draw` drawing, log,
+    `warn` and snapshot.
 
 - id: contract-src
   kind: feature
@@ -130,7 +146,7 @@
     tuples as tuples, so `Vec2` points can live in a `Model`.
 
     Use `u.log(...args)` in `init` or `update` for a tick-tagged transcript line.
-    Seeded `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
+    With `seed: true`, `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
     `u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
     picks uniformly and throws on an empty array or a selected `undefined`.
 
@@ -140,7 +156,7 @@
   why: "a box figure that opens in the season for today read the date in page-mount code, outside the sketch, because no doc named a sanctioned way (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
-    `u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
+    `u.clock.date` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
     Headless guards block ambient time, including `Date.now()` and
     argumentless `new Date()`, during sketch calls. Explicit date arguments
     work. Module import runs before the guards. `draw` has no `u`, so keep the date in
@@ -165,10 +181,10 @@
   tier: topic
   source: TEA.md#frame-n-guarantee
   text: |
-    1. dispatches scripted inputs for tick N **in file order** as messages
-       (a `param` input updates the runtime's param store *and* becomes a `param`
+    1. applies scripted inputs for tick N **in file order**
+       (a `param` input changes its value and with `notify: true` sends a `param`
        message, and a `button` input becomes a `button` message),
-    2. then dispatches `{ type: "tick", tick: N, t: N / tickRate }`,
+    2. then with `time: "always"` sends `{ type: "tick", tick: N, t: N / tickRate }`,
     3. folding each through `update` in that order,
     4. then calls `draw` **once** with the resulting model.
 
@@ -271,7 +287,7 @@
   why: "an agent that needs the date and finds `Date` disabled must find `u.today` from the index (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
-    `u.today` (the date)
+    `u.clock.date` (the date)
 
 - id: examples-index
   kind: feature
@@ -363,7 +379,7 @@
   source: new
   text: |
     - `@ianb/dapple` (types only, `import type`) exports the
-      contract types (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+      contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`,
       `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
       `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
       `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound

@@ -27,6 +27,7 @@ export function gestureMsg(input: GestureEntry, scene: Scene | undefined): Wheel
 }
 
 export class ScriptedPointer {
+  constructor(readonly legacyCount = true) {}
   #x = 0;
   #y = 0;
   #clicks: ClickState = NO_CLICKS;
@@ -43,7 +44,7 @@ export class ScriptedPointer {
       [this.#x, this.#y] = aimed.point;
       hit = aimed.hit;
     }
-    const { details, state } = pointerDetails(this.#clicks, { ...input, x: this.#x, y: this.#y });
+    const { details, state } = pointerDetails(this.#clicks, { ...input, legacyCount: this.legacyCount, x: this.#x, y: this.#y });
     this.#clicks = state;
     return pointerMsg(input.type, { at: { x: this.#x, y: this.#y, ...hit, ...details }, cancelled: input.cancelled === true });
   }

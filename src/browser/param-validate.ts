@@ -107,7 +107,7 @@ export function initialParams(decl: ParamsDecl, overrides: ParamOverrides | unde
   const values: Record<string, number | boolean | string> = {};
   for (const [name, param] of Object.entries(decl)) {
     if (param.type === "button") continue;
-    const override = overrides?.[name];
+    const override = overrides && Object.hasOwn(overrides, name) ? overrides[name] : undefined;
     values[name] = override ?? param.default;
   }
   return Object.freeze(values);

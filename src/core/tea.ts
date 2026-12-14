@@ -53,7 +53,11 @@ export interface ParamText {
   /** `false`: no input in the side panel; the param shows only where `d.control` places it. */
   panel?: boolean;
 }
-export interface NumberParam extends ParamText {
+interface Setting extends ParamText {
+  /** Also send a param message after changing the value. */
+  notify?: true;
+}
+export interface NumberParam extends Setting {
   type: "number";
   min: number;
   max: number;
@@ -62,22 +66,22 @@ export interface NumberParam extends ParamText {
   control?: "slider" | "field";
 }
 /** A boolean toggle: `{ type: "boolean", default }`. */
-export interface BooleanParam extends ParamText {
+export interface BooleanParam extends Setting {
   type: "boolean";
   default: boolean;
 }
 /** A choice from a fixed list: `{ type: "select", options, default }`. */
-export interface SelectParam extends ParamText {
+export interface SelectParam extends Setting {
   type: "select";
   options: readonly string[];
   default: string;
 }
 /**
  * Typed text: `{ type: "text", default, placeholder?, multiline?, maxLength? }`.
- * A native text box (a textarea with `multiline`); empty is allowed. Each edit
+ * A native text box (a textarea with `multiline`); empty is allowed. With notify, each edit
  * arrives as a `param` msg, and a link can set it like any other param.
  */
-export interface TextParam extends ParamText {
+export interface TextParam extends Setting {
   type: "text";
   default: string;
   /** Gray words shown while the box is empty. */
@@ -92,7 +96,7 @@ export interface ButtonParam extends ParamText {
 }
 export type ParamDecl = NumberParam | BooleanParam | SelectParam | TextParam | ButtonParam;
 
-/** A sketch's `params` export: a record of named parameter declarations. */
+/** A sketch's `inputs.params`: a record of named parameter declarations. */
 export type ParamsDecl = Record<string, ParamDecl>;
 
 // Value type for a single declaration: number→number, boolean→boolean,
@@ -155,7 +159,7 @@ export type PointerType = "mouse" | "touch" | "pen";
 /** The five buttons the UI Events spec numbers 0 to 4. */
 export type MouseButton = "left" | "middle" | "right" | "back" | "forward";
 
-/** A press or release: its button, and its place in a series of quick presses on one spot (`2` for a double-click), counted in simulation ticks. */
+/** A press or release. Only LEGACY-INPUTS v0 carries the old tick-based count. */
 export interface Press {
   button?: MouseButton;
   clicks?: number;
@@ -163,7 +167,7 @@ export interface Press {
 
 /**
  * Pointer input, by phase. `down`, `up` and `move` are where the pointer is
- * (`Pointer`); `down` and `up` carry the button and click count (`Press`).
+ * (`Pointer`); `down` and `up` carry the button. Only legacy figures receive a click count.
  */
 export type PointerMsg =
   | ({ type: "pointer"; phase: "down" } & Pointer & Press)
@@ -182,13 +186,13 @@ export type GesturePoint = Pick<Pointer, "x" | "y" | "target" | "targets">;
  * The scroll wheel (or a trackpad's two-finger scroll) over an engaged
  * figure: `dx`, `dy` are how far the page would have scrolled, in canvas
  * pixels (positive `dy` scrolls down). It does not move the pointer.
- * Reaches only a sketch whose `gestures` export lists `"wheel"`.
+ * Reaches only a sketch with `inputs.wheel`.
  */
 export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
 /**
  * A pinch (a trackpad pinch, or two fingers on a touch screen): `scale` is the
  * zoom factor since the last pinch message (above 1 zooms in), about the
- * point `x`, `y`. Reaches only a sketch whose `gestures` export lists `"pinch"`.
+ * point `x`, `y`. Reaches only a sketch with `inputs.pinch`.
  */
 export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
 
@@ -238,17 +242,36 @@ export interface ButtonsAnchor {
   direction?: "row" | "column";
 }
 
-/**
- * The runtime-defined discriminated union folded through `update`, one member
- * per kind of input: time (`tick`), the pointer, keys, the wheel, a pinch,
- * parameter edits, buttons and HTML actions. Switch exhaustively on `msg.type`, with
- * grouped cases returning the model for kinds the sketch does not take. In a
- * page, keys arrive only for a sketch that exports `keys` (replay delivers
- * every key and warns), and the wheel and pinch only for one that exports
- * `gestures`.
- * @see docs/input-messages.md
- */
-export type Msg =
+/** Dependencies of an entry module. Preserve literals with `as const satisfies InputsDecl`. */
+export interface InputsDecl {
+  readonly time?: "none" | "request" | "always";
+  readonly pointer?: readonly ("down" | "hold" | "drag" | "hover" | "click")[];
+  readonly keys?: readonly string[] | "all";
+  readonly wheel?: true;
+  readonly pinch?: true;
+  readonly html?: readonly HtmlMsg["event"][];
+  readonly params?: ParamsDecl;
+  /** Enable u.random, u.randomChoice and d.noise. */
+  readonly seed?: true;
+  /** Wall clock, independent of simulated ticks. Only pinned date runs so far. */
+  readonly clock?: "date" | "hour" | "minute" | "second";
+  /** Read the reduced-motion preference fixed at mount. */
+  readonly motion?: true;
+  readonly hint?: string;
+  readonly hintCorner?: KeysCorner;
+}
+
+/** The fields visible at each wall-clock grain. */
+export type ClockReading<G extends InputsDecl["clock"]> = Readonly<{ date: string }
+  & (G extends "hour" | "minute" | "second" ? { hour: number } : unknown)
+  & (G extends "minute" | "second" ? { minute: number } : unknown)
+  & (G extends "second" ? { second: number } : unknown)>;
+
+/** A completed press on one target, without a cancellation or drag. */
+export type ClickMsg = { type: "pointer"; phase: "click"; button?: MouseButton } & Pointer;
+
+// LEGACY-INPUTS v0: runtime transport and the old unparameterized Msg, until step 9.
+type LegacyMsg =
   /** `t` is seconds since the run began: `tick` over the tick rate (60 a second in a browser; `--tick-rate` headless). */
   | { type: "tick"; tick: number; t: number }
   | PointerMsg
@@ -259,13 +282,44 @@ export type Msg =
   | { type: "button"; name: string }
   | HtmlMsg;
 
+type PointerPhases<P> = P extends "drag" ? "down" | "up" | "move"
+  : P extends "hold" ? "down" | "up" : P extends "hover" ? "move" | "leave" : P;
+type WithoutCount<T> = T extends Press ? Omit<T, "clicks"> : T;
+type ParamMessages<D extends ParamsDecl> = {
+  [K in keyof D & string]: D[K] extends ButtonParam ? { type: "button"; name: K }
+    : D[K] extends { notify: true } ? { type: "param"; name: K; value: ParamValue<D[K]> } : never
+}[keyof D & string];
+
+/** Exactly the messages admitted by the entry's `inputs` export. */
+export type Msg<I extends InputsDecl | undefined = undefined> = I extends InputsDecl ?
+  | (I extends { time: "always" | "request" } ? Extract<LegacyMsg, { type: "tick" }> : never)
+  | (I extends { pointer: readonly (infer P)[] } ? WithoutCount<Extract<PointerMsg | ClickMsg, { phase: PointerPhases<P> }>> : never)
+  | (I extends { keys: "all" } ? KeyMsg : I extends { keys: readonly (infer K)[] } ? KeyMsg & { key: K } : never)
+  | (I extends { wheel: true } ? WheelMsg : never)
+  | (I extends { pinch: true } ? PinchMsg : never)
+  | (I extends { html: readonly (infer E)[] } ? Extract<HtmlMsg, { event: E }> : never)
+  | (I extends { params: infer D extends ParamsDecl } ? ParamMessages<D> : never)
+  : LegacyMsg;
+
+/** The declared settings, or an empty record. */
+export type Settings<I> = I extends { params: infer D extends ParamsDecl } ? D : Record<never, never>;
+
 // ── Injected capabilities ────────────────────────────────────────────
-/**
- * The capability object handed to `init` and `update`: seeded randomness, the
- * resolved parameter values, today's date, and `log`. No drawing — `update` cannot paint.
- * @see docs/contract.md
- */
-export interface UpdateTools<D extends ParamsDecl = ParamsDecl> {
+interface EnvironmentTools<G extends InputsDecl["clock"]> {
+  readonly clock: ClockReading<G>;
+  readonly reducedMotion: boolean;
+}
+type DeclaredTools<I> = Omit<LegacyTools<Settings<I>>, "today" | "random" | "randomChoice">
+  & (I extends { seed: true } ? Pick<LegacyTools<ParamsDecl>, "random" | "randomChoice"> : unknown)
+  & (I extends { clock: infer G extends InputsDecl["clock"] } ? Pick<EnvironmentTools<G>, "clock"> : unknown)
+  & (I extends { motion: true } ? Pick<EnvironmentTools<undefined>, "reducedMotion"> : unknown);
+
+/** Use UpdateTools<typeof inputs> in init and update. */
+export type UpdateTools<I extends InputsDecl | ParamsDecl = ParamsDecl> =
+  keyof I extends never ? DeclaredTools<I> : I extends ParamsDecl ? LegacyTools<I> : DeclaredTools<I>;
+
+// LEGACY-INPUTS v0: pre-declaration sketches parameterized tools with params.
+interface LegacyTools<D extends ParamsDecl> {
   /**
    * Seeded random in [0, 1) — or scaled to [0, max) / [min, max).
    * @see docs/contract.md
@@ -351,7 +405,18 @@ export interface UpdateTools<D extends ParamsDecl = ParamsDecl> {
  * only describe it.
  * @see docs/start.md
  */
-export interface DrawTools {
+export type DrawTools<I extends InputsDecl = Record<never, never>> = DrawingTools
+  & (I extends { seed: true } ? NoiseTools : unknown);
+
+interface NoiseTools {
+  /**
+   * Seeded value noise of coordinates, 0..1: a pure function, as p5 `noise`.
+   * @see docs/draw-basics.md
+   */
+  noise(x: number, y?: number, z?: number): number;
+}
+
+interface DrawingTools {
   readonly width: number;
   readonly height: number;
   /**
@@ -539,11 +604,6 @@ export interface DrawTools {
    */
   toCanvas(point: Vec2, containers: readonly GroupOptions[]): Vec2;
   /**
-   * Seeded value noise of coordinates, 0..1: a pure function, as p5 `noise`.
-   * @see docs/draw-basics.md
-   */
-  noise(x: number, y?: number, z?: number): number;
-  /**
    * The pointer's look over the canvas in a browser figure (until changed); nothing headless.
    * @see docs/draw-basics.md
    */
@@ -602,12 +662,12 @@ export interface CanvasSize {
 }
 
 /**
- * Optional `keys` export: the keys the sketch uses in a page, and a short hint
+ * Internal and legacy form of inputs.keys: the keys the sketch uses in a page, and a short hint
  * shown in a corner over the figure. Each entry of `use` is an exact `KeyboardEvent.key`
  * value (space is `" "`; `"r"` and `"R"` are different keys); `"all"` takes
  * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the sketch,
  * and are kept from the page, only while its figure is engaged. Replay
- * (inputs files) delivers every key, and warns about undeclared ones.
+ * checks the declaration before dispatch.
  */
 export interface KeysDecl {
   use: readonly string[] | "all";
@@ -622,10 +682,9 @@ export type KeysCorner = "bottom-left" | "bottom-right" | "top-left" | "top-righ
 export type GestureName = "wheel" | "pinch";
 
 /**
- * Optional `gestures` export: the gestures the sketch takes in a page. A pinch
+ * Internal and legacy form of inputs.wheel and inputs.pinch: the gestures the sketch takes in a page. A pinch
  * over the figure always goes to the sketch; the wheel only while the figure
- * is engaged (after a click), as keys do. A sketch that does not export it
- * never gets them. The hint and its corner are written once, here or in `keys`.
+ * is engaged (after a click), as keys do. Set hint and hintCorner directly on inputs.
  */
 export interface GesturesDecl {
   use: readonly GestureName[];
@@ -638,7 +697,16 @@ export interface GesturesDecl {
  * The model is what `init` returns. The other exports are optional.
  * @see docs/contract.md
  */
-export interface TeaModule<D extends ParamsDecl, M> {
+export type TeaModule<I extends InputsDecl | ParamsDecl, M> = I extends InputsDecl ?
+  Omit<LegacyTeaModule<Settings<I>, M>, "keys" | "gestures" | "params" | "init" | "update" | "draw"> & {
+    inputs: I;
+    init(u: UpdateTools<I>): M;
+    update(model: DeepReadonly<M>, msg: Msg<I>, u: UpdateTools<I>): M;
+    draw(d: DrawTools<I>, model: DeepReadonly<M>, p: ParamValues<Settings<I>>): RootDrawing;
+  } : I extends ParamsDecl ? LegacyTeaModule<I, M> : never;
+
+// LEGACY-INPUTS v0 contract for the checker until step 9.
+export interface LegacyTeaModule<D extends ParamsDecl, M> {
   /** @see docs/input-params.md */
   params?: D;
   size?: CanvasSize;
@@ -654,8 +722,8 @@ export interface TeaModule<D extends ParamsDecl, M> {
   gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `d.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: UpdateTools<D>): M;
-  update(model: DeepReadonly<M>, msg: Msg, u: UpdateTools<D>): M;
+  init(u: LegacyTools<D>): M;
+  update(model: DeepReadonly<M>, msg: Msg, u: LegacyTools<D>): M;
   draw(d: DrawTools, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
   /**
    * Optional: the sounds the model holds, as voices. Called after every tick.

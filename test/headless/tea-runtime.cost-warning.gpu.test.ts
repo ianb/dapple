@@ -19,6 +19,7 @@ const ticks = { init: (): Model => ({ tick: 0 }), update: (model: Model, msg: Ms
 /** 24 sparks in a grid, each drawn by `spark`, from tick `from` on. */
 function sparks(spark: (d: DrawTools, at: { x: number; y: number; i: number }) => Drawing, from?: number): ReturnType<typeof toTeaModule> {
   return toTeaModule({
+    inputs: { time: "always" },
     size: { width: 480, height: 320 },
     ...ticks,
     draw: (d: DrawTools, model: Model) => [d.background("#101018"), model.tick < (from ?? 0) ? null : Array.from({ length: 24 }, (_, i) => spark(d, { x: 40 + (i % 6) * 80, y: 50 + Math.floor(i / 6) * 70, i }))],
@@ -46,6 +47,7 @@ test("the same sparks with radial-gradient glows stay quiet", async () => {
 
 test("brushed strokes prepared afresh every tick warn from the second tick", async () => {
   const boiling = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 400, height: 300 },
     ...ticks,
     // Each stroke's points move every tick, so each tick prepares every stroke again.
@@ -58,6 +60,7 @@ test("brushed strokes prepared afresh every tick warn from the second tick", asy
 
 test("one large symbol turned every tick warns by the tile pixels it redraws", async () => {
   const turning = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 900, height: 700 },
     ...ticks,
     draw: (d: DrawTools, model: Model) => {
@@ -78,6 +81,7 @@ test("a clip by a long self-crossing outline over the canvas warns by its edge t
     return [450 + r * Math.cos(a), 350 + r * 0.8 * Math.sin(a)];
   });
   const wiped = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 900, height: 700 },
     ...ticks,
     draw: (d: DrawTools, model: Model) => d.clip(outline, d.rect(0, 0, 900, 700, { fill: model.tick % 2 === 0 ? "#335" : "#353" })),
@@ -89,6 +93,7 @@ test("a clip by a long self-crossing outline over the canvas warns by its edge t
 
 test("a lit group of thirty large bevels under four lights warns by its lighting reads", async () => {
   const bevels = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 900, height: 700 },
     ...ticks,
     draw: (d: DrawTools) => d.group({ lighting: { ambient: "#202020", shadows: "soft" } }, [
@@ -104,6 +109,7 @@ test("a lit group of thirty large bevels under four lights warns by its lighting
 
 test("a blur widened past the device-space ceiling by a scale-up is drawn cut to it, once", async () => {
   const wide = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 300, height: 200 },
     ...ticks,
     draw: (d: DrawTools) => d.group({ scale: 4 }, d.group({ effects: { blur: 100 }, name: "fog" }, d.rect(10, 10, 20, 20, { fill: "#888" }))),
@@ -118,6 +124,7 @@ test("a blur widened past the device-space ceiling by a scale-up is drawn cut to
 
 test("drawings named alike in different symbols stay apart in the warning", async () => {
   const rims = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 600, height: 400 },
     ...ticks,
     // Symbols unturned in tick 0 and turned in tick 1 are drawn again in tick 1, through their canonical layers, so
@@ -138,6 +145,7 @@ test("drawings named alike in different symbols stay apart in the warning", asyn
 
 test("a widened blur clipped out of sight draws nothing and says nothing", async () => {
   const hidden = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 300, height: 200 },
     ...ticks,
     draw: (d: DrawTools) => d.clip([[250, 150], [260, 150], [260, 160], [250, 160]], d.group({ scale: 4 }, d.group({ effects: { blur: 100 }, name: "fog" }, d.rect(-200, -200, 5, 5, { fill: "#888" })))),
@@ -165,6 +173,7 @@ test("brush dabs are counted as the atlas lays them: erasers past a group's ink 
 
 test("one large symbol placed fifty times over itself warns by the pixels composited", async () => {
   const stacked = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 800, height: 600 },
     ...ticks,
     draw: (d: DrawTools) => {

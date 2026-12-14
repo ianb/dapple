@@ -9,7 +9,9 @@
 //
 // `update` never repeats `draw`'s position math, and the inputs file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.
-import type { DeepReadonly, Drawing, Msg, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+
+export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 480, height: 340 };
 
@@ -45,7 +47,7 @@ export function init(): Model {
   return { left: [], right: [], nextId: 1, tilt: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       const to = targetTilt(model);
@@ -55,7 +57,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
       return { ...model, tilt: model.tilt + (to - model.tilt) * 0.15 };
     }
     case "pointer": {
-      if (msg.phase !== "down") return model;
       const weight = msg.targets.find((t) => t.startsWith("weight-"));
       if (weight !== undefined) {
         const id = Number(weight.slice("weight-".length));
@@ -68,13 +69,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
       u.handled(`add-weight-${side}`);
       return { ...model, [side]: [...model[side], model.nextId], nextId: model.nextId + 1 };
     }
-    case "param":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return model;
   }
 }
 

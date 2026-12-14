@@ -5,7 +5,7 @@
 // houses stacked up the hill with lit windows, a bell tower, and in front a woman in a bell skirt with a
 // basket of fruit on her head beside a llama in a striped blanket. Every shape is built from points and
 // given a slight hand-cut wobble; flat gouache colors under a paper texture.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
 import { ring, wobble } from "@ianb/dapple/geometry";
 import { rng } from "@ianb/dapple/random";
 import { FIG } from "./fig-data-tea.js";
@@ -13,12 +13,14 @@ import { FIG } from "./fig-data-tea.js";
 export const size = { width: 1000, height: 1000 };
 
 /** Which half to gray out, to see what the image model made and what was drawn in code. */
-export const params = {
+const params = {
   show: { type: "select", options: ["Everything in color", "Image-model figures in gray", "Code-drawn scene in gray"], default: "Everything in color", label: "Show" },
 } as const satisfies ParamsDecl;
+
+export const inputs = { params } as const satisfies InputsDecl;
 export interface Model { readonly f: number }
 export function init(): Model { return { f: 0 }; }
-export function update(m: DeepReadonly<Model>, msg: Msg): Model { void msg; return m; }
+export function update(m: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model { void msg; return m; }
 
 const C = {
   night: "#17151f", violet: "#4a2c69", teal: "#1f6b68", plaza: "#b65231", dust: "#d77a45",

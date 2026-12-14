@@ -66,7 +66,7 @@ function wheel(more: { dy?: number; ctrl?: boolean }): Wheel {
 async function attach(decl: { gestures?: GesturesDecl; keys?: KeysDecl }, opts?: { throwOnWheel?: boolean }): Promise<{ canvas: FakeElement; types: () => string[]; errors: unknown[]; teardown: () => void }> {
   const raw = {
     size: { width: 50, height: 50 },
-    ...decl,
+    inputs: { pointer: ["drag", "hover"], ...(decl.keys && { keys: decl.keys.use }), ...(decl.gestures?.use.includes("wheel") && { wheel: true }), ...(decl.gestures?.use.includes("pinch") && { pinch: true }), ...(decl.gestures?.hint && { hint: decl.gestures.hint }) },
     init: (): null => null,
     update: (model: null, msg: { type: string }): null => {
       if (msg.type === "wheel" && opts?.throwOnWheel === true) throw new RangeError("boom");

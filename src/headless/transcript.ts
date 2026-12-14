@@ -21,7 +21,7 @@ export type TranscriptEntry =
 export interface RunMeta {
   sketchPath: string;
   seed: number;
-  /** The run's `u.today`. */
+  /** The run's `u.clock.date`. */
   today: string;
   tickRate: number;
   ticks: number;

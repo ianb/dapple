@@ -37,7 +37,7 @@ const sketchImports: Plugin = {
 };
 
 /** The entry and everything it imports, as one minified ES module (`names`: identifiers kept). */
-export async function bundleEntry(entry: string, options?: { names?: boolean }): Promise<string> {
+export async function bundleEntry(entry: string, options?: { names?: boolean; dependencies?: (paths: string[]) => void }): Promise<string> {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
@@ -47,10 +47,12 @@ export async function bundleEntry(entry: string, options?: { names?: boolean }):
     // `names` keeps identifiers, so a profile or a long-animation-frame attribution names functions.
     ...(options?.names === true ? { minifyWhitespace: true, minifySyntax: true } : { minify: true }),
     write: false,
+    metafile: options?.dependencies !== undefined,
     // An image a sketch imports (`./photo.png`) is inlined as its bytes, checked to lie beside the sketch.
     plugins: [sketchImports, tsResolve, imageBytesPlugin(undefined)],
     logLevel: "warning",
   });
+  if (result.metafile) options?.dependencies?.(Object.keys(result.metafile.inputs));
   const output = result.outputFiles[0];
   if (output === undefined) throw new BundleError({ detail: `esbuild produced no output for ${entry}` });
   return output.text;

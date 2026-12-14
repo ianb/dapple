@@ -23,6 +23,7 @@ test("a warning key reaches the log once, from update and from the surface's dra
   const lines: RuntimeLog[] = [];
   const mod: PlaygroundModule = {
     size: { width: 10, height: 10 },
+    inputs: { time: "always" },
     init: () => 0,
     // eslint-disable-next-line max-params -- TEA contract signature
     update: (model: unknown, msg: Msg, u: UpdateTools) => {

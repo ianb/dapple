@@ -2,7 +2,9 @@
 // scene. The dusk level comes from the model and the canvas size from the
 // sketch, both through `inputs`; the shader text never changes, so it compiles
 // once. Linked from docs/effect-shader.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+
+export const inputs = { time: "always" } as const satisfies InputsDecl;
 
 export const size = { width: 480, height: 320 };
 
@@ -10,12 +12,11 @@ export interface Model {
   dusk: number;
 }
 
-export function init(_u: UpdateTools): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return { dusk: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
-  if (msg.type !== "tick") return model;
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
   // Day to dusk over 120 ticks, then the same model: nothing redraws.
   const dusk = 0.5 - 0.5 * Math.cos((Math.min(msg.tick, 120) / 120) * Math.PI);
   return dusk === model.dusk ? model : { dusk };

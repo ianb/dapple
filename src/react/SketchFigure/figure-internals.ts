@@ -10,7 +10,7 @@ import { fillWidth } from "../../browser/density.js";
 import { useMemo } from "react";
 import { localToday } from "../../core/today.js";
 
-/** A figure's `u.today`: the pinned date, else the date this component first rendered on, kept for its lifetime (a recreated run does not read the clock again). */
+/** A figure's `u.clock.date`: the pinned date, else the date this component first rendered on, kept for its lifetime (a recreated run does not read the clock again). */
 export function useFigureToday(pinned: string | undefined): string {
   // Empty deps: computed on the first render and kept (React keeps a memo while the component stays mounted).
   const opened = useMemo(() => localToday(), []);

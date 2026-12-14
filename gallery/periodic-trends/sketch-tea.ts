@@ -6,11 +6,11 @@
 // period or down its group. Hover an element (in either view) to read it;
 // click to select it, which also picks the period or group the chart shows.
 // Arrow keys move the selection. Data and sources: ./elements-tea.ts.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 import type { ElementData, PropInfo, PropKey } from "./elements-tea.js";
 import { ELEMENTS, GROUPS, element, NOTES, PERIODS, PROPS, formatValue, valueOf } from "./elements-tea.js";
 
-export const params = {
+const params = {
   property: {
     type: "select",
     options: ["Atomic radius", "Electronegativity", "Ionization energy"],
@@ -26,7 +26,13 @@ export const params = {
   arrows: { type: "boolean", default: false, label: "Show trend arrows" },
 } as const satisfies ParamsDecl;
 
-export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"], hint: "Arrow keys move the selection" };
+export const inputs = {
+  pointer: ["down", "hover"],
+  keys: ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"],
+  hint: "Arrow keys move the selection",
+  params,
+} as const satisfies InputsDecl;
+
 
 export const size = { width: 980, height: 620 };
 
@@ -129,7 +135,7 @@ function move(model: DeepReadonly<Model>, key: string): Model {
   return next === -1 ? model : { ...model, selected: next };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "move": {
       const hover = pick(model, msg.x, msg.y, u.params);
@@ -148,7 +154,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);
@@ -158,13 +164,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<type
       if (next !== model) u.handled(`select ${element(next.selected).symbol}`);
       return next;
     }
-    case "tick":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 

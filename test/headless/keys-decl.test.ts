@@ -1,5 +1,5 @@
 // The `keys` export: what a sketch may declare, the errors that name a fix, and
-// the replay warning for an inputs file that sends a key the sketch does not
+// host diagnostics for an inputs file that sends a key the sketch does not
 // declare (plan:dapple-figure-keys).
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -33,7 +33,7 @@ test("keys: each mistake is an error naming the fix", () => {
   for (const [raw, message] of cases) assert.throws(() => parseKeysDecl(raw), message, JSON.stringify(raw));
 });
 
-test("replay warns once per undeclared key, and not for a declared one or for all", () => {
+test("host diagnostics warn once per undeclared key, and not for a declared one or for all", () => {
   const inputs = [
     { type: "keydown", key: "ArrowUp" }, { type: "keyup", key: "ArrowUp" },
     { type: "keydown", key: "r" }, { type: "keydown", key: "r" }, { type: "mousedown" },

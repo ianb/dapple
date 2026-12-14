@@ -5,7 +5,7 @@
   evidence: ["seen: stages A and C music box 4 of 4 searched src for key focus (keydown, tabindex); A run 1 and C run 1 forwarded page keys through figure.runtime.key, which no doc states"]
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
-    `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `keys` and `gestures` engagement cues
+    `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues
 
 - id: dual-export-default
   kind: feature
@@ -50,7 +50,7 @@
     `mountFigure(mount, opts)` lives at `@ianb/dapple/browser` — the
     React-free twin of `<DappleFigure>` (which delegates to the same runtime
     attach). Its opts: `module` (validated TEA module object), `seed?`,
-    `today?` (`u.today`; default: the viewer's local date),
+    `today?` (`u.clock.date`; default: the viewer's local date),
     `autoplay?`, `panel?` (declaration-generated controls; default on when the
     module declares params), `transport?` (play/pause/restart; default off —
     embeds are frameless), `initialParams?` (validated against the declaration;
@@ -138,7 +138,7 @@
   evidence: ["seen: stage A and C music box, 4 of 4 searched src for key focus; A 1 and C 1 forwarded keys with figure.runtime.key", "audit: (2026-11-24, plan:dapple-figure-keys) src/browser/keys/engage.ts wires keys from the keys export, src/browser/keys/state.ts decides the state", "audit: (before 2026-11-24) src/browser/canvas-dom.ts:33 focus on pointerdown, :56-62 keydown/keyup, :123 tabIndex = 0; src/browser/scene/figure/start.ts:37 SceneFigure.runtime", "seen: stage D music box 1 and 2, E music box 1 and 2 read embed-html.md, then searched src for keydown or focus; C music box 3 searched src first; each of these 5 wrote its own page key listener"]
   source: new
   text: |
-    - `keys.use` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
+    - `inputs.keys` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
       values. Each entry is one Unicode code point or one of ArrowUp, ArrowDown,
       ArrowLeft, ArrowRight, Enter, Backspace, Delete, Home, End, PageUp,
       PageDown, Shift, Alt and F1 through F12. For example, space is `" "`, and
@@ -147,10 +147,10 @@
       over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
       or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
       `d.control` input in that corner.
-    - A sketch with no `keys` export and no `gestures` export gets no key or
+    - A sketch with no `inputs.keys` or `inputs.wheel` gets no key or
       wheel input, no tab stop and no engagement state: a press or Tab does
       nothing keyboard-related.
-    - A sketch with `keys`, or with `"wheel"` in `gestures`, shows one of two
+    - A sketch with `inputs.keys` or `inputs.wheel`, shows one of two
       states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
       brackets and a pill with a keyboard icon and a cue; a press on the pill
       engages) or `"engaged"` (bright, longer brackets; the pill shows the hint
@@ -163,7 +163,7 @@
       only "Click to scroll the figure", both "Click to use keys and scroll"
       ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
       says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
-      corner are written once, in `keys` or in `gestures`.
+      corner are written once, in `inputs`.
     - A figure that takes only the wheel is focusable by a press but is not a
       tab stop. A pinch needs no engagement: it goes to a figure that declares
       `"pinch"` whenever it runs, and shows no overlay when that is all the

@@ -1,7 +1,9 @@
 // The debugging page's domain check: a ball dropped on a floor, stepped with
 // a simple integrator that loses energy as it falls. `draw` checks the energy
 // against the start and raises a warning while it has drifted.
-import type { DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+
+export const inputs = { time: "always" } as const satisfies InputsDecl;
 
 export const size = { width: 200, height: 200 };
 
@@ -26,7 +28,7 @@ function energy(m: DeepReadonly<Model>): number {
 
 const START = energy(init());
 
-export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       // The bug: position moves by the new speed, so energy leaks each step.
@@ -39,14 +41,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
       }
       return { y, vy: next };
     }
-    case "pointer":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 

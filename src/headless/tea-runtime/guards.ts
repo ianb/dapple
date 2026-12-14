@@ -44,7 +44,7 @@ function refuse(api: string, use?: string): () => never {
 /** What a sketch call may not reach, and what replaces it while the call runs. */
 function stubs(): [Slot, unknown][] {
   const tick = "msg.tick or msg.t from the tick message";
-  const date = "u.today for the date, or msg.tick or msg.t from the tick message for time";
+  const date = "u.clock.date for the date, or msg.tick or msg.t from the tick message for time";
   const realDate = globalThis.Date;
   const guardedDate = new Proxy(realDate, {
     construct(target, args) {
@@ -104,7 +104,7 @@ export function guardParams(decl: ParamsDecl, values: ParamValues<ParamsDecl>): 
   return new Proxy(frozen, {
     get(target, key): unknown {
       if (typeof key === "string" && !Object.hasOwn(decl, key) && !PROBES.has(key)) {
-        throw new SketchUsageError({ detail: `params.${key}: the sketch declares no param "${key}" (declared: ${declared.length === 0 ? "none" : declared.join(", ")}); add it to the params export` });
+        throw new SketchUsageError({ detail: `params.${key}: the sketch declares no param "${key}" (declared: ${declared.length === 0 ? "none" : declared.join(", ")}); add it to inputs.params` });
       }
       return Reflect.get(target, key);
     },
@@ -119,13 +119,13 @@ export function guardParams(decl: ParamsDecl, values: ParamValues<ParamsDecl>): 
  */
 export function startParams(decl: ParamsDecl, initial: Readonly<Record<string, number | boolean | string>>): ParamValues<ParamsDecl> {
   for (const [name, value] of Object.entries(initial)) {
-    const param = decl[name];
+    const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     if (param === undefined) throw new SketchUsageError({ detail: `initial param "${name}": the sketch declares no such param` });
     const check = checkParam(param, value);
     if (!check.ok) throw new SketchUsageError({ detail: `initial param "${name}": ${check.reason}` });
     if (check.note !== undefined) throw new SketchUsageError({ detail: `initial param "${name}": refused, since it would be ${check.note}` });
   }
   const values: Record<string, number | boolean | string> = {};
-  for (const [name, p] of Object.entries(decl)) if (p.type !== "button") values[name] = initial[name] ?? p.default;
+  for (const [name, p] of Object.entries(decl)) if (p.type !== "button") values[name] = Object.hasOwn(initial, name) ? initial[name] ?? p.default : p.default;
   return values;
 }

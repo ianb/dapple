@@ -4,18 +4,24 @@
 // they are: params are the runtime's store, the model is the sketch's. Click a
 // moving planet by its name to select it; ArrowUp and ArrowDown change its
 // speed. Linked from docs/contract.md and docs/input-params.md.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const params = {
+const params = {
   "speed-scale": { type: "number", min: 0, max: 3, default: 1, step: 0.1 },
   "show-orbits": { type: "boolean", default: true },
   focus: { type: "select", options: ["Mercury", "Venus", "Earth"], default: "Mercury" },
   reset: { type: "button" },
 } as const satisfies ParamsDecl;
 
+export const inputs = {
+  time: "always",
+  pointer: ["down"],
+  keys: ["ArrowUp", "ArrowDown"],
+  hint: "↑ ↓ change a selected planet's speed",
+  params,
+} as const satisfies InputsDecl;
+
 export const size = { width: 500, height: 400 };
-// The keys the sketch uses in a page; the hint shows in a corner over the figure.
-export const keys: KeysDecl = { use: ["ArrowUp", "ArrowDown"], hint: "↑ ↓ change a selected planet's speed" };
 type Params = ParamValues<typeof params>;
 
 interface Planet {
@@ -61,7 +67,7 @@ function nudge(model: DeepReadonly<Model>, at: { name: string; dir: 1 | -1 }): M
   return { ...model, planets };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       // Advancing the angle (not computing it from the tick) keeps a planet in
@@ -70,7 +76,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<type
       return { ...model, planets: model.planets.map((p) => ({ ...p, angle: p.angle + p.speed * scale })) };
     }
     case "pointer": {
-      if (msg.phase !== "down") return model;
       const hit = model.planets.find((p) => msg.targets.includes(`planet-${p.name}`));
       if (hit !== undefined) {
         u.handled(`select ${hit.name}`);
@@ -82,20 +87,14 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<type
     }
     case "key": {
       if (msg.phase !== "down") return model;
-      const dir = msg.key === "ArrowUp" ? 1 : msg.key === "ArrowDown" ? -1 : 0;
-      if (model.mode.type !== "selected" || dir === 0) return model;
+      const dir = msg.key === "ArrowUp" ? 1 : -1;
+      if (model.mode.type !== "selected") return model;
       u.handled(dir === 1 ? "faster" : "slower");
       return nudge(model, { name: model.mode.name, dir });
     }
     case "button":
-      if (msg.name !== "reset") return model;
       u.handled("reset");
       return init();
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "param":
-      return model;
   }
 }
 

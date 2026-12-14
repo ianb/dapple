@@ -1,10 +1,12 @@
 // The debugging page: a sun placed by fractions of the canvas, multiplied by
 // 1000 instead of the canvas's size, lands far off the canvas. Fixed, it
 // multiplies by the width and height.
-import type { DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 import { setFixed } from "./fixed-tea.js";
 
-export { params } from "./fixed-tea.js";
+import { params } from "./fixed-tea.js";
+
+export const inputs = { params } as const satisfies InputsDecl;
 export const size = { width: 200, height: 120 };
 
 interface Model {
@@ -15,7 +17,7 @@ export function init(): Model {
   return { fixed: false };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model> {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): DeepReadonly<Model> {
   return setFixed(model, msg);
 }
 

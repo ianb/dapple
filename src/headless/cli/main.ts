@@ -207,6 +207,13 @@ async function main(): Promise<void> {
   }
   const parsed = parseCommand();
   const command = parsed.positionals[0];
+  if (command === "manifest") {
+    const sketch = parsed.positionals[1];
+    if (!sketch) throw new CliError({ detail: COMMANDS.manifest.usage });
+    const { figureManifest } = await import("../manifest.js");
+    console.log(await figureManifest(sketch, parsed.values));
+    return;
+  }
   if (command === "examples") {
     const sub = parsed.positionals[1];
     if (sub !== "check") {

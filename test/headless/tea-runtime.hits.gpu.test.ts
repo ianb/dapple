@@ -25,6 +25,7 @@ interface Model {
 test("targets come from the scene of tick N−1: none at tick 0, and the same for every input of one tick", async () => {
   const seen: string[][] = [];
   const module = toTeaModule({
+    inputs: { time: "always", pointer: ["down", "hover"] },
     size: { width: 20, height: 20 },
     init: (): Model => ({ tick: -1, clicks: 0 }),
     update: (model: Model, msg: Msg): Model => {
@@ -61,6 +62,7 @@ test("targets come from the scene of tick N−1: none at tick 0, and the same fo
 test("a target entry clicks the named drawing's center; a later move keeps the point; a bad aim stops the run", async () => {
   const seen: string[] = [];
   const module = toTeaModule({
+    inputs: { time: "always", pointer: ["down", "hover"] },
     size: { width: 100, height: 60 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {

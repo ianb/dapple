@@ -7,26 +7,28 @@
 //
 // The still town is painted once into symbols (town-tea.ts); the folk are pose
 // symbols (folk-tea.ts); live-tea.ts places it all each tick.
-import type { DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 import { BALLOON_AT_REST, H, LAMPS, W, WINDOWS, burn, stepBalloon } from "./layout-tea.js";
 import { paintScene } from "./live-tea.js";
 import { CLIMB, LASTS, type Model, type Sky, type Target, type Who, hitId, hitTest, nightOf } from "./model-tea.js";
 
-export const params = {
-  hour: { type: "number", min: 0, max: 24, step: 0.25, default: 17.5, label: "Time of day", hint: "hours; dusk falls around seven" },
+const params = {
+  hour: { notify: true, type: "number", min: 0, max: 24, step: 0.25, default: 17.5, label: "Time of day", hint: "hours; dusk falls around seven" },
   pace: { type: "number", min: 0, max: 4, step: 0.5, default: 1, label: "Day speed", hint: "hours every 10 seconds; 0 stops the clock" },
-  weather: { type: "select", options: ["fair", "rain", "snow"] as const, default: "fair", label: "Weather" },
+  weather: { notify: true, type: "select", options: ["fair", "rain", "snow"] as const, default: "fair", label: "Weather" },
   folk: { type: "number", min: 0, max: 9, step: 1, default: 9, label: "Townsfolk out" },
   hints: { type: "boolean", default: true, label: "Show what to click" },
   fireworks: { type: "button", label: "Fireworks!" },
 } as const satisfies ParamsDecl;
+
+export const inputs = { time: "always", pointer: ["down", "hover"], seed: true, params } as const satisfies InputsDecl;
 type P = typeof params;
 
 export const size = { width: W, height: H };
 const SKIES: readonly Sky[] = params.weather.options;
 export type { Model };
 
-export function init(u: UpdateTools<P>): Model {
+export function init(u: UpdateTools<typeof inputs>): Model {
   return {
     tick: 0,
     clock: u.params.hour,
@@ -74,7 +76,7 @@ function hear(model: DeepReadonly<Model>, sounds: readonly Sound[]): Pick<Model,
 
 const idle = (start: number | null, tick: number, lasts: number): boolean => start === null || tick - start >= lasts;
 
-function launch(model: DeepReadonly<Model>, u: UpdateTools<P>, at: { x: number; y: number; delay: number }): Pick<Model, "rockets" | "voices" | "count"> {
+function launch(model: DeepReadonly<Model>, u: UpdateTools<typeof inputs>, at: { x: number; y: number; delay: number }): Pick<Model, "rockets" | "voices" | "count"> {
   const r = { at: model.tick + 1 + at.delay, x: at.x, y: at.y, hue: Math.floor(u.random() * 360) };
   return {
     rockets: [...model.rockets.filter((k) => model.tick - k.at < LASTS.rocket), r],
@@ -86,7 +88,7 @@ function launch(model: DeepReadonly<Model>, u: UpdateTools<P>, at: { x: number; 
 }
 
 /** What each of the folk says when clicked. */
-function folkSounds(who: Who, u: UpdateTools<P>): Sound[] {
+function folkSounds(who: Who, u: UpdateTools<typeof inputs>): Sound[] {
   switch (who) {
     case "heron": return [{ name: "page", variant: 0, gain: 0.3 }, { name: "page", variant: 1, gain: 0.25, delay: 8 }];
     case "goose": return [{ name: "question", variant: 0, gain: 0.3, rate: 0.6 }, { name: "question", variant: 1, gain: 0.28, rate: 0.55, delay: 12 }];
@@ -101,7 +103,7 @@ function folkSounds(who: Who, u: UpdateTools<P>): Sound[] {
 }
 
 // eslint-disable-next-line complexity -- one case per thing in the town; each is a line or two
-function press(model: DeepReadonly<Model>, target: Target, u: UpdateTools<P>): Model {
+function press(model: DeepReadonly<Model>, target: Target, u: UpdateTools<typeof inputs>): Model {
   const f = model.tick;
   const m: Model = { ...model, flipped: [...model.flipped], lampFlipped: [...model.lampFlipped], rockets: [...model.rockets], voices: [...model.voices] };
   switch (target.kind) {
@@ -160,7 +162,7 @@ function press(model: DeepReadonly<Model>, target: Target, u: UpdateTools<P>): M
   }
 }
 
-function advance(model: DeepReadonly<Model>, tick: number, u: UpdateTools<P>): Model {
+function advance(model: DeepReadonly<Model>, tick: number, u: UpdateTools<typeof inputs>): Model {
   const pace = u.params.pace;
   const clock = (model.clock + pace / 600 + 24) % 24;
   const wind = u.params.weather === "rain" ? 0.03 : 0.012;
@@ -172,7 +174,7 @@ function advance(model: DeepReadonly<Model>, tick: number, u: UpdateTools<P>): M
 }
 
 /** While it rains: a soft hiss of rain, a patter of drops, and now and then lightning and thunder. */
-function rainSounds(model: Model, tick: number, u: UpdateTools<P>): Model {
+function rainSounds(model: Model, tick: number, u: UpdateTools<typeof inputs>): Model {
   if (model.sky.kind !== "rain" || tick - model.sky.at < 30) return model;
   const sounds: Sound[] = [];
   if (tick % 40 === 0) sounds.push({ noise: 1.6, gain: 0.05 });
@@ -186,7 +188,7 @@ function rainSounds(model: Model, tick: number, u: UpdateTools<P>): Model {
   return sounds.length === 0 ? next : { ...next, ...hear(next, sounds) };
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "move":
       return { ...model, mouse: [msg.x, msg.y] };
@@ -205,17 +207,12 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick":
       return advance(model, msg.tick, u);
     case "pointer":
       return onPointer(model, msg, u);
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-      return model;
     case "param":
       if (msg.name === "hour" && typeof msg.value === "number") return { ...model, clock: msg.value };
       if (msg.name === "weather") {

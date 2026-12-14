@@ -5,6 +5,14 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** Declare dependencies in one `inputs` export, including
+  settings, buttons, keys, gestures and hints. Use `Msg<typeof inputs>`
+  and `UpdateTools<typeof inputs>`. Opt into ticks, seeded randomness,
+  pinned `u.clock.date`, reduced motion and setting notifications.
+  Undeclared scripted actions fail. Declared pointers have no click count.
+  Missing declarations use a temporary legacy adapter. `cli manifest`
+  generates or checks the versioned mirror. See [the contract](docs/contract.md).
+
 - **Breaking.** Record with `d.symbol` and draw with `d.use` (formerly
   `d.picture` and `d.place`). `DrawingSymbol` replaces `Picture` for recordings,
   loaded images and pixel blocks. Use `DrawingSymbolOptions`, `UseOptions`,

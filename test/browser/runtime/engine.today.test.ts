@@ -1,11 +1,11 @@
-// `u.today` in the browser runtime: the host's date, else the viewer's local
+// `u.clock.date` in the browser runtime: the host's date, else the viewer's local
 // date when the runtime starts; fixed across restarts; written as the
 // recording's first line, so a headless replay reads the same date.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Runtime } from "../../../src/browser/runtime/engine.js";
 import type { DrawSurface } from "../../../src/browser/runtime/engine.js";
-import type { PlaygroundModule } from "../../../src/browser/sketch-types.js";
+import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import type { Msg, UpdateTools } from "../../../src/core/tea.js";
 import { localToday } from "../../../src/core/today.js";
 import { SketchUsageError } from "../../../src/core/errors.js";
@@ -29,12 +29,13 @@ function surface(drawn: unknown[]): () => DrawSurface {
 }
 
 /** The model is the dates `init` and each `button` saw. */
-const module: PlaygroundModule = {
+const inputs = { clock: "date", params: { go: { type: "button" } } } as const;
+const module = {
   size: { width: 10, height: 10 },
-  params: { go: { type: "button" } },
-  init: (u: UpdateTools) => [`init ${u.today}`],
+  inputs,
+  init: (u: UpdateTools<typeof inputs>) => [`init ${u.clock.date}`],
   // eslint-disable-next-line max-params -- TEA contract signature
-  update: (model: unknown, msg: Msg, u: UpdateTools) => (msg.type === "button" && Array.isArray(model) ? [...model, `update ${u.today}`] : model),
+  update: (model: unknown, msg: Msg, u: UpdateTools<typeof inputs>) => (msg.type === "button" && Array.isArray(model) ? [...model, `update ${u.clock.date}`] : model),
   draw: () => null,
 };
 
@@ -48,14 +49,14 @@ function step(): void {
 
 test("the host's today reaches init and update, stays across a restart, and heads the recording", () => {
   const models: unknown[] = [];
-  const runtime = new Runtime({ module, surface: surface(models), seed: 1, today: "2026-11-29", onCompletedTicks: () => {}, onLog: () => {} });
+  const runtime = new Runtime({ module: asPlaygroundModule(module), surface: surface(models), seed: 1, today: "2026-11-29", onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
   step();
   runtime.press("go");
   step();
   step();
   assert.deepEqual(models.at(-1), ["init 2026-11-29", "update 2026-11-29"]);
-  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), module.params ?? {});
+  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), inputs.params);
   assert.equal(script.today, "2026-11-29", "a replay of this recording runs on its date");
   assert.deepEqual(script.inputs.map((e) => e.type), ["button"]);
   runtime.restart(2);
@@ -63,10 +64,55 @@ test("the host's today reaches init and update, stays across a restart, and head
   runtime.stop();
 });
 
-test("without a host date, u.today is the viewer's local date; a bad host date throws", () => {
+test("without a host date, u.clock.date is the viewer's local date; a bad host date throws", () => {
   const models: unknown[] = [];
-  const runtime = new Runtime({ module, surface: surface(models), seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
+  const runtime = new Runtime({ module: asPlaygroundModule(module), surface: surface(models), seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
   assert.deepEqual(models[0], [`init ${localToday()}`]);
   runtime.stop();
-  assert.throws(() => new Runtime({ module, surface: surface([]), seed: 1, today: "2026-11-31", onCompletedTicks: () => {}, onLog: () => {} }), (e: unknown) => e instanceof SketchUsageError && /today: "2026-11-31" is not a calendar date/u.test(e.message));
+  assert.throws(() => new Runtime({ module: asPlaygroundModule(module), surface: surface([]), seed: 1, today: "2026-11-31", onCompletedTicks: () => {}, onLog: () => {} }), (e: unknown) => e instanceof SketchUsageError && /today: "2026-11-31" is not a calendar date/u.test(e.message));
+});
+
+test("a clockless figure records only admitted actions, applies settings and delivers completed clicks", () => {
+  const contract = {
+    pointer: ["click"], keys: ["x"], html: ["press"], motion: true,
+    params: { a: { type: "boolean", default: false }, b: { type: "boolean", default: false, notify: true } },
+  } as const;
+  const seen: Msg<typeof contract>[] = [];
+  const figure = asPlaygroundModule({
+    inputs: contract,
+    init(u: UpdateTools<typeof contract>) {
+      assert.equal(u.reducedMotion, true);
+      for (const field of ["clock", "today", "random", "randomChoice"]) assert.throws(() => Reflect.get(u, field), SketchUsageError);
+      return 0;
+    },
+    update(m: number, msg: Msg<typeof contract>) {
+      seen.push(msg);
+      return m;
+    },
+    draw: () => null,
+  });
+  const runtime = new Runtime({ module: figure, surface: surface([]), seed: 1, reducedMotion: true, onCompletedTicks: () => {}, onLog: () => {} });
+  runtime.start();
+  step();
+  runtime.key({ type: "keydown", key: "y" });
+  runtime.key({ type: "keydown", key: "x" });
+  runtime.html({ type: "html", key: "a", event: "close" });
+  runtime.html({ type: "html", key: "a", event: "press" });
+  runtime.setParam("a", true);
+  runtime.setParam("b", true);
+  runtime.pointer({ type: "mousemove", x: 0, y: 0 });
+  for (const action of ["cancel", "drag", "click"]) {
+    runtime.pointer({ type: "mousedown", x: 0, y: 0 });
+    if (action === "drag") runtime.pointer({ type: "mousemove", x: 10, y: 0 });
+    runtime.pointer({ type: "mouseup", x: 1, y: 1, ...(action === "cancel" && { cancelled: true }) });
+  }
+  step();
+  step();
+  runtime.stop();
+  assert.deepEqual(runtime.paramValues(), { a: true, b: true });
+  assert.deepEqual(seen.map((m) => m.type === "pointer" ? m.phase : m.type), ["key", "html", "param", "click"]);
+  assert.deepEqual(seen[2], { type: "param", name: "b", value: true });
+  assert.ok(seen[3] && !("clicks" in seen[3]));
+  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), contract.params);
+  assert.deepEqual(script.inputs.map((i) => i.type), ["keydown", "html", "param", "param", "mousedown", "mouseup", "mousedown", "mousemove", "mouseup", "mousedown", "mouseup"]);
 });

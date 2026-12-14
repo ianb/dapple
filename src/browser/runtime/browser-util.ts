@@ -1,7 +1,7 @@
 // The capability handed to `init`/`update` in the browser: seeded randomness
 // (the same mulberry32 stream the CLI uses, so a recorded session replays
 // byte-for-byte headless), a live view of the resolved param values, the
-// figure's date (`u.today`), and `log`.
+// figure's date (`u.clock.date`), and `log`.
 // No drawing surface — `update` cannot paint, exactly as in the headless runtime.
 import type { RuntimeLog } from "./engine-types.js";
 import { scaleNote } from "../../core/sound/notes.js";
@@ -9,12 +9,12 @@ import type { ScaleName } from "../../core/sound/notes.js";
 import { recordOf } from "../../core/records.js";
 import { SketchUsageError } from "../../headless/errors.js";
 import type { SeededRandom } from "../../core/prng.js";
-import type { ParamsDecl, ParamValues, UpdateTools } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { TextBounds, TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { TextMeasure } from "../../core/text/measure.js";
 
-export class BrowserUtil<D extends ParamsDecl> implements UpdateTools<D> {
+export class BrowserUtil<D extends ParamsDecl> {
   #random: SeededRandom;
   #getParams: () => ParamValues<D>;
   #log: (args: readonly unknown[]) => void;

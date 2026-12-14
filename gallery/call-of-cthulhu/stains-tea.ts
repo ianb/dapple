@@ -1,7 +1,9 @@
 // Stains for the paper, rendered once to transparent PNGs (one variant per
 // tick): coffee rings, water blooms with tide lines, a few spatters. The
 // page prints them over its documents, more of them the further in you are.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+
+export const inputs = { time: "always" } as const satisfies InputsDecl;
 
 export const size = { width: 700, height: 700 };
 type P = readonly [number, number];
@@ -10,18 +12,10 @@ export interface Model { readonly tick: number }
 export function init(): Model {
   return { tick: 0 };
 }
-export function update(model: Model, msg: Msg): Model {
+export function update(model: Model, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "tick":
       return { tick: msg.tick };
-    case "pointer":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 const hash = (a: number, b = 0): number => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };

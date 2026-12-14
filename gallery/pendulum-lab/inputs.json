@@ -47,9 +47,7 @@
  },
  {
   "tick": 811,
-  "type": "mouseup",
-  "x": 280,
-  "y": 244
+  "type": "snapshot"
  },
  {
   "tick": 900,

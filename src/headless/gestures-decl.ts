@@ -2,7 +2,7 @@
 // by the loader (`toTeaModule`), the browser attach boundary, the browser
 // runtime's enqueue check, and `teaRun`'s check of an inputs file's gesture
 // lines against the declaration.
-import { CliError, InputsFileError } from "./errors.js";
+import { CliError } from "./errors.js";
 import { HINT_MAX, parseKeysDecl } from "./keys-decl.js";
 import type { GestureName, GesturesDecl, KeysCorner, KeysDecl } from "../core/tea.js";
 
@@ -18,10 +18,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Validate a `gestures` export; `undefined` means the sketch takes no gestures. */
-export function parseGesturesDecl(raw: unknown): GesturesDecl | undefined {
+export function parseGesturesDecl(raw: unknown, where?: string): GesturesDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `the "gestures" export: ${detail}` });
+    throw new CliError({ detail: `${where ?? 'the "gestures" export'}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: ["wheel", "pinch"], hint?: string }');
   const { use, hint, hintCorner } = raw;
@@ -67,21 +67,4 @@ export function wheelProblem(s: { dx: number; dy: number }): string | undefined 
 export function pinchProblem(scale: number): string | undefined {
   if (!Number.isFinite(scale) || scale <= 0) return '"scale" must be a finite number above 0';
   return scale === 1 ? '"scale" is 1: a pinch line zooms (above 1 in, below 1 out)' : undefined;
-}
-
-/**
- * One error per gesture type an inputs file sends that the sketch does not
- * declare, at its first tick. In a page it would never reach the sketch, so
- * a replay that delivered it would test what never happens: the run fails.
- */
-export function gestureInputProblems(inputs: readonly { tick: number; type: string }[], gestures: GesturesDecl | undefined): InputsFileError[] {
-  const out: InputsFileError[] = [];
-  const seen = new Set<string>();
-  for (const input of inputs) {
-    if (!isGesture(input.type) || declaresGesture(gestures, input.type) || seen.has(input.type)) continue;
-    seen.add(input.type);
-    const why = gestures === undefined ? "the sketch exports no gestures" : `the sketch's gestures do not include it (${JSON.stringify(gestures.use)})`;
-    out.push(new InputsFileError({ detail: `${input.type} at tick ${input.tick}: ${why}, so in a page this never reaches it; add "${input.type}" to export const gestures = { use: [...] }` }));
-  }
-  return out;
 }

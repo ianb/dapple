@@ -1,4 +1,4 @@
-// mountFigure passes a host's `today` to the sketch's `u.today`; without one the
+// mountFigure passes a host's `today` to the sketch's `u.clock.date`; without one the
 // sketch sees the viewer's local date. Own process, so the fake DOM stays contained.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,8 +12,9 @@ function mount(today: string | undefined): { dates: string[]; errors: unknown[];
   const errors: unknown[] = [];
   const module = {
     size: { width: 20, height: 20 },
-    init: (u: UpdateTools) => {
-      dates.push(u.today);
+    inputs: { clock: "date" },
+    init: (u: UpdateTools<{ clock: "date" }>) => {
+      dates.push(u.clock.date);
       return {};
     },
     update: (model: object) => model,

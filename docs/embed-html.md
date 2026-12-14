@@ -3,7 +3,7 @@
 # Embedding a sketch in a page
 <!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `keys` and `gestures` engagement cues.
+Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues.
 
 ## The default export
 
@@ -32,7 +32,7 @@ call `attachFigure(canvas, opts)`. It returns a `FigureAttachment` with
 `mountFigure(mount, opts)` lives at `@ianb/dapple/browser` — the
 React-free twin of `<DappleFigure>` (which delegates to the same runtime
 attach). Its opts: `module` (validated TEA module object), `seed?`,
-`today?` (`u.today`; default: the viewer's local date),
+`today?` (`u.clock.date`; default: the viewer's local date),
 `autoplay?`, `panel?` (declaration-generated controls; default on when the
 module declares params), `transport?` (play/pause/restart; default off —
 embeds are frameless), `initialParams?` (validated against the declaration;
@@ -99,7 +99,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys
 
-- `keys.use` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
+- `inputs.keys` accepts `"all"` or a nonempty array of exact `KeyboardEvent.key`
   values. Each entry is one Unicode code point or one of ArrowUp, ArrowDown,
   ArrowLeft, ArrowRight, Enter, Backspace, Delete, Home, End, PageUp,
   PageDown, Shift, Alt and F1 through F12. For example, space is `" "`, and
@@ -108,10 +108,10 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
   or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
   `d.control` input in that corner.
-- A sketch with no `keys` export and no `gestures` export gets no key or
+- A sketch with no `inputs.keys` or `inputs.wheel` gets no key or
   wheel input, no tab stop and no engagement state: a press or Tab does
   nothing keyboard-related.
-- A sketch with `keys`, or with `"wheel"` in `gestures`, shows one of two
+- A sketch with `inputs.keys` or `inputs.wheel`, shows one of two
   states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
   brackets and a pill with a keyboard icon and a cue; a press on the pill
   engages) or `"engaged"` (bright, longer brackets; the pill shows the hint
@@ -124,7 +124,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   only "Click to scroll the figure", both "Click to use keys and scroll"
   ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
   says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
-  corner are written once, in `keys` or in `gestures`.
+  corner are written once, in `inputs`.
 - A figure that takes only the wheel is focusable by a press but is not a
   tab stop. A pinch needs no engagement: it goes to a figure that declares
   `"pinch"` whenever it runs, and shows no overlay when that is all the

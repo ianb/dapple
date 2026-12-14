@@ -4,12 +4,14 @@
 // when they stop; faces that `blink` and `breath`e on
 // their own seeds; a smith whose hammer `strike`s with wind-up and recoil;
 // and a kite whose tail `trail`s its path. Linked from docs/helpers.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, Vec2, DrawTools } from "@ianb/dapple";
 import { blink, breath, strike, sway, trail, walkGait } from "@ianb/dapple/creature";
 import { oklch } from "@ianb/dapple/color";
 import { twoBone } from "@ianb/dapple/geometry";
 import { cycle, walk } from "@ianb/dapple/motion";
 import type { Walk } from "@ianb/dapple/motion";
+
+export const inputs = { time: "always" } as const satisfies InputsDecl;
 
 export const size = { width: 520, height: 320 };
 
@@ -31,19 +33,8 @@ export function init(): Model {
   return { t: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg): Model {
-  switch (msg.type) {
-    case "tick":
-      return { t: msg.t };
-    case "pointer":
-    case "param":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return { t: model.t };
-  }
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+  return { t: msg.t };
 }
 
 /** A face at (x, y): eyes that blink, on this creature's seed. */

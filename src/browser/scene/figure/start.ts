@@ -12,6 +12,7 @@ import { browser2d, browserTextMeasurer } from "../../../device/browser.js";
 import { colorsFrom } from "../../../scene/colors.js";
 import type { ColorParser } from "../../../scene/colors.js";
 import { sanitizeInitialParams } from "../../param-validate.js";
+import { restrictDrawing } from "../../../headless/input-gate.js";
 import { Runtime } from "../../runtime/engine.js";
 import { watchVisibility } from "./visibility.js";
 import { fitRatio } from "../../density.js";
@@ -57,7 +58,7 @@ export interface FigureOptions {
   /** The module's images, decoded (`attachFigure` preloads them). */
   readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
-  /** `u.today`; default the viewer's local date now. */
+  /** `u.clock.date`; default the viewer's local date now. */
   readonly today?: string;
   readonly onCompletedTicks: (completedTicks: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
@@ -112,7 +113,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     ratio: opts.ratio,
     seed: opts.seed,
     decl: opts.module.params ?? {},
-    draw: opts.module.draw,
+    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.inputs), model, params),
     text: gpu.text ?? browserTextMeasurer(),
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
@@ -138,7 +139,7 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
     ratio: opts.ratio,
     seed: opts.seed,
     decl: opts.module.params ?? {},
-    draw: opts.module.draw,
+    draw: (...[d, model, params]) => opts.module.draw(restrictDrawing(d, opts.module.inputs), model, params),
     text: gpu.text ?? browserTextMeasurer(),
     colors: gpu.colors ?? colorsFrom(browser2d()),
     onError: a.report,

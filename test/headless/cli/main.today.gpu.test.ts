@@ -1,4 +1,4 @@
-// `cli run` gives the sketch `u.today`: 2026-01-01 by default, `--date`, or the
+// `cli run` gives the sketch `u.clock.date`: 2026-01-01 by default, `--date`, or the
 // inputs file's `today` line (a browser recording's date), and names it in the
 // transcript header. A bad `--date`, or one that differs from the recording, stops the run.
 import assert from "node:assert/strict";
@@ -10,9 +10,10 @@ import { tmpDir } from "../../helpers.js";
 
 const SKETCH = [
   'import type { Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";',
+  'export const inputs = { clock: "date", keys: ["a"] } as const;',
   "export const size = { width: 20, height: 20 };",
-  "export function init(u: UpdateTools): { today: string } { u.log(`init ${u.today}`); return { today: u.today }; }",
-  'export function update(model: { today: string }, msg: Msg, u: UpdateTools): { today: string } { if (msg.type === "key") u.log(`update ${u.today}`); return model; }',
+  "export function init(u: UpdateTools<typeof inputs>): { today: string } { u.log(`init ${u.clock.date}`); return { today: u.clock.date }; }",
+  'export function update(model: { today: string }, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): { today: string } { if (msg.type === "key") u.log(`update ${u.clock.date}`); return model; }',
   'export function draw(d: DrawTools): RootDrawing { return d.background("#fff"); }',
   "",
 ].join("\n");
@@ -29,7 +30,7 @@ function setup(): { dir: string; run: (extra: readonly string[]) => { status: nu
   return { dir, run };
 }
 
-test("cli run: u.today is 2026-01-01 by default and --date otherwise, in init, update and the header", () => {
+test("cli run: u.clock.date is 2026-01-01 by default and --date otherwise, in init, update and the header", () => {
   const { dir, run } = setup();
   const plain = run([]);
   assert.equal(plain.status, 0, plain.stderr);

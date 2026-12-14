@@ -1,6 +1,6 @@
 // A map that pans by dragging or the scroll wheel and zooms by a pinch (docs/input-messages.md):
 //
-//   - `export const gestures` takes the wheel and pinch. In a page the pinch
+//   - `inputs.wheel` and `inputs.pinch` take the wheel and pinch. In a page the pinch
 //     always reaches the figure; the wheel only after a click on it, so the
 //     page scrolls past it until then.
 //   - the camera is the model: `x`, `y` (the world point at the canvas's top
@@ -13,11 +13,17 @@
 //
 // The inputs file pans with `wheel` lines, zooms with a `pinch` aimed at the
 // park by `"target"`, then clicks it.
-import type { DeepReadonly, GesturesDecl, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+
+export const inputs = {
+  pointer: ["drag"],
+  wheel: true,
+  pinch: true,
+  hint: "Drag or scroll to move, pinch to zoom",
+} as const satisfies InputsDecl;
 
 export const size = { width: 480, height: 320 };
 
-export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Drag or scroll to move, pinch to zoom" };
 
 /** A press that moves farther than this, in canvas pixels, is a drag, not a click. */
 const CLICK_SLOP = 4;
@@ -59,7 +65,7 @@ export function init(): Model {
  * the park marks it: a press that began on the park and is released on it
  * without moving. A release the browser took (`cancelled`) is not a click.
  */
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "down": {
       const onPark = msg.targets.includes("park");
@@ -88,7 +94,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools):
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "wheel":
       u.handled("pan");
@@ -103,12 +109,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
     }
     case "pointer":
       return onPointer(model, msg, u);
-    case "tick":
-    case "key":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 

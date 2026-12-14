@@ -73,8 +73,10 @@ export interface SurfaceDeps {
 export type RuntimeDeps = SurfaceDeps & {
   module: PlaygroundModule;
   seed: number;
-  /** `u.today`, `"YYYY-MM-DD"` (a bad value throws). Default: the viewer's local date now. */
+  /** `u.clock.date`, `"YYYY-MM-DD"` (a bad value throws). Default: the viewer's local date now. */
   today?: string;
+  /** Fixed for the run, visible only with inputs.motion. */
+  reducedMotion?: boolean;
   /** Completed count after a batch of ticks, or zero on restart. */
   onCompletedTicks: (completedTicks: number) => void;
   /** A voice whose tick has come (default: the runtime's own `SoundPlayer` plays it). */

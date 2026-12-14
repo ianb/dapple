@@ -56,10 +56,11 @@ export interface PointerDetails {
 type Details = Required<Pick<Pointer, "shift" | "alt" | "ctrl" | "meta" | "pointerType">> & Press;
 
 /** A mouse message's details with every default filled, and for a press or release its button and click count; the click state after it. */
-export function pointerDetails(state: ClickState, e: { readonly type: "mousedown" | "mouseup" | "mousemove"; readonly tick: number; readonly x: number; readonly y: number } & PointerDetails): { details: Details; state: ClickState } {
+export function pointerDetails(state: ClickState, e: { readonly legacyCount?: boolean; readonly type: "mousedown" | "mouseup" | "mousemove"; readonly tick: number; readonly x: number; readonly y: number } & PointerDetails): { details: Details; state: ClickState } {
   const base = { shift: e.shift ?? false, alt: e.alt ?? false, ctrl: e.ctrl ?? false, meta: e.meta ?? false, pointerType: e.pointerType ?? "mouse" } as const;
   if (e.type === "mousemove") return { details: base, state };
   const button = e.button ?? "left";
+  if (e.legacyCount === false) return { details: { ...base, button }, state };
   const next = nextClicks(state, { type: e.type, tick: e.tick, x: e.x, y: e.y, button, pointerType: base.pointerType });
   return { details: { ...base, button, clicks: next.clicks }, state: next.state };
 }

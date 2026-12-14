@@ -8,14 +8,16 @@
 // them contracts and lets go. While you move they slow almost to nothing, and
 // once you rest they go on, bending toward where you rest. The eye holds a
 // gaze, then darts: sometimes to you, late, sometimes to nothing.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const params = {
+const params = {
   progress: { type: "number", min: 0, max: 1, default: 0, step: 0.001, panel: false },
   px: { type: "number", min: -2000, max: 4000, default: -999, panel: false },
   py: { type: "number", min: -2000, max: 4000, default: -999, panel: false },
   front: { type: "boolean", default: false, panel: false },
 } as const satisfies ParamsDecl;
+
+export const inputs = { time: "always", params } as const satisfies InputsDecl;
 export const size = { width: 1600, height: 1000 };
 
 type P = readonly [number, number];
@@ -49,7 +51,7 @@ const noise1 = (x: number, seed: number): number => {
   return lerp(hash(i, seed), hash(i + 1, seed), u);
 };
 
-export function update(model: Model, msg: Msg, u: UpdateTools<typeof params>): Model {
+export function update(model: Model, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       const f = msg.tick;
@@ -71,14 +73,6 @@ export function update(model: Model, msg: Msg, u: UpdateTools<typeof params>): M
       const speed = model.speed + ((still > 0.4 ? 1 : 0.12) - model.speed) * 0.03;
       return { tick: f, clock: model.clock + 1 / 60, creep: model.creep + (speed * 0.7) / 60, speed, still, pointer, eyeAt, eyeFrom, eyeSince, eyeNext, pupil, pupilFrom };
     }
-    case "pointer":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 

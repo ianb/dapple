@@ -3,13 +3,15 @@
 // `param` msg that `update` checks. `summary` reports what the state means
 // after each handled input. The tiles are as wide as their labels and hit by
 // name. Linked from docs/input-params.md and docs/input-messages.md.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, RootDrawing, TextOptions, UpdateTools, DrawTools } from "@ianb/dapple";
 
 export const size = { width: 420, height: 220 };
 
-export const params = {
-  answer: { type: "text", default: "", placeholder: "g/mol", maxLength: 12, label: "Answer", panel: false },
+const params = {
+  answer: { notify: true, type: "text", default: "", placeholder: "g/mol", maxLength: 12, label: "Answer", panel: false },
 } as const satisfies ParamsDecl;
+
+export const inputs = { pointer: ["down"], params } as const satisfies InputsDecl;
 
 const ELEMENTS = [
   { symbol: "H", name: "Hydrogen", mass: 1.008 },
@@ -31,29 +33,21 @@ function judge(text: string): Model["verdict"] {
   return Math.abs(value - MOLAR_MASS) < 0.05 ? "right" : "wrong";
 }
 
-export function init(u: UpdateTools<typeof params>): Model {
+export function init(u: UpdateTools<typeof inputs>): Model {
   return { shown: [], verdict: judge(u.params.answer) };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "param":
       return { ...model, verdict: judge(u.params.answer) };
     case "pointer": {
-      if (msg.phase !== "down") return model;
       const hit = ELEMENTS.find((e) => msg.targets.includes(`tile-${e.symbol}`));
       if (hit === undefined) return model;
       u.handled(`tile-${hit.symbol}`);
       const shown = model.shown.includes(hit.symbol) ? model.shown.filter((s) => s !== hit.symbol) : [...model.shown, hit.symbol];
       return { ...model, shown };
     }
-    case "tick":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return model;
   }
 }
 

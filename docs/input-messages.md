@@ -3,7 +3,7 @@
 # Messages, summary and engagement
 <!-- Produced from dapple/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)`.
+Covers `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)`.
 
 ## Message types
 
@@ -16,7 +16,7 @@ points to [the migration guide](../history/2026-11-27-migration-msg-categories.m
 
 In a browser, mouse, touch and pen all arrive as `pointer` messages, so
 one sketch serves a phone too. A drag that starts on the canvas does not scroll
-the page, and a press always ends with a `pointer` `up`, even when the finger
+the page, and a `hold` or `drag` ends with a `pointer` `up`, even when the finger
 leaves the canvas or the browser cancels the touch. An `up` for a press that
 ended without a lift (the browser took the touch, or capture was lost) has
 `cancelled: true`: a sketch that acts on a release does not take it for a click. A finger has no hover: a touch
@@ -26,31 +26,23 @@ on want to be about 40 pixels across.
 Every `pointer` message but `leave` also has `shift`, `alt`, `ctrl` and
 `meta` (the keys held) and `pointerType` (`"mouse"`, `"touch"` or `"pen"`);
 `down` and `up` add `button` (`"left"`, `"middle"`, `"right"`, `"back"` or
-`"forward"`) and `clicks`. The runtimes always set them, and the type marks
-them optional, so read them plainly: `if (msg.shift)`, `msg.clicks === 2`,
+`"forward"`). The runtimes always set them, and the type marks
+them optional, so read them plainly: `if (msg.shift)`,
 `msg.button === "right"`.
 
-`clicks` counts quick presses on one spot. A press continues a series when
-the series' last press came at most 30 ticks earlier and was released
-within 6 canvas pixels of where it went down, this press is within 6 pixels
-of it, and the button and pointer type are the same; otherwise `clicks` is 1.
-A `pointer` `up` carries its press's count. The count uses ticks, so a
-`--tick-rate 30` replay of a browser recording keeps the counts, and presses made
-while a figure is paused (its ticks stop) join one series when they are
-near each other. Only a press's ends count toward `clicks`: a
-drag that ends where it started counts, and so does a press the browser
-cancelled where it began (a sketch that acts on release checks
-`cancelled`). A transcript prints the details that differ
-from the defaults before the target, `pointer down (40,60) shift right ×2 on
-knob`; a folded repeat of an unhandled line does not show its modifiers or
-button.
+With `pointer: ["click"]`, script a `mousedown` and `mouseup`. The
+`click` phase arrives on release over the same target, with the same
+button and pointer type, if the pointer stayed within 6 canvas pixels
+of the press and the gesture was never cancelled. No tick-based click
+count is supplied. A `down` declaration alone acts immediately and
+takes no release.
 
-Every press reaches the sketch, whatever its button; `button` tells them
+A declared press reaches the sketch, whatever its button; `button` tells them
 apart. A right press also opens the browser's menu over the figure, so put
 a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
 button.
 
-A `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
+With `"hover"`, a `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
 finger lifted (after its `up`). Clear hover state on it. A press that
 slides off the canvas keeps sending `move` until its `up`; the
 `leave` comes after. An inputs file keeps the old line names: it sends
@@ -70,9 +62,9 @@ would have scrolled, in canvas pixels; a positive `dy` scrolls down. A
 since the last pinch message (above 1 zooms in), about `x`, `y`. A trackpad
 pinch arrives as a `pinch`. Neither moves the pointer.
 
-A sketch that takes the wheel or a pinch exports them:
-`export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to move, pinch to zoom" }`.
-Without the export neither reaches the sketch. In a page:
+Declare gestures independently in `inputs`, for example
+`{ wheel: true, pinch: true, hint: "Scroll to move, pinch to zoom" }`.
+Without those fields neither reaches the sketch. In a page:
 
 - A pinch goes to a figure that declares `"pinch"` whenever it runs. A
   trackpad pinch arrives as Ctrl-wheel, so Ctrl-wheel over a figure that
@@ -81,8 +73,7 @@ Without the export neither reaches the sketch. In a page:
   engaged, as keys are (after a click or tap); otherwise the page scrolls.
   A figure that takes the wheel shows the same brackets and pill as one
   that takes keys; until a click its pill reads "Click to scroll the figure".
-- The `hint` and `hintCorner` are written once, in `keys` or in
-  `gestures`; setting `hint` in both, or `hintCorner` in both, is an error.
+- Write `hint` and `hintCorner` once in `inputs`.
 
 Example: [`pan-zoom`](../src/examples/pan-zoom-tea.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
@@ -91,9 +82,8 @@ and a pinch as `{ "tick": 60, "type": "pinch", "target": "park", "scale": 1.25 }
 Aim with both `x` and `y`, or with a `target`; one coordinate alone, or
 both forms, is an error. `dx` and `dy` are finite and default to 0, but not
 both 0; `scale` is finite, above 0 and not 1. An aimed gesture does not
-move the scripted pointer. A wheel or pinch line the sketch's `gestures`
-export does not declare fails the run (a key line it does not declare only
-warns). Transcript lines read `wheel (400,300) dy 120 on park → pan` and
+move the scripted pointer. An undeclared wheel, pinch or key line
+fails the run. Transcript lines read `wheel (400,300) dy 120 on park → pan` and
 `pinch (410,110) ×1.5 on park → zoom`.
 
 ## Summary

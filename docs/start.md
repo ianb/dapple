@@ -29,21 +29,22 @@ files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
 applies to them too). Export these functions with bodies matching the signatures below.
 
 ```ts
-import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, InputsDecl, Msg, ParamsDecl, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
+const params = { /* settings */ } as const satisfies ParamsDecl;
+export const inputs = { time: "always", params } as const satisfies InputsDecl;
 export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
 export type Model = { /* your state */ };                          // sketch-defined
 
-export declare function init(u: UpdateTools<typeof params>): Model;
-export declare function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model;
-export declare function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+export declare function init(u: UpdateTools<typeof inputs>): Model;
+export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model;
+export declare function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
 ```
 
-Capabilities are injected, not ambient — `update` gets `UpdateTools` (randomness,
-params, log, `warn`, `handled`) and no drawing; `draw` gets `DrawTools` (drawing, log,
-`warn`, snapshot) and no randomness. That withholding *is* the enforcement.
+Injected `UpdateTools` gives `update` declared randomness,
+params, log, `warn` and `handled`. `DrawTools` gives `draw` drawing, log,
+`warn` and snapshot.
 
 - **`init`** runs once, before tick 0, returning the initial `Model`.
 - **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
@@ -61,33 +62,29 @@ paused, and a sound playing when it left is cut off.
 
 ## Messages
 
-Switch on `msg.type` and group ignored cases. Lint checks switches for
-exhaustiveness. `pointer` and `key` have a `phase`. `PointerMsg` includes
-modifiers, pointer type, button and click count. Skip clicks on a `pointer`
-release with `cancelled: true` (for example when a pinch starts).
+`Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
+`msg.type` switches.
+Export `inputs`, even `{}` for a still. Omission selects legacy v0 for now.
 
-```ts
-import type { PointerMsg } from "@ianb/dapple";
-type Msg =
-  | { type: "tick"; tick: number; t: number }
-  | PointerMsg
-  | { type: "key"; phase: "down" | "up"; key: string }
-  | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
-  | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
-  | { type: "param"; name: string; value: number | boolean | string }
-  | { type: "button"; name: string }
-  | { type: "html"; event: "press" | "close"; key: string }
-  | { type: "html"; event: "link"; key: string; msg: string };
-```
+- `time: "always"` delivers every `tick`. Omitted or `"none"` delivers none.
+  The host still advances its loop. `"request"` is reserved until scheduling lands.
+- `pointer: ["down"]` takes immediate presses. Choose one of `"down"`,
+  `"hold"` (also up), `"drag"` (also moves while pressed) or `"click"`
+  (completed activation). Add `"hover"` for move and leave.
+- `wheel: true`, `pinch: true` and `html: ["press", "link", "close"]`
+  opt into gestures and HTML actions.
+- Put settings and buttons in `inputs.params`. Add `notify: true` to a
+  setting for a `param` message after the edit. Buttons send `button`.
+- `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
+  `motion: true` enables `u.reducedMotion`. Only `clock: "date"` runs so far.
 
 A `key` `down` is one per press: a held key does not repeat. For a held action,
 keep the key down from `down` to `up` and act on tick.
 An inputs file sends exactly the `keydown` lines it lists.
 
-A sketch that reads keys exports them:
-`export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }`.
-In a page only these reach `update`, while its figure is engaged; `cli
-run` warns about others.
+Declare exact keys with `keys: [" ", "ArrowUp"], hint: "Hold Space to fly"`
+inside `inputs`. A page sends them while engaged. An inputs file that
+sends an undeclared action fails the run.
 
 `msg.tick` is the zero-based tick number. `msg.t` is seconds
 since the run began (`tick / 60` in a browser; `tick / tickRate` headless, so a
@@ -156,11 +153,11 @@ goes in a shape's style and in the options of `d.text`, `d.group`,
 Topic files sit beside start.md in docs/. For React and DappleFigure, see
 [USING.md](../USING.md#react-figure-react).
 
-- **contract**: checks, ticks, inputs, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.today`, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
-- **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
+- **contract**: checks, ticks, inputs, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
+- **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
 - **input-params**: param options and controls on the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `button`; `panel: false`; `u.params`; `d.control` → [input-params.md](input-params.md)
 - **input-hits**: click targets, clips and replay. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
-- **embed-html**: default export, mounting, controls, logs and keys. Names: `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
+- **embed-html**: default export, mounting, controls, logs and keys. Names: `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `d.popup`, `d.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: drawing rules and mistakes. Names: `d.tween`, `d.ease`, `d.noise`, `d.toCanvas`, `d.cursor`, `d.debugBox`, `d.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)

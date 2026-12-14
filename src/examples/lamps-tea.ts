@@ -5,7 +5,9 @@
 // state: it keeps the tick only while a lamp is warming, then returns the
 // same model. Linked from docs/draw-basics.md (`tween`) and
 // docs/draw-symbols.md.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+
+export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 520, height: 320 };
 
@@ -27,11 +29,11 @@ export interface Model {
 /** Ticks a lamp takes to warm fully: the longest of its tweens. */
 const WARM = 60;
 
-export function init(u: UpdateTools): Model {
+export function init(u: UpdateTools<typeof inputs>): Model {
   return { tick: 0, litAt: u.record(IDS, (): Lit => null) };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       // Events for tick N run before its tick, so a lamp clicked on tick N starts on tick N.
@@ -43,19 +45,11 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
       return warming ? { tick: msg.tick, litAt } : model;
     }
     case "pointer": {
-      if (msg.phase !== "down") return model;
       const id = IDS.find((i) => msg.targets.includes(`lamp-${i}`));
       if (id === undefined || model.litAt[id] !== null) return model;
       u.handled(`light ${id}`);
       return { ...model, litAt: { ...model.litAt, [id]: "clicked" } };
     }
-    case "param":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return model;
   }
 }
 

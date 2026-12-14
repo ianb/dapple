@@ -542,7 +542,7 @@ function ladder(d: DrawTools): Drawing {
   ];
 }
 
-function fireflies(d: DrawTools, frame: number): Drawing {
+function fireflies(d: DrawTools<{ seed: true }>, frame: number): Drawing {
   return d.group({ blend: "screen" }, Array.from({ length: 24 }, (_, i) => {
     const x = (d.noise(i * 3.3, frame / 300) * 1.4 - 0.2) * W;
     const y = 240 + d.noise(i * 5.1 + 40, frame / 260) * 460;

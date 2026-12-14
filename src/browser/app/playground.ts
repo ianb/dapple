@@ -142,7 +142,7 @@ class Playground {
     const overlay = new ControlOverlay({
       stage,
       size,
-      decl: entry.module.params ?? {},
+      decl: entry.module.inputs?.params ?? entry.module.params ?? {},
       // An edit is a user gesture: it may unlock sound, as the panel's does.
       handlers: {
         onParam: (name, value) => {
@@ -192,7 +192,7 @@ class Playground {
 
   #renderControls(runtime: Runtime): void {
     const panel = buildControls({
-      decl: this.#entry.module.params ?? {},
+      decl: this.#entry.module.inputs?.params ?? this.#entry.module.params ?? {},
       values: runtime.paramValues(),
       onParam: (name, value) => {
         runtime.enableSound();

@@ -20,13 +20,13 @@ import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
 import { bucketTeaByTick } from "../tea-inputs.js";
-import { undeclaredKeyInputs } from "../keys-decl.js";
-import { gestureInputProblems } from "../gestures-decl.js";
+import { InputGate, restrictDrawing, restrictTools } from "../input-gate.js";
+import { runtimeModule } from "../tea-load.js";
 import type { TeaScriptInput } from "../tea-inputs.js";
 import { TeaUtil } from "../tea-util.js";
 import { renderTranscript } from "../transcript.js";
 import type { RunMeta } from "../transcript.js";
-import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ClickMsg, CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { TickSurface } from "../tick-surface.js";
@@ -37,8 +37,8 @@ import { preloadImages } from "../../scene/images/preload.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { decodeHeadless } from "./image-decode.js";
 import { htmlLineNote } from "./html-line.js";
-import { DEFAULT_TODAY, todayProblem } from "../../core/today.js";
-import type { TeaRunOptions } from "./run-options.js";
+import { DEFAULT_TODAY } from "../../core/today.js";
+import { validateRun, type TeaRunOptions } from "./run-options.js";
 
 const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
 
@@ -69,7 +69,8 @@ class TeaRunner {
   /** The params now; the surface reads them live (controls), and a param input replaces them. */
   #state: { params: ParamValues<ParamsDecl> };
   #model: unknown = undefined;
-  readonly #pointer = new ScriptedPointer();
+  readonly #pointer: ScriptedPointer;
+  readonly #gate: InputGate;
   // Per-dispatch engagement accumulator: reset before each interaction fold,
   // read after. TeaUtil.handled pushes here via injected
   // callbacks — the runtime owns it; the capability objects never see it.
@@ -105,6 +106,9 @@ class TeaRunner {
       warn: (...[key, message, at]) => this.#notes.sketchWarn({ key, message, site: at }),
       text: a.surface.text,
     });
+    restrictTools(this.#util, { inputs: options.module.inputs, reducedMotion: options.reducedMotion ?? false });
+    this.#pointer = new ScriptedPointer(!options.module.inputs);
+    this.#gate = new InputGate(options.module);
     this.#inputsByTick = bucketTeaByTick(options.inputs);
     this.#summary = new SummaryReporter(options.module.summary, (message) => this.#recorder.recordLog({ level: "warn", message }));
   }
@@ -181,7 +185,7 @@ class TeaRunner {
     const { module } = this.#options;
     const model = this.#model;
     const params = this.#state.params;
-    const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [d, model, params])));
+    const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [restrictDrawing(d, module.inputs), model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(tick, draw);
     // Judged every tick, as a browser would call `draw`; outside the draw timing.
@@ -245,7 +249,8 @@ class TeaRunner {
   }
 
   #dispatchInteraction(input: InteractionInput): void {
-    const msg = this.#toMsg(input);
+    const msg = this.#gate.message(this.#toMsg(input));
+    if (!msg) return;
     this.#handledNames = [];
     const changed = this.#fold(msg);
     const text = verdict({ handled: this.#handledNames, changed });
@@ -261,7 +266,8 @@ class TeaRunner {
     if (json !== undefined) this.#recorder.recordLog({ level: "log", message: `summary ${json}`, quiet });
   }
 
-  #fold(msg: Msg): boolean {
+  #fold(msg: Msg | ClickMsg): boolean {
+    if ((msg.type === "tick" || msg.type === "param") && !this.#gate.message(msg)) return false;
     const model = this.#model;
     const next = this.#sketch("update", () => this.#options.module.update(model, msg, this.#util));
     // A box sketch (no lint) whose update switch omits a Msg case returns
@@ -275,7 +281,7 @@ class TeaRunner {
     return changed;
   }
 
-  #toMsg(input: InteractionInput): InteractionMsg {
+  #toMsg(input: InteractionInput): Exclude<InteractionMsg, ClickMsg> {
     switch (input.type) {
       case "mousedown":
       case "mouseup":
@@ -349,17 +355,12 @@ export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
   if (running) throw new CliError({ detail: "teaRun is already running in this process: a run captures the process's console until it ends, so runs go one at a time (await the first, or use a child process)" });
   running = true;
   try {
-    const { module } = options;
-    if (!(Number.isFinite(options.tickRate) && options.tickRate > 0)) throw new CliError({ detail: `tickRate must be a positive number (got ${options.tickRate}): divide the tick number by the tick rate to get seconds` });
-    const todayWrong = options.today === undefined ? undefined : todayProblem(options.today);
-    if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
-    // A gesture the sketch does not declare would reach an update whose type excludes it.
-    const [undeclared] = gestureInputProblems(options.inputs, module.gestures);
-    if (undeclared !== undefined) throw undeclared;
+    const module = runtimeModule(options.module);
+    options = { ...options, module, inputs: options.inputs.map((entry) => ({ ...entry })) };
+    validateRun(options);
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
     const recorder = new TickRecorder({ outDir: options.outDir, ticks: options.ticks, every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
-    for (const message of undeclaredKeyInputs(options.inputs, module.keys)) recorder.recordLog({ level: "warn", message, quiet: true });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);

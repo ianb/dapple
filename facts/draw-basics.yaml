@@ -123,7 +123,7 @@
       (holds, then jumps at the span's end). A keyframe `[time, value, ease]`
       eases the span it starts with its own curve. Two keyframes at the same time
       make a jump. `d.ease(name, u)` is one curve at `u` in 0..1.
-    - `d.noise(x, y?, z?)`: smooth value noise, 0..1, of its coordinates, as p5's
+    - With `seed: true`, `d.noise(x, y?, z?)` gives smooth value noise, 0..1, of its coordinates, as p5's
       `noise`. The run's seed sets it. Use it for flicker and texture in `draw`,
       which has no `random`.
     - `d.toCanvas(point, containers)` returns `point` in canvas coordinates.

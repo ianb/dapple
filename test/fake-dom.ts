@@ -335,7 +335,7 @@ export const decl = {
 export function makeModule(): { module: Record<string, unknown>; counters: { draws: number } } {
   const counters = { draws: 0 };
   const module = {
-    params: decl,
+    inputs: { time: "always", pointer: ["drag", "hover"], params: decl },
     size: { width: 120, height: 90 },
     init: () => ({ t: 0 }),
     // A moving sketch: each tick is a new model, so each frame draws (a still one draws once).

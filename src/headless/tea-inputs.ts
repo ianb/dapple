@@ -58,7 +58,7 @@ function readName(record: Record<string, unknown>, where: string): string {
 
 function lookupParam(params: { decl: ParamsDecl; name: string; where: string }): ParamDecl {
   const { decl, name, where } = params;
-  const found = decl[name];
+  const found = Object.hasOwn(decl, name) ? decl[name] : undefined;
   if (found === undefined) {
     throw new InputsFileError({ detail: `${where}: no declared param named "${name}"` });
   }

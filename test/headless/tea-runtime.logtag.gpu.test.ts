@@ -6,6 +6,7 @@ import type { Msg } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 const module = toTeaModule({
+  inputs: { time: "always" },
   size: { width: 20, height: 20 },
   init: () => ({ tick: 0 }),
   update: (model: { tick: number }, msg: Msg) => (msg.type === "tick" ? { tick: msg.tick } : model),
@@ -26,6 +27,7 @@ test("log lines are tagged with the tick they happened during", async () => {
 
 test("logs before a draw that throws reach the transcript, in call order with console output", async () => {
   const failing = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object) => model,

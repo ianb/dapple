@@ -3,15 +3,17 @@
 // stroke starts slowly, speeds up and slows to its end, and the pen pauses
 // between strokes. The site build renders the last frame as the still a page
 // shows without WebGPU.
-import type { Msg, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Msg, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { STROKES, type P, type PenStroke } from "./title-strokes-tea.js";
 
 export const size = { width: 366, height: 178 };
 
-export const params = {
+const params = {
   // The page sets it from the reader's color scheme; the sketch can't see the page.
-  dark: { type: "boolean", default: false, label: "Dark page", panel: false },
+  dark: { notify: true, type: "boolean", default: false, label: "Dark page", panel: false },
 } as const satisfies ParamsDecl;
+
+export const inputs = { time: "always", params } as const satisfies InputsDecl;
 
 const ORIGIN: P = [0, 12];
 const PAPER = { light: "#f4efe2", dark: "#1b1a17" };
@@ -91,11 +93,11 @@ interface Model {
   dark: boolean;
 }
 
-export function init(u: UpdateTools<typeof params>): Model {
+export function init(u: UpdateTools<typeof inputs>): Model {
   return { t: 0, dark: u.params.dark };
 }
 
-export function update(model: Model, msg: Msg): Model {
+export function update(model: Model, msg: Msg<typeof inputs>): Model {
   if (msg.type === "param" && msg.name === "dark") return { ...model, dark: msg.value === true };
   if (msg.type !== "tick" || model.t >= DONE) return model;
   return { ...model, t: Math.min(msg.t, DONE) };

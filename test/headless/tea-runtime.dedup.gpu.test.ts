@@ -7,6 +7,7 @@ import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.
 
 // A sketch that renders the exact same tick every time: no motion, no logs.
 const staticSketch = toTeaModule({
+  inputs: { time: "always" },
   size: { width: 30, height: 30 },
   init: () => ({}),
   update: (model: object) => model,

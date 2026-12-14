@@ -1,5 +1,5 @@
 // The `keys` export, validated (plan:dapple-figure-keys). Shared by the
-// loader (`toTeaModule`), the browser attach boundary, and the replay warning
+// loader (`toTeaModule`), the browser attach boundary, and host diagnostics
 // for an inputs file that sends a key the sketch does not declare.
 import { CliError } from "./errors.js";
 import type { KeysCorner, KeysDecl } from "../core/tea.js";
@@ -35,10 +35,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Validate a `keys` export; `undefined` means the sketch uses no keys. */
-export function parseKeysDecl(raw: unknown): KeysDecl | undefined {
+export function parseKeysDecl(raw: unknown, where?: string): KeysDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `the "keys" export: ${detail}` });
+    throw new CliError({ detail: `${where ?? 'the "keys" export'}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: [...keys] | "all", hint?: string }');
   const { use, hint, hintCorner } = raw;
@@ -46,7 +46,7 @@ export function parseKeysDecl(raw: unknown): KeysDecl | undefined {
   if (hintCorner !== undefined && !isCorner(hintCorner)) fail(`"hintCorner" must be one of ${CORNERS.join(", ")}`);
   const out = (u: KeysDecl["use"]): KeysDecl => ({ use: u, ...(typeof hint === "string" ? { hint } : {}), ...(isCorner(hintCorner) ? { hintCorner } : {}) });
   if (use === "all") return out("all");
-  if (!Array.isArray(use) || use.length === 0) return fail('"use" must be "all" or a non-empty array of key values');
+  if (!Array.isArray(use) || use.length === 0) return fail('expected "all" or a non-empty array of key values');
   const keys: string[] = [];
   for (const key of use) {
     const problem = keyProblem(key);
@@ -59,12 +59,11 @@ export function parseKeysDecl(raw: unknown): KeysDecl | undefined {
 /** Whether `key` is one the declaration takes. */
 export function declaresKey(keys: KeysDecl | undefined, key: string): boolean {
   if (keys === undefined) return false;
-  return keys.use === "all" || keys.use.includes(key);
+  return key !== "" && !SITE_KEYS.has(key) && (keys.use === "all" || keys.use.includes(key));
 }
 
 /**
- * One warning per key an inputs file sends that the sketch does not declare:
- * replay delivers it, but in a page it would never reach the sketch.
+ * Host diagnostics, one per undeclared key. Replay rejects these before dispatch.
  */
 export function undeclaredKeyInputs(inputs: readonly { type: string; key?: string }[], keys: KeysDecl | undefined): string[] {
   const seen = new Set<string>();
@@ -79,7 +78,7 @@ export function undeclaredKeyInputs(inputs: readonly { type: string; key?: strin
       continue;
     }
     const why = keys === undefined ? "the sketch exports no keys" : `the sketch's keys do not include it (${JSON.stringify(keys.use)})`;
-    warnings.push(`${input.type} ${JSON.stringify(input.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export (docs/embed-html.md#keys)`);
+    warnings.push(`${input.type} ${JSON.stringify(input.key)}: ${why}, so in a page this key would not reach the sketch; add it to inputs.keys (docs/embed-html.md#keys)`);
   }
   return warnings;
 }

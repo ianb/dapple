@@ -1,7 +1,7 @@
 // The sketch contract check (`checkSketchTypes`): one TypeScript program over
 // the given sketch files, what they import, and one boundary file per sketch
 // that checks its exports together against `TeaModule<D, M>` (`M` from `init`'s
-// return type, `D` from `typeof params`). `cli run` runs it before it loads a
+// return type, `D` from `typeof inputs`). `cli run` runs it before it loads a
 // sketch, and `examples check` runs it once over every example.
 //
 // It uses the TypeScript 7 compiler through its API, in the compiler's Go
@@ -12,7 +12,8 @@
 import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
 
 import type * as Ast from "@typescript/native/unstable/ast";
-import type { Project } from "@typescript/native/unstable/sync";
+import { parseDeclaration } from "./tea-load.js";
+import type { Project, Type } from "@typescript/native/unstable/sync";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -122,6 +123,7 @@ export function htmlMigrationHint(doc: string): string {
 /** `update`'s lines in `text` (1-based, its declaration to the next line that closes a top-level block) and its source. */
 // MIGRATION-HINT
 function updateBody(text: string): { start: number; end: number; body: string } | undefined {
+  if (/\bexport\s+const\s+inputs\b/u.test(text)) return undefined; // A v1 switch only needs declared cases.
   const lines = text.split("\n");
   const start = lines.findIndex((l) => /^\s*export\s+(?:function\s+update\b|const\s+update\s*[:=])/u.test(l));
   if (start === -1) return undefined;
@@ -168,6 +170,7 @@ const CHECKED_EXPORTS = [
   "the canvas export (renamed to size)",
   // MIGRATION-HINT
   "the activity export (renamed to summary)",
+  "the update message (use Msg<typeof inputs>)",
 ] as const;
 
 /**
@@ -178,24 +181,30 @@ const CHECKED_EXPORTS = [
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianb/dapple";',
+    'import type { InputsDecl, LegacyTeaModule, Msg, CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianb/dapple";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
-    "type Contract = TeaModule<D, M>;",
+    "type I = typeof sketch extends { inputs: infer T extends InputsDecl } ? T : undefined;",
+    "type Contract = I extends InputsDecl ? TeaModule<I, M> : LegacyTeaModule<D, M>;",
+    "type Args = Parameters<typeof sketch.update>;",
+    "type Second<A extends unknown[]> = '1' extends keyof A ? A[1] : never;",
+    "type Actual = Second<Args>;",
+    "type Exact = I extends undefined ? true : 0 extends (1 & Actual) ? false : [Actual] extends [Msg<I>] ? [Msg<I>] extends [Actual] ? true : false : false;",
     // These lines match CHECKED_EXPORTS, in order.
     'export const init: Fn<Contract["init"]> = sketch.init;',
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; size?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; inputs?: InputsDecl; params?: ParamsDecl; size?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
     // Extra exports normally pass structural checking, even if the host would ignore them.
     // MIGRATION-HINT
     "export const oldSize: { readonly [name: string]: unknown; canvas?: never } = sketch;",
     // MIGRATION-HINT
     "export const oldSummary: { readonly [name: string]: unknown; activity?: never } = sketch;",
+    "export const message: Exact = true;",
     "",
   ].join("\n");
 }
@@ -306,11 +315,47 @@ function shapeHint(project: Project, a: { file: string; pos: number; code: numbe
   const first = node.arguments[0];
   if (!SHAPES.has(name) || !first || a.pos > first.end) return "";
   const checker = project.checker;
-  if (checker.getTypeAtLocation(node.expression.expression)?.getSymbol()?.name !== "DrawTools") return "";
+  if (!["DrawingTools", "DrawTools"].includes(checker.getTypeAtLocation(node.expression.expression)?.getSymbol()?.name ?? "")) return "";
   const type = checker.getTypeAtLocation(first);
   if (!type?.isObjectType() || checker.isArrayType(type) || checker.isTupleType(type)) return "";
   const params = checker.getResolvedSignature(node)?.getParameters().map((p) => p.name);
   return params ? `\n  use positional arguments: d.${name}(${params.join(", ")})` : "";
+}
+
+// Read the literal type, never execute a sketch during a type check. A tuple
+// retains its order and duplicates, even through an imported const.
+function declarationError(project: Project, file: string): SketchTypeError[] {
+  const source = project.program.getSourceFile(file);
+  const checker = project.checker;
+  const symbol = source && checker.getSymbolAtLocation(source);
+  if (!symbol) return [];
+  const exports = checker.getExportsOfModule(symbol);
+  const inputs = exports.find((e) => e.name === "inputs");
+  if (!inputs) return [];
+  function literal(type: Type | undefined, depth: number): unknown {
+    if (type?.isLiteralType()) return type.value;
+    if (type && !type.isObjectType()) {
+      const spelling = checker.typeToString(type);
+      if (spelling === "null") return null;
+      if (spelling === "undefined") return undefined;
+    }
+    if (!type?.isObjectType() || depth > 5 || checker.isArrayType(type)) {
+      throw new CliError({ detail: "inputs must retain literal types (use as const satisfies InputsDecl)" });
+    }
+    if (checker.isTupleType(type) && type.isTypeReference()) return checker.getTypeArguments(type).map((item) => literal(item, depth + 1));
+    if (checker.getIndexInfosOfType(type).length > 0) throw new CliError({ detail: "inputs must retain literal names (use as const satisfies InputsDecl)" });
+    const props = checker.getPropertiesOfType(type);
+    const values = checker.getTypeOfSymbol(props);
+    return Object.fromEntries(props.map((p, i) => [p.name, literal(values[i], depth + 1)]));
+  }
+  try {
+    const old = exports.filter((e) => ["params", "keys", "gestures", "hint", "hintCorner"].includes(e.name));
+    parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), inputs: old.length > 0 ? {} : literal(checker.getTypeOfSymbol(inputs), 0) });
+    return [];
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    return [{ file, line: undefined, column: undefined, code: 2322, message: error.message }];
+  }
 }
 
 /**
@@ -370,8 +415,9 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
       };
       // MIGRATION-HINT
       const hints = { doc: options?.migrationDoc ?? MSG_MIGRATION_DOC, textOf };
-      return withHtmlHint(withMigrationHint(diagnostics.map((d): SketchTypeError => {
-        const message = withReplacement(flatten(d, 0));
+      const invalid = sketches.flatMap((file) => declarationError(project, file));
+      return withHtmlHint(withMigrationHint(invalid.concat(diagnostics.map((d): SketchTypeError => {
+        const message = withReplacement(flatten(d, 0).replaceAll("DrawingTools", "DrawTools"));
         const file = d.fileName;
         if (file === undefined) return { file: undefined, line: undefined, column: undefined, code: d.code, message };
         const sketch = boundaryOf.get(file);
@@ -381,7 +427,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         }
         const at = locate(textOf(file), d.pos);
         return { file, line: at.line, column: at.column, code: d.code, message: message + shapeHint(project, { file, pos: d.pos, code: d.code, ast }) };
-      }), hints), hints);
+      })), hints), hints);
     } finally {
       snapshot.dispose();
     }

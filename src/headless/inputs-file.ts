@@ -1,5 +1,5 @@
 // An inputs file whole: its inputs (tea-inputs.ts) and its `today` line, the
-// `u.today` a recording was made with, which the browser recorder writes first.
+// `u.clock.date` a recording was made with, which the browser recorder writes first.
 // `{ "type": "today", "date": "YYYY-MM-DD" }` has no tick; a file has at most
 // one. A file without one replays on `--date` or `DEFAULT_TODAY`.
 import { CliError, InputsFileError } from "./errors.js";
@@ -42,7 +42,7 @@ export function parseTeaScript(raw: unknown, decl: ParamsDecl): TeaScript {
 }
 
 /**
- * The date a headless run gives `u.today`: `--date`, else the inputs file's
+ * The date a headless run gives `u.clock.date`: `--date`, else the inputs file's
  * `today` line, else `DEFAULT_TODAY`. Both given and different is an error: the
  * recording was made on its date, and a replay on another would not match.
  */

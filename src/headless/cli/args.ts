@@ -18,7 +18,7 @@ export function sceneArgs(argv: readonly string[]): string[] {
   return out;
 }
 
-/** `--date YYYY-MM-DD` (`u.today`), or undefined when not given; anything else is an error. */
+/** `--date YYYY-MM-DD` (`u.clock.date`), or undefined when not given; anything else is an error. */
 export function dateOption(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
   const problem = todayProblem(value);
@@ -27,6 +27,7 @@ export function dateOption(value: string | undefined): string | undefined {
 }
 
 const options = {
+  check: { type: "boolean" },
   ticks: { type: "string" },
   inputs: { type: "string" },
   out: { type: "string" },

@@ -4,17 +4,19 @@
 // yellow glaze mixes into the orange. The hills and grass jitter each
 // bristle's and dab's color. Linked from docs/brush-strokes.md
 // and docs/brush-gestures.md.
-import type { Drawing, Msg, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Drawing, Msg, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+
+export const inputs = {} as const satisfies InputsDecl;
 
 export const size = { width: 420, height: 280 };
 
 type Model = Record<string, never>;
 
-export function init(_u: UpdateTools): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return {};
 }
 
-export function update(model: Model, _msg: Msg, _u: UpdateTools): Model {
+export function update(model: Model, _msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
   return model;
 }
 

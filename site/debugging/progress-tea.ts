@@ -1,6 +1,8 @@
 // The debugging page's error: a progress bar whose total is 0 before the first
 // task arrives, so its width is 0 / 0.
-import type { DeepReadonly, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, RootDrawing, DrawTools } from "@ianb/dapple";
+
+export const inputs = {} as const satisfies InputsDecl;
 
 export const size = { width: 320, height: 80 };
 

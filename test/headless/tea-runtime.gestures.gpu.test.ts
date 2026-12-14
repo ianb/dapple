@@ -10,10 +10,10 @@ import { parseTeaInputs } from "../../src/headless/tea-inputs.js";
 import type { Msg, UpdateTools, DrawTools } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
-function sketch(seen: string[], gestures: unknown): ReturnType<typeof toTeaModule> {
+function sketch(seen: string[], inputs: object): ReturnType<typeof toTeaModule> {
   return toTeaModule({
     size: { width: 100, height: 100 },
-    ...(gestures === undefined ? {} : { gestures }),
+    inputs: { pointer: ["hover"], ...inputs },
     init: () => 0,
     update: (...[model, msg, u]: [number, Msg, UpdateTools]): number => {
       if (msg.type === "pointer" && msg.phase === "move") seen.push(`move ${msg.x},${msg.y}`);
@@ -31,7 +31,7 @@ function sketch(seen: string[], gestures: unknown): ReturnType<typeof toTeaModul
 
 test("an aimed pinch is at its target and leaves the scripted pointer where it was", async () => {
   const seen: string[] = [];
-  const module = sketch(seen, { use: ["wheel", "pinch"] });
+  const module = sketch(seen, { wheel: true, pinch: true });
   const inputs = parseTeaInputs([
     { tick: 1, type: "mousemove", x: 10, y: 10 },
     { tick: 1, type: "pinch", target: "park", scale: 1.25 },
@@ -48,9 +48,9 @@ test("an aimed pinch is at its target and leaves the scripted pointer where it w
 });
 
 test("a gesture the sketch does not declare fails the run, naming the export", async () => {
-  const module = sketch([], { use: ["wheel"] });
+  const module = sketch([], { wheel: true });
   const inputs = parseTeaInputs([{ tick: 2, type: "pinch", x: 5, y: 5, scale: 2 }], module.params);
-  await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2: the sketch's gestures do not include it .*add "pinch" to export const gestures/u);
-  const bare = sketch([], undefined);
-  await assert.rejects(teaRun(teaRunOptions(bare, { outDir: tmpDir(), ticks: 3, inputs })), /the sketch exports no gestures/u);
+  await assert.rejects(teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by inputs/u);
+  const bare = sketch([], {});
+  await assert.rejects(teaRun(teaRunOptions(bare, { outDir: tmpDir(), ticks: 3, inputs })), /pinch at tick 2 is not allowed by inputs/u);
 });

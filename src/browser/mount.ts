@@ -27,7 +27,8 @@ import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start
 import type { PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
-import { checkExportNames } from "../headless/tea-load.js";
+import { checkRunnable } from "../headless/input-gate.js";
+import { checkExportNames, runtimeModule } from "../headless/tea-load.js";
 import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
@@ -66,7 +67,7 @@ export interface AttachFigureOptions {
    * default; an out-of-range number is clamped.
    */
   initialParams?: ParamOverrides;
-  /** `u.today`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
+  /** `u.clock.date`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
   today?: string;
   /** Completed count after a batch of ticks, or zero on restart. */
   onCompletedTicks: (completedTicks: number) => void;
@@ -125,7 +126,9 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
   // Validated here too: the playground and the React figure reach attachFigure without coerceModule.
   // MIGRATION-HINT
   checkExportNames(opts.module);
-  const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
+  const module = runtimeModule(opts.module);
+  checkRunnable(module.inputs);
+  const { keys, gestures, engages } = parseFigureInputs(module.keys, module.gestures);
   // The date the figure opens on, read now: the device can take a while, past midnight.
   const today = opts.today ?? localToday();
   // A page start waits for the device; anything the person does meanwhile cancels it.
@@ -173,7 +176,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
       keysNotice(message);
     };
     const started = await startFigure(canvas, {
-      opts: { ...opts, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
+      opts: { ...opts, module, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
@@ -192,7 +195,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
     const { runtime } = started.figure;
     // Input after the runtime exists; a throw here undoes the figure.
     try {
-      state.detachInput = wireInput(canvas, runtime);
+      state.detachInput = wireInput(canvas, { runtime, inputs: module.inputs, sound: !!module.sound });
       layer.bind(runtime);
       state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, html: layer });
       acted?.stop();
@@ -244,7 +247,7 @@ export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer"
   module: unknown;
   /** PRNG seed. Default 42. */
   seed?: number;
-  /** `u.today`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
+  /** `u.clock.date`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
   today?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
   autoplay?: boolean;

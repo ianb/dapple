@@ -8,6 +8,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 test("mouse and key inputs reach update as msgs in script order, with their coordinates and keys", async () => {
   const logged: string[] = [];
   const module = toTeaModule({
+    inputs: { pointer: ["drag", "hover"], keys: ["a"] },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
@@ -33,13 +34,13 @@ test("mouse and key inputs reach update as msgs in script order, with their coor
       ],
     }),
   );
-  assert.equal(result.warnLines.length, 1);
-  assert.match(result.warnLines[0] ?? "", /exports no keys.*docs\/embed-html\.md#keys/u);
+  assert.deepEqual(result.warnLines, []);
   assert.deepEqual(logged, ["pointer down(5,5)", "pointer move(8,9)", "pointer up(8,9)", "pointer move(1,2)", "key down(a)", "key up(a)", "pointer leave(,)"]);
 });
 
 test("inputs within one tick are logged in file order", async () => {
   const module = toTeaModule({
+    inputs: { pointer: ["drag"] },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg) => {
@@ -71,6 +72,7 @@ test("inputs within one tick are logged in file order", async () => {
 test("each tick carries its time in seconds: tick over the run's tick rate", async () => {
   const times: [number, number][] = [];
   const module = toTeaModule({
+    inputs: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {

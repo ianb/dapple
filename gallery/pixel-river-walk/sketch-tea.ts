@@ -2,7 +2,9 @@
 // Each material is drawn in gray (its lighting) inside a group whose shader maps that gray onto the
 // material's own hue-shifted ramp, with world-fixed speckle and noise dither only near step edges.
 // An outer shader snaps antialiased edges to the nearest palette color, so every pixel is a palette pixel.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+
+export const inputs = { time: "always" } as const satisfies InputsDecl;
 
 export const size = { width: 360, height: 270 };
 export const LOOP = 384;
@@ -17,20 +19,12 @@ export interface Model { readonly frame: number }
 export function init(): Model {
   return { frame: 0 };
 }
-export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       const frame = Math.floor(msg.t * ANIM_FPS);
       return frame === model.frame ? model : { frame };
     }
-    case "pointer":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 
@@ -147,8 +141,8 @@ const gray = (l: number, a = 1): string => `rgba(${Math.round(l * 255)},${Math.r
 const SHADOW = "rgba(0,0,0,1)";
 
 function mat(cx: Ctx, m: Mat, speck: number, children: Drawing, extra?: string): Drawing {
-  const inputs = extra ? { time: cx.t } : {};
-  return cx.d.group({ effects: { shader: { code: matShader(m, speck, extra), inputs } } }, children);
+  const uniforms = extra ? { time: cx.t } : {};
+  return cx.d.group({ effects: { shader: { code: matShader(m, speck, extra), inputs: uniforms } } }, children);
 }
 // A part that never changes, recorded once in canvas coordinates and placed at the origin.
 const still = (d: DrawTools, key: string, body: () => Drawing): Drawing => d.use(d.symbol({ key, width: W, height: H }, body), 0, 0);

@@ -12,7 +12,7 @@ export type GestureIntent = { type: "wheel"; x: number; y: number; dx: number; d
 /** The intents to queue for a gesture sample: it, or none to drop it; throws when the sketch does not declare the gesture. */
 export function gestureIntent(gestures: GesturesDecl | undefined, sample: GestureIntent): GestureIntent[] {
   const name: GestureName = sample.type;
-  if (!declaresGesture(gestures, name)) throw new SketchUsageError({ detail: `runtime.${name}(): the sketch's gestures do not include "${name}", so its update does not take it; add it to export const gestures = { use: [...] }` });
+  if (!declaresGesture(gestures, name)) throw new SketchUsageError({ detail: `runtime.${name}(): the sketch's gestures do not include "${name}", so its update does not take it; declare inputs.${name}` });
   if (!Number.isFinite(sample.x) || !Number.isFinite(sample.y)) return [];
   const problem = sample.type === "wheel" ? wheelProblem(sample) : pinchProblem(sample.scale);
   return problem === undefined ? [sample] : [];

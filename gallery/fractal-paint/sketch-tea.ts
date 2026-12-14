@@ -13,20 +13,27 @@
 // Each step of the chain is one generation of one stroke laid over the step
 // before, so a tick places one symbol plus the stroke under the pointer,
 // and a generation is drawn once, when it grows.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
-export const params = {
-  rule: { type: "select", options: ["branch", "gasket", "spiral", "mandala"] as const, default: "branch", label: "Rule", hint: "keys 1–4" },
-  palette: { type: "select", options: ["nocturne", "meadow", "coral"] as const, default: "nocturne", label: "Palette", hint: "p; a new palette starts a clean sheet" },
+const params = {
+  rule: { notify: true, type: "select", options: ["branch", "gasket", "spiral", "mandala"] as const, default: "branch", label: "Rule", hint: "keys 1–4" },
+  palette: { notify: true, type: "select", options: ["nocturne", "meadow", "coral"] as const, default: "nocturne", label: "Palette", hint: "p; a new palette starts a clean sheet" },
   clear: { type: "button", label: "Clean sheet", hint: "c" },
 } as const satisfies ParamsDecl;
+
+export const inputs = {
+  time: "always",
+  pointer: ["drag"],
+  keys: ["1", "2", "3", "4", "p", "c"],
+  hint: "1–4 rule, p palette, c clear",
+  params,
+} as const satisfies InputsDecl;
 type P = typeof params;
 type Rule = P["rule"]["options"][number];
 type PaletteName = P["palette"]["options"][number];
 const RULES: readonly Rule[] = ["branch", "gasket", "spiral", "mandala"];
 const PALETTE_NAMES: readonly PaletteName[] = ["nocturne", "meadow", "coral"];
 
-export const keys: KeysDecl = { use: ["1", "2", "3", "4", "p", "c"], hint: "1–4 rule, p palette, c clear" };
 
 export const size = { width: 960, height: 600 };
 const W = size.width;
@@ -91,7 +98,7 @@ export interface Model {
   readonly nextColor: number;
 }
 
-export function init(u: UpdateTools<P>): Model {
+export function init(u: UpdateTools<typeof inputs>): Model {
   return { tick: 0, rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
 }
 
@@ -206,7 +213,7 @@ function grow(model: DeepReadonly<Model>, tick: number): Model {
 
 const clean = (model: DeepReadonly<Model>, palette: PaletteName): Model => ({ ...model, palette, sheet: model.sheet + 1, strokes: [], steps: [], wet: null });
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P>): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "down":
       u.handled("start");
@@ -227,7 +234,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P
   }
 }
 
-function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<P>): Model {
+function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<typeof inputs>): Model {
   const n = Number(key);
   const rule = RULES[n - 1];
   if (Number.isInteger(n) && rule !== undefined) {
@@ -246,7 +253,7 @@ function onKey(model: DeepReadonly<Model>, key: string, u: UpdateTools<P>): Mode
 /** Whether anything still changes: a stroke under the pointer or a generation still to grow. */
 const busy = (model: DeepReadonly<Model>): boolean => model.wet !== null || model.strokes.some((s) => s.baked <= s.gens);
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "pointer":
       return onPointer(model, msg, u);
@@ -260,10 +267,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>):
       return model;
     case "button":
       if (msg.name === "clear") { u.handled("clean sheet"); return clean(model, model.palette); }
-      return model;
-    case "wheel":
-    case "pinch":
-    case "html":
       return model;
   }
 }

@@ -1,8 +1,8 @@
 // Ten brush presets and five pressure profiles, chosen with params, on three
 // strokes and a ring. Linked from docs/brush-strokes.md.
-import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const params = {
+const params = {
   brush: { type: "select", options: ["ink", "marker", "pencil", "chalk", "airbrush", "wash", "bristle", "oil", "acrylic", "gouache"] as const, default: "bristle" },
   pressure: { type: "select", options: ["taper", "even", "swell", "press", "taper-out"] as const, default: "taper" },
   strokeWidth: { type: "number", min: 1, max: 60, step: 1, default: 18 },
@@ -10,15 +10,17 @@ export const params = {
   paper: { type: "number", min: 0, max: 1, step: 0.05, default: 0.2 },
 } as const satisfies ParamsDecl;
 
+export const inputs = { params } as const satisfies InputsDecl;
+
 export const size = { width: 480, height: 320 };
 
 type Model = Record<string, never>;
 
-export function init(_u: UpdateTools<typeof params>): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return {};
 }
 
-export function update(model: Model, _msg: Msg, _u: UpdateTools<typeof params>): Model {
+export function update(model: Model, _msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
   return model;
 }
 

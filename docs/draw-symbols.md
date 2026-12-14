@@ -163,7 +163,7 @@ Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of symbols, one st
 - **Someone behind a window frame.** Draw the person, then the window's frame
   and glazing bars on top; or clip the person to the window opening
   (`d.clip(openingRect, drawPerson(d))`).
-- **Randomness on the draw side.** `draw` gets no `random`. `d.noise(x, y?,
+- **Randomness on the draw side.** `draw` gets no `random`. With `seed: true`, `d.noise(x, y?,
   z?)` gives smooth seeded noise for flicker. Scatter that never changes
   (stars, grass) can be computed once into module `const` arrays from a small
   seeded generator; a mark's own jitter comes from its `seed`.

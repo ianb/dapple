@@ -1,7 +1,9 @@
 // The site's favicon: a lowercase d in two gouache strokes, a bowl and a stem,
 // in the site's accent color on its paper. The site build renders it once at
 // 512 px; browsers scale it down for the tab.
-import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+
+export const inputs = {} as const satisfies InputsDecl;
 
 export const size = { width: 512, height: 512 };
 
@@ -9,7 +11,7 @@ export function init(): Record<string, never> {
   return {};
 }
 
-export function update(model: Record<string, never>, _msg: Msg): Record<string, never> {
+export function update(model: Record<string, never>, _msg: Msg<typeof inputs>): Record<string, never> {
   return model;
 }
 

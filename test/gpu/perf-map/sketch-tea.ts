@@ -8,15 +8,24 @@
 // streams params.
 //
 //   pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
-import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
 export const size = { width: 1440, height: 900 };
-export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to pan, pinch to zoom" };
-export const params = {
+const params = {
   tiled: { type: "boolean", default: false, label: "standing art in 256-px tiles" },
-  cmd: { type: "text", default: "", label: "cmd" },
+  cmd: { notify: true, type: "text", default: "", label: "cmd" },
 } as const satisfies ParamsDecl;
+
+export const inputs = {
+  time: "always",
+  pointer: ["drag"],
+  html: ["close"],
+  wheel: true,
+  pinch: true,
+  hint: "Scroll to pan, pinch to zoom",
+  params,
+} as const satisfies InputsDecl;
 
 const WORLD = { w: 2880, h: 1800 } as const;
 const TILE = 256;
@@ -69,7 +78,7 @@ function zoomTo(m: Model, at: { x: number; y: number; k: number }): Model {
   return clamp({ ...m, z: next, pinch: 1, cx: wx - (at.x - size.width / 2) / next, cy: wy - (at.y - size.height / 2) / next });
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick":
       return { ...model, t: msg.t };
@@ -99,9 +108,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<type
       return msg.event === "close" ? { ...model, card: undefined } : model;
     case "param":
       return msg.name === "cmd" ? { ...model, cmds: model.cmds + 1 } : model;
-    case "key":
-    case "button":
-      return model;
   }
 }
 

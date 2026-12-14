@@ -1,3 +1,6 @@
+import { todayProblem } from "../../core/today.js";
+import { CliError } from "../errors.js";
+import { checkActions, checkRunnable } from "../input-gate.js";
 // The options of one headless run (`teaRun`): what the CLI, `examples check`,
 // Bee Box's `bbx figure run` and the tests pass.
 import type { GpuHandle } from "../../device/open.js";
@@ -13,8 +16,10 @@ export interface TeaRunOptions {
   outDir: string;
   ticks: number;
   seed: number;
-  /** `u.today`, `"YYYY-MM-DD"` (`--date`, or the inputs file's `today` line: `runToday`). Default `DEFAULT_TODAY`. */
+  /** `u.clock.date`, `"YYYY-MM-DD"` (`--date`, or the inputs file's `today` line: `runToday`). Default `DEFAULT_TODAY`. */
   today?: string;
+  /** Fixed for the run, visible only with inputs.motion. */
+  reducedMotion?: boolean;
   tickRate: number;
   every: number;
   /** Capture only snapshot ticks (and every `every`-th), or the last tick when there is no snapshot: `RecorderDeps.snapshotsOnly`. */
@@ -47,4 +52,14 @@ export interface TeaRunOptions {
   openGpu?: () => Promise<GpuHandle | undefined>;
   /** A slow run's progress (`120/700 ticks, 30 s`), given every `PROGRESS_EVERY_MS` once the run has taken that long; the CLI writes it to stderr. */
   progress?: (line: string) => void;
+}
+
+/** Check the whole script before the first attempt to acquire a device. */
+export function validateRun(options: TeaRunOptions): void {
+  const { module } = options;
+  if (!(Number.isFinite(options.tickRate) && options.tickRate > 0)) throw new CliError({ detail: `tickRate must be a positive number (got ${options.tickRate}): divide the tick number by the tick rate to get seconds` });
+  const todayWrong = options.today === undefined ? undefined : todayProblem(options.today);
+  if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
+  checkRunnable(module.inputs);
+  checkActions(module, options.inputs);
 }

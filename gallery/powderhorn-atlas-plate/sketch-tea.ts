@@ -1,29 +1,21 @@
 // Powderhorn Park, Minneapolis, as an engraved and hand-colored atlas plate,
 // drawn from OpenStreetMap data. The plate is static: one kept symbol.
-import type { DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { H, W } from "./powderhorn-art-tea.js";
 import { plate } from "./powderhorn-plate-tea.js";
+
+export const inputs = {} as const satisfies InputsDecl;
 
 export const size = { width: W, height: H };
 
 export interface Model { readonly ready: boolean }
 
-export function init(_u: UpdateTools): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return { ready: true };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
-  switch (msg.type) {
-    case "tick":
-    case "pointer":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
-  }
+export function update(model: DeepReadonly<Model>, _msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
+  return model;
 }
 
 const PAPER = { scale: 2.6, contrast: 0.6 };

@@ -140,7 +140,7 @@ test("onEvent carries the engagement verdict (handled names + model-reference ch
     hits: number;
   }
   const raw = {
-    params: {},
+    inputs: { pointer: ["down", "hover"], keys: ["a"] },
     size: { width: 50, height: 50 },
     init: (): Model => ({ hits: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -202,7 +202,7 @@ test("the headless loader ignores a default export (dual-export entries)", () =>
 test("update returning undefined (an unhandled msg) surfaces a typed error naming the msg type", async () => {
   const mount = new FakeElement("div");
   const module = {
-    params: {},
+    inputs: { time: "always", pointer: ["drag", "hover"] },
     size: { width: 120, height: 90 },
     init: () => ({ t: 0 }),
     // A box sketch whose update switch has no case for "tick" — the empty body
@@ -258,7 +258,7 @@ test("mountFigure keeps a module's sound export, so its runtime collects voices"
 test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, page scrolling is off, a second finger is ignored", async () => {
   const seen: string[] = [];
   const raw = {
-    params: {},
+    inputs: { time: "always", pointer: ["drag", "hover"] },
     size: { width: 50, height: 50 },
     init: (): null => null,
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -301,7 +301,7 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
 test("a press keeps its button to its release, even when a cancel or a lost capture ends it; modifiers ride on every message", async () => {
   const seen: string[] = [];
   const raw = {
-    params: {},
+    inputs: { time: "always", pointer: ["drag", "hover"] },
     size: { width: 50, height: 50 },
     init: (): null => null,
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -329,7 +329,7 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
 test("a figure whose update returns undefined for a pointer leave is reported like any other unhandled message", async () => {
   const errors: unknown[] = [];
   const raw = {
-    params: {},
+    inputs: { time: "always", pointer: ["drag", "hover"] },
     size: { width: 50, height: 50 },
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -352,7 +352,7 @@ test("a handled event carries the sketch's summary(model) after the fold; a thro
     hits: number;
   }
   const make = (summary: (model: Model) => Record<string, unknown>) => ({
-    params: {},
+    inputs: { pointer: ["down", "hover"] },
     size: { width: 50, height: 50 },
     init: (): Model => ({ hits: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -401,7 +401,7 @@ test("a handled event carries the sketch's summary(model) after the fold; a thro
 test("the mountFigure handle drives params from the host: validated like a panel edit, a user gesture, queued before the figure runs", async () => {
   const mount = new FakeElement("div");
   const base = makeModule().module;
-  const module = { ...base, params: { ...decl, steps: { type: "number", min: 0, max: 10, default: 0, step: 2 } } };
+  const module = { ...base, inputs: { time: "always", params: { ...decl, steps: { type: "number", min: 0, max: 10, default: 0, step: 2 } } } };
   const reported: (number | boolean | string | undefined)[] = [];
   let unlocks = 0;
   const handle = mountFigure(asHTMLElement(mount), {
@@ -479,7 +479,7 @@ test("the panel puts neighboring buttons in one button row; a slider between the
   const rowsOf = async (params: Record<string, unknown>): Promise<string[][]> => {
     const mount = new FakeElement("div");
     const { module } = makeModule();
-    const teardown = mountFigure(asHTMLElement(mount), { module: { ...module, params }, gpu: fakeGpu() });
+    const teardown = mountFigure(asHTMLElement(mount), { module: { ...module, inputs: { params } }, gpu: fakeGpu() });
     await settle();
     const panel = mount.find((el) => el.className === "dapple-params");
     const rows = (panel?.children ?? []).filter((el) => el.className === "dapple-button-row").map((row) => row.children.map((b) => b.textContent));
@@ -493,4 +493,13 @@ test("the panel puts neighboring buttons in one button row; a slider between the
   );
   const split = await rowsOf({ measure: { type: "button" }, speed: { type: "number", min: 0, max: 2, default: 1 }, reset: { type: "button" } });
   assert.equal(split.length, 2, "a slider between two buttons keeps declaration order: two rows");
+});
+
+test("an input-free figure leaves pointer handling to the page", async () => {
+  const canvas = new FakeElement("canvas");
+  const module = asPlaygroundModule({ inputs: {}, init: () => 0, update: () => 0, draw: () => null });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module, seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
+  await settle();
+  assert.equal(canvas.addedListeners, 0);
+  attached.teardown();
 });

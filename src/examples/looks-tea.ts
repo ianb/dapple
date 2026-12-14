@@ -2,21 +2,23 @@
 // wants a range of tone. Each object is a flat color lit from the left, from
 // highlight to core shadow, so the scene gives both looks what they need.
 // Linked from docs/effects.md.
-import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
-export const params = {
+const params = {
   look: { type: "select", options: ["plain", "wash", "hatching"], default: "wash", label: "Look" },
 } as const satisfies ParamsDecl;
+
+export const inputs = { params } as const satisfies InputsDecl;
 
 export const size = { width: 560, height: 380 };
 
 type Model = Record<string, never>;
 
-export function init(_u: UpdateTools<typeof params>): Model {
+export function init(_u: UpdateTools<typeof inputs>): Model {
   return {};
 }
 
-export function update(model: Model, _msg: Msg, _u: UpdateTools<typeof params>): Model {
+export function update(model: Model, _msg: Msg<typeof inputs>, _u: UpdateTools<typeof inputs>): Model {
   return model;
 }
 

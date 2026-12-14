@@ -27,6 +27,7 @@ const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({
 
 /** A model that counts clicks; ticks change nothing, so the figure is still. */
 const module: PlaygroundModule = {
+  inputs: { pointer: ["drag", "hover"], keys: ["a"] },
   size: { width: 10, height: 10 },
   init: () => 0,
   update: (model: unknown, msg: Msg) => (msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model),
@@ -130,7 +131,7 @@ test("only mouse entries carry targets", () => {
   runtime.stop();
 });
 
-test("a recorded shift double-click replays headless to the same messages, click counts and all", () => {
+test("a recorded shift double-click replays headless to the same messages, without a hidden click count", () => {
   const seen: Msg[] = [];
   const recording: PlaygroundModule = { ...module, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
   const fake = fakeSurface();
@@ -148,11 +149,11 @@ test("a recorded shift double-click replays headless to the same messages, click
   runtime.stop();
   const log: unknown = JSON.parse(runtime.inputsJSON());
   assert.deepEqual(Array.isArray(log) ? log.slice(1).map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
-  const pointer = new ScriptedPointer();
+  const pointer = new ScriptedPointer(false);
   const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
-  assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [1, 1, 2, 2]);
+  assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [undefined, undefined, undefined, undefined]);
 });
 
 // Wheel and pinch (plan:dapple-wheel-and-pinch, B2): one recorded line per
@@ -161,7 +162,7 @@ test("a recorded shift double-click replays headless to the same messages, click
 // throws; a sample that could not replay is dropped.
 test("recorded wheel and pinch lines replay headless to the same messages", () => {
   const seen: Msg[] = [];
-  const recording: PlaygroundModule = { ...module, gestures: { use: ["wheel", "pinch"] }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
+  const recording: PlaygroundModule = { ...module, inputs: { wheel: true, pinch: true }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
   const fake = fakeSurface();
   const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, today: "2026-11-29", onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
@@ -194,7 +195,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
 // A wheel or pinch message finds its hit when first read (hit-scene.ts lazyAt), against the state it was made in.
 test("a wheel message read ticks later still names what was under it when it was made", () => {
   const seen: Msg[] = [];
-  const counting: PlaygroundModule = { ...module, gestures: { use: ["wheel"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
+  const counting: PlaygroundModule = { ...module, inputs: { wheel: true }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
   const fake = fakeSurface();
   const events: EmittedEvent[] = [];
   const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {}, onEvent: (e) => void events.push(e) });
@@ -215,7 +216,7 @@ test("a wheel message read ticks later still names what was under it when it was
 
 test("a wheel message whose state was not drawn takes its scene again when it is made, not when it is read", () => {
   const seen: Msg[] = [];
-  const counting: PlaygroundModule = { ...module, gestures: { use: ["wheel"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
+  const counting: PlaygroundModule = { ...module, inputs: { wheel: true, pointer: ["down"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
   const fake = fakeSurface();
   const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();

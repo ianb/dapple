@@ -22,7 +22,7 @@
 // white, blended with `multiply`, then darkens it everywhere except where a
 // lamp's point light reaches. (Lighting the cached symbols directly would
 // replay all their shapes every tick.)
-import type { DeepReadonly, Drawing, Msg, DrawingSymbol, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, DrawingSymbol, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { actAt } from "./file-room-act-tea.js";
 import { clerk } from "./file-room-clerk-tea.js";
 import { openDrawer } from "./file-room-drawer-tea.js";
@@ -32,10 +32,12 @@ import { moth } from "./file-room-moth-tea.js";
 import { LOOP, beeAt, lampLevel } from "./file-room-path-tea.js";
 import { cabinetSymbol, floorSymbol, ladderSymbol, platformSymbol } from "./file-room-room-tea.js";
 
-export const params = {
+const params = {
   variation: { type: "select", options: VARIATIONS, default: "auto", label: "Variation", hint: "auto: chosen from the cycle number; or force stilts, a hop, or one easter egg" },
   cycle: { type: "number", min: 0, max: 99, step: 1, default: 0, label: "Cycle offset", hint: "added to the loop count when `auto` chooses" },
 } as const satisfies ParamsDecl;
+
+export const inputs = { time: "always", params } as const satisfies InputsDecl;
 
 export const size = { width: WIDTH, height: HEIGHT };
 
@@ -50,8 +52,8 @@ export function init(): Model {
   return { tick: 0, loop: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg): Model {
-  return msg.type === "tick" ? { tick: msg.tick % LOOP, loop: Math.floor(msg.tick / LOOP) } : model;
+export function update(_model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
+  return { tick: msg.tick % LOOP, loop: Math.floor(msg.tick / LOOP) };
 }
 
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, k) => k);

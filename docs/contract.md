@@ -3,7 +3,7 @@
 # The sketch contract
 <!-- Produced from dapple/facts/contract.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts`.
+Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.clock.date` (the date); one example per technique, `src/examples/<name>-tea.ts`.
 
 ## Running a sketch
 
@@ -21,7 +21,22 @@ pnpm cli run src/examples/orbit-tea.ts \
 
 ## Contract details
 
-A sketch without `params` writes `UpdateTools` (no type argument) and leaves out `p`.
+Keep the literal declaration with `as const satisfies InputsDecl`. Use
+`UpdateTools<typeof inputs>` even without settings and omit `p` in that
+case. Use a local `params` constant for a long record. Export it via `inputs`.
+Unknown fields, duplicate or empty lists, conflicting press kinds and
+mixing the old exports with the new one are errors.
+
+With `motion: true`, `u.reducedMotion` is the preference at mount, false
+by default headless. With `clock: "date"`, read `u.clock.date`. Wall-clock
+updates are in progress. The declaration accepts `"hour"`, `"minute"` and
+`"second"`, adding the corresponding numeric fields in order, but a run
+with these grains is refused for now.
+
+`cli manifest sketch-tea.ts` generates the versioned `inputs` mirror,
+size, image names, sound and summary flags and revision digest in
+`dapple.json` beside the figure. It preserves authored fields.
+Use `--check` to detect stale fields and `--out` to choose another file.
 
 `cli run` type-checks the sketch and the files it imports, and checks its
 exports against this contract, before it runs: `update` and `draw` must take
@@ -39,11 +54,11 @@ param's name) and `hint` (a short line shown with it).
 tuples as tuples, so `Vec2` points can live in a `Model`.
 
 Use `u.log(...args)` in `init` or `update` for a tick-tagged transcript line.
-Seeded `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
+With `seed: true`, `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
 `u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
 picks uniformly and throws on an empty array or a selected `undefined`.
 
-`u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
+`u.clock.date` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
 Headless guards block ambient time, including `Date.now()` and
 argumentless `new Date()`, during sketch calls. Explicit date arguments
 work. Module import runs before the guards. `draw` has no `u`, so keep the date in
@@ -60,10 +75,10 @@ error.
 
 For each headless tick N, the runtime does the following.
 
-1. dispatches scripted inputs for tick N **in file order** as messages
-   (a `param` input updates the runtime's param store *and* becomes a `param`
+1. applies scripted inputs for tick N **in file order**
+   (a `param` input changes its value and with `notify: true` sends a `param`
    message, and a `button` input becomes a `button` message),
-2. then dispatches `{ type: "tick", tick: N, t: N / tickRate }`,
+2. then with `time: "always"` sends `{ type: "tick", tick: N, t: N / tickRate }`,
 3. folding each through `update` in that order,
 4. then calls `draw` **once** with the resulting model.
 
@@ -146,7 +161,7 @@ the runtime's store, model is the sketch's.
 ## Types to import
 
 - `@ianb/dapple` (types only, `import type`) exports the
-  contract types (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+  contract types (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`,
   `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
   `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
   `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound

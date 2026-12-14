@@ -51,8 +51,9 @@ builds a model, `update` folds each message (a tick of time, a click, a key)
 into a new model, and `draw` returns a drawing of the model.
 
 ```ts
-import type { Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
+export const inputs = { time: "always" } as const satisfies InputsDecl;
 export const size = { width: 480, height: 240 };
 
 interface Model {
@@ -63,8 +64,8 @@ export function init(): Model {
   return { t: 0 };
 }
 
-export function update(model: Model, msg: Msg): Model {
-  return msg.type === "tick" ? { t: msg.t } : model;
+export function update(_model: Model, msg: Msg<typeof inputs>): Model {
+  return { t: msg.t };
 }
 
 const INKS = ["#1d2a44", "#b0563a", "#2f6b3a"];

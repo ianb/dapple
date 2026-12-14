@@ -193,7 +193,7 @@ export function traveller(d: DrawTools, t: number): Drawing {
 }
 
 /** The lantern's light, drawn after the washed layers so its glow stays clean. */
-export function lanternGlow(d: DrawTools, t: number): Drawing {
+export function lanternGlow(d: DrawTools<{ seed: true }>, t: number): Drawing {
   const { hook, lamp } = lanternAt(t);
   const flick = 0.85 + 0.15 * d.noise(t * 3, 7);
   const c: Vec2 = [lamp[0] + (lamp[0] - hook[0]) * 0.55, lamp[1] + 9];

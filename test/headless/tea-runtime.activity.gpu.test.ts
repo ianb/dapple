@@ -11,7 +11,7 @@ interface Model {
 }
 
 const sketch = toTeaModule({
-  params: { mode: { type: "select", options: ["a", "b"], default: "a" } },
+  inputs: { pointer: ["hold"], params: { mode: { type: "select", options: ["a", "b"], default: "a" } } },
   size: { width: 40, height: 40 },
   init: (): Model => ({ picks: 0 }),
   // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -41,11 +41,12 @@ test("the transcript shows summary(model) after a handled input and a param chan
 });
 
 test("a summary export that is not a function is a load error", () => {
-  assert.throws(() => toTeaModule({ init: () => ({}), update: (m: object) => m, draw: () => null, summary: 3 }), /"summary" export must be a function/u);
+  assert.throws(() => toTeaModule({ inputs: {}, init: () => ({}), update: (m: object) => m, draw: () => null, summary: 3 }), /"summary" export must be a function/u);
 });
 
 test("a summary object that cannot be serialized leaves its line off, warns once, and the run continues", async () => {
   const cyclic = toTeaModule({
+    inputs: { pointer: ["down"] },
     size: { width: 40, height: 40 },
     init: (): Model => ({ picks: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature

@@ -16,7 +16,7 @@ import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 const noAdapters = { requestAdapter: (): Promise<null> => Promise.resolve(null) };
 
 test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it; no tick is written", async () => {
-  const module = toTeaModule({ size: { width: 40, height: 30 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+  const module = toTeaModule({ inputs: {}, size: { width: 40, height: 30 }, init: () => ({}), update: (m: object) => m, draw: () => null });
   const outDir = tmpDir();
   const unusedColors = (): never => assert.fail("colors are not parsed without an adapter");
   const unusedRaster = (): never => assert.fail("glyphs are not drawn without an adapter");
@@ -41,7 +41,7 @@ test("a programmatic run replaces old output even when the options fail validati
   const outDir = tmpDir();
   writeFileSync(join(outDir, "transcript.md"), "old");
   writeFileSync(join(outDir, "tick-0000.png"), "old");
-  const module = toTeaModule({ init: () => ({}), update: (m: object) => m, draw: () => null });
+  const module = toTeaModule({ inputs: {}, init: () => ({}), update: (m: object) => m, draw: () => null });
   await assert.rejects(teaRun(teaRunOptions(module, { outDir, tickRate: 0 })), /positive number/u);
   assert.deepEqual(readdirSync(outDir), ["transcript.md"]);
   assert.match(readTranscript(outDir), /tickRate must be a positive number/u);

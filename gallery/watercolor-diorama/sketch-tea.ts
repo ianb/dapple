@@ -8,13 +8,15 @@
 // - Moving the pointer shifts the layers by their depth, eased by springStep.
 // - Clicking a layer brings it into focus on a spring; the others blur and
 //   wash out toward the paper. Click the focused layer again to see all.
-import type { DeepReadonly, Drawing, Msg, PointerMsg, PathCommand, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, PointerMsg, PathCommand, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import type { SpringState } from "@ianb/dapple/motion";
 import { clamp, smoothstep, spring, springStep } from "@ianb/dapple/motion";
 import { wobble } from "@ianb/dapple/geometry";
 import { hash } from "@ianb/dapple/random";
 import { FAR, H, MARGIN, MID_RIDGE, NEAR, PAPER, RIVER, ROCK, VOLCANO, W, ok, paintBackground, paintBranch, paintForeground, paintMiddle } from "./paint-tea.js";
 import { birds, chimneySmoke, clouds, dog, lanternGlow, sheep, traveller, volcanoSmoke, windmillSails } from "./life-tea.js";
+
+export const inputs = { time: "always", pointer: ["down", "hover"], seed: true } as const satisfies InputsDecl;
 
 export const size = { width: W, height: H };
 
@@ -59,7 +61,7 @@ function softTarget(focus: Layer | null, i: number): number {
   return Math.min(1, Math.abs(i - LAYERS.indexOf(focus)) * 0.62);
 }
 
-function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools): Model {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof inputs>): Model {
   switch (msg.phase) {
     case "move":
       return { ...model, aim: [clamp((msg.x / W) * 2 - 1, -1, 1), clamp((msg.y / H) * 2 - 1, -1, 1)] };
@@ -76,7 +78,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools):
   }
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       // The paper stays blank until the first wash starts.
@@ -95,13 +97,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
     }
     case "pointer":
       return onPointer(model, msg, u);
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "param":
-    case "button":
-      return model;
   }
 }
 
@@ -192,7 +187,7 @@ function revealStroke(...[d, s, u]: [DrawTools, Stroke, number]): Drawing {
  * The paint the brush has laid so far, as mask art. Finished strokes are kept in a symbol, drawn once each time
  * another stroke finishes; only the strokes still moving are drawn (and prepared) each frame.
  */
-function revealMask(d: DrawTools, i: number, at: { r: number; fill: number }): Drawing {
+function revealMask(d: DrawTools<typeof inputs>, i: number, at: { r: number; fill: number }): Drawing {
   const strokes = STROKES[i] ?? [];
   const progress = strokes.map((s) => clamp((at.r - s.from) / (s.to - s.from), 0, 1));
   const done = strokes.filter((_, k) => (progress[k] ?? 0) >= 1);
@@ -223,7 +218,7 @@ const TORN: PathCommand[] = (() => {
   return h === undefined ? [] : [["M", h[0], h[1]], ...rest.map((p): PathCommand => ["L", p[0], p[1]]), ["Z"]];
 })();
 
-function paper(d: DrawTools): Drawing {
+function paper(d: DrawTools<typeof inputs>): Drawing {
   const pic = d.symbol({ key: "paper", width: W, height: H }, () =>
     d.group({ effects: { paper: 0.25 } }, [
       d.rect(0, 0, W, H, { fill: PAPER }),
@@ -236,7 +231,7 @@ function paper(d: DrawTools): Drawing {
 }
 
 /** The pencil drawing under the paint, seen before the brush reaches it. */
-function underdrawing(d: DrawTools): Drawing {
+function underdrawing(d: DrawTools<typeof inputs>): Drawing {
   const pic = d.symbol({ key: "pencil", width: W, height: H }, () =>
     [FAR, VOLCANO, NEAR, MID_RIDGE, ROCK.slice(0, 8), RIVER].map((line, k) => d.curve(line, false, { stroke: ok(0.55, 0.01, 270), strokeWidth: 2.2, brush: { preset: "pencil", opacity: 0.9 }, gesture: { pressure: "taper", wobble: 1.5, seed: 800 + k } })),
   );
@@ -244,7 +239,7 @@ function underdrawing(d: DrawTools): Drawing {
 }
 
 /** The torn rim: a darker pigment line where the paint meets the tear, then a thin shadow beyond it. */
-function rim(d: DrawTools): Drawing {
+function rim(d: DrawTools<typeof inputs>): Drawing {
   const pic = d.symbol({ key: "rim", width: W, height: H }, () => [
     d.path(TORN, { stroke: ok(0.6, 0.06, 60), strokeWidth: 4, brush: { preset: "chalk", opacity: 0.5 }, gesture: { pressure: 0.8, seed: 900 } }),
     d.path(TORN, { stroke: ok(0.98, 0.015, 85), strokeWidth: 2, brush: { preset: "chalk", opacity: 0.8 }, gesture: { pressure: 0.7, wobble: 0.8, seed: 901 } }),
@@ -254,7 +249,7 @@ function rim(d: DrawTools): Drawing {
 
 // ------------------------------------------------------------------ layers
 
-function layerArt(d: DrawTools, i: number, model: DeepReadonly<Model>): Drawing {
+function layerArt(d: DrawTools<typeof inputs>, i: number, model: DeepReadonly<Model>): Drawing {
   const t = model.t;
   const since = (l: Layer): number => (model.focus === l ? t - model.focusAt : -1);
   switch (LAYERS[i] ?? "bg") {
@@ -267,7 +262,7 @@ function layerArt(d: DrawTools, i: number, model: DeepReadonly<Model>): Drawing 
   }
 }
 
-function layer(d: DrawTools, model: DeepReadonly<Model>, i: number): Drawing {
+function layer(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>, i: number): Drawing {
   const reveal = revealOf(model.t, i);
   if (reveal !== null && reveal.r <= 0) return null;
   const name = LAYERS[i] ?? "bg";
@@ -281,7 +276,7 @@ function layer(d: DrawTools, model: DeepReadonly<Model>, i: number): Drawing {
   return d.mask(d.group({ translate: offset }, revealMask(d, i, reveal)), soft);
 }
 
-export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
+export function draw(d: DrawTools<typeof inputs>, model: DeepReadonly<Model>): RootDrawing {
   return [
     paper(d),
     // The torn edge as a mask kept in a symbol: a clip by this wobbly outline would test its ~1,000 edges at every

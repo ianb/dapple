@@ -15,6 +15,7 @@ function noop(): null {
 test("mutating a frozen model throws and is recorded as an error", async () => {
   const module: LoadedTeaModule = {
     params: {},
+    inputVersion: 1, inputs: { time: "always" },
     size: undefined,
     init: () => ({ n: 0 }),
     update: (model) => {
@@ -33,6 +34,7 @@ test("mutating a frozen model throws and is recorded as an error", async () => {
 test("a Promise returned from update is rejected with a clear error", async () => {
   const module: LoadedTeaModule = {
     params: {},
+    inputVersion: 1, inputs: { time: "always" },
     size: undefined,
     init: () => ({}),
     update: () => Promise.resolve({}),
@@ -48,6 +50,7 @@ test("a Promise returned from update is rejected with a clear error", async () =
 test("update returning undefined (an unhandled msg) surfaces a typed error naming the msg type", async () => {
   const module: LoadedTeaModule = {
     params: {},
+    inputVersion: 1, inputs: { time: "always" },
     size: undefined,
     init: () => ({ n: 0 }),
     // A box sketch whose update switch has no case for "tick" — no lint runs in
@@ -65,9 +68,10 @@ test("update returning undefined (an unhandled msg) surfaces a typed error namin
 });
 
 test("within a tick, scripted msgs fold before the tick", async () => {
-  const params: ParamsDecl = { speed: { type: "number", min: 0, max: 5, default: 1 } };
+  const params: ParamsDecl = { speed: { notify: true, type: "number", min: 0, max: 5, default: 1 } };
   const module: LoadedTeaModule = {
     params,
+    inputVersion: 1, inputs: { time: "always", params },
     size: undefined,
     init: () => ({}),
     // console.log routes into the same tick-tagged transcript, so a 2-param
@@ -97,7 +101,7 @@ test("within a tick, scripted msgs fold before the tick", async () => {
 
 test("interaction inputs get an engagement verdict: named, Δmodel, and (unhandled)", async () => {
   const module: LoadedTeaModule = {
-    params: {},
+    params: {}, inputs: { keys: ["a"], pointer: ["down"] }, inputVersion: 1,
     size: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
@@ -137,10 +141,11 @@ test("interaction inputs get an engagement verdict: named, Δmodel, and (unhandl
 });
 
 test("param values reach draw and update through u.params / p", async () => {
-  const params: ParamsDecl = { speed: { type: "number", min: 0, max: 5, default: 1 } };
+  const params: ParamsDecl = { speed: { notify: true, type: "number", min: 0, max: 5, default: 1 } };
   const seen: number[] = [];
   const module: LoadedTeaModule = {
     params,
+    inputVersion: 1, inputs: { time: "always", params },
     size: undefined,
     init: () => ({}),
     update: (model) => model,
@@ -163,10 +168,11 @@ test("param values reach draw and update through u.params / p", async () => {
 });
 
 test("initial params start the run from other values; a bad one is an error", async () => {
-  const params = { speed: { type: "number", min: 0, max: 5, default: 1 }, tone: { type: "select", options: ["sky", "moss"], default: "sky" } } as const satisfies ParamsDecl;
+  const params = { speed: { notify: true, type: "number", min: 0, max: 5, default: 1 }, tone: { type: "select", options: ["sky", "moss"], default: "sky" } } as const satisfies ParamsDecl;
   const seen: string[] = [];
   const module: LoadedTeaModule = {
     params,
+    inputVersion: 1, inputs: { time: "always", params },
     size: undefined,
     init: (u) => `${String(u.params["speed"])} ${String(u.params["tone"])}`,
     update: (model) => model,
@@ -182,6 +188,7 @@ test("initial params start the run from other values; a bad one is an error", as
 test("a step that throws ends the transcript with its line and the sketch's line; the ticks before it stay", async () => {
   const module: LoadedTeaModule = {
     params: {},
+    inputVersion: 1, inputs: { time: "always" },
     size: { width: 20, height: 20 },
     init: () => ({ t: 0 }),
     update: (model, msg: Msg) => (msg.type === "tick" ? { t: msg.tick } : model),
@@ -204,8 +211,9 @@ test("a step that throws ends the transcript with its line and the sketch's line
 });
 
 test("reading a param the sketch does not declare is an error naming the declared ones", async () => {
+  const params = { size: { type: "number", min: 1, max: 9, default: 3 } } as const;
   const module: LoadedTeaModule = {
-    params: { size: { type: "number", min: 1, max: 9, default: 3 } },
+    params, inputVersion: 1, inputs: { params },
     size: { width: 20, height: 20 },
     init: () => ({}),
     update: (model) => model,
@@ -214,11 +222,12 @@ test("reading a param the sketch does not declare is an error naming the declare
   };
   const result = await teaRun(teaRunOptions(module, { outDir: tmpDir(), ticks: 1 }));
   assert.equal(result.errors.length, 1);
-  assert.ok(result.errors[0]?.startsWith('tick 0: error in draw: SketchUsageError: Sketch API misuse: params.speed: the sketch declares no param "speed" (declared: size); add it to the params export (at test/headless/tea-runtime.gpu.test.ts:'), result.errors[0]);
+  assert.ok(result.errors[0]?.startsWith('tick 0: error in draw: SketchUsageError: Sketch API misuse: params.speed: the sketch declares no param "speed" (declared: size); add it to inputs.params (at test/headless/tea-runtime.gpu.test.ts:'), result.errors[0]);
 });
 
 // Ported from the Canvas2D painter's tests when it was deleted (scene core chunk 6).
 const debugBoxSketch = toTeaModule({
+  inputs: { time: "always" },
   size: { width: 60, height: 40 },
   init: () => ({}),
   update: (model: object) => model,
@@ -238,14 +247,14 @@ test("debugBox draws only with --outline, over the finished tick", async () => {
     ticks.push(readFileSync(join(outDir, "tick-0000.png")));
   }
   const plain = tmpDir();
-  await teaRun(teaRunOptions(toTeaModule({ ...debugBoxSketch, draw: (d: DrawTools): Drawing => d.background("#ffffff") }), { outDir: plain, ticks: 1 }));
+  await teaRun(teaRunOptions({ ...debugBoxSketch, draw: (d: DrawTools): Drawing => d.background("#ffffff") }, { outDir: plain, ticks: 1 }));
   assert.ok(ticks[0]?.equals(readFileSync(join(plain, "tick-0000.png"))), "without --outline the box draws nothing");
   assert.ok(ticks[1] !== undefined && !ticks[1].equals(ticks[0] ?? Buffer.alloc(0)), "with --outline the box shows");
 });
 
 test("--timing adds one timing summary line to the transcript", async () => {
   const outDir = tmpDir();
-  const module = toTeaModule({ size: { width: 10, height: 10 }, init: () => ({}), update: (model: object) => model, draw: (d: DrawTools): Drawing => d.background("#000") });
+  const module = toTeaModule({ inputs: { time: "always" }, size: { width: 10, height: 10 }, init: () => ({}), update: (model: object) => model, draw: (d: DrawTools): Drawing => d.background("#000") });
   await teaRun(teaRunOptions(module, { outDir, ticks: 5, timing: true }));
   assert.equal(readTranscript(outDir).match(/timing: draw avg [\d.]+ ms, p95 [\d.]+ ms, max [\d.]+ ms \(tick \d+\); update avg [^;]+; tick 0 draw/g)?.length, 1);
 });

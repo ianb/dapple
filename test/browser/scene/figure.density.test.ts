@@ -72,7 +72,7 @@ test("a canvas sized by its width attribute keeps the width it was shown at, so 
   Object.defineProperty(canvas, "clientWidth", { get: () => (canvas.style.width === undefined ? canvas.width : Number.parseFloat(canvas.style.width)) });
   canvas.width = 800;
   canvas.height = 600;
-  const module = asPlaygroundModule({ size: { width: 400, height: 300 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+  const module = asPlaygroundModule({ inputs: {}, size: { width: 400, height: 300 }, init: () => ({}), update: (m: object) => m, draw: () => null });
   const attached = attachFigure(asHTMLCanvas(canvas), { module, seed: 1, paused: true, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   assert.deepEqual([canvas.style.width, canvas.clientWidth, canvas.width], ["800px", 800, 1600]);

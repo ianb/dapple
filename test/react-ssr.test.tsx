@@ -54,14 +54,14 @@ test("renderToString is safe with controls, recorder, and controlled params enab
 // Full controlled dispatch (host change → runtime.setParam → param event) needs
 // the browser and is exercised on the dev demo page (dev/dapple.html).
 test("controlled params override declaration defaults in the rendered controls", () => {
-  const decl = brushesModule.params ?? {};
+  const decl = brushesModule.inputs?.params ?? {};
   const values = resolveValues({ decl, overrides: { strokeWidth: 30, brush: "chalk" } });
   assert.equal(values["strokeWidth"], 30, "the host-supplied value wins over the default");
   assert.equal(values["brush"], "chalk", "the host-supplied select value wins over the default");
 });
 
 test("uncontrolled initialParams override declaration defaults", () => {
-  const decl = orbitModule.params ?? {};
+  const decl = orbitModule.inputs?.params ?? {};
   // orbit declares speed-scale default 1; override it.
   const values = resolveValues({ decl, overrides: { "speed-scale": 2.5 } });
   assert.equal(values["speed-scale"], 2.5, "initialParams override the declared default");
@@ -69,7 +69,7 @@ test("uncontrolled initialParams override declaration defaults", () => {
 });
 
 test("controlModels resolves the declaration into typed control descriptors", () => {
-  const decl = orbitModule.params ?? {};
+  const decl = orbitModule.inputs?.params ?? {};
   const values = resolveValues({ decl, overrides: undefined });
   const models = controlModels({ decl, values });
   const byName = new Map(models.map((m) => [m.name, m]));
@@ -77,4 +77,9 @@ test("controlModels resolves the declaration into typed control descriptors", ()
   assert.equal(byName.get("show-orbits")?.kind, "boolean", "a boolean param yields a checkbox control");
   assert.equal(byName.get("focus")?.kind, "select", "a select param yields a select control");
   assert.equal(byName.get("reset")?.kind, "button", "a button param yields a button control");
+});
+
+test("the React view validates the declaration before mounting", () => {
+  const module = asPlaygroundModule({ ...orbit, inputs: { pointer: ["drag", "click"] } });
+  assert.throws(() => renderToString(createElement(DappleFigure, { module })), /inputs.pointer: choose only one of down, hold, drag or click/u);
 });

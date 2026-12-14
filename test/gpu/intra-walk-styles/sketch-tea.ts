@@ -3,7 +3,7 @@
 // their own speed), twelve acted walks, a jog, a run and two blends.
 // sheet=clothes: a skirt, a long coat walking and running, a person drawn without
 // limbs, crossing a room at the rooms' scale; below, the garments' skeletons.
-import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { CLIPS } from "./clips-tea.js";
 import type { ClipName } from "./clips-tea.js";
 import { cadence, progress, stepBody, strideLength } from "./gait-tea.js";
@@ -14,18 +14,24 @@ import { buildOf } from "./body-tea.js";
 import type { Archetype, BodySpec, Build } from "./body-tea.js";
 import type { Outfit } from "./figure-tea.js";
 
-export const params = {
-  sheet: { type: "select", options: ["styles", "clothes", "bodies", "play"], default: "styles", label: "Sheet" },
-  outfit: { type: "select", options: ["jumpsuit", "skirt", "coat"], default: "jumpsuit", label: "Outfit (play)" },
-  body: { type: "select", options: ["woman", "man", "child"], default: "woman", label: "Body (play)" },
-  height: { type: "number", min: -1, max: 1, step: 0.1, default: 0, label: "Height" },
-  weight: { type: "number", min: -1, max: 1, step: 0.1, default: 0, label: "Weight" },
-  chest: { type: "number", min: -1, max: 1, step: 0.1, default: 0, label: "Chest" },
-  quality: { type: "select", options: ["ink", "fast"], default: "ink", label: "Drawing" },
+const params = {
+  sheet: { notify: true, type: "select", options: ["styles", "clothes", "bodies", "play"], default: "styles", label: "Sheet" },
+  outfit: { notify: true, type: "select", options: ["jumpsuit", "skirt", "coat"], default: "jumpsuit", label: "Outfit (play)" },
+  body: { notify: true, type: "select", options: ["woman", "man", "child"], default: "woman", label: "Body (play)" },
+  height: { notify: true, type: "number", min: -1, max: 1, step: 0.1, default: 0, label: "Height" },
+  weight: { notify: true, type: "number", min: -1, max: 1, step: 0.1, default: 0, label: "Weight" },
+  chest: { notify: true, type: "number", min: -1, max: 1, step: 0.1, default: 0, label: "Chest" },
+  quality: { notify: true, type: "select", options: ["ink", "fast"], default: "ink", label: "Drawing" },
 } as const satisfies ParamsDecl;
 
+export const inputs = {
+  time: "always",
+  keys: ["ArrowLeft", "ArrowRight", "a", "d"],
+  hint: "← → or A D to walk; tap twice to run",
+  params,
+} as const satisfies InputsDecl;
+
 export const size = { width: 1280, height: 1000 };
-export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "a", "d"], hint: "← → or A D to walk; tap twice to run" };
 
 type Dir = "left" | "right";
 export interface Model {
@@ -107,7 +113,7 @@ function withParam(m: DeepReadonly<Model>, name: string, value: number | boolean
   return { ...m, body, lastUp: { ...m.lastUp }, soles: [] };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "tick":
       return advance(model);
@@ -118,12 +124,6 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
     }
     case "param":
       return withParam(model, msg.name, msg.value);
-    case "pointer":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
   }
 }
 

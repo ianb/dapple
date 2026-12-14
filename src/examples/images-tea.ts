@@ -7,8 +7,10 @@
 //     `height` are the file's, and `use` sets it down like any symbol, at
 //     any scale or angle inside `d.group`, tinted or faded with `use`'s options.
 //   - the big badge is named `badge`; a click on it spins it once.
-import type { DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import badge from "./images-badge.png";
+
+export const inputs = { time: "always", pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 360, height: 220 };
 
@@ -31,24 +33,16 @@ export function init(): Model {
   return { pending: false, spunAt: undefined, spun: 0 };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model {
   switch (msg.type) {
     case "tick":
       if (model.pending) return { pending: false, spunAt: msg.t, spun: 0 };
       if (model.spunAt === undefined || model.spun >= SPIN) return model;
       return { ...model, spun: Math.min(SPIN, msg.t - model.spunAt) };
     case "pointer":
-      if (msg.phase !== "down") return model;
       if (!msg.targets.includes("badge")) return model;
       u.handled("spin");
       return { ...model, pending: true };
-    case "param":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "html":
-    case "button":
-      return model;
   }
 }
 

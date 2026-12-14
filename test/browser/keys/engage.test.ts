@@ -10,10 +10,10 @@ import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, runFrames, settle } 
 
 function sketch(keys: KeysDecl | undefined, opts?: { throwOn?: string }): { raw: object; seen: string[] } {
   const seen: string[] = [];
+  const { use, ...cue } = keys ?? {};
   const raw = {
-    params: {},
     size: { width: 50, height: 50 },
-    ...(keys === undefined ? {} : { keys }),
+    inputs: use === undefined ? {} : { ...cue, keys: use },
     init: (): null => null,
     update: (model: null, msg: Msg): null => {
       if (msg.type === "key") {
@@ -143,7 +143,7 @@ test("mountFigure lays the overlay over the canvas inside the stage, in the corn
   assert.equal(figure?.children.some((c) => c.className.startsWith("dapple-keys")), false, "nothing below the canvas");
   handle.dispose();
   const bad = sketch(undefined).raw;
-  assert.throws(() => mountFigure(asHTMLElement(new FakeElement("div")), { module: { ...bad, keys: { use: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
+  assert.throws(() => mountFigure(asHTMLElement(new FakeElement("div")), { module: { ...bad, inputs: { keys: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
 });
 
 test("teardown leaves a reused canvas with no key state: no ring, no description, no tab stop", async () => {
@@ -202,9 +202,8 @@ test("focus moving from an engaged canvas into its own HTML buttons ends held ke
   Object.assign(globalThis, { Node: FakeElement });
   const seen: string[] = [];
   const raw = {
-    params: {},
     size: { width: 50, height: 50 },
-    keys: { use: ["ArrowRight"] },
+    inputs: { keys: ["ArrowRight"], html: ["press"] },
     init: (): null => null,
     update: (model: null, msg: Msg): null => {
       if (msg.type === "key") seen.push(`key ${msg.phase} ${msg.key}`);
@@ -237,9 +236,8 @@ async function attachCards(open: readonly string[]): Promise<{ canvas: FakeEleme
   Object.assign(globalThis, { Node: FakeElement });
   const seen: string[] = [];
   const raw = {
-    params: {},
     size: { width: 100, height: 100 },
-    gestures: { use: ["wheel"] },
+    inputs: { wheel: true, html: ["press", "close"] },
     init: (): readonly string[] => open,
     update: (model: readonly string[], msg: Msg): readonly string[] => {
       if (msg.type === "key") seen.push(`key ${msg.phase} ${msg.key}`);

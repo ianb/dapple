@@ -1,6 +1,8 @@
 // The debugging page's overlay sketch: a lamp with two small buttons. Names
 // make drawings clickable; a symbol, a clip and a debugBox show in --outline.
-import type { DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
+
+export const inputs = { pointer: ["down"] } as const satisfies InputsDecl;
 
 export const size = { width: 320, height: 200 };
 
@@ -12,20 +14,12 @@ export function init(): Model {
   return { on: true };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+export function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "pointer":
       if (msg.phase !== "down") return model;
       if (msg.targets.includes("switch-on")) return { on: true };
       if (msg.targets.includes("switch-off")) return { on: false };
-      return model;
-    case "tick":
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
       return model;
   }
 }

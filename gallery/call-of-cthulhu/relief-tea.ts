@@ -1,11 +1,13 @@
 // Wilcox's clay bas-relief. Raking light follows the pointer, so moving across
 // it brings out the carving. The figure's feelers only move while nobody is
 // looking at it: hover over the tablet and they stop.
-import type { DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { InputsDecl, DeepReadonly, Drawing, Msg, ParamsDecl, ParamValues, RootDrawing, DrawTools } from "@ianb/dapple";
 
-export const params = {
+const params = {
   progress: { type: "number", min: 0, max: 1, default: 0, step: 0.001, panel: false },
 } as const satisfies ParamsDecl;
+
+export const inputs = { time: "always", pointer: ["hold", "hover"], params } as const satisfies InputsDecl;
 export const size = { width: 520, height: 420 };
 
 type P = readonly [number, number];
@@ -14,7 +16,7 @@ export interface Model { readonly tick: number; readonly hover: boolean; readonl
 export function init(): Model {
   return { tick: 0, hover: false, light: [-0.6, -0.8], unseen: 0 };
 }
-export function update(model: Model, msg: Msg): Model {
+export function update(model: Model, msg: Msg<typeof inputs>): Model {
   switch (msg.type) {
     case "tick": {
       // the light drifts on its own when no one holds it; the feelers live only while unwatched
@@ -27,13 +29,6 @@ export function update(model: Model, msg: Msg): Model {
       const dx = (msg.x - 260) / 260, dy = (msg.y - 210) / 210, L = Math.hypot(dx, dy) || 1;
       return { ...model, hover: true, light: [dx / Math.max(1, L), dy / Math.max(1, L)] };
     }
-    case "key":
-    case "wheel":
-    case "pinch":
-    case "param":
-    case "button":
-    case "html":
-      return model;
   }
 }
 

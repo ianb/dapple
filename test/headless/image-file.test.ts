@@ -27,6 +27,7 @@ function sketchDir(importLine: string): { dir: string; file: string } {
       importLine,
       "export const images = { dot };",
       "export const SIZE: number = dot.length;",
+      "export const inputs = {};",
       "export function init(): object { return {}; }",
       "export function update(m: object): object { return m; }",
       'export function draw(d: DrawTools): RootDrawing { return [d.use(d.image("dot"), 0, 0)]; }',
