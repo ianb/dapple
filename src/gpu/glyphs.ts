@@ -1,11 +1,12 @@
 // The glyph atlas (draft section 7): each glyph is rasterized once by the
 // runtime's own 2D canvas, at its device size, baseline, halo width,
-// quarter-pixel offset and turn, and its coverage kept on the CPU. Each frame packs the
-// glyphs it uses onto r8 pages. Headless testing mode also asks the same
+// quarter-pixel offset and turn, and its coverage kept on the CPU. The
+// frame reads it from r8 pages. Headless testing mode also asks the same
 // rasterizer which characters a font has no glyph for (`GlyphWatch`).
 import type { MakeRaster, RasterCtx } from "../device/open.js";
 import type { AtlasPage } from "./atlas.js";
-import { shelfPack } from "./atlas.js";
+import { glyphPages, ResidentGlyphs } from "./glyph-pages.js";
+import { GlyphReadBatch, readGlyphs } from "./glyph-read.js";
 import type { R, Slot } from "./jobs.js";
 import type { TexturePool } from "./pool.js";
 
@@ -43,7 +44,29 @@ export interface GlyphCell {
 
 const CACHE_LIMIT = 20_000;
 
+// EXPERIMENT (round 20). One switch for both paths. Only counters are
+// shared across renderers. Without an explicit arm no timers run.
+function glyphExperiment() {
+  const location: unknown = Reflect.get(globalThis, "location");
+  if (typeof location !== "object" || location === null) return;
+  const arm = new URLSearchParams(String(Reflect.get(location, "search"))).get("exp");
+  if (arm !== "control" && arm !== "resident" && arm !== "resident,batchread") return;
+  const stats = {
+    arm, hits: 0, misses: 0, flushes: 0, ink: 0, batched: 0, batchReads: 0, readbacks: 0, readBytes: 0, rasterMs: 0, readMs: 0,
+    frames: 0, cells: 0, cellBytes: 0, uploads: 0, uploadBytes: 0, packMs: 0, writeMs: 0, buildMs: 0,
+    residentHits: 0, evictions: 0, evictedSlots: 0, spills: 0, slotsLive: 0, residentBytes: 0,
+  };
+  Reflect.set(globalThis, "__dappleExp", stats);
+  return { stats, resident: arm !== "control", batch: arm === "resident,batchread" };
+}
+
+const experiment = glyphExperiment();
+const stats = experiment?.stats;
+export type GlyphStats = NonNullable<typeof stats>;
+
 export class GlyphCache {
+  readonly #resident = experiment?.resident === true ? new ResidentGlyphs(experiment.stats) : undefined;
+  #batch: GlyphReadBatch | undefined;
   readonly #make: MakeRaster;
   #ctx: RasterCtx | undefined;
   #cap = 0;
@@ -53,8 +76,23 @@ export class GlyphCache {
     this.#make = make;
   }
 
-  /** Forget every rasterized glyph and the 2D canvas they were drawn on (sleep). */
-  clear(): void {
+  get pageCount(): number {
+    return this.#resident?.count ?? 0;
+  }
+
+  get pageBytes(): number {
+    return this.#resident?.bytes ?? 0;
+  }
+
+  endFrame(ok: boolean): void {
+    this.#resident?.endFrame(ok);
+  }
+
+  /** Always drop GPU slots, even when keeping rasterized cells. */
+  release(options?: { keepCpu?: boolean }): void {
+    this.endFrame(false);
+    if (options?.keepCpu === true) return;
+    this.#batch = undefined;
     this.#cells.clear();
     this.#ctx = undefined;
     this.#cap = 0;
@@ -73,9 +111,21 @@ export class GlyphCache {
   cell(key: GlyphKey): GlyphCell | undefined {
     const id = `${key.font}\n${key.ch}\n${key.baseline}\n${key.halo}\n${key.fx}\n${key.fy}\n${key.turn}`;
     const hit = this.#cells.get(id);
-    if (hit !== undefined) return hit ?? undefined;
-    if (this.#cells.size >= CACHE_LIMIT) this.#cells.clear();
+    if (hit !== undefined) {
+      if (stats !== undefined) stats.hits++;
+      return hit ?? undefined;
+    }
+    if (this.#cells.size >= CACHE_LIMIT) {
+      this.#cells.clear();
+      if (stats !== undefined) stats.flushes++;
+    }
+    const start = stats === undefined ? 0 : performance.now();
     const cell = this.#raster(key);
+    if (stats !== undefined) {
+      stats.rasterMs += performance.now() - start;
+      stats.misses++;
+      if (cell !== undefined) stats.ink++;
+    }
     this.#cells.set(id, cell ?? null);
     return cell;
   }
@@ -101,19 +151,30 @@ export class GlyphCache {
     const down = Math.ceil(Math.max(...turned.map((p) => p[1])));
     const w = left + right + 2 * pad + 1;
     const h = up + down + 2 * pad + 1;
+    const ax = pad + left + key.fx;
+    const ay = pad + up + key.fy;
+    const alpha = new Uint8Array(w * h);
+    const cell = { w, h, ax, ay, alpha, box: { x0: 0, y0: 0, x1: w, y1: h } };
+    // Integer translations of rotated glyphs changed edge alpha in the
+    // CPU comparison. Keep those draws at the original origin.
+    if (experiment?.batch === true && key.turn === 0) {
+      this.#batch ??= new GlyphReadBatch(this.#make, experiment.stats);
+      if (this.#batch.draw(cell, (a) => {
+        setup(a.ctx);
+        a.ctx.setTransform(cos, sin, -sin, cos, ax + a.x, ay + a.y);
+        this.#ink(a.ctx, key);
+      })) return cell;
+    }
     ctx = this.#canvas(w, h);
     setup(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const ax = pad + left + key.fx;
-    const ay = pad + up + key.fy;
     ctx.setTransform(cos, sin, -sin, cos, ax, ay);
     this.#ink(ctx, key);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const rgba = ctx.getImageData(0, 0, w, h).data;
-    const alpha = new Uint8Array(w * h);
+    const rgba = readGlyphs(ctx, { w, h, stats });
     for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3] ?? 0;
-    return { w, h, ax, ay, alpha, box: { x0: 0, y0: 0, x1: w, y1: h } };
+    return cell;
   }
 
   /** The glyph (or its halo) at the context's origin. */
@@ -129,17 +190,14 @@ export class GlyphCache {
     }
   }
 
-  /** Pack this frame's cells onto r8 pages and upload them (pool textures the caller releases). */
+  /** Finish CPU coverage before either draw path reads a cell's slot. */
   build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
-    const sizes = shelfPack(cells, Math.max(1024, ...cells.map((c) => c.w + 1)));
-    return sizes.map((size, page) => {
-      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm", exact: true });
-      for (const c of cells) {
-        if (c.slot?.page !== page) continue;
-        f.device.queue.writeTexture({ texture: tex, origin: [c.slot.x, c.slot.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
-      }
-      return { tex, width: tex.width, height: tex.height };
-    });
+    if (this.#batch !== undefined && stats !== undefined) {
+      const start = performance.now();
+      this.#batch.flush();
+      stats.rasterMs += performance.now() - start;
+    }
+    return glyphPages(cells, { ...f, resident: this.#resident, stats });
   }
 }
 

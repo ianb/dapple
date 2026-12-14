@@ -145,7 +145,7 @@ export class GpuRenderer {
   get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number; arenaBytes: number; arenaCpu: number } & Meshes["held"] {
     const r = this.#rasters.held;
     const arena = this.#arena.bytes;
-    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, arenaBytes: arena.gpu, arenaCpu: arena.cpu, ...this.#mesh.held };
+    return { textures: this.#pool.count + this.#glyphs.pageCount, bytes: this.#pool.bytes + this.#glyphs.pageBytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, arenaBytes: arena.gpu, arenaCpu: arena.cpu, ...this.#mesh.held };
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
@@ -305,10 +305,10 @@ export class GpuRenderer {
     this.#images.destroy();
     this.#rasters.destroy();
     this.#mesh.release(options);
+    this.#glyphs.release(options);
     if (options?.keepCpu === true) return;
     this.#expander.clear();
     this.#kept.clear();
-    this.#glyphs.clear();
   }
 
   async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean }, (out: Encoded) => Promise<T>]): Promise<T> {
@@ -349,6 +349,7 @@ export class GpuRenderer {
       for (const b of temp) b.destroy();
       if (!kept) for (const t of tiles) this.#rasters.discard(t.tex);
       this.#mesh.endFrame(kept);
+      this.#glyphs.endFrame(kept);
       this.#rasters.endFrame();
       // Nothing in the pool outlives a frame: every texture goes back to it, and unused ones are freed.
       this.#pool.releaseAll();

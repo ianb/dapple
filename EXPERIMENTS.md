@@ -47,6 +47,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
 | [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
 | [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
+| [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | CPU checks only | Pending GPU runs | Pending |
 | [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
 
 ## Regions instead of square tiles
@@ -274,6 +275,29 @@ the atlas is rebuilt per frame.
 
 **Decision.** Removed. The next experiment is an atlas that stays on the
 GPU, so a cached glyph is uploaded once.
+
+## Resident glyph pages and canvas reads
+
+**Question.** Does retaining R8 glyph pages save time across frames? With
+the same resident pages, does reading several new glyphs from a single
+canvas save more?
+
+**CPU check (Astra, 13 December 2026).** The round 20 switch in
+`src/gpu/glyphs.ts` selects `control`, `resident` or `resident,batchread`.
+Astra chose three 1024 × 1024 pages per renderer, evicting the least
+recently used page outside the current frame. Overflow uses pooled pages.
+The second arm batches level glyphs on a 512 × 512 canvas. Moving a turned,
+stroked “q” right by 105 whole pixels changed one alpha sample from 13 to
+5 in napi-rs canvas, so turned glyphs still use individual reads.
+
+A synthetic CPU fixture with a fake queue made 8,505 uploads (6,946,338
+bytes) in control and 3,773 (3,259,700 bytes) in both resident arms.
+Batching reduced canvas reads from 3,773 to 769. Across that fixture and
+a mesh revisit after eviction, all 6,941 cell comparisons matched control.
+These checks cover cell geometry, alpha and upload destinations. Rendered
+pixels and end-to-end performance await the Dawn and headed Chrome runs.
+
+**Decision.** Pending.
 
 ## Rerunning
 
