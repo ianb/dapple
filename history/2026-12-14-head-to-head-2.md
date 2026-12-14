@@ -196,6 +196,29 @@ requests saved; none is decided.
 5. Make the headless look cheaper (one contact sheet by default), and
    say when the page check alone is enough.
 
+## The owner's decisions on the recommendations
+
+14 December 2026, on Claude's list of proposed fixes:
+
+- On first renders failing TypeScript strictness: "strictness is something
+  that's not really dapple specific, and someting we do in the development
+  of dapple, not evals. So... really neither here nor there, but a note for
+  future evals." So this is not a dapple change. **For the next round:**
+  give the dapple template the same tsconfig strictness as the other
+  templates.
+- "accept opacity: sure"
+- "better errors, absolutely. Do a scan for other errors that were
+  confusing to the agent."
+- "printing snapshot filenames seems reasonable"
+- "and yes, fix installed docs stuff"
+- "Reducing the starting docs is good. One solid example is probably of
+  the utmost importance, and it can infer a lot from that"
+- "A label helper would be useful, yes, and has come up"
+
+The owner did not answer on a default contact sheet, on saying when the
+page check alone is enough, on `dapple page` fitting the viewport, or on a
+math helper; those stay open.
+
 ## Limits
 
 - Three runs per cell; one judge from one model family; stills only.
