@@ -69,6 +69,7 @@ runners; `answers/` holds every raw answer.
 | D | One word per agent, in one sentence: what does it mean? Five of each model. |
 | E | Write code with only the call names listed (`v.rect`, `v.at`, `v.group`…): rotate a pair of shapes and fade the pair as one. Ten of each model per variant. |
 | F | A regions declaration with different field names, then three yes/no questions. Six of each model per variant. |
+| H | Probe E again with one docs example in view and a different task, under the old API (`v.at` and `v.group`) and the new one (`d.group` only). Ten of each model per variant. Run after the decisions, to check them. |
 
 Limits: one model family; small numbers; the forced choices show what an
 agent would produce, not what it can understand, which probe D tests
@@ -117,6 +118,7 @@ inputs at tick 40 arrive before that tick.
 | `group` and `at` | **`group` becomes SVG's `<g>`**: it takes the transform fields, and composites its children as one only when opacity, blend, effects or lighting ask for it, or when `isolate: true` says so. **`at` is removed.** (Claude and Astra; a change of behaviour, not only of name) | E: with `v.at` and `v.group` both listed, 20 of 20 agents put the rotation on `v.group` and none used `v.at`. A: asked to name the transforming container, group 20 of 24. D: asked whether `v.group({}, [a, b])` changes what is drawn, agents said no, as in SVG; today it does. G: isolate 10, layer 8, flatten 6. |
 | SVG's transform string | Not accepted; the structured fields (`translate`, `rotate`, `scale`, `pivot`, `matrix`) are the one spelling, with a diagnostic for `transform:` (Astra; Claude had proposed accepting both) | E: 14 to 20 of 20 guessed `transform: "rotate(30 80 60)"`, but with nothing to read. One spelling keeps type checking and a fixed order. To be tested again with an example in view. |
 | Shapes' arguments | Unchanged (positional), with diagnostics for attribute objects | E: nearly all guessed `v.rect({ x, y, width, height })`, split on where `fill` goes. Same reasoning as above. |
+| Checked afterwards | With one example in view (probe H), 0 of 40 agents wrote a transform string or an attribute object; rotation about a point was right 40 of 40. Under the old API 5 of 20 invented option names (`x`, `y`, `at`) for the move; under the new one none did, and 18 of 20 wrote `translate: [200, 100]`. | The first read of the docs needs such an example. |
 | Reusable artwork | **`picture` and `place` stay** (provisional; see "left for the owner") | |
 | "picture" for what is on screen | Retired | It is the reusable artwork's word. |
 | Collective word for group, clip, mask | "container" in prose; "scope" retired | "scope" was read as a namespace (B). |

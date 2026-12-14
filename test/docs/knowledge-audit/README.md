@@ -1,0 +1,52 @@
+# Knowledge audit
+
+A light check of what an agent learns from dapple's docs, modelled on Bee
+Box's knowledge audits. A fresh agent (Claude Code in print mode) is put in
+a project that has `@ianb/dapple` installed (the files the package ships,
+copied into `node_modules`) and is told about it only by one of the two
+suggested entries in [for-agents/](../../../for-agents/README.md): the
+paragraph in `AGENTS.md`, or the skill. It has read-only tools and is asked
+a question or given a small task in a person's words ("in one of this
+project's drawings, how do I…"). The owner, 13 December 2026: "we really
+ARE testing that agents can learn the structure and find the right ideas,
+given an AGENTS.md that points to dapple". The audit records which files it read and
+what it said it was looking for, and checks the answer.
+
+    node test/docs/knowledge-audit/audit.mjs <dapple checkout> <model> <agents|skill> [filter]
+
+`<model>` is a Claude Code model name (`haiku`, `sonnet`). `filter` is part
+of an id, or a level (`find`, `know`, `write`). A report goes to
+`reports/` (ignored by git). It costs model calls and takes a few minutes;
+it is not part of `pnpm test`.
+
+- `audits.json`: each entry has a `prompt`, `expect` (patterns the answer
+  must contain), optional `forbid`, and `typecheck: true` for a task whose
+  answer is a sketch to run through the sketch type check.
+- Read the report, not only the pass count: `reads` and `looking` show
+  where the docs sent the agent, and a pass that took eleven reads is a
+  finding about the layout.
+- When an audit fails, prefer fixing the docs over weakening the audit.
+- The `Looking for:` line is in the audit's brief on purpose. The owner
+  wanted it for studies, "for pushback against the docs themselves", not as
+  standing practice (13 December 2026).
+
+## Runs
+
+| Date | Docs at | Entry | Model | Pass | File reads | Read start.md | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-13 | `6bc9c29` | none (told it uses dapple, given the checkout) | sonnet | 11 of 11 | 48 | | First harness; not a fair entry. |
+| 2026-12-13 | `6bc9c29` | none | haiku | 10 of 11 | 59 | | The written sketch failed the type check. |
+| 2026-12-13 | `22df156` | AGENTS.md paragraph | sonnet | 11 of 11 | 24 | 9 of 11 | |
+| 2026-12-13 | `22df156` | AGENTS.md paragraph | haiku | 11 of 11 | 32 | 8 of 11 | |
+| 2026-12-13 | `22df156` | skill | sonnet | 11 of 11 | 44 | 4 of 11 | The skill was never invoked as a skill; its file was found by searching in 6 of 11. |
+| 2026-12-13 | `22df156` | skill | haiku | 11 of 11 | 40 | 2 of 11 | Never invoked or read; answers came from searching `node_modules`. |
+
+In print mode the model did not invoke the skill by itself, so these runs
+do not show whether the skill triggers in an interactive session. The
+paragraph is always in context and is the measured route.
+
+The owner, 13 December 2026: "knowledge audits don't have to be adversarial
+or a huge deal. It's okay if the docs are good enough! We don't have to A/B
+test a bunch of stuff if the docs work as is!" So this is a check that the
+docs still work after a change, not a contest: run it after a large change
+to the docs, read where the agent went, and fix what it tripped on.
