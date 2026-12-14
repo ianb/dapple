@@ -1,4 +1,4 @@
-// Every moving thing, drawn each frame from sprites and a few cheap marks.
+// Every moving thing, drawn each tick from sprites and a few cheap marks.
 import type { BlendMode, Drawing, Picture, DrawTools } from "@ianb/dapple";
 import type { Clock, Id, Time } from "./things-tea.js";
 import { BUS_Y, FEET, IDS, W, act, boxOf, busX, snailX } from "./things-tea.js";
@@ -52,14 +52,14 @@ export function put(d: DrawTools, s: Picture, at: Place): Drawing {
 /** Hover cue: a little hop while the pointer is over an idle thing. */
 export function hop(s: Scene, id: Id): number {
   return s.hover === id && act(s, id) === null
-    ? -Math.abs(Math.sin(s.frame * 0.22)) * 6
+    ? -Math.abs(Math.sin(s.tick * 0.22)) * 6
     : 0;
 }
 
 /** Hover cue for fixed things: a small wiggle. */
 function wiggle(s: Scene, id: Id): number {
   return s.hover === id && act(s, id) === null
-    ? Math.sin(s.frame * 0.5) * 0.06
+    ? Math.sin(s.tick * 0.5) * 0.06
     : 0;
 }
 
@@ -89,7 +89,7 @@ export function chimney(d: DrawTools, s: Scene): Drawing {
     t === null ? wiggle(s, "chimney") : Math.sin(t * 60) * 0.08 * (1 - t);
   out.push(put(d, S.chimney(d), { x: 185, y: 252, px: 17, py: 56, rot: shake }));
   for (let i = 0; i < 6; i += 1) {
-    const age = ((s.frame + i * 20) % 120) / 120;
+    const age = ((s.tick + i * 20) % 120) / 120;
     out.push(puff(
       d,
       186 + Math.sin(age * 5 + i) * 8 + age * 30,
@@ -142,7 +142,7 @@ export function windowAndGoat(d: DrawTools, s: Scene): Drawing {
       put(d, S.windowSprite(d, true), { x, y, px: 0, py: 0 }),
     ));
     const pour = t > 0.18 && t < 0.8;
-    const tilt = pour ? 0.55 + Math.sin(s.frame * 0.2) * 0.08 : 0;
+    const tilt = pour ? 0.55 + Math.sin(s.tick * 0.2) * 0.08 : 0;
     // the can pokes out over the sill, held at the goat's hands
     if (rise > 0.6)
       drawn.push(put(d, S.wateringCan(d), {
@@ -157,12 +157,12 @@ export function windowAndGoat(d: DrawTools, s: Scene): Drawing {
       const sy = gy - 38 + Math.sin(tilt) * 23 + Math.cos(tilt) * -8;
       const pts: [number, number][] = [];
       for (let i = 0; i < 5; i += 1) {
-        const k = ((s.frame * 2 + i * 7) % 35) / 35;
+        const k = ((s.tick * 2 + i * 7) % 35) / 35;
         pts.push([sx - k * 22, sy + k * k * (y + 56 - sy)]);
       }
       // what the box cannot hold drips out underneath, onto whoever sits below
       for (let i = 0; i < 4; i += 1) {
-        const k = ((s.frame * 1.5 + i * 13) % 52) / 52;
+        const k = ((s.tick * 1.5 + i * 13) % 52) / 52;
         if (t > 0.3) pts.push([x + 28 + (i % 2) * 8, y + 82 + k * 40]);
       }
       drawn.push(drops(d, "rgba(110,170,230,0.85)", pts));
@@ -176,7 +176,7 @@ export function windowAndGoat(d: DrawTools, s: Scene): Drawing {
   const colors = ["#e84a6a", "#f2c84b", "#b46ad8", "#ff8a3a", "#e84a6a"];
   for (let i = 0; i < 5; i += 1) {
     const fx = x + 16 + i * 12;
-    const sway = Math.sin(s.frame * 0.05 + i) * 2;
+    const sway = Math.sin(s.tick * 0.05 + i) * 2;
     drawn.push(d.line(fx, y + 67, fx + sway, y + 67 - tall, {
       stroke: "#3f7a3a",
       strokeWidth: 2,
@@ -199,7 +199,7 @@ export function cat(d: DrawTools, s: Scene): Drawing {
   // tail first, behind
   const flick =
     t === null
-      ? Math.sin(s.frame * 0.09) * 10 + Math.sin(s.frame * 0.23) * 4
+      ? Math.sin(s.tick * 0.09) * 10 + Math.sin(s.tick * 0.23) * 4
       : 0;
   const tail = { stroke: "#8e8a9a", strokeWidth: 6 };
   if (mode === "sit") {
@@ -238,13 +238,13 @@ export function baker(d: DrawTools, s: Scene): Drawing {
       : t < 0.28
         ? "baker-reach"
         : "baker-up";
-  const bob = Math.sin(s.frame * 0.07) * 1.2 + hop(s, "baker");
+  const bob = Math.sin(s.tick * 0.07) * 1.2 + hop(s, "baker");
   out.push(moonShadow(d, s, x));
   const idle = t === null || t > 0.82;
   if (s.night && idle) {
     // the night baker, off to bake tomorrow's bread, lantern in hand
     out.push(put(d, S.folk(d, "baker-lantern"), { x, y: FEET + bob, px: 32, py: 96 }));
-    out.push(put(d, S.lantern(d), { x: BAKER_LANTERN[0], y: BAKER_LANTERN[1] - 15 + bob, px: 8, py: 0, rot: Math.sin(s.frame * 0.05) * 0.06 }));
+    out.push(put(d, S.lantern(d), { x: BAKER_LANTERN[0], y: BAKER_LANTERN[1] - 15 + bob, px: 8, py: 0, rot: Math.sin(s.tick * 0.05) * 0.06 }));
     return out;
   }
   if (s.night) out.push(put(d, S.lantern(d), { x: 154, y: FEET - 26, px: 8, py: 0 }));
@@ -263,7 +263,7 @@ export function baker(d: DrawTools, s: Scene): Drawing {
   }
   out.push(put(d, S.loaf(d), { x: lx, y: ly, px: 22, py: 14 }));
   for (let i = 0; i < 6; i += 1) {
-    const age = ((s.frame * 1.3 + i * 11) % 66) / 66;
+    const age = ((s.tick * 1.3 + i * 11) % 66) / 66;
     out.push(puff(
       d,
       lx + Math.sin(age * 6 + i * 2) * 7,
@@ -284,7 +284,7 @@ export function mailCarrier(d: DrawTools, s: Scene): Drawing {
   const pose: S.Pose = t !== null && t < 0.6 ? "mail-toss" : "mail-idle";
   const bob =
     t === null
-      ? Math.abs(Math.sin(s.frame * 0.05)) * -2
+      ? Math.abs(Math.sin(s.tick * 0.05)) * -2
       : Math.sin(t * Math.PI * 4) * -4;
   out.push(moonShadow(d, s, x));
   if (s.night) {
@@ -292,7 +292,7 @@ export function mailCarrier(d: DrawTools, s: Scene): Drawing {
     const up = t !== null && t < 0.7;
     out.push(put(d, S.folk(d, up ? "mail-night-up" : "mail-night"), { x, y: FEET + bob, px: 32, py: 96 }));
     const [lx, ly] = mailLantern(s);
-    out.push(put(d, S.lantern(d), { x: lx, y: ly - 15, px: 8, py: 0, rot: Math.sin(s.frame * 0.06) * 0.08 }));
+    out.push(put(d, S.lantern(d), { x: lx, y: ly - 15, px: 8, py: 0, rot: Math.sin(s.tick * 0.06) * 0.08 }));
     return out;
   }
   out.push(put(d, S.folk(d, pose), { x, y: FEET + bob, px: 32, py: 96 }));
@@ -310,7 +310,7 @@ export function mailCarrier(d: DrawTools, s: Scene): Drawing {
 /** Where the mail carrier's lantern flame is: at her side, or held up high while she says goodnight. */
 function mailLantern(s: Scene): readonly [number, number] {
   const t = act(s, "mail");
-  const bob = t === null ? Math.abs(Math.sin(s.frame * 0.05)) * -2 : Math.sin(t * Math.PI * 4) * -4;
+  const bob = t === null ? Math.abs(Math.sin(s.tick * 0.05)) * -2 : Math.sin(t * Math.PI * 4) * -4;
   if (t !== null && t < 0.7) return [318, FEET - 96 + 40 + 15 + bob];
   return [MAIL_LANTERN[0], MAIL_LANTERN[1] + bob];
 }
@@ -319,7 +319,7 @@ function mailLantern(s: Scene): readonly [number, number] {
 function bakerLantern(s: Scene): readonly [number, number] {
   const t = act(s, "baker");
   if (t !== null && t <= 0.82) return [154, FEET - 11];
-  return [BAKER_LANTERN[0], BAKER_LANTERN[1] + Math.sin(s.frame * 0.07) * 1.2 + hop(s, "baker")];
+  return [BAKER_LANTERN[0], BAKER_LANTERN[1] + Math.sin(s.tick * 0.07) * 1.2 + hop(s, "baker")];
 }
 
 export function mailbox(d: DrawTools, s: Scene): Drawing {
@@ -357,17 +357,17 @@ export function owl(d: DrawTools, s: Scene): Drawing {
   const t = act(s, "owl");
   // an owl keeps owl hours: asleep by day, awake at night
   const roused = t !== null && t > 0.05 && t < 0.85;
-  const awake = s.night ? !roused || Math.floor(s.frame / 6) % 2 === 0 : roused;
+  const awake = s.night ? !roused || Math.floor(s.tick / 6) % 2 === 0 : roused;
   out.push(put(d, S.owl(d, awake), { x: 441, y: 237 + hop(s, "owl"), px: 0, py: 0 }));
-  if (!awake && t === null) out.push(snore(d, s.frame, 490, 240));
+  if (!awake && t === null) out.push(snore(d, s.tick, 490, 240));
   return out;
 }
 
 /** Rising z's from someone asleep at (x, y). */
-function snore(d: DrawTools, frame: number, x: number, y: number): Drawing {
+function snore(d: DrawTools, tick: number, x: number, y: number): Drawing {
   const out: Drawing[] = [];
   for (let i = 0; i < 3; i += 1) {
-    const k = ((frame + i * 40) % 120) / 120;
+    const k = ((tick + i * 40) % 120) / 120;
     out.push(d.text(
       "z",
       { x: x + k * 22 + Math.sin(k * 8) * 4, y: y - k * 34 },
@@ -412,7 +412,7 @@ export function painter(d: DrawTools, s: Scene): Drawing {
   out.push(put(d, S.ladder(d, hang ? "hang" : "paint"), { x: 536, y: 568, px: 16, py: 236, rot: wob }));
   if (!hang) {
     // idle: the brush arm dabs, leaving a dab of yellow on the wall
-    const dab = Math.sin(s.frame * 0.12);
+    const dab = Math.sin(s.tick * 0.12);
     out.push(d.ellipse(592 + dab * 2, 382 + dab * 7, 3.5, 5, {
       fill: "rgba(247,214,92,0.9)",
     }));
@@ -465,7 +465,7 @@ export function hydrant(d: DrawTools, s: Scene): Drawing {
   const pts: [number, number][] = [];
   const reach = Math.min(1, t / 0.15);
   for (let i = 0; i < 24; i += 1) {
-    const k = (((s.frame * 3 + i * 7) % 48) / 48) * reach;
+    const k = (((s.tick * 3 + i * 7) % 48) / 48) * reach;
     pts.push([
       448 + k * 60,
       552 - Math.sin(k * Math.PI) * 40 + k * 16 + Math.sin(i * 3) * 2,
@@ -490,7 +490,7 @@ export function dog(d: DrawTools, s: Scene): Drawing {
     out.push(d.group(
       {
         translate: [x - 19, 584],
-        rotate: (-0.55 + Math.sin(s.frame * 0.3) * 0.05) * (180 / Math.PI),
+        rotate: (-0.55 + Math.sin(s.tick * 0.3) * 0.05) * (180 / Math.PI),
       },
       d.place(S.dog(d, "stand"), -18, -50),
     ));
@@ -502,7 +502,7 @@ export function dog(d: DrawTools, s: Scene): Drawing {
     lift = -Math.abs(Math.sin(t * Math.PI * 12)) * 10;
     rot = Math.sin(t * Math.PI * 6) * 0.15;
   }
-  const wag = Math.sin(s.frame * (t === null ? 0.4 : 1.2)) * 6;
+  const wag = Math.sin(s.tick * (t === null ? 0.4 : 1.2)) * 6;
   out.push(d.group(
     {
       translate: [x, 586 + lift],
@@ -544,7 +544,7 @@ export function lamp(d: DrawTools, s: Scene): Drawing {
   }
   if (t !== null) {
     for (let i = 0; i < 2; i += 1) {
-      const a = s.frame * 0.15 + i * Math.PI;
+      const a = s.tick * 0.15 + i * Math.PI;
       out.push(d.ellipse(
         609 + Math.cos(a) * (18 + i * 6),
         398 + Math.sin(a * 1.3) * 12,
@@ -567,14 +567,14 @@ export function grocer(d: DrawTools, s: Scene): Drawing {
   out.push(moonShadow(d, s, x));
   if (!juggling && s.evening) {
     // closing time: packing the fruit away, crate by crate
-    const step = Math.sin(s.frame * 0.08);
+    const step = Math.sin(s.tick * 0.08);
     out.push(put(d, S.folk(d, "grocer-crate"), { x, y: FEET + Math.abs(step) * -2 + hop(s, "grocer"), px: 32, py: 96 }));
     out.push(put(d, S.crate(d), { x, y: FEET - 18 + Math.abs(step) * -2 + hop(s, "grocer"), px: 17, py: 12 }));
     return out;
   }
   if (!juggling) {
     // sweeping: the broom swings about the hands
-    const sw = Math.sin(s.frame * 0.1) * 0.35;
+    const sw = Math.sin(s.tick * 0.1) * 0.35;
     out.push(d.group({ translate: [x - 16, FEET - 14], rotate: (0.35 + sw) * (180 / Math.PI) }, [
       d.line(0, -16, -6, 22, { stroke: "#8a5a3a", strokeWidth: 3 }),
       d.polygon(
@@ -618,8 +618,8 @@ export function clockHands(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   const t = act(s, "clock");
   const spin = t === null ? 0 : t * t * Math.PI * 8;
-  const minute = s.frame * 0.0017 - Math.PI / 2 + spin;
-  const hour = s.frame * 0.00014 + 0.9 + spin / 12;
+  const minute = s.tick * 0.0017 - Math.PI / 2 + spin;
+  const hour = s.tick * 0.00014 + 0.9 + spin / 12;
   const cx = 900;
   const cy = 200 + (t === null ? 0 : Math.sin(t * 80) * 1.2);
   out.push(d.line(cx, cy, cx + Math.cos(hour) * 13, cy + Math.sin(hour) * 13, {
@@ -633,7 +633,7 @@ export function clockHands(d: DrawTools, s: Scene): Drawing {
   out.push(d.circle(cx, cy, 3, { fill: "#c23b3b" }));
   if (s.hover === "clock" && t === null) {
     out.push(d.place(S.glint(d), cx + 16, cy - 30, {
-      opacity: 0.6 + Math.sin(s.frame * 0.3) * 0.4,
+      opacity: 0.6 + Math.sin(s.tick * 0.3) * 0.4,
     }));
   }
   if (t !== null) {
@@ -664,7 +664,7 @@ export function pigeons(d: DrawTools, s: Scene): Drawing {
   for (const [i, [hx, hy, left]] of PIGEON_HOME.entries()) {
     if (t === null || t > 0.95) {
       // pecking by day; at night, asleep, breathing
-      const peck = s.night ? 0 : Math.max(0, Math.sin(s.frame * 0.06 + i * 1.7)) ** 6 * 0.6;
+      const peck = s.night ? 0 : Math.max(0, Math.sin(s.tick * 0.06 + i * 1.7)) ** 6 * 0.6;
       out.push(put(d, S.pigeon(d, s.night ? "sleep" : "stand"), {
         x: hx,
         y: hy + hop(s, "pigeons"),
@@ -672,7 +672,7 @@ export function pigeons(d: DrawTools, s: Scene): Drawing {
         py: 20,
         rot: left ? -peck : peck,
         flip: left,
-        ...(s.night ? { scale: 1 + Math.sin(s.frame * 0.05 + i) * 0.025 } : {}),
+        ...(s.night ? { scale: 1 + Math.sin(s.tick * 0.05 + i) * 0.025 } : {}),
       }));
       continue;
     }
@@ -682,7 +682,7 @@ export function pigeons(d: DrawTools, s: Scene): Drawing {
     const r = Math.sin(k * Math.PI);
     const fx = hx + (900 - hx) * r + Math.cos(a) * 90 * r;
     const fy = hy - r * 170 + Math.sin(a) * 40 * r;
-    const flapping = Math.floor(s.frame / 5 + i) % 2 === 0;
+    const flapping = Math.floor(s.tick / 5 + i) % 2 === 0;
     out.push(put(d, S.pigeon(d, flapping ? "flap" : "stand"), {
       x: fx,
       y: fy,
@@ -704,7 +704,7 @@ export function flag(d: DrawTools, s: Scene): Drawing {
   const bottom: [number, number][] = [];
   for (let i = 0; i <= 8; i += 1) {
     const k = i / 8;
-    const w = Math.sin(s.frame * speed - k * 5) * amp * k;
+    const w = Math.sin(s.tick * speed - k * 5) * amp * k;
     top.push([902 + k * len, 44 + w]);
     bottom.push([902 + k * len, 76 + w - k * 4]);
   }
@@ -713,7 +713,7 @@ export function flag(d: DrawTools, s: Scene): Drawing {
     stroke: "#3b2a24",
     strokeWidth: 1.5,
   }));
-  const mid = Math.sin(s.frame * speed - 2.5) * amp * 0.5;
+  const mid = Math.sin(s.tick * speed - 2.5) * amp * 0.5;
   out.push(d.circle(902 + len * 0.5, 60 + mid, 6.5, { fill: "#f2c84b" }));
   out.push(d.rect(898 + len * 0.5, 50 + mid, 8, 4, { fill: "#8a5a3a" }));
   return out;
@@ -725,7 +725,7 @@ export function duck(d: DrawTools, s: Scene): Drawing {
   const quack = t !== null && t < 0.85;
   const x = 928;
   const asleep = s.night && !quack;
-  const rustle = quack ? 0 : Math.sin(s.frame * 0.05) * 0.03;
+  const rustle = quack ? 0 : Math.sin(s.tick * 0.05) * 0.03;
   const jump = quack ? -bell(t, 0, 0.3) * 22 : hop(s, "duck");
   // sitting: the legs are hidden behind the seat plank; only the feet dangle below it
   const y = 552 + jump;
@@ -747,8 +747,8 @@ export function duck(d: DrawTools, s: Scene): Drawing {
     ],
   ));
   out.push(put(d, S.benchSeat(d), { x: 880, y: 538, px: 0, py: 0 }));
-  if (asleep) out.push(snore(d, s.frame, 950, 470));
-  const kick = asleep ? 0 : Math.sin(s.frame * (quack ? 0.5 : 0.08)) * 3;
+  if (asleep) out.push(snore(d, s.tick, 950, 470));
+  const kick = asleep ? 0 : Math.sin(s.tick * (quack ? 0.5 : 0.08)) * 3;
   out.push(d.ellipse(x - 8 + kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
   out.push(d.ellipse(x + 8 - kick, 556 + Math.min(0, jump), 6.5, 3, { fill: "#f29a2e" }));
   return out;
@@ -768,7 +768,7 @@ export function manhole(d: DrawTools, s: Scene): Drawing {
       px: 31,
       py: 10,
     }));
-    const age = (s.frame % 150) / 150;
+    const age = (s.tick % 150) / 150;
     if (age < 0.5)
       out.push(puff(
         d,
@@ -807,11 +807,11 @@ export function snail(d: DrawTools, s: Scene): Drawing {
   const t = act(s, "snail");
   const tucked = t !== null && t < 0.9;
   return put(d, S.snail(d, tucked), {
-    x: snailX(s.frame),
+    x: snailX(s.tick),
     y: 580 + hop(s, "snail"),
     px: 0,
     py: 0,
-    rot: tucked ? Math.sin(s.frame * 0.6) * 0.05 : 0,
+    rot: tucked ? Math.sin(s.tick * 0.6) * 0.05 : 0,
   });
 }
 
@@ -820,11 +820,11 @@ export function bus(d: DrawTools, s: Scene): Drawing {
   const t = act(s, "bus");
   const x = busX(s);
   const idleShake =
-    t === null ? Math.sin(s.frame * 1.7) * 0.6 : Math.sin(s.frame * 0.9) * 1.2;
+    t === null ? Math.sin(s.tick * 1.7) * 0.6 : Math.sin(s.tick * 0.9) * 1.2;
   const y = BUS_Y + idleShake + hop(s, "bus");
   // exhaust from the back
   for (let i = 0; i < 4; i += 1) {
-    const age = ((s.frame * (t === null ? 1 : 2.5) + i * 15) % 60) / 60;
+    const age = ((s.tick * (t === null ? 1 : 2.5) + i * 15) % 60) / 60;
     drawn.push(puff(
       d,
       x - 6 - age * 40,
@@ -839,7 +839,7 @@ export function bus(d: DrawTools, s: Scene): Drawing {
     drawn.push(put(d, S.wheel(d), { x: x + wx, y: y + 98, px: 15, py: 15, rot: turn }));
   if (t !== null && t > 0.6) {
     // the bunny in the front window waves on the way back
-    const wave = Math.sin(s.frame * 0.4) * 5;
+    const wave = Math.sin(s.tick * 0.4) * 5;
     drawn.push(d.path(
       d.tube(
         [
@@ -979,13 +979,13 @@ export function hoverGlint(d: DrawTools, s: Scene): Drawing {
   const out: Drawing[] = [];
   if (s.hover === "" || act(s, s.hover) !== null) return out;
   const b = boxOf(s, s.hover);
-  const k = Math.sin(s.frame * 0.25);
+  const k = Math.sin(s.tick * 0.25);
   out.push(put(d, S.glint(d), {
     x: b.x + b.w - 4,
     y: b.y + 6,
     px: 12,
     py: 12,
-    rot: s.frame * 0.05,
+    rot: s.tick * 0.05,
     alpha: 0.75 + k * 0.25,
     scale: 1.1 + k * 0.3,
   }));
@@ -1101,7 +1101,7 @@ export function lightsOver(d: DrawTools, s: Scene): Drawing {
   // the bus: its windows lit inside, its headlamp on
   const bx = busX(s);
   const t = act(s, "bus");
-  const by = BUS_Y + (t === null ? Math.sin(s.frame * 1.7) * 0.6 : Math.sin(s.frame * 0.9) * 1.2) + hop(s, "bus");
+  const by = BUS_Y + (t === null ? Math.sin(s.tick * 1.7) * 0.6 : Math.sin(s.tick * 0.9) * 1.2) + hop(s, "bus");
   out.push(d.place(S.busLit(d), bx, by, { opacity: night ? 1 : 0.75 }));
   out.push(d.polygon(
     [
@@ -1124,13 +1124,13 @@ export function lightsOver(d: DrawTools, s: Scene): Drawing {
 }
 
 /** Rain: streaks, dimmer after dark except where the lamp catches them, and splashes. */
-export function rain(d: DrawTools, frame: number, time: Time): Drawing {
+export function rain(d: DrawTools, tick: number, time: Time): Drawing {
   const out: Drawing[] = [];
   const [lx, ly] = LAMP_AT;
   const dim = time === "night" ? 0.4 : time === "dusk" ? 0.55 : 0.7;
   for (let i = 0; i < 110; i += 1) {
-    const x = ((i * 97.3 + frame * 3) % 1040) - 20;
-    const y = (i * 53.7 + frame * 14) % 760;
+    const x = ((i * 97.3 + tick * 3) % 1040) - 20;
+    const y = (i * 53.7 + tick * 14) % 760;
     // inside the lamp's beam, a streak shines warm
     const inBeam = time !== "morning" && y > ly && y < 590 && Math.abs(x - lx) < 10 + ((y - ly) / (578 - ly)) * 76;
     const near = time === "morning" ? 0 : Math.max(0, 1 - Math.hypot(x - lx, (y - ly) * 0.8) / 180);
@@ -1142,7 +1142,7 @@ export function rain(d: DrawTools, frame: number, time: Time): Drawing {
     }));
   }
   for (let i = 0; i < 8; i += 1) {
-    const k = ((frame + i * 13) % 40) / 40;
+    const k = ((tick + i * 13) % 40) / 40;
     out.push(d.ellipse(60 + i * 123, i % 2 === 0 ? 590 : 728, (6 + k * 22) / 2, (2 + k * 6) / 2, {
       stroke: "rgba(220,235,250,0.5)",
       strokeWidth: 1.5,

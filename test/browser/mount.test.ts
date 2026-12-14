@@ -25,7 +25,7 @@ test("mountFigure mounts a canvas + generated panel and runs the loop", async ()
   assert.ok(canvas !== null, "a canvas is created");
   assert.equal(canvas.width, 120, "canvas width comes from module.size");
   assert.equal(canvas.height, 90, "canvas height comes from module.size");
-  assert.ok(counters.draws >= 1, "frame 0 is drawn at mount");
+  assert.ok(counters.draws >= 1, "starting image is drawn at mount");
 
   const panel = container.find((el) => el.className === "dapple-params");
   assert.ok(panel !== null, "params panel renders by default when the module declares params");
@@ -166,7 +166,7 @@ test("onEvent carries the engagement verdict (handled names + model-reference ch
     module: asPlaygroundModule(raw),
     seed: 1,
     paused: false,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onEvent: (entry) => emitted.push(entry),
     gpu: fakeGpu(),
   });
@@ -271,7 +271,7 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   const canvas = new FakeElement("canvas");
   canvas.width = 50;
   canvas.height = 50;
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   assert.equal(canvas.style["touchAction"], "none", "a drag on the canvas does not scroll the page");
 
@@ -314,7 +314,7 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
   const canvas = new FakeElement("canvas");
   canvas.width = 50;
   canvas.height = 50;
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   const mouse = (button: number, shiftKey: boolean): object => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button, shiftKey, altKey: false, ctrlKey: false, metaKey: false, clientX: 10, clientY: 10 });
   for (const [press, end, how] of [[3, 3, "pointerup"], [2, -1, "pointercancel"], [0, -1, "lostpointercapture"], [7, 7, "pointerup"]] as const) {
@@ -337,7 +337,7 @@ test("a figure whose update returns undefined for a pointer leave is reported li
     draw: () => null,
   };
   const canvas = new FakeElement("canvas");
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
   await attached.ready;
   canvas.fire("pointerleave", { pointerId: 1, isPrimary: true, pointerType: "mouse", clientX: 60, clientY: 10 });
   runFrames(3);
@@ -369,7 +369,7 @@ test("a handled event carries the sketch's summary(model) after the fold; a thro
     canvas.width = 50;
     canvas.height = 50;
     const emitted: EmittedEvent[] = [];
-    const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onEvent: (entry) => emitted.push(entry), gpu: fakeGpu() });
+    const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, onEvent: (entry) => emitted.push(entry), gpu: fakeGpu() });
     const runtime = await attached.ready;
     for (const x of [10, 20]) {
       runtime.pointer({ type: "mousedown", x, y: 10 });

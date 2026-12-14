@@ -11,7 +11,7 @@
 //
 // Speed: finished paint is a chain of pictures, as in the paint example.
 // Each step of the chain is one generation of one stroke laid over the step
-// before, so a frame places one picture plus the stroke under the pointer,
+// before, so a tick places one picture plus the stroke under the pointer,
 // and a generation is drawn once, when it grows.
 import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
@@ -66,7 +66,7 @@ interface Stroke {
   readonly points: readonly Vec2[];
   readonly color: number;
   readonly rule: Rule;
-  /** The frame it was finished on. */
+  /** The tick it was finished on. */
   readonly born: number;
   readonly maps: readonly Mat[];
   readonly gens: number;
@@ -77,7 +77,7 @@ interface Stroke {
 interface Piece { readonly stroke: number; readonly gen: number }
 
 export interface Model {
-  readonly frame: number;
+  readonly tick: number;
   /** The rule new strokes take: the param, or the last key 1–4. */
   readonly rule: Rule;
   readonly palette: PaletteName;
@@ -92,7 +92,7 @@ export interface Model {
 }
 
 export function init(u: UpdateTools<P>): Model {
-  return { frame: 0, rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
+  return { tick: 0, rule: u.params.rule, palette: u.params.palette, sheet: 0, strokes: [], steps: [], wet: null, nextId: 0, nextColor: 0 };
 }
 
 const GAP = 7;
@@ -179,22 +179,22 @@ function copies(s: DeepReadonly<Stroke>, gen: number): Mat[] {
   return level;
 }
 
-function finish(model: DeepReadonly<Model>, frame: number): Model {
+function finish(model: DeepReadonly<Model>, tick: number): Model {
   const wet = model.wet;
   if (wet === null) return model;
   if (wet.points.length < 3) return { ...model, wet: null };
   const { maps, gens } = mapsFor(wet.rule, wet.points);
-  const stroke: Stroke = { id: model.nextId, points: wet.points, color: wet.color, rule: wet.rule, born: frame, maps, gens, baked: 0 };
+  const stroke: Stroke = { id: model.nextId, points: wet.points, color: wet.color, rule: wet.rule, born: tick, maps, gens, baked: 0 };
   return { ...model, wet: null, strokes: [...(model.strokes), stroke], nextId: model.nextId + 1 };
 }
 
 /** Frames between chain steps: each step draws the whole sheet's picture again, so steps are batched. */
 const STEP = 3;
 
-/** Every few frames a chain step lays down each stroke's next generation that is due. */
-function grow(model: DeepReadonly<Model>, frame: number): Model {
-  if (frame % STEP !== 0) return model;
-  const due = model.strokes.filter((s) => s.baked <= s.gens && frame >= s.born + s.baked * GAP);
+/** Every few ticks a chain step lays down each stroke's next generation that is due. */
+function grow(model: DeepReadonly<Model>, tick: number): Model {
+  if (tick % STEP !== 0) return model;
+  const due = model.strokes.filter((s) => s.baked <= s.gens && tick >= s.born + s.baked * GAP);
   if (due.length === 0) return model;
   const ids = new Set(due.map((s) => s.id));
   return {
@@ -223,7 +223,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P
     case "leave":
       if (model.wet === null) return model;
       u.handled("finish");
-      return finish(model, model.frame);
+      return finish(model, model.tick);
   }
 }
 
@@ -251,7 +251,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>):
     case "pointer":
       return onPointer(model, msg, u);
     case "tick":
-      return busy(model) ? grow({ ...model, frame: msg.frame }, msg.frame) : model;
+      return busy(model) ? grow({ ...model, tick: msg.tick }, msg.tick) : model;
     case "key":
       return msg.phase === "down" ? onKey(model, msg.key, u) : model;
     case "param":

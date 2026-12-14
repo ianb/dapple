@@ -79,8 +79,8 @@ no `dispose`. It is set as the figure mounts, before it runs, and the
 element then dispatches a bubbling `dapple-handle-ready` event whose `detail`
 is the same object. Both say the handle exists, not that the figure runs:
 a figure that fails to start ignores the calls. A call that passes the
-checks is recorded as a `param` or `button` event at the frame it applies
-on, the same as a panel edit, so an events file of the recorded session
+checks is recorded as a `param` or `button` input at the tick it applies
+on, the same as a panel edit, so an inputs file of the recorded session
 replays it. Do not drive the param panel's inputs: their markup is not an
 interface.
 
@@ -94,7 +94,7 @@ else document.addEventListener("dapple-handle-ready", (e) => use(e.detail), { on
 ## Log and layout
 
 A figure's log (`d.log`, `u.warn`/`d.warn` and warnings) goes to the browser
-console as `[dapple] frame N: …`. The figure shrinks to fit a narrow column; the
+console as `[dapple] tick N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys

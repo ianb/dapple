@@ -12,7 +12,7 @@ import { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { DappleFigure } from "@ianb/dapple/react";
 import type { ParamRecord } from "@ianb/dapple/react";
-import type { TeaScriptEvent } from "../headless/tea-events.js";
+import type { TeaScriptInput } from "../headless/tea-inputs.js";
 import { asPlaygroundModule } from "../browser/sketch-types.js";
 import * as orbit from "../examples/orbit-tea.js";
 import * as brushes from "../examples/brushes-tea.js";
@@ -59,8 +59,8 @@ function saveBrushesParams(values: ParamRecord): void {
 
 function OrbitDemo(): JSX.Element {
   const [lastInput, setLastInput] = useState("none yet");
-  const handleEvent = useCallback((entry: TeaScriptEvent): void => {
-    setLastInput(`frame ${entry.frame}: ${entry.type}`);
+  const handleEvent = useCallback((entry: TeaScriptInput): void => {
+    setLastInput(`tick ${entry.tick}: ${entry.type}`);
   }, []);
   return (
     <section className="demo-card">

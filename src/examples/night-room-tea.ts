@@ -4,7 +4,7 @@
 // the lamp's highlights soft. The lamp flickers with `d.noise`. Params switch
 // the caster heights and the tone curve off, to compare, and move the lamp.
 // The room and its furniture do not flicker, so they are one picture placed
-// in the lit group: lit and shadowed each frame, recorded once.
+// in the lit group: lit and shadowed each tick, recorded once.
 // Linked from docs/light.md and docs/effect-glow.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
@@ -17,15 +17,15 @@ export const params = {
 export const size = { width: 640, height: 380 };
 
 export interface Model {
-  frame: number;
+  tick: number;
 }
 
 export function init(_u: UpdateTools<typeof params>): Model {
-  return { frame: 0 };
+  return { tick: 0 };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools<typeof params>): Model {
-  return msg.type === "tick" ? { frame: msg.frame } : model;
+  return msg.type === "tick" ? { tick: msg.tick } : model;
 }
 
 const FLOOR = 318;
@@ -56,7 +56,7 @@ function windowAndMoon(d: DrawTools): Drawing {
   ];
 }
 
-function frame(d: DrawTools, cast: Caster): Drawing {
+function pictureFrame(d: DrawTools, cast: Caster): Drawing {
   return [
     d.rect(238, 112, 74, 54, { fill: "#3a2c20", material: { bevel: 3, castsShadow: cast(3) } }),
     d.rect(245, 119, 60, 40, { fill: "#6f7f74" }),
@@ -132,8 +132,8 @@ function shelf(d: DrawTools, cast: Caster): Drawing {
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const cast: Caster = p.heights === "varied" ? (h) => h : () => true;
-  const flicker = 0.7 + 0.45 * d.noise(model.frame * 0.15, 4);
-  const furnished = d.picture({ key: "room", deps: [p.heights] }, () => [room(d), windowAndMoon(d), frame(d, cast), shelf(d, cast), plant(d, cast), chair(d, cast)]);
+  const flicker = 0.7 + 0.45 * d.noise(model.tick * 0.15, 4);
+  const furnished = d.picture({ key: "room", deps: [p.heights] }, () => [room(d), windowAndMoon(d), pictureFrame(d, cast), shelf(d, cast), plant(d, cast), chair(d, cast)]);
   return [
     d.background("#0b0b10"),
     d.group({ lighting: { ambient: "#151a28", shadows: "soft", exposure: 0.6, toneCurve: p.tone === "film" ? 0.9 : 0 } }, [

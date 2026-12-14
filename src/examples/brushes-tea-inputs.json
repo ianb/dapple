@@ -1,0 +1,22 @@
+[
+  { "tick": 0, "type": "snapshot", "label": "bristle, taper" },
+  { "tick": 1, "type": "param", "name": "brush", "value": "ink" },
+  { "tick": 1, "type": "param", "name": "strokeWidth", "value": 8 },
+  { "tick": 1, "type": "snapshot", "label": "ink" },
+  { "tick": 2, "type": "param", "name": "brush", "value": "pencil" },
+  { "tick": 2, "type": "param", "name": "strokeWidth", "value": 5 },
+  { "tick": 2, "type": "snapshot", "label": "pencil" },
+  { "tick": 3, "type": "param", "name": "brush", "value": "chalk" },
+  { "tick": 3, "type": "param", "name": "strokeWidth", "value": 16 },
+  { "tick": 3, "type": "snapshot", "label": "chalk" },
+  { "tick": 4, "type": "param", "name": "brush", "value": "marker" },
+  { "tick": 4, "type": "param", "name": "pressure", "value": "even" },
+  { "tick": 4, "type": "snapshot", "label": "marker, even" },
+  { "tick": 5, "type": "param", "name": "brush", "value": "wash" },
+  { "tick": 5, "type": "param", "name": "strokeWidth", "value": 40 },
+  { "tick": 5, "type": "param", "name": "pressure", "value": "swell" },
+  { "tick": 5, "type": "snapshot", "label": "wash, swell" },
+  { "tick": 6, "type": "param", "name": "brush", "value": "airbrush" },
+  { "tick": 6, "type": "param", "name": "pressure", "value": "press" },
+  { "tick": 6, "type": "snapshot", "label": "airbrush, press" }
+]

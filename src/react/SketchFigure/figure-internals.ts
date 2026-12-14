@@ -32,16 +32,16 @@ export function resolveValues(deps: { decl: ParamsDecl; overrides: ParamRecord |
 }
 
 /**
- * The recorded-events JSON to show, computed only when the recorder is visible.
- * When hidden (the common case) it returns `"[]"` WITHOUT calling `eventsJSON()`
+ * The recorded-inputs JSON to show, computed only when the recorder is visible.
+ * When hidden (the common case) it returns `"[]"` WITHOUT calling `inputsJSON()`
  * — so a figure never pays the full-log `JSON.stringify` on every input just to
  * feed a panel nobody is looking at. `<DappleFigure>` calls this from its
  * per-event callback, so the stringify happens at most once per new event and
  * only while the panel is open (never per animation frame).
  */
-export function recorderJson(show: boolean, source: { eventsJSON: () => string } | null): string {
+export function recorderJson(show: boolean, source: { inputsJSON: () => string } | null): string {
   if (!show || source === null) return "[]";
-  return source.eventsJSON();
+  return source.inputsJSON();
 }
 
 /**

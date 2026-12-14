@@ -9,8 +9,8 @@ import type { PictureCost } from "../../scene/picture-costs.js";
 export type SurfaceState = "awake" | "asleep" | "lost" | "failed" | "destroyed";
 
 export interface FigureSurface extends DrawSurface {
-  /** The runtime's log sink and its frame now; set once the runtime exists. */
-  bind(...a: [log: SurfaceLog, frame?: () => number]): this;
+  /** The runtime's log sink and its tick now; set once the runtime exists. */
+  bind(...a: [log: SurfaceLog, tick?: () => number]): this;
   /** Resolves once a frame is on screen, or the surface ends first. */
   readonly drawn: Promise<void>;
   readonly state: SurfaceState;

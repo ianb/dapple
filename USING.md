@@ -1,4 +1,4 @@
-# Using dapple: the CLI, events files and the React figure
+# Using dapple: the CLI, inputs files and the React figure
 
 The reference for running sketches headless, scripting their input, and
 embedding them in a page. For what a sketch is and how to write one, start
@@ -21,15 +21,19 @@ Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 disabled inside a sketch. Use `u.random()` for randomness and `u.today` for
 the date: the viewer's local date when a figure mounts, fixed for its life (no
 change at midnight), and `--date` (default `2026-01-01`) headless
-([docs/contract.md](./docs/contract.md)). Two runs give byte-identical frames within one
+([docs/contract.md](./docs/contract.md)). Two runs give byte-identical snapshots within one
 runtime on one machine (`--timing` lines measure the clock and vary). Between a browser and a headless run, or two machines, pixels can
 differ slightly.
 
 ## Run
 
+`--ticks 41` runs ticks 0 through 40. Inputs at tick 40 arrive before tick 40.
+Its snapshot shows the result after that tick. In a browser the first image
+shows the starting state, before tick 0.
+
 ```sh
 pnpm cli run <sketch.ts> \
-  [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
+  [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
   [--date 2026-01-01] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
@@ -40,39 +44,39 @@ against the TEA contract; a type error stops the run with exit 1 and is listed
 in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
-`--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the events
-file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Pictures then use saved pixels. `--scene` writes each captured
-frame's drawing as an outline into the transcript (`--scene first`: only the
+`--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the inputs
+file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Pictures then use saved pixels. `--scene` writes each
+snapshot's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its sketch call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
-complement to `cli diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per captured frame, the
+complement to `cli diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per snapshot, the
 sketch lines that drew the most shapes (pictures counted per placement), with how many are off the canvas or under 1
 and 3 device pixels, then the pictures by key: where to simplify at a zoom. `--outline` draws picture, clip and `debugBox` outlines over each
-captured frame; `--hits` draws, over each captured frame, where a click at
+snapshot; `--hits` draws, over each snapshot, where a click at
 each point would land (each named drawing's hit area, its `hitPad` hatched)
-and adds a line of each name's area; `--timing` renders every frame and adds
+and adds a line of each name's area; `--timing` renders every tick and adds
 render counts, work counters, CPU and GPU times and the new picture versions by key, with their
 cost, to the transcript (see
-[docs/perf.md](./docs/perf.md#seeing-what-you-made)). A frame that does too much
-work (many separate effects, brushed strokes prepared every frame, a large
-picture redrawn every frame) warns on stderr and in the transcript
+[docs/perf.md](./docs/perf.md#seeing-what-you-made)). A tick that does too much
+work (many separate effects, brushed strokes prepared every tick, a large
+picture redrawn every tick) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
 `--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
-captured frame as SVG (`frame-0000.svg`), drawn from the same drawing: pictures
+snapshot as SVG (`tick-0000.svg`), drawn from the same drawing: pictures
 are `<use>`s of one definition each, names are `data-name` attributes. Blur and
 paper work. Brushed strokes (their fills survive), other effects, lighting
 and erase are skipped, with one
-warning per kind naming the sketch line. `cli raster frame-0000.svg` draws it
-in headless Chrome as `frame-0000.svg.png`, so `cli diff frame-0000.png
-frame-0000.svg.png` shows where the two differ.
+warning per kind naming the sketch line. `cli raster tick-0000.svg` draws it
+in headless Chrome as `tick-0000.svg.png`, so `cli diff tick-0000.png
+tick-0000.svg.png` shows where the two differ.
 
 `--zoom` (repeatable) also writes an enlarged crop of that region beside every
-captured frame (`frame-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
-lists it under the frame in the transcript. Use it to judge brush texture and
-edges, which a whole frame at 1× hides. To crop a frame you already have:
-`pnpm cli zoom out/frame-0000.png 90,80,160,120@4`
-writes `out/frame-0000-crop-90,80,160,120.png`.
+snapshot (`tick-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
+lists it under the snapshot in the transcript. Use it to judge brush texture and
+edges, which a whole image at 1× hides. To crop an image you already have:
+`pnpm cli zoom out/tick-0000.png 90,80,160,120@4`
+writes `out/tick-0000-crop-90,80,160,120.png`.
 `run --zoom` uses logical canvas pixels even at `--ratio 2`. `cli zoom` and
 `sheet --crop` use PNG pixels. Both zoom commands require whole-pixel
 rectangles, a scale from 1 to 16 and at most 2400 output pixels per side.
@@ -81,7 +85,7 @@ rectangles, a scale from 1 to 16 and at most 2400 output pixels per side.
 each run that reaches a recorded result saves a numbered checkpoint there.
 Setup failures (including type and import errors) have no checkpoint.
 It copies all sibling `.ts` files and eligible images, including unused
-ones, the events file, rendered frames and transcript, and
+ones, the inputs file, snapshots and transcript, and
 `meta.json` (time, arguments, errors, and `run --note "what I changed"`).
 `cli checkpoints <dir> [--out page.html] [--title text]` turns them into one
 self-contained page with a slider: each render's image, note, changed lines
@@ -89,7 +93,7 @@ per file, and source. It records how a drawing was developed, one look at a
 time.
 
 `cli diff <before.png> <after.png> [--out dir]` (experimental) writes views of
-what changed between two frames: `highlight.png` (the after frame grayed,
+what changed between two images: `highlight.png` (the second image grayed,
 magenta where pixels got darker, green where they got lighter),
 `change-N.png` (each separate changed region cropped and enlarged, before and
 after), `side-by-side.png`, and `stats.txt` (pixel counts and where each
@@ -97,39 +101,39 @@ change crop is). Look at the highlight first to find the edits, then the
 change crops to judge them.
 
 `cli animate <out> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
-makes a run's frames into one looping animated WebP: render with
-`--frames <loop length> --every 1`, then animate the out directory.
+makes a run's snapshots into one looping animated WebP: render with
+`--ticks <loop length> --every 1`, then animate the out directory.
 `--nearest` enlarges with hard pixels (whole-number scales); quality 100,
 the default, is lossless. Timing and the pixel-art workflow:
 [docs/pixel-art.md](docs/pixel-art.md#exporting-an-animation). A quality
 below 100 is lossy and about the size `img2webp -lossy` writes.
 
-`cli sheet <out> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
-lays chosen frames of a run side by side in one PNG (default
-`<out>/sheet.png`, eight evenly spaced frames), each cell labeled with its
-frame number; `48 ← 30` means frame 48 shows the capture from frame 30.
-`--crop` shows the same region of each frame. Use it to judge motion from
+`cli sheet <out> [--ticks 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
+lays snapshots for chosen ticks of a run side by side in one PNG (default
+`<out>/sheet.png`, eight evenly spaced ticks), each cell labeled with its
+tick number; `48 ← 30` means tick 48 shows the capture from tick 30.
+`--crop` shows the same region of each snapshot. Use it to judge motion from
 one image.
 
 ### Run warnings
 
 `cli run` empties its output directory before checking the sketch. Give it a
 dedicated directory. The CLI refuses an existing file, a symlink, the
-working directory or a directory containing the sketch or events file.
-Type, import, date, events and gesture errors exit 1
-with a fresh `<out>/transcript.md`. A render writes `<out>/frame-NNNN.png`
-images and prints the transcript path and frame count. Undeclared scripted
-keys are delivered and warned about once per key in the transcript. Each warning in the transcript prints as `warning: frame N: …`, and a
+working directory or a directory containing the sketch or inputs file.
+Type, import, date, inputs and gesture errors exit 1
+with a fresh `<out>/transcript.md`. A render writes `<out>/tick-NNNN.png`
+images and prints the transcript path and tick count. Undeclared scripted
+keys are delivered and warned about once per key in the transcript. Each warning in the transcript prints as `warning: tick N: …`, and a
 closing line after the transcript path counts them; warnings are advisory and
 exit 0. A sketch raises its own with `u.warn(key, message)` (in `update`) or
 `d.warn(key, message)` (in `draw`): one line per key and call line with the
-sketch's `file:line`, listed in the closing summary with the frames it fired on
-(`prob-sum: frames 12–40, 29 frames`), with no extra frame capture. A sketch error, or a sketch's `console.error`, prints one line and
-exits 1 (the transcript is still written, with the line frame-tagged). The
+sketch's `file:line`, listed in the closing summary with the ticks it fired on
+(`prob-sum: ticks 12–40, 29 ticks`), with no extra snapshot. A sketch error, or a sketch's `console.error`, prints one line and
+exits 1 (the transcript is still written, with the line tick-tagged). The
 transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
-seconds prints `frame 120/700, 9 s` to stderr every 3 seconds.
+seconds prints `120/700 ticks, 9 s` to stderr every 3 seconds.
 
-Read `transcript.md` — the inline `![frame N](frame-NNNN.png)` images render
+Read `transcript.md` — the inline `![tick N](tick-NNNN.png)` images render
 directly in tools that display markdown images (including Claude Code's `Read`).
 
 Run one heavy GPU process at a time on a machine: several large renders at
@@ -137,23 +141,23 @@ once have crashed the GPU driver. `cli`, `examples:check` and the GPU tests
 run under the lock that `DAPPLE_GPU_WRAPPER` names, if set; wrap other GPU
 work in the same lock.
 
-## Events file
+## Inputs file
 
-A JSON array of events, each stamped with the frame it fires on. **Guarantee:
-all events for frame N dispatch, in file order, before frame N's `draw`.** So
-the first event of frame N sees the state after frame N−1's draw (later
-events see the folds before them), and hit-testing a moving target is a calculation, not trial and error:
+An inputs file is a JSON array. Each scheduled input has a zero-based `tick`.
+The runtime delivers inputs for tick N in file order before the `tick` message.
+Each sees the model left by the previous message. Hit testing uses the drawing
+from tick N−1 for the whole batch. At tick 0 there are no targets.
 
 ```json
 [
-  { "frame": 6, "type": "mousedown", "x": 200, "y": 150 },
-  { "frame": 8, "type": "mousemove", "x": 212, "y": 144 },
-  { "frame": 17, "type": "mouseup", "x": 260, "y": 120 },
-  { "frame": 30, "type": "mousedown", "target": "pan-left" },
-  { "frame": 40, "type": "snapshot", "label": "mid-arc" },
-  { "frame": 55, "type": "param", "name": "speed", "value": 2.5 },
-  { "frame": 90, "type": "keydown", "key": "r" },
-  { "frame": 110, "type": "button", "name": "reset" }
+  { "tick": 6, "type": "mousedown", "x": 200, "y": 150 },
+  { "tick": 8, "type": "mousemove", "x": 212, "y": 144 },
+  { "tick": 17, "type": "mouseup", "x": 260, "y": 120 },
+  { "tick": 30, "type": "mousedown", "target": "pan-left" },
+  { "tick": 40, "type": "snapshot", "label": "mid-arc" },
+  { "tick": 55, "type": "param", "name": "speed", "value": 2.5 },
+  { "tick": 90, "type": "keydown", "key": "r" },
+  { "tick": 110, "type": "button", "name": "reset" }
 ]
 ```
 
@@ -163,27 +167,27 @@ events see the folds before them), and hit-testing a moving target is a calculat
   "pointer", phase: "down" }`). A `mouseup` may hold `"cancelled": true`: the
   press ended without a lift.
 - `wheel` and `pinch` script gestures for a sketch whose `gestures` export
-  declares them: `{ "frame": 30, "type": "wheel", "x": 400, "y": 300, "dy":
-  120 }` (`dx`, `dy` default 0, not both 0) and `{ "frame": 40, "type":
+  declares them: `{ "tick": 30, "type": "wheel", "x": 400, "y": 300, "dy":
+  120 }` (`dx`, `dy` default 0, not both 0) and `{ "tick": 40, "type":
   "pinch", "target": "park", "scale": 1.25 }` (above 0, not 1). Give both `x`
   and `y` or a `target`. An aimed gesture does not move the scripted pointer.
   A gesture the sketch does not declare fails the run.
-- `mousepath` scripts a pointer moving: `{ "frame": 100, "type":
-  "mousepath", "points": [[40, 200], [300, 120], [520, 180]], "frames": 60 }`
-  is one `mousemove` a frame from frame 100 to 160, walking the line through
+- `mousepath` scripts a pointer moving: `{ "tick": 100, "type":
+  "mousepath", "points": [[40, 200], [300, 120], [520, 180]], "ticks": 60 }`
+  is one `mousemove` a tick from tick 100 to 160, walking the line through
   `points` at an even speed, first at its first point and last at its last.
   Each move is an ordinary `mousemove` in the entry's place in file order.
   Put a `mousedown` before it and a `mouseup` after it for a drag. The moves
-  between its first and last do not make their frames captured ones (see
+  between its first and last do not make the runtime save snapshots (see
   [Capture policy](#capture-policy)).
 - A mouse entry can aim by name instead of by position: `"target": "pan-left"`
   clicks the center (in whole pixels) of the topmost drawing with that `name`
-  in the frame drawn before the event, at any depth and inside placed
+  in the image drawn before the input, at any depth and inside placed
   pictures. Give `target` or `x`/`y`, not both. When no drawing has the name,
   or its center lands on another named drawing or on nothing named (a ring's
   hole), the run stops with an error that says what the center hit; aim with
-  `x` and `y` then. A frame-0 event cannot aim: nothing is drawn yet. A
-  browser's recorded events keep `x` and `y`, and the details below that
+  `x` and `y` then. A tick-0 input cannot aim: nothing is drawn yet. A
+  browser's recorded inputs keep `x` and `y`, and the details below that
   differ from their defaults.
 - A mouse entry (and a `mousepath`) may hold `"shift"`, `"alt"`, `"ctrl"` and
   `"meta"` (true or false; default false) and `"pointerType"` (`"mouse"`,
@@ -191,17 +195,17 @@ events see the folds before them), and hit-testing a moving target is a calculat
   `"button"` (`"left"`, `"middle"`, `"right"`, `"back"` or `"forward"`;
   default `"left"`). These names are reserved: a wrong value is an error naming
   the key, and `button` on a move is refused. Other keys are ignored, so saved
-  events that carry `handled`, `changed` and `targets` replay. The click count
-  is never read from the file: the runtime counts it from the frames, so a
+  host events that carry `handled`, `changed` and `targets` replay. The click count
+  is never read from the file: the runtime counts it from the ticks, so a
   replay gives the counts the recording had.
-- `param` sets a declared param and becomes a `param` msg. `button` presses a declared
-  button and becomes a `button` msg. Both are checked against the sketch's `params` before frame
+- `param` sets a declared param and becomes a `param` message. `button` presses a declared
+  button and becomes a `button` message. Both are checked against the sketch's `params` before tick
   0. Unknown names and wrong value types fail. A scripted number need only
   be finite. It can exceed the bounds or miss the step, unlike a slider.
-- `snapshot` (`{ "frame", "type": "snapshot", "label"? }`) is not input. It
-  captures that frame without a msg, and its `label` goes to the frame heading
-  (`### frame 40 — mid-arc`). It is the scriptable twin of `d.snapshot(label?)`.
-- `today` (`{ "type": "today", "date": "YYYY-MM-DD" }`, no `frame`, at most
+- `snapshot` (`{ "tick", "type": "snapshot", "label"? }`) saves the
+  image after that tick without sending a message to `update`, and its `label` goes to the tick heading
+  (`### tick 40 — mid-arc`). It is the scriptable twin of `d.snapshot(label?)`.
+- `today` (`{ "type": "today", "date": "YYYY-MM-DD" }`, no `tick`, at most
   one) is the date the recording ran on, which a browser recording writes
   first. A replay gives it to `u.today`; a `--date` that differs is an error.
   A file without one runs on `--date` or `2026-01-01`.
@@ -214,45 +218,45 @@ Each input line in the transcript gets an engagement verdict
 
 `--every 0` disables periodic capture. Other capture reasons still apply.
 
-To keep image counts sane, a frame's PNG is captured when it is frame 0, the
-final frame, an `--every N` multiple, or a frame that logged, ran an event
-(other than a move inside a `mousepath`), or called `snapshot()`. Consecutive identical frames are hashed and deduped: the
+To keep image counts sane, the runtime saves a snapshot at tick 0, the
+final tick, each `--every N` multiple, and any tick that logged, ran an input
+(other than a move inside a `mousepath`), or called `snapshot()`. Consecutive identical images are hashed and deduped: the
 transcript references the earlier PNG and notes `(unchanged)` instead of writing
 a duplicate.
 
 ## Worked example
 
 [`src/examples/bounce-tea.ts`](./src/examples/bounce-tea.ts) +
-[`bounce-tea-events.json`](./src/examples/bounce-tea-events.json): a ball
+[`bounce-tea-inputs.json`](./src/examples/bounce-tea-inputs.json): a ball
 you press on, carry and throw; `r` resets it. A press on the ball (named
 `ball`) enters a held mode that keeps where on the ball you took it; each
 move carries it; the release throws it with the last move's velocity:
 
 ```sh
 pnpm cli run src/examples/bounce-tea.ts \
-  --events src/examples/bounce-tea-events.json --out out
+  --inputs src/examples/bounce-tea-inputs.json --out out
 ```
 
-The transcript gives each scripted input its verdict:
+The transcript gives each interaction its verdict:
 
 ```md
-**[frame 10]** pointer down (150,244) on ball → grab
+**[tick 10]** pointer down (150,244) on ball → grab
 
-**[frame 11]** pointer move (159,237) on ball → drag
+**[tick 11]** pointer move (159,237) on ball → drag
 
-**[frame 19]** pointer up (222,188) on ball → throw
+**[tick 19]** pointer up (222,188) on ball → throw
 
-### frame 34 — thrown
-![frame 34 — thrown](frame-0034.png)
+### tick 34 — thrown
+![tick 34 — thrown](tick-0034.png)
 ```
 
 ## Examples
 
 Each example in `src/examples/` is one sketch, `<name>-tea.ts`, and one
-events file, `<name>-tea-events.json`, that drives it. Its header comment
+inputs file, `<name>-tea-inputs.json`, that drives it. Its header comment
 states the one thing it shows and the doc section that links it.
 `pnpm run examples:check` runs every example from its
-events file, twice: it fails on a type or lint error, a transcript warning,
+inputs file, twice: it fails on a type or lint error, a transcript warning,
 a scripted input that reads `(unhandled)`, or two runs that differ. The
 [examples page](https://dappledraw.dev/examples.html) shows them all;
 `pnpm run build:playground <file.html>` builds it.
@@ -263,15 +267,15 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`orbit`](./src/examples/orbit-tea.ts) | every param kind except `text`; a button resets the model and leaves the params; clicking a moving body by name |
 | [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
 | [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `d.control`); `summary` |
-| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.frame` in the next `tick` |
-| [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
+| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.tick` in the next `tick` |
+| [`lamps`](./src/examples/lamps-tea.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
 | [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (the `gestures` export), clamped at the map's edges; a click that skips a cancelled release |
 | [`regions`](./src/examples/regions-tea.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
 | [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one picture, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
-| [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
+| [`pendulum`](./src/examples/pendulum-tea.ts) | physics advanced in `update` at a fixed tick rate; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
 | [`brushes`](./src/examples/brushes-tea.ts) | ten brush presets and five pressure profiles |
 | [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | color jitter, smudge, wet paint and paper |
@@ -308,11 +312,11 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `module` | TEA sketch module | — | The named exports to run. See the restart rules below. |
-| `seed` | `number` | `42` | Changing it re-runs the sketch from frame 0. |
+| `seed` | `number` | `42` | Changing it re-runs the sketch from tick 0. |
 | `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.today`; changing it re-runs the sketch. |
-| `autoplay` | `boolean` | `true` | `false` renders a paused frame 0 (a Play button starts it). |
+| `autoplay` | `boolean` | `true` | `false` renders the starting image, paused before tick 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
-| `showRecorder` | `boolean` | `false` | The live recorded-events (`{frame, type, …}`) viewer. |
+| `showRecorder` | `boolean` | `false` | The live recorded-inputs (`{tick, type, …}`) viewer. |
 | `height` | `number` | — | Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. |
 | `scale` | `number` | — | Display-scale multiplier over the intrinsic size (wins over `height`). |
 | `initialParams` | partial record | — | **Uncontrolled**: overrides declaration defaults for the initial run. |
@@ -330,7 +334,7 @@ not change.
 Controls are plain HTML inputs generated from the sketch's `params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
 calls back into the runtime's `setParam`/`press` — the same path a scripted
-event takes — so widgets dispatch, they never poke model state.
+input takes — so widgets dispatch, they never poke model state.
 
 ### Module identity
 
@@ -342,13 +346,13 @@ functions is stable across parent re-renders:
 
 ```tsx
 // Safe: composed from stable top-level references — the sketch keeps
-// running across re-renders (no frame-0 reset, no reseed).
+// running across re-renders (no reset to the starting state, no reseed).
 <DappleFigure module={{ init, update, draw, params }} />;
 ```
 
 Keep `params` a stable reference too (define it at the top level, or memoize it)
 — it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`params`
-reference restarts the sketch, as intended. If a frame (`update`/`draw`) throws,
+reference restarts the sketch, as intended. If an update or draw throws,
 the loop stops and a small inline error box replaces the running readout rather
 than throwing uncaught every animation frame.
 
@@ -407,6 +411,11 @@ A host imports the
 stylesheet once: `import "@ianb/dapple/browser/figure.css"`.
 
 ## From another project
+
+Run `pnpm dapple agent-setup` from the project root for instructions that
+point future agents to the installed docs. It prints without writing.
+See [the setup options](./for-agents/README.md) for the paragraph, skill
+and Claude Code plugin.
 
 Read `node_modules/@ianb/dapple/docs/start.md` whole first.
 

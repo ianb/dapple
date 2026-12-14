@@ -1,9 +1,9 @@
 // The GPU half of `attachFigure`, loaded on the first mount as its own chunk:
 // lease the page's device, make the scene surface on the figure's canvas, and
-// build the fixed-step runtime, input wiring and sleep on it. Each frame is
+// build the runtime, input wiring and sleep on it. Each frame is
 // recorded and drawn through the GPU renderer. Off screen the figure sleeps:
 // the loop stops at once, and after two seconds every GPU texture and kept
-// value is freed, while the model, params, frame counter and last record stay.
+// value is freed, while the model, params, count of completed ticks and last record stay.
 // Waking after a release draws that record again without calling `draw`, then
 // resumes. There is no Canvas2D fallback.
 import type { ControlBox } from "../../../core/tea.js";
@@ -39,8 +39,8 @@ export interface FigureGpu {
 export interface SceneFigure {
   readonly runtime: Runtime;
   readonly surface: FigureSurface;
-  /** The runtime's frame counter. */
-  frame(): number;
+  /** The runtime's count of completed ticks. */
+  completedTicks(): number;
   /** What the visibility watcher calls. On screen, resolves once the figure draws again (at once within the release delay). */
   setOnScreen(onScreen: boolean): Promise<void>;
   readonly sleep: FigureSleep;
@@ -59,7 +59,7 @@ export interface FigureOptions {
   readonly initialParams?: ParamOverrides;
   /** `u.today`; default the viewer's local date now. */
   readonly today?: string;
-  readonly onFrame: (frame: number) => void;
+  readonly onCompletedTicks: (completedTicks: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
   readonly onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
   /** A frame is on screen, with its `popup` and `buttons` nodes (the HTML layer syncs to it). */
@@ -148,15 +148,15 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
 }
 
 /**
- * Lease a device and start the figure on `canvas`; resolves once frame 0 is on
+ * Lease a device and start the figure on `canvas`; resolves once starting image is on
  * screen, or its device was lost first (`surface.drawn` then waits for a wake). Resolves undefined, with everything released, when `torn()` turned
- * true meanwhile or frame 0 failed to draw (already reported). Throws
+ * true meanwhile or starting image failed to draw (already reported). Throws
  * `NoWebGpuError` or `NoGpuAdapterError` without a device, and whatever the
  * sketch's `init` or first `draw` threw; everything built is undone first.
  */
 export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOptions; report: (error: unknown) => void; inform: (error: unknown) => void; torn: () => boolean; building: (stop: () => void) => void }): Promise<StartedFigure | undefined> {
   const { opts } = a;
-  // A failure while starting (frame 0's draw or present) is reported once, and the start then stops.
+  // A failure while starting (starting image's draw or present) is reported once, and the start then stops.
   const start = { failed: false };
   const report = (error: unknown): void => {
     start.failed = true;
@@ -178,20 +178,20 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
   const undo = new Rollback();
   undo.add(() => void surface.destroy());
   try {
-    let frameNow = 0;
+    let completedTicks = 0;
     const initialParams = sanitizeInitialParams({ decl: module.params ?? {}, overrides: opts.initialParams });
     const rt = new Runtime({
       module,
       seed: opts.seed,
-      surface: (log, frame) => surface.bind(log, frame),
+      surface: (log, tick) => surface.bind(log, tick),
       ...(initialParams === undefined ? {} : { initialParams }),
       ...(opts.today === undefined ? {} : { today: opts.today }),
-      onFrame: probedSpan("onFrame", (frame: number) => {
-        frameNow = frame;
-        opts.onFrame(frame);
+      onCompletedTicks: probedSpan("onCompletedTicks", (count: number) => {
+        completedTicks = count;
+        opts.onCompletedTicks(count);
       }),
-      // The log (`d.log`, warnings, replay verdicts) goes to the console, frame-tagged.
-      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[dapple] frame ${entry.frame}: ${entry.message}`)),
+      // The log (`d.log`, warnings, replay verdicts) goes to the console, tick-tagged.
+      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[dapple] tick ${entry.tick}: ${entry.message}`)),
       onError: report,
       costWarnings: opts.costWarnings === true,
       ...(opts.onPlace === undefined ? {} : { onPlace: probedSpan("draw.place", opts.onPlace) }),
@@ -233,9 +233,9 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       },
     });
     undo.add(detachWatch);
-    // A teardown while frame 0 is still drawing stops everything at once.
+    // A teardown while starting image is still drawing stops everything at once.
     a.building(() => undo.run());
-    // Frame 0 drawn before the figure counts as started: a first present that fails was reported, and torn down here.
+    // Starting image drawn before the figure counts as started: a first present that fails was reported, and torn down here.
     // A device lost meanwhile leaves the figure on the lost path (notice shown, retried on wake or click), as a later loss does.
     await surface.settled();
     if (a.torn() || start.failed || surface.state === "failed" || surface.state === "destroyed") {
@@ -243,7 +243,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       return undefined;
     }
     return {
-      figure: { runtime: rt, surface, setOnScreen: (onScreen) => sleep.setOnScreen(onScreen), frame: () => frameNow, sleep },
+      figure: { runtime: rt, surface, setOnScreen: (onScreen) => sleep.setOnScreen(onScreen), completedTicks: () => completedTicks, sleep },
       teardown: () => undo.run(),
       fail: () => {
         sleep.end();

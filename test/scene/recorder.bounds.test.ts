@@ -2,7 +2,7 @@
 // measures any drawing in the coordinates where it is returned. Text is its
 // `textBounds` rectangle with its first baseline; a shape is its geometry plus
 // half its stroke; a placement is its declared box. Measuring does not count
-// as returning, and a node from an earlier frame is refused.
+// as returning, and a node from an earlier draw is refused.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
@@ -123,12 +123,12 @@ test("d.bounds does not count as returning: testing mode still warns of a node o
   assert.deepEqual(measuredThenReturned.warnings, []);
 });
 
-test("a node made in an earlier frame is refused, naming bounds", () => {
+test("a node made in an earlier draw is refused, naming bounds", () => {
   const rec = recorder();
   let kept: DrawingNode | undefined;
   rec.record((d) => {
     kept = d.rect(0, 0, 1, 1, { fill: "#000" });
     return kept;
   });
-  assert.throws(() => rec.record((d) => (d.bounds(kept ?? null), null)), (e: unknown) => e instanceof SketchUsageError && /bounds: this drawing was made in an earlier frame/.test(e.message));
+  assert.throws(() => rec.record((d) => (d.bounds(kept ?? null), null)), (e: unknown) => e instanceof SketchUsageError && /bounds: this drawing was made in an earlier draw/.test(e.message));
 });

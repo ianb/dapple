@@ -97,51 +97,51 @@ test("shapes, strokes, dashes, gradients and transforms match today's Skia rende
 
 const sceneSketch = toTeaModule(sceneSketchModule);
 
-test("runs a sketch using DrawTools, renders only captured frames, and repeats exactly", async (t) => {
+test("runs a sketch using DrawTools, renders only snapshots, and repeats exactly", async (t) => {
   if (needGpu(t) === undefined) return;
-  const events = [{ frame: 4, type: "snapshot" as const }, { frame: 4, type: "param" as const, name: "speed", value: 2 }];
-  const options = { frames: 7, every: 3, seed: 1, scene: true, timing: true, events };
+  const inputs = [{ tick: 4, type: "snapshot" as const }, { tick: 4, type: "param" as const, name: "speed", value: 2 }];
+  const options = { ticks: 7, every: 3, seed: 1, scene: true, timing: true, inputs };
   const a = tmpDir();
   const b = tmpDir();
-  // Every 3rd (0, 3, 6), the logged frame (1) and the snapshot (4); frames 2 and 5 are skipped.
+  // Every 3rd (0, 3, 6), the logged tick (1) and the snapshot (4); ticks 2 and 5 are skipped.
   assert.deepEqual((await teaRun(teaRunOptions(sceneSketch, { ...options, outDir: a }))).errors, []);
   await teaRun(teaRunOptions(sceneSketch, { ...options, outDir: b }));
-  assert.deepEqual(readdirSync(a).toSorted(), ["frame-0000.png", "frame-0001.png", "frame-0003.png", "frame-0004.png", "frame-0006.png", "transcript.md"]);
+  assert.deepEqual(readdirSync(a).toSorted(), ["tick-0000.png", "tick-0001.png", "tick-0003.png", "tick-0004.png", "tick-0006.png", "transcript.md"]);
   const transcript = readTranscript(a);
   assert.match(transcript, /^- adapter: ./m);
-  assert.match(transcript, /^\*\*\[frame 1]\*\* log: t 2$/m);
-  assert.match(transcript, /^\*\*\[frame 4]\*\* param: speed → 2$/m);
-  assert.match(transcript, /^### frame 4\n!\[frame 4]\(frame-0004\.png\)/m);
+  assert.match(transcript, /^\*\*\[tick 1]\*\* log: t 2$/m);
+  assert.match(transcript, /^\*\*\[tick 4]\*\* param: speed → 2$/m);
+  assert.match(transcript, /^### tick 4\n!\[tick 4]\(tick-0004\.png\)/m);
   assert.match(transcript, /group opacity 1 blend normal effects glow={"blur":4,"color":"#ffd166"} {2}@scene-sketch\.ts:\d+\n {4}circle/);
-  // `--timing`: the renderer's counts under each captured frame; the cached brush expansion is reused on frame 1.
-  assert.match(transcript, /### frame 0\n.*\n\n\*\*\[frame 0]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 1, cache hits 0\)/);
-  assert.match(transcript, /### frame 1\n.*\n\n\*\*\[frame 1]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 0, cache hits 1\)/);
+  // `--timing`: the renderer's counts under each snapshot; the cached brush expansion is reused on tick 1.
+  assert.match(transcript, /### tick 0\n.*\n\n\*\*\[tick 0]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 1, cache hits 0\)/);
+  assert.match(transcript, /### tick 1\n.*\n\n\*\*\[tick 1]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 0, cache hits 1\)/);
   assert.match(transcript, /text "t 4" 12px sans-serif/);
   assert.match(transcript, /picture "badge" 30×16\n {2}rect/);
   assert.doesNotMatch(transcript, /warn:/);
   const bytesA = readDirBytes(a);
   const bytesB = readDirBytes(b);
-  for (const name of ["frame-0000.png", "frame-0004.png"]) assert.ok(bytesA.get(name)?.equals(bytesB.get(name) ?? Buffer.alloc(0)), `${name} is byte-identical across runs`);
-  assert.ok(!existsSync(join(a, "frame-0002.png")), "frame 2 is not captured");
+  for (const name of ["tick-0000.png", "tick-0004.png"]) assert.ok(bytesA.get(name)?.equals(bytesB.get(name) ?? Buffer.alloc(0)), `${name} is byte-identical across runs`);
+  assert.ok(!existsSync(join(a, "tick-0002.png")), "tick 2 is not captured");
 });
 
-test("--scene first writes the outline for the first captured frame only", async (t) => {
+test("--scene first writes the outline for the first snapshot only", async (t) => {
   if (needGpu(t) === undefined) return;
   const outDir = tmpDir();
-  assert.deepEqual((await teaRun(teaRunOptions(sceneSketch, { outDir, frames: 4, every: 2, seed: 1, scene: "first" }))).framesRun, 4);
+  assert.deepEqual((await teaRun(teaRunOptions(sceneSketch, { outDir, ticks: 4, every: 2, seed: 1, scene: "first" }))).ticksRun, 4);
   const transcript = readTranscript(outDir);
   assert.equal(transcript.match(/^scene 160×120$/gm)?.length, 1);
-  assert.match(transcript, /### frame 0\n!\[frame 0]\(frame-0000\.png\)\n\n```\nscene 160×120\n/);
+  assert.match(transcript, /### tick 0\n!\[tick 0]\(tick-0000\.png\)\n\n```\nscene 160×120\n/);
 });
 
-test("--outline draws debug boxes, clips and placed pictures over the frame; without it the frame has none", async (t) => {
+test("--outline draws debug boxes, clips and placed pictures over the tick; without it the tick has none", async (t) => {
   if (needGpu(t) === undefined) return;
   const plain = tmpDir();
   const outlined = tmpDir();
-  await teaRun(teaRunOptions(sceneSketch, { outDir: plain, frames: 1 }));
-  await teaRun(teaRunOptions(sceneSketch, { outDir: outlined, frames: 1, outline: true }));
-  const a = readFileSync(join(plain, "frame-0000.png"));
-  const b = readFileSync(join(outlined, "frame-0000.png"));
+  await teaRun(teaRunOptions(sceneSketch, { outDir: plain, ticks: 1 }));
+  await teaRun(teaRunOptions(sceneSketch, { outDir: outlined, ticks: 1, outline: true }));
+  const a = readFileSync(join(plain, "tick-0000.png"));
+  const b = readFileSync(join(outlined, "tick-0000.png"));
   assert.ok(!a.equals(b), "the placed badge is outlined");
 });
 
@@ -162,7 +162,7 @@ test("a group just above the canvas still casts its shadow onto it (R5 bounds)",
   }
 });
 
-test("shapes off the canvas are culled or cut, never aborting the frame", async (t) => {
+test("shapes off the canvas are culled or cut, never aborting the tick", async (t) => {
   const handle = needGpu(t);
   if (handle !== undefined) await offscreenShapes(handle);
 });
@@ -257,7 +257,7 @@ onGpu("cached, uncached and cold renders give the same bytes: the walker sheet, 
   if (text === undefined) return;
   const ports = [
     { name: "walker sheet", mod: walkerSheet, at: [1, 2, 3] },
-    // The Hallway pans from frame 301: still frames, then panning ones.
+    // The Hallway pans from tick 301: still ticks, then panning ones.
     { name: "Hallway", mod: hallwayPort, at: [1, 2, 330, 331, 332], params: { room: "hallway" } },
     { name: "chemistry", mod: chemistryPort, at: [1, 2, 3] },
   ];
@@ -317,7 +317,7 @@ for (const c of CASES) {
       case "error": {
         assert.ok(out.error !== undefined, `the run throws (transcript warnings: ${out.warnings.join("; ") || "none"})`);
         // The transcript's last part: the error line and the sketch's stack lines.
-        const at = out.transcript.search(/^(frame \d+: )?error in (init|update|draw|render): /m);
+        const at = out.transcript.search(/^(tick \d+: )?error in (init|update|draw|render): /m);
         assert.ok(at >= 0, "the transcript has the error line");
         const tail = out.transcript.slice(at);
         for (const name of c.names) {
@@ -341,16 +341,16 @@ for (const c of CASES) {
   });
 }
 
-onGpu("off the canvas: only what is off on every frame warns, once; unboxed text crossing the edge warns; a glow reaching in does not", async () => {
+onGpu("off the canvas: only what is off on every tick warns, once; unboxed text crossing the edge warns; a glow reaching in does not", async () => {
   const fill = { fill: "#2a9d8f" };
   const out = await runCase({
     id: "off-canvas-rule",
-    mistake: "a label past the right edge, beside a ball that leaves the canvas on one frame",
+    mistake: "a label past the right edge, beside a ball that leaves the canvas on one tick",
     channel: "warning",
     names: [],
-    frames: 3,
+    ticks: 3,
     draw: (d, m) => {
-      // On the canvas on frames 0 and 1, off it on frame 2: moving, so not reported.
+      // On the canvas on ticks 0 and 1, off it on tick 2: moving, so not reported.
       return [
         d.circle(m.t * 40 - 20, 30, 5, fill),
         // Off the canvas, but its glow reaches 30 px in.
@@ -363,7 +363,7 @@ onGpu("off the canvas: only what is off on every frame warns, once; unboxed text
   });
   assert.equal(out.error, undefined);
   assert.equal(out.warnings.length, 1, out.warnings.join("\n"));
-  assert.match(out.warnings[0] ?? "", /^\*\*\[frame 2]\*\* warn: text "Period: 2\.00 s" crosses the edge of the 80×60 canvas on every frame \(0–2\), .* \(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
+  assert.match(out.warnings[0] ?? "", /^\*\*\[tick 2]\*\* warn: text "Period: 2\.00 s" crosses the edge of the 80×60 canvas on every tick \(0–2\), .* \(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
 });
 
 onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture placed off it, and an arc whose circle reaches it but whose sweep does not, warn", async () => {
@@ -373,10 +373,10 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
     mistake: "a picture placed in the wrong units, and an arc's sweep off the canvas",
     channel: "warning",
     names: [],
-    frames: 3,
+    ticks: 3,
     draw: (d, m) => {
       const drawn: Drawing[] = [];
-      // Frame 0: one rect, off the canvas; then a second one on it, from the same line.
+      // Tick 0: one rect, off the canvas; then a second one on it, from the same line.
       for (let i = 0; i < m.t; i++) drawn.push(d.rect(i === 0 ? 200 : 10, 10, 10, 10, fill));
       const p = d.picture({ key: "badge", width: 20, height: 10 }, () => d.rect(0, 0, 20, 10, fill));
       drawn.push(d.place(p, 1000, 1000));
@@ -387,6 +387,6 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
   assert.equal(out.error, undefined);
   const warnings = out.warnings.join("\n");
   assert.equal(out.warnings.length, 2, warnings);
-  assert.match(warnings, /place picture "badge" lands entirely off the 80×60 canvas on every frame \(0–2\), the first at \(1000,1000\)–\(1020,1010\)/);
+  assert.match(warnings, /place picture "badge" lands entirely off the 80×60 canvas on every tick \(0–2\), the first at \(1000,1000\)–\(1020,1010\)/);
   assert.match(warnings, /arc lands entirely off the 80×60 canvas/);
 });

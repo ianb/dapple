@@ -1,5 +1,5 @@
 // `cli run` gives the sketch `u.today`: 2026-01-01 by default, `--date`, or the
-// events file's `today` line (a browser recording's date), and names it in the
+// inputs file's `today` line (a browser recording's date), and names it in the
 // transcript header. A bad `--date`, or one that differs from the recording, stops the run.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -23,7 +23,7 @@ function setup(): { dir: string; run: (extra: readonly string[]) => { status: nu
   writeFileSync(path, SKETCH);
   const out = join(dir, "out");
   const run = (extra: readonly string[]): { status: number | null; stderr: string; transcript: () => string } => {
-    const r = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", path, "--frames", "2", "--out", out, ...extra], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", path, "--ticks", "2", "--out", out, ...extra], { encoding: "utf8" });
     return { status: r.status, stderr: r.stderr, transcript: () => readFileSync(join(out, "transcript.md"), "utf8") };
   };
   return { dir, run };
@@ -35,9 +35,9 @@ test("cli run: u.today is 2026-01-01 by default and --date otherwise, in init, u
   assert.equal(plain.status, 0, plain.stderr);
   assert.match(plain.transcript(), /^- today: 2026-01-01$/mu);
   assert.match(plain.transcript(), /init 2026-01-01/u);
-  const events = join(dir, "key.json");
-  writeFileSync(events, JSON.stringify([{ frame: 1, type: "keydown", key: "a" }]));
-  const dated = run(["--no-typecheck", "--date", "2026-11-29", "--events", events]);
+  const inputs = join(dir, "key.json");
+  writeFileSync(inputs, JSON.stringify([{ tick: 1, type: "keydown", key: "a" }]));
+  const dated = run(["--no-typecheck", "--date", "2026-11-29", "--inputs", inputs]);
   assert.equal(dated.status, 0, dated.stderr);
   assert.match(dated.transcript(), /^- today: 2026-11-29$/mu);
   assert.match(dated.transcript(), /init 2026-11-29/u);
@@ -47,15 +47,15 @@ test("cli run: u.today is 2026-01-01 by default and --date otherwise, in init, u
 test("cli run: a recording replays on its today line; a bad --date or one that differs from it is an error", () => {
   const { dir, run } = setup();
   const recording = join(dir, "recording.json");
-  writeFileSync(recording, JSON.stringify([{ type: "today", date: "2026-06-21" }, { frame: 1, type: "keydown", key: "a" }]));
-  const replay = run(["--no-typecheck", "--events", recording]);
+  writeFileSync(recording, JSON.stringify([{ type: "today", date: "2026-06-21" }, { tick: 1, type: "keydown", key: "a" }]));
+  const replay = run(["--no-typecheck", "--inputs", recording]);
   assert.equal(replay.status, 0, replay.stderr);
   assert.match(replay.transcript(), /^- today: 2026-06-21$/mu);
   assert.match(replay.transcript(), /update 2026-06-21/u);
-  assert.equal(run(["--no-typecheck", "--events", recording, "--date", "2026-06-21"]).status, 0);
-  const differs = run(["--no-typecheck", "--events", recording, "--date", "2026-11-29"]);
+  assert.equal(run(["--no-typecheck", "--inputs", recording, "--date", "2026-06-21"]).status, 0);
+  const differs = run(["--no-typecheck", "--inputs", recording, "--date", "2026-11-29"]);
   assert.equal(differs.status, 1);
-  assert.match(differs.stderr, /--date 2026-11-29 differs from the events file's today line, 2026-06-21/u);
+  assert.match(differs.stderr, /--date 2026-11-29 differs from the inputs file's today line, 2026-06-21/u);
   const bad = run(["--no-typecheck", "--date", "2026-02-30"]);
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /--date: "2026-02-30" is not a calendar date/u);

@@ -709,7 +709,7 @@ function inkFor(haze: number): Ink {
 /**
  * One part of one variant at one age level, drawn around its base; it sizes itself. `haze` (0..1) takes its colors
  * toward the air, for distance. It is part of the version, not a `tint` on the placement: a tinted placement is drawn
- * into a layer of its own every frame, and the far bands hold most of the wood.
+ * into a layer of its own every tick, and the far bands hold most of the wood.
  */
 export function treePicture(d: DrawTools, p: Plan, a: { part: Part; level: number; haze: number }): Picture {
   return d.picture({ key: `${a.part}-${p.species}-${p.variant}`, deps: [a.level, a.haze] }, () => {

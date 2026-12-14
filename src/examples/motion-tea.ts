@@ -43,7 +43,7 @@ export function init(): Model {
 export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "tick":
-      // A click arrives before its frame's tick; stamping it here starts the swing on that frame exactly.
+      // A click arrives before its tick; stamping it here starts the swing on that tick exactly.
       return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt, struck: false };
     case "pointer":
       if (msg.phase !== "down") return model;

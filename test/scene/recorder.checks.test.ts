@@ -30,15 +30,15 @@ const off = (line: string, a: { what: string; moved: boolean; count?: number }):
 const canvas = { width: 640, height: 400 };
 
 test("off canvas: lines that stayed put warn one by one; lines that moved fold into one summary, grouped by file", () => {
-  const out = offCanvasMessages([off("a.ts:1:2", { what: "rect", moved: false }), off("a.ts:5:3", { what: "circle", moved: true }), off("b.ts:7:1", { what: "path", moved: true, count: 3 })], { canvas, frames: 90 });
+  const out = offCanvasMessages([off("a.ts:1:2", { what: "rect", moved: false }), off("a.ts:5:3", { what: "circle", moved: true }), off("b.ts:7:1", { what: "path", moved: true, count: 3 })], { canvas, ticks: 90 });
   assert.equal(out.length, 2);
-  assert.match(out[0] ?? "", /^rect lands entirely off the 640×400 canvas on every frame \(0–89\), the first at \(900,10\)–\(910,20\) .* \(at a\.ts:1:2\)$/);
-  assert.equal(out[1], "2 lines draw only off the 640×400 canvas while moving, on every frame 0–89: lines 5:3 (circle) in a.ts; 7:1 (path) in b.ts; a camera that has not reached them, or a wrong sign (docs/draw-styles.md#style)");
+  assert.match(out[0] ?? "", /^rect lands entirely off the 640×400 canvas on every tick \(0–89\), the first at \(900,10\)–\(910,20\) .* \(at a\.ts:1:2\)$/);
+  assert.equal(out[1], "2 lines draw only off the 640×400 canvas while moving, on every tick 0–89: lines 5:3 (circle) in a.ts; 7:1 (path) in b.ts; a camera that has not reached them, or a wrong sign (docs/draw-styles.md#style)");
 });
 
 test("off canvas: one moving line is told in the singular; a line with no known place says so; no lines, no warnings", () => {
-  assert.deepEqual(offCanvasMessages([off("", { what: "rect", moved: true })], { canvas, frames: 3 }), ["1 line draws only off the 640×400 canvas while moving, on every frame 0–2: line an unknown line (rect); a camera that has not reached it, or a wrong sign (docs/draw-styles.md#style)"]);
-  assert.deepEqual(offCanvasMessages([], { canvas, frames: 3 }), []);
+  assert.deepEqual(offCanvasMessages([off("", { what: "rect", moved: true })], { canvas, ticks: 3 }), ["1 line draws only off the 640×400 canvas while moving, on every tick 0–2: line an unknown line (rect); a camera that has not reached it, or a wrong sign (docs/draw-styles.md#style)"]);
+  assert.deepEqual(offCanvasMessages([], { canvas, ticks: 3 }), []);
 });
 
 test("off canvas, through the recorder: a drawing that moves joins the summary; one that never moves warns on its own", () => {
@@ -53,14 +53,14 @@ test("off canvas, through the recorder: a drawing that moves joins the summary; 
   }
   const out = rec.offCanvasWarnings();
   assert.equal(out.length, 2);
-  assert.match(out[0] ?? "", /^rect lands entirely off the 80×60 canvas on every frame \(0–2\), the first at \(500,10\)/);
-  assert.match(out[1] ?? "", /^1 line draws only off the 80×60 canvas while moving, on every frame 0–2: line \d+:\d+ \(rect\) in test\/scene\/recorder\.checks\.test\.ts; a camera/);
+  assert.match(out[0] ?? "", /^rect lands entirely off the 80×60 canvas on every tick \(0–2\), the first at \(500,10\)/);
+  assert.match(out[1] ?? "", /^1 line draws only off the 80×60 canvas while moving, on every tick 0–2: line \d+:\d+ \(rect\) in test\/scene\/recorder\.checks\.test\.ts; a camera/);
 });
 
-test("off canvas, through the recorder: two lines drawing off the canvas at the same index on different frames are told apart", () => {
+test("off canvas, through the recorder: two lines drawing off the canvas at the same index on different ticks are told apart", () => {
   const rec = new SceneRecorder({ width: 80, height: 60 }, { audit: true });
   for (let t = 0; t < 2; t++) {
-    // Frame 0 draws its first drawing from one line, frame 1 from another; neither line is off on every frame.
+    // Tick 0 draws its first drawing from one line, tick 1 from another; neither line is off on every tick.
     rec.record((d) => (t === 0 ? d.rect(500, 10, 10, 10, { fill: "#000" }) : d.rect(600, 10, 10, 10, { fill: "#000" })));
   }
   assert.deepEqual(rec.offCanvasWarnings(), []);

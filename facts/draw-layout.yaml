@@ -52,7 +52,7 @@
     - Isolation is decided on each draw. If only `opacity` causes isolation,
       reaching exactly 1 lets a multiply child see the backdrop again. Use
       `d.group({ opacity: fade, isolate: true }, children)` to keep the same
-      blending behavior through the last frame.
+      blending behavior through the last image.
     - `d.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
       proportion to its alpha. A gradient in the mask fades them out. The
       mask can be any drawing and its edge can be soft. The children draw in
@@ -95,7 +95,7 @@
   tier: topic
   source: TEA.md#layout
   text: |
-    `d.bounds(drawing)` returns the layout box of any drawing of this frame:
+    `d.bounds(drawing)` returns the layout box of any drawing made in this call to `draw`:
     `{ x, y, w, h, baseline }` in the coordinates where it is returned, or `null`
     when it has no layout box. An unpainted shape can reserve space. A mask
     uses its body's box and ignores the mask artwork. Measure a component's result instead of writing a

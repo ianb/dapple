@@ -44,13 +44,13 @@ interface Tree {
   readonly fear: number;
   /** Frames since the pointer last troubled this tree. */
   readonly calm: number;
-  /** Calm frames needed before it regrows. */
+  /** Calm ticks needed before it regrows. */
   readonly delay: number;
   /** Growth per second. */
   readonly rate: number;
   /** Leaves owed to the air, fractional. */
   readonly owed: number;
-  /** Growing this frame. A tree that is not (dying back, or held part-grown) is crossfaded across every fourth age level, so a fast dieback meets few new picture versions. */
+  /** Growing this tick. A tree that is not (dying back, or held part-grown) is crossfaded across every fourth age level, so a fast dieback meets few new picture versions. */
   readonly growing: boolean;
   readonly phase: number;
 }
@@ -70,7 +70,7 @@ interface FallingLeaf {
 }
 
 export interface Model {
-  readonly frame: number;
+  readonly tick: number;
   readonly pointer: Vec2 | null;
   readonly trees: readonly Tree[];
   readonly leaves: readonly FallingLeaf[];
@@ -111,7 +111,7 @@ export function init(u: UpdateTools<P>): Model {
     }
   }
   trees.sort((a, b) => a.y - b.y);
-  return { frame: 0, pointer: null, trees, leaves: [], nextId: 0, voices: [], matured: 0 };
+  return { tick: 0, pointer: null, trees, leaves: [], nextId: 0, voices: [], matured: 0 };
 }
 
 function smooth(e0: number, e1: number, x: number): number {
@@ -134,7 +134,7 @@ const AUTUMN: readonly Lch[] = [[0.74, 0.16, 75], [0.6, 0.18, 45], [0.82, 0.15, 
 interface Step { trees: Tree[]; spawn: { x: number; y: number; floor: number; s: number; species: Species }[]; voices: Voice[]; matured: number }
 
 function stepTree(u: UpdateTools<P>, model: DeepReadonly<Model>, t: DeepReadonly<Tree>, out: Step): void {
-  const frame = model.frame + 1;
+  const tick = model.tick + 1;
   const s = BANDS[t.band]?.scale ?? 1;
   const near = model.pointer === null ? 0 : 1 - smooth(R_IN, R_OUT, distTo(t, model.pointer));
   const fear = t.fear + (near - t.fear) * (near > t.fear ? 0.12 : 0.03);
@@ -142,7 +142,7 @@ function stepTree(u: UpdateTools<P>, model: DeepReadonly<Model>, t: DeepReadonly
   const target = t.max * (1 - smooth(0.3, 0.85, near));
   let { growth, species, variant, owed } = t;
   if (growth > target) {
-    if (t.fear < 0.35 && fear >= 0.35 && growth > 0.2) out.voices.push({ id: `rustle-${t.id}-${frame}`, at: frame, kind: "noise", color: "pink", attack: 0.1, duration: 0.6, gain: 0.04 + 0.05 * s });
+    if (t.fear < 0.35 && fear >= 0.35 && growth > 0.2) out.voices.push({ id: `rustle-${t.id}-${tick}`, at: tick, kind: "noise", color: "pink", attack: 0.1, duration: 0.6, gain: 0.04 + 0.05 * s });
     const before = growth;
     growth = Math.max(target, growth - 0.7 / FPS);
     owed += (before - growth) * 40 * (growth > 0.05 ? 1 : 0.3);
@@ -154,7 +154,7 @@ function stepTree(u: UpdateTools<P>, model: DeepReadonly<Model>, t: DeepReadonly
     const before = growth;
     growth = Math.min(target, growth + t.rate / FPS);
     if (before < t.max * 0.99 && growth >= t.max * 0.99) {
-      out.voices.push({ id: `bloom-${t.id}-${frame}`, at: frame, kind: "note", instrument: "kalimba", note: u.scaleNote((out.matured % 8) - 2), gain: 0.04 + 0.05 * s });
+      out.voices.push({ id: `bloom-${t.id}-${tick}`, at: tick, kind: "note", instrument: "kalimba", note: u.scaleNote((out.matured % 8) - 2), gain: 0.04 + 0.05 * s });
       out.matured += 1;
     }
   }
@@ -167,7 +167,7 @@ function stepTree(u: UpdateTools<P>, model: DeepReadonly<Model>, t: DeepReadonly
 }
 
 function stepLeaves(u: UpdateTools<P>, model: DeepReadonly<Model>, spawn: Step["spawn"]): { leaves: FallingLeaf[]; nextId: number } {
-  const wind = 0.35 + 0.3 * Math.sin(model.frame / 230);
+  const wind = 0.35 + 0.3 * Math.sin(model.tick / 230);
   const p = model.pointer;
   const moved = model.leaves.flatMap((l): FallingLeaf[] => {
     if (l.landed >= 0) return l.landed >= 119 ? [] : [{ ...l, landed: l.landed + 1 }];
@@ -197,20 +197,20 @@ function stepLeaves(u: UpdateTools<P>, model: DeepReadonly<Model>, spawn: Step["
 }
 
 /** Wind through the wood every few seconds, and a soft pad note now and then. */
-function ambience(u: UpdateTools<P>, frame: number): Voice[] {
+function ambience(u: UpdateTools<P>, tick: number): Voice[] {
   const out: Voice[] = [];
-  if (frame % 240 === 1) out.push({ id: `gust-${frame}`, at: frame, kind: "noise", color: "brown", duration: 3.6 + u.random(1.5), attack: 1.2 + u.random(0.8), gain: 0.14 + u.random(0.08) });
-  if (frame % 600 === 1) {
-    const step = [0, 2, 4, 1, 3][Math.floor(frame / 600) % 5] ?? 0;
-    out.push({ id: `pad-${frame}`, at: frame, kind: "note", instrument: "pad", note: u.scaleNote(step - 5), duration: 4.5, gain: 0.04 });
+  if (tick % 240 === 1) out.push({ id: `gust-${tick}`, at: tick, kind: "noise", color: "brown", duration: 3.6 + u.random(1.5), attack: 1.2 + u.random(0.8), gain: 0.14 + u.random(0.08) });
+  if (tick % 600 === 1) {
+    const step = [0, 2, 4, 1, 3][Math.floor(tick / 600) % 5] ?? 0;
+    out.push({ id: `pad-${tick}`, at: tick, kind: "note", instrument: "pad", note: u.scaleNote(step - 5), duration: 4.5, gain: 0.04 });
   }
   return out;
 }
 
 /** At most three rustles start within a quarter second: a sweep through many trees sounds like one wind, not a crowd. */
-function fewRustles(kept: readonly DeepReadonly<Voice>[], fresh: readonly Voice[], frame: number): Voice[] {
+function fewRustles(kept: readonly DeepReadonly<Voice>[], fresh: readonly Voice[], tick: number): Voice[] {
   const isRustle = (vc: DeepReadonly<Voice>): boolean => vc.id?.startsWith("rustle-") === true;
-  let recent = kept.filter((vc) => isRustle(vc) && (vc.at ?? 0) > frame - 15).length;
+  let recent = kept.filter((vc) => isRustle(vc) && (vc.at ?? 0) > tick - 15).length;
   return fresh.filter((vc) => {
     if (!isRustle(vc)) return true;
     if (recent >= 3) return false;
@@ -235,8 +235,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>):
       const out: Step = { trees: [], spawn: [], voices: [], matured: model.matured };
       for (const t of model.trees) stepTree(u, model, t, out);
       const { leaves, nextId } = stepLeaves(u, model, out.spawn);
-      const keep = model.voices.filter((vc) => vc.at > msg.frame - 600);
-      return { ...model, frame: msg.frame, trees: out.trees, leaves, nextId, matured: out.matured, voices: [...keep, ...fewRustles(keep, out.voices, msg.frame), ...ambience(u, msg.frame)] };
+      const keep = model.voices.filter((vc) => vc.at > msg.tick - 600);
+      return { ...model, tick: msg.tick, trees: out.trees, leaves, nextId, matured: out.matured, voices: [...keep, ...fewRustles(keep, out.voices, msg.tick), ...ambience(u, msg.tick)] };
     }
     case "key":
     case "wheel":
@@ -274,7 +274,7 @@ function flowers(d: DrawTools, k: number, opacity: number): Drawing {
   ]), 0, 0, { opacity });
 }
 
-function drawTree(d: DrawTools, t: DeepReadonly<Tree>, frame: number): Drawing {
+function drawTree(d: DrawTools, t: DeepReadonly<Tree>, tick: number): Drawing {
   const band = BANDS[t.band] ?? BANDS[0];
   const plan = PLANS[t.species][t.variant] ?? PLANS.oak[0];
   if (band === undefined || plan === undefined) return null;
@@ -289,8 +289,8 @@ function drawTree(d: DrawTools, t: DeepReadonly<Tree>, frame: number): Drawing {
   const scale = band.scale;
   const crown = HEIGHT[t.species] * scale * 0.3 * growth;
   // Wind: a slow swell travelling across the wood, and a shiver when the pointer is near. In screen pixels.
-  const swell = Math.sin(frame / 95 - t.x / 160 + t.phase * 0.3) * 0.6 + Math.sin(frame / 37 + t.phase) * 0.35;
-  const sway = (1.2 + 1.6 * band.scale) * swell * growth + t.fear * Math.sin(frame * 0.9 + t.phase) * 1.6;
+  const swell = Math.sin(tick / 95 - t.x / 160 + t.phase * 0.3) * 0.6 + Math.sin(tick / 37 + t.phase) * 0.35;
+  const sway = (1.2 + 1.6 * band.scale) * swell * growth + t.fear * Math.sin(tick * 0.9 + t.phase) * 1.6;
   // The evening air with distance is in the pictures' colors (`haze`). A troubled tree shows it by dropping leaves and shrinking, not by a wash of color.
   const part = (p: "wood" | "back" | "front", dx: number): Drawing => [
     lo > 0 && d.place(treePicture(d, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
@@ -320,7 +320,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<P>
   return [
     d.place(landPicture(d), 0, 0),
     BANDS.map((b, i) => [
-      model.trees.filter((t) => t.band === i).map((t) => drawTree(d, t, model.frame)),
+      model.trees.filter((t) => t.band === i).map((t) => drawTree(d, t, model.tick)),
       b.haze > 0 && haze(d, b.haze * 0.5),
     ]),
     model.leaves.map((l) => drawLeaf(d, l)),

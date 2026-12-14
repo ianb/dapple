@@ -3,8 +3,8 @@
 // comes out, one arm reaches into the row, one card rises out of it, they hold
 // it up and read it, tuck it in front and push the drawer shut. Filing is the
 // same in reverse: the card is lowered into a gap in the row. Everything is a
-// function of the frames since arriving at the stop; the card is held by the
-// hand (`mode: "hand"`) in every frame except when it is dropped.
+// function of the ticks since arriving at the stop; the card is held by the
+// hand (`mode: "hand"`) in every tick except when it is dropped.
 import type { Vec2 } from "@ianb/dapple";
 import { cardTop, pullAt, trayIndex } from "./file-room-drawer-tea.js";
 import { type Plan, clamp01, lerp, reachLift, smooth, stopAt } from "./file-room-layout-tea.js";
@@ -61,14 +61,14 @@ const plus = (p: Vec2, delta: Vec2): Vec2 => [p[0] + delta[0], p[1] + delta[1]];
 const scalarTrack = (t: number, keys: readonly (readonly [number, number])[]): number => track(t, keys.map(([k, v]): Key => [k, [v, 0]]))[0];
 
 /** Where points sit relative to the clerk (feet at x, by), facing dir. */
-interface Frame {
+interface Tick {
   x: number;
   by: number;
   dir: 1 | -1;
 }
-const rest = (f: Frame): Vec2 => [f.x + f.dir * 7, f.by - 24];
-const chest = (f: Frame): Vec2 => [f.x + f.dir * 20, f.by - 36];
-const reading = (f: Frame): Vec2 => [f.x + f.dir * 22, f.by - 54];
+const rest = (f: Tick): Vec2 => [f.x + f.dir * 7, f.by - 24];
+const chest = (f: Tick): Vec2 => [f.x + f.dir * 20, f.by - 36];
+const reading = (f: Tick): Vec2 => [f.x + f.dir * 22, f.by - 54];
 /** The card hangs a little in front of and below the hand that holds it. */
 export const holdOffset = (dir: 1 | -1): Vec2 => [dir * 4, 5];
 const handFor = (card: Vec2, dir: 1 | -1): Vec2 => plus(card, [-holdOffset(dir)[0], -holdOffset(dir)[1]]);
@@ -77,7 +77,7 @@ const handFor = (card: Vec2, dir: 1 | -1): Vec2 => plus(card, [-holdOffset(dir)[
 const extension = (d: number): number => smooth(d / 28) * (1 - smooth((d - 152) / 28));
 const openAt = (d: number): number => smooth((d - 30) / 30) * (1 - smooth((d - 130) / 30));
 
-function drop(state: BeeState, f: Frame): Act {
+function drop(state: BeeState, f: Tick): Act {
   const s = state.stall;
   const floor: Vec2 = [f.x + f.dir * 16, state.y - 3];
   const up = chest(f);
@@ -100,7 +100,7 @@ function atStop(state: BeeState, plan: Plan): Act {
   const ext = extension(d);
   const bounce = plan.egg === "surprise" && state.stop === 4 && d > 104 && d < 132 ? 9 * Math.sin((Math.PI * (d - 104)) / 28) : 0;
   const lift = reachLift(stop) * ext + bounce;
-  const f: Frame = { x: state.x, by: state.y - lift, dir: state.dir };
+  const f: Tick = { x: state.x, by: state.y - lift, dir: state.dir };
   const open = openAt(d);
   const j = trayIndex(stop);
   const pull = pullAt(stop, open);
@@ -127,7 +127,7 @@ function atStop(state: BeeState, plan: Plan): Act {
 /** The clerk's act at this moment. */
 export function actAt(state: BeeState, plan: Plan): Act {
   if (!state.visible) return NONE;
-  const f: Frame = { x: state.x, by: state.y, dir: state.dir };
+  const f: Tick = { x: state.x, by: state.y, dir: state.dir };
   if (state.stop >= 0) return atStop(state, plan);
   if (state.stall >= 0) return drop(state, f);
   if (state.kind === "walk" && state.carrying) {

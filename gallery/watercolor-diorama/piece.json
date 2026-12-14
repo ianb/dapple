@@ -1,5 +1,5 @@
 {
   "title": "Watercolor diorama",
   "description": "A watercolor valley with a castle, a volcano, a river and a traveler in a red hood, painted in layer by layer. Move the pointer to shift the layers; click one to bring it into focus.",
-  "frame": 300
+  "tick": 300
 }

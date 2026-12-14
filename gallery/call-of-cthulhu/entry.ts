@@ -23,7 +23,7 @@ function mount(canvas: HTMLCanvasElement, fig: { mod: object; onReady: (set: Set
     module,
     seed: 1,
     paused: false,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onError: (error) => {
       console.warn("figure failed; the page reads without it", error);
       canvas.remove();

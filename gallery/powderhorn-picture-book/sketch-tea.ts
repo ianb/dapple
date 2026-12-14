@@ -670,7 +670,7 @@ function onTick(m0: Model, msg: TickMsg, u: UpdateTools<typeof params>): Model {
   const m = glideStep(m0, msg.t);
   const moving = msg.t - m.moveT < 0.35;
   const dt0 = Math.max(0, Math.min(0.1, msg.t - m.t)) + m.simDt;
-  if (moving && msg.frame % 3 !== 0) return { ...m, t: msg.t, simDt: Math.min(0.2, dt0) };
+  if (moving && msg.tick % 3 !== 0) return { ...m, t: msg.t, simDt: Math.min(0.2, dt0) };
   const dt = Math.min(0.2, dt0);
   const rand = (): number => u.random();
   const nt = m.night ? Math.min(1, m.nt + dt / 1.5) : Math.max(0, m.nt - dt / 1.5);

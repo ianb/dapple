@@ -61,8 +61,14 @@ test("a host names its own copy of the note", async () => {
 });
 
 test("an unrelated error in a sketch that mentions an old name as data gets no hint", async () => {
-  const unrelated = sketch("unrelated", 'export const recorded = [{ frame: 1, type: "mousedown", x: 1, y: 1 }];\nconst wrong: number = "four";\nexport function update(model: number, _msg: Msg): number { return model + wrong; }');
+  const unrelated = sketch("unrelated", 'export const recorded = [{ tick: 1, type: "mousedown", x: 1, y: 1 }];\nconst wrong: number = "four";\nexport function update(model: number, _msg: Msg): number { return model + wrong; }');
   const errors = await checkSketchTypes([unrelated]);
   assert.equal(errors.length, 1);
   assert.equal(errors[0]?.message.includes("was removed"), false);
+});
+
+test("an old tick field points to msg.tick", async () => {
+  const file = sketch("old-time", 'export function update(model: number, msg: Msg): number { return msg.type === "tick" ? msg.frame : model; }');
+  const errors = await checkSketchTypes([file]);
+  assert.match(errors[0]?.message ?? "", /msg\.frame was renamed to msg\.tick/u);
 });

@@ -317,7 +317,7 @@ export class PictureHandle {
 /** The version behind a Picture `place` was given: one from `d.picture`, `d.pixels` or `d.image`, this frame (`frame`). */
 export function placedVersion(picture: unknown, frame: object): Version {
   if (!(picture instanceof PictureHandle)) throw new SketchUsageError({ detail: "place: the picture must come from d.picture, d.pixels or d.image" });
-  if (picture.frame !== frame) throw new SketchUsageError({ detail: `place(${picture.version.kind} "${picture.version.key}"): this Picture came from an earlier frame; call d.picture in each draw (it returns the kept version even on an audit) and place what it returns` });
+  if (picture.frame !== frame) throw new SketchUsageError({ detail: `place(${picture.version.kind} "${picture.version.key}"): this Picture came from an earlier draw; call d.picture in each draw (it returns the kept version even on an audit) and place what it returns` });
   return picture.version;
 }
 

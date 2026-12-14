@@ -1,6 +1,6 @@
-// The one headless runner: a TEA sketch run for N frames through the
-// deterministic fold loop, its captured frames rendered and written with a
-// transcript. Each frame is recorded as a scene and rendered by the GPU
+// The one headless runner: a TEA sketch run for N ticks through the
+// deterministic fold loop, its snapshots rendered and written with a
+// transcript. Each tick is recorded as a scene and rendered by the GPU
 // renderer on Dawn (headless/scene/surface.ts). Each sketch call runs under the determinism
 // guards; the render between them is awaited outside them.
 import { withRunOutput } from "../run-output.js";
@@ -11,25 +11,25 @@ import { frozen } from "../../browser/runtime/freeze.js";
 import { assertSync, guardParams, startParams, withGuards } from "./guards.js";
 import { SummaryReporter } from "../../core/activity.js";
 import { SeededRandom } from "../../core/prng.js";
-import { FrameRecorder, patchConsole } from "../recorder/frame-recorder.js";
-import { FrameTimer } from "../recorder/timing.js";
-import type { RunResult } from "../recorder/frame-recorder.js";
+import { TickRecorder, patchConsole } from "../recorder/tick-recorder.js";
+import { TickTimer } from "../recorder/timing.js";
+import type { RunResult } from "../recorder/tick-recorder.js";
 import { Score } from "../../core/sound/voice.js";
 import { SoundLines } from "./sound-lines.js";
 import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
-import { bucketTeaByFrame } from "../tea-events.js";
-import { undeclaredKeyEvents } from "../keys-decl.js";
-import { gestureEventProblems } from "../gestures-decl.js";
-import type { TeaScriptEvent } from "../tea-events.js";
+import { bucketTeaByTick } from "../tea-inputs.js";
+import { undeclaredKeyInputs } from "../keys-decl.js";
+import { gestureInputProblems } from "../gestures-decl.js";
+import type { TeaScriptInput } from "../tea-inputs.js";
 import { TeaUtil } from "../tea-util.js";
 import { renderTranscript } from "../transcript.js";
 import type { RunMeta } from "../transcript.js";
 import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
-import type { FrameSurface } from "../frame-surface.js";
+import type { TickSurface } from "../tick-surface.js";
 import { RecorderNotes } from "../../scene/recorder/notes/record.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
 import { ScriptedPointer, gestureMsg } from "./pointer.js";
@@ -50,23 +50,23 @@ const PROGRESS_EVERY_MS = 3000;
 /** A run is in progress in this process (its guards and console capture are process-wide). */
 let running = false;
 
-// A scripted INTERACTION event: everything but snapshot (a forced capture) and
+// A scripted INTERACTION input: everything but snapshot (a forced capture) and
 // param (which keeps its own `param:` line). These earn an engagement verdict.
-type TeaInputEvent = Exclude<TeaScriptEvent, { type: "snapshot" } | { type: "param" }>;
+type InteractionInput = Exclude<TeaScriptInput, { type: "snapshot" } | { type: "param" }>;
 
-/** The step running, for the error line: the frame (undefined before frame 0) and init, update, sound, draw or render. */
+/** The step running, for the error line: the tick (undefined before tick 0) and init, update, sound, draw or render. */
 interface Step {
-  frame: number | undefined;
+  tick: number | undefined;
   name: string;
 }
 
 class TeaRunner {
   #options: TeaRunOptions;
-  #recorder: FrameRecorder;
-  #surface: FrameSurface;
+  #recorder: TickRecorder;
+  #surface: TickSurface;
   #util: TeaUtil<ParamsDecl>;
-  #eventsByFrame: Map<number, TeaScriptEvent[]>;
-  /** The params now; the surface reads them live (controls), and a param event replaces them. */
+  #inputsByTick: Map<number, TeaScriptInput[]>;
+  /** The params now; the surface reads them live (controls), and a param input replaces them. */
   #state: { params: ParamValues<ParamsDecl> };
   #model: unknown = undefined;
   readonly #pointer = new ScriptedPointer();
@@ -76,16 +76,16 @@ class TeaRunner {
   #handledNames: string[] = [];
   #unhandled = new UnhandledFold();
   #summary: SummaryReporter;
-  #timer: FrameTimer | undefined;
+  #timer: TickTimer | undefined;
   #score = new Score();
   #soundLines: SoundLines;
   /** Where `u.warn` goes: the same once-per-line bookkeeping as `d.warn`. */
   readonly #notes: RecorderNotes;
-  #step: Step = { frame: undefined, name: "images" };
+  #step: Step = { tick: undefined, name: "images" };
   /** The decoded images the surface's DrawTools draws: empty until `#execute` fills it, before `init`. */
   #images: Map<string, PixelsVersion>;
 
-  constructor(options: TeaRunOptions, a: { recorder: FrameRecorder; state: { params: ParamValues<ParamsDecl> }; surface: FrameSurface; images: Map<string, PixelsVersion> }) {
+  constructor(options: TeaRunOptions, a: { recorder: TickRecorder; state: { params: ParamValues<ParamsDecl> }; surface: TickSurface; images: Map<string, PixelsVersion> }) {
     this.#options = options;
     this.#images = a.images;
     this.#recorder = a.recorder;
@@ -95,7 +95,7 @@ class TeaRunner {
     this.#notes = new RecorderNotes((note) => {
       if (note.sketch !== undefined) a.recorder.recordSketchWarning({ ...note.sketch, message: note.message });
     });
-    if (options.timing === true) this.#timer = new FrameTimer();
+    if (options.timing === true) this.#timer = new TickTimer();
     this.#util = new TeaUtil({
       random: new SeededRandom(options.seed),
       getParams: () => this.#state.params,
@@ -105,7 +105,7 @@ class TeaRunner {
       warn: (...[key, message, at]) => this.#notes.sketchWarn({ key, message, site: at }),
       text: a.surface.text,
     });
-    this.#eventsByFrame = bucketTeaByFrame(options.events);
+    this.#inputsByTick = bucketTeaByTick(options.inputs);
     this.#summary = new SummaryReporter(options.module.summary, (message) => this.#recorder.recordLog({ level: "warn", message }));
   }
 
@@ -129,25 +129,25 @@ class TeaRunner {
     try {
       // Every image decodes before `init`; a failure ends the run as an `init` error would.
       for (const [name, version] of (await preloadImages(this.#options.module.images, { decode: decodeHeadless })) ?? []) this.#images.set(name, version);
-      this.#step = { frame: undefined, name: "init" };
+      this.#step = { tick: undefined, name: "init" };
       this.#model = this.#sketch("init", () => this.#options.module.init(this.#util));
       const start = performance.now();
       let reported = start;
-      const { frames, progress } = this.#options;
-      for (let frame = 0; frame < frames; frame++) {
-        await this.#runFrame(frame);
+      const { ticks, progress } = this.#options;
+      for (let tick = 0; tick < ticks; tick++) {
+        await this.#runTick(tick);
         const now = performance.now();
-        if (progress === undefined || now - reported < PROGRESS_EVERY_MS || frame + 1 === frames) continue;
+        if (progress === undefined || now - reported < PROGRESS_EVERY_MS || tick + 1 === ticks) continue;
         reported = now;
-        progress(`frame ${frame + 1}/${frames}, ${((now - start) / 1000).toFixed(0)} s`);
+        progress(`${tick + 1}/${ticks} ticks, ${((now - start) / 1000).toFixed(0)} s`);
       }
       this.#surface.finish();
       this.#soundLines.finish();
-      for (const [file, bytes] of soundFiles(this.#score.voices(), { frames: this.#options.frames, fps: this.#options.fps })) {
+      for (const [file, bytes] of soundFiles(this.#score.voices(), { ticks: this.#options.ticks, tickRate: this.#options.tickRate })) {
         this.#recorder.addFile(file, bytes);
       }
     } catch (error) {
-      this.#recorder.recordError({ frame: this.#step.frame, step: this.#step.name, error });
+      this.#recorder.recordError({ tick: this.#step.tick, step: this.#step.name, error });
     }
   }
 
@@ -165,61 +165,61 @@ class TeaRunner {
     });
   }
 
-  async #runFrame(frame: number): Promise<void> {
-    this.#recorder.beginFrame(frame);
-    this.#step = { frame, name: "update" };
-    const events = this.#eventsByFrame.get(frame) ?? [];
-    // A quiet move (inside a mousepath) does not make the frame a captured one.
-    this.#recorder.markEvents(events.some((e) => !(e.type === "mousemove" && e.quiet === true)));
-    for (const event of events) this.#dispatchEvent(event);
-    const tick = (): void => void this.#fold({ type: "tick", frame, t: frame / this.#options.fps });
-    if (this.#timer === undefined) tick();
-    else this.#timer.update(frame, tick);
-    this.#step = { frame, name: "sound" };
-    const sounded = this.#collectSound(frame);
-    this.#step = { frame, name: "draw" };
+  async #runTick(tick: number): Promise<void> {
+    this.#recorder.beginTick(tick);
+    this.#step = { tick, name: "update" };
+    const inputs = this.#inputsByTick.get(tick) ?? [];
+    // A quiet move (inside a mousepath) does not make the tick a captured one.
+    this.#recorder.markInputs(inputs.some((e) => !(e.type === "mousemove" && e.quiet === true)));
+    for (const input of inputs) this.#dispatchInput(input);
+    const advance = (): void => void this.#fold({ type: "tick", tick, t: tick / this.#options.tickRate });
+    if (this.#timer === undefined) advance();
+    else this.#timer.update(tick, advance);
+    this.#step = { tick, name: "sound" };
+    const sounded = this.#collectSound(tick);
+    this.#step = { tick, name: "draw" };
     const { module } = this.#options;
     const model = this.#model;
     const params = this.#state.params;
     const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [d, model, params])));
     if (this.#timer === undefined) draw();
-    else this.#timer.draw(frame, draw);
-    // Judged every frame, as a browser would call `draw`; outside the draw timing.
-    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ frame, model, params, sounded }));
-    // Every recorded frame's shaders compile, so an error between captures still stops the run.
-    this.#step = { frame, name: "render" };
+    else this.#timer.draw(tick, draw);
+    // Judged every tick, as a browser would call `draw`; outside the draw timing.
+    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ tick, model, params, sounded }));
+    // Every recorded tick's shaders compile, so an error between captures still stops the run.
+    this.#step = { tick, name: "render" };
     await this.#surface.prepare();
-    // Only captured frames are rendered; `--timing` renders the others too, reading nothing back.
-    const captured = this.#recorder.shouldCapture(frame);
+    // Only captured ticks are rendered; `--timing` renders the others too, reading nothing back.
+    const captured = this.#recorder.shouldCapture(tick);
     if (!captured && this.#options.timing !== true) return;
-    if (!captured) return this.#recorder.recordCostWarnings(await this.#surface.measure(frame));
-    this.#recorder.capture(frame, await this.#surface.capture(frame));
+    if (!captured) return this.#recorder.recordCostWarnings(await this.#surface.measure(tick));
+    this.#recorder.capture(tick, await this.#surface.capture(tick));
   }
 
-  // After frame N's fold: the voices the model holds join the score. Whether any voice was added.
-  #collectSound(frame: number): boolean {
+  // After tick N's fold: the voices the model holds join the score. Whether any voice was added.
+  #collectSound(tick: number): boolean {
     const sound = this.#options.module.sound;
     if (sound === undefined) return false;
     const model = this.#model;
     const params = this.#state.params;
-    const { added, dropped } = this.#score.add(this.#sketch("sound", () => sound(model, params)), frame);
-    this.#soundLines.record({ frame, added, dropped });
+    const { added, dropped } = this.#score.add(this.#sketch("sound", () => sound(model, params)), tick);
+    this.#soundLines.record({ tick, added, dropped });
     return added.length > 0;
   }
 
   // snapshot forces a capture (no fold); param folds and keeps its dedicated
   // `param:` line (a param change is definitionally applied, so it gets no
-  // separate verdict); every other event is a scripted INTERACTION and earns an
+  // separate verdict); every other input is a scripted INTERACTION and earns an
   // engagement verdict line.
-  #dispatchEvent(event: TeaScriptEvent): void {
-    switch (event.type) {
+  #dispatchInput(input: TeaScriptInput): void {
+    switch (input.type) {
       case "snapshot":
-        this.#recorder.requestSnapshot(event.label);
+        this.#recorder.requestSnapshot(input.label);
         return;
       case "param": {
-        this.#state.params = guardParams(this.#options.module.params, { ...this.#state.params, [event.name]: event.value });
-        this.#recorder.recordParam({ name: event.name, value: event.value });
-        this.#fold({ type: "param", name: event.name, value: event.value });
+        this.#state.params = guardParams(this.#options.module.params, { ...this.#state.params, [input.name]: input.value });
+        this.#recorder.recordParam({ name: input.name, value: input.value });
+        this.#fold({ type: "param", name: input.name, value: input.value });
         this.#recordSummary(false);
         return;
       }
@@ -232,25 +232,25 @@ class TeaRunner {
       case "wheel":
       case "pinch":
       case "button":
-        this.#dispatchInteraction(event);
+        this.#dispatchInteraction(input);
         return;
       case "html": {
-        const { frame: _frame, ...msg } = event;
+        const { tick: _tick, ...msg } = input;
         const note = htmlLineNote(msg, { placed: this.#surface.htmlNodes(), read: (s) => this.#surface.readMarkdown(s) });
         if (note !== undefined) this.#recorder.recordLog({ level: "log", message: note });
-        this.#dispatchInteraction(event);
+        this.#dispatchInteraction(input);
         return;
       }
     }
   }
 
-  #dispatchInteraction(event: TeaInputEvent): void {
-    const msg = this.#toMsg(event);
+  #dispatchInteraction(input: InteractionInput): void {
+    const msg = this.#toMsg(input);
     this.#handledNames = [];
     const changed = this.#fold(msg);
     const text = verdict({ handled: this.#handledNames, changed });
-    const quiet = event.type === "mousemove" && event.quiet === true;
-    if (this.#unhandled.show(msg, text)) this.#recorder.recordInput({ event: describeInput(msg), verdict: text, quiet });
+    const quiet = input.type === "mousemove" && input.quiet === true;
+    if (this.#unhandled.show(msg, text)) this.#recorder.recordInput({ input: describeInput(msg), verdict: text, quiet });
     if (this.#handledNames.length > 0) this.#recordSummary(quiet);
   }
 
@@ -275,25 +275,25 @@ class TeaRunner {
     return changed;
   }
 
-  #toMsg(event: TeaInputEvent): InteractionMsg {
-    switch (event.type) {
+  #toMsg(input: InteractionInput): InteractionMsg {
+    switch (input.type) {
       case "mousedown":
       case "mouseup":
       case "mousemove":
-        // Frame N's events dispatch before frame N's draw, so this is frame N−1's scene (none at frame 0).
-        return this.#pointer.msg(event, this.#surface.hitScene());
+        // Tick N's inputs dispatch before tick N's draw, so this is tick N−1's scene (none at tick 0).
+        return this.#pointer.msg(input, this.#surface.hitScene());
       case "wheel":
       case "pinch":
-        return gestureMsg(event, this.#surface.hitScene());
+        return gestureMsg(input, this.#surface.hitScene());
       case "mouseleave":
         return { type: "pointer", phase: "leave" };
       case "keydown":
       case "keyup":
-        return keyMsg(event.type, event.key ?? "");
+        return keyMsg(input.type, input.key ?? "");
       case "button":
-        return { type: "button", name: event.name };
+        return { type: "button", name: input.name };
       case "html": {
-        const { frame: _frame, ...msg } = event;
+        const { tick: _tick, ...msg } = input;
         return msg;
       }
     }
@@ -302,12 +302,12 @@ class TeaRunner {
 
 function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
   const size = options.module.size ?? DEFAULT_SIZE;
-  const { sketchPath, seed, fps, frames, eventsPath } = options;
-  return { sketchPath, seed, today: options.today ?? DEFAULT_TODAY, fps, frames, eventsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
+  const { sketchPath, seed, tickRate, ticks, inputsPath } = options;
+  return { sketchPath, seed, today: options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }
 
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
-async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
+async function openSurface(options: TeaRunOptions, a: { recorder: TickRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<TickSurface | undefined> {
   const { module } = options;
   const size = module.size ?? DEFAULT_SIZE;
   const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, svg: options.svg === true, hits: options.hits === true };
@@ -329,7 +329,7 @@ async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder;
 function noAdapter(options: TeaRunOptions): never {
   const transcriptPath = join(options.outDir, "transcript.md");
   const error = new NoGpuAdapterError({ transcriptPath });
-  writeFileSync(transcriptPath, renderTranscript(runMeta(options, undefined), [{ kind: "error", frame: undefined, step: "setup", text: `${error.name}: ${error.message}`, at: [] }]));
+  writeFileSync(transcriptPath, renderTranscript(runMeta(options, undefined), [{ kind: "error", tick: undefined, step: "setup", text: `${error.name}: ${error.message}`, at: [] }]));
   throw error;
 }
 
@@ -350,16 +350,16 @@ export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
   running = true;
   try {
     const { module } = options;
-    if (!(Number.isFinite(options.fps) && options.fps > 0)) throw new CliError({ detail: `fps must be a positive number (got ${options.fps}): each tick's time is its frame over it` });
+    if (!(Number.isFinite(options.tickRate) && options.tickRate > 0)) throw new CliError({ detail: `tickRate must be a positive number (got ${options.tickRate}): divide the tick number by the tick rate to get seconds` });
     const todayWrong = options.today === undefined ? undefined : todayProblem(options.today);
     if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
     // A gesture the sketch does not declare would reach an update whose type excludes it.
-    const [undeclared] = gestureEventProblems(options.events, module.gestures);
+    const [undeclared] = gestureInputProblems(options.inputs, module.gestures);
     if (undeclared !== undefined) throw undeclared;
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
-    const recorder = new FrameRecorder({ outDir: options.outDir, frames: options.frames, every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
-    for (const message of undeclaredKeyEvents(options.events, module.keys)) recorder.recordLog({ level: "warn", message, quiet: true });
+    const recorder = new TickRecorder({ outDir: options.outDir, ticks: options.ticks, every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
+    for (const message of undeclaredKeyInputs(options.inputs, module.keys)) recorder.recordLog({ level: "warn", message, quiet: true });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);

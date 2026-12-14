@@ -9,7 +9,7 @@ import { tmpDir } from "../../helpers.js";
 import type { DevLoopCase, Model } from "./cases.js";
 
 export interface CaseOutput {
-  /** The run's error line (`frame N: error in <step>: Name: message`), or undefined when the run finished. */
+  /** The run's error line (`tick N: error in <step>: Name: message`), or undefined when the run finished. */
   readonly error: string | undefined;
   readonly transcript: string;
   /** The transcript's warning lines. */
@@ -27,7 +27,7 @@ export async function runCase(c: DevLoopCase): Promise<CaseOutput> {
     update: c.update ?? tick,
     draw: c.draw,
   });
-  const result = await teaRun({ sketchPath: `dev-loop/${c.id}`, module, outDir, frames: c.frames ?? 1, every: 1, seed: 1, fps: 60, ratio: 1, scene: true, events: [], eventsPath: undefined });
+  const result = await teaRun({ sketchPath: `dev-loop/${c.id}`, module, outDir, ticks: c.ticks ?? 1, every: 1, seed: 1, tickRate: 60, ratio: 1, scene: true, inputs: [], inputsPath: undefined });
   const file = join(outDir, "transcript.md");
   const transcript = existsSync(file) ? readFileSync(file, "utf8") : "";
   return { error: result.errors[0], transcript, warnings: transcript.split("\n").filter((l) => l.includes("** warn: ")) };

@@ -1,10 +1,10 @@
-// The clerk's schedule as a pure function of the frame: a list of segments
+// The clerk's schedule as a pure function of the tick: a list of segments
 // (walking, climbing a ladder, standing at a drawer) built from the route in
 // the layout file, and the lamp levels that follow from it.
 import { LADDER_X, MIDDLE, STOPS, TAU, clamp01, lerp, smooth, standX, standY, stopAt } from "./file-room-layout-tea.js";
 
 export { TAU };
-/** Frames in one loop. The room is dark and empty again at the end. */
+/** Ticks in one loop. The room is dark and empty again at the end. */
 export const LOOP = 2800;
 const START = 60;
 const DWELL = 180;
@@ -14,7 +14,7 @@ const RUN = 11;
 const STROLL = 1.5;
 const CLIMB = 3.6;
 const ENTRY_X = -130;
-/** Frames a turn-around takes. */
+/** Ticks a turn-around takes. */
 const TURN = 12;
 
 type Kind = "walk" | "climb" | "stay";
@@ -58,9 +58,9 @@ function buildSegs(): { segs: Seg[]; end: number } {
   let dropDone = false;
   const add = (seg: Omit<Seg, "t0" | "t1" | "base" | "dropZone"> & { speed: number; dropZone?: boolean }): void => {
     const dist = Math.hypot(seg.x1 - seg.x0, seg.y1 - seg.y0);
-    const frames = seg.kind === "stay" ? DWELL : Math.max(dist === 0 ? 30 : 12, Math.round(dist / seg.speed));
-    segs.push({ ...seg, t0: t, t1: t + frames, base, dropZone: seg.dropZone ?? false });
-    t += frames;
+    const ticks = seg.kind === "stay" ? DWELL : Math.max(dist === 0 ? 30 : 12, Math.round(dist / seg.speed));
+    segs.push({ ...seg, t0: t, t1: t + ticks, base, dropZone: seg.dropZone ?? false });
+    t += ticks;
     base += dist;
     px = seg.x1;
     py = seg.y1;
@@ -97,7 +97,7 @@ function buildSegs(): { segs: Seg[]; end: number } {
 }
 const BUILT = buildSegs();
 const SEGS: readonly Seg[] = BUILT.segs;
-/** The frame the clerk has left; every lamp is off 280 frames later. */
+/** The tick the clerk has left; every lamp is off 280 ticks later. */
 export const SCHEDULE_END = BUILT.end;
 
 export interface BeeState {
@@ -112,7 +112,7 @@ export interface BeeState {
   walked: number;
   /** The stop they are at, or -1. */
   stop: number;
-  /** Frames since arriving at the stop, or -1. */
+  /** Ticks since arriving at the stop, or -1. */
   d: number;
   carrying: boolean;
   /** 0..1 progress of the "drop" stall while it lasts, else -1. */
@@ -126,15 +126,15 @@ const segAt = (i: number): Seg => SEGS[i] ?? FIRST;
 /** The "drop" variation stalls a walk part-way: 0..0.3 walking, 0.3..0.7 standing, then hurrying on. */
 const warp = (u: number): number => (u < 0.3 ? u : u < 0.7 ? 0.3 : lerp(0.3, 1)((u - 0.7) / 0.3));
 
-export function beeAt(frame: number, drop: boolean): BeeState {
+export function beeAt(tick: number, drop: boolean): BeeState {
   const first = segAt(0);
   const away: BeeState = { x: first.x0, y: first.y0, dir: 1, turn: 1, kind: "away", walked: 0, stop: -1, d: -1, carrying: false, stall: -1, visible: false };
-  const i = SEGS.findIndex((s) => frame >= s.t0 && frame < s.t1);
-  if (frame < START || i === -1) return frame < START ? away : { ...away, x: segAt(SEGS.length - 1).x1, y: segAt(SEGS.length - 1).y1 };
+  const i = SEGS.findIndex((s) => tick >= s.t0 && tick < s.t1);
+  if (tick < START || i === -1) return tick < START ? away : { ...away, x: segAt(SEGS.length - 1).x1, y: segAt(SEGS.length - 1).y1 };
   const s = segAt(i);
   const prev = i > 0 ? segAt(i - 1).dir : 1;
-  const turn = lerp(prev, s.dir)(smooth((frame - s.t0) / TURN));
-  const u = clamp01((frame - s.t0) / (s.t1 - s.t0));
+  const turn = lerp(prev, s.dir)(smooth((tick - s.t0) / TURN));
+  const u = clamp01((tick - s.t0) / (s.t1 - s.t0));
   const stalling = drop && s.dropZone;
   const w = stalling ? warp(u) : u;
   const ease = s.kind === "walk" && !stalling ? 0.5 * w + 0.5 * smooth(w) : w;
@@ -147,26 +147,26 @@ export function beeAt(frame: number, drop: boolean): BeeState {
     kind: s.kind,
     walked: s.base + dist * ease,
     stop: s.stop,
-    d: s.kind === "stay" ? frame - s.t0 : -1,
+    d: s.kind === "stay" ? tick - s.t0 : -1,
     carrying: s.carrying,
     stall: stalling && u >= 0.3 && u < 0.7 ? (u - 0.3) / 0.4 : -1,
     visible: true,
   };
 }
 
-/** 0..1: how lit a cabinet's lamp is. Warms over 100 frames as the clerk comes near, fades over 240 after they leave. */
-export function lampLevel(cab: number, frame: number): number {
+/** 0..1: how lit a cabinet's lamp is. Warms over 100 ticks as the clerk comes near, fades over 240 after they leave. */
+export function lampLevel(cab: number, tick: number): number {
   let level = 0;
   for (const s of SEGS) {
     if (s.kind !== "stay" || stopAt(s.stop).cab !== cab) continue;
-    const x = frame - (s.t0 - 90);
+    const x = tick - (s.t0 - 90);
     level = Math.max(level, Math.min(smooth(x / 100), 1 - smooth((x - (s.t1 + 20 - (s.t0 - 90))) / 240)));
   }
   return level;
 }
 
-/** Frame at which the clerk arrives at a stop. */
+/** Tick at which the clerk arrives at a stop. */
 export const arrivalOf = (stop: number): number => SEGS.find((s) => s.kind === "stay" && s.stop === stop)?.t0 ?? 0;
 export const phaseOf = (walked: number, stride: number): number => (walked / stride) % 1;
-export const DWELL_FRAMES = DWELL;
+export const DWELL_TICKS = DWELL;
 export const TAU2 = TAU;

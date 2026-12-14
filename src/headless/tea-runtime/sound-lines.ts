@@ -14,10 +14,10 @@ export class SoundLines {
     this.#host = host;
   }
 
-  /** Log frame `frame`'s new voices (`added`) and those the budget dropped. */
-  record(a: { frame: number; added: readonly Voice[]; dropped: readonly Dropped[] }): void {
+  /** Log tick `tick`'s new voices (`added`) and those the budget dropped. */
+  record(a: { tick: number; added: readonly Voice[]; dropped: readonly Dropped[] }): void {
     for (const voice of a.added) {
-      const when = voice.at === a.frame ? "" : ` at frame ${voice.at}`;
+      const when = voice.at === a.tick ? "" : ` at tick ${voice.at}`;
       this.#host.recordLog({ level: "log", message: `sound ${voice.kind} "${voice.id}"${voiceDetail(voice)}${when}` });
     }
     for (const drop of a.dropped) {
@@ -27,7 +27,7 @@ export class SoundLines {
     }
   }
 
-  /** After the last frame: how many voices the budget dropped, when more than one. */
+  /** After the last tick: how many voices the budget dropped, when more than one. */
   finish(): void {
     if (this.#dropped > 1) this.#host.recordLog({ level: "log", message: `${this.#dropped} voices dropped by the voice budget` });
   }

@@ -34,15 +34,15 @@ Example: [`orbit`](../src/examples/orbit-tea.ts) — every param kind but `text`
 
 `d.control(name, { x, y, w, h?, fontSize?, align?, bold? })` in `draw` puts the
 param's native input over the canvas at that box (logical pixels) for this
-frame: a slider or number field, checkbox, text box or button, or for a select a
+tick: a slider or number field, checkbox, text box or button, or for a select a
 row of toggle buttons that fills the box (each button its text's width plus an
 equal share of the rest, so size `w` to fit every option). Browser figures place
 the real `<input>`/`<textarea>`/radio buttons there and take it out
 of the panel; headless renders draw a stand-in showing the current value, so
-frames show the layout. Coordinates are absolute. `d.group` does not move the
-control. Call it each frame the overlay should appear. When placement stops,
+snapshots show the layout. Coordinates are absolute. `d.group` does not move the
+control. Call it each draw where the overlay should appear. When placement stops,
 the panel widget can return unless the declaration has `panel: false`.
-Scripted `param` events drive it headless as before. A text box sends every
+Scripted `param` inputs drive it headless as before. A text box sends every
 edit (empty included) as a `param` msg, so `update` sees the answer as it is
 typed; keys typed into it are not `key` msgs. Use `u.handled` and a check
 button, or check on each edit, as the exercise needs. `mountFigure`,

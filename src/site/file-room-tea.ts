@@ -9,11 +9,11 @@
 //
 // Drawn like an illustration made by hand: ink and pencil strokes with wobble,
 // bristle paint, hatched shadow, paper grain. Still parts are cached pictures;
-// per frame only the open drawer, the clerk, the card and the lamp levels
-// change. Every motion is a pure function of the frame inside one loop: the
-// room is dark and empty at frame 0 and again at the end.
+// per tick only the open drawer, the clerk, the card and the lamp levels
+// change. Every motion is a pure function of the tick inside one loop: the
+// room is dark and empty at tick 0 and again at the end.
 //
-// Variations: the cycle number (frames / LOOP, plus the `cycle` param) picks,
+// Variations: the cycle number (ticks / LOOP, plus the `cycle` param) picks,
 // deterministically, how high drawers are reached (a wing-flutter hop, or
 // accordion stilts in some cycles) and, in some cycles, one small easter egg.
 // The `variation` param forces one. See `planFor` in the layout file.
@@ -21,7 +21,7 @@
 // Lighting: the room is drawn once at full brightness; a lit group of plain
 // white, blended with `multiply`, then darkens it everywhere except where a
 // lamp's point light reaches. (Lighting the cached pictures directly would
-// replay all their shapes every frame.)
+// replay all their shapes every tick.)
 import type { DeepReadonly, Drawing, Msg, Picture, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { actAt } from "./file-room-act-tea.js";
 import { clerk } from "./file-room-clerk-tea.js";
@@ -40,18 +40,18 @@ export const params = {
 export const size = { width: WIDTH, height: HEIGHT };
 
 export interface Model {
-  /** Frame within the loop, 0 .. LOOP - 1. */
-  frame: number;
+  /** Tick within the loop, 0 .. LOOP - 1. */
+  tick: number;
   /** How many loops have passed. */
   loop: number;
 }
 
 export function init(): Model {
-  return { frame: 0, loop: 0 };
+  return { tick: 0, loop: 0 };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg): Model {
-  return msg.type === "tick" ? { frame: msg.frame % LOOP, loop: Math.floor(msg.frame / LOOP) } : model;
+  return msg.type === "tick" ? { tick: msg.tick % LOOP, loop: Math.floor(msg.tick / LOOP) } : model;
 }
 
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, k) => k);
@@ -80,11 +80,11 @@ const bandOf = (y: number): number => Math.max(0, Math.min(LEVELS - 1, LEVEL_LIS
 
 // eslint-disable-next-line max-params -- TEA contract signature
 export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
-  const { frame } = model;
+  const { tick } = model;
   const plan = planFor(model.loop + p.cycle, p.variation);
-  const state = beeAt(frame, plan.egg === "drop");
+  const state = beeAt(tick, plan.egg === "drop");
   const act = actAt(state, plan);
-  const lamps: LampSpec[] = CABS.map((_, cab) => ({ cab, level: lampLevel(cab, frame) }));
+  const lamps: LampSpec[] = CABS.map((_, cab) => ({ cab, level: lampLevel(cab, tick) }));
   const stop = stopAt(state.stop);
   const mothCab = 4;
   const clerkBand = state.visible ? bandOf(state.y) : -1;
@@ -102,7 +102,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<ty
         d.group({ effects: { brightness: 2, paper: 0.3 } }, [
           levelScene(d, { k }),
           state.stop >= 0 && cabAt(stop.cab).level === k && openDrawer(d, { stop, open: act.open, gap: act.gap }),
-          clerkBand === k && clerk(d, { state, act, frame }),
+          clerkBand === k && clerk(d, { state, act, tick }),
         ]),
         d.group({ blend: "multiply", lighting: { ambient: "#020204", shadows: "none", exposure: 0, toneCurve: 0.5 } }, [
           d.rect(0, top, WIDTH, height, { fill: "#ffffff" }),
@@ -113,6 +113,6 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<ty
     }),
     lamps.filter((l) => l.level > 0.004 || active[cabAt(l.cab).level]).map((spec) => lampShade(d, spec)),
     lamps.map((spec) => lampHalo(d, spec)),
-    plan.egg === "moth" && moth(d, { cab: mothCab, level: lampLevel(mothCab, frame), frame }),
+    plan.egg === "moth" && moth(d, { cab: mothCab, level: lampLevel(mothCab, tick), tick }),
   ];
 }

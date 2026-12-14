@@ -1,21 +1,19 @@
 ---
 name: dapple
-description: Use when writing, changing, debugging or embedding a drawing made with @ianb/dapple (a dapple sketch) — an illustration, explainer, map, toy or interactive figure. Says which docs to read first and how to see what the sketch draws.
+description: Use when writing, changing, debugging, previewing or embedding a drawing made with @ianb/dapple, including an illustration, map, simulation or interactive figure.
 ---
 
 # Drawing with dapple
 
-1. Read `node_modules/@ianb/dapple/docs/start.md` whole before writing or
-   changing a sketch. It holds the contract (`init`, `update`, `draw`) and an
-   index of topic files.
-2. Before using a feature (text, input, pictures, regions, sound, effects),
-   open the topic file the index names. Do not guess calls or options from
-   SVG, Canvas or p5: dapple's names follow SVG's, but its rules are its own.
-3. See what the sketch draws: `pnpm dapple run <sketch.ts> --out out`, then
-   read `out/transcript.md`, which shows the frames. `pnpm dapple --help`
-   lists the other commands; every command's `--help` names its doc.
-4. To put a sketch in a page or a React app, read
-   `node_modules/@ianb/dapple/USING.md`.
+Read `node_modules/@ianb/dapple/docs/start.md` whole first. Open the topic
+it names for each feature. The entry module exports `init`, `update` and
+`draw`. Use `d` in `draw`.
 
-If dapple is a clone and not a dependency, the same files are at the clone's
-root (`docs/start.md`, `USING.md`) and the command is `pnpm cli` run there.
+Run `pnpm dapple run <entry.ts> --out out` and inspect the snapshots in
+`out/transcript.md`. Add `--inputs inputs.json --ticks 41` to replay inputs
+over ticks 0 through 40. For the inputs file format or to embed the figure
+in HTML or React, read `node_modules/@ianb/dapple/USING.md`.
+
+If the package lives elsewhere, run `dapple agent-setup` for the installed
+paths. In a checkout, read `docs/start.md` and `USING.md` at its root and
+run `pnpm cli` there.

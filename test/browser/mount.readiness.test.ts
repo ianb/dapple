@@ -18,7 +18,7 @@ function attach(options: { gpu?: ReturnType<typeof fakeGpu>; errors: unknown[]; 
     module: asPlaygroundModule(options.module ?? makeModule().module),
     seed: 1,
     paused: false,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onError: (e) => options.errors.push(e),
     ...(options.gpu === undefined ? {} : { gpu: options.gpu }),
   });
@@ -152,7 +152,7 @@ test("teardown before ready releases the lease when it arrives, and ready never 
 
 // Review fixes (scene core chunk 6).
 
-test("teardown from a callback during frame 0 releases the lease, and ready never resolves", async () => {
+test("teardown from a callback during starting image releases the lease, and ready never resolves", async () => {
   const errors: unknown[] = [];
   const lease = fakeLease();
   const canvas = new FakeElement("canvas");
@@ -163,7 +163,7 @@ test("teardown from a callback during frame 0 releases the lease, and ready neve
     module: asPlaygroundModule(placing),
     seed: 1,
     paused: false,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onError: (e) => errors.push(e),
     // The first draw's placements arrive inside the start; the host tears down there.
     onPlace: () => attached.teardown(),
@@ -191,7 +191,7 @@ test("a device lost and not recreated reaches onError once; the figure stays ret
     module: asPlaygroundModule(makeModule().module),
     seed: 1,
     paused: false,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onError: (e) => errors.push(e),
     onNotice: () => {},
     inspect: (f) => {
@@ -220,7 +220,7 @@ test("a first frame that fails to draw is reported once, and ready never resolve
   assert.equal(lease.released, true);
 });
 
-test("a device lost during frame 0 keeps the figure: ready waits, a retry draws it, and ready resolves", async () => {
+test("a device lost during starting image keeps the figure: ready waits, a retry draws it, and ready resolves", async () => {
   const errors: unknown[] = [];
   const notices: (string | undefined)[] = [];
   const leases: FakeLease[] = [];
@@ -234,7 +234,7 @@ test("a device lost during frame 0 keeps the figure: ready waits, a retry draws 
   }, present);
   let figure: SceneFigure | undefined;
   const canvas = new FakeElement("canvas");
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), onNotice: (m) => notices.push(m), inspect: (f) => (figure = f), gpu });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onCompletedTicks: () => {}, onError: (e) => errors.push(e), onNotice: (m) => notices.push(m), inspect: (f) => (figure = f), gpu });
   await settle();
   leases[0]?.lose();
   fail();
@@ -249,7 +249,7 @@ test("a device lost during frame 0 keeps the figure: ready waits, a retry draws 
   attached.teardown();
 });
 
-test("teardown while frame 0 is still drawing stops the loop at once", async () => {
+test("teardown while starting image is still drawing stops the loop at once", async () => {
   const errors: unknown[] = [];
   const lease = fakeLease();
   let finish: () => void = () => {};
@@ -267,7 +267,7 @@ test("teardown while frame 0 is still drawing stops the loop at once", async () 
   assert.deepEqual(errors, []);
 });
 
-test("a frame 0 that finishes after its device was lost does not count; the retry's frame resolves ready", async () => {
+test("a starting image that finishes after its device was lost does not count; the retry's frame resolves ready", async () => {
   const leases: FakeLease[] = [];
   let finish: () => void = () => {};
   let presents = 0;
@@ -278,7 +278,7 @@ test("a frame 0 that finishes after its device was lost does not count; the retr
     return lease;
   }, present);
   let figure: SceneFigure | undefined;
-  const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, inspect: (f) => (figure = f), gpu });
+  const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onCompletedTicks: () => {}, inspect: (f) => (figure = f), gpu });
   await settle();
   leases[0]?.lose();
   finish();
@@ -310,7 +310,7 @@ test("a replacement device lost as it opens leaves the figure lost and retryable
     return lease;
   }, present);
   let figure: SceneFigure | undefined;
-  const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, onNotice: (m) => notices.push(m), inspect: (f) => (figure = f), gpu });
+  const attached = attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onCompletedTicks: () => {}, onNotice: (m) => notices.push(m), inspect: (f) => (figure = f), gpu });
   await settle();
   leases[0]?.lose();
   fail();

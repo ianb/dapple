@@ -52,16 +52,16 @@ variants the name has.
 - A voice is one sound. Give each new sound a new id (keep a counter in the
   model). Returning a voice again is harmless; returning its id with
   different data is an error. Dropping it from the list does not stop it.
-- `at` is the frame it starts on. A new voice may not start before the frame
-  that first returns it, so a longer run never changes earlier audio. Events
-  for frame N run before its tick, so a click can ask for a sound in the
-  model and frame N's `tick` stamps it with `msg.frame`: it starts on the
-  click's frame.
-- At most 32 new voices a frame.
+- `at` is the tick it starts on. A new voice may not start before the tick
+  that first returns it, so a longer run never changes earlier audio. Inputs
+  for tick N arrive before it, so a click can ask for a sound in the
+  model and tick N stamps it with `msg.tick`: it starts on the
+  click's tick.
+- At most 32 new voices a tick.
 - A voice budget keeps busy moments from piling up: a new voice is dropped
-  when 4 kept voices of the same sound, or 16 in all, start fewer than 15 frames
-  before or after it (including the same frame). The 15-frame window is
-  a quarter second at 60 fps. Each voice counts regardless of duration, so a long tone repeated slowly is
+  when 4 kept voices of the same sound, or 16 in all, start fewer than 15 ticks
+  before or after it (including the same tick). The 15-tick window is
+  a quarter second at 60 ticks per second. Each voice counts regardless of duration, so a long tone repeated slowly is
   not limited. The same sound is a
   sample by name (any `variant` or `rate`), a note by instrument and note
   name, or a `pluck` or `tone` by `freq`. Noise voices count as one sound across all colors. The budget is a safety net: a run's
@@ -69,7 +69,7 @@ variants the name has.
   hits to sound. A dropped voice stays dropped; later ones show as
   `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.
 - Headless runs write `sound.wav` and `sound.png` (the waveform, a red mark at
-  each voice start, a gray line each second) beside the frames, and a
+  each voice start, a gray line each second) beside the snapshots, and a
   transcript line per voice (`sound sample "hit-3" ding #3`). The same voice
   renders the same samples in both runtimes.
 - In a browser, sound starts after the first click, key press or control
@@ -77,5 +77,5 @@ variants the name has.
   separately when the figure first appears; a `sample` voice due while they
   load waits up to 0.25 s, then is dropped with a console line. Restart stops
   sounding voices.
-- Replay from the start is exact. Seeking to a frame is not supported yet.
+- Replay from the start is exact. Seeking to a tick is not supported yet.
 - Example: [`sound`](../src/examples/sound-tea.ts).

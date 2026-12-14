@@ -3,8 +3,8 @@
 // debugging page) into <dir>.
 // Built output is never committed; .github/workflows/pages.yml publishes it.
 // A gallery piece is gallery/<slug>/ with piece.json ({ "title",
-// "description", "frame", "events"?, "sketch"?, "page"? }) and an optional
-// about.md. The still is `frame` of `sketch` (default sketch-tea.ts). Its
+// "description", "tick", "inputs"?, "sketch"?, "page"? }) and an optional
+// about.md. The still is `tick` of `sketch` (default sketch-tea.ts). Its
 // page, gallery/<slug>.html (site/piece.ts), runs the sketch live beside the
 // about text. With "page", the piece is a whole page of its own, built by a
 // script run as `page.ts <out-dir>` into gallery/<slug>/, and its
@@ -41,8 +41,8 @@ export class PieceError extends Error {
 interface Piece extends GalleryCard {
   sketch: string;
   about: string | undefined;
-  frame: number;
-  events: string | undefined;
+  tick: number;
+  inputs: string | undefined;
   page: string | undefined;
   /** The live map fills the page's stage, cropped, and hears which part shows (see site/piece-page.ts). */
   fill: boolean;
@@ -62,9 +62,9 @@ function readPiece(slug: string): Piece {
   const raw: unknown = JSON.parse(readFileSync(join(dir, "piece.json"), "utf8"));
   if (typeof raw !== "object" || raw === null) throw new PieceError({ slug, reason: "piece.json is not an object" });
   const fields = new Map(Object.entries(raw));
-  const [title, description, frame] = ["title", "description", "frame"].map((k) => fields.get(k));
-  if (typeof title !== "string" || typeof description !== "string" || typeof frame !== "number") {
-    throw new PieceError({ slug, reason: 'piece.json needs "title" and "description" strings and a "frame" number' });
+  const [title, description, tick] = ["title", "description", "tick"].map((k) => fields.get(k));
+  if (typeof title !== "string" || typeof description !== "string" || typeof tick !== "number") {
+    throw new PieceError({ slug, reason: 'piece.json needs "title" and "description" strings and a "tick" number' });
   }
   if (fields.has("how")) throw new PieceError({ slug, reason: '"how" moved to about.md' });
   const sketch = pieceFile(slug, { name: "sketch", value: fields.get("sketch") ?? "sketch-tea.ts" });
@@ -73,7 +73,7 @@ function readPiece(slug: string): Piece {
   const about = existsSync(join(dir, "about.md")) ? join(dir, "about.md") : undefined;
   const fill = fields.get("fill") ?? false;
   if (typeof fill !== "boolean") throw new PieceError({ slug, reason: '"fill" must be true or false' });
-  return { slug, title, description, about, sketch, frame, events: pieceFile(slug, { name: "events", value: fields.get("events") }), page, fill };
+  return { slug, title, description, about, sketch, tick, inputs: pieceFile(slug, { name: "inputs", value: fields.get("inputs") }), page, fill };
 }
 
 function pieces(): Piece[] {
@@ -109,8 +109,8 @@ const SAMPLE_PIECE: Piece = {
   description: "Three bristle-brush strokes waving on grainy paper.",
   about: join(import.meta.dirname, "sample.md"),
   sketch: SAMPLE,
-  frame: SAMPLE_FRAME,
-  events: undefined,
+  tick: SAMPLE_FRAME,
+  inputs: undefined,
   page: undefined,
   fill: false,
 };
@@ -127,7 +127,7 @@ function buildFullPage(piece: Piece, out: string): void {
 
 async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[] }): Promise<void> {
   const { out, all } = site;
-  const adapter = await renderStill({ sketch: piece.sketch, frame: piece.frame, events: piece.events, to: join(out, "gallery", `${piece.slug}.png`) });
+  const adapter = await renderStill({ sketch: piece.sketch, tick: piece.tick, inputs: piece.inputs, to: join(out, "gallery", `${piece.slug}.png`) });
   buildFullPage(piece, out);
   const at = all.indexOf(piece);
   const link = (p: Piece | undefined): { slug: string; title: string } | undefined => (p === undefined ? undefined : { slug: p.slug, title: p.title });
@@ -138,7 +138,7 @@ async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[]
     prev: at === -1 ? undefined : link(all[at - 1]),
     next: at < 0 ? undefined : link(all[at + 1]),
   }, join(out, "gallery"));
-  console.log(`${piece.slug}: still at frame ${String(piece.frame)} (${adapter}), page`);
+  console.log(`${piece.slug}: still at tick ${String(piece.tick)} (${adapter}), page`);
 }
 
 async function main(): Promise<void> {
@@ -155,15 +155,15 @@ async function main(): Promise<void> {
   execFileSync("node", ["--import", "tsx", "src/browser/build.ts", join(out, "examples.html")], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
   finishPage(join(out, "examples.html"), out);
   buildDebugging(out);
-  // The title's still is its finished word, a frame after the pen stops.
+  // The title's still is its finished word, a tick after the pen stops.
   const { DONE } = await import("./title-tea.js");
-  const titleFrame = Math.ceil(DONE * 60) + 1;
-  await renderStill({ sketch: TITLE_SKETCH, frame: titleFrame, events: undefined, to: join(out, "title.png") });
-  await renderStill({ sketch: TITLE_SKETCH, frame: titleFrame, events: join(import.meta.dirname, "title-dark-events.json"), to: join(out, "title-dark.png") });
+  const titleTick = Math.ceil(DONE * 60) + 1;
+  await renderStill({ sketch: TITLE_SKETCH, tick: titleTick, inputs: undefined, to: join(out, "title.png") });
+  await renderStill({ sketch: TITLE_SKETCH, tick: titleTick, inputs: join(import.meta.dirname, "title-dark-inputs.json"), to: join(out, "title-dark.png") });
   writeFileSync(join(out, "index.html"), frontPage({ sampleSource: sampleSource(), cards: all, titleJs: await titleScript(TITLE_SKETCH) }));
   // The front page bundles the library for its title, so it carries the license notice too.
   finishPage(join(out, "index.html"), out);
-  await renderStill({ sketch: FAVICON_SKETCH, frame: 0, events: undefined, to: join(out, FAVICON) });
+  await renderStill({ sketch: FAVICON_SKETCH, tick: 0, inputs: undefined, to: join(out, FAVICON) });
   // GitHub Pages runs Jekyll unless told not to; the site is plain files.
   writeFileSync(join(out, ".nojekyll"), "");
   console.log(`site: ${out} (${String(all.length)} gallery pieces)`);

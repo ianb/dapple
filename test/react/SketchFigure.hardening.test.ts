@@ -52,15 +52,15 @@ test("a throwing frame stops the loop and reports the error exactly once via onE
 test("recorderJson skips the full-log JSON.stringify unless the recorder is visible", () => {
   let calls = 0;
   const source = {
-    eventsJSON: () => {
+    inputsJSON: () => {
       calls += 1;
-      return '[{"frame":0}]';
+      return '[{"tick":0}]';
     },
   };
   assert.equal(recorderJson(false, source), "[]", "hidden → the cheap empty array");
-  assert.equal(calls, 0, "eventsJSON never ran — no O(n) stringify per input while the panel is closed");
-  assert.equal(recorderJson(true, source), '[{"frame":0}]', "visible → the real recorded-events JSON");
-  assert.equal(calls, 1, "eventsJSON ran only once, only when the panel is open");
+  assert.equal(calls, 0, "inputsJSON never ran — no O(n) stringify per input while the panel is closed");
+  assert.equal(recorderJson(true, source), '[{"tick":0}]', "visible → the real recorded-inputs JSON");
+  assert.equal(calls, 1, "inputsJSON ran only once, only when the panel is open");
   assert.equal(recorderJson(true, null), "[]", "no runtime yet → empty array (no throw)");
 });
 
@@ -94,7 +94,7 @@ test("attachFigure validates initialParams — the single point both figure surf
       seed: 1,
       paused: true,
       initialParams: { bogus: 1 },
-      onFrame: () => {
+      onCompletedTicks: () => {
         // no-op
       },
       gpu: fakeGpu(),
@@ -112,7 +112,7 @@ test("Runtime.setParam validates every live change (unknown dropped, out-of-rang
     module,
     seed: 1,
     paused: true,
-    onFrame: () => {
+    onCompletedTicks: () => {
       // no-op
     },
     gpu: fakeGpu(),

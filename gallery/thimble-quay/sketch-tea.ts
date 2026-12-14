@@ -6,7 +6,7 @@
 // lamps switch, the mill spins, and after dark the sky takes fireworks.
 //
 // The still town is painted once into pictures (town-tea.ts); the folk are pose
-// pictures (folk-tea.ts); live-tea.ts places it all each frame.
+// pictures (folk-tea.ts); live-tea.ts places it all each tick.
 import type { DeepReadonly, Msg, PointerMsg, ParamsDecl, ParamValues, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 import { BALLOON_AT_REST, H, LAMPS, W, WINDOWS, burn, stepBalloon } from "./layout-tea.js";
 import { paintScene } from "./live-tea.js";
@@ -28,7 +28,7 @@ export type { Model };
 
 export function init(u: UpdateTools<P>): Model {
   return {
-    frame: 0,
+    tick: 0,
     clock: u.params.hour,
     mouse: null,
     flipped: WINDOWS.map(() => false),
@@ -63,21 +63,21 @@ interface Sound {
 function hear(model: DeepReadonly<Model>, sounds: readonly Sound[]): Pick<Model, "voices" | "count"> {
   const fresh = sounds.map((s, k): Voice => {
     const id = `v${model.count + k}`;
-    const at = model.frame + 1 + (s.delay ?? 0);
+    const at = model.tick + 1 + (s.delay ?? 0);
     const gain = s.gain ?? 0.35;
     if (s.note) return { id, at, gain, kind: "note", instrument: s.note.instrument, note: s.note.note };
     if (s.noise !== undefined) return { id, at, gain, kind: "noise", duration: s.noise };
     return { id, at, gain, kind: "sample", name: s.name ?? "click", variant: s.variant ?? 0, rate: s.rate ?? 1 };
   });
-  return { voices: [...model.voices.filter((vc) => model.frame - vc.at < KEEP), ...fresh], count: model.count + fresh.length };
+  return { voices: [...model.voices.filter((vc) => model.tick - vc.at < KEEP), ...fresh], count: model.count + fresh.length };
 }
 
-const idle = (start: number | null, frame: number, lasts: number): boolean => start === null || frame - start >= lasts;
+const idle = (start: number | null, tick: number, lasts: number): boolean => start === null || tick - start >= lasts;
 
 function launch(model: DeepReadonly<Model>, u: UpdateTools<P>, at: { x: number; y: number; delay: number }): Pick<Model, "rockets" | "voices" | "count"> {
-  const r = { at: model.frame + 1 + at.delay, x: at.x, y: at.y, hue: Math.floor(u.random() * 360) };
+  const r = { at: model.tick + 1 + at.delay, x: at.x, y: at.y, hue: Math.floor(u.random() * 360) };
   return {
-    rockets: [...model.rockets.filter((k) => model.frame - k.at < LASTS.rocket), r],
+    rockets: [...model.rockets.filter((k) => model.tick - k.at < LASTS.rocket), r],
     ...hear(model, [
       { name: "rise", variant: model.count, gain: 0.12, rate: 1.4, delay: at.delay },
       { name: "pop", variant: model.count, gain: 0.4, rate: 0.6 + u.random() * 0.3, delay: at.delay + CLIMB },
@@ -102,7 +102,7 @@ function folkSounds(who: Who, u: UpdateTools<P>): Sound[] {
 
 // eslint-disable-next-line complexity -- one case per thing in the town; each is a line or two
 function press(model: DeepReadonly<Model>, target: Target, u: UpdateTools<P>): Model {
-  const f = model.frame;
+  const f = model.tick;
   const m: Model = { ...model, flipped: [...model.flipped], lampFlipped: [...model.lampFlipped], rockets: [...model.rockets], voices: [...model.voices] };
   switch (target.kind) {
     case "folk": {
@@ -160,27 +160,27 @@ function press(model: DeepReadonly<Model>, target: Target, u: UpdateTools<P>): M
   }
 }
 
-function tick(model: DeepReadonly<Model>, frame: number, u: UpdateTools<P>): Model {
+function advance(model: DeepReadonly<Model>, tick: number, u: UpdateTools<P>): Model {
   const pace = u.params.pace;
   const clock = (model.clock + pace / 600 + 24) % 24;
   const wind = u.params.weather === "rain" ? 0.03 : 0.012;
-  let next: Model = { ...model, frame, clock, hotAir: stepBalloon(model.hotAir), millAngle: (model.millAngle + wind + model.millSpin) % (Math.PI * 2), millSpin: model.millSpin * 0.985 };
+  let next: Model = { ...model, tick, clock, hotAir: stepBalloon(model.hotAir), millAngle: (model.millAngle + wind + model.millSpin) % (Math.PI * 2), millSpin: model.millSpin * 0.985 };
   // The balloon pops when it reaches the top of the sky.
-  if (model.balloon !== null && frame - model.balloon === LASTS.balloonPop) next = { ...next, ...hear(next, [{ name: "pop", variant: 1, gain: 0.4 }]) };
-  if (model.balloon !== null && frame - model.balloon >= LASTS.balloonBack) next = { ...next, balloon: null };
-  return rainSounds(next, frame, u);
+  if (model.balloon !== null && tick - model.balloon === LASTS.balloonPop) next = { ...next, ...hear(next, [{ name: "pop", variant: 1, gain: 0.4 }]) };
+  if (model.balloon !== null && tick - model.balloon >= LASTS.balloonBack) next = { ...next, balloon: null };
+  return rainSounds(next, tick, u);
 }
 
 /** While it rains: a soft hiss of rain, a patter of drops, and now and then lightning and thunder. */
-function rainSounds(model: Model, frame: number, u: UpdateTools<P>): Model {
-  if (model.sky.kind !== "rain" || frame - model.sky.at < 30) return model;
+function rainSounds(model: Model, tick: number, u: UpdateTools<P>): Model {
+  if (model.sky.kind !== "rain" || tick - model.sky.at < 30) return model;
   const sounds: Sound[] = [];
-  if (frame % 40 === 0) sounds.push({ noise: 1.6, gain: 0.05 });
+  if (tick % 40 === 0) sounds.push({ noise: 1.6, gain: 0.05 });
   if (u.random() < 0.06) sounds.push({ name: "drop", variant: Math.floor(u.random() * 4), gain: 0.04 + u.random() * 0.03, rate: 0.9 + u.random() * 0.5 });
   let next = model;
-  const first = frame - model.sky.at === 100;
-  if (first || ((model.thunder === null || frame - model.thunder > 420) && frame - model.sky.at > 100 && u.random() < 1 / 360)) {
-    next = { ...next, thunder: frame };
+  const first = tick - model.sky.at === 100;
+  if (first || ((model.thunder === null || tick - model.thunder > 420) && tick - model.sky.at > 100 && u.random() < 1 / 360)) {
+    next = { ...next, thunder: tick };
     sounds.push({ name: "thud", variant: 0, gain: 0.45, rate: 0.5, delay: 26 }, { noise: 2.8, gain: 0.16, delay: 24 }, { name: "thud", variant: 2, gain: 0.3, rate: 0.55, delay: 44 });
   }
   return sounds.length === 0 ? next : { ...next, ...hear(next, sounds) };
@@ -208,7 +208,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<P
 export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>): Model {
   switch (msg.type) {
     case "tick":
-      return tick(model, msg.frame, u);
+      return advance(model, msg.tick, u);
     case "pointer":
       return onPointer(model, msg, u);
     case "key":
@@ -223,7 +223,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>):
         if (kind === undefined || kind === model.sky.kind) return model;
         // Rain to snow keeps the clouds where they are.
         const stays = kind !== "fair" && model.sky.kind !== "fair";
-        return { ...model, sky: { kind, prev: model.sky.kind, at: stays ? model.sky.at : model.frame } };
+        return { ...model, sky: { kind, prev: model.sky.kind, at: stays ? model.sky.at : model.tick } };
       }
       return model;
     case "button": {

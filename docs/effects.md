@@ -84,10 +84,10 @@ device pixels) is drawn at half resolution, and above 16 at a quarter, so a
 wide soft shadow costs about what a small one does.
 
 Each shape or group with effects is drawn separately, with two to six passes
-over it, every frame it is drawn. Twenty glowing shapes need twenty separate images:
+over it, every tick it is drawn. Twenty glowing shapes need twenty separate images:
 put shapes that share an effect in one group with the effect, draw a soft glow
 as a radial gradient, or keep the drawing in a picture (drawn once, then
-reused). A run warns when a frame does too much of this (see
+reused). A run warns when a tick does too much of this (see
 [perf.md](perf.md)).
 
 Examples: [`looks`](../src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](../src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and color adjustment.

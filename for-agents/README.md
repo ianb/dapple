@@ -1,18 +1,30 @@
 # Telling your agents about dapple
 
-An agent in your project needs one pointer to dapple's docs; the docs take
-it from there. Use either of these.
+Run `pnpm dapple agent-setup` in the project that uses `@ianb/dapple`
+(`pnpm cli agent-setup` here). With no flags it prints instructions and
+changes nothing. The goal is for a future agent to find `docs/start.md`
+before writing or changing a figure, rendering snapshots or embedding it.
 
-- **A paragraph in your project's `AGENTS.md` or `CLAUDE.md`**: copy
-  [AGENTS-snippet.md](AGENTS-snippet.md).
-- **A skill**: copy [skill/dapple/](skill/dapple/SKILL.md) to
-  `.claude/skills/dapple/` in your project. The agent loads it when a task
-  involves a dapple drawing.
+- **Project instructions** are the default. Paste the printed
+  [paragraph](AGENTS-snippet.md) in `AGENTS.md` or `CLAUDE.md`, or use
+  `pnpm dapple agent-setup --apply agents` to append it to `AGENTS.md` once.
+  This creates `AGENTS.md` even if the project already has `CLAUDE.md`.
+  In the [knowledge audit](../test/docs/knowledge-audit/README.md) the
+  paragraph was always loaded. The print-mode runs did not invoke the skill.
+- **Project skill**. Run `pnpm dapple agent-setup --apply skill` to link
+  `.claude/skills/dapple` to the package's [skill](skill/dapple/SKILL.md).
+  The link follows dependency updates. Both options can be used together.
+- **Claude Code plugin**. This repository is the marketplace. Its one
+  plugin in `for-agents/` links to the same skill under `skills/dapple`.
+  After the marketplace is published, run these from the project root.
 
-Both say the same thing: read `docs/start.md` whole first, open the topic
-file for a feature before using it, and render to see the result. The
-knowledge audit (`test/docs/knowledge-audit/`) starts from each of these
-and checks that an agent gets to the right doc.
+  ```sh
+  claude plugin marketplace add ianb/dapple
+  claude plugin install dapple@dapple --scope project
+  ```
+
+Other approaches work too. Ask a fresh agent which docs it should read
+before drawing. Its answer should include the installed path to `docs/start.md`.
 
 The owner asked for this entry on 13 December 2026: "an included chunk in
 AGENTS.md that is a suggested installation procedure of sorts, a few

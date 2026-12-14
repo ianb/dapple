@@ -33,7 +33,7 @@ const SUN = "0.09 - 0.2 * clamp(dot(p / vec2f(360.0, 270.0), vec2f(0.55, 0.45)),
 const STONE_FX = rampShader(STONE, { speckle: 0.14, light: SUN });
 const WATER_FX = rampShader(WATER, { light: `${SUN} + 0.045 * sin(p.y * 0.62 - inputs.time * 6.2832 * 2.0)` });
 const SNAP = snapShader([...STONE, ...WATER]);
-// in draw: shaders made once at module level; only inputs change per frame
+// in draw: shaders made once at module level; only inputs change per tick
 d.group({ effects: { shader: { code: SNAP } } }, [
   d.group({ effects: { shader: { code: WATER_FX, inputs: { time: t } } } }, d.rect(0, 0, 360, 120, { fill: gray(0.56) })),
   d.group({ effects: { shader: { code: STONE_FX } } }, [
@@ -83,8 +83,8 @@ in `light`), which the ramp turns into close steps with dither between them.
 - A material whose base gray sits near the top of its ramp has no lighter
   step left: highlights and ripples drawn on it vanish. Keep bases near the
   middle (`gray(0.45)`–`gray(0.6)`).
-- Make the shader code once, at module level. Values that change per frame
-  (time, a wave's phase) go in `inputs`; a new code string each frame
+- Make the shader code once, at module level. Values that change per tick
+  (time, a wave's phase) go in `inputs`; a new code string each tick
   recompiles.
 - A palette past 240 colors would run the snap loop into the 256-iteration
   limit; `snapShader` refuses it.
@@ -92,11 +92,11 @@ in `light`), which the ramp turns into close steps with dither between them.
 ## Exporting an animation
 
 `cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
-makes the frames of a `cli run --frames <loop> --every 1` into one looping
+makes the frames of a `cli run --ticks <loop> --every 1` into one looping
 WebP (default `<dir>/animation.webp`). It reads the run's transcript for
-the frame count and fps, and holds each PNG until the next, so frames the
+the tick count and tick rate, and holds each PNG until the next, so frames the
 recorder skipped as unchanged keep their time. `--fps` sets playback when the
-sketch steps by frame count rather than by `msg.t`. `--nearest` needs a
+sketch uses the tick number instead of `msg.t`. `--nearest` needs a
 whole-number `--scale`; without it the enlargement is smoothed and `--scale`
 may be fractional (0.5 halves). Quality 100, the default, is lossless; an
 opaque lossless run stores each frame as the pixels that changed. A lower

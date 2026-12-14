@@ -244,6 +244,9 @@ function flatten(diagnostic: ChainedDiagnostic, depth: number): string {
  * returns a `Drawing` (which may be undefined) is told to wrap it in a list.
  */
 function withReplacement(message: string): string {
+  if (message.includes("Property 'frame' does not exist") && (message.includes('type: "tick"') || message.includes("type 'Msg'"))) {
+    return message + "\n  msg.frame was renamed to msg.tick";
+  }
   const removed = /Module ['"].*@ianb\/dapple.* has no exported member '(View|Util|TriggerParam)'/u.exec(message)?.[1];
   if (removed) return `${message}\n  ${removed} was renamed to ${removed === "View" ? "DrawTools" : removed === "Util" ? "UpdateTools" : "ButtonParam"}`;
   if (message.includes('"trigger"') && message.includes('"button"')) return `${message}\n  type "trigger" was renamed to "button"`;

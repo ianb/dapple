@@ -1,7 +1,7 @@
 {
   "name": "@ianb/dapple",
   "version": "0.2.0",
-  "description": "Deterministic, frame-stepped drawing sandbox for agent programming: a scene API drawn with WebGPU in the browser and Dawn headless",
+  "description": "Deterministic, tick-based drawing sandbox for agent programming: a scene API drawn with WebGPU in the browser and Dawn headless",
   "type": "module",
   "bin": {
     "dapple": "./bin/dapple.js"

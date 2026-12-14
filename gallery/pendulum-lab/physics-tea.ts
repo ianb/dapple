@@ -5,7 +5,7 @@
 // T = 2π√(L/g). A "full swing" ends each time the bob comes back to the side it
 // was released from: the angular velocity crosses from + to −. The crossing
 // instant is interpolated inside the substep, so the stopwatch is not tied to
-// the frame rate.
+// the tick rate.
 
 export const PLANETS = ["Earth", "Moon", "Mars", "Jupiter"] as const;
 export type Planet = (typeof PLANETS)[number];

@@ -1,7 +1,7 @@
 // Strokes kept as data, drawn through a chain of pictures: drag to paint.
 // Each finished stroke is a list of pointer points. Picture `layer-N` places
 // `layer-(N-1)` and adds stroke N, so finishing a stroke costs one stroke,
-// not the whole page, and each frame draws one picture plus the stroke in
+// not the whole page, and each tick draws one picture plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
 // docs/draw-pictures.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";

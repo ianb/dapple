@@ -1,8 +1,8 @@
 // The scene surface of a headless run: each `draw` is recorded as a scene
 // (testing mode: pictures audited, colors parsed at the call, unknown fonts
-// warned, characters with no glyph warned), and a captured frame is rendered
+// warned, characters with no glyph warned), and a snapshot is rendered
 // by the GPU renderer on Dawn, measuring each brushed mark for the faint-mark
-// warning and the frame's brushed marks for the dotting warning. One
+// warning and the tick's brushed marks for the dotting warning. One
 // GPU device per process, opened on first use and kept. The runner loads this
 // module on its first run, so importing `./headless` does not load Dawn.
 import type { TextMeasurer } from "../../core/text/measure.js";
@@ -16,7 +16,7 @@ import { sceneOutline } from "../../scene/outline/describe.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { NoteSink } from "../../scene/recorder/notes/record.js";
 import { GpuRenderError } from "../../scene/errors.js";
-import type { Capture, FrameSurface } from "../frame-surface.js";
+import type { Capture, TickSurface } from "../tick-surface.js";
 import type { UtilText } from "../tea-util.js";
 import { outlinesOf } from "./outlines.js";
 import { LABEL_HEIGHT, hitOverlay } from "./hit-overlay.js";
@@ -78,19 +78,19 @@ export interface SceneSurfaceOptions {
   readonly imageNames: readonly string[];
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
-  /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
+  /** Write each snapshot's scene outline (true), only the first snapshot's ("first"), or none. */
   readonly scene: boolean | "first";
-  /** Report where each captured frame's drawing is spent (`--detail`, detail.ts). */
+  /** Report where each snapshot's drawing is spent (`--detail`, detail.ts). */
   readonly detail?: boolean;
   /** With `scene`, end each node's line with the sketch line that made it (default: yes). */
   readonly sceneLines?: boolean;
-  /** Outline debug boxes, controls, clips and placed pictures over each captured frame. */
+  /** Outline debug boxes, controls, clips and placed pictures over each snapshot. */
   readonly outline: boolean;
-  /** Also write each captured frame as SVG, from the same scene (`--svg`). */
+  /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   readonly svg?: boolean;
-  /** Draw what a click at each integer point would hit (hit-overlay.ts) over each captured frame, with its line. */
+  /** Draw what a click at each integer point would hit (hit-overlay.ts) over each snapshot, with its line. */
   readonly hits: boolean;
-  /** Per captured frame, the renderer's counts and (when the device grants timestamps) pass times. */
+  /** Per snapshot, the renderer's counts and (when the device grants timestamps) pass times. */
   readonly timing: boolean;
   /** Every picture through kept tiles, never from meshes (`--tiles`). */
   readonly tiles: boolean;
@@ -123,7 +123,7 @@ function round(ms: number): string {
   return ms.toFixed(2);
 }
 
-export class SceneSurface implements FrameSurface {
+export class SceneSurface implements TickSurface {
   readonly #o: SceneSurfaceOptions;
   readonly #gpu: GpuHandle;
   readonly #recorder: SceneRecorder;
@@ -135,7 +135,7 @@ export class SceneSurface implements FrameSurface {
   readonly #costs: PictureCosts | undefined;
   readonly #watch: CostWatch;
   readonly #same = new SameDrawingWatch(RUN_LIMITS, { summary: true });
-  /** The frame rendered last, to tell a frame that follows unrendered ones. */
+  /** The tick rendered last, to tell a tick that follows unrendered ones. */
   #lastRendered = -1;
   readonly #summary = new GpuSummary();
   #last: FrameRecord | undefined;
@@ -151,7 +151,7 @@ export class SceneSurface implements FrameSurface {
     this.#o = o;
     if (o.timing) this.#costs = new PictureCosts();
     this.#gpu = a.gpu;
-    this.#watch = new CostWatch(o.timing ? "every frame (--timing)" : "captured frames only; run with --timing to inspect every frame");
+    this.#watch = new CostWatch(o.timing ? "every tick (--timing)" : "snapshots only; run with --timing to inspect every tick");
     this.adapter = a.gpu.description;
     const size = { width: o.width, height: o.height };
     // Headless rendering is testing mode: reused pictures are sampled for comparison.
@@ -190,7 +190,7 @@ export class SceneSurface implements FrameSurface {
     return this.#html.read(source);
   }
 
-  sameDrawing(drawn: { frame: number; model: unknown; params: unknown; sounded: boolean }): readonly string[] {
+  sameDrawing(drawn: { tick: number; model: unknown; params: unknown; sounded: boolean }): readonly string[] {
     const rec = this.#last;
     return rec === undefined ? [] : this.#same.drew({ ...drawn, scene: rec.scene, controls: [...rec.standIns, ...rec.html] });
   }
@@ -205,12 +205,12 @@ export class SceneSurface implements FrameSurface {
     for (const message of await this.#renderer.prepare(rec.scene)) this.#o.host.recordLog({ level: "warn", message });
   }
 
-  async capture(frame: number): Promise<Capture> {
+  async capture(tick: number): Promise<Capture> {
     const rec = this.#last;
-    if (rec === undefined) throw new GpuRenderError({ detail: "capture before a frame was drawn" });
+    if (rec === undefined) throw new GpuRenderError({ detail: "capture before the first draw" });
     // Control stand-ins, then the outline overlay, then the hit overlay, draw above the scene.
     const overlay = this.#o.outline ? this.#outlines(rec.debugBoxes, outlinesOf(rec.scene.children)) : [];
-    const hits = this.#o.hits ? this.#hits(rec.scene, frame) : undefined;
+    const hits = this.#o.hits ? this.#hits(rec.scene, tick) : undefined;
     let html: { nodes: readonly SceneNode[]; lines: readonly string[] } = { nodes: [], lines: [] };
     if (rec.html.length > 0) {
       let lines: string[] = [];
@@ -228,7 +228,7 @@ export class SceneSurface implements FrameSurface {
     this.#warnFaint();
     this.#warnDotting(rec.scene);
     this.#warnLimits();
-    const warnings = this.#rendered(frame);
+    const warnings = this.#rendered(tick);
     const first = this.#captures === 1;
     // The HTML nodes' text and links, then the scene outline (`--scene`), as one preformatted block.
     const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, { colors: this.#gpu.colors, ...(this.#o.sceneLines === false ? {} : { sites: rec.sites }) }) : undefined;
@@ -239,29 +239,29 @@ export class SceneSurface implements FrameSurface {
     return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines, block, warnings, ...(svg === undefined ? {} : { svg }) };
   }
 
-  /** `--svg`: the scene the frame drew, as SVG (src/svg/). */
+  /** `--svg`: the scene the tick drew, as SVG (src/svg/). */
   #svg(...[scene, sites]: [scene: Scene, sites: FrameRecord["sites"]]): NonNullable<Capture["svg"]> {
     const r = lowerScene(scene, { colors: this.#gpu.colors, ratio: this.#o.ratio, site: (n) => sites?.get(n)?.line, png: (v) => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
     return { text: serializeSvg(r.root), elements: r.elements, skipped: r.skipped };
   }
 
-  async measure(frame: number): Promise<readonly string[]> {
+  async measure(tick: number): Promise<readonly string[]> {
     const rec = this.#last;
-    if (rec === undefined) throw new GpuRenderError({ detail: "measure before a frame was drawn" });
+    if (rec === undefined) throw new GpuRenderError({ detail: "measure before the first draw" });
     await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
     this.#warnLimits();
     this.#costs?.lowered(this.#renderer.stats.pictures);
-    return this.#rendered(frame);
+    return this.#rendered(tick);
   }
 
-  /** After a frame is rendered: its times for the summary, and its cost warnings. */
-  #rendered(frame: number): string[] {
-    if (this.#o.timing) this.#summary.add(frame, this.#renderer.stats, this.#renderer.gpuTimes);
-    // A frame after frames that were not rendered (sparse captures) prepares strokes and draws tiles for all of them:
-    // that is not one frame's cost, so those counters are not judged on it.
-    const cold = this.#lastRendered !== frame - 1;
-    this.#lastRendered = frame;
-    return this.#watch.check(this.#renderer.stats.work, { frame, ratio: this.#o.ratio, cold });
+  /** After a tick is rendered: its times for the summary, and its cost warnings. */
+  #rendered(tick: number): string[] {
+    if (this.#o.timing) this.#summary.add(tick, this.#renderer.stats, this.#renderer.gpuTimes);
+    // A tick after ticks that were not rendered (sparse captures) prepares strokes and draws tiles for all of them:
+    // that is not one tick's cost, so those counters are not judged on it.
+    const cold = this.#lastRendered !== tick - 1;
+    this.#lastRendered = tick;
+    return this.#watch.check(this.#renderer.stats.work, { tick, ratio: this.#o.ratio, cold });
   }
 
   finish(): void {
@@ -283,7 +283,7 @@ export class SceneSurface implements FrameSurface {
   }
 
   /**
-   * Brushed marks the frame drew too faint to see (faint.ts); marks the recorder does not watch (erased, in mask
+   * Brushed marks the tick drew too faint to see (faint.ts); marks the recorder does not watch (erased, in mask
    * artwork, `faint: true`) are skipped, and so are top-level marks that drew no pixel on the canvas: those wholly
    * off it, and those crossing its edge that measure 0 (the off-canvas warning covers marks that never show).
    */
@@ -297,7 +297,7 @@ export class SceneSurface implements FrameSurface {
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
   }
 
-  /** A captured frame whose brushed marks read as dots (dotting.ts), once per run. */
+  /** A snapshot whose brushed marks read as dots (dotting.ts), once per run. */
   #warnDotting(scene: Scene): void {
     if (this.#dotted) return;
     const message = dottingWarning(countDots(scene, { width: this.#o.width, height: this.#o.height }));
@@ -306,7 +306,7 @@ export class SceneSurface implements FrameSurface {
     this.#o.host.recordLog({ level: "warn", message });
   }
 
-  /** Shader loops that hit `ITERATION_LIMIT` this frame, once per group or shape. */
+  /** Shader loops that hit `ITERATION_LIMIT` this tick, once per group or shape. */
   #warnLimits(): void {
     for (const site of this.#renderer.shaderLimits) {
       if (this.#limited.has(site.key)) continue;
@@ -331,15 +331,15 @@ export class SceneSurface implements FrameSurface {
     ).scene.children;
   }
 
-  /** `--hits`: the hit map of the scene clicks in the next frame are tested against (`hitScene`), drawn as images and labels, and its line. */
-  #hits(scene: Scene, frame: number): { nodes: readonly SceneNode[]; line: string } {
+  /** `--hits`: the hit map of the scene clicks in the next tick are tested against (`hitScene`), drawn as images and labels, and its line. */
+  #hits(scene: Scene, tick: number): { nodes: readonly SceneNode[]; line: string } {
     const t0 = performance.now();
     const size = { width: this.#o.width, height: this.#o.height };
     const map = { ...hitGrid(scene, size), width: Math.max(0, Math.ceil(size.width)), height: Math.max(0, Math.ceil(size.height)) };
     const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { fontSize: 10 }) + 6 });
-    // Each frame's image is a new version: the frame is in its deps.
+    // Each tick's image is a new version: the tick is in its deps.
     const nodes = this.#overlay.record((d) => [
-      ...chunks.map((c) => d.place(d.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),
+      ...chunks.map((c) => d.place(d.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [tick] }, (im) => im.data.set(c.data)), c.x, c.y)),
       ...labels.map((l) => [
         d.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, strokeWidth: 1 }),
         d.text(l.text, { x: l.x + 3, y: l.y + 1 }, { fontSize: 10, fill: "#ffffff" }),
@@ -348,7 +348,7 @@ export class SceneSurface implements FrameSurface {
     return { nodes, line };
   }
 
-  /** `--timing`: the renderer's counts for this frame, and GPU pass times when the device grants timestamps. */
+  /** `--timing`: the renderer's counts for this tick, and GPU pass times when the device grants timestamps. */
   #timingLines(): string[] {
     const s = this.#renderer.stats;
     const held = this.#renderer.held;
@@ -363,7 +363,7 @@ export class SceneSurface implements FrameSurface {
       lines.push(`gpu: ${round(times.spanMs)} ms; ${kinds.join(", ")}${times.untimed > 0 ? `; ${times.untimed} passes untimed` : ""}`);
     }
     lines.push(workLine(s));
-    if (pictures !== undefined) lines.push(`new pictures since the last captured frame (record, and tiles lowered for this frame): ${pictures}`);
+    if (pictures !== undefined) lines.push(`new pictures since the last snapshot (record, and tiles lowered for this tick): ${pictures}`);
     return lines;
   }
 }

@@ -29,7 +29,7 @@ const FLOOR = 280;
 const GRAVITY = 0.45;
 const BOUNCE = 0.7;
 const START: Ball = { x: 140, y: FLOOR - R, vx: 0, vy: 0 };
-/** Slower than this off the floor (pixels a frame) and the ball no longer bounces: it rests. */
+/** Slower than this off the floor (pixels a tick) and the ball no longer bounces: it rests. */
 const REST_VY = 1;
 /** Slower than this along the floor and it no longer rolls. */
 const REST_VX = 0.05;
@@ -38,7 +38,7 @@ export function init(_u: UpdateTools): Model {
   return { ball: START, mode: { type: "free" }, hover: false };
 }
 
-/** One frame of flight: gravity, then the walls and floor push back. */
+/** One tick of flight: gravity, then the walls and floor push back. */
 function fall(b: DeepReadonly<Ball>): Ball {
   const vy = b.vy + GRAVITY;
   const x = Math.min(Math.max(b.x + b.vx, R), size.width - R);

@@ -58,7 +58,7 @@ function attach(a: { errors: unknown[]; leases: { n: number }; images: unknown }
     module: asPlaygroundModule({ images: a.images, init: () => ({}), update: (m: object) => m, draw: (d: DrawTools) => [d.place(d.image("dot"), 0, 0)] }),
     seed: 1,
     paused: true,
-    onFrame: () => {},
+    onCompletedTicks: () => {},
     onError: (e) => a.errors.push(e),
     gpu: { ...gpu, lease: async () => {
       a.leases.n++;

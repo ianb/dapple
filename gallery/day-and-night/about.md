@@ -33,4 +33,4 @@ The owner found the first night flat. The bakery window held one small point of 
 - `d.buttons`: Morning, Dusk, Night and a Rain toggle over the drawing; each press arrives in `update` as an `html` message, and the time and rain live in the model.
 - `params`: a `button` that resets everyone.
 - `u.handled` and `d.debugBox`: each clickable has a hit box that the agent could see in the render.
-- `events.json`: a scripted run that sets the still's time and weather.
+- `inputs.json`: a scripted run that sets the still's time and weather.

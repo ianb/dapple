@@ -159,7 +159,7 @@ const CODE: Readonly<Record<Evening, string>> = {
   night: fieldCode("night"),
 };
 
-/** The shader that lights the street at this time; the town bakes it once, the moving folk get it every frame. */
+/** The shader that lights the street at this time; the town bakes it once, the moving folk get it every tick. */
 export function field(time: Evening, lamp: number, goat: number): Effects {
   return { shader: { code: CODE[time], inputs: { lamp, goat } } };
 }

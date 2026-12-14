@@ -1,4 +1,4 @@
-// The town-map example's events file, run headless and read back from the
+// The town-map example's inputs file, run headless and read back from the
 // transcript (plan:dapple-html-layer, track H): `examples:check` only
 // compares two runs to each other, so this names what the run must show. A
 // click on the market opens its card; its `#msg:boathouse` link opens the
@@ -10,26 +10,26 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import { parseTeaScript, runToday } from "../../src/headless/events-file.js";
+import { parseTeaScript, runToday } from "../../src/headless/inputs-file.js";
 import * as townMap from "../../src/examples/town-map-tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
-/** The transcript's preformatted block under frame `n`'s image, or "" when it has none. */
+/** The transcript's preformatted block under tick `n`'s image, or "" when it has none. */
 function blockAt(transcript: string, n: number): string {
-  const at = transcript.indexOf(`### frame ${n}`);
+  const at = transcript.indexOf(`### tick ${n}`);
   if (at === -1) return "";
-  const next = transcript.indexOf("### frame", at + 1);
+  const next = transcript.indexOf("### tick", at + 1);
   const section = transcript.slice(at, next === -1 ? undefined : next);
   return /```\n([\s\S]*?)\n```/u.exec(section)?.[1] ?? "";
 }
 
 test("a click opens a card, a #msg: link moves to the next, a close leaves none", async () => {
   const module = toTeaModule(townMap);
-  const raw: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/town-map-tea-events.json", import.meta.url)), "utf8"));
-  const { events, today: recorded } = parseTeaScript(raw, module.params);
+  const raw: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/town-map-tea-inputs.json", import.meta.url)), "utf8"));
+  const { inputs, today: recorded } = parseTeaScript(raw, module.params);
   const today = runToday({ date: undefined, recorded });
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 112, events, today }));
+  const result = await teaRun(teaRunOptions(module, { outDir: dir, ticks: 112, inputs, today }));
   assert.deepEqual(result.errors, []);
   const t = readTranscript(dir);
   assert.match(t, /pointer up .* → open-market/u, "a click on the market opens its card");

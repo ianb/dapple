@@ -81,10 +81,10 @@ async function attach(decl: { gestures?: GesturesDecl; keys?: KeysDecl }, opts?:
   canvas.height = 50;
   parent.append(canvas);
   const errors: unknown[] = [];
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
   const runtime = await attached.ready;
   const types = (): string[] => {
-    const log: unknown = JSON.parse(runtime.eventsJSON());
+    const log: unknown = JSON.parse(runtime.inputsJSON());
     // The recording's first line is its date; the rest are the inputs.
     return Array.isArray(log) ? log.map((e: { type: string }) => e.type).filter((type) => type !== "today") : [];
   };
@@ -178,5 +178,5 @@ test("a figure that fails gives the wheel and the pinch back to the page", async
 
 test("both exports setting the hint is an error naming the fix", () => {
   const raw = { init: () => null, update: (m: null) => m, draw: () => null, keys: { use: ["a"], hint: "A" }, gestures: { use: ["wheel"], hint: "B" } };
-  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() }), /write it once, in keys or in gestures/u);
+  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() }), /write it once, in keys or in gestures/u);
 });

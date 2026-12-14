@@ -2,7 +2,7 @@
   "title": "The Call of Cthulhu, read",
   "description": "Chapter one of Lovecraft's story as a reading page: the desk behind the paper, the stains and the notes in the margin change the further you read.",
   "sketch": "backdrop-tea.ts",
-  "frame": 121,
-  "events": "events.json",
+  "tick": 121,
+  "inputs": "inputs.json",
   "page": "page.ts"
 }

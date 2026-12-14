@@ -1,4 +1,4 @@
-// `run --detail`: where a captured frame's drawing is spent, for deciding
+// `run --detail`: where a snapshot's drawing is spent, for deciding
 // what to simplify at a zoom. Every shape and text drawn, a picture's body
 // counted once for each placement, is put under the sketch line that drew
 // it, with its size on screen in device pixels: how many are off the
@@ -145,7 +145,7 @@ function sourceOf(fileLine: string, cache: Map<string, readonly string[]>): stri
   return text.length > 70 ? `${text.slice(0, 69)}…` : text;
 }
 
-/** The `--detail` block for one frame: the lines drawing the most, then the pictures. `rows` caps each table. */
+/** The `--detail` block for one tick: the lines drawing the most, then the pictures. `rows` caps each table. */
 export function detailReport(...[scene, a]: [Scene, { sites: WeakMap<SceneNode, CallSite> | undefined; ratio: number; rows?: number }]): string {
   const w = new Walk({ sites: a.sites, ratio: a.ratio, width: scene.width, height: scene.height });
   w.nodes(scene.children, IDENTITY);

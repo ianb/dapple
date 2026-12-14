@@ -5,7 +5,7 @@ import { todayProblem } from "../../core/today.js";
 import { CliError } from "../errors.js";
 
 /**
- * `--scene` takes an optional value: alone it outlines every captured frame,
+ * `--scene` takes an optional value: alone it outlines every snapshot,
  * `--scene first` only the first one. Rewritten to `--scene=all` and
  * `--scene=first` so `parseArgs` reads it as a string option.
  */
@@ -27,11 +27,12 @@ export function dateOption(value: string | undefined): string | undefined {
 }
 
 const options = {
-  frames: { type: "string" },
-  events: { type: "string" },
+  ticks: { type: "string" },
+  inputs: { type: "string" },
   out: { type: "string" },
   seed: { type: "string" },
   date: { type: "string" },
+  "tick-rate": { type: "string" },
   fps: { type: "string" },
   every: { type: "string" },
   scale: { type: "string" },
@@ -61,6 +62,13 @@ const options = {
 export function parseCommand() {
   const args = sceneArgs(process.argv.slice(2));
   try {
+    for (const arg of args) {
+      if (arg === "--") break;
+      const flag = arg.split("=")[0];
+      if (flag === "--events") throw new CliError({ detail: "--events was renamed to --inputs" });
+      if (flag === "--frames") throw new CliError({ detail: "--frames was renamed to --ticks" });
+      if (flag === "--fps" && args[0] === "run") throw new CliError({ detail: "run --fps was renamed to --tick-rate" });
+    }
     return parseArgs({ args, allowPositionals: true, options });
   } catch (error) {
     if (args[0] === "run") {
@@ -68,7 +76,7 @@ export function parseCommand() {
       // a path inferred from an invalid command.
       const { values, positionals } = parseArgs({ args, options, strict: false, allowPositionals: true });
       if (values.out === undefined || typeof values.out === "string") {
-        failedArguments({ outDir: values.out ?? "out", sketchPath: positionals[1], eventsPath: typeof values.events === "string" ? values.events : undefined }, error);
+        failedArguments({ outDir: values.out ?? "out", sketchPath: positionals[1], inputsPath: typeof values.inputs === "string" ? values.inputs : undefined }, error);
       }
     }
     throw error;

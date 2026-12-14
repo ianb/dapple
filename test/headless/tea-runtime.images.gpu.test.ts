@@ -1,4 +1,4 @@
-// A headless run draws a declared image: the captured frame holds the image's
+// A headless run draws a declared image: the captured tick holds the image's
 // pixels where it was placed; a bad image ends the run before `init`.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -36,9 +36,9 @@ test("a declared PNG is drawn where d.place puts it, with its own pixels", async
     draw: (d: DrawTools) => [d.background("#ffffff"), d.place(d.image("quads"), 8, 6)],
   });
   const outDir = tmpDir();
-  const result = await teaRun(teaRunOptions(sketch, { outDir, frames: 1, every: 1 }));
+  const result = await teaRun(teaRunOptions(sketch, { outDir, ticks: 1, every: 1 }));
   assert.deepEqual(result.errors, []);
-  const at = await framePixels(join(outDir, "frame-0000.png"));
+  const at = await framePixels(join(outDir, "tick-0000.png"));
   assert.deepEqual(at(8, 6), [220, 30, 30, 255], "top-left: red");
   assert.deepEqual(at(11, 7), [30, 60, 220, 255], "right half: blue");
   // Half-transparent red over white: (220 + 255) / 2 and so on, within a level of rounding.
@@ -59,7 +59,7 @@ test("an image that does not decode ends the run before init, in the transcript"
     draw: () => null,
   });
   const outDir = tmpDir();
-  const result = await teaRun(teaRunOptions(sketch, { outDir, frames: 2, every: 1 }));
+  const result = await teaRun(teaRunOptions(sketch, { outDir, ticks: 2, every: 1 }));
   assert.equal(inits, 0);
   assert.equal(result.errors.length, 1);
   assert.match(result.errors[0] ?? "", /images: SketchUsageError: Sketch API misuse: image "photo" cannot be read: it is not a PNG, WebP, AVIF or JPEG file/);

@@ -4,27 +4,27 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { toTeaModule } from "../src/headless/tea-load.js";
 import type { DrawTools } from "../src/core/tea.js";
-import { parseTeaScript, runToday } from "../src/headless/events-file.js";
+import { parseTeaScript, runToday } from "../src/headless/inputs-file.js";
 import { teaRun } from "../src/headless/tea-runtime/runner.js";
 import * as orbitTea from "../src/examples/orbit-tea.js";
 import { readDirBytes, teaRunOptions, tmpDir } from "./helpers.js";
 
-const eventsJson = fileURLToPath(new URL("../src/examples/orbit-tea-events.json", import.meta.url));
+const eventsJson = fileURLToPath(new URL("../src/examples/orbit-tea-inputs.json", import.meta.url));
 
 test("two TEA runs of the same sketch produce byte-identical output", async () => {
   const module = toTeaModule(orbitTea);
   const script = parseTeaScript(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
-  const { events } = script;
+  const { inputs } = script;
   const today = runToday({ date: undefined, recorded: script.today });
   const dirA = tmpDir();
   const dirB = tmpDir();
-  await teaRun(teaRunOptions(module, { outDir: dirA, frames: 120, events, today }));
-  await teaRun(teaRunOptions(module, { outDir: dirB, frames: 120, events, today }));
+  await teaRun(teaRunOptions(module, { outDir: dirA, ticks: 120, inputs, today }));
+  await teaRun(teaRunOptions(module, { outDir: dirB, ticks: 120, inputs, today }));
 
   const a = readDirBytes(dirA);
   const b = readDirBytes(dirB);
   assert.deepEqual([...a.keys()], [...b.keys()], "same set of output files");
-  assert.ok(a.size > 1, "produced frames plus a transcript");
+  assert.ok(a.size > 1, "produced ticks plus a transcript");
   for (const [name, bytesA] of a) {
     const bytesB = b.get(name);
     assert.ok(bytesB !== undefined, `${name} exists in both runs`);
@@ -47,14 +47,14 @@ test("a run that calls u.handled() is still byte-identical across two runs", asy
     },
     draw: () => null,
   };
-  const events = [
-    { frame: 0, type: "mousedown", x: 10, y: 10 },
-    { frame: 1, type: "mousemove", x: 20, y: 20 },
+  const inputs = [
+    { tick: 0, type: "mousedown", x: 10, y: 10 },
+    { tick: 1, type: "mousemove", x: 20, y: 20 },
   ] as const;
   const dirA = tmpDir();
   const dirB = tmpDir();
-  await teaRun(teaRunOptions(toTeaModule(module), { outDir: dirA, frames: 4, events: [...events] }));
-  await teaRun(teaRunOptions(toTeaModule(module), { outDir: dirB, frames: 4, events: [...events] }));
+  await teaRun(teaRunOptions(toTeaModule(module), { outDir: dirA, ticks: 4, inputs: [...inputs] }));
+  await teaRun(teaRunOptions(toTeaModule(module), { outDir: dirB, ticks: 4, inputs: [...inputs] }));
   const a = readDirBytes(dirA);
   const b = readDirBytes(dirB);
   assert.deepEqual([...a.keys()], [...b.keys()], "same output files");
@@ -66,14 +66,14 @@ test("a run that calls u.handled() is still byte-identical across two runs", asy
 test("param changes are logged and selection hit-tests land on moving planets", async () => {
   const module = toTeaModule(orbitTea);
   const script = parseTeaScript(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
-  const { events } = script;
+  const { inputs } = script;
   const today = runToday({ date: undefined, recorded: script.today });
   const dir = tmpDir();
-  await teaRun(teaRunOptions(module, { outDir: dir, frames: 120, events, today }));
+  await teaRun(teaRunOptions(module, { outDir: dir, ticks: 120, inputs, today }));
   const transcript = readFileSync(`${dir}/transcript.md`, "utf8");
-  assert.ok(transcript.includes("**[frame 70]** param: speed-scale → 2.5"), "param change auto-logged");
-  assert.match(transcript, /\*\*\[frame 30\]\*\* pointer down \(\d+,\d+\) on planet-Venus → select Venus/u, "click hit a moving planet");
-  assert.match(transcript, /\*\*\[frame 100\]\*\* pointer down \(\d+,\d+\) on planet-Earth → select Earth/u, "click hit under a changed speed-scale");
+  assert.ok(transcript.includes("**[tick 70]** param: speed-scale → 2.5"), "param change auto-logged");
+  assert.match(transcript, /\*\*\[tick 30\]\*\* pointer down \(\d+,\d+\) on planet-Venus → select Venus/u, "click hit a moving planet");
+  assert.match(transcript, /\*\*\[tick 100\]\*\* pointer down \(\d+,\d+\) on planet-Earth → select Earth/u, "click hit under a changed speed-scale");
 });
 
 test("a different seed changes the output", async () => {
@@ -90,10 +90,10 @@ test("a different seed changes the output", async () => {
   });
   const dir42 = tmpDir();
   const dir7 = tmpDir();
-  await teaRun(teaRunOptions(module, { outDir: dir42, frames: 3, seed: 42 }));
-  await teaRun(teaRunOptions(module, { outDir: dir7, frames: 3, seed: 7 }));
-  const first = readDirBytes(dir42).get("frame-0000.png");
-  const second = readDirBytes(dir7).get("frame-0000.png");
-  assert.ok(first !== undefined && second !== undefined, "both runs captured frame 0");
+  await teaRun(teaRunOptions(module, { outDir: dir42, ticks: 3, seed: 42 }));
+  await teaRun(teaRunOptions(module, { outDir: dir7, ticks: 3, seed: 7 }));
+  const first = readDirBytes(dir42).get("tick-0000.png");
+  const second = readDirBytes(dir7).get("tick-0000.png");
+  assert.ok(first !== undefined && second !== undefined, "both runs captured tick 0");
   assert.notEqual(Buffer.compare(first, second), 0, "seed changes the seeded start position");
 });

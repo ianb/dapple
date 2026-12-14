@@ -1,5 +1,5 @@
 // `cli raster <file.svg>…`: draw SVG files in headless Chrome, each as a PNG
-// beside it (`frame-0030.svg` → `frame-0030.svg.png`) at the SVG's own width
+// beside it (`tick-0030.svg` → `tick-0030.svg.png`) at the SVG's own width
 // and height times `ratio` (a run's `--ratio`), transparent where nothing is
 // drawn, so `cli diff` can compare a run's GPU frame with its `--svg` frame. Chrome draws in software (`--disable-gpu`), so the GPU stays free for
 // the one heavy GPU process a machine runs at a time (AGENTS.md).

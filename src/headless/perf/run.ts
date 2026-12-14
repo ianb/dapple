@@ -55,7 +55,7 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 /** Functions listed by self and by total time from a trace's CPU samples. */
 const CPU_FUNCTIONS = 25;
 
-/** After the last step: the next fixed step and its present, with room for a slow frame. */
+/** After the last script step, wait for the next tick and its presentation, allowing for a slow frame. */
 const DRAIN_MS = 250;
 
 /** The page's JavaScript heap in bytes: as the run left it, and after a forced collection. */
@@ -95,7 +95,7 @@ async function load(page: Page, a: { url: string; options: PerfOptions }): Promi
       return { box: { left: n("left"), top: n("top"), width: n("width"), height: n("height"), logicalWidth: n("logicalWidth"), logicalHeight: n("logicalHeight") }, gestures: Array.isArray(gestures) ? gestures.map(String) : [] };
     }
   }
-  throw new CdpError({ detail: "the figure drew no first frame within 60 s" });
+  throw new CdpError({ detail: "the figure drew no first image within 60 s" });
 }
 
 function isRun(v: unknown): v is PerfRun {

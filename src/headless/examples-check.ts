@@ -1,9 +1,9 @@
 // The examples check (`cli examples check`, `pnpm examples:check`): every
-// src/examples/<name>-tea.ts runs its <name>-tea-events.json twice. An example
+// src/examples/<name>-tea.ts runs its <name>-tea-inputs.json twice. An example
 // passes when its sketch type-checks and lints, the run is warning-free, every
-// scripted input engages, and the two runs write identical bytes. The events
-// file sets the run length: its last frame holds a snapshot, and the run goes
-// on for `TAIL_FRAMES` after it, so a sketch that keeps ticking once its
+// scripted input engages, and the two runs write identical bytes. The inputs
+// file sets the run length: its last tick holds a snapshot, and the run goes
+// on for `TAIL_TICKS` after it, so a sketch that keeps ticking once its
 // script is done warns. Read-only; runs land in a temp directory.
 import { registerSketchImports } from "./sketch-imports.js";
 import { execFileSync } from "node:child_process";
@@ -12,10 +12,10 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CliError } from "./errors.js";
-import type { RunResult } from "./recorder/frame-recorder.js";
-import { parseTeaScript, runToday } from "./events-file.js";
-import { undeclaredKeyEvents } from "./keys-decl.js";
-import type { TeaScriptEvent } from "./tea-events.js";
+import type { RunResult } from "./recorder/tick-recorder.js";
+import { parseTeaScript, runToday } from "./inputs-file.js";
+import { undeclaredKeyInputs } from "./keys-decl.js";
+import type { TeaScriptInput } from "./tea-inputs.js";
 import { checkSketchTypes, formatSketchTypeError } from "./sketch-types.js";
 import type { SketchTypeError } from "./sketch-types.js";
 import { toTeaModule } from "./tea-load.js";
@@ -25,10 +25,10 @@ import { RUN_LIMITS } from "../scene/same-drawing/watch.js";
 const PACKAGE_ROOT = new URL("../../", import.meta.url);
 const EXAMPLES_DIR = new URL("src/examples/", PACKAGE_ROOT);
 const SKETCH_SUFFIX = "-tea.ts";
-const EVENTS_SUFFIX = "-tea-events.json";
-const RUN = { seed: 42, fps: 60, every: 30 } as const;
-/** Frames run after the last snapshot: three times the idle redraws a run warns after. */
-const TAIL_FRAMES = 3 * RUN_LIMITS.idleRedraws;
+const INPUTS_SUFFIX = "-tea-inputs.json";
+const RUN = { seed: 42, tickRate: 60, every: 30 } as const;
+/** Ticks run after the last snapshot: three times the idle redraws a run warns after. */
+const TAIL_TICKS = 3 * RUN_LIMITS.idleRedraws;
 
 /** One example's check outcome. */
 export interface ExampleCheckEntry {
@@ -43,12 +43,18 @@ export interface ExampleCheckResult {
   ok: boolean;
 }
 
-const FRAMED_LOG = /^\*\*\[frame \d+\]\*\* (?:warn|error): /u;
-const UNHANDLED_INPUT = /^\*\*\[frame \d+\]\*\* .* → \(unhandled\)$/u;
+const TICK_LOG = /^\*\*\[tick \d+\]\*\* (?:warn|error): /u;
+const UNHANDLED_INPUT = /^\*\*\[tick \d+\]\*\* .* → \(unhandled\)$/u;
 
-/** The transcript lines an example may not have: a framed `warn:` or `error:` log line, and a scripted input that read `(unhandled)`. */
+/** The transcript lines an example may not have: a tick-tagged `warn:` or `error:` log line, and a scripted input that read `(unhandled)`. */
 export function transcriptProblems(text: string): string[] {
-  return text.split("\n").filter((line) => FRAMED_LOG.test(line) || UNHANDLED_INPUT.test(line));
+  return text.split("\n").filter((line) => TICK_LOG.test(line) || UNHANDLED_INPUT.test(line));
+}
+
+export function transcriptFailure(name: string, text: string): ExampleCheckEntry | undefined {
+  const problems = transcriptProblems(text);
+  if (problems.length === 0) return undefined;
+  return { name, ok: false, detail: `the transcript has warnings or unhandled inputs:\n${problems.map((line) => `  ${line}`).join("\n")}` };
 }
 
 function exampleNames(examplesDir: URL): string[] {
@@ -62,45 +68,45 @@ function sketchUrl(examplesDir: URL, name: string): URL {
   return new URL(`${name}${SKETCH_SUFFIX}`, examplesDir);
 }
 
-/** The run length the events file sets: frames 0 … its last frame, whose last entry must be a snapshot (inputs or params on that frame come before it), then the tail. */
-function runFrames(events: readonly TeaScriptEvent[]): number {
-  const last = Math.max(...events.map((event) => event.frame));
-  if (events.findLast((event) => event.frame === last)?.type !== "snapshot") {
-    throw new CliError({ detail: "end the events file with a snapshot at its last frame" });
+/** The run length the inputs file sets: ticks 0 … its last tick, whose last entry must be a snapshot (inputs or params on that tick come before it), then the tail. */
+function runTicks(inputs: readonly TeaScriptInput[]): number {
+  const last = Math.max(...inputs.map((input) => input.tick));
+  if (inputs.findLast((input) => input.tick === last)?.type !== "snapshot") {
+    throw new CliError({ detail: "end the inputs file with a snapshot at its last tick" });
   }
-  return last + 1 + TAIL_FRAMES;
+  return last + 1 + TAIL_TICKS;
 }
 
 interface Prepared {
   module: ReturnType<typeof toTeaModule>;
-  events: TeaScriptEvent[];
-  /** The events file's `today` line, if it has one. */
+  inputs: TeaScriptInput[];
+  /** The inputs file's `today` line, if it has one. */
   today: string | undefined;
-  frames: number;
+  ticks: number;
 }
 
 async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
-  const eventsUrl = new URL(`${name}${EVENTS_SUFFIX}`, examplesDir);
-  if (!existsSync(eventsUrl)) throw new CliError({ detail: `no events file: add ${name}${EVENTS_SUFFIX} beside the sketch` });
+  const inputsUrl = new URL(`${name}${INPUTS_SUFFIX}`, examplesDir);
+  if (!existsSync(inputsUrl)) throw new CliError({ detail: `no inputs file: add ${name}${INPUTS_SUFFIX} beside the sketch` });
   registerSketchImports();
   const imported: Record<string, unknown> = await import(sketchUrl(examplesDir, name).href);
   const module = toTeaModule(imported);
-  const raw: unknown = JSON.parse(readFileSync(eventsUrl, "utf8"));
-  const { events, today } = parseTeaScript(raw, module.params);
+  const raw: unknown = JSON.parse(readFileSync(inputsUrl, "utf8"));
+  const { inputs, today } = parseTeaScript(raw, module.params);
   // An example teaches: one whose keys would not reach it in a page fails the check.
-  const [undeclared] = undeclaredKeyEvents(events, module.keys);
+  const [undeclared] = undeclaredKeyInputs(inputs, module.keys);
   if (undeclared !== undefined) throw new CliError({ detail: `${name}: ${undeclared}` });
-  return { module, events, today, frames: runFrames(events) };
+  return { module, inputs, today, ticks: runTicks(inputs) };
 }
 
 function runOnce(prepared: Prepared, at: { name: string; outDir: string }): Promise<RunResult> {
   return teaRun({
     module: prepared.module,
-    events: prepared.events,
+    inputs: prepared.inputs,
     today: runToday({ date: undefined, recorded: prepared.today }),
-    frames: prepared.frames,
+    ticks: prepared.ticks,
     sketchPath: `${at.name}${SKETCH_SUFFIX}`,
-    eventsPath: `${at.name}${EVENTS_SUFFIX}`,
+    inputsPath: `${at.name}${INPUTS_SUFFIX}`,
     outDir: at.outDir,
     ...RUN,
   });
@@ -132,13 +138,13 @@ async function renderExample(prepared: Prepared, name: string): Promise<ExampleC
     const outB = join(base, "run-b");
     const resultA = await runOnce(prepared, { name, outDir: outA });
     if (resultA.errors.length > 0) return { name, ok: false, detail: `run failed: ${resultA.errors.join("; ")}` };
-    const problems = transcriptProblems(readFileSync(join(outA, "transcript.md"), "utf8"));
-    if (problems.length > 0) return { name, ok: false, detail: `the transcript has warnings or unhandled inputs:\n${problems.map((line) => `  ${line}`).join("\n")}` };
+    const failure = transcriptFailure(name, readFileSync(join(outA, "transcript.md"), "utf8"));
+    if (failure !== undefined) return failure;
     const resultB = await runOnce(prepared, { name, outDir: outB });
     if (resultB.errors.length > 0) return { name, ok: false, detail: `second run failed: ${resultB.errors.join("; ")}` };
     const diff = diffDeterminism(outA, outB);
     if (diff !== undefined) return { name, ok: false, detail: diff };
-    return { name, ok: true, detail: `${resultA.framesRun} frames, ${resultA.imageCount} images; clean, deterministic, types and lint clean` };
+    return { name, ok: true, detail: `${resultA.ticksRun} ticks, ${resultA.imageCount} images; clean, deterministic, types and lint clean` };
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
@@ -208,7 +214,7 @@ function typeErrorsByName(errors: readonly SketchTypeError[], at: { examplesDir:
 
 /**
  * Check every example: type-check all sketches, then lint and render each one
- * twice from its events file. Read-only. `examplesDir` is for tests; the
+ * twice from its inputs file. Read-only. `examplesDir` is for tests; the
  * default is src/examples/.
  */
 export async function checkExamples(options?: { examplesDir?: URL }): Promise<ExampleCheckResult> {

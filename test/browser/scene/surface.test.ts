@@ -200,7 +200,7 @@ test("a wake after sleep refills the caches without a cost warning; the next dra
   const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work } as unknown as SurfaceRenderer["stats"] });
   const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: busy, costWarnings: true });
   let frame = 7;
-  s.bind((...[args, at]) => void logged.push({ args, frame: at?.frame, level: at?.level }), () => frame);
+  s.bind((...[args, at]) => void logged.push({ args, frame: at?.tick, level: at?.level }), () => frame);
   const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
   s.draw({}, {});
   await settle();
@@ -217,7 +217,7 @@ test("a wake after sleep refills the caches without a cost warning; the next dra
   assert.equal(logged.length, 1);
   assert.equal(logged[0]?.frame, 41, "tagged with the frame that drew it, not the one presenting it");
   assert.equal(logged[0]?.level, "warn");
-  assert.match(String(logged[0]?.args[0]), /^warning: slow frame 41: 0\.6 M device pixels of picture tiles redrawn/u);
+  assert.match(String(logged[0]?.args[0]), /^warning: slow tick 41: 0\.6 M device pixels of picture tiles redrawn/u);
   await s.destroy();
 });
 

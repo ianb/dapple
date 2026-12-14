@@ -1,0 +1,9 @@
+[
+  { "tick": 4, "type": "param", "name": "answer", "value": "16" },
+  { "tick": 4, "type": "snapshot", "label": "a wrong answer" },
+  { "tick": 8, "type": "mousedown", "target": "tile-H" },
+  { "tick": 12, "type": "mousedown", "target": "tile-O" },
+  { "tick": 12, "type": "snapshot", "label": "both masses shown" },
+  { "tick": 16, "type": "param", "name": "answer", "value": "18.016" },
+  { "tick": 16, "type": "snapshot", "label": "right" }
+]

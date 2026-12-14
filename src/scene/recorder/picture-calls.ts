@@ -41,7 +41,7 @@ const depsText = (v: Version): string => (v.deps === undefined ? "no deps" : `de
 function added(s: PictureScope, version: Version): PictureHandle {
   const run = s.table.add(version);
   if (run !== undefined) {
-    s.warn(`every ${version.key}`, `${version.kind} "${version.key}" recorded a new version in each of the last ${run} frames (now ${depsText(version)}, ${version.width}×${version.height}), and the versions from ${REUSE_WINDOW} frames ago were not asked for again: its deps or size change every frame, so each new version is used once; keep per-frame values out of the ${version.kind} and apply them with at, place or a drawing beside it (docs/draw-pictures.md#placing-a-picture)`);
+    s.warn(`every ${version.key}`, `${version.kind} "${version.key}" recorded a new version in each of the last ${run} draws (now ${depsText(version)}, ${version.width}×${version.height}), and the versions from ${REUSE_WINDOW} draws ago were not asked for again: its deps or size change every draw, so each new version is used once; keep per-draw values out of the ${version.kind} and apply them with at, place or a drawing beside it (docs/draw-pictures.md#placing-a-picture)`);
   }
   return new PictureHandle(version, s.frame);
 }
@@ -50,8 +50,8 @@ function warnStale(s: PictureScope, a: { name: string; version: Version; diff: s
   const deps = depsText(a.version);
   const shared = s.table.madeThisFrame(a.version);
   const why = shared
-    ? `was asked for twice this frame with the same key and ${deps} and drew differently: two drawings share the key, or the body reads a value (such as a loop variable) that is not in deps`
-    : `drew differently from its kept version with the same key and ${deps}: the body reads a value (a model field, a param, the frame) that is not in deps, so the kept version is stale`;
+    ? `was asked for twice this draw with the same key and ${deps} and drew differently: two drawings share the key, or the body reads a value (such as a loop variable) that is not in deps`
+    : `drew differently from its kept version with the same key and ${deps}: the body reads a value (a model field, a param, the tick) that is not in deps, so the kept version is stale`;
   s.warn(`${shared ? "shared" : "stale"} ${a.version.key}`, `${a.name} ${why}; first difference at ${a.diff}. Use distinct keys or add changing inputs to deps. (docs/draw-pictures.md#placing-a-picture)`);
 }
 

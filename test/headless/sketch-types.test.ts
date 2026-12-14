@@ -121,7 +121,7 @@ test("cli run stops before the run on a type error, with the error on stderr and
   const out = join(dir, "out");
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "stale.png"), "");
-  const run = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", cases.nothing, "--frames", "1", "--out", out], { encoding: "utf8" });
+  const run = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", cases.nothing, "--ticks", "1", "--out", out], { encoding: "utf8" });
   assert.equal(run.status, 1, run.stderr);
   assert.match(run.stderr, /nothing-tea\.ts - error TS2322: the export "draw" does not fit the sketch contract/);
   const transcript = readFileSync(join(out, "transcript.md"), "utf8");
@@ -135,7 +135,7 @@ test("examples check fails an example whose exports do not fit, and does not ren
   const examples = join(dir, "examples");
   mkdirSync(examples, { recursive: true });
   writeFileSync(join(examples, "bad-tea.ts"), readFileSync(cases.model, "utf8"));
-  writeFileSync(join(examples, "bad-tea-events.json"), '[{ "frame": 0, "type": "snapshot" }]');
+  writeFileSync(join(examples, "bad-tea-inputs.json"), '[{ "tick": 0, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   assert.equal(result.ok, false);
   assert.deepEqual(result.entries.map((e) => [e.name, e.ok]), [["bad", false]]);
@@ -154,27 +154,27 @@ test("examples check renders nothing when an imported helper has a type error", 
   for (const entry of result.entries.slice(1)) assert.match(entry.detail, /^not run: the type check failed/);
 });
 
-test("examples check fails an example with no events file, or one that does not end with a snapshot, before rendering", async () => {
-  const examples = join(dir, "examples-events");
+test("examples check fails an example with no inputs file, or one that does not end with a snapshot, before rendering", async () => {
+  const examples = join(dir, "examples-inputs");
   mkdirSync(examples, { recursive: true });
   for (const name of ["none", "empty", "late", "unsorted"]) writeFileSync(join(examples, `${name}-tea.ts`), readFileSync(clean, "utf8"));
-  writeFileSync(join(examples, "empty-tea-events.json"), "[]");
-  // An input listed after the closing snapshot, on its frame, would change what the snapshot's label describes.
-  writeFileSync(join(examples, "late-tea-events.json"), '[{ "frame": 5, "type": "snapshot" }, { "frame": 5, "type": "mousedown", "x": 1, "y": 1 }]');
-  // The run length comes from the largest frame, not the last entry.
-  writeFileSync(join(examples, "unsorted-tea-events.json"), '[{ "frame": 9, "type": "mousedown", "x": 1, "y": 1 }, { "frame": 2, "type": "snapshot" }]');
+  writeFileSync(join(examples, "empty-tea-inputs.json"), "[]");
+  // An input listed after the closing snapshot, on its tick, would change what the snapshot's label describes.
+  writeFileSync(join(examples, "late-tea-inputs.json"), '[{ "tick": 5, "type": "snapshot" }, { "tick": 5, "type": "mousedown", "x": 1, "y": 1 }]');
+  // The run length comes from the largest tick, not the last entry.
+  writeFileSync(join(examples, "unsorted-tea-inputs.json"), '[{ "tick": 9, "type": "mousedown", "x": 1, "y": 1 }, { "tick": 2, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   const detail = new Map(result.entries.map((e) => [e.name, e.detail]));
   assert.deepEqual(result.entries.map((e) => e.ok), [false, false, false, false]);
-  assert.equal(detail.get("none"), "dapple: no events file: add none-tea-events.json beside the sketch");
-  for (const name of ["empty", "late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the events file with a snapshot at its last frame", name);
+  assert.equal(detail.get("none"), "dapple: no inputs file: add none-tea-inputs.json beside the sketch");
+  for (const name of ["empty", "late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the inputs file with a snapshot at its last tick", name);
 });
 
-test("examples check fails an example whose events file sends a key the sketch does not declare", async () => {
+test("examples check fails an example whose inputs file sends a key the sketch does not declare", async () => {
   const examples = join(dir, "examples-keys");
   mkdirSync(examples, { recursive: true });
   writeFileSync(join(examples, "keyed-tea.ts"), readFileSync(clean, "utf8"));
-  writeFileSync(join(examples, "keyed-tea-events.json"), '[{ "frame": 1, "type": "keydown", "key": "r" }, { "frame": 2, "type": "snapshot" }]');
+  writeFileSync(join(examples, "keyed-tea-inputs.json"), '[{ "tick": 1, "type": "keydown", "key": "r" }, { "tick": 2, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   assert.match(result.entries.find((e) => e.name === "keyed")?.detail ?? "", /keyed: keydown "r": the sketch exports no keys/u);
 });

@@ -7,7 +7,7 @@
 //     weight instead of adding one.
 //   - the caption is a column holding a row (docs/draw-layout.md).
 //
-// `update` never repeats `draw`'s position math, and the events file aims by
+// `update` never repeats `draw`'s position math, and the inputs file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.
 import type { DeepReadonly, Drawing, Msg, Picture, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
@@ -36,7 +36,7 @@ function targetTilt(model: DeepReadonly<Model>): number {
   return Math.max(-0.35, Math.min(0.35, (model.left.length - model.right.length) * 0.08));
 }
 
-/** The model without weight `id`; update checks first that it is still there (two clicks in one frame both name it). */
+/** The model without weight `id`; update checks first that it is still there (two clicks in one tick both name it). */
 function remove(model: DeepReadonly<Model>, id: number): Model {
   return { ...model, left: model.left.filter((w) => w !== id), right: model.right.filter((w) => w !== id) };
 }

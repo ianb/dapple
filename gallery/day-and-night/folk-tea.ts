@@ -1,4 +1,4 @@
-// Sprites: every character, pose and prop, painted once and placed every frame.
+// Sprites: every character, pose and prop, painted once and placed every tick.
 import type { Drawing, Picture, DrawTools } from "@ianb/dapple";
 import type { Folk, Topper } from "./paint-tea.js";
 import {
@@ -723,7 +723,7 @@ const POSES: readonly Pose[] = [
 /**
  * Paint every sprite up front. Sprites paint on first use, so without this the
  * first click on each thing pays for its poses mid-animation (a 70 ms hitch).
- * After frame 0 each call is only a lookup.
+ * After tick 0 each call is only a lookup.
  */
 export function warm(d: DrawTools): void {
   for (const pose of POSES) folk(d, pose);

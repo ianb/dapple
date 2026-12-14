@@ -98,13 +98,13 @@ type Mode =
   | { type: "free"; swing: Swing; total: number };
 
 export interface Model {
-  frame: number;
+  tick: number;
   mode: Mode;
   trials: readonly Trial[];
   nextN: number;
   pointer: { x: number; y: number } | null;
-  /** The newest trial and the frame it landed on (drives a short highlight). */
-  fresh: { n: number; frame: number } | null;
+  /** The newest trial and the tick it landed on (drives a short highlight). */
+  fresh: { n: number; tick: number } | null;
 }
 
 const SPEED: Record<Params["speed"], number> = { "1×": 1, "4×": 4, "16×": 16 };
@@ -113,7 +113,7 @@ const RESETS_SWING = new Set(["length", "gravity", "angle"]);
 // ---------- update ----------
 
 export function init(): Model {
-  return { frame: 0, mode: { type: "held" }, trials: [], nextN: 1, pointer: null, fresh: null };
+  return { tick: 0, mode: { type: "held" }, trials: [], nextN: 1, pointer: null, fresh: null };
 }
 
 function start(model: DeepReadonly<Model>, u: UpdateTools<typeof params>): Model {
@@ -122,14 +122,14 @@ function start(model: DeepReadonly<Model>, u: UpdateTools<typeof params>): Model
   return { ...model, mode: { type: "timing", swing: release({ length: p.length, planet: p.gravity, angle: p.angle }) } };
 }
 
-function tick(model: DeepReadonly<Model>, a: { frame: number; u: UpdateTools<typeof params> }): Model {
-  const base = { ...model, frame: a.frame };
+function onTick(model: DeepReadonly<Model>, a: { tick: number; u: UpdateTools<typeof params> }): Model {
+  const base = { ...model, tick: a.tick };
   const mode = model.mode;
   const seconds = SPEED[a.u.params.speed] / 60;
   switch (mode.type) {
     case "held":
-      // Nothing moves once the newest trial's banner (240 frames) has faded.
-      return model.fresh === null || model.frame - model.fresh.frame > 240 ? model : base;
+      // Nothing moves once the newest trial's banner (240 ticks) has faded.
+      return model.fresh === null || model.tick - model.fresh.tick > 240 ? model : base;
     case "free":
       return { ...base, mode: { ...mode, swing: advance(mode.swing, seconds).swing } };
     case "timing": {
@@ -144,7 +144,7 @@ function tick(model: DeepReadonly<Model>, a: { frame: number; u: UpdateTools<typ
         mode: { type: "free", swing: s, total },
         trials: [...base.trials, trial],
         nextN: model.nextN + 1,
-        fresh: { n: trial.n, frame: a.frame },
+        fresh: { n: trial.n, tick: a.tick },
       };
     }
   }
@@ -174,7 +174,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
 export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick":
-      return tick(model, { frame: msg.frame, u });
+      return onTick(model, { tick: msg.tick, u });
     case "param":
       if (RESETS_SWING.has(msg.name) && model.mode.type !== "held") return { ...model, mode: { type: "held" } };
       return model;
@@ -196,7 +196,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<type
 
 const CONTROLS = { x: 20, y: 452, w: 428, h: 168 };
 
-function drawStopwatch(d: DrawTools, a: { mode: DeepReadonly<Mode>; frame: number }): Drawing {
+function drawStopwatch(d: DrawTools, a: { mode: DeepReadonly<Mode>; tick: number }): Drawing {
   const out: Drawing[] = [];
   const { mode } = a;
   const t = mode.type === "held" ? 0 : mode.type === "timing" ? mode.swing.t : mode.total;
@@ -285,7 +285,7 @@ function drawBanner(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const out: Drawing[] = [];
   const fresh = model.fresh;
   if (fresh === null || model.mode.type !== "free") return out;
-  const age = model.frame - fresh.frame;
+  const age = model.tick - fresh.tick;
   const trial = model.trials.find((t) => t.n === fresh.n);
   if (trial === undefined || age > 240) return out;
   const w = 150;
@@ -326,13 +326,13 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootD
   out.push(drawBanner(d, model));
 
   out.push(d.place(d.picture({ key: "chrome" }, () => drawChrome(d)), 0, 0));
-  out.push(drawStopwatch(d, { mode, frame: model.frame }));
+  out.push(drawStopwatch(d, { mode, tick: model.tick }));
   drawSettings(d);
 
   const axes = axesFor(model.trials, { sqrt: p.sqrtAxis, theory: p.theory, current: p.gravity });
   const ptr = model.pointer;
   const focus = ptr === null ? null : (pointAt(model.trials, { axes, x: ptr.x, y: ptr.y }) ?? rowAt(model.trials, ptr));
-  const fresh = model.fresh === null ? null : { n: model.fresh.n, age: model.frame - model.fresh.frame };
+  const fresh = model.fresh === null ? null : { n: model.fresh.n, age: model.tick - model.fresh.tick };
   out.push(drawGraph(d, { trials: model.trials, axes, theory: p.theory ? theoryPlanets(model.trials, p.gravity) : null, focus, fresh }));
   d.control("theory", { x: GRAPH_CARD.x + 232, y: GRAPH_CARD.y + 12, w: 20, h: 22 });
 

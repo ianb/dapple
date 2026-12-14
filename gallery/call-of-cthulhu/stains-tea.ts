@@ -1,19 +1,19 @@
 // Stains for the paper, rendered once to transparent PNGs (one variant per
-// frame): coffee rings, water blooms with tide lines, a few spatters. The
+// tick): coffee rings, water blooms with tide lines, a few spatters. The
 // page prints them over its documents, more of them the further in you are.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 
 export const size = { width: 700, height: 700 };
 type P = readonly [number, number];
 const TAU = Math.PI * 2;
-export interface Model { readonly frame: number }
+export interface Model { readonly tick: number }
 export function init(): Model {
-  return { frame: 0 };
+  return { tick: 0 };
 }
 export function update(model: Model, msg: Msg): Model {
   switch (msg.type) {
     case "tick":
-      return { frame: msg.frame };
+      return { tick: msg.tick };
     case "pointer":
     case "key":
     case "wheel":
@@ -61,7 +61,7 @@ function spatter(d: DrawTools, c: P, seed: number, col: string): Drawing {
 }
 
 export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
-  const s = m.frame % 6;
+  const s = m.tick % 6;
   const brown = "rgba(98,62,24,A)", green = "rgba(36,62,44,A)", rust = "rgba(120,50,30,A)", ink = "rgba(20,24,30,A)";
   const variants: (() => Drawing)[] = [
     () => [bloom(d, [330, 360], 230, 11, brown)],

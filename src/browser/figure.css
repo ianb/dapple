@@ -50,7 +50,7 @@
 }
 .dapple-placeholder { border-radius: 6px; background: #0b0e17; }
 .dapple-toolbar { display: flex; align-items: center; gap: 8px; }
-.dapple-frame { font-variant-numeric: tabular-nums; color: #64748b; min-width: 72px; }
+.dapple-ticks { font-variant-numeric: tabular-nums; color: #64748b; min-width: 72px; }
 .dapple-btn { background: #eef2ff; color: #1e293b; border: 1px solid #c7d2fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
 .dapple-btn:hover { background: #e0e7ff; }
 .dapple-params { display: flex; flex-direction: column; gap: 8px; }
@@ -76,7 +76,7 @@
 .dapple-error { max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dapple-recorder { display: flex; flex-direction: column; gap: 6px; }
 .dapple-recorder summary { cursor: pointer; color: #2563eb; }
-.dapple-events { width: 100%; min-width: 260px; background: #05070d; color: #cbd5e1; border: 1px solid #26304a; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; }
+.dapple-inputs { width: 100%; min-width: 260px; background: #05070d; color: #cbd5e1; border: 1px solid #26304a; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; }
 @media (prefers-color-scheme: dark) {
   .dapple-figure { color: #e2e8f0; }
   .dapple-btn { background: #1e2740; color: #e2e8f0; border-color: #35406a; }

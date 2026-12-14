@@ -22,7 +22,7 @@
   text: |
     ```ts
     export function sound(model: DeepReadonly<Model>): readonly Voice[] {
-      return model.hits.map((h) => ({ id: `hit-${h.n}`, at: h.frame, kind: "sample", name: "ding", variant: h.n }));
+      return model.hits.map((h) => ({ id: `hit-${h.n}`, at: h.tick, kind: "sample", name: "ding", variant: h.n }));
     }
     ```
 
@@ -64,10 +64,10 @@
   source: TEA.md#choosing-sounds
   text: |
     - Make a sound for an event the learner caused or should notice. Never make a
-      sound every frame or on every hover.
+      sound every tick or on every hover.
     - Keep gains low: 0.3–0.5 for one sound, 0.15–0.25 each when sounds overlap.
       Voices add up and clip at ±1.
-    - Space repeated sounds at least 4–6 frames apart, and vary `variant` (and a
+    - Space repeated sounds at least 4–6 ticks apart, and vary `variant` (and a
       small `rate` change, 0.9–1.1) so a repeated sound does not sound mechanical.
     - Use notes from one scale. `u.scaleNote(step)` gives the pentatonic scale on
       C4, where any notes sound well together.
@@ -88,7 +88,7 @@
   tier: topic
   source: TEA.md#voice-kinds
   text: |
-    Every voice has `id`, `at` (the frame it starts on) and `gain` 0..1 (default 0.5).
+    Every voice has `id`, `at` (the tick it starts on) and `gain` 0..1 (default 0.5).
     Use 20–20,000 Hz for `freq` and more than 0 through 10 seconds for
     `duration` and `decay`. Sample `variant` must be a nonnegative integer.
 

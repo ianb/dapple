@@ -40,7 +40,7 @@
  {
   "id": "reuse",
   "level": "find",
-  "prompt": "In one of this project's drawings, I draw the same complicated tree 200 times every frame and it is slow. What should I use? Name the two calls.",
+  "prompt": "In one of this project's drawings, I draw the same complicated tree 200 times every tick and it is slow. What should I use? Name the two calls.",
   "expect": [
    "picture",
    "place"
@@ -49,7 +49,7 @@
  {
   "id": "run",
   "level": "find",
-  "prompt": "In this project, what command renders my sketch headlessly so I can look at the images, and what file do I read afterwards?",
+  "prompt": "In this project, what command renders my figure headlessly so I can look at the images, and what file do I read afterwards?",
   "expect": [
    "dapple run|cli run",
    "transcript"
@@ -58,7 +58,7 @@
  {
   "id": "failed-run",
   "level": "know",
-  "prompt": "In one of this project's drawings: my run failed with a type error. Can the out directory still hold frames from an earlier successful run? Answer yes or no, then one sentence.",
+  "prompt": "In one of this project's drawings: my run failed with a type error. Can the out directory still hold snapshots from an earlier successful run? Answer yes or no, then one sentence.",
   "expect": [
    "\\bno\\b"
   ]
@@ -88,19 +88,25 @@
   "level": "find",
   "prompt": "In one of this project's drawings, I am drawing a big map and want extra detail on a building only when it is large on screen, and nothing drawn for buildings out of view. What do I use? Name the import and the fields involved.",
   "expect": [
-   "regions"
+   "regions",
+   "cullBox",
+   "minWidthPx"
   ]
  },
  {
   "id": "sketch",
   "level": "write",
-  "prompt": "In one of this project's drawings, write a complete sketch file: a 300 by 200 drawing with a blue rect that moves right 1 unit per tick and a param `speed` (number, default 1) multiplying that. Reply with only the file contents in one ts code block.",
+  "prompt": "In one of this project's drawings, write a complete figure entry module: a 300 by 200 drawing with a blue rect that moves right 1 unit per tick and a param `speed` (number, default 1) multiplying that. Reply with only the file contents in one ts code block.",
   "expect": [
+   "export const size\\b",
    "export function init",
    "export function update",
    "export function draw",
    "tick"
   ],
-  "typecheck": true
+  "typecheck": true,
+  "forbid": [
+   "\\bmsg\\.frame\\b"
+  ]
  }
 ]

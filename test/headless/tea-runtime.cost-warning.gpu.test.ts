@@ -1,4 +1,4 @@
-// The cost warning (gpu/budget.ts): a frame whose work counters pass a budget
+// The cost warning (gpu/budget.ts): a tick whose work counters pass a budget
 // warns once, naming the drawings, in the transcript and in the run result;
 // cheaper ways to draw the same thing stay quiet.
 import assert from "node:assert/strict";
@@ -12,16 +12,16 @@ import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 interface Model {
-  frame: number;
+  tick: number;
 }
-const ticks = { init: (): Model => ({ frame: 0 }), update: (model: Model, msg: Msg): Model => (msg.type === "tick" ? { frame: msg.frame } : model) };
+const ticks = { init: (): Model => ({ tick: 0 }), update: (model: Model, msg: Msg): Model => (msg.type === "tick" ? { tick: msg.tick } : model) };
 
-/** 24 sparks in a grid, each drawn by `spark`, from frame `from` on. */
+/** 24 sparks in a grid, each drawn by `spark`, from tick `from` on. */
 function sparks(spark: (d: DrawTools, at: { x: number; y: number; i: number }) => Drawing, from?: number): ReturnType<typeof toTeaModule> {
   return toTeaModule({
     size: { width: 480, height: 320 },
     ...ticks,
-    draw: (d: DrawTools, model: Model) => [d.background("#101018"), model.frame < (from ?? 0) ? null : Array.from({ length: 24 }, (_, i) => spark(d, { x: 40 + (i % 6) * 80, y: 50 + Math.floor(i / 6) * 70, i }))],
+    draw: (d: DrawTools, model: Model) => [d.background("#101018"), model.tick < (from ?? 0) ? null : Array.from({ length: 24 }, (_, i) => spark(d, { x: 40 + (i % 6) * 80, y: 50 + Math.floor(i / 6) * 70, i }))],
   });
 }
 
@@ -29,45 +29,45 @@ const glowing = sparks((d, at) => d.circle(at.x, at.y, 8, { fill: "#ffd84a", nam
 
 test("24 shapes with large glows warn, naming them and the fix", async () => {
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(glowing, { outDir: dir, frames: 3, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(glowing, { outDir: dir, ticks: 3, ratio: 2 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
   const w = result.warnings[0] ?? "";
-  assert.match(w, /^slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2\. Most from circle "spark-\d+"/u);
+  assert.match(w, /^slow tick 0: 120 effect passes, over the budget of 100 effect passes for ratio 2\. Most from circle "spark-\d+"/u);
   assert.match(w, /and 21 more\. Each shape or group with `effects` is a layer of its own/u);
-  assert.match(w, /Inspected: captured frames only; run with --timing to inspect every frame\.$/u);
-  assert.ok(readTranscript(dir).includes(`**[frame 0]** warn: ${w}`), "the warning is in the transcript");
+  assert.match(w, /Inspected: snapshots only; run with --timing to inspect every tick\.$/u);
+  assert.ok(readTranscript(dir).includes(`**[tick 0]** warn: ${w}`), "the warning is in the transcript");
 });
 
 test("the same sparks with radial-gradient glows stay quiet", async () => {
   const soft = sparks((d, at) => d.circle(at.x, at.y, 30, { name: `spark-${at.i}`, fill: d.radialGradient(at.x, at.y, 30, [[0, "#ffd84a"], [0.27, "#ffd84a"], [0.3, "rgba(255,154,46,0.6)"], [1, "rgba(255,154,46,0)"]]) }));
-  const result = await teaRun(teaRunOptions(soft, { outDir: tmpDir(), frames: 3, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(soft, { outDir: tmpDir(), ticks: 3, ratio: 2 }));
   assert.deepEqual(result.warnings, []);
 });
 
-test("brushed strokes prepared afresh every frame warn from the second frame", async () => {
+test("brushed strokes prepared afresh every tick warn from the second tick", async () => {
   const boiling = toTeaModule({
     size: { width: 400, height: 300 },
     ...ticks,
-    // Each stroke's points move every frame, so each frame prepares every stroke again.
-    draw: (d: DrawTools, model: Model) => Array.from({ length: 130 }, (_, i) => d.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.frame], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", strokeWidth: 2, name: `line-${i}` })),
+    // Each stroke's points move every tick, so each tick prepares every stroke again.
+    draw: (d: DrawTools, model: Model) => Array.from({ length: 130 }, (_, i) => d.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.tick], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", strokeWidth: 2, name: `line-${i}` })),
   });
-  const result = await teaRun(teaRunOptions(boiling, { outDir: tmpDir(), frames: 3, every: 1 }));
+  const result = await teaRun(teaRunOptions(boiling, { outDir: tmpDir(), ticks: 3, every: 1 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
-  assert.match(result.warnings[0] ?? "", /^slow frame 1: 130 brushed strokes prepared afresh, over the budget of 120 .* for ratio 1\. Most from curve "line-\d+"/u);
+  assert.match(result.warnings[0] ?? "", /^slow tick 1: 130 brushed strokes prepared afresh, over the budget of 120 .* for ratio 1\. Most from curve "line-\d+"/u);
 });
 
-test("one large picture turned every frame warns by the tile pixels it redraws", async () => {
+test("one large picture turned every tick warns by the tile pixels it redraws", async () => {
   const turning = toTeaModule({
     size: { width: 900, height: 700 },
     ...ticks,
     draw: (d: DrawTools, model: Model) => {
       const big = d.picture({ key: "big", width: 800, height: 600 }, () => [d.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), d.circle(400, 300, 200, { fill: "#a03020" })]);
-      return d.group({ translate: [450, 350], rotate: (model.frame * 0.05) * (180 / Math.PI) }, d.place(big, -400, -300));
+      return d.group({ translate: [450, 350], rotate: (model.tick * 0.05) * (180 / Math.PI) }, d.place(big, -400, -300));
     },
   });
-  const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2, tiles: true }));
+  const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), ticks: 3, every: 1, ratio: 2, tiles: true }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
-  assert.match(result.warnings[0] ?? "", /^slow frame 1: [\d.]+ M device pixels of picture tiles redrawn, over the budget of 1\.5 M .* Most from picture "big"/u);
+  assert.match(result.warnings[0] ?? "", /^slow tick 1: [\d.]+ M device pixels of picture tiles redrawn, over the budget of 1\.5 M .* Most from picture "big"/u);
 });
 
 test("a clip by a long self-crossing outline over the canvas warns by its edge tests", async () => {
@@ -80,11 +80,11 @@ test("a clip by a long self-crossing outline over the canvas warns by its edge t
   const wiped = toTeaModule({
     size: { width: 900, height: 700 },
     ...ticks,
-    draw: (d: DrawTools, model: Model) => d.clip(outline, d.rect(0, 0, 900, 700, { fill: model.frame % 2 === 0 ? "#335" : "#353" })),
+    draw: (d: DrawTools, model: Model) => d.clip(outline, d.rect(0, 0, 900, 700, { fill: model.tick % 2 === 0 ? "#335" : "#353" })),
   });
-  const result = await teaRun(teaRunOptions(wiped, { outDir: tmpDir(), frames: 2, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(wiped, { outDir: tmpDir(), ticks: 2, ratio: 2 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
-  assert.match(result.warnings[0] ?? "", /^slow frame 0: [\d,]+ M clip edge tests, over the budget of [\d,]+ M .* Most from unnamed clip at \(\d+, \d+\)/u);
+  assert.match(result.warnings[0] ?? "", /^slow tick 0: [\d,]+ M clip edge tests, over the budget of [\d,]+ M .* Most from unnamed clip at \(\d+, \d+\)/u);
 });
 
 test("a lit group of thirty large bevels under four lights warns by its lighting reads", async () => {
@@ -97,9 +97,9 @@ test("a lit group of thirty large bevels under four lights warns by its lighting
       [0, 1, 2, 3].map((k) => d.light({ kind: "point", at: [150 + k * 200, 350], height: 120, color: "#fff", energy: 1, reach: 600 })),
     ]),
   });
-  const result = await teaRun(teaRunOptions(bevels, { outDir: tmpDir(), frames: 1, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(bevels, { outDir: tmpDir(), ticks: 1, ratio: 2 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
-  assert.match(result.warnings[0] ?? "", /^slow frame 0: \d+ M texel reads by lighting, over the budget of 300 M/u);
+  assert.match(result.warnings[0] ?? "", /^slow tick 0: \d+ M texel reads by lighting, over the budget of 300 M/u);
 });
 
 test("a blur widened past the device-space ceiling by a scale-up is drawn cut to it, once", async () => {
@@ -108,31 +108,31 @@ test("a blur widened past the device-space ceiling by a scale-up is drawn cut to
     ...ticks,
     draw: (d: DrawTools) => d.group({ scale: 4 }, d.group({ effects: { blur: 100 }, name: "fog" }, d.rect(10, 10, 20, 20, { fill: "#888" }))),
   });
-  const result = await teaRun(teaRunOptions(wide, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(wide, { outDir: tmpDir(), ticks: 3, every: 1, ratio: 2 }));
   assert.deepEqual(result.errors, []);
   // Still a wide blur over the canvas: it also warns as the effect reads it costs.
   const cut = result.warnings.filter((w) => w.includes("reach past what the renderer draws"));
   assert.equal(cut.length, 1, result.warnings.join("\n"));
-  assert.match(cut[0] ?? "", /^frame 0: the effects of group "fog" reach past what the renderer draws \(a blur's σ up to 256 device pixels/u);
+  assert.match(cut[0] ?? "", /^tick 0: the effects of group "fog" reach past what the renderer draws \(a blur's σ up to 256 device pixels/u);
 });
 
 test("drawings named alike in different pictures stay apart in the warning", async () => {
   const rims = toTeaModule({
     size: { width: 600, height: 400 },
     ...ticks,
-    // Pictures unturned in frame 0 and turned in frame 1 are drawn again in frame 1, through their canonical layers, so
-    // their rims' effects are that frame's work.
+    // Pictures unturned in tick 0 and turned in tick 1 are drawn again in tick 1, through their canonical layers, so
+    // their rims' effects are that tick's work.
     draw: (d: DrawTools, model: Model) => {
       const rim = (x: number, y: number): Drawing => d.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
       const a = d.picture({ key: "A" }, () => rim(10, 10));
       const b = d.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
-      return [d.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, d.place(a, 40, 40)), d.group({ rotate: (model.frame * 0.01) * (180 / Math.PI) }, d.place(b, 200, 60))];
+      return [d.group({ rotate: (model.tick * 0.01) * (180 / Math.PI) }, d.place(a, 40, 40)), d.group({ rotate: (model.tick * 0.01) * (180 / Math.PI) }, d.place(b, 200, 60))];
     },
   });
-  const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), ticks: 2, every: 1, ratio: 2 }));
   const passes = result.warnings.find((w) => w.includes("effect passes, over"));
   assert.ok(passes !== undefined, result.warnings.join("\n"));
-  // Each rim is its own drawing (its picture and path), not one "rim" summing all 21: in frame 1 each picture is one layer.
+  // Each rim is its own drawing (its picture and path), not one "rim" summing all 21: in tick 1 each picture is one layer.
   assert.match(passes, /Most from circle "rim" in picture "A" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\) and 18 more\./u);
 });
 
@@ -142,7 +142,7 @@ test("a widened blur clipped out of sight draws nothing and says nothing", async
     ...ticks,
     draw: (d: DrawTools) => d.clip([[250, 150], [260, 150], [260, 160], [250, 160]], d.group({ scale: 4 }, d.group({ effects: { blur: 100 }, name: "fog" }, d.rect(-200, -200, 5, 5, { fill: "#888" })))),
   });
-  const result = await teaRun(teaRunOptions(hidden, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(hidden, { outDir: tmpDir(), ticks: 2, every: 1, ratio: 2 }));
   assert.deepEqual(result.warnings.filter((w) => w.includes("reach past")), []);
 });
 
@@ -172,14 +172,14 @@ test("one large picture placed fifty times over itself warns by the pixels compo
       return Array.from({ length: 50 }, (_, i) => d.place(card, 10 + (i % 5), 10 + (i % 7)));
     },
   });
-  const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2, tiles: true }));
+  const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), ticks: 2, every: 1, ratio: 2, tiles: true }));
   const over = result.warnings.find((w) => w.includes("pixels composited"));
   assert.ok(over !== undefined, result.warnings.join("\n"));
-  // Judged on the frame the picture is first drawn too: laying it down fifty times is not part of drawing it.
-  assert.match(over, /^slow frame 0: .* Most from picture "card" placed \(\d+ M pixels composited from layers\)/u);
+  // Judged on the tick the picture is first drawn too: laying it down fifty times is not part of drawing it.
+  assert.match(over, /^slow tick 0: .* Most from picture "card" placed \(\d+ M pixels composited from layers\)/u);
 });
 
-test("twelve large washed pictures share one frame's budget for fixed layers; the rest draw what can be seen", async () => {
+test("twelve large washed pictures share one tick's budget for fixed layers; the rest draw what can be seen", async () => {
   const gpu = await sharedGpu();
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
@@ -193,7 +193,7 @@ test("twelve large washed pictures share one frame's budget for fixed layers; th
     // storage: only the first few fit; the rest fall back.
     const { fixed: drawn } = renderer.stats.turns;
     assert.ok(drawn > 0 && drawn < 12, `${drawn} fixed layers drawn`);
-    assert.ok(drawn * 1532 * 1032 * 4 <= 1280 * 800 * 4 * 16, `${drawn} fixed layers fit the frame's budget`);
+    assert.ok(drawn * 1532 * 1032 * 4 <= 1280 * 800 * 4 * 16, `${drawn} fixed layers fit the tick's budget`);
   } finally {
     renderer.destroy();
   }
@@ -213,15 +213,15 @@ test("a washed picture wholly off the canvas draws nothing", async () => {
   }
 });
 
-test("with --timing a warning between captures is written without capturing that frame", async () => {
+test("with --timing a warning between captures is written without capturing that tick", async () => {
   const dir = tmpDir();
   const late = sparks((d, at) => d.circle(at.x, at.y, 8, { fill: "#ffd84a", effects: { glow: { blur: 12, color: "#ff9a2e" } } }), 3);
-  const result = await teaRun(teaRunOptions(late, { outDir: dir, frames: 6, every: 0, timing: true }));
+  const result = await teaRun(teaRunOptions(late, { outDir: dir, ticks: 6, every: 0, timing: true }));
   assert.equal(result.warnings.length, 1);
-  assert.match(result.warnings[0] ?? "", /^slow frame 3: .*Inspected: every frame \(--timing\)\.$/u);
+  assert.match(result.warnings[0] ?? "", /^slow tick 3: .*Inspected: every tick \(--timing\)\.$/u);
   const transcript = readTranscript(dir);
-  assert.ok(transcript.includes("**[frame 3]** warn: slow frame 3"), "the warning is under frame 3");
-  assert.equal(result.imageCount, 2, "only frames 0 and 5 are captured");
-  assert.match(transcript, /gpu summary over 6 rendered frames/u);
+  assert.ok(transcript.includes("**[tick 3]** warn: slow tick 3"), "the warning is under tick 3");
+  assert.equal(result.imageCount, 2, "only ticks 0 and 5 are captured");
+  assert.match(transcript, /gpu summary over 6 rendered ticks/u);
   assert.match(transcript, /most work over the run, by drawing: effect texel reads: unnamed circle at \(\d+, \d+\)/u);
 });

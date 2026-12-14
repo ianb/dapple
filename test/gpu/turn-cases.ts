@@ -151,9 +151,9 @@ export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
     await r.render(rec.record((d) => d.group({ translate: [100, 60], rotate: 0.1 * (180 / Math.PI) }, d.place(huge(d), -1200, -150))).scene, 2);
     assert.equal(r.stats.turns.refused, 1);
     assert.equal(r.stats.turns.drawn, 0, "no canonical layer is made for it");
-    const said = new CostWatch("every frame").check(r.stats.work, { frame: 3, ratio: 2 });
+    const said = new CostWatch("every frame").check(r.stats.work, { tick: 3, ratio: 2 });
     assert.equal(said.length, 1, said.join("\n"));
-    assert.match(said[0] ?? "", /^frame 3: picture "mural" is turned or scaled, but its turned layer would be 4832×632 device px, over the limit of 4096 px a side/u);
+    assert.match(said[0] ?? "", /^tick 3: picture "mural" is turned or scaled, but its turned layer would be 4832×632 device px, over the limit of 4096 px a side/u);
   } finally {
     r.destroy();
   }
@@ -175,7 +175,7 @@ export async function frameBudget(handle: GpuHandle): Promise<void> {
     await r.render(wide, 1);
     const { drawn, refused } = r.stats.turns;
     assert.ok(drawn >= 5 && refused >= 1 && drawn + refused === 8, `drawn ${drawn}, refused ${refused}`);
-    const said = new CostWatch("every frame").check(r.stats.work, { frame: 1, ratio: 1 });
+    const said = new CostWatch("every frame").check(r.stats.work, { tick: 1, ratio: 1 });
     assert.ok(said.some((s) => /turned layers would take \d+ MB, over the \d+ MB a frame may use/u.test(s)), said.join("\n"));
     // The next frame, all eight kept or not, is judged the same way: the same ones are refused.
     await r.render(wider, 1);

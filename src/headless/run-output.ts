@@ -7,7 +7,7 @@ import { CliError } from "./errors.js";
 interface Destination {
   outDir: string;
   sketchPath: string | undefined;
-  eventsPath: string | undefined;
+  inputsPath: string | undefined;
 }
 
 function setupError(outDir: string, error: unknown): void {
@@ -26,7 +26,7 @@ function checkDestination(dest: Destination): string {
   if (!entry.isDirectory()) throw new CliError({ detail: `--out must be a dedicated directory: ${out}` });
   const real = realpathSync(out);
   const prefix = real.endsWith(sep) ? real : real + sep;
-  for (const path of [process.cwd(), dest.sketchPath, dest.eventsPath]) {
+  for (const path of [process.cwd(), dest.sketchPath, dest.inputsPath]) {
     if (path === undefined) continue;
     const input = existsSync(path) ? realpathSync(path) : resolve(path);
     if (input === real || input.startsWith(prefix) || resolve(path).startsWith(out + sep)) {
@@ -36,11 +36,11 @@ function checkDestination(dest: Destination): string {
   return out;
 }
 
-/** Malformed arguments: invalidate only a previous run's transcript and frames. */
+/** Malformed arguments: invalidate only a previous run's transcript and snapshots. */
 export function failedArguments(dest: Destination, error: unknown): void {
   const dir = checkDestination(dest);
   if (!existsSync(dir)) return;
-  const artifacts = readdirSync(dir).filter((file) => file === "transcript.md" || /^frame-\d+.*\.(?:png|svg)$/u.test(file));
+  const artifacts = readdirSync(dir).filter((file) => file === "transcript.md" || /^tick-\d+.*\.(?:png|svg)$/u.test(file));
   if (artifacts.length === 0) return;
   for (const file of artifacts) rmSync(join(dir, file));
   setupError(dir, error);

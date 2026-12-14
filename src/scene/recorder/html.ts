@@ -26,9 +26,9 @@ export interface HtmlMade {
 const SIDES: readonly PopupSide[] = ["top", "bottom", "left", "right"];
 const CORNERS: readonly KeysCorner[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
 const DEFAULT_MAX_WIDTH = 280;
-/** Elements (popups, button groups and their buttons) one frame may hold. */
+/** Elements (popups, button groups and their buttons) one draw may hold. */
 export const MOST_ELEMENTS = 64;
-/** Markdown characters one frame may hold. */
+/** Markdown characters one draw may hold. */
 export const MOST_MARKDOWN = 65_536;
 const MOST_LABEL = 80;
 
@@ -129,17 +129,17 @@ export class HtmlCollector {
     const call = `${spec.kind}("${spec.key}")`;
     if (where.picture !== undefined) throw new SketchUsageError({ detail: `${call} inside the body of ${where.picture}: an HTML node sits over the canvas, not in a picture; return it from draw outside the picture` });
     if (where.inMask) throw new SketchUsageError({ detail: `${call} in mask artwork: an HTML node is not drawing; return it outside the mask` });
-    if (this.#seen.has(node)) throw new SketchUsageError({ detail: `${call} returned twice in one frame: make one node per card` });
+    if (this.#seen.has(node)) throw new SketchUsageError({ detail: `${call} returned twice in one draw: make one node per card` });
     this.#seen.add(node);
     const keys = spec.kind === "popup" ? [spec.key] : [spec.key, ...spec.items.map((i) => i.key)];
     for (const key of keys) {
-      if (this.#keys.has(key)) throw new SketchUsageError({ detail: `${call}: key "${key}" is used twice in this frame; HTML node and button keys are unique` });
+      if (this.#keys.has(key)) throw new SketchUsageError({ detail: `${call}: key "${key}" is used twice in this draw; HTML node and button keys are unique` });
       this.#keys.add(key);
     }
     this.#elements += keys.length;
     if (spec.kind === "popup") this.#markdown += spec.markdown.length;
-    if (this.#elements > MOST_ELEMENTS) throw new SketchUsageError({ detail: `${call}: more than ${MOST_ELEMENTS} HTML elements (popups, button groups and buttons) in one frame` });
-    if (this.#markdown > MOST_MARKDOWN) throw new SketchUsageError({ detail: `${call}: more than ${MOST_MARKDOWN} characters of popup Markdown in one frame` });
+    if (this.#elements > MOST_ELEMENTS) throw new SketchUsageError({ detail: `${call}: more than ${MOST_ELEMENTS} HTML elements (popups, button groups and buttons) in one draw` });
+    if (this.#markdown > MOST_MARKDOWN) throw new SketchUsageError({ detail: `${call}: more than ${MOST_MARKDOWN} characters of popup Markdown in one draw` });
     this.#placed.push({ spec, anchor: apply(where.matrix, made.at) });
     return true;
   }

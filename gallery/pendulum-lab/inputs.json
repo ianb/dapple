@@ -1,0 +1,155 @@
+[
+ {
+  "tick": 30,
+  "type": "mousemove",
+  "x": 300,
+  "y": 200
+ },
+ {
+  "tick": 40,
+  "type": "param",
+  "name": "length",
+  "value": 0.25
+ },
+ {
+  "tick": 60,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 700,
+  "type": "param",
+  "name": "speed",
+  "value": "16\u00d7"
+ },
+ {
+  "tick": 710,
+  "type": "param",
+  "name": "length",
+  "value": 0.5
+ },
+ {
+  "tick": 720,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 800,
+  "type": "param",
+  "name": "length",
+  "value": 1.0
+ },
+ {
+  "tick": 810,
+  "type": "mousedown",
+  "x": 280,
+  "y": 244
+ },
+ {
+  "tick": 811,
+  "type": "mouseup",
+  "x": 280,
+  "y": 244
+ },
+ {
+  "tick": 900,
+  "type": "param",
+  "name": "length",
+  "value": 1.5
+ },
+ {
+  "tick": 910,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1020,
+  "type": "param",
+  "name": "length",
+  "value": 2.0
+ },
+ {
+  "tick": 1030,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1160,
+  "type": "param",
+  "name": "length",
+  "value": 1.0
+ },
+ {
+  "tick": 1160,
+  "type": "param",
+  "name": "angle",
+  "value": 25
+ },
+ {
+  "tick": 1170,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1260,
+  "type": "param",
+  "name": "angle",
+  "value": 5
+ },
+ {
+  "tick": 1270,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1360,
+  "type": "param",
+  "name": "theory",
+  "value": true
+ },
+ {
+  "tick": 1380,
+  "type": "param",
+  "name": "gravity",
+  "value": "Moon"
+ },
+ {
+  "tick": 1390,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1590,
+  "type": "param",
+  "name": "length",
+  "value": 0.5
+ },
+ {
+  "tick": 1600,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1750,
+  "type": "param",
+  "name": "gravity",
+  "value": "Jupiter"
+ },
+ {
+  "tick": 1750,
+  "type": "param",
+  "name": "length",
+  "value": 2.0
+ },
+ {
+  "tick": 1760,
+  "type": "button",
+  "name": "time"
+ },
+ {
+  "tick": 1860,
+  "type": "param",
+  "name": "sqrtAxis",
+  "value": true
+ }
+]

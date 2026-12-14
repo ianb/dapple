@@ -52,8 +52,8 @@ the interior hittable without adding color.
 The style is checked at each call. An unknown key, a negative `strokeWidth`, an
 unknown brush name or a color that does not parse throws an error that names
 the call and the key. After the run, a drawing that was off the canvas on
-every frame, or text with no box (`w`) that crossed the canvas edge on every
-frame, can produce a warning. Off-canvas checks group drawings by source
+every tick, or text with no box (`w`) that crossed the canvas edge on every
+tick, can produce a warning. Off-canvas checks group drawings by source
 line. One visible drawing can prevent a warning for others on that line.
 
 ## Colors

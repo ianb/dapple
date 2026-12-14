@@ -1,4 +1,4 @@
-// Each frame of Thimble Quay: the kept pictures placed in order, the folk and
+// Each tick of Thimble Quay: the kept pictures placed in order, the folk and
 // vehicles at their places, the happenings set off by clicks, the weather, the
 // fall of night with its lit windows and lamps, fireworks, and the hover cue.
 //
@@ -52,7 +52,7 @@ function folkAt(d: DrawTools, pic: Poses, a: { k: number; x: number; feet: numbe
 /** How long ago `who` was clicked, while the reaction lasts. */
 function reacting(model: DeepReadonly<Model>, who: Who): number | null {
   const r = model.reactions.find((x) => x.who === who);
-  return r ? since(r.at, model.frame, LASTS.reaction) : null;
+  return r ? since(r.at, model.tick, LASTS.reaction) : null;
 }
 /** A happy hop at the start of a reaction. */
 const hop = (t: number | null): number => (t !== null && t < 24 ? Math.sin((Math.PI * t) / 24) * 9 : 0);
@@ -100,7 +100,7 @@ function reaction(d: DrawTools, who: Who, t: number, at: { x: number; head: numb
 
 function walkers(d: DrawTools, model: DeepReadonly<Model>, lane: 0 | 1, o: Opts): Drawing {
   return WALKERS.slice(0, o.folk).filter((w) => w.lane === lane).map((w) => {
-    const p = walkerAt(w, model.frame);
+    const p = walkerAt(w, model.tick);
     const t = reacting(model, w.kind);
     const tall = (w.kind === "heron" || w.kind === "goose" ? 96 : w.kind === "mouse" || w.kind === "hedgehog" ? 62 : 78) * p.scale;
     return [
@@ -112,7 +112,7 @@ function walkers(d: DrawTools, model: DeepReadonly<Model>, lane: 0 | 1, o: Opts)
 
 function cyclist(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
   if (o.folk < 8) return null;
-  const f = model.frame, x = cyclistX(f), t = reacting(model, "cyclist");
+  const f = model.tick, x = cyclistX(f), t = reacting(model, "cyclist");
   const pic = poses(d, { key: "cyclist", w: 96, h: 96, deps: [], dy: 16 }, (k) => paintCyclist(d, k));
   return [
     standing(d, { x, feet: CYCLIST_FEET - hop(t) * 0.5, scale: 0.72, dir: 1 }, cell(d, pic, { k: Math.floor(f / 5) % 4, x: -46, y: -92 })),
@@ -122,7 +122,7 @@ function cyclist(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
 
 function cart(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
   if (o.folk < 9) return null;
-  const f = model.frame, x = cartX(f), t = reacting(model, "cart");
+  const f = model.tick, x = cartX(f), t = reacting(model, "cart");
   const pic = poses(d, { key: "cart", w: 104, h: 76, deps: [], dy: 16 }, (k) => paintCart(d, k));
   return [
     standing(d, { x, feet: CART_FEET - (t !== null && t < 10 ? 3 : 0), scale: 0.74, dir: -1 }, cell(d, pic, { k: Math.floor(f / 22) % 2, x: -46, y: -72 })),
@@ -135,7 +135,7 @@ function cart(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
 
 function pigeons(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const pic = poses(d, { key: "pigeon", w: 32, h: 26, deps: [] }, (k) => paintPigeon(d, k === 0 ? "sit" : k === 1 ? "up" : "down"));
-  const t = since(model.bell, model.frame, LASTS.bell);
+  const t = since(model.bell, model.tick, LASTS.bell);
   return [0, 1, 2, 3, 4].map((i) => {
     const hx = TOWER.x - 4 + i * 14, hy = LEDGE_Y - 1;
     if (t === null) return standing(d, { x: hx, feet: hy, scale: 0.8, dir: i % 2 === 0 ? 1 : -1 }, cell(d, pic, { k: 0, x: -16, y: -23 }));
@@ -149,7 +149,7 @@ function pigeons(d: DrawTools, model: DeepReadonly<Model>): Drawing {
 }
 
 function belfry(d: DrawTools, model: DeepReadonly<Model>, night: number): Drawing {
-  const t = since(model.bell, model.frame, 600);
+  const t = since(model.bell, model.tick, 600);
   const swing = t === null ? 0 : Math.sin(t * 0.22) * 0.55 * Math.exp(-t / 110);
   const bx = TOWER.x + TOWER.w / 2, by = TOWER.top + 22;
   const awake = t !== null;
@@ -212,7 +212,7 @@ function smoke(d: DrawTools, f: number, busy: boolean): Drawing {
 }
 
 function bakery(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const f = model.frame;
+  const f = model.tick;
   const t = since(model.bakery, f, LASTS.bakery);
   const b = BUILDINGS[0];
   const sill = WINDOWS[3];
@@ -245,7 +245,7 @@ function bakery(d: DrawTools, model: DeepReadonly<Model>): Drawing {
 }
 
 function cafe(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
-  const f = model.frame;
+  const f = model.tick;
   const t = since(model.cafe, f, LASTS.cafe);
   const tables = d.picture({ key: "tables", width: 200, height: 50 }, () => [470, 540].map((x) => [
     blob(d, ellipsePts(x - 400, 14, 18, 4, 12), { fill: "#f6f1e6", seed: x, line: 1.2, amp: 0.3 }),
@@ -269,7 +269,7 @@ function cafe(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
 }
 
 function balloon(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const f = model.frame;
+  const f = model.tick;
   const scale = LANE_SCALE[0];
   const mousePic = folkSheet(d, "mouse", "balloon");
   const hand: [number, number] = [MOUSE.x + 5.5 * scale, BACK_FEET - 37 * scale];
@@ -301,7 +301,7 @@ function balloon(d: DrawTools, model: DeepReadonly<Model>): Drawing {
 const PETAL_COLORS: readonly RGB[] = [[226, 80, 74], [242, 193, 78], [240, 143, 176], [255, 255, 255], [155, 111, 208]];
 
 function petals(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const t = since(model.petals, model.frame, LASTS.petals);
+  const t = since(model.petals, model.tick, LASTS.petals);
   if (t === null) return null;
   return Array.from({ length: 34 }, (_, k) => {
     const s = t - k * 3;
@@ -317,7 +317,7 @@ function petals(d: DrawTools, model: DeepReadonly<Model>): Drawing {
 // --- The canal -----------------------------------------------------------------
 
 function canal(d: DrawTools, model: DeepReadonly<Model>, night: number): Drawing {
-  const f = model.frame;
+  const f = model.tick;
   const bx = boatX(f);
   const rowing = since(model.rowing, f, LASTS.rowing);
   const boatPic = poses(d, { key: "boat", w: 122, h: 64, deps: [], dy: 10 }, (k) => paintBoat(d, k));
@@ -386,7 +386,7 @@ interface Weather {
 }
 function weatherOf(model: DeepReadonly<Model>): Weather {
   const { kind, prev, at } = model.sky;
-  const t = model.frame - at;
+  const t = model.tick - at;
   if (kind !== "fair") return { kind, t, arriving: true, amount: clamp01((t - 30) / 50) };
   if (prev !== "fair") return { kind: prev, t, arriving: false, amount: 1 - clamp01(t / 25) };
   return { kind: null, t, arriving: false, amount: 0 };
@@ -444,7 +444,7 @@ function stormClouds(d: DrawTools, w: Weather): Drawing {
 
 /** Lightning: two flashes and a bolt, before the thunder. */
 function lightning(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const t = since(model.thunder, model.frame, 14);
+  const t = since(model.thunder, model.tick, 14);
   if (t === null || model.thunder === null) return null;
   const flash = t < 3 ? 0.42 : t >= 6 && t < 9 ? 0.28 : 0;
   const x0 = 180 + hash(model.thunder, 1, 79) * 600;
@@ -559,14 +559,14 @@ function paintHotAir(d: DrawTools): Drawing {
 }
 
 function hotAir(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const [x, y] = hotAirAt(model.frame, model.hotAir);
+  const [x, y] = hotAirAt(model.tick, model.hotAir);
   const pic = d.picture({ key: "hot-air", width: HOT_AIR.w, height: HOT_AIR.h }, () => paintHotAir(d));
   return d.place(pic, Math.round(x), Math.round(y));
 }
 
 /** The burner's flame: a roar when clicked, and at night a flare now and then. */
 function burner(d: DrawTools, model: DeepReadonly<Model>, night: number): Drawing {
-  const f = model.frame;
+  const f = model.tick;
   const [hx, hy] = hotAirAt(f, model.hotAir);
   const fired = since(model.hotAir.fired, f, model.hotAir.sputter ? 30 : 70);
   const idle = night > 0.3 ? night * (0.5 + 0.5 * Math.max(0, Math.sin(f * 0.05)) ** 4) : 0;
@@ -652,9 +652,9 @@ function tramLights(d: DrawTools, f: number, night: number): Drawing {
 }
 
 function sparks(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const t = since(model.tram, model.frame, LASTS.tram);
+  const t = since(model.tram, model.tick, LASTS.tram);
   if (t === null) return null;
-  const x = tramX(model.frame) + 124, y = RAIL_Y + 4 - 72 - 62;
+  const x = tramX(model.tick) + 124, y = RAIL_Y + 4 - 72 - 62;
   return d.group({ blend: "add", effects: { glow: { blur: 8, color: "#7ac8ff", strength: 3 } } }, Array.from({ length: 8 }, (_, i) => {
     const a = hash(i, t, 5) * Math.PI * 2, delta = 4 + hash(i, t, 6) * 12;
     return d.line(x, y, x + Math.cos(a) * delta, y + Math.sin(a) * delta + 3, { stroke: "#d8f0ff", strokeWidth: 1.4 });
@@ -669,7 +669,7 @@ function hsl(h: number, l: number): RGB {
 }
 
 function fireworks(d: DrawTools, model: DeepReadonly<Model>): Drawing {
-  const f = model.frame;
+  const f = model.tick;
   const live = model.rockets.filter((r) => f >= r.at && f - r.at < LASTS.rocket);
   if (live.length === 0) return null;
   const flash = live.map((r) => {
@@ -703,10 +703,10 @@ function hover(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
   const m = model.mouse;
   const hit = m ? hitTest(model, m[0], m[1], o.folk) : null;
   d.cursor(hit && hit.hint !== "" ? "pointer" : "default");
-  const pulse = Math.sin(model.frame * 0.15) * 2;
-  const spots: readonly (readonly [number, number])[] = [[TOWER.x + TOWER.w / 2, TOWER.top - 12], [(BUILDINGS[0]?.x ?? 12) + 60, BASE - 104], [MOUSE.x + 12, BACK_FEET - 96], [boatX(model.frame), BOAT_Y - 64], [MILL.x + 40, MILL.y - 40]];
+  const pulse = Math.sin(model.tick * 0.15) * 2;
+  const spots: readonly (readonly [number, number])[] = [[TOWER.x + TOWER.w / 2, TOWER.top - 12], [(BUILDINGS[0]?.x ?? 12) + 60, BASE - 104], [MOUSE.x + 12, BACK_FEET - 96], [boatX(model.tick), BOAT_Y - 64], [MILL.x + 40, MILL.y - 40]];
   const marks = o.hints && hit === null && spots.map(([x, y], i) => {
-    const a = 0.35 + 0.35 * Math.sin(model.frame * 0.06 + i * 1.7);
+    const a = 0.35 + 0.35 * Math.sin(model.tick * 0.06 + i * 1.7);
     const r = 5 + pulse * 0.5;
     const star = Array.from({ length: 8 }, (_, k): [number, number] => {
       const ang = (k / 8) * Math.PI * 2 - Math.PI / 2, rr = k % 2 === 0 ? r : r * 0.42;
@@ -722,10 +722,10 @@ function hover(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
   ];
 }
 
-// --- The frame --------------------------------------------------------------------
+// --- The tick --------------------------------------------------------------------
 
 export function paintScene(d: DrawTools, model: DeepReadonly<Model>, o: Opts): RootDrawing {
-  const f = model.frame;
+  const f = model.tick;
   const night = nightOf(model.clock), dusk = duskOf(model.clock);
   const wx = weatherOf(model);
   const wet = wx.kind === null ? 0 : wx.arriving ? clamp01(wx.t / 60) : 1 - clamp01(wx.t / 40);

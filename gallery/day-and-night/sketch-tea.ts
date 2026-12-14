@@ -20,7 +20,7 @@ interface Cue {
 }
 
 export interface Model {
-  readonly frame: number;
+  readonly tick: number;
   readonly hover: Id | "";
   readonly start: Readonly<Record<Id, number>>;
   readonly queue: readonly Cue[];
@@ -29,10 +29,10 @@ export interface Model {
   readonly rain: boolean;
 }
 
-function fresh(frame: number, u: UpdateTools<typeof params>): Model {
+function fresh(tick: number, u: UpdateTools<typeof params>): Model {
   // every act "started" long ago, so none is playing
   return {
-    frame,
+    tick,
     hover: "",
     start: u.record(IDS, () => -100_000),
     queue: [],
@@ -46,9 +46,9 @@ export function init(u: UpdateTools<typeof params>): Model {
   return fresh(0, u);
 }
 
-/** Start an act on `id` at frame `at` unless it is already playing; queue its chain reactions. */
+/** Start an act on `id` at tick `at` unless it is already playing; queue its chain reactions. */
 function begin(model: DeepReadonly<Model>, id: Id, at: number): Model {
-  if (act({ frame: at, start: model.start }, id) !== null) return model;
+  if (act({ tick: at, start: model.start }, id) !== null) return model;
   const chained = (CHAIN[id] ?? []).map((c) => ({
     id: c.id,
     at: at + c.delay,
@@ -61,12 +61,12 @@ function begin(model: DeepReadonly<Model>, id: Id, at: number): Model {
   };
 }
 
-function tick(model: DeepReadonly<Model>, frame: number): Model {
-  const due = model.queue.filter((c) => c.at <= frame);
-  const rest = model.queue.filter((c) => c.at > frame);
-  return due.reduce<Model>((m, c) => begin(m, c.id, frame), {
+function advance(model: DeepReadonly<Model>, tick: number): Model {
+  const due = model.queue.filter((c) => c.at <= tick);
+  const rest = model.queue.filter((c) => c.at > tick);
+  return due.reduce<Model>((m, c) => begin(m, c.id, tick), {
     ...model,
-    frame,
+    tick,
     queue: rest,
   });
 }
@@ -80,8 +80,8 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
     case "down": {
       const id = hit(model, msg.x, msg.y);
       if (id === null) return model;
-      const at = model.frame + 1;
-      if (act({ frame: at, start: model.start }, id) !== null) {
+      const at = model.tick + 1;
+      if (act({ tick: at, start: model.start }, id) !== null) {
         u.handled(`${id} (busy)`);
         return model;
       }
@@ -114,7 +114,7 @@ export function update(
 ): Model {
   switch (msg.type) {
     case "tick":
-      return tick(model, msg.frame);
+      return advance(model, msg.tick);
     case "pointer":
       return onPointer(model, msg, u);
     case "key":
@@ -128,7 +128,7 @@ export function update(
       if (msg.name !== "reset") return model;
       u.handled("reset");
       // Reset sets everyone back; the time and the rain stay as chosen.
-      return { ...fresh(model.frame, u), time: model.time, rain: model.rain };
+      return { ...fresh(model.tick, u), time: model.time, rain: model.rain };
   }
 }
 
@@ -178,7 +178,7 @@ export function draw(
     out.push(d.group({ effects: field(time, lamp, goat), isolate: true }, folk), wet);
     out.push(A.lightsOver(d, s));
   }
-  if (model.rain) out.push(A.rain(d, model.frame, time));
+  if (model.rain) out.push(A.rain(d, model.tick, time));
   const label = (t: Time): string => t[0]?.toUpperCase() + t.slice(1);
   out.push(d.buttons("controls", { x: W - 12, y: 12, corner: "top-right" }, [
     ...TIMES.map((t) => ({ key: `time-${t}`, label: label(t), pressed: model.time === t })),

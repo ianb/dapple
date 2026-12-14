@@ -36,7 +36,7 @@ export interface Emitter {
 
 /** One particle alive at `t`. */
 export interface Particle {
-  /** The birth index: the same particle has the same `id` in every frame, for keys and names. */
+  /** The birth index: the same particle has the same `id` in every tick, for keys and names. */
   readonly id: number;
   readonly x: number;
   readonly y: number;

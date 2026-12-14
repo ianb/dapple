@@ -3,7 +3,7 @@
 //     so every figure surface, imperative and React, validates identically);
 //   • live changes — `sanitizeParamChange` (called inside `Runtime.setParam`, the
 //     sole entry every live param mutation shares: widget edits, controlled
-//     host dispatch, and scripted events).
+//     host dispatch, and scripted inputs).
 // Keeping one `checkParam` means a number is finiteness-checked and clamped to
 // its declared [min, max] the same way no matter which door a value comes in.
 import type { ParamDecl, ParamsDecl, ParamValues } from "../core/tea.js";

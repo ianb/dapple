@@ -18,7 +18,7 @@
 
     Give the set a unique `key`, each region a key within the set and each
     detail a key within its region. Use stable, non-empty strings. Reuse the same declaration
-    across frames. A second declaration with that key in one recorder is
+    across draws. A second declaration with that key in one recorder is
     an error. Picture and pixel keys starting with “regions:” or “detail:”
     belong to the helper.
 
@@ -62,7 +62,7 @@
     body runs only when needed to record or check a visible addition.
     Put expensive work inside `draw`. See the
     [ladybird](./src/examples/regions-tea.ts) and its
-    [three zooms](./src/examples/regions-tea-events.json).
+    [three zooms](./src/examples/regions-tea-inputs.json).
 
     The base draws first, then its visible `details` in list order, then
     the next region. A nearer branch can cover both the bird and its spots.

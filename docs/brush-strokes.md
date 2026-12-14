@@ -163,7 +163,7 @@ takes strokes that follow the surface:
   flat fill next to impasto stands out.
 
 Marks shorter than about 1.5 of their width read as dots, not strokes.
-Headless runs warn once when a frame has at least 30 brushed marks in
+Headless runs warn once when a tick has at least 30 brushed marks in
 total, at least 30% are that short and those dots cover at least 2% of the
 canvas: `dotting: 100% of 1800 brushed marks are shorter than 1.5× their
 width and cover 77% of the canvas`.

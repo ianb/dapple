@@ -6,7 +6,7 @@
 // scoops their light, which repairs the hull. The run ends at hull 0.
 // The cavern is painted in chunks, each a kept picture placed with a scroll
 // offset; only the saucer, its light and the sparks are drawn fresh each
-// frame. Idle on the game-over card.
+// tick. Idle on the game-over card.
 import type { DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { FAR, FW, LOOSE_LIGHT, MID, backdrop, hud, overCard, paintCeilPlant, paintFloorPlant, paintIsland, paintLayer, paintRock, pool, saucer, shroom, titleCard, vignette, type Layer } from "./art-tea.js";
@@ -30,37 +30,37 @@ interface Spark { readonly vx: number; readonly vy: number; readonly life: numbe
 export interface Model extends Core {
   readonly seed: number;
   readonly phase: Phase;
-  /** The last tick's frame, for stamping sounds and timing effects. */
-  readonly frame: number;
+  /** The last tick number, for stamping sounds and timing effects. */
+  readonly tick: number;
   /** Seconds since the run (or title) began. */
   readonly t: number;
   readonly hold: boolean;
-  /** The frame thrust was last pressed: the tune starts again from there. */
+  /** The tick thrust was last pressed: the tune starts again from there. */
   readonly pressAt: number;
-  /** The lift song: notes since the press, the frame the next note is due, its scale degree, notes ever sung (it seeds the walk), where the phrase began and how long it runs, and a pending quick note. */
+  /** The lift song: notes since the press, the tick the next note is due, its scale degree, notes ever sung (it seeds the walk), where the phrase began and how long it runs, and a pending quick note. */
   readonly song: Song;
-  /** The frame thrust was last let go. */
+  /** The tick thrust was last let go. */
   readonly releasedAt: number;
   readonly startX: number;
   readonly best: number;
   readonly record: boolean;
   /** The last crash: where, when, and its sparks. */
   readonly crashAt: readonly [number, number];
-  readonly crashFrame: number;
+  readonly crashTick: number;
   readonly sparks: readonly Spark[];
   /** The last graze, in world coordinates. */
   readonly grazeAt: readonly [number, number];
   /** Recent scoops: the light flies from there up to the saucer. */
-  readonly motes: readonly { readonly at: readonly [number, number]; readonly frame: number }[];
+  readonly motes: readonly { readonly at: readonly [number, number]; readonly tick: number }[];
   /** Recent positions, for the smoke trail of a worn saucer. */
-  readonly trail: readonly { readonly x: number; readonly y: number; readonly frame: number }[];
+  readonly trail: readonly { readonly x: number; readonly y: number; readonly tick: number }[];
   /** The cavern the next run flies through, chosen at the last crash. */
   readonly nextSeed: number;
   readonly muted: boolean;
   readonly voices: readonly Voice[];
   readonly vn: number;
   readonly lastScrape: number;
-  /** The frame of the last impact, for the shake. */
+  /** The tick of the last impact, for the shake. */
   readonly lastHit: number;
 }
 
@@ -72,8 +72,8 @@ const scoreOf = (m: DeepReadonly<Model>): number => Math.max(0, (m.x - m.startX)
 function fresh(seed: number, best: number, phase: Phase, keep?: DeepReadonly<Model>): Model {
   return {
     ...freshCore(SAUCER_SX + 40, H / 2),
-    seed, phase, frame: keep?.frame ?? 0, t: 0, hold: phase === "play", pressAt: keep?.frame ?? 0, song: { ...SONG0, n: keep?.song.n ?? 0 }, releasedAt: -999, startX: SAUCER_SX + 40, best, record: false,
-    crashAt: [0, 0], crashFrame: -999, sparks: [], grazeAt: [0, 0], motes: [], trail: [], nextSeed: seed,
+    seed, phase, tick: keep?.tick ?? 0, t: 0, hold: phase === "play", pressAt: keep?.tick ?? 0, song: { ...SONG0, n: keep?.song.n ?? 0 }, releasedAt: -999, startX: SAUCER_SX + 40, best, record: false,
+    crashAt: [0, 0], crashTick: -999, sparks: [], grazeAt: [0, 0], motes: [], trail: [], nextSeed: seed,
     muted: keep?.muted ?? false, voices: keep?.voices ?? [], vn: keep?.vn ?? 0, lastScrape: -99, lastHit: -99,
   };
 }
@@ -91,7 +91,7 @@ export function init(u: U): Model {
 
 type Make = (id: string, at: number) => Voice;
 function play(m: Model, ...makes: Make[]): Model {
-  const at = m.frame;
+  const at = m.tick;
   const added = makes.map((mk, k) => mk(`v${m.vn + k}`, at));
   return { ...m, vn: m.vn + makes.length, voices: [...m.voices.filter((v) => v.at > at - 240), ...added] };
 }
@@ -110,17 +110,17 @@ const crashSounds = (n: number): Make[] => [
 // 3,000 px; after it, a seeded walk on C major pentatonic: phrases of 6–9
 // notes that tend to rise in their first half and fall back in the second,
 // ending held on a C. Mostly steps of one scale degree, sometimes a leap of
-// two or three, sometimes a repeat; notes last 9 frames, sometimes 18, and
+// two or three, sometimes a repeat; notes last 9 ticks, sometimes 18, and
 // sometimes come as a quick pair of 5. The walk is seeded by the count of
 // notes ever sung, so a long phrase does not come back the same.
 // The voice: a sine at pitch and a quieter sine an octave up, held for the
 // note plus 60 ms so notes crossfade, with a breath of pink noise at the
 // start. Flying high lifts the register two degrees, flying low drops it two;
-// in a chamber each note has a soft echo 14 frames later; missing hull bends
+// in a chamber each note has a soft echo 14 ticks later; missing hull bends
 // and drops notes.
 export interface Song { readonly k: number; readonly next: number; readonly deg: number; readonly n: number; readonly phraseAt: number; readonly phraseLen: number; readonly quick: boolean }
 const SONG0: Song = { k: 0, next: 0, deg: 0, n: 0, phraseAt: 0, phraseLen: 7, quick: false };
-/** Opening motifs: [scale degree, frames]. Degree 0 is C5; 5 is C6. */
+/** Opening motifs: [scale degree, ticks]. Degree 0 is C5; 5 is C6. */
 const MOTIFS: readonly (readonly (readonly [number, number])[])[] = [
   [[2, 9], [3, 9], [4, 18]],
   [[0, 5], [2, 5], [3, 18]],
@@ -132,48 +132,48 @@ const semis = (deg: number): number => (PENTA[((deg % 5) + 5) % 5] ?? 0) + 12 * 
 const C5 = 523.25;
 const motifFor = (m: Model): readonly (readonly [number, number])[] => MOTIFS[(Math.floor(hash(m.seed, 0, 93) * 4) + Math.floor((m.x - m.startX) / 3000)) % 4] ?? [[0, 9]];
 
-/** The next note of the song: its degree and length in frames, and the song after it. */
-function nextNote(m: Model): { deg: number; frames: number; song: Song } {
+/** The next note of the song: its degree and length in ticks, and the song after it. */
+function nextNote(m: Model): { deg: number; ticks: number; song: Song } {
   const sg = m.song;
   const motif = motifFor(m);
   const note = motif[sg.k];
   if (note !== undefined) {
     const done = sg.k + 1 === motif.length;
-    return { deg: note[0], frames: note[1], song: { ...sg, k: sg.k + 1, n: sg.n + 1, deg: note[0], phraseAt: done ? sg.k + 1 : sg.phraseAt, quick: false } };
+    return { deg: note[0], ticks: note[1], song: { ...sg, k: sg.k + 1, n: sg.n + 1, deg: note[0], phraseAt: done ? sg.k + 1 : sg.phraseAt, quick: false } };
   }
   const h = (salt: number): number => hash(sg.n, salt, m.seed);
   const pos = sg.k - sg.phraseAt;
   if (pos >= sg.phraseLen - 1) {
     // end the phrase on a held C, the nearer one
     const deg = Math.abs(sg.deg - 0) <= Math.abs(sg.deg - 5) ? 0 : 5;
-    return { deg, frames: 27, song: { ...sg, k: sg.k + 1, n: sg.n + 1, deg, phraseAt: sg.k + 1, phraseLen: 6 + Math.floor(h(1) * 4), quick: false } };
+    return { deg, ticks: 27, song: { ...sg, k: sg.k + 1, n: sg.n + 1, deg, phraseAt: sg.k + 1, phraseLen: 6 + Math.floor(h(1) * 4), quick: false } };
   }
   const rising = pos < sg.phraseLen / 2;
   const r = h(2);
   const move = r < 0.1 ? 0 : r < 0.3 ? (h(3) < 0.5 ? 2 : 3) * (rising ? 1 : -1) : (rising ? (h(4) < 0.72 ? 1 : -1) : h(4) < 0.72 ? -1 : 1);
   const deg = clamp(sg.deg + move, -2, 8);
   const quick = sg.quick ? false : h(5) < 0.16;
-  const frames = sg.quick || quick ? 5 : h(6) < 0.25 ? 18 : 9;
-  return { deg, frames, song: { ...sg, k: sg.k + 1, n: sg.n + 1, deg, quick } };
+  const ticks = sg.quick || quick ? 5 : h(6) < 0.25 ? 18 : 9;
+  return { deg, ticks, song: { ...sg, k: sg.k + 1, n: sg.n + 1, deg, quick } };
 }
 
 function singNote(m0: Model): Model {
-  const { deg, frames, song } = nextNote(m0);
-  let m: Model = { ...m0, song: { ...song, next: m0.frame + frames } };
+  const { deg, ticks, song } = nextNote(m0);
+  let m: Model = { ...m0, song: { ...song, next: m0.tick + ticks } };
   const wear = wearOf(m.hull);
   // a worn saucer drops notes and sings out of tune
   if (hash(song.n, 77, m.seed) < 0.07 * wear || sputtering(m.pt, m.seed, wear)) return m;
   const register = m.y < H / 2 - 70 ? 2 : m.y > H / 2 + 70 ? -2 : 0;
   const detune = 1 + wear * 0.011 * (hash(song.n, 78, m.seed) * 2 - 1);
   const freq = C5 * Math.pow(2, semis(deg + register) / 12) * detune;
-  const duration = frames / 60 + 0.06;
+  const duration = ticks / 60 + 0.06;
   const voice = (delay: number, k: number): Make[] => [
     (id, at) => ({ id, at: at + delay, kind: "tone", freq, wave: "sine", duration, gain: 0.075 * k }),
     (id, at) => ({ id, at: at + delay, kind: "tone", freq: freq * 2, wave: "sine", duration, gain: 0.022 * k }),
   ];
   const breath: Make = (id, at) => ({ id, at, kind: "noise", color: "pink", duration: 0.12, attack: 0.05, gain: 0.012 });
   // at most 3 voices a note (the breath only on longer notes), and a one-voice echo, to stay inside the voice budget
-  m = play(m, ...voice(0, 1), ...(frames >= 9 ? [breath] : []));
+  m = play(m, ...voice(0, 1), ...(ticks >= 9 ? [breath] : []));
   if (openAt(m.x, m.seed) > 0.5) m = play(m, voice(14, 0.32)[0] ?? breath);
   return m;
 }
@@ -209,28 +209,28 @@ function press(model: DeepReadonly<Model>, u: U): Model {
   switch (model.phase) {
     case "title":
       u.handled("launch");
-      return { ...model, phase: "play", pt: 0, hold: true, startX: model.x, pressAt: model.frame + 1, song: startSong(model) };
+      return { ...model, phase: "play", pt: 0, hold: true, startX: model.x, pressAt: model.tick + 1, song: startSong(model) };
     case "play":
       u.handled("rise");
-      return model.hold ? model : { ...model, hold: true, pressAt: model.frame + 1, song: startSong(model) };
+      return model.hold ? model : { ...model, hold: true, pressAt: model.tick + 1, song: startSong(model) };
     case "crash":
       return model;
     case "over":
       u.handled("restart");
-      return { ...fresh(model.nextSeed, model.best, "play", model), pressAt: model.frame + 1, song: startSong(model) };
+      return { ...fresh(model.nextSeed, model.best, "play", model), pressAt: model.tick + 1, song: startSong(model) };
   }
 }
 
 /** Frames of silence after which a press starts the song again from its opening motif; a quicker tap carries it on. */
 const RESTART_F = 21;
-/** The song at a press: from its opening motif after a pause, else carried on; due on the press's own frame. */
+/** The song at a press: from its opening motif after a pause, else carried on; due on the press's own tick. */
 const startSong = (m: DeepReadonly<Model>): Song =>
-  m.frame + 1 - m.releasedAt >= RESTART_F ? { ...SONG0, n: m.song.n, next: m.frame + 1 } : { ...m.song, next: Math.max(m.song.next, m.frame + 1) };
+  m.tick + 1 - m.releasedAt >= RESTART_F ? { ...SONG0, n: m.song.n, next: m.tick + 1 } : { ...m.song, next: Math.max(m.song.next, m.tick + 1) };
 
 function release(model: DeepReadonly<Model>, u: U): Model {
   if (!model.hold) return model;
   u.handled("sink");
-  return { ...model, hold: false, releasedAt: model.frame + 1 };
+  return { ...model, hold: false, releasedAt: model.tick + 1 };
 }
 
 // ── time ─────────────────────────────────────────────────────────────────────
@@ -245,38 +245,38 @@ function sparksFor(u: U, n: number, force: number): Spark[] {
   });
 }
 
-function playStep(m0: Model, frame: number, u: U): Model {
+function playStep(m0: Model, tick: number, u: U): Model {
   const { c, evs } = coreStep(m0, m0.hold, m0.seed);
   let m: Model = { ...m0, ...c, t: m0.t + DT };
   // the tune, while thrust is held and the saucer answers it
   if (m.hold && m.recover <= 0) {
-    if (frame >= m.song.next) m = singNote(m);
+    if (tick >= m.song.next) m = singNote(m);
   }
-  if (m.hull < 50 && frame % 6 === 0) m = { ...m, trail: [...m.trail.filter((p) => p.frame > frame - 60), { x: m.x - 28, y: m.y + 2, frame }] };
+  if (m.hull < 50 && tick % 6 === 0) m = { ...m, trail: [...m.trail.filter((p) => p.tick > tick - 60), { x: m.x - 28, y: m.y + 2, tick }] };
   for (const ev of evs) {
     switch (ev.kind) {
       case "graze":
         if (m0.grazeT > 0.25) m = play(m, sample("metal", 0.14, 1.35, m.vn));
-        if (frame - m.lastScrape >= 5) m = play({ ...m, lastScrape: frame }, scrape);
+        if (tick - m.lastScrape >= 5) m = play({ ...m, lastScrape: tick }, scrape);
         m = { ...m, grazeAt: ev.at };
         break;
       case "impact": {
         // a clang for a bump, a crunch for a hard hit; sparks by how hard
         const k = ev.damage / 35;
-        m = { ...m, crashAt: ev.at, crashFrame: frame, sparks: sparksFor(u, Math.round(6 + 16 * k), 0.4 + 0.6 * k), lastHit: frame };
+        m = { ...m, crashAt: ev.at, crashTick: tick, sparks: sparksFor(u, Math.round(6 + 16 * k), 0.4 + 0.6 * k), lastHit: tick };
         m = ev.hard
           ? play(m, sample("thud", 0.45, 1, m.vn), sample("metal", 0.3, 0.75, m.vn), (id, at) => ({ id, at, kind: "noise", color: "brown", duration: 0.6, attack: 0.02, gain: 0.2 }))
           : play(m, sample("metal", 0.22 + 0.15 * k, 1.1 - 0.2 * k, m.vn), sample("knock", 0.15, 1, m.vn));
         break;
       }
       case "scoop":
-        m = play({ ...m, motes: [...m.motes.filter((s) => s.frame > frame - 40), { at: ev.at, frame }] }, ...scoopSound(ev.glow));
+        m = play({ ...m, motes: [...m.motes.filter((s) => s.tick > tick - 40), { at: ev.at, tick }] }, ...scoopSound(ev.glow));
         break;
       case "sputter":
         m = play(m, (id, at) => ({ id, at, kind: "noise", color: "white", duration: 0.07, gain: 0.07 }));
         break;
       case "wreck": {
-        m = play({ ...m, crashAt: ev.at, crashFrame: frame, sparks: sparksFor(u, 22, 1), trail: [] }, ...crashSounds(m.vn));
+        m = play({ ...m, crashAt: ev.at, crashTick: tick, sparks: sparksFor(u, 22, 1), trail: [] }, ...crashSounds(m.vn));
         const score = scoreOf(m);
         m = { ...m, phase: "crash", hold: false, best: Math.max(m.best, score), record: score > m.best && m.best > 0, nextSeed: newSeed(u, m.seed) };
         break;
@@ -286,19 +286,19 @@ function playStep(m0: Model, frame: number, u: U): Model {
   return m;
 }
 
-function step(m0: DeepReadonly<Model>, frame: number, u: U): Model {
+function step(m0: DeepReadonly<Model>, tick: number, u: U): Model {
   if (m0.phase === "over") return m0; // nothing moves: the page goes idle
-  let m: Model = { ...m0, frame };
-  if (m.phase !== "crash" && frame % 240 === 0) m = play(m, ambience);
+  let m: Model = { ...m0, tick };
+  if (m.phase !== "crash" && tick % 240 === 0) m = play(m, ambience);
   switch (m.phase) {
     case "title": {
       const x = m.x + TITLE_SPEED * DT;
       return { ...m, t: m.t + DT, x, y: centerAt(x, m.seed) + 7 * Math.sin(m.t * 2.1) };
     }
     case "play":
-      return playStep(m, frame, u);
+      return playStep(m, tick, u);
     case "crash": {
-      if (frame - m.crashFrame >= CRASH_S * 60) return { ...m, phase: "over" };
+      if (tick - m.crashTick >= CRASH_S * 60) return { ...m, phase: "over" };
       // the wreck slides down to the floor, or the island under it
       const isl = islandAt(m.x, m.seed);
       const floor = (isl !== null && m.y < isl.top ? isl.top : floorY(m.x, m.seed)) - 8;
@@ -316,7 +316,7 @@ const SPACE = new Set([" ", "Space", "ArrowUp", "w", "W"]);
 export function update(model: DeepReadonly<Model>, msg: Msg, u: U): Model {
   switch (msg.type) {
     case "tick":
-      return step(model, msg.frame, u);
+      return step(model, msg.tick, u);
     case "pointer":
       return msg.phase === "down" ? press(model, u) : msg.phase === "up" ? release(model, u) : model;
     case "key":
@@ -410,7 +410,7 @@ function preload(d: DrawTools, seed: number, share: number): Drawing {
 }
 
 function sparks(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
-  const tau = (m.frame - m.crashFrame) / 60;
+  const tau = (m.tick - m.crashTick) / 60;
   if (tau > 1.5) return null;
   const [cx, cy] = m.crashAt;
   const sx = cx - camX;
@@ -433,7 +433,7 @@ function grazeSparks(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawin
   const fade = 1 - m.grazeT / 0.25;
   const [gx, gy] = m.grazeAt;
   const up = gy > m.y ? -1 : 1; // sparks fly off the face, away from it
-  const tick = m.frame;
+  const tick = m.tick;
   return Array.from({ length: 14 }, (_, k) => {
     const age = ((tick + k * 2) % 12) / 12;
     const h = hash(k, tick - (tick % 12), 5);
@@ -445,7 +445,7 @@ function grazeSparks(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawin
 /** The scooped light rising from the fungus to the saucer, 0.6 s. */
 function motes(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
   return d.group({ effects: { glow: { blur: 5, color: "#c8ff70", strength: 2 } } }, m.motes.flatMap((s) => {
-    const age = (m.frame - s.frame) / 36;
+    const age = (m.tick - s.tick) / 36;
     if (age >= 1) return [];
     return Array.from({ length: 7 }, (_, k) => {
       const u = clamp(age * 1.4 - k * 0.06, 0, 1);
@@ -460,7 +460,7 @@ function motes(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
 /** Gray puffs left behind a badly worn saucer, rising and fading. */
 function smokeTrail(d: DrawTools, m: DeepReadonly<Model>, camX: number): Drawing {
   return m.trail.map((p) => {
-    const age = (m.frame - p.frame) / 60;
+    const age = (m.tick - p.tick) / 60;
     if (age >= 1) return null;
     const x = p.x - camX, y = p.y - 26 * age, r = 5 + 12 * age;
     return d.circle(x, y, r, { fill: d.radialGradient(x, y, r, [[0, `rgba(185,178,190,${0.5 * (1 - age)})`], [0.6, `rgba(150,144,158,${0.22 * (1 - age)})`], [1, "rgba(150,144,158,0)"]]) });
@@ -504,10 +504,10 @@ export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
   const blink = m.recover > 0 && Math.floor(m.recover * 20) % 2 === 0;
   const loose = level >= 1 && alive && d.noise(m.t * 9, 3) > 0;
   // a short shake after an impact
-  const since = m.frame - m.lastHit;
+  const since = m.tick - m.lastHit;
   const shake = alive && since < 12 ? (1 - since / 12) * 3 * Math.sin(since * 2.7) : 0;
   return [
-    (m.phase === "crash" || m.phase === "over") && preload(d, m.nextSeed, m.phase === "over" ? 1 : (m.frame - m.crashFrame) / (CRASH_S * 48)),
+    (m.phase === "crash" || m.phase === "over") && preload(d, m.nextSeed, m.phase === "over" ? 1 : (m.tick - m.crashTick) / (CRASH_S * 48)),
     d.place(d.picture({ key: "backdrop", width: W, height: H }, () => backdrop(d)), 0, 0),
     run(layer(d, FAR, camX, m.seed)),
     run(layer(d, MID, camX, m.seed)),

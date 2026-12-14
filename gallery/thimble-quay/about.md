@@ -22,4 +22,4 @@ The request was an open one: make an artsy animated scene that shows off brushes
 - Blend modes `screen`, `add` and `multiply` for window light, lightning and the night shade.
 - `params`: time of day, day speed, weather (fair, rain, snow) and how many townsfolk are out.
 - Sound `Voice`s, including `u.scaleNote` pitches: a bell, rain hiss and patter, thunder, and a sound for each click.
-- Hit testing from the same layout functions that draw the scene, so a click lands on what the frame shows.
+- Hit testing from the same layout functions that draw the scene, so a click lands on what the image shows.

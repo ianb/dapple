@@ -1,12 +1,12 @@
-// The cost warning: a frame's work counters (work.ts) against a budget, and a
+// The cost warning: a tick's work counters (work.ts) against a budget, and a
 // message naming the drawings responsible and the change that fixes them.
 // Counters stay in native units, so ratio 1 and ratio 2 have budgets of their
 // own (a blur's path, its passes and tile crossings change in steps with the
 // ratio); any other ratio is judged against ratio 2's. Measured 2026-11-22
 // on the seven demo sketches of 2026-11-21 (pinned copies, their events
 // files) and every example: ratio 1 with the CLI's sparse captures (every 30
-// frames and each event), ratio 2 with every frame (`--timing`). Largest
-// frame; for brush preparations and tile pixels, the largest after the first.
+// ticks and each event), ratio 2 with every tick (`--timing`). Largest
+// tick; for brush preparations and tile pixels, the largest after the first.
 //
 // sketch                 r1 reads  r2 reads  passes  r2 brush  r2 tiles  r2 clip  r2 light  warns
 // gallery detail         27 M      87 M      125     0         0         0        0         passes
@@ -23,12 +23,12 @@
 // counts of healthy and slow sketches were too close (73 and 80) to separate,
 // and the spring tiles before their fix now draw in 5.6 ms (GPU, p50) at ratio
 // 2 on the reduced-resolution blurs. Brush preparations afresh: the diorama
-// 163-187 a frame, every example 4 or fewer after its first frame. The budget
-// was 60 until 2026-11-22: every frame of 61-119 preparations in the diorama,
-// mochi and thimble quay pieces (16 at ratio 2, every frame) ran in at most 11
+// 163-187 a tick, every example 4 or fewer after its first tick. The budget
+// was 60 until 2026-11-22: every tick of 61-119 preparations in the diorama,
+// mochi and thimble quay pieces (16 at ratio 2, every tick) ran in at most 11
 // ms GPU and 17 ms CPU, and the slow diorama's were its fixed copy's (its cost
-// was its clip and effects). Strokes changed every frame, timed: 150 of them
-// across the canvas take 14 ms CPU a frame (p50), 300 take 28 ms; 120 keeps
+// was its clip and effects). Strokes changed every tick, timed: 150 of them
+// across the canvas take 14 ms CPU a tick (p50), 300 take 28 ms; 120 keeps
 // that margin under 16 ms. Clip edge
 // tests at ratio 1: the diorama 381 M, nothing else. Lighting at ratio 1:
 // night-room 11 M; thirty large bevels under four lights 668 M at ratio 2.
@@ -38,7 +38,7 @@
 // 15 M and 60 M. Distinct picture keys: at most 61 in any demo, example or
 // piece (pointer forest); the run warns at 400.
 // Before moving a budget, re-measure: `run --timing --ratio 2` ends with the
-// most work in one frame; at ratio 1, the warnings.
+// most work in one tick; at ratio 1, the warnings.
 import type { Counter, Share, Work } from "./work.js";
 import { COUNTERS } from "./work.js";
 import { MAX_DEVICE_REACH, MAX_DEVICE_SIGMA } from "./effects.js";
@@ -57,7 +57,7 @@ const BUDGETS: Readonly<Record<1 | 2, Budget>> = {
   2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 100, brushMisses: 120, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightReads: 300e6, composited: 60e6 } },
 };
 
-/** The budget a frame at `ratio` device pixels per logical pixel is judged against. */
+/** The budget a tick at `ratio` device pixels per logical pixel is judged against. */
 export function budgetFor(ratio: number): Budget {
   return ratio === 1 ? BUDGETS[1] : BUDGETS[2];
 }
@@ -68,7 +68,7 @@ const millions = (n: number): string => `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} 
 const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; readonly fix: string }>> = {
   effectReads: {
     amount: (n) => `${millions(n)} texel reads by effects`,
-    fix: "Each glow, shadow, blur, wash or lighting reads its whole layer once per kernel tap, every frame it is drawn. Put shapes that share an effect in one group with the effect, draw a soft glow as a radial gradient, or keep the drawing in a picture so it is drawn once",
+    fix: "Each glow, shadow, blur, wash or lighting reads its whole layer once per kernel tap, every tick it is drawn. Put shapes that share an effect in one group with the effect, draw a soft glow as a radial gradient, or keep the drawing in a picture so it is drawn once",
   },
   effectPasses: {
     amount: (n) => `${n} effect passes`,
@@ -80,7 +80,7 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
   },
   brushArea: {
     amount: (n) => `${millions(n)} device pixels of brush dabs`,
-    fix: "Brushed strokes are laid dab by dab every frame they are drawn. Keep finished strokes in a picture (drawn once, then reused) and draw only the strokes still changing",
+    fix: "Brushed strokes are laid dab by dab every tick they are drawn. Keep finished strokes in a picture (drawn once, then reused) and draw only the strokes still changing",
   },
   lightReads: {
     amount: (n) => `${millions(n)} texel reads by lighting`,
@@ -88,11 +88,11 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
   },
   composited: {
     amount: (n) => `${millions(n)} pixels composited from layers`,
-    fix: "Each group, picture placement and turned picture is laid onto what is below it pixel by pixel, every frame, kept raster or not; many large ones over each other add up. Place fewer large pictures over one another, keep a stack that does not change in one picture, or draw small parts instead of whole-canvas layers",
+    fix: "Each group, picture placement and turned picture is laid onto what is below it pixel by pixel, every tick, kept raster or not; many large ones over each other add up. Place fewer large pictures over one another, keep a stack that does not change in one picture, or draw small parts instead of whole-canvas layers",
   },
   clipEdges: {
     amount: (n) => `${millions(n)} clip edge tests`,
-    fix: "A clip that is not one simple shape (a wobbly or self-crossing outline, or several shapes) tests every edge of its outline at every pixel of its box, every frame. Clip to a rectangle or ellipse, use fewer points, or keep the outline in a picture and use it as a `mask`",
+    fix: "A clip that is not one simple shape (a wobbly or self-crossing outline, or several shapes) tests every edge of its outline at every pixel of its box, every tick. Clip to a rectangle or ellipse, use fewer points, or keep the outline in a picture and use it as a `mask`",
   },
   tileArea: {
     amount: (n) => `${millions(n)} device pixels of picture tiles redrawn`,
@@ -101,9 +101,9 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
 };
 
 const TOP = 3;
-/** Distinct picture keys a run may paint before it warns: a key made new each frame defeats the raster cache. */
+/** Distinct picture keys a run may paint before it warns: a key made new each tick defeats the raster cache. */
 export const MAX_PICTURE_KEYS = 400;
-/** Warnings per counter in one watch: a scene whose top drawing keeps changing is reported twice, not every frame. */
+/** Warnings per counter in one watch: a scene whose top drawing keeps changing is reported twice, not every tick. */
 const PER_COUNTER = 2;
 
 function drawings(by: readonly Share[], counter: Counter): string {
@@ -113,10 +113,10 @@ function drawings(by: readonly Share[], counter: Counter): string {
 }
 
 /**
- * Watches rendered frames for work over budget: the first frame over a
+ * Watches rendered ticks for work over budget: the first tick over a
  * counter's budget warns (brush preparations and picture tiles from the
- * second frame watched on, since the first fills those caches), naming its top drawings; the same counter warns
- * again only when a different drawing tops it, and at most twice. `inspected` says which frames
+ * second tick watched on, since the first fills those caches), naming its top drawings; the same counter warns
+ * again only when a different drawing tops it, and at most twice. `inspected` says which ticks
  * are watched, for the message.
  */
 export class CostWatch {
@@ -125,7 +125,7 @@ export class CostWatch {
   readonly #count = new Map<Counter, number>();
   readonly #clamped = new Set<string>();
   readonly #refused = new Set<string>();
-  /** Pictures drawn in an earlier frame watched: a picture's first paint is a one-off, like the first frame. Kept to `MAX_PICTURE_KEYS`. */
+  /** Pictures drawn in an earlier tick watched: a picture's first paint is a one-off, like the first tick. Kept to `MAX_PICTURE_KEYS`. */
   readonly #painted = new Set<string>();
   #tooMany = false;
   #first = true;
@@ -135,33 +135,33 @@ export class CostWatch {
   }
 
   /** Said once each: effects cut to the device-space ceiling, and turned pictures refused one layer. */
-  #notices(...[work, frame]: [Work, number]): string[] {
+  #notices(...[work, tick]: [Work, number]): string[] {
     const out: string[] = [];
     for (const s of work.clamped) {
       if (this.#clamped.has(s.key)) continue;
       this.#clamped.add(s.key);
-      out.push(`frame ${frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it. (docs/perf.md#cost-warnings)`);
+      out.push(`tick ${tick}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it. (docs/perf.md#cost-warnings)`);
     }
     for (const r of work.refusedTurns) {
       if (this.#refused.has(r.picture)) continue;
       this.#refused.add(r.picture);
-      out.push(`frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once. (docs/perf.md#cost-warnings)`);
+      out.push(`tick ${tick}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once. (docs/perf.md#cost-warnings)`);
     }
     return out;
   }
 
   /**
-   * Warnings for frame `frame`'s `work` at `ratio`; empty when within budget or already said. `cold`: the host
-   * emptied the caches (a wake after sleep, a released renderer), so this frame refills them: its brush preparations
+   * Warnings for tick `tick`'s `work` at `ratio`; empty when within budget or already said. `cold`: the host
+   * emptied the caches (a wake after sleep, a released renderer), so this tick refills them: its brush preparations
    * and picture tiles are not judged, and use none of the counters' warnings.
    */
-  check(...[work, at]: [Work, { frame: number; ratio: number; cold?: boolean }]): string[] {
+  check(...[work, at]: [Work, { tick: number; ratio: number; cold?: boolean }]): string[] {
     const budget = budgetFor(at.ratio);
-    const out = this.#notices(work, at.frame);
-    // The first frame prepares every stroke and draws every picture tile: those counters are judged from the next frame on.
+    const out = this.#notices(work, at.tick);
+    // The first tick prepares every stroke and draws every picture tile: those counters are judged from the next tick on.
     const cold = this.#first || at.cold === true;
     this.#first = false;
-    // A picture's first paint (the frame that first draws one of its tiles) is a one-off: that frame's work in it is
+    // A picture's first paint (the tick that first draws one of its tiles) is a one-off: that tick's work in it is
     // not judged. A picture drawn again (a new version, turn or scale), or replayed inline in a lit group, is.
     // Only keys the watch can still remember are exempt: past MAX_PICTURE_KEYS a new key is judged like any other.
     const first = new Set<string>();
@@ -197,13 +197,13 @@ export class CostWatch {
       this.#warned.add(key);
       this.#count.set(counter, said + 1);
       const words = WORDS[counter];
-      const last = said + 1 === PER_COUNTER ? " Later frames over this budget are not reported." : "";
-      out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. (docs/perf.md#cost-warnings) Inspected: ${this.#inspected}.${last}`);
+      const last = said + 1 === PER_COUNTER ? " Later ticks over this budget are not reported." : "";
+      out.push(`slow tick ${at.tick}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. (docs/perf.md#cost-warnings) Inspected: ${this.#inspected}.${last}`);
     }
     for (const p of first) this.#painted.add(p);
     if (unkept !== undefined && !this.#tooMany) {
       this.#tooMany = true;
-      out.push(`frame ${at.frame}: this run has drawn more than ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(unkept)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`. (docs/perf.md#cost-warnings)`);
+      out.push(`tick ${at.tick}: this run has drawn more than ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(unkept)}). A picture is kept by its key; a key made new each tick (a tick number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`. (docs/perf.md#cost-warnings)`);
     }
     return out;
   }

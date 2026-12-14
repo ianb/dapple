@@ -1,6 +1,6 @@
 // The dotting warning (research/aibrush/monotony-experiment.md, "Recommendation"
 // 1): a painting made of brushed marks shorter than about 1.5 of their width
-// reads as dots, not strokes. A frame warns when at least 30 of its brushed
+// reads as dots, not strokes. A tick warns when at least 30 of its brushed
 // marks are on the canvas, 30% or more of them are that short, and those short
 // marks cover at least 2% of the canvas, counted by the 4 px cells they touch,
 // so stacked marks count once. The line states the numbers only; the run warns
@@ -10,7 +10,7 @@
 // wholly off the canvas are left out, and a mark drawn again with the same
 // geometry (a picture placed over itself, a cross-fade) counts once. Clips are
 // not read: a mark a clip hides counts. A group or placement at opacity 0 is
-// left out, so a fade-in's first frame does not use up the run's warning.
+// left out, so a fade-in's first tick does not use up the run's warning.
 // Coverage is estimated from each subpath's box grown by half the width.
 import { polylines } from "../../scene/geometry/flatten.js";
 import { IDENTITY, apply, det, maxScale, mul } from "../../scene/mat.js";
@@ -18,7 +18,7 @@ import type { Mat, Scene, SceneNode, ShapeNode } from "../../scene/nodes.js";
 
 /** A mark shorter than this many of its widths is a dot. */
 export const DOT_RATIO = 1.5;
-/** The share of a frame's marks that are dots from which it warns. */
+/** The share of a tick's marks that are dots from which it warns. */
 export const DOT_SHARE = 0.3;
 /** Fewer marks than this never warn. */
 export const DOT_MIN_MARKS = 30;
@@ -27,7 +27,7 @@ export const DOT_MIN_COVER = 0.02;
 /** The side of a coverage cell, in canvas pixels. */
 const CELL = 4;
 
-/** One frame's brushed marks: how many, how many are dots, and the share of the canvas's cells the dots touch. */
+/** One tick's brushed marks: how many, how many are dots, and the share of the canvas's cells the dots touch. */
 export interface DotCount {
   readonly marks: number;
   readonly dots: number;
@@ -116,7 +116,7 @@ export function countDots(scene: Scene, size: { width: number; height: number })
           visit(n.children, mul(m, n.matrix));
           break;
         case "group":
-          // A group at opacity 0 (a fade's first frame) shows nothing.
+          // A group at opacity 0 (a fade's first tick) shows nothing.
           if (n.opacity > 0) visit(n.children, m);
           break;
         case "clip":
@@ -142,7 +142,7 @@ export function countDots(scene: Scene, size: { width: number; height: number })
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 
-/** The warning for a frame's count, or undefined when it does not read as dotting. */
+/** The warning for a tick's count, or undefined when it does not read as dotting. */
 export function dottingWarning(c: DotCount): string | undefined {
   if (c.marks < DOT_MIN_MARKS || c.dots < DOT_SHARE * c.marks || c.cover < DOT_MIN_COVER) return undefined;
   return `dotting: ${pct(c.dots / c.marks)} of ${c.marks} brushed marks are shorter than ${DOT_RATIO}× their width and cover ${pct(c.cover)} of the canvas; lengthen the strokes or narrow the brush (docs/brush-strokes.md#oil-acrylic-and-gouache, docs/brush-gestures.md#gestures)`;

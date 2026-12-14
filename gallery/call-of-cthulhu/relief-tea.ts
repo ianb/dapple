@@ -10,17 +10,17 @@ export const size = { width: 520, height: 420 };
 
 type P = readonly [number, number];
 const TAU = Math.PI * 2;
-export interface Model { readonly frame: number; readonly hover: boolean; readonly light: P; readonly unseen: number }
+export interface Model { readonly tick: number; readonly hover: boolean; readonly light: P; readonly unseen: number }
 export function init(): Model {
-  return { frame: 0, hover: false, light: [-0.6, -0.8], unseen: 0 };
+  return { tick: 0, hover: false, light: [-0.6, -0.8], unseen: 0 };
 }
 export function update(model: Model, msg: Msg): Model {
   switch (msg.type) {
     case "tick": {
       // the light drifts on its own when no one holds it; the feelers live only while unwatched
-      const t = msg.frame / 60;
+      const t = msg.tick / 60;
       const light: P = model.hover ? model.light : [model.light[0] + (Math.cos(t * 0.3) * 0.7 - model.light[0]) * 0.02, model.light[1] + (-0.75 + Math.sin(t * 0.23) * 0.2 - model.light[1]) * 0.02];
-      return { ...model, frame: msg.frame, light, unseen: model.hover ? model.unseen : model.unseen + 1 / 60 };
+      return { ...model, tick: msg.tick, light, unseen: model.hover ? model.unseen : model.unseen + 1 / 60 };
     }
     case "pointer": {
       if (msg.phase === "leave") return { ...model, hover: false };

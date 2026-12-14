@@ -11,7 +11,7 @@ export interface Entry {
   image?: { src: string; alt: string };
   /** The output's text, verbatim. */
   text?: string;
-  /** The files in site/debugging/ the entry ran: its sketch and events; each links to its source at the page's end. */
+  /** The files in site/debugging/ the entry ran: its sketch and inputs; each links to its source at the page's end. */
   files?: readonly string[];
   /** The mistake shown as intended and as drawn, side by side. */
   pair?: { intended: { src: string; alt: string }; drawn: { src: string; alt: string } };
@@ -119,7 +119,7 @@ ${s.entries.map((e) => entryHtml(e)).join("\n")}
 
 export interface DebuggingPage {
   sections: readonly Section[];
-  /** Each sketch's (or events file's) name and source, in the order they appear. */
+  /** Each sketch's (or inputs file's) name and source, in the order they appear. */
   sketches: readonly { file: string; source: string }[];
 }
 

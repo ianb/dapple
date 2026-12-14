@@ -24,16 +24,16 @@ has to drive a browser, wait for frames and take screenshots, and two tries
 rarely show the same moment. Dapple makes that loop easy:
 
 - **One command, a readable result.** A run renders a sketch headless and
-  writes a transcript: frame-tagged log lines with the rendered frames
+  writes a transcript: tick-tagged log lines with the snapshots
   inline as images, which the agent reads like any other file.
 - **Deterministic.** Sketches follow [the Elm Architecture](https://guide.elm-lang.org/architecture/):
   a model, an `update` that folds in each message, and a `draw` that turns
-  the model into an image. Fixed time steps and seeded randomness let you
+  the model into an image. Fixed ticks and seeded randomness let you
   replay the same inputs. The examples checker compares two runs.
 - **Tools for the loop.** Scripted clicks, drags and keys, with the
   transcript saying what each one hit and did; contact sheets of chosen
-  frames; enlarged crops; before-and-after diffs; checkpoints that record
-  how a drawing developed; and warnings that name the fix when a frame costs
+  snapshots; enlarged crops; before-and-after diffs; checkpoints that record
+  how a drawing developed; and warnings that name the fix when a tick costs
   too much. A script of inputs is a test, a bug report and a demo at once.
 
 The second goal is a look that is less digital. Agents' drawings tend toward
@@ -100,7 +100,7 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
   [docs/effects.md](./docs/effects.md)
 - **Motion**: springs, walks, waves, creatures that blink and breathe.
   [docs/motion.md](./docs/motion.md)
-- **Large drawings**: pictures recorded once and placed each frame, and
+- **Large drawings**: pictures recorded once and placed each tick, and
   regions that select visible subjects and add detail as you zoom.
   [Powderhorn picture-book map](https://dappledraw.dev/gallery/powderhorn-picture-book.html),
   [docs/draw-pictures.md](./docs/draw-pictures.md), [docs/regions.md](./docs/regions.md)
@@ -108,7 +108,7 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
   pinch, and a panel generated from declared params.
   [docs/input-messages.md](./docs/input-messages.md), [docs/input-params.md](./docs/input-params.md)
 - **Sound**: sounds chosen by what they mean (a find, a miss, a footstep),
-  voiced in time with frames. [Busy Town](https://dappledraw.dev/gallery/busy-square.html)
+  voiced in time with ticks. [Busy Town](https://dappledraw.dev/gallery/busy-square.html)
   plays one for each thing you find and gives each townsperson a voice.
   [docs/sound-voices.md](./docs/sound-voices.md)
 - **HTML over the canvas**: a canvas is a poor place for typing, selecting
@@ -128,10 +128,10 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
 git clone https://github.com/ianb/dapple.git
 cd dapple
 pnpm install
-pnpm cli run src/examples/bounce-tea.ts --events src/examples/bounce-tea-events.json --out out
+pnpm cli run src/examples/bounce-tea.ts --inputs src/examples/bounce-tea-inputs.json --out out
 ```
 
-Then read `out/transcript.md`: the run's log with its frames inline. You need
+Then read `out/transcript.md`: the run's log with its snapshots inline. You need
 Node 24 and [pnpm](https://pnpm.io). Headless runs need a GPU adapter: a Mac's
 built-in GPU works as is; on Linux without a GPU, install Mesa's lavapipe
 (`mesa-vulkan-drivers`), a software driver, which is what this site's own
@@ -151,7 +151,7 @@ Use the Dapple drawing library: https://github.com/ianb/dapple
 2. Read ~/dapple/AGENTS.md, then ~/dapple/docs/start.md whole before writing
    any code; open the topic docs its index names as you need them.
 3. Keep the sketch in this project. Render it headless with the clone's
-   CLI, read the transcript and look at the frames, and revise until it
+   CLI, read the transcript and look at the snapshots, and revise until it
    looks right.
 4. Build a page I can open in a browser with `cli page --out <file.html>`
    in this project, and tell me where it is.
@@ -169,14 +169,19 @@ pnpm --dir "$DAPPLE" cli run "$PWD/leaves-tea.ts" --out "$PWD/out"
 pnpm --dir "$DAPPLE" cli page "$PWD/leaves-tea.ts" --out "$PWD/leaves.html"
 ```
 
-A run is 120 frames at 60 frames per second, two seconds of motion;
-`--frames` makes it longer. To render with a param set, pass an events file
-(`--events`) holding `[{ "frame": 0, "type": "param", "name": "fog", "value": 0.9 }]`;
-[USING.md](./USING.md#events-file) has the rest of that format. The `page`
+A run is 120 ticks at 60 ticks per second, two seconds of motion;
+`--ticks` makes it longer. To render with a param set, pass an inputs file
+(`--inputs`) holding `[{ "tick": 0, "type": "param", "name": "fog", "value": 0.9 }]`;
+[USING.md](./USING.md#inputs-file) has the rest of that format. The `page`
 command builds a self-contained page that runs the sketch live, with its
 controls, in a browser with WebGPU (it opens from `file://`).
 
 ### From your own project
+
+Run `pnpm dapple agent-setup` from the project root for instructions that
+point future agents to the installed docs. It prints without writing.
+See [the setup options](./for-agents/README.md) for the paragraph, skill
+and Claude Code plugin.
 
 With `@ianb/dapple` as a dependency, run `pnpm dapple --help` or
 `pnpm dapple run leaves-tea.ts --out out` from your project. The launcher
@@ -197,7 +202,7 @@ build, a sketch mounts with `<DappleFigure module={sketch} />` from
 The API changes often: names, options and message shapes move as agents'
 work shows what is missing or awkward. Strict types catch many changes.
 A number in radians still type-checks where degrees are expected, so
-compare frames after upgrading. Changes are listed in
+compare snapshots after upgrading. Changes are listed in
 [CHANGELOG.md](./CHANGELOG.md), and migration notes for the larger ones are
 in [history/](./history/).
 
@@ -224,7 +229,7 @@ be selected and searched, and the browser's own layout.
 ## Where to go next
 
 - [docs/start.md](./docs/start.md): writing a sketch (start here).
-- [USING.md](./USING.md): the CLI, events files, captures, and the React figure.
+- [USING.md](./USING.md): the CLI, inputs files, captures, and the React figure.
 - [Examples](https://dappledraw.dev/examples.html): one small sketch per
   feature, in [src/examples/](./src/examples/).
 - `RENDERER.md` in the repository: the renderer's contract, for work on Dapple itself.

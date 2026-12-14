@@ -57,7 +57,7 @@ const DEFAULT_SEED = 42;
 export interface AttachFigureOptions {
   module: PlaygroundModule;
   seed: number;
-  /** Start paused (renders frame 0 and waits). */
+  /** Start paused (renders the starting image and waits). */
   paused: boolean;
   /**
    * Partial override of declared param defaults. Validated here (the single
@@ -68,7 +68,8 @@ export interface AttachFigureOptions {
   initialParams?: ParamOverrides;
   /** `u.today`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
   today?: string;
-  onFrame: (frame: number) => void;
+  /** Completed count after a batch of ticks, or zero on restart. */
+  onCompletedTicks: (completedTicks: number) => void;
   /** Streams each recorded input entry as it is dispatched. */
   onEvent?: (entry: EmittedEvent) => void;
   /**
@@ -81,7 +82,7 @@ export interface AttachFigureOptions {
   onError?: (error: unknown) => void;
   /** After each draw: where `d.control` placed param inputs this frame. */
   onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
-  /** The log (`d.log`, warnings, replay verdicts), frame-tagged. Default: the console. */
+  /** The log (`d.log`, warnings, replay verdicts), tick-tagged. Default: the console. */
   onLog?: (entry: RuntimeLog) => void;
   /** The device was lost (`message`; the figure redraws when it next comes into view), or `undefined` once it draws again. Default: `console.warn`. */
   onNotice?: (message: string | undefined) => void;
@@ -106,7 +107,7 @@ export interface AttachFigureOptions {
 export interface FigureAttachment {
   /** The runtime, once `ready` resolved; undefined before. */
   readonly runtime: Runtime | undefined;
-  /** Resolves with the runtime once the device opened and frame 0 is on screen. Never settles if the figure fails first (see `onError`) or is torn down first. */
+  /** Resolves with the runtime once the device opened and the starting image is on screen. Never settles if the figure fails first (see `onError`) or is torn down first. */
   readonly ready: Promise<Runtime>;
   /** Stops the loop, detaches input listeners and frees the GPU resources; before `ready`, releases the device lease. Idempotent. */
   teardown: () => void;
@@ -156,7 +157,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
     const images = await preloadImages(opts.module.images, { decode: decodeInBrowser, stopped: torn });
     if (images === undefined || torn()) return;
     const size = opts.module.size ?? DEFAULT_SIZE;
-    // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
+    // Starting image is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;
     setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
     // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
@@ -181,7 +182,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
     });
     state.stopBuilding = undefined;
     if (started === undefined) return;
-    // Torn down while it started (a callback during frame 0, or before this continuation ran).
+    // Torn down while it started (a callback during the initial draw, or before this continuation ran).
     if (torn()) {
       started.teardown();
       return;
@@ -200,7 +201,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
       state.started = undefined;
       throw error;
     }
-    // The handle first: a device lost during frame 0 is retried through it (the notice's click).
+    // The handle first: a device lost during the initial draw is retried through it (the notice's click).
     opts.inspect?.(started.figure);
     await started.figure.surface.drawn;
     // `drawn` resolves on a frame on screen, or on failure or teardown.
@@ -244,7 +245,7 @@ export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer"
   seed?: number;
   /** `u.today`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
   today?: string;
-  /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
+  /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
   autoplay?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
   panel?: boolean;
@@ -260,7 +261,7 @@ export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer"
   initialParams?: ParamOverrides;
   /** Reports the applied param values after each change (host persistence hook). */
   onParamsChange?: (values: ParamOverrides) => void;
-  /** Streams each recorded input entry (the events-file line). */
+  /** Streams each recorded input entry (the inputs-file line). */
   onEvent?: (entry: EmittedEvent) => void;
   /** Called once if the figure fails (see `AttachFigureOptions.onError`). Default: `console.error`. */
   onError?: (error: unknown) => void;
@@ -346,8 +347,8 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       figure = f;
       opts.inspect?.(f);
     },
-    onFrame: (frame) => {
-      shell.frameLabel.textContent = `frame ${frame}`;
+    onCompletedTicks: (completedTicks) => {
+      shell.tickLabel.textContent = `completed ticks: ${completedTicks}`;
     },
     onPlace: (placements) => {
       placed = placements;
@@ -383,7 +384,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
         renderPanel();
         opts.onParamsChange?.(rt.paramValues());
       };
-      if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, frameLabel: shell.frameLabel, renderPanel: restarted }));
+      if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: restarted }));
       if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);

@@ -11,7 +11,7 @@ export const size = { width: 1600, height: 900 };
 export const LOOP = 192;
 const SLOW_FROM = 108, SLOW = 1.5;
 const SHOWN = SLOW_FROM + (LOOP - SLOW_FROM) * SLOW;
-/** frame counts drawings at 24 a second, whatever the page's step rate */
+/** frame counts drawings at 24 a second, whatever the page's tick rate */
 export interface Model { readonly frame: number }
 export function init(): Model {
   return { frame: 0 };

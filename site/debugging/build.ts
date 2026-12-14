@@ -26,7 +26,7 @@ export function buildDebugging(out: string): void {
     const sections = [
       { id: "mistakes", title: "Mistakes the run catches", intro: "Each sketch as intended and as drawn, with the warning `cli run` printed about it.", entries: pairs.entries },
       ...toolSections(site),
-      { id: "text", title: "In the run's text", intro: "Warnings and errors with nothing to see in the frame.", entries: textEntries(site, pairs.legend) },
+      { id: "text", title: "In the run's text", intro: "Warnings and errors with nothing to see in the image.", entries: textEntries(site, pairs.legend) },
     ];
     const files = [...new Set(sections.flatMap((s) => s.entries.flatMap((e) => e.files ?? [])))];
     writeFileSync(join(out, "debugging.html"), debuggingPageHtml({ sections, sketches: files.map((file) => ({ file, source: sketchSource(file) })) }));

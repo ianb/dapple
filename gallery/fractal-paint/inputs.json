@@ -1,0 +1,191 @@
+[
+ {
+  "tick": 0,
+  "type": "param",
+  "name": "palette",
+  "value": "coral"
+ },
+ {
+  "tick": 4,
+  "type": "mousedown",
+  "x": 300,
+  "y": 560
+ },
+ {
+  "tick": 4,
+  "type": "mousepath",
+  "ticks": 24,
+  "points": [
+   [
+    300,
+    560
+   ],
+   [
+    292,
+    500
+   ],
+   [
+    300,
+    440
+   ],
+   [
+    322,
+    390
+   ],
+   [
+    350,
+    352
+   ]
+  ]
+ },
+ {
+  "tick": 28,
+  "type": "mouseup",
+  "x": 350,
+  "y": 352
+ },
+ {
+  "tick": 70,
+  "type": "snapshot",
+  "label": "branch: a stroke grows into a plant"
+ },
+ {
+  "tick": 72,
+  "type": "keydown",
+  "key": "3"
+ },
+ {
+  "tick": 74,
+  "type": "mousedown",
+  "x": 640,
+  "y": 160
+ },
+ {
+  "tick": 74,
+  "type": "mousepath",
+  "ticks": 18,
+  "points": [
+   [
+    640,
+    160
+   ],
+   [
+    700,
+    150
+   ],
+   [
+    760,
+    175
+   ],
+   [
+    790,
+    225
+   ]
+  ]
+ },
+ {
+  "tick": 92,
+  "type": "mouseup",
+  "x": 790,
+  "y": 225
+ },
+ {
+  "tick": 180,
+  "type": "snapshot",
+  "label": "spiral"
+ },
+ {
+  "tick": 182,
+  "type": "keydown",
+  "key": "2"
+ },
+ {
+  "tick": 184,
+  "type": "mousedown",
+  "x": 560,
+  "y": 520
+ },
+ {
+  "tick": 184,
+  "type": "mousepath",
+  "ticks": 16,
+  "points": [
+   [
+    560,
+    520
+   ],
+   [
+    640,
+    470
+   ],
+   [
+    720,
+    500
+   ],
+   [
+    800,
+    450
+   ],
+   [
+    880,
+    520
+   ]
+  ]
+ },
+ {
+  "tick": 200,
+  "type": "mouseup",
+  "x": 880,
+  "y": 520
+ },
+ {
+  "tick": 250,
+  "type": "snapshot",
+  "label": "gasket"
+ },
+ {
+  "tick": 252,
+  "type": "keydown",
+  "key": "4"
+ },
+ {
+  "tick": 254,
+  "type": "mousedown",
+  "x": 480,
+  "y": 250
+ },
+ {
+  "tick": 254,
+  "type": "mousepath",
+  "ticks": 14,
+  "points": [
+   [
+    480,
+    250
+   ],
+   [
+    510,
+    230
+   ],
+   [
+    540,
+    250
+   ],
+   [
+    560,
+    200
+   ]
+  ]
+ },
+ {
+  "tick": 268,
+  "type": "mouseup",
+  "x": 560,
+  "y": 200
+ },
+ {
+  "tick": 320,
+  "type": "snapshot",
+  "label": "mandala"
+ }
+]

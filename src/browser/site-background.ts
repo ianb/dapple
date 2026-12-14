@@ -61,7 +61,7 @@ export function mountFileRoom(): MountedRoom {
     module,
     seed: SEED,
     paused: false,
-    onFrame: () => {
+    onCompletedTicks: () => {
       if (measuring) frames += 1;
     },
     onError: (error) => {

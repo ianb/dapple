@@ -1,6 +1,6 @@
 // Where everything in Thimble Quay stands, and where the moving things are at a
-// given frame. `update` hit-tests with these and `draw` paints with them, so a
-// click lands on what the frame shows.
+// given tick. `update` hit-tests with these and `draw` paints with them, so a
+// click lands on what the image shows.
 import { hash } from "./ink-tea.js";
 
 export const W = 960;
@@ -111,27 +111,27 @@ export const TRAM_PERIOD = 1080;
 export const TRAM_W = 214;
 export const TRAM_H = 74;
 const STOP_X = 452;
-export function tramX(frame: number): number {
-  const t = frame % TRAM_PERIOD;
+export function tramX(tick: number): number {
+  const t = tick % TRAM_PERIOD;
   if (t < 260) return W + 40 + (STOP_X - W - 40) * (1 - (1 - t / 260) ** 2);
   if (t < 470) return STOP_X;
   if (t < 760) return STOP_X + (-TRAM_W - 60 - STOP_X) * ((t - 470) / 290) ** 2;
   return -TRAM_W - 400;
 }
-export function tramStopped(frame: number): boolean {
-  const t = frame % TRAM_PERIOD;
+export function tramStopped(tick: number): boolean {
+  const t = tick % TRAM_PERIOD;
   return t >= 260 && t < 470;
 }
 
 /** The frog's rowing boat drifts along the canal. */
-export function boatX(frame: number): number {
-  return 520 + Math.sin(frame / 520) * 330;
+export function boatX(tick: number): number {
+  return 520 + Math.sin(tick / 520) * 330;
 }
 export const BOAT_Y = 566;
 
 /** A duck's resting place on the canal, which drifts. */
-export function duckHome(i: number, frame: number): readonly [number, number] {
-  return [180 + i * 46 + Math.sin(frame / 140 + i * 2) * 18, 560 + i * 9 + Math.sin(frame / 50 + i) * 1.5];
+export function duckHome(i: number, tick: number): readonly [number, number] {
+  return [180 + i * 46 + Math.sin(tick / 140 + i * 2) * 18, 560 + i * 9 + Math.sin(tick / 50 + i) * 1.5];
 }
 
 export interface Hotspot {
@@ -167,19 +167,19 @@ export const LANE_FEET = [BACK_FEET, FRONT_FEET] as const;
 const SPAN = W + 160;
 
 /** Where a walker is: feet x, the pose cell (0..3), scale and facing. */
-export function walkerAt(w: Walker, frame: number): { x: number; feet: number; k: number; scale: number; dir: number } {
-  const x = ((((w.at + frame * w.speed * w.dir) % SPAN) + SPAN) % SPAN) - 80;
-  const k = Math.floor((w.at + frame * w.speed) / 6) % 4;
+export function walkerAt(w: Walker, tick: number): { x: number; feet: number; k: number; scale: number; dir: number } {
+  const x = ((((w.at + tick * w.speed * w.dir) % SPAN) + SPAN) % SPAN) - 80;
+  const k = Math.floor((w.at + tick * w.speed) / 6) % 4;
   return { x, feet: LANE_FEET[w.lane], k, scale: LANE_SCALE[w.lane], dir: w.dir };
 }
 /** The goat's bicycle (needs 8 folk out) and the tortoise's cart (9). */
 export const CYCLIST_FEET = ROAD_BOT - 6;
-export function cyclistX(frame: number): number {
-  return ((frame * 1.6 + 300) % (W + 300)) - 150;
+export function cyclistX(tick: number): number {
+  return ((tick * 1.6 + 300) % (W + 300)) - 150;
 }
 export const CART_FEET = FRONT_FEET + 2;
-export function cartX(frame: number): number {
-  return W + 60 - ((frame * 0.18 + 500) % (W + 220));
+export function cartX(tick: number): number {
+  return W + 60 - ((tick * 0.18 + 500) % (W + 220));
 }
 
 /** The hot-air balloon drifts across at REST_Y. Firing the burner lifts it by up
@@ -194,24 +194,24 @@ export interface Balloon {
   readonly lift: number;
   /** How high it is now, px above rest; it eases toward `lift`. */
   readonly rise: number;
-  /** The frame the burner last fired, or null. */
+  /** The tick the burner last fired, or null. */
   readonly fired: number | null;
   /** True when that firing was at the ceiling (the burner sputters). */
   readonly sputter: boolean;
 }
 export const BALLOON_AT_REST: Balloon = { lift: 0, rise: 0, fired: null, sputter: false };
-export function hotAirAt(frame: number, b: Balloon): readonly [number, number] {
-  const x = ((frame * 0.22 + 600) % (W + 200)) - 100;
-  return [x, HOT_AIR_REST_Y + Math.sin(frame * 0.01) * 6 - b.rise];
+export function hotAirAt(tick: number, b: Balloon): readonly [number, number] {
+  const x = ((tick * 0.22 + 600) % (W + 200)) - 100;
+  return [x, HOT_AIR_REST_Y + Math.sin(tick * 0.01) * 6 - b.rise];
 }
-/** One frame of the balloon: it rises toward its lift, and the lift cools away. */
+/** One tick of the balloon: it rises toward its lift, and the lift cools away. */
 export function stepBalloon(b: Balloon): Balloon {
   const rise = b.rise + (b.lift - b.rise) * 0.035;
   return { ...b, rise, lift: Math.max(0, b.lift - 0.06) };
 }
 /** Fire the burner: close 45% of the gap to the ceiling; near the ceiling it only sputters. */
-export function burn(b: Balloon, frame: number): Balloon {
+export function burn(b: Balloon, tick: number): Balloon {
   const room = LIFT_MAX - b.lift;
-  if (room < LIFT_MAX * 0.12) return { ...b, fired: frame, sputter: true };
-  return { ...b, lift: b.lift + room * 0.45, fired: frame, sputter: false };
+  if (room < LIFT_MAX * 0.12) return { ...b, fired: tick, sputter: true };
+  return { ...b, lift: b.lift + room * 0.45, fired: tick, sputter: false };
 }

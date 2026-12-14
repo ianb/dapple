@@ -47,7 +47,7 @@ async function sketch(): Promise<{ attached: ReturnType<typeof attachFigure>; ru
   const canvas = new FakeElement("canvas");
   canvas.width = 40;
   canvas.height = 40;
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   const runtime = await attached.ready;
   return { attached, runtime, counts };
 }

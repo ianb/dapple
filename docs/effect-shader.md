@@ -31,7 +31,7 @@ d.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.
   remain finite as `f32`. Shader source including comments must be ASCII,
   at most 16,384 characters. Directives and overrides are forbidden.
 - Changing values go in `inputs`, never into `code`: each new text compiles
-  a pipeline and stalls a frame, and a run warns when the text keeps
+  a pipeline and stalls a tick, and a run warns when the text keeps
   changing. There is no clock: pass time in as an input. Inside a picture,
   an input that changes goes in `deps` too.
 - Alpha is kept: the shader cannot paint where the group drew nothing.

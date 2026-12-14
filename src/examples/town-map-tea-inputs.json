@@ -1,0 +1,15 @@
+[
+  { "tick": 10, "type": "mousedown", "x": 240, "y": 160 },
+  { "tick": 11, "type": "mousepath", "points": [[240, 160], [330, 130]], "ticks": 8 },
+  { "tick": 20, "type": "mouseup", "x": 330, "y": 130 },
+  { "tick": 30, "type": "wheel", "x": 240, "y": 160, "dx": 0, "dy": 40 },
+  { "tick": 40, "type": "pinch", "target": "market", "scale": 1.6 },
+  { "tick": 50, "type": "mousedown", "target": "market" },
+  { "tick": 52, "type": "mouseup", "target": "market" },
+  { "tick": 70, "type": "html", "event": "link", "key": "card-market", "msg": "boathouse" },
+  { "tick": 80, "type": "html", "event": "link", "key": "card-boathouse", "msg": "mill" },
+  { "tick": 85, "type": "html", "event": "close", "key": "card-mill" },
+  { "tick": 100, "type": "html", "event": "press", "key": "zoom-out" },
+  { "tick": 105, "type": "html", "event": "press", "key": "zoom-out" },
+  { "tick": 110, "type": "snapshot", "label": "zoomed out two steps" }
+]

@@ -6,13 +6,14 @@ import { withRunOutput } from "../run-output.js";
 import { CliError } from "../errors.js";
 import { checkExamples } from "../examples-check.js";
 import type { ExampleCheckResult } from "../examples-check.js";
-import type { RunResult } from "../recorder/frame-recorder.js";
+import type { RunResult } from "../recorder/tick-recorder.js";
 import { toTeaModule } from "../tea-load.js";
-import { parseTeaScript, runToday } from "../events-file.js";
+import { parseTeaScript, runToday } from "../inputs-file.js";
 import { runPrepared } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { dateOption, parseCommand } from "./args.js";
 import { COMMANDS, helpRequest, isCommand } from "../help.js";
+import { agentSetup } from "./agent-setup.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";
@@ -45,19 +46,19 @@ function sceneOption(value: string | undefined): boolean | "first" {
   throw new CliError({ detail: `--scene takes no value or "first", got "${value}"` });
 }
 
-function readEventsJson(path: string): unknown {
+function readInputsJson(path: string): unknown {
   let text: string;
   try {
     text = readFileSync(path, "utf8");
   } catch (e) {
     void e;
-    throw new CliError({ detail: `cannot read events file: ${path}` });
+    throw new CliError({ detail: `cannot read inputs file: ${path}` });
   }
   try {
     return JSON.parse(text);
   } catch (e) {
     void e;
-    throw new CliError({ detail: `events file is not valid JSON: ${path}` });
+    throw new CliError({ detail: `inputs file is not valid JSON: ${path}` });
   }
 }
 
@@ -92,7 +93,7 @@ function reportTypeErrors(errors: readonly SketchTypeError[], at: { sketchArg: s
   process.exitCode = 1;
 }
 
-/** `cli zoom <frame.png> <spec>...`: write enlarged crops of an existing frame beside it. */
+/** `cli zoom <image.png> <spec>...`: write enlarged crops of an existing image beside it. */
 async function zoomFile(args: readonly string[]): Promise<void> {
   const [file, ...specs] = args;
   if (file === undefined || specs.length === 0) {
@@ -111,7 +112,7 @@ async function zoomFile(args: readonly string[]): Promise<void> {
   }
 }
 
-/** `cli animate <dir>`: the run's frames as one animated WebP (docs/pixel-art.md). */
+/** `cli animate <dir>`: the run's snapshots as one animated WebP (docs/pixel-art.md). */
 async function animateDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; nearest?: boolean; fps?: string; quality?: string }]): Promise<void> {
   const [dir, values] = args;
   if (dir === undefined) throw new CliError({ detail: `usage: ${COMMANDS.animate.usage}` });
@@ -127,20 +128,20 @@ async function animateDir(...args: [dir: string | undefined, values: { out?: str
   console.log(`${r.out} — ${r.width}x${r.height}, ${r.frames} frames (${r.shown} distinct), ${(r.bytes / 1e6).toFixed(2)} MB`);
 }
 
-/** `cli sheet <dir>`: chosen frames of the run side by side in one PNG (docs/animation-principles.md). */
-async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; frames?: string; count?: string; crop?: string }]): Promise<void> {
+/** `cli sheet <dir>`: snapshots for chosen ticks side by side in one PNG (docs/animation-principles.md). */
+async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; ticks?: string; count?: string; crop?: string }]): Promise<void> {
   const [dir, values] = args;
   if (dir === undefined) throw new CliError({ detail: `usage: ${COMMANDS.sheet.usage}` });
-  const { borrowedNote, parseCrop, parseFrameList, sheet } = await import("../animation/sheet.js");
+  const { borrowedNote, parseCrop, parseTickList, sheet } = await import("../animation/sheet.js");
   const r = await sheet({
     dir: resolve(dir),
     out: resolve(values.out ?? join(dir, "sheet.png")),
-    frames: values.frames === undefined ? undefined : parseFrameList(values.frames),
+    ticks: values.ticks === undefined ? undefined : parseTickList(values.ticks),
     count: values.count === undefined ? undefined : Number(values.count),
     crop: values.crop === undefined ? undefined : parseCrop(values.crop),
     scale: values.scale === undefined ? undefined : Number(values.scale),
   });
-  console.log(`${r.out} — ${r.width}x${r.height}, frames ${r.cells.map((c) => (c.capture === c.frame ? c.frame : `${c.frame}←${c.capture}`)).join(" ")}`);
+  console.log(`${r.out} — ${r.width}x${r.height}, ticks ${r.cells.map((c) => (c.capture === c.tick ? c.tick : `${c.tick}←${c.capture}`)).join(" ")}`);
   const note = borrowedNote(r.cells);
   if (note !== undefined) console.log(`note: ${note}`);
 }
@@ -195,6 +196,10 @@ function answeredHelp(argv: readonly string[]): boolean {
 
 async function main(): Promise<void> {
   if (answeredHelp(process.argv.slice(2))) return;
+  if (process.argv[2] === "agent-setup") {
+    console.log(agentSetup(process.argv.slice(3)));
+    return;
+  }
   if (process.argv[2] === "perf") {
     const { perfCli } = await import("../perf/args.js");
     await perfCli(process.argv.slice(3));
@@ -238,21 +243,21 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") throw new CliError({ detail: `"${String(command)}" is in the help table but has no handler` });
   const outDir = resolve(parsed.values.out ?? "out");
-  await withRunOutput({ outDir, sketchPath: sketchArg, eventsPath: parsed.values.events }, () => runSketch({ sketchArg, outDir, values: parsed.values }));
+  await withRunOutput({ outDir, sketchPath: sketchArg, inputsPath: parsed.values.inputs }, () => runSketch({ sketchArg, outDir, values: parsed.values }));
 }
 
 async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | undefined; outDir: string; values: ReturnType<typeof parseCommand>["values"] }): Promise<void> {
   if (sketchArg === undefined) {
     throw new CliError({ detail: `missing <sketch.ts>; usage: ${COMMANDS.run.usage}` });
   }
-  const frames = intOption({ value: values.frames, fallback: 120, name: "frames" });
+  const ticks = intOption({ value: values.ticks, fallback: 120, name: "ticks" });
   const seed = intOption({ value: values.seed, fallback: 42, name: "seed" });
   const date = dateOption(values.date);
-  const fps = intOption({ value: values.fps, fallback: 60, name: "fps" });
+  const tickRate = intOption({ value: values["tick-rate"], fallback: 60, name: "tick-rate" });
   const every = intOption({ value: values.every, fallback: 30, name: "every" });
-  const eventsPath = values.events;
+  const inputsPath = values.inputs;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
+  const common = { sketchPath: sketchArg, outDir, ticks, seed, tickRate, every, inputsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
   const sketchPath = resolve(sketchArg);
   if (values["no-typecheck"] !== true) {
@@ -266,20 +271,20 @@ async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | un
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);
-  const { events, today: recorded } = eventsPath === undefined ? { events: [], today: undefined } : parseTeaScript(readEventsJson(resolve(eventsPath)), module.params);
+  const { inputs, today: recorded } = inputsPath === undefined ? { inputs: [], today: undefined } : parseTeaScript(readInputsJson(resolve(inputsPath)), module.params);
   const today = runToday({ date, recorded });
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);
-  finishRun(await runPrepared({ module, events, today, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
+  finishRun(await runPrepared({ module, inputs, today, progress, ...common }), { sketchPath, inputsPath, outDir, note: values.note });
 }
 
 /** Report the run, and save a checkpoint when DAPPLE_CHECKPOINTS names a directory. */
-function finishRun(result: RunResult, made: { sketchPath: string; eventsPath: string | undefined; outDir: string; note: string | undefined }): void {
+function finishRun(result: RunResult, made: { sketchPath: string; inputsPath: string | undefined; outDir: string; note: string | undefined }): void {
   if (reportRun(result, { out: (line) => console.log(line), err: (line) => console.error(line) }) === 1) process.exitCode = 1;
   const dir = process.env[CHECKPOINT_ENV];
   if (dir === undefined || dir === "") return;
-  const events = made.eventsPath === undefined ? undefined : resolve(made.eventsPath);
-  const saved = saveCheckpoint(resolve(dir), { ...made, eventsPath: events, args: process.argv.slice(2), errors: [...result.errors, ...result.errorLines] });
+  const inputs = made.inputsPath === undefined ? undefined : resolve(made.inputsPath);
+  const saved = saveCheckpoint(resolve(dir), { ...made, inputsPath: inputs, args: process.argv.slice(2), errors: [...result.errors, ...result.errorLines] });
   console.log(`checkpoint ${saved}`);
 }
 

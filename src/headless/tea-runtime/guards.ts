@@ -22,7 +22,7 @@ export function assertSync(result: unknown, step: string): void {
   // A native Promise is read with the real `then`: under the guards, `Promise.prototype.then` is the stub.
   const then: unknown = result instanceof Promise ? REAL_THEN : Reflect.get(result, "then");
   if (typeof then !== "function") return;
-  // The rest of an async body runs later and fails outside the frame; this error is the one to report.
+  // The rest of an async body runs later and fails outside the tick; this error is the one to report.
   const ignore = (): void => {};
   Reflect.apply(then, result, [ignore, ignore]);
   throw new SketchUsageError({ detail: `${step}() returned a Promise: sketches must be synchronous (no async, no await)` });
@@ -43,8 +43,8 @@ function refuse(api: string, use?: string): () => never {
 
 /** What a sketch call may not reach, and what replaces it while the call runs. */
 function stubs(): [Slot, unknown][] {
-  const tick = "a frame count from the tick msg";
-  const date = "u.today for the date, or a frame count from the tick msg for time";
+  const tick = "msg.tick or msg.t from the tick message";
+  const date = "u.today for the date, or msg.tick or msg.t from the tick message for time";
   const realDate = globalThis.Date;
   const guardedDate = new Proxy(realDate, {
     construct(target, args) {
@@ -61,7 +61,7 @@ function stubs(): [Slot, unknown][] {
     [{ owner: Date, key: "now" }, refuse("Date.now", date)],
     [{ owner: performance, key: "now" }, refuse("performance.now", tick)],
     [{ owner: globalThis, key: "Date" }, guardedDate],
-    // Sketch code runs synchronously: nothing it schedules could run at a frame it controls.
+    // Sketch code runs synchronously: nothing it schedules could run at a tick it controls.
     [{ owner: Promise.prototype, key: "then" }, refuse("Promise.then")],
     [{ owner: process, key: "nextTick" }, refuse("process.nextTick")],
   ];
@@ -75,7 +75,7 @@ function stubs(): [Slot, unknown][] {
  * Run `body` (one sketch call, and the check or freeze of its result) with the
  * guards in place: Math.random, Date.now, performance.now and argless
  * `new Date()` / `Date()` throw a DeterminismError pointing at the seeded
- * `random()` or the tick msg; timers, `queueMicrotask`, `process.nextTick`
+ * `random()` or the tick message; timers, `queueMicrotask`, `process.nextTick`
  * and `Promise.prototype.then` (so `catch` and `finally` too) throw one saying
  * sketch code cannot schedule work. Everything is restored, synchronously,
  * before this returns or throws. `body` must be synchronous: the runner never
@@ -112,7 +112,7 @@ export function guardParams(decl: ParamsDecl, values: ParamValues<ParamsDecl>): 
 }
 
 /**
- * The params the first frame sees: each declared default, or its starting
+ * The params the first tick sees: each declared default, or its starting
  * value. A name the sketch does not declare is an error; so is a value
  * `checkParam` would refuse or adjust (a clamped number, a button), so a run
  * never reports success on a value the figure would not show.

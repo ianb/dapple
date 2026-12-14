@@ -59,7 +59,7 @@ u.textWidth(s, options)
 - Each character is drawn on its own: there are no ligatures, and scripts
   whose letters join or reorder (Arabic, Devanagari) are not shaped.
 - The run warns, once per pair of texts, when two different texts overlap in
-  a frame (the same text twice, as for a shadow, is not reported). A rotated
+  a draw (the same text twice, as for a shadow, is not reported). A rotated
   text counts as the upright box around it. After ten pairs it stops
   reporting. A `halo` is part of the bounds; a `halo` in the background color
   keeps a label readable where it crosses a line. Text meant to float over

@@ -16,7 +16,7 @@ function siteMarkdown(path: string): string {
   return text.replaceAll(/```[\s\S]*?```|`[^`]*`|\]\(([^)\s]+)\)/gu, (original: string, link?: string) => {
     if (link === undefined || /^(?:#|https?:)/u.test(link)) return original;
     const target = link.replace(/^\.\.?\//u, "");
-    if (target.startsWith("src/") || target.startsWith("history/") || target === "README.md") return `](${RAW}${target})`;
+    if (target.startsWith("for-agents/") || target.startsWith("src/") || target.startsWith("history/") || target === "README.md") return `](${RAW}${target})`;
     return `](${DOCS}${target.replace(/^docs\//u, "")})`;
   });
 }
@@ -51,7 +51,7 @@ export function writeDocs(out: string): void {
     "## Start",
     "",
     entry("start.md", "the contract, messages, drawing, pictures, and the index of topics"),
-    entry("USING.md", "running a sketch, the events file, capture, the React figure"),
+    entry("USING.md", "running a sketch, the inputs file, capture, the React figure"),
     entry("AGENTS.md", "the write, render, read loop"),
     "",
     "## Topics",

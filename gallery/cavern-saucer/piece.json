@@ -1,5 +1,5 @@
 {
   "title": "The Cavern Saucer",
   "description": "A one-button cave flyer: hold the mouse, a finger or Space to lift the saucer through a painted cavern, skim the rock without crashing, and scoop glowing fungus to repair the hull.",
-  "frame": 60
+  "tick": 60
 }

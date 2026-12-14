@@ -1,5 +1,5 @@
 {
   "title": "Silhouette theatre",
   "description": "A paper shadow-puppet stage at dusk, where a girl meets a stag under the moon; drag the puppets to walk them, drag the moon on its wire, and click the stage to draw the curtains.",
-  "frame": 120
+  "tick": 120
 }

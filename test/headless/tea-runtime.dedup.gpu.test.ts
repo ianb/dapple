@@ -5,7 +5,7 @@ import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { DrawTools } from "../../src/core/tea.js";
 import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
-// A sketch that renders the exact same frame every time: no motion, no logs.
+// A sketch that renders the exact same tick every time: no motion, no logs.
 const staticSketch = toTeaModule({
   size: { width: 30, height: 30 },
   init: () => ({}),
@@ -18,18 +18,18 @@ const staticSketch = toTeaModule({
   },
 });
 
-test("identical frames are captured once and referenced as unchanged", async () => {
+test("identical ticks are captured once and referenced as unchanged", async () => {
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(staticSketch, { outDir: dir, frames: 6, every: 2 }));
+  const result = await teaRun(teaRunOptions(staticSketch, { outDir: dir, ticks: 6, every: 2 }));
 
-  assert.equal(result.imageCount, 1, "only one PNG is written for identical frames");
+  assert.equal(result.imageCount, 1, "only one PNG is written for identical ticks");
   const files = [...readDirBytes(dir).keys()];
-  assert.deepEqual(files, ["frame-0000.png", "transcript.md"], "no duplicate PNGs on disk");
+  assert.deepEqual(files, ["tick-0000.png", "transcript.md"], "no duplicate PNGs on disk");
 
   const transcript = readTranscript(dir);
-  assert.ok(transcript.includes("### frame 2 (unchanged)"), "unchanged frame is noted");
+  assert.ok(transcript.includes("### tick 2 (unchanged)"), "unchanged tick is noted");
   assert.ok(
-    transcript.includes("![frame 2](frame-0000.png)"),
-    "unchanged frame references the first PNG",
+    transcript.includes("![tick 2](tick-0000.png)"),
+    "unchanged tick references the first PNG",
   );
 });

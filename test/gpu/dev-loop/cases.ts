@@ -27,7 +27,7 @@ export interface DevLoopCase {
   readonly noSketchLine?: string;
   /** Not met yet: the proposal, for a decision. */
   readonly gap?: string;
-  readonly frames?: number;
+  readonly ticks?: number;
   readonly size?: { readonly width: number; readonly height: number };
   readonly params?: ParamsDecl;
   readonly update?: (model: Model, msg: Msg) => Model;
@@ -50,8 +50,8 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a picture body reads model state that is not in its deps",
     channel: "warning",
     names: [/picture "swatch"/, /deps/, /rect #1/, CASE_FILE],
-    frames: 3,
-    update: (m, msg) => (msg.type === "tick" ? { ...m, color: msg.frame >= 1 ? "#e63946" : m.color } : m),
+    ticks: 3,
+    update: (m, msg) => (msg.type === "tick" ? { ...m, color: msg.tick >= 1 ? "#e63946" : m.color } : m),
     draw: (d, m) => d.place(d.picture({ key: "swatch", width: 20, height: 20 }, () => d.rect(0, 0, 20, 20, { fill: m.color })), 10, 10),
   },
   {
@@ -67,11 +67,11 @@ export const CASES: readonly DevLoopCase[] = [
     },
   },
   {
-    id: "deps-every-frame",
-    mistake: "a picture whose deps (or size) change every frame, so it records every frame",
+    id: "deps-every-tick",
+    mistake: "a picture whose deps (or size) change every tick, so it records every tick",
     channel: "warning",
-    names: [/picture "bar"/, /every frame/, CASE_FILE],
-    frames: 36,
+    names: [/picture "bar"/, /every draw/, CASE_FILE],
+    ticks: 36,
     draw: (d, m) => d.place(d.picture({ key: "bar", width: 20 + m.t, height: 10, deps: [m.t] }, () => d.rect(0, 0, 20 + m.t, 10, fill)), 10, 10),
   },
   {
@@ -163,9 +163,9 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "keeping DrawTools and drawing with them after draw returned (in update)",
     channel: "error",
     names: [/d\.rect/, /outside draw/],
-    frames: 2,
+    ticks: 2,
     update: (m, msg) => {
-      if (msg.type === "tick" && msg.frame === 1) kept?.rect(0, 0, 10, 10, fill);
+      if (msg.type === "tick" && msg.tick === 1) kept?.rect(0, 0, 10, 10, fill);
       return m;
     },
     draw: (d) => {
@@ -175,10 +175,10 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "old-picture",
-    mistake: "placing a Picture kept from an earlier frame",
+    mistake: "placing a Picture kept from an earlier draw",
     channel: "error",
-    names: [/place/, /picture "dot"/, /earlier frame/, /d\.picture/],
-    frames: 2,
+    names: [/place/, /picture "dot"/, /earlier draw/, /d\.picture/],
+    ticks: 2,
     draw: (d) => {
       keptPicture ??= d.picture({ key: "dot", width: 10, height: 10 }, () => d.circle(5, 5, 5, fill));
       return d.place(keptPicture, 10, 10);
@@ -188,8 +188,8 @@ export const CASES: readonly DevLoopCase[] = [
     id: "throw-in-group",
     mistake: "a group body that throws",
     channel: "error",
-    names: [/frame 0/, /draw/, /boom in group/, CASE_FILE],
-    frames: 2,
+    names: [/tick 0/, /draw/, /boom in group/, CASE_FILE],
+    ticks: 2,
     draw: (d, m) => d.group({ isolate: true }, ((): Drawing => {
       if (m.t === 1) throw new RangeError("boom in group");
       return d.rect(0, 0, 10, 10, fill);
@@ -199,10 +199,10 @@ export const CASES: readonly DevLoopCase[] = [
     id: "throw-in-update",
     mistake: "update throws",
     channel: "error",
-    names: [/frame 2/, /update/, /boom in update/, CASE_FILE],
-    frames: 4,
+    names: [/tick 2/, /update/, /boom in update/, CASE_FILE],
+    ticks: 4,
     update: (m, msg) => {
-      if (msg.type === "tick" && msg.frame === 2) throw new TypeError("boom in update");
+      if (msg.type === "tick" && msg.tick === 2) throw new TypeError("boom in update");
       return msg.type === "tick" ? { ...m, t: m.t + 1 } : m;
     },
     draw: (d) => d.rect(0, 0, 10, 10, fill),
@@ -342,7 +342,7 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "same-key-sizes",
-    mistake: "one picture key asked for at two sizes in a frame (two versions, by design)",
+    mistake: "one picture key asked for at two sizes in a tick (two versions, by design)",
     channel: "none",
     names: [],
     outline: [/place picture "tile" at \(10,0\)/, /place picture "tile" at \(20,0\)/, /^picture "tile" 10×10\n {2}rect \(0,0\) 10×10/m, /^picture "tile" 20×10\n {2}rect \(0,0\) 20×10/m],
@@ -357,14 +357,14 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a clip with no area (collinear points)",
     channel: "warning",
     names: [/clip/, /no area/, CASE_FILE],
-    gap: "warn when a clip has no area on every frame of a run (an animated wipe starts at zero width, so one frame is not a mistake)",
+    gap: "warn when a clip has no area on every tick of a run (an animated wipe starts at zero width, so one tick is not a mistake)",
     draw: (d) => d.clip([[0, 0], [20, 0], [40, 0]], d.rect(0, 0, 40, 40, fill)),
   },
   {
     id: "offscreen",
     mistake: "drawing entirely off the canvas (a translate in the wrong units)",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: rect lands entirely off the 80×60 canvas on frame 0/m, /\(1000,1000\)–\(1040,1040\)/, CASE_FILE],
+    names: [/^\*\*\[tick 0]\*\* warn: rect lands entirely off the 80×60 canvas on tick 0/m, /\(1000,1000\)–\(1040,1040\)/, CASE_FILE],
     draw: (d) => d.group({ translate: [1000, 1000] }, d.rect(0, 0, 40, 40, fill)),
   },
   {
@@ -393,7 +393,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-mark",
     mistake: "a brushed mark too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture: { faint: true }/, CASE_FILE],
+    names: [/^\*\*\[tick 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture: { faint: true }/, CASE_FILE],
     draw: (d) => d.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", strokeWidth: 3, brush: "pencil" }),
   },
   {
@@ -415,7 +415,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "groups with effects nested 30 deep (pass-count blowup)",
     channel: "warning",
     names: [/passes/, /cost/],
-    gap: "the transcript prints passes per captured frame but flags nothing; warn above a per-frame pass budget (a number to choose, for example 64) and name the deepest group path",
+    gap: "the transcript prints passes per captured tick but flags nothing; warn above a per-tick pass budget (a number to choose, for example 64) and name the deepest group path",
     draw: (d) => {
       const nest = (n: number): Drawing => {
         const nodes: Drawing[] = [];
@@ -438,7 +438,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "label-overlap",
     mistake: "two labels drawn over each other",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: text "right" overlaps text "left" near \(\d+, \d+\); move one, or place them with d\.textBounds first/m, CASE_FILE],
+    names: [/^\*\*\[tick 0]\*\* warn: text "right" overlaps text "left" near \(\d+, \d+\); move one, or place them with d\.textBounds first/m, CASE_FILE],
     draw: (d) => {
       return [
         d.text("left", { x: 10, y: 20 }, { fontSize: 14 }),
@@ -457,8 +457,8 @@ export const CASES: readonly DevLoopCase[] = [
     id: "moving-offscreen",
     mistake: "a camera pans toward drawings it never reaches in the run",
     channel: "warning",
-    names: [/^\*\*\[frame 2]\*\* warn: 2 lines draw only off the 80×60 canvas while moving, on every frame 0–2: lines \d+:\d+ \(rect\), \d+:\d+ \(circle\) in test\/gpu\/dev-loop\/cases\.ts; a camera that has not reached them, or a wrong sign \(docs\/draw-styles\.md#style\)$/m],
-    frames: 3,
+    names: [/^\*\*\[tick 2]\*\* warn: 2 lines draw only off the 80×60 canvas while moving, on every tick 0–2: lines \d+:\d+ \(rect\), \d+:\d+ \(circle\) in test\/gpu\/dev-loop\/cases\.ts; a camera that has not reached them, or a wrong sign \(docs\/draw-styles\.md#style\)$/m],
+    ticks: 3,
     draw: (d, m) =>
       d.group({ translate: [-10 * m.t, 0] }, [
         d.rect(200, 10, 20, 20, fill),
@@ -488,7 +488,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-ink",
     mistake: "a translucent ink line too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
+    names: [/^\*\*\[tick 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
     draw: (d) => d.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", strokeWidth: 3, brush: "ink" }),
   },
   {
@@ -521,11 +521,11 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "dotting",
-    mistake: "a scene painted in dabs shorter than 1.5 of their width, on every frame (the warning comes once per run)",
+    mistake: "a scene painted in dabs shorter than 1.5 of their width, on every tick (the warning comes once per run)",
     channel: "warning",
-    // Once: the second frame draws the same dots and does not warn again.
-    names: [/^(?![\S\s]*dotting[\S\s]*dotting)[\S\s]*\*\*\[frame 0]\*\* warn: dotting: 100% of 40 brushed marks are shorter than 1\.5× their width/],
-    frames: 2,
+    // Once: the second tick draws the same dots and does not warn again.
+    names: [/^(?![\S\s]*dotting[\S\s]*dotting)[\S\s]*\*\*\[tick 0]\*\* warn: dotting: 100% of 40 brushed marks are shorter than 1\.5× their width/],
+    ticks: 2,
     draw: (d) => Array.from({ length: 40 }, (_, i) => d.line(6 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, 9 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, { stroke: "#334", strokeWidth: 5, brush: "ink" })),
   },
 ];

@@ -14,7 +14,7 @@
 //   - `d.buttons` puts "+", "−", "Reset" and a "Labels" toggle in the top
 //     right corner; each press is `{ type: "html", event: "press", key }`.
 //
-// The events file drags and scrolls the map, pinches in on the market, opens
+// The inputs file drags and scrolls the map, pinches in on the market, opens
 // its card, follows its links to the boathouse and the mill, closes the card,
 // and zooms out two steps.
 import type { DeepReadonly, GesturesDecl, HtmlMsg, Msg, PointerMsg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";

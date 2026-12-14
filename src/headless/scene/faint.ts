@@ -66,7 +66,7 @@ export interface FaintState {
 
 export const faintState = (): FaintState => ({ lines: new Set(), count: 0 });
 
-/** The warnings for one rendered frame's marks, given what the run warned about before (`state`, updated). */
+/** The warnings for one rendered tick's marks, given what the run warned about before (`state`, updated). */
 export function faintWarnings(marks: readonly MeasuredMark[], state: FaintState): string[] {
   const out: string[] = [];
   for (const m of marks) {

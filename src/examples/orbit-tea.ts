@@ -23,7 +23,7 @@ interface Planet {
   orbit: number;
   /** Where it is on its orbit, radians; each tick adds its speed times speed-scale. */
   angle: number;
-  /** Radians per frame at speed-scale 1. */
+  /** Radians per tick at speed-scale 1. */
   speed: number;
   size: number;
   color: string;
@@ -64,7 +64,7 @@ function nudge(model: DeepReadonly<Model>, at: { name: string; dir: 1 | -1 }): M
 export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick": {
-      // Advancing the angle (not computing it from the frame) keeps a planet in
+      // Advancing the angle (not computing it from the tick) keeps a planet in
       // place when speed-scale changes, and lets reset put it back.
       const scale = u.params["speed-scale"];
       return { ...model, planets: model.planets.map((p) => ({ ...p, angle: p.angle + p.speed * scale })) };
@@ -121,7 +121,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootD
     model.planets.map((pl) => drawPlanet(d, { planet: pl, at: position(pl), selected: pl.name === selected })),
     d.column({ x: 12, y: 12, gap: 4 }, [
       d.text(`speed ×${scale.toFixed(1)}   selected: ${selected}`, { x: 0, y: 0 }, HUD),
-      focus !== undefined && d.text(`${focus.name}: ${Math.abs(focus.speed).toFixed(3)} rad per frame`, { x: 0, y: 0 }, HUD),
+      focus !== undefined && d.text(`${focus.name}: ${Math.abs(focus.speed).toFixed(3)} rad per tick`, { x: 0, y: 0 }, HUD),
     ]),
   ];
 }

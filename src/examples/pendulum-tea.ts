@@ -1,7 +1,7 @@
 // Physics stepped in `update`: each tick advances the swing by a fixed 1/60 s
-// (the check's fps), split into substeps so the integration stays stable.
+// (the checker runs at 60 ticks per second), split into substeps so the integration stays stable.
 // The length slider sits on the canvas (`d.control`); a new length restarts
-// the swing from the release angle. Because every run gives the same frames,
+// the swing from the release angle. Because every run gives the same ticks,
 // a snapshot 60·T ticks after a release, with T the small-angle period
 // 2π√(L/g), checks the swing: the bob is back within a hair of where it
 // started. Linked from docs/contract.md.

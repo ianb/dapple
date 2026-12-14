@@ -5,7 +5,7 @@ import { COMMANDS } from "../help.js";
 import { CliError } from "../errors.js";
 import { perfCommand } from "./run.js";
 import { report } from "./report.js";
-import { runToday } from "../events-file.js";
+import { runToday } from "../inputs-file.js";
 
 const USAGE = `usage: ${COMMANDS.perf.usage}`;
 

@@ -38,7 +38,7 @@ export interface Box {
 }
 
 export interface Clock {
-  readonly frame: number;
+  readonly tick: number;
   readonly start: Readonly<Record<Id, number>>;
 }
 
@@ -66,7 +66,7 @@ export const DUR: Readonly<Record<Id, number>> = {
   snail: 160,
 };
 
-/** Who reacts when an act starts, and how many frames later. */
+/** Who reacts when an act starts, and how many ticks later. */
 export const CHAIN: Readonly<
   Partial<Record<Id, readonly { readonly id: Id; readonly delay: number }[]>>
 > = {
@@ -99,7 +99,7 @@ export const BUS_H = 112;
 
 /** Act progress 0..1 while an act runs, otherwise null. */
 export function act(c: Clock, id: Id): number | null {
-  const t = (c.frame - c.start[id]) / DUR[id];
+  const t = (c.tick - c.start[id]) / DUR[id];
   return t >= 0 && t < 1 ? t : null;
 }
 
@@ -118,8 +118,8 @@ export function busX(c: Clock): number {
 }
 
 /** Snail left edge: it crawls the curb and loops once every ~80 s. */
-export function snailX(frame: number): number {
-  return 40 + ((frame * 0.05) % 300);
+export function snailX(tick: number): number {
+  return 40 + ((tick * 0.05) % 300);
 }
 
 const STATIC: Readonly<Record<Exclude<Id, "bus" | "snail">, Box>> = {
@@ -145,7 +145,7 @@ const STATIC: Readonly<Record<Exclude<Id, "bus" | "snail">, Box>> = {
 
 export function boxOf(c: Clock, id: Id): Box {
   if (id === "bus") return { x: busX(c), y: BUS_Y, w: BUS_W, h: BUS_H };
-  if (id === "snail") return { x: snailX(c.frame), y: 578, w: 36, h: 26 };
+  if (id === "snail") return { x: snailX(c.tick), y: 578, w: 36, h: 26 };
   return STATIC[id];
 }
 

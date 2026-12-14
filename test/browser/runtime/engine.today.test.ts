@@ -9,7 +9,7 @@ import type { PlaygroundModule } from "../../../src/browser/sketch-types.js";
 import type { Msg, UpdateTools } from "../../../src/core/tea.js";
 import { localToday } from "../../../src/core/today.js";
 import { SketchUsageError } from "../../../src/core/errors.js";
-import { parseTeaScript } from "../../../src/headless/events-file.js";
+import { parseTeaScript } from "../../../src/headless/inputs-file.js";
 import type { Scene } from "../../../src/scene/nodes.js";
 import { rafState } from "../../fake-dom.js";
 
@@ -48,16 +48,16 @@ function step(): void {
 
 test("the host's today reaches init and update, stays across a restart, and heads the recording", () => {
   const models: unknown[] = [];
-  const runtime = new Runtime({ module, surface: surface(models), seed: 1, today: "2026-11-29", onFrame: () => {}, onLog: () => {} });
+  const runtime = new Runtime({ module, surface: surface(models), seed: 1, today: "2026-11-29", onCompletedTicks: () => {}, onLog: () => {} });
   runtime.start();
   step();
   runtime.press("go");
   step();
   step();
   assert.deepEqual(models.at(-1), ["init 2026-11-29", "update 2026-11-29"]);
-  const script = parseTeaScript(JSON.parse(runtime.eventsJSON()), module.params ?? {});
+  const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), module.params ?? {});
   assert.equal(script.today, "2026-11-29", "a replay of this recording runs on its date");
-  assert.deepEqual(script.events.map((e) => e.type), ["button"]);
+  assert.deepEqual(script.inputs.map((e) => e.type), ["button"]);
   runtime.restart(2);
   assert.deepEqual(models.at(-1), ["init 2026-11-29"], "a restart keeps the date");
   runtime.stop();
@@ -65,8 +65,8 @@ test("the host's today reaches init and update, stays across a restart, and head
 
 test("without a host date, u.today is the viewer's local date; a bad host date throws", () => {
   const models: unknown[] = [];
-  const runtime = new Runtime({ module, surface: surface(models), seed: 1, onFrame: () => {}, onLog: () => {} });
+  const runtime = new Runtime({ module, surface: surface(models), seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
   assert.deepEqual(models[0], [`init ${localToday()}`]);
   runtime.stop();
-  assert.throws(() => new Runtime({ module, surface: surface([]), seed: 1, today: "2026-11-31", onFrame: () => {}, onLog: () => {} }), (e: unknown) => e instanceof SketchUsageError && /today: "2026-11-31" is not a calendar date/u.test(e.message));
+  assert.throws(() => new Runtime({ module, surface: surface([]), seed: 1, today: "2026-11-31", onCompletedTicks: () => {}, onLog: () => {} }), (e: unknown) => e instanceof SketchUsageError && /today: "2026-11-31" is not a calendar date/u.test(e.message));
 });

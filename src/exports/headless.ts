@@ -1,8 +1,8 @@
 /**
- * Run sketches, parse scripted events and read transcripts in Node. Rendering requires a GPU adapter.
+ * Run sketches, parse scripted inputs and read transcripts in Node. Rendering requires a GPU adapter.
  * @see USING.md#run
  */
-export type { CapturedFrame, RunResult } from "../headless/recorder/frame-recorder.js";
+export type { Snapshot, RunResult } from "../headless/recorder/tick-recorder.js";
 export type { RunMeta, TranscriptEntry } from "../headless/transcript.js";
 export { renderTranscript } from "../headless/transcript.js";
 
@@ -11,11 +11,11 @@ export { teaRun } from "../headless/tea-runtime/runner.js";
 export type { TeaRunOptions } from "../headless/tea-runtime/runner.js";
 export { toTeaModule } from "../headless/tea-load.js";
 export type { LoadedTeaModule } from "../headless/tea-load.js";
-export { parseTeaEvents, bucketTeaByFrame } from "../headless/tea-events.js";
-export { parseTeaScript, runToday } from "../headless/events-file.js";
-export type { TeaScript } from "../headless/events-file.js";
-export { undeclaredKeyEvents } from "../headless/keys-decl.js";
-export type { TeaScriptEvent } from "../headless/tea-events.js";
+export { parseTeaInputs, bucketTeaByTick } from "../headless/tea-inputs.js";
+export { parseTeaScript, runToday } from "../headless/inputs-file.js";
+export type { TeaScript } from "../headless/inputs-file.js";
+export { undeclaredKeyInputs } from "../headless/keys-decl.js";
+export type { TeaScriptInput } from "../headless/tea-inputs.js";
 export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
@@ -28,7 +28,7 @@ export type { SketchTypeError } from "../headless/sketch-types.js";
 export { checkExamples } from "../headless/examples-check.js";
 export type { ExampleCheckEntry, ExampleCheckResult } from "../headless/examples-check.js";
 
-/** Experimental: frame diff views (`cli diff`). @see USING.md */
+/** Experimental: tick diff views (`cli diff`). @see USING.md */
 export { diffStats, statsLine, writeDiff } from "../headless/diff.js";
 export type { DiffStats } from "../headless/diff.js";
 

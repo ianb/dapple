@@ -14,7 +14,7 @@ export type Who = WalkerKind | "cyclist" | "cart";
 export type Sky = "fair" | "rain" | "snow";
 
 export interface Model {
-  frame: number;
+  tick: number;
   /** Hours, 0..24. */
   clock: number;
   mouse: readonly [number, number] | null;
@@ -22,7 +22,7 @@ export interface Model {
   flipped: readonly boolean[];
   /** Per street lamp: switched by hand. */
   lampFlipped: readonly boolean[];
-  /** The frame each happening started, or null. */
+  /** The tick each happening started, or null. */
   bell: number | null;
   bakery: number | null;
   balloon: number | null;
@@ -35,7 +35,7 @@ export interface Model {
   hotAir: Balloon;
   /** Who reacted to a click, and when. */
   reactions: readonly { readonly who: Who; readonly at: number }[];
-  /** The weather now, the weather before, and the frame it changed. */
+  /** The weather now, the weather before, and the tick it changed. */
   sky: { readonly kind: Sky; readonly prev: Sky; readonly at: number };
   thunder: number | null;
   millAngle: number;
@@ -46,7 +46,7 @@ export interface Model {
 }
 
 export const LASTS = { bell: 360, bakery: 540, balloonPop: 300, balloonBack: 420, rowing: 240, ducks: 300, tram: 50, petals: 320, cafe: 420, fish: 70, rocket: 150, reaction: 90, thunder: 120 } as const;
-/** A rocket climbs for this many frames, then bursts. */
+/** A rocket climbs for this many ticks, then bursts. */
 export const CLIMB = 42;
 
 /** 0 by day, 1 at night. */
@@ -93,7 +93,7 @@ export function balloonHeld(model: DeepReadonly<Model>): boolean {
 }
 
 function hitWater(model: DeepReadonly<Model>, x: number, y: number): Hit | null {
-  const f = model.frame;
+  const f = model.tick;
   const bx = boatX(f);
   if (inRect(x, y, bx - 64, BOAT_Y - 52, 128, 60)) return { target: { kind: "boat" }, x: bx, y: BOAT_Y - 18, r: 52, hint: "row, Fennick!" };
   for (let i = 0; i < 4; i++) {
@@ -107,7 +107,7 @@ function hitStreet(model: DeepReadonly<Model>, x: number, y: number): Hit | null
   for (const [i, l] of LAMPS.entries()) {
     if (inRect(x, y, l.x - 12, l.foot - LAMP_H - 18, 24, LAMP_H + 18)) return { target: { kind: "lamp", i }, x: l.x, y: l.foot - LAMP_H, r: 16, hint: lampLit(model, i) ? "put the lamp out" : "light the lamp" };
   }
-  const tx = tramX(model.frame);
+  const tx = tramX(model.tick);
   if (inRect(x, y, tx, RAIL_Y + 4 - TRAM_H, TRAM_W, TRAM_H)) return { target: { kind: "tram" }, x: tx + TRAM_W / 2, y: RAIL_Y - 34, r: 70, hint: "ring the tram bell" };
   if (balloonHeld(model) && inRect(x, y, MOUSE.x - 22, BACK_FEET - 120, 50, 120)) return { target: { kind: "balloon" }, x: MOUSE.x + 8, y: BACK_FEET - 80, r: 28, hint: "let go of the balloon" };
   return null;
@@ -144,7 +144,7 @@ const PEOPLE_HINTS: Record<Who, string> = {
 };
 
 function hitPeople(model: DeepReadonly<Model>, x: number, y: number, a: { folk: number; lane: 0 | 1 }): Hit | null {
-  const f = model.frame;
+  const f = model.tick;
   const people = WALKERS.slice(0, a.folk).filter((w) => w.lane === a.lane);
   for (const w of people) {
     const p = walkerAt(w, f);
@@ -160,7 +160,7 @@ function hitPeople(model: DeepReadonly<Model>, x: number, y: number, a: { folk: 
 
 function hitCyclist(model: DeepReadonly<Model>, x: number, y: number, folk: number): Hit | null {
   if (folk < 8) return null;
-  const cx = cyclistX(model.frame);
+  const cx = cyclistX(model.tick);
   return inRect(x, y, cx - 34, CYCLIST_FEET - 70, 68, 72) ? { target: { kind: "folk", who: "cyclist" }, x: cx, y: CYCLIST_FEET - 34, r: 36, hint: PEOPLE_HINTS.cyclist } : null;
 }
 
@@ -186,12 +186,12 @@ function buildingCovers(x: number, y: number): boolean {
 }
 
 function hitHotAir(model: DeepReadonly<Model>, x: number, y: number): Hit | null {
-  const [hx, hy] = hotAirAt(model.frame, model.hotAir);
+  const [hx, hy] = hotAirAt(model.tick, model.hotAir);
   // The balloon flies behind the town: where a roof is in front of it, the roof is what is clicked.
   return inRect(x, y, hx, hy, HOT_AIR.w, HOT_AIR.h) && !buildingCovers(x, y) ? { target: { kind: "hotair" }, x: hx + HOT_AIR.w / 2, y: hy + HOT_AIR.h / 2 - 8, r: 44, hint: "fire the burner" } : null;
 }
 
-/** What is under (x, y) in the frame the model shows; the front-most thing wins. */
+/** What is under (x, y) in the image the model shows; the front-most thing wins. */
 export function hitTest(model: DeepReadonly<Model>, x: number, y: number, folk: number): Hit | null {
   const hit = hitWater(model, x, y)
     ?? hitPeople(model, x, y, { folk, lane: 1 })

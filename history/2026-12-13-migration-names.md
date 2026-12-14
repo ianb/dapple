@@ -1,9 +1,10 @@
 # Migrating drawing and program names, 13 December 2026
 
-These are breaking renames. Update a sketch, its event files and its host
+These are breaking renames. Update a sketch, its inputs files and its host
 together. There are no aliases. The [vocabulary record](2026-12-13-vocabulary/README.md)
-gives the reasoning. I chose `button` for the kind of input and `press` for
-the action a host takes. The mount names use the provisional word *figure*.
+gives the reasoning. Claude chose `DrawTools`, `UpdateTools`, `size`,
+`button` for the kind of input, `summary` and `cullBox`. Astra chose `press`
+for the host action and the region width and fade field names. The mount names use the provisional word *figure*.
 
 ## Drawing and regions
 
@@ -26,7 +27,7 @@ dapple can skip drawing. It does not clip, and it is not a click target.
 Batched neighbours can be drawn together. The detail thresholds use
 `referenceWidth * scale` in logical pixels.
 
-## Program and recorded events
+## Program and recorded inputs
 
 | Before | After |
 | --- | --- |
@@ -36,7 +37,7 @@ Batched neighbours can be drawn together. The detail thresholds use
 | `TriggerParam` | `ButtonParam` |
 | Param declaration `{ type: "trigger" }` | `{ type: "button" }` |
 | Message `{ type: "trigger", name }` | `{ type: "button", name }` |
-| Event `{ "frame": 12, "type": "trigger", "name": "reset" }` | `{ "frame": 12, "type": "button", "name": "reset" }` |
+| Input `{ "frame": 12, "type": "trigger", "name": "reset" }` | `{ "tick": 12, "type": "button", "name": "reset" }` |
 | Transcript input `trigger reset` | `button reset` |
 | Performance script `{ "do": "trigger", "name": "reset" }` | `{ "do": "press", "name": "reset" }` |
 | `export function activity(model)` | `export function summary(model)` |
@@ -73,5 +74,42 @@ Its `detail` is the same handle as `element.dappleHandle`.
 | Picture on screen | Image |
 | Figure depicted in a drawing | Character |
 
-`picture` and `place` still record and reuse artwork. File names, frame
-numbers and CLI flags stay the same.
+`picture` and `place` still record and reuse artwork.
+
+## Time, inputs and snapshots
+
+Claude chose `tick` for one advance of simulated time, its zero-based number
+and its message, plus *inputs file*, *image* and *snapshot*. Astra chose
+`completedTicks` for the browser count and the API spellings below.
+
+| Before | After |
+| --- | --- |
+| `{ type: "tick", frame: n, t }`, `msg.frame` | `{ type: "tick", tick: n, t }`, `msg.tick` |
+| `--events`, `*-events.json` | `--inputs`, `*-inputs.json` |
+| `"frame": N`, `mousepath` duration `"frames"` | `"tick": N`, `"ticks"` |
+| `run --frames N --fps R` | `run --ticks N --tick-rate R` |
+| `sheet --frames 0,40` | `sheet --ticks 0,40` |
+| `frame-0040.png`, `frame-0040.svg` and zooms | `tick-0040.png`, `tick-0040.svg` and zooms |
+| Transcript `[frame 40]` and `### frame 40` | `[tick 40]` and `### tick 40` |
+| Header `frames`, `fps`, `events` | `ticks`, `tick rate`, `inputs` |
+| `piece.json` fields `frame`, `events` | `tick`, `inputs` |
+| Checkpoint `frames/` and `meta.events` | `snapshots/` and `meta.inputs` |
+| `TeaScriptEvent`, `parseTeaEvents`, `bucketTeaByFrame` | `TeaScriptInput`, `parseTeaInputs`, `bucketTeaByTick` |
+| `undeclaredKeyEvents`, `TeaScript.events` | `undeclaredKeyInputs`, `TeaScript.inputs` |
+| Run options and metadata `frames`, `fps`, `eventsPath` | `ticks`, `tickRate`, `inputsPath` |
+| `TeaRunOptions.events`, `RunResult.framesRun` | `TeaRunOptions.inputs`, `RunResult.ticksRun` |
+| `CapturedFrame.frame`, `TranscriptEntry.frame` | `Snapshot.tick`, `TranscriptEntry.tick` |
+| Input transcript entry `event` | `input` |
+| `onFrame`, `figure.frame()` | `onCompletedTicks`, `figure.completedTicks()` |
+| `runtime.eventsJSON()`, `runtime.eventCount()` | `runtime.inputsJSON()`, `runtime.inputCount()` |
+| `onEvent` entry and browser log `frame` | `tick` |
+| `.dapple-frame`, `.dapple-events` | `.dapple-ticks`, `.dapple-inputs` |
+
+`--ticks 41` runs ticks 0 through 40. Inputs at tick 40 arrive before tick 40.
+Its snapshot shows the result after that tick. In a browser the first image
+shows the starting state, before tick 0. The completed count starts at zero
+and reaches 41 after tick 40. One screen frame can span several ticks.
+
+`update` receives messages. The host still gets events through `onEvent`.
+Keep `animate --fps` for playback and `frames/s` for screen presentation.
+Regenerate old run directories before using `sheet` or `animate`.

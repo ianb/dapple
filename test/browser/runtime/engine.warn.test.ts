@@ -42,7 +42,7 @@ test("a warning key reaches the log once, from update and from the surface's dra
     },
     recordScene: () => EMPTY,
   });
-  const runtime = new Runtime({ module: mod, surface, seed: 1, onFrame: () => {}, onLog: (entry) => lines.push(entry) });
+  const runtime = new Runtime({ module: mod, surface, seed: 1, onCompletedTicks: () => {}, onLog: (entry) => lines.push(entry) });
   runtime.start();
   step();
   step();

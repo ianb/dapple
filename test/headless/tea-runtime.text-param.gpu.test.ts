@@ -2,22 +2,22 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkParam } from "../../src/browser/param-validate.js";
 import type { DeepReadonly, Msg, ParamsDecl, UpdateTools, DrawTools } from "../../src/core/tea.js";
-import { EventScriptError } from "../../src/headless/errors.js";
-import { parseTeaEvents } from "../../src/headless/tea-events.js";
+import { InputsFileError } from "../../src/headless/errors.js";
+import { parseTeaInputs } from "../../src/headless/tea-inputs.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 const decl: ParamsDecl = { formula: { type: "text", default: "H2O", maxLength: 4 } };
 
-test("a text value is checked against maxLength by every door: link, panel and events file", () => {
+test("a text value is checked against maxLength by every door: link, panel and inputs file", () => {
   const param = decl["formula"];
   assert.ok(param !== undefined);
   assert.deepEqual(checkParam(param, ""), { ok: true, value: "" });
   assert.equal(checkParam(param, "CaCO3").ok, false);
   assert.equal(checkParam(param, 4).ok, false);
-  assert.throws(() => parseTeaEvents([{ frame: 1, type: "param", name: "formula", value: "CaCO3" }], decl), (e: unknown) => e instanceof EventScriptError && /maxLength 4/u.test(e.message));
-  assert.throws(() => parseTeaEvents([{ frame: 1, type: "param", name: "formula", value: 7 }], decl), EventScriptError);
+  assert.throws(() => parseTeaInputs([{ tick: 1, type: "param", name: "formula", value: "CaCO3" }], decl), (e: unknown) => e instanceof InputsFileError && /maxLength 4/u.test(e.message));
+  assert.throws(() => parseTeaInputs([{ tick: 1, type: "param", name: "formula", value: 7 }], decl), InputsFileError);
 });
 
 test("a declaration with a bad text default is rejected when the sketch loads", () => {
@@ -47,8 +47,8 @@ test("u.params carries the typed text, starting from the link's value, and scrip
     },
   });
   const dir = tmpDir();
-  const events = parseTeaEvents([{ frame: 2, type: "param", name: "formula", value: "" }, { frame: 3, type: "param", name: "formula", value: "Ca(OH)2" }], sketch.params);
-  const result = await teaRun({ ...teaRunOptions(sketch, { outDir: dir, frames: 5, every: 1 }), events, initialParams: { formula: "CO2" } });
+  const inputs = parseTeaInputs([{ tick: 2, type: "param", name: "formula", value: "" }, { tick: 3, type: "param", name: "formula", value: "Ca(OH)2" }], sketch.params);
+  const result = await teaRun({ ...teaRunOptions(sketch, { outDir: dir, ticks: 5, every: 1 }), inputs, initialParams: { formula: "CO2" } });
   assert.deepEqual(result.errors, []);
   assert.equal(started, "CO2", "the link's value");
   assert.deepEqual(typed, ["", "Ca(OH)2"]);

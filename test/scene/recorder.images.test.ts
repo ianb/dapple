@@ -46,5 +46,5 @@ test("an image's Picture is frame-scoped like any other", () => {
     kept = d.image("dot");
     return null;
   });
-  assert.throws(() => rec.record((d) => (kept === undefined ? null : [d.place(kept, 0, 0)])), /came from an earlier frame/);
+  assert.throws(() => rec.record((d) => (kept === undefined ? null : [d.place(kept, 0, 0)])), /came from an earlier draw/);
 });

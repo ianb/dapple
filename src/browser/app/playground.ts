@@ -167,10 +167,10 @@ class Playground {
       seed: this.#readSeed(),
       paused: false,
       costWarnings: true,
-      onFrame: () => {},
+      onCompletedTicks: () => {},
       inspect: (figure) => meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }),
       onLog: (line) => this.#onLog(line),
-      onError: (error) => this.#onLog({ frame: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
+      onError: (error) => this.#onLog({ tick: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
       onPlace: (placed) => {
         placements = placed;
         const runtime = attached.runtime;
@@ -253,7 +253,7 @@ class Playground {
 
 
   #onLog(line: RuntimeLog): void {
-    this.#logLines.push(`[frame ${line.frame}] ${line.message}`);
+    this.#logLines.push(`[tick ${line.tick}] ${line.message}`);
     if (this.#logLines.length > MAX_LOG_LINES) this.#logLines = this.#logLines.slice(-MAX_LOG_LINES);
     this.#logHost.textContent = this.#logLines.join("\n");
     this.#logHost.scrollTop = this.#logHost.scrollHeight;

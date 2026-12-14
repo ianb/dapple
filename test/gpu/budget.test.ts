@@ -1,6 +1,6 @@
 // The cost watch's rules, on hand-made work: which budget a ratio uses, one
 // warning per counter and top drawing, cache counters judged from the second
-// frame; and the cap on blurs.
+// tick; and the cap on blurs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "../../src/gpu/renderer.js";
@@ -23,22 +23,22 @@ test("ratio 1 has its own budget; every other ratio is judged against ratio 2's"
 });
 
 test("a counter warns once per top drawing, naming the top three and how many more", () => {
-  const watch = new CostWatch("every frame");
+  const watch = new CostWatch("every tick");
   const over = work("effectPasses", [["a", 40], ["b", 40], ["c", 30], ["d", 5], ["e", 5]]);
-  const [first, ...rest] = watch.check(over, { frame: 4, ratio: 3 });
+  const [first, ...rest] = watch.check(over, { tick: 4, ratio: 3 });
   assert.deepEqual(rest, []);
-  assert.match(first ?? "", /^slow frame 4: 120 effect passes, over the budget of 100 effect passes for ratio 2 \(judging ratio 3\)\. Most from group "a" \(40 effect passes\), group "b" \(40 effect passes\), group "c" \(30 effect passes\) and 2 more\. .* Inspected: every frame\.$/u);
-  assert.deepEqual(watch.check(over, { frame: 5, ratio: 3 }), [], "the same counter and top drawing say it once");
-  const [again] = watch.check(work("effectPasses", [["z", 120]]), { frame: 6, ratio: 3 });
-  assert.match(again ?? "", /^slow frame 6: .* Later frames over this budget are not reported\.$/u, "a new top drawing warns again, the last time");
-  assert.deepEqual(watch.check(work("effectPasses", [["y", 120]]), { frame: 7, ratio: 3 }), [], "a counter warns at most twice");
+  assert.match(first ?? "", /^slow tick 4: 120 effect passes, over the budget of 100 effect passes for ratio 2 \(judging ratio 3\)\. Most from group "a" \(40 effect passes\), group "b" \(40 effect passes\), group "c" \(30 effect passes\) and 2 more\. .* Inspected: every tick\.$/u);
+  assert.deepEqual(watch.check(over, { tick: 5, ratio: 3 }), [], "the same counter and top drawing say it once");
+  const [again] = watch.check(work("effectPasses", [["z", 120]]), { tick: 6, ratio: 3 });
+  assert.match(again ?? "", /^slow tick 6: .* Later ticks over this budget are not reported\.$/u, "a new top drawing warns again, the last time");
+  assert.deepEqual(watch.check(work("effectPasses", [["y", 120]]), { tick: 7, ratio: 3 }), [], "a counter warns at most twice");
 });
 
-test("brush preparations and picture tiles are judged from the second frame watched", () => {
-  const watch = new CostWatch("every frame");
+test("brush preparations and picture tiles are judged from the second tick watched", () => {
+  const watch = new CostWatch("every tick");
   const cold = work("brushMisses", [["s", 500]]);
-  assert.deepEqual(watch.check(cold, { frame: 0, ratio: 1 }), []);
-  assert.equal(watch.check(cold, { frame: 1, ratio: 1 }).length, 1);
+  assert.deepEqual(watch.check(cold, { tick: 0, ratio: 1 }), []);
+  assert.equal(watch.check(cold, { tick: 1, ratio: 1 }).length, 1);
 });
 
 test("a blur, glow or shadow wider than 100 px is refused, naming a cheaper way", () => {
@@ -48,49 +48,49 @@ test("a blur, glow or shadow wider than 100 px is refused, naming a cheaper way"
 });
 
 test("a picture's first paint is not judged; drawing it again is", () => {
-  const watch = new CostWatch("every frame");
+  const watch = new CostWatch("every tick");
   const paint = (): Work => {
     const w = emptyWork();
     const share = { source: { key: 'picture "map"', label: 'picture "map"', picture: "map" }, amount: 5e6 };
     return { ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } };
   };
-  watch.check(emptyWork(), { frame: 0, ratio: 2 });
-  assert.deepEqual(watch.check(paint(), { frame: 1, ratio: 2 }), [], "first drawn on frame 1: a one-off");
-  assert.equal(watch.check(paint(), { frame: 2, ratio: 2 }).length, 1, "drawn again on frame 2: judged");
+  watch.check(emptyWork(), { tick: 0, ratio: 2 });
+  assert.deepEqual(watch.check(paint(), { tick: 1, ratio: 2 }), [], "first drawn on tick 1: a one-off");
+  assert.equal(watch.check(paint(), { tick: 2, ratio: 2 }).length, 1, "drawn again on tick 2: judged");
 });
 
-test("a picture replayed inline (in a lit group, no tile drawn) is judged on every frame", () => {
-  const watch = new CostWatch("every frame");
+test("a picture replayed inline (in a lit group, no tile drawn) is judged on every tick", () => {
+  const watch = new CostWatch("every tick");
   const w = emptyWork();
   const glows = { source: { key: "badge glows", label: 'circle "glow" in picture "badge"', picture: "badge" }, amount: 120 };
   const lit = { ...w, totals: { ...w.totals, effectPasses: 120 }, by: { ...w.by, effectPasses: [glows] } };
-  assert.equal(watch.check(lit, { frame: 0, ratio: 2 }).length, 1);
+  assert.equal(watch.check(lit, { tick: 0, ratio: 2 }).length, 1);
 });
 
 test("a run that paints too many picture keys warns once, and stops remembering them", () => {
-  const watch = new CostWatch("every frame");
+  const watch = new CostWatch("every tick");
   const said: string[] = [];
   for (let i = 0; i <= MAX_PICTURE_KEYS + 20; i++) {
     const w = emptyWork();
     const share = { source: { key: `poster-${i}`, label: `picture "poster-${i}"`, picture: `poster-${i}` }, amount: 5e6 };
-    said.push(...watch.check({ ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } }, { frame: i, ratio: 2 }));
+    said.push(...watch.check({ ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } }, { tick: i, ratio: 2 }));
   }
   // Keys past the cap are judged: each 5 M tile paint is over budget (two warnings at most for the counter).
   const keys = said.filter((m) => m.includes("different picture keys"));
   assert.equal(keys.length, 1, said.join("\n"));
-  assert.ok(said.some((m) => m.startsWith("slow frame 400: 5.0 M device pixels of picture tiles redrawn")), said.join("\n"));
-  assert.match(keys[0] ?? "", /^frame 400: this run has drawn more than 400 different picture keys \(the latest "poster-400"\)/u);
+  assert.ok(said.some((m) => m.startsWith("slow tick 400: 5.0 M device pixels of picture tiles redrawn")), said.join("\n"));
+  assert.match(keys[0] ?? "", /^tick 400: this run has drawn more than 400 different picture keys \(the latest "poster-400"\)/u);
 });
 
 test("a painted child drawn again inside a freshly keyed wrapper is judged, not exempted as the wrapper's first paint", () => {
-  const watch = new CostWatch("every frame");
+  const watch = new CostWatch("every tick");
   const tile = (picture: string): { source: { key: string; label: string; picture: string }; amount: number } => ({ source: { key: `tile ${picture}`, label: `picture "${picture}"`, picture }, amount: 1e5 });
-  watch.check(emptyWork(), { frame: 0, ratio: 2 });
+  watch.check(emptyWork(), { tick: 0, ratio: 2 });
   const w = emptyWork();
-  // Frame 1: the child is painted (its first paint, exempt).
-  watch.check({ ...w, by: { ...w.by, tileArea: [tile("child")] } }, { frame: 1, ratio: 2 });
-  // Frame 2: a new wrapper's first paint, the child's 150 strokes prepared again inside it.
+  // Tick 1: the child is painted (its first paint, exempt).
+  watch.check({ ...w, by: { ...w.by, tileArea: [tile("child")] } }, { tick: 1, ratio: 2 });
+  // Tick 2: a new wrapper's first paint, the child's 150 strokes prepared again inside it.
   const strokes = { source: { key: "child strokes", label: 'curve in picture "child"', picture: "child", pictures: ["wrap-2", "child"] }, amount: 150 };
-  const said = watch.check({ ...w, totals: { ...w.totals, brushMisses: 150, tileArea: 2e5 }, by: { ...w.by, brushMisses: [strokes], tileArea: [tile("wrap-2"), tile("child")] } }, { frame: 2, ratio: 2 });
+  const said = watch.check({ ...w, totals: { ...w.totals, brushMisses: 150, tileArea: 2e5 }, by: { ...w.by, brushMisses: [strokes], tileArea: [tile("wrap-2"), tile("child")] } }, { tick: 2, ratio: 2 });
   assert.equal(said.filter((m) => m.includes("prepared afresh")).length, 1, said.join("\n"));
 });

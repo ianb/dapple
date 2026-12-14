@@ -1,4 +1,4 @@
-// What a headless run shows of the frame's HTML nodes (plan:dapple-html-layer,
+// What a headless run shows of the tick's HTML nodes (plan:dapple-html-layer,
 // track E): a labelled box per node at an estimated size, placed by the same
 // function the browser uses, and transcript lines with all of its text, links
 // and button states, since the box only estimates what a browser lays out.
@@ -36,7 +36,7 @@ export class HtmlBoxes {
     return this.#read(source);
   }
 
-  /** Problems not warned yet in the frame's popups, each as a warning. */
+  /** Problems not warned yet in the tick's popups, each as a warning. */
   problems(placed: readonly HtmlPlaced[]): string[] {
     const out: string[] = [];
     for (const { spec } of placed) {
@@ -51,7 +51,7 @@ export class HtmlBoxes {
     return out;
   }
 
-  /** The frame's boxes, drawn with `d` (an overlay recorder's DrawTools), and their transcript lines. */
+  /** The tick's boxes, drawn with `d` (an overlay recorder's DrawTools), and their transcript lines. */
   draw(d: DrawTools, placed: readonly HtmlPlaced[]): { drawing: Drawing; lines: string[] } {
     const lines: string[] = [];
     const drawing = placed.map((p) => {

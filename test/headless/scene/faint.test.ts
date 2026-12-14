@@ -50,7 +50,7 @@ test("a faint mark says where it is: on the canvas at the top level, in its pict
 test("the recorder keeps each brushed mark's transform: its center lands under the translates around it, and a picture body's starts at the picture's origin", () => {
   const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true });
   const brushed = { stroke: "#000", strokeWidth: 4, brush: "ink" } as const;
-  const frame = rec.record((d: DrawTools): Drawing => [
+  const tick = rec.record((d: DrawTools): Drawing => [
     d.group({ translate: [100, 20] }, d.line(0, 0, 10, 0, brushed)),
     d.group({ translate: [50, 50] }, d.place(d.picture({ key: "tuft", width: 40, height: 40 }, () => d.group({ translate: [5, 5] }, d.line(0, 0, 0, 10, brushed))), 30, 0)),
   ]);
@@ -62,7 +62,7 @@ test("the recorder keeps each brushed mark's transform: its center lands under t
       else if (n.kind === "place" && n.picture.kind === "picture") walk(n.picture.children);
     }
   };
-  walk(frame.scene.children);
+  walk(tick.scene.children);
   const at = shapes.map((n) => {
     const site = rec.markSite(n);
     assert.ok(site !== undefined);

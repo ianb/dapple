@@ -46,7 +46,7 @@ case "pointer": {
   or inside its drawing does nothing. The warning skips picture bodies
   because a placement can supply a name.
 - Build names from the model's ids (`weight-${w.id}`), and in `update` look
-  the id up again: an item `update` has removed since the frame was drawn is
+  the id up again: an item `update` has removed since the image was drawn is
   not found, so ignore it.
 - Clips cut hits, including padding. A mask limits hits to its artwork's
   unpadded geometry. Empty masks and zero-opacity mask groups block hits.
@@ -58,34 +58,34 @@ case "pointer": {
   Erasing shapes, text and placements take no hits.
 - `d.clip` accepts `clipRule` in its third argument. Neither `d.clip` nor
   `d.mask` takes `name`. Wrap them in `d.group({ name }, …)`.
-- Hit testing uses the last frame drawn before the message: the first event
-  of frame N hits frame N−1's drawing, as an events file sees it. At frame 0
+- Hit testing uses the last image drawn before the message: the first input
+  of tick N hits tick N−1's drawing, as an inputs file sees it. At tick 0
   nothing is drawn, so `targets` is empty. A replay gives the same targets.
 - `--scene` outlines print each node's name, so you can read the names a
-  frame holds; the transcript prints `on weight-3 in pan-left` after the
+  tick holds; the transcript prints `on weight-3 in pan-left` after the
   position.
 - Known gaps. A headless run and a browser can measure text slightly
   differently, so a click a pixel inside a text's edge can miss in one of
-  them. While the playground is paused, clicks hit the last running frame,
+  them. While the playground is paused, clicks hit the last completed tick,
   not what the paused redraw shows. When the GPU is behind, a click hits the
-  newest recorded frame, which can be one display frame ahead of the image
+  newest recorded image, which can be one display frame ahead of the image
   on screen.
 
 ## Seeing hit areas
 
-- `run --hits` draws over each captured frame where a click at each integer
+- `run --hits` draws over each snapshot where a click at each integer
   point lands, computed by the same walk a click takes. Each named path has
   a color (one of 12, so two paths can share one): a tint where it is hit,
   a hatch on every fourth diagonal where only `hitPad` catches the point, a
   darker edge, and one label (`"weight-3" in "pan-right"`). A label that
   finds no free place is left out and marked `(label hidden)`.
-  Each captured frame gets a line:
+  Each snapshot gets a line:
   `hits: "ball" 2,124 px (+380 by hitPad); "floor" 25,600 px; map 41 ms`, the
   area of each path, the extra area its pad takes, and the map's time.
-- The overlay on frame N shows what the first event of frame N+1 hits: those
-  events are tested against frame N's drawing.
+- The overlay on tick N shows what the first input of tick N+1 hits: those
+  inputs are tested against tick N's drawing.
 - It samples one point per canvas pixel, the points a `target` aims at and
-  integer event coordinates name. A click at fractional coordinates near an
+  integer input coordinates name. A click at fractional coordinates near an
   edge can land differently, and a hit area smaller than a pixel that holds
   no integer point does not show.
 

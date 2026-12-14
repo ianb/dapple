@@ -21,7 +21,7 @@ export const size = { width: 1600, height: 1000 };
 type P = readonly [number, number];
 const TAU = Math.PI * 2;
 export interface Model {
-  readonly frame: number;
+  readonly tick: number;
   readonly clock: number;
   /** The tentacles' own time: slow while the pointer moves, full speed while it rests. */
   readonly creep: number;
@@ -38,7 +38,7 @@ export interface Model {
 }
 
 export function init(): Model {
-  return { frame: 0, clock: 0, creep: 0, speed: 1, still: 0, pointer: [-999, -999], eyeAt: [800, 500], eyeFrom: [800, 500], eyeSince: 0, eyeNext: 0, pupil: 10, pupilFrom: 10 };
+  return { tick: 0, clock: 0, creep: 0, speed: 1, still: 0, pointer: [-999, -999], eyeAt: [800, 500], eyeFrom: [800, 500], eyeSince: 0, eyeNext: 0, pupil: 10, pupilFrom: 10 };
 }
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 const clamp = (x: number, a = 0, b = 1): number => Math.max(a, Math.min(b, x));
@@ -52,7 +52,7 @@ const noise1 = (x: number, seed: number): number => {
 export function update(model: Model, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick": {
-      const f = msg.frame;
+      const f = msg.tick;
       const pointer: P = [u.params.px, u.params.py];
       const moved = Math.hypot(pointer[0] - model.pointer[0], pointer[1] - model.pointer[1]) > 0.5;
       const still = moved ? 0 : model.still + 1 / 60;
@@ -69,7 +69,7 @@ export function update(model: Model, msg: Msg, u: UpdateTools<typeof params>): M
       }
       // never stopping: slow, viscous, slower still while you move
       const speed = model.speed + ((still > 0.4 ? 1 : 0.12) - model.speed) * 0.03;
-      return { frame: f, clock: model.clock + 1 / 60, creep: model.creep + (speed * 0.7) / 60, speed, still, pointer, eyeAt, eyeFrom, eyeSince, eyeNext, pupil, pupilFrom };
+      return { tick: f, clock: model.clock + 1 / 60, creep: model.creep + (speed * 0.7) / 60, speed, still, pointer, eyeAt, eyeFrom, eyeSince, eyeNext, pupil, pupilFrom };
     }
     case "pointer":
     case "key":
@@ -82,12 +82,12 @@ export function update(model: Model, msg: Msg, u: UpdateTools<typeof params>): M
   }
 }
 
-const sacc = (m: DeepReadonly<Model>): number => { const k = clamp((m.frame - m.eyeSince) / 6); return 1 - (1 - k) ** 3; };
+const sacc = (m: DeepReadonly<Model>): number => { const k = clamp((m.tick - m.eyeSince) / 6); return 1 - (1 - k) ** 3; };
 function eyeLook(m: DeepReadonly<Model>): P {
   const k = sacc(m);
   return [lerp(m.eyeFrom[0], m.eyeAt[0], k), lerp(m.eyeFrom[1], m.eyeAt[1], k)];
 }
-const pupilNow = (m: DeepReadonly<Model>): number => lerp(m.pupilFrom, m.pupil, clamp((m.frame - m.eyeSince) / 20));
+const pupilNow = (m: DeepReadonly<Model>): number => lerp(m.pupilFrom, m.pupil, clamp((m.tick - m.eyeSince) / 20));
 
 // ---------- tentacles ----------
 interface Root { at: P; dir: number; len: number; wid: number; from: number; seed: number }

@@ -14,15 +14,15 @@ export const params = {
 export const size = { width: VIEW_W, height: VIEW_H };
 
 export interface Model {
-  frame: number;
+  tick: number;
 }
 export function init(): Model {
-  return { frame: 0 };
+  return { tick: 0 };
 }
 export function update(model: DeepReadonly<Model>, msg: Msg): Model {
   switch (msg.type) {
     case "tick":
-      return { frame: msg.frame };
+      return { tick: msg.tick };
     case "pointer":
     case "key":
     case "wheel":
@@ -62,7 +62,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<ty
   const out: Drawing[] = [];
   const r = roomOf(p.room);
   if (!r) return out;
-  const t = model.frame;
+  const t = model.tick;
   out.push(d.background("#0c0a0e"));
   const focus = r.focus?.(t) ?? m(r.width) / 2;
   out.push(d.group({ translate: [cameraX(r, focus), 0] }, [

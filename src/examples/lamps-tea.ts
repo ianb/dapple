@@ -1,8 +1,8 @@
-// Event-time animation: a click on a lamp marks it, and the next `tick`
-// records the frame it was lit, per lamp. Everything after is a pure function
-// of `frame - litAt[id]` through `d.tween` (the bulb catches, dips, then warms
+// Timing an animation from a click: a click on a lamp marks it, and the next `tick`
+// records the tick it was lit, per lamp. Everything after is a pure function
+// of `tick - litAt[id]` through `d.tween` (the bulb catches, dips, then warms
 // up; the pool of light on the path spreads), so `update` keeps no animation
-// state: it keeps the frame only while a lamp is warming, then returns the
+// state: it keeps the tick only while a lamp is warming, then returns the
 // same model. Linked from docs/draw-basics.md (`tween`) and
 // docs/draw-pictures.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
@@ -15,32 +15,32 @@ const X: Record<Id, number> = { a: 110, b: 260, c: 410 };
 const GROUND = 250;
 const GLASS = (x: number): Vec2[] => [[x - 14, 88], [x + 14, 88], [x + 10, 118], [x - 10, 118]];
 
-/** The frame each lamp was lit on; "clicked" until the next `tick` stamps it; null while it is dark. */
+/** The tick each lamp was lit on; "clicked" until the next `tick` stamps it; null while it is dark. */
 type Lit = number | "clicked" | null;
 
 export interface Model {
-  /** The frame now, kept while a lamp warms. */
-  frame: number;
+  /** The tick now, kept while a lamp warms. */
+  tick: number;
   litAt: Record<Id, Lit>;
 }
 
-/** Frames a lamp takes to warm fully: the longest of its tweens. */
+/** Ticks a lamp takes to warm fully: the longest of its tweens. */
 const WARM = 60;
 
 export function init(u: UpdateTools): Model {
-  return { frame: 0, litAt: u.record(IDS, (): Lit => null) };
+  return { tick: 0, litAt: u.record(IDS, (): Lit => null) };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Model {
   switch (msg.type) {
     case "tick": {
-      // Events for frame N run before its tick, so a lamp clicked on frame N starts on frame N.
-      const litAt = u.record(IDS, (id) => (model.litAt[id] === "clicked" ? msg.frame : model.litAt[id]));
+      // Events for tick N run before its tick, so a lamp clicked on tick N starts on tick N.
+      const litAt = u.record(IDS, (id) => (model.litAt[id] === "clicked" ? msg.tick : model.litAt[id]));
       const warming = IDS.some((id) => {
         const at = litAt[id];
-        return typeof at === "number" && msg.frame - at <= WARM;
+        return typeof at === "number" && msg.tick - at <= WARM;
       });
-      return warming ? { frame: msg.frame, litAt } : model;
+      return warming ? { tick: msg.tick, litAt } : model;
     }
     case "pointer": {
       if (msg.phase !== "down") return model;
@@ -85,7 +85,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
     d.rect(0, GROUND, 520, 70, { fill: "#3a3542" }),
     IDS.map((id) => {
       const at = model.litAt[id];
-      return lamp(d, id, typeof at === "number" ? model.frame - at : null);
+      return lamp(d, id, typeof at === "number" ? model.tick - at : null);
     }),
     d.text("Click a lamp to light it.", { x: 16, y: 16 }, { fontSize: 13, fill: "#c9c3d8" }),
   ];

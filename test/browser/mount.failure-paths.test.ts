@@ -40,7 +40,7 @@ test("a throw during listener wiring reports once, leaves no running rAF loop, a
     module: asPlaygroundModule(module),
     seed: 42,
     paused: false,
-    onFrame: () => {
+    onCompletedTicks: () => {
       // Frame progress is irrelevant here: the mount must fail first.
     },
     onError: (e) => errors.push(e),

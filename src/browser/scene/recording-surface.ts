@@ -40,7 +40,7 @@ export abstract class RecordingSurface {
   protected log: SurfaceLog = () => {};
   readonly textMeasure: TextMeasure;
   readonly #same: SameDrawingWatch | undefined;
-  #frameNow: () => number = () => 0;
+  #tickNow: () => number = () => 0;
   #params: ParamValues<ParamsDecl> = {};
   #kept: FrameRecord | undefined;
   records = 0;
@@ -58,10 +58,10 @@ export abstract class RecordingSurface {
     };
   }
 
-  /** The runtime's log sink and its frame now; set once the runtime exists. */
-  bind(...[log, frame]: [SurfaceLog, (() => number)?]): this {
+  /** The runtime's log sink and its tick now; set once the runtime exists. */
+  bind(...[log, tick]: [SurfaceLog, (() => number)?]): this {
     this.log = log;
-    if (frame !== undefined) this.#frameNow = frame;
+    if (tick !== undefined) this.#tickNow = tick;
     return this;
   }
 
@@ -70,19 +70,19 @@ export abstract class RecordingSurface {
     this.recorder.forgetPictures();
   }
 
-  protected abstract submit(rec: FrameRecord, frame: number): void;
+  protected abstract submit(rec: FrameRecord, tick: number): void;
 
   draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
     const rec = timed("draw.record", () => this.#record(model, params));
-    const frame = this.#frameNow();
+    const tick = this.#tickNow();
     this.records++;
     this.costs?.recorded(rec.pictures);
     for (const line of rec.logs) this.log([line]);
-    for (const w of rec.warnings) this.log([`warning: ${w}`], { frame, level: "warn" });
+    for (const w of rec.warnings) this.log([`warning: ${w}`], { tick, level: "warn" });
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    for (const w of timed("draw.same", () => this.#same?.drew({ frame, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.log([`warning: ${w}`], { frame, level: "warn" });
-    this.submit(rec, frame);
+    for (const w of timed("draw.same", () => this.#same?.drew({ tick, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.log([`warning: ${w}`], { tick, level: "warn" });
+    this.submit(rec, tick);
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 

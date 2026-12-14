@@ -24,11 +24,11 @@ test("--no-typecheck runs a sketch that fails the type check; without it the run
   const path = join(dir, "label-tea.ts");
   writeFileSync(path, SKETCH);
   const run = (extra: readonly string[]): ReturnType<typeof spawnSync> =>
-    spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", path, "--frames", "1", "--out", join(dir, "out"), ...extra], { encoding: "utf8" });
+    spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", path, "--ticks", "1", "--out", join(dir, "out"), ...extra], { encoding: "utf8" });
   const checked = run([]);
   assert.equal(checked.status, 1, String(checked.stdout));
   assert.match(String(checked.stderr), /the export "draw" does not fit/);
   const unchecked = run(["--no-typecheck"]);
   assert.equal(unchecked.status, 0, String(unchecked.stderr));
-  assert.match(readFileSync(join(dir, "out", "transcript.md"), "utf8"), /frame 0/i);
+  assert.match(readFileSync(join(dir, "out", "transcript.md"), "utf8"), /tick 0/i);
 });

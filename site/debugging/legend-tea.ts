@@ -1,4 +1,4 @@
-// The debugging page: a bar turns orange at frame 30, but the legend is a kept
+// The debugging page: a bar turns orange at tick 30, but the legend is a kept
 // picture whose deps leave out the color, so it stays green. The sketch also
 // stores the time on every tick, so it redraws a still picture. Fixed, the
 // legend's deps name the color and the model changes only when the color does.
@@ -20,7 +20,7 @@ export function init(): Model {
 
 export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model> {
   if (msg.type !== "tick") return setFixed(model, msg);
-  const color = msg.frame >= 30 ? "#e07a3a" : model.color;
+  const color = msg.tick >= 30 ? "#e07a3a" : model.color;
   if (model.fixed) return color === model.color ? model : { ...model, color };
   return { ...model, t: msg.t, color };
 }

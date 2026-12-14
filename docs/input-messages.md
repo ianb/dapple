@@ -31,12 +31,12 @@ them optional, so read them plainly: `if (msg.shift)`, `msg.clicks === 2`,
 `msg.button === "right"`.
 
 `clicks` counts quick presses on one spot. A press continues a series when
-the series' last press came at most 30 frames earlier and was released
+the series' last press came at most 30 ticks earlier and was released
 within 6 canvas pixels of where it went down, this press is within 6 pixels
 of it, and the button and pointer type are the same; otherwise `clicks` is 1.
-A `pointer` `up` carries its press's count. Frames are simulation frames, so a
-`--fps 30` replay of a browser recording keeps the counts, and presses made
-while a figure is paused (its frames stop) join one series when they are
+A `pointer` `up` carries its press's count. The count uses ticks, so a
+`--tick-rate 30` replay of a browser recording keeps the counts, and presses made
+while a figure is paused (its ticks stop) join one series when they are
 near each other. Only a press's ends count toward `clicks`: a
 drag that ends where it started counts, and so does a press the browser
 cancelled where it began (a sketch that acts on release checks
@@ -53,8 +53,8 @@ button.
 A `pointer` `leave` says the pointer is gone: the mouse moved off the canvas, or a
 finger lifted (after its `up`). Clear hover state on it. A press that
 slides off the canvas keeps sending `move` until its `up`; the
-`leave` comes after. An events file keeps the old line names: it sends
-this as `{ "frame": 90, "type": "mouseleave" }`, with no position, and a
+`leave` comes after. An inputs file keeps the old line names: it sends
+this as `{ "tick": 90, "type": "mouseleave" }`, with no position, and a
 `mousedown`, `mouseup`, `mousemove`, `keydown` or `keyup` line becomes the
 matching `pointer` or `key` message. A `mouseup` line may hold
 `"cancelled": true`, for a press that ended without a lift.
@@ -86,8 +86,8 @@ Without the export neither reaches the sketch. In a page:
 
 Example: [`pan-zoom`](../src/examples/pan-zoom-tea.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
-An events file sends a wheel as `{ "frame": 40, "type": "wheel", "x": 400, "y": 300, "dy": 120 }`
-and a pinch as `{ "frame": 60, "type": "pinch", "target": "park", "scale": 1.25 }`.
+An inputs file sends a wheel as `{ "tick": 40, "type": "wheel", "x": 400, "y": 300, "dy": 120 }`
+and a pinch as `{ "tick": 60, "type": "pinch", "target": "park", "scale": 1.25 }`.
 Aim with both `x` and `y`, or with a `target`; one coordinate alone, or
 both forms, is an error. `dx` and `dy` are finite and default to 0, but not
 both 0; `scale` is finite, above 0 and not 1. An aimed gesture does not
@@ -125,9 +125,9 @@ engagement verdicts. Repeated unhandled inputs of the same kind and target
 path fold into a summary. Check the counts when testing a sequence.
 
 ```
-**[frame 30]** pointer down (180,216) on pan-left → add-weight
-**[frame 40]** key down ArrowUp → Δmodel
-**[frame 55]** pointer down (200,150) → (unhandled)
+**[tick 30]** pointer down (180,216) on pan-left → add-weight
+**[tick 40]** key down ArrowUp → Δmodel
+**[tick 55]** pointer down (200,150) → (unhandled)
 ```
 
 - **a name**: `update` called `u.handled("add-weight")` (several calls

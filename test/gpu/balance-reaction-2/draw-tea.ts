@@ -260,7 +260,7 @@ function sideAreas(): { left: Box; right: Box } {
 
 function bob(model: DeepReadonly<Model>, i: number): number {
   if (model.balancedAt === null) return 0;
-  const t = model.frame - model.balancedAt;
+  const t = model.tick - model.balancedAt;
   if (t > 150) return 0;
   return Math.sin(t / 6 + i * 0.9) * 4 * (1 - t / 150);
 }
@@ -478,7 +478,7 @@ function star(x: number, y: number, r: number, turn: number): Vec2[] {
 function drawSparkles(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const out: Drawing[] = [];
   if (model.balancedAt === null) return out;
-  const t = model.frame - model.balancedAt;
+  const t = model.tick - model.balancedAt;
   const life = 90;
   if (t > life) return out;
   const ox = PICTURE.x + PICTURE.w / 2;

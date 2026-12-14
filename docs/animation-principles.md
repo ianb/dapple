@@ -103,8 +103,8 @@ its place, so one loop is everyone moving up one place. `sway` from
 ## Review
 
 Review motion with `cli sheet <out> --count 8` (one image of eight evenly
-spaced frames; on a run that captured fewer, all its captures) or `--frames 86,90,94,98` around a moment, and
-`--crop x,y,w,h` for one region across frames. Then ask a fresh reviewer
+spaced ticks; on a run that captured fewer, all its captures) or `--ticks 86,90,94,98` around a moment, and
+`--crop x,y,w,h` for one region across snapshots. Then ask a fresh reviewer
 to judge it against this rubric, which finds what a correctness check
 misses: silhouette and line of action (pushed, or upright and neutral?);
 staging (diagonals, depth, scale contrast, or flat and centered?); timing

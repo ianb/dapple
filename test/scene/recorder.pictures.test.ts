@@ -260,7 +260,7 @@ test("a shared key and a later stale capture at one call each warn: the cause is
     for (const fill of colors) out.push(d.place(d.picture({ key: "chip", width: 4, height: 4 }, () => d.rect(0, 0, 4, 4, { fill })), 0, 0));
     return out;
   };
-  assert.match(rec.record(draw(["#000", "#111"])).warnings.join("\n"), /asked for twice this frame/);
+  assert.match(rec.record(draw(["#000", "#111"])).warnings.join("\n"), /asked for twice this draw/);
   assert.match(rec.record(draw(["#222"])).warnings.join("\n"), /kept version is stale/);
 });
 
@@ -276,7 +276,7 @@ test("a key that records a new version every frame says each new version is used
     }).warnings);
   }
   assert.deepEqual(warnings.slice(0, 32).flat(), [], "quiet while the versions could still come back");
-  assert.match(warnings.flat().join("\n"), /picture "bar" recorded a new version in each of the last 33 frames .*, and the versions from 30 frames ago were not asked for again: .* so each new version is used once/);
+  assert.match(warnings.flat().join("\n"), /picture "bar" recorded a new version in each of the last 33 draws .*, and the versions from 30 draws ago were not asked for again: .* so each new version is used once/);
   assert.doesNotMatch(warnings.flat().join("\n"), /never reused/);
 });
 

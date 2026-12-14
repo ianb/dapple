@@ -566,7 +566,7 @@ export interface Model {
   readonly peel: number; // tear level, 0..PEEL_LEVELS
   readonly peelTarget: number;
   readonly drag: { readonly x: number; readonly y: number; readonly base: number } | null;
-  readonly lastClick: { readonly id: string; readonly frame: number; readonly n: number } | null;
+  readonly lastClick: { readonly id: string; readonly tick: number; readonly n: number } | null;
 }
 
 export function init(u: UpdateTools): Model {
@@ -608,7 +608,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools):
         return {
           ...model,
           specs: { ...model.specs, [id]: { ...s, prev: s.medium, medium: next, changedAt: -1, clicks: s.clicks + 1 } },
-          lastClick: { id, frame: -1, n: (model.lastClick?.n ?? 0) + 1 },
+          lastClick: { id, tick: -1, n: (model.lastClick?.n ?? 0) + 1 },
         };
       }
       if (msg.targets.includes("paper")) {
@@ -650,7 +650,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
       // the tear opens one level per tick toward where the drag has pulled it
       const peel = model.peel + Math.sign(model.peelTarget - model.peel);
       if (peel !== model.peel) moving = true;
-      const lastClick = model.lastClick !== null && model.lastClick.frame === -1 ? { ...model.lastClick, frame: msg.frame } : model.lastClick;
+      const lastClick = model.lastClick !== null && model.lastClick.tick === -1 ? { ...model.lastClick, tick: msg.tick } : model.lastClick;
       if (!moving && lastClick === model.lastClick) return model;
       return { ...model, t: msg.t, specs, peel, lastClick };
     }
@@ -716,5 +716,5 @@ export function sound(model: DeepReadonly<Model>): readonly Voice[] {
   if (c === null) return [];
   const notes = ["E4", "G4", "A4", "C5", "E5"];
   const s = model.specs[c.id];
-  return [{ id: `click-${c.n}`, at: c.frame, kind: "note", instrument: "kalimba", note: notes[s?.medium ?? 0] ?? "C5", gain: 0.3, duration: 0.6 }];
+  return [{ id: `click-${c.n}`, at: c.tick, kind: "note", instrument: "kalimba", note: notes[s?.medium ?? 0] ?? "C5", gain: 0.3, duration: 0.6 }];
 }

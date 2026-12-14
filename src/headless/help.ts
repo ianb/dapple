@@ -10,26 +10,31 @@ export interface CommandHelp {
 }
 
 export const COMMANDS = {
+  "agent-setup": {
+    usage: "cli agent-setup [--apply agents|skill]",
+    summary: "Show how to point future agents at the installed drawing docs (for-agents/README.md).",
+    options: [["--apply agents|skill", "append the paragraph to AGENTS.md or link the Claude Code skill"]],
+  },
   run: {
     usage: "cli run <sketch.ts> [options]",
-    summary: "Render a sketch headless: writes transcript.md (frame-tagged log lines with frame PNGs inline) and the frames to --out. Type-checks the sketch first.",
+    summary: "Render a sketch headless: writes transcript.md (tick-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the sketch first.",
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
-      ["--events <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots and today (USING.md#events-file)"],
-      ["--frames <n>", "frames to run (default 120)"],
-      ["--fps <n>", "frames per second of sketch time (default 60)"],
-      ["--every <n>", "capture every nth frame (default 30, 0 disables periodic capture); logs, events and snapshots also capture"],
+      ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots and today (USING.md#inputs-file)"],
+      ["--ticks <n>", "ticks to run from tick 0 (default 120)"],
+      ["--tick-rate <n>", "ticks per second of simulated time (default 60)"],
+      ["--every <n>", "capture every nth tick (default 30, 0 disables periodic capture); logs, inputs and snapshots also capture"],
       ["--seed <n>", "random seed (default 42)"],
       ["--date <YYYY-MM-DD>", "the date the sketch sees as u.today (default 2026-01-01)"],
-      ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each frame (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
+      ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each snapshot (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
-      ["--timing", "render every frame and add timing and work counters (docs/perf.md#performance)"],
+      ["--timing", "render every tick and add timing and work counters (docs/perf.md#performance)"],
       ["--tiles", "disable triangle reuse to compare drawing pictures from saved pixels (docs/perf.md#performance)"],
-      ["--outline", "draw picture, clip and debugBox outlines over each frame"],
-      ["--svg", "also write each captured frame as SVG (frame-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
+      ["--outline", "draw picture, clip and debugBox outlines over each snapshot"],
+      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
-      ["--detail", "report where each captured frame's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key (docs/perf.md#seeing-what-you-made)"],
-      ["--scene [first]", "write each captured frame's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
+      ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key (docs/perf.md#seeing-what-you-made)"],
+      ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
       ["--no-scene-lines", "with --scene, leave out the @file:line, so a diff of two outlines shows only changed drawing"],
       ["--note <text>", "with DAPPLE_CHECKPOINTS set, the checkpoint's note"],
       ["--no-typecheck", "skip the type check"],
@@ -44,24 +49,24 @@ export const COMMANDS = {
     ],
   },
   sheet: {
-    usage: "cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
-    summary: "Lay chosen frames of a run side by side in one PNG, each labeled with its frame number, to judge motion from one image. See docs/animation-principles.md#review.",
+    usage: "cli sheet <run-out-dir> [--ticks 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
+    summary: "Lay snapshots for chosen ticks of a run side by side in one PNG, each labeled with its tick number, to judge motion from one image. See docs/animation-principles.md#review.",
     options: [
-      ["--frames <list>", "the frames to show, comma-separated"],
-      ["--count <n>", "that many frames, evenly spaced (default 8)"],
-      ["--crop <x,y,w,h>", "show the same region of each frame in PNG pixels"],
+      ["--ticks <list>", "the ticks to show, comma-separated"],
+      ["--count <n>", "that many ticks, evenly spaced (default 8)"],
+      ["--crop <x,y,w,h>", "show the same region of each snapshot in PNG pixels"],
       ["--scale <s>", "scale each cell"],
       ["--out <file.png>", "where to write (default <run-out-dir>/sheet.png)"],
     ],
   },
   zoom: {
-    usage: "cli zoom <frame.png> <x,y,w,h[@scale]>…",
-    summary: "Write an enlarged, nearest-pixel crop of each region of a frame you already have, beside it. Whole PNG pixels, scale 1–16 (default 3), max side 2400.",
+    usage: "cli zoom <image.png> <x,y,w,h[@scale]>…",
+    summary: "Write an enlarged, nearest-pixel crop of each region of an image you already have, beside it. Whole PNG pixels, scale 1–16 (default 3), max side 2400.",
     options: [],
   },
   animate: {
     usage: "cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]",
-    summary: "Make a run's frames into one looping animated WebP. Render with --frames <loop length> --every 1 first. See docs/pixel-art.md#exporting-an-animation.",
+    summary: "Make a run's snapshots into one looping animated WebP. Render with --ticks <loop length> --every 1 first. See docs/pixel-art.md#exporting-an-animation.",
     options: [
       ["--out <file.webp>", "where to write"],
       ["--scale <n>", "enlarge"],
@@ -72,12 +77,12 @@ export const COMMANDS = {
   },
   diff: {
     usage: "cli diff <before.png> <after.png> [--out dir]",
-    summary: "Show what changed between two frames: a highlight image, enlarged crops of each changed region, a side-by-side view and pixel counts.",
+    summary: "Show what changed between two images: a highlight image, enlarged crops of each changed region, a side-by-side view and pixel counts.",
     options: [["--out <dir>", "where to write (default diff)"]],
   },
   raster: {
     usage: "cli raster <file.svg>… [--ratio r]",
-    summary: "Draw SVG files in headless Chrome, each as a PNG beside it (frame-0030.svg.png), to compare a run's --svg frames with its GPU frames using cli diff.",
+    summary: "Draw SVG files in headless Chrome, each as a PNG beside it (tick-0030.svg.png), to compare a run's --svg snapshots with its GPU snapshots using cli diff.",
     options: [["--ratio <r>", "pixel density, as the run's --ratio (default 1)"]],
   },
   checkpoints: {
@@ -118,7 +123,7 @@ export const COMMANDS = {
   },
   examples: {
     usage: "cli examples check",
-    summary: "Run every example in src/examples/ from its events file, twice; fail on a type or lint error, a warning, an unhandled scripted input, or two runs that differ.",
+    summary: "Run every example in src/examples/ from its inputs file, twice; fail on a type or lint error, a warning, an unhandled scripted input, or two runs that differ.",
     options: [],
   },
 } as const satisfies Record<string, CommandHelp>;

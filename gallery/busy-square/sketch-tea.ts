@@ -45,8 +45,8 @@ interface Bubble {
 }
 
 export interface Model {
-  readonly frame: number;
-  /** Scene time: seconds × 60, so scenes written in 60 fps frames play at real speed at any frame rate. Sound stays on `frame`. */
+  readonly tick: number;
+  /** Scene time: seconds × 60, so scenes written in 60 fps frames play at real speed at any tick rate. Sound uses the simulation `tick`. */
   readonly clock: number;
   readonly scene: number;
   /** When the current scene was opened. */
@@ -78,7 +78,7 @@ const PAN_ACCEL = 0.45;
 const PAN_MAX = 16;
 const PAN_COAST = 0.86;
 
-/** `n` pan steps of 1/60 s each: as many as the scene clock advanced, so panning keeps its speed at any frame rate. */
+/** `n` pan steps of 1/60 s each: as many as the scene clock advanced, so panning keeps its speed at any tick rate. */
 function panFor(sc: Scope, n: number): Scope {
   let out = sc;
   for (let i = 0; i < n; i++) out = panStep(out);
@@ -95,7 +95,7 @@ function panStep(sc: Scope): Scope {
 }
 
 export function init(): Model {
-  return { frame: 0, clock: 0, scene: 0, opened: 0, found: {}, bubble: null, miss: null, pointer: null, voices: [], scope: null, pokes: {} };
+  return { tick: 0, clock: 0, scene: 0, opened: 0, found: {}, bubble: null, miss: null, pointer: null, voices: [], scope: null, pokes: {} };
 }
 
 const inLens = (x: number, y: number): boolean => Math.hypot(x - LENS.x, y - LENS.y) < LENS.r;
@@ -228,7 +228,7 @@ function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<P>): Model {
       const nav = navAt(msg.x, msg.y);
       if (nav !== null) {
         u.handled(nav === "next" ? "next scene" : "previous scene");
-        return { ...go(m, m.scene + (nav === "next" ? 1 : -1)), voices: [...m.voices, { id: `page-${m.clock}`, at: m.frame + 1, kind: "sample", name: "pop", gain: 0.2 }] };
+        return { ...go(m, m.scene + (nav === "next" ? 1 : -1)), voices: [...m.voices, { id: `page-${m.clock}`, at: m.tick + 1, kind: "sample", name: "pop", gain: 0.2 }] };
       }
       const scene = sceneOf(m);
       if (msg.y >= TOP) {
@@ -249,12 +249,12 @@ function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<P>): Model {
       }
       if (hit.opens === "telescope") {
         u.handled("looked through the telescope");
-        return { ...m, bubble: null, miss: null, scope: { at: m.clock, look: SKY_START, drag: null, held: [], vel: [0, 0] }, voices: [...m.voices, { id: `scope-${m.clock}`, at: m.frame + 1, kind: "sample", name: "pop", gain: 0.15 }] };
+        return { ...m, bubble: null, miss: null, scope: { at: m.clock, look: SKY_START, drag: null, held: [], vel: [0, 0] }, voices: [...m.voices, { id: `scope-${m.clock}`, at: m.tick + 1, kind: "sample", name: "pop", gain: 0.15 }] };
       }
       if (hit.poke !== undefined && (hit.find === undefined || found[hit.find] !== undefined)) {
         u.handled(`poked ${hit.poke}`);
         const kept = [...pokes.filter((p) => p.at > m.clock - 3000).slice(-30), { at: m.clock, kind: hit.poke }];
-        return { ...m, bubble: null, miss: null, pokes: { ...m.pokes, [scene.id]: kept }, voices: [...m.voices, { id: `poke-${m.clock}`, at: m.frame + 1, kind: "sample", name: "pop", gain: 0.1 }] };
+        return { ...m, bubble: null, miss: null, pokes: { ...m.pokes, [scene.id]: kept }, voices: [...m.voices, { id: `poke-${m.clock}`, at: m.tick + 1, kind: "sample", name: "pop", gain: 0.1 }] };
       }
       const said: Bubble = { x: hit.x, y: hit.y - hit.r * 0.9, text: hit.says, at: m.clock };
       if (hit.find === undefined || found[hit.find] !== undefined) {
@@ -265,7 +265,7 @@ function onPointer(m: Model, msg: PointerMsg, u: UpdateTools<P>): Model {
       const n = Object.keys(found).length;
       const all = n + 1 === scene.finds.length;
       const notes = all ? [0, 2, 4, 7, 9] : [n % 5, (n % 5) + 2];
-      const voices: Voice[] = notes.map((d, i) => ({ id: `found-${scene.id}-${hit.find}-${i}`, at: m.frame + 1 + i * 6, kind: "note", instrument: "kalimba", note: u.scaleNote(d + 5), gain: 0.12 }));
+      const voices: Voice[] = notes.map((d, i) => ({ id: `found-${scene.id}-${hit.find}-${i}`, at: m.tick + 1 + i * 6, kind: "note", instrument: "kalimba", note: u.scaleNote(d + 5), gain: 0.12 }));
       return { ...m, bubble: said, found: { ...m.found, [scene.id]: { ...found, [hit.find]: m.clock } }, voices: [...m.voices, ...voices] };
     }
   }
@@ -279,7 +279,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<P>):
   }
   switch (msg.type) {
     case "tick":
-      return { ...m, frame: msg.frame, clock: msg.t * TICKS_PER_SECOND, scope: m.scope === null ? null : panFor(m.scope, Math.round(msg.t * TICKS_PER_SECOND - m.clock)), voices: m.voices.filter((v) => v.at > msg.frame - 300), bubble: m.bubble !== null && msg.t * TICKS_PER_SECOND - m.bubble.at > 260 ? null : m.bubble };
+      return { ...m, tick: msg.tick, clock: msg.t * TICKS_PER_SECOND, scope: m.scope === null ? null : panFor(m.scope, Math.round(msg.t * TICKS_PER_SECOND - m.clock)), voices: m.voices.filter((v) => v.at > msg.tick - 300), bubble: m.bubble !== null && msg.t * TICKS_PER_SECOND - m.bubble.at > 260 ? null : m.bubble };
     case "pointer":
       return onPointer(m, msg, u);
     case "key":

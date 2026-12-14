@@ -61,15 +61,15 @@ import { series, progress, walk, walkAt, wave, spring } from "@ianb/dapple/motio
   takes and returns a `SpringState`, `{ x, v }` (position, and velocity in
   units per second). It reads velocity from `s.v` and ignores a configuration
   velocity. Use the tick duration in seconds for `dt`. In a browser this is
-  `1 / TICKS_PER_SECOND` (1/60). Headless it is `1 / fps`, so use 1/30 with
-  `--fps 30` or take differences of successive tick times.
+  `1 / TICKS_PER_SECOND` (1/60). Headless it is `1 / tickRate`, so use 1/30 with
+  `--tick-rate 30` or take differences of successive tick times.
 - `ease(name, u)` returns the curve `name` (an `EaseName`) at `u`, with `u`
   clamped to 0..1. It eases a progress, not a value: `lerp(a, b, ease("out", u))`.
 
 ## Animation from a click
 
 To start an animation at a click, note the click and stamp it on the tick:
-input for frame N folds before frame N's tick, so the model still holds the
+input for tick N folds before tick N, so the model still holds the
 previous `t`.
 
 ```ts
@@ -90,7 +90,7 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
   `[min, max]` picked per particle), `angle` (degrees, default `-90`, up),
   `spread` (the full cone in degrees, default `360`), `gravity` (`[x, y]` in px
   a second²) and `radius` (a birth disc). Each `Particle` has `id` (its birth
-  index, the same in every frame), `x`, `y`, `age`, `u` (`age / life`,
+  index, the same in every tick), `x`, `y`, `age`, `u` (`age / life`,
   0..1), `heading` in degrees and `r` (a fixed random 0..1). The same config and `t`
   give the same particles. A `burst` must be an integer from 1 to 10,000 and
   cannot have `stop`. A rate is refused immediately if it could exceed
@@ -125,7 +125,7 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
   `poseTrack(base, moves, t)` plays a scripted list of moves in order of
   `at`, each one applied (its `ease` may also be a curve of your own, a
   function of 0..1); `mixPose(a, b, u)` blends by a progress instead of time (a hop, a
-  slider). For a target that moves every frame (following the pointer),
+  slider). For a target that moves every tick (following the pointer),
   use `springStep`.
 
   ```ts

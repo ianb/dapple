@@ -13,7 +13,7 @@ import type { FakeLease } from "../../fake-dom.js";
 async function figures(leases: readonly FakeLease[]): Promise<(string | undefined)[][]> {
   const notices = leases.map((): (string | undefined)[] => []);
   for (const [i, lease] of leases.entries()) {
-    attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, onNotice: (m) => notices[i]?.push(m), gpu: fakeGpu(async () => lease) });
+    attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onCompletedTicks: () => {}, onNotice: (m) => notices[i]?.push(m), gpu: fakeGpu(async () => lease) });
   }
   await settle();
   return notices;

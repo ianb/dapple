@@ -7,7 +7,7 @@ monorepo, where dapple is the `dapple/` directory, see the last section.
 
 Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
 names the topic file in `docs/` for each feature. [USING.md](USING.md) covers
-running, events, capture and `<DappleFigure>`; the
+running, inputs, capture and `<DappleFigure>`; the
 [examples](USING.md#examples) show how the pieces fit. For work on the
 renderer, see `RENDERER.md` in the repository.
 Search docs/ and USING.md for sketch guidance and src/examples/ for working code.
@@ -16,28 +16,28 @@ Search docs/ and USING.md for sketch guidance and src/examples/ for working code
 
 1. Write the sketch. It can live anywhere; give the commands absolute paths
    when it is outside this repository, since they run from here.
-2. Render it: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
+2. Render it: `pnpm cli run <sketch.ts> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Give it a dedicated output directory. Each run empties `--out` before
    type-checking the sketch. Setup, type and sketch errors exit 1 and go in
    the transcript. Warnings alone exit 0 with a closing count. Read them
-   and inspect the frames even on a clean run.
-3. Read `out/transcript.md`; its inline frame images render in tools that
-   show Markdown images. `pnpm cli sheet out` lays chosen frames side by side
+   and inspect the snapshots even on a clean run.
+3. Read `out/transcript.md`; its inline snapshots render in tools that
+   show Markdown images. `pnpm cli sheet out` lays snapshots for chosen ticks side by side
    in one PNG.
-4. Fix and re-run with the same inputs to compare frames.
+4. Fix and re-run with the same inputs to compare snapshots.
 
 If `DAPPLE_CHECKPOINTS` is set, each recorded run (including sibling images) is saved as a checkpoint. Setup failures are skipped. Add
 `--note "what you changed and why"` to each `run` so the record reads as a story.
 
-Script interactions as events: one events file is a test, a reproduction, and a
+Script interactions as inputs: one inputs file is a test, a reproduction, and a
 demo. Name what a click should land on and aim at it with `"target"`; for an
-unnamed spot, compute coordinates from the sketch's own position math (events
-for frame N dispatch before frame N's `draw`). Pin a frame the capture policy
-would skip with `{ "frame": 40, "type": "snapshot", "label": "peak" }`.
+unnamed spot, compute coordinates from the sketch's own position math (inputs
+for tick N arrive before its `tick` message). Pin a tick the capture policy
+would skip with `{ "tick": 40, "type": "snapshot", "label": "peak" }`.
 
-Use determinism to verify. Add params that land frames on round instants (a
+Use determinism to verify. Add params that land ticks on round instants (a
 `timeScale`) or draw a readout of the model's belief, then spot-check chosen
-frames against the closed form. Only aesthetic targets need many iterations.
+ticks against the closed form. Only aesthetic targets need many iterations.
 
 ## Live page
 
@@ -57,18 +57,18 @@ wrapper for other GPU work.
 
 ## Audit norms
 
-- Verify by frames, not logs. Logs state what the code believes; render-only
+- Verify by snapshots, not logs. Logs state what the code believes; render-only
   bugs (stale labels, ghosting, phantom shapes) show only in the PNGs.
 - Report only what a stranger would see in the image. Self-grades of a final
-  frame drift from the pixels; ask for independent eyes on aesthetic results.
+  image drift from the pixels; ask for independent eyes on aesthetic results.
 
 ## Changing dapple itself
 
 - **Docs** are produced from `facts/` (see `facts/PRODUCE.md` in the repository). Edit the facts, not
   `docs/`.
 - **Examples.** Add one only when it shows what the docs do not: one sketch,
-  `src/examples/<name>-tea.ts`, with no sibling helpers, and one events file,
-  `<name>-tea-events.json`, whose last frame holds a snapshot. Its header
+  `src/examples/<name>-tea.ts`, with no sibling helpers, and one inputs file,
+  `<name>-tea-inputs.json`, whose last tick holds a snapshot. Its header
   comment opens with its one point and names the doc section that links it.
   Add it to `src/browser/app/registry.ts`, then run `pnpm run examples:check`:
   it fails on a warning and on a scripted input that reads `(unhandled)`. Do
@@ -100,8 +100,8 @@ wrapper for other GPU work.
   it. `/codapple/` comes from the codapple repository's `site` branch, added
   at deploy (`.github/workflows/pages.yml`). A gallery piece is a finished sketch in `gallery/<slug>/`:
   `sketch-tea.ts`, its sibling files, `piece.json` with `title`,
-  `description` (the card's one line), the still's `frame` and optional
-  `events`, `page` (a full-page piece's script) and `fill` (the map covers
+  `description` (the card's one line), the still's `tick` and optional
+  `inputs`, `page` (a full-page piece's script) and `fill` (the map covers
   the page and hears the shown part as its `viewport` param), and `about.md`: what the piece uses in dapple, how it was made,
   what the agent got right on its own and what took pushback, with each
   technical term defined. The repository is public: commit only what the

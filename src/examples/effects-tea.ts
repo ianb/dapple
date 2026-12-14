@@ -14,15 +14,15 @@ import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTo
 export const size = { width: 480, height: 320 };
 
 export interface Model {
-  frame: number;
+  tick: number;
 }
 
 export function init(_u: UpdateTools): Model {
-  return { frame: 0 };
+  return { tick: 0 };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
-  return msg.type === "tick" ? { frame: msg.frame } : model;
+  return msg.type === "tick" ? { tick: msg.tick } : model;
 }
 
 const HILLS: Vec2[] = [
@@ -37,7 +37,7 @@ const HILLS: Vec2[] = [
   [0, 210],
 ];
 
-// The firefly loops every 120 frames: out along the shore, up, and back.
+// The firefly loops every 120 ticks: out along the shore, up, and back.
 const FLIGHT: readonly (readonly [number, readonly number[]])[] = [
   [0, [300, 150]],
   [40, [430, 130]],
@@ -96,9 +96,9 @@ function photo(d: DrawTools): Drawing {
   ]);
 }
 
-function firefly(d: DrawTools, frame: number): Drawing {
-  const [x = 0, y = 0] = d.tweenPoint(FLIGHT, frame % 120, "in-out");
-  const pulse = d.tween([[0, 0.4], [10, 1], [20, 0.4]], frame % 20);
+function firefly(d: DrawTools, tick: number): Drawing {
+  const [x = 0, y = 0] = d.tweenPoint(FLIGHT, tick % 120, "in-out");
+  const pulse = d.tween([[0, 0.4], [10, 1], [20, 0.4]], tick % 20);
   return d.group({ effects: { glow: { blur: 10, color: "#b7ff5a", strength: 5 } }, blend: "add", opacity: pulse, isolate: true }, [
     d.circle(x, y, 4, { fill: "#e8ffb0" }),
   ]);
@@ -111,6 +111,6 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
     lamp(d),
     sign(d),
     photo(d),
-    firefly(d, model.frame),
+    firefly(d, model.tick),
   ];
 }

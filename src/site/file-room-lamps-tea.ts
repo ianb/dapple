@@ -1,5 +1,5 @@
 // The lamps: a banker's lamp with a green glass shade and an enamel pendant on
-// a cord. Their ink outlines are cached pictures. Each frame draws only the
+// a cord. Their ink outlines are cached pictures. Each tick draws only the
 // flat colors that change with the lamp's level: the bulb first, then the
 // shade over it, so only the part of the bulb below the rim shows.
 import type { Drawing, Picture, Vec2, DrawTools } from "@ianb/dapple";

@@ -29,7 +29,7 @@ test("u.textBounds in update gives what d.text then draws, and u.textWidth what 
       return CASES.map(([s, box, options]) => d.text(s, box, options));
     },
   });
-  await teaRun(teaRunOptions(sketch, { outDir: tmpDir(), frames: 1, every: 1 }));
+  await teaRun(teaRunOptions(sketch, { outDir: tmpDir(), ticks: 1, every: 1 }));
   assert.deepEqual(measured.update, measured.draw);
   assert.equal(measured.widths[0], measured.widths[1]);
   assert.ok(measured.widths[0] > 30, `a real width: ${measured.widths[0]}`);

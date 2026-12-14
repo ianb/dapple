@@ -9,15 +9,15 @@ Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice
 
 ```sh
 pnpm cli run src/examples/orbit-tea.ts \
-  --events src/examples/orbit-tea-events.json --out out
+  --inputs src/examples/orbit-tea-inputs.json --out out
 ```
 
 1. Write the sketch.
-2. Render it from the repo root: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
+2. Render it from the repo root: `pnpm cli run <sketch.ts> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Use a dedicated output directory. Each run empties `--out` before checking
    the sketch. Setup and type errors go in the transcript and exit 1.
-3. Read `out/transcript.md` and inspect its frame images. Check warnings even on exit 0.
-4. Fix and re-run with the same inputs to compare frames.
+3. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
+4. Fix and re-run with the same inputs to compare snapshots.
 
 ## Contract details
 
@@ -38,7 +38,7 @@ param's name) and `hint` (a short line shown with it).
 `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
 tuples as tuples, so `Vec2` points can live in a `Model`.
 
-Use `u.log(...args)` in `init` or `update` for a frame-tagged transcript line.
+Use `u.log(...args)` in `init` or `update` for a tick-tagged transcript line.
 Seeded `u.random()` draws in [0, 1), `u.random(max)` in [0, max) and
 `u.random(min, max)` in [min, max) for increasing bounds. `u.randomChoice(items)`
 picks uniformly and throws on an empty array or a selected `undefined`.
@@ -56,27 +56,27 @@ it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
 is the date it ran on: a replay uses it, and a `--date` that differs is an
 error.
 
-## Each frame
+## Each tick
 
-For each headless frame N, the runtime does the following.
+For each headless tick N, the runtime does the following.
 
-1. dispatches scripted inputs for frame N **in file order** as messages
-   (a `param` event updates the runtime's param store *and* becomes a `param`
-   msg; a `button` event becomes a `button` msg),
-2. then dispatches `{ type: "tick", frame: N, t: N / fps }`,
+1. dispatches scripted inputs for tick N **in file order** as messages
+   (a `param` input updates the runtime's param store *and* becomes a `param`
+   message, and a `button` input becomes a `button` message),
+2. then dispatches `{ type: "tick", tick: N, t: N / tickRate }`,
 3. folding each through `update` in that order,
 4. then calls `draw` **once** with the resulting model.
 
-So the first event of frame N sees the state after frame **N−1**'s draw, and
-each later event sees the folds before it. `draw` runs exactly once per frame headless. `init` runs once before frame 0.
+So the first input of tick N sees the state after tick **N−1**'s draw, and
+each later input sees the folds before it. `draw` runs exactly once per tick headless. `init` runs once before tick 0.
 A scripted `snapshot` requests capture and sends no message. A browser draws
-after `init`, may take several ticks between draws and skips clean frames.
+after `init`, may take several ticks between draws and skips unchanged draws.
 
-Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics stepped in `update` at a fixed time step.
+Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics advanced in `update` at a fixed tick rate.
 
-## Events file
+## Inputs file
 
-The format is in [USING.md](../USING.md#events-file). A mouse, wheel or pinch entry can aim
+The format is in [USING.md](../USING.md#inputs-file). A mouse, wheel or pinch entry can aim
 at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 ## The discipline
@@ -106,13 +106,13 @@ typescript-eslint setup, and a sketch must be in a tsconfig project.
 ## Worked example
 
 [`src/examples/orbit-tea.ts`](../src/examples/orbit-tea.ts) +
-[`src/examples/orbit-tea-events.json`](../src/examples/orbit-tea-events.json): a sun with
+[`src/examples/orbit-tea-inputs.json`](../src/examples/orbit-tea-inputs.json): a sun with
 three orbiting planets. It declares every param type but `text` (`speed-scale` number,
 `show-orbits` boolean, `focus` select, `reset` button), keeps a mode union
 (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
 a click on a *moving* planet selects it by name with no position math in
 `update`; ArrowUp and ArrowDown change the selected planet's speed. The
-events file aims its clicks with `"target": "planet-Venus"`.
+inputs file aims its clicks with `"target": "planet-Venus"`.
 
 `draw` returns one list: a `.map` over the planets, `&&` for what a param or
 the mode turns on, and a small component per planet:

@@ -23,7 +23,7 @@ true` adds a close button; Esc inside the card closes it too, and so
 does Esc over the engaged figure (see [Engaging](#engaging)). The group
 transforms around the node move its point, so a card drawn inside a camera's
 `d.group` follows a pan and zoom without resizing. The card hides
-while its point is off the canvas. Draw the popup on the frames it is
+while its point is off the canvas. Draw the popup on the ticks it is
 open, from the model: which card is open is model state.
 
 ## Buttons
@@ -49,11 +49,11 @@ leaves. A held Esc acts once. Esc never reaches `update` as a key.
 
 ## Keys
 
-Every node and every button item has a `key`, unique among the frame's
+Every node and every button item has a `key`, unique among the drawing's
 HTML nodes: it names the node in messages, and its element (with its
 focus, scroll and selection) stays while the key is drawn. An HTML node
 may not be in a picture body or mask artwork, nor returned twice in one
-frame; a frame holds at most 64 HTML elements and 65,536 UTF-16 code units of popup
+draw. A draw holds at most 64 HTML elements and 65,536 UTF-16 code units of popup
 Markdown. In the same units keys must have length 1–64 and button labels
 1–80. Each button group needs at least one item.
 
@@ -63,12 +63,12 @@ A person's action arrives in `update` as an `html` message:
 `{ type: "html", event: "press", key }` for a button (the item's key),
 `{ type: "html", event: "link", key, msg }` for a `#msg:` link in a
 popup (`msg` is the text after `#msg:`), and `{ type: "html", event:
-"close", key }` for a popup's close, by its button or by Esc. Events
-files and browser recordings write the same shape with `frame`:
-`{ "frame": 30, "type": "html", "event": "link", "key": "card-library", "msg": "park" }`.
-A line whose key the frame before did not draw is folded anyway (a
+"close", key }` for a popup's close, by its button or by Esc. Inputs
+files and browser recordings write the same shape with `tick`:
+`{ "tick": 30, "type": "html", "event": "link", "key": "card-library", "msg": "park" }`.
+A line whose key the tick before did not draw is folded anyway (a
 recording made while paused can open a card and follow its link at one
-frame) and the transcript notes what that frame drew.
+tick) and the transcript notes what that tick drew.
 
 ## Markdown
 
@@ -94,7 +94,7 @@ the `**…**` out then, as `****` alone on a line is a rule.
 ## Headless
 
 A headless run draws each node as a labelled box at an estimated size,
-placed as a page would place it, and writes under each captured frame a
+placed as a page would place it, and writes under each snapshot a
 block with each node's point, side and box, every line of a popup's
 text, each link with its target, and each button with `pressed` and
 `disabled`. Read the block for a card's words; the box only estimates

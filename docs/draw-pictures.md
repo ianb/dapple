@@ -63,11 +63,11 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   with brushes or effects can look slightly softer when turned or scaled
   because the GPU resamples their pixels.
 - Headless runs check a reused version by running its body again on a
-  repeat request in its first frame, in the next two frames if used, then
-  on the first request at least 30 frames after the last check. A change
+  repeat request in its first draw, in the next two draws if used, then
+  on the first request at least 30 draws after the last check. A change
   with the same `deps` warns and names the first difference. A brief change
-  between checks can go unseen. A key that adds versions every frame for
-  over 30 frames also warns if most of the versions from 30 frames ago
+  between checks can go unseen. A key that adds versions every draw for
+  over 30 draws also warns if most of the versions from 30 draws ago
   were used only once.
 - `paper` sets the paper the picture's brushes use. A picture never takes
   the paper of the container it is placed in.
@@ -85,15 +85,15 @@ Example: [`paint`](../src/examples/paint-tea.ts) — finished strokes drawn thro
 
 ## Animating with pictures
 
-Brushed marks, effects and lighting cost the most per frame. Keep what does
+Brushed marks, effects and lighting cost the most per tick. Keep what does
 not change in a picture and draw only the moving parts
-each frame:
+each tick:
 
 - A still background goes in one picture with no `deps`. A static part that
   changes with a param puts the param in `deps`:
   `d.picture({ key: "sky", deps: [p.dusk] }, () => drawSky(d, p.dusk))`.
 - A thing that moves but keeps its look (a character, a boat, a cloud) is a
-  picture placed at a new position each frame. Draw each pose as its own
+  picture placed at a new position each tick. Draw each pose as its own
   version (`deps: [pose]`) and switch between them. A pose not shown for a
   while stays kept, so a walk cycle can reuse each pose's recording:
   `d.picture({ key: "walker", deps: [kind, pose] }, () => paintWalker(d, kind, pose))`.
@@ -117,7 +117,7 @@ each frame:
   is recorded, prepared and encoded on its own. A crown
   of a thousand leaves in a few colors is cheaper as one `d.path` per
   color, each leaf a closed subpath (`M`, `L`s, `Z`): in a
-  55-tree drawing that took a frame's draws from 103,000 to 6,000 and its new
+  55-tree drawing that took an image's draws from 103,000 to 6,000 and its new
   leaf versions from about 100 ms to 8 ms each to record.
 - `--timing` reports CPU time by key for recording new versions and preparing
   new raster images. Preparing triangles and GPU drawing time are
@@ -127,20 +127,20 @@ each frame:
 - On the GPU, consecutive drawing calls with the same blend and the same
   textures go out as one instanced draw. Many placements of one picture
   are cheap there, each with its own `opacity` or `tint`: 3000 placements
-  of a 6 px picture made 2 GPU draws a frame headless. Each placement still
+  of a 6 px picture made 2 GPU draws a tick headless. Each placement still
   costs about 3 µs on the CPU, so a 60 fps frame holds a few thousand.
 - A `blend` that changes between placements breaks the batch.
 
 ```ts
 const boat = d.picture({ key: "boat" }, () => paintBoat(d));             // drawn around its waterline's middle
-return d.place(boat, x, y + Math.round(Math.sin(model.frame / 30) * 3));  // bob
+return d.place(boat, x, y + Math.round(Math.sin(model.tick / 30) * 3));  // bob
 ```
 
 - A mark's randomness comes from its points, so a mark whose points move
-  re-rolls its wobble every frame: the line "boils", as in hand-drawn
+  re-rolls its wobble every tick: the line "boils", as in hand-drawn
   animation. To keep it still, give its style `gesture: { seed }`.
 
-Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of pictures, one stroke each; [`lamps`](../src/examples/lamps-tea.ts) — tweens of the frames since a click.
+Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of pictures, one stroke each; [`lamps`](../src/examples/lamps-tea.ts) — tweens of the ticks since a click.
 
 ## Recipes
 

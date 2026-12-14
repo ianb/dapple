@@ -1,7 +1,7 @@
-// `cli animate <dir>`: the frames a `cli run` wrote into `dir`, as one looping
-// animated WebP. The run's transcript says how many frames there were and at
-// what fps; a frame whose pixels did not change has no PNG of its own, so frame
-// k shows the newest `frame-NNNN.png` numbered at most k. Frames are enlarged
+// `cli animate <dir>`: the snapshots a `cli run` wrote into `dir`, as one looping
+// animated WebP. The run's transcript says how many ticks ran and at
+// what tick rate; a frame whose pixels did not change has no PNG of its own, so frame
+// k shows the newest `tick-NNNN.png` numbered at most k. Frames are enlarged
 // by `scale` (nearest-neighbor with `nearest`, which keeps pixel art hard), then
 // encoded. Lossless and opaque throughout: each frame after the first is a
 // delta, its unchanged pixels transparent, which keeps the file small.
@@ -20,7 +20,7 @@ export interface AnimateOptions {
   /** Enlargement (default 1); with `nearest` a whole number. */
   readonly scale?: number | undefined;
   readonly nearest?: boolean | undefined;
-  /** Playback frames per second (default: the run's fps). */
+  /** Playback frames per second (default: the run's tick rate). */
   readonly fps?: number | undefined;
   /** WebP quality, 1..100; 100 (the default) is lossless. */
   readonly quality?: number | undefined;
@@ -37,28 +37,28 @@ export interface AnimateResult {
   readonly warnings: readonly string[];
 }
 
-/** The run's frame count and fps, from the header of its `transcript.md`. */
-export function readRunMeta(dir: string): { frames: number; fps: number } {
+/** The run's tick count and tick rate, from the header of its `transcript.md`. */
+export function readRunMeta(dir: string): { ticks: number; tickRate: number } {
   const path = join(dir, "transcript.md");
-  if (!existsSync(path)) throw new AnimationError({ detail: `${path} not found: animate reads the run's transcript for its frame count and fps` });
+  if (!existsSync(path)) throw new AnimationError({ detail: `${path} not found: animate reads the run's transcript for its tick count and tick rate` });
   const text = readFileSync(path, "utf8");
   const lines = text.split("\n");
   // The recorder writes a failure as its own paragraph; a logged message that merely contains the words continues a log line.
-  const failed = lines.find((l, i) => /^(?:frame \d+: )?error in \w+: /u.test(l) && (lines[i - 1] ?? "") === "");
+  const failed = lines.find((l, i) => /^(?:tick \d+: )?error in \w+: /u.test(l) && (lines[i - 1] ?? "") === "");
   if (failed !== undefined) throw new AnimationError({ detail: `the run failed (${failed}); its frames are not a complete loop` });
   const field = (name: string): number => {
     const value = lines.find((l) => l.startsWith(`- ${name}: `))?.slice(name.length + 4);
     if (value === undefined || !/^\d+$/u.test(value)) throw new AnimationError({ detail: `${path} has no "- ${name}: <number>" line` });
     return Number(value);
   };
-  return { frames: field("frames"), fps: field("fps") };
+  return { ticks: field("ticks"), tickRate: field("tick rate") };
 }
 
-/** For each run of frames that show the same PNG: the PNG's frame number and how many frames it holds. */
+/** For each run of frames that show the same PNG: the PNG's tick number and how many frames it holds. */
 export function timeline(...args: [pngFrames: readonly number[], frames: number]): { file: number; count: number }[] {
   const [pngFrames, frames] = args;
   const sorted = [...new Set(pngFrames)].filter((n) => n < frames).toSorted((a, b) => a - b);
-  if (sorted[0] !== 0) throw new AnimationError({ detail: "frame-0000.png not found: run with --every 1 so every changed frame is written" });
+  if (sorted[0] !== 0) throw new AnimationError({ detail: "tick-0000.png not found: run with --every 1 so each changed image is saved" });
   return sorted.map((file, i) => ({ file, count: (sorted[i + 1] ?? frames) - file }));
 }
 
@@ -114,12 +114,12 @@ const MAX_DURATION_MS = 0xff_ffff;
 export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   const { scale, quality } = check(o);
   const meta = readRunMeta(o.dir);
-  const fps = o.fps ?? meta.fps;
+  const fps = o.fps ?? meta.tickRate;
   const pngs = readdirSync(o.dir).flatMap((name) => {
-    const m = /^frame-(\d+)\.png$/u.exec(name);
+    const m = /^tick-(\d+)\.png$/u.exec(name);
     return m === null ? [] : [Number(m[1])];
   });
-  const runs = timeline(pngs, meta.frames);
+  const runs = timeline(pngs, meta.ticks);
   const lossy = quality < 100;
   const frames: AnimFrame[] = [];
   const kept: LossyFrame[] = [];
@@ -127,7 +127,7 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   let size: { width: number; height: number } | undefined;
   let start = 0;
   for (const run of runs) {
-    const file = `frame-${String(run.file).padStart(4, "0")}.png`;
+    const file = `tick-${String(run.file).padStart(4, "0")}.png`;
     const { canvas, data } = await scaled(join(o.dir, file), scale, o.nearest === true);
     size ??= { width: canvas.width, height: canvas.height };
     if (canvas.width !== size.width || canvas.height !== size.height) throw new AnimationError({ detail: `${file} is ${canvas.width}x${canvas.height} after scaling, but the first frame is ${size.width}x${size.height}` });
@@ -165,9 +165,9 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps (docs/pixel-art.md#exporting-an-animation)`];
   if (lossy) {
     const r = await encodeLossy({ frames: kept, size, quality, out: o.out });
-    return { out: o.out, frames: meta.frames, shown: r.shown, bytes: r.bytes, ...size, warnings: [...warnings, ...r.warnings] };
+    return { out: o.out, frames: meta.ticks, shown: r.shown, bytes: r.bytes, ...size, warnings: [...warnings, ...r.warnings] };
   }
   const bytes = muxAnimation(frames, size);
   writeFileSync(o.out, bytes);
-  return { out: o.out, frames: meta.frames, shown: frames.length, bytes: bytes.length, ...size, warnings };
+  return { out: o.out, frames: meta.ticks, shown: frames.length, bytes: bytes.length, ...size, warnings };
 }

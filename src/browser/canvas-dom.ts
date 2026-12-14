@@ -17,7 +17,7 @@ const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
  * methods — the same dispatch path scripted events take. Keys are wired by
  * `wireKeys` (keys/engage.ts), from the sketch's `keys` export. Pointer events cover
  * mouse, touch and pen; each reaches the sketch as `mousedown`/`mousemove`/
- * `mouseup`/`mouseleave`, so sketches and events files are the same for every
+ * `mouseup`/`mouseleave`, so sketches and inputs files are the same for every
  * device.
  * Returns a teardown that removes every listener.
  */
@@ -42,7 +42,7 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     send("mousedown", e);
   };
   // Every move of the primary pointer is sent, pressed or not (as in a scripted
-  // events file), so a sketch can react to hover; a finger only moves while down.
+  // inputs file), so a sketch can react to hover; a finger only moves while down.
   const onMove = (e: PointerEvent): void => {
     if (!e.isPrimary || (pressedId !== undefined && e.pointerId !== pressedId)) return;
     send("mousemove", e);
@@ -104,7 +104,7 @@ export interface Shell {
   readonly container: HTMLElement;
   readonly stage: HTMLElement;
   readonly canvas: HTMLCanvasElement;
-  readonly frameLabel: HTMLElement;
+  readonly tickLabel: HTMLElement;
 }
 
 export function buildShell(size: { width: number; height: number }): Shell {
@@ -123,10 +123,10 @@ export function buildShell(size: { width: number; height: number }): Shell {
   setDensity(canvas, size);
   stage.append(canvas);
   container.append(stage);
-  const frameLabel = document.createElement("span");
-  frameLabel.className = "dapple-frame";
-  frameLabel.textContent = "frame 0";
-  return { container, stage, canvas, frameLabel };
+  const tickLabel = document.createElement("span");
+  tickLabel.className = "dapple-ticks";
+  tickLabel.textContent = "completed ticks: 0";
+  return { container, stage, canvas, tickLabel };
 }
 
 /** A notice over the canvas (a lost device); clicking it tries to draw again. */
@@ -148,7 +148,7 @@ export function buildNotice(stage: HTMLElement, onRetry: () => void): (message: 
 }
 
 /** The transport toolbar: frame readout + play/pause + restart. */
-export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
+export function buildTransport(deps: { runtime: Runtime; tickLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
   const { runtime } = deps;
   const toolbar = document.createElement("div");
   toolbar.className = "dapple-toolbar";
@@ -168,6 +168,6 @@ export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement
     runtime.restart(runtime.seed);
     deps.renderPanel();
   });
-  toolbar.append(deps.frameLabel, playPause, restart);
+  toolbar.append(deps.tickLabel, playPause, restart);
   return toolbar;
 }

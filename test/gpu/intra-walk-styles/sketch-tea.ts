@@ -29,12 +29,12 @@ export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "a", "d"], hint
 
 type Dir = "left" | "right";
 export interface Model {
-  frame: number;
+  tick: number;
   // The played character (sheet=play).
   left: boolean;
   right: boolean;
   run: boolean;
-  lastUp: { dir: Dir | ""; frame: number };
+  lastUp: { dir: Dir | ""; tick: number };
   x: number;
   facing: 1 | -1;
   /** 0 standing, 1 walking, 2 running, and blends between. */
@@ -48,7 +48,7 @@ export interface Model {
   turn: number;
 }
 export function init(): Model {
-  return { frame: 0, left: false, right: false, run: false, lastUp: { dir: "", frame: -99 }, x: 4.4, facing: 1, level: 0, phase: 0, soles: [], v: 0, turn: 0, body: { kind: "woman", height: 0, weight: 0, chest: 0 } };
+  return { tick: 0, left: false, right: false, run: false, lastUp: { dir: "", tick: -99 }, x: 4.4, facing: 1, level: 0, phase: 0, soles: [], v: 0, turn: 0, body: { kind: "woman", height: 0, weight: 0, chest: 0 } };
 }
 
 const dirOfKey = (key: string): Dir | undefined => (key === "ArrowLeft" || key === "a" ? "left" : key === "ArrowRight" || key === "d" ? "right" : undefined);
@@ -57,12 +57,12 @@ const DOUBLE_TAP = 20;
 
 function press(m: DeepReadonly<Model>, d: Dir): Model {
   if (m[d]) return { ...m, lastUp: { ...m.lastUp }, soles: [...m.soles] };
-  const run = m.lastUp.dir === d && m.frame - m.lastUp.frame <= DOUBLE_TAP;
+  const run = m.lastUp.dir === d && m.tick - m.lastUp.tick <= DOUBLE_TAP;
   return { ...m, [d]: true, run, lastUp: { ...m.lastUp }, soles: [...m.soles] };
 }
 function release(m: DeepReadonly<Model>, d: Dir): Model {
   const left = d === "left" ? false : m.left, right = d === "right" ? false : m.right;
-  return { ...m, left, right, run: left || right ? m.run : false, lastUp: { dir: d, frame: m.frame }, soles: [...m.soles] };
+  return { ...m, left, right, run: left || right ? m.run : false, lastUp: { dir: d, tick: m.tick }, soles: [...m.soles] };
 }
 
 /** Stand, walk and run, mixed by level: their curves share a phase, so any mix is a gait. */
@@ -74,17 +74,17 @@ export function gaitAt(level: number): Gait {
 /** Frames in a turn (0.6 s); the middle half faces the camera. */
 export const TURN = 36;
 const ROOM_MIN = 0.6, ROOM_MAX = size.width / 145 - 0.6;
-function tick(m: DeepReadonly<Model>): Model {
-  const frame = m.frame + 1;
+function advance(m: DeepReadonly<Model>): Model {
+  const tick = m.tick + 1;
   const want = m.right && !m.left ? 1 : m.left && !m.right ? -1 : 0;
-  // Turning: slow to a stop, then turn through a frame facing the camera.
+  // Turning: slow to a stop, then turn through a tick facing the camera.
   if (m.turn > 0) {
     const turn = m.turn - 1;
     const facing = turn === Math.floor(TURN / 2) ? (m.facing > 0 ? -1 : 1) : m.facing;
-    return { ...m, frame, turn, facing, v: 0, soles: [], lastUp: { ...m.lastUp } };
+    return { ...m, tick, turn, facing, v: 0, soles: [], lastUp: { ...m.lastUp } };
   }
   const facing = m.facing;
-  if (want !== 0 && want !== facing && m.level < 0.12) return { ...m, frame, turn: TURN, level: 0, v: 0, lastUp: { ...m.lastUp }, soles: [] };
+  if (want !== 0 && want !== facing && m.level < 0.12) return { ...m, tick, turn: TURN, level: 0, v: 0, lastUp: { ...m.lastUp }, soles: [] };
   const atWall = (facing > 0 && m.x > ROOM_MAX) || (facing < 0 && m.x < ROOM_MIN);
   const target = want === 0 || want !== facing || atWall ? 0 : m.run ? 2 : 1;
   const rate = (target > m.level ? (m.level >= 1 ? 1.6 : 2.5) : 3) / 60;
@@ -95,7 +95,7 @@ function tick(m: DeepReadonly<Model>): Model {
   const step = stepBody(m.soles.length > 0 ? m.soles : undefined, g, phase, m.v, b);
   // Settling into a stand can shift which foot is planted; never drift backwards.
   const dx = Math.max(0, step.dx);
-  return { ...m, frame, facing, level, phase, x: m.x + facing * dx, v: dx, soles: step.soles, lastUp: { ...m.lastUp } };
+  return { ...m, tick, facing, level, phase, x: m.x + facing * dx, v: dx, soles: step.soles, lastUp: { ...m.lastUp } };
 }
 
 const KINDS: readonly Archetype[] = ["woman", "man", "child"];
@@ -110,7 +110,7 @@ function withParam(m: DeepReadonly<Model>, name: string, value: number | boolean
 export function update(model: DeepReadonly<Model>, msg: Msg): Model {
   switch (msg.type) {
     case "tick":
-      return tick(model);
+      return advance(model);
     case "key": {
       const d = dirOfKey(msg.key);
       if (msg.phase === "down") return d ? press(model, d) : { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
@@ -318,7 +318,7 @@ function play(d: DrawTools, m: DeepReadonly<Model>, outfit: string, fast: boolea
   // The middle half of a turn looks out at us.
   if (m.turn > TURN / 4 && m.turn <= (3 * TURN) / 4) drawn.push(personFront(d, place, look, b));
   else drawn.push(person(d, g, m.phase, Math.abs(m.v) * 60, place, look, b));
-  // The mix: how much stand, walk and run is in this frame's gait.
+  // The mix: how much stand, walk and run is in this tick's gait.
   const mix = [["stand", Math.max(0, 1 - m.level)], ["walk", 1 - Math.abs(1 - m.level)], ["run", Math.max(0, m.level - 1)]] as const;
   for (const [i, [name, w]] of mix.entries()) {
     const y = 760 + i * 30;
@@ -334,7 +334,7 @@ function play(d: DrawTools, m: DeepReadonly<Model>, outfit: string, fast: boolea
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const out: Drawing[] = [];
-  const sec = model.frame / 60;
+  const sec = model.tick / 60;
   out.push(d.rect(0, 0, size.width, size.height, { fill: "#d8ccb0" }));
   const fast = p.quality === "fast";
   if (p.sheet === "clothes") out.push(clothes(d, sec, fast));

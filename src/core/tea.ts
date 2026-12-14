@@ -132,7 +132,7 @@ export type DeepReadonly<T> = T extends (...args: never[]) => unknown
 // ── Messages ─────────────────────────────────────────────────────────
 /**
  * Where a mouse message is, in canvas pixels, and the named drawings under it
- * in the last frame drawn before the message (none at frame 0).
+ * in the last image drawn before the message (none at tick 0).
  */
 export interface Pointer {
   x: number;
@@ -155,7 +155,7 @@ export type PointerType = "mouse" | "touch" | "pen";
 /** The five buttons the UI Events spec numbers 0 to 4. */
 export type MouseButton = "left" | "middle" | "right" | "back" | "forward";
 
-/** A press or release: its button, and its place in a series of quick presses on one spot (`2` for a double-click), counted in simulation frames. */
+/** A press or release: its button, and its place in a series of quick presses on one spot (`2` for a double-click), counted in simulation ticks. */
 export interface Press {
   button?: MouseButton;
   clicks?: number;
@@ -249,8 +249,8 @@ export interface ButtonsAnchor {
  * @see docs/input-messages.md
  */
 export type Msg =
-  /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
-  | { type: "tick"; frame: number; t: number }
+  /** `t` is seconds since the run began: `tick` over the tick rate (60 a second in a browser; `--tick-rate` headless). */
+  | { type: "tick"; tick: number; t: number }
   | PointerMsg
   | KeyMsg
   | WheelMsg
@@ -288,20 +288,20 @@ export interface UpdateTools<D extends ParamsDecl = ParamsDecl> {
   /**
    * Today's date, `"YYYY-MM-DD"`. In a browser: the viewer's local date when
    * the figure mounted, fixed for the figure's life (no change at midnight).
-   * Headless: `--date`, else the events file's `today` line, else "2026-01-01".
+   * Headless: `--date`, else the inputs file's `today` line, else "2026-01-01".
    * `draw` has no `u`: keep what it needs in the model.
    * @see docs/contract.md
    */
   readonly today: string;
   /**
-   * Frame-tagged log line into the transcript.
+   * Tick-tagged log line into the transcript.
    * @see docs/draw-basics.md
    */
   log(...args: readonly unknown[]): void;
   /**
    * Raise a warning: headless, one `warn:` line per `key` and call line with the sketch's `file:line`, counted in the
-   * run's closing summary with the frames it fired on (a frame capture is not forced); in a browser, `console.warn` once.
-   * Call it every frame the condition holds; it never changes the model or the drawing.
+   * run's closing summary with the ticks it fired on (a snapshot is not forced); in a browser, `console.warn` once.
+   * Call it every tick the condition holds; it never changes the model or the drawing.
    * @see docs/draw-basics.md
    */
   warn(key: string, message: string): void;
@@ -343,10 +343,10 @@ export interface UpdateTools<D extends ParamsDecl = ParamsDecl> {
 
 /**
  * The drawing surface handed to `draw`. Each drawing call returns a node;
- * `draw` returns the frame's drawing (a node, a list, or `null`), which the
- * renderer draws; each frame starts clear. Containers (`group`, `clip`,
- * `mask`, `paper`) take their children as a list. A node belongs to the frame
- * that made it; keep drawing across frames with `picture`. No randomness and
+ * `draw` returns the drawing (a node, a list, or `null`), which the
+ * renderer draws; each image starts clear. Containers (`group`, `clip`,
+ * `mask`, `paper`) take their children as a list. A node belongs to the draw
+ * that made it; keep drawing across draws with `picture`. No randomness and
  * no parameter store beyond the `p` argument — `draw` cannot change the world,
  * only describe it.
  * @see docs/start.md
@@ -453,7 +453,7 @@ export interface DrawTools {
    */
   textWidth(content: string | readonly TextRun[], options?: TextOptions): number;
   /**
-   * The layout box of `drawing` (any drawing of this frame), or null if it has no layout box. Unpainted shapes can reserve space. It does not count as returning it.
+   * The layout box of `drawing` (any drawing of this draw), or null if it has no layout box. Unpainted shapes can reserve space. It does not count as returning it.
    * @see docs/draw-layout.md
    */
   bounds(drawing: Drawing): Bounds | null;
@@ -509,7 +509,7 @@ export interface DrawTools {
    */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
   /**
-   * The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`.
+   * The image file the sketch declared as `name` in `export const images`, decoded before tick 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`.
    * @see docs/draw-images.md
    */
   image(name: string): Picture;
@@ -550,9 +550,9 @@ export interface DrawTools {
   cursor(kind: CursorKind): void;
   /**
    * Put param `name`'s native input over the canvas at `box` (canvas
-   * coordinates in logical pixels; group transforms do not move it) for this frame. Selects use toggle rows with native radios.
+   * coordinates in logical pixels; group transforms do not move it) for this draw. Selects use toggle rows with native radios.
    * The input leaves the panel while placed and can return unless `panel: false`. Headless renders draw a stand-in showing
-   * the current value. Call it every frame the input should show.
+   * the current value. Call it every draw the input should show.
    * @see docs/input-params.md
    */
   control(name: string, box: ControlBox): void;
@@ -561,7 +561,7 @@ export interface DrawTools {
    * anchor moves with the group transforms around the node (a camera moves the
    * card), which do not resize it; the card hides while its anchor is off the
    * canvas. `key` names it in `html` messages and keeps its element across
-   * frames. Not in a picture body or mask artwork. docs/html-layer.md.
+   * draws. Not in a picture body or mask artwork. docs/html-layer.md.
    * @see docs/html-layer.md
    */
   popup(key: string, anchor: Vec2Like, markdown: string, options?: PopupOptions): DrawingNode;
@@ -580,14 +580,14 @@ export interface DrawTools {
    */
   buttons(key: string, anchor: ButtonsAnchor, items: readonly ButtonItem[]): DrawingNode;
   /**
-   * With `run --outline`, a labelled box drawn over the frame (e.g. a hit area); otherwise nothing.
+   * With `run --outline`, a labelled box drawn over the image (e.g. a hit area); otherwise nothing.
    * @see docs/draw-basics.md
    */
   debugBox(label: string, x: number, y: number, w: number, h: number): DrawingNode;
   /** @see docs/draw-basics.md */
   log(...args: readonly unknown[]): void;
   /**
-   * As `u.warn`: a warning with the sketch's line, once per `key` and line, counted with its frames.
+   * As `u.warn`: a warning with the sketch's line, once per `key` and line, counted with its ticks.
    * @see docs/draw-basics.md
    */
   warn(key: string, message: string): void;
@@ -607,7 +607,7 @@ export interface CanvasSize {
  * value (space is `" "`; `"r"` and `"R"` are different keys); `"all"` takes
  * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the sketch,
  * and are kept from the page, only while its figure is engaged. Replay
- * (events files) delivers every key, and warns about undeclared ones.
+ * (inputs files) delivers every key, and warns about undeclared ones.
  */
 export interface KeysDecl {
   use: readonly string[] | "all";
@@ -660,7 +660,7 @@ export interface TeaModule<D extends ParamsDecl, M> {
   /**
    * Optional: the sounds the model holds, as voices. Called after every tick.
    * A voice is one occurrence (a new id for each new sound), starting at its
-   * `at` frame, which may not be earlier than the frame that first returns it.
+   * `at` tick, which may not be earlier than the tick that first returns it.
    * @see docs/sound-voices.md
    */
   sound?(model: DeepReadonly<M>, p: ParamValues<D>): readonly Voice[];

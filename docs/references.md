@@ -12,7 +12,7 @@ pattern, ornament, scenery, type. Reach second for an image model when a
 drawing needs a familiar character (a person, an animal, a face) with good
 proportions and gesture: drawn by hand those come out naive. Then let code
 keep what the image model is bad at: exact positions, consistency from
-frame to frame, motion, interaction and editability.
+image to image, motion, interaction and editability.
 An image that never moves or changes can come from the image model whole:
 give it a simple diagram of the layout (an image of a sketch holds layout
 best) and a guided request.

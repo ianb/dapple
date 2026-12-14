@@ -2,14 +2,14 @@
 // that crosses its edge (dev-loop row "offscreen", drawing-round finding 6).
 //
 // The rule: a sketch line is reported when everything it draws is off the
-// canvas on every frame of the run. A thing that moves off and back, and a
+// canvas on every tick of the run. A thing that moves off and back, and a
 // loop that draws past the edge (cobbles to x = 780 on a 720 canvas), are not
-// reported: some of what the line draws is on the canvas on some frame. A
-// line with unboxed text crossing the edge on every frame is reported too.
+// reported: some of what the line draws is on the canvas on some tick. A
+// line with unboxed text crossing the edge on every tick is reported too.
 // Each drawing's line comes from the site its call kept (the resolve walk
 // checks after `draw` returns); a site made again from one place is shared
 // and finds its line once (call-site.ts). Once no line is a candidate (after
-// the first frame, candidates only drop out), nothing is looked up at all.
+// the first tick, candidates only drop out), nothing is looked up at all.
 //
 // Bounds are conservative: a stroke's width, a brush's spread and the reach
 // of effects on the shape and on every group around it count as drawn, so
@@ -17,7 +17,7 @@
 // artwork and shadow casters in a lit group (their shadow can land on the
 // canvas) are not checked; a placement counts the version's whole body
 // (bounds.ts). One warning per run for each line, naming the
-// frames. Under a moving camera the lines whose drawings moved but never
+// ticks. Under a moving camera the lines whose drawings moved but never
 // reached the canvas join one summary warning (`offCanvasMessages`); a line
 // whose drawing stayed put warns on its own.
 import type { Effects } from "../../core/tea.js";
@@ -30,14 +30,14 @@ import { effectsReach, shapeBoxUnder, transformed, versionBox } from "../bounds.
 const r = (n: number): number => Math.round(n);
 const boxText = (b: Box): string => `(${r(b.x0)},${r(b.y0)})–(${r(b.x1)},${r(b.y1)})`;
 
-/** What one line drew off the canvas (or across its edge) on the latest frame: how many, and the first. */
+/** What one line drew off the canvas (or across its edge) on the latest tick: how many, and the first. */
 interface Seen {
   readonly what: string;
   readonly box: Box;
   count: number;
 }
 
-/** A line all of whose drawings were off the canvas on every frame: its latest frame's drawings, and whether its first drawing's box changed during the run. */
+/** A line all of whose drawings were off the canvas on every tick: its latest tick's drawings, and whether its first drawing's box changed during the run. */
 export interface OffLine extends Readonly<Seen> {
   readonly line: string;
   readonly moved: boolean;
@@ -58,42 +58,42 @@ function linesByFile(lines: readonly OffLine[]): string[] {
 }
 
 /**
- * The warnings for the lines drawn only off the canvas over a run of `frames`
- * frames: each line that never moved on its own, and the lines that moved
+ * The warnings for the lines drawn only off the canvas over a run of `ticks`
+ * ticks: each line that never moved on its own, and the lines that moved
  * folded into one summary (a camera that has not reached them, or a wrong sign).
  */
-export function offCanvasMessages(lines: readonly OffLine[], a: { canvas: { width: number; height: number }; frames: number }): string[] {
+export function offCanvasMessages(lines: readonly OffLine[], a: { canvas: { width: number; height: number }; ticks: number }): string[] {
   const { width, height } = a.canvas;
-  const span = a.frames === 1 ? "on frame 0" : `on every frame (0–${a.frames - 1})`;
+  const span = a.ticks === 1 ? "on tick 0" : `on every tick (0–${a.ticks - 1})`;
   const out: string[] = [];
   for (const s of lines.filter((l) => !l.moved)) {
     const count = s.count === 1 ? `${s.what} lands` : `${s.count} drawings (${s.what}, …) land`;
-    out.push(`${count} entirely off the ${width}×${height} canvas ${span}, the first at ${boxText(s.box)} in canvas coordinates; check the translate, the units or the sign of its position (or, under a moving camera, run enough frames to reach it) (docs/draw-styles.md#style)${at(s.line)}`);
+    out.push(`${count} entirely off the ${width}×${height} canvas ${span}, the first at ${boxText(s.box)} in canvas coordinates; check the translate, the units or the sign of its position (or, under a moving camera, run enough ticks to reach it) (docs/draw-styles.md#style)${at(s.line)}`);
   }
   const moving = lines.filter((l) => l.moved);
   if (moving.length > 0) {
     const one = moving.length === 1;
     const list = linesByFile(moving).join("; ");
-    out.push(`${moving.length} ${one ? "line draws" : "lines draw"} only off the ${width}×${height} canvas while moving, on every frame 0–${a.frames - 1}: ${one ? "line" : "lines"} ${list}; a camera that has not reached ${one ? "it" : "them"}, or a wrong sign (docs/draw-styles.md#style)`);
+    out.push(`${moving.length} ${one ? "line draws" : "lines draw"} only off the ${width}×${height} canvas while moving, on every tick 0–${a.ticks - 1}: ${one ? "line" : "lines"} ${list}; a camera that has not reached ${one ? "it" : "them"}, or a wrong sign (docs/draw-styles.md#style)`);
   }
   return out;
 }
 
 export class OffCanvas {
   readonly #canvas: { readonly width: number; readonly height: number };
-  /** Lines all off the canvas on every frame so far, and lines with text across its edge on every frame; undefined before the first frame. */
+  /** Lines all off the canvas on every tick so far, and lines with text across its edge on every tick; undefined before the first tick. */
   #off: Set<string> | undefined;
   #crossing: Set<string> | undefined;
-  /** Lines that drew something on the canvas, on any frame. */
+  /** Lines that drew something on the canvas, on any tick. */
   readonly #onCanvas = new Set<string>();
-  /** Each off line's first drawing's box on the first frame it was off, and the lines whose box has changed since. */
+  /** Each off line's first drawing's box on the first tick it was off, and the lines whose box has changed since. */
   readonly #firstBox = new Map<string, Box>();
   readonly #moved = new Set<string>();
-  /** This frame: lines with a drawing off the canvas, and with text across its edge, with their first drawing. */
+  /** This tick: lines with a drawing off the canvas, and with text across its edge, with their first drawing. */
   #offNow = new Map<string, Seen>();
   #crossingNow = new Map<string, Seen>();
-  #frames = 0;
-  /** The frame's draw is running (control stand-ins, drawn after it, are not checked). */
+  #ticks = 0;
+  /** The tick's draw is running (control stand-ins, drawn after it, are not checked). */
   #open = false;
   /** The reach (canvas px) of the effects of the groups open around the current call. */
   #outer = 0;
@@ -102,7 +102,7 @@ export class OffCanvas {
     this.#canvas = canvas;
   }
 
-  /** Whether a line can still be reported: on the first frame, or while a candidate is left. */
+  /** Whether a line can still be reported: on the first tick, or while a candidate is left. */
   get #pending(): boolean {
     return this.#off === undefined || this.#off.size > 0 || (this.#crossing?.size ?? 0) > 0;
   }
@@ -125,7 +125,7 @@ export class OffCanvas {
     this.#outer = outer;
   }
 
-  /** The frame's draw finished: a candidate stays one only if it was off (or across the edge) on this frame too. */
+  /** The tick's draw finished: a candidate stays one only if it was off (or across the edge) on this tick too. */
   end(): void {
     this.#open = false;
     const keep = (was: Set<string> | undefined, now: Map<string, Seen>): Set<string> => new Set([...now.keys()].filter((l) => was === undefined || was.has(l)));
@@ -138,7 +138,7 @@ export class OffCanvas {
       if (first === undefined) this.#firstBox.set(line, box);
       else if (!sameBox(first, box)) this.#moved.add(line);
     }
-    this.#frames++;
+    this.#ticks++;
   }
 
   /** A shape under `matrix` (to canvas coordinates), drawn at `site`; in a lit group (`lit`) a shadow caster is not checked. */
@@ -185,20 +185,20 @@ export class OffCanvas {
     return b.x1 + outer <= 0 || b.y1 + outer <= 0 || b.x0 - outer >= width || b.y0 - outer >= height;
   }
 
-  /** After the run: the warnings for lines whose drawings were all off the canvas on every frame (`offCanvasMessages`), and one per line with text across its edge on every frame. */
+  /** After the run: the warnings for lines whose drawings were all off the canvas on every tick (`offCanvasMessages`), and one per line with text across its edge on every tick. */
   warnings(): string[] {
-    const frames = this.#frames === 1 ? "on frame 0" : `on every frame (0–${this.#frames - 1})`;
+    const ticks = this.#ticks === 1 ? "on tick 0" : `on every tick (0–${this.#ticks - 1})`;
     const { width, height } = this.#canvas;
     const off: OffLine[] = [];
     for (const line of this.#off ?? []) {
       const s = this.#offNow.get(line);
       if (s !== undefined && !this.#onCanvas.has(line)) off.push({ ...s, line, moved: this.#moved.has(line) });
     }
-    const out = offCanvasMessages(off, { canvas: this.#canvas, frames: this.#frames });
+    const out = offCanvasMessages(off, { canvas: this.#canvas, ticks: this.#ticks });
     for (const line of this.#crossing ?? []) {
       const s = this.#crossingNow.get(line);
       if (s === undefined) continue;
-      out.push(`${s.what} crosses the edge of the ${width}×${height} canvas ${frames}, at ${boxText(s.box)} in canvas coordinates, so part of it is cut off; move it inside, give it a box (w) to wrap in, or set keepInside (docs/draw-styles.md#style)${at(line)}`);
+      out.push(`${s.what} crosses the edge of the ${width}×${height} canvas ${ticks}, at ${boxText(s.box)} in canvas coordinates, so part of it is cut off; move it inside, give it a box (w) to wrap in, or set keepInside (docs/draw-styles.md#style)${at(line)}`);
     }
     return out;
   }

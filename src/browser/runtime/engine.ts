@@ -1,11 +1,8 @@
 // The browser TEA runner — the interactive twin of headless/tea-runtime/. It folds
-// the same sketch contract (init/update/draw) over a figure's surface: a fixed-
-// timestep rAF loop supplies virtual time as `tick` msgs (frame-count based, NOT
-// wall time), pointer/key/param/button inputs are queued and dispatched before
-// each frame's tick (the frame-N guarantee), the model is deep-frozen between
-// frames (dev parity with the headless freeze), and every input is recorded as a
-// {frame, …} entry in the exact events-file format — so a session recorded here
-// replays byte-for-byte through the CLI.
+// the same sketch contract (init/update/draw) over a figure's surface. Each
+// animation frame can run several ticks. Queued inputs arrive before the
+// next tick and carry its number in the recording for replay through the CLI.
+// The model is deep-frozen between messages as in the headless runner.
 import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js";
 import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
@@ -15,7 +12,7 @@ import type { ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../co
 import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
-import type { TeaScriptEvent } from "../../headless/tea-events.js";
+import type { TeaScriptInput } from "../../headless/tea-inputs.js";
 import { BrowserUtil, onceLog } from "./browser-util.js";
 import type { TextMeasure } from "../../core/text/measure.js";
 import { SummaryReporter, streamWithSummary } from "../../core/activity.js";
@@ -24,7 +21,7 @@ import type { PlaygroundModule } from "../sketch-types.js";
 import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
 import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
 import { HitScenes, carryTargets, withHit } from "./hit-scene.js";
-import { FrameClock, STEP_MS } from "./frame-clock.js";
+import { FrameClock, TICK_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
 import { gestureIntent } from "./gesture-input.js";
@@ -32,14 +29,14 @@ import { looped, probe, timed } from "../perf-probe.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
-const MAX_STEPS_PER_FRAME = 5;
+const MAX_TICKS_PER_FRAME = 5;
 
-// A queued input before it is stamped with the frame it dispatches on. `snapshot`
+// A queued input before it is stamped with the tick it dispatches on. `snapshot`
 // is a scripted-only directive (a forced capture, never live UI input), so it is
-// excluded from the browser's intent stream and its recorded event log, and so
+// excluded from the browser's intent stream and its recorded input log, and so
 // is a mouse entry's `target` (scripted aim): the log keeps x and y only.
-type InputIntent<T> = T extends unknown ? Omit<T, "frame" | "target"> : never;
-type Intent = InputIntent<Exclude<TeaScriptEvent, { type: "snapshot" }>>;
+type InputIntent<T> = T extends unknown ? Omit<T, "tick" | "target"> : never;
+type Intent = InputIntent<Exclude<TeaScriptInput, { type: "snapshot" }>>;
 
 
 export class Runtime {
@@ -53,8 +50,11 @@ export class Runtime {
   #params: ParamValues<ParamsDecl>;
   #model: unknown = undefined;
   #pending: Intent[] = [];
-  #log: TeaScriptEvent[] = [];
-  #frame = 0;
+  #log: TeaScriptInput[] = [];
+  #completedTicks = 0;
+  // Inputs and update use the next number. A draw after a batch still belongs
+  // to its last tick, even though the completed count has advanced.
+  #currentTick = 0;
   #mouseX = 0;
   #mouseY = 0;
   #clicks: ClickState = NO_CLICKS;
@@ -67,7 +67,7 @@ export class Runtime {
   #acc = 0;
   readonly #clock = new FrameClock();
   #last: number | undefined;
-  #onFrame: (frame: number) => void;
+  #onCompletedTicks: (completedTicks: number) => void;
   // Plays the sketch's voices, when it has a `sound` export.
   #player: SoundPlayer | undefined;
   #voices: SessionVoices;
@@ -90,7 +90,7 @@ export class Runtime {
     this.#today = hostToday(deps.today);
     this.#overrides = deps.initialParams;
     this.#params = initialParams(this.#decl, this.#overrides);
-    this.#onFrame = deps.onFrame;
+    this.#onCompletedTicks = deps.onCompletedTicks;
     this.#player = deps.module.sound === undefined ? undefined : new SoundPlayer((message) => console.info(message));
     this.#onLog = onceLog(deps.onLog);
     this.#onEvent = streamWithSummary({ onEvent: deps.onEvent, reporter: new SummaryReporter(deps.module.summary, (m) => console.warn(m)), model: () => this.#model });
@@ -102,7 +102,7 @@ export class Runtime {
       warn: deps.costWarnings === true ? (message) => this.#recordLog([message], { level: "warn" }) : undefined,
     });
     this.#util = this.#makeUtil();
-    this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#frame);
+    this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#currentTick);
     this.#model = frozen(this.#module.init(this.#util));
     this.#draw();
   }
@@ -124,7 +124,7 @@ export class Runtime {
 
   /**
    * Stop the loop while the canvas is off screen, silencing any sound. Time
-   * stops with it: `resume` continues from the same frame, as after a pause.
+   * stops with it: `resume` continues from the same tick, as after a pause.
    */
   suspend(): void {
     if (this.#raf === undefined) return;
@@ -172,14 +172,15 @@ export class Runtime {
     return this.#paused;
   }
 
-  /** Reseed and re-run from frame 0, clearing the recorded event log. */
+  /** Reseed and re-run from the starting image, clearing the recorded input log. */
   restart(seed: number): void {
     this.#seed = seed;
     this.#util = this.#makeUtil();
     this.#params = initialParams(this.#decl, this.#overrides);
     this.#pending = [];
     this.#log = [];
-    this.#frame = 0;
+    this.#completedTicks = 0;
+    this.#currentTick = 0;
     this.#hits.restart();
     this.#clicks = NO_CLICKS;
     this.#acc = 0;
@@ -188,7 +189,7 @@ export class Runtime {
     this.#voices.clear();
     this.#player?.stopAll();
     this.#model = frozen(this.#module.init(this.#util));
-    this.#onFrame(this.#frame);
+    this.#onCompletedTicks(this.#completedTicks);
     this.#draw();
   }
 
@@ -199,7 +200,7 @@ export class Runtime {
   // ── input (the one path controls and pointer/key listeners share) ─
   setParam(name: string, value: number | boolean | string): void {
     // The single choke point for every live param mutation (widget edits,
-    // controlled host dispatch, scripted events all land here): validate +
+    // controlled host dispatch, scripted inputs all land here): validate +
     // coerce against the declaration, dropping an unknown/mismatched value and
     // clamping an out-of-range number — the same `checkParam` initial overrides use.
     const coerced = sanitizeParamChange({ decl: this.#decl, name, value });
@@ -211,10 +212,7 @@ export class Runtime {
 
   /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
   pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number; cancelled?: true } & PointerDetails) | { type: "mouseleave" }): void {
-    if (ev.type === "mouseleave") {
-      this.#pending.push({ type: "mouseleave" });
-      return;
-    }
+    if (ev.type === "mouseleave") return void this.#pending.push({ type: "mouseleave" });
     this.#pending.push({ type: ev.type, x: ev.x, y: ev.y, ...recordedDetails(ev), ...(ev.type === "mouseup" && ev.cancelled === true ? { cancelled: true } : {}) });
   }
 
@@ -234,13 +232,13 @@ export class Runtime {
   readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#pending.push({ type: ev.type, key: ev.key });
 
   // ── recorded output ──────────────────────────────────────────────
-  /** The recorded session as an events file: its `today` line first, so a replay sees the same `u.today`. */
-  eventsJSON(): string {
+  /** The recorded session as an inputs file: its `today` line first, so a replay sees the same `u.today`. */
+  inputsJSON(): string {
     return JSON.stringify([{ type: "today", date: this.#today }, ...this.#log], null, 2);
   }
 
 
-  eventCount(): number {
+  inputCount(): number {
     return this.#log.length;
   }
 
@@ -256,33 +254,33 @@ export class Runtime {
     // and surface the error exactly once.
     this.#raf = requestAnimationFrame((next) => this.#loop(next));
     try {
-      looped(now, () => this.#step(now));
+      looped(now, () => this.#advance(now));
     } catch (error) {
       this.stop();
       this.#reportError(error);
     }
   }
 
-  #step(now: number): void {
+  #advance(now: number): void {
     const last = this.#last ?? now;
     this.#last = now;
     if (this.#paused) {
-      this.#flushPending();
+      if (this.#pending.length > 0) this.#flushPending();
       if (this.#dirty) this.#draw();
       return;
     }
     this.#acc += this.#clock.advance(now - last);
-    let steps = 0;
-    while (this.#acc >= STEP_MS && steps < MAX_STEPS_PER_FRAME) {
-      this.#doFrame();
-      this.#acc -= STEP_MS;
-      steps += 1;
+    let ticks = 0;
+    while (this.#acc >= TICK_MS && ticks < MAX_TICKS_PER_FRAME) {
+      this.#doTick();
+      this.#acc -= TICK_MS;
+      ticks += 1;
     }
-    if (steps > 0) {
+    if (ticks > 0) {
       // `draw` depends only on the model and params, so an unchanged pair
       // means an unchanged picture: a still figure costs almost nothing.
       if (this.#dirty) this.#draw();
-      this.#onFrame(this.#frame);
+      this.#onCompletedTicks(this.#completedTicks);
     }
   }
 
@@ -293,23 +291,22 @@ export class Runtime {
     else console.error("dapple: sketch frame threw; loop stopped", error);
   }
 
-  #doFrame(): void {
+  #doTick(): void {
     this.#flushPending();
-    this.#fold({ type: "tick", frame: this.#frame, t: this.#frame / TICKS_PER_SECOND });
+    this.#fold({ type: "tick", tick: this.#completedTicks, t: this.#completedTicks / TICKS_PER_SECOND });
     timed("sound", () => this.#collectSound());
-    this.#frame += 1;
-    this.#hits.frameEnded({ model: this.#model, params: this.#params });
+    this.#completedTicks += 1;
+    this.#hits.tickEnded({ model: this.#model, params: this.#params });
   }
 
   // After a fold: the voices the model holds join the session's.
   #collectSound(): void {
     const sound = this.#module.sound;
-    if (sound === undefined) return;
-    const frame = this.#frame;
-    this.#voices.add(sound(this.#model, this.#params), frame);
+    if (sound !== undefined) this.#voices.add(sound(this.#model, this.#params), this.#currentTick);
   }
 
   #flushPending(): void {
+    this.#currentTick = this.#completedTicks;
     if (this.#pending.length === 0) return;
     const intents = this.#pending;
     this.#pending = [];
@@ -317,7 +314,7 @@ export class Runtime {
     // the moment (the cursor, over-canvas inputs) never lags an interaction.
     this.#dirty = true;
     for (const intent of intents) {
-      const entry: TeaScriptEvent = { frame: this.#frame, ...intent };
+      const entry: TeaScriptInput = { tick: this.#completedTicks, ...intent };
       this.#log.push(entry);
       const emitted = this.#foldIntent(entry, intent);
       // Fire after the fold so a `param` entry's value is already applied to
@@ -330,7 +327,7 @@ export class Runtime {
   // Fold one queued intent and return the entry to stream. A `param` keeps its
   // clean shape (definitionally applied, no verdict); every interaction carries
   // the engagement verdict (accumulated `handled` names + model-reference change).
-  #foldIntent(entry: TeaScriptEvent, intent: Intent): EmittedEvent {
+  #foldIntent(entry: TeaScriptInput, intent: Intent): EmittedEvent {
     if (intent.type === "param") {
       this.#fold(this.#toMsg(intent));
       return entry;
@@ -350,7 +347,7 @@ export class Runtime {
         if (intent.x !== undefined) this.#mouseX = intent.x;
         if (intent.y !== undefined) this.#mouseY = intent.y;
         const { target, targets } = this.#hits.at([this.#mouseX, this.#mouseY]);
-        const { details, state } = pointerDetails(this.#clicks, { ...intent, frame: this.#frame, x: this.#mouseX, y: this.#mouseY });
+        const { details, state } = pointerDetails(this.#clicks, { ...intent, tick: this.#completedTicks, x: this.#mouseX, y: this.#mouseY });
         this.#clicks = state;
         return pointerMsg(intent.type, { at: { x: this.#mouseX, y: this.#mouseY, target, targets, ...details }, cancelled: intent.cancelled === true });
       }
@@ -400,6 +397,6 @@ export class Runtime {
 
   #recordLog(...[args, at]: [readonly unknown[], LogAt?]): void {
     const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
-    this.#onLog({ message, ...at, frame: at?.frame ?? this.#frame });
+    this.#onLog({ message, ...at, tick: at?.tick ?? this.#currentTick });
   }
 }

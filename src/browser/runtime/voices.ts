@@ -1,5 +1,5 @@
 // A browser session's voices: the score the sketch's `sound` fills after each
-// fold, the voices declared ahead and waiting for their frame, and, on a
+// fold, the voices declared ahead and waiting for their tick, and, on a
 // development page, a warning for the session's first voice the budget drops.
 import { Score, dropWarning } from "../../core/sound/voice.js";
 import type { Voice } from "../../core/tea.js";
@@ -11,14 +11,14 @@ export class SessionVoices {
   #warnedDrop = false;
   readonly #o: { play: (voice: Voice) => void; warn: ((message: string) => void) | undefined };
 
-  /** `play` starts a voice whose frame has come; `warn`, on a development page, takes the first drop's warning. */
+  /** `play` starts a voice whose tick has come; `warn`, on a development page, takes the first drop's warning. */
   constructor(o: { play: (voice: Voice) => void; warn: ((message: string) => void) | undefined }) {
     this.#o = o;
   }
 
-  /** After frame `frame`'s fold, as headless does: new voices join the score; any whose frame has come start now, the rest wait for it. */
-  add(voices: readonly Voice[], frame: number): void {
-    const { added, dropped } = this.#score.add(voices, frame);
+  /** After tick `tick`'s fold, as headless does: new voices join the score; any whose tick has come start now, the rest wait for it. */
+  add(voices: readonly Voice[], tick: number): void {
+    const { added, dropped } = this.#score.add(voices, tick);
     if (added.length > 0) this.#sounded = true;
     const drop = dropped[0];
     if (this.#o.warn !== undefined && !this.#warnedDrop && drop !== undefined) {
@@ -26,9 +26,9 @@ export class SessionVoices {
       this.#o.warn(dropWarning(drop));
     }
     this.#waiting.push(...added);
-    const due = this.#waiting.filter((voice) => voice.at <= frame);
+    const due = this.#waiting.filter((voice) => voice.at <= tick);
     if (due.length === 0) return;
-    this.#waiting = this.#waiting.filter((voice) => voice.at > frame);
+    this.#waiting = this.#waiting.filter((voice) => voice.at > tick);
     for (const voice of due) this.#o.play(voice);
   }
 

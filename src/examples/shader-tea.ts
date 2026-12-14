@@ -16,8 +16,8 @@ export function init(_u: UpdateTools): Model {
 
 export function update(model: DeepReadonly<Model>, msg: Msg, _u: UpdateTools): Model {
   if (msg.type !== "tick") return model;
-  // Day to dusk over 120 frames, then the same model: nothing redraws.
-  const dusk = 0.5 - 0.5 * Math.cos((Math.min(msg.frame, 120) / 120) * Math.PI);
+  // Day to dusk over 120 ticks, then the same model: nothing redraws.
+  const dusk = 0.5 - 0.5 * Math.cos((Math.min(msg.tick, 120) / 120) * Math.PI);
   return dusk === model.dusk ? model : { dusk };
 }
 

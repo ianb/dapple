@@ -41,7 +41,7 @@ test("page script gets the figure's setParam and press from its element, and its
       { type: "param", name: "speed", value: 2 },
       { type: "button", name: "reset" },
     ],
-    "the page's calls land in the recorded events as a panel edit's do, so an events file replays them",
+    "the page's calls land in the recorded events as a panel edit's do, so an inputs file replays them",
   );
   mounted.dispose();
 });

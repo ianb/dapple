@@ -21,7 +21,7 @@
 //   • Controlled — `params` + `onParamsChange`: the host owns the values.
 //     Host-injected changes dispatch through the normal `param` msg path (the
 //     params effect calls `runtime.setParam`), never by poking model state.
-//   • `onEvent` streams every recorded `{frame, type, …}` entry — watching
+//   • `onEvent` streams every recorded `{tick, type, …}` entry — watching
 //     generalizes past params, since every input is already a logged msg.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX, RefObject } from "react";
@@ -48,15 +48,15 @@ export interface DappleFigureProps {
    * Keep the exports themselves stable across parent renders.
    */
   module: PlaygroundModule;
-  /** PRNG seed; changing it re-runs the sketch from frame 0. Default 42. */
+  /** PRNG seed; changing it re-runs the sketch from starting image. Default 42. */
   seed?: number;
   /** `u.today`, `"YYYY-MM-DD"`; changing it re-runs the sketch. Default: the viewer's local date when the figure mounts. */
   today?: string;
-  /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
+  /** Start the rAF loop immediately. Default true; false renders a paused starting image. */
   autoplay?: boolean;
   /** Show the generated param panel (+ a play/pause + restart toolbar). Default true. */
   showControls?: boolean;
-  /** Show the live recorded-events viewer. Default false. */
+  /** Show the live recorded-inputs viewer. Default false. */
   showRecorder?: boolean;
   /** Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. */
   height?: number;
@@ -68,7 +68,7 @@ export interface DappleFigureProps {
   params?: ParamRecord;
   /** Reports the applied param values after a change (host persistence hook). */
   onParamsChange?: (values: ParamRecord) => void;
-  /** Streams each recorded input entry as it is dispatched (the events-file line). */
+  /** Streams each recorded input entry as it is dispatched (the inputs-file line). */
   onEvent?: (entry: EmittedEvent) => void;
   /** Tests and dev tools; default the page's shared WebGPU device. */
   gpu?: FigureGpu;
@@ -95,11 +95,11 @@ const subscribeNoop = (): (() => void) => () => {};
 const clientSnapshot = (): boolean => true;
 const serverSnapshot = (): boolean => false;
 
-/** The play/pause + restart toolbar with its frame readout. */
-function FigureToolbar(props: { frame: number; playing: boolean; disabled: boolean; onToggle: () => void; onRestart: () => void }): JSX.Element {
+/** The play/pause + restart toolbar with its completed tick count. */
+function FigureToolbar(props: { completedTicks: number; playing: boolean; disabled: boolean; onToggle: () => void; onRestart: () => void }): JSX.Element {
   return (
     <div className="dapple-toolbar">
-      <span className="dapple-frame">frame {props.frame}</span>
+      <span className="dapple-ticks">completed ticks: {props.completedTicks}</span>
       <button type="button" className="dapple-btn" disabled={props.disabled} onClick={props.onToggle}>
         {props.playing ? "Pause" : "Play"}
       </button>
@@ -206,11 +206,11 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   const latestRef = useRef<LatestProps | null>(null);
 
   const [playing, setPlaying] = useState(autoplay);
-  const [frame, setFrame] = useState(0);
-  const [eventCount, setEventCount] = useState(0);
-  const [eventsJson, setEventsJson] = useState("[]");
+  const [completedTicks, setCompletedTicks] = useState(0);
+  const [inputCount, setInputCount] = useState(0);
+  const [inputsJson, setInputsJson] = useState("[]");
   const [error, setError] = useState<string | null>(null);
-  // The runtime exists (the device opened and frame 0 drew); controls are disabled until then.
+  // The runtime exists (the device opened and starting image drew); controls are disabled until then.
   const [ready, setReady] = useState(false);
   const [ownValues, setOwnValues] = useState<ParamRecord>(() => resolveValues({ decl, overrides: props.initialParams }));
   // Params whose inputs `d.control` placed over the canvas: the panel leaves them out.
@@ -239,8 +239,8 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // stringified only while the recorder is open: otherwise every input would
   // pay an O(n) JSON.stringify for a panel nobody is looking at.
   const showRecording = useCallback((rt: Runtime): void => {
-    setEventCount(rt.eventCount());
-    setEventsJson(recorderJson(latestRef.current?.showRecorder ?? false, rt));
+    setInputCount(rt.inputCount());
+    setInputsJson(recorderJson(latestRef.current?.showRecorder ?? false, rt));
   }, []);
 
   // Create the runtime on the client whenever the sketch identity changes — but
@@ -268,9 +268,9 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
       ...(initialParams !== undefined ? { initialParams } : {}),
       ...(latest?.gpu !== undefined ? { gpu: latest.gpu } : {}),
-      onFrame: (f) => {
-        setFrame(f);
-        // A frame advanced: clear any stale error (e.g. after swapping in a
+      onCompletedTicks: (count) => {
+        setCompletedTicks(count);
+        // Clear any stale error once the runtime reports progress (e.g. after swapping in a
         // working sketch). No-op re-render when already null (React bails).
         setError(null);
       },
@@ -309,8 +309,8 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       setPlaced(new Set());
       runtimeRef.current = null;
       // The replaced run's recording (and its date) is not this run's.
-      setEventCount(0);
-      setEventsJson("[]");
+      setInputCount(0);
+      setInputsJson("[]");
       setReady(false);
     };
   }, [modInit, modUpdate, modDraw, modParams, modSummary, modSound, modImages, modKeys, modGestures, seed, today, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
@@ -373,9 +373,9 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
           Sketch error: {error}
         </div>
       ) : null}
-      {showControls ? <FigureToolbar frame={frame} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
+      {showControls ? <FigureToolbar completedTicks={completedTicks} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
       {showControls ? <ParamControls decl={decl} values={values} exclude={placed} disabled={!ready} onParam={handleParam} onPress={handlePress} /> : null}
-      {showRecorder ? <RecorderPanel json={eventsJson} count={eventCount} /> : null}
+      {showRecorder ? <RecorderPanel json={inputsJson} count={inputCount} /> : null}
     </div>
   );
 }

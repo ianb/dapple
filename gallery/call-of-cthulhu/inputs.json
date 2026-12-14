@@ -1,0 +1,8 @@
+[
+ {"tick": 1, "type": "param", "name": "progress", "value": 0.1},
+ {"tick": 40, "type": "param", "name": "progress", "value": 0.45},
+ {"tick": 80, "type": "param", "name": "progress", "value": 0.75},
+ {"tick": 120, "type": "param", "name": "progress", "value": 0.97},
+ {"tick": 121, "type": "param", "name": "px", "value": 700},
+ {"tick": 121, "type": "param", "name": "py", "value": 600}
+]

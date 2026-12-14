@@ -1,9 +1,9 @@
 // The `keys` export: what a sketch may declare, the errors that name a fix, and
-// the replay warning for an events file that sends a key the sketch does not
+// the replay warning for an inputs file that sends a key the sketch does not
 // declare (plan:dapple-figure-keys).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseKeysDecl, undeclaredKeyEvents } from "../../src/headless/keys-decl.js";
+import { parseKeysDecl, undeclaredKeyInputs } from "../../src/headless/keys-decl.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 
 const base = { init: () => ({}), update: (m: object) => m, draw: () => null };
@@ -34,13 +34,13 @@ test("keys: each mistake is an error naming the fix", () => {
 });
 
 test("replay warns once per undeclared key, and not for a declared one or for all", () => {
-  const events = [
+  const inputs = [
     { type: "keydown", key: "ArrowUp" }, { type: "keyup", key: "ArrowUp" },
     { type: "keydown", key: "r" }, { type: "keydown", key: "r" }, { type: "mousedown" },
   ];
-  assert.deepEqual(undeclaredKeyEvents(events, { use: ["ArrowUp"] }).length, 1);
-  assert.match(undeclaredKeyEvents(events, { use: ["ArrowUp"] })[0] ?? "", /keydown "r": the sketch's keys do not include it/u);
-  assert.match(undeclaredKeyEvents(events, undefined)[0] ?? "", /keydown "ArrowUp": the sketch exports no keys/u);
-  assert.deepEqual(undeclaredKeyEvents(events, { use: "all" }), []);
-  assert.match(undeclaredKeyEvents([{ type: "keydown", key: "Escape" }], { use: "all" })[0] ?? "", /belongs to the page/u);
+  assert.deepEqual(undeclaredKeyInputs(inputs, { use: ["ArrowUp"] }).length, 1);
+  assert.match(undeclaredKeyInputs(inputs, { use: ["ArrowUp"] })[0] ?? "", /keydown "r": the sketch's keys do not include it/u);
+  assert.match(undeclaredKeyInputs(inputs, undefined)[0] ?? "", /keydown "ArrowUp": the sketch exports no keys/u);
+  assert.deepEqual(undeclaredKeyInputs(inputs, { use: "all" }), []);
+  assert.match(undeclaredKeyInputs([{ type: "keydown", key: "Escape" }], { use: "all" })[0] ?? "", /belongs to the page/u);
 });

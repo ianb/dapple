@@ -3,7 +3,7 @@
 // feet that plant, climb ladders, stand on accordion stilts and hold things in
 // two arms with elbows. Their pronoun is "they". Parts are cached pictures
 // drawn in ink (head and torso, each leg pose, each arm pose to a tenth of a
-// radian); a frame only places them. Drawn facing right with their feet at
+// radian); a tick only places them. Drawn facing right with their feet at
 // (0, 0); a negative x scale turns them, squashing through a few steps.
 import type { Drawing, Picture, Vec2, DrawTools } from "@ianb/dapple";
 import { type Act, holdOffset } from "./file-room-act-tea.js";
@@ -185,7 +185,7 @@ function stiltPicture(d: DrawTools, height: number): Picture {
 export interface ClerkSpec {
   state: BeeState;
   act: Act;
-  frame: number;
+  tick: number;
 }
 
 /** The squash steps a turning body passes through, so each stays a cached picture version. */
@@ -221,11 +221,11 @@ function wing(d: DrawTools, spec: { spin: number; far: boolean }): Drawing {
 
 /** The clerk: shadow, stilts, then the body parts in order. */
 export function clerk(d: DrawTools, spec: ClerkSpec): Drawing {
-  const { state, act, frame } = spec;
+  const { state, act, tick } = spec;
   if (!state.visible) return null;
   const by = state.y - act.lift;
   const origin: Vec2 = [state.x, by + act.crouch];
-  const flap = 0.5 + 0.5 * Math.sin((TAU * 600 * frame) / LOOP);
+  const flap = 0.5 + 0.5 * Math.sin((TAU * 600 * tick) / LOOP);
   const airborne = act.lift > 4 && !act.stilts;
   const spin = airborne ? flap : 0.2 + 0.1 * flap;
   const bob = state.kind === "walk" && state.stall < 0 ? 1.6 * Math.abs(Math.sin((TAU * state.walked) / STRIDE)) : 0;

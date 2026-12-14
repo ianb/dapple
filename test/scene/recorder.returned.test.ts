@@ -115,7 +115,7 @@ test("children are copied at construction: changing the list afterwards changes 
   assert.deepEqual(shapeOf(scene.children), [["group", ["rect"]]]);
 });
 
-test("a node may appear twice in its frame; a node from an earlier frame is refused, in a container and at the root", () => {
+test("a node may appear twice in its frame; a node from an earlier draw is refused, in a container and at the root", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   let kept: DrawingNode | undefined;
   const { scene } = rec.record((d) => {
@@ -123,7 +123,7 @@ test("a node may appear twice in its frame; a node from an earlier frame is refu
     return [kept, d.group({ translate: [2, 0] }, kept)];
   });
   assert.deepEqual(shapeOf(scene.children), ["rect", ["at", ["rect"]]]);
-  const earlier = /this drawing was made in an earlier frame; make it again in draw, or record it once as a picture/;
+  const earlier = /this drawing was made in an earlier draw; make it again in draw, or record it once as a picture/;
   assert.throws(() => rec.record(() => kept ?? null), (e: unknown) => e instanceof SketchUsageError && earlier.test(e.message));
   assert.throws(() => rec.record((d) => d.group({ isolate: true }, kept ?? null)), (e: unknown) => e instanceof SketchUsageError && /^.*group: this drawing/.test(e.message));
 });

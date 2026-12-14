@@ -1,0 +1,6 @@
+[
+  { "tick": 10, "type": "snapshot", "label": "before" },
+  { "tick": 11, "type": "mousedown", "target": "switch-off" },
+  { "tick": 11, "type": "mouseup", "target": "switch-off" },
+  { "tick": 12, "type": "snapshot", "label": "after" }
+]

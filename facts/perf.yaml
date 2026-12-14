@@ -4,7 +4,7 @@
   source: TEA.md#performance
   text: |
     A sketch can hold 60 frames/s and still waste work on every frame. `run
-    --timing --ratio 2` shows draw, CPU and GPU time per frame;
+    --timing --ratio 2` shows draw, CPU and GPU time per tick;
     [cost warnings](./BRUSHES.md#cost-warnings) name the worst drawings.
 
 - id: perf-idle-same-model
@@ -17,7 +17,7 @@
   text: |
     - Return the same `model` from `tick` once nothing moves (snap an ease to its
       target when it is close). Otherwise the browser draws the unchanged image
-      every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
+      every tick: an idle worksheet spent 13 ms a tick in `draw` (headless).
       `cli run` warns after 10 redraws for new models or params with the same
       drawing, naming the model fields that changed; a development page after 60.
 
@@ -30,9 +30,9 @@
   source: TEA.md#performance/156
   text: |
     - Keep static art in a [picture](#pictures): otherwise it is rebuilt and
-      redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
-      `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a drawing's
-      GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
+      redrawn every tick. Two fixed paragraphs in one picture cut a worksheet's
+      `draw` from 13 to 8 ms a tick; a glowing sun in a picture cut a drawing's
+      GPU time from 2.5 to 1.4 ms a tick, because its glow is drawn once.
       `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
       30 redraws while the rest moves; a development page at 400 for 60.
 
@@ -179,43 +179,43 @@
   source: BRUSHES.md#seeing-what-you-made
   text: |
     - `run --zoom x,y,w,h[@scale]` (repeatable) writes an enlarged crop of that
-      region beside each captured frame (`frame-0000-zoom1.png`, nearest-pixel,
-      scale 3 by default). At 1× a frame hides grain, bristle streaks and edges.
-      `cli zoom out/frame-0000.png x,y,w,h` crops a frame you already have.
+      region beside each snapshot (`tick-0000-zoom1.png`, nearest-pixel,
+      scale 3 by default). At 1× an image hides grain, bristle streaks and edges.
+      `cli zoom out/tick-0000.png x,y,w,h` crops an image you already have.
     - `run --ratio 2` renders at twice the pixel density, as a phone screen does.
-    - `run --scene` writes each captured frame's drawing into the transcript as an
+    - `run --scene` writes each snapshot's drawing into the transcript as an
       indented outline, with picture versions and each light's peak;
-      `--scene first` writes only the first frame's. Use it to check what `draw`
+      `--scene first` writes only the first snapshot's. Use it to check what `draw`
       returned: what is inside which group, and in what order. The outline describes
       geometry at recorded precision, `fillRule`, `clipRule`, stroke width (and cap, join or dash when not the default),
       points or commands (long lists show the first few and a hash of all), a line's
       endpoints, gradient stops, a text's position and where its first line
-      starts, effects and material values. Hashes can collide. Compare frames
+      starts, effects and material values. Hashes can collide. Compare images
       to verify the pixels. Each line ends with
       `  @sketch-tea.ts:42`, the sketch line that made it. `diff -u` of two
       outlines is the code-side complement to `cli diff`'s image: it names the
       node and the line that changed. A line inserted above shifts every `@` line
       below it, so for a diff add `--no-scene-lines`, which leaves them out.
-    - `run --detail` writes, per captured frame, where its drawing is spent:
+    - `run --detail` writes, per snapshot, where its drawing is spent:
       every shape and text drawn (a picture's body counted once per
       placement) under the sketch line that drew it, with how many are off the
       canvas and how many are under 1 and under 3 device pixels across, then
       the pictures by key with their placements, versions and shapes per
       placement. A line drawing thousands of shapes mostly under 3 pixels at
       a zoom is a candidate for drawing less at that zoom.
-    - `run --outline` draws over every captured frame the box of each placed
+    - `run --outline` draws over every snapshot the box of each placed
       picture (magenta, labelled with its key), each clip region (cyan), and each
       `d.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
       areas). Without the flag, `debugBox` draws nothing.
     - `run --hits` draws where each named drawing takes a click, `hitPad`
-      included, over every captured frame, from the hit test itself
+      included, over every snapshot, from the hit test itself
       ([input-hits.md](input-hits.md)).
-    - `run --timing` renders every frame (not only the captured ones) and adds,
-      per captured frame, lines for its render passes, brushed strokes, work
+    - `run --timing` renders every tick (not only the captured ones) and adds,
+      per snapshot, lines for its render passes, brushed strokes, work
       counters, and CPU and GPU time; at the end, the average, 95th percentile and
       worst `draw` and `update` times, the GPU and CPU percentiles over every
-      frame with the worst frame named, the first frame apart (it fills the
-      caches), how many frames had GPU timestamps, and the drawings that did the
+      tick with the worst tick named, the first tick apart (it fills the
+      caches), how many ticks had GPU timestamps, and the drawings that did the
       most work. Times vary run to run; time with `--ratio 2`, the screen most
       people see.
 
@@ -224,15 +224,15 @@
   tier: topic
   source: BRUSHES.md#cost-warnings
   text: |
-    Every run judges each frame it renders by the renderer's work counters:
+    Every run judges each tick it renders by the renderer's work counters:
     texel reads and passes by effects, brushed strokes prepared afresh, brush dab
     pixels, pixels redrawn for pictures, clip edge tests (a clip that is not one
     simple shape tests every edge of its outline at every pixel of its box),
     texel reads by lighting, and pixels composited from isolated groups and
     picture placements laid over one another. A bristle stroke's dab pixels count
     about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
-    different picture keys warns once: a key made new each frame defeats the
-    kept raster. A frame over budget writes a warning
+    different picture keys warns once: a key made new each tick defeats the
+    kept raster. A tick over budget writes a warning
     to the transcript and to the terminal, once per counter and top drawing:
 
 - id: cost-warnings
@@ -241,7 +241,7 @@
   source: BRUSHES.md#cost-warnings
   text: |
     ```
-    slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
+    slow tick 0: 120 effect passes, over the budget of 100 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
     ```
 
 - id: cost-warnings-costwarnings
@@ -253,15 +253,15 @@
     figure mounted with `costWarnings: true`); a published figure says nothing.
     It names up to three drawings (by `name`, else by call and position) and the
     change that fixes them, at most twice per counter in a run. Without `--timing`
-    only captured frames are judged; with it, every frame. Ratio 1 and ratio 2
+    only snapshots are judged; with it, every tick. Ratio 1 and ratio 2
     have budgets of their own; other ratios use ratio 2's. A lit group is judged
     by its own counter (its pixel count times its lights, and its bevels'
-    blurs). A frame that refills emptied caches (the first, a figure waking, or a
-    captured frame after frames a run did not render)
+    blurs). A tick that refills emptied caches (the first, a figure waking, or a
+    snapshot after ticks a run did not render)
     is not judged on brush preparations or redrawing picture pixels, and a picture's first
-    paint is not judged on the frame it is first drawn; a picture drawn again (a
+    paint is not judged on the tick it is first drawn; a picture drawn again (a
     new version, a new scale step) is, and so is one replayed in a lit group.
-    If a turned picture is too large for one image or exceeds the frame's
+    If a turned picture is too large for one image or exceeds the tick's
     budget for turned images, the warning names it once and gives its size.
     `examples:check` fails on these warnings like any other.
 
@@ -270,7 +270,7 @@
   tier: topic
   source: BRUSHES.md#cost-warnings
   text: |
-    Two more warnings compare each drawing with earlier ones, on every frame of a
+    Two more warnings compare each drawing with earlier ones, on every tick of a
     run and in the same development figures. A redraw counts only when the model
     or params are new objects. Sound activity can suppress the idle warning.
     Silence from these checks cannot establish that a drawing is correct. One says when `draw` returned the same drawing for
@@ -296,7 +296,7 @@
   source: BRUSHES.md#cost-warnings
   text: |
     The counts are the same run to run only for the same lowered input: the same
-    ratio, canvas, frame sequence and cache history, and the same fonts, since
+    ratio, canvas, tick sequence and cache history, and the same fonts, since
     text drawn in a fallback font takes that font's widths. The budgets were set
     with the repository's pinned fonts.
-    - `cli diff before.png after.png` shows what changed between two frames.
+    - `cli diff before.png after.png` shows what changed between two images.

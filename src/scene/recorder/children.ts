@@ -3,7 +3,7 @@
 // nothing. Nested lists are walked; `null`, `undefined` and `false` are
 // skipped, as React skips them. Anything else is refused at the call, so the
 // stack names the sketch's line: a number (`count && d.rect(…)` with count 0),
-// a string, `true`, a plain object, a node from an earlier frame, and a
+// a string, `true`, a plain object, a node from an earlier draw, and a
 // function (the retired body form).
 import { SketchUsageError } from "../../core/errors.js";
 import { MADE_IN } from "../../core/paint.js";
@@ -64,7 +64,7 @@ export class Children {
       throw new SketchUsageError({ detail: `${a.call}: a function is not a drawing; call it and use what it returns` });
     }
     if (typeof x === "object" && isNode(x)) {
-      if (x[MADE_IN] !== a.frame) throw new SketchUsageError({ detail: `${a.call}: this drawing was made in an earlier frame; make it again in draw, or record it once as a picture` });
+      if (x[MADE_IN] !== a.frame) throw new SketchUsageError({ detail: `${a.call}: this drawing was made in an earlier draw; make it again in draw, or record it once as a picture` });
       if (a.take) this.#d.taken(x);
       a.out.push(x);
       return;

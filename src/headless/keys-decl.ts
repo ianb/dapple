@@ -1,6 +1,6 @@
 // The `keys` export, validated (plan:dapple-figure-keys). Shared by the
 // loader (`toTeaModule`), the browser attach boundary, and the replay warning
-// for an events file that sends a key the sketch does not declare.
+// for an inputs file that sends a key the sketch does not declare.
 import { CliError } from "./errors.js";
 import type { KeysCorner, KeysDecl } from "../core/tea.js";
 
@@ -63,23 +63,23 @@ export function declaresKey(keys: KeysDecl | undefined, key: string): boolean {
 }
 
 /**
- * One warning per key an events file sends that the sketch does not declare:
+ * One warning per key an inputs file sends that the sketch does not declare:
  * replay delivers it, but in a page it would never reach the sketch.
  */
-export function undeclaredKeyEvents(events: readonly { type: string; key?: string }[], keys: KeysDecl | undefined): string[] {
+export function undeclaredKeyInputs(inputs: readonly { type: string; key?: string }[], keys: KeysDecl | undefined): string[] {
   const seen = new Set<string>();
   const warnings: string[] = [];
-  for (const event of events) {
-    if ((event.type !== "keydown" && event.type !== "keyup") || event.key === undefined) continue;
-    const site = SITE_KEYS.has(event.key);
-    if ((!site && declaresKey(keys, event.key)) || seen.has(event.key)) continue;
-    seen.add(event.key);
+  for (const input of inputs) {
+    if ((input.type !== "keydown" && input.type !== "keyup") || input.key === undefined) continue;
+    const site = SITE_KEYS.has(input.key);
+    if ((!site && declaresKey(keys, input.key)) || seen.has(input.key)) continue;
+    seen.add(input.key);
     if (site) {
-      warnings.push(`${event.type} ${JSON.stringify(event.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the sketch (docs/embed-html.md#keys)`);
+      warnings.push(`${input.type} ${JSON.stringify(input.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the sketch (docs/embed-html.md#keys)`);
       continue;
     }
     const why = keys === undefined ? "the sketch exports no keys" : `the sketch's keys do not include it (${JSON.stringify(keys.use)})`;
-    warnings.push(`${event.type} ${JSON.stringify(event.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export (docs/embed-html.md#keys)`);
+    warnings.push(`${input.type} ${JSON.stringify(input.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export (docs/embed-html.md#keys)`);
   }
   return warnings;
 }

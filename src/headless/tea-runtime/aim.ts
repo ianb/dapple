@@ -6,7 +6,7 @@
 // it does not land on the name (a ring's hole, another named drawing on top),
 // the run stops rather than click something else.
 import type { Vec2 } from "../../core/paint.js";
-import { EventScriptError } from "../errors.js";
+import { InputsFileError } from "../errors.js";
 import { hitTest } from "../../scene/hit/walk.js";
 import type { Hit } from "../../scene/hit/walk.js";
 import { layoutBox } from "../../scene/layout-box.js";
@@ -63,20 +63,20 @@ function center(f: Found): Vec2 | undefined {
 
 /**
  * Where a mouse entry with a `target` clicks, and what is there. Throws
- * `EventScriptError` naming the frame, the type and the name when there is no
- * scene (frame 0), no drawing named so with a layout box, or when the center
+ * `InputsFileError` naming the tick, the type and the name when there is no
+ * scene (tick 0), no drawing named so with a layout box, or when the center
  * lands on something else.
  */
-export function aimAt(scene: Scene | undefined, e: { frame: number; type: string; target: string }): { point: Vec2; hit: Hit } {
-  const where = `frame ${e.frame}: ${e.type} target ${JSON.stringify(e.target)}`;
-  if (scene === undefined) throw new EventScriptError({ detail: `${where}: nothing is drawn before frame 0's events, so there is nothing to aim at; aim with x and y, or from frame 1` });
+export function aimAt(scene: Scene | undefined, e: { tick: number; type: string; target: string }): { point: Vec2; hit: Hit } {
+  const where = `tick ${e.tick}: ${e.type} target ${JSON.stringify(e.target)}`;
+  if (scene === undefined) throw new InputsFileError({ detail: `${where}: nothing is drawn before tick 0's inputs, so there is nothing to aim at; aim with x and y, or from tick 1` });
   const found = find(scene.children, { name: e.target, m: IDENTITY });
   const point = found === undefined ? undefined : center(found);
-  if (point === undefined) throw new EventScriptError({ detail: `${where}: no drawing named so, with a size, in the scene drawn at frame ${e.frame - 1}` });
+  if (point === undefined) throw new InputsFileError({ detail: `${where}: no drawing named so, with a size, in the scene drawn at tick ${e.tick - 1}` });
   const hit = hitTest(scene, point);
   if (!hit.targets.includes(e.target)) {
     const landed = hit.targets.length === 0 ? "no named drawing" : hit.targets.map((t) => JSON.stringify(t)).join(" in ");
-    throw new EventScriptError({ detail: `${where}: its center (${point[0]},${point[1]}) lands on ${landed}; aim with x and y` });
+    throw new InputsFileError({ detail: `${where}: its center (${point[0]},${point[1]}) lands on ${landed}; aim with x and y` });
   }
   return { point, hit };
 }

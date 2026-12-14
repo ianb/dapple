@@ -36,12 +36,12 @@ export const size = { width: W, height: H };
 export type Params = ParamValues<typeof params>;
 
 export interface Model {
-  frame: number;
+  tick: number;
   /** The element under the pointer in the tally. */
   hover: El | null;
   /** The element the learner clicked to keep lit. */
   pinned: El | null;
-  /** The frame the current balanced answer was first reached, or null. */
+  /** The tick the current balanced answer was first reached, or null. */
   balancedAt: number | null;
   /** Which answer `balancedAt` belongs to (reaction + numbers). */
   balancedKey: string;
@@ -56,7 +56,7 @@ function answerKey(analysis: Analysis): string {
 }
 
 export function init(): Model {
-  return { frame: 0, hover: null, pinned: null, balancedAt: null, balancedKey: "" };
+  return { tick: 0, hover: null, pinned: null, balancedAt: null, balancedKey: "" };
 }
 
 function elementAt(p: DeepReadonly<Params>, x: number, y: number): El | null {
@@ -65,12 +65,12 @@ function elementAt(p: DeepReadonly<Params>, x: number, y: number): El | null {
   return row === null ? null : (tallies[row]?.el ?? null);
 }
 
-function onTick(model: DeepReadonly<Model>, frame: number, p: DeepReadonly<Params>): Model {
+function onTick(model: DeepReadonly<Model>, tick: number, p: DeepReadonly<Params>): Model {
   const analysis = analysisOf(p);
-  if (!analysis.balanced) return { ...model, frame, balancedAt: null, balancedKey: "" };
+  if (!analysis.balanced) return { ...model, tick, balancedAt: null, balancedKey: "" };
   const key = answerKey(analysis);
-  if (model.balancedAt !== null && model.balancedKey === key) return { ...model, frame };
-  return { ...model, frame, balancedAt: frame, balancedKey: key };
+  if (model.balancedAt !== null && model.balancedKey === key) return { ...model, tick };
+  return { ...model, tick, balancedAt: tick, balancedKey: key };
 }
 
 function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<typeof params>): Model {
@@ -95,7 +95,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: UpdateTools<t
 export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<typeof params>): Model {
   switch (msg.type) {
     case "tick":
-      return onTick(model, msg.frame, u.params);
+      return onTick(model, msg.tick, u.params);
     case "pointer":
       return onPointer(model, msg, u);
     case "param":

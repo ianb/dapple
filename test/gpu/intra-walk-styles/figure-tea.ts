@@ -80,7 +80,7 @@ const norm = (a: Vec): Vec => {
 /** The angle of a limb bone hanging from a: 0 straight down, positive forward. */
 const hang = (a: Vec, b: Vec): number => Math.atan2(b[0] - a[0], a[1] - b[1]);
 const dirOf = (ang: number): Vec => [Math.sin(ang), -Math.cos(ang)];
-/** A point in a frame tipped by `ang` (positive tips forward), from (forward, up) offsets. */
+/** A point in a tick tipped by `ang` (positive tips forward), from (forward, up) offsets. */
 const tipped = (o: Vec, ang: number, f: number, u: number): Vec => [o[0] + f * Math.cos(ang) + u * Math.sin(ang), o[1] - f * Math.sin(ang) + u * Math.cos(ang)];
 
 /** A smooth center line through a, b, c with the corner at b rounded off. */
@@ -449,7 +449,7 @@ function band(a: Vec, b: Vec, c: Vec, ra: number, rb: number, rc: number): Vec[]
   return sausage(center(a, b, c), w, w);
 }
 
-/** The person standing and looking out of the picture: the middle frame of a turn. */
+/** The person standing and looking out of the picture: the middle tick of a turn. */
 export function personFront(d: DrawTools, q: Place, o: Outfit, b: Build = REFERENCE): Drawing {
   const out: Drawing[] = [];
   const s = b.height / 1.65, k = b.limb;

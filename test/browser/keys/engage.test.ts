@@ -33,7 +33,7 @@ async function attach(keys: KeysDecl | undefined, opts?: { throwOn?: string }): 
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
   const errors: unknown[] = [];
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, onError: (e) => errors.push(e), gpu: fakeGpu() });
   await attached.ready;
   return { canvas, seen, errors, teardown: attached.teardown };
 }
@@ -174,7 +174,7 @@ test("a sketch without keys leaves the host's own description and tab stop on it
   canvas.setAttribute("aria-describedby", "instructions");
   canvas.setAttribute("tabindex", "0");
   parent.append(canvas);
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   assert.deepEqual([canvas.getAttribute("aria-describedby"), canvas.getAttribute("tabindex")], ["instructions", "0"]);
   attached.teardown();
@@ -215,7 +215,7 @@ test("focus moving from an engaged canvas into its own HTML buttons ends held ke
   const parent = new FakeElement("div");
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   await settle();
   const layer = parent.find((el) => el.className === "dapple-html");
@@ -252,7 +252,7 @@ async function attachCards(open: readonly string[]): Promise<{ canvas: FakeEleme
   const parent = new FakeElement("div");
   const canvas = new FakeElement("canvas");
   parent.append(canvas);
-  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  const attached = attachFigure(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await attached.ready;
   runFrames(1);
   await settle();
