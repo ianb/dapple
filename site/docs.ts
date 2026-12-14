@@ -42,7 +42,7 @@ export function writeDocs(out: string): void {
   writeFileSync(join(out, "llms.txt"), [
     "# Dapple",
     "",
-    "> A TypeScript drawing library for AI agents: a sketch is a pure program (init, update, draw) that renders the same pixels every run, headless or in a browser.",
+    "> A TypeScript drawing library for AI agents: a figure is a small pure program (init, update, draw) that renders the same pixels every run, headless or in a browser.",
     "",
     "If dapple is installed in your project, read the docs inside the package instead: `node_modules/@ianb/dapple/docs/start.md`. Those match the version you are using; these pages describe the latest.",
     "",
