@@ -4,10 +4,14 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { homedir } from "node:os";
 const [repo, model, entry, filter] = process.argv.slice(2);
 if (entry !== "agents" && entry !== "skill") throw new Error("usage: audit.mjs <dapple checkout> <model> <agents|skill> [filter]");
 const here = import.meta.dirname, audits = JSON.parse(readFileSync(join(here, "audits.json"), "utf8")).filter((a) => !filter || a.id.includes(filter) || a.level === filter);
-const proj = join(here, "project"); rmSync(proj, { recursive: true, force: true }); mkdirSync(join(proj, "node_modules/@ianb"), { recursive: true });
+// The project lives outside this checkout, in a stable place under the home directory: placed inside a
+// scratch worktree under a temp path, Claude Code did not treat its CLAUDE.md as loaded and agents went
+// searching (70 reads against 30). Reports stay beside this file.
+const proj = join(homedir(), ".cache", "dapple-knowledge-audit", "project"); rmSync(proj, { recursive: true, force: true }); mkdirSync(join(proj, "node_modules/@ianb"), { recursive: true });
 // Install as a package would be: the files package.json ships (not sounds), copied, so nothing outside the project is readable.
 const pkg = join(proj, "node_modules/@ianb/dapple"), shipped = JSON.parse(readFileSync(join(repo, "package.json"), "utf8")).files.filter((f) => f !== "sounds");
 for (const f of [...shipped, "package.json"]) cpSync(join(repo, f), join(pkg, f), { recursive: true });

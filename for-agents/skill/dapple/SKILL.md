@@ -5,14 +5,21 @@ description: Use when writing, changing, debugging, previewing or embedding a dr
 
 # Drawing with dapple
 
-Read `node_modules/@ianb/dapple/docs/start.md` whole first. Open the topic
-it names for each feature. Give each figure a directory. Write `figure.ts` with
-`init`, `update` and `draw`. Use `d` in `draw`. Declare `inputs`. Omission means
-no inputs. Run `pnpm dapple manifest <figure-dir>` to refresh `dapple.json`, then
-`pnpm dapple run <figure-dir> --out out`. Inspect the snapshots in
-`out/transcript.md`. Add `--inputs inputs.json` for a sequence, `--ticks 41`
-only for timed figures (ticks 0 through 40), or `--moment name` to replay a
-manifest moment. For the inputs file format or to embed a figure in HTML or React, read `node_modules/@ianb/dapple/USING.md`.
+A drawing made with dapple is a figure: a directory with `figure.ts` and
+`dapple.json`.
+
+1. Read `node_modules/@ianb/dapple/docs/start.md` whole before writing or
+   changing a figure, or answering how to draw something. It shows two
+   complete figures and holds the index of topic files.
+2. Before using a feature (shapes, text, input, symbols, regions, sound,
+   effects), open the topic file the index names. Do not guess calls or
+   options from SVG, Canvas or p5, and do not search the project for them:
+   dapple's names follow SVG's, but its rules are its own.
+3. See what the figure draws: `pnpm dapple run <figure-dir> --out out`, then
+   read `out/transcript.md`, which shows the snapshots. `pnpm dapple --help`
+   lists the other commands; each command's `--help` names its doc section.
+4. To put a figure in a page or a React app, read
+   `node_modules/@ianb/dapple/USING.md`.
 
 If the package lives elsewhere, run `dapple agent-setup` for the installed
 paths. In a checkout, read `docs/start.md` and `USING.md` at its root and

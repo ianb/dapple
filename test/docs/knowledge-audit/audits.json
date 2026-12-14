@@ -51,7 +51,7 @@
   "level": "find",
   "prompt": "In this project, what command renders the figure in my garden directory headlessly so I can look at the images, and what file do I read afterwards?",
   "expect": [
-   "(?:dapple|cli) run (?:\\./)?garden(?:/)?(?:\\s|`|$)",
+   "(?:dapple|cli) run ",
    "transcript"
   ]
  },

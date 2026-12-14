@@ -42,6 +42,17 @@ it is not part of `pnpm test`.
 | 2026-12-13 | `22df156` | skill | haiku | 11 of 11 | 40 | 2 of 11 | Never invoked or read; answers came from searching `node_modules`. |
 | 2026-12-14 | `203ffd0` (after the vocabulary renames) | AGENTS.md paragraph | sonnet | 11 of 11 | 23 | 10 of 11 | |
 | 2026-12-14 | `203ffd0` | AGENTS.md paragraph | haiku | 11 of 11 | 35 | 8 of 11 | |
+| 2026-12-14 | `c5a3a72` + the entry paragraph restored (declared inputs, figure directories, the new first read) | AGENTS.md paragraph | sonnet | 12 of 12 | 30 | 12 of 12 | One audit added since the earlier rows. |
+| 2026-12-14 | same | AGENTS.md paragraph | haiku | 12 of 12 | 55 | 10 of 12 | |
+
+Two things this run taught. Rewritten for the new vocabulary, the entry
+paragraph had turned into a list of procedure and lost its two working
+parts (that this project's drawings are dapple figures, and to open a
+feature's topic before using it); it is restored as a short pointer. And
+the harness itself misled for a while: with its test project inside a
+scratch worktree under a temp path, agents did not have the project's
+CLAUDE.md in context and went searching (about 70 reads, start.md opened
+in 1 to 6 of 12). The project now lives under `~/.cache/dapple-knowledge-audit/`.
 
 In print mode the model did not invoke the skill by itself, so these runs
 do not show whether the skill triggers in an interactive session. The
