@@ -13,6 +13,9 @@ us more. Every change lands here — hand-written and terse.
 - Installed guides and help use the package command. `agent-setup` reads
   the project lockfile. Repository instructions stay in the checkout.
   TypeScript hosts can import `@ianb/dapple/browser/figure.css` for side effects.
+- [`d.callouts`](docs/callouts.md) draws diagram labels and leaders in two
+  columns and warns about conflicts. `d.placeLabels` and `u.placeLabels`
+  return the positions and problems as data.
 
 - **Breaking visual change.** Seven brush presets look different. `marker`
   has a chisel tip and limited build-up, `pencil` lays graphite, `chalk` skips

@@ -9,6 +9,8 @@
 // and compared, and a difference warns. Warnings name the figure's line (each
 // node keeps its call's stack in testing mode) and are given once per run each;
 // testing mode also warns of a node made and never returned.
+import { calloutsFor } from "./callouts.js";
+import { placeLabels } from "../../core/callouts/layout.js";
 import { curveCommands } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
 import { formatArgs } from "../../core/format.js";
@@ -223,6 +225,8 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     if (keepInside || this.#audit !== undefined) this.#texts.set(made, { bounds, unboxed: box.w === undefined && !keepInside, overlay: options?.overlay === true, keep: keepInside ? { content: structuredClone(content), box: { ...box }, options: structuredClone({ ...options }) } : undefined });
     return made;
   }
+  readonly placeLabels = placeLabels;
+  readonly callouts = calloutsFor(this, (key, message) => this.#notes.warn(key, message));
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
     return this.#layText(content, { box, options, call: "d.textBounds" }).bounds;
   }

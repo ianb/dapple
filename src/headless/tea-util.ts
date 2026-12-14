@@ -2,6 +2,7 @@
 // random stream, a live view of the params, the run's date (`u.clock.date`), `log`,
 // engagement names (`u.handled`), and text measured as the run's `draw` lays it
 // out. No drawing surface and no GPU object: `update` cannot paint.
+import { placeLabels } from "../core/callouts/layout.js";
 import type { TextBounds, TextBox, TextOptions, TextRun } from "../core/paint.js";
 import { checkContent } from "../core/text/measure.js";
 import type { SeededRandom } from "../core/prng.js";
@@ -82,6 +83,7 @@ export class TeaUtil<D extends ParamsDecl> {
     return this.#text.width(content, options);
   }
 
+  readonly placeLabels = placeLabels;
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
     checkContent(content, { call: "u.textBounds", box, options });
     return this.#text.bounds(content, box, options);

@@ -52,7 +52,7 @@ lands on. The scene starts with one target, the canvas.
 | Node | Rule | New layer? | Reads what is below? |
 |---|---|---|---|
 | shape (`rect`, `curve`, `path`, …) | R1 | no | with a blend other than `normal`, with `erase`, or with a `smudge`/`wet` brush |
-| shape with `style.effects` | R2 | yes, for its source | at its final composite |
+| shape with `style.effects` or faded fill and stroke | R2 | yes, for its source | at its final composite |
 | `at` (internal transform) | R3 | no | as its children do |
 | `clip(shape, children, options?)` | R4 | no | as its children do |
 | `group` (internal isolated composite) | R5 | yes | at its final composite |
@@ -76,9 +76,13 @@ A stroke follows only the given segments unless the outline is closed.
 `fillRule` tests the signed sum of crossings over all subpaths for a nonzero
 value (default) or an odd value (`"evenodd"`).
 
-**R2, shape with effects.** The shape draws with `normal` blend into a new
+For a single paint, `style.opacity` scales the draw after paint and brush
+alpha. For a smear it scales the change from the original target once.
+
+**R2, shape with effects or faded fill and stroke.** A fill and a
+positive-width stroke share this layer when `style.opacity < 1`. The shape draws with `normal` blend into a new
 transparent layer; inside it, a brushed stroke still uses its own blend over
-the fill. The effects apply to that layer. The layer then composites onto the
+the fill. The effects apply to that layer, then `style.opacity`. The layer composites onto the
 target with the style's `blend` (`normal` if unset), or erases with it. A
 `smudge` or `wet` stroke with `effects` is an error.
 
@@ -319,7 +323,7 @@ and, for most, the figure line that made it.
 
 | Check | Kind |
 |---|---|
-| Faint brushed marks (a readback of each mark's strongest pixel, before group and use opacity) | warning |
+| Faint brushed marks (a readback of each mark's strongest pixel, before shape, group and use opacity) | warning |
 | Labels overlapping in one frame (`overlay` text excepted); a missing glyph; an unknown font family | warning |
 | Drawings off the canvas on every frame; unboxed text across the canvas edge | warning, after the run |
 | A node made and not returned (at most 8 a frame) | warning |

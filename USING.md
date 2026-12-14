@@ -381,6 +381,7 @@ a checkout builds it with `pnpm run build:playground <file.html>`.
 | [`scale`](./src/examples/scale/figure.ts) | names on nested drawings, `targets`, `row` and `column` |
 | [`answer-box`](./src/examples/answer-box/figure.ts) | a typed answer over the canvas (`text` param, `d.control`); `summary` |
 | [`sound`](./src/examples/sound/figure.ts) | sounds chosen by meaning; a voice id per sound; when a new voice starts |
+| [`callouts`](./src/examples/callouts/figure.ts) | a plant cell with nine labels, one pinned and the rest placed by [`d.callouts`](./docs/callouts.md) |
 | [`lamps`](./src/examples/lamps/figure.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
 | [`motion`](./src/examples/motion/figure.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature/figure.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
