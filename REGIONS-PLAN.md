@@ -66,8 +66,10 @@ choices are labelled as theirs)
   visit controls. The murals and shared patio come from local knowledge.
   Keeping the generic house details (curtains, window plants) was
   Claude's choice; the owner has not ruled on them.
-- Whether to keep the quieter whole-map view, with names and roof
-  decorations waiting until 0.6×, remains unanswered.
+- The quieter whole-map view, with names and roof decorations waiting
+  until 0.6×: kept. Asked by Claude whether to keep it and whether to
+  merge, the owner answered on 13 December: "yes, do the quieter and
+  merge".
 - A Chrome test across four seasons and four views measured the 70,000-element
   limit on live SVG definitions. It saved 17–20 MB of JavaScript heap but
   raised long-task time on a return to a season from 0.4–0.5 s to 1.2–1.3 s.
