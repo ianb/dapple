@@ -46,6 +46,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Mesh chunk sharing across pictures](#mesh-chunk-sharing-across-pictures) | Never used on a real map | Removed | ad514b6 |
 | [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
 | [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
+| [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
 | [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
 
 ## Regions instead of square tiles
@@ -238,6 +239,41 @@ pictures, cache equivalence), and routing small fills to tiles would break
 thousands of runs at fit. RENDERER.md now states the difference; the dense
 grid instead must render byte-identically with its shapes baked into one
 chunk or split into a separate scope.
+
+## Glyph uploads by page
+
+**Question.** Round 10's profile put 674 ms of the standard script in
+glyph work: 470 ms in `getImageData` reading new glyphs back from the
+canvas, 203 ms in `writeTexture`. Each frame writes every visible glyph
+cell with its own call. Would one write per atlas page be cheaper?
+
+**Measurement (switch and plan by Astra; runs by Claude, 13 December).**
+`?exp=glyphpages` against `?exp=control`, the switch committed as
+1b98477. Glyph pages were byte-identical in both arms, and so were the
+rendered pixels. Headed Chrome, 1512 × 945 at ratio 2, round 10's
+standard script and the mural visit, three runs each.
+
+| Script | Field | One write per cell | One write per page |
+|---|---|---:|---:|
+| Standard | Writes | 346,472 / 353,071 / 354,707 | 734 / 736 / 736 |
+| | Upload MB | 100.2 / 102.0 / 102.4 | 128.0 / 128.6 / 128.5 |
+| | Write calls, ms | 293.7 / 300.1 / 289.5 | 9.9 / 9.9 / 11.5 |
+| | Staging pages, ms | 0 | 293.6 / 296.5 / 300.4 |
+| | Page building total, ms | 373.4 / 379.6 / 364.3 → **373.4** | 394.5 / 393.3 / 394.6 → **394.5** |
+| | p95 frame gap | 35.8 / 34.8 / 35.5 | 34.5 / 35.1 / 34.4 |
+| Visit | Page building total, ms | 17.6 / 16.9 / 19.0 → **17.6** | 22.5 / 22.5 / 23.5 → **22.5** |
+
+Fewer calls saved what copying into page buffers spent, and sent 25–50%
+more bytes. Frame gaps and input latency did not change. Glyph readback
+in the same runs took 234–339 ms of the standard script.
+
+The counts show the real cost: the standard script uploads about 100 MB
+of glyphs over some 710 frames, about 490 cells a frame, although 87% of
+lookups hit the cache. The glyphs are uploaded again every frame because
+the atlas is rebuilt per frame.
+
+**Decision.** Removed. The next experiment is an atlas that stays on the
+GPU, so a cached glyph is uploaded once.
 
 ## Rerunning
 
