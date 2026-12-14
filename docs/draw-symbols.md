@@ -7,6 +7,11 @@ Covers `tint` and `multiply` on `d.use`, `d.pixels` for raw RGBA, `figure.surfac
 
 ## Using a symbol
 
+Record a drawing once as a symbol and use it any number of times. Use one
+for anything that does not change every draw: a background, a character
+drawn in a few poses, a sign. Reusing the recording saves work in `draw`.
+It takes memory, and each use can still cost time each tick.
+
 `d.symbol` and `d.use` work like SVG’s `<symbol>` and `<use>`. A dapple
 symbol has no viewport of its own. Its size describes a layout box, and
 `d.use` draws it without resizing it to fit a viewport. A symbol can also
@@ -29,6 +34,17 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   ];
 }
 ```
+
+- `d.symbol({ key, width?, height?, deps?, paper? }, body)` returns a
+  `DrawingSymbol`. `body` returns the symbol's drawing in the symbol's own
+  coordinates. `d.use(symbol, x, y, { opacity?, blend?, erase?,
+  material?, tint?, multiply? }?)` puts the body's (0, 0) at (x, y), under
+  the containers around it.
+
+- Call `d.symbol` in every `draw` that uses it: it returns the kept
+  version. Headless audits may rerun `body` or a pixel fill to check it. A `DrawingSymbol` from an earlier draw is
+  refused at `d.use`. Versions not asked for stay kept for a while (within a
+  memory budget), so poses that come back are not recorded again.
 
 - A **version** is the key, the size (or that it has none), the `paper` and
   the values of `deps`. A new version runs `body` and needs its own recording.

@@ -1,6 +1,14 @@
-- id: layout-index
+- id: draw-layout-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `d.clip`
+
+- id: layout-index
+  kind: api
+  tier: topic
   why: "inventory unknown unknowns: d.bounds, d.row and d.column (diagnostics-inventory.md:116)."
   evidence: ["seen: stage A music box run 2 and stage C music box 2 of 2 read Scopes, then searched src for ClipShape (the v.clip shape argument)"]
   source: TEA.md#scopes

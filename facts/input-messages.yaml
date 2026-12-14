@@ -1,6 +1,38 @@
+- id: msg-table
+  kind: api
+  tier: topic
+  why: "The second head-to-head found repeated searches for message fields. See src/core/tea.ts."
+  source: new
+  text: |
+    Import types from `@ianb/dapple`. Use `Msg<typeof accepts>` in `update`.
+    The first column gives `msg.type` and the helper type where one exists.
+    For a single variant use e.g. `Extract<Msg<typeof accepts>, { type: "param" }>`.
+
+    | Message | When delivered | In `accepts` | Other fields |
+    | --- | --- | --- | --- |
+    | `tick` | Every tick or when due | `time: "always"` or `time: "request"` | `tick` (from 0), `t` (seconds) |
+    | `clock` | Wall reading changes | `clock: "minute"` (or date, hour, second) | None. Read `u.clock`. |
+    | `pointer` · `PointerMsg` | Press, release or both | `pointer: ["down", "up"]` or either alone | `phase` (down/up), point, `button?`, on up `cancelled?: true` |
+    | `pointer` · `PointerMsg` | Press, moves while held, release | `pointer: ["drag"]` | As above, plus `phase: "move"` with point |
+    | `pointer` · `PointerMsg` | Move or leave | `pointer: ["hover"]` | `phase: "move"` with point or `phase: "leave"` alone |
+    | `pointer` · `ClickMsg` | Completed activation | `pointer: ["click"]` | `phase: "click"`, point, `button?` |
+    | `key` · `KeyMsg` | Press or release while engaged | `keys: [" ", "ArrowUp"]` or `keys: "all"` | `key`, `phase` (down/up) |
+    | `wheel` · `WheelMsg` | Scroll while engaged | `wheel: true` | point, `dx`, `dy` in canvas pixels |
+    | `pinch` · `PinchMsg` | Pinch, even without engagement | `pinch: true` | point, `scale` since last pinch |
+    | `param` | After an edit | `params: { fast: { type: "boolean", default: false, notify: true } }` | `name`, `value` of the declared type |
+    | `button` | Button press | `params: { go: { type: "button" } }` | `name` |
+    | `html` · `HtmlMsg` | Action on a drawn button or popup | `html: ["press", "link", "close"]` (choose the events you use) | `event`, `key`, on link also `msg` |
+
+    A **point** means fields directly on the message, `x`, `y`, `target`
+    (name or `undefined`) and `targets` (names, innermost first). Pointer
+    points also carry optional `pointerType`, `shift`, `alt`, `ctrl` and `meta`.
+
+    In an [inputs file](../USING.md#inputs-file), script only `mousedown` for
+    `pointer: ["down"]`. For `["click"]` script both `mousedown` and `mouseup`.
+
 - id: msg-union
   kind: api
-  tier: core
+  tier: topic
   why: "update switches on every Msg; the union is the input surface every sketch handles."
   needs: ["contract-exports"]
   evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Msg union section; stage A 3 of 4 read it"]
@@ -43,7 +75,7 @@
 
 - id: keydown-one-per-press
   kind: rule
-  tier: core
+  tier: topic
   why: "seen in the physics builds (hand-written repeat guards); TEA.md at 5025fb690 did not state it; the diagnostics plan then added it to TEA.md, now its source. Boxholder: no repeat field."
   needs: ["msg-union"]
   evidence: ["seen: h2h physics, repeat guard written by hand", "not-seen: stage C music box run 2 relied on it (one note per held key)"]
@@ -55,7 +87,7 @@
 
 - id: keys-export
   kind: api
-  tier: core
+  tier: topic
   why: "the cavern saucer game (2026-11-24): space paged the screen down, and no fact said how keys reach a figure in a page. From that date a sketch must declare its keys (plan:dapple-figure-keys); an undeclared key never reaches update in a page, so a sketch that reads keys without this export silently gets none."
   needs: ["msg-union"]
   evidence: ["seen: cavern saucer, space scrolled the exhibit page during play", "seen: stages A–E music boxes searched src for key focus (embed-key-focus evidence)"]
@@ -200,7 +232,7 @@
 
 - id: wheel-pinch-index
   kind: feature
-  tier: index
+  tier: topic
   why: "plan:dapple-wheel-and-pinch: a sketch that does not know the export never gets the gesture."
   source: new
   text: |

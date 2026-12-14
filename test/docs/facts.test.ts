@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { AUDIENCES, EVIDENCE, HELD, anchors, identifiers, isKind, kindNames, loadFacts, parseSource, squash, type Tier } from "./facts-base.js";
 import { dappleRoot, interfaceBody, memberNames, read } from "./tea-members.js";
 
-const START_MAX = 25_000;
+const START_MAX = 8_000;
 const TOPIC_MAX = 24_000;
 
 const facts = loadFacts();
@@ -84,7 +84,7 @@ test("every core fact's backticked identifiers appear in start.md", () => {
   }
 });
 
-/** The start file's index lines, by facts file name: `- **<file>**: …`. */
+/** The start file's index lines, by facts file name: `- **<file>** [description](<file>.md)`. */
 function indexLines(): Map<string, string> {
   const lines = new Map<string, string>();
   for (const m of start.matchAll(/^- \*\*([a-z0-9-]+)\*\*.*$/gmu)) {

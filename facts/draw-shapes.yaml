@@ -1,6 +1,14 @@
-- id: shapes-index
+- id: draw-shapes-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `d.path`
+
+- id: shapes-index
+  kind: api
+  tier: topic
   why: "the drawing calls a sketch reaches for first; names only, the signatures are in the types."
   source: TEA.md#shapes
   text: |

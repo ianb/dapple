@@ -7,6 +7,18 @@ Covers `d.tween`, `d.ease`, `d.noise`, `d.toCanvas`, `d.cursor`, `d.debugBox`, `
 
 ## Returning a drawing
 
+Each drawing call on `d` returns a node and draws nothing by itself. `draw`
+returns the drawing, and the renderer draws it on a clear canvas.
+Later items draw over earlier ones. Nothing on `DrawTools` sets state that a later
+call reads: each call says how it paints. Drawing names follow SVG. Angles are in
+degrees, clockwise from +x on screen. JavaScript’s `Math` uses radians.
+Convert an `atan2` result with `Math.atan2(dy, dx) * 180 / Math.PI`.
+
+- A **`Drawing`** is a node, a list of drawings (nested lists are flattened),
+  or `null`, `undefined` or `false` for nothing. A component is a function
+  that returns one. `draw` returns a **`RootDrawing`**: the same without
+  `undefined`. An empty drawing returns `null` or `[]`.
+
 ```ts
 import type { DeepReadonly, Drawing, RootDrawing, Style, DrawTools } from "@ianb/dapple";
 

@@ -16,6 +16,8 @@ import soundManifest from "../../examples/sound/dapple.json" with { type: "json"
 import * as sound from "../../examples/sound/figure.js";
 import calloutsManifest from "../../examples/callouts/dapple.json" with { type: "json" };
 import * as callouts from "../../examples/callouts/figure.js";
+import pinwheelManifest from "../../examples/pinwheel/dapple.json" with { type: "json" };
+import * as pinwheel from "../../examples/pinwheel/figure.js";
 import lampsManifest from "../../examples/lamps/dapple.json" with { type: "json" };
 import * as lamps from "../../examples/lamps/figure.js";
 import creatureManifest from "../../examples/creature/dapple.json" with { type: "json" };
@@ -56,6 +58,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "answer-box", label: "Answer box", manifest: answerBoxManifest, module: asPlaygroundModule(answerBox) },
   { id: "sound", label: "Sound", manifest: soundManifest, module: asPlaygroundModule(sound) },
   { id: "callouts", label: "Callouts", manifest: calloutsManifest, module: asPlaygroundModule(callouts) },
+  { id: "pinwheel", label: "Pinwheel", manifest: pinwheelManifest, module: asPlaygroundModule(pinwheel) },
   { id: "lamps", label: "Lamps", manifest: lampsManifest, module: asPlaygroundModule(lamps) },
   { id: "motion", label: "Motion", manifest: motionManifest, module: asPlaygroundModule(motion) },
   { id: "creature", label: "Creatures", manifest: creatureManifest, module: asPlaygroundModule(creature) },

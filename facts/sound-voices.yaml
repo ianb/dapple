@@ -85,7 +85,7 @@
 
 - id: sound-notes-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: u.scaleNote and instruments (diagnostics-inventory.md:115)."
   evidence: ["not-seen: stages A and C music box 4 of 4 used u.scaleNote with kalimba", "seen: stage C music box 3 played hard-coded note names on kalimba", "not-seen: stages D and E music box 4 of 4 used u.scaleNote with kalimba"]
   source: TEA.md#voice-kinds

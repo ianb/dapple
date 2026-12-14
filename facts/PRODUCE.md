@@ -11,29 +11,25 @@ change the base, then produce again. Fields and tiers:
 3. **Write `docs/start.md`:**
    - First line: `# Writing a dapple figure`. Second:
      `<!-- Produced from dapple/facts/ at threshold <t>; edit the base, not this file. -->`.
-   - Use the `contract` core facts. At topic threshold the loop is in contract.md.
-   - The core facts, grouped under short headings you choose, in an order
-     where each fact comes after the facts in its `needs`.
-   - Threshold `index` or `topic`: a section `## Index`, then one line per
-     facts file that holds `index` facts, in this form:
-     `- **<facts file name>**: <what the file holds>. Names: <the index facts' text, joined> → <pointer>`.
-     "What the file holds" names its sections and subjects concretely enough
-     that an agent knows when to open it ("per-frame CPU and GPU timing, the
-     work counters and their budgets, …"), not only its title; for a file an
-     agent should open on a signal, say the signal ("open it when a run is
-     slow or prints a cost warning"). It states no rule, and every backticked
-     name in it is in a published fact. The pointer at `topic` is the topic
-     file (`[helpers.md](helpers.md)`); at `index` it was a section of the
-     retired TEA.md or BRUSHES.md.
+   - Publish the core facts from contract.yaml in order. Start with the
+     whole pinwheel source from src/examples/pinwheel/figure.ts. Keep
+     the line references in sync. Follow with the short loop, five-line
+     still and task routes. Put the full contract and loop in contract.md.
+   - At threshold `index` or `topic` finish with `## Index` and one line per
+     file holding index facts. Use `- **<name>** [description](<name>.md)`
+     at topic threshold. The description names the task or signal to open
+     the file for and includes every backticked identifier from its index
+     facts. Keep the complete lists of names in the topic facts. An index
+     fact can repeat names already published in the topic.
    - Say that topic files sit beside start.md in docs/. Route rotate, scale
      and clip to draw-layout, drag, hover, pan and zoom to input-messages,
      pan and zoom to regions, React and DappleFigure to USING.md, debugging
      tools to perf, dapple sheet to animation-principles and dapple animate to pixel-art.
-   - At most 25,000 characters. The two runnable examples and the run command
-     belong in the first read. The limit leaves room below the roughly 30,000
-     character Bash output where Claude Code shows only a 2 KB preview. To make room, first shorten "Names:" lists, keeping the
-     index identifiers, then shorten the descriptions. Only then move a core fact to `index` or `topic`
-     with the evidence in its `why`.
+   - At most 8,000 characters. All twelve builds in the second head-to-head
+     read this whole file and carried it through subsequent requests.
+     The owner said on 14 December 2026, "Reducing the starting docs is good.
+     One solid example is probably of the utmost importance, and it can infer
+     a lot from that". The choice of the pinwheel is the agent's.
 4. **Threshold `topic`:** write one `docs/<name>.md` per facts file from its
    `index` and `topic` facts, in base order, under headings you choose.
    Put this navigation line first, above the title and provenance comment:

@@ -1,6 +1,14 @@
+- id: draw-basics-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `d.tween`
+
 - id: drawing-returns-nodes
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: draw returns the drawing (diagnostics-inventory.md:90); canvas-style statements are the model's default."
   needs: ["contract-exports"]
   evidence: ["diagnostic: stage D music box 1 and E music box 2, node made and not returned (a helper's result dropped while moving art into symbols); each fixed it in the next run"]
@@ -44,7 +52,7 @@
 
 - id: drawing-type
   kind: api
-  tier: core
+  tier: topic
   why: "how to write conditions and loops in a returned drawing; follows from drawing-returns-nodes."
   needs: ["drawing-returns-nodes"]
   source: TEA.md#drawing
@@ -100,7 +108,7 @@
 
 - id: view-other-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: d.tween, d.noise, d.toCanvas (diagnostics-inventory.md:116-117)."
   source: TEA.md#other-view-members
   text: |

@@ -3,9 +3,14 @@
 # Names and hits
 <!-- Produced from dapple/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `msg.targets`, where a shape hits, `hitPad`, names built from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names.
+This file covers `msg.targets`, where a shape hits, `hitPad`, names from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names, `--hits`.
 
 ## Naming a drawing
+
+Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
+`update` reads the name instead of repeating `draw`'s position math. `name`
+goes in a shape's style and in the options of `d.text`, `d.group`,
+`d.use`, boxed `d.image`, `d.row` and `d.column`; it adds no drawing of its own.
 
 ```ts
 d.group({ translate: [150, 200], name: "pan-left" }, [

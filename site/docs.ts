@@ -21,11 +21,11 @@ function siteMarkdown(path: string): string {
   });
 }
 
-/** What each topic file holds, from the index lines of docs/start.md: "- **name**: what it holds. Names: …". */
+/** What each topic file holds, from the index lines of docs/start.md: "- **name** [what it holds](name.md)". */
 function topicNotes(): Map<string, string> {
   const notes = new Map<string, string>();
   for (const line of readFileSync(join(ROOT, "docs/start.md"), "utf8").split("\n")) {
-    const m = /^- \*\*([\w-]+)\*\*: (.*?)\. Names: /u.exec(line);
+    const m = /^- \*\*([\w-]+)\*\* \[(.+)\]\(/u.exec(line);
     if (m?.[1] !== undefined && m[2] !== undefined) notes.set(`${m[1]}.md`, m[2]);
   }
   return notes;
@@ -46,11 +46,11 @@ export function writeDocs(out: string): void {
     "",
     "If dapple is installed in your project, read the docs inside the package instead: `node_modules/@ianb/dapple/docs/start.md`. Those match the version you are using; these pages describe the latest.",
     "",
-    `Otherwise read ${DOCS}start.md whole before writing a figure, then the topic its index names. Every link here is a full URL.`,
+    `Otherwise read ${DOCS}start.md whole before writing a figure, then open a topic only when the task needs it. Every link here is a full URL.`,
     "",
     "## Start",
     "",
-    entry("start.md", "the contract, messages, drawing, symbols, and the index of topics"),
+    entry("start.md", "a complete pinwheel, the run loop, a still and the topic index"),
     entry("USING.md", "running a figure, the inputs file, capture, the React figure"),
     "",
     "## Topics",

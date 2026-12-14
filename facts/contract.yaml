@@ -1,6 +1,168 @@
-- id: tea-pure-fold
+- id: first-figure
   kind: rule
   tier: core
+  why: "All twelve builds read start.md whole in history/2026-12-14-head-to-head-2.md. Teach the common calls in one runnable figure."
+  source: new
+  text: |
+    Read this file whole before writing a figure. Open a [topic](#index) only when the task needs that feature.
+
+    ## The contract
+
+    Save this [pinwheel](../src/examples/pinwheel/figure.ts) as `figure/figure.ts`.
+    Press the wheel, Space or Blow. Strength sets the next gust's speed.
+
+    ```ts
+    // A gust spins a paper pinwheel until it coasts to rest. See docs/start.md#the-contract.
+    import type { AcceptsDecl, DrawTools, Msg, UpdateTools, Wake } from "@ianb/dapple";
+
+    export const size = { width: 450, height: 300 };
+    export const accepts = {
+      time: "request",
+      pointer: ["down"],
+      keys: [" "], hint: "Space for wind",
+      params: {
+        strength: { type: "number", min: 4, max: 16, step: 1, default: 10 },
+        gust: { type: "button", label: "Blow" },
+      },
+    } as const satisfies AcceptsDecl;
+
+    interface Model { angle: number; speed: number; gusts: number }
+
+    export function init(): Model {
+      return { angle: 0, speed: 0, gusts: 0 };
+    }
+
+    export function update(
+      m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>,
+    ): Model {
+      switch (msg.type) {
+        case "tick":
+          return { ...m, angle: (m.angle + m.speed) % 360, speed: Math.max(0, m.speed - 0.25) };
+        case "pointer":
+        case "key":
+        case "button":
+          if (msg.type === "pointer" && msg.target !== "wheel") return m;
+          if (msg.type === "key" && msg.phase === "up") return m;
+          u.handled("blow");
+          return { ...m, speed: u.params.strength, gusts: m.gusts + 1 };
+      }
+    }
+
+    export function wake(m: Model): Wake {
+      return m.speed > 0 ? "next" : "never";
+    }
+
+    export function summary(m: Model) {
+      return { gusts: m.gusts };
+    }
+
+    const sail = [[0, 0], [-34, -66], [34, -90], [34, -30]] as const;
+    const colors = ["#e34c38", "#ef9820", "#12857e", "#32569b"];
+
+    export function draw(d: DrawTools<typeof accepts>, m: Model) {
+      const paper = d.symbol({ key: "paper" }, () =>
+        [0, 90, 180, 270].map((rotate, i) => d.group({ rotate }, [
+          d.polygon(sail, { fill: colors[i] ?? "gold" }),
+          d.polygon([[0, 0], [-34, -66], [34, -30]], { fill: "#fff", opacity: 0.35 }),
+        ])),
+      );
+      return d.group({ translate: [225, 150] }, [
+        d.rect(-225, -150, 450, 300, { fill: "#fff4da" }),
+        m.speed > 0 && d.curve([[-206, -12], [-172, -32], [-130, -20], [-108, -26]], false, {
+          stroke: "#418f9b", strokeWidth: 4 + m.speed, brush: "ink",
+          gesture: { pressure: "press", wobble: 3, seed: 7 },
+        }),
+        d.rect(-5, 0, 10, 150, { fill: "#764733" }),
+        d.group({ rotate: m.angle, name: "wheel" }, [
+          d.use(paper, 0, 0),
+          d.circle(0, 0, 10, { fill: "#382f42" }),
+          d.circle(0, 0, 5, { fill: "#ffe389" }),
+        ]),
+        d.text(`Gusts: ${m.gusts}`, { x: 0, y: -138 }, {
+          align: "center", fontSize: 18, fill: "#382f42",
+        }),
+      ]);
+    }
+    ```
+
+- id: first-figure-notes
+  kind: feature
+  tier: core
+  why: "Identify the lines to adapt and where to read more."
+  source: new
+  text: |
+    ### How to read it
+
+    - 2–5 · Import types only from the root. Put helpers in `*-tea.ts`. [contract.md](contract.md)
+    - 6–13 · Declare inputs in `accepts`. A slider sets a value. Blow sends a message. [input-params.md](input-params.md)
+    - 15–26 · Keep state in the model. Replace it on change. [contract.md](contract.md)
+    - 27–33 · `Msg<typeof accepts>` narrows by type, then phase. [input-messages.md](input-messages.md#message-types)
+    - 30, 62 · Match the hit by name, even after rotation. [input-hits.md](input-hits.md)
+    - 37–39 · Request the next tick only while moving. [contract.md](contract.md#time-and-sequences)
+    - 32, 41 · `u.handled` sends the host a summary after the input. [embed-html.md](embed-html.md)
+    - 45–51 · `as const` keeps tuples. `??` handles missing entries. [draw-shapes.md](draw-shapes.md)
+    - 49–54, 63 · Record the sails once. Rotate the whole symbol. [draw-symbols.md](draw-symbols.md)
+    - 55–70 · Return every node. Later ones paint on top. Rotation is clockwise in degrees. [draw-layout.md](draw-layout.md)
+    - 57–60 · Pressure varies along the stroke. [brush-gestures.md](brush-gestures.md)
+    - 67–69 · Without a width, alignment anchors the text at x. [draw-text.md](draw-text.md)
+
+- id: first-run
+  kind: rule
+  tier: core
+  why: "Show a script with only the declared input and the shorter path for a still."
+  source: new
+  text: |
+    ## The loop
+
+    Use `npx dapple` or `pnpm dapple` in a project, `pnpm cli` in a checkout.
+    Save `[{"type":"mousedown","target":"wheel"},{"type":"advance","ticks":10},{"type":"rest"}]` as `figure/inputs.json`.
+    With `pointer: ["down"]`, omit `mouseup`.
+
+    ```sh
+    dapple manifest figure
+    dapple run figure --inputs figure/inputs.json --out out
+    dapple page figure --out page.html
+    ```
+
+    Refresh `dapple.json` after edits. Use a dedicated output directory. Each run empties it first.
+    Read `out/transcript.md` for warnings and **look at the snapshots the run names**.
+    Fix and replay the same inputs. Open the page for live controls.
+    [USING.md](../USING.md) covers inputs and capture.
+
+    ## A still in five lines
+
+    Refresh the manifest, then `dapple run figure --out out`.
+
+    ```ts
+    import type { DrawTools } from "@ianb/dapple";
+
+    export function draw(d: DrawTools) {
+      return d.circle(d.width / 2, d.height / 2, 40, { fill: "#e34c38" });
+    }
+    ```
+
+- id: first-topics
+  kind: feature
+  tier: core
+  why: "Route the recurring tasks from the second head-to-head before listing individual features."
+  source: new
+  text: |
+    ## What are you making?
+
+    - Still diagram → draw-shapes.md, draw-text.md and [callouts.md](callouts.md) for labels and leaders.
+    - Interactive figure → [input-messages.md](input-messages.md#message-types) (message table), input-hits.md and input-params.md.
+    - Figure inside your own HTML page → [embed-html.md](embed-html.md) for controls, size and an accessible name.
+    - Painted scene → brush-strokes.md and brush-gestures.md.
+    - Sound → sound-voices.md and sound-samples.md.
+    - Map or large scene → regions.md and draw-symbols.md.
+
+    ## Index
+
+    Topics sit beside start.md in docs/. For React and DappleFigure see [USING.md](../USING.md#react-figure-react).
+
+- id: tea-pure-fold
+  kind: rule
+  tier: topic
   why: "inventory core: state lives only in the model and draw returns the drawing (diagnostics-inventory.md:90); a mutable class or module state is the model's default."
   source: TEA.md#writing-a-sketch-tea
   text: |
@@ -29,7 +191,7 @@
 
 - id: sketch-file-name
   kind: rule
-  tier: core
+  tier: topic
   why: "the TEA lint and the examples key on the -tea.ts suffix; part of the loop (plan, track 2 first chunk)."
   source: TEA.md#writing-a-sketch-tea
   text: |
@@ -43,6 +205,11 @@
     `--ticks N` runs ticks 0 through N−1. With `--ticks 41`, tick 40 is last.
     Its inputs precede any tick message and its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
 
+- id: lamp-figures
+  kind: api
+  tier: topic
+  source: new
+  text: |
     ## Two complete figures
 
     Start with `lamp/figure.ts`. The manifest command below adds the second file.
@@ -132,7 +299,7 @@
 
 - id: contract-exports
   kind: api
-  tier: core
+  tier: topic
   why: "inventory core: the exports and their signatures must be known before the first line (diagnostics-inventory.md:90)."
   needs: ["tea-pure-fold"]
   evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Contract section; stage A 3 of 4 read it"]
@@ -236,7 +403,7 @@
 
 - id: capabilities-injected
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: capabilities are injected (diagnostics-inventory.md:90); draw has no randomness."
   needs: ["contract-exports"]
   source: TEA.md#contract
@@ -420,7 +587,7 @@
 
 - id: draw-runs-on-change
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: ticking a clock into the model forces a redraw; the top mistake in the h2h builds (diagnostics-inventory.md:91)."
   needs: ["contract-exports"]
   evidence: ["seen: h2h 7 dapple builds stored time every frame"]
@@ -435,7 +602,7 @@
 
 - id: contract-functions
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: state lives only in the model, update returns a new model, draw is view-only (diagnostics-inventory.md:90, TEA.md:39-46)."
   needs: ["contract-exports"]
   source: TEA.md#contract
@@ -495,7 +662,7 @@
 
 - id: util-record
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: u.record (diagnostics-inventory.md:115)."
   source: TEA.md#contract
   text: |
@@ -511,7 +678,7 @@
 
 - id: examples-index
   kind: feature
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: agents that start from the nearest example read less prose (diagnostics-inventory.md:123)."
   source: new
   text: |
@@ -593,7 +760,7 @@
 
 - id: root-type-exports
   kind: api
-  tier: index
+  tier: topic
   why: "tier follow-up after A–E: published. 4 builds searched src for these types (C music box 2, E music box 1 and 2, E worksheet 1); no D or E build opened contract.md, so the names go on start.md's contract index line, in the one file every build reads."
   evidence: ["seen: stage C music box 2, 8 src calls for root type exports; stage A music box 1, 1 call", "audit: src/exports/core.ts:8 re-exports src/core/tea.ts; tea.ts:28-40 type exports", "seen: stage E music box 1 (ColorStop), music box 2 (Vec2, ColorStop, Voice, EaseName; 5 calls), worksheet 1 (Vec2, Style) searched src for root type exports", "not-seen: stages D and E, contract.md opened in 0 of 8 builds"]
   source: new

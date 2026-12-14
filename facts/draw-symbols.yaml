@@ -1,6 +1,14 @@
+- id: draw-symbols-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `d.pixels`
+
 - id: symbol-static-art
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: static art goes in d.symbol (diagnostics-inventory.md:92); h2h judges scored rebuilt static art down."
   evidence: ["diagnostic: same-drawing/watch.ts:337", "diagnostic: stage A music box 2 of 2, rebuilt-nodes warning, then moved static art into d.symbol", "not-seen: stage C music box 2 of 2 used d.symbol from the first render; no rebuilt-nodes warning", "seen: stages D and E, 4 of 4 music boxes used d.symbol from the first sketch and still rebuilt other static art (interior, lid faces, plate text)", "diagnostic: stage D music box 2 of 2, rebuilt-nodes warning (60 redraws), then moved the art into symbols", "diagnostic: stage E rebuilt-nodes warning (30 redraws) in 3 builds: music box 2 fixed it (last run clean), music box 1 moved the plate text into a symbol and did not run again, worksheet 1 left it; a core rule the warning does not yet replace (plan, rule E)"]
   source: TEA.md#pictures
@@ -40,7 +48,7 @@
 
 - id: symbol-call
   kind: api
-  tier: core
+  tier: topic
   why: "the call shape for symbol-static-art."
   needs: ["symbol-static-art"]
   source: TEA.md#pictures
@@ -105,7 +113,7 @@
 
 - id: symbol-every-draw
   kind: rule
-  tier: core
+  tier: topic
   why: "a DrawingSymbol kept from an earlier frame is refused; follows from node-per-frame."
   needs: ["symbol-call"]
   source: TEA.md#pictures
@@ -117,7 +125,7 @@
 
 - id: symbol-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: d.pixels, symbolCosts (diagnostics-inventory.md:119-121)."
   source: TEA.md#pictures
   text: |

@@ -1,6 +1,14 @@
-- id: light-index
+- id: light-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `lighting`
+
+- id: light-index
+  kind: api
+  tier: topic
   why: "lit groups are a capability agents do not know to ask for (diagnostics-inventory.md:118)."
   source: BRUSHES.md#lighting
   text: |

@@ -22,7 +22,7 @@ test("the site publishes readable guides with working local links and a discover
   assert.match(index, /node_modules\/@ianb\/dapple\/docs\/start\.md/u, "an installed package's own docs come first");
   assert.equal([...index.matchAll(/\]\(([^)\s]+)\)/gu)].filter((m) => !(m[1] ?? "").startsWith("https://")).length, 0, "every llms.txt link is a full URL");
   for (const name of pages) {
-    assert.ok(index.includes(`https://dappledraw.dev/docs/${name}`));
+    assert.ok(index.includes(`https://dappledraw.dev/docs/${name}): `), `missing link or description for ${name}`);
     const page = readFileSync(join(dir, name), "utf8");
     assert.ok(page.length > 100);
     const prose = page.replaceAll(/```[\s\S]*?```|`[^`]*`/gu, "");

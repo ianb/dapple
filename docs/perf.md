@@ -11,8 +11,17 @@ A figure can hold 60 frames/s and still waste work on every frame. `run
 --timing --ratio 2` shows draw, CPU and GPU time per tick;
 [cost warnings](#cost-warnings) name the worst drawings.
 
-The rules every figure follows (the same model when nothing moves, static
-art in a symbol) are in [start.md](start.md#performance).
+- Return the same `model` from `tick` once nothing moves (snap an ease to its
+  target when it is close). Otherwise the browser draws the unchanged image
+  every tick: an idle worksheet spent 13 ms a tick in `draw` (headless).
+  `dapple run` warns after 10 redraws for new models or params with the same
+  drawing, naming the model fields that changed; a development page after 60.
+- Keep static art in a [symbol](draw-symbols.md): otherwise it is rebuilt and
+  redrawn every tick. Two fixed paragraphs in one symbol cut a worksheet's
+  `draw` from 13 to 8 ms a tick; a glowing sun in a symbol cut a drawing's
+  GPU time from 2.5 to 1.4 ms a tick, because its glow is drawn once.
+  `dapple run` warns when parts of 100 nodes, glyphs and points stay the same for
+  30 redraws while the rest moves; a development page at 400 for 60.
 
 - Prefer a clip with one simple outline. The GPU can reuse its coverage
   or draw it as triangles. Complex clips can require testing every edge

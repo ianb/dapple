@@ -1,6 +1,14 @@
-- id: regions-index
+- id: regions-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `cullBox`
+
+- id: regions-index
+  kind: api
+  tier: topic
   why: "An illustrator looking for zoom-dependent detail needs to find the helper when planning a large drawing."
   source: new
   text: |

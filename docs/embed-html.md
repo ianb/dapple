@@ -3,6 +3,115 @@
 # Embedding a figure in a page
 <!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
+## A page you can copy
+
+Start in a project with `@ianb/dapple` installed. Copy
+[the pinwheel](../src/examples/pinwheel/figure.ts) to `figure/figure.ts`.
+It has a numeric setting, a button, a Space shortcut and a gust count.
+The page below fits the picture and controls in 900 × 600 CSS pixels.
+
+**index.html**
+
+```html
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper pinwheel</title>
+<link rel="stylesheet" href="dist/main.css">
+<style>
+  body { margin: 0; width: min(100%, 900px); }
+  #picture { width: min(100%, 810px); margin: auto; }
+  footer { display: flex; align-items: center; justify-content: center; gap: 1em; height: 60px; }
+</style>
+<body>
+<div id="picture"></div>
+<footer>
+  <label>Strength <input id="strength" type="range" min="4" max="16" value="10"></label>
+  <button id="blow">Blow</button>
+  <output id="count">Gusts: 0</output>
+</footer>
+<script type="module" src="dist/main.js"></script>
+</body>
+</html>
+```
+
+**src/main.ts**
+
+```ts
+import { mountFigure, type EmittedEvent, type MountHandle } from "@ianb/dapple/browser";
+import "@ianb/dapple/browser/figure.css";
+import * as figure from "../figure/figure.js";
+
+const picture = document.querySelector<HTMLElement>("#picture")!;
+const strength = document.querySelector<HTMLInputElement>("#strength")!;
+const count = document.querySelector<HTMLOutputElement>("#count")!;
+
+const handle: MountHandle = mountFigure(picture, {
+  module: figure,
+  renderer: "svg",
+  panel: false,
+  engage: "press",
+  initialParams: { strength: strength.valueAsNumber },
+  onEvent(event: EmittedEvent) {
+    const gusts = event.summary?.gusts;
+    if (typeof gusts === "number") count.value = `Gusts: ${gusts}`;
+  },
+});
+
+const canvas = picture.querySelector("canvas")!;
+canvas.setAttribute("aria-label", "Paper pinwheel. Press the wheel or Space to spin.");
+strength.oninput = () => handle.setParam("strength", strength.valueAsNumber);
+document.querySelector<HTMLButtonElement>("#blow")!.onclick = () => handle.press("gust");
+```
+
+**tsconfig.json**
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "ESNext", "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["@webgpu/types"],
+    "strict": true, "noUncheckedIndexedAccess": true, "exactOptionalPropertyTypes": true,
+    "noUncheckedSideEffectImports": true, "noEmit": true, "skipLibCheck": true
+  },
+  "include": ["src/main.ts"]
+}
+```
+
+Run `npm install -D typescript esbuild @webgpu/types` once in the project
+root. Type-check, then bundle and open the local server URL.
+
+```sh
+npx tsc -p tsconfig.json
+npx esbuild src/main.ts --bundle --format=esm --outdir=dist --servedir=.
+```
+
+- esbuild emits both files linked in the HTML. The package ships the CSS
+  type declaration. The figure uses only named exports. The host imports
+  the module as a namespace. This figure works with SVG. Omit
+  `renderer` for automatic selection (a timed figure then needs WebGPU).
+- The pinwheel's logical size is 450 × 300. At 900 × 600 the host leaves
+  60 px for its own controls. The stage fits 810 × 540 and shrinks to
+  the host width or 90% of viewport height. For another aspect ratio,
+  multiply the available height by the figure's width divided by its height.
+- The canvas exists as soon as `mountFigure` returns. Give it an
+  `aria-label` even if you pass a manifest. Its `description` supplies
+  `aria-description`. For a still, also set `role="img"` on the canvas.
+- With `engage: "press"`, click the wheel or Tab to the figure before
+  pressing Space. Esc releases keys. Use `engage: "page"` for a figure
+  that owns the whole page. See [Keys](#keys).
+- Import `MountFigureOptions`, `MountHandle` and `EmittedEvent` from
+  `@ianb/dapple/browser`. The event is a recorded input
+  (`TeaScriptInput` from `@ianb/dapple/headless`) with optional fields
+  `handled?: readonly string[]`, `changed?: boolean`, `targets?: readonly string[]`
+  and `summary?: Record<string, unknown>`. Narrow the values before use.
+  A param edit or an input acknowledged with `u.handled` carries the
+  figure's [summary](input-messages.md#summary) after the edit.
+  Ticks do not stream. Call `handle.dispose()` when removing the figure.
+
+## Host API
+
 Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `accepts.keys` and `accepts.wheel` engagement cues.
 
 ## The default export

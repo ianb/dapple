@@ -5,12 +5,35 @@
 
 Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.clock.date` (the date); one example per technique, `src/examples/<name>/figure.ts`.
 
+Commands here use `dapple`. In a project with `@ianb/dapple` installed, run
+`npx dapple` or `pnpm dapple` from the project root. In a checkout, run
+`pnpm cli` from the repository root. For installed examples, prefix
+`src/examples/` with `node_modules/@ianb/dapple/` in command arguments.
+
+A still illustration needs only `draw`. Add `init` for a model and `update`
+for messages. A figure with state follows The Elm Architecture (TEA).
+It computes the model with a pure fold,
+`model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
+model. State changes only when `update` returns a new `Model`. Types, deep-freezing
+and lint help enforce this. `dapple run` runs once. The examples checker
+runs twice and compares the results.
+
 ## Running a figure
 
 ```sh
 dapple run src/examples/orbit \
   --inputs src/examples/orbit/inputs.json --ticks 120 --out out
 ```
+
+Search docs/ and USING.md for figure guidance and src/examples/ for working code.
+Put `figure.ts` in its own directory with assets and inputs files. The TEA purity lint
+covers that entry and `*-tea.ts` helpers. Run `dapple manifest <figure-dir>`
+to create or refresh `dapple.json`. Pass the directory to all CLI commands.
+[USING.md](../USING.md) covers running, the inputs file and the capture policy.
+
+Use an ordered sequence without tick numbers for an untimed figure. For timed runs,
+`--ticks N` runs ticks 0 through N−1. With `--ticks 41`, tick 40 is last.
+Its inputs precede any tick message and its snapshot follows it. See [time and sequences](contract.md#time-and-sequences).
 
 1. Write the figure.
 2. Generate or refresh `dapple.json` with `dapple manifest <figure-dir>`.
@@ -23,6 +46,50 @@ dapple run src/examples/orbit \
 5. Fix and re-run with the same inputs to compare snapshots.
 
 ## Contract details
+
+A TEA figure imports **only** `@ianb/dapple` (types only), the
+pure helper modules `@ianb/dapple/motion`, `/random`,
+`/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
+[Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
+files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
+applies to them too).
+
+Export `draw` in every figure. Without `init`, the model is `undefined`.
+Write `draw(d)` or, for settings, `draw(d, _model: undefined, p)`.
+Export `update` when the figure can receive messages from `time` (except
+`"none"`), `pointer`, `keys`, `wheel`, `pinch`, `html`, `clock`, a button or a
+setting with `notify: true`. Other settings, `seed` and `motion` need no
+`update`.
+
+Here are the signatures for a figure with a model, ticks and a speed setting.
+Write the setting inside `accepts.params`.
+
+```ts
+import type { DeepReadonly, AcceptsDecl, Msg, ParamValues, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+
+export const accepts = {
+  time: "always",
+  params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
+} as const satisfies AcceptsDecl;
+export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
+
+export type Model = { /* your state */ };                          // figure-defined
+
+export declare function init(u: UpdateTools<typeof accepts>): Model;
+export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model;
+export declare function draw(d: DrawTools<typeof accepts>, model: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>): RootDrawing;
+```
+
+Injected `UpdateTools` gives `update` declared randomness,
+params, log, `warn` and `handled`. `DrawTools` gives `draw` drawing, log,
+`warn` and snapshot.
+
+- **`init`** runs once, before tick 0, returning the initial `Model`.
+- **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
+  output. Return a *new* value — never mutate `model` (it is deep-frozen; a
+  mutation throws).
+- **`draw`** returns the drawing of the `Model`. It has no randomness and no
+  state store beyond the `p` argument. It cannot change the world.
 
 Keep the literal declaration with `as const satisfies AcceptsDecl`. Use
 `UpdateTools<typeof accepts>` even without settings and omit `p` in that
@@ -216,6 +283,13 @@ drawing, starting with the result of `init` at tick 0.
 A scripted `snapshot` requests capture and sends no message. A browser draws
 after `init`, may take several ticks between draws and skips unchanged draws.
 
+A browser draws after initialization, input, model or param changes,
+and repaints for resize and font changes.
+So `draw` must read only `model` and `p`: a value from anywhere else (a module
+`let`, the clock) would go stale. To animate, change the model on `tick`. A
+figure scrolled off screen sleeps: its ticks stop until it is back, as when
+paused, and a sound playing when it left is cut off.
+
 Example: [`pendulum`](../src/examples/pendulum/figure.ts) — physics advanced in `update` at a fixed tick rate.
 
 ## Inputs file
@@ -246,6 +320,76 @@ Lint enforces most of it on `figure.ts` and `*-tea.ts` (`tea/no-module-state`,
 `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
 All are in the plugin's `configs.recommended`; the last needs a type-aware
 typescript-eslint setup, and a figure must be in a tsconfig project.
+
+## Two complete figures
+
+Start with `lamp/figure.ts`. The manifest command below adds the second file.
+
+```text
+lamp/
+  figure.ts
+  dapple.json
+```
+
+Draw a lamp and its label.
+`accepts` declares the inputs a figure accepts; it receives no others.
+For a still figure, omit `accepts` as here or write `export const accepts = {}`.
+The group positions both parts together. The circle takes positional
+coordinates and a style. Text takes a box and options.
+
+```ts
+import type { DrawTools } from "@ianb/dapple";
+
+export function draw(d: DrawTools) {
+  return d.group({ translate: [d.width / 2, d.height / 2 - 10] }, [
+    d.circle(0, 0, 22, { fill: "#e89c19" }),
+    d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
+  ]);
+}
+```
+
+Run `dapple manifest lamp`, then
+`dapple run lamp --out out`. Give each run a dedicated output directory.
+The command empties it first. Read `out/transcript.md` and inspect the PNG
+snapshots it links. For another directory use `dapple run <dir> --out out`.
+
+Replace `figure.ts` with this version to add a panel button. A press starts
+an eight-tick dip. At four ticks left the lamp is four pixels lower.
+At zero it is back home and `wake` stops requesting ticks.
+
+```ts
+import type { DrawTools, AcceptsDecl, Msg, Wake } from "@ianb/dapple";
+
+export const accepts = {
+  time: "request", params: { dip: { type: "button", label: "Dip" } },
+} as const satisfies AcceptsDecl;
+export const size = { width: 160, height: 96 };
+
+export function init() { return 0; }
+
+export function update(left: number, msg: Msg<typeof accepts>) {
+  return msg.type === "button" ? 8 : Math.max(0, left - 1);
+}
+
+export function wake(left: number): Wake {
+  return left > 0 ? "next" : "never";
+}
+
+export function draw(d: DrawTools<typeof accepts>, left: number) {
+  const y = Math.min(left, 8 - left);
+  return d.group({ translate: [80, 38 + y] }, [
+    d.circle(0, 0, 22, { fill: "#e89c19" }),
+    d.text("Lamp", { x: 0, y: 26 }, { align: "center", fontSize: 16, fill: "#263047" }),
+  ]);
+}
+```
+
+Refresh with `dapple manifest lamp`. To see the dip, save this array as
+`lamp/inputs.json` and run `dapple run lamp --inputs lamp/inputs.json --out out`.
+
+```json
+[{"type":"button","name":"dip"},{"type":"advance","ticks":4,"label":"Low"},{"type":"rest","label":"Home"}]
+```
 
 ## Worked example
 

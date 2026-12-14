@@ -1,6 +1,14 @@
-- id: styles-index
+- id: draw-styles-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `strokeDasharray`
+
+- id: styles-index
+  kind: api
+  tier: topic
   why: "inventory unknown unknowns: CSS color-mix and oklch in strings (diagnostics-inventory.md:114)."
   source: TEA.md#styles
   text: |

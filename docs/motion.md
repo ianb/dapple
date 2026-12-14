@@ -5,6 +5,14 @@
 
 This file covers `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo`.
 
+`msg.tick` is the zero-based tick number. `msg.t` is seconds
+since the run began (`tick / 60` in a browser; `tick / tickRate` headless, so a
+`--tick-rate 30` run plays motion at real speed). Write durations, periods and
+speeds in seconds and px per second, and store `t` in the model on each tick
+while something moves (once nothing moves, return the same model).
+Per-tick simulation (`vy += GRAVITY` each tick) stays per tick;
+`TICKS_PER_SECOND` converts.
+
 ## Import
 
 `@ianb/dapple/motion` holds pure functions of time, importable as

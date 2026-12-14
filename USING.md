@@ -382,6 +382,7 @@ a checkout builds it with `pnpm run build:playground <file.html>`.
 | [`answer-box`](./src/examples/answer-box/figure.ts) | a typed answer over the canvas (`text` param, `d.control`); `summary` |
 | [`sound`](./src/examples/sound/figure.ts) | sounds chosen by meaning; a voice id per sound; when a new voice starts |
 | [`callouts`](./src/examples/callouts/figure.ts) | a plant cell with nine labels, one pinned and the rest placed by [`d.callouts`](./docs/callouts.md) |
+| [`pinwheel`](./src/examples/pinwheel/figure.ts) | [first figure](docs/start.md#the-contract) with requested ticks, named hits and an [HTML host](docs/embed-html.md) |
 | [`lamps`](./src/examples/lamps/figure.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
 | [`motion`](./src/examples/motion/figure.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature/figure.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
@@ -566,7 +567,7 @@ Set `DAPPLE_GPU_WRAPPER` to a lock executable to serialize GPU work.
 Without `--out`, `dapple page` writes `dapple-pages/<name>.html` under the
 working directory (the figure key for a single figure or `page` for several).
 The controls and diagnostics can make the document taller than the viewport.
-For a fixed-size page use [mountFigure](docs/embed-html.md#mountfigure)
+For a fixed-size page use [mountFigure](docs/embed-html.md)
 in your own layout.
 
 ```sh

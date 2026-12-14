@@ -7,7 +7,7 @@ import { dappleRoot, read } from "./tea-members.js";
 import { loadFacts } from "./facts-base.js";
 
 const index = "`dapple svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted`";
-export const indexLine = `- **svg**: CPU export, renderer coverage, visual differences and missing features. Names: ${index} → [svg.md](svg.md)`;
+export const indexLine = `- **svg** [${index}](svg.md)`;
 
 const intro = [
   "## Export",

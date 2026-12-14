@@ -1,3 +1,11 @@
+- id: brush-strokes-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `brush`
+
 - id: brushes-paper-dapple-draw
   kind: feature
   tier: topic
@@ -43,7 +51,7 @@
 
 - id: brushes-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: brushes for painterly work (diagnostics-inventory.md:118)."
   source: BRUSHES.md#brushes
   text: |

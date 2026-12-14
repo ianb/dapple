@@ -1,6 +1,14 @@
+- id: input-hits-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `hitPad`
+
 - id: hits-need-names
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: only named drawings take hits (diagnostics-inventory.md:96)."
   needs: ["msg-union"]
   source: TEA.md#names-and-hits
@@ -12,7 +20,7 @@
 
 - id: hits-index
   kind: feature
-  tier: index
+  tier: topic
   why: "rollout review: input-hits had no index fact, so start.md never named input-hits.md; the hit frame, names from model ids and naming a clip are stated only there."
   source: TEA.md#names-and-hits
   text: |

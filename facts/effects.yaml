@@ -1,3 +1,11 @@
+- id: effects-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `blend`
+
 - id: groups-blend-group-example
   kind: api
   tier: topic
@@ -36,7 +44,7 @@
 
 - id: effects-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: wash, hatching, mask, groups with effects (diagnostics-inventory.md:118)."
   source: BRUSHES.md#effects
   text: |

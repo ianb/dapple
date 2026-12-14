@@ -7,10 +7,67 @@ Covers `accepts.wheel`, `accepts.pinch`; `wheel` and `pinch` messages; `u.handle
 
 ## Message types
 
+Import types from `@ianb/dapple`. Use `Msg<typeof accepts>` in `update`.
+The first column gives `msg.type` and the helper type where one exists.
+For a single variant use e.g. `Extract<Msg<typeof accepts>, { type: "param" }>`.
+
+| Message | When delivered | In `accepts` | Other fields |
+| --- | --- | --- | --- |
+| `tick` | Every tick or when due | `time: "always"` or `time: "request"` | `tick` (from 0), `t` (seconds) |
+| `clock` | Wall reading changes | `clock: "minute"` (or date, hour, second) | None. Read `u.clock`. |
+| `pointer` · `PointerMsg` | Press, release or both | `pointer: ["down", "up"]` or either alone | `phase` (down/up), point, `button?`, on up `cancelled?: true` |
+| `pointer` · `PointerMsg` | Press, moves while held, release | `pointer: ["drag"]` | As above, plus `phase: "move"` with point |
+| `pointer` · `PointerMsg` | Move or leave | `pointer: ["hover"]` | `phase: "move"` with point or `phase: "leave"` alone |
+| `pointer` · `ClickMsg` | Completed activation | `pointer: ["click"]` | `phase: "click"`, point, `button?` |
+| `key` · `KeyMsg` | Press or release while engaged | `keys: [" ", "ArrowUp"]` or `keys: "all"` | `key`, `phase` (down/up) |
+| `wheel` · `WheelMsg` | Scroll while engaged | `wheel: true` | point, `dx`, `dy` in canvas pixels |
+| `pinch` · `PinchMsg` | Pinch, even without engagement | `pinch: true` | point, `scale` since last pinch |
+| `param` | After an edit | `params: { fast: { type: "boolean", default: false, notify: true } }` | `name`, `value` of the declared type |
+| `button` | Button press | `params: { go: { type: "button" } }` | `name` |
+| `html` · `HtmlMsg` | Action on a drawn button or popup | `html: ["press", "link", "close"]` (choose the events you use) | `event`, `key`, on link also `msg` |
+
+A **point** means fields directly on the message, `x`, `y`, `target`
+(name or `undefined`) and `targets` (names, innermost first). Pointer
+points also carry optional `pointerType`, `shift`, `alt`, `ctrl` and `meta`.
+
+In an [inputs file](../USING.md#inputs-file), script only `mousedown` for
+`pointer: ["down"]`. For `["click"]` script both `mousedown` and `mouseup`.
+
+`Msg<typeof accepts>` narrows to declared messages or `never`. Lint checks
+`msg.type` switches.
+An empty or omitted `accepts` means a still figure with no inputs.
+
+- Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
+  With `time: "request"`, export `wake(model, params)` returning `"never"`,
+  `"next"` or an absolute tick such as `{ at: 120 }`.
+- `pointer: ["down", "up"]` delivers presses and releases, including
+  cancelled releases. Use `["down"]` for presses alone or `["up"]` for
+  releases alone. Use `["drag"]` for both plus moves while pressed,
+  or `["click"]` for completed activations. Add `"hover"` to any of
+  these for move and leave.
+- `wheel: true`, `pinch: true` and `html: ["press", "link", "close"]`
+  opt into gestures and HTML actions.
+- Put settings and buttons in `accepts.params`. Add `notify: true` to a
+  setting for a `param` message after the edit. A button has no value
+  in `params`. Pressing it sends a `button` message.
+- `seed: true` enables `u.random`, `u.randomChoice` and `d.noise`.
+  `motion: true` enables `u.reducedMotion`. Use `clock: "date"`, `"hour"`, `"minute"` or
+  `"second"` for [wall time](contract.md#wall-clock). A `clock` message signals a new reading.
+
 The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
 figure still written for the old `mousedown` and `keydown` names fails its
 type check with a line such as `msg.type "mousedown" was removed: …`, which
 points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
+
+## Keys
+
+A `key` `down` is one per press: a held key does not repeat. For a held action,
+keep the key down from `down` to `up` and act on tick.
+An inputs file sends exactly the `keydown` lines it lists.
+
+Declare exact keys with `keys: [" ", "ArrowUp"], hint: "Hold Space to fly"`
+inside `accepts`. A page sends them while engaged. An inputs file that
+sends an undeclared action fails the run.
 
 ## Pointer messages
 

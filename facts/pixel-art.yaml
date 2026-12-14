@@ -1,6 +1,14 @@
-- id: pixel-art-index
+- id: pixel-art-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `dapple animate`
+
+- id: pixel-art-index
+  kind: api
+  tier: topic
   why: "boxholder session 2026-12-04: six hand iterations to find the method (ramps per material, snap, enlarge); the next sketch should start from it."
   source: new
   text: |

@@ -1,6 +1,14 @@
+- id: motion-route
+  kind: api
+  tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `ease`
+
 - id: time-in-seconds
   kind: rule
-  tier: core
+  tier: topic
   why: "inventory core: time in seconds, per-step physics stays per step (diagnostics-inventory.md:95). Rollout review: storing t on every tick contradicted perf-idle-same-model, so the text now says while something moves."
   needs: ["msg-union"]
   source: TEA.md#motion-helpers
@@ -15,7 +23,7 @@
 
 - id: motion-index
   kind: api
-  tier: index
+  tier: topic
   why: "inventory unknown unknowns: judges named hand-rolled easing in physics, worksheet and dusk (diagnostics-inventory.md:113)."
   evidence: ["seen: h2h physics, worksheet, dusk, hand-rolled easing", "seen: stage A music box 2 of 2 and stage C worksheet 2 of 2 hand-wrote easing", "seen: stage A worksheet 2 of 2 and stage C music box run 1 read Motion helpers, then searched src for springStep or ease signatures", "not-seen: stage C music box 2 of 2 used ease from /motion", "seen: stages D and E, 5 of 8 builds hand-wrote easing (D music box 1, D worksheet 1 and 2, E music box 1, E worksheet 1); D music box 2 used v.ease; E music box 2 and E worksheet 2 used /motion"]
   source: TEA.md#motion-helpers

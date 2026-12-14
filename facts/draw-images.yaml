@@ -1,6 +1,14 @@
-- id: images-index
+- id: draw-images-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `d.image(name)`
+
+- id: images-index
+  kind: api
+  tier: topic
   why: "inventory unknown unknowns: d.image, images import (diagnostics-inventory.md:119)."
   source: TEA.md#images
   text: |

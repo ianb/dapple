@@ -1,6 +1,14 @@
-- id: references-index
+- id: references-route
   kind: api
   tier: index
+  why: "Route the first read to the full list in this topic."
+  source: new
+  text: |
+    `dapple partmap`
+
+- id: references-index
+  kind: api
+  tier: topic
   why: "canvas-brushes session 2026-12-06: across a mallard, a fox, a walking figure, a night-market scene and a silhouette theater, familiar figures an agent drew by hand stayed naive, and the ones made from image-model drawings read well; the developer asked for the tooling and instructions to be kept (research/dapple-anime-figure/)."
   source: new
   text: |
