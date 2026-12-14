@@ -219,6 +219,40 @@ The owner did not answer on a default contact sheet, on saying when the
 page check alone is enough, on `dapple page` fitting the viewport, or on a
 math helper; those stay open.
 
+## The dapple builds rerun after the fixes
+
+The same day, Claude reran the twelve dapple builds against `407b8fe`:
+the 8,000-character first read around one example, the embedding recipe,
+style `opacity`, the clearer errors, snapshot names and `d.callouts`. Same
+briefs, harness, template and model. All twelve passed acceptance.
+
+| Piece | before: requests · tokens | after |
+| --- | --- | --- |
+| Diagram | 27.7 · 1.81M | 22.3 · 1.48M |
+| Physics | 29.0 · 2.22M | 31.3 · 2.61M |
+| Explainer | 29.0 · 2.18M | 24.0 · 1.78M |
+| Canal | 28.3 · 2.75M | 29.3 · 2.62M |
+| All | 28.5 · 2.24M | 26.8 · 2.12M |
+
+**The fixes did not clearly lower cost.** The overall change is 5% in
+tokens, inside the run-to-run spread (single builds ranged from 19 to 35
+requests after, 22 to 34 before). The diagram and the explainer each fell
+by about 18%, which fits what changed (callouts, the embedding recipe),
+but three runs a cell cannot confirm it, and physics rose by as much.
+
+A rough count over the transcripts shows why the shorter first read saved
+little: builders still made their first code write at about the ninth
+request, as before, and the final context was the same size (about 101k
+tokens). They read the short `start.md` and then the topics it routed them
+to. The number of headless runs and of images opened did not change (46
+runs and 80 images, against 49 and 86), and first renders still failed
+the strict type check as often.
+
+So the two largest causes found above are untouched: the headless loop's
+several image reads per build, and first renders failing on strictness
+(which the owner has said is not dapple's to change). The quality of the
+rerun builds was not judged.
+
 ## Limits
 
 - Three runs per cell; one judge from one model family; stills only.
