@@ -35,7 +35,7 @@ test("cli with no command, help, or -h lists every command", () => {
 });
 
 test("help routes authors to the sketch index and inspection guides", () => {
-  assert.ok(helpRequest(["--help"])?.endsWith("node_modules/@ianb/dapple/docs/start.md"));
+  for (const argv of [["--help"], ["zoom", "--help"], ["page", "--help"], ["examples", "-h"]]) assert.ok(helpRequest(argv)?.endsWith("(installed: node_modules/@ianb/dapple/docs/start.md)."), `${argv.join(" ")} ends with where the docs are`);
   for (const command of ["perf", "sheet", "animate"]) assert.match(helpRequest([command, "--help"]) ?? "", /docs\/[a-z-]+\.md#/u);
   for (const [flag, line] of COMMANDS.run.options) {
     if (["--timing", "--hits", "--detail", "--scene [first]"].includes(flag)) assert.ok(line.includes("docs/"), flag);

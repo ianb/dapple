@@ -129,12 +129,15 @@ export function isCommand(name: string | undefined): name is CommandName {
   return name !== undefined && Object.hasOwn(COMMANDS, name);
 }
 
+/** Where the sketch docs are: the last line of every help text, so any `--help` is a way in. */
+const DOCS_LINE = "Sketch docs: read docs/start.md whole, then the topic its index names (installed: node_modules/@ianb/dapple/docs/start.md).";
+
 /** One command's help text. */
 export function commandHelp(name: CommandName): string {
   const c: CommandHelp = COMMANDS[name];
   const width = Math.max(0, ...c.options.map(([flag]) => flag.length));
   const options = c.options.map(([flag, text]) => `  ${flag.padEnd(width)}  ${text}`);
-  return [`usage: ${c.usage}`, "", c.summary, ...(options.length > 0 ? ["", "options:", ...options] : [])].join("\n");
+  return [`usage: ${c.usage}`, "", c.summary, ...(options.length > 0 ? ["", "options:", ...options] : []), "", DOCS_LINE].join("\n");
 }
 
 /** `cli --help`: every command with its summary's first sentence. */
@@ -142,7 +145,7 @@ export function overviewHelp(): string {
   const names = Object.keys(COMMANDS).filter((n) => isCommand(n));
   const width = Math.max(...names.map((n) => n.length));
   const lines = names.map((n) => `  ${n.padEnd(width)}  ${COMMANDS[n].summary.split(". ")[0]?.replace(/\.$/u, "") ?? ""}`);
-  return ["usage: cli <command> [options]", "", "commands:", ...lines, "", "cli <command> --help shows a command's options.", "Read docs/start.md whole, then the topic its index names. Installed: node_modules/@ianb/dapple/docs/start.md"].join("\n");
+  return ["usage: cli <command> [options]", "", "commands:", ...lines, "", "cli <command> --help shows a command's options.", DOCS_LINE].join("\n");
 }
 
 /** The help `argv` asks for, or undefined: no command, `help [command]`, or `--help`/`-h` anywhere. */
