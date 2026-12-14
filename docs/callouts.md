@@ -35,7 +35,7 @@ room or move a pin. List the parts in the manifest’s `description`.
 ## A plant cell
 
 [Complete figure](../src/examples/callouts/figure.ts) with one box to avoid
-and one pinned label. Run `pnpm cli svg src/examples/callouts --out cell.svg`.
+and one pinned label. Run `dapple svg src/examples/callouts --out cell.svg`.
 
 ```ts
 import type { DrawTools, Vec2 } from "@ianb/dapple";

@@ -45,7 +45,7 @@
   source: new
   text: |
     [Complete figure](../src/examples/callouts/figure.ts) with one box to avoid
-    and one pinned label. Run `pnpm cli svg src/examples/callouts --out cell.svg`.
+    and one pinned label. Run `dapple svg src/examples/callouts --out cell.svg`.
 
     ```ts
     import type { DrawTools, Vec2 } from "@ianb/dapple";
