@@ -58,11 +58,14 @@ scale the worst season switch fell from 537 to 289 ms. All 39 close and
 market frames matched round 7, with one and three warnings respectively.
 325 GPU tests passed, with three marked to do.
 
-**Owner decisions**
+**Owner decisions** (quoted where the owner's words matter; agents'
+choices are labelled as theirs)
 
-- On 13 December the owner decided to remove the invented stories at real
-  places. Round 16 removed them and their visit controls. The murals and
-  shared patio come from local knowledge. Generic house details stay.
+- Invented stories. The owner, 13 December: "I don't know if there's any
+  reason to keep the invented stories." Round 16 removed them and their
+  visit controls. The murals and shared patio come from local knowledge.
+  Keeping the generic house details (curtains, window plants) was
+  Claude's choice; the owner has not ruled on them.
 - Whether to keep the quieter whole-map view, with names and roof
   decorations waiting until 0.6×, remains unanswered.
 - A Chrome test across four seasons and four views measured the 70,000-element
@@ -72,9 +75,14 @@ market frames matched round 7, with one and three warnings respectively.
 
 **After the review (rounds 11–13).** A review of the whole library after
 regions found bugs, moot machinery and duplicated helpers; the owner
-decided to remove stills, the per-frame tile limit and the square-tile
-recipe, to move every angle to degrees and to adopt SVG's stroke and font
-names. Round 11 fixed the bugs, round 12 removed what was moot and merged
+answered the review's questions on 13 December (comments on the review
+doc, quoted): stills, "Seems ok to remove"; the square-tile recipe, "not
+worth the distraction of a recipe"; angles, "my preference is degrees,
+with the caveat some built in things use radians"; SVG stroke and font
+names, "Yes migrate"; the per-frame tile limit, "I have no opinion on the
+per frame limit. But less is more I suppose", which Claude took as
+removal; placement snapping, "I have no opinion", which Claude left as
+it is. Round 11 fixed the bugs, round 12 removed what was moot and merged
 duplicates, round 13 removed stills and the tile limit. Each round left
 every GPU frame of Powderhorn and the gallery unchanged.
 

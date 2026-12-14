@@ -8,6 +8,28 @@ Longer write-ups live in [REGIONS-PLAN.md](REGIONS-PLAN.md),
 [SVG-PLAN.md](SVG-PLAN.md) and [RENDERER.md](RENDERER.md); this file is the
 index and keeps the deciding numbers.
 
+## Why this file exists
+
+The owner, 13 December 2026, in their words:
+
+> Note we should keep these findings, both positive and negative
+> experiments, in committed documents in the repo
+
+> it's okay if some experiments aren't fully reproducible from git
+> history, though that's nice when it is possible. But better to document
+> than not.
+
+> You have to be careful in a document like that, where principles are
+> being kept, that you don't confuse what I said with what you inferred.
+
+**How entries are written** is the agents' practice, not something the
+owner set: each gives the question, how it was measured, the numbers, the
+decision and the commit. Where it is practical, experiment switches are
+committed on their own before the commit that removes them, so the code
+can be found in history; where they were not (round 17), the entry
+describes them well enough to rebuild. Read an entry before reintroducing
+what it removed.
+
 Unless noted: Apple M2 Pro, headed Chrome on its own display, Powderhorn
 (`gallery/powderhorn-picture-book`), 1440 × 900 at a device pixel ratio
 near 2, three runs per arm, figures as run 1 / 2 / 3 → median. Times are
