@@ -8,7 +8,7 @@
   text: |
     `Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
     `msg.type` switches.
-    Export `inputs`, even `{}` for a still. Omission selects legacy v0 for now.
+    Export `inputs` to declare what the figure receives. Omitting it means `{}`, a still.
 
     - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
       With `time: "request"`, export `wake(model, params)` returning `"never"`,
@@ -33,7 +33,7 @@
   source: new
   text: |
     The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
-    sketch still written for the old `mousedown` and `keydown` names fails its
+    figure still written for the old `mousedown` and `keydown` names fails its
     type check with a line such as `msg.type "mousedown" was removed: …`, which
     points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
 
@@ -67,12 +67,12 @@
   source: TEA.md#the-msg-union
   text: |
     In a browser, mouse, touch and pen all arrive as `pointer` messages, so
-    one sketch serves a phone too. A drag that starts on the canvas does not scroll
+    one figure serves a phone too. A drag that starts on the canvas does not scroll
     the page, and a `hold` or `drag` ends with a `pointer` `up`, even when the finger
     leaves the canvas or the browser cancels the touch. An `up` for a press that
     ended without a lift (the browser took the touch, or capture was lost) has
-    `cancelled: true`: a sketch that acts on a release does not take it for a click. A finger has no hover: a touch
-    sketch gets `move` only while pressed. Hit areas a fingertip must land
+    `cancelled: true`: a figure that acts on a release does not take it for a click. A finger has no hover: a touch
+    figure gets `move` only while pressed. Hit areas a fingertip must land
     on want to be about 40 pixels across.
 
     Every `pointer` message but `leave` also has `shift`, `alt`, `ctrl` and
@@ -103,7 +103,7 @@
   evidence: ["audit: src/browser/canvas-dom.ts onDown takes every press of the primary pointer and leaves contextmenu alone"]
   source: new
   text: |
-    A declared press reaches the sketch, whatever its button; `button` tells them
+    A declared press reaches the figure, whatever its button; `button` tells them
     apart. A right press also opens the browser's menu over the figure, so put
     a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
     button.
@@ -127,7 +127,7 @@
   tier: topic
   source: TEA.md#the-msg-union
   text: |
-    Example: [`bounce`](./src/examples/bounce-tea.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
+    Example: [`bounce`](./src/examples/bounce/figure.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
 
 - id: gesture-msgs
   kind: api
@@ -154,7 +154,7 @@
   text: |
     Declare gestures independently in `inputs`, for example
     `{ wheel: true, pinch: true, hint: "Scroll to move, pinch to zoom" }`.
-    Without those fields neither reaches the sketch. In a page:
+    Without those fields neither reaches the figure. In a page:
 
     - A pinch goes to a figure that declares `"pinch"` whenever it runs. A
       trackpad pinch arrives as Ctrl-wheel, so Ctrl-wheel over a figure that
@@ -165,7 +165,7 @@
       that takes keys; until a click its pill reads "Click to scroll the figure".
     - Write `hint` and `hintCorner` once in `inputs`.
 
-    Example: [`pan-zoom`](../src/examples/pan-zoom-tea.ts) — a map panned by the wheel and zoomed by a pinch about its point.
+    Example: [`pan-zoom`](../src/examples/pan-zoom/figure.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
 - id: gesture-events
   kind: rule
@@ -229,7 +229,7 @@
     the event it streams to the host (`onEvent`). Headless transcripts show it as
     a `summary {…}` line. Keep it pure and small: what the state means, not
     the whole model. If it throws or returns a non-object, the event goes without
-    it and the console warns once; the sketch keeps running. What the host does
+    it and the console warns once; the figure keeps running. What the host does
     with it is the host's business: a beebox figure logs it as the person's
     actions for the chat agent.
 
@@ -238,7 +238,7 @@
   tier: topic
   source: TEA.md#activity
   text: |
-    Example: [`answer-box`](./src/examples/answer-box-tea.ts) — `summary` after each handled input.
+    Example: [`answer-box`](./src/examples/answer-box/figure.ts) — `summary` after each handled input.
 
 - id: engagement-verdicts-tick
   kind: feature

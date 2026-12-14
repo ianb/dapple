@@ -5,6 +5,17 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** Pass a figure directory to `run`, `page`, `perf` and
+  `manifest`. Put the entry in `figure.ts` and metadata, moments and renderer
+  choices in `dapple.json`. Missing `inputs` means a still. Separate input
+  exports are errors. See the [migration guide](history/2026-12-14-migration-figure-directories.md).
+- Untimed figures with a supported first drawing default to SVG in the browser.
+  SVG reports unsupported features and labels named drawings. Mounts use the
+  manifest description and only add a focus stop for declared keys. Recordings
+  preserve the declared reduced motion preference.
+- Frame cost warnings apply to continuous time and consecutive requested ticks.
+  Timing still measures input responses.
+
 - **Breaking.** Figures with omitted or `"none"` time in `inputs` take
   sequences without tick numbers and reject `--ticks`. Tick 0 hits the
   initial drawing. `"request"` requires `wake`. Use `advance` to inspect
@@ -18,7 +29,7 @@ us more. Every change lands here — hand-written and terse.
   and `UpdateTools<typeof inputs>`. Opt into ticks, seeded randomness,
   pinned `u.clock.date`, reduced motion and setting notifications.
   Undeclared scripted actions fail. Declared pointers have no click count.
-  Missing declarations use a temporary legacy adapter. `cli manifest`
+  `cli manifest`
   generates or checks the versioned mirror. See [the contract](docs/contract.md).
 
 - **Breaking.** Record with `d.symbol` and draw with `d.use` (formerly

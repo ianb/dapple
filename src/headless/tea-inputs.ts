@@ -325,6 +325,7 @@ export function parseInputLines(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
 export function parseTeaInputs(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
   const today = Array.isArray(raw) ? raw.findIndex((entry) => isRecord(entry) && entry["type"] === "today") : -1;
   if (today >= 0) throw new InputsFileError({ detail: `input[${today}] is a "today" line, the date the recording ran on: read the file with parseTeaScript and give its today to the run` });
+  if (Array.isArray(raw) && raw.some(entry => isRecord(entry) && entry["type"] === "motion")) throw new InputsFileError({ detail: "use parseTeaScript to preserve the motion preference" });
   return parseInputLines(raw, decl);
 }
 

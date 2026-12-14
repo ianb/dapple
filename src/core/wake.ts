@@ -10,10 +10,30 @@ export class Schedule {
   readonly #query: Query | undefined;
   #previous: { model: unknown; params: Params } | undefined;
   #wake: Wake;
+  onChange: ((wake: Wake) => void) | undefined;
+  #lastReported: Wake | undefined;
+  #lastDelivery: number | undefined;
+  #running = false;
+
+  /** Frame budgets concern sustained delivery, including adjacent absolute alarms. */
+  delivered(position: number, due: boolean): void {
+    this.#running = due && this.#lastDelivery === position - 1;
+    if (due) this.#lastDelivery = position;
+  }
+
+  get budgeted(): boolean {
+    return this.mode === "always" || (this.mode === "request" && this.#running);
+  }
 
   constructor(inputs: InputsDecl | undefined, query: Query | undefined) {
-    this.mode = inputs === undefined ? "always" : inputs.time ?? "none";
+    this.mode = inputs?.time ?? "none";
     this.#query = query;
+    this.#wake = this.mode === "always" ? "next" : "never";
+  }
+
+  restart(): void {
+    this.#lastReported = this.#lastDelivery = this.#previous = undefined;
+    this.#running = false;
     this.#wake = this.mode === "always" ? "next" : "never";
   }
 
@@ -25,6 +45,18 @@ export class Schedule {
 
   /** Validate even a cached alarm: returning the same model can't rearm a spent deadline. */
   refresh({ model, params }: { model: unknown; params: Params }, position: number): void {
+    if (this.#query) this.#refreshRequest({ model, params }, position);
+    // Going to rest breaks the run even when the next scripted action
+    // immediately requests another tick at the adjacent position.
+    if (this.#wake === "never") this.#lastDelivery = undefined;
+    const prior = this.#lastReported;
+    const current = this.#wake;
+    if (current === prior || (typeof prior === "object" && typeof current === "object" && prior.at === current.at)) return;
+    this.#lastReported = current;
+    this.onChange?.(current);
+  }
+
+  #refreshRequest({ model, params }: { model: unknown; params: Params }, position: number): void {
     if (!this.#query) return;
     if (!this.#previous || !Object.is(this.#previous.model, model) || this.#previous.params !== params) {
       const answer: unknown = this.#query(model, params);

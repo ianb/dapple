@@ -1,6 +1,6 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
-# Embedding a sketch in a page
+# Embedding a figure in a page
 <!-- Produced from dapple/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
 Covers `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues.
@@ -17,11 +17,11 @@ type Host<Mount, Result> = {
 };
 export default <Mount, Result>(cl: Host<Mount, Result>,
   { mount, figure }: { mount: Mount; figure: { params: FigureParams } }) =>
-  cl.mountFigure(mount, { module: { params, size, init, update, draw }, initialParams: figure.params });
+  cl.mountFigure(mount, { module: { inputs, size, init, update, draw }, initialParams: figure.params });
 ```
 
 The CLI type-checks the whole file, including the factory. A run calls
-the named sketch exports and ignores `default`.
+the named figure exports and ignores `default`.
 
 ## mountFigure
 
@@ -37,8 +37,14 @@ attach). Its opts: `module` (validated TEA module object), `seed?`,
 module declares params), `transport?` (play/pause/restart; default off —
 embeds are frameless), `initialParams?` (validated against the declaration;
 unknown names or mismatched types warn and fall back to defaults),
-`onParamsChange?`, `onEvent?`, `onError?`. The `renderer` option accepts `"gpu"` (default) or
-`"svg"`. With WebGPU, a browser
+`onParamsChange?`, `onEvent?`, `onError?`. Pass `manifest` for the accessible
+description, presentation defaults and renderer preference. An explicit
+`renderer` (`"gpu"` or `"svg"`) takes precedence over `renderers.preferred`.
+Otherwise an untimed figure starts in SVG if the first drawing is supported.
+Timed figures and those needing GPU features use WebGPU. Declare keys to
+make the figure keyboard focusable. Named SVG drawings have a title and
+an accessible label. With `motion: true`, the host can set `reducedMotion`
+or let the browser supply the viewer's preference at mount. With WebGPU, a browser
 without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
 `@ianb/dapple/browser/figure.css` (CSP-clean by construction).
@@ -47,8 +53,8 @@ If the GPU device is lost, the figure tries to get a new one when it
 comes back into view. If a shader had run on the page, shader effects
 stay off until you reload the page.
 
-On a live page use `?renderer=svg&s=<sketch-key>` to choose live SVG and
-a sketch. SVG supports blur and paper. It skips lighting, erase and other
+On a live page use `?renderer=svg&s=<figure-key>` to choose live SVG and
+a figure. SVG supports blur and paper. It reports lighting, erase and other
 unsupported effects. A brushed stroke can disappear while its fill remains.
 Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
@@ -73,9 +79,9 @@ host's and a restart's included, so a page can push values in and hear them
 out:
 
 ```ts
-const figure = mountFigure(el, { module: sketch, panel: false, onParamsChange: (values) => (slider.value = String(values.size)) });
+const figure = mountFigure(el, { module: figure, panel: false, onParamsChange: (values) => (slider.value = String(values.size)) });
 slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNumber));
-chime.addEventListener("click", () => figure.press("ring")); // a button outside the figure plays the sketch's sound
+chime.addEventListener("click", () => figure.press("ring")); // a button outside the figure plays the figure's sound
 ```
 
 ## Controls from a live page's script
@@ -102,7 +108,7 @@ else document.addEventListener("dapple-handle-ready", (e) => use(e.detail), { on
 ## Log and layout
 
 A figure's log (`d.log`, `u.warn`/`d.warn` and warnings) goes to the browser
-console as `[dapple] tick N: …`. The figure shrinks to fit a narrow column; the
+console as `[dapple] tick N: …` or `[dapple] input N: …` for untimed figures. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys
@@ -116,10 +122,10 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
   or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
   `d.control` input in that corner.
-- A sketch with no `inputs.keys` or `inputs.wheel` gets no key or
+- A figure with no `inputs.keys` or `inputs.wheel` gets no key or
   wheel input, no tab stop and no engagement state: a press or Tab does
   nothing keyboard-related.
-- A sketch with `inputs.keys` or `inputs.wheel`, shows one of two
+- A figure with `inputs.keys` or `inputs.wheel`, shows one of two
   states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
   brackets and a pill with a keyboard icon and a cue; a press on the pill
   engages) or `"engaged"` (bright, longer brackets; the pill shows the hint

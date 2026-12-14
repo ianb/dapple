@@ -37,7 +37,7 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
   #state: SurfaceState = "awake";
   #ratio: number;
   #want: { readonly scene: Scene; readonly html: readonly HtmlPlaced[] | undefined } | undefined;
-  #skipsSaid = 0;
+  #reported = 0;
   presents = 0;
   onLost: (message: string) => void = () => {};
   #markDrawn: () => void = () => {};
@@ -51,7 +51,7 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
     this.#ratio = d.ratio;
     const host = document.createElement("div");
     host.className = "dapple-svg";
-    host.setAttribute("aria-hidden", "true");
+    host.setAttribute("role", "group");
     // Over the canvas, under the HTML layer (z-index 2); presses go through to the canvas.
     Object.assign(host.style, { position: "absolute", zIndex: "1", pointerEvents: "none", overflow: "hidden", borderRadius: "6px" });
     this.#live = new LiveSvg(host, { colors: (css) => d.colors(css), png: pngOf, ratio: d.ratio, prefix: `dsvg${String(Math.floor(Math.random() * 1e6))}` });
@@ -113,12 +113,14 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
       this.#d.onError(error);
       return;
     }
-    const skipped = this.#live.skipped;
-    for (const line of skipped.slice(this.#skipsSaid)) this.log([`warning: svg: ${line}`], { level: "warn", once: `svg-skip:${line}` });
-    this.#skipsSaid = skipped.length;
+    const unsupported = this.#live.unsupported;
+    for (const line of unsupported.slice(this.#reported)) this.log([`warning: svg: ${line}`], { level: "warn", once: `svg-unsupported:${line}` });
+    this.#reported = unsupported.length;
     this.presents++;
     this.#markDrawn();
   }
+
+  get unsupported(): readonly string[] { return this.#live.unsupported; }
 
   get held(): LiveHeld {
     return this.#live.held;

@@ -1,0 +1,28 @@
+{
+  "title": "Creature",
+  "description": "Two walkers, a smith and a kite demonstrate coordinated motion.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 480
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always"
+  },
+  "size": {
+    "width": 520,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "b1589e71347bfe19aa99b53e9b14b8bd3f8f355335cc3c91f86c5e5eaa87bf44"
+}

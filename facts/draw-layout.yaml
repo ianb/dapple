@@ -88,7 +88,7 @@
   tier: topic
   source: TEA.md#scopes
   text: |
-    Example: [`effects`](./src/examples/effects-tea.ts) — `mask` fades a reflection out with a gradient.
+    Example: [`effects`](./src/examples/effects/figure.ts) — `mask` fades a reflection out with a gradient.
 
 - id: layout-bounds
   kind: feature
@@ -169,4 +169,4 @@
   tier: topic
   source: TEA.md#layout
   text: |
-    Example: [`scale`](./src/examples/scale-tea.ts) — a caption laid out as a column holding a row.
+    Example: [`scale`](./src/examples/scale/figure.ts) — a caption laid out as a column holding a row.

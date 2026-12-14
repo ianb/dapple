@@ -103,9 +103,9 @@ export class LiveSvg {
     return this.#layers;
   }
 
-  /** What was skipped so far, one line per kind (with where the sketch first made one). */
-  get skipped(): readonly string[] {
-    return this.#lowering.skipped;
+  /** What was unsupported so far, one line per kind (with where the sketch first made one). */
+  get unsupported(): readonly string[] {
+    return this.#lowering.unsupported;
   }
 
   /** Whether a symbol or pixels version's definition is kept: the recorder keeps such a version findable (scene/recorder/symbols.ts). */

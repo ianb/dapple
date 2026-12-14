@@ -149,7 +149,7 @@ test("wheel only: Ctrl-wheel over an engaged figure is the page's zoom", async (
 
 test("pinch only: no overlay or tab stop; a pinch goes to it while it runs, the wheel never", async () => {
   const { canvas, types, teardown } = await attach({ gestures: { use: ["pinch"] } });
-  assert.equal(canvas.parent?.children.length, 1, "no overlay");
+  assert.deepEqual(canvas.parent?.children.filter(child => child !== canvas).map(child => child.className), ["dapple-svg"], "only the SVG drawing, no key overlay");
   assert.equal(canvas.getAttribute("tabindex"), null);
   const plain = wheel({});
   const pinch = wheel({ ctrl: true });
@@ -176,7 +176,7 @@ test("a figure that fails gives the wheel and the pinch back to the page", async
   teardown();
 });
 
-test("both exports setting the hint is an error naming the fix", () => {
+test("old engagement exports point to inputs", () => {
   const raw = { init: () => null, update: (m: null) => m, draw: () => null, keys: { use: ["a"], hint: "A" }, gestures: { use: ["wheel"], hint: "B" } };
-  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() }), /write it once, in keys or in gestures/u);
+  assert.throws(() => attachFigure(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(raw), seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() }), /move the "keys" export into inputs/u);
 });

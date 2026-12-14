@@ -1,3 +1,4 @@
+import type { Wake } from "../../../core/tea.js";
 // The GPU half of `attachFigure`, loaded on the first mount as its own chunk:
 // lease the page's device, make the scene surface on the figure's canvas, and
 // build the runtime, input wiring and sleep on it. Each frame is
@@ -72,7 +73,9 @@ export interface FigureOptions {
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
   readonly collectSymbolCosts?: boolean;
-  /** What draws: the GPU (default), or live SVG over the canvas (a prototype, history/2026-12-12-svg-plan.md stage 3; needs no WebGPU). */
+  /** What draws: the host or author choice. Otherwise try SVG for an untimed figure. */
+  readonly reducedMotion?: boolean;
+  readonly onWakeChange?: (wake: Wake) => void;
   readonly renderer?: "gpu" | "svg";
 }
 
@@ -117,6 +120,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     text: gpu.text ?? browserTextMeasurer(),
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
+    untimed: opts.module.inputs?.time === "none",
     onError: a.report,
     costWarnings: opts.costWarnings === true,
     collectSymbolCosts: opts.collectSymbolCosts === true,
@@ -148,6 +152,22 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
   });
 }
 
+function automaticSvg(opts: FigureOptions): boolean {
+  return opts.renderer === undefined && (opts.module.inputs?.time ?? "none") === "none";
+}
+
+function motionOptions(opts: FigureOptions) {
+  return {
+    ...(opts.reducedMotion !== undefined && { reducedMotion: opts.reducedMotion }),
+    ...(opts.onWakeChange && { onWakeChange: opts.onWakeChange }),
+  };
+}
+
+function consoleLog(module: PlaygroundModule) {
+  const unit = module.inputs?.time === "none" ? "input" : "tick";
+  return (entry: RuntimeLog): void => (entry.level === "warn" ? console.warn : console.log)(`[dapple] ${unit} ${entry.tick}: ${entry.message}`);
+}
+
 /**
  * Lease a device and start the figure on `canvas`; resolves once starting image is on
  * screen, or its device was lost first (`surface.drawn` then waits for a wake). Resolves undefined, with everything released, when `torn()` turned
@@ -164,7 +184,8 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     a.report(error);
   };
   const { module } = opts;
-  const lease = opts.renderer === "svg" ? undefined : await (opts.gpu?.lease ?? leaseGpu)();
+  const automatic = automaticSvg(opts);
+  const lease = automatic || opts.renderer === "svg" ? undefined : await (opts.gpu?.lease ?? leaseGpu)();
   if (a.torn()) {
     lease?.release();
     return undefined;
@@ -184,6 +205,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     const rt = new Runtime({
       module,
       seed: opts.seed,
+      ...motionOptions(opts),
       surface: (log, tick) => surface.bind(log, tick),
       ...(initialParams === undefined ? {} : { initialParams }),
       ...(opts.today === undefined ? {} : { today: opts.today }),
@@ -192,7 +214,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
         opts.onCompletedTicks(count);
       }),
       // The log (`d.log`, warnings, replay verdicts) goes to the console, tick-tagged.
-      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[dapple] tick ${entry.tick}: ${entry.message}`)),
+      onLog: opts.onLog ?? consoleLog(module),
       onError: report,
       costWarnings: opts.costWarnings === true,
       ...(opts.onPlace === undefined ? {} : { onPlace: probedSpan("draw.place", opts.onPlace) }),
@@ -242,6 +264,12 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     if (a.torn() || start.failed || surface.state === "failed" || surface.state === "destroyed") {
       undo.run();
       return undefined;
+    }
+    // An unverified still may need GPU features. Retry before exposing the
+    // attachment. An explicit SVG choice keeps the diagnostic and the SVG.
+    if (automatic && surface instanceof SvgSurface && surface.unsupported.length > 0) {
+      undo.run();
+      return await startFigure(canvas, { ...a, opts: { ...opts, renderer: "gpu" } });
     }
     return {
       figure: { runtime: rt, surface, setOnScreen: (onScreen) => sleep.setOnScreen(onScreen), completedTicks: () => completedTicks, sleep },

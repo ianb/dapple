@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Symbols
 <!-- Produced from dapple/facts/draw-symbols.yaml at threshold topic; edit the base, not this file. -->
@@ -86,7 +86,7 @@ new. Sizes must be integers from 1 through 4096 on each axis. Pixels ignore
 `paper`. A headless audit can rerun `fill` and warn if the bytes differ,
 keeping the cached bytes. Draw the symbol with `d.use`. Scaling it up blurs the image.
 
-Example: [`paint`](../src/examples/paint-tea.ts) — finished strokes drawn through a chain of symbols.
+Example: [`paint`](../src/examples/paint/figure.ts) — finished strokes drawn through a chain of symbols.
 
 ## Animating with symbols
 
@@ -145,7 +145,7 @@ return d.use(boat, x, y + Math.round(Math.sin(model.tick / 30) * 3));  // bob
   re-rolls its wobble every tick: the line "boils", as in hand-drawn
   animation. To keep it still, give its style `gesture: { seed }`.
 
-Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of symbols, one stroke each; [`lamps`](../src/examples/lamps-tea.ts) — tweens of the ticks since a click.
+Examples: [`paint`](../src/examples/paint/figure.ts) — a chain of symbols, one stroke each; [`lamps`](../src/examples/lamps/figure.ts) — tweens of the ticks since a click.
 
 ## Recipes
 

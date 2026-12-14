@@ -1,6 +1,7 @@
-// The browser side of the front page's title (site/title-tea.ts): mount the
+// The browser side of the front page's title (site/title/figure.ts): mount the
 // sketch over its still, in the page's color scheme, and follow the scheme
 // when it changes. Without WebGPU, or if the figure fails, the still stays.
+import manifest from "./title/dapple.json" with { type: "json" };
 import { mountFigure } from "../src/browser/mount.js";
 
 export function mountTitle(module: unknown): void {
@@ -9,8 +10,7 @@ export function mountTitle(module: unknown): void {
   const scheme = matchMedia("(prefers-color-scheme: dark)");
   try {
     const mounted = mountFigure(host, {
-      module,
-      panel: false,
+      module, manifest,
       initialParams: { dark: scheme.matches },
       inspect: (figure) => {
         void figure.surface.drawn.then(() => {

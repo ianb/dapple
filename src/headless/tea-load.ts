@@ -1,7 +1,7 @@
 import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseKeysDecl } from "./keys-decl.js";
-import { parseFigureInputs, parseGesturesDecl } from "./gestures-decl.js";
+import { parseGesturesDecl } from "./gestures-decl.js";
 import type { Wake, InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
@@ -12,8 +12,7 @@ import type { Wake, InputsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, Click
  * into their program.
  */
 export interface LoadedTeaModule {
-  /** LEGACY-INPUTS v0 is temporary until step 9. */
-  inputVersion?: 0 | 1;
+  inputVersion?: 1;
   inputs?: InputsDecl;
   params: ParamsDecl;
   size: CanvasSize | undefined;
@@ -23,8 +22,8 @@ export interface LoadedTeaModule {
   gestures?: GesturesDecl;
   /** The image files `d.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: UpdateTools<ParamsDecl>): unknown;
-  update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools<ParamsDecl>): unknown;
+  init(u: UpdateTools): unknown;
+  update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools): unknown;
   draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
   wake?: (model: unknown, p: ParamValues<ParamsDecl>) => Wake;
   sound?: (model: unknown, p: ParamValues<ParamsDecl>) => readonly Voice[];
@@ -107,27 +106,25 @@ function textParam(record: Record<string, unknown>, where: string): ParamDecl {
   return decl;
 }
 
-function parseParam(raw: unknown, { name, strict }: { name: string; strict: boolean }): ParamDecl {
+function parseParam(raw: unknown, name: string): ParamDecl {
   const where = `params.${name}`;
   if (!isRecord(raw)) throw new CliError({ detail: `${where} must be an object` });
   const decl = parseParamKind(raw, where);
-  if (strict) {
-    const fields = {
-      number: ["min", "max", "step", "control"], boolean: [], select: ["options"],
-      text: ["placeholder", "multiline", "maxLength"], button: [],
-    };
-    const allowed = ["type", "label", "hint", "panel", ...fields[decl.type]];
-    if (decl.type !== "button") {
-      allowed.push("default", "notify");
-      if ("notify" in raw) {
-        if (raw["notify"] !== true) throw new CliError({ detail: `${where}.notify must be true or omitted` });
-        decl.notify = true;
-      }
+  const fields = {
+    number: ["min", "max", "step", "control"], boolean: [], select: ["options"],
+    text: ["placeholder", "multiline", "maxLength"], button: [],
+  };
+  const allowed = ["type", "label", "hint", "panel", ...fields[decl.type]];
+  if (decl.type !== "button") {
+    allowed.push("default", "notify");
+    if ("notify" in raw) {
+      if (raw["notify"] !== true) throw new CliError({ detail: `${where}.notify must be true or omitted` });
+      decl.notify = true;
     }
-    only(raw, allowed, where);
-    if (decl.type === "number" && (decl.min > decl.default || decl.default > decl.max || (decl.step ?? 1) <= 0)) {
-      throw new CliError({ detail: `${where}: expected min <= default <= max and a positive step` });
-    }
+  }
+  only(raw, allowed, where);
+  if (decl.type === "number" && (decl.min > decl.default || decl.default > decl.max || (decl.step ?? 1) <= 0)) {
+    throw new CliError({ detail: `${where}: expected min <= default <= max and a positive step` });
   }
   for (const key of ["label", "hint"] as const) {
     const text = raw[key];
@@ -163,13 +160,13 @@ function parseParamKind(raw: Record<string, unknown>, where: string): ParamDecl 
   }
 }
 
-function parseParamsDecl(raw: unknown, strict?: boolean): ParamsDecl {
+function parseParamsDecl(raw: unknown): ParamsDecl {
   if (raw === undefined) return {};
-  if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: strict ? "inputs.params must be an object" : '"params" export must be an object' });
+  if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "inputs.params must be an object" });
   const decl: ParamsDecl = {};
   for (const [name, value] of Object.entries(raw)) {
     if (!name || name === "__proto__") throw new CliError({ detail: `invalid param name "${name}"` });
-    decl[name] = parseParam(value, { name, strict: strict === true });
+    decl[name] = parseParam(value, name);
   }
   return decl;
 }
@@ -221,20 +218,16 @@ function list<const T extends string>(raw: unknown, ...[name, choices]: [string,
 /** Single declaration reader for the runtime loaders and the literal type check. */
 export function parseDeclaration(mod: object) {
   const read = (key: string): unknown => Reflect.get(mod, key);
-  if (!Object.hasOwn(mod, "inputs")) {
-    // LEGACY-INPUTS v0: remove this adapter and its unrestricted delivery at step 9.
-    const { keys, gestures } = parseFigureInputs(read("keys"), read("gestures"));
-    return { inputVersion: 0 as const, params: parseParamsDecl(read("params")), keys, gestures, inputs: undefined };
-  }
+  // MIGRATION-HINT
   for (const key of ["params", "keys", "gestures", "hint", "hintCorner"]) {
     if (Object.hasOwn(mod, key)) throw new CliError({ detail: `move the "${key}" export into inputs` });
   }
-  const raw = read("inputs");
+  const raw = Object.hasOwn(mod, "inputs") ? read("inputs") : {};
   if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "inputs must be an object" });
   checkData(raw, new Set());
   only(raw, ["time", "pointer", "keys", "html", "params", "clock", "hint", "hintCorner", "seed", "motion", "wheel", "pinch"], "inputs");
   const { keys, gestures, cue } = engagement(raw);
-  const params = parseParamsDecl(raw["params"], true);
+  const params = parseParamsDecl(raw["params"]);
   const inputs = { ...inputFields(raw, params), ...cue };
   return immutable({ inputVersion: 1 as const, inputs, params, keys, gestures });
 }
@@ -296,11 +289,11 @@ export function checkExportNames(mod: object): void {
 
 /** Hosts also accept already loaded modules. Rebuild the aliases together
  * so a stale keys, gestures or params copy can never grant a capability. */
-export function runtimeModule<T extends { wake?: unknown; inputs?: InputsDecl; inputVersion?: 0 | 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
+export function runtimeModule<T extends { wake?: unknown; inputs?: InputsDecl; inputVersion?: 1; params?: ParamsDecl; keys?: KeysDecl; gestures?: GesturesDecl }>(mod: T) {
   const { keys: _keys, gestures: _gestures, params: _params, inputs: _inputs, ...rest } = mod;
   const { keys, gestures, params, inputVersion, inputs } = parseDeclaration(mod.inputVersion === 1 ? { inputs: mod.inputs } : mod);
   checkWake(inputs, mod.wake);
-  return { ...rest, params, inputVersion, ...(inputs && { inputs }), ...(keys && { keys }), ...(gestures && { gestures }) };
+  return { ...rest, params, inputVersion, inputs, ...(keys && { keys }), ...(gestures && { gestures }) };
 }
 
 function checkWake(inputs: InputsDecl | undefined, wake: unknown): void {
@@ -339,7 +332,7 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   const wake = readFn<NonNullable<LoadedTeaModule["wake"]>>(mod, "wake");
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
   return {
-    inputVersion, ...(wake && { wake }), ...(inputs && { inputs }), params, size: parseSize(mod["size"]), init, update, draw,
+    inputVersion, ...(wake && { wake }), inputs, params, size: parseSize(mod["size"]), init, update, draw,
     ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(summary === undefined ? {} : { summary }), ...(images === undefined ? {} : { images }),
   };
 }

@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Pixel art
 <!-- Produced from dapple/facts/pixel-art.yaml at threshold topic; edit the base, not this file. -->
@@ -75,7 +75,7 @@ in `light`), which the ramp turns into close steps with dither between them.
 ## Pitfalls
 
 - A shader reads only its own pixel, so draw at the final pixel size:
-  enlarging inside the sketch would make every art pixel a block of shader
+  enlarging inside the figure would make every art pixel a block of shader
   pixels that cannot agree.
 - Snapping keeps alpha and reaches only what is inside its group. A
   translucent artwork drawn outside it (rain, fog) stays off-palette, on
@@ -97,7 +97,7 @@ WebP (default `<dir>/animation.webp`). The run's `captures.json` preserves
 the tick rate and the duration of held drawings. Missing timed positions
 outside a hold are an error. For an untimed slideshow supply `--fps` to set
 the rate of successive captures. For timed runs `--fps` sets playback when the
-sketch uses the tick number instead of `msg.t`. `--nearest` needs a
+figure uses the tick number instead of `msg.t`. `--nearest` needs a
 whole-number `--scale`; without it the enlargement is smoothed and `--scale`
 may be fractional (0.5 halves). Quality 100, the default, is lossless; an
 opaque lossless run stores each frame as the pixels that changed. A lower

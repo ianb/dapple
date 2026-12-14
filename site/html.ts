@@ -56,7 +56,7 @@ body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 "I
 main, header, footer { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 header { padding-top: 56px; padding-bottom: 8px; }
 h1 { margin: 0 0 8px; line-height: 0; }
-/* The title is the word painted by site/title-tea.ts: its still until the live figure has drawn, then the figure. The text is for screen readers. */
+/* The title is the word painted by site/title/figure.ts: its still until the live figure has drawn, then the figure. The text is for screen readers. */
 .title-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .title { display: inline-grid; width: 300px; margin-left: -12px; }
 .title > * { grid-area: 1 / 1; }
@@ -114,15 +114,15 @@ ${shareMeta({ title: "Dapple", description: FRONT_DESCRIPTION, url: SITE, image:
 <h1><span class="title-text">Dapple</span><span class="title" aria-hidden="true"><picture class="title-still"><source srcset="title-dark.png" media="(prefers-color-scheme: dark)"><img src="title.png" alt=""></picture><span id="title-figure"></span></span></h1>
 <p class="lede">A drawing library for AI agents: interactive figures, explainers, toys and maps, and images that look painted, with brushes, paper, light, motion and sound, on WebGPU.</p>
 <p>Dapple was written by AI coding agents and is meant to be used by them. A person directed the work and judged the results; the code, the docs and the tests are the agents' work. (Whether it suits people writing code by hand is untested.) Each piece below has notes on how an agent made it: what it got right on its own, and what took pushback.</p>
-<nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#sketch">A sketch</a><a href="examples.html">Examples</a><a href="debugging.html">Debugging</a><a href="docs/start.md">Sketch docs</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
+<nav><a href="#gallery">Gallery</a><a href="#why">Why it exists</a><a href="#figure">A figure</a><a href="examples.html">Examples</a><a href="debugging.html">Debugging</a><a href="docs/start.md">Figure docs</a><a href="${REPO}#getting-started">Get started</a><a class="github" href="${REPO}">${GITHUB_MARK}GitHub</a></nav>
 </header>
 <main>
 ${gallery}
 <h2 id="why">Why it exists</h2>
-<p>An agent writing drawing code can check what it drew, but it is hard: it has to drive a browser, wait for frames and take screenshots. Dapple makes that loop easy. One command renders a sketch headless and writes a transcript with the snapshots inline, which the agent reads like any other file. Sketches follow <a href="https://guide.elm-lang.org/architecture/">the Elm Architecture</a>, with fixed ticks and seeded randomness, so a re-run reproduces the exact pixels. Scripted clicks and keys, contact sheets, enlarged crops, diffs and cost warnings round out the loop.</p>
+<p>An agent writing drawing code can check what it drew, but it is hard: it has to drive a browser, wait for frames and take screenshots. Dapple makes that loop easy. One command renders a figure headless and writes a transcript with the snapshots inline, which the agent reads like any other file. Figures follow <a href="https://guide.elm-lang.org/architecture/">the Elm Architecture</a>, with fixed ticks and seeded randomness, so a re-run reproduces the exact pixels. Scripted clicks and keys, contact sheets, enlarged crops, diffs and cost warnings round out the loop.</p>
 <p>The second goal is a look that is less digital. Agents' drawings tend toward flat vector shapes; Dapple gives them brushes, paper, paint effects, lighting and helpers for motion and figures, so they can draw in very different styles.</p>
-<h2 id="sketch">A sketch</h2>
-<p>A sketch is three functions: <code>init</code> builds a model, <code>update</code> folds each message into it, and <code>draw</code> returns the drawing. Time and randomness are passed in, so every run gives the same images.</p>
+<h2 id="figure">A figure</h2>
+<p>A figure directory holds <code>figure.ts</code> and a manifest, <code>dapple.json</code>. The module declares its inputs and exports three functions. <code>init</code> builds a model, <code>update</code> folds each message into it, and <code>draw</code> returns the drawing. Time and randomness are passed in, so every run gives the same images.</p>
 <div class="sample">
 <pre><code>${escapeHtml(page.sampleSource)}</code></pre>
 <a href="gallery/sample.html" data-view><img src="gallery/sample.png" alt="Three painted brush strokes waving"></a>

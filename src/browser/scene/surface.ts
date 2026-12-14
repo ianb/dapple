@@ -20,6 +20,7 @@ import { RecordingSurface, type RecordingDeps } from "./recording-surface.js";
 
 export interface SceneSurfaceDeps extends RecordingDeps {
   readonly lease: GpuLease;
+  readonly untimed?: boolean;
   /** Opens a new lease after a lost device (default: the page's shared device). */
   readonly openLease?: LeaseGpu;
   /** Makes the renderer for a device (default: `GpuRenderer`); tests pass a stand-in. */
@@ -52,7 +53,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
   readonly #htmlFor = new WeakMap<Scene, readonly HtmlPlaced[]>();
   /** The simulation tick the kept record was drawn for. */
   #keptTick = 0;
-  #want: { readonly scene: Scene; readonly tick: number } | undefined;
+  #want: { readonly scene: Scene; readonly tick: number; readonly budgeted: boolean } | undefined;
   /** The host emptied the renderer's caches (sleep, a released renderer, a new device): the next frame drawn refills them. */
   #cold = false;
   #frameQueued = false;
@@ -110,11 +111,11 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     });
   }
 
-  protected submit(rec: FrameRecord, tick: number): void {
+  protected submit(...[rec, tick, budgeted]: [FrameRecord, number, boolean]): void {
     probe?.drew(rec.scene, rec.symbols);
     this.#htmlFor.set(rec.scene, rec.html);
     this.#keptTick = tick;
-    this.#show({ scene: rec.scene, tick });
+    this.#show({ scene: rec.scene, tick, budgeted });
   }
 
   /** Bytes and counts the renderer holds between frames (zero while asleep). */
@@ -142,7 +143,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     return run;
   }
 
-  #show(want: { scene: Scene; tick: number }): void {
+  #show(want: { scene: Scene; tick: number; budgeted: boolean }): void {
     this.#want = want;
     if (this.#frameQueued) return;
     this.#frameQueued = true;
@@ -150,11 +151,11 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
       this.#frameQueued = false;
       const s = this.#want;
       this.#want = undefined;
-      if (s !== undefined && this.#state === "awake") await this.#present(s.scene, { tick: s.tick });
+      if (s !== undefined && this.#state === "awake") await this.#present(s.scene, { tick: s.tick, budgeted: s.budgeted });
     });
   }
 
-  async #present(scene: Scene, at: { tick: number; cold?: boolean }): Promise<void> {
+  async #present(scene: Scene, at: { tick: number; budgeted?: boolean; cold?: boolean }): Promise<void> {
     const renderer = this.#renderer;
     if (renderer === undefined) return;
     try {
@@ -169,7 +170,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
       // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
       const cold = this.#cold || at.cold === true;
       this.#cold = false;
-      for (const w of this.#watch?.check(renderer.stats.work, { tick: at.tick, ratio: this.#ratio, cold }) ?? []) this.log([`warning: ${w}`], { tick: at.tick, level: "warn" });
+      for (const w of this.#watch?.check(renderer.stats.work, { tick: at.tick, ratio: this.#ratio, cold, budgeted: !!at.budgeted, untimed: !!this.#d.untimed }) ?? []) this.log([`warning: ${w}`], { tick: at.tick, level: "warn" });
     } catch (error) {
       // A lost device fails its frames; the loss is reported once, by `onLost`.
       if (this.#state === "awake" && this.#renderer === renderer) this.#d.onError(error);

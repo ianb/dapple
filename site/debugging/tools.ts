@@ -6,7 +6,7 @@ import { CaptureError, cli, linesWith, scrub, unifiedDiff } from "./capture.js";
 import type { Entry, Section } from "./page.js";
 import { tickImage, type Site } from "./pairs.js";
 
-const PANEL = "site/debugging/panel-tea.ts";
+const PANEL = "site/debugging/panel";
 
 /** The `--scene` outline the transcript prints under tick `tick`'s heading. */
 function sceneAt(transcript: string, tick: number): string {
@@ -14,7 +14,7 @@ function sceneAt(transcript: string, tick: number): string {
   const lines = transcript.split("\n");
   const at = lines.findIndex((line) => line === heading || line.startsWith(`${heading} `));
   const block = at === -1 ? null : /```\n([\s\S]*?)\n```/u.exec(lines.slice(at).join("\n"));
-  if (block?.[1] === undefined) throw new CaptureError({ command: "cli run --scene", reason: `no outline under tick ${String(tick)}` });
+  if (block?.[1] === undefined) throw new CaptureError({ command: "cli run --scene", reason: `no outline under input ${String(tick)}` });
   return block[1];
 }
 
@@ -32,7 +32,7 @@ function overlayEntries(site: Site): Entry[] {
       caption: "`--outline` boxes and labels each reused symbol, clip and debug box over the image.",
       image: { src: outline.image, alt: "A lamp, a rounded window and two buttons, with labeled boxes around the lamp shade symbol, the window clip and the button row" },
       command: outline.run.shown,
-      files: ["panel-tea.ts"],
+      files: ["panel/figure.ts"],
     },
     {
       title: "Where a click lands",
@@ -46,7 +46,7 @@ function overlayEntries(site: Site): Entry[] {
 
 function compareEntries(site: Site): Entry[] {
   const dir = join(site.scratch.dir, "panel");
-  const run = cli(["run", PANEL, "--inputs", "site/debugging/panel-tea-inputs.json", "--scene", "--no-scene-lines", "--ratio", "2", "--out", dir], { scratch: site.scratch, gpu: true });
+  const run = cli(["run", PANEL, "--inputs", "site/debugging/panel/inputs.json", "--scene", "--no-scene-lines", "--ratio", "2", "--out", dir], { scratch: site.scratch, gpu: true });
   const transcript = { text: readFileSync(join(dir, "transcript.md"), "utf8"), shown: run.shown };
   const before = tickImage(site, { dir, tick: 0, name: "panel-before.png" });
   const after = tickImage(site, { dir, tick: 1, name: "panel-after.png" });
@@ -61,7 +61,7 @@ function compareEntries(site: Site): Entry[] {
       image: { src: "panel-diff-side-by-side.png", alt: "Before: the lamp shade yellow. After: the lamp shade gray-brown" },
       command: run.shown,
       text: linesWith(transcript, "pointer down"),
-      files: ["panel-tea.ts", "panel-tea-inputs.json"],
+      files: ["panel/figure.ts", "panel/inputs.json"],
       wide: true,
     },
     {
@@ -84,7 +84,7 @@ function compareEntries(site: Site): Entry[] {
 
 function motionEntries(site: Site): Entry[] {
   const dir = join(site.scratch.dir, "sample");
-  cli(["run", "site/sample-tea.ts", "--ticks", "91", "--every", "15", "--out", dir], { scratch: site.scratch, gpu: true });
+  cli(["run", "site/sample", "--ticks", "91", "--every", "15", "--out", dir], { scratch: site.scratch, gpu: true });
   const sheet = cli(["sheet", dir, "--ticks", "0,30,60,90", "--out", join(site.images, "sample-sheet.png")], { scratch: site.scratch, gpu: false });
   return [
     {

@@ -72,8 +72,8 @@ export class TickRecorder implements SketchHost {
   #entries: TranscriptEntry[] = [];
   #imageCount = 0;
   #files = new Map<string, Uint8Array>();
-  /** `--svg`: what SVG skipped, warned once per run. */
-  readonly #svgSkipped = new Set<string>();
+  /** `--svg`: what SVG cannot draw, warned once per run. */
+  readonly #svgUnsupported = new Set<string>();
   #lastZooms: readonly ZoomImage[] = [];
   #currentTick = 0;
   #ticksAttempted = 0;
@@ -247,15 +247,15 @@ export class TickRecorder implements SketchHost {
 
   /**
    * `--svg`: every snapshot's SVG, even when its PNG equals the last (equal pixels need not be equal SVG),
-   * with a line naming it; what SVG skipped is a warning once per run.
+   * with a line naming it; what SVG cannot draw is a warning once per run.
    */
   #svg(tick: number, svg: NonNullable<Capture["svg"]>): void {
     const file = this.#name(tick, tickFileName(tick)).replace(/\.png$/, ".svg");
     this.#write(file, svg.text);
     this.recordLog({ level: "log", message: `svg: ${file}, ${svg.elements} elements, ${Math.round(svg.text.length / 1024)} KB` });
-    for (const message of svg.skipped) {
-      if (this.#svgSkipped.has(message)) continue;
-      this.#svgSkipped.add(message);
+    for (const message of svg.unsupported) {
+      if (this.#svgUnsupported.has(message)) continue;
+      this.#svgUnsupported.add(message);
       this.recordLog({ level: "warn", message: `svg: ${message}` });
     }
   }

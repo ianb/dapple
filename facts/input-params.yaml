@@ -56,7 +56,7 @@
   tier: topic
   source: TEA.md#params-reference
   text: |
-    Example: [`orbit`](./src/examples/orbit-tea.ts) — every param kind but `text`; a button resets the model and leaves the params.
+    Example: [`orbit`](./src/examples/orbit/figure.ts) — every param kind but `text`; a button resets the model and leaves the params.
 
 - id: inputs-over-control
   kind: rule
@@ -84,4 +84,4 @@
   tier: topic
   source: TEA.md#inputs-over-the-canvas
   text: |
-    Example: [`answer-box`](./src/examples/answer-box-tea.ts) — a typed answer checked on each edit.
+    Example: [`answer-box`](./src/examples/answer-box/figure.ts) — a typed answer checked on each edit.

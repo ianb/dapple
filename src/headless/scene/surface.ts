@@ -91,6 +91,7 @@ export interface SceneSurfaceOptions {
   /** Draw what a click at each integer point would hit (hit-overlay.ts) over each snapshot, with its line. */
   readonly hits: boolean;
   /** Per snapshot, the renderer's counts and (when the device grants timestamps) pass times. */
+  readonly untimed?: boolean;
   readonly timing: boolean;
   /** Every symbol through kept tiles, never from meshes (`--tiles`). */
   readonly tiles: boolean;
@@ -205,7 +206,7 @@ export class SceneSurface implements TickSurface {
     for (const message of await this.#renderer.prepare(rec.scene)) this.#o.host.recordLog({ level: "warn", message });
   }
 
-  async capture(tick: number): Promise<Capture> {
+  async capture(tick: number, budgeted?: boolean): Promise<Capture> {
     const rec = this.#last;
     if (rec === undefined) throw new GpuRenderError({ detail: "capture before the first draw" });
     // Control stand-ins, then the outline overlay, then the hit overlay, draw above the scene.
@@ -228,7 +229,7 @@ export class SceneSurface implements TickSurface {
     this.#warnFaint();
     this.#warnDotting(rec.scene);
     this.#warnLimits();
-    const warnings = this.#rendered(tick);
+    const warnings = this.#rendered(tick, budgeted);
     const first = this.#captures === 1;
     // The HTML nodes' text and links, then the scene outline (`--scene`), as one preformatted block.
     const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, { colors: this.#gpu.colors, ...(this.#o.sceneLines === false ? {} : { sites: rec.sites }) }) : undefined;
@@ -242,31 +243,31 @@ export class SceneSurface implements TickSurface {
   /** `--svg`: the scene the tick drew, as SVG (src/svg/). */
   #svg(...[scene, sites]: [scene: Scene, sites: FrameRecord["sites"]]): NonNullable<Capture["svg"]> {
     const r = lowerScene(scene, { colors: this.#gpu.colors, ratio: this.#o.ratio, site: (n) => sites?.get(n)?.line, png: (v) => `data:image/png;base64,${encodePng({ width: v.width, height: v.height, data: new Uint8ClampedArray(v.data.buffer, v.data.byteOffset, v.data.byteLength) }).toString("base64")}` });
-    return { text: serializeSvg(r.root), elements: r.elements, skipped: r.skipped };
+    return { text: serializeSvg(r.root), elements: r.elements, unsupported: r.unsupported };
   }
 
-  async measure(tick: number): Promise<readonly string[]> {
+  async measure(tick: number, budgeted?: boolean): Promise<readonly string[]> {
     const rec = this.#last;
     if (rec === undefined) throw new GpuRenderError({ detail: "measure before the first draw" });
     await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
     this.#warnLimits();
     this.#costs?.lowered(this.#renderer.stats.symbols);
-    return this.#rendered(tick);
+    return this.#rendered(tick, budgeted);
   }
 
   /** After a tick is rendered: its times for the summary, and its cost warnings. */
-  #rendered(tick: number): string[] {
+  #rendered(tick: number, budgeted?: boolean): string[] {
     if (this.#o.timing) this.#summary.add(tick, this.#renderer.stats, this.#renderer.gpuTimes);
     // A tick after ticks that were not rendered (sparse captures) prepares strokes and draws tiles for all of them:
     // that is not one tick's cost, so those counters are not judged on it.
     const cold = this.#lastRendered !== tick - 1;
     this.#lastRendered = tick;
-    return this.#watch.check(this.#renderer.stats.work, { tick, ratio: this.#o.ratio, cold });
+    return this.#watch.check(this.#renderer.stats.work, { tick, ratio: this.#o.ratio, cold, budgeted: budgeted !== false, untimed: !!this.#o.untimed });
   }
 
   finish(): void {
     for (const message of this.#recorder.offCanvasWarnings()) this.#o.host.recordLog({ level: "warn", message });
-    if (this.#o.timing) for (const message of this.#summary.lines()) this.#o.host.recordLog({ level: "log", message });
+    if (this.#o.timing) for (const message of this.#summary.lines(this.#o.untimed)) this.#o.host.recordLog({ level: "log", message });
     for (const message of this.#same.summary()) this.#o.host.recordLog({ level: "log", message });
   }
 

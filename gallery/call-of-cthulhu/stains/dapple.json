@@ -1,0 +1,64 @@
+{
+  "title": "Stains",
+  "description": "A detail of the illustrated reading page.",
+  "moments": {
+    "stain0": {
+      "params": {
+        "variant": 0
+      }
+    },
+    "stain1": {
+      "params": {
+        "variant": 1
+      }
+    },
+    "stain2": {
+      "params": {
+        "variant": 2
+      }
+    },
+    "stain3": {
+      "params": {
+        "variant": 3
+      }
+    },
+    "stain4": {
+      "params": {
+        "variant": 4
+      }
+    },
+    "stain5": {
+      "params": {
+        "variant": 5
+      }
+    }
+  },
+  "preview": "stain0",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "params": {
+      "variant": {
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "default": 0,
+        "step": 1
+      }
+    }
+  },
+  "size": {
+    "width": 700,
+    "height": 700
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "1e2c5ec4c93e592c36510700f57a24a6a112d119b2d2bab24ca560cece412d5e"
+}

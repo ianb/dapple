@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Drawing from image-model references
 <!-- Produced from dapple/facts/references.yaml at threshold topic; edit the base, not this file. -->
@@ -14,7 +14,7 @@ proportions and gesture: drawn by hand those come out naive. Then let code
 keep what the image model is bad at: exact positions, consistency from
 image to image, motion, interaction and editability.
 An image that never moves or changes can come from the image model whole:
-give it a simple diagram of the layout (an image of a sketch holds layout
+give it a simple diagram of the layout (an image of a figure holds layout
 best) and a guided request.
 
 ## The method
@@ -33,7 +33,7 @@ The method, one small image-model step at a time, each checked before the next:
    separate pieces ("only the far arm, whole, including what the coat
    hides").
 4. **Read the map with code** (`cli partmap`): pieces, outlines, colors
-   and, if the labels name parents, a rig. Draw and pose them in the sketch.
+   and, if the labels name parents, a rig. Draw and pose them in the figure.
 
 Check every generated image before building on it. Blend it over the step
 before (`magick a.png b.png -compose blend -define compose:args=50 -composite check.png`)
@@ -91,9 +91,9 @@ reads a part map. The output defaults to `<map>-parts` beside the map.
 to 40 pixels and may be zero. The labels file names each part's label color and,
 optionally, its parent: `{ "body": { "color": "#0000FF" }, "arm": { "color": "#FF0000", "parent": "body" } }`.
 It writes `piece-<id>.png` (the image's pixels inside the part, cropped to
-its box) and `partmap-data.ts`. Copy the PNGs beside the sketch and the
+its box) and `partmap-data.ts`. Copy the PNGs beside the figure and the
 module there as `partmap-data-tea.ts`. Import it from `"./partmap-data-tea.js"`
-to satisfy the sketch import rule. The module gives each part's
+to satisfy the figure import rule. The module gives each part's
 outline as path commands in source pixels (holes included), its median
 color in the image, its box and area, and, when there are two parts or
 more and every part but one names a parent, `RIG`: each part's pivot is
@@ -126,4 +126,4 @@ The images are the `piece-<id>.png` files, imported and declared under
 their part ids. A piece that turns on its parent opens a gap at the joint:
 draw a round tab (a circle at `piece.pivot`, in the piece's color) with it.
 `blendPose(a, b, t)` blends two poses. Draw order is the rig's order unless
-the sketch sorts it.
+the figure sorts it.

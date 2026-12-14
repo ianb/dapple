@@ -25,7 +25,7 @@ export interface PiecePageParts {
   fullPage: string | undefined;
   /** figure.css, for the param panel and the figure's own states. */
   figureCss: string;
-  /** The figure covers the stage, cropped (piece.json "fill"). */
+  /** The figure covers the stage, cropped (dapple.json "fill"). */
   fill: boolean;
 }
 

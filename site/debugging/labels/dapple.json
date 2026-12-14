@@ -1,0 +1,35 @@
+{
+  "title": "Labels",
+  "description": "The debugging page: two titles drawn on top of each other. Fixed, the second sits under the first.",
+  "moments": {
+    "preview": {},
+    "fixed": {
+      "inputs": "fixed-inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "params": {
+      "fixed": {
+        "type": "boolean",
+        "default": false,
+        "notify": true
+      }
+    }
+  },
+  "size": {
+    "width": 200,
+    "height": 120
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "47035ff34e8f2b9d9ca354d4c4468f37e677a949f261606f3904c769f8cd851b"
+}

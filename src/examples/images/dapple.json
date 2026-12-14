@@ -1,0 +1,39 @@
+{
+  "title": "Images",
+  "description": "Click the illustration to animate a picture imported from a file.",
+  "moments": {
+    "spin": {
+      "inputs": "inputs.json",
+      "at": 32
+    },
+    "reduced": {
+      "inputs": "inputs.json",
+      "at": 32,
+      "reducedMotion": true
+    }
+  },
+  "preview": "spin",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "motion": true
+  },
+  "size": {
+    "width": 360,
+    "height": 220
+  },
+  "images": [
+    "badge"
+  ],
+  "sound": false,
+  "summary": false,
+  "digest": "496ed7c6ab7d127df2f2c1813f1d0ff2fdfbaae27339dff90aebb6b916f6ba23"
+}

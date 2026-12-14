@@ -1,0 +1,27 @@
+{
+  "title": "Sample",
+  "description": "The front page's code sample. The site build renders it, so the code shown is code that runs.",
+  "moments": {
+    "preview": {
+      "at": 60
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always"
+  },
+  "size": {
+    "width": 480,
+    "height": 240
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "3ac349fb205a37aab0646f2eb1d38dfe8689ab74427fbcab19dfd261a78f8881"
+}

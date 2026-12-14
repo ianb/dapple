@@ -1,0 +1,28 @@
+{
+  "title": "Powderhorn atlas plate",
+  "description": "Powderhorn Park in Minneapolis, its lake and the blocks around it, drawn from map data as an engraved, hand-colored atlas plate.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none"
+  },
+  "size": {
+    "width": 920,
+    "height": 1180
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "730d2d86af601744904e1ff1836d7840ba38a28bded778a32b158d1780df854e"
+}

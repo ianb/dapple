@@ -27,7 +27,7 @@
     };
     export default <Mount, Result>(cl: Host<Mount, Result>,
       { mount, figure }: { mount: Mount; figure: { params: FigureParams } }) =>
-      cl.mountFigure(mount, { module: { params, size, init, update, draw }, initialParams: figure.params });
+      cl.mountFigure(mount, { module: { inputs, size, init, update, draw }, initialParams: figure.params });
     ```
 
 - id: dual-export-default-cli
@@ -36,7 +36,7 @@
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
     The CLI type-checks the whole file, including the factory. A run calls
-    the named sketch exports and ignores `default`.
+    the named figure exports and ignores `default`.
 
 - id: dual-export-mountsketch
   kind: cost
@@ -55,8 +55,14 @@
     module declares params), `transport?` (play/pause/restart; default off —
     embeds are frameless), `initialParams?` (validated against the declaration;
     unknown names or mismatched types warn and fall back to defaults),
-    `onParamsChange?`, `onEvent?`, `onError?`. The `renderer` option accepts `"gpu"` (default) or
-    `"svg"`. With WebGPU, a browser
+    `onParamsChange?`, `onEvent?`, `onError?`. Pass `manifest` for the accessible
+    description, presentation defaults and renderer preference. An explicit
+    `renderer` (`"gpu"` or `"svg"`) takes precedence over `renderers.preferred`.
+    Otherwise an untimed figure starts in SVG if the first drawing is supported.
+    Timed figures and those needing GPU features use WebGPU. Declare keys to
+    make the figure keyboard focusable. Named SVG drawings have a title and
+    an accessible label. With `motion: true`, the host can set `reducedMotion`
+    or let the browser supply the viewer's preference at mount. With WebGPU, a browser
     without it reports `NoWebGpuError` through `onError`, and one with no GPU
     adapter `NoGpuAdapterError`. It injects no styles — hosts import
     `@ianb/dapple/browser/figure.css` (CSP-clean by construction).
@@ -65,8 +71,8 @@
     comes back into view. If a shader had run on the page, shader effects
     stay off until you reload the page.
 
-    On a live page use `?renderer=svg&s=<sketch-key>` to choose live SVG and
-    a sketch. SVG supports blur and paper. It skips lighting, erase and other
+    On a live page use `?renderer=svg&s=<figure-key>` to choose live SVG and
+    a figure. SVG supports blur and paper. It reports lighting, erase and other
     unsupported effects. A brushed stroke can disappear while its fill remains.
     Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
 
@@ -99,9 +105,9 @@
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
     ```ts
-    const figure = mountFigure(el, { module: sketch, panel: false, onParamsChange: (values) => (slider.value = String(values.size)) });
+    const figure = mountFigure(el, { module: figure, panel: false, onParamsChange: (values) => (slider.value = String(values.size)) });
     slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNumber));
-    chime.addEventListener("click", () => figure.press("ring")); // a button outside the figure plays the sketch's sound
+    chime.addEventListener("click", () => figure.press("ring")); // a button outside the figure plays the figure's sound
     ```
 
 - id: live-page-handle
@@ -136,7 +142,7 @@
   source: TEA.md#dual-export-entries-embedding-as-a-figure
   text: |
     A figure's log (`d.log`, `u.warn`/`d.warn` and warnings) goes to the browser
-    console as `[dapple] tick N: …`. The figure shrinks to fit a narrow column; the
+    console as `[dapple] tick N: …` or `[dapple] input N: …` for untimed figures. The figure shrinks to fit a narrow column; the
     canvas keeps its aspect ratio and pointer input stays accurate.
 
 - id: embed-key-focus
@@ -155,10 +161,10 @@
       over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
       or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
       `d.control` input in that corner.
-    - A sketch with no `inputs.keys` or `inputs.wheel` gets no key or
+    - A figure with no `inputs.keys` or `inputs.wheel` gets no key or
       wheel input, no tab stop and no engagement state: a press or Tab does
       nothing keyboard-related.
-    - A sketch with `inputs.keys` or `inputs.wheel`, shows one of two
+    - A figure with `inputs.keys` or `inputs.wheel`, shows one of two
       states over its canvas (`data-dapple-keys`): `"wants"` (thin, dim corner
       brackets and a pill with a keyboard icon and a cue; a press on the pill
       engages) or `"engaged"` (bright, longer brackets; the pill shows the hint

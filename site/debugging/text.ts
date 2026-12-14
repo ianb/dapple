@@ -14,33 +14,33 @@ function transcriptBody(site: Site, dir: string): string {
 }
 
 export function textEntries(site: Site, legend: Captured): Entry[] {
-  const ball = cli(["run", "site/debugging/ball-tea.ts", "--ticks", "180", "--out", join(site.scratch.dir, "ball")], { scratch: site.scratch, gpu: true });
-  const error = cli(["run", "site/debugging/progress-tea.ts", "--out", join(site.scratch.dir, "progress")], { scratch: site.scratch, gpu: true, exit: 1 });
+  const ball = cli(["run", "site/debugging/ball", "--ticks", "180", "--out", join(site.scratch.dir, "ball")], { scratch: site.scratch, gpu: true });
+  const error = cli(["run", "site/debugging/progress", "--out", join(site.scratch.dir, "progress")], { scratch: site.scratch, gpu: true, exit: 1 });
   const idle = linesWith(legend, "idle redraws");
   return [
     {
-      title: "A sketch's own check",
+      title: "A figure's own check",
       caption: "A bouncing ball checks its energy with `d.warn`. The run counts the ticks the check failed on.",
       command: ball.shown,
       text: ball.text,
-      files: ["ball-tea.ts"],
+      files: ["ball/figure.ts"],
     },
     {
       title: "An error stops the run",
       caption: "A progress bar 0 / 0 wide. A value the renderer cannot draw stops the run, which exits 1.",
       command: error.shown,
       warning: { short: firstClause(linesWith(error, "error in draw"), [" (NaN"]), full: error.text },
-      files: ["progress-tea.ts"],
+      files: ["progress/figure.ts"],
     },
     {
       title: "Redrawing a still drawing",
-      caption: "The legend sketch stores the time on every tick, so a browser would redraw the same drawing 60 times a second.",
+      caption: "The legend figure stores the time on every tick, so a browser would redraw the same drawing 60 times a second.",
       warning: { short: firstClause(idle), full: idle },
-      files: ["legend-tea.ts"],
+      files: ["legend/figure.ts"],
     },
     {
       title: "A whole run report",
-      caption: "What the legend sketch's run printed, and the transcript.md it wrote, with the warnings next to the snapshots they belong to.",
+      caption: "What the legend figure's run printed, and the transcript.md it wrote, with the warnings next to the snapshots they belong to.",
       command: legend.shown,
       details: [
         { summary: "Printed", text: legend.text },

@@ -1,0 +1,35 @@
+{
+  "title": "Sun",
+  "description": "The debugging page: a sun placed by fractions of the canvas, multiplied by 1000 instead of the canvas's size, lands far off the canvas. Fixed, it multiplies by the width and height.",
+  "moments": {
+    "preview": {},
+    "fixed": {
+      "inputs": "fixed-inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "params": {
+      "fixed": {
+        "type": "boolean",
+        "default": false,
+        "notify": true
+      }
+    }
+  },
+  "size": {
+    "width": 200,
+    "height": 120
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "3adec51aea1acf0cd0953fdf21e8059b97eb6042681fa7362cf9fc2cc5713f0e"
+}

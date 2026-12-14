@@ -144,7 +144,7 @@
   tier: topic
   source: BRUSHES.md#brushes
   text: |
-    Example: [`brushes`](../src/examples/brushes-tea.ts) — ten brush presets and five pressure profiles, chosen with params.
+    Example: [`brushes`](../src/examples/brushes/figure.ts) — ten brush presets and five pressure profiles, chosen with params.
 
 - id: paint-media
   kind: feature
@@ -286,7 +286,7 @@
     - `opacity` fades the whole mark; `opacityByPressure` fades it where the
       pressure is low.
     - Keep the history in the model and cap its length: sampling it is the
-      sketch's job.
+      figure's job.
     - A click hits a brushed stroke on a band of `strokeWidth / 2` along its whole
       length, faint tail included. Name a trail only when a click on its tail
       should count.
@@ -316,7 +316,7 @@
   tier: topic
   source: BRUSHES.md#colour-variation
   text: |
-    Example: [`paint-mixing`](./src/examples/paint-mixing-tea.ts) — jittered bristle hills and pencil grass.
+    Example: [`paint-mixing`](./src/examples/paint-mixing/figure.ts) — jittered bristle hills and pencil grass.
 
 - id: smudge-wet-smudge-wet-move
   kind: feature
@@ -360,4 +360,4 @@
   tier: topic
   source: BRUSHES.md#smudge-and-wet-paint
   text: |
-    Example: [`paint-mixing`](./src/examples/paint-mixing-tea.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.
+    Example: [`paint-mixing`](./src/examples/paint-mixing/figure.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.

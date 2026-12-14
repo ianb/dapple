@@ -1,0 +1,44 @@
+{
+  "title": "Busy Town",
+  "description": "Five crowded scenes of one day in a small town, seen from a high window. Click people and things to find the ones listed along the bottom, or anyone else to hear what they are up to; the arrows change the scene.",
+  "moments": {
+    "cover": {
+      "at": 600
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "seed": true,
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "hint": "Arrows or 1–5 change the scene"
+  },
+  "size": {
+    "width": 1200,
+    "height": 800
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "41a64320da0546fea170ff021f1b72b1b2a253eb7d2448e5691149427ab74d34"
+}

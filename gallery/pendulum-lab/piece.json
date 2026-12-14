@@ -1,6 +1,0 @@
-{
-  "title": "Pendulum lab",
-  "description": "Time a pendulum's swings on Earth, the Moon or Jupiter and plot period against string length. Set the length, gravity and angle, then press “Time 10 swings” or click the bob to let it go.",
-  "tick": 1862,
-  "inputs": "inputs.json"
-}

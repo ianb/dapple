@@ -1,5 +1,5 @@
 // The examples check (`cli examples check`, `pnpm examples:check`): every
-// src/examples/<name>-tea.ts runs its <name>-tea-inputs.json twice. An example
+// src/examples/<name>/figure.ts runs its inputs.json twice. An example
 // passes when its sketch type-checks and lints, the run is warning-free, every
 // scripted input engages, and the two runs write identical bytes. The inputs
 // file sets the run length: its last tick holds a snapshot, and the run goes
@@ -24,8 +24,8 @@ import { RUN_LIMITS } from "../scene/same-drawing/watch.js";
 
 const PACKAGE_ROOT = new URL("../../", import.meta.url);
 const EXAMPLES_DIR = new URL("src/examples/", PACKAGE_ROOT);
-const SKETCH_SUFFIX = "-tea.ts";
-const INPUTS_SUFFIX = "-tea-inputs.json";
+const SKETCH_SUFFIX = "/figure.ts";
+const INPUTS_SUFFIX = "/inputs.json";
 const RUN = { seed: 42, tickRate: 60, every: 30 } as const;
 /** Ticks run after the last snapshot: three times the idle redraws a run warns after. */
 const TAIL_TICKS = 3 * RUN_LIMITS.idleRedraws;
@@ -59,8 +59,7 @@ export function transcriptFailure(name: string, text: string): ExampleCheckEntry
 
 function exampleNames(examplesDir: URL): string[] {
   return readdirSync(examplesDir)
-    .filter((file) => file.endsWith(SKETCH_SUFFIX))
-    .map((file) => file.slice(0, -SKETCH_SUFFIX.length))
+    .filter(file => existsSync(sketchUrl(examplesDir, file)))
     .toSorted();
 }
 
@@ -86,6 +85,7 @@ interface Prepared {
   inputs: ScriptEntry[];
   /** The inputs file's `today` line, if it has one. */
   today: string | undefined;
+  reducedMotion: boolean;
   ticks: number | undefined;
 }
 
@@ -96,16 +96,17 @@ async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
   const imported: Record<string, unknown> = await import(sketchUrl(examplesDir, name).href);
   const module = toTeaModule(imported);
   const raw: unknown = JSON.parse(readFileSync(inputsUrl, "utf8"));
-  const { inputs, today } = parseTeaScript(raw, module.params);
+  const { inputs, today, reducedMotion = false } = parseTeaScript(raw, module.params);
   const ticks = runTicks(inputs);
   checkActions(module, inputs);
-  return { module, inputs, today, ticks };
+  return { module, inputs, today, reducedMotion, ticks };
 }
 
 function runOnce(prepared: Prepared, at: { name: string; outDir: string }): Promise<RunResult> {
   return teaRun({
     module: prepared.module,
     inputs: prepared.inputs,
+    reducedMotion: prepared.reducedMotion,
     today: runToday({ date: undefined, recorded: prepared.today }),
     ...(prepared.ticks !== undefined && { ticks: prepared.ticks }),
     sketchPath: `${at.name}${SKETCH_SUFFIX}`,
@@ -196,7 +197,7 @@ function lintExamples(examplesDir: URL, names: readonly string[]): Map<string, s
   const failures = new Map<string, string>();
   for (const result of results) {
     if (result.messages.length === 0) continue;
-    const name = result.filePath.split("/").at(-1)?.slice(0, -SKETCH_SUFFIX.length) ?? result.filePath;
+    const name = result.filePath.split("/").at(-2) ?? result.filePath;
     const lines = result.messages.map((m) => `  ${m.line}:${m.column} ${m.message} (${m.ruleId ?? "eslint"})`);
     failures.set(name, `eslint failed on ${relative(packageRoot, result.filePath)}:\n${lines.join("\n")}`);
   }

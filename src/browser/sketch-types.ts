@@ -8,7 +8,7 @@ import type { Wake, InputsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Ms
 /** A sketch module as the runtime folds it: params/size optional, model opaque. */
 export interface PlaygroundModule {
   inputs?: InputsDecl;
-  inputVersion?: 0 | 1;
+  inputVersion?: 1;
   params?: ParamsDecl;
   size?: CanvasSize;
   /** The keys the sketch uses in a page; validated again by `attachFigure`. */
@@ -17,8 +17,8 @@ export interface PlaygroundModule {
   gestures?: GesturesDecl;
   /** Image files `d.image` draws, as bytes; checked and decoded before `init`. */
   images?: Readonly<Record<string, Uint8Array>>;
-  init(u: UpdateTools<ParamsDecl>): unknown;
-  update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools<ParamsDecl>): unknown;
+  init(u: UpdateTools): unknown;
+  update(model: unknown, msg: Msg | ClickMsg, u: UpdateTools): unknown;
   draw(d: DrawTools, model: unknown, p: ParamValues<ParamsDecl>): unknown;
   wake?(model: unknown, p: ParamValues<ParamsDecl>): Wake;
   sound?(model: unknown, p: ParamValues<ParamsDecl>): readonly Voice[];
@@ -27,7 +27,16 @@ export interface PlaygroundModule {
 }
 
 /** One selectable sketch in the playground's tab bar. */
+export interface FigurePresentation {
+  readonly title?: string;
+  readonly description?: string;
+  readonly presentation?: { panel?: boolean; autoplay?: boolean };
+  /** JSON imports infer a string here. Only "gpu" and "svg" are valid. */
+  readonly renderers?: { preferred?: string; checked?: readonly string[] };
+}
+
 export interface RegistryEntry {
+  manifest?: FigurePresentation;
   id: string;
   label: string;
   module: PlaygroundModule;

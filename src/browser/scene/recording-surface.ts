@@ -70,9 +70,9 @@ export abstract class RecordingSurface {
     this.recorder.forgetSymbols();
   }
 
-  protected abstract submit(rec: FrameRecord, tick: number): void;
+  protected abstract submit(...args: [rec: FrameRecord, tick: number, budgeted: boolean]): void;
 
-  draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
+  draw(...[model, params, sounded, budgeted = true]: [unknown, ParamValues<ParamsDecl>, boolean?, boolean?]): Drawn {
     const rec = timed("draw.record", () => this.#record(model, params));
     const tick = this.#tickNow();
     this.records++;
@@ -81,8 +81,8 @@ export abstract class RecordingSurface {
     for (const w of rec.warnings) this.log([`warning: ${w}`], { tick, level: "warn" });
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    for (const w of timed("draw.same", () => this.#same?.drew({ tick, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.log([`warning: ${w}`], { tick, level: "warn" });
-    this.submit(rec, tick);
+    if (budgeted) for (const w of timed("draw.same", () => this.#same?.drew({ tick, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.log([`warning: ${w}`], { tick, level: "warn" });
+    this.submit(rec, tick, budgeted);
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 

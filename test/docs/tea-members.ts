@@ -11,7 +11,7 @@ export const read = (path: string): string => readFileSync(new URL(path, dappleR
 /** The public tools are assembled from the shared and conditional members. */
 export function interfaceBody(source: string, name: string): string {
   if (name === "DrawTools") return interfaceBody(source, "DrawingTools") + interfaceBody(source, "NoiseTools");
-  if (name === "UpdateTools") return interfaceBody(source, "LegacyTools") + interfaceBody(source, "EnvironmentTools");
+  if (name === "UpdateTools") return interfaceBody(source, "RuntimeTools") + interfaceBody(source, "EnvironmentTools");
   const start = source.indexOf(`\ninterface ${name}`);
   assert.ok(start !== -1, `interface ${name} in core/tea.ts`);
   const end = source.indexOf("\n}", start);

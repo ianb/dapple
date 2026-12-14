@@ -39,7 +39,7 @@ function renderHeader(meta: RunMeta): string {
   return [
     "# dapple transcript",
     "",
-    `- sketch: \`${meta.sketchPath}\``,
+    `- figure: \`${meta.sketchPath}\``,
     `- seed: ${meta.seed}`,
     `- today: ${meta.today}`,
     ...(meta.untimed ? [`- actions: ${Math.max(0, meta.ticks - 1)}`] : [`- tick rate: ${meta.tickRate}`, `- ticks: ${meta.ticks}`]),

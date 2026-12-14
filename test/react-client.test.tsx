@@ -17,6 +17,8 @@ const raf: Array<(now: number) => void> = [];
 Object.assign(globalThis, {
   window,
   document,
+  HTMLElement: window.HTMLElement,
+  Element: window.Element,
   HTMLCanvasElement: window.HTMLCanvasElement,
   IS_REACT_ACT_ENVIRONMENT: true,
   requestAnimationFrame: (cb: (now: number) => void): number => raf.push(cb),
@@ -189,4 +191,24 @@ test("summary follows the current export on parameter changes", async () => {
   await renderSettled(root, figure("c", second));
   act(() => { pumpFrames(3); root.unmount(); });
   assert.deepEqual(seen, [{ version: 1 }, { version: 2 }]);
+});
+
+test("a React still uses the manifest, forwards motion and wake, and has no transport", async () => {
+  const wake: unknown[] = [];
+  const motion: unknown[] = [];
+  const module = {
+    inputs: { motion: true } as const,
+    init: (u: { reducedMotion?: boolean }) => motion.push(u.reducedMotion),
+    update, draw,
+  };
+  const manifest = { description: "A quiet view", renderers: { preferred: "gpu" } };
+  const element = (): React.ReactElement => <DappleFigure module={module} manifest={manifest} renderer="svg" reducedMotion onWakeChange={w => wake.push(w)} gpu={gpu} />;
+  const { root, host } = await mountInto(element());
+  await renderSettled(root, element());
+  assert.equal(host.querySelector("canvas")?.getAttribute("aria-description"), "A quiet view");
+  assert.ok(host.querySelector(".dapple-svg"));
+  assert.equal(host.querySelector(".dapple-toolbar"), null);
+  assert.deepEqual(motion, [true]);
+  assert.deepEqual(wake, ["never"]);
+  act(() => root.unmount());
 });

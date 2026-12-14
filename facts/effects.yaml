@@ -130,4 +130,4 @@
   tier: topic
   source: BRUSHES.md#effects
   text: |
-    Examples: [`looks`](./src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](./src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and color adjustment.
+    Examples: [`looks`](./src/examples/looks/figure.ts) — wash and hatching on one still life; [`effects`](./src/examples/effects/figure.ts) — blur, glow, shadow, mask fade and color adjustment.

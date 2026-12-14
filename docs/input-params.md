@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Params and inputs over the canvas
 <!-- Produced from dapple/facts/input-params.yaml at threshold topic; edit the base, not this file. -->
@@ -31,7 +31,7 @@ Scripted numbers need only be finite. Replay ignores `min`, `max` and `step`.
 Browser validation clamps to bounds and `setParam` rejects values off an
 integer step. Use values the control can reach when testing a browser flow.
 
-Example: [`orbit`](../src/examples/orbit-tea.ts) — every param kind but `text`; a button resets the model and leaves the params.
+Example: [`orbit`](../src/examples/orbit/figure.ts) — every param kind but `text`; a button resets the model and leaves the params.
 
 ## Inputs over the canvas
 
@@ -51,4 +51,4 @@ typed; keys typed into it are not `key` msgs. Use `u.handled` and a check
 button, or check on each edit, as the exercise needs. `mountFigure`,
 `<DappleFigure>` and the playground all place inputs.
 
-Example: [`answer-box`](../src/examples/answer-box-tea.ts) — a typed answer checked on each edit.
+Example: [`answer-box`](../src/examples/answer-box/figure.ts) — a typed answer checked on each edit.

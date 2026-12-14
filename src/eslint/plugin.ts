@@ -16,7 +16,7 @@
  * `configs.recommended` is a flat-config block bundling those four rules, the
  * `no-restricted-imports` framework-import restriction, and the type-aware
  * `@typescript-eslint/switch-exhaustiveness-check` (exhaustive `Msg` switch),
- * scoped to `*-tea.ts` files. The last needs a type-aware typescript-eslint
+ * scoped to `figure.ts` and `*-tea.ts` files. The last needs a type-aware typescript-eslint
  * setup (the `@typescript-eslint` plugin and parser registered); the block sets
  * `parserOptions.projectService`, so a sketch must be in a tsconfig project.
  *
@@ -212,7 +212,7 @@ const plugin = {
 
 /**
  * The TEA discipline as a ready-to-spread flat-config block, scoped to the
- * `*-tea.ts` files, with type-aware exhaustiveness on the `Msg` switch (Elm's
+ * `figure.ts` and `*-tea.ts` files, with type-aware exhaustiveness on the `Msg` switch (Elm's
  * exhaustive `case`): a bare `default:` does not count, so a new message type
  * fails lint until the switch names it. Needs a type-aware typescript-eslint
  * setup; a sketch must be in a tsconfig project. Spread this after your base
@@ -220,7 +220,7 @@ const plugin = {
  * config is never weakened.
  */
 const recommended = {
-  files: ["**/*-tea.ts"],
+  files: ["**/figure.ts", "**/*-tea.ts"],
   plugins: { tea: plugin },
   languageOptions: { parserOptions: { projectService: true } },
   rules: {

@@ -1,3 +1,4 @@
+import { present, presentationOptions } from "./presentation.js";
 import { mountHandle, type MountHandle } from "./mount-handle.js";
 // The imperative browser figure API — the `@ianb/dapple/browser`
 // subpath. `mountFigure(mount, opts)` builds a complete figure (canvas +
@@ -8,9 +9,9 @@ import { mountHandle, type MountHandle } from "./mount-handle.js";
 // teardown on a given canvas) that both `mountFigure` and the React
 // `<DappleFigure>` delegate to — one implementation of the lifecycle.
 //
-// Figures draw with WebGPU. The GPU code (`scene/figure.ts`, the renderer) is
+// Figures draw with SVG or WebGPU. The GPU code (`scene/figure.ts`, the renderer) is
 // loaded on the first attach, and the device opens asynchronously: the figure
-// draws when both are ready (`FigureAttachment.ready`). Without WebGPU a figure
+// draws when both are ready (`FigureAttachment.ready`). Without WebGPU a GPU figure
 // reports `NoWebGpuError`, without an adapter `NoGpuAdapterError`, through
 // `onError`, once.
 //
@@ -19,18 +20,18 @@ import { mountHandle, type MountHandle } from "./mount-handle.js";
 // hosts with a strict CSP import the stylesheet instead:
 //
 //   import "@ianb/dapple/browser/figure.css";
-import type { CanvasSize, ControlBox } from "../core/tea.js";
+import type { CanvasSize, ControlBox, Wake } from "../core/tea.js";
 import { coerceModule } from "./coerce-module.js";
 import { buildControls, ControlOverlay } from "./controls/overlay.js";
 import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
-import type { PlaygroundModule } from "./sketch-types.js";
+import type { FigurePresentation, PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
 import { checkRunnable } from "../headless/input-gate.js";
 import { checkExportNames, runtimeModule } from "../headless/tea-load.js";
-import { parseFigureInputs } from "../headless/gestures-decl.js";
+import { declaresGesture } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
@@ -57,6 +58,9 @@ const DEFAULT_SEED = 42;
 
 /** Options for {@link attachFigure} on an existing canvas. */
 export interface AttachFigureOptions {
+  manifest?: FigurePresentation;
+  reducedMotion?: boolean;
+  onWakeChange?: (wake: Wake) => void;
   module: PlaygroundModule;
   seed: number;
   /** Start paused (renders the starting image and waits). */
@@ -129,7 +133,9 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
   checkExportNames(opts.module);
   const module = runtimeModule(opts.module);
   checkRunnable(module.inputs);
-  const { keys, gestures, engages } = parseFigureInputs(module.keys, module.gestures);
+  const { renderer, restore } = present(canvas, opts);
+  const { keys, gestures } = module;
+  const engages = keys !== undefined || declaresGesture(gestures, "wheel");
   // The date the figure opens on, read now: the device can take a while, past midnight.
   const today = opts.today ?? localToday();
   // A page start waits for the device; anything the person does meanwhile cancels it.
@@ -177,7 +183,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
       keysNotice(message);
     };
     const started = await startFigure(canvas, {
-      opts: { ...opts, module, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
+      opts: { ...opts, ...(renderer && { renderer }), module, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
@@ -229,6 +235,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
       state.detachInput?.();
       acted?.stop();
       state.keys?.teardown();
+      restore();
       state.stopBuilding?.();
       state.started?.teardown();
       state.layer?.remove();
@@ -238,7 +245,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
 }
 
 /** Options for {@link mountFigure}. */
-export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
+export interface MountFigureOptions extends Pick<AttachFigureOptions, "manifest" | "reducedMotion" | "onWakeChange" | "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
   /**
    * The TEA sketch module: an object with `init`/`update`/`draw` (+ optional
    * `params`, `size`). Untrusted — validated against the TEA contract; an
@@ -324,14 +331,15 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
   const attached = attachFigure(shell.canvas, {
     module,
     seed: opts.seed ?? DEFAULT_SEED,
-    paused: !(opts.autoplay ?? true),
+    paused: !(opts.autoplay ?? opts.manifest?.presentation?.autoplay ?? true),
+    ...presentationOptions(opts),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
     ...(opts.today === undefined ? {} : { today: opts.today }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     collectSymbolCosts: opts.collectSymbolCosts === true,
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
-    ...(opts.engage === undefined ? {} : { engage: opts.engage }), ...(opts.renderer === undefined ? {} : { renderer: opts.renderer }),
+    ...(opts.engage === undefined ? {} : { engage: opts.engage }),
     onNotice: notice,
     inspect: (f) => {
       figure = f;
@@ -364,7 +372,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
   attached.ready
     .then((rt) => {
       if (torn) return;
-      const showPanel = opts.panel ?? Object.keys(decl).length > 0;
+      const showPanel = opts.panel ?? opts.manifest?.presentation?.panel ?? Object.keys(decl).length > 0;
       // No panel shown: nothing to rebuild when a param changes.
       renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onPress, classPrefix: "dapple-", exclude: excluded })) : (): void => {};
       // A restart resets the params: the host hears the reset values, as it hears any change.

@@ -153,7 +153,7 @@ test("a recorded shift double-click replays headless to the same messages, witho
   const replayed = parseTeaScript(log, {}).inputs.flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg({ ...e, tick: e.tick ?? 0 }, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
-  assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? Reflect.get(m, "clicks") : 0)), [undefined, undefined, undefined, undefined]);
 });
 
 // Wheel and pinch (plan:dapple-wheel-and-pinch, B2): one recorded line per

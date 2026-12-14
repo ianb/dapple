@@ -90,7 +90,7 @@ export class TeaRunner {
       text: a.surface.text,
     });
     restrictTools(this.#util, { inputs: options.module.inputs, reducedMotion: options.reducedMotion ?? false });
-    this.#pointer = new ScriptedPointer(!options.module.inputs, options.module.inputs?.time === "none");
+    this.#pointer = new ScriptedPointer(options.module.inputs?.time === "none");
     this.#gate = new InputGate(options.module);
     const { inputs, wake } = options.module;
     this.#schedule = new Schedule(inputs, wake && ((model, params) => this.#sketch("wake", () => wake(model, params))));
@@ -105,7 +105,7 @@ export class TeaRunner {
       await this.#execute();
       for (const line of this.#recorder.sketchWarningSummary()) this.#recorder.recordLog({ level: "log", message: `warning summary: ${line}`, quiet: true });
       for (const message of this.#unhandled.summary()) this.#recorder.recordLog({ level: "log", message });
-      if (this.#timer !== undefined) this.#recorder.recordLog({ level: "log", message: this.#timer.report() });
+      if (this.#timer !== undefined) this.#recorder.recordLog({ level: "log", message: this.#timer.report(this.#schedule.mode === "none") });
     } finally {
       restoreConsole?.();
       this.#surface.close();
@@ -196,6 +196,7 @@ export class TeaRunner {
     }
     this.#step.name = "update";
     const due = this.#schedule.due(tick) === tick;
+    this.#schedule.delivered(tick, due);
     if (due) {
       const advance = (): void => void this.#fold({ type: "tick", tick, t: tick / this.#options.tickRate });
       if (this.#timer === undefined) advance();
@@ -220,16 +221,17 @@ export class TeaRunner {
     const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [restrictDrawing(d, module.inputs), model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(tick, draw);
-    // Judged every tick, as a browser would call `draw`; outside the draw timing.
-    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ tick, model, params, sounded }));
+    // Judge sustained redraws outside the draw timing.
+    if (this.#schedule.budgeted) this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ tick, model, params, sounded }));
   }
 
   async #capture(tick: number, range: { final: boolean; through: number; drew: boolean }): Promise<void> {
     this.#step = { tick, name: "render" };
     if (this.#recorder.shouldCapture(tick, range)) {
-      this.#recorder.capture(tick, await this.#surface.capture(tick));
+      const capture = await this.#surface.capture(tick, range.drew && this.#schedule.budgeted);
+      if (capture) this.#recorder.capture(tick, capture);
     } else if (this.#options.timing && range.drew) {
-      this.#recorder.recordCostWarnings(await this.#surface.measure(tick));
+      this.#recorder.recordCostWarnings(await this.#surface.measure(tick, this.#schedule.budgeted));
     }
   }
 

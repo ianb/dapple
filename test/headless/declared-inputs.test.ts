@@ -24,9 +24,9 @@ function fixture(name: string, body: string): string {
   return file;
 }
 
-test("LEGACY-INPUTS v0 requires an absent export, v1 is a frozen copy and cannot mix sources", () => {
-  assert.equal(toTeaModule(base).inputVersion, 0);
-  assert.equal(coerceModule(base).inputVersion, 0);
+test("Omitted inputs declare a still, the declaration is a frozen copy and cannot mix sources", () => {
+  assert.deepEqual(toTeaModule(base).inputs, { time: "none" });
+  assert.deepEqual(coerceModule(base).inputs, { time: "none" });
   const keys = ["a"];
   const params = { color: { type: "select", options: ["red"], default: "red" } };
   const mod = toTeaModule({ ...base, inputs: { keys, params, wheel: true, hint: "try a" } });
@@ -175,9 +175,9 @@ test("manifest checks the mirror and source dependencies and preserves authored 
 test("shipped figures and fixture entries declare the actions in their scripts", async () => {
   registerSketchImports();
   const entries = globSync([
-    "src/examples/*-tea.ts", "gallery/*/sketch-tea.ts", "gallery/call-of-cthulhu/*-tea.ts",
-    "site/*-tea.ts", "site/debugging/*-tea.ts", "src/site/*-tea.ts",
-    "test/gpu/*/sketch-tea.ts", "test/gpu/scene-sketch.ts", "test/eslint/fixtures/keys-tea.ts",
+    "src/examples/*/figure.ts", "gallery/**/figure.ts",
+    "site/**/figure.ts", "src/site/*/figure.ts",
+    "test/gpu/*/figure.ts", "test/gpu/scene-sketch.ts", "test/eslint/fixtures/keys-tea.ts",
   ]);
   assert.ok(entries.length > 0);
   for (const file of entries) {
@@ -186,9 +186,9 @@ test("shipped figures and fixture entries declare the actions in their scripts",
     const mod = toTeaModule(raw);
     assert.equal(mod.inputVersion, 1, file);
     let script = file.replace(/\.ts$/u, "-inputs.json");
-    if (/\/(sketch|backdrop)-tea\.ts$/u.test(file)) script = join(dirname(file), "inputs.json");
-    if (file === "site/title-tea.ts") script = "site/title-dark-inputs.json";
-    if (file.startsWith("site/debugging/") && mod.params["fixed"]) script = "site/debugging/fixed-inputs.json";
+    if (file.endsWith("/figure.ts")) script = join(dirname(file), "inputs.json");
+    if (file === "site/title/figure.ts") script = "site/title/title-dark-inputs.json";
+    if (file.startsWith("site/debugging/") && mod.params["fixed"]) script = join(dirname(file), "fixed-inputs.json");
     if (!existsSync(script)) continue;
     const { inputs } = parseTeaScript(JSON.parse(readFileSync(script, "utf8")), mod.params);
     assert.doesNotThrow(() => checkActions(mod, inputs), file);

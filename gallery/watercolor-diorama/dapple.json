@@ -1,0 +1,32 @@
+{
+  "title": "Watercolor diorama",
+  "description": "A watercolor valley with a castle, a volcano, a river and a traveler in a red hood, painted in layer by layer. Move the pointer to shift the layers; click one to bring it into focus.",
+  "moments": {
+    "cover": {
+      "at": 300
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 600
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "3815c8ee28b652943b37ff0a5d60005a0a9c8dbb320c19eff57e550931557c14"
+}

@@ -1,3 +1,4 @@
+import type { FigurePresentation } from "./sketch-types.js";
 // The live page (`cli page`): a nav of sketches, the chosen one mounted with its
 // param panel, a frames-per-second readout from the surface's presents, one
 // fixed-height line of what new symbol versions cost, and every error kept on
@@ -31,6 +32,7 @@ export interface LivePageEntry {
   readonly key: string;
   readonly label: string;
   readonly module: unknown;
+  readonly manifest?: FigurePresentation;
 }
 
 /** How many symbol keys the cost line names, most expensive first. */
@@ -49,21 +51,21 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     nav.append(a);
   }
   // How the figure draws: `?renderer=svg` as live SVG (history/2026-12-12-svg-plan.md stage 3).
-  const svg = query.get("renderer") === "svg";
+  const requested = query.get("renderer");
+  const waysByName = new Map<string, HTMLAnchorElement>();
   query.set("s", chosen?.key ?? "");
   const ways = document.createElement("span");
   ways.className = "ways";
-  for (const [label, renderer, current] of [
-    ["GPU", undefined, !svg],
-    ["SVG", "svg", svg],
+  for (const [label, renderer] of [
+    ["GPU", "gpu"],
+    ["SVG", "svg"],
   ] as const) {
     const q = new URLSearchParams(query);
-    if (renderer === undefined) q.delete("renderer");
-    else q.set("renderer", renderer);
+    q.set("renderer", renderer);
     const a = document.createElement("a");
     a.href = `?${q.toString()}`;
     a.textContent = label;
-    if (current) a.setAttribute("aria-current", "page");
+    waysByName.set(renderer, a);
     ways.append(a);
   }
   nav.append(ways);
@@ -86,7 +88,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
   addEventListener("error", (e) => keep(`error: ${e.message}`));
   addEventListener("unhandledrejection", (e) => keep(`unhandled rejection: ${String(e.reason)}`));
   if (chosen === undefined) {
-    keep("no sketches on this page");
+    keep("no figures on this page");
     return;
   }
 
@@ -96,12 +98,13 @@ export function livePage(entries: readonly LivePageEntry[]): void {
   try {
     mounted = mountFigure(host, {
       module: chosen.module,
-      panel: true,
+      panel: chosen.manifest?.presentation?.panel ?? true,
       costWarnings: true,
       collectSymbolCosts: true,
       // The figure is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
-      ...(svg ? { renderer: "svg" as const } : {}),
+      ...(chosen.manifest && { manifest: chosen.manifest }),
+      ...((requested === "svg" || requested === "gpu") && { renderer: requested }),
       onError: (e) => {
         failed = true;
         fps.textContent = "stopped";
@@ -109,6 +112,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       },
       inspect: (f) => {
         figure = f;
+        waysByName.get(f.surface instanceof SvgSurface ? "svg" : "gpu")?.setAttribute("aria-current", "page");
       },
     });
   } catch (e) {

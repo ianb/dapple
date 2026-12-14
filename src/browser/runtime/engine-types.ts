@@ -1,3 +1,4 @@
+import type { Wake } from "../../core/tea.js";
 // The browser runtime's data types: what it is built from and what it reports.
 import type { ControlBox, ParamsDecl, ParamValues, Voice } from "../../core/tea.js";
 import type { TextMeasure } from "../../core/text/measure.js";
@@ -60,7 +61,7 @@ export interface DrawSurface {
   /** Fonts changed (a web font loaded): measure text afresh. */
   forgetTextWidths(): void;
   /** Call the sketch's `draw` once and put its scene on screen; `sounded` when a fold since the last draw started a sound. */
-  draw(...a: [model: unknown, params: ParamValues<ParamsDecl>, sounded?: boolean]): Drawn;
+  draw(...a: [model: unknown, params: ParamValues<ParamsDecl>, sounded?: boolean, budgeted?: boolean]): Drawn;
   /** Call the sketch's `draw` once for its scene only: nothing is shown, and its logs and warnings are dropped. */
   recordScene(model: unknown, params: ParamValues<ParamsDecl>): Scene;
 }
@@ -77,6 +78,7 @@ export type RuntimeDeps = SurfaceDeps & {
   today?: string;
   /** Fixed for the run, visible only with inputs.motion. */
   reducedMotion?: boolean;
+  onWakeChange?: (wake: Wake) => void;
   /** Completed count after a batch of ticks, or zero on restart. */
   onCompletedTicks: (completedTicks: number) => void;
   /** A voice whose tick has come (default: the runtime's own `SoundPlayer` plays it). */

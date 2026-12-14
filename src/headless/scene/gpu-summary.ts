@@ -31,11 +31,11 @@ const NAMES: Readonly<Record<Counter, string>> = {
 const ms = (n: number): string => n.toFixed(2);
 const amount = (n: number): string => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : `${Math.round(n)}`);
 
-function spread(values: readonly { tick: number; v: number }[]): string {
+function spread(values: readonly { tick: number; v: number }[], unit: string): string {
   const sorted = values.map((x) => x.v).toSorted((a, b) => a - b);
   const at = (q: number): number => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))] ?? 0;
   const worst = values.reduce((w, x) => (x.v > w.v ? x : w));
-  return `p50 ${ms(at(0.5))}, p95 ${ms(at(0.95))}, max ${ms(worst.v)} ms (tick ${worst.tick})`;
+  return `p50 ${ms(at(0.5))}, p95 ${ms(at(0.95))}, max ${ms(worst.v)} ms (${unit} ${worst.tick})`;
 }
 
 export class GpuSummary {
@@ -59,27 +59,28 @@ export class GpuSummary {
   }
 
   /** The summary's transcript lines. */
-  lines(): string[] {
+  lines(untimedRun?: boolean): string[] {
+    const unit = untimedRun ? "input" : "tick";
     const [first, ...rest] = this.#samples;
-    if (first === undefined) return ["gpu summary: no ticks rendered"];
+    if (first === undefined) return [`gpu summary: no ${unit}s rendered`];
     const lines: string[] = [];
     const timed = rest.flatMap((s) => (s.gpu === undefined ? [] : [{ tick: s.tick, v: s.gpu }]));
-    const head = `gpu summary over ${this.#samples.length} rendered ticks (wall-clock, varies run to run; tick ${first.tick} apart: it fills caches)`;
-    lines.push(timed.length === 0 ? `${head}: no GPU timestamps` : `${head}: gpu ${spread(timed)}`);
+    const head = `gpu summary over ${this.#samples.length} rendered ${unit}s (wall-clock, varies run to run; ${unit} ${first.tick} apart: it fills caches)`;
+    lines.push(timed.length === 0 ? `${head}: no GPU timestamps` : `${head}: gpu ${spread(timed, unit)}`);
     if (rest.length > 0) {
-      const cpu = (pick: (s: Sample) => number): string => spread(rest.map((s) => ({ tick: s.tick, v: pick(s) })));
+      const cpu = (pick: (s: Sample) => number): string => spread(rest.map((s) => ({ tick: s.tick, v: pick(s) })), unit);
       lines.push(`cpu lower ${cpu((s) => s.lower)}; brush ${cpu((s) => s.brush)}; encode ${cpu((s) => s.encode)}`);
     }
-    lines.push(`first tick ${first.tick}: gpu ${first.gpu === undefined ? "untimed" : `${ms(first.gpu)} ms`}, cpu lower ${ms(first.lower)} ms, encode ${ms(first.encode)} ms`);
+    lines.push(`first ${unit} ${first.tick}: gpu ${first.gpu === undefined ? "untimed" : `${ms(first.gpu)} ms`}, cpu lower ${ms(first.lower)} ms, encode ${ms(first.encode)} ms`);
     const untimed = this.#samples.filter((s) => s.untimed > 0);
     const missing = this.#samples.filter((s) => s.gpu === undefined).length;
-    lines.push(`timestamps: ${this.#samples.length - missing} of ${this.#samples.length} ticks timed${untimed.length > 0 ? `; ${untimed.length} ticks passed the 2,048 timed passes a tick (${untimed.reduce((n, s) => n + s.untimed, 0)} passes untimed)` : ""}`);
+    lines.push(`timestamps: ${this.#samples.length - missing} of ${this.#samples.length} ${unit}s timed${untimed.length > 0 ? `; ${untimed.length} ${unit}s passed the 2,048 timed passes per ${unit} (${untimed.reduce((n, s) => n + s.untimed, 0)} passes untimed)` : ""}`);
     const tops = COUNTERS.flatMap((c) => {
       const ranked = [...this.#work.values()].flatMap((e) => { const n = e.counts.get(c) ?? 0; return n > 0 ? [{ label: e.source.label, n }] : []; }).toSorted((a, b) => b.n - a.n).slice(0, 3);
       return ranked.length === 0 ? [] : [`${NAMES[c]}: ${ranked.map((r) => `${r.label} ${amount(r.n)}`).join(", ")}`];
     });
-    const peaks = COUNTERS.flatMap((c) => { const p = this.#peak.get(c); return p === undefined ? [] : [`${NAMES[c]} ${amount(p.n)} (tick ${p.tick})`]; });
-    if (peaks.length > 0) lines.push(`most work in one tick: ${peaks.join(", ")}`);
+    const peaks = COUNTERS.flatMap((c) => { const p = this.#peak.get(c); return p === undefined ? [] : [`${NAMES[c]} ${amount(p.n)} (${unit} ${p.tick})`]; });
+    if (peaks.length > 0) lines.push(`most work in one ${unit}: ${peaks.join(", ")}`);
     if (tops.length > 0) lines.push(`most work over the run, by drawing: ${tops.join("; ")}`);
     return lines;
   }

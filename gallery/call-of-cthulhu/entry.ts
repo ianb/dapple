@@ -4,8 +4,10 @@
 // will not stay, notes that notice you, a voice that reads back what you read.
 import { attachFigure } from "../../src/browser/mount.js";
 import { coerceModule } from "../../src/browser/coerce-module.js";
-import * as backdrop from "./backdrop-tea.js";
-import * as relief from "./relief-tea.js";
+import deskManifest from "./dapple.json" with { type: "json" };
+import reliefManifest from "./relief/dapple.json" with { type: "json" };
+import * as backdrop from "./figure.js";
+import * as relief from "./relief/figure.js";
 import { Sound } from "./sound.js";
 
 type Setter = (name: string, value: number | boolean) => void;
@@ -20,7 +22,7 @@ function mount(canvas: HTMLCanvasElement, fig: { mod: object; onReady: (set: Set
   canvas.width = size.width;
   canvas.height = size.height;
   const attached = attachFigure(canvas, {
-    module,
+    module, manifest: mod === relief ? reliefManifest : deskManifest,
     seed: 1,
     paused: false,
     onCompletedTicks: () => {},

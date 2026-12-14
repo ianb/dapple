@@ -38,9 +38,9 @@ import { keptSymbolFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured
 import { CASES } from "./dev-loop/cases.js";
 import { runCase } from "./dev-loop/run-case.js";
 import * as sceneSketchModule from "./scene-sketch.js";
-import * as walkerSheet from "./intra-walk-styles/sketch-tea.js";
-import * as hallwayPort from "./intra-rooms/sketch-tea.js";
-import * as chemistryPort from "./balance-reaction-2/sketch-tea.js";
+import * as walkerSheet from "./intra-walk-styles/figure.js";
+import * as hallwayPort from "./intra-rooms/figure.js";
+import * as chemistryPort from "./balance-reaction-2/figure.js";
 
 let gpu: GpuHandle | undefined;
 let text: TextMeasurer | undefined;

@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Shapes and paths
 <!-- Produced from dapple/facts/draw-shapes.yaml at threshold topic; edit the base, not this file. -->

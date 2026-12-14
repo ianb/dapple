@@ -1,9 +1,9 @@
-// The `gestures` export, validated (plan:dapple-wheel-and-pinch). Shared
+// The gesture declaration, validated (plan:dapple-wheel-and-pinch). Shared
 // by the loader (`toTeaModule`), the browser attach boundary, the browser
 // runtime's enqueue check, and `teaRun`'s check of an inputs file's gesture
 // lines against the declaration.
 import { CliError } from "./errors.js";
-import { HINT_MAX, parseKeysDecl } from "./keys-decl.js";
+import { HINT_MAX } from "./keys-decl.js";
 import type { GestureName, GesturesDecl, KeysCorner, KeysDecl } from "../core/tea.js";
 
 const GESTURE_OF: Readonly<Record<string, GestureName>> = { wheel: "wheel", pinch: "pinch" };
@@ -17,11 +17,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Validate a `gestures` export; `undefined` means the sketch takes no gestures. */
+/** Validate normalized gestures; `undefined` means the sketch takes no gestures. */
 export function parseGesturesDecl(raw: unknown, where?: string): GesturesDecl | undefined {
   if (raw === undefined) return undefined;
   const fail = (detail: string): never => {
-    throw new CliError({ detail: `${where ?? 'the "gestures" export'}: ${detail}` });
+    throw new CliError({ detail: `${where ?? "inputs"}: ${detail}` });
   };
   if (!isRecord(raw) || Array.isArray(raw)) return fail('must be { use: ["wheel", "pinch"], hint?: string }');
   const { use, hint, hintCorner } = raw;
@@ -42,19 +42,9 @@ export function declaresGesture(gestures: GesturesDecl | undefined, name: Gestur
   return gestures?.use.includes(name) === true;
 }
 
-/** The one hint and corner a figure shows, from `keys` or `gestures`; an error when both set the hint or both set the corner. */
+/** The declaration has a single hint and corner, shared by keys and gestures. */
 export function parseEngagement(keys: KeysDecl | undefined, gestures: GesturesDecl | undefined): { hint: string | undefined; corner: KeysCorner } {
-  if (keys?.hint !== undefined && gestures?.hint !== undefined) throw new CliError({ detail: 'the "keys" and "gestures" exports both set "hint": the figure shows one hint; write it once, in keys or in gestures' });
-  if (keys?.hintCorner !== undefined && gestures?.hintCorner !== undefined) throw new CliError({ detail: 'the "keys" and "gestures" exports both set "hintCorner": write it once, in keys or in gestures' });
   return { hint: keys?.hint ?? gestures?.hint, corner: keys?.hintCorner ?? gestures?.hintCorner ?? "bottom-left" };
-}
-
-/** The `keys` and `gestures` exports validated together, and whether the figure engages (it takes keys or the wheel). */
-export function parseFigureInputs(rawKeys: unknown, rawGestures: unknown): { keys: KeysDecl | undefined; gestures: GesturesDecl | undefined; engages: boolean } {
-  const keys = parseKeysDecl(rawKeys);
-  const gestures = parseGesturesDecl(rawGestures);
-  parseEngagement(keys, gestures);
-  return { keys, gestures, engages: keys !== undefined || declaresGesture(gestures, "wheel") };
 }
 
 /** Why a wheel sample cannot be a message (non-finite, or no movement), or undefined. */

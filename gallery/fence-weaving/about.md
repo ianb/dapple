@@ -18,7 +18,7 @@ The request was for a paint program built around one constraint: weaving colored
 - `d.mask` and `effects: { blur }`: the mesh casts a sharp and a soft shadow onto pieces behind it, and front pieces cast shadows on the wire.
 - Brush presets (`chalk`, `pencil`) on `d.curve` for yarn and ribbon texture, with `gesture` seeds.
 - `@ianb/dapple/motion` (`smoothstep`, `lerp`) for ribbon twist and for wind gusts, and `@ianb/dapple/random` for a deterministic lot and scatter.
-- Pointer and key handling (`PointerMsg`, `KeyMsg`) for hole snapping, drag, Shift to wrap, Enter to tie off, and a toolbar drawn on the canvas.
+- Pointer and key handling (`PointerMsg`, `KeyMsg`) for hole snapping, drag, Shift to reverse the stitch while held, W to change it, Enter to tie off, Z or Backspace to undo, and a toolbar drawn on the canvas.
 - Idle when still: wind comes in gusts every 10 s and update returns the same model between them, so the page stops redrawing.
 
 ## Terms

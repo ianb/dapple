@@ -20,11 +20,12 @@ const SKETCH = [
 
 function setup(): { dir: string; run: (extra: readonly string[]) => { status: number | null; stderr: string; transcript: () => string } } {
   const dir = tmpDir();
-  const path = join(dir, "today-tea.ts");
+  const path = join(dir, "figure.ts");
+  writeFileSync(join(dir, "dapple.json"), "{}");
   writeFileSync(path, SKETCH);
   const out = join(dir, "out");
   const run = (extra: readonly string[]): { status: number | null; stderr: string; transcript: () => string } => {
-    const r = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", path, "--ticks", "2", "--out", out, ...extra], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", dir, "--ticks", "2", "--out", out, ...extra], { encoding: "utf8" });
     return { status: r.status, stderr: r.stderr, transcript: () => readFileSync(join(out, "transcript.md"), "utf8") };
   };
   return { dir, run };

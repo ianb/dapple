@@ -24,7 +24,7 @@ export function buildDebugging(out: string): void {
     const site = { scratch, images };
     const pairs = pairEntries(site);
     const sections = [
-      { id: "mistakes", title: "Mistakes the run catches", intro: "Each sketch as intended and as drawn, with the warning `cli run` printed about it.", entries: pairs.entries },
+      { id: "mistakes", title: "Mistakes the run catches", intro: "Each figure as intended and as drawn, with the warning `cli run` printed about it.", entries: pairs.entries },
       ...toolSections(site),
       { id: "text", title: "In the run's text", intro: "Warnings and errors with nothing to see in the image.", entries: textEntries(site, pairs.legend) },
     ];

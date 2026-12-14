@@ -1,0 +1,36 @@
+{
+  "title": "Grid",
+  "description": "The debugging page: grid lines in ink too pale to show. Fixed, the ink is dark enough to see.",
+  "moments": {
+    "preview": {},
+    "fixed": {
+      "inputs": "fixed-inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "params": {
+      "fixed": {
+        "type": "boolean",
+        "default": false,
+        "notify": true
+      }
+    }
+  },
+  "size": {
+    "width": 200,
+    "height": 120
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "776915f7bf59ceabb11cdaf5611a20b48b4f50ebab90391858eb7830b032b8cb"
+}

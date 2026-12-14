@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Brushes for strokes
 <!-- Produced from dapple/facts/brush-strokes.yaml at threshold topic; edit the base, not this file. -->
@@ -90,7 +90,7 @@ variable needs the `BrushPreset` type:
 | `strength` | smear | how far the picked-up paint is carried, 0..1; higher drags it further |
 | `color` | smear | how much of the stroke color goes into the brush at each dab, 0..1; 0 is a pure smudge |
 
-Example: [`brushes`](../src/examples/brushes-tea.ts) — ten brush presets and five pressure profiles, chosen with params.
+Example: [`brushes`](../src/examples/brushes/figure.ts) — ten brush presets and five pressure profiles, chosen with params.
 
 ## Oil, acrylic and gouache
 
@@ -194,7 +194,7 @@ first !== undefined && rest.length > 0 &&
 - `opacity` fades the whole mark; `opacityByPressure` fades it where the
   pressure is low.
 - Keep the history in the model and cap its length: sampling it is the
-  sketch's job.
+  figure's job.
 - A click hits a brushed stroke on a band of `strokeWidth / 2` along its whole
   length, faint tail included. Name a trail only when a click on its tail
   should count.
@@ -211,7 +211,7 @@ They need a solid stroke color, not a gradient.
 d.curve(STEM, false, { stroke: "#4f7a3a", strokeWidth: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
 ```
 
-Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — jittered bristle hills and pencil grass.
+Example: [`paint-mixing`](../src/examples/paint-mixing/figure.ts) — jittered bristle hills and pencil grass.
 
 ## Smudge and wet paint
 
@@ -237,4 +237,4 @@ d.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", strokeWidth: 14, brush: "smu
 d.curve(SKY_STREAK, false, { stroke: "#f1c40f", strokeWidth: 18, brush: "wet" }),       // a glaze that mixes in
 ```
 
-Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.
+Example: [`paint-mixing`](../src/examples/paint-mixing/figure.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.

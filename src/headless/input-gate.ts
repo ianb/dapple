@@ -39,7 +39,7 @@ export class InputGate {
       case "keyup": return declaresKey(keys, input.key ?? "");
       case "wheel": return declaresGesture(gestures, "wheel") && !wheelProblem(input);
       case "pinch": return declaresGesture(gestures, "pinch") && !pinchProblem(input.scale);
-      case "html": return !inputs || inputs.html?.includes(input.event) === true;
+      case "html": return inputs?.html?.includes(input.event) === true;
       case "button": return Object.hasOwn(params, input.name) && params[input.name]?.type === "button";
       case "param": {
         const param = Object.hasOwn(params, input.name) && params[input.name];
@@ -58,22 +58,22 @@ export class InputGate {
     const pointer = inputs?.pointer;
     switch (type) {
       case "mousedown":
-        if (inputs && !pointer?.some((p) => p !== "hover")) return false;
+        if (!pointer?.some((p) => p !== "hover")) return false;
         this.#pressed = true;
         return true;
       case "mouseup":
-        if (inputs && !pointer?.some((p) => p === "hold" || p === "drag" || p === "click")) return false;
+        if (!pointer?.some((p) => p === "hold" || p === "drag" || p === "click")) return false;
         this.#pressed = false;
         return true;
-      case "mousemove": return !inputs || !!pointer?.includes("hover") || (this.#pressed && !!pointer?.some((p) => p === "drag" || p === "click"));
-      case "mouseleave": return !inputs || !!pointer?.includes("hover");
+      case "mousemove": return !!pointer?.includes("hover") || (this.#pressed && !!pointer?.some((p) => p === "drag" || p === "click"));
+      case "mouseleave": return !!pointer?.includes("hover");
     }
   }
 
   /** Apply the message policy after hit testing, before calling update. */
   message<T extends Msg>(msg: T): T | ClickMsg | undefined {
     const { inputs } = this.#contract;
-    if (!inputs) return msg; // LEGACY-INPUTS v0
+    if (!inputs) return undefined;
     if (msg.type === "tick" && inputs.time !== "always" && inputs.time !== "request") return undefined;
     if (msg.type === "param") {
       const p = inputs.params?.[msg.name];
@@ -92,7 +92,7 @@ export class InputGate {
     this.#click = undefined;
     if (!press || msg.cancelled || press.target !== msg.target || press.button !== msg.button || press.pointerType !== msg.pointerType) return undefined;
     const up: Extract<PointerMsg, { phase: "up" }> = msg;
-    const { cancelled: _cancelled, clicks: _clicks, ...at } = up;
+    const { cancelled: _cancelled, ...at } = up;
     return { ...at, phase: "click" };
   }
 }
@@ -117,14 +117,15 @@ function deny(tools: object, ...[name, field]: [string, string]): void {
 
 /** Restrict the per-run utility before handing it to any sketch code. */
 export function restrictTools(tools: UpdateTools, options: { inputs: InputsDecl | undefined; reducedMotion: boolean }): void {
-  const { inputs, reducedMotion } = options;
-  if (!inputs) return; // LEGACY-INPUTS v0
+  const { inputs = {}, reducedMotion } = options;
+
   if (!inputs.seed) {
     deny(tools, "random", "seed");
     deny(tools, "randomChoice", "seed");
   }
   if (inputs.clock) Object.defineProperty(tools, "clock", { value: Object.freeze({ date: tools.today }) });
   else deny(tools, "clock", "clock");
+  // MIGRATION-HINT
   deny(tools, "today", "clock and use clock.date");
   if (inputs.motion) Object.defineProperty(tools, "reducedMotion", { value: reducedMotion });
   else deny(tools, "reducedMotion", "motion");
@@ -134,7 +135,7 @@ const restricted = new WeakSet<object>();
 
 /** A recorder belongs to one run and can record many frames and hit scenes. */
 export function restrictDrawing<T>(d: T, inputs: InputsDecl | undefined): T {
-  if (typeof d === "object" && d !== null && inputs && !inputs.seed && !restricted.has(d)) {
+  if (typeof d === "object" && d !== null && !inputs?.seed && !restricted.has(d)) {
     deny(d, "noise", "seed");
     restricted.add(d);
   }

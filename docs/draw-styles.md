@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Styles, colors and gradients
 <!-- Produced from dapple/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->

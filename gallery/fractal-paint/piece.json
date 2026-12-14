@@ -1,6 +1,0 @@
-{
-  "title": "Fractal paint",
-  "description": "Each stroke you paint keeps growing by a rule into a plant, a gasket, a spiral or a mandala. Drag to paint; keys 1–4 pick the rule, p changes the palette, c clears the sheet.",
-  "tick": 320,
-  "inputs": "inputs.json"
-}

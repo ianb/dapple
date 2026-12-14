@@ -1,0 +1,116 @@
+{
+  "title": "Powderhorn picture-book map",
+  "description": "A bright picture-book map of Powderhorn Park in Minneapolis and the blocks around it that opens in summer, with traffic, walkers and birds; click a house, tree or mural for its card, scroll to pan, and use the buttons for night, the seasons, the key, local favorites, and the MayDay Parade, the Art Fair or the Art Sled Rally.",
+  "moments": {
+    "cover": {
+      "at": 30
+    }
+  },
+  "preview": "cover",
+  "hosts": {
+    "gallery": {
+      "fill": true
+    }
+  },
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "link",
+      "close"
+    ],
+    "params": {
+      "highlight": {
+        "type": "text",
+        "default": "none",
+        "notify": true,
+        "label": "Highlight",
+        "panel": false
+      },
+      "favourites": {
+        "type": "boolean",
+        "default": false,
+        "notify": true,
+        "label": "Local favorites",
+        "panel": false
+      },
+      "favourite": {
+        "type": "text",
+        "default": "",
+        "notify": true,
+        "label": "Open a favorite",
+        "panel": false
+      },
+      "view": {
+        "type": "text",
+        "default": "",
+        "notify": true,
+        "label": "View (zoom, x, y in map px)",
+        "panel": false
+      },
+      "season": {
+        "type": "text",
+        "default": "summer",
+        "notify": true,
+        "label": "Season (spring, summer, fall or winter)",
+        "panel": false
+      },
+      "viewport": {
+        "type": "text",
+        "default": "",
+        "notify": true,
+        "label": "Viewport (set by the page)",
+        "panel": false
+      }
+    },
+    "clock": "date",
+    "wheel": true,
+    "pinch": true,
+    "seed": true,
+    "hint": "Scroll to pan, pinch to zoom"
+  },
+  "size": {
+    "width": 1440,
+    "height": 900
+  },
+  "images": [
+    "img_m00",
+    "img_m02",
+    "img_m03",
+    "img_m04",
+    "img_m05",
+    "img_m06",
+    "img_m07",
+    "img_m08",
+    "img_m10",
+    "img_m11",
+    "img_m12",
+    "img_m13",
+    "img_m14",
+    "img_m15",
+    "img_m16",
+    "img_m17",
+    "img_m19",
+    "img_m22",
+    "img_m23",
+    "img_m24",
+    "img_m25",
+    "img_m26",
+    "img_m27",
+    "img_m29",
+    "img_m30"
+  ],
+  "sound": false,
+  "summary": true,
+  "digest": "baa403c3dae962141a73de8754f6a92d68888cbb3c2d3f3640e8f35b4401f36d"
+}

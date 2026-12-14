@@ -1,0 +1,31 @@
+{
+  "title": "Motion",
+  "description": "Click to start a sequence of changes in motion.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 690
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "down"
+    ]
+  },
+  "size": {
+    "width": 520,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "7d3bbf645ed14a5287f83c5523ec29608d7a2f369ee8d1fb2cf17184232587cd"
+}

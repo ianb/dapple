@@ -52,7 +52,7 @@ export function saveCheckpoint(dir: string, run: { sketchPath: string; inputsPat
   const sketchDir = dirname(run.sketchPath);
   // eslint-disable-next-line security/detect-non-literal-regexp -- built from helper-modules.ts's fixed list, not from input
   const image = new RegExp(IMAGE_FILE_PATTERN);
-  for (const name of readdirSync(sketchDir).filter((n) => n.endsWith(".ts"))) copyFileSync(join(sketchDir, name), join(sources, name));
+  for (const name of readdirSync(sketchDir).filter((n) => n.endsWith(".ts") || n === "dapple.json")) copyFileSync(join(sketchDir, name), join(sources, name));
   for (const name of readdirSync(sketchDir).filter((n) => image.test(n))) copyImage(join(sketchDir, name), { root: sketchDir, to: join(sources, name) });
   if (run.inputsPath !== undefined && existsSync(run.inputsPath)) copyFileSync(run.inputsPath, join(sources, basename(run.inputsPath)));
   if (existsSync(run.outDir)) for (const name of readdirSync(run.outDir)) copyFileSync(join(run.outDir, name), join(snapshots, name));

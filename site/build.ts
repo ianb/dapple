@@ -2,9 +2,7 @@
 // pieces' stills and live pages, the teaching-example playground, the
 // debugging page) into <dir>.
 // Built output is never committed; .github/workflows/pages.yml publishes it.
-// A gallery piece is gallery/<slug>/ with piece.json ({ "title",
-// "description", "tick", "inputs"?, "sketch"?, "page"? }) and an optional
-// about.md. The still is `tick` of `sketch` (default sketch-tea.ts). Its
+// A gallery piece in gallery/<slug>/ has a dapple.json preview moment. Its
 // page, gallery/<slug>.html (site/piece.ts), runs the sketch live beside the
 // about text. With "page", the piece is a whole page of its own, built by a
 // script run as `page.ts <out-dir>` into gallery/<slug>/, and its
@@ -14,6 +12,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { readManifest } from "../src/headless/moments.js";
 import { exitWithHelp } from "../src/headless/help.js";
 import { buildDebugging } from "./debugging/build.js";
 import { writeDocs } from "./docs.js";
@@ -24,10 +23,9 @@ import { renderStill } from "./stills.js";
 
 const PACKAGE_ROOT = resolve(import.meta.dirname, "..");
 const GALLERY = join(PACKAGE_ROOT, "gallery");
-const SAMPLE = join(import.meta.dirname, "sample-tea.ts");
-const SAMPLE_FRAME = 60;
-const FAVICON_SKETCH = join(import.meta.dirname, "favicon-tea.ts");
-const TITLE_SKETCH = join(import.meta.dirname, "title-tea.ts");
+const SAMPLE = join(import.meta.dirname, "sample/figure.ts");
+const FAVICON_SKETCH = join(import.meta.dirname, "favicon/figure.ts");
+const TITLE_SKETCH = join(import.meta.dirname, "title/figure.ts");
 /** Written into every site build; --out must be new or hold one, so a mistyped --out never clears a source directory. */
 const MARKER = ".dapple-site";
 
@@ -41,39 +39,34 @@ export class PieceError extends Error {
 interface Piece extends GalleryCard {
   sketch: string;
   about: string | undefined;
-  tick: number;
-  inputs: string | undefined;
+  moment: string;
   page: string | undefined;
   /** The live map fills the page's stage, cropped, and hears which part shows (see site/piece-page.ts). */
   fill: boolean;
 }
 
-/** A piece.json field naming a file in the piece's directory, or undefined when the field is absent. */
+/** A dapple.json field naming a file in the piece's directory, or undefined when the field is absent. */
 function pieceFile(slug: string, field: { name: string; value: unknown }): string | undefined {
   const { name, value } = field;
   if (value === undefined) return undefined;
-  if (typeof value !== "string") throw new PieceError({ slug, reason: `"${name}" must be a file name` });
+  if (typeof value !== "string" || !/^[\w.-]+\.ts$/u.test(value)) throw new PieceError({ slug, reason: `"${name}" must be a file name` });
   if (!existsSync(join(GALLERY, slug, value))) throw new PieceError({ slug, reason: `"${name}" names ${value}, which is not there` });
   return join(GALLERY, slug, value);
 }
 
 function readPiece(slug: string): Piece {
   const dir = join(GALLERY, slug);
-  const raw: unknown = JSON.parse(readFileSync(join(dir, "piece.json"), "utf8"));
-  if (typeof raw !== "object" || raw === null) throw new PieceError({ slug, reason: "piece.json is not an object" });
-  const fields = new Map(Object.entries(raw));
-  const [title, description, tick] = ["title", "description", "tick"].map((k) => fields.get(k));
-  if (typeof title !== "string" || typeof description !== "string" || typeof tick !== "number") {
-    throw new PieceError({ slug, reason: 'piece.json needs "title" and "description" strings and a "tick" number' });
-  }
-  if (fields.has("how")) throw new PieceError({ slug, reason: '"how" moved to about.md' });
-  const sketch = pieceFile(slug, { name: "sketch", value: fields.get("sketch") ?? "sketch-tea.ts" });
-  if (sketch === undefined) throw new PieceError({ slug, reason: "no sketch" });
+  const { title, description, preview, hosts } = readManifest(dir);
+  if (!title || !description || !preview) throw new PieceError({ slug, reason: "needs title, description and preview" });
+  const gallery = hosts?.["gallery"] ?? {};
+  if (typeof gallery !== "object" || Array.isArray(gallery)) throw new PieceError({ slug, reason: "invalid hosts.gallery" });
+  const fields = new Map(Object.entries(gallery));
+  const sketch = join(dir, "figure.ts");
   const page = pieceFile(slug, { name: "page", value: fields.get("page") });
   const about = existsSync(join(dir, "about.md")) ? join(dir, "about.md") : undefined;
   const fill = fields.get("fill") ?? false;
   if (typeof fill !== "boolean") throw new PieceError({ slug, reason: '"fill" must be true or false' });
-  return { slug, title, description, about, sketch, tick, inputs: pieceFile(slug, { name: "inputs", value: fields.get("inputs") }), page, fill };
+  return { slug, title, description, about, sketch, moment: preview, page, fill };
 }
 
 function pieces(): Piece[] {
@@ -82,8 +75,8 @@ function pieces(): Piece[] {
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
     .toSorted();
-  // A piece directory without its piece.json is a mistake, never a piece to skip.
-  for (const slug of slugs) if (!existsSync(join(GALLERY, slug, "piece.json"))) throw new PieceError({ slug, reason: "no piece.json" });
+  // A piece directory without its dapple.json is a mistake, never a piece to skip.
+  for (const slug of slugs) if (!existsSync(join(GALLERY, slug, "dapple.json"))) throw new PieceError({ slug, reason: "no dapple.json" });
   return slugs.map((slug) => readPiece(slug));
 }
 
@@ -105,12 +98,11 @@ function clearOut(out: string): void {
 /** The front page's sample, as a piece of its own (no neighbors). */
 const SAMPLE_PIECE: Piece = {
   slug: "sample",
-  title: "The sketch on the front page",
+  title: "The figure on the front page",
   description: "Three bristle-brush strokes waving on grainy paper.",
   about: join(import.meta.dirname, "sample.md"),
   sketch: SAMPLE,
-  tick: SAMPLE_FRAME,
-  inputs: undefined,
+  moment: "preview",
   page: undefined,
   fill: false,
 };
@@ -127,7 +119,7 @@ function buildFullPage(piece: Piece, out: string): void {
 
 async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[] }): Promise<void> {
   const { out, all } = site;
-  const adapter = await renderStill({ sketch: piece.sketch, tick: piece.tick, inputs: piece.inputs, to: join(out, "gallery", `${piece.slug}.png`) });
+  const adapter = await renderStill({ sketch: piece.sketch, moment: piece.moment, to: join(out, "gallery", `${piece.slug}.png`) });
   buildFullPage(piece, out);
   const at = all.indexOf(piece);
   const link = (p: Piece | undefined): { slug: string; title: string } | undefined => (p === undefined ? undefined : { slug: p.slug, title: p.title });
@@ -138,7 +130,7 @@ async function buildOne(piece: Piece, site: { out: string; all: readonly Piece[]
     prev: at === -1 ? undefined : link(all[at - 1]),
     next: at < 0 ? undefined : link(all[at + 1]),
   }, join(out, "gallery"));
-  console.log(`${piece.slug}: still at tick ${String(piece.tick)} (${adapter}), page`);
+  console.log(`${piece.slug}: preview ${piece.moment} (${adapter}), page`);
 }
 
 async function main(): Promise<void> {
@@ -155,15 +147,12 @@ async function main(): Promise<void> {
   execFileSync("node", ["--import", "tsx", "src/browser/build.ts", join(out, "examples.html")], { cwd: PACKAGE_ROOT, stdio: ["ignore", "ignore", "inherit"] });
   finishPage(join(out, "examples.html"), out);
   buildDebugging(out);
-  // The title's still is its finished word, a tick after the pen stops.
-  const { DONE } = await import("./title-tea.js");
-  const titleTick = Math.ceil(DONE * 60) + 1;
-  await renderStill({ sketch: TITLE_SKETCH, tick: titleTick, inputs: undefined, to: join(out, "title.png") });
-  await renderStill({ sketch: TITLE_SKETCH, tick: titleTick, inputs: join(import.meta.dirname, "title-dark-inputs.json"), to: join(out, "title-dark.png") });
+  await renderStill({ sketch: TITLE_SKETCH, moment: "light", to: join(out, "title.png") });
+  await renderStill({ sketch: TITLE_SKETCH, moment: "dark", to: join(out, "title-dark.png") });
   writeFileSync(join(out, "index.html"), frontPage({ sampleSource: sampleSource(), cards: all, titleJs: await titleScript(TITLE_SKETCH) }));
   // The front page bundles the library for its title, so it carries the license notice too.
   finishPage(join(out, "index.html"), out);
-  await renderStill({ sketch: FAVICON_SKETCH, tick: 0, inputs: undefined, to: join(out, FAVICON) });
+  await renderStill({ sketch: FAVICON_SKETCH, moment: "preview", to: join(out, FAVICON) });
   // GitHub Pages runs Jekyll unless told not to; the site is plain files.
   writeFileSync(join(out, ".nojekyll"), "");
   console.log(`site: ${out} (${String(all.length)} gallery pieces)`);

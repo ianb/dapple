@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Animation principles
 <!-- Produced from dapple/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
@@ -15,7 +15,7 @@ the curve by hand. From `/motion`: `spring` for a settle with overshoot,
 `jiggle` for a struck or landing wobble, `wave` and `cycle` with a phase per
 item so a crowd does not move in step. From `/creature`: `gait` for a walk
 cycle, `strike` for a wind-up and blow, `trail` for parts that lag,
-`blink` and `breath`. The sketches this page came from wrote all of these
+`blink` and `breath`. The figures this page came from wrote all of these
 by hand.
 
 ## Motivation and attention
@@ -82,7 +82,7 @@ the body stops. `spring` and `jiggle` from `/motion` give both.
 - **One curve.** Bend a whole body along one curve (its line of action),
   head included, and narrow it as it stretches: dividing its width by the
   stretch keeps its area exactly; dividing by the stretch's square root,
-  as the robot sketch did, gives a softer squash.
+  as the robot figure did, gives a softer squash.
 - **A hop:** a wind-up squash (about 5 frames at 24 fps, `sy` down to
   0.8), a flight stretched along the motion, a landing squash that settles
   as above.

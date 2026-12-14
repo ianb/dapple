@@ -1,0 +1,26 @@
+{
+  "title": "Favicon",
+  "description": "The site's favicon: a lowercase d in two gouache strokes, a bowl and a stem, in the site's accent color on its paper. The site build renders it once at 512 px; browsers scale it down for the tab.",
+  "moments": {
+    "preview": {}
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none"
+  },
+  "size": {
+    "width": 512,
+    "height": 512
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "339b152cd9cd2eef410dc46be20c624a2773858313e3094c25573d9f84c4fb20"
+}

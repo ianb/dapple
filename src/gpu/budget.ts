@@ -135,17 +135,17 @@ export class CostWatch {
   }
 
   /** Said once each: effects cut to the device-space ceiling, and turned symbols refused one layer. */
-  #notices(...[work, tick]: [Work, number]): string[] {
+  #notices(work: Work, position: string): string[] {
     const out: string[] = [];
     for (const s of work.clamped) {
       if (this.#clamped.has(s.key)) continue;
       this.#clamped.add(s.key);
-      out.push(`tick ${tick}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it. (docs/perf.md#cost-warnings)`);
+      out.push(`${position}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it. (docs/perf.md#cost-warnings)`);
     }
     for (const r of work.refusedTurns) {
       if (this.#refused.has(r.symbol)) continue;
       this.#refused.add(r.symbol);
-      out.push(`tick ${tick}: symbol ${JSON.stringify(r.symbol)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller symbols, or turn fewer large symbols at once. (docs/perf.md#cost-warnings)`);
+      out.push(`${position}: symbol ${JSON.stringify(r.symbol)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller symbols, or turn fewer large symbols at once. (docs/perf.md#cost-warnings)`);
     }
     return out;
   }
@@ -155,9 +155,10 @@ export class CostWatch {
    * emptied the caches (a wake after sleep, a released renderer), so this tick refills them: its brush preparations
    * and symbol tiles are not judged, and use none of the counters' warnings.
    */
-  check(...[work, at]: [Work, { tick: number; ratio: number; cold?: boolean }]): string[] {
+  check(...[work, at]: [Work, { tick: number; ratio: number; cold?: boolean; budgeted?: boolean; untimed?: boolean }]): string[] {
     const budget = budgetFor(at.ratio);
-    const out = this.#notices(work, at.tick);
+    const position = `${at.untimed ? "input" : "tick"} ${at.tick}`;
+    const out = this.#notices(work, position);
     // The first tick prepares every stroke and draws every symbol tile: those counters are judged from the next tick on.
     const cold = this.#first || at.cold === true;
     this.#first = false;
@@ -184,7 +185,9 @@ export class CostWatch {
       return false;
     };
     const judged = (c: Counter): Share[] => work.by[c].filter((s) => !fresh(s));
-    for (const counter of COUNTERS) {
+    // Even at rest, remember which tiles have been painted and report
+    // device limits that affect the image. Only frame budgets need cadence.
+    for (const counter of at.budgeted === false ? [] : COUNTERS) {
       if (cold && (counter === "brushMisses" || counter === "tileArea")) continue;
       const by = judged(counter);
       const unjudged = work.by[counter].reduce((n, s) => n + (fresh(s) ? s.amount : 0), 0);
@@ -203,7 +206,7 @@ export class CostWatch {
     for (const p of first) this.#painted.add(p);
     if (unkept !== undefined && !this.#tooMany) {
       this.#tooMany = true;
-      out.push(`tick ${at.tick}: this run has drawn more than ${MAX_SYMBOL_KEYS} different symbol keys (the latest ${JSON.stringify(unkept)}). A symbol is kept by its key; a key made new each tick (a tick number or position in it) draws the symbol afresh every time. Use a fixed key and put what changes in \`deps\`. (docs/perf.md#cost-warnings)`);
+      out.push(`${position}: this run has drawn more than ${MAX_SYMBOL_KEYS} different symbol keys (the latest ${JSON.stringify(unkept)}). A symbol is kept by its key; a key made new each tick (a tick number or position in it) draws the symbol afresh every time. Use a fixed key and put what changes in \`deps\`. (docs/perf.md#cost-warnings)`);
     }
     return out;
   }

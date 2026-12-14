@@ -87,7 +87,7 @@ async function main(): Promise<void> {
   const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}`;
   // Each example's source, for the page's "What it shows" panel (app/about-example.ts).
   const examples = resolve(HERE, "../examples");
-  const sources = Object.fromEntries(readdirSync(examples).filter((f) => f.endsWith("-tea.ts")).map((f) => [f.replace(/-tea\.ts$/u, ""), readFileSync(join(examples, f), "utf8")]));
+  const sources = Object.fromEntries(readdirSync(examples).map((f) => [f, readFileSync(join(examples, f, "figure.ts"), "utf8")]));
   const embedded = `<script type="application/json" id="example-sources">${JSON.stringify(sources).replaceAll("<", "\\u003c")}</script>`;
   const html = htmlPage({ title: "Dapple examples", css, js: await bundleEntry(ENTRY) }).replace("</body>", `${embedded}\n</body>`);
   mkdirSync(dirname(OUT_FILE), { recursive: true });

@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Your own shader
 <!-- Produced from dapple/facts/effect-shader.yaml at threshold topic; edit the base, not this file. -->
@@ -43,4 +43,4 @@ d.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.
 - The work counters count one pass; the shader's own cost shows in
   `--timing` (`effect` GPU time).
 
-Example: [`shader`](../src/examples/shader-tea.ts) — paper and pigment over a washed dusk sky.
+Example: [`shader`](../src/examples/shader/figure.ts) — paper and pigment over a washed dusk sky.

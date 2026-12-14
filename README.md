@@ -23,10 +23,10 @@ An agent writing drawing code can check what it drew, but it is hard: it
 has to drive a browser, wait for frames and take screenshots, and two tries
 rarely show the same moment. Dapple makes that loop easy:
 
-- **One command, a readable result.** A run renders a sketch headless and
+- **One command, a readable result.** A run renders a figure headless and
   writes a transcript: tick-tagged log lines with the snapshots
   inline as images, which the agent reads like any other file.
-- **Deterministic.** Sketches follow [the Elm Architecture](https://guide.elm-lang.org/architecture/):
+- **Deterministic.** Figures follow [the Elm Architecture](https://guide.elm-lang.org/architecture/):
   a model, an `update` that folds in each message, and a `draw` that turns
   the model into an image. Fixed ticks and seeded randomness let you
   replay the same inputs. The examples checker compares two runs.
@@ -41,12 +41,13 @@ flat vector shapes; Dapple gives them brushes, paper, paint effects, lighting
 and helpers for motion and figures, so they can draw in very different
 styles.
 
-The same sketch then runs live in a browser, with its controls, as a page or
+The same figure then runs live in a browser, with its controls, as a page or
 embedded in an app.
 
-## What a sketch looks like
+## What a figure looks like
 
-A sketch is three functions in the style of the Elm Architecture: `init`
+Write `figure.ts` in its own directory. Declare the inputs it needs. Omission
+means a still with no inputs. A figure has three functions in the style of the Elm Architecture: `init`
 builds a model, `update` folds each message (a tick of time, a click, a key)
 into a new model, and `draw` returns a drawing of the model.
 
@@ -129,7 +130,8 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
 git clone https://github.com/ianb/dapple.git
 cd dapple
 pnpm install
-pnpm cli run src/examples/bounce-tea.ts --inputs src/examples/bounce-tea-inputs.json --out out
+pnpm cli run src/examples/bounce --inputs src/examples/bounce/inputs.json --out out
+pnpm cli run src/examples/lamps --moment warming --out lamps-out
 ```
 
 Then read `out/transcript.md`: the run's log with its snapshots inline. You need
@@ -138,20 +140,20 @@ built-in GPU works as is; on Linux without a GPU, install Mesa's lavapipe
 (`mesa-vulkan-drivers`), a software driver, which is what this site's own
 build uses.
 
-### Write a sketch
+### Write a figure
 
 Give your coding agent a prompt like this, with your own idea in the first
 line:
 
 ```text
-Make an animated sketch of a lighthouse at night, its beam sweeping over
+Make an animated figure of a lighthouse at night, its beam sweeping over
 the waves, with a control for how foggy it is.
 
 Use the Dapple drawing library: https://github.com/ianb/dapple
 1. Clone it to ~/dapple (skip if it is there) and run `pnpm install` in it.
 2. Read ~/dapple/AGENTS.md, then ~/dapple/docs/start.md whole before writing
    any code; open the topic docs its index names as you need them.
-3. Keep the sketch in this project. Render it headless with the clone's
+3. Keep the figure in this project. Render it headless with the clone's
    CLI, read the transcript and look at the snapshots, and revise until it
    looks right.
 4. Build a page I can open in a browser with `cli page --out <file.html>`
@@ -159,15 +161,16 @@ Use the Dapple drawing library: https://github.com/ianb/dapple
 ```
 
 Everything the agent needs from there is in [AGENTS.md](./AGENTS.md) and
-[docs/start.md](./docs/start.md), the sketch reference, written for an agent
-to read before its first sketch. The commands it will run look like this; a
-sketch can live anywhere, and the commands run from the clone, so they take
+[docs/start.md](./docs/start.md), the figure reference, written for an agent
+to read before its first figure. The commands it will run look like this; a
+figure can live anywhere, and the commands run from the clone, so they take
 absolute paths (`DAPPLE` is wherever the clone is):
 
 ```sh
 DAPPLE=~/dapple
-pnpm --dir "$DAPPLE" cli run "$PWD/leaves-tea.ts" --out "$PWD/out"
-pnpm --dir "$DAPPLE" cli page "$PWD/leaves-tea.ts" --out "$PWD/leaves.html"
+pnpm --dir "$DAPPLE" cli manifest "$PWD/leaves"
+pnpm --dir "$DAPPLE" cli run "$PWD/leaves" --out "$PWD/out"
+pnpm --dir "$DAPPLE" cli page "$PWD/leaves" --out "$PWD/leaves.html"
 ```
 
 A still runs once and after each action. Requested time runs to rest and
@@ -175,7 +178,7 @@ continuous time defaults to 120 ticks at 60 ticks per second. `--ticks` sets
 an exact duration for timed runs. To render with a param set, pass an inputs file
 (`--inputs`) holding `[{ "type": "param", "name": "fog", "value": 0.9 }]`.
 [USING.md](./USING.md#inputs-file) has the rest of that format. The `page`
-command builds a self-contained page that runs the sketch live, with its
+command builds a self-contained page that runs the figure live, with its
 controls, in a browser with WebGPU (it opens from `file://`).
 
 ### From your own project
@@ -186,16 +189,17 @@ See [the setup options](./for-agents/README.md) for the paragraph, skill
 and Claude Code plugin.
 
 With `@ianb/dapple` as a dependency, run `pnpm dapple --help` or
-`pnpm dapple run leaves-tea.ts --out out` from your project. The launcher
+`pnpm dapple run leaves --out out` from your project. The launcher
 loads the TypeScript source with tsx. Start with
 `node_modules/@ianb/dapple/docs/start.md`. [USING.md](./USING.md#from-another-project)
 shows how to link a local clone.
 
-## Putting a sketch on a page
+## Putting a figure on a page
 
 The simplest page is the one `cli page` builds. Inside an app with its own
-build, a sketch mounts with `<DappleFigure module={sketch} />` from
-`@ianb/dapple/react`, or `mountFigure(element, { module })` from
+build, import the module from `figure.ts` and the manifest from `dapple.json`.
+A figure mounts with `<DappleFigure module={figure} manifest={manifest} />` from
+`@ianb/dapple/react`, or `mountFigure(element, { module: figure, manifest })` from
 `@ianb/dapple/browser` without React. Details:
 [USING.md](./USING.md#react-figure-react).
 
@@ -230,9 +234,9 @@ be selected and searched, and the browser's own layout.
 
 ## Where to go next
 
-- [docs/start.md](./docs/start.md): writing a sketch (start here).
+- [docs/start.md](./docs/start.md): writing a figure (start here).
 - [USING.md](./USING.md): the CLI, inputs files, captures, and the React figure.
-- [Examples](https://dappledraw.dev/examples.html): one small sketch per
+- [Examples](https://dappledraw.dev/examples.html): one small figure per
   feature, in [src/examples/](./src/examples/).
 - `RENDERER.md` in the repository: the renderer's contract, for work on Dapple itself.
 - [AGENTS.md](./AGENTS.md): how agents work in this repository.

@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # HTML over the canvas: popups and buttons
 <!-- Produced from dapple/facts/html-layer.yaml at threshold topic; edit the base, not this file. -->
@@ -77,7 +77,7 @@ strikethrough and task lists) and builds the card without the page's
 help. Raw HTML shows as text. A link is either `http:`/`https:`, which
 opens in a new tab, or a link to `#msg:name`, which sends `{ type:
 "html", event: "link", msg: "name" }`; any other link is its words. An
-image must name one of the sketch's `images`; any other shows its alt
+image must name one of the figure's `images`; any other shows its alt
 text. A headless run warns once about each of these. Write `#msg:` with
 no space after the colon: `[park](#msg: park)` is not a link.
 
@@ -107,6 +107,6 @@ Theme the cards and buttons with CSS variables: `--dapple-card-paper`,
 `--dapple-card-shadow`, `--dapple-card-radius`, `--dapple-card-font`,
 `--dapple-button-paper`, `--dapple-button-ink`, `--dapple-button-pressed`.
 
-Example: [`town-map`](../src/examples/town-map-tea.ts) — a town map
+Example: [`town-map`](../src/examples/town-map/figure.ts) — a town map
 that pans and zooms, whose landmarks open Markdown cards with a link and
 a `#msg:` link to the next landmark, and zoom buttons with a toggle.

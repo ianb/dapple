@@ -1,0 +1,30 @@
+{
+  "title": "Panel",
+  "description": "The debugging page's overlay sketch: a lamp with two small buttons. Names make drawings clickable; a symbol, a clip and a debugBox show in --outline.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "pointer": [
+      "down"
+    ]
+  },
+  "size": {
+    "width": 320,
+    "height": 200
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "41a5dd7ef93829f8ce78d5aae3603f0b40adcac3400fbfa7b37b46690163eeb2"
+}

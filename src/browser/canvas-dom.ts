@@ -21,15 +21,15 @@ const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
  * device.
  * Returns a teardown that removes every listener.
  */
-export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; inputs: InputsDecl | undefined; sound: boolean }): () => void {
+export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; inputs: InputsDecl; sound: boolean }): () => void {
   const { runtime, inputs, sound } = opts;
-  const modes = inputs?.pointer ?? [];
-  const hover = !inputs || modes.includes("hover");
-  const follow = !inputs || modes.includes("drag") || modes.includes("click");
+  const modes = inputs.pointer ?? [];
+  const hover = modes.includes("hover");
+  const follow = modes.includes("drag") || modes.includes("click");
   const capture = follow || modes.includes("hold");
   const down = capture || modes.includes("down");
   const previous = canvas.style.touchAction;
-  if (inputs?.pinch || capture) canvas.style.touchAction = "none";
+  if (inputs.pinch || capture) canvas.style.touchAction = "none";
   // The one pointer (finger or mouse) that pressed, with its button; others are ignored until it lifts.
   let pressedId: number | undefined;
   let pressedButton: MouseButton = "left";
@@ -77,7 +77,7 @@ export function wireInput(canvas: HTMLCanvasElement, opts: { runtime: Runtime; i
   if (hover) listeners.push(["pointerleave", onLeave]);
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
   return () => {
-    if (inputs?.pinch || capture) canvas.style.touchAction = previous;
+    if (inputs.pinch || capture) canvas.style.touchAction = previous;
     for (const [type, fn] of listeners) canvas.removeEventListener(type, fn);
   };
 }

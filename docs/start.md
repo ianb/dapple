@@ -1,18 +1,20 @@
-# Writing a dapple sketch
+# Writing a dapple figure
 <!-- Produced from dapple/facts/ at threshold topic; edit the base, not this file. -->
 
-Read this file whole before writing a sketch; the [Index](#index) lists the rest.
+Read this file whole before writing a figure; the [Index](#index) lists the rest.
 
-## Sketches
+## Figures
 
-A dapple sketch follows The Elm Architecture (TEA). It is a pure fold:
+A dapple figure follows The Elm Architecture (TEA). It is a pure fold:
 `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
 model. State changes only when `update` returns a new `Model`. Types, deep-freezing
 and lint help enforce this. `cli run` runs once. The examples checker
 runs twice and compares the results.
 
-Search docs/ and USING.md for sketch guidance and src/examples/ for working code.
-Name sketch files `*-tea.ts`. The TEA lint applies to that suffix.
+Search docs/ and USING.md for figure guidance and src/examples/ for working code.
+Put `figure.ts` in its own directory with assets and inputs. The TEA purity lint
+covers that entry and `*-tea.ts` helpers. Run `pnpm cli manifest <figure-dir>`
+to create or refresh `dapple.json`. Pass the directory to all CLI commands.
 [USING.md](../USING.md) covers running, the inputs file and the capture policy.
 
 Use an ordered sequence without tick numbers for a still. For timed runs,
@@ -21,7 +23,7 @@ its snapshot follows it. See [time and sequences](contract.md#time-and-sequences
 
 ## The contract
 
-A TEA sketch imports **only** `@ianb/dapple` (types only), the
+A TEA figure imports **only** `@ianb/dapple` (types only), the
 pure helper modules `@ianb/dapple/motion`, `/random`,
 `/geometry`, `/color`, `/creature`, `/pixel` and `/regions` (values, see
 [Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
@@ -35,7 +37,7 @@ const params = { /* settings */ } as const satisfies ParamsDecl;
 export const inputs = { time: "always", params } as const satisfies InputsDecl;
 export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
 
-export type Model = { /* your state */ };                          // sketch-defined
+export type Model = { /* your state */ };                          // figure-defined
 
 export declare function init(u: UpdateTools<typeof inputs>): Model;
 export declare function update(model: DeepReadonly<Model>, msg: Msg<typeof inputs>, u: UpdateTools<typeof inputs>): Model;
@@ -64,7 +66,7 @@ paused, and a sound playing when it left is cut off.
 
 `Msg<typeof inputs>` narrows to declared messages or `never`. Lint checks
 `msg.type` switches.
-Export `inputs`, even `{}` for a still. Omission selects legacy v0 for now.
+Export `inputs` to declare what the figure receives. Omitting it means `{}`, a still.
 
 - Omit `time` or use `"none"` for no ticks. `"always"` delivers every `tick`.
   With `time: "request"`, export `wake(model, params)` returning `"never"`,
@@ -154,29 +156,29 @@ goes in a shape's style and in the options of `d.text`, `d.group`,
 Topic files sit beside start.md in docs/. For React and DappleFigure, see
 [USING.md](../USING.md#react-figure-react).
 
-- **contract**: checks, ticks, inputs, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
+- **contract**: manifests, moments, time, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `InputsDecl`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.clock.date`, `src/examples/<name>/figure.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
 - **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
-- **input-params**: param options and controls on the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `button`; `panel: false`; `u.params`; `d.control` → [input-params.md](input-params.md)
+- **input-params**: params and canvas controls. Names: `params` kinds `number`, `boolean`, `select`, `text`, `button`; `panel: false`; `u.params`; `d.control` → [input-params.md](input-params.md)
 - **input-hits**: click targets, clips and replay. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
 - **embed-html**: default export, mounting, controls, logs and keys. Names: `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `inputs.keys` and `inputs.wheel` engagement cues → [embed-html.md](embed-html.md)
-- **html-layer**: Markdown popups and buttons, their messages, headless readout. Names: `d.popup`, `d.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
+- **html-layer**: Markdown popups, buttons and messages. Names: `d.popup`, `d.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: drawing rules and mistakes. Names: `d.tween`, `d.ease`, `d.noise`, `d.toCanvas`, `d.cursor`, `d.debugBox`, `d.log` → [draw-basics.md](draw-basics.md)
-- **draw-styles**: the `Style` keys, color strings, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
-- **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `d.tube` and `d.offset`. Names: `d.background`, `d.rect`, `d.roundRect`, `d.circle`, `d.ellipse`, `d.arc`, `d.line`, `d.polyline`, `d.polygon`, `d.path`, `d.curve`; `d.linearGradient`, `d.radialGradient` → [draw-shapes.md](draw-shapes.md)
+- **draw-styles**: color, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
+- **draw-shapes**: shapes, paths, gradient stops, marks and outlines. Names: `d.background`, `d.rect`, `d.roundRect`, `d.circle`, `d.ellipse`, `d.arc`, `d.line`, `d.polyline`, `d.polygon`, `d.path`, `d.curve`; `d.linearGradient`, `d.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: width `w`, measuring, overlaps, runs. Names: `d.text`, `d.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: rotate, scale, clip, groups, masks, `ClipShape`; layout boxes, rows, columns. Names: containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.row`, `d.column` → [draw-layout.md](draw-layout.md)
 - **draw-symbols**: size, versions, animation and warnings. Names: `tint` and `multiply` on `d.use`, `d.pixels` for raw RGBA, `figure.surface.symbolCosts()` → [draw-symbols.md](draw-symbols.md)
 - **regions**: pan and zoom, detail by width, order, bounds. Names: `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail` → [regions.md](regions.md)
-- **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `d.image(name)`, `preserveAspectRatio` → [draw-images.md](draw-images.md)
-- **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)
+- **draw-images**: image formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `d.image(name)`, `preserveAspectRatio` → [draw-images.md](draw-images.md)
+- **motion**: motion in seconds, springs, easing and clicks. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)
 - **animation-principles**: motion, settles, hops and loops. Names: `cli sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
 - **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
-- **references**: drawing and posing familiar characters from images. Names: `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)
+- **references**: drawing characters from images. Names: `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)
 - **sound-voices**: choosing sounds, voices and instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: recorded sound names; voice rules: ids, start ticks, the budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
 - **perf**: debugging tools, slow runs, cost warnings, faint marks. Names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
 - **brush-strokes**: presets, variation and trails. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
-- **brush-gestures**: paper grain; what keeps marks identical across runs. Names: `gesture: { pressure, wobble, seed }`, `d.paper` → [brush-gestures.md](brush-gestures.md)
+- **brush-gestures**: paper grain and repeatable marks. Names: `gesture: { pressure, wobble, seed }`, `d.paper` → [brush-gestures.md](brush-gestures.md)
 - **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`; shape `erase` → [effects.md](effects.md)
 - **effect-shader**: a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
 - **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate` → [pixel-art.md](pixel-art.md)

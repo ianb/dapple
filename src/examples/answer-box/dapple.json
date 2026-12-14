@@ -1,0 +1,41 @@
+{
+  "title": "Answer box",
+  "description": "Type the molar mass of water. Click the element tiles for their masses.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "pointer": [
+      "down"
+    ],
+    "params": {
+      "answer": {
+        "type": "text",
+        "default": "",
+        "placeholder": "g/mol",
+        "maxLength": 12,
+        "notify": true,
+        "label": "Answer",
+        "panel": false
+      }
+    }
+  },
+  "size": {
+    "width": 420,
+    "height": 220
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "3000c931f5e7d0a65847698d1d13a355acf059ae8b595aff8ebf2995631a29f2"
+}

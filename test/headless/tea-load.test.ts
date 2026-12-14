@@ -15,5 +15,5 @@ test("MIGRATION-HINT the loader rejects retired module names even without type c
   assert.throws(() => toTeaModule({ setup: () => {} }), /p5-style sketch form is retired/u);
   assert.throws(() => toTeaModule({ ...base, canvas: {} }), /canvas export was renamed to size/u);
   assert.throws(() => toTeaModule({ ...base, activity: () => ({}) }), /activity export was renamed to summary/u);
-  assert.throws(() => toTeaModule({ ...base, params: { reset: { type: "trigger" } } }), /"trigger" was renamed to "button"/u);
+  assert.throws(() => toTeaModule({ ...base, inputs: { params: { reset: { type: "trigger" } } } }), /"trigger" was renamed to "button"/u);
 });

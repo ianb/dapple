@@ -16,7 +16,7 @@ export interface Capture {
   /** Cost warnings: the tick's work over budget (gpu/budget.ts). */
   readonly warnings: readonly string[];
   /** `--svg`: the tick as an SVG document, its element count, and what SVG could not draw. */
-  readonly svg?: { readonly text: string; readonly elements: number; readonly skipped: readonly string[] };
+  readonly svg?: { readonly text: string; readonly elements: number; readonly unsupported: readonly string[] };
 }
 
 export interface TickSurface {
@@ -37,9 +37,9 @@ export interface TickSurface {
   /** Compile the shader effects the last drawing uses, on every recorded tick, captured or not; warnings go to the host. Throws on a compile error. */
   prepare(): Promise<void>;
   /** The last drawing (tick `tick`), rendered. */
-  capture(tick: number): Promise<Capture>;
+  capture(tick: number, budgeted?: boolean): Promise<Capture | undefined>;
   /** `--timing`: the last drawing rendered without reading it back, for its times and work; its cost warnings. */
-  measure(tick: number): Promise<readonly string[]>;
+  measure(tick: number, budgeted?: boolean): Promise<readonly string[]>;
   /** After the last tick: end-of-run warnings and summaries go to the host. */
   finish(): void;
   /** Free what the surface holds. */

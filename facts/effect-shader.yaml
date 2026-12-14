@@ -61,4 +61,4 @@
   tier: topic
   source: BRUSHES.md#your-own-shader
   text: |
-    Example: [`shader`](./src/examples/shader-tea.ts) — paper and pigment over a washed dusk sky.
+    Example: [`shader`](./src/examples/shader/figure.ts) — paper and pigment over a washed dusk sky.

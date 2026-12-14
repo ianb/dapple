@@ -1,0 +1,45 @@
+{
+  "title": "Silhouette theatre",
+  "description": "A paper shadow-puppet stage at dusk, where a girl meets a stag under the moon; drag the puppets to walk them, drag the moon on its wire, and click the stage to draw the curtains.",
+  "moments": {
+    "cover": {
+      "at": 120
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "drag"
+    ]
+  },
+  "size": {
+    "width": 1200,
+    "height": 800
+  },
+  "images": [
+    "girl-bFore",
+    "girl-bUpper",
+    "girl-body",
+    "girl-braid",
+    "girl-fFore",
+    "girl-fUpper",
+    "girl-lLeg",
+    "girl-rLeg",
+    "stag-body",
+    "stag-fl1",
+    "stag-fl2",
+    "stag-hl1",
+    "stag-hl2",
+    "stag-neck"
+  ],
+  "sound": false,
+  "summary": false,
+  "digest": "1e94dfbf66f9c17f9cc3347bfd89a7cca04ffb507ad9bfb1655e4caa16ed5535"
+}

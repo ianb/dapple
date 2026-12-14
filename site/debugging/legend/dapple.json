@@ -1,0 +1,39 @@
+{
+  "title": "Legend",
+  "description": "The debugging page: a bar turns orange at tick 30, but the legend is a kept symbol whose deps leave out the color, so it stays green. The figure also stores the time on every tick, so it redraws a still drawing. Fixed, the legend's deps name the color and the model changes only when the color does.",
+  "moments": {
+    "preview": {
+      "at": 39
+    },
+    "fixed": {
+      "inputs": "fixed-inputs.json",
+      "at": 39
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "params": {
+      "fixed": {
+        "type": "boolean",
+        "default": false,
+        "notify": true
+      }
+    }
+  },
+  "size": {
+    "width": 200,
+    "height": 120
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "2be7ab37847406844b177223d312bf16f976148b7463ec6501579d85cc8ca714"
+}

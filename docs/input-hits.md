@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Names and hits
 <!-- Produced from dapple/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
@@ -90,4 +90,4 @@ case "pointer": {
   edge can land differently, and a hit area smaller than a pixel that holds
   no integer point does not show.
 
-Example: [`scale`](../src/examples/scale-tea.ts) — clicks on named pans and on the weights inside them.
+Example: [`scale`](../src/examples/scale/figure.ts) — clicks on named pans and on the weights inside them.

@@ -1,13 +1,10 @@
 // Use the index for the chosen tick or input position. A held drawing
 // or unchanged capture may point at an earlier PNG.
 import { execFileSync } from "node:child_process";
-import { registerSketchImports } from "../src/headless/sketch-imports.js";
-import { toTeaModule } from "../src/headless/tea-load.js";
 import { readIndex } from "../src/headless/animation/index.js";
-import { pathToFileURL } from "node:url";
-import { writeFileSync, copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { loadImage } from "@napi-rs/canvas";
 
 const PACKAGE_ROOT = resolve(import.meta.dirname, "..");
@@ -21,9 +18,7 @@ export class StillError extends Error {
 
 export interface StillRequest {
   sketch: string;
-  tick: number;
-  inputs: string | undefined;
-  sequence?: readonly object[];
+  moment: string;
   to: string;
 }
 
@@ -51,20 +46,12 @@ export function adapterLine(transcript: string): string {
   return /^- adapter: (.*)$/mu.exec(transcript)?.[1] ?? "unknown adapter";
 }
 
-/** Render `req.sketch` and copy tick `req.tick` to `req.to`; returns the adapter it rendered with. */
+/** Render `req.sketch` and copy the named moment to `req.to`; returns the adapter it rendered with. */
 export async function renderStill(req: StillRequest): Promise<string> {
-  if (!Number.isInteger(req.tick) || req.tick < 0) throw new StillError({ sketch: req.sketch, reason: `tick must be a whole number from 0, got ${String(req.tick)}` });
   const dir = mkdtempSync(join(tmpdir(), "dapple-still-"));
   try {
-    registerSketchImports();
-    const module = toTeaModule(await import(pathToFileURL(req.sketch).href));
-    const timed = module.inputs?.time !== "none";
-    const horizon = timed ? ["--ticks", String(req.tick + 1), "--every", String(Math.max(req.tick, 1))] : [];
-    const script = req.sequence ? join(dir, "sequence.json") : req.inputs;
-    if (req.sequence && script) writeFileSync(script, JSON.stringify(req.sequence));
-    const inputs = script === undefined ? [] : ["--inputs", script];
     const run = join(dir, "run");
-    const args = ["src/headless/with-gpu.sh", "node", "--import", "tsx", "src/headless/cli/main.ts", "run", req.sketch, ...horizon, "--out", run, ...inputs];
+    const args = ["src/headless/with-gpu.sh", "node", "--import", "tsx", "src/headless/cli/main.ts", "run", dirname(req.sketch), "--moment", req.moment, "--every", "0", "--out", run];
     try {
       // stdout carries the run's errors and warnings; a failure names them above.
       // Without DAPPLE_CHECKPOINTS: a checkpoint would copy each render outside the scratch directory.
@@ -74,8 +61,9 @@ export async function renderStill(req: StillRequest): Promise<string> {
       throw new StillError({ sketch: req.sketch, reason: "cli run failed (its report is above)" });
     }
     const transcript = readFileSync(join(run, "transcript.md"), "utf8");
-    const png = readIndex(run)?.captures.find(c => c.position <= req.tick && c.through >= req.tick)?.file;
-    if (png === undefined) throw new StillError({ sketch: req.sketch, reason: `the run captured no tick ${String(req.tick)}` });
+    const captures = readIndex(run)?.captures;
+    const png = captures?.at(-1)?.file;
+    if (png === undefined) throw new StillError({ sketch: req.sketch, reason: `no image for moment ${req.moment}` });
     const image = await loadImage(join(run, png));
     if (image.width === 0 || image.height === 0) throw new StillError({ sketch: req.sketch, reason: `${png} is empty` });
     copyFileSync(join(run, png), req.to);

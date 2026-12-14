@@ -30,7 +30,7 @@ async function openSurface(options: TeaRunOptions, a: { recorder: TickRecorder; 
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({
-    ...common,
+    ...common, untimed: module.inputs?.time === "none",
     seed: options.seed,
     ratio: options.ratio ?? 1,
     scene: options.scene ?? false,
@@ -70,7 +70,7 @@ export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
     validateRun(options);
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
-    const recorder = new TickRecorder({ outDir: options.outDir, ticks: options.ticks ?? 0, untimed: module.inputs?.time === "none", every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
+    const recorder = new TickRecorder({ outDir: options.outDir, ticks: options.ticks ?? 0, untimed: module.inputs.time === "none", every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);

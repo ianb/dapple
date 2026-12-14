@@ -1,24 +1,25 @@
 # Working in dapple
 
-Use dapple to see what a program draws (sketches, simulations, generative
+Use dapple to see what a program draws (figures, simulations, generative
 figures, interactive canvas toys, `DappleFigure` embeds) without a live
 browser. Commands here run from the root of this repository. In the Bee Box
 monorepo, where dapple is the `dapple/` directory, see the last section.
 
-Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
+Before writing a figure, read [docs/start.md](docs/start.md) whole; its index
 names the topic file in `docs/` for each feature. [USING.md](USING.md) covers
 running, inputs, capture and `<DappleFigure>`; the
 [examples](USING.md#examples) show how the pieces fit. For work on the
 renderer, see `RENDERER.md` in the repository.
-Search docs/ and USING.md for sketch guidance and src/examples/ for working code.
+Search docs/ and USING.md for figure guidance and src/examples/ for working code.
 
 ## The loop
 
-1. Write the sketch. It can live anywhere; give the commands absolute paths
+1. Write `figure.ts` in its own directory. Declare `inputs` and run
+   `pnpm cli manifest <figure-dir>` to generate or refresh `dapple.json`. It can live anywhere; give the commands absolute paths
    when it is outside this repository, since they run from here.
-2. Render it: `pnpm cli run <sketch.ts> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+2. Render it: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Give it a dedicated output directory. Each run empties `--out` before
-   type-checking the sketch. Setup, type and sketch errors exit 1 and go in
+   type-checking the figure. Setup, type and figure errors exit 1 and go in
    the transcript. Warnings alone exit 0 with a closing count. Read them
    and inspect the snapshots even on a clean run.
 3. Read `out/transcript.md`; its inline snapshots render in tools that
@@ -31,7 +32,7 @@ If `DAPPLE_CHECKPOINTS` is set, each recorded run (including sibling images) is 
 
 Script interactions as inputs: one inputs file is a test, a reproduction, and a
 demo. Name what a click should land on and aim at it with `"target"`; for an
-unnamed spot, compute coordinates from the sketch's own position math (inputs
+unnamed spot, compute coordinates from the figure's own position math (inputs
 for tick N arrive before its `tick` message). Pin a tick the capture policy
 would skip with `{ "tick": 40, "type": "snapshot", "label": "peak" }`.
 
@@ -41,9 +42,9 @@ ticks against the closed form. Only aesthetic targets need many iterations.
 
 ## Live page
 
-`pnpm cli page <sketch.ts>… --out page.html` builds one self-contained page
-with the sketch's controls, frames per second and symbol costs; it opens
-from `file://` with WebGPU by default or `?renderer=svg`. Without `--out`
+`pnpm cli page <figure-dir>… --out page.html` builds one self-contained page
+with the figure's controls, frames per second and symbol costs; it opens
+from `file://` with automatic renderer selection or an override such as `?renderer=svg`. Without `--out`
 it writes `dapple-pages/<name>.html` under the working directory outside Bee Box. To measure jank, `cli perf`
 ([docs/perf.md](docs/perf.md#measuring-in-a-browser)).
 
@@ -66,14 +67,13 @@ wrapper for other GPU work.
 
 - **Docs** are produced from `facts/` (see `facts/PRODUCE.md` in the repository). Edit the facts, not
   `docs/`.
-- **Examples.** Add one only when it shows what the docs do not: one sketch,
-  `src/examples/<name>-tea.ts`, with no sibling helpers, and one inputs file,
-  `<name>-tea-inputs.json`, whose last tick holds a snapshot. Its header
+- **Examples.** Add one only when it shows what the docs do not: one directory,
+  `src/examples/<name>/`, with `figure.ts`, `dapple.json` and an `inputs.json` whose last tick holds a snapshot. Its header
   comment opens with its one point and names the doc section that links it.
   Add it to `src/browser/app/registry.ts`, then run `pnpm run examples:check`:
   it fails on a warning and on a scripted input that reads `(unhandled)`. Do
   not commit PNGs or transcripts.
-- **Exports.** The package paths a sketch may import are one list,
+- **Exports.** The package paths a figure may import are one list,
   `src/core/helper-modules.ts`; its header names the readers. A module's
   fields are picked in `toTeaModule` (`src/headless/tea-load.ts`),
   `coerceModule` (`src/browser/coerce-module.ts`) and
@@ -98,11 +98,11 @@ wrapper for other GPU work.
 - **The site.** `pnpm site --out <dir>` builds dappledraw.dev: the front
   page, the gallery and the examples playground; a push to `main` publishes
   it. `/codapple/` comes from the codapple repository's `site` branch, added
-  at deploy (`.github/workflows/pages.yml`). A gallery piece is a finished sketch in `gallery/<slug>/`:
-  `sketch-tea.ts`, its sibling files, `piece.json` with `title`,
-  `description` (the card's one line), the still's `tick` and optional
-  `inputs`, `page` (a full-page piece's script) and `fill` (the map covers
-  the page and hears the shown part as its `viewport` param), and `about.md`: what the piece uses in dapple, how it was made,
+  at deploy (`.github/workflows/pages.yml`). A gallery piece is a finished figure in `gallery/<slug>/`:
+  `figure.ts`, its siblings, `dapple.json` with `title`, `description`,
+  a `preview` naming a moment in `moments`, optional `hosts.gallery.page`
+  for a full-page script and `hosts.gallery.fill` for a map that hears the
+  viewport, and `about.md` describing what the piece uses in dapple, how it was made,
   what the agent got right on its own and what took pushback, with each
   technical term defined. The repository is public: commit only what the
   owner approved for publication.
@@ -122,7 +122,7 @@ refuses edits made to the copy.
   pre-commit layout check places tests and helpers by it. Before a plan names
   a path, run `pnpm --dir beebox layout-check --explain dapple/src/<dir>`.
 - A box figure's default-export factory (`beebox/src/schemas/figure.ts`) and
-  `bbx figure run` also read a sketch's exports. To exercise the shipped
+  `bbx figure run` also read a figure's exports. To exercise the shipped
   declarations and helper bundles, run
   `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 - `cli page` without `--out` writes to the monorepo's `dev/dapple-pages/`

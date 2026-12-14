@@ -10,8 +10,8 @@ import { openTextMeasurer } from "../../src/device/open.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import type { SceneNode } from "../../src/scene/nodes.js";
 import { TeaUtil } from "../../src/headless/tea-util.js";
-import { size, draw, init, sound, update } from "../../src/examples/sound-tea.js";
-import type { Model } from "../../src/examples/sound-tea.js";
+import { size, draw, init, sound, update } from "../../src/examples/sound/figure.js";
+import type { Model } from "../../src/examples/sound/figure.js";
 
 const util = new TeaUtil({
   random: new SeededRandom(1),

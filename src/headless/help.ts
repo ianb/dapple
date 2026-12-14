@@ -19,40 +19,41 @@ export const COMMANDS = {
     ],
   },
   manifest: {
-    usage: "cli manifest <sketch.ts> [--out <file>] [--check]",
+    usage: "cli manifest <figure-dir> [--check]",
     summary: "Generate the input declaration and revision in dapple.json, preserving authored fields.",
-    options: [["--out <file>", "manifest path (default dapple.json beside the sketch)"], ["--check", "fail on stale generated fields without writing"]],
+    options: [["--check", "check generated fields and render every moment on each checked renderer"]],
   },
   run: {
-    usage: "cli run <sketch.ts> [options]",
-    summary: "Render a sketch headless: writes transcript.md (position-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the sketch first.",
+    usage: "cli run <figure-dir> [options]",
+    summary: "Render a figure headless: writes transcript.md (position-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the figure first.",
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
-      ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots and today (USING.md#inputs-file)"],
+      ["--moment <name>", "replay a named moment from dapple.json"],
+      ["--inputs <file.json>", "pointer, mousepath, keys, wheel, pinch, HTML, params, buttons, snapshots, motion and today (USING.md#inputs-file)"],
       ["--ticks <n>", "exact timed horizon from tick 0. Omit for no time, rest on request, or 120 ticks for always"],
       ["--rest-limit <n>", "maximum deliveries per wait for rest (default 36000)"],
       ["--input-ms <n>", "untimed audio spacing between inputs in milliseconds (default 1000)"],
       ["--tick-rate <n>", "ticks per second of simulated time (default 60)"],
       ["--every <n>", "capture every nth tick (default 30, 0 disables periodic capture); logs, inputs and snapshots also capture"],
       ["--seed <n>", "random seed (default 42)"],
-      ["--date <YYYY-MM-DD>", "the date the sketch sees as u.clock.date (default 2026-01-01)"],
+      ["--date <YYYY-MM-DD>", "the date the figure sees as u.clock.date (default 2026-01-01)"],
       ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each snapshot (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
       ["--timing", "render every drawing and add timing and work counters (docs/perf.md#performance)"],
       ["--tiles", "disable triangle reuse to compare drawing symbols from saved pixels (docs/perf.md#performance)"],
       ["--outline", "draw symbol, clip and debugBox outlines over each snapshot"],
-      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg or input-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
+      ["--svg", "also write each snapshot as SVG (tick-NNNN.svg or input-NNNN.svg), drawn from the same drawing; what SVG cannot draw is unsupported and listed (docs/embed-html.md#mountfigure)"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
-      ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the sketch line that drew them (symbols counted per use), with how many are off the canvas or under 1 and 3 device px; then symbols by key (docs/perf.md#seeing-what-you-made)"],
-      ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
+      ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the figure line that drew them (symbols counted per use), with how many are off the canvas or under 1 and 3 device px; then symbols by key (docs/perf.md#seeing-what-you-made)"],
+      ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its figure call (first: only the first, docs/perf.md#seeing-what-you-made)"],
       ["--no-scene-lines", "with --scene, leave out the @file:line, so a diff of two outlines shows only changed drawing"],
       ["--note <text>", "with DAPPLE_CHECKPOINTS set, the checkpoint's note"],
       ["--no-typecheck", "skip the type check"],
     ],
   },
   page: {
-    usage: "cli page <sketch.ts>… [--name n] [--out file.html]",
-    summary: "Build one self-contained HTML page that runs the sketches live, with their controls, frames per second and symbol costs.",
+    usage: "cli page <figure-dir>… [--name n] [--out file.html]",
+    summary: "Build one self-contained HTML page that runs the figures live, with their controls, frames per second and symbol costs.",
     options: [
       ["--out <file.html>", "default dapple-pages/<name>.html under the working directory, or dev/dapple-pages/ in Bee Box"],
       ["--name <n>", "the page's name (letters, digits, - or _)"],
@@ -115,8 +116,8 @@ export const COMMANDS = {
     ],
   },
   perf: {
-    usage: "cli perf <sketch.ts> [options]",
-    summary: "Measure a sketch in a real browser (a Chrome of its own; DAPPLE_CHROME names another): frame intervals, input-to-frame times, the runtime's phases and the longest frames. Writes perf.json and summary.txt. See docs/perf.md#measuring-in-a-browser.",
+    usage: "cli perf <figure-dir> [options]",
+    summary: "Measure a figure in a real browser (a Chrome of its own; DAPPLE_CHROME names another): frame intervals, input-to-frame times, the runtime's phases and the longest frames. Writes perf.json and summary.txt. See docs/perf.md#measuring-in-a-browser.",
     options: [
       ["--script <steps.json>", "the input script to play as real mouse and wheel events"],
       ["--viewport <WxH>", "CSS pixels (default 1512x945)"],
@@ -128,7 +129,7 @@ export const COMMANDS = {
       ["--dev", "turn on the live page's cost and same-drawing checks"],
       ["--no-panel", "leave out the param panel"],
       ["--headed", "open a window (its frames follow the display's rate)"],
-      ["--date <YYYY-MM-DD>", "the date the sketch sees as u.clock.date"],
+      ["--date <YYYY-MM-DD>", "the date the figure sees as u.clock.date"],
       ["--renderer gpu|svg", "WebGPU (default) or live SVG (docs/embed-html.md#mountfigure)"],
     ],
   },
@@ -145,8 +146,8 @@ export function isCommand(name: string | undefined): name is CommandName {
   return name !== undefined && Object.hasOwn(COMMANDS, name);
 }
 
-/** Where the sketch docs are: the last line of every help text, so any `--help` is a way in. */
-const DOCS_LINE = "Sketch docs: read docs/start.md whole, then the topic its index names (installed: node_modules/@ianb/dapple/docs/start.md).";
+/** Where the figure docs are: the last line of every help text, so any `--help` is a way in. */
+const DOCS_LINE = "Figure docs: read docs/start.md whole, then the topic its index names (installed: node_modules/@ianb/dapple/docs/start.md).";
 
 /** One command's help text. */
 export function commandHelp(name: CommandName): string {

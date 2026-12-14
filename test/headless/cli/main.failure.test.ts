@@ -9,14 +9,15 @@ import { tmpDir } from "../../helpers.js";
 function setupFailure() {
   const dir = tmpDir();
   const out = join(dir, "output");
-  const sketch = join(dir, "sketch.mjs");
+  const sketch = join(dir, "figure.ts");
+  writeFileSync(join(dir, "dapple.json"), "{}");
   const inputs = join(dir, "inputs.json");
   const transcript = join(out, "transcript.md");
   mkdirSync(out);
   const fails = (args: string[], expected: RegExp): void => {
     writeFileSync(transcript, "stale");
     writeFileSync(join(out, "tick-0000.png"), "stale");
-    const result = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", sketch, "--no-typecheck", "--out", out, ...args], { encoding: "utf8" });
+    const result = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", dir, "--no-typecheck", "--out", out, ...args], { encoding: "utf8" });
     assert.equal(result.status, 1, result.stderr);
     assert.deepEqual(readdirSync(out), ["transcript.md"]);
     assert.match(readFileSync(transcript, "utf8"), expected);

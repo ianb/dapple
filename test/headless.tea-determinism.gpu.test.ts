@@ -6,10 +6,10 @@ import { toTeaModule } from "../src/headless/tea-load.js";
 import type { DrawTools } from "../src/core/tea.js";
 import { parseTeaScript, runToday } from "../src/headless/inputs-file.js";
 import { teaRun } from "../src/headless/tea-runtime/runner.js";
-import * as orbitTea from "../src/examples/orbit-tea.js";
+import * as orbitTea from "../src/examples/orbit/figure.js";
 import { readDirBytes, teaRunOptions, tmpDir } from "./helpers.js";
 
-const eventsJson = fileURLToPath(new URL("../src/examples/orbit-tea-inputs.json", import.meta.url));
+const eventsJson = fileURLToPath(new URL("../src/examples/orbit/inputs.json", import.meta.url));
 
 test("two TEA runs of the same sketch produce byte-identical output", async () => {
   const module = toTeaModule(orbitTea);

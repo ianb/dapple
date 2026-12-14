@@ -103,4 +103,4 @@
   tier: topic
   source: BRUSHES.md#making-something-glow
   text: |
-    Examples: [`effects`](./src/examples/effects-tea.ts) — a lamp glow composited with `screen`; [`night-room`](./src/examples/night-room-tea.ts) — an emissive lamp shade with a light at it.
+    Examples: [`effects`](./src/examples/effects/figure.ts) — a lamp glow composited with `screen`; [`night-room`](./src/examples/night-room/figure.ts) — an emissive lamp shade with a light at it.

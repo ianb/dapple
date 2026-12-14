@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Text
 <!-- Produced from dapple/facts/draw-text.yaml at threshold topic; edit the base, not this file. -->

@@ -13,12 +13,11 @@ import { createRoot } from "react-dom/client";
 import { DappleFigure } from "@ianb/dapple/react";
 import type { ParamRecord } from "@ianb/dapple/react";
 import type { TeaScriptInput } from "../headless/tea-inputs.js";
-import { asPlaygroundModule } from "../browser/sketch-types.js";
-import * as orbit from "../examples/orbit-tea.js";
-import * as brushes from "../examples/brushes-tea.js";
+import orbitManifest from "../examples/orbit/dapple.json" with { type: "json" };
+import brushesManifest from "../examples/brushes/dapple.json" with { type: "json" };
+import * as orbit from "../examples/orbit/figure.js";
+import * as brushes from "../examples/brushes/figure.js";
 
-const orbitModule = asPlaygroundModule(orbit);
-const brushesModule = asPlaygroundModule(brushes);
 
 const BRUSHES_KEY = "dapple-demo:brushes-params";
 
@@ -69,7 +68,7 @@ function OrbitDemo(): JSX.Element {
         State lives inside the figure; <code>initialParams</code> overrides a default. The recorder panel and the{" "}
         <strong>last input</strong> readout below are fed by <code>onEvent</code> (watching).
       </p>
-      <DappleFigure module={orbitModule} initialParams={{ "speed-scale": 1.5 }} showRecorder onEvent={handleEvent} />
+      <DappleFigure module={orbit} manifest={orbitManifest} initialParams={{ "speed-scale": 1.5 }} showRecorder onEvent={handleEvent} />
       <p className="demo-watch">
         last input: <code>{lastInput}</code>
       </p>
@@ -99,7 +98,7 @@ function BrushesDemo(): JSX.Element {
         each change is written to <code>localStorage</code> and restored on reload. Host-injected changes dispatch
         through the normal param message path.
       </p>
-      <DappleFigure module={brushesModule} params={params} onParamsChange={handleParamsChange} />
+      <DappleFigure module={brushes} manifest={brushesManifest} params={params} onParamsChange={handleParamsChange} />
       <p className="demo-note">
         <button type="button" className="demo-link" onClick={handleClear}>
           clear saved state

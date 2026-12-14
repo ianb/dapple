@@ -1,3 +1,5 @@
+import { presentationOptions } from "../../../browser/presentation.js";
+import type { AttachFigureOptions } from "../../../browser/mount.js";
 // <DappleFigure> — the browser TEA runner as a React component. This file is
 // mounting + prop plumbing + lifecycle ONLY; the runtime lifecycle (GPU device,
 // runtime, input wiring, teardown) is delegated to `attachFigure`
@@ -28,7 +30,7 @@ import type { JSX, RefObject } from "react";
 import type { ControlBox } from "../../../core/tea.js";
 import { ControlOverlay } from "../../../browser/controls/overlay.js";
 import type { EmittedEvent } from "../../../browser/runtime/engine-types.js";
-import type { PlaygroundModule } from "../../../browser/sketch-types.js";
+import { asPlaygroundModule, type PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
 import { checkExportNames, runtimeModule } from "../../../headless/tea-load.js";
 import { DEFAULT_SIZE, attachFigure } from "../../../browser/mount.js";
@@ -40,14 +42,22 @@ import { displaySize, recorderJson, resolveValues, useFigureToday } from "../fig
 
 export type { ParamRecord } from "../figure-internals.js";
 
-export interface DappleFigureProps {
+// A figure's functions can require narrower arguments than the host's
+// opaque model, messages and tools. The runtime supplies them after validation.
+type FigureModule = Pick<PlaygroundModule, "inputs" | "size" | "images"> & {
+  [K in "init" | "update" | "draw"]: (...args: never[]) => unknown;
+} & {
+  [K in "summary" | "sound" | "wake"]?: (...args: never[]) => ReturnType<NonNullable<PlaygroundModule[K]>>;
+};
+
+export interface DappleFigureProps extends Pick<AttachFigureOptions, "renderer" | "manifest" | "reducedMotion" | "onWakeChange"> {
   /**
    * The sketch restarts when a reference changes (`init`, `update`, `draw`,
-   * `inputs`, `summary`, `sound`, `images`, `keys` or `gestures`), or when
+   * `inputs`, `summary`, `sound`, `images` or `wake`), or when
    * the logical width or height changes. An inline module wrapper is fine.
    * Keep the exports themselves stable across parent renders.
    */
-  module: PlaygroundModule;
+  module: FigureModule;
   /** PRNG seed; changing it re-runs the sketch from starting image. Default 42. */
   seed?: number;
   /** `u.clock.date`, `"YYYY-MM-DD"`; changing it re-runs the sketch. Default: the viewer's local date when the figure mounts. */
@@ -77,6 +87,7 @@ export interface DappleFigureProps {
 const DEFAULT_SEED = 42;
 
 interface LatestProps {
+  onWakeChange: DappleFigureProps["onWakeChange"];
   controlled: boolean;
   params: ParamRecord | undefined;
   initialParams: ParamRecord | undefined;
@@ -111,22 +122,18 @@ function FigureToolbar(props: { completedTicks: number; playing: boolean; disabl
 }
 
 /** The module attachFigure runs, rebuilt from the sketch's stable sub-identities. */
-function sketchModule(m: { inputs: PlaygroundModule["inputs"]; inputVersion: PlaygroundModule["inputVersion"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; summary: PlaygroundModule["summary"]; wake: PlaygroundModule["wake"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; keys: PlaygroundModule["keys"]; gestures: PlaygroundModule["gestures"]; size: { width: number; height: number } }): PlaygroundModule {
+function sketchModule(m: { inputs: PlaygroundModule["inputs"]; init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; summary: PlaygroundModule["summary"]; wake: PlaygroundModule["wake"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; size: { width: number; height: number } }): PlaygroundModule {
   return {
     ...(m.inputs && { inputs: m.inputs }),
-    ...(m.inputVersion && { inputVersion: m.inputVersion }),
     init: m.init,
     update: m.update,
     ...(m.wake && { wake: m.wake }),
     draw: m.draw,
     size: m.size,
     // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
-    ...(m.params !== undefined ? { params: m.params } : {}),
     ...(m.summary !== undefined ? { summary: m.summary } : {}),
     ...(m.sound !== undefined ? { sound: m.sound } : {}),
     ...(m.images !== undefined ? { images: m.images } : {}),
-    ...(m.keys !== undefined ? { keys: m.keys } : {}),
-    ...(m.gestures !== undefined ? { gestures: m.gestures } : {}),
   };
 }
 
@@ -191,16 +198,15 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // Destructure the module's stable sub-identities so the creation effect can key
   // on them (not the wrapper object's identity) — an inline module literal built
   // from module-scope functions then stays stable across re-renders.
-  const { inputs: modInputs, inputVersion, init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, wake: modWake, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures } = props.module;
+  const { inputs: modInputs, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages } = asPlaygroundModule(props.module);
   const decl = runtimeModule(props.module).params;
   // MIGRATION-HINT
   checkExportNames(props.module);
   const size = props.module.size ?? DEFAULT_SIZE;
   const { width: logicalWidth, height: logicalHeight } = size;
-  const seed = props.seed ?? DEFAULT_SEED;
   const today = useFigureToday(props.today);
-  const autoplay = props.autoplay ?? true;
-  const showControls = props.showControls ?? true;
+  const { renderer, manifest, reducedMotion, seed = DEFAULT_SEED, autoplay = manifest?.presentation?.autoplay ?? true } = props;
+  const showControls = props.showControls ?? manifest?.presentation?.panel ?? true;
   const showRecorder = props.showRecorder ?? false;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -225,6 +231,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // every param edit). Updated after every commit, before the effects below run.
   useEffect(() => {
     latestRef.current = {
+      onWakeChange: props.onWakeChange,
       controlled,
       params: props.params,
       initialParams: props.initialParams,
@@ -262,11 +269,12 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
     if (el === null || stage === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
-    const module = sketchModule({ inputs: modInputs, inputVersion, init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, wake: modWake, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures, size: { width: logicalWidth, height: logicalHeight } });
-    const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: logicalWidth, height: logicalHeight }, decl: modInputs?.params ?? modParams ?? {}, handlers: { onParam: handleParam, onPress: handlePress }, onShownChange: setPlaced }), () => runtimeRef.current);
+    const module = sketchModule({ inputs: modInputs, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages, size: { width: logicalWidth, height: logicalHeight } });
+    const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: logicalWidth, height: logicalHeight }, decl: modInputs?.params ?? {}, handlers: { onParam: handleParam, onPress: handlePress }, onShownChange: setPlaced }), () => runtimeRef.current);
     const attached = attachFigure(el, {
       module,
       seed,
+      ...presentationOptions({ renderer, manifest, onWakeChange: wake => latestRef.current?.onWakeChange?.(wake), reducedMotion }),
       paused: !(latest?.playing ?? autoplay),
       today,
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
@@ -314,7 +322,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       setInputsJson("[]");
       setReady(false);
     };
-  }, [modInputs, inputVersion, modInit, modUpdate, modDraw, modParams, modSummary, modWake, modSound, modImages, modKeys, modGestures, seed, today, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
+  }, [renderer, manifest, reducedMotion, modInputs, modInit, modUpdate, modDraw, modSummary, modWake, modSound, modImages, seed, today, logicalWidth, logicalHeight, autoplay, isClient, handleParam, handlePress, showRecording]);
 
   // Opening the recorder shows the recording so far.
   useEffect(() => {
@@ -371,10 +379,10 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
       </div>
       {error !== null ? (
         <div className="dapple-error" role="alert">
-          Sketch error: {error}
+          Figure error: {error}
         </div>
       ) : null}
-      {showControls && (!modInputs || modInputs.time === "always" || modInputs.time === "request") ? <FigureToolbar completedTicks={completedTicks} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
+      {showControls && (modInputs?.time === "always" || modInputs?.time === "request") ? <FigureToolbar completedTicks={completedTicks} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
       {showControls ? <ParamControls decl={decl} values={values} exclude={placed} disabled={!ready} onParam={handleParam} onPress={handlePress} /> : null}
       {showRecorder ? <RecorderPanel json={inputsJson} count={inputCount} /> : null}
     </div>

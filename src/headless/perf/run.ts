@@ -1,4 +1,4 @@
-// `cli perf <sketch.ts>`: measure a sketch in a real browser. Builds the perf
+// `cli perf <figure-dir>`: measure a sketch in a real browser. Builds the perf
 // page (page.ts), starts a Chrome of its own (chrome.ts) at a fixed viewport
 // and device pixel ratio, and for each repeat loads the page fresh, waits for
 // the first frame, idles through a warm-up, then plays the input script

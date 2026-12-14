@@ -1,0 +1,28 @@
+{
+  "title": "Night canal",
+  "description": "A canal town at night, with a glowing street lamp, a stone bridge and an autumn tree, painted in thick broken-color brushstrokes.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none"
+  },
+  "size": {
+    "width": 1080,
+    "height": 864
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "8ecadfbef4a089a5b003e9138ab4b99e5d85d8ef6130b085202ed4ebaec527c0"
+}

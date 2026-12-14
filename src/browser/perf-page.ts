@@ -75,7 +75,7 @@ export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: 
     costWarnings: opts.costWarnings,
     today: opts.today,
     engage: "page",
-    ...(opts.renderer === "svg" ? { renderer: "svg" as const } : {}),
+    renderer: opts.renderer ?? "gpu",
     onError: (e) => h.errors.push(`figure failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`),
     inspect: (f) => {
       figure = f;

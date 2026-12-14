@@ -1,0 +1,39 @@
+{
+  "title": "Water goes round",
+  "description": "A Swiss-style poster of the yearly water cycle, with arcs as thick as the flows they show; switch the View menu to Stores to watch the arcs shrink into the squares that show where the water is held.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "params": {
+      "view": {
+        "type": "select",
+        "options": [
+          "Flows",
+          "Stores"
+        ],
+        "default": "Flows",
+        "notify": true,
+        "label": "View"
+      }
+    }
+  },
+  "size": {
+    "width": 1000,
+    "height": 1414
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "83901ae39d3998346156ad27b1e9ca2f2c378ebf999a92d7deb8a0e306b1e1b0"
+}

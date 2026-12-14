@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Lighting
 <!-- Produced from dapple/facts/light.yaml at threshold topic; edit the base, not this file. -->
@@ -53,4 +53,4 @@ d.group({ lighting: { ambient: "#2e3448", shadows: "soft" } }, [
   light, put them in one lit group, give each part its wash as an inner group,
   and put the lights in the outer group.
 
-Example: [`night-room`](../src/examples/night-room-tea.ts) — a lit room: lights, materials, caster heights, tone curve, a flickering lamp.
+Example: [`night-room`](../src/examples/night-room/figure.ts) — a lit room: lights, materials, caster heights, tone curve, a flickering lamp.

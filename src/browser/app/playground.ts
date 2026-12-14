@@ -126,7 +126,7 @@ class Playground {
     this.#entry = entry;
     this.#logLines = [];
     this.#logHost.textContent = "";
-    const untimed = !!entry.module.inputs && (entry.module.inputs.time ?? "none") === "none";
+    const untimed = (entry.module.inputs?.time ?? "none") === "none";
     this.#frameReadout.hidden = this.#pauseBtn.hidden = untimed;
     const size = entry.module.size ?? DEFAULT_SIZE;
     const canvas = document.createElement("canvas");
@@ -144,7 +144,7 @@ class Playground {
     const overlay = new ControlOverlay({
       stage,
       size,
-      decl: entry.module.inputs?.params ?? entry.module.params ?? {},
+      decl: entry.module.inputs?.params ?? {},
       // An edit is a user gesture: it may unlock sound, as the panel's does.
       handlers: {
         onParam: (name, value) => {
@@ -164,6 +164,7 @@ class Playground {
     });
     const attached = attachFigure(canvas, {
       module: entry.module,
+      ...(entry.manifest && { manifest: entry.manifest }),
       // The sketch the playground opens with is the page; one picked later engages when pressed.
       engage: this.#session === undefined ? "page" : "press",
       seed: this.#readSeed(),
@@ -194,7 +195,7 @@ class Playground {
 
   #renderControls(runtime: Runtime): void {
     const panel = buildControls({
-      decl: this.#entry.module.inputs?.params ?? this.#entry.module.params ?? {},
+      decl: this.#entry.module.inputs?.params ?? {},
       values: runtime.paramValues(),
       onParam: (name, value) => {
         runtime.enableSound();
@@ -255,7 +256,8 @@ class Playground {
 
 
   #onLog(line: RuntimeLog): void {
-    this.#logLines.push(`[tick ${line.tick}] ${line.message}`);
+    const unit = (this.#entry.module.inputs?.time ?? "none") === "none" ? "input" : "tick";
+    this.#logLines.push(`[${unit} ${line.tick}] ${line.message}`);
     if (this.#logLines.length > MAX_LOG_LINES) this.#logLines = this.#logLines.slice(-MAX_LOG_LINES);
     this.#logHost.textContent = this.#logLines.join("\n");
     this.#logHost.scrollTop = this.#logHost.scrollHeight;

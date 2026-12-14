@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
 import { bundleEntry } from "../src/browser/bundle.js";
+import { readManifest } from "../src/headless/moments.js";
 import { checkSketchTypes, formatSketchTypeError } from "../src/headless/sketch-types.js";
 import { piecePageHtml, type PieceLink } from "./piece.js";
 import { finishPage } from "./stamp.js";
@@ -34,7 +35,7 @@ async function sketchScript(sketch: string, fill: boolean): Promise<string> {
   try {
     const entry = join(temp, "entry.ts");
     const imports = [`import * as sketch from ${JSON.stringify(sketch)};`, `import { piecePage } from ${JSON.stringify(join(HERE, "piece-page.ts"))};`];
-    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch, { fill: ${String(fill)} });\n`);
+    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch, { manifest: ${JSON.stringify(readManifest(dirname(sketch)))}, fill: ${String(fill)} });\n`);
     return await bundleEntry(entry);
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -68,7 +69,7 @@ export interface PieceToWrite {
   /** The sketch to run live, or undefined for a page piece (its still and a link to `fullPage`). */
   sketch: string | undefined;
   fullPage: string | undefined;
-  /** The figure fills the stage, cropped (piece.json "fill"). */
+  /** The figure fills the stage, cropped (dapple.json "fill"). */
   fill: boolean;
   about: string | undefined;
   prev: PieceLink | undefined;

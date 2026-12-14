@@ -32,13 +32,14 @@ const old = {
   extract: sketch("old-extract", 'type Down = Extract<Msg, { type: "mousedown" }>;\nfunction grab(model: number, msg: Down): number { return model + msg.x; }\nexport function update(model: number, msg: Msg): number {\n  return msg.type === "pointer" && msg.phase === "down" ? grab(model, msg) : model;\n}'),
 };
 const migrated = sketch("migrated", [
-  "export function update(model: number, msg: Msg): number {",
+  'export const inputs = { pointer: ["down"], keys: ["r"], wheel: true, pinch: true } as const;',
+  "export function update(model: number, msg: Msg<typeof inputs>): number {",
   "  switch (msg.type) {",
   '    case "pointer": return msg.phase === "down" ? model + msg.x : model;',
   '    case "key": return msg.phase === "down" && msg.key === "r" ? 0 : model;',
   '    case "wheel": return model + msg.dy;',
   '    case "pinch": return model * msg.scale;',
-  '    case "tick": case "param": case "button": case "html": return model;',
+  "    default: return model;",
   "  }",
   "}",
 ].join("\n"));
@@ -61,7 +62,7 @@ test("MIGRATION-HINT a host names its own copy of the note", async () => {
 });
 
 test("MIGRATION-HINT an unrelated error in a sketch that mentions an old name as data gets no hint", async () => {
-  const unrelated = sketch("unrelated", 'export const recorded = [{ tick: 1, type: "mousedown", x: 1, y: 1 }];\nconst wrong: number = "four";\nexport function update(model: number, _msg: Msg): number { return model + wrong; }');
+  const unrelated = sketch("unrelated", 'export const recorded = [{ tick: 1, type: "mousedown", x: 1, y: 1 }];\nconst wrong: number = "four";\nexport function update(model: number): number { return model + wrong; }');
   const errors = await checkSketchTypes([unrelated]);
   assert.equal(errors.length, 1);
   assert.equal(errors[0]?.message.includes("was removed"), false);
@@ -70,5 +71,5 @@ test("MIGRATION-HINT an unrelated error in a sketch that mentions an old name as
 test("MIGRATION-HINT an old tick field points to msg.tick", async () => {
   const file = sketch("old-time", 'export function update(model: number, msg: Msg): number { return msg.type === "tick" ? msg.frame : model; }');
   const errors = await checkSketchTypes([file]);
-  assert.match(errors[0]?.message ?? "", /msg\.frame was renamed to msg\.tick/u);
+  assert.match(errors.map(e => e.message).join(" "), /msg\.frame was renamed to msg\.tick/u);
 });

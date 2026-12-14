@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Images
 <!-- Produced from dapple/facts/draw-images.yaml at threshold topic; edit the base, not this file. -->
@@ -7,7 +7,7 @@ Covers `import photo from "./photo.png"`, `export const images = { photo }`, `d.
 
 ## Drawing an image file
 
-A sketch draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
+A figure draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
 background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
 declared image once, before `init`, and `d.image(name)` hands it back as a
 `DrawingSymbol`.
@@ -25,7 +25,7 @@ export function draw(d: DrawTools): RootDrawing {
 }
 ```
 
-- **Import** a file beside the sketch: `import photo from "./photo.png"`
+- **Import** a file beside the figure: `import photo from "./photo.png"`
   (a `Uint8Array`; `.webp`, `.avif`, `.jpg` and `.jpeg` alike, in lower
   or upper case, so a camera's `IMG_1.JPG` works; mixed case such as
   `.Jpg` does not). In a Bee Box figure, a file elsewhere in the box works
@@ -80,13 +80,13 @@ export function draw(d: DrawTools): RootDrawing {
   is damaged but whole is not detected: both runtimes draw the same wrong
   pixels, or gray for rows that are missing.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
-  a sketch's declared files at most 4 MB in all; at most 2048 px a side;
+  a figure's declared files at most 4 MB in all; at most 2048 px a side;
   at most 32 MiB of decoded pixels in all (width × height × 4 bytes per
-  image). A file that is missing, too large or outside the sketch's
+  image). A file that is missing, too large or outside the figure's
   directory (a box figure: outside the box) fails the build naming the
   import; one that is over a limit or does not decode fails before `init`
   naming the image.
 - **Editing** only the image file, with no code change, needs the figure
   reloaded to show the new pixels.
 
-Example: [`images`](../src/examples/images-tea.ts) — a badge drawn at several sizes, faded, tinted and spun.
+Example: [`images`](../src/examples/images/figure.ts) — a badge drawn at several sizes, faded, tinted and spun.

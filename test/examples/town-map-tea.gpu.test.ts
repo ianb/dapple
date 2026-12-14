@@ -11,10 +11,10 @@ import { fileURLToPath } from "node:url";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { parseTeaScript, runToday } from "../../src/headless/inputs-file.js";
-import * as townMap from "../../src/examples/town-map-tea.js";
+import * as townMap from "../../src/examples/town-map/figure.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
-/** The transcript's preformatted block under tick `n`'s image, or "" when it has none. */
+/** The transcript's preformatted block under input `n`'s image, or "" when it has none. */
 function blockAt(transcript: string, n: number): string {
   const at = transcript.indexOf(`### input ${n}`);
   if (at === -1) return "";
@@ -25,13 +25,16 @@ function blockAt(transcript: string, n: number): string {
 
 test("a click opens a card, a #msg: link moves to the next, a close leaves none", async () => {
   const module = toTeaModule(townMap);
-  const raw: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/town-map-tea-inputs.json", import.meta.url)), "utf8"));
+  const raw: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/town-map/inputs.json", import.meta.url)), "utf8"));
   const { inputs, today: recorded } = parseTeaScript(raw, module.params);
   const today = runToday({ date: undefined, recorded });
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(module, { outDir: dir, inputs, today }));
+  const result = await teaRun(teaRunOptions(module, { outDir: dir, inputs, today, timing: true }));
   assert.deepEqual(result.errors, []);
   const t = readTranscript(dir);
+  assert.deepEqual(result.warnings, []);
+  assert.doesNotMatch(t, /slow tick|\btick 13\b/u);
+  assert.match(t, /symbol tile pixels redrawn/u);
   assert.match(t, /pointer up .* → open-market/u, "a click on the market opens its card");
   assert.match(blockAt(t, 15), /^html popup card-market at /mu);
   assert.match(blockAt(t, 15), /link "boathouse" → #msg:boathouse/u);

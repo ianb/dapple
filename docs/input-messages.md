@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Messages, summary and engagement
 <!-- Produced from dapple/facts/input-messages.yaml at threshold topic; edit the base, not this file. -->
@@ -8,19 +8,19 @@ Covers `inputs.wheel`, `inputs.pinch`; `wheel` and `pinch` messages; `u.handled(
 ## Message types
 
 The helper types are `PointerMsg`, `KeyMsg`, `WheelMsg` and `PinchMsg`. A
-sketch still written for the old `mousedown` and `keydown` names fails its
+figure still written for the old `mousedown` and `keydown` names fails its
 type check with a line such as `msg.type "mousedown" was removed: …`, which
 points to [the migration guide](../history/2026-11-27-migration-msg-categories.md).
 
 ## Pointer messages
 
 In a browser, mouse, touch and pen all arrive as `pointer` messages, so
-one sketch serves a phone too. A drag that starts on the canvas does not scroll
+one figure serves a phone too. A drag that starts on the canvas does not scroll
 the page, and a `hold` or `drag` ends with a `pointer` `up`, even when the finger
 leaves the canvas or the browser cancels the touch. An `up` for a press that
 ended without a lift (the browser took the touch, or capture was lost) has
-`cancelled: true`: a sketch that acts on a release does not take it for a click. A finger has no hover: a touch
-sketch gets `move` only while pressed. Hit areas a fingertip must land
+`cancelled: true`: a figure that acts on a release does not take it for a click. A finger has no hover: a touch
+figure gets `move` only while pressed. Hit areas a fingertip must land
 on want to be about 40 pixels across.
 
 Every `pointer` message but `leave` also has `shift`, `alt`, `ctrl` and
@@ -37,7 +37,7 @@ of the press and the gesture was never cancelled. No tick-based click
 count is supplied. A `down` declaration alone acts immediately and
 takes no release.
 
-A declared press reaches the sketch, whatever its button; `button` tells them
+A declared press reaches the figure, whatever its button; `button` tells them
 apart. A right press also opens the browser's menu over the figure, so put
 a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
 button.
@@ -51,7 +51,7 @@ this as `{ "tick": 90, "type": "mouseleave" }`, with no position, and a
 matching `pointer` or `key` message. A `mouseup` line may hold
 `"cancelled": true`, for a press that ended without a lift.
 
-Example: [`bounce`](../src/examples/bounce-tea.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
+Example: [`bounce`](../src/examples/bounce/figure.ts) — a drag as a mode on the model, from `pointer` `down` to `up`.
 
 ## Wheel and pinch
 
@@ -64,7 +64,7 @@ pinch arrives as a `pinch`. Neither moves the pointer.
 
 Declare gestures independently in `inputs`, for example
 `{ wheel: true, pinch: true, hint: "Scroll to move, pinch to zoom" }`.
-Without those fields neither reaches the sketch. In a page:
+Without those fields neither reaches the figure. In a page:
 
 - A pinch goes to a figure that declares `"pinch"` whenever it runs. A
   trackpad pinch arrives as Ctrl-wheel, so Ctrl-wheel over a figure that
@@ -75,7 +75,7 @@ Without those fields neither reaches the sketch. In a page:
   that takes keys; until a click its pill reads "Click to scroll the figure".
 - Write `hint` and `hintCorner` once in `inputs`.
 
-Example: [`pan-zoom`](../src/examples/pan-zoom-tea.ts) — a map panned by the wheel and zoomed by a pinch about its point.
+Example: [`pan-zoom`](../src/examples/pan-zoom/figure.ts) — a map panned by the wheel and zoomed by a pinch about its point.
 
 An inputs file sends a wheel as `{ "tick": 40, "type": "wheel", "x": 400, "y": 300, "dy": 120 }`
 and a pinch as `{ "tick": 60, "type": "pinch", "target": "park", "scale": 1.25 }`.
@@ -102,11 +102,11 @@ the runtime calls it on the new model and adds the result as `summary` to
 the event it streams to the host (`onEvent`). Headless transcripts show it as
 a `summary {…}` line. Keep it pure and small: what the state means, not
 the whole model. If it throws or returns a non-object, the event goes without
-it and the console warns once; the sketch keeps running. What the host does
+it and the console warns once; the figure keeps running. What the host does
 with it is the host's business: a beebox figure logs it as the person's
 actions for the chat agent.
 
-Example: [`answer-box`](../src/examples/answer-box-tea.ts) — `summary` after each handled input.
+Example: [`answer-box`](../src/examples/answer-box/figure.ts) — `summary` after each handled input.
 
 ## Engagement verdicts
 

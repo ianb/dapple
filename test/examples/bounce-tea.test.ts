@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SeededRandom } from "../../src/core/prng.js";
 import { TeaUtil } from "../../src/headless/tea-util.js";
-import { update } from "../../src/examples/bounce-tea.js";
-import type { Model } from "../../src/examples/bounce-tea.js";
+import { update } from "../../src/examples/bounce/figure.js";
+import type { Model } from "../../src/examples/bounce/figure.js";
 
 const util = new TeaUtil({
   random: new SeededRandom(1),

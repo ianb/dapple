@@ -1,0 +1,44 @@
+{
+  "title": "Paint",
+  "description": "Drag to paint with a brush.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "pointer": [
+      "drag"
+    ],
+    "params": {
+      "color": {
+        "type": "select",
+        "options": [
+          "indigo",
+          "ochre",
+          "madder",
+          "sap"
+        ],
+        "default": "indigo",
+        "label": "Color"
+      }
+    }
+  },
+  "size": {
+    "width": 560,
+    "height": 380
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "39b2a6ec87fde848cfa7f9122312ea7c21240df19dff40bde819faf9f18d1da5"
+}

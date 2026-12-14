@@ -1,0 +1,40 @@
+{
+  "title": "Pointer forest",
+  "description": "A spring wood of oaks, birches, firs and blossom. Move the pointer through it and the trees shrink away from it; they grow back after it leaves.",
+  "moments": {
+    "cover": {
+      "at": 60
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "hover"
+    ],
+    "params": {
+      "marker": {
+        "type": "boolean",
+        "default": false,
+        "label": "Show pointer",
+        "hint": "a ring where the pointer is (for recordings)",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 540
+  },
+  "images": [],
+  "sound": true,
+  "summary": false,
+  "digest": "1196b85bd3f9cf23362ed96c4c203b993438acebda1572a90ff4f6b1c5d9463c"
+}

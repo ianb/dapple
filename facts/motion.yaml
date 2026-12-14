@@ -127,7 +127,7 @@
   tier: topic
   source: TEA.md#motion-helpers
   text: |
-    Example: [`motion`](./src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
+    Example: [`motion`](./src/examples/motion/figure.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
 
 - id: motion-emit
   kind: api

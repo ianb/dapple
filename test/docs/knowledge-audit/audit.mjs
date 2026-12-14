@@ -29,7 +29,7 @@ const results = [];
 let next = 0;
 await Promise.all(Array.from({ length: 3 }, async () => { while (next < audits.length) { const a = audits[next++]; const r = await one(a);
   const missing = (a.expect ?? []).filter((e) => !new RegExp(e, "i").test(r.answer)), bad = (a.forbid ?? []).filter((e) => new RegExp(e, "i").test(r.answer));
-  let typecheck; if (a.typecheck) { const code = r.answer.match(/```(?:ts|typescript)?\n([\s\S]*?)```/)?.[1] ?? ""; const f = join(here, "tmp-sketch-tea.ts"); writeFileSync(f, code);
+  let typecheck; if (a.typecheck) { const code = r.answer.match(/```(?:ts|typescript)?\n([\s\S]*?)```/)?.[1] ?? ""; const f = join(here, "figure.ts"); writeFileSync(f, code);
     const t = spawnSync("node", ["--import", "tsx", "-e", `import("${repo}/src/headless/sketch-types.ts").then(async m => { const e = await m.checkSketchTypes(["${f}"]); console.log(JSON.stringify(e.map(x => x.message).slice(0, 5))); })`], { cwd: repo, encoding: "utf8" }); typecheck = t.stdout.trim() || t.stderr.slice(0, 300); }
   const pass = missing.length === 0 && bad.length === 0 && (typecheck === undefined || typecheck === "[]");
   results.push({ id: a.id, level: a.level, pass, missing, bad, typecheck, reads: r.reads, looking: r.looking, answer: r.answer.slice(0, 600) });

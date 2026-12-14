@@ -16,7 +16,7 @@ export function pointerMsg(type: MouseLine, a: { at: Pointer & Press; cancelled:
     case "mouseup":
       return { type: "pointer", phase: "up", ...at, ...(a.cancelled ? { cancelled: true } : {}) };
     case "mousemove": {
-      const { button: _button, clicks: _clicks, ...move } = at;
+      const { button: _button, ...move } = at;
       return { type: "pointer", phase: "move", ...move };
     }
   }

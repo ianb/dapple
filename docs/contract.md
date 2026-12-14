@@ -1,21 +1,21 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
-# The sketch contract
+# The figure contract
 <!-- Produced from dapple/facts/contract.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.clock.date` (the date); one example per technique, `src/examples/<name>-tea.ts`.
+Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.clock.date` (the date); one example per technique, `src/examples/<name>/figure.ts`.
 
-## Running a sketch
+## Running a figure
 
 ```sh
-pnpm cli run src/examples/orbit-tea.ts \
-  --inputs src/examples/orbit-tea-inputs.json --out out
+pnpm cli run src/examples/orbit \
+  --inputs src/examples/orbit/inputs.json --out out
 ```
 
-1. Write the sketch.
-2. Render it from the repo root: `pnpm cli run <sketch.ts> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+1. Write the figure.
+2. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Use a dedicated output directory. Each run empties `--out` before checking
-   the sketch. Setup and type errors go in the transcript and exit 1.
+   the figure. Setup and type errors go in the transcript and exit 1.
 3. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
 4. Fix and re-run with the same inputs to compare snapshots.
 
@@ -25,7 +25,7 @@ Keep the literal declaration with `as const satisfies InputsDecl`. Use
 `UpdateTools<typeof inputs>` even without settings and omit `p` in that
 case. Use a local `params` constant for a long record. Export it via `inputs`.
 Unknown fields, duplicate or empty lists, conflicting press kinds and
-mixing the old exports with the new one are errors.
+separate exports for settings, keys or gestures are errors.
 
 With `motion: true`, `u.reducedMotion` is the preference at mount, false
 by default headless. With `clock: "date"`, read `u.clock.date`. Wall-clock
@@ -33,18 +33,46 @@ updates are in progress. The declaration accepts `"hour"`, `"minute"` and
 `"second"`, adding the corresponding numeric fields in order, but a run
 with these grains is refused for now.
 
-`cli manifest sketch-tea.ts` generates the versioned `inputs` mirror,
+`pnpm cli manifest <figure-dir>` writes the versioned `inputs` mirror,
 size, image names, sound and summary flags and revision digest in
-`dapple.json` beside the figure. It preserves authored fields.
-Use `--check` to detect stale fields and `--out` to choose another file.
+`dapple.json`. It preserves your `title`, `description`, lists of strings
+`credits` and `sources`, `presentation` (boolean `panel` and `autoplay`),
+`moments`, `preview`, `renderers` and host-specific data under `hosts`.
+Unknown top-level fields fail validation.
 
-`cli run` type-checks the sketch and the files it imports, and checks its
+Each moment is a recipe a host can replay. For example, add these fields
+to the manifest for a figure that declares the corresponding inputs.
+
+```json
+{
+  "moments": {
+    "dusk": {
+      "inputs": "tour.json", "at": 60, "seed": 7,
+      "clock": { "date": "2026-12-14" },
+      "params": { "light": 0.2 }, "reducedMotion": true
+    }
+  },
+  "preview": "dusk",
+  "renderers": { "checked": ["gpu", "svg"], "preferred": "gpu" }
+}
+```
+
+All recipe fields are optional. The inputs file is a sibling. Initial params
+apply before `init`. A timed `at` includes that tick. On a still it counts
+actions, with zero for the initial drawing. Omit it for the full run.
+Try `pnpm cli run src/examples/lamps --moment warming --out out`.
+Use `pnpm cli manifest <figure-dir> --check` to verify the generated fields
+and render every moment on each checked renderer. SVG reports unsupported
+features and fails the check unless their kinds appear in `renderers.accepted`
+(a list drawn from `brush`, `erase`, `lighting` and `effects`).
+
+`cli run` type-checks the figure and the files it imports, and checks its
 exports against this contract, before it runs: `update` and `draw` must take
 the model `init` returns, and `draw` must return a drawing. A type error stops
 the run and is listed in the transcript.
 
-The recommended sketch plugin has no parameter count limit. The repository's
-two-parameter rule exempts examples, gallery sketches and GPU fixtures.
+The recommended figure plugin has no parameter count limit. The repository's
+two-parameter rule exempts examples, gallery figures and GPU fixtures.
 
 Every param may also carry `label` (the words its control shows; default: the
 param's name) and `hint` (a short line shown with it).
@@ -60,7 +88,7 @@ picks uniformly and throws on an empty array or a selected `undefined`.
 
 `u.clock.date` is today's date as `"YYYY-MM-DD"`, in `init` and `update`.
 Headless guards block ambient time, including `Date.now()` and
-argumentless `new Date()`, during sketch calls. Explicit date arguments
+argumentless `new Date()`, during figure calls. Explicit date arguments
 work. Module import runs before the guards. `draw` has no `u`, so keep the date in
 the model. In a browser it is the viewer's local date when the figure
 mounts, fixed for the figure's life: it does not change at midnight, and
@@ -116,7 +144,7 @@ Simulated time passes during visible sleep and freezes while paused or off
 screen. Sleeping consumes no random numbers.
 
 An inputs file is one JSON array. Give every action a `tick` for a timeline
-or omit them all for a sequence. A leading `today` line is metadata in either.
+or omit them all for a sequence. The `today` and `motion` lines are metadata in either.
 This sequence shows the middle of the dip, presses again and waits for rest.
 
 ```json
@@ -156,7 +184,7 @@ drawing, starting with the result of `init` at tick 0.
 A scripted `snapshot` requests capture and sends no message. A browser draws
 after `init`, may take several ticks between draws and skips unchanged draws.
 
-Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics advanced in `update` at a fixed tick rate.
+Example: [`pendulum`](../src/examples/pendulum/figure.ts) — physics advanced in `update` at a fixed tick rate.
 
 ## Inputs file
 
@@ -181,16 +209,16 @@ at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
   modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`, `/regions`), and
   sibling images and `./<name>-tea.js` helpers.
 
-Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
+Lint enforces most of it on `figure.ts` and `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
 `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
 All are in the plugin's `configs.recommended`; the last needs a type-aware
-typescript-eslint setup, and a sketch must be in a tsconfig project.
+typescript-eslint setup, and a figure must be in a tsconfig project.
 
 ## Worked example
 
-[`src/examples/orbit-tea.ts`](../src/examples/orbit-tea.ts) +
-[`src/examples/orbit-tea-inputs.json`](../src/examples/orbit-tea-inputs.json): a sun with
+[`src/examples/orbit/figure.ts`](../src/examples/orbit/figure.ts) +
+[`src/examples/orbit/inputs.json`](../src/examples/orbit/inputs.json): a sun with
 three orbiting planets. It declares every param type but `text` (`speed-scale` number,
 `show-orbits` boolean, `focus` select, `reset` button), keeps a mode union
 (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
@@ -225,7 +253,7 @@ case "pointer": {
 
 Note the boundary: `reset` restores the *model* (planets, selection) but leaves
 the *params* (`speed-scale`, `show-orbits`) at their current values — params are
-the runtime's store, model is the sketch's.
+the runtime's store, model is the figure's.
 
 ## Types to import
 

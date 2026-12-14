@@ -72,4 +72,4 @@
   tier: topic
   source: BRUSHES.md#lighting
   text: |
-    Example: [`night-room`](./src/examples/night-room-tea.ts) — a lit room: lights, materials, caster heights, tone curve, a flickering lamp.
+    Example: [`night-room`](./src/examples/night-room/figure.ts) — a lit room: lights, materials, caster heights, tone curve, a flickering lamp.

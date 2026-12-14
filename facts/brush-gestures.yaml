@@ -55,7 +55,7 @@
   tier: topic
   source: BRUSHES.md#gestures
   text: |
-    Example: [`paint`](./src/examples/paint-tea.ts) — pointer strokes on the default taper, each with its own `seed`.
+    Example: [`paint`](./src/examples/paint/figure.ts) — pointer strokes on the default taper, each with its own `seed`.
 
 - id: paper-at
   kind: feature
@@ -86,7 +86,7 @@
   tier: topic
   source: BRUSHES.md#paper
   text: |
-    Example: [`paint-mixing`](./src/examples/paint-mixing-tea.ts) — one `d.paper` around the whole drawing.
+    Example: [`paint-mixing`](./src/examples/paint-mixing/figure.ts) — one `d.paper` around the whole drawing.
 
 - id: determinism-renderer-webgpu-browser
   kind: feature

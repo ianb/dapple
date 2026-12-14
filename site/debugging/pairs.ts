@@ -29,7 +29,7 @@ export function firstClause(line: string, stops?: readonly string[]): string {
 }
 
 interface PairSpec {
-  /** The sketch's name: site/debugging/<name>-tea.ts. */
+  /** The figure directory under site/debugging/. */
   name: string;
   title: string;
   caption: string;
@@ -90,12 +90,12 @@ const PAIRS: readonly PairSpec[] = [
 ];
 
 function pairEntry(site: Site, spec: PairSpec): { entry: Entry; drawn: Captured } {
-  const sketch = `site/debugging/${spec.name}-tea.ts`;
+  const sketch = `site/debugging/${spec.name}`;
   const timed = spec.name === "legend";
   const horizon = timed ? ["--ticks", String(spec.tick + 1)] : [];
   const run = (variant: "drawn" | "intended"): { dir: string; out: Captured } => {
     const dir = join(site.scratch.dir, `${spec.name}-${variant}`);
-    const inputs = variant === "intended" ? ["--inputs", "site/debugging/fixed-inputs.json"] : [];
+    const inputs = variant === "intended" ? ["--inputs", `site/debugging/${spec.name}/fixed-inputs.json`] : [];
     return { dir, out: cli(["run", sketch, ...horizon, "--ratio", "2", ...inputs, "--out", dir], { scratch: site.scratch, gpu: true }) };
   };
   const drawn = run("drawn");
@@ -114,7 +114,7 @@ function pairEntry(site: Site, spec: PairSpec): { entry: Entry; drawn: Captured 
       },
       warning: { short: firstClause(line), full: line },
       command: drawn.out.shown,
-      files: [`${spec.name}-tea.ts`],
+      files: [`${spec.name}/figure.ts`],
     },
   };
 }
@@ -123,6 +123,6 @@ function pairEntry(site: Site, spec: PairSpec): { entry: Entry; drawn: Captured 
 export function pairEntries(site: Site): { entries: Entry[]; legend: Captured } {
   const made = PAIRS.map((spec) => ({ spec, ...pairEntry(site, spec) }));
   const legend = made.find((m) => m.spec.name === "legend")?.drawn;
-  if (legend === undefined) throw new CaptureError({ command: "legend-tea.ts", reason: "no legend run" });
+  if (legend === undefined) throw new CaptureError({ command: "legend/figure.ts", reason: "no legend run" });
   return { entries: made.map((m) => m.entry), legend };
 }

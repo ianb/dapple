@@ -12,7 +12,7 @@ export class StampError extends Error {
   }
 }
 
-/** The favicon's file name at the site's root (site/favicon-tea.ts, rendered by the build). */
+/** The favicon's file name at the site's root (site/favicon/figure.ts, rendered by the build). */
 export const FAVICON = "favicon.png";
 
 /** Link the site's favicon from a page under `root`, by a path relative to the page. */

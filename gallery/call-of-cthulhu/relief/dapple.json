@@ -1,0 +1,41 @@
+{
+  "title": "Relief",
+  "description": "A detail of the illustrated reading page.",
+  "moments": {
+    "preview": {
+      "at": 120
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "hold",
+      "hover"
+    ],
+    "params": {
+      "progress": {
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0,
+        "step": 0.001,
+        "panel": false
+      }
+    }
+  },
+  "size": {
+    "width": 520,
+    "height": 420
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "e9f07ae4824cbd8c87f3514e0c4eb5fd66145aa52e8f2a3a2d6de6f52328db91"
+}

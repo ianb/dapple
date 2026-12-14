@@ -14,7 +14,7 @@ import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { Msg, DrawTools } from "../../src/core/tea.js";
 import { parseTeaScript, runToday } from "../../src/headless/inputs-file.js";
-import * as scaleTea from "../../src/examples/scale-tea.js";
+import * as scaleTea from "../../src/examples/scale/figure.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
 interface Model {
@@ -83,7 +83,7 @@ test("a target entry clicks the named drawing's center; a later move keeps the p
 
 test("the scale example adds weights by pan name and removes a nested weight", async () => {
   const module = toTeaModule(scaleTea);
-  const own = parseTeaScript(JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/scale-tea-inputs.json", import.meta.url)), "utf8")), module.params);
+  const own = parseTeaScript(JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/scale/inputs.json", import.meta.url)), "utf8")), module.params);
   const today = runToday({ date: undefined, recorded: own.today });
   const inputs = [...own.inputs, { tick: 75, type: "mousedown" as const, x: 240, y: 20 }];
   const dir = tmpDir();

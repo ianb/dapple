@@ -1,0 +1,28 @@
+{
+  "title": "Effects",
+  "description": "Compare effects applied to drawings.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 119
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always"
+  },
+  "size": {
+    "width": 480,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "650e0568785c2fcd1f5b0bd2b4b93add620c8a9e4a96f853a3b30ba1f44cdf1a"
+}

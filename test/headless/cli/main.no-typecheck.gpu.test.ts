@@ -22,10 +22,11 @@ const SKETCH = [
 
 test("--no-typecheck runs a sketch that fails the type check; without it the run stops", () => {
   const dir = tmpDir();
-  const path = join(dir, "label-tea.ts");
+  const path = join(dir, "figure.ts");
+  writeFileSync(join(dir, "dapple.json"), "{}");
   writeFileSync(path, SKETCH);
   const run = (extra: readonly string[]): ReturnType<typeof spawnSync> =>
-    spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", path, "--out", join(dir, "out"), ...extra], { encoding: "utf8" });
+    spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", dir, "--out", join(dir, "out"), ...extra], { encoding: "utf8" });
   const checked = run([]);
   assert.equal(checked.status, 1, String(checked.stdout));
   assert.match(String(checked.stderr), /the export "draw" does not fit/);

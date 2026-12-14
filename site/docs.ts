@@ -1,4 +1,4 @@
-// The sketch guides as Markdown under /docs/, and /llms.txt (llmstxt.org).
+// The figure guides as Markdown under /docs/, and /llms.txt (llmstxt.org).
 // Every link is a full URL: an agent's fetch tool may refuse a URL it has
 // not seen written out, so a relative link in a fetched page is a dead end.
 // Links into the source tree go to GitHub's raw files for the same reason.
@@ -46,12 +46,12 @@ export function writeDocs(out: string): void {
     "",
     "If dapple is installed in your project, read the docs inside the package instead: `node_modules/@ianb/dapple/docs/start.md`. Those match the version you are using; these pages describe the latest.",
     "",
-    `Otherwise read ${DOCS}start.md whole before writing a sketch, then the topic its index names. Every link here is a full URL.`,
+    `Otherwise read ${DOCS}start.md whole before writing a figure, then the topic its index names. Every link here is a full URL.`,
     "",
     "## Start",
     "",
     entry("start.md", "the contract, messages, drawing, symbols, and the index of topics"),
-    entry("USING.md", "running a sketch, the inputs file, capture, the React figure"),
+    entry("USING.md", "running a figure, the inputs file, capture, the React figure"),
     entry("AGENTS.md", "the write, render, read loop"),
     "",
     "## Topics",
@@ -60,7 +60,7 @@ export function writeDocs(out: string): void {
     "",
     "## Source",
     "",
-    "- [Examples](https://github.com/ianb/dapple/tree/main/src/examples): one sketch per technique; a guide's example links go to the raw files",
+    "- [Examples](https://github.com/ianb/dapple/tree/main/src/examples): one figure per technique; a guide's example links go to the raw files",
     "- [Repository](https://github.com/ianb/dapple)",
     "",
   ].join("\n"));

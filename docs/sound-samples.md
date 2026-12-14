@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Recorded sounds and the rules of voices
 <!-- Produced from dapple/facts/sound-samples.yaml at threshold topic; edit the base, not this file. -->
@@ -76,4 +76,4 @@ variants the name has.
   load waits up to 0.25 s, then is dropped with a console line. Restart stops
   sounding voices.
 - Replay from the start is exact. Seeking to a tick is not supported yet.
-- Example: [`sound`](../src/examples/sound-tea.ts).
+- Example: [`sound`](../src/examples/sound/figure.ts).

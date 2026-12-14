@@ -1,12 +1,16 @@
 // Generate the machine-owned fields of dapple.json from the same module
 // the runner loads. A host can then read them without importing the sketch.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { bundleEntry } from "../browser/bundle.js";
 import { CliError } from "./errors.js";
-import { toTeaModule } from "./tea-load.js";
+import { tmpdir } from "node:os";
+import { momentRun, validateManifest, type Manifest } from "./moments.js";
+import { checkSvgMoment } from "./scene/svg-check.js";
+import { teaRun } from "./tea-runtime/runner.js";
+import { toTeaModule, type LoadedTeaModule } from "./tea-load.js";
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -18,6 +22,7 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   const out = resolve(options?.out ?? join(dirname(file), "dapple.json"));
   const existing: unknown = existsSync(out) ? JSON.parse(readFileSync(out, "utf8")) : {};
   if (!record(existing)) throw new CliError({ detail: `${out} must be a JSON object` });
+  validateManifest(existing);
   const hash = createHash("sha256");
   const bundle = await bundleEntry(file, {
     dependencies(paths) {
@@ -30,7 +35,7 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   // Import these exact bytes, even if a dependency changed during this process.
   const raw: Record<string, unknown> = await import(`data:text/javascript;base64,${Buffer.from(bundle).toString("base64")}`);
   const mod = toTeaModule(raw);
-  if (!mod.inputs) throw new CliError({ detail: "declare inputs before generating a manifest" });
+
   const facts = {
     inputVersion: mod.inputVersion, inputs: mod.inputs,
     size: mod.size ?? { width: 400, height: 300 }, images: Object.keys(mod.images ?? {}).toSorted(),
@@ -41,8 +46,36 @@ export async function figureManifest(entry: string, options?: { out?: string | u
     for (const [key, expected] of Object.entries(generated)) {
       if (!isDeepStrictEqual(existing[key], expected)) throw new CliError({ detail: `${out}: stale ${key}, expected ${JSON.stringify(expected)}, found ${JSON.stringify(existing[key])}` });
     }
-  } else {
+  }
+  await verifyMoments(file, { manifest: existing, module: mod, check: options?.check === true });
+  if (!options?.check) {
     writeFileSync(out, JSON.stringify({ ...existing, ...generated }, null, 2) + "\n");
   }
   return out;
+}
+
+async function verifyMoments(file: string, a: { manifest: Manifest; module: LoadedTeaModule; check: boolean }): Promise<void> {
+  const renderers = a.manifest.renderers;
+  for (const name of Object.keys(a.manifest.moments ?? {})) {
+    const recipe = momentRun(dirname(file), { ...a, name });
+    if (!a.check) continue;
+    for (const renderer of renderers?.checked ?? []) {
+      const outDir = mkdtempSync(join(tmpdir(), "dapple-moment-"));
+      try {
+        const run = { ...recipe, module: a.module, sketchPath: file, outDir, every: 0, tickRate: 60 };
+        if (renderer === "svg") {
+          const unsupported = await checkSvgMoment(run);
+          const unexpected = unsupported.filter(k => !renderers?.accepted?.includes(k));
+          if (unexpected.length > 0) throw new CliError({ detail: `${name}: unsupported in SVG: ${unexpected.join(", ")}` });
+          if (unsupported.length > 0) console.warn(`${name}: unsupported in SVG (accepted): ${unsupported.join(", ")}`);
+        } else {
+          const result = await teaRun(run);
+          const errors = [...result.errors, ...result.errorLines];
+          if (errors.length > 0 || !result.imageCount) throw new CliError({ detail: `${name}: GPU: ${errors.join("\n") || "no image"}` });
+        }
+      } finally {
+        rmSync(outDir, { recursive: true, force: true });
+      }
+    }
+  }
 }

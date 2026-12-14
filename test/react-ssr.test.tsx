@@ -8,8 +8,8 @@ import { renderToString } from "react-dom/server";
 // tsx regardless of the ambient jsx runtime config.
 import { DappleFigure } from "@ianb/dapple/react";
 import { asPlaygroundModule } from "../src/browser/sketch-types.js";
-import * as orbit from "../src/examples/orbit-tea.js";
-import * as brushes from "../src/examples/brushes-tea.js";
+import * as orbit from "../src/examples/orbit/figure.js";
+import * as brushes from "../src/examples/brushes/figure.js";
 import { controlModels } from "../src/browser/controls-model.js";
 import { resolveValues } from "../src/react/SketchFigure/figure-internals.js";
 

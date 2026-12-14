@@ -1,0 +1,31 @@
+{
+  "title": "Sound",
+  "description": "Click to play a sound.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 130
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ]
+  },
+  "size": {
+    "width": 400,
+    "height": 260
+  },
+  "images": [],
+  "sound": true,
+  "summary": false,
+  "digest": "7379a02dc6696dcfb2ec7a8615f61e4bacdbe42db611c7067c861394ab318078"
+}

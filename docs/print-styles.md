@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Print styles
 <!-- Produced from dapple/facts/print-styles.yaml at threshold topic; edit the base, not this file. -->
@@ -50,7 +50,7 @@ fn shade(px: Pixel) -> vec3f {
 ## Variants
 
 The other prints are the same shader with other numbers. Only the screen
-print has been used in a sketch; the others are starting points:
+print has been used in a figure; the others are starting points:
 - **Screen print:** as given. Blotches (the `blot` threshold 0.7 to 0.86,
   up to 42% paper) and specks.
 - **Risograph:** finer grain (`speck` cells near 1 px, more of them), almost

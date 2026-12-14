@@ -165,7 +165,7 @@ const CHECKED_EXPORTS = [
   'the export "init"',
   'the export "update"',
   'the export "draw"',
-  "the params, size, keys, gestures, images, sound or summary export",
+  "the inputs, size, images, sound or summary export",
   // MIGRATION-HINT
   "the canvas export (renamed to size)",
   // MIGRATION-HINT
@@ -182,24 +182,23 @@ const CHECKED_EXPORTS = [
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { InputsDecl, LegacyTeaModule, Msg, CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianb/dapple";',
+    'import type { InputsDecl, Msg, CanvasSize, TeaModule } from "@ianb/dapple";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
-    "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
-    "type I = typeof sketch extends { inputs: infer T extends InputsDecl } ? T : undefined;",
-    "type Contract = I extends InputsDecl ? TeaModule<I, M> : LegacyTeaModule<D, M>;",
+    "type I = typeof sketch extends { inputs: infer T extends InputsDecl } ? T : {};",
+    "type Contract = TeaModule<I, M>;",
     "type Args = Parameters<typeof sketch.update>;",
     "type Second<A extends unknown[]> = '1' extends keyof A ? A[1] : never;",
     "type Actual = Second<Args>;",
-    "type Exact = I extends undefined ? true : 0 extends (1 & Actual) ? false : [Actual] extends [Msg<I>] ? [Msg<I>] extends [Actual] ? true : false : false;",
+    "type Exact = 0 extends (1 & Actual) ? false : [Actual] extends [Msg<I>] ? [Msg<I>] extends [Actual] ? true : false : false;",
     // These lines match CHECKED_EXPORTS, in order.
     'export const init: Fn<Contract["init"]> = sketch.init;',
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; inputs?: InputsDecl; params?: ParamsDecl; size?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; inputs?: InputsDecl; size?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
     // Extra exports normally pass structural checking, even if the host would ignore them.
     // MIGRATION-HINT
     "export const oldSize: { readonly [name: string]: unknown; canvas?: never } = sketch;",
@@ -333,7 +332,6 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
   if (!symbol) return [];
   const exports = checker.getExportsOfModule(symbol);
   const inputs = exports.find((e) => e.name === "inputs");
-  if (!inputs) return [];
   function literal(type: Type | undefined, depth: number): unknown {
     if (type?.isLiteralType()) return type.value;
     if (type && !type.isObjectType()) {
@@ -351,8 +349,9 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
     return Object.fromEntries(props.map((p, i) => [p.name, literal(values[i], depth + 1)]));
   }
   try {
+    // MIGRATION-HINT
     const old = exports.filter((e) => ["params", "keys", "gestures", "hint", "hintCorner"].includes(e.name));
-    parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), inputs: old.length > 0 ? {} : literal(checker.getTypeOfSymbol(inputs), 0) });
+    parseDeclaration({ ...Object.fromEntries(old.map((e) => [e.name, true])), inputs: !inputs || old.length > 0 ? {} : literal(checker.getTypeOfSymbol(inputs), 0) });
     return [];
   } catch (error) {
     if (!(error instanceof CliError)) throw error;

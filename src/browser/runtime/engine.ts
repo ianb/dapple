@@ -87,7 +87,7 @@ export class Runtime {
     checkRunnable(module.inputs);
     this.#module = module;
     this.#gate = new InputGate(module);
-    this.#reducedMotion = module.inputs?.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
+    this.#reducedMotion = module.inputs.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
     this.#seed = deps.seed;
     this.#today = hostToday(deps.today);
     this.#overrides = deps.initialParams;
@@ -107,6 +107,7 @@ export class Runtime {
     this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#currentTick);
     this.#model = frozen(this.#module.init(this.#util));
     this.#schedule = new Schedule(this.#module.inputs, this.#module.wake);
+    this.#schedule.onChange = deps.onWakeChange;
     this.#initialized();
     this.#draw();
   }
@@ -125,10 +126,7 @@ export class Runtime {
     this.#player?.close();
   }
 
-  suspend(): void {
-    this.#playback.freeze({ hidden: true });
-    this.#player?.stopAll();
-  }
+  suspend(): void { this.#playback.freeze({ hidden: true }); this.#player?.stopAll(); }
 
   resume(): void { this.#playback.freeze({ hidden: false }); }
 
@@ -180,7 +178,7 @@ export class Runtime {
     this.#voices.clear();
     this.#player?.stopAll();
     this.#model = frozen(this.#module.init(this.#util));
-    this.#schedule = new Schedule(this.#module.inputs, this.#module.wake);
+    this.#schedule.restart();
     this.#initialized();
     if (this.#schedule.mode !== "none") this.#onCompletedTicks(0);
     this.#draw();
@@ -233,7 +231,7 @@ export class Runtime {
 
   // ── recorded output ──────────────────────────────────────────────
   /** The recorded session as an inputs file: its `today` line first, so a replay sees the same `u.clock.date`. */
-  inputsJSON(): string { return JSON.stringify([{ type: "today", date: this.#today }, ...(this.#schedule.mode === "none" ? this.#log.map(({ tick: _tick, ...input }) => input) : this.#log)], null, 2); }
+  inputsJSON(): string { return JSON.stringify([{ type: "today", date: this.#today }, ...(this.#module.inputs?.motion ? [{ type: "motion", reduced: this.#reducedMotion }] : []), ...(this.#schedule.mode === "none" ? this.#log.map(({ tick: _tick, ...input }) => input) : this.#log)], null, 2); }
 
 
   inputCount(): number { return this.#log.length; }
@@ -271,6 +269,7 @@ export class Runtime {
         this.#completedTicks = tick;
         this.#flush(batch);
         const due = !this.paused && this.#schedule.due(tick) === tick;
+        this.#schedule.delivered(tick, due);
         if (due) this.#fold({ type: "tick", tick, t: tick / TICKS_PER_SECOND });
         if (!untimed && !this.paused) this.#completedTicks++;
         this.#refresh();
@@ -340,7 +339,7 @@ export class Runtime {
     switch (intent.type) {
       case "mousedown":
       case "mouseup":
-      case "mousemove": return this.#pointer.message(intent, { tick: this.#completedTicks, hits: this.#hits, legacyCount: !this.#module.inputs });
+      case "mousemove": return this.#pointer.message(intent, this.#hits);
       case "wheel":
       case "pinch":
         // A gesture is at its own point; it does not move the pointer.
@@ -381,7 +380,7 @@ export class Runtime {
     this.#dirty = false;
     const model = this.#model;
     const params = this.#params;
-    const { placements, scene } = this.#surface.draw(model, params, this.#voices.takeSounded());
+    const { placements, scene } = this.#surface.draw(model, params, this.#voices.takeSounded(), this.#schedule.budgeted);
     this.#hits.drew({ model, params, scene });
     this.#onPlace?.(placements);
   }

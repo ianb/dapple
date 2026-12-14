@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Helper modules
 <!-- Produced from dapple/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
@@ -93,4 +93,4 @@ More in **`/geometry`**, for outlines traced from images and characters cut into
   `twoBone` limb at a hip. In a checkout, `cli partmap` cuts a
   character from a part map and measures its rig.
 
-Example: [`creature`](../src/examples/creature-tea.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
+Example: [`creature`](../src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.

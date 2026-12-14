@@ -1,0 +1,43 @@
+{
+  "title": "Title",
+  "description": "The word dapple written in oil paint, one stroke at a time.",
+  "presentation": {
+    "panel": false
+  },
+  "moments": {
+    "light": {
+      "at": 191
+    },
+    "dark": {
+      "at": 191,
+      "inputs": "title-dark-inputs.json"
+    }
+  },
+  "preview": "light",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "params": {
+      "dark": {
+        "type": "boolean",
+        "default": false,
+        "notify": true,
+        "label": "Dark page",
+        "panel": false
+      }
+    }
+  },
+  "size": {
+    "width": 366,
+    "height": 178
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "5c8b23b054601f01c3ff5ac2fca4c7bd694119582973ca7b3d4a61b0419dd2da"
+}

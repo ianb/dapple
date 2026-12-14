@@ -189,10 +189,10 @@ test("threshold topic: relative links resolve, and no produced file names a reti
 });
 
 test("every topic opens with links to the index and contract", () => {
-  for (const [name, text] of topicFiles) assert.equal(text.split("\n")[0], "[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)", name);
+  for (const [name, text] of topicFiles) assert.equal(text.split("\n")[0], "[Figure index](start.md#index) · [Figure contract](start.md#the-contract)", name);
 });
 
-test("the sketch index routes common tasks", (t) => {
+test("the figure index routes common tasks", (t) => {
   if (declared !== "topic") return t.skip("only at threshold topic");
   for (const [name, words] of Object.entries({
     "draw-layout": ["rotate", "scale", "clip"], "input-messages": ["drag", "hover", "pan", "zoom"],
@@ -205,7 +205,7 @@ test("the sketch index routes common tasks", (t) => {
 });
 
 test("USING's examples table covers the browser registry", () => {
-  const examples = [...read("USING.md").matchAll(/^\| .*?src\/examples\/([a-z-]+)-tea\.ts\)/gmu)].map((m) => m[1]);
+  const examples = [...read("USING.md").matchAll(/^\| .*?src\/examples\/([a-z-]+)\/figure\.ts\)/gmu)].map((m) => m[1]);
   const registered = [...read("src/browser/app/registry.ts").matchAll(/\{ id: "([a-z-]+)"/gu)].map((m) => m[1]);
   assert.ok(registered.length > 0);
   assert.deepEqual(examples.toSorted(), registered.toSorted());

@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Making something glow
 <!-- Produced from dapple/facts/effect-glow.yaml at threshold topic; edit the base, not this file. -->
@@ -58,4 +58,4 @@ it. A shape's glow inside a washed group is part of the group's drawing, so
 the wash paints over it. To keep a flame's glow clean, draw the flame after
 the washed group, outside it.
 
-Examples: [`effects`](../src/examples/effects-tea.ts) — a lamp glow composited with `screen`; [`night-room`](../src/examples/night-room-tea.ts) — an emissive lamp shade with a light at it.
+Examples: [`effects`](../src/examples/effects/figure.ts) — a lamp glow composited with `screen`; [`night-room`](../src/examples/night-room/figure.ts) — an emissive lamp shade with a light at it.

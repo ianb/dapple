@@ -13,6 +13,8 @@ export type Attrs = Record<string, string>;
 
 /** An element; attributes with an empty value (an unset `style`) are left out. */
 export function el(...[tag, attrs, children]: [tag: string, attrs?: Attrs, children?: (El | string)[]]): El {
+  const label = attrs?.["aria-label"];
+  if (label) children = [el("title", {}, [label]), ...(children ?? [])];
   // Most attributes are already complete. Avoid copying them all on
   // every shape, including its intermediate geometry element.
   if (attrs !== undefined) {
@@ -51,7 +53,7 @@ export const isIdentity = (m: Mat): boolean => m[0] === 1 && m[1] === 0 && m[2] 
 
 /** A drawing's `name`, kept for whoever reads the SVG. */
 export function named(name: string | undefined): Attrs {
-  return name === undefined ? {} : { "data-name": name };
+  return name === undefined ? {} : { "data-name": name, "aria-label": name };
 }
 
 /** SVG's `mix-blend-mode` for a dapple blend: the same names, but `add` is `plus-lighter`; undefined for normal. */

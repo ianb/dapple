@@ -1,0 +1,36 @@
+{
+  "title": "Grass",
+  "description": "The debugging page: grass painted as dabs shorter than they are wide, which read as dots. Fixed, each blade is a long, thin upward stroke.",
+  "moments": {
+    "preview": {},
+    "fixed": {
+      "inputs": "fixed-inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "params": {
+      "fixed": {
+        "type": "boolean",
+        "default": false,
+        "notify": true
+      }
+    }
+  },
+  "size": {
+    "width": 200,
+    "height": 120
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "1741e3c519b6b6058c1b43e6cc355026caf8bfb3d46af9bb00622c17643ab2eb"
+}

@@ -21,7 +21,7 @@ export interface EffectsFilter {
   /** The filter's id, or undefined when none is needed. */
   readonly id: string | undefined;
   /** Whether some effect was left out. */
-  readonly skipped: boolean;
+  readonly unsupported: boolean;
 }
 
 /**
@@ -30,12 +30,12 @@ export interface EffectsFilter {
  */
 export function effectsFilter(...[defs, a]: [Defs, { effects: Effects; paper: PaperSettings | undefined; ratio: number; box: Box | null; png: (v: PixelsVersion) => string }]): EffectsFilter {
   const e = a.effects;
-  const skipped = Object.entries(e).some(([k, v]) => v !== undefined && !DRAWN.has(k));
+  const unsupported = Object.entries(e).some(([k, v]) => v !== undefined && !DRAWN.has(k));
   const blur = e.blur === undefined ? undefined : typeof e.blur === "number" ? [e.blur, e.blur] : [e.blur[0], e.blur[1]];
   const sx = Math.max(0, blur?.[0] ?? 0);
   const sy = Math.max(0, blur?.[1] ?? 0);
   const amount = e.paper === undefined || a.paper === undefined ? 0 : Math.max(0, Math.min(1, e.paper));
-  if (a.box === null || (sx === 0 && sy === 0 && amount === 0)) return { id: undefined, skipped };
+  if (a.box === null || (sx === 0 && sy === 0 && amount === 0)) return { id: undefined, unsupported };
   // The blur spreads three deviations; antialiased edges a pixel.
   let x0 = Math.floor(a.box.x0 - 3 * sx) - 1;
   let y0 = Math.floor(a.box.y0 - 3 * sy) - 1;
@@ -79,5 +79,5 @@ export function effectsFilter(...[defs, a]: [Defs, { effects: Effects; paper: Pa
     }
     return el("filter", { id: fid, "color-interpolation-filters": "sRGB", filterUnits: "userSpaceOnUse", ...region }, prims);
   });
-  return { id, skipped };
+  return { id, unsupported };
 }

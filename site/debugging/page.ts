@@ -141,12 +141,12 @@ ${shareMeta({ title: "Debugging · Dapple", description: DESCRIPTION, url: `${SI
 <a class="home" href="./">Dapple</a>
 <h1>Debugging</h1>
 <p class="lede">Dapple's tools write text and images an agent can read, so it sees its own mistakes without a browser. Everything here is their real output, made when this site was built. How to use them: <a href="${REPO}/blob/main/docs/start.md">the agent docs</a>.</p>
-<nav>${nav}<a href="#sketches">The sketches</a></nav>
+<nav>${nav}<a href="#sketches">The figures</a></nav>
 </header>
 <main>
 ${page.sections.map((s) => sectionHtml(s)).join("\n")}
-<h2 id="sketches">The sketches</h2>
-<p class="intro">The small sketches the output above came from, each with its mistakes left in.</p>
+<h2 id="sketches">The figures</h2>
+<p class="intro">The small figures the output above came from, each with its mistakes left in.</p>
 ${sketches}
 </main>
 <footer>${FOOTER}</footer>

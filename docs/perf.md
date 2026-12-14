@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Performance, cost warnings and seeing what you made
 <!-- Produced from dapple/facts/perf.yaml at threshold topic; edit the base, not this file. -->
@@ -7,11 +7,11 @@ Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `-
 
 ## Performance
 
-A sketch can hold 60 frames/s and still waste work on every frame. `run
+A figure can hold 60 frames/s and still waste work on every frame. `run
 --timing --ratio 2` shows draw, CPU and GPU time per tick;
 [cost warnings](#cost-warnings) name the worst drawings.
 
-The rules every sketch follows (the same model when nothing moves, static
+The rules every figure follows (the same model when nothing moves, static
 art in a symbol) are in [start.md](start.md#performance).
 
 - Prefer a clip with one simple outline. The GPU can reuse its coverage
@@ -34,10 +34,10 @@ art in a symbol) are in [start.md](start.md#performance).
 
 ## Measuring in a browser
 
-`cli perf <sketch.ts>` measures a sketch in a real browser. It starts
+`cli perf <figure-dir>` measures a figure in a real browser. It starts
 a Chrome of its own (`DAPPLE_CHROME` names another binary) at a
 fixed viewport and pixel ratio (`--viewport 1512x945 --dpr 2` by
-default), loads the sketch fresh for each of `--repeat` runs (3),
+default), loads the figure fresh for each of `--repeat` runs (3),
 waits `--warmup` ms (2000), then plays an input script as real mouse
 and wheel events. Each step of the script is a line of the summary:
 frame intervals, frames shown per second and the gaps between them
@@ -59,7 +59,7 @@ JavaScript time by function (self and total).
 `--date YYYY-MM-DD` sets `u.clock.date` (default `2026-01-01`).
 
 ```
-pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+pnpm cli perf test/gpu/perf-map --script test/gpu/perf-map/steps.json
 ```
 
 `--script steps.json` is `{ "steps": [...] }`, in canvas pixels, each
@@ -72,7 +72,7 @@ pixels in all, one event every `every` ms, 16 by default),
 value is the send's number) and `{ "do": "press", "name" }`, each
 with an optional `"label"`. Without a script it idles, pinches in,
 pans by the wheel, drags and pinches out, using only the gestures the
-sketch takes. `test/gpu/perf-map/` holds a heavy benchmark map and
+figure takes. `test/gpu/perf-map/` holds a heavy benchmark map and
 its scripts.
 
 ## Faint marks
@@ -120,13 +120,13 @@ return [
   endpoints, gradient stops, a text's position and where its first line
   starts, effects and material values. Hashes can collide. Compare images
   to verify the pixels. Each line ends with
-  `  @sketch-tea.ts:42`, the sketch line that made it. `diff -u` of two
+  `  @figure.ts:42`, the figure line that made it. `diff -u` of two
   outlines is the code-side complement to `cli diff`'s image: it names the
   node and the line that changed. A line inserted above shifts every `@` line
   below it, so for a diff add `--no-scene-lines`, which leaves them out.
 - `run --detail` writes, per snapshot, where its drawing is spent:
   every shape and text drawn (a symbol's body counted once per
-  use) under the sketch line that drew it, with how many are off the
+  use) under the figure line that drew it, with how many are off the
   canvas and how many are under 1 and under 3 device pixels across, then
   the symbols by key with their uses, versions and shapes per
   use. A line drawing thousands of shapes mostly under 3 pixels at
@@ -149,7 +149,9 @@ return [
 
 ## Cost warnings
 
-Every run judges each tick it renders by the renderer's work counters:
+Frame budgets apply to `time: "always"` and to consecutive ticks with
+`time: "request"`, starting with the second. An input at rest has no
+frame budget. `--timing` still shows the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
 pixels, pixels redrawn for symbols, clip edge tests (a clip that is not one
 simple shape tests every edge of its outline at every pixel of its box),
@@ -180,7 +182,7 @@ If a turned symbol is too large for one image or exceeds the tick's
 budget for turned images, the warning names it once and gives its size.
 `examples:check` fails on these warnings like any other.
 
-Two more warnings compare each drawing with earlier ones, on every tick of a
+Two more warnings compare drawings on consecutive budgeted ticks in a
 run and in the same development figures. A redraw counts only when the model
 or params are new objects. Sound activity can suppress the idle warning.
 Silence from these checks cannot establish that a drawing is correct. One says when `draw` returned the same drawing for

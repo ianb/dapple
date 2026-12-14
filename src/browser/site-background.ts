@@ -3,7 +3,8 @@
 // four times the pixels is too slow), moved with the reading pane's scroll.
 // The site's loader (site/room.ts) imports this bundle after the page has
 // loaded and calls `mountFileRoom`.
-import * as fileRoom from "../site/file-room-tea.js";
+import manifest from "../site/file-room/dapple.json" with { type: "json" };
+import * as fileRoom from "../site/file-room/figure.js";
 import { attachFigure } from "./mount.js";
 import { coerceModule } from "./coerce-module.js";
 
@@ -58,6 +59,7 @@ export function mountFileRoom(): MountedRoom {
   };
 
   const attached = attachFigure(canvas, {
+    manifest,
     module,
     seed: SEED,
     paused: false,

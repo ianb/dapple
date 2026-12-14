@@ -63,7 +63,6 @@ function detailText(msg: ClickMsg | Exclude<PointerMsg, { phase: "leave" }>): st
   if (msg.pointerType !== undefined && msg.pointerType !== "mouse") words.push(msg.pointerType);
   if (msg.phase !== "move") {
     if (msg.button !== undefined && msg.button !== "left") words.push(msg.button);
-    if ("clicks" in msg && msg.clicks > 1) words.push(`×${msg.clicks}`);
   }
   if (msg.phase === "up" && msg.cancelled === true) words.push("cancelled");
   return words.map((w) => ` ${w}`).join("");

@@ -1,0 +1,55 @@
+{
+  "title": "The Cavern Saucer",
+  "description": "A one-button cave flyer: hold the mouse, a finger or Space to lift the saucer through a painted cavern, skim the rock without crashing, and scoop glowing fungus to repair the hull.",
+  "moments": {
+    "cover": {
+      "at": 60
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "hold"
+    ],
+    "params": {
+      "seed": {
+        "type": "number",
+        "min": 0,
+        "max": 999999,
+        "default": 0,
+        "step": 1,
+        "notify": true,
+        "label": "Cavern seed",
+        "panel": false
+      },
+      "sound": {
+        "type": "boolean",
+        "default": true,
+        "label": "Sound (M)"
+      }
+    },
+    "seed": true,
+    "keys": [
+      " ",
+      "ArrowUp",
+      "w",
+      "m"
+    ],
+    "hint": "Hold Space or ↑ to fly"
+  },
+  "size": {
+    "width": 960,
+    "height": 540
+  },
+  "images": [],
+  "sound": true,
+  "summary": false,
+  "digest": "f4e4faeeada9381ad8332a03cca2b3ea8a3f5f0d92d7c155c15d563046eeadff"
+}

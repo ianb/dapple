@@ -88,4 +88,4 @@
       load waits up to 0.25 s, then is dropped with a console line. Restart stops
       sounding voices.
     - Replay from the start is exact. Seeking to a tick is not supported yet.
-    - Example: [`sound`](../src/examples/sound-tea.ts).
+    - Example: [`sound`](../src/examples/sound/figure.ts).

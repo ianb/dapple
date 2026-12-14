@@ -1,0 +1,37 @@
+{
+  "title": "Bounce",
+  "description": "Catch the bouncing ball and throw it by dragging. R resets it.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json",
+      "at": 110
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "keys": [
+      "r",
+      "R"
+    ],
+    "hint": "R resets the ball"
+  },
+  "size": {
+    "width": 480,
+    "height": 320
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "57dc8e2807b5f5c5fd2600478830867824fe15090fd9069803545ba0e163cc13"
+}

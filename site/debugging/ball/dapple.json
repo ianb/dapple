@@ -1,0 +1,25 @@
+{
+  "title": "Ball",
+  "description": "The debugging page's domain check: a ball dropped on a floor, stepped with a simple integrator that loses energy as it falls. `draw` checks the energy against the start and raises a warning while it has drifted.",
+  "moments": {
+    "preview": {}
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always"
+  },
+  "size": {
+    "width": 200,
+    "height": 200
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "bc6ef97fb0c6cd2a963fcbad1a6966b4842643a1918b2f208ae7fc341a44fc51"
+}

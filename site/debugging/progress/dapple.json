@@ -1,0 +1,20 @@
+{
+  "title": "Progress",
+  "description": "The debugging page's error: a progress bar whose total is 0 before the first task arrives, so its width is 0 / 0.",
+  "renderers": {
+    "preferred": "gpu",
+    "checked": []
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none"
+  },
+  "size": {
+    "width": 320,
+    "height": 80
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "9dc761b6e02a5d7b3a331732ecaed66b145446bfb1a9ee9ddf7e5e31c22c8ffb"
+}

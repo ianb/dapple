@@ -147,4 +147,4 @@
   tier: topic
   source: TEA.md#names-and-hits
   text: |
-    Example: [`scale`](./src/examples/scale-tea.ts) — clicks on named pans and on the weights inside them.
+    Example: [`scale`](./src/examples/scale/figure.ts) — clicks on named pans and on the weights inside them.

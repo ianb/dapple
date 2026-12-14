@@ -43,7 +43,7 @@
     ```
 
     Supply the visible world rectangle as `view` and the number of logical
-    canvas pixels per world unit as `scale`. The sketch owns the camera
+    canvas pixels per world unit as `scale`. The figure owns the camera
     transform. For a pan, move the view by the same world distance as the
     camera. A cull box touching the view counts.
 
@@ -61,8 +61,8 @@
     later. A detail can have its own smaller `cullBox` inside the region. Its
     body runs only when needed to record or check a visible addition.
     Put expensive work inside `draw`. See the
-    [ladybird](./src/examples/regions-tea.ts) and its
-    [three zooms](./src/examples/regions-tea-inputs.json).
+    [ladybird](./src/examples/regions/figure.ts) and its
+    [three zooms](./src/examples/regions/inputs.json).
 
     The base draws first, then its visible `details` in list order, then
     the next region. A nearer branch can cover both the bird and its spots.

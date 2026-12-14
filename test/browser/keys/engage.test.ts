@@ -47,7 +47,7 @@ function key(k: string, more?: { code?: string; repeat?: boolean; ctrlKey?: bool
 test("a sketch with no keys gets no tab stop, no chip and no keys", async () => {
   const { canvas, seen, teardown } = await attach(undefined);
   assert.equal(canvas.getAttribute("tabindex"), null);
-  assert.equal(canvas.parent?.children.length, 1, "no overlay");
+  assert.deepEqual(canvas.parent?.children.filter(child => child !== canvas).map(child => child.className), ["dapple-svg"], "only the SVG drawing, no key overlay");
   canvas.fire("focus", {});
   const space = key(" ");
   canvas.fire("keydown", space);

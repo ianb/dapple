@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Motion helpers
 <!-- Produced from dapple/facts/motion.yaml at threshold topic; edit the base, not this file. -->
@@ -78,7 +78,7 @@ case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt,
 // in draw: angle = 30 * jiggle(model.t - struckAt, 0.9, 0.6)
 ```
 
-Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
+Example: [`motion`](../src/examples/motion/figure.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
 
 ## Particles
 

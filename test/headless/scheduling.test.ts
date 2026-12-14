@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpDir } from "../helpers.js";
 import { SeededRandom } from "../../src/core/prng.js";
-import type { DrawTools, Msg, UpdateTools, ParamsDecl } from "../../src/core/tea.js";
+import type { DrawTools, Msg, UpdateTools } from "../../src/core/tea.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import type { Scene } from "../../src/scene/nodes.js";
@@ -102,7 +102,7 @@ test("an absolute deadline fires once, or is cancelled by input at that very pos
   let queries = 0;
   const sketch = {
     inputs: { ...request, seed: true }, wake(m: number) { queries++; return m ? "never" : alarm; },
-    update(...[_m, msg, u]: [number, Msg, UpdateTools<ParamsDecl>]) {
+    update(...[_m, msg, u]: [number, Msg, UpdateTools<{ seed: true }>]) {
       if (msg.type === "tick") events.push([msg.tick, msg.t, u.random()]);
       return 1;
     },

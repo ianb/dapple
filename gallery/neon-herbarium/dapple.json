@@ -1,0 +1,31 @@
+{
+  "title": "Neon Herbarium",
+  "description": "A Victorian botanical plate torn open onto a synthwave sunset. Click a flower to repaint it in another medium; drag across the paper to tear the hole wider.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ]
+  },
+  "size": {
+    "width": 1080,
+    "height": 760
+  },
+  "images": [],
+  "sound": true,
+  "summary": false,
+  "digest": "8298d892e9522c6b1787ab575f431fcc15def18129a3c5a6acb7f026c2e489a7"
+}

@@ -1,9 +1,7 @@
 // Where the scripted pointer is, and the pointer message a mouse line folds
 // as: aimed by name or at its point (or the last point), hit-tested against the
-// last drawn scene, with its modifier keys, pointer type, button and click
-// count filled in (core/clicks.ts), as the browser runtime fills them.
-import { NO_CLICKS, pointerDetails } from "../../core/clicks.js";
-import type { ClickState } from "../../core/clicks.js";
+// last drawn scene, with its modifier keys, pointer type, button filled in (core/clicks.ts), as the browser runtime fills them.
+import { pointerDetails } from "../../core/clicks.js";
 import { gestureMsg as gestureAt, pointerMsg } from "../../core/input-msgs.js";
 import type { PinchMsg, PointerMsg, WheelMsg } from "../../core/tea.js";
 import { hitTest } from "../../scene/hit/walk.js";
@@ -27,10 +25,9 @@ export function gestureMsg(...[input, scene, untimed = false]: [GestureEntry, Sc
 }
 
 export class ScriptedPointer {
-  constructor(readonly legacyCount = true, readonly untimed = false) {}
+  constructor(readonly untimed = false) {}
   #x = 0;
   #y = 0;
-  #clicks: ClickState = NO_CLICKS;
 
   /** The message for `input` over `scene`, the preceding committed drawing (initial at tick 0). */
   msg(input: MouseEntry, scene: Scene | undefined): Exclude<PointerMsg, { phase: "leave" }> {
@@ -44,8 +41,7 @@ export class ScriptedPointer {
       [this.#x, this.#y] = aimed.point;
       hit = aimed.hit;
     }
-    const { details, state } = pointerDetails(this.#clicks, { ...input, legacyCount: this.legacyCount, x: this.#x, y: this.#y });
-    this.#clicks = state;
+    const details = pointerDetails(input);
     return pointerMsg(input.type, { at: { x: this.#x, y: this.#y, ...hit, ...details }, cancelled: input.cancelled === true });
   }
 }

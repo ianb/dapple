@@ -74,7 +74,7 @@ export function agentSetup(args: string[], cwd?: string): string {
   if (values.apply !== undefined) throw new CliError({ detail: "usage: " + COMMANDS["agent-setup"].usage });
 
   return `Help future agents in this project find ${join(root, "docs/start.md")} to
-write or change a drawing, see what it draws, and embed it.
+write a figure, refresh its manifest, replay a moment and embed it.
 
 1. Paste this paragraph into the project's AGENTS.md or CLAUDE.md.
    This always-loaded route is the measured default. To use AGENTS.md,

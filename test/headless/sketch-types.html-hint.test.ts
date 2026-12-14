@@ -25,7 +25,7 @@ function sketch(name: string, lines: readonly string[]): string {
 
 const annotated = sketch("annotated", ["export function update(model: number, msg: Msg): number {", "  switch (msg.type) {", ...CASES, "  }", "}"]);
 const inferred = sketch("inferred", ["export function update(model: number, msg: Msg) {", "  switch (msg.type) {", ...CASES, "  }", "}"]);
-const withDefault = sketch("default", ["export function update(model: number, msg: Msg): number {", "  switch (msg.type) {", '    case "tick": return model + 1;', "    default: return model;", "  }", "}"]);
+const withDefault = sketch("default", ['export const inputs = { time: "always" } as const;', "export function update(model: number, msg: Msg<typeof inputs>): number {", "  switch (msg.type) {", '    case "tick": return model + 1;', "    default: return model;", "  }", "}"]);
 const elsewhere = sketch("elsewhere", [
   'export function kind(msg: Msg): string { switch (msg.type) { case "html": return "html"; default: return "other"; } }',
   "export function update(model: number, msg: Msg): number {", "  switch (msg.type) {", ...CASES, "  }", "}",

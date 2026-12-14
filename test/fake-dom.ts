@@ -53,6 +53,11 @@ export class FakeElement {
       setProperty: { value: (property: string, value: string): void => void (style[camel(property)] = value) },
     });
   }
+  get childNodes(): FakeElement[] { return this.children; }
+  insertBefore(kid: FakeElement, before: FakeElement | null): void {
+    kid.parent = this;
+    this.children.splice(before === null ? this.children.length : this.children.indexOf(before), 0, kid);
+  }
   append(...kids: FakeElement[]): void {
     for (const kid of kids) {
       kid.parent = this;
@@ -192,7 +197,10 @@ export const rafState: {
 const documentEvents = new FakeElement("#document");
 
 Object.assign(globalThis, {
+  HTMLElement: FakeElement,
+  Element: FakeElement,
   document: {
+    createTextNode: (s: string) => Object.assign(new FakeElement("#text"), { textContent: s }),
     createElement: (tag: string) => new FakeElement(tag),
     createElementNS: (_ns: string, tag: string) => new FakeElement(tag),
     activeElement: null,

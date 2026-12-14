@@ -1,0 +1,27 @@
+{
+  "title": "Pixel river walk",
+  "description": "A rainy riverside promenade in pixel art, seen from above: barges ride the water while people with umbrellas and a dog walk past the book stalls and splash through puddles.",
+  "moments": {
+    "cover": {
+      "at": 500
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request"
+  },
+  "size": {
+    "width": 360,
+    "height": 270
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "f478b63b8215b9341ef6914f2aca83772e2be230acc3b77c66b4e5ee98405073"
+}

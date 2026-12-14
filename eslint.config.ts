@@ -16,7 +16,7 @@ const base = vibeCheck({
 });
 
 // The TEA discipline (see docs/contract.md) applies to TEA sketches only: it keys off
-// the `*-tea.ts` filename convention. `configs.recommended` bundles the tea/* rules,
+// the `figure.ts` entry and `*-tea.ts` helpers. `configs.recommended` bundles the tea/* rules,
 // the no-restricted-imports framework restriction and type-aware Msg-switch
 // exhaustiveness (src/ and test/ are in the tsconfig include); it only ADDS rules
 // on top of the preset, or repeats a preset rule with the preset's options.
@@ -34,7 +34,7 @@ const teaSketches = teaPlugin.configs.recommended;
 // literals, plain `Error`, and in-place `reverse()`. Unused-variable and type
 // rules stay.
 const sketchLineBudget = {
-  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts", "gallery/**/*-tea.ts"],
+  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts", "gallery/**/*-tea.ts", "**/figure.ts"],
   rules: {
     "max-lines": "off",
     "max-params": "off",

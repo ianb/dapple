@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attachFigure, mountFigure, sanitizeInitialParams, type EmittedEvent } from "@ianb/dapple/browser";
-import type { Msg, UpdateTools } from "@ianb/dapple";
+import type { DrawTools, Msg, UpdateTools } from "@ianb/dapple";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, rafState, runFrames, captureWarnings, captureWarningsAsync, decl, makeModule, fakeGpu, settle } from "../fake-dom.js";
@@ -501,5 +501,64 @@ test("an input-free figure leaves pointer handling to the page", async () => {
   const attached = attachFigure(asHTMLCanvas(canvas), { module, seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu() });
   await settle();
   assert.equal(canvas.addedListeners, 0);
+  attached.teardown();
+});
+
+test("automatic SVG, accessible description and focus follow the figure declaration", async () => {
+  for (const keys of [false, true]) {
+    const parent = new FakeElement("div");
+    const canvas = new FakeElement("canvas");
+    parent.append(canvas);
+    canvas.setAttribute("aria-description", "Host");
+    const module = asPlaygroundModule({
+      ...(keys && { inputs: { keys: ["w"] } }),
+      init: () => 0, update: () => 0,
+      draw: (d: DrawTools) => d.circle(30, 30, 10, { fill: "blue", name: "Water" }),
+    });
+    const attached = attachFigure(asHTMLCanvas(canvas), {
+      module, seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu(), manifest: { description: "A pond" },
+    });
+    assert.ok(await attached.ready);
+    assert.equal(canvas.getAttribute("aria-description"), "A pond");
+    assert.equal(canvas.getAttribute("tabindex") === "0", keys);
+    const layer = parent.find(el => el.className === "dapple-svg");
+    assert.ok(layer);
+    const named = layer.find(el => el.getAttribute("aria-label") === "Water");
+    assert.ok(named?.find(el => el.tagName === "title"));
+    attached.teardown();
+    assert.equal(canvas.getAttribute("aria-description"), "Host");
+    assert.equal(parent.find(el => el.className === "dapple-svg"), null);
+  }
+});
+
+test("the host can override a preferred SVG renderer", async () => {
+  const parent = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  parent.append(canvas);
+  const module = asPlaygroundModule({ init: () => 0, update: () => 0, draw: () => [] });
+  const attached = attachFigure(asHTMLCanvas(canvas), {
+    module, seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu(),
+    renderer: "gpu", manifest: { renderers: { preferred: "svg" } },
+  });
+  assert.ok(await attached.ready);
+  assert.equal(parent.find(el => el.className === "dapple-svg"), null);
+  attached.teardown();
+});
+
+test("a still that needs a brush falls back from automatic SVG before ready", async () => {
+  const parent = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  parent.append(canvas);
+  const module = asPlaygroundModule({
+    init: () => 0, update: () => 0,
+    draw: (d: DrawTools) => d.line(0, 0, 50, 50, { stroke: "black", strokeWidth: 2, brush: "ink" }),
+  });
+  const logs: string[] = [];
+  const attached = attachFigure(asHTMLCanvas(canvas), {
+    module, seed: 1, paused: false, onCompletedTicks: () => {}, gpu: fakeGpu(), onLog: e => logs.push(e.message),
+  });
+  assert.ok(await attached.ready);
+  assert.ok(logs.some(s => s.includes("unsupported in SVG")));
+  assert.equal(parent.find(el => el.className === "dapple-svg"), null);
   attached.teardown();
 });

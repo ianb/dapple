@@ -137,4 +137,4 @@
   tier: topic
   source: TEA.md#helpers
   text: |
-    Example: [`creature`](./src/examples/creature-tea.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
+    Example: [`creature`](./src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.

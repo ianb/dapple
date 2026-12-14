@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Gestures, paper and determinism
 <!-- Produced from dapple/facts/brush-gestures.yaml at threshold topic; edit the base, not this file. -->
@@ -31,7 +31,7 @@ its brushed marks. Without a brush it does nothing.
 
 `--seed` on the command line does not change brush marks.
 
-Example: [`paint`](../src/examples/paint-tea.ts) — pointer strokes on the default taper, each with its own `seed`.
+Example: [`paint`](../src/examples/paint/figure.ts) — pointer strokes on the default taper, each with its own `seed`.
 
 ## Paper
 
@@ -49,7 +49,7 @@ the symbol.
 group drew, only where it drew, so flat fills and gradients look printed on
 paper. 0.3–0.6 is a typical range.
 
-Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — one `d.paper` around the whole drawing.
+Example: [`paint-mixing`](../src/examples/paint-mixing/figure.ts) — one `d.paper` around the whole drawing.
 
 ## Determinism
 

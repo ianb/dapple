@@ -94,3 +94,15 @@ test("a painted child drawn again inside a freshly keyed wrapper is judged, not 
   const said = watch.check({ ...w, totals: { ...w.totals, brushMisses: 150, tileArea: 2e5 }, by: { ...w.by, brushMisses: [strokes], tileArea: [tile("wrap-2"), tile("child")] } }, { tick: 2, ratio: 2 });
   assert.equal(said.filter((m) => m.includes("prepared afresh")).length, 1, said.join("\n"));
 });
+
+test("town-map's input redraw is measured without a frame warning, and real drawing limits still report", () => {
+  const watch = new CostWatch("every frame");
+  const tiles = work("tileArea", [["town", 1_800_000]]);
+  const at = { tick: 13, ratio: 1, untimed: true, budgeted: false };
+  watch.check(emptyWork(), { ...at, tick: 0 });
+  assert.deepEqual(watch.check(tiles, at), []);
+  assert.deepEqual(watch.check(work("effectPasses", [["spark", 500]]), at), []);
+  const clipped = { ...tiles, clamped: [{ key: "sky", label: "sky" }] };
+  assert.match(watch.check(clipped, at)[0] ?? "", /^input 13: the effects of sky reach past/u);
+  assert.match(watch.check(tiles, { tick: 14, ratio: 1, budgeted: true })[0] ?? "", /^slow tick 14: 1.8 M device pixels of symbol tiles redrawn/u);
+});

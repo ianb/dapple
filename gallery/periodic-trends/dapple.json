@@ -1,0 +1,69 @@
+{
+  "title": "Periodic trends",
+  "description": "The main-group periodic table shaded by atomic radius, electronegativity or ionization energy, with the trend across a period or down a group. Hover to read an element, click or use the arrow keys to select one.",
+  "sources": [
+    "B. Cordero et al., Covalent radii revisited, Dalton Transactions (2008), 2832–2838",
+    "CRC Handbook of Chemistry and Physics",
+    "NIST Atomic Spectra Database"
+  ],
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "params": {
+      "property": {
+        "type": "select",
+        "options": [
+          "Atomic radius",
+          "Electronegativity",
+          "Ionization energy"
+        ],
+        "default": "Atomic radius",
+        "label": "Property"
+      },
+      "chart": {
+        "type": "select",
+        "options": [
+          "Across the period",
+          "Down the group"
+        ],
+        "default": "Across the period",
+        "label": "Line chart"
+      },
+      "arrows": {
+        "type": "boolean",
+        "default": false,
+        "label": "Show trend arrows"
+      }
+    },
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown"
+    ],
+    "hint": "Arrow keys move the selection"
+  },
+  "size": {
+    "width": 980,
+    "height": 620
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "70facf2f204cac23ddc0ecc83998324f08f9332f4013b19f665eef0f971fbbc4"
+}

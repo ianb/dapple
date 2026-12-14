@@ -23,6 +23,8 @@ const raf: Array<(now: number) => void> = [];
 Object.assign(globalThis, {
   window,
   document,
+  HTMLElement: window.HTMLElement,
+  Element: window.Element,
   HTMLCanvasElement: window.HTMLCanvasElement,
   IS_REACT_ACT_ENVIRONMENT: true,
   requestAnimationFrame: (cb: (now: number) => void): number => raf.push(cb),
@@ -111,7 +113,7 @@ interface Counted {
 }
 
 /** A moving sketch (each tick a new model, so each frame draws) that records what it is told. */
-function countedModule(params: DappleFigureProps["module"]["params"]): Counted {
+function countedModule(params: NonNullable<DappleFigureProps["module"]["inputs"]>["params"]): Counted {
   const counts: Counted["counts"] = { draws: 0, params: [] };
   const module: DappleFigureProps["module"] = {
     inputs: { time: "always", ...(params === undefined ? {} : { params }) },
@@ -339,7 +341,7 @@ test("React leaves a clockless module idle and honors a replacement's wake", asy
       return Number(model) + 1;
     },
   };
-  const { root, host } = await mount(props({ module: still, gpu: held.gpu }));
+  const { root, host } = await mount(props({ module: still, gpu: held.gpu, renderer: "gpu" }));
   await arriving(held, [0]);
   assert.deepEqual(disabledInputs(host), []);
   const start = counts.draws;

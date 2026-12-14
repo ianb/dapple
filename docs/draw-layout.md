@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Groups, clips, masks and layout
 <!-- Produced from dapple/facts/draw-layout.yaml at threshold topic; edit the base, not this file. -->
@@ -65,7 +65,7 @@ Each container takes a drawing as its children and returns one node.
   Their overlap stays visible and takes hits. Use one path with several
   subpaths for holes.
 
-Example: [`effects`](../src/examples/effects-tea.ts) — `mask` fades a reflection out with a gradient.
+Example: [`effects`](../src/examples/effects/figure.ts) — `mask` fades a reflection out with a gradient.
 
 ## Layout boxes
 
@@ -120,4 +120,4 @@ d.column({ x: 300, y: 330, gap: 6, align: "center" }, [
   later slides back inside the canvas moves alone; the flow keeps the box
   from the call, so the text can then overlap its neighbor.
 
-Example: [`scale`](../src/examples/scale-tea.ts) — a caption laid out as a column holding a row.
+Example: [`scale`](../src/examples/scale/figure.ts) — a caption laid out as a column holding a row.

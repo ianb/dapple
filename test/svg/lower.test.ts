@@ -19,11 +19,11 @@ import { serializeSvg } from "../../src/svg/serialize.js";
 // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
 const colors = colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D);
 
-async function svgOf(draw: (d: DrawTools) => Drawing, deps?: Partial<SvgDeps>): Promise<{ text: string; root: El; skipped: readonly string[] }> {
+async function svgOf(draw: (d: DrawTools) => Drawing, deps?: Partial<SvgDeps>): Promise<{ text: string; root: El; unsupported: readonly string[] }> {
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors, text: await openTextMeasurer() });
   const { scene } = rec.record(draw);
   const r = lowerScene(scene, { colors, png: () => "data:image/png;base64,", ...deps });
-  return { text: serializeSvg(r.root), root: r.root, skipped: r.skipped };
+  return { text: serializeSvg(r.root), root: r.root, unsupported: r.unsupported };
 }
 
 /** Every element with `tag`, depth first. */
@@ -134,16 +134,16 @@ test("text keeps its recorded per-character positions and baselines; a halo is a
   assert.deepEqual(span?.children, ["Hi"]);
 });
 
-test("what SVG cannot draw is skipped, once per kind, and said", async () => {
-  const { root, skipped } = await svgOf((d) => [
+test("what SVG cannot draw is unsupported, once per kind, and said", async () => {
+  const { root, unsupported } = await svgOf((d) => [
     d.line(0, 0, 50, 50, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
     d.line(0, 50, 50, 0, { stroke: "#000", strokeWidth: 3, brush: "ink" }),
     d.rect(0, 0, 10, 10, { fill: "#000", erase: true }),
   ]);
   assert.equal(all(root, "path").length + all(root, "polyline").length + all(root, "rect").length, 0);
-  assert.equal(skipped.length, 2);
-  assert.match(skipped.join("\n"), /brushed strokes/);
-  assert.match(skipped.join("\n"), /erasing/);
+  assert.equal(unsupported.length, 2);
+  assert.match(unsupported.join("\n"), /brushed strokes/);
+  assert.match(unsupported.join("\n"), /erasing/);
 });
 
 test("serialization escapes text and attributes and gives the same bytes for the same scene", async () => {
@@ -206,9 +206,9 @@ test("placements snap to whole device pixels at the run's ratio; text styles are
   assert.equal(all(root, "rect").find((r) => r.attrs["width"] === "10")?.attrs["fill"], "#0000ff");
 });
 
-test("a skip line names where the sketch first made such a drawing", async () => {
-  const { skipped } = await svgOf((d) => d.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
-  assert.deepEqual(skipped, ["erasing shapes are skipped in SVG (first at sketch-tea.ts:12) (docs/embed-html.md#mountfigure)"]);
+test("an unsupported feature report names where the figure first made such a drawing", async () => {
+  const { unsupported } = await svgOf((d) => d.rect(0, 0, 10, 10, { fill: "#000", erase: true }), { site: () => "sketch-tea.ts:12" });
+  assert.deepEqual(unsupported, ["erasing shapes are unsupported in SVG (first at sketch-tea.ts:12) (docs/embed-html.md#mountfigure)"]);
 });
 
 test("a blend inside a clip reads what is below the clip (R4); the same blend inside a symbol reads only the symbol (R7)", async () => {
@@ -228,8 +228,8 @@ test("a blend inside a clip reads what is below the clip (R4); the same blend in
   assert.ok(def !== undefined && all(def, "g").some((g) => /mix-blend-mode:multiply/.test(g.attrs["style"] ?? "")));
 });
 
-test("effects: blur and paper as one filter on the group or shape layer; other effects skipped", async () => {
-  const { root, skipped } = await svgOf((d) => [
+test("effects: blur and paper as one filter on the group or shape layer; other effects unsupported", async () => {
+  const { root, unsupported } = await svgOf((d) => [
     d.group({ effects: { blur: 2, paper: 0.5 } }, d.rect(10, 10, 20, 10, { fill: "#f00" })),
     d.rect(40, 10, 20, 10, { fill: "#0f0", effects: { blur: [3, 1] } }),
     d.group({ effects: { glow: { blur: 2, color: "#fff" } } }, d.rect(70, 10, 20, 10, { fill: "#00f" })),
@@ -244,8 +244,8 @@ test("effects: blur and paper as one filter on the group or shape layer; other e
   assert.equal(all(xy ?? root, "feGaussianBlur")[0]?.attrs.stdDeviation, "3 1");
   const users = all(root, "g").filter((g) => g.attrs.filter !== undefined);
   assert.equal(users.length, 2);
-  assert.equal(skipped.length, 1);
-  assert.match(skipped[0] ?? "", /^effects other than blur and paper/);
+  assert.equal(unsupported.length, 1);
+  assert.match(unsupported[0] ?? "", /^effects other than blur and paper/);
 });
 
 test("background ink fills the root even under transforms in a mask or symbol filter", async () => {
@@ -266,11 +266,11 @@ test("background ink fills the root even under transforms in a mask or symbol fi
 
 /** Red multiplying blue is black. Red drawn on transparency first stays red. */
 async function multiplyPixels(wrap: (d: DrawTools, child: Drawing) => Drawing): Promise<number[][]> {
-  const { text, skipped } = await svgOf((d) => [
+  const { text, unsupported } = await svgOf((d) => [
     d.rect(0, 0, 100, 80, { fill: "blue" }),
     wrap(d, d.rect(0, 0, 60, 40, { fill: "red", blend: "multiply" })),
   ]);
-  assert.deepEqual(skipped, []);
+  assert.deepEqual(unsupported, []);
   const data = await Sharp(Buffer.from(text)).ensureAlpha().raw().toBuffer();
   return [20, 50].map((x) => [...data.subarray((1000 + x) * 4, (1000 + x + 1) * 4)]);
 }

@@ -7,6 +7,7 @@ import { CliError } from "../errors.js";
 import { checkExamples } from "../examples-check.js";
 import type { ExampleCheckResult } from "../examples-check.js";
 import type { RunResult } from "../recorder/tick-recorder.js";
+import { readManifest, momentRun } from "../moments.js";
 import { toTeaModule } from "../tea-load.js";
 import { parseTeaScript, runToday } from "../inputs-file.js";
 import { runPrepared } from "../tea-runtime/runner.js";
@@ -212,7 +213,8 @@ async function main(): Promise<void> {
     const sketch = parsed.positionals[1];
     if (!sketch) throw new CliError({ detail: COMMANDS.manifest.usage });
     const { figureManifest } = await import("../manifest.js");
-    console.log(await figureManifest(sketch, parsed.values));
+    if (parsed.values.out !== undefined) throw new CliError({ detail: "manifest writes dapple.json in the figure directory" });
+    console.log(await figureManifest(resolve(sketch, "figure.ts"), parsed.values));
     return;
   }
   if (command === "examples") {
@@ -256,7 +258,7 @@ async function main(): Promise<void> {
 
 async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | undefined; outDir: string; values: ReturnType<typeof parseCommand>["values"] }): Promise<void> {
   if (sketchArg === undefined) {
-    throw new CliError({ detail: `missing <sketch.ts>; usage: ${COMMANDS.run.usage}` });
+    throw new CliError({ detail: `missing <figure-dir>; usage: ${COMMANDS.run.usage}` });
   }
   const horizon = values.ticks === undefined ? {} : { ticks: intOption({ value: values.ticks, fallback: 120, name: "ticks" }) };
   const audio = values["input-ms"] === undefined ? {} : { inputMs: intOption({ value: values["input-ms"], fallback: 1000, name: "input-ms" }) };
@@ -269,7 +271,8 @@ async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | un
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
   const common = { sketchPath: sketchArg, outDir, ...horizon, ...audio, restLimit, seed, tickRate, every, inputsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
-  const sketchPath = resolve(sketchArg);
+  const sketchPath = resolve(sketchArg, "figure.ts");
+  const manifest = readManifest(sketchArg);
   if (values["no-typecheck"] !== true) {
     const typeErrors = await checkSketchTypes([sketchPath]);
     if (typeErrors.length > 0) {
@@ -281,11 +284,16 @@ async function runSketch({ sketchArg, outDir, values }: { sketchArg: string | un
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);
-  const { inputs, today: recorded } = inputsPath === undefined ? { inputs: [], today: undefined } : parseTeaScript(readInputsJson(resolve(inputsPath)), module.params);
-  const today = runToday({ date, recorded });
+  if (values.moment !== undefined && [values.inputs, values.ticks, values.date, values.seed, values["tick-rate"]].some(v => v !== undefined)) {
+    throw new CliError({ detail: "--moment supplies the inputs, ticks, clock, seed and tick rate" });
+  }
+  const script = parseTeaScript(inputsPath === undefined ? [] : readInputsJson(resolve(inputsPath)), module.params);
+  const recipe = values.moment === undefined
+    ? { inputs: script.inputs, today: runToday({ date, recorded: script.today }), reducedMotion: script.reducedMotion ?? false, inputsPath }
+    : momentRun(sketchArg, { module, manifest, name: values.moment });
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);
-  finishRun(await runPrepared({ module, inputs, today, progress, ...common }), { sketchPath, inputsPath, outDir, note: values.note });
+  finishRun(await runPrepared({ module, progress, ...common, ...recipe }), { sketchPath, inputsPath: recipe.inputsPath, outDir, note: values.note });
 }
 
 /** Report the run, and save a checkpoint when DAPPLE_CHECKPOINTS names a directory. */

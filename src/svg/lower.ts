@@ -1,6 +1,6 @@
 // A resolved Scene (scene/nodes.ts) as SVG elements: the second reader of a
 // scene, beside gpu/lower.ts. It follows the lowering contract (RENDERER.md,
-// R1–R9) where SVG can say the same thing, and skips what it cannot (brushed
+// R1–R9) where SVG can say the same thing, and reports unsupported features (brushed
 // strokes, most effects, lighting, erase), once per kind, with a line saying so;
 // blur and paper are filters (svg/effects.ts).
 //
@@ -37,14 +37,15 @@ export interface SvgDeps {
   readonly prefix?: string;
   /** Device pixels per canvas pixel, for paper and R7's whole-pixel placements. Default 1. */
   readonly ratio?: number;
-  /** Where the sketch made a node (`file:line`), for the skip lines; headless runs record it. */
+  /** Where the sketch made a node (`file:line`), for unsupported features; headless runs record it. */
   readonly site?: (n: SceneNode) => string | undefined;
 }
 
 export interface SvgResult {
   readonly root: El;
-  /** What was skipped, one line per kind. */
-  readonly skipped: readonly string[];
+  /** What was unsupported, one line per kind. */
+  readonly unsupported: readonly string[];
+  readonly unsupportedKinds: readonly (keyof typeof UNSUPPORTED)[];
   /** Elements written, defs included. */
   readonly elements: number;
 }
@@ -76,11 +77,11 @@ function localInk(nodes: readonly SceneNode[], { m, box: b }: Here) {
   return inkBox(nodes, transformed(invert(m) ?? IDENTITY, { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h }));
 }
 
-const SKIPS = {
-  erase: "erasing shapes are skipped in SVG",
-  effects: "effects other than blur and paper (glow, shadow, wash, hatching, shader, color adjustments) are skipped in SVG: the shapes and groups draw without them",
-  brush: "brushed strokes are skipped in SVG (their shapes' fills still draw)",
-  lighting: "lights and lit groups (R8) are not drawn in SVG: lit groups draw unlit",
+export const UNSUPPORTED = {
+  erase: "erasing shapes are unsupported in SVG",
+  effects: "effects other than blur and paper (glow, shadow, wash, hatching, shader, color adjustments) are unsupported in SVG: the shapes and groups draw without them",
+  brush: "brushed strokes are unsupported in SVG (their shapes' fills still draw)",
+  lighting: "lights and lit groups (R8) are unsupported in SVG: lit groups draw unlit",
 } as const;
 
 const isolated = (children: El[]): El => el("g", { style: "isolation:isolate" }, children);
@@ -93,8 +94,8 @@ export class Lowering {
   readonly defs: Defs;
   readonly #d: SvgDeps;
   #ratio: number;
-  /** Each kind skipped, with where the sketch first made one. */
-  readonly #skipped = new Map<keyof typeof SKIPS, string | undefined>();
+  /** Each kind unsupported, with where the sketch first made one. */
+  readonly #unsupported = new Map<keyof typeof UNSUPPORTED, string | undefined>();
   readonly #reading = new WeakMap<SceneNode, boolean>();
 
   constructor(d: SvgDeps) {
@@ -118,12 +119,14 @@ export class Lowering {
     return this.nodes(scene.children, { m: IDENTITY, box: { x: 0, y: 0, w: scene.width, h: scene.height }, clips: [], top: true });
   }
 
-  get skipped(): string[] {
-    return [...this.#skipped].map(([k, site]) => `${SKIPS[k]}${site === undefined ? "" : ` (first at ${site})`} (docs/embed-html.md#mountfigure)`);
+  get unsupportedKinds() { return [...this.#unsupported.keys()]; }
+
+  get unsupported(): string[] {
+    return [...this.#unsupported].map(([k, site]) => `${UNSUPPORTED[k]}${site === undefined ? "" : ` (first at ${site})`} (docs/embed-html.md#mountfigure)`);
   }
 
-  #skip(kind: keyof typeof SKIPS, n: SceneNode): void {
-    if (!this.#skipped.has(kind)) this.#skipped.set(kind, this.#d.site?.(n));
+  #unsupportedFeature(kind: keyof typeof UNSUPPORTED, n: SceneNode): void {
+    if (!this.#unsupported.has(kind)) this.#unsupported.set(kind, this.#d.site?.(n));
   }
 
   /** Whether drawing `n` reads what is below it inside the nearest isolated group: a blend other than normal, or erase. */
@@ -199,7 +202,7 @@ export class Lowering {
       case "use":
         return this.#place(n, here);
       case "light":
-        this.#skip("lighting", n);
+        this.#unsupportedFeature("lighting", n);
         return [];
       case "debug":
         return [];
@@ -234,10 +237,10 @@ export class Lowering {
   #shape(n: ShapeNode, here: Here): El[] {
     const s = n.style;
     if (s.erase) {
-      this.#skip("erase", n);
+      this.#unsupportedFeature("erase", n);
       return [];
     }
-    if (s.brush !== undefined) this.#skip("brush", n);
+    if (s.brush !== undefined) this.#unsupportedFeature("brush", n);
     const stroke = this.#stroke(s);
     const stroked = Object.keys(stroke).length > 0;
     if (s.fill === undefined && !stroked) return [];
@@ -252,13 +255,13 @@ export class Lowering {
     // R2: a shape with effects is one layer (its fill and stroke together), composited once with its blend.
     if (s.effects !== undefined) {
       const fx = this.#effects(s.effects, s.effectsPaper, [n], n, here);
-      return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [{ ...geom, attrs: { ...geom.attrs, ...named(n.name), ...fill, ...stroke } }]), here)];
+      return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [el(geom.tag, { ...geom.attrs, ...named(n.name), ...fill, ...stroke })]), here)];
     }
     return [at({ ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
   }
 
   #group(n: GroupNode, here: Here): El[] {
-    if (n.lighting !== undefined) this.#skip("lighting", n);
+    if (n.lighting !== undefined) this.#unsupportedFeature("lighting", n);
     const fx = this.#effects(n.effects, n.paper, n.children, n, here);
     const kids = this.nodes(n.children, { ...here, clips: [] });
     if (kids.length === 0 || n.opacity <= 0) return [];
@@ -269,17 +272,17 @@ export class Lowering {
     return [this.#clipped(g, { ...here, clips: [...here.clips, ...own] })];
   }
 
-  /** The filter attribute for `effects` on `drawn` (svg/effects.ts); an effect SVG cannot draw is skipped, once a kind. */
+  /** The filter attribute for `effects` on `drawn` (svg/effects.ts); an effect SVG cannot draw is unsupported, once a kind. */
   #effects(...[effects, paper, drawn, n, here]: [Effects | undefined, PaperSettings | undefined, readonly SceneNode[], SceneNode, Here]): Attrs {
     if (effects === undefined) return {};
     const fx = effectsFilter(this.defs, { effects, paper, ratio: this.#ratio, box: localInk(drawn, here), png: this.#d.png });
-    if (fx.skipped) this.#skip("effects", n);
+    if (fx.unsupported) this.#unsupportedFeature("effects", n);
     return fx.id === undefined ? {} : { filter: `url(#${fx.id})` };
   }
 
   #text(n: TextNode, here: Here): El[] {
     if (n.erase) {
-      this.#skip("erase", n);
+      this.#unsupportedFeature("erase", n);
       return [];
     }
     const first = n.lines[0];
@@ -310,7 +313,7 @@ export class Lowering {
 
   #place(n: UseNode, here: Here): El[] {
     if (n.erase) {
-      this.#skip("erase", n);
+      this.#unsupportedFeature("erase", n);
       return [];
     }
     if (n.opacity <= 0) return [];
@@ -341,5 +344,5 @@ export function lowerScene(scene: Scene, d: SvgDeps): SvgResult {
   const made = l.defs.take();
   const defs = made.length === 0 ? [] : [el("defs", {}, made)];
   const root = el("svg", { xmlns: "http://www.w3.org/2000/svg", ...size, viewBox: `0 0 ${size.width} ${size.height}` }, [...defs, ...body]);
-  return { root, skipped: l.skipped, elements: countEls(root) };
+  return { root, unsupported: l.unsupported, unsupportedKinds: l.unsupportedKinds, elements: countEls(root) };
 }

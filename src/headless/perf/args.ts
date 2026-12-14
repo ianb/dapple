@@ -1,3 +1,5 @@
+import { readManifest } from "../moments.js";
+import { join } from "node:path";
 // `cli perf`'s arguments, and the command's console output: the text summary
 // and where the files went.
 import { parseArgs } from "node:util";
@@ -47,8 +49,9 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
   if (!Number.isInteger(repeat) || repeat < 1) throw new CliError({ detail: `--repeat must be a whole number at least 1, got "${values.repeat ?? ""}"` });
   const out = values.out ?? "perf-out";
   if (values.renderer !== undefined && values.renderer !== "svg" && values.renderer !== "gpu") throw new CliError({ detail: `--renderer is gpu or svg, got "${values.renderer}"` });
+  readManifest(sketch);
   const result = await perfCommand({
-    sketch,
+    sketch: join(sketch, "figure.ts"),
     script: values.script,
     viewport: viewport(values.viewport),
     dpr: positive({ value: values.dpr, fallback: 2, name: "dpr" }),

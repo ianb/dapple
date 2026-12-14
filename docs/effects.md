@@ -1,4 +1,4 @@
-[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)
+[Figure index](start.md#index) · [Figure contract](start.md#the-contract)
 
 # Group effects, blend and erase
 <!-- Produced from dapple/facts/effects.yaml at threshold topic; edit the base, not this file. -->
@@ -90,4 +90,4 @@ as a radial gradient, or keep the drawing in a symbol (drawn once, then
 reused). A run warns when a tick does too much of this (see
 [perf.md](perf.md)).
 
-Examples: [`looks`](../src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](../src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and color adjustment.
+Examples: [`looks`](../src/examples/looks/figure.ts) — wash and hatching on one still life; [`effects`](../src/examples/effects/figure.ts) — blur, glow, shadow, mask fade and color adjustment.

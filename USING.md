@@ -1,24 +1,27 @@
 # Using dapple: the CLI, inputs files and the React figure
 
-The reference for running sketches headless, scripting their input, and
-embedding them in a page. For what a sketch is and how to write one, start
+The reference for running figures headless, scripting their input, and
+embedding them in a page. For what a figure is and how to write one, start
 with [docs/start.md](./docs/start.md); for the project itself, the
 [README](./README.md).
 
 ## What draws
 
-WebGPU is the browser default. Headless uses Dawn (the `webgpu`
+An explicit `renderer` on the mount or React component takes priority over
+`manifest.renderers.preferred`. Otherwise an untimed figure defaults to SVG
+if its first drawing is supported. Timed figures and those needing GPU
+features default to WebGPU. Headless uses Dawn (the `webgpu`
 package). A headless run needs a GPU adapter: a GPU with its driver,
 or on Linux a software Vulkan driver such as Mesa's lavapipe. Without one,
 `run` writes the transcript and throws `NoGpuAdapterError`, whose message lists
-possible causes. The default browser renderer reports `NoWebGpuError` without WebGPU.
+possible causes. The GPU renderer reports `NoWebGpuError` without WebGPU.
 `mountFigure` also accepts `renderer: "svg"`. On a live page use
-`?renderer=svg&s=<sketch-key>` for live SVG and sketch selection.
+`?renderer=svg&s=<figure-key>` for live SVG and figure selection.
 `cli perf --renderer gpu` (default) and `cli perf --renderer svg` measure each.
 
 Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 `Math.random` / `Date.now` / `performance.now` / argless `new Date()` are
-disabled inside a sketch. Declare `seed: true` for `u.random()` and `clock: "date"` for
+disabled inside a figure. Declare `seed: true` for `u.random()` and `clock: "date"` for
 the date: the viewer's local date when a figure mounts, fixed for its life (no
 change at midnight), and `--date` (default `2026-01-01`) headless
 ([docs/contract.md](./docs/contract.md)). Two runs give byte-identical snapshots within one
@@ -49,14 +52,39 @@ starts during sleep. Fixed runs cut off at their horizon. Untimed and
 until-rest recordings include the tail.
 
 ```sh
-pnpm cli run <sketch.ts> \
+pnpm cli run <figure-dir> [--moment name] \
   [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
   [--date 2026-01-01] [--rest-limit 36000] [--input-ms 1000] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
 ```
 
-`run` first type-checks the sketch, the files it imports and its exports
+Each figure is a directory with `figure.ts`, `dapple.json`, sibling helpers,
+assets and input files. Run `pnpm cli manifest <figure-dir>` after changes.
+Add named moments and a preview as in [the contract](docs/contract.md).
+Use `--moment name` in place of input, time and seed flags. For example,
+`pnpm cli run src/examples/lamps --moment warming --out out` replays
+through tick 60. Run `pnpm cli manifest <figure-dir> --check` to verify the
+mirror and render every moment with each renderer in `renderers.checked`.
+
+A Node host can jump to a named moment with the same recipe the gallery
+uses. Import `readManifest`, `momentRun`, `toTeaModule` and `teaRun` from
+`@ianb/dapple/headless`. With the entry already imported as `figure`:
+
+```ts
+const module = toTeaModule(figure);
+const manifest = readManifest(dir);
+const recipe = momentRun(dir, { manifest, module, name: "warming" });
+await teaRun({
+  module, sketchPath: dir, outDir: "out", tickRate: 60, every: 0, ...recipe
+});
+```
+
+Read the last capture in `out/captures.json` for the resulting image.
+The recipe replays from initialization, so starting at a moment also
+reproduces the effects of earlier inputs.
+
+`run` first type-checks the figure, the files it imports and its exports
 against the TEA contract; a type error stops the run with exit 1 and is listed
 in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
@@ -64,27 +92,28 @@ renderer.
 `--date YYYY-MM-DD` sets `u.clock.date` (default `2026-01-01`, or the inputs
 file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Symbols then use saved pixels. `--scene` writes each
 snapshot's drawing as an outline into the transcript (`--scene first`: only the
-first), each node's line ending with `@file:line` of its sketch call;
+first), each node's line ending with `@file:line` of its figure call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
 complement to `cli diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per snapshot, the
-sketch lines that drew the most shapes (symbols counted per use), with how many are off the canvas or under 1
+figure lines that drew the most shapes (symbols counted per use), with how many are off the canvas or under 1
 and 3 device pixels, then the symbols by key: where to simplify at a zoom. `--outline` draws symbol, clip and `debugBox` outlines over each
 snapshot; `--hits` draws, over each snapshot, where a click at
 each point would land (each named drawing's hit area, its `hitPad` hatched)
 and adds a line of each name's area; `--timing` renders every drawing and adds
 render counts, work counters, CPU and GPU times and the new symbol versions by key, with their
 cost, to the transcript (see
-[docs/perf.md](./docs/perf.md#seeing-what-you-made)). A tick that does too much
+[docs/perf.md](./docs/perf.md#seeing-what-you-made)). Frame budgets apply during continuous time or consecutive requested ticks.
+An input at rest still has timing data. A tick that does too much
 work (many separate effects, brushed strokes prepared every tick, a large
 symbol redrawn every tick) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
 `--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
 snapshot as SVG (`tick-0000.svg`), drawn from the same drawing: symbols
-are `<use>`s of one definition each, names are `data-name` attributes. Blur and
+are `<use>`s of one definition each, names provide `data-name`, `aria-label` and `<title>`. Blur and
 paper work. Brushed strokes (their fills survive), other effects, lighting
-and erase are skipped, with one
-warning per kind naming the sketch line. `cli raster tick-0000.svg` draws it
+and erase are unsupported, with one
+warning per kind naming the figure line. `cli raster tick-0000.svg` draws it
 in headless Chrome as `tick-0000.svg.png`, so `cli diff tick-0000.png
 tick-0000.svg.png` shows where the two differ.
 
@@ -138,18 +167,18 @@ input 0. Select specific input numbers with `--inputs 0,2,5`.
 
 ### Run warnings
 
-`cli run` empties its output directory before checking the sketch. Give it a
+`cli run` empties its output directory before checking the figure. Give it a
 dedicated directory. The CLI refuses an existing file, a symlink, the
-working directory or a directory containing the sketch or inputs file.
+working directory or a directory containing the figure or inputs file.
 Type, import, date, inputs and gesture errors exit 1
 with a fresh `<out>/transcript.md`. A render writes `<out>/tick-NNNN.png` or `<out>/input-NNNN[-label].png`
-images and prints the transcript path and tick count. Undeclared scripted
-actions, including keys, fail before rendering. Each warning in the transcript prints as `warning: tick N: …`, and a
+images and prints the transcript path and number of ticks or actions. Undeclared scripted
+actions, including keys, fail before rendering. Warnings use `warning: tick N: …` or `warning: input N: …` for an untimed run. A
 closing line after the transcript path counts them; warnings are advisory and
-exit 0. A sketch raises its own with `u.warn(key, message)` (in `update`) or
+exit 0. A figure raises its own with `u.warn(key, message)` (in `update`) or
 `d.warn(key, message)` (in `draw`): one line per key and call line with the
-sketch's `file:line`, listed in the closing summary with the ticks it fired on
-(`prob-sum: ticks 12–40, 29 ticks`), with no extra snapshot. A sketch error, or a sketch's `console.error`, prints one line and
+figure's `file:line`, listed in the closing summary with the ticks it fired on
+(`prob-sum: ticks 12–40, 29 ticks`), with no extra snapshot. A figure error, or a figure's `console.error`, prints one line and
 exits 1 (the transcript is still written, with the line tick-tagged). The
 transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
 seconds prints `120/700 positions, 9 s` to stderr every 3 seconds.
@@ -164,7 +193,7 @@ work in the same lock.
 
 ## Inputs file
 
-Use one JSON array. Choose one form for the whole file, apart from `today`.
+Use one JSON array. Choose one form for the whole file, apart from the recorded `today` and `motion` metadata.
 
 **Sequence.** Omit tick numbers. Each action can target what the preceding
 one drew. A request figure normally runs to rest after each action. To see
@@ -184,7 +213,7 @@ including the press position. A second press interrupts the first.
 A standalone `advance` adds a positive number of positions. `rest` waits for
 `wake` to return `"never"` and captures there. Both take optional labels and
 require time. A `snapshot` labels the current result without advancing. For
-a clockless sequence see [Town map](src/examples/town-map-tea-inputs.json).
+a clockless sequence see [Town map](src/examples/town-map/inputs.json).
 A sequence `mousepath` visits each point once. Omit `ticks` on that path.
 
 **Timeline.** Give every entry a zero-based `tick`. Existing timed scripts
@@ -210,12 +239,12 @@ drawing. At tick 0 this is the initial drawing.
   a `pointer` or `key` message with its phase (`mousedown` is `{ type:
   "pointer", phase: "down" }`). A `mouseup` may hold `"cancelled": true`: the
   press ended without a lift.
-- `wheel` and `pinch` script gestures for a sketch whose `inputs` export
+- `wheel` and `pinch` script gestures for a figure whose `inputs` export
   declares them: `{ "tick": 30, "type": "wheel", "x": 400, "y": 300, "dy":
   120 }` (`dx`, `dy` default 0, not both 0) and `{ "tick": 40, "type":
   "pinch", "target": "park", "scale": 1.25 }` (above 0, not 1). Give both `x`
   and `y` or a `target`. An aimed gesture does not move the scripted pointer.
-  A gesture the sketch does not declare fails the run.
+  A gesture the figure does not declare fails the run.
 - `mousepath` scripts a pointer moving: `{ "tick": 100, "type":
   "mousepath", "points": [[40, 200], [300, 120], [520, 180]], "ticks": 60 }`
   is one `mousemove` a tick from tick 100 to 160, walking the line through
@@ -243,7 +272,7 @@ drawing. At tick 0 this is the initial drawing.
   takes a press and release on the same target within 6 canvas pixels.
   Declared inputs carry no click count.
 - `param` sets a declared param and sends a `param` message only with `notify: true`. `button` presses a declared
-  button and becomes a `button` message. Both are checked against the sketch's `inputs.params` before tick
+  button and becomes a `button` message. Both are checked against the figure's `inputs.params` before tick
   0. Unknown names and wrong value types fail. A scripted number need only
   be finite. It can exceed the bounds or miss the step, unlike a slider.
 - `snapshot` (`{ "tick", "type": "snapshot", "label"? }`) saves the
@@ -278,15 +307,15 @@ Sheets and animations also read older output directories without an index.
 
 ## Worked example
 
-[`src/examples/bounce-tea.ts`](./src/examples/bounce-tea.ts) +
-[`bounce-tea-inputs.json`](./src/examples/bounce-tea-inputs.json): a ball
+[`src/examples/bounce/figure.ts`](./src/examples/bounce/figure.ts) +
+[`bounce/inputs.json`](./src/examples/bounce/inputs.json): a ball
 you press on, carry and throw; `r` resets it. A press on the ball (named
 `ball`) enters a held mode that keeps where on the ball you took it; each
 move carries it; the release throws it with the last move's velocity:
 
 ```sh
-pnpm cli run src/examples/bounce-tea.ts \
-  --inputs src/examples/bounce-tea-inputs.json --out out
+pnpm cli run src/examples/bounce \
+  --inputs src/examples/bounce/inputs.json --out out
 ```
 
 The transcript gives each interaction its verdict:
@@ -304,8 +333,8 @@ The transcript gives each interaction its verdict:
 
 ## Examples
 
-Each example in `src/examples/` is one sketch, `<name>-tea.ts`, and one
-inputs file, `<name>-tea-inputs.json`, that drives it. Its header comment
+Each directory in `src/examples/` holds `figure.ts`, `dapple.json` and an
+`inputs.json` that drives it. The entry’s header comment
 states the one thing it shows and the doc section that links it.
 `pnpm run examples:check` runs every example from its
 inputs file, twice: it fails on a type or lint error, a transcript warning,
@@ -315,26 +344,26 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 
 | Example | Shows |
 | --- | --- |
-| [`bounce`](./src/examples/bounce-tea.ts) | a drag as a mode: grab offset, throw, key reset |
-| [`orbit`](./src/examples/orbit-tea.ts) | every param kind except `text`; a button resets the model and leaves the params; clicking a moving body by name |
-| [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
-| [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `d.control`); `summary` |
-| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.tick` in the next `tick` |
-| [`lamps`](./src/examples/lamps-tea.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
-| [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
-| [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
-| [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (`inputs.wheel` and `inputs.pinch`), clamped at the map's edges; a click that skips a cancelled release |
-| [`regions`](./src/examples/regions-tea.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
-| [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one symbol, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
-| [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
-| [`pendulum`](./src/examples/pendulum-tea.ts) | physics advanced in `update` at a fixed tick rate; a slider on the canvas |
-| [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of symbols |
-| [`brushes`](./src/examples/brushes-tea.ts) | ten brush presets and five pressure profiles |
-| [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | color jitter, smudge, wet paint and paper |
-| [`looks`](./src/examples/looks-tea.ts) | wash and hatching on one drawing |
-| [`effects`](./src/examples/effects-tea.ts) | blur, glow, shadow, mask fade, tween, color adjustment |
-| [`shader`](./src/examples/shader-tea.ts) | a WGSL paper and pigment effect with changing dusk inputs |
-| [`night-room`](./src/examples/night-room-tea.ts) | a lit room: lights, materials, caster heights, tone curve, a flickering lamp |
+| [`bounce`](./src/examples/bounce/figure.ts) | a drag as a mode: grab offset, throw, key reset |
+| [`orbit`](./src/examples/orbit/figure.ts) | every param kind except `text`; a button resets the model and leaves the params; clicking a moving body by name |
+| [`scale`](./src/examples/scale/figure.ts) | names on nested drawings, `targets`, `row` and `column` |
+| [`answer-box`](./src/examples/answer-box/figure.ts) | a typed answer over the canvas (`text` param, `d.control`); `summary` |
+| [`sound`](./src/examples/sound/figure.ts) | sounds chosen by meaning; a voice id per sound; when a new voice starts |
+| [`lamps`](./src/examples/lamps/figure.ts) | animation timed from an input: a start tick per id, then tweens of `tick - start` |
+| [`motion`](./src/examples/motion/figure.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
+| [`creature`](./src/examples/creature/figure.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
+| [`pan-zoom`](./src/examples/pan-zoom/figure.ts) | a drag or the wheel pans and a pinch zooms about its point (`inputs.wheel` and `inputs.pinch`), clamped at the map's edges; a click that skips a cancelled release |
+| [`regions`](./src/examples/regions/figure.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
+| [`town-map`](./src/examples/town-map/figure.ts) | a town drawn in one symbol, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
+| [`images`](./src/examples/images/figure.ts) | an image file beside the figure: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
+| [`pendulum`](./src/examples/pendulum/figure.ts) | physics advanced in `update` at a fixed tick rate; a slider on the canvas |
+| [`paint`](./src/examples/paint/figure.ts) | strokes from the pointer kept as data, drawn through a chain of symbols |
+| [`brushes`](./src/examples/brushes/figure.ts) | ten brush presets and five pressure profiles |
+| [`paint-mixing`](./src/examples/paint-mixing/figure.ts) | color jitter, smudge, wet paint and paper |
+| [`looks`](./src/examples/looks/figure.ts) | wash and hatching on one drawing |
+| [`effects`](./src/examples/effects/figure.ts) | blur, glow, shadow, mask fade, tween, color adjustment |
+| [`shader`](./src/examples/shader/figure.ts) | a WGSL paper and pigment effect with changing dusk inputs |
+| [`night-room`](./src/examples/night-room/figure.ts) | a lit room: lights, materials, caster heights, tone curve, a flickering lamp |
 
 ## React figure (`./react`)
 
@@ -347,9 +376,10 @@ peer dependency** — only consumers of `./react` need it; importing `.` or
 
 ```tsx
 import { DappleFigure } from "@ianb/dapple/react";
-import * as orbit from "./orbit-tea.js";
+import * as orbit from "./orbit/figure.js";
+import manifest from "./orbit/dapple.json" with { type: "json" };
 
-<DappleFigure module={orbit} />;
+<DappleFigure module={orbit} manifest={manifest} />;
 ```
 
 **SSR-safe.** No `window`/`document`/canvas is touched at the top level or during
@@ -363,9 +393,13 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `module` | TEA sketch module | — | The named exports to run. See the restart rules below. |
-| `seed` | `number` | `42` | Changing it re-runs the sketch from tick 0. |
-| `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.clock.date`; changing it re-runs the sketch. |
+| `module` | TEA figure module | — | The named exports to run. See the restart rules below. |
+| `manifest` | object | — | Pass the imported `dapple.json` for the accessible description, renderer and presentation defaults. |
+| `renderer` | `"svg"\| "gpu"` | automatic | Override renderer selection. SVG names become titles and accessible labels. Only figures declaring keys take keyboard focus. |
+| `reducedMotion` | boolean | viewer preference | With `motion: true`, read `u.reducedMotion` at mount. Recordings include a leading `{"type":"motion","reduced":true}` or its false counterpart for replay. |
+| `onWakeChange` | function | — | Reports changes to the wake schedule. |
+| `seed` | `number` | `42` | Changing it re-runs the figure from tick 0. |
+| `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.clock.date`; changing it re-runs the figure. |
 | `autoplay` | `boolean` | `true` | `false` renders the starting image, paused before tick 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-inputs (`{tick, type, …}`) viewer. |
@@ -377,10 +411,10 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | `onEvent` | `(entry) => void` | — | Streams each recorded input entry as it dispatches. |
 
 **Size.** A figure (here or from `mountFigure`) fills its host's width, keeping
-the sketch's logical size (`size`), and no taller than 90% of the viewport; a host
+the figure's logical size (`size`), and no taller than 90% of the viewport; a host
 that wants it smaller narrows its container. It draws at the device pixels it
 is shown at (at most 2 per CSS pixel, 6 megapixels in all), and draws again at
-the new size once a resize has held for 150 ms. The sketch's coordinates do
+the new size once a resize has held for 150 ms. The figure's coordinates do
 not change.
 
 A figure without time has no playback controls. The imperative
@@ -388,28 +422,28 @@ A figure without time has no playback controls. The imperative
 `asleepUntil` and `suspended`. An alarm is pending work even when the figure
 is asleep. Repainting and playing sound can continue at rest.
 
-Controls are plain HTML inputs generated from the sketch's `inputs.params` declaration
+Controls are plain HTML inputs generated from the figure's `inputs.params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
 calls back into the runtime's `setParam`/`press` — the same path a scripted
 input takes — so widgets dispatch, they never poke model state.
 
 ### Module identity
 
-The runtime is (re)created when the sketch identity changes — but identity is
+The runtime is (re)created when the figure identity changes — but identity is
 keyed on the module's **sub-references** (`init`, `update`, `draw`, `inputs`,
 `sound`, `summary` and `images`). The logical size, `seed`,
-`today` and `autoplay` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
+`today`, `autoplay`, `renderer`, `manifest` and `reducedMotion` also restart it. Wrapper identity is ignored. So an inline literal built from top-level
 functions is stable across parent re-renders:
 
 ```tsx
-// Safe: composed from stable top-level references — the sketch keeps
+// Safe: composed from stable top-level references — the figure keeps
 // running across re-renders (no reset to the starting state, no reseed).
-<DappleFigure module={{ init, update, draw, params }} />;
+<DappleFigure module={{ init, update, draw, inputs }} />;
 ```
 
-Keep `params` a stable reference too (define it at the top level, or memoize it)
+Keep `inputs` a stable reference too (define it at the top level, or memoize it)
 — it is keyed the same way. Passing a genuinely new `init`/`update`/`draw`/`inputs`
-reference restarts the sketch, as intended. If an update or draw throws,
+reference restarts the figure, as intended. If an update or draw throws,
 the loop stops and a small inline error box replaces the running readout rather
 than throwing uncaught every animation frame.
 
@@ -439,7 +473,7 @@ values in the host and write them wherever you like (a beebox card,
 
 ```tsx
 import type { ParamRecord } from "@ianb/dapple/react";
-const KEY = "my-sketch-params";
+const KEY = "my-figure-params";
 
 function PersistedFigure() {
   const [params, setParams] = useState(() => {
@@ -477,10 +511,10 @@ and Claude Code plugin.
 Read `node_modules/@ianb/dapple/docs/start.md` whole first.
 
 A project that depends on `@ianb/dapple` gets the CLI as `dapple`: `pnpm
-dapple run <sketch.ts> --out out`, `pnpm dapple page <sketch.ts> --out
+dapple run <figure-dir> --out out`, `pnpm dapple page <figure-dir> --out
 page.html`, and every other command above, with the same options. The package
 ships its TypeScript source; the `dapple` launcher (`bin/dapple.js`) loads it
-through tsx, so there is no build step. The sketch can sit anywhere in that
+through tsx, so there is no build step. The figure can sit anywhere in that
 project and import `@ianb/dapple` and its helper subpaths as usual. Depend on
 a local clone with `"@ianb/dapple": "link:../dapple"` while both change.
 
@@ -488,7 +522,7 @@ The launcher honors `DAPPLE_GPU_WRAPPER` ([GPU](./AGENTS.md#gpu)): set, it
 runs the command under that lock.
 
 Without `--out`, `cli page` writes `dapple-pages/<name>.html` under the
-working directory (the sketch key for a single sketch or `page` for several).
+working directory (the figure key for a single figure or `page` for several).
 In Bee Box the default is `dev/dapple-pages/<name>.html` at its root.
 
 ## Development
@@ -498,5 +532,5 @@ pnpm test        # node --test; *.gpu.test.ts files run one at a time
 pnpm run test:cpu
 pnpm typecheck
 pnpm lint
-pnpm cli page <sketch.ts>… [--name n] --out page.html   # a live page with controls
+pnpm cli page <figure-dir>… [--name n] --out page.html   # a live page with controls
 ```

@@ -1,0 +1,37 @@
+{
+  "title": "Regions",
+  "description": "Explore how a region reveals more detail as it grows.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "renderers": {
+    "checked": [
+      "svg"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "none",
+    "params": {
+      "zoom": {
+        "type": "number",
+        "min": 1,
+        "max": 5,
+        "default": 1,
+        "step": 0.1,
+        "label": "Zoom"
+      }
+    }
+  },
+  "size": {
+    "width": 480,
+    "height": 350
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "9dbf01410e66f9ba22cbe95636a8a92473a58fd17ab0f232b8d02cbba0189ca5"
+}

@@ -1,0 +1,39 @@
+{
+  "title": "Fence weaving",
+  "description": "Ribbon, yarn, slats, cups and rags threaded through a chain-link fence; pick a material and color from the bar at the bottom, then click holes in the fence to weave your own. Press Enter to tie off, Z or Backspace to undo, W to switch stitches, or hold Shift to switch temporarily.",
+  "moments": {
+    "cover": {
+      "at": 1150
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "keys": [
+      "Enter",
+      "Shift",
+      "z",
+      "Backspace",
+      "w"
+    ],
+    "hint": "Enter ties off · Z undoes · W changes stitch"
+  },
+  "size": {
+    "width": 960,
+    "height": 680
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "8a02f326a3e1670ba5eaaa2b7b9733226b2622202c9c4beb860b185382851e8e"
+}

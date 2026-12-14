@@ -5,7 +5,18 @@ import { ELEMENTS, formulaParts } from "./chem-tea.js";
 import type { Analysis, El, Molecule, Slot, Tally } from "./chem-tea.js";
 import { ARROW_GAP, BANNER, EQUATION, HEADER, SYMBOL, TALLY, tallyRow, W } from "./layout-tea.js";
 import type { Box } from "./layout-tea.js";
-import type { Model } from "./sketch-tea.js";
+
+export interface Model {
+  tick: number;
+  /** The element under the pointer in the tally. */
+  hover: El | null;
+  /** The element the learner clicked to keep lit. */
+  pinned: El | null;
+  /** The tick the current balanced answer was first reached, or null. */
+  balancedAt: number | null;
+  /** Which answer `balancedAt` belongs to (reaction + numbers). */
+  balancedKey: string;
+}
 
 const FONT = "Trebuchet MS, Verdana, sans-serif";
 const PAGE = "#fbf7ee";

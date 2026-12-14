@@ -121,9 +121,11 @@ test("cli run stops before the run on a type error, with the error on stderr and
   const out = join(dir, "out");
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, "stale.png"), "");
-  const run = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", cases.nothing, "--ticks", "1", "--out", out], { encoding: "utf8" });
+  writeFileSync(join(dir, "figure.ts"), readFileSync(cases.nothing));
+  writeFileSync(join(dir, "dapple.json"), "{}");
+  const run = spawnSync(process.execPath, ["--import", "tsx", "src/headless/cli/main.ts", "run", dir, "--ticks", "1", "--out", out], { encoding: "utf8" });
   assert.equal(run.status, 1, run.stderr);
-  assert.match(run.stderr, /nothing-tea\.ts - error TS2322: the export "draw" does not fit the sketch contract/);
+  assert.match(run.stderr, /figure\.ts - error TS2322: the export "draw" does not fit the sketch contract/);
   const transcript = readFileSync(join(out, "transcript.md"), "utf8");
   assert.match(transcript, /: not run, 1 type error\n/);
   assert.match(transcript, /pass `--no-typecheck` to run it anyway/);
@@ -134,20 +136,23 @@ test("cli run stops before the run on a type error, with the error on stderr and
 test("examples check fails an example whose exports do not fit, and does not render it", async () => {
   const examples = join(dir, "examples");
   mkdirSync(examples, { recursive: true });
-  writeFileSync(join(examples, "bad-tea.ts"), readFileSync(cases.model, "utf8"));
-  writeFileSync(join(examples, "bad-tea-inputs.json"), '[{ "tick": 0, "type": "snapshot" }]');
+  mkdirSync(join(examples, "bad"));
+  writeFileSync(join(examples, "bad/figure.ts"), readFileSync(cases.model, "utf8"));
+  writeFileSync(join(examples, "bad/inputs.json"), '[{ "tick": 0, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   assert.equal(result.ok, false);
   assert.deepEqual(result.entries.map((e) => [e.name, e.ok]), [["bad", false]]);
-  assert.match(result.entries[0]?.detail ?? "", /^type errors, not run:\n {2}.*bad-tea\.ts - error TS2322: the export "draw" does not fit/);
+  assert.match(result.entries[0]?.detail ?? "", /^type errors, not run:\n {2}.*bad\/figure\.ts - error TS2322: the export "draw" does not fit/);
 });
 
 test("examples check renders nothing when an imported helper has a type error", async () => {
   // Example "a" imports a helper outside the examples that has a type error; "b" is clean.
   const examples = join(dir, "examples-shared");
   mkdirSync(examples, { recursive: true });
-  writeFileSync(join(examples, "a-tea.ts"), readFileSync(cases.helper, "utf8").replace('"./helper.js"', '"../helper.js"'));
-  writeFileSync(join(examples, "b-tea.ts"), readFileSync(clean, "utf8"));
+  mkdirSync(join(examples, "a"));
+  writeFileSync(join(examples, "a/figure.ts"), readFileSync(cases.helper, "utf8").replace('"./helper.js"', '"../../helper.js"'));
+  mkdirSync(join(examples, "b"));
+  writeFileSync(join(examples, "b/figure.ts"), readFileSync(clean, "utf8"));
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   assert.deepEqual(result.entries.map((e) => [e.name, e.ok]), [["(type check)", false], ["a", false], ["b", false]]);
   assert.match(result.entries[0]?.detail ?? "", /helper\.ts:2:9 - error TS2322/);
@@ -157,16 +162,19 @@ test("examples check renders nothing when an imported helper has a type error", 
 test("examples check fails an example with no inputs file, or one that does not end with a snapshot, before rendering", async () => {
   const examples = join(dir, "examples-inputs");
   mkdirSync(examples, { recursive: true });
-  for (const name of ["none", "empty", "late", "unsorted"]) writeFileSync(join(examples, `${name}-tea.ts`), readFileSync(clean, "utf8"));
-  writeFileSync(join(examples, "empty-tea-inputs.json"), "[]");
+  for (const name of ["none", "empty", "late", "unsorted"]) {
+    mkdirSync(join(examples, name));
+    writeFileSync(join(examples, name, "figure.ts"), readFileSync(clean, "utf8"));
+  }
+  writeFileSync(join(examples, "empty/inputs.json"), "[]");
   // An input listed after the closing snapshot, on its tick, would change what the snapshot's label describes.
-  writeFileSync(join(examples, "late-tea-inputs.json"), '[{ "tick": 5, "type": "snapshot" }, { "tick": 5, "type": "mousedown", "x": 1, "y": 1 }]');
+  writeFileSync(join(examples, "late/inputs.json"), '[{ "tick": 5, "type": "snapshot" }, { "tick": 5, "type": "mousedown", "x": 1, "y": 1 }]');
   // The run length comes from the largest tick, not the last entry.
-  writeFileSync(join(examples, "unsorted-tea-inputs.json"), '[{ "tick": 9, "type": "mousedown", "x": 1, "y": 1 }, { "tick": 2, "type": "snapshot" }]');
+  writeFileSync(join(examples, "unsorted/inputs.json"), '[{ "tick": 9, "type": "mousedown", "x": 1, "y": 1 }, { "tick": 2, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   const detail = new Map(result.entries.map((e) => [e.name, e.detail]));
   assert.deepEqual(result.entries.map((e) => e.ok), [false, false, false, false]);
-  assert.equal(detail.get("none"), "dapple: no inputs file: add none-tea-inputs.json beside the sketch");
+  assert.equal(detail.get("none"), "dapple: no inputs file: add none/inputs.json beside the sketch");
   assert.equal(detail.get("empty"), "dapple: end the sequence with a snapshot");
   for (const name of ["late", "unsorted"]) assert.equal(detail.get(name), "dapple: end the inputs file with a snapshot at its last tick", name);
 });
@@ -174,8 +182,9 @@ test("examples check fails an example with no inputs file, or one that does not 
 test("examples check fails an example whose inputs file sends a key the sketch does not declare", async () => {
   const examples = join(dir, "examples-keys");
   mkdirSync(examples, { recursive: true });
-  writeFileSync(join(examples, "keyed-tea.ts"), readFileSync(clean, "utf8"));
-  writeFileSync(join(examples, "keyed-tea-inputs.json"), '[{ "tick": 1, "type": "keydown", "key": "r" }, { "tick": 2, "type": "snapshot" }]');
+  mkdirSync(join(examples, "keyed"));
+  writeFileSync(join(examples, "keyed/figure.ts"), readFileSync(clean, "utf8"));
+  writeFileSync(join(examples, "keyed/inputs.json"), '[{ "tick": 1, "type": "keydown", "key": "r" }, { "tick": 2, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
   assert.match(result.entries.find((e) => e.name === "keyed")?.detail ?? "", /keydown "r" at tick 1 is not allowed by inputs/u);
 });
@@ -184,7 +193,7 @@ test("examples check fails when it finds no examples", async () => {
   const examples = join(dir, "examples-none");
   mkdirSync(examples, { recursive: true });
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
-  assert.deepEqual(result, { entries: [{ name: "(examples)", ok: false, detail: `no *-tea.ts files in ${examples}/` }], ok: false });
+  assert.deepEqual(result, { entries: [{ name: "(examples)", ok: false, detail: `no */figure.ts files in ${examples}/` }], ok: false });
 });
 
 test("MIGRATION-HINT DrawTools hints cover group transforms and reusable artwork", async () => {

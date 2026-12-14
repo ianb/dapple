@@ -1,0 +1,72 @@
+{
+  "title": "Fractal paint",
+  "description": "Each stroke you paint keeps growing by a rule into a plant, a gasket, a spiral or a mandala. Drag to paint; keys 1–4 pick the rule, p changes the palette, c clears the sheet.",
+  "moments": {
+    "cover": {
+      "at": 320,
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "request",
+    "pointer": [
+      "drag"
+    ],
+    "params": {
+      "rule": {
+        "type": "select",
+        "options": [
+          "branch",
+          "gasket",
+          "spiral",
+          "mandala"
+        ],
+        "default": "branch",
+        "notify": true,
+        "label": "Rule",
+        "hint": "keys 1–4"
+      },
+      "palette": {
+        "type": "select",
+        "options": [
+          "nocturne",
+          "meadow",
+          "coral"
+        ],
+        "default": "nocturne",
+        "notify": true,
+        "label": "Palette",
+        "hint": "p; a new palette starts a clean sheet"
+      },
+      "clear": {
+        "type": "button",
+        "label": "Clean sheet",
+        "hint": "c"
+      }
+    },
+    "keys": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "p",
+      "c"
+    ],
+    "hint": "1–4 rule, p palette, c clear"
+  },
+  "size": {
+    "width": 960,
+    "height": 600
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "ab03f78633a526328fb2d1e9e995494b14cf33ad6d90236023b80c8dd06661b1"
+}

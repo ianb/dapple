@@ -116,3 +116,35 @@ test("a clockless figure records only admitted actions, applies settings and del
   const script = parseTeaScript(JSON.parse(runtime.inputsJSON()), contract.params);
   assert.deepEqual(script.inputs.map((i) => i.type), ["keydown", "html", "param", "param", "mousedown", "mouseup", "mousedown", "mousemove", "mouseup", "mousedown", "mouseup"]);
 });
+
+test("the declared motion preference is fixed at mount, recorded and replayable", () => {
+  const models: unknown[] = [];
+  const motion = { motion: true } as const;
+  const raw = { ...module, inputs: motion, init: (u: UpdateTools<typeof motion>) => u.reducedMotion };
+  const runtime = new Runtime({ module: asPlaygroundModule(raw), surface: surface(models), reducedMotion: true,
+    seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
+  runtime.restart(2);
+  assert.deepEqual(models, [true, true]);
+  assert.equal(parseTeaScript(JSON.parse(runtime.inputsJSON()), {}).reducedMotion, true);
+  runtime.stop();
+});
+
+test("Fence Weaving admits its editing keys and leaves Escape to the page", async () => {
+  const file = new URL("../../../gallery/fence-weaving/figure.ts", import.meta.url);
+  const figure: object = await import(file.href);
+  const models: unknown[] = [];
+  const runtime = new Runtime({ module: asPlaygroundModule(figure), surface: surface(models), seed: 1, onCompletedTicks: () => {}, onLog: () => {} });
+  runtime.setPaused(true); // Keep the wind and demo still while exercising the key path.
+  runtime.start();
+  for (const key of ["Escape", "Enter", "z", "Backspace", "w", "Shift"]) runtime.key({ type: "keydown", key });
+  step();
+  const model = models.at(-1);
+  assert.ok(model && typeof model === "object" && "whip" in model && model.whip && "shift" in model && model.shift);
+  runtime.key({ type: "keyup", key: "Shift" });
+  step();
+  const released = models.at(-1);
+  assert.ok(released && typeof released === "object" && "shift" in released && !released.shift);
+  const recording = parseTeaScript(JSON.parse(runtime.inputsJSON()), {});
+  assert.deepEqual(recording.inputs.map(i => "key" in i && i.key), ["Enter", "z", "Backspace", "w", "Shift", "Shift"]);
+  runtime.stop();
+});

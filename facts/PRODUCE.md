@@ -1,6 +1,6 @@
-# Producing the sketch docs from the facts base
+# Producing the figure docs from the facts base
 
-The YAML files here are the source of truth for what the sketch docs say.
+The YAML files here are the source of truth for what the figure docs say.
 `docs/start.md` and the topic files `docs/<name>.md` are produced from them
 by an agent following this procedure. Do not edit a produced file by hand:
 change the base, then produce again. Fields and tiers:
@@ -9,7 +9,7 @@ change the base, then produce again. Fields and tiers:
 1. **Take a threshold:** `core`, `index` or `topic`.
 2. **Read every facts file** in this directory.
 3. **Write `docs/start.md`:**
-   - First line: `# Writing a dapple sketch`. Second:
+   - First line: `# Writing a dapple figure`. Second:
      `<!-- Produced from dapple/facts/ at threshold <t>; edit the base, not this file. -->`.
    - Use the `contract` core facts. At topic threshold the loop is in contract.md.
    - The core facts, grouped under short headings you choose, in an order
@@ -36,7 +36,7 @@ change the base, then produce again. Fields and tiers:
 4. **Threshold `topic`:** write one `docs/<name>.md` per facts file from its
    `index` and `topic` facts, in base order, under headings you choose.
    Put this navigation line first, above the title and provenance comment:
-   `[Sketch index](start.md#index) · [Sketch contract](start.md#the-contract)`.
+   `[Figure index](start.md#index) · [Figure contract](start.md#the-contract)`.
 5. **Text.** Use each fact's `text` verbatim where it reads well in place.
    Fact texts keep the links they were seeded with from the retired TEA.md
    and BRUSHES.md. Rewrite them to work from `docs/`: `./src/…` → `../src/…`;

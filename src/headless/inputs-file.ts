@@ -12,6 +12,7 @@ import type { ParamsDecl } from "../core/tea.js";
 export interface TeaScript {
   inputs: ScriptEntry[];
   today: string | undefined;
+  reducedMotion?: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -37,8 +38,17 @@ function scriptToday(raw: readonly unknown[]): string | undefined {
 
 /** Validate an inputs file against the sketch's param declaration: its inputs (as `parseTeaInputs` reads them) and its `today` line. */
 export function parseTeaScript(raw: unknown, decl: ParamsDecl): TeaScript {
-  const inputs = parseInputLines(raw, decl);
-  return { inputs, today: Array.isArray(raw) ? scriptToday(raw) : undefined };
+  let reducedMotion: boolean | undefined;
+  const actions: unknown = !Array.isArray(raw) ? raw : raw.filter((entry: unknown) => {
+    if (!isRecord(entry) || entry["type"] !== "motion") return true;
+    if (reducedMotion !== undefined || typeof entry["reduced"] !== "boolean" || Object.keys(entry).length !== 2) {
+      throw new InputsFileError({ detail: 'expected one motion line with a boolean "reduced" field' });
+    }
+    reducedMotion = entry["reduced"];
+    return false;
+  });
+  const inputs = parseInputLines(actions, decl);
+  return { inputs, today: Array.isArray(raw) ? scriptToday(raw) : undefined, ...(reducedMotion !== undefined && { reducedMotion }) };
 }
 
 /**

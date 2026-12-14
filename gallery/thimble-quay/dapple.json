@@ -1,0 +1,81 @@
+{
+  "title": "Thimble Quay",
+  "description": "A canal town in thick painted strokes, with shops, a tram, boats and a clock tower. Click people, lamps, windows and the balloon to set them off; the panel sets the hour and the weather and lights fireworks.",
+  "moments": {
+    "cover": {
+      "at": 300
+    }
+  },
+  "preview": "cover",
+  "renderers": {
+    "checked": [
+      "gpu"
+    ]
+  },
+  "inputVersion": 1,
+  "inputs": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "params": {
+      "hour": {
+        "type": "number",
+        "min": 0,
+        "max": 24,
+        "default": 17.5,
+        "step": 0.25,
+        "notify": true,
+        "label": "Time of day",
+        "hint": "hours; dusk falls around seven"
+      },
+      "pace": {
+        "type": "number",
+        "min": 0,
+        "max": 4,
+        "default": 1,
+        "step": 0.5,
+        "label": "Day speed",
+        "hint": "hours every 10 seconds; 0 stops the clock"
+      },
+      "weather": {
+        "type": "select",
+        "options": [
+          "fair",
+          "rain",
+          "snow"
+        ],
+        "default": "fair",
+        "notify": true,
+        "label": "Weather"
+      },
+      "folk": {
+        "type": "number",
+        "min": 0,
+        "max": 9,
+        "default": 9,
+        "step": 1,
+        "label": "Townsfolk out"
+      },
+      "hints": {
+        "type": "boolean",
+        "default": true,
+        "label": "Show what to click"
+      },
+      "fireworks": {
+        "type": "button",
+        "label": "Fireworks!"
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 600
+  },
+  "images": [],
+  "sound": true,
+  "summary": false,
+  "digest": "97dead1487d80b49d603169d7d0391cc703a844bcd9fdbaab7276acd1221be07"
+}
