@@ -55,16 +55,26 @@ function installSkill(project: string, { skill, copy }: { skill: string; copy: b
   }).join("\n");
 }
 
+/** Use the nearest lockfile, including a workspace root above this package. */
+function projectCommand(project: string): string {
+  for (let dir = project; ; dir = dirname(dir)) {
+    if (existsSync(join(dir, "pnpm-lock.yaml"))) return "pnpm dapple";
+    if (existsSync(join(dir, "yarn.lock"))) return "yarn dapple";
+    if (existsSync(join(dir, "bun.lock")) || existsSync(join(dir, "bun.lockb"))) return "bun run dapple";
+    if (existsSync(join(dir, "package-lock.json")) || existsSync(join(dir, "npm-shrinkwrap.json")) || dirname(dir) === dir) return "npx dapple";
+  }
+}
+
 /** With no arguments this only prints instructions, including the exact paragraph --apply agents uses. */
 export function agentSetup(args: string[], cwd?: string): string {
   const project = cwd ?? process.cwd();
   const { values } = parseArgs({ args, options: { apply: { type: "string" }, copy: { type: "boolean" } } });
   const root = packagePath(project);
   const skill = join(root, "for-agents/skill/dapple");
-  const command = root === "." ? "pnpm cli" : root === INSTALLED ? "pnpm dapple" : "dapple";
+  const command = root === "." ? "pnpm cli" : projectCommand(project);
   const paragraph = readFileSync(join(PACKAGE, "for-agents/AGENTS-snippet.md"), "utf8").trim()
     .replaceAll(INSTALLED + "/", () => root === "." ? "" : root + "/")
-    .replaceAll("pnpm dapple", command);
+    .replaceAll("npx dapple", command);
   const fallback = `If a tool does not follow symlinks, copy the folder with ${command} agent-setup --apply skill --copy. ${COPY_NOTE}`;
   if (values.apply === "skill") {
     return [installSkill(project, { skill, copy: values.copy === true }), READERS, values.copy ? COPY_NOTE : fallback].join("\n");

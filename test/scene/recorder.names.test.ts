@@ -108,3 +108,11 @@ test("a scene outline prints each name after its node's first word", () => {
   assert.match(lines[4] ?? "", /^text "reset" "Reset" /);
   assert.match(lines[5] ?? "", /^group "tray" opacity /);
 });
+
+test("style.opacity is a unit number on the shape and defaults to one", () => {
+  const scene = nodes(d => [d.circle(1, 1, 1, { fill: "red" }), d.rect(0, 0, 2, 2, { fill: "red", opacity: 0.35 })]);
+  assert.deepEqual(scene.map(n => n.kind === "shape" && n.style.opacity), [1, 0.35]);
+  for (const opacity of [-1, 1.01, Number.NaN, Infinity]) {
+    assert.throws(() => nodes(d => d.circle(1, 1, 1, { opacity })), usage(/circle: style.opacity must be a number in 0..1, got/u));
+  }
+});

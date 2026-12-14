@@ -15,7 +15,7 @@ import { pad, type Box } from "../scene/box.js";
 import { inkBox } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { IDENTITY, det, maxScale, mul, transformPoints } from "../scene/mat.js";
-import { childLists } from "../scene/nodes.js";
+import { childLists, needsShapeLayer } from "../scene/nodes.js";
 import type { Geom, Mat, SymbolVersion, UseNode, SceneNode, ShapeNode } from "../scene/nodes.js";
 import type { ClipMemo } from "./mesh-geometry.js";
 import type { Chunk, Cmd } from "./mesh-builder.js";
@@ -62,6 +62,7 @@ function shapeRefusal(n: ShapeNode): string | undefined {
   const s = n.style;
   if (s.brush !== undefined) return "brush";
   if (s.effects !== undefined) return "effects";
+  if (needsShapeLayer(s)) return "translucent fill and stroke";
   return plainNormal(s) ? undefined : "blend or erase";
 }
 
@@ -351,11 +352,11 @@ function shape(...[n, a]: [ShapeNode, { b: Builder; ctx: Ctx }]): void {
     return;
   }
   if (s.fill !== undefined) {
-    const paint = b.paintOf(s.fill, { m: ctx.m, hw: 0 });
+    const paint = b.paintOf(s.fill, { opacity: s.opacity, m: ctx.m, hw: 0 });
     if (tris !== null && paint !== undefined) b.shape(tris, paint);
   }
   if (stroke === undefined) return;
   // The half-width in list units (the minimum drawn width's fade at anchors, where a piece has no offset).
-  const paint = b.paintOf(stroke, { m: ctx.m, hw: (s.strokeWidth / 2) * Math.sqrt(Math.abs(det(ctx.m))) });
+  const paint = b.paintOf(stroke, { opacity: s.opacity, m: ctx.m, hw: (s.strokeWidth / 2) * Math.sqrt(Math.abs(det(ctx.m))) });
   if (paint !== undefined) b.shape(outline, paint);
 }

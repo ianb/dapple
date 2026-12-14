@@ -14,7 +14,7 @@ import { parseTeaScript, clockOptions } from "../inputs-file.js";
 import { runPrepared } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { dateOption, parseCommand } from "./args.js";
-import { COMMANDS, helpRequest, isCommand } from "../help.js";
+import { COMMANDS, helpRequest, invocation, isCommand, pageNote } from "../help.js";
 import { agentSetup } from "./agent-setup.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
@@ -84,7 +84,7 @@ function reportTypeErrors(errors: readonly SketchTypeError[], at: { sketchArg: s
   writeFileSync(transcript, [
     `# ${at.sketchArg}: not run, ${count}`,
     "",
-    "`cli run` type-checks the figure, the files it imports, and its exports against the figure contract before it runs. Fix these errors, or pass `--no-typecheck` to run it anyway.",
+    "`dapple run` type-checks the figure, the files it imports, and its exports against the figure contract before it runs. Fix these errors, or pass `--no-typecheck` to run it anyway.",
     "",
     "```",
     ...lines,
@@ -193,7 +193,7 @@ function answeredHelp(argv: readonly string[]): boolean {
     console.log(help);
     return true;
   }
-  if (!isCommand(argv[0])) throw new CliError({ detail: `unknown command "${argv[0] ?? ""}"; cli --help lists the commands` });
+  if (!isCommand(argv[0])) throw new CliError({ detail: `unknown command "${argv[0] ?? ""}"; ${invocation} --help lists the commands` });
   return false;
 }
 
@@ -248,6 +248,7 @@ async function main(): Promise<void> {
   if (command === "page") {
     const { buildLivePage } = await import("../../browser/page-build.js");
     const built = await buildLivePage({ sketches: parsed.positionals.slice(1), name: parsed.values.name, out: parsed.values.out });
+    console.error(`Note for ${built.file}: ${pageNote}`);
     console.log(built.url === undefined ? built.file : `${built.file}\n${built.url}`);
     return;
   }

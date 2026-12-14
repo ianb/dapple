@@ -31,7 +31,7 @@ export interface Rec {
   /** On a clip page: the parent clip this one is multiplied by. */
   readonly parent?: ClipRef | undefined;
   readonly bd?: R;
-  readonly opacity?: number;
+  readonly opacity?: number | undefined;
   /** pap0, pap1, pap2: the paper map and settings of a grainy mark, or a glyph's texel map. */
   readonly pap?: readonly number[];
   readonly seed?: number;
@@ -79,7 +79,7 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
   switch (it.k) {
     case "shape": {
       const p = it.piece;
-      return [{ box, src: p.rect === undefined ? 0 : 7, mode, paint: it.paint, clip, cov: { o: rectO(p.box), slot: [p.slot?.x ?? 0, p.slot?.y ?? 0] }, rect: p.rect }];
+      return [{ box, src: p.rect === undefined ? 0 : 7, mode, opacity: it.opacity, paint: it.paint, clip, cov: { o: rectO(p.box), slot: [p.slot?.x ?? 0, p.slot?.y ?? 0] }, rect: p.rect }];
     }
     case "layer": {
       const layer: Rec = { box, src: it.mask === undefined ? 1 : 2, mode, job: it.job, ...(it.mask === undefined ? {} : { mask: it.mask }), ...(it.shift === undefined ? {} : { shift: it.shift }), clip, opacity: it.opacity, tint: it.tint, multiply: it.multiply };
@@ -92,7 +92,7 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
     case "mark": {
       const cell = it.mark;
       const paper = it.brush.paper;
-      return [{ box, src: it.tinted ? 4 : 3, mode, paint: it.paint, clip, cov: { o: rectO(cell.box), slot: [cell.slot?.x ?? 0, cell.slot?.y ?? 0] }, pap: brushPap(it.brush, cell.gpu), seed: paper.seed, pwidth: paper.width }];
+      return [{ box, src: it.tinted ? 4 : 3, mode, opacity: it.opacity, paint: it.paint, clip, cov: { o: rectO(cell.box), slot: [cell.slot?.x ?? 0, cell.slot?.y ?? 0] }, pap: brushPap(it.brush, cell.gpu), seed: paper.seed, pwidth: paper.width }];
     }
     case "glyphs":
       return it.quads.map((q) => ({ ...glyphRec(q, { paint: it.paint, clip, mode }), box: inter(q.box, rect) }));

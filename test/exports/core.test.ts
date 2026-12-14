@@ -7,6 +7,7 @@ import { test } from "node:test";
 // NodeNext consumer.
 import { SeededRandom, formatArgs, isPathShape } from "@ianb/dapple";
 import type { Msg, ParamsDecl, Style } from "@ianb/dapple";
+import type * as Styles from "@ianb/dapple/browser/figure.css";
 
 // Name the imported types so the compiler must resolve them (unused-var-safe).
 type _Msg = Msg;
@@ -65,4 +66,11 @@ test('importing "./eslint" resolves neither the native backend nor react', () =>
   const eslintDeps = probeDeps("@ianb/dapple/eslint");
   assert.equal(eslintDeps.napi, false, "eslint plugin is free of the native canvas dep");
   assert.equal(eslintDeps.react, false, "eslint plugin is free of react");
+});
+
+test("the browser stylesheet resolves as CSS at runtime and has a types export for side-effect imports", () => {
+  assert.match(import.meta.resolve("@ianb/dapple/browser/figure.css"), /\/src\/browser\/figure\.css$/u);
+  // A type-only lookup also fails on a missing declaration when the compiler
+  // doesn't check side-effect imports. Node never needs to execute the CSS.
+  type _Styles = typeof Styles;
 });

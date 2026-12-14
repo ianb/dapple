@@ -19,6 +19,8 @@ export interface RunResult {
   ticksRun: number;
   inputsRun?: number;
   imageCount: number;
+  /** Distinct PNGs, zooms and SVGs in write order, relative to the output directory. */
+  imageFiles: string[];
   errors: string[];
   /** Cost warnings (the renderer's work over budget); they are in the transcript and `warnLines` too. */
   warnings: string[];
@@ -74,6 +76,7 @@ export class TickRecorder implements SketchHost {
   #deps: RecorderDeps;
   #entries: TranscriptEntry[] = [];
   #imageCount = 0;
+  readonly #imageFiles = new Set<string>();
   #files = new Map<string, Uint8Array>();
   /** `--svg`: what SVG cannot draw, warned once per run. */
   readonly #svgUnsupported = new Set<string>();
@@ -288,6 +291,7 @@ export class TickRecorder implements SketchHost {
   #write(file: string, bytes: Uint8Array | string): void {
     const { outDir } = this.#deps;
     writeFileSync(join(outDir, file), bytes);
+    if (file.endsWith(".png") || file.endsWith(".svg")) this.#imageFiles.add(file);
   }
 
   /** Write the files added with `addFile` and the transcript, which names the snapshots already written. */
@@ -314,6 +318,7 @@ export class TickRecorder implements SketchHost {
       ticksRun: untimed ? 0 : this.#ticksAttempted,
       ...(untimed && { inputsRun: Math.max(0, this.#ticksAttempted - 1) }),
       imageCount: this.#imageCount,
+      imageFiles: [...this.#imageFiles],
       errors: [...this.#errors],
       warnings: [...this.#costWarnings],
       warnLines: lines("warn"),

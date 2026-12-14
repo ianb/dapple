@@ -3,7 +3,7 @@
 # Pixel art
 <!-- Produced from dapple/facts/pixel-art.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate`.
+Covers `/pixel`: `ramp`, `rampShader`, `snapShader`; `dapple animate`.
 
 ## The method
 
@@ -11,7 +11,7 @@ Pixel art in dapple is ordinary drawing at the final pixel size, then
 enlarged. Set `size` to the art's logical size (say 360 × 270), draw with the usual
 shapes, and let things move at fractional positions: a moving shape lands on
 the grid a little differently each frame, as hand-animated pixel art does.
-Then `cli animate <out> --scale 4 --nearest` writes the frames enlarged with
+Then `dapple animate <out> --scale 4 --nearest` writes the frames enlarged with
 hard pixels as one animated WebP.
 
 Each material (water, stone, a coat, an umbrella) is one group whose shader
@@ -91,8 +91,8 @@ in `light`), which the ramp turns into close steps with dither between them.
 
 ## Exporting an animation
 
-`cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
-makes the frames of a `cli run --ticks <loop> --every 1` into one looping
+`dapple animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
+makes the frames of a `dapple run --ticks <loop> --every 1` into one looping
 WebP (default `<dir>/animation.webp`). The run's `captures.json` preserves
 the tick rate and the duration of held drawings. Missing timed positions
 outside a hold are an error. For an untimed slideshow supply `--fps` to set

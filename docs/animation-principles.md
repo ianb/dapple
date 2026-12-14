@@ -3,7 +3,7 @@
 # Animation principles
 <!-- Produced from dapple/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `cli sheet`; the liveliness rubric.
+Covers `dapple sheet`; the liveliness rubric.
 
 This guide is a work in progress. Each pattern explains what makes the
 motion read as alive and gives you a starting point.
@@ -93,7 +93,7 @@ the body stops. `spring` and `jiggle` from `/motion` give both.
 
 ## Seamless loops
 
-A loop exported with `cli animate` is seamless only when every periodic
+A loop exported with `dapple animate` is seamless only when every periodic
 term completes a whole number of cycles per loop. An orbit whose speed
 varies stays periodic as `a = θ + e·sin(θ)`. A crowd loops when each
 member's state (pose, mood, breathing phase, blink time) is a function of
@@ -102,10 +102,10 @@ its place, so one loop is everyone moving up one place. `sway` from
 
 ## Review
 
-For untimed inputs `cli sheet <out>` shows captures in order. Select a few
+For untimed inputs `dapple sheet <out>` shows captures in order. Select a few
 with `--inputs 0,1,3`. Input 0 is the initial drawing.
 
-Review motion with `cli sheet <out> --count 8` (one image of eight evenly
+Review motion with `dapple sheet <out> --count 8` (one image of eight evenly
 spaced ticks; on a run that captured fewer, all its captures) or `--ticks 86,90,94,98` around a moment, and
 `--crop x,y,w,h` for one region across snapshots. Then ask a fresh reviewer
 to judge it against this rubric, which finds what a correctness check

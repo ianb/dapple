@@ -10,7 +10,7 @@ import type { BrushExpander } from "../scene/brush/expand.js";
 import type { ColorParser } from "../scene/colors.js";
 import { det, invert, mul, snapPlacement } from "../scene/mat.js";
 import type { Geom, GroupNode, Mat, PaperSettings, UseNode, SceneNode, Scene, ShapeNode, TextNode } from "../scene/nodes.js";
-import { MAX_CASTER_HEIGHT } from "../scene/nodes.js";
+import { MAX_CASTER_HEIGHT, needsShapeLayer } from "../scene/nodes.js";
 import type { Effects, Material } from "../core/tea.js";
 import type { Rgba } from "../scene/colors.js";
 import type { LightOut } from "./light.js";
@@ -226,7 +226,7 @@ export class Lowering {
     return materialColor(m, { layer: 1, height, encodeMax: here.mat.encodeMax });
   }
 
-  /** R1, or R2 when the style has effects: the fill, then the stroke (plain or brushed). */
+  /** R1, or R2 for effects or overlapping paints with element opacity: the fill, then the stroke (plain or brushed). */
   #shapeNode(n: ShapeNode, here: Here): void {
     const s = n.style;
     const m = here.matrix;
@@ -240,24 +240,26 @@ export class Lowering {
     const mat = this.#matColor(here, s.material);
     // Blends are color's: material composites normally (R8).
     const inMat = (mode: number): number => (mat === undefined ? mode : 0);
+    const bevel = here.mat?.layer === 0 ? bevelOf(materialOf(s.material, here.mat), { x: Math.hypot(m[0], m[1]), y: Math.hypot(m[2], m[3]) }) : undefined;
+    const layered = needsShapeLayer(s) || bevel !== undefined;
+    const opacity = layered ? 1 : s.opacity;
     const both = (at: Here, mode: { mode: number; erase: boolean; brushMode: number }): void => {
       if (s.fill !== undefined) {
         const paint = paintRec(s.fill, { matrix: m, colors: this.#colors });
-        if (fill !== undefined) this.#draw({ shape: fill, ...t, paint, mode: inMat(mode.mode), erase: mode.erase, mat }, at);
+        if (fill !== undefined) this.#draw({ shape: fill, ...t, paint, mode: inMat(mode.mode), erase: mode.erase, opacity, mat }, at);
         else if (paint !== undefined) {
           const clip = this.#clip([n.geom], at);
           const box = clip.box;
           if (!isEmpty(box)) {
             const piece = { box, ox: 0, oy: 0, rings: [], rect: [0, 0, box.x1 - box.x0, box.y1 - box.y0] as const };
-            at.job.items.push({ k: "shape", piece, paint, box, clip, mode: inMat(mode.mode), erase: mode.erase, mat });
+            at.job.items.push({ k: "shape", piece, paint, box, clip, mode: inMat(mode.mode), erase: mode.erase, opacity, mat });
           }
         }
       }
-      if (s.stroke !== undefined && stroke !== undefined) this.#draw({ shape: stroke, ...t, paint: paintRec(s.stroke, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, mat }, at);
-      if (s.brush !== undefined) this.#brushed(n, { here: at, mode: inMat(mode.brushMode), erase: mode.erase, mat });
+      if (s.stroke !== undefined && stroke !== undefined) this.#draw({ shape: stroke, ...t, paint: paintRec(s.stroke, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, opacity, mat }, at);
+      if (s.brush !== undefined) this.#brushed(n, { here: at, mode: inMat(mode.brushMode), erase: mode.erase, opacity, mat });
     };
-    const bevel = here.mat?.layer === 0 ? bevelOf(materialOf(s.material, here.mat), { x: Math.hypot(m[0], m[1]), y: Math.hypot(m[2], m[3]) }) : undefined;
-    if (s.effects === undefined && bevel === undefined) {
+    if (!layered) {
       both(here, { mode: modeOf(s.blend), erase: s.erase, brushMode: modeOf(s.brush?.blend ?? "normal") });
       return;
     }
@@ -266,10 +268,10 @@ export class Lowering {
       // The rim's blur reaches past the shape; its normals are kept only under the shape's coverage.
       job.bevel = bevel;
     }
-    this.#layer({ job, mask: undefined, opacity: 1, mode: inMat(modeOf(s.blend)), erase: s.erase }, here);
+    this.#layer({ job, mask: undefined, opacity: s.opacity, mode: inMat(modeOf(s.blend)), erase: s.erase }, here);
   }
 
-  #brushed(n: ShapeNode, a: { here: Here; mode: number; erase: boolean; mat: Rgba | undefined }): void {
+  #brushed(n: ShapeNode, a: { here: Here; mode: number; erase: boolean; opacity: number; mat: Rgba | undefined }): void {
     const { here } = a;
     const t0 = performance.now();
     const under = this.#pickup(n, here);
@@ -280,9 +282,9 @@ export class Lowering {
     if (isEmpty(box)) return;
     // A smudge moves color, not material (R8).
     if (d.k === "smear") {
-      if (a.mat === undefined) here.job.items.push({ ...d, box, mode: 0, erase: false, clip: here.clip });
+      if (a.mat === undefined) here.job.items.push({ ...d, box, opacity: a.opacity, mode: 0, erase: false, clip: here.clip });
     }
-    else here.job.items.push({ ...d, box, mode: a.mode, erase: a.erase, clip: here.clip, mat: a.mat, node: a.mat === undefined ? n : undefined });
+    else here.job.items.push({ ...d, box, opacity: a.opacity, mode: a.mode, erase: a.erase, clip: here.clip, mat: a.mat, node: a.mat === undefined ? n : undefined });
   }
 
   /** Stroke `n`'s under color when it asks for pickup; then `n` joins the scope's sources if it leaves paint. Before any visibility test, so every tile of a symbol agrees. */
@@ -344,13 +346,13 @@ export class Lowering {
   }
 
   /** A shape's fill or stroke (linear rings moved by tx, ty), cut to where it can be seen; nothing when it cannot be. */
-  #draw(d: { shape: LinShape; tx: number; ty: number; paint: PaintRec | undefined; mode: number; erase: boolean; mat?: Rgba | undefined }, here: Here): void {
+  #draw(d: { shape: LinShape; tx: number; ty: number; paint: PaintRec | undefined; opacity?: number; mode: number; erase: boolean; mat?: Rgba | undefined }, here: Here): void {
     if (d.paint === undefined) return;
     const p = placePiece(d.shape, { tx: d.tx, ty: d.ty, cut: cutOf(here.visible) });
     if (p === undefined) return;
     const box = clipBox(here.clip, p.box);
     if (isEmpty(box)) return;
-    here.job.items.push({ k: "shape", piece: p, paint: d.paint, box, mode: d.mode, erase: d.erase, clip: here.clip, mat: d.mat });
+    here.job.items.push({ k: "shape", piece: p, paint: d.paint, box, opacity: d.opacity, mode: d.mode, erase: d.erase, clip: here.clip, mat: d.mat });
   }
 
   #layer(l: { job: Job; mask: Job | undefined; opacity: number; mode: number; erase: boolean; mat?: Rgba | undefined; tint?: Rgba | undefined; multiply?: Rgba | undefined }, here: Here): void {

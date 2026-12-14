@@ -98,21 +98,21 @@ export class Builder {
     return this.#step;
   }
 
-  #paint(...[paint, a]: [Paint, { m: Mat; hw: number }]): number | undefined {
+  #paint(...[paint, a]: [Paint, { m: Mat; hw: number; opacity?: number }]): number | undefined {
     const inv = invert(a.m);
     if (inv === undefined) return undefined;
     const at = this.#p.length / PAINT_FLOATS;
     const base = [inv[0], inv[1], inv[2], inv[3], inv[4], inv[5]];
     if (typeof paint === "string") {
       const [r, g, b, al] = this.#colors(paint);
-      this.#p.push(r * al, g * al, b * al, al, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, 1, a.hw, 0, 0, 0, 0, 0, 0, 0, 1);
+      this.#p.push(r * al, g * al, b * al, al, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, 1, a.hw, 0, 0, 0, 0, 0, 0, 0, a.opacity ?? 1);
       return at;
     }
     const start = this.#s.length / 4;
     for (const [offset, css] of paint.stops) this.#s.push(offset, 0, 0, 0, ...this.#colors(css));
     const linear = paint.kind === "linear-gradient";
     const grad = linear ? [paint.x1, paint.y1, paint.x2, paint.y2] : [paint.x2, paint.y2, paint.r1, paint.r2];
-    this.#p.push(0, 0, 0, 0, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, linear ? 1 : (paint.scaleY ?? 1), a.hw, ...grad, linear ? 1 : 2, start, paint.stops.length, 1);
+    this.#p.push(0, 0, 0, 0, ...base.slice(0, 4), base[4] ?? 0, base[5] ?? 0, linear ? 1 : (paint.scaleY ?? 1), a.hw, ...grad, linear ? 1 : 2, start, paint.stops.length, a.opacity ?? 1);
     return at;
   }
 
@@ -208,7 +208,7 @@ export class Builder {
     return this.#write(tris, { paint: 0, id: 0 });
   }
 
-  paintOf(...[paint, a]: [Paint, { m: Mat; hw: number }]): number | undefined {
+  paintOf(...[paint, a]: [Paint, { m: Mat; hw: number; opacity?: number }]): number | undefined {
     return this.#paint(paint, a);
   }
 

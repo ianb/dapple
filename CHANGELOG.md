@@ -5,6 +5,15 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `Style.opacity` fades the whole shape once, including overlapping fill
+  and stroke. Single paints need no extra layer.
+- `dapple run` lists image paths, explains rejected pointer inputs and
+  accepts `rest` as a snapshot without time. Rare faint bristle marks in
+  painted textures no longer warn. `dapple page` flags possible scrolling.
+- Installed guides and help use the package command. `agent-setup` reads
+  the project lockfile. Repository instructions stay in the checkout.
+  TypeScript hosts can import `@ianb/dapple/browser/figure.css` for side effects.
+
 - **Breaking visual change.** Seven brush presets look different. `marker`
   has a chisel tip and limited build-up, `pencil` lays graphite, `chalk` skips
   paper valleys and `wash` lays a smooth, feathered tint. `bristle` draws dry

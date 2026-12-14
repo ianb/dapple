@@ -55,7 +55,7 @@ export function borrowedNote(cells: readonly { tick: number; capture: number }[]
   if (n === 0) return undefined;
   if (untimed) return `${n} of ${cells.length} inputs show an earlier capture (input ← capture). Add a snapshot at the desired point.`;
   return `${n} of ${cells.length} ticks have no PNG of their own and show the newest capture before them (tick ← capture). ` +
-    "`cli run` saves the first and last ticks, every 30th tick by default (--every), and ticks with a log or an input; " +
+    "`dapple run` saves the first and last ticks, every 30th tick by default (--every), and ticks with a log or an input; " +
     "a tick that draws the same pixels as the one before it writes no new PNG. To see every tick, run again with --every 1.";
 }
 

@@ -5,17 +5,22 @@ Read this file whole before writing a figure; the [Index](#index) lists the rest
 
 ## Figures
 
+Commands here use `dapple`. In a project with `@ianb/dapple` installed, run
+`npx dapple` or `pnpm dapple` from the project root. In a checkout, run
+`pnpm cli` from the repository root. For installed examples, prefix
+`src/examples/` with `node_modules/@ianb/dapple/` in command arguments.
+
 A still illustration needs only `draw`. Add `init` for a model and `update`
 for messages. A figure with state follows The Elm Architecture (TEA).
 It computes the model with a pure fold,
 `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
 model. State changes only when `update` returns a new `Model`. Types, deep-freezing
-and lint help enforce this. `cli run` runs once. The examples checker
+and lint help enforce this. `dapple run` runs once. The examples checker
 runs twice and compares the results.
 
 Search docs/ and USING.md for figure guidance and src/examples/ for working code.
 Put `figure.ts` in its own directory with assets and inputs files. The TEA purity lint
-covers that entry and `*-tea.ts` helpers. Run `pnpm cli manifest <figure-dir>`
+covers that entry and `*-tea.ts` helpers. Run `dapple manifest <figure-dir>`
 to create or refresh `dapple.json`. Pass the directory to all CLI commands.
 [USING.md](../USING.md) covers running, the inputs file and the capture policy.
 
@@ -50,10 +55,10 @@ export function draw(d: DrawTools) {
 }
 ```
 
-From the repository root, run `pnpm cli manifest lamp`, then
-`pnpm cli run lamp --out out`. Give each run a dedicated output directory.
+Run `dapple manifest lamp`, then
+`dapple run lamp --out out`. Give each run a dedicated output directory.
 The command empties it first. Read `out/transcript.md` and inspect the PNG
-snapshots it links. For another directory use `pnpm cli run <dir> --out out`.
+snapshots it links. For another directory use `dapple run <dir> --out out`.
 
 Replace `figure.ts` with this version to add a panel button. A press starts
 an eight-tick dip. At four ticks left the lamp is four pixels lower.
@@ -86,8 +91,8 @@ export function draw(d: DrawTools<typeof accepts>, left: number) {
 }
 ```
 
-Refresh with `pnpm cli manifest lamp`. To see the dip, save this array as
-`lamp/inputs.json` and run `pnpm cli run lamp --inputs lamp/inputs.json --out out`.
+Refresh with `dapple manifest lamp`. To see the dip, save this array as
+`lamp/inputs.json` and run `dapple run lamp --inputs lamp/inputs.json --out out`.
 
 ```json
 [{"type":"button","name":"dip"},{"type":"advance","ticks":4,"label":"Low"},{"type":"rest","label":"Home"}]
@@ -223,13 +228,13 @@ It takes memory, and each use can still cost time each tick.
 - Return the same `model` from `tick` once nothing moves (snap an ease to its
   target when it is close). Otherwise the browser draws the unchanged image
   every tick: an idle worksheet spent 13 ms a tick in `draw` (headless).
-  `cli run` warns after 10 redraws for new models or params with the same
+  `dapple run` warns after 10 redraws for new models or params with the same
   drawing, naming the model fields that changed; a development page after 60.
 - Keep static art in a [symbol](#symbols): otherwise it is rebuilt and
   redrawn every tick. Two fixed paragraphs in one symbol cut a worksheet's
   `draw` from 13 to 8 ms a tick; a glowing sun in a symbol cut a drawing's
   GPU time from 2.5 to 1.4 ms a tick, because its glow is drawn once.
-  `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
+  `dapple run` warns when parts of 100 nodes, glyphs and points stay the same for
   30 redraws while the rest moves; a development page at 400 for 60.
 
 ## Names and hits
@@ -251,7 +256,7 @@ Topic files sit beside start.md in docs/. For React and DappleFigure, see
 - **embed-html**: default export, mounting, controls, logs and keys. Names: `mountFigure(mount, opts)` from `@ianb/dapple/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `press(name)`; the `accepts.keys` and `accepts.wheel` engagement cues → [embed-html.md](embed-html.md)
 - **html-layer**: Markdown popups, buttons and messages. Names: `d.popup`, `d.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: drawing rules and mistakes. Names: `d.tween`, `d.ease`, `d.noise`, `d.toCanvas`, `d.cursor`, `d.debugBox`, `d.log` → [draw-basics.md](draw-basics.md)
-- **draw-styles**: color, gradients and transforms. Names: `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
+- **draw-styles**: color, gradients and transforms. Names: `Style` keys `opacity`, `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shapes, paths, gradient stops, marks and outlines. Names: `d.background`, `d.rect`, `d.roundRect`, `d.circle`, `d.ellipse`, `d.arc`, `d.line`, `d.polyline`, `d.polygon`, `d.path`, `d.curve`; `d.linearGradient`, `d.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: width `w`, measuring, overlaps, runs. Names: `d.text`, `d.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: rotate, scale, clip, groups, masks, `ClipShape`; layout boxes, rows, columns. Names: containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.row`, `d.column` → [draw-layout.md](draw-layout.md)
@@ -259,18 +264,18 @@ Topic files sit beside start.md in docs/. For React and DappleFigure, see
 - **regions**: pan and zoom, detail by width, order, bounds. Names: `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail` → [regions.md](regions.md)
 - **draw-images**: image formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `d.image(name)`, `preserveAspectRatio` → [draw-images.md](draw-images.md)
 - **motion**: motion in seconds, springs, easing and clicks. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)
-- **animation-principles**: motion, settles, hops and loops. Names: `cli sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
+- **animation-principles**: motion, settles, hops and loops. Names: `dapple sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
 - **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
-- **references**: drawing characters from images. Names: `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)
+- **references**: drawing characters from images. Names: `dapple partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)
 - **sound-voices**: choosing sounds, voices and instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: recorded sound names; voice rules: ids, start ticks, the budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
-- **perf**: debugging tools, slow runs, cost warnings, faint marks. Names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
+- **perf**: debugging tools, slow runs, cost warnings, faint marks. Names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `dapple diff`, `dapple perf` → [perf.md](perf.md)
 - **brush-strokes**: presets, variation and trails. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: paper grain and repeatable marks. Names: `gesture: { pressure, wobble, seed }`, `d.paper` → [brush-gestures.md](brush-gestures.md)
-- **svg**: CPU export, renderer coverage, visual differences and missing features. Names: `cli svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted` → [svg.md](svg.md)
+- **svg**: CPU export, renderer coverage, visual differences and missing features. Names: `dapple svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted` → [svg.md](svg.md)
 - **effects**: each effect's options, their cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`; shape `erase` → [effects.md](effects.md)
 - **effect-shader**: a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
-- **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `cli animate` → [pixel-art.md](pixel-art.md)
+- **pixel-art**: pixel art; any run as an animated WebP. Names: `/pixel`: `ramp`, `rampShader`, `snapShader`; `dapple animate` → [pixel-art.md](pixel-art.md)
 - **print-styles**: printed looks: screen print, risograph, offset. Names: one `effects: { shader }` for worn ink and paper → [print-styles.md](print-styles.md)
 - **effect-glow**: which tool makes a glow, its strength, a lit lamp. Names: `effects: { glow }`, `material: { emissive: 1 }`, `d.light` → [effect-glow.md](effect-glow.md)
 - **light**: lit groups, light kinds and starting values, materials. Names: `lighting` on a group, `d.light`, `material` (`bevel`, `shine`, `castsShadow`) → [light.md](light.md)

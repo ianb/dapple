@@ -13,6 +13,7 @@
 // The plan is history/2026-12-12-svg-plan.md at the repository root.
 import type { Effects } from "../core/compose.js";
 import type { PaperSettings, PixelsVersion, SymbolVersion, Geom, GroupNode, Mat, UseNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
+import { needsShapeLayer } from "../scene/nodes.js";
 import { geomKey, keyOf } from "../scene/hash.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
 import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
@@ -234,7 +235,8 @@ export class Lowering {
 
   #shape(n: ShapeNode, here: Here): El[] {
     const s = n.style;
-    if (s.brush !== undefined) return this.#brushed(n, here);
+    if (s.brush !== undefined && s.stroke !== undefined && s.strokeWidth > 0) return this.#brushed(n, here);
+    const opacity = s.opacity < 1 ? { opacity: num(s.opacity) } : {};
     const stroke = this.#stroke(s);
     const stroked = Object.keys(stroke).length > 0;
     if (s.fill === undefined && !stroked) return [];
@@ -243,15 +245,15 @@ export class Lowering {
     const blend = blendCss(s.blend);
     const at = (a: Attrs): El => this.#clipped(el(geom.tag, { ...geom.attrs, ...named(n.name), ...a }), here);
     // R1: with a blend, the fill and then the stroke each blend with what is below.
-    if (blend !== undefined && s.fill !== undefined && stroked && s.effects === undefined) {
+    if (blend !== undefined && s.fill !== undefined && stroked && !needsShapeLayer(s)) {
       return [at({ ...fill, style: `mix-blend-mode:${blend}` }), at({ fill: "none", ...stroke, style: `mix-blend-mode:${blend}` })];
     }
     // R2: a shape with effects is one layer (its fill and stroke together), composited once with its blend.
     if (s.effects !== undefined) {
       const fx = this.#effects(s.effects, s.effectsPaper, [n], n, here);
-      return [this.#clipped(el("g", { ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [el(geom.tag, { ...geom.attrs, ...named(n.name), ...fill, ...stroke })]), here)];
+      return [this.#clipped(el("g", { ...opacity, ...fx, style: style({ isolation: "isolate", "mix-blend-mode": blend }) }, [el(geom.tag, { ...geom.attrs, ...named(n.name), ...fill, ...stroke })]), here)];
     }
-    return [at({ ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
+    return [at({ ...opacity, ...fill, ...stroke, ...(blend === undefined ? {} : { style: `mix-blend-mode:${blend}` }) })];
   }
 
   #brushed(n: ShapeNode, here: Here): El[] {
@@ -260,20 +262,21 @@ export class Lowering {
     if (!stroke) return [];
     const missing = unsupportedBrush(stroke.brush);
     const kids: El[] = [];
-    const fx = s.effects !== undefined;
+    const layered = needsShapeLayer(s);
+    const opacity = s.opacity < 1 ? { opacity: num(s.opacity) } : {};
     if (s.fill !== undefined) {
       const g = geomEl(n.geom);
       kids.push(el(g.tag, { ...g.attrs, ...this.defs.paint(s.fill, "fill"),
-        style: style({ "mix-blend-mode": fx ? undefined : blendCss(s.blend) }) }));
+        style: style({ "mix-blend-mode": layered ? undefined : blendCss(s.blend) }) }));
     }
     if (missing) this.#unsupportedFeature(missing, n);
     else if (s.stroke && s.strokeWidth > 0) {
       const mark = brushMark(n, { defs: this.defs, deps: this.#d, ratio: this.#ratio, matrix: here.m });
-      if (mark) kids.push({ ...mark, attrs: { ...mark.attrs, style: style({ "mix-blend-mode": blendCss(fx ? stroke.own : stroke.blend) }) } });
+      if (mark) kids.push({ ...mark, attrs: { ...mark.attrs, style: style({ "mix-blend-mode": blendCss(layered ? stroke.own : stroke.blend) }) } });
     }
     const filter = this.#effects(s.effects, s.effectsPaper, [n], n, here);
     if (kids.length === 0) return [];
-    if (fx) return [this.#clipped(el("g", { ...named(n.name), ...filter,
+    if (layered) return [this.#clipped(el("g", { ...named(n.name), ...opacity, ...filter,
       style: style({ isolation: "isolate", "mix-blend-mode": blendCss(s.blend) }) }, kids), here)];
     return [el("g", named(n.name), kids.map(k => this.#clipped(k, here)))];
   }

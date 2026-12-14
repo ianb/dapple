@@ -76,8 +76,8 @@ export function* positions(options: TeaRunOptions, { schedule, snapshot }: { sch
   if (schedule.mode === "none") {
     yield* visit(0);
     for (const e of inputs) {
-      if (e.type === "snapshot") snapshot(e.label);
-      else if (e.type !== "advance" && e.type !== "rest") yield* visit(cursor, [{ ...e, tick: cursor }]);
+      if (e.type === "snapshot" || e.type === "rest") snapshot(e.label);
+      else if (e.type !== "advance") yield* visit(cursor, [{ ...e, tick: cursor }]);
     }
     return;
   }

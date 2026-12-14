@@ -13,9 +13,10 @@ test("the site publishes readable guides with working local links and a discover
   const out = tmpDir();
   site.writeDocs(out);
   const dir = join(out, "docs");
-  const pages = [...readdirSync(new URL("docs/", dappleRoot)).filter((f) => f.endsWith(".md")), "USING.md", "AGENTS.md"];
+  const pages = [...readdirSync(new URL("docs/", dappleRoot)).filter((f) => f.endsWith(".md")), "USING.md"];
   assert.deepEqual(readdirSync(dir).toSorted(), pages.toSorted());
   const index = readFileSync(join(out, "llms.txt"), "utf8");
+  assert.doesNotMatch(index, /AGENTS\.md/u);
   assert.match(index, /^# Dapple\n\n> /u, "llmstxt.org: a title, then a summary");
   assert.match(index, /read https:\/\/dappledraw\.dev\/docs\/start\.md whole/u);
   assert.match(index, /node_modules\/@ianb\/dapple\/docs\/start\.md/u, "an installed package's own docs come first");

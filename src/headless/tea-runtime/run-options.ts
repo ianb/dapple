@@ -89,7 +89,8 @@ function validateSteps({ inputs, none, ticks }: { inputs: readonly ScriptEntry[]
   for (const [i, e] of inputs.entries()) {
     const error = (detail: string): never => { throw new CliError({ detail: `input[${i}]: ${detail}` }); };
     if ((e.tick !== undefined) !== timeline) error("cannot mix a timeline and a sequence");
-    if (none && (timeline || e.type === "advance" || e.type === "rest")) error("this figure has no time. Remove tick numbers and time directives.");
+    if (none && timeline) error(`${e.type} at tick ${e.tick}: this figure has no time. Remove the tick field from every entry to use an ordered sequence.`);
+    if (none && e.type === "advance") error(`advance by ${e.ticks} ticks: this figure has no time. Replace this entry with ${JSON.stringify({ type: "snapshot", label: e.label })} to capture the current drawing.`);
     if (e.tick !== undefined && (e.tick < 0 || !Number.isSafeInteger(e.tick + 1) || e.tick >= (ticks ?? Infinity))) error(`tick ${e.tick} lies outside the run. Extend --ticks to at least ${e.tick + 1}.`);
     if (e.type === "advance" && (!Number.isSafeInteger(e.ticks) || e.ticks < 1)) error("advance needs a positive safe integer number of ticks");
   }

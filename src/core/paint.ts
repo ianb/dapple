@@ -122,6 +122,8 @@ export interface ClipOptions {
  * stroke, no brush) or the default (strokeWidth 1, blend "normal").
  */
 export interface Style {
+  /** Fade the finished shape once, after fill, stroke and effects, before blend or erase (0..1, default 1). */
+  readonly opacity?: number;
   /** Omitted or "none" leaves the interior unpainted. "transparent" still takes hits. */
   readonly fill?: Paint;
   /** SVG fill-rule for points and paths. Defaults to nonzero. */

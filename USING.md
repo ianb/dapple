@@ -5,6 +5,11 @@ embedding them in a page. For what a figure is and how to write one, start
 with [docs/start.md](./docs/start.md); for the project itself, the
 [README](./README.md).
 
+Commands here use `dapple`. In a project with `@ianb/dapple` installed, run
+`npx dapple` or `pnpm dapple` from the project root. In a checkout, run
+`pnpm cli` from the repository root. For installed examples, prefix
+`src/examples/` with `node_modules/@ianb/dapple/` in command arguments.
+
 ## What draws
 
 An explicit `renderer` on the mount or React component takes priority over
@@ -17,7 +22,7 @@ or on Linux a software Vulkan driver such as Mesa's lavapipe. Without one,
 possible causes. The GPU renderer reports `NoWebGpuError` without WebGPU.
 `mountFigure` also accepts `renderer: "svg"`. On a live page use
 `?renderer=svg&s=<figure-key>` for live SVG and figure selection.
-`cli perf --renderer gpu` (default) and `cli perf --renderer svg` measure each.
+`dapple perf --renderer gpu` (default) and `dapple perf --renderer svg` measure each.
 
 Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 `Math.random` / `Date.now` / `performance.now` / argless `new Date()` are
@@ -53,7 +58,7 @@ starts during sleep. Fixed runs cut off at their horizon. Untimed and
 until-rest recordings include the tail.
 
 ```sh
-pnpm cli run <figure-dir> [--moment name] \
+dapple run <figure-dir> [--moment name] \
   [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
   [--date 2026-01-01 | --clock 2026-01-01T00:00:00Z --zone UTC] [--rest-limit 36000] [--input-ms 1000] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
@@ -61,11 +66,11 @@ pnpm cli run <figure-dir> [--moment name] \
 ```
 
 Each figure is a directory with `figure.ts`, `dapple.json`, sibling helpers,
-assets and input files. Run `pnpm cli manifest <figure-dir>` after changes.
+assets and input files. Run `dapple manifest <figure-dir>` after changes.
 Add named moments and a preview as in [the contract](docs/contract.md).
 Use `--moment name` in place of input, time and seed flags. For example,
-`pnpm cli run src/examples/lamps --moment warming --out out` replays
-through tick 60. Run `pnpm cli manifest <figure-dir> --check` to verify the
+`dapple run src/examples/lamps --moment warming --out out` replays
+through tick 60. Run `dapple manifest <figure-dir> --check` to verify the
 mirror and render every moment with each renderer in `renderers.checked`.
 
 A Node host can jump to a named moment with the same recipe the gallery
@@ -97,7 +102,7 @@ The transcript header gives the initial reading. `--ratio` sets the pixel densit
 snapshot's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its figure call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
-complement to `cli diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per snapshot, the
+complement to `dapple diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per snapshot, the
 figure lines that drew the most shapes (symbols counted per use), with how many are off the canvas or under 1
 and 3 device pixels, then the symbols by key: where to simplify at a zoom. `--outline` draws symbol, clip and `debugBox` outlines over each
 snapshot; `--hits` draws, over each snapshot, where a click at
@@ -113,17 +118,17 @@ symbol redrawn every tick) warns on stderr and in the transcript
 
 ### SVG and raster comparison
 
-Use `pnpm cli svg src/examples/lamps --moment warming --out lamps.svg` for
+Use `dapple svg src/examples/lamps --moment warming --out lamps.svg` for
 one file without a GPU. Omit the moment to draw immediately after init.
 The default destination is `<figure-name>.svg` in the current directory.
 
-`cli run --svg` also writes every captured GPU drawing as an SVG. Both
+`dapple run --svg` also writes every captured GPU drawing as an SVG. Both
 exports use the manifest title and description, keep text as text, and
 give named drawings titles and accessible labels. See [renderer coverage](docs/svg.md)
 for differences, omissions and the names used by manifest checks.
 
-`cli raster tick-0000.svg` draws it
-in headless Chrome as `tick-0000.svg.png`, so `cli diff tick-0000.png
+`dapple raster tick-0000.svg` draws it
+in headless Chrome as `tick-0000.svg.png`, so `dapple diff tick-0000.png
 tick-0000.svg.png` shows where the two differ.
 
 ### Zoom
@@ -132,9 +137,9 @@ tick-0000.svg.png` shows where the two differ.
 snapshot (`tick-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
 lists it under the snapshot in the transcript. Use it to judge brush texture and
 edges, which a whole image at 1× hides. To crop an image you already have:
-`pnpm cli zoom out/tick-0000.png 90,80,160,120@4`
+`dapple zoom out/tick-0000.png 90,80,160,120@4`
 writes `out/tick-0000-crop-90,80,160,120.png`.
-`run --zoom` uses logical canvas pixels even at `--ratio 2`. `cli zoom` and
+`run --zoom` uses logical canvas pixels even at `--ratio 2`. `dapple zoom` and
 `sheet --crop` use PNG pixels. Both zoom commands require whole-pixel
 rectangles, a scale from 1 to 16 and at most 2400 output pixels per side.
 
@@ -146,14 +151,14 @@ Setup failures (including type and import errors) have no checkpoint.
 It copies all sibling `.ts` files and eligible images, including unused
 ones, the inputs file, snapshots and transcript, and
 `meta.json` (time, arguments, errors, and `run --note "what I changed"`).
-`cli checkpoints <dir> [--out page.html] [--title text]` turns them into one
+`dapple checkpoints <dir> [--out page.html] [--title text]` turns them into one
 self-contained page with a slider: each render's image, note, changed lines
 per file, and source. It records how a drawing was developed, one look at a
 time.
 
 ### Comparing images
 
-`cli diff <before.png> <after.png> [--out dir]` (experimental) writes views of
+`dapple diff <before.png> <after.png> [--out dir]` (experimental) writes views of
 what changed between two images: `highlight.png` (the second image grayed,
 magenta where pixels got darker, green where they got lighter),
 `change-N.png` (each separate changed region cropped and enlarged, before and
@@ -161,7 +166,7 @@ after), `side-by-side.png`, and `stats.txt` (pixel counts and where each
 change crop is). Look at the highlight first to find the edits, then the
 change crops to judge them.
 
-`cli animate <out> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
+`dapple animate <out> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
 makes a run's snapshots into one looping animated WebP: render with
 `--ticks <loop length> --every 1`, then animate the out directory.
 The capture index preserves the duration of holds. Gaps in a timed run
@@ -172,7 +177,7 @@ the default, is lossless. Timing and the pixel-art workflow:
 [docs/pixel-art.md](docs/pixel-art.md#exporting-an-animation). A quality
 below 100 is lossy and about the size `img2webp -lossy` writes.
 
-`cli sheet <out> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
+`dapple sheet <out> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
 lays snapshots for chosen ticks of a run side by side in one PNG (default
 `<out>/sheet.png`, eight evenly spaced ticks), each cell labeled with its
 tick number; `48 ← 30` means tick 48 shows the capture from tick 30.
@@ -182,12 +187,15 @@ input 0. Select specific input numbers with `--inputs 0,2,5`.
 
 ### Run warnings
 
-`cli run` empties its output directory before checking the figure. Give it a
+`dapple run` empties its output directory before checking the figure. Give it a
 dedicated directory. The CLI refuses an existing file, a symlink, the
 working directory or a directory containing the figure or inputs file.
 Type, import, date, inputs and gesture errors exit 1
 with a fresh `<out>/transcript.md`. A render writes `<out>/tick-NNNN.png` or `<out>/input-NNNN[-label].png`
-images and prints the transcript path and number of ticks or actions. Undeclared scripted
+images and prints the transcript path and number of ticks or actions. The final image
+list includes zooms and SVGs in write order, relative to the working directory.
+Above 12 files it shows the first and last four with a count. The transcript
+names every file, including earlier PNGs reused by unchanged captures. Undeclared scripted
 actions, including keys, fail before rendering. Warnings use `warning: tick N: …` or `warning: input N: …` for an untimed run. A
 closing line after the transcript path counts them; warnings are advisory and
 exit 0. A figure raises its own with `u.warn(key, message)` (in `update`) or
@@ -202,7 +210,7 @@ Read `transcript.md` — the inline `![tick N](tick-NNNN.png)` images render
 directly in tools that display markdown images (including Claude Code's `Read`).
 
 Run one heavy GPU process at a time on a machine: several large renders at
-once have crashed the GPU driver. `cli`, `examples:check` and the GPU tests
+once have crashed the GPU driver. The `dapple` launcher and the checkout’s GPU tests
 run under the lock that `DAPPLE_GPU_WRAPPER` names, if set; wrap other GPU
 work in the same lock.
 
@@ -226,8 +234,9 @@ including the press position. A second press interrupts the first.
 ```
 
 A standalone `advance` adds a positive number of positions. `rest` waits for
-`wake` to return `"never"` and captures there. Both take optional labels and
-require time. A `snapshot` labels the current result without advancing. For
+`wake` to return `"never"` and captures there. Both take optional labels.
+Without time, omit `advance`. A `rest` then works like a `snapshot` and
+captures the current result without advancing. For
 a clockless sequence see [Town map](src/examples/town-map/inputs.json).
 A sequence `mousepath` visits each point once. Omit `ticks` on that path.
 
@@ -337,7 +346,7 @@ you press on, carry and throw; `r` resets it. A press on the ball (named
 move carries it; the release throws it with the last move's velocity:
 
 ```sh
-pnpm cli run src/examples/bounce \
+dapple run src/examples/bounce \
   --inputs src/examples/bounce/inputs.json --out out
 ```
 
@@ -359,11 +368,11 @@ The transcript gives each interaction its verdict:
 Each directory in `src/examples/` holds `figure.ts`, `dapple.json` and an
 `inputs.json` that drives it. The entry’s header comment
 states the one thing it shows and the doc section that links it.
-`pnpm run examples:check` runs every example from its
+In a checkout, `dapple examples check` runs every example from its
 inputs file, twice: it fails on a type or lint error, a transcript warning,
 a scripted input that reads `(unhandled)`, or two runs that differ. The
 [examples page](https://dappledraw.dev/examples.html) shows them all;
-`pnpm run build:playground <file.html>` builds it.
+a checkout builds it with `pnpm run build:playground <file.html>`.
 
 | Example | Shows |
 | --- | --- |
@@ -410,7 +419,7 @@ render. `useSyncExternalStore` reports server-vs-client, so the server (and the
 first hydration pass) render a plain placeholder `div`; the runtime is created in
 an effect, only on the client. `react-dom/server`'s `renderToString(<DappleFigure
 module={orbit}/>)` never throws and never emits a `<canvas>` (see
-`test/react-ssr.test.tsx`).
+`test/react-ssr.test.tsx` in a checkout).
 
 ### Props
 
@@ -518,7 +527,7 @@ function PersistedFigure() {
 
 `src/dev-demo/main.tsx` embeds two figures — orbit (uncontrolled, controls +
 recorder + an `onEvent` readout) and brushes (controlled, wired to `localStorage`
-with a "clear saved state" link). Build the self-contained page with:
+with a "clear saved state" link). In a checkout, build the self-contained page with the following command.
 
 ```sh
 pnpm run build:dev-demo <file.html>
@@ -529,36 +538,47 @@ stylesheet once: `import "@ianb/dapple/browser/figure.css"`.
 
 ## From another project
 
-Run `pnpm dapple agent-setup` from the project root for instructions that
+Run `dapple agent-setup` from the project root for instructions that
 point future agents to the installed docs. It prints without writing.
 See [the setup options](./for-agents/README.md) for the paragraph, skill
 and Claude Code plugin.
 
 Read `node_modules/@ianb/dapple/docs/start.md` whole first.
 
-A project that depends on `@ianb/dapple` gets the CLI as `dapple`: `pnpm
-dapple run <figure-dir> --out out`, `pnpm dapple page <figure-dir> --out
-page.html`, and every other command above, with the same options. The package
-ships its TypeScript source; the `dapple` launcher (`bin/dapple.js`) loads it
+In a TypeScript host such as `src/main.ts`, use
+`import * as figure from "../figure/figure.js"` for `figure/figure.ts`.
+TypeScript resolves the source file. A literal `.ts` import can cause
+TS5097 unless the host enables `allowImportingTsExtensions`. Run the
+host's type check from its project root with the DOM library enabled.
+The package declares `import "@ianb/dapple/browser/figure.css"` for
+side effects. The host bundler must load CSS.
+
+The package ships its TypeScript source; the `dapple` launcher (`bin/dapple.js`) loads it
 through tsx, so there is no build step. The figure can sit anywhere in that
 project and import `@ianb/dapple` and its helper subpaths as usual. Depend on
 a local clone with `"@ianb/dapple": "link:../dapple"` while both change.
 
-The launcher honors `DAPPLE_GPU_WRAPPER` ([GPU](./AGENTS.md#gpu)): set, it
-runs the command under that lock.
+Set `DAPPLE_GPU_WRAPPER` to a lock executable to serialize GPU work.
 
 ### Live page
 
-Without `--out`, `cli page` writes `dapple-pages/<name>.html` under the
+Without `--out`, `dapple page` writes `dapple-pages/<name>.html` under the
 working directory (the figure key for a single figure or `page` for several).
-In Bee Box the default is `dev/dapple-pages/<name>.html` at its root.
+The controls and diagnostics can make the document taller than the viewport.
+For a fixed-size page use [mountFigure](docs/embed-html.md#mountfigure)
+in your own layout.
+
+```sh
+dapple page <figure-dir>… [--name n] --out page.html
+```
 
 ## Development
+
+These scripts run only in a checkout.
 
 ```sh
 pnpm test        # node --test; *.gpu.test.ts files run one at a time
 pnpm run test:cpu
 pnpm typecheck
 pnpm lint
-pnpm cli page <figure-dir>… [--name n] --out page.html   # a live page with controls
 ```

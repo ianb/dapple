@@ -36,7 +36,7 @@ export function writeDocs(out: string): void {
   mkdirSync(dir, { recursive: true });
   const topics = readdirSync(join(ROOT, "docs")).filter((name) => name.endsWith(".md")).toSorted();
   for (const name of topics) writeFileSync(join(dir, name), siteMarkdown(`docs/${name}`));
-  for (const name of ["USING.md", "AGENTS.md"]) writeFileSync(join(dir, name), siteMarkdown(name));
+  writeFileSync(join(dir, "USING.md"), siteMarkdown("USING.md"));
   const notes = topicNotes();
   const entry = (name: string, note: string | undefined): string => `- [${name}](${DOCS}${name})${note === undefined ? "" : `: ${note}`}`;
   writeFileSync(join(out, "llms.txt"), [
@@ -52,7 +52,6 @@ export function writeDocs(out: string): void {
     "",
     entry("start.md", "the contract, messages, drawing, symbols, and the index of topics"),
     entry("USING.md", "running a figure, the inputs file, capture, the React figure"),
-    entry("AGENTS.md", "the write, render, read loop"),
     "",
     "## Topics",
     "",

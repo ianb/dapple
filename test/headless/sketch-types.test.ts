@@ -31,7 +31,7 @@ function sketch(name: string, body: { draw: string; imports?: string }): string 
   return path;
 }
 
-const clean = sketch("clean-tea.ts", { draw: "export function draw(d: DrawTools, model: DeepReadonly<{ n: number }>, p: ParamValues<typeof params>): RootDrawing {\n  return [d.background(\"#fff\"), model.n > 2 && d.circle(10, 10, p.speed, { fill: \"#000\" })];\n}" });
+const clean = sketch("clean-tea.ts", { draw: "export function draw(d: DrawTools, model: DeepReadonly<{ n: number }>, p: ParamValues<typeof params>): RootDrawing {\n  return [d.background(\"#fff\"), model.n > 2 && d.circle(10, 10, p.speed, { fill: \"#000\", opacity: 0.9 })];\n}" });
 const cases = {
   // An unannotated draw: its inferred return type is checked at the boundary.
   zero: sketch("zero-tea.ts", { draw: "export function draw(d: DrawTools, model: DeepReadonly<{ n: number }>) {\n  return model.n && d.rect(0, 0, 1, 1, { fill: \"#000\" });\n}" }),

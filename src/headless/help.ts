@@ -15,9 +15,13 @@ const CLOCK_FLAGS = [
   ["--date <YYYY-MM-DD>", "UTC midnight shorthand, used alone"],
 ] as const;
 
+// pnpm runs the checkout script directly. The installed bin loads it from bin/dapple.js.
+export const invocation = process.argv[1]?.replaceAll("\\", "/").endsWith("/headless/cli/main.ts") ? "pnpm cli" : "dapple";
+export const pageNote = "Page controls and diagnostics can make the document taller than the viewport. For a fixed-size page, use mountFigure in your own layout (docs/embed-html.md#mountfigure).";
+
 export const COMMANDS = {
   "agent-setup": {
-    usage: "cli agent-setup [--apply agents|--apply skill [--copy]]",
+    usage: `${invocation} agent-setup [--apply agents|--apply skill [--copy]]`,
     summary: "Show how to point future agents at the installed drawing docs (for-agents/README.md).",
     options: [
       ["--apply agents|skill", "append the paragraph to AGENTS.md or link the skill in .claude/skills and .agents/skills"],
@@ -25,12 +29,12 @@ export const COMMANDS = {
     ],
   },
   manifest: {
-    usage: "cli manifest <figure-dir> [--check]",
+    usage: `${invocation} manifest <figure-dir> [--check]`,
     summary: "Write the `accepts` declaration and revision to dapple.json, preserving authored fields.",
     options: [["--check", "check generated fields and render every moment on each checked renderer"]],
   },
   svg: {
-    usage: "cli svg <figure-dir> [--moment <name>] [--out file.svg]",
+    usage: `${invocation} svg <figure-dir> [--moment <name>] [--out file.svg]`,
     summary: "Export the initial drawing or a named moment as SVG without opening a GPU.",
     options: [
       ["--moment <name>", "replay a named moment from dapple.json"],
@@ -39,7 +43,7 @@ export const COMMANDS = {
     ],
   },
   run: {
-    usage: "cli run <figure-dir> [options]",
+    usage: `${invocation} run <figure-dir> [options]`,
     summary: "Render a figure headless: writes transcript.md (position-tagged log lines with snapshot PNGs inline) and the snapshots to --out. Type-checks the figure first.",
     options: [
       ["--out <dir>", "where to write (default out); emptied first"],
@@ -67,15 +71,15 @@ export const COMMANDS = {
     ],
   },
   page: {
-    usage: "cli page <figure-dir>… [--name n] [--out file.html]",
-    summary: "Build one self-contained HTML page that runs the figures live, with their controls, frames per second and symbol costs.",
+    usage: `${invocation} page <figure-dir>… [--name n] [--out file.html]`,
+    summary: "Build one self-contained HTML page that runs the figures live, with their controls, frames per second and symbol costs. " + pageNote,
     options: [
       ["--out <file.html>", "default dapple-pages/<name>.html under the working directory, or dev/dapple-pages/ in Bee Box"],
       ["--name <n>", "the page's name (letters, digits, - or _)"],
     ],
   },
   sheet: {
-    usage: "cli sheet <run-out-dir> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]",
+    usage: `${invocation} sheet <run-out-dir> [--ticks 0,24,48 | --inputs 0,1,2 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`,
     summary: "Lay snapshots side by side in one PNG, labeled by tick or untimed input position. See docs/animation-principles.md#review.",
     options: [
       ["--inputs <list>", "untimed input positions, comma-separated (0 is initial)"],
@@ -87,12 +91,12 @@ export const COMMANDS = {
     ],
   },
   zoom: {
-    usage: "cli zoom <image.png> <x,y,w,h[@scale]>…",
+    usage: `${invocation} zoom <image.png> <x,y,w,h[@scale]>…`,
     summary: "Write an enlarged, nearest-pixel crop of each region of an image you already have, beside it. Whole PNG pixels, scale 1–16 (default 3), max side 2400.",
     options: [],
   },
   animate: {
-    usage: "cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]",
+    usage: `${invocation} animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`,
     summary: "Make a run's snapshots into one looping animated WebP. Render with --ticks <loop length> --every 1 first. For untimed captures give --fps. See docs/pixel-art.md#exporting-an-animation.",
     options: [
       ["--out <file.webp>", "where to write"],
@@ -103,17 +107,17 @@ export const COMMANDS = {
     ],
   },
   diff: {
-    usage: "cli diff <before.png> <after.png> [--out dir]",
+    usage: `${invocation} diff <before.png> <after.png> [--out dir]`,
     summary: "Show what changed between two images: a highlight image, enlarged crops of each changed region, a side-by-side view and pixel counts.",
     options: [["--out <dir>", "where to write (default diff)"]],
   },
   raster: {
-    usage: "cli raster <file.svg>… [--ratio r]",
-    summary: "Draw SVG files in headless Chrome, each as a PNG beside it (tick-0030.svg.png), to compare a run's --svg snapshots with its GPU snapshots using cli diff.",
+    usage: `${invocation} raster <file.svg>… [--ratio r]`,
+    summary: "Draw SVG files in headless Chrome, each as a PNG beside it (tick-0030.svg.png), to compare a run's --svg snapshots with its GPU snapshots using dapple diff.",
     options: [["--ratio <r>", "pixel density, as the run's --ratio (default 1)"]],
   },
   checkpoints: {
-    usage: "cli checkpoints <dir> [--out page.html] [--title text]",
+    usage: `${invocation} checkpoints <dir> [--out page.html] [--title text]`,
     summary: "Turn the checkpoints saved with DAPPLE_CHECKPOINTS into one page with a slider: each render's image, note, changed lines and source.",
     options: [
       ["--out <file.html>", "where to write (default <dir>/index.html)"],
@@ -121,7 +125,7 @@ export const COMMANDS = {
     ],
   },
   partmap: {
-    usage: "cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]",
+    usage: `${invocation} partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`,
     summary: "Read a color-coded part map of an image into piece PNGs, outlines and, if the labels name parents, a rig (docs/references.md).",
     options: [
       ["--labels <file.json>", "which map color is which part (required)"],
@@ -131,7 +135,7 @@ export const COMMANDS = {
     ],
   },
   perf: {
-    usage: "cli perf <figure-dir> [options]",
+    usage: `${invocation} perf <figure-dir> [options]`,
     summary: "Measure a figure in a real browser (a Chrome of its own; DAPPLE_CHROME names another): frame intervals, input-to-frame times, the runtime's phases and the longest frames. Writes perf.json and summary.txt. See docs/perf.md#measuring-in-a-browser.",
     options: [
       ["--script <steps.json>", "the input script to play as real mouse and wheel events"],
@@ -149,7 +153,7 @@ export const COMMANDS = {
     ],
   },
   examples: {
-    usage: "cli examples check",
+    usage: `${invocation} examples check`,
     summary: "Run every example in src/examples/ from its inputs file, twice; fail on a type or lint error, a warning, an unhandled scripted input, or two runs that differ.",
     options: [],
   },
@@ -196,7 +200,7 @@ export function overviewHelp(): string {
   const names = Object.keys(COMMANDS).filter((n) => isCommand(n));
   const width = Math.max(...names.map((n) => n.length));
   const lines = names.map((n) => `  ${n.padEnd(width)}  ${COMMANDS[n].summary.split(". ")[0]?.replace(/\.$/u, "") ?? ""}`);
-  return ["usage: cli <command> [options]", "", "commands:", ...lines, "", "cli <command> --help shows a command's options.", DOCS_LINE].join("\n");
+  return [`usage: ${invocation} <command> [options]`, "", "commands:", ...lines, "", `${invocation} <command> --help shows a command's options.`, DOCS_LINE].join("\n");
 }
 
 /** The help `argv` asks for, or undefined: no command, `help [command]`, or `--help`/`-h` anywhere. */

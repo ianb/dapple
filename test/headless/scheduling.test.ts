@@ -147,8 +147,8 @@ test("a repeating alarm has an exact horizon and a bounded rest diagnostic", asy
 test("time and script contracts fail before running", async () => {
   const accepts = { time: "none" };
   await assert.rejects(run({ accepts }, { ticks: 1 }), /Omit --ticks/u);
-  await assert.rejects(run({ accepts }, { script: [{ type: "snapshot", tick: 0 }] }), /no time/u);
-  await assert.rejects(run({ accepts }, { script: [{ type: "advance", ticks: 2 }] }), /no time/u);
+  await assert.rejects(run({ accepts }, { script: [{ type: "snapshot", tick: 0 }] }), /input\[0\]: snapshot at tick 0: this figure has no time.*Remove the tick field/u);
+  await assert.rejects(run({ accepts }, { script: [{ type: "advance", ticks: 2, label: "start" }] }), /input\[0\]: advance by 2 ticks: this figure has no time.*"type":"snapshot","label":"start"/u);
   await assert.rejects(run({ accepts: request }), /export wake/u);
   await assert.rejects(run({ accepts, wake: () => "never" }), /export wake/u);
   assert.throws(() => parseTeaScript([press, { tick: 3, ...press }], {}), /cannot mix/u);
@@ -223,4 +223,22 @@ test("a scripted clock wakes request time once and does not advance with simulat
   assert.deepEqual(result.errors, []);
   assert.deepEqual(seen, ["clock3", "tick3"]);
   assert.equal(result.ticksRun, 301);
+});
+
+test("untimed rest captures the current drawing and keeps the label without adding an action", async () => {
+  const { result, draws } = await run({ accepts: { pointer: ["down"] }, update: () => 1 }, {
+    script: [{ type: "rest", label: "start" }, press, { type: "rest", label: "end" }],
+  });
+  assert.deepEqual(draws, [0, 1]);
+  assert.equal(result.inputsRun, 1);
+  assert.deepEqual(result.imageFiles, ["input-0000-start.png", "input-0001-end.png"]);
+});
+
+test("a refused pointer names the position, accepted kinds and a legal replacement", async () => {
+  const release = { ...press, type: "mouseup" };
+  const accepts = { pointer: ["hover", "down"] };
+  await assert.rejects(run({ accepts }, { script: [press, release] }),
+    /input\[1\] mouseup in sequence.*figure.ts accepts.pointer is \["hover", "down"\].*mouseup needs "up", "drag" or "click".*pointer: \["hover", "down", "up"\].*keep mousedown and omit mouseup/u);
+  await assert.rejects(run({ accepts: { time: "always", ...accepts } }, { script: [{ ...release, tick: 11 }] }), /mouseup at tick 11.*"up"/u);
+  await assert.rejects(run({ accepts: { pointer: ["click"] } }, { script: [{ ...press, type: "mousemove" }] }), /during a press.*pointer: \["click", "hover"\].*phase "move"/u);
 });

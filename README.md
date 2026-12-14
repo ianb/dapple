@@ -128,16 +128,28 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
 
 ### Run it
 
+Commands here use `dapple`. In a project with `@ianb/dapple` installed, run
+`npx dapple` or `pnpm dapple` from the project root. In a checkout, run
+`pnpm cli` from the repository root. For installed examples, prefix
+`src/examples/` with `node_modules/@ianb/dapple/` in command arguments.
+
+If you need a checkout, start with these steps.
+
 ```sh
 git clone https://github.com/ianb/dapple.git
 cd dapple
 pnpm install
-pnpm cli run src/examples/bounce --inputs src/examples/bounce/inputs.json --out out
-pnpm cli run src/examples/lamps --moment warming --out lamps-out
+```
+
+Try either example with the command and paths for your setup.
+
+```sh
+dapple run src/examples/bounce --inputs src/examples/bounce/inputs.json --out out
+dapple run src/examples/lamps --moment warming --out lamps-out
 ```
 
 Then read `out/transcript.md`: the run's log with its snapshots inline. You need
-Node 24 and [pnpm](https://pnpm.io). Headless runs need a GPU adapter: a Mac's
+Node 24 and, for a checkout, [pnpm](https://pnpm.io). Headless runs need a GPU adapter: a Mac's
 built-in GPU works as is; on Linux without a GPU, install Mesa's lavapipe
 (`mesa-vulkan-drivers`), a software driver, which is what this site's own
 build uses.
@@ -151,28 +163,20 @@ line:
 Make an animated figure of a lighthouse at night, its beam sweeping over
 the waves, with a control for how foggy it is.
 
-Use the Dapple drawing library: https://github.com/ianb/dapple
-1. Clone it to ~/dapple (skip if it is there) and run `pnpm install` in it.
-2. Read ~/dapple/AGENTS.md, then ~/dapple/docs/start.md whole before writing
-   any code; open the topic docs its index names as you need them.
-3. Keep the figure in this project. Render it headless with the clone's
-   CLI, read the transcript and look at the snapshots, and revise until it
-   looks right.
-4. From the clone, run `pnpm cli page <figure-dir> --out <file.html>` with
-   absolute paths into this project. Tell me where to open the page.
+Use @ianb/dapple. Read node_modules/@ianb/dapple/docs/start.md whole
+and open the topics its index names as you need them. In a Dapple
+checkout use docs/start.md instead.
+Keep the figure in this project. Refresh the manifest, render it
+headless, read the transcript and inspect the snapshots. Revise until
+it looks right. Build a live page and tell me where to open it.
 ```
 
-Everything the agent needs from there is in [AGENTS.md](./AGENTS.md) and
-[docs/start.md](./docs/start.md), the figure reference, written for an agent
-to read before its first figure. The commands it will run look like this; a
-figure can live anywhere, and the commands run from the clone, so they take
-absolute paths (`DAPPLE` is wherever the clone is):
+For a figure in `leaves/`, the commands are
 
 ```sh
-DAPPLE=~/dapple
-pnpm --dir "$DAPPLE" cli manifest "$PWD/leaves"
-pnpm --dir "$DAPPLE" cli run "$PWD/leaves" --out "$PWD/out"
-pnpm --dir "$DAPPLE" cli page "$PWD/leaves" --out "$PWD/leaves.html"
+dapple manifest leaves
+dapple run leaves --out out
+dapple page leaves --out leaves.html
 ```
 
 An untimed figure runs once and after each action. Requested time runs to rest and
@@ -185,20 +189,20 @@ controls, in a browser with WebGPU (it opens from `file://`).
 
 ### From your own project
 
-Run `pnpm dapple agent-setup` from the project root for instructions that
+Run `dapple agent-setup` from the project root for instructions that
 point future agents to the installed docs. It prints without writing.
 See [the setup options](./for-agents/README.md) for the paragraph, skill
 and Claude Code plugin.
 
-With `@ianb/dapple` as a dependency, run `pnpm dapple --help` or
-`pnpm dapple run leaves --out out` from your project. The launcher
+With `@ianb/dapple` as a dependency, run `dapple --help` or
+`dapple run leaves --out out` from your project. The launcher
 loads the TypeScript source with tsx. Start with
 `node_modules/@ianb/dapple/docs/start.md`. [USING.md](./USING.md#from-another-project)
 shows how to link a local clone.
 
 ## Putting a figure on a page
 
-The simplest page is the one `cli page` builds. Inside an app with its own
+The simplest page is the one `dapple page` builds. Inside an app with its own
 build, import the module from `figure.ts` and the manifest from `dapple.json`.
 A figure mounts with `<DappleFigure module={figure} manifest={manifest} />` from
 `@ianb/dapple/react`, or `mountFigure(element, { module: figure, manifest })` from
@@ -241,7 +245,7 @@ be selected and searched, and the browser's own layout.
 - [Examples](https://dappledraw.dev/examples.html): one small figure per
   feature, in [src/examples/](./src/examples/).
 - `RENDERER.md` in the repository: the renderer's contract, for work on Dapple itself.
-- [AGENTS.md](./AGENTS.md): how agents work in this repository.
+- [Agent setup](./for-agents/README.md) for your project.
 
 ## License
 

@@ -16,7 +16,6 @@
     "tsconfig.json",
     "README.md",
     "USING.md",
-    "AGENTS.md",
     "CHANGELOG.md",
     "LICENSE"
   ],
@@ -76,7 +75,10 @@
       "types": "./src/browser/site-background.ts",
       "default": "./src/browser/site-background.ts"
     },
-    "./browser/figure.css": "./src/browser/figure.css",
+    "./browser/figure.css": {
+      "types": "./src/browser/figure.css.d.ts",
+      "default": "./src/browser/figure.css"
+    },
     "./sketch-check": {
       "types": "./src/headless/sketch-types.ts",
       "default": "./src/headless/sketch-types.ts"

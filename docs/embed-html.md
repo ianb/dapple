@@ -49,6 +49,14 @@ without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
 `@ianb/dapple/browser/figure.css` (CSP-clean by construction).
 
+In a TypeScript host such as `src/main.ts`, use
+`import * as figure from "../figure/figure.js"` for `figure/figure.ts`.
+TypeScript resolves the source file. A literal `.ts` import can cause
+TS5097 unless the host enables `allowImportingTsExtensions`. Run the
+host's type check from its project root with the DOM library enabled.
+The package declares `import "@ianb/dapple/browser/figure.css"` for
+side effects. The host bundler must load CSS.
+
 If the GPU device is lost, the figure tries to get a new one when it
 comes back into view. If a shader had run on the page, shader effects
 stay off until you reload the page.
@@ -56,7 +64,7 @@ stay off until you reload the page.
 On a live page use `?renderer=svg&s=<figure-key>` to choose live SVG and
 a figure. See [renderer coverage](svg.md#renderer-coverage) for supported
 filters, brush differences and the omissions reported in SVG.
-Compare renderers with `cli perf --renderer gpu` or `cli perf --renderer svg`.
+Compare renderers with `dapple perf --renderer gpu` or `dapple perf --renderer svg`.
 
 ## Controls from the page
 
@@ -92,7 +100,9 @@ chime.addEventListener("click", () => handle.press("ring")); // a button outside
 
 ## Controls from a live page's script
 
-On a `cli page` page, script added to the page drives the figure through
+The controls and diagnostics on a `dapple page` preview can make the document
+taller than the viewport. For a fixed size use `mountFigure` in your own layout.
+On a preview, script added to the page drives the figure through
 the `.dapple-figure` element's `dappleHandle` property: a frozen object with that
 figure's `setParam(name, value)` and `press(name)`, checked as above, and
 no `dispose`. It is set as the figure mounts, before it runs, and the
@@ -159,7 +169,7 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   The pill says "Enter to start" when tabbed to, the brackets have their
   own color, and Esc stops engagement while keeping focus.
 - `mountFigure(mount, { module: figure, engage: "page" })` engages once at
-  start for a figure that is the whole page (`cli page` does this).
+  start for a figure that is the whole page (`dapple page` does this).
   Anything the person does first cancels it.
 - Theme the states with CSS variables: colors `--dapple-keys-wants`,
   `--dapple-keys-ring`, `--dapple-keys-ring-all`, `--dapple-keys-pill-ink`,

@@ -41,6 +41,7 @@ export interface BrushStroke {
 
 /** A style with its defaults filled in (draft 2.3 `Style`, minus what the renderer does not draw yet). */
 export interface ShapeStyle {
+  readonly opacity: number;
   readonly fill: Paint | undefined;
   readonly stroke: Paint | undefined;
   readonly strokeWidth: number;
@@ -62,6 +63,11 @@ export interface ShapeStyle {
   readonly material: Material | undefined;
   /** The paper `effects.wash` and `effects.paper` use: its scope's (R9); undefined without effects. */
   readonly effectsPaper: PaperSettings | undefined;
+}
+
+/** R2 composites once. Fading two separate draws would darken the overlap. */
+export function needsShapeLayer(s: ShapeStyle): boolean {
+  return s.effects !== undefined || (s.opacity < 1 && s.fill !== undefined && s.stroke !== undefined && s.strokeWidth > 0);
 }
 
 export interface ShapeNode {

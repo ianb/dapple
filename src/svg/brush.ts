@@ -11,6 +11,7 @@ import { transformed } from "../scene/bounds.js";
 import { pad } from "../scene/box.js";
 import { keyOf } from "../scene/hash.js";
 import { invert, mul } from "../scene/mat.js";
+import { needsShapeLayer } from "../scene/nodes.js";
 import type { Mat, PaperSettings, ShapeNode } from "../scene/nodes.js";
 import { PAPER_PERIOD, paperAt, paperParams } from "../scene/paper.js";
 import { regionOf, type Defs, type FilterRegion } from "./defs.js";
@@ -170,5 +171,5 @@ export function brushMark(n: ShapeNode, a: Context): El | undefined {
   const amount = nib === NIB.pencil ? 0.35 * b.grain : b.grain;
   const opacity = nib === NIB.marker ? 0.62 * b.opacity : b.opacity;
   const grain = amount ? { mask: `url(#${grainMask(a, stroke.paper, amount, region)})` } : {};
-  return el("g", { ...grain, opacity: fine(opacity * (p.base?.a ?? 1)) }, [body]);
+  return el("g", { ...grain, opacity: fine(opacity * (p.base?.a ?? 1) * (needsShapeLayer(n.style) ? 1 : n.style.opacity)) }, [body]);
 }

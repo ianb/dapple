@@ -101,7 +101,7 @@ const isBatch = (it: Item): boolean => it.k === "layer" && it.job.mesh !== undef
 
 /** Work that runs between the layer's draw passes: a smudge or wet stroke (a compute dispatch), or a mesh batch (its own passes). */
 function interruptOf(...[it, a]: [Item, { f: Frame; tex: GPUTexture; rect: Job["rect"] }]): (() => void) | undefined {
-  if (it.k === "smear") return () => a.f.smear.encode(it.smear, { f: a.f, tex: a.tex, rect: a.rect, clip: it.clip ?? undefined });
+  if (it.k === "smear") return () => a.f.smear.encode(it.smear, { opacity: it.opacity ?? 1, f: a.f, tex: a.tex, rect: a.rect, clip: it.clip ?? undefined });
   if (it.k === "layer" && it.job.mesh !== undefined) return () => a.f.mesh(it.job, { tex: a.tex, rect: a.rect });
   return undefined;
 }

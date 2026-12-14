@@ -15,7 +15,7 @@ import { checkHitPad, checkKeys, checkName } from "./options.js";
 import { checkGeom, checkGroupTransform, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
-const STYLE_KEYS = ["fill", "fillRule", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
+const STYLE_KEYS = ["opacity", "fill", "fillRule", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
 const USE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
 function copyPoints(points: readonly Vec2[]): Vec2[] {
@@ -151,7 +151,8 @@ function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call
 export function resolveStyle(style: Style, at: { call: string; paper: PaperSettings }): ShapeStyle {
   const { call } = at;
   checkKeys(call, { options: style, keys: STYLE_KEYS, what: "style key" });
-  const { strokeWidth, strokeLinecap, strokeLinejoin } = style;
+  const { opacity = 1, strokeWidth, strokeLinecap, strokeLinejoin } = style;
+  assertUnit(opacity, `${call}: style.opacity`);
   if (strokeWidth !== undefined && !(Number.isFinite(strokeWidth) && strokeWidth >= 0)) throw new SketchUsageError({ detail: `${call}: style.strokeWidth must be a number ≥ 0 (got ${String(strokeWidth)})` });
   compositeOp(style.blend ?? "normal");
   const effects = copyEffects(style.effects, call);
@@ -163,6 +164,7 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
   const brush = style.stroke === "none" ? undefined : resolveBrushStroke(style, at);
   checkFadingInk(style, { brush, call });
   return {
+    opacity,
     fill: copyPaint(style.fill, call),
     stroke: copyPaint(style.stroke, call),
     strokeWidth: strokeWidth ?? 1,

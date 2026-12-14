@@ -3,7 +3,7 @@
 # Performance, cost warnings and seeing what you made
 <!-- Produced from dapple/facts/perf.yaml at threshold topic; edit the base, not this file. -->
 
-Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
+Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `--detail`, `--outline`, `--zoom`, `dapple diff`, `dapple perf`.
 
 ## Performance
 
@@ -34,7 +34,7 @@ art in a symbol) are in [start.md](start.md#performance).
 
 ## Measuring in a browser
 
-`cli perf <figure-dir>` measures a figure in a real browser. It starts
+`dapple perf <figure-dir>` measures a figure in a real browser. It starts
 a Chrome of its own (`DAPPLE_CHROME` names another binary) at a
 fixed viewport and pixel ratio (`--viewport 1512x945 --dpr 2` by
 default), loads the figure fresh for each of `--repeat` runs (3),
@@ -59,8 +59,8 @@ JavaScript time by function (self and total).
 `--clock` and `--zone` pin [wall time](contract.md#wall-clock) as in `run`.
 Use `--date YYYY-MM-DD` alone for midnight UTC (default `2026-01-01`).
 
-```
-pnpm cli perf test/gpu/perf-map --script test/gpu/perf-map/steps.json
+```sh
+dapple perf <figure-dir> --script steps.json
 ```
 
 `--script steps.json` is `{ "steps": [...] }`, in canvas pixels, each
@@ -73,20 +73,21 @@ pixels in all, one event every `every` ms, 16 by default),
 value is the send's number) and `{ "do": "press", "name" }`, each
 with an optional `"label"`. Without a script it idles, pinches in,
 pans by the wheel, drags and pinches out, using only the gestures the
-figure takes. `test/gpu/perf-map/` holds a heavy benchmark map and
+figure takes. In a checkout, `test/gpu/perf-map/` holds a heavy benchmark map and
 its scripts.
 
 ## Faint marks
 
-A mark whose strongest pixel lands below about 8% opacity (after its paint,
-brush and paper grain) is too faint to see. Headless runs warn with the
-mark's line and its center, in its symbol's coordinates or the canvas's:
-`faint mark (curve centered at (120,80) in canvas coordinates): its paint,
-brush and paper grain reach only 5% opacity, so it will barely show`. For a mark that is meant to be that
-faint, give its style `gesture: { faint: true }`. The `opacity` of the groups
-and uses around a mark is not counted, so fading a stain or a banner
-out with `d.use(…, { opacity })` does not warn. Faint warnings are grouped
-by source line with at most eight detailed reports per run.
+Headless runs warn when a brushed mark's peak opacity is below 8%.
+This measures alpha after paint, brush and paper grain. Visibility also
+depends on the background. The warning gives the line and center, for example
+`faint mark (curve centered at (120,80) in canvas coordinates): peak opacity 5%`.
+Inside a symbol the center uses its coordinates. For intentional texture
+set `gesture: { faint: true }`. Shape, group and use `opacity` are excluded,
+so fading with `d.use(…, { opacity })` does not warn. In a frame with at
+least 30 bristle marks from one call site in the same symbol or on the
+canvas, fewer than 10% faint marks there count as texture. Warnings are
+grouped by source line with at most eight detailed reports per run.
 
 Shading inside a shape: fill the shape, clip to it and draw marks, then draw
 its outline last. The clip includes the inside half of the outline, so marks
@@ -110,7 +111,7 @@ return [
 - `run --zoom x,y,w,h[@scale]` (repeatable) writes an enlarged crop of that
   region beside each snapshot (`tick-0000-zoom1.png`, nearest-pixel,
   scale 3 by default). At 1× an image hides grain, bristle streaks and edges.
-  `cli zoom out/tick-0000.png x,y,w,h` crops an image you already have.
+  `dapple zoom out/tick-0000.png x,y,w,h` crops an image you already have.
 - `run --ratio 2` renders at twice the pixel density, as a phone screen does.
 - `run --scene` writes each snapshot's drawing into the transcript as an
   indented outline, with symbol versions and each light's peak;
@@ -122,7 +123,7 @@ return [
   starts, effects and material values. Hashes can collide. Compare images
   to verify the pixels. Each line ends with
   `  @figure.ts:42`, the figure line that made it. `diff -u` of two
-  outlines is the code-side complement to `cli diff`'s image: it names the
+  outlines is the code-side complement to `dapple diff`'s image: it names the
   node and the line that changed. A line inserted above shifts every `@` line
   below it, so for a diff add `--no-scene-lines`, which leaves them out.
 - `run --detail` writes, per snapshot, where its drawing is spent:
@@ -189,7 +190,7 @@ Two more warnings compare drawings on consecutive budgeted ticks in a
 run and in the same development figures. A redraw counts only when the model
 or params are new objects. Sound activity can suppress the idle warning.
 Silence from these checks cannot establish that a drawing is correct. One says when `draw` returned the same drawing for
-10 redraws in a row in `cli run`, 60 on a development page (numbers within a
+10 redraws in a row in `dapple run`, 60 on a development page (numbers within a
 billionth, so an ease that never quite arrives counts): return the same model
 from `tick` instead. The other says when parts of 100 or more nodes, glyphs and
 outline points stayed exactly the same for 30 redraws while the rest changed
@@ -205,4 +206,4 @@ ratio, canvas, tick sequence and cache history, and the same fonts, since
 text drawn in a fallback font takes that font's widths. The budgets were set
 with the repository's pinned fonts.
 
-- `cli diff before.png after.png` shows what changed between two images.
+- `dapple diff before.png after.png` shows what changed between two images.

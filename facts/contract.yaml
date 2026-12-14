@@ -4,12 +4,17 @@
   why: "inventory core: state lives only in the model and draw returns the drawing (diagnostics-inventory.md:90); a mutable class or module state is the model's default."
   source: TEA.md#writing-a-sketch-tea
   text: |
+    Commands here use `dapple`. In a project with `@ianb/dapple` installed, run
+    `npx dapple` or `pnpm dapple` from the project root. In a checkout, run
+    `pnpm cli` from the repository root. For installed examples, prefix
+    `src/examples/` with `node_modules/@ianb/dapple/` in command arguments.
+
     A still illustration needs only `draw`. Add `init` for a model and `update`
     for messages. A figure with state follows The Elm Architecture (TEA).
     It computes the model with a pure fold,
     `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
     model. State changes only when `update` returns a new `Model`. Types, deep-freezing
-    and lint help enforce this. `cli run` runs once. The examples checker
+    and lint help enforce this. `dapple run` runs once. The examples checker
     runs twice and compares the results.
 
 - id: writing-sketch-run-example
@@ -18,7 +23,7 @@
   source: TEA.md#writing-a-sketch-tea
   text: |
     ```sh
-    pnpm cli run src/examples/orbit \
+    dapple run src/examples/orbit \
       --inputs src/examples/orbit/inputs.json --ticks 120 --out out
     ```
 
@@ -30,7 +35,7 @@
   text: |
     Search docs/ and USING.md for figure guidance and src/examples/ for working code.
     Put `figure.ts` in its own directory with assets and inputs files. The TEA purity lint
-    covers that entry and `*-tea.ts` helpers. Run `pnpm cli manifest <figure-dir>`
+    covers that entry and `*-tea.ts` helpers. Run `dapple manifest <figure-dir>`
     to create or refresh `dapple.json`. Pass the directory to all CLI commands.
     [USING.md](../USING.md) covers running, the inputs file and the capture policy.
 
@@ -65,10 +70,10 @@
     }
     ```
 
-    From the repository root, run `pnpm cli manifest lamp`, then
-    `pnpm cli run lamp --out out`. Give each run a dedicated output directory.
+    Run `dapple manifest lamp`, then
+    `dapple run lamp --out out`. Give each run a dedicated output directory.
     The command empties it first. Read `out/transcript.md` and inspect the PNG
-    snapshots it links. For another directory use `pnpm cli run <dir> --out out`.
+    snapshots it links. For another directory use `dapple run <dir> --out out`.
 
     Replace `figure.ts` with this version to add a panel button. A press starts
     an eight-tick dip. At four ticks left the lamp is four pixels lower.
@@ -101,8 +106,8 @@
     }
     ```
 
-    Refresh with `pnpm cli manifest lamp`. To see the dip, save this array as
-    `lamp/inputs.json` and run `pnpm cli run lamp --inputs lamp/inputs.json --out out`.
+    Refresh with `dapple manifest lamp`. To see the dip, save this array as
+    `lamp/inputs.json` and run `dapple run lamp --inputs lamp/inputs.json --out out`.
 
     ```json
     [{"type":"button","name":"dip"},{"type":"advance","ticks":4,"label":"Low"},{"type":"rest","label":"Home"}]
@@ -116,11 +121,13 @@
   audience: ["author"]
   text: |
     1. Write the figure.
-    2. Generate or refresh `dapple.json` with `pnpm cli manifest <figure-dir>`.
-    3. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+    2. Generate or refresh `dapple.json` with `dapple manifest <figure-dir>`.
+    3. Render it with `dapple run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
        Use a dedicated output directory. Each run empties `--out` before checking
        the figure. Setup and type errors go in the transcript and exit 1.
-    4. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
+    4. Read `out/transcript.md` and inspect its snapshots. The run prints image paths
+       in write order, showing the first and last four and the count above 12 images.
+       The transcript names every image. Check warnings even on exit 0.
     5. Fix and re-run with the same inputs to compare snapshots.
 
 - id: contract-exports
@@ -180,7 +187,7 @@
 
     ## Manifest and moments
 
-    `pnpm cli manifest <figure-dir>` copies the figure’s `accepts` declaration
+    `dapple manifest <figure-dir>` copies the figure’s `accepts` declaration
     to the top level of `dapple.json`. It also writes the version, size,
     image names, sound and summary flags and revision digest.
     It preserves your `title`, `description`, lists of strings
@@ -210,8 +217,8 @@
     All recipe fields are optional. The inputs file is a sibling. Initial params
     apply before `init`. A timed `at` includes that tick. Without ticks it counts
     actions, with zero for the initial drawing. Omit it for the full run.
-    Try `pnpm cli run src/examples/lamps --moment warming --out out`.
-    Use `pnpm cli manifest <figure-dir> --check` to verify the generated fields
+    Try `dapple run src/examples/lamps --moment warming --out out`.
+    Use `dapple manifest <figure-dir> --check` to verify the generated fields
     and render every moment on each checked renderer. SVG reports unsupported
     features and fails the check unless their kinds appear in `renderers.accepted`
     (see [renderer coverage](svg.md#renderer-coverage) for the recognized kinds).
@@ -221,7 +228,7 @@
   tier: topic
   source: TEA.md#contract
   text: |
-    `cli run` type-checks the figure and the files it imports, and checks its
+    `dapple run` type-checks the figure and the files it imports, and checks its
     exports against this contract before it runs. The model passed to `update` and
     `draw` is what `init` returns, or `undefined` if omitted. The figure must
     export `draw` and return a drawing from it. A type error stops
@@ -378,7 +385,7 @@
     captures. Here the first capture is at tick 3 and the second press at tick 4.
     A separate `advance` adds more positions. `rest` waits explicitly and captures.
     `snapshot` observes the current result. All three take an optional `label`.
-    Without time, use only actions and snapshots.
+    Without time, `rest` captures like `snapshot` with no wait. Omit `advance`.
 
     A request run ends at rest, including after the last timeline entry.
     `--rest-limit` bounds each wait at 36000 deliveries by default. Headless

@@ -21,7 +21,7 @@ test("every cli command answers --help with its usage, and exits 0", async () =>
   const results = await Promise.all(names.map(async (name) => ({ name, ...(await node("src/headless/cli/main.ts", [name, "--help"])) })));
   for (const { name, code, out } of results) {
     assert.equal(code, 0, `cli ${name} --help exited ${String(code)}:\n${out}`);
-    assert.ok(out.startsWith(`usage: cli ${name} `), `cli ${name} --help printed:\n${out}`);
+    assert.ok(out.startsWith(`usage: pnpm cli ${name} `), `cli ${name} --help printed:\n${out}`);
   }
 });
 
@@ -71,4 +71,11 @@ test("every package script that runs a TypeScript file answers --help, and exits
     assert.equal(code, 0, `${file} --help exited ${String(code)}:\n${out}`);
     assert.match(out, /^usage: /u, `${file} --help`);
   }
+});
+
+test("installed help names dapple and flags the live page's viewport limits", async () => {
+  const { out, code } = await node("bin/dapple.js", ["page", "--help"]);
+  assert.equal(code, 0, out);
+  assert.match(out, /^usage: dapple page .*\n\n.*taller than the viewport.*mountFigure/u);
+  assert.match(helpRequest([]) ?? "", /^usage: dapple <command>/u);
 });

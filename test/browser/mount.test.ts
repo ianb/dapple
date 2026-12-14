@@ -304,7 +304,9 @@ for (const [pointer, recorded] of [
   [["down", "up"], ["mousedown", "mouseup"]],
   [["click"], ["mousedown", "mouseup"]],
 ] as const) {
-  test(`a mouse press and release on a resting figure delivers ${pointer.join(" then ")}`, async () => {
+  test(`a mouse press and release on a resting figure delivers ${pointer.join(" then ")}`, async t => {
+    // Playback timestamps sleeping inputs with performance.now(). Keep it on the fake frame clock.
+    t.mock.method(performance, "now", () => rafState.now);
     const accepts = { time: "request", keys: ["r"], pointer } as const;
     const seen: string[] = [];
     const events: EmittedEvent[] = [];

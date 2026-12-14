@@ -3,7 +3,7 @@
 # Styles, colors and gradients
 <!-- Produced from dapple/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `Style` keys `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
+This file covers `Style` keys `opacity`, `fill`, `fillRule`, `stroke`, `strokeWidth`, `strokeDasharray`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
 
 ## Style
 
@@ -26,6 +26,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 
 | Key | Meaning | When left out |
 | --- | --- | --- |
+| `opacity` | opacity of the whole shape, 0..1 | 1 |
 | `fill` | a CSS color string, a gradient handle or `"none"` | no fill |
 | `fillRule` | interior for fills and hits on paths, polygons and polylines, `"nonzero"` or `"evenodd"` | `"nonzero"` |
 | `stroke` | a CSS color string, a gradient handle or `"none"` | no stroke |
@@ -40,6 +41,18 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 | `strokeMiterlimit` | how long a miter corner may grow, in stroke widths, before it is cut to a bevel, as SVG `stroke-miterlimit` | 4 |
 | `effects` | effects on this shape alone (see [effects.md](effects.md); your own WGSL per pixel: [Your own shader](effect-shader.md)) | none |
 | `material` | how the shape takes light inside a lit group (see [light.md](light.md)) | flat matte |
+
+Set alpha in each CSS color or gradient stop for separate fill and stroke
+opacity (SVG `fill-opacity` and `stroke-opacity`). A brush's `opacity`
+also scales its stroke. Style `opacity` then fades the finished shape once,
+after effects and before `blend` or `erase`. An enclosing group's `opacity`
+applies last. For example, an opaque fill and stroke at `opacity: 0.5`
+inside a group at `opacity: 0.5` reach 25% even where they overlap.
+
+Below 1, a fill plus a positive-width stroke share an isolated layer.
+The brush uses its own blend over the fill and the style blends the result.
+One paint needs no extra layer for opacity. A lone `smudge` or `wet` stroke
+fades its finished change to the target, while brush opacity acts per dab.
 
 A brush preset kept in a variable needs its type, or TypeScript widens
 `preset` to `string`: `const SHADE: BrushPreset = { preset: "bristle", load: 0.4 }`.

@@ -49,7 +49,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 
 | Mistake | What you see |
 | --- | --- |
-| `draw` has no `return` | `cli run` stops on a type error: `TS2355: A function whose declared type is neither 'undefined', 'void', nor 'any' must return a value`, or without a return type, `the export "draw" does not fit the figure contract … Type 'void' is not assignable to type 'RootDrawing'`. With `--no-typecheck`: `RemovedCallError: … drawing calls as statements was removed: return the drawing from draw`. |
+| `draw` has no `return` | `dapple run` stops on a type error: `TS2355: A function whose declared type is neither 'undefined', 'void', nor 'any' must return a value`, or without a return type, `the export "draw" does not fit the figure contract … Type 'void' is not assignable to type 'RootDrawing'`. With `--no-typecheck`: `RemovedCallError: … drawing calls as statements was removed: return the drawing from draw`. |
 | A node made and not returned (`d.circle(…);` as a statement, a helper's result dropped) | The image omits it. The transcript reports up to eight new unreturned drawings per draw by source line, for example `warn: d.circle made a drawing that was not returned; put it in the list draw returns, or in a container's children (docs/draw-basics.md#mistakes-and-what-you-see) (at figure.ts:10:5)`. |
 | A node kept and returned in a later draw | The draw fails: `group: this drawing was made in an earlier draw; make it again in draw, or record it once as a symbol (at …)`. |
 | A number where a child goes (`count && d.rect(…)` with `count` 0) | A type error: `Type 'number' is not assignable to type 'Drawing'`. With `--no-typecheck`: `a child must be a drawing …; got the number 0`. Write `count > 0 && …`. |
@@ -91,7 +91,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   on every tick the condition holds: the run prints one `warn:` line per `key`
   and call line, with the figure's `file:line`, and counts it in the closing
   summary with the ticks it fired on (`prob-sum: ticks 12–40, 29 ticks`). It
-  forces no snapshot, and `cli examples check` fails on it. In a browser
+  forces no snapshot, and the checkout’s `dapple examples check` fails on it. In a browser
   it is one `console.warn`. `u.warn(key, message)` does the same in `update`.
   `console` is not typed in a figure: use `d.log`/`u.warn`/`d.warn`.
 - `d.snapshot(label?)`: capture this image.

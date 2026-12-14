@@ -84,8 +84,9 @@ fn local(q: Paint, l: vec2f) -> vec2f {
 
 @fragment fn fs(i: O) -> @location(0) vec4f {
   let q = paints[i.paint];
-  if (q.kinds.x == 0u) { return q.color * i.fade; }
-  return gradient(local(q, i.l), q.kinds.x, q.grad, q.inv1.z, q.kinds.y, q.kinds.z) * i.fade;
+  let fade = i.fade * bitcast<f32>(q.kinds.w);
+  if (q.kinds.x == 0u) { return q.color * fade; }
+  return gradient(local(q, i.l), q.kinds.x, q.grad, q.inv1.z, q.kinds.y, q.kinds.z) * fade;
 }
 
 struct G {

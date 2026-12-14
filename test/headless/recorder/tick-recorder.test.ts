@@ -49,10 +49,13 @@ test("50 forced captures: each distinct one is on disk when captured, and no pix
   assert.deepEqual(held.flatMap((ref, tick) => (ref.deref() === undefined ? [] : [tick])), []);
   const result = recorder.writeOutput(meta);
   assert.equal(result.imageCount, 40);
+  assert.equal(result.imageFiles.length, 80);
+  assert.deepEqual(result.imageFiles.slice(6, 9), ["tick-0003.png", "tick-0003-zoom1.png", "tick-0005.png"]);
   const files = readdirSync(outDir);
   assert.equal(files.filter((f) => /^tick-\d{4}\.png$/.test(f)).length, 40);
   assert.equal(files.filter((f) => /^tick-\d{4}-zoom1\.png$/.test(f)).length, 40);
   const transcript = readTranscript(outDir);
+  for (const file of result.imageFiles) assert.ok(transcript.includes(file), file);
   assert.match(transcript, /\(tick-0003\.png\)/);
   assert.doesNotMatch(transcript, /tick-0004\.png/);
 });
@@ -106,4 +109,17 @@ test("without snapshotsOnly: the first, last, every Nth, logged and snapshot tic
   const { captured, result } = drive({ ticks: 20, every: 8 }, { snapshots: { 5: [""] }, logs: [11] });
   assert.deepEqual(captured, [0, 5, 8, 11, 16, 19]);
   assert.deepEqual(result.captures.find((c) => c.tick === 5)?.labels, []);
+});
+
+test("each SVG is listed in write order even when a capture reuses an earlier PNG", () => {
+  const outDir = tmpDir();
+  const recorder = new TickRecorder({ outDir, ticks: 2, every: 1 });
+  for (const tick of [0, 1]) {
+    recorder.beginTick(tick);
+    recorder.capture(tick, { pixels: pixels(1), lines: [], warnings: [], block: undefined, svg: { text: "<svg/>", elements: 1, unsupported: [] } });
+  }
+  const { imageFiles } = recorder.writeOutput(meta);
+  assert.deepEqual(imageFiles, ["tick-0000.png", "tick-0000.svg", "tick-0001.svg"]);
+  const transcript = readTranscript(outDir);
+  for (const file of imageFiles) assert.ok(transcript.includes(file), file);
 });

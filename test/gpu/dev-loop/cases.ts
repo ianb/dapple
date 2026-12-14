@@ -393,7 +393,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-mark",
     mistake: "a brushed mark too faint to see",
     channel: "warning",
-    names: [/^\*\*\[tick 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture: { faint: true }/, CASE_FILE],
+    names: [/^\*\*\[tick 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): peak opacity (?:<1|[0-7])% after paint/m, /gesture: { faint: true }/, CASE_FILE],
     draw: (d) => d.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", strokeWidth: 3, brush: "pencil" }),
   },
   {
@@ -488,7 +488,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-ink",
     mistake: "a translucent ink line too faint to see",
     channel: "warning",
-    names: [/^\*\*\[tick 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
+    names: [/^\*\*\[tick 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): peak opacity (?:<1|[0-7])%/m, CASE_FILE],
     draw: (d) => d.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", strokeWidth: 3, brush: "ink" }),
   },
   {

@@ -162,7 +162,8 @@ test("threshold topic: relative links resolve, and no produced file names a reti
   const manifest: unknown = JSON.parse(read("package.json"));
   assert.ok(typeof manifest === "object" && manifest !== null && "files" in manifest && Array.isArray(manifest.files));
   const shipped = new Set<unknown>(manifest.files);
-  const guides = ["README.md", "USING.md", "AGENTS.md", "CHANGELOG.md", "docs/start.md", ...[...topicFiles.keys()].map((name) => `docs/${name}.md`)];
+  assert.ok(!shipped.has("AGENTS.md"), "repository instructions stay in the checkout");
+  const guides = ["README.md", "USING.md", "CHANGELOG.md", "docs/start.md", ...[...topicFiles.keys()].map((name) => `docs/${name}.md`)];
   for (const where of guides) {
     const text = read(where);
     const prose = text.replaceAll(/```[\s\S]*?```|`[^`]*`/gu, "");
@@ -197,7 +198,7 @@ test("the figure index routes common tasks", (t) => {
   for (const [name, words] of Object.entries({
     "draw-layout": ["rotate", "scale", "clip"], "input-messages": ["drag", "hover", "pan", "zoom"],
     regions: ["pan", "zoom"], perf: ["debugging tools", "--detail", "--tiles"],
-    "animation-principles": ["cli sheet"], "pixel-art": ["cli animate"],
+    "animation-principles": ["dapple sheet"], "pixel-art": ["dapple animate"],
   })) {
     for (const word of words) assert.ok(indexLines().get(name)?.includes(word), `${name} needs ${word}`);
   }
@@ -209,4 +210,12 @@ test("USING's examples table covers the browser registry", () => {
   const registered = [...read("src/browser/app/registry.ts").matchAll(/\{ id: "([a-z-]+)"/gu)].map((m) => m[1]);
   assert.ok(registered.length > 0);
   assert.deepEqual(examples.toSorted(), registered.toSorted());
+});
+
+test("host examples give a TypeScript import that works without allowImportingTsExtensions", () => {
+  for (const guide of [read("USING.md"), ...(declared === "topic" ? [read("docs/embed-html.md")] : [])]) {
+    assert.ok(guide.includes('import * as figure from "../figure/figure.js"'));
+    assert.match(guide, /TS5097.*allowImportingTsExtensions/u);
+    assert.ok(guide.includes("@ianb/dapple/browser/figure.css"));
+  }
 });

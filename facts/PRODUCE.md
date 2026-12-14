@@ -28,7 +28,7 @@ change the base, then produce again. Fields and tiers:
    - Say that topic files sit beside start.md in docs/. Route rotate, scale
      and clip to draw-layout, drag, hover, pan and zoom to input-messages,
      pan and zoom to regions, React and DappleFigure to USING.md, debugging
-     tools to perf, cli sheet to animation-principles and cli animate to pixel-art.
+     tools to perf, dapple sheet to animation-principles and dapple animate to pixel-art.
    - At most 25,000 characters. The two runnable examples and the run command
      belong in the first read. The limit leaves room below the roughly 30,000
      character Bash output where Claude Code shows only a 2 KB preview. To make room, first shorten "Names:" lists, keeping the

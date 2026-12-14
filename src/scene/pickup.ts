@@ -145,7 +145,7 @@ export function startOf(n: ShapeNode, m: Mat): Vec2 | undefined {
 export function sourceOf(n: ShapeNode, a: { matrix: Mat; colors: ColorParser }): PickupSource | undefined {
   const { brush, stroke, strokeWidth, erase } = n.style;
   const b = brush?.brush;
-  if (b === undefined || typeof stroke !== "string" || strokeWidth <= 0 || erase || b.kind === "smear" || b.opacity <= 0) return undefined;
+  if (n.style.opacity === 0 || b === undefined || typeof stroke !== "string" || strokeWidth <= 0 || erase || b.kind === "smear" || b.opacity <= 0) return undefined;
   if ((b.kind === "stamp" || b.kind === "bristle") && b.flow <= 0) return undefined;
   const scale = scaleOf(a.matrix);
   if (!(scale > 0) || !Number.isFinite(scale)) return undefined;

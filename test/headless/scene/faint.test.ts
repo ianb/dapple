@@ -11,7 +11,7 @@ import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 test("a mark under 8% warns with its call, its strength and its line; one at 8% does not", () => {
   const state = faintState();
   const out = faintWarnings([{ call: "line", alpha: 0.034, line: "a.ts:3:5" }, { call: "curve", alpha: FAINT, line: "a.ts:4:5" }], state);
-  assert.deepEqual(out, ["faint mark (line): its paint, brush and paper grain reach only 3% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture: { faint: true } if faint is intended (group and use opacity are not counted, so fading with them does not warn) (docs/perf.md#faint-marks) (at a.ts:3:5)"]);
+  assert.deepEqual(out, ["faint mark (line): peak opacity 3% after paint, brush and paper grain, before shape or group fades. If the mark is hard to see, raise paint alpha or brush opacity. For intentional texture use gesture: { faint: true } (docs/perf.md#faint-marks) (at a.ts:3:5)"]);
   assert.deepEqual(faintWarnings([{ call: "line", alpha: 0.01, line: "a.ts:3:5" }], state), [], "each line once per run");
 });
 
@@ -25,7 +25,7 @@ test("after 8 warnings, one says the rest are suppressed, then none; a line is r
   const marks = Array.from({ length: 12 }, (_, i) => ({ call: "line", alpha: 0.01, line: `a.ts:${i}:1` }));
   const out = faintWarnings(marks, state);
   assert.equal(out.length, 9);
-  assert.equal(out.at(-1), "faint marks: more marks are too faint to see; further warnings suppressed (docs/perf.md#faint-marks)");
+  assert.equal(out.at(-1), "faint marks: more marks have low peak opacity. Further warnings suppressed (docs/perf.md#faint-marks)");
   assert.deepEqual(faintWarnings([{ call: "line", alpha: 0, line: "b.ts:1:1" }], state), []);
   let read = false;
   const lazy = {
@@ -82,4 +82,15 @@ test("a path's trailing move draws nothing and does not move the center; an outl
 test("a small circle scaled up gets its center within a pixel", () => {
   const [x, y] = markCenter({ kind: "ellipse", x: 0, y: 0, rx: 0.5, ry: 0.5 }, [1000, 0, 0, 1000, 500, 500]);
   assert.ok(Math.abs(x - 500) < 1 && Math.abs(y - 500) < 1, `${x},${y}`);
+});
+
+test("isolated faint bristles in a painted texture are quiet, but a weak batch or a different helper still warns", () => {
+  const mark = { bristle: true, line: "a.ts:3:5", call: "curve", symbol: 'symbol "canal"', alpha: 0.003 };
+  const batch = Array.from({ length: 30 }, (_, i) => ({ ...mark, alpha: i < 2 ? 0 : 0.8 }));
+  const state = faintState();
+  assert.deepEqual(faintWarnings(batch, state), []);
+  assert.match(faintWarnings([...batch, { ...mark, line: "b.ts:2:1" }], state)[0] ?? "", /peak opacity <1%.*b.ts:2:1/u);
+  batch[2] = mark;
+  assert.match(faintWarnings(batch, state)[0] ?? "", /peak opacity 0%.*a.ts:3:5/u);
+  assert.equal(faintWarnings(batch.slice(0, 29), faintState()).length, 1);
 });

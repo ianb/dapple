@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { reportRun } from "../../../src/headless/cli/report.js";
 import type { RunResult } from "../../../src/headless/recorder/tick-recorder.js";
 
-const base: RunResult = { transcriptPath: "out/transcript.md", ticksRun: 120, imageCount: 4, errors: [], warnings: [], warnLines: [], warnSummary: [], errorLines: [], captures: [] };
+const base: RunResult = { transcriptPath: "out/transcript.md", ticksRun: 120, imageCount: 0, imageFiles: [], errors: [], warnings: [], warnLines: [], warnSummary: [], errorLines: [], captures: [] };
 
 function report(result: RunResult): { lines: string[]; code: 0 | 1 } {
   const lines: string[] = [];
@@ -28,4 +28,12 @@ test("an error line (the sketch's console.error) exits 1, as a failed run does",
   assert.equal(logged.code, 1);
   assert.deepEqual(logged.lines, ["err error: tick 3: broken", "out out/transcript.md — 120 ticks"]);
   assert.equal(report({ ...base, errors: ["tick 5: error in draw: TypeError: x"] }).code, 1);
+});
+
+test("report names written images in order and abbreviates only above twelve", () => {
+  const files = ["input-0000-start.png", "input-0000-zoom1.png", "input-0000-start.svg"];
+  assert.equal(report({ ...base, imageFiles: files }).lines.at(-1), "out 3 images: out/input-0000-start.png out/input-0000-zoom1.png out/input-0000-start.svg");
+  const many = Array.from({ length: 13 }, (_, i) => i + ".png");
+  assert.equal(report({ ...base, imageFiles: many.slice(0, 12) }).lines.at(-1)?.split("out/").length, 13);
+  assert.equal(report({ ...base, imageFiles: many }).lines.at(-1), "out 13 images: out/0.png out/1.png out/2.png out/3.png … out/9.png out/10.png out/11.png out/12.png");
 });

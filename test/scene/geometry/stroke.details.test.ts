@@ -14,7 +14,7 @@ import { strokeRings } from "../../../src/scene/geometry/stroke.js";
 import type { ShapeStyle } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
-const style = (s: Partial<ShapeStyle>): ShapeStyle => ({ fill: undefined, stroke: "#000", strokeWidth: 2, strokeLinecap: "butt", strokeLinejoin: "miter", strokeDasharray: undefined, strokeDashoffset: 0, strokeMiterlimit: 4, blend: "normal", erase: false, effects: undefined, brush: undefined, material: undefined, effectsPaper: undefined, ...s });
+const style = (s: Partial<ShapeStyle>): ShapeStyle => ({ fill: undefined, stroke: "#000", strokeWidth: 2, strokeLinecap: "butt", strokeLinejoin: "miter", strokeDasharray: undefined, strokeDashoffset: 0, strokeMiterlimit: 4, opacity: 1, blend: "normal", erase: false, effects: undefined, brush: undefined, material: undefined, effectsPaper: undefined, ...s });
 const line: Poly = { pts: [0, 0, 40, 0], closed: false };
 
 test("strokeDashoffset: a dotted [0, 8] line keeps its dot at the start for offset 0 and 8; an offset of the pattern length is offset 0", () => {

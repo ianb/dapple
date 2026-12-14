@@ -8,16 +8,18 @@ Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice
 ## Running a figure
 
 ```sh
-pnpm cli run src/examples/orbit \
+dapple run src/examples/orbit \
   --inputs src/examples/orbit/inputs.json --ticks 120 --out out
 ```
 
 1. Write the figure.
-2. Generate or refresh `dapple.json` with `pnpm cli manifest <figure-dir>`.
-3. Render it from the repo root: `pnpm cli run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
+2. Generate or refresh `dapple.json` with `dapple manifest <figure-dir>`.
+3. Render it with `dapple run <figure-dir> --inputs <inputs.json> --out out [--seed 42] [--ticks 120]`.
    Use a dedicated output directory. Each run empties `--out` before checking
    the figure. Setup and type errors go in the transcript and exit 1.
-4. Read `out/transcript.md` and inspect its snapshots. Check warnings even on exit 0.
+4. Read `out/transcript.md` and inspect its snapshots. The run prints image paths
+   in write order, showing the first and last four and the count above 12 images.
+   The transcript names every image. Check warnings even on exit 0.
 5. Fix and re-run with the same inputs to compare snapshots.
 
 ## Contract details
@@ -33,7 +35,7 @@ by default headless. For civil time see [Wall clock](contract.md#wall-clock).
 
 ## Manifest and moments
 
-`pnpm cli manifest <figure-dir>` copies the figure’s `accepts` declaration
+`dapple manifest <figure-dir>` copies the figure’s `accepts` declaration
 to the top level of `dapple.json`. It also writes the version, size,
 image names, sound and summary flags and revision digest.
 It preserves your `title`, `description`, lists of strings
@@ -63,13 +65,13 @@ For example, add these fields to the manifest.
 All recipe fields are optional. The inputs file is a sibling. Initial params
 apply before `init`. A timed `at` includes that tick. Without ticks it counts
 actions, with zero for the initial drawing. Omit it for the full run.
-Try `pnpm cli run src/examples/lamps --moment warming --out out`.
-Use `pnpm cli manifest <figure-dir> --check` to verify the generated fields
+Try `dapple run src/examples/lamps --moment warming --out out`.
+Use `dapple manifest <figure-dir> --check` to verify the generated fields
 and render every moment on each checked renderer. SVG reports unsupported
 features and fails the check unless their kinds appear in `renderers.accepted`
 (see [renderer coverage](svg.md#renderer-coverage) for the recognized kinds).
 
-`cli run` type-checks the figure and the files it imports, and checks its
+`dapple run` type-checks the figure and the files it imports, and checks its
 exports against this contract before it runs. The model passed to `update` and
 `draw` is what `init` returns, or `undefined` if omitted. The figure must
 export `draw` and return a drawing from it. A type error stops
@@ -191,7 +193,7 @@ Normally a request sequence waits for rest after each action. An immediate
 captures. Here the first capture is at tick 3 and the second press at tick 4.
 A separate `advance` adds more positions. `rest` waits explicitly and captures.
 `snapshot` observes the current result. All three take an optional `label`.
-Without time, use only actions and snapshots.
+Without time, `rest` captures like `snapshot` with no wait. Omit `advance`.
 
 A request run ends at rest, including after the last timeline entry.
 `--rest-limit` bounds each wait at 36000 deliveries by default. Headless

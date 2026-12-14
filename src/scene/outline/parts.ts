@@ -96,6 +96,7 @@ export function paperText(paper: PaperSettings | undefined): string {
 /** What else a shape's style puts on the pixels: blend, erase, effects and material with their values, brush, dash. */
 export function styleExtra(s: ShapeStyle): string {
   const out: string[] = [];
+  if (s.opacity !== 1) out.push(`opacity ${s.opacity}`);
   if (s.blend !== "normal") out.push(`blend ${s.blend}`);
   if (s.erase) out.push("erase");
   if (s.effects !== undefined) out.push(`effects ${fieldsText(s.effects)}${paperText(s.effectsPaper)}`);

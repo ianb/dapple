@@ -3,7 +3,7 @@
 # Drawing from image-model references
 <!-- Produced from dapple/facts/references.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model.
+Covers `dapple partmap` (pieces, outlines and a rig from a part map); prompts for the image model.
 
 ## When to reach for an image model
 
@@ -32,12 +32,12 @@ The method, one small image-model step at a time, each checked before the next:
    poses (key poses, then in-betweens from two neighboring poses), or
    separate pieces ("only the far arm, whole, including what the coat
    hides").
-4. **Read the map with code** (`cli partmap`): pieces, outlines, colors
+4. **Read the map with code** (`dapple partmap`): pieces, outlines, colors
    and, if the labels name parents, a rig. Draw and pose them in the figure.
 
 Check every generated image before building on it. Blend it over the step
 before (`magick a.png b.png -compose blend -define compose:args=50 -composite check.png`)
-and look: the subject should not have moved or changed size. `cli partmap`
+and look: the subject should not have moved or changed size. `dapple partmap`
 prints the overlap between the map's silhouette and the image's; under
 0.9, ask again. A small, constrained edit keeps the framing; "redraw this
 as a poster" moves the subject. Never estimate positions from an image by
@@ -85,7 +85,7 @@ result surprises you.
 
 ## Reading a part map
 
-`cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`
+`dapple partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`
 reads a part map. The output defaults to `<map>-parts` beside the map.
 `--tolerance` defaults to 60 and must be positive. `--min-area` defaults
 to 40 pixels and may be zero. The labels file names each part's label color and,
@@ -106,7 +106,7 @@ another (or of white), a label with no pixels, or a named parent the part
 does not touch. It prints each part's pixels, pieces and holes, and the
 map-to-image overlap.
 
-For shapes from a redesign with colors from the original, run `cli partmap`
+For shapes from a redesign with colors from the original, run `dapple partmap`
 twice: the redesign with its own map for the shapes, the original with the
 original map for the colors, and match the parts by id.
 

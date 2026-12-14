@@ -288,3 +288,30 @@ test("SVG pixels: a group's own clip isolates a multiply child, a separate clip 
   assert.deepEqual(await multiplyPixels((d, child) => d.group({ translate: [10, 0], clip }, child)), [[255, 0, 0, 255], blue]);
   assert.deepEqual(await multiplyPixels((d, child) => d.group({ translate: [10, 0] }, d.clip(clip, child))), [[0, 0, 0, 255], blue]);
 });
+
+test("SVG fades fill and stroke once, keeping paint alpha, brush opacity and enclosing fades separate", async () => {
+  const { root } = await svgOf(d => d.group({ opacity: 0.8 }, [
+    d.rect(10, 10, 40, 30, { opacity: 0.5, fill: "rgba(255,0,0,0.25)", stroke: "blue", strokeWidth: 10, blend: "screen" }),
+    d.circle(15, 15, 5, { opacity: 0.6, fill: "green", effects: { blur: 1 } }),
+    d.line(5, 5, 40, 5, { opacity: 0.5, stroke: "blue", brush: { preset: "ink", opacity: 0.4 } }),
+    d.circle(50, 50, 10, { opacity: 0.7, fill: "red", stroke: "blue", brush: { preset: "ink", opacity: 0.3 } }),
+  ]));
+  const boxes = all(root, "rect").filter(r => r.attrs["fill"] === "#ff0000");
+  assert.equal(boxes.length, 1);
+  assert.equal(boxes[0]?.attrs["opacity"], "0.5");
+  assert.equal(boxes[0]?.attrs["fill-opacity"], "0.25");
+  assert.equal(boxes[0]?.attrs["stroke"], "#0000ff");
+  const groups = all(root, "g");
+  assert.ok(groups.some(g => g.attrs["filter"] && g.attrs["opacity"] === "0.6"));
+  assert.deepEqual(groups.flatMap(g => g.attrs["opacity"] ?? []).toSorted(), ["0.2", "0.3", "0.6", "0.7", "0.8"]);
+});
+
+test("SVG pixels have the same alpha on the fill, the stroke and their overlap", async () => {
+  const { text } = await svgOf(d => d.rect(10, 10, 40, 30, { opacity: 0.5, fill: "red", stroke: "blue", strokeWidth: 10 }));
+  const data = await Sharp(Buffer.from(text)).ensureAlpha().raw().toBuffer();
+  const pixels = [25, 7, 12].map(x => {
+    const i = 4 * (20 * 100 + x);
+    return [...data.subarray(i, i + 4)];
+  });
+  assert.deepEqual(pixels, [[255, 0, 0, 128], [0, 0, 255, 128], [0, 0, 255, 128]]);
+});

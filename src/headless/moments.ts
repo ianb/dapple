@@ -45,7 +45,7 @@ function fail(detail: string): never {
 function fields(value: unknown, ...[name, allowed]: [string, string[]?]): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) fail(name + " must be an object");
   // MIGRATION-HINT
-  if (name === "manifest" && Object.hasOwn(value, "inputs")) fail("top-level inputs was renamed to accepts. Remove that field and run cli manifest again");
+  if (name === "manifest" && Object.hasOwn(value, "inputs")) fail("top-level inputs was renamed to accepts. Remove that field and run dapple manifest again");
   if (allowed) for (const k of Object.keys(value)) if (!allowed.includes(k)) fail(`unknown field ${name}.${k}`);
   return Object.fromEntries(Object.entries(value));
 }

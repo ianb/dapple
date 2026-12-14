@@ -2,6 +2,7 @@
 // each is printed, and a closing line after the transcript path counts them,
 // but they leave the exit code at 0. A failed run or a figure's
 // `console.error` (an error line) exits 1.
+import { dirname, join, relative } from "node:path";
 import type { RunResult } from "../recorder/tick-recorder.js";
 
 /** Where the report goes: `out` for the transcript path, `err` for problems and the closing count. */
@@ -19,5 +20,12 @@ export function reportRun(result: RunResult, sink: ReportSink): 0 | 1 {
   const n = result.warnLines.length;
   if (n > 0) sink.err(`${n} ${n === 1 ? "warning" : "warnings"} (advisory, see USING.md#run-warnings)`);
   for (const line of result.warnSummary) sink.err(`  ${line}`);
+  const files = result.imageFiles;
+  if (files.length > 0) {
+    const dir = dirname(result.transcriptPath);
+    const path = (file: string) => relative(process.cwd(), join(dir, file));
+    const names = files.length <= 12 ? files.map(path) : [...files.slice(0, 4).map(path), "…", ...files.slice(-4).map(path)];
+    sink.out(`${files.length} image${files.length === 1 ? "" : "s"}: ${names.join(" ")}`);
+  }
   return result.errors.length > 0 || result.errorLines.length > 0 ? 1 : 0;
 }

@@ -120,6 +120,7 @@ const noCandidate = (n: SceneNode, outer: Scope): boolean => (outer.names.length
 
 function node(n: SceneNode, outer: Scope): void {
   if (outer.masking === true) {
+    if (n.kind === "shape" && n.style.opacity === 0) return;
     if ((n.kind === "group" || n.kind === "use") && n.opacity === 0) return;
   } else if (noCandidate(n, outer)) return;
   const name = nameOf(n);

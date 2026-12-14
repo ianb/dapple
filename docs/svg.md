@@ -3,16 +3,16 @@
 # SVG export and renderer coverage
 <!-- Produced from dapple/facts/svg.yaml at threshold topic; edit the base, not this file. -->
 
-`cli svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted`
+`dapple svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted`
 
 ## Export
 
-Run `pnpm cli svg src/examples/lamps --moment warming --out lamps.svg`.
+Run `dapple svg src/examples/lamps --moment warming --out lamps.svg`.
 Omit `--moment` to draw the initial state before any input or tick.
 The default file is `<figure-name>.svg` in the current directory.
 The exporter uses CPU text metrics and needs no GPU. Like headless PNGs,
 exports show stand-ins for controls and HTML. For paired GPU and SVG
-snapshots use `cli run --svg`. Compare with [raster and diff](../USING.md#svg-and-raster-comparison).
+snapshots use `dapple run --svg`. Compare with [raster and diff](../USING.md#svg-and-raster-comparison).
 
 The file has `role="img"`. Manifest title and description become `<title>`
 and `<desc>`. Names give drawings an `aria-label` and title. Text stays
@@ -23,7 +23,7 @@ as `<text>`. Install the same fonts in the viewer to keep glyphs aligned.
 An untimed figure tries SVG first unless the host or manifest selects a renderer.
 An unsupported feature in the first drawing sends automatic selection to the GPU.
 A forced SVG still draws the supported parts. A difference alone allows SVG.
-Run `cli manifest <figure-dir> --check` to replay each named moment on each
+Run `dapple manifest <figure-dir> --check` to replay each named moment on each
 checked renderer. This checks for omissions at the resulting position. Compare
 the rendered images separately to judge visual differences.
 To accept a known omission, list its exact kind in `renderers.accepted`.

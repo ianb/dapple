@@ -112,6 +112,18 @@ export function checkMissingUpdate(accepts: AcceptsDecl): void {
   if (sources.length > 0) throw new CliError({ detail: `export update(model, msg, u) to handle messages from ${sources.join(", ")}` });
 }
 
+/** Show a legal edit to the existing declaration, preserving its other pointer kinds. */
+function pointerHint(type: ScriptEntry["type"], declared: AcceptsDecl["pointer"]): string {
+  const pointer = declared ?? [];
+  const kind = type === "mouseup" ? "up" : type === "mousedown" ? "down" : type === "mousemove" || type === "mouseleave" ? "hover" : undefined;
+  if (!kind) return "";
+  const required = kind !== "hover" ? `"${kind}", "drag" or "click"` : type === "mousemove" ? '"hover" (or "drag" or "click" during a press)' : '"hover"';
+  const list = (items: readonly string[]) => "[" + items.map(p => JSON.stringify(p)).join(", ") + "]";
+  const alternative = kind === "up" && pointer.includes("down") ? " For a press alone, keep mousedown and omit mouseup." : "";
+  const phase = type === "mousemove" ? "move" : type === "mouseleave" ? "leave" : kind;
+  return `. figure.ts accepts.pointer is ${list(pointer)}. ${type} needs ${required}. In accepts use pointer: ${list([...pointer, kind])} and handle phase "${phase}" in update.${alternative}`;
+}
+
 /** Fail before opening a device, even for a programmatic run or --no-typecheck. */
 export function checkActions(contract: Contract, inputs: readonly ScriptEntry[]): void {
   const gate = new InputGate(contract);
@@ -120,7 +132,7 @@ export function checkActions(contract: Contract, inputs: readonly ScriptEntry[])
     if (entry.type === "advance" || entry.type === "rest") continue;
     if (gate.accepts({ ...entry, tick: entry.tick ?? index })) continue;
     const name = "name" in entry ? entry.name : "event" in entry ? entry.event : "key" in entry ? entry.key : undefined;
-    throw new InputsFileError({ detail: `input[${index}] ${entry.type}${name ? " " + JSON.stringify(name) : ""} ${entry.tick === undefined ? "in sequence" : "at tick " + entry.tick} is not allowed by accepts` });
+    throw new InputsFileError({ detail: `input[${index}] ${entry.type}${name ? " " + JSON.stringify(name) : ""} ${entry.tick === undefined ? "in sequence" : "at tick " + entry.tick} is not allowed by accepts${pointerHint(entry.type, contract.accepts?.pointer)}` });
   }
 }
 

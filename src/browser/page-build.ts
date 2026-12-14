@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { readManifest, type Manifest } from "../headless/moments.js";
+import { COMMANDS } from "../headless/help.js";
 import { CliError } from "../headless/errors.js";
 import { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";
 import { bundleEntry, htmlPage } from "./bundle.js";
@@ -97,7 +98,7 @@ export interface BuiltPage {
 
 /** Type-check, bundle and write the page; refuses (CliError) on a type error. */
 export async function buildLivePage(args: { sketches: readonly string[]; name: string | undefined; out: string | undefined }): Promise<BuiltPage> {
-  if (args.sketches.length === 0) throw new CliError({ detail: "usage: cli page <figure-dir>… [--name page-name] [--out file.html]" });
+  if (args.sketches.length === 0) throw new CliError({ detail: `usage: ${COMMANDS.page.usage}` });
   const entries = pageEntries(args.sketches.map((s) => resolve(s, "figure.ts"))).map(entry => ({ ...entry, manifest: readManifest(dirname(entry.path)) }));
   // The page runs in a browser, so the figures may use DOM globals (matchMedia).
   const errors = await checkSketchTypes(entries.map((e) => e.path), { dom: true });

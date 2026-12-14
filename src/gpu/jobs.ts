@@ -126,6 +126,7 @@ export interface GlyphQuad {
 }
 
 interface Common {
+  readonly opacity?: number | undefined;
   readonly box: R;
   readonly mode: number;
   readonly erase: boolean;

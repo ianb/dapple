@@ -85,3 +85,14 @@ test("agent-setup refuses a different skill or a dangling link", () => {
     if (!symlink) assert.equal(readFileSync(link, "utf8"), "mine");
   }
 });
+
+test("agent-setup chooses the project runner for the paragraph and setup instructions", () => {
+  for (const [lock, command] of [["package-lock.json", "npx dapple"], ["pnpm-lock.yaml", "pnpm dapple"], ["yarn.lock", "yarn dapple"], ["bun.lock", "bun run dapple"]] as const) {
+    const project = installed();
+    writeFileSync(join(project, lock), "");
+    const output = agentSetup([], project);
+    for (const arg of ["--help", "manifest", "run", "agent-setup --apply skill"]) assert.ok(output.includes(command + " " + arg), output);
+    agentSetup(["--apply", "agents"], project);
+    assert.ok(readFileSync(join(project, "AGENTS.md"), "utf8").includes(command + " manifest"));
+  }
+});

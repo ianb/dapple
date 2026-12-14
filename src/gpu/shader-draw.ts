@@ -198,6 +198,8 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
   }
   *cov = *cov * d.pap2.z;
   ${peaks ? PEAK_WRITE : ""}
+  // Single paints fade after measurement. Layers already took opacity above.
+  if (d.src != 1u && d.src != 2u && d.src != 6u) { *cov = *cov * d.opacity; }
   if (d.clipO.z > 0) { *cov = *cov * clipAt(d, pix); }
   return s;
 }

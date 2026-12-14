@@ -4,7 +4,7 @@
   why: "boxholder session 2026-12-05: four animated figures (robots at a drawing board, a punch-card queue, a solar system) went from stiff to lively only by these patterns; the boxholder asked for a page, marked as a work in progress, that each animation session adds to."
   source: new
   text: |
-    `cli sheet`; the liveliness rubric
+    `dapple sheet`; the liveliness rubric
 
 - id: animation-work-in-progress
   kind: rule
@@ -129,7 +129,7 @@
   tier: topic
   source: new
   text: |
-    A loop exported with `cli animate` is seamless only when every periodic
+    A loop exported with `dapple animate` is seamless only when every periodic
     term completes a whole number of cycles per loop. An orbit whose speed
     varies stays periodic as `a = θ + e·sin(θ)`. A crowd loops when each
     member's state (pose, mood, breathing phase, blink time) is a function of
@@ -141,10 +141,10 @@
   tier: topic
   source: new
   text: |
-    For untimed inputs `cli sheet <out>` shows captures in order. Select a few
+    For untimed inputs `dapple sheet <out>` shows captures in order. Select a few
     with `--inputs 0,1,3`. Input 0 is the initial drawing.
 
-    Review motion with `cli sheet <out> --count 8` (one image of eight evenly
+    Review motion with `dapple sheet <out> --count 8` (one image of eight evenly
     spaced ticks; on a run that captured fewer, all its captures) or `--ticks 86,90,94,98` around a moment, and
     `--crop x,y,w,h` for one region across snapshots. Then ask a fresh reviewer
     to judge it against this rubric, which finds what a correctness check

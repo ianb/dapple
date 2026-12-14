@@ -225,3 +225,18 @@ test("even-odd fill and stencil bridge a same-direction hole and keep the island
   assert.equal(ringsTris([a, b], "nonzero")?.length, 2);
   assert.equal(ringsTris([a, b], "evenodd"), undefined, "intersections fall back to winding coverage");
 });
+
+test("mesh paints keep single-element opacity, and a faded fill with stroke requires a layer", () => {
+  const nodes = query(program(d => [
+    d.rect(0, 0, 10, 10, { fill: "red", opacity: 0.25 }),
+    d.rect(0, 0, 10, 10, { fill: "blue", stroke: "red", strokeWidth: 0, opacity: 0.5 }),
+  ]), 8).flat();
+  const chunk = compileChunk(nodes, { step: 8, colors: () => [1, 0, 0, 1] });
+  assert.equal(chunk.cpu?.paints[19], 0.25);
+  assert.equal(chunk.cpu?.paints[39], 0.5);
+  const rec = new SceneRecorder({ width: 100, height: 100 });
+  const [n] = rec.record(d => d.use(d.symbol({ key: "s", width: 20, height: 20 }, () =>
+    d.rect(1, 1, 10, 10, { fill: "red", stroke: "blue", opacity: 0.5 })), 0, 0)).scene.children;
+  assert.ok(n?.kind === "use" && n.symbol.kind === "symbol");
+  assert.equal(versionProgram(n.symbol), "translucent fill and stroke");
+});

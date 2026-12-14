@@ -90,7 +90,7 @@ More in **`/geometry`**, for outlines traced from images and characters cut into
   for `d.group({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,
   angles the shorter way round. `rigPoint(matrix, p)` is where point `p`
   of a piece (source pixels) lands posed: hang a prop on a hand, or root a
-  `twoBone` limb at a hip. In a checkout, `cli partmap` cuts a
+  `twoBone` limb at a hip. `dapple partmap` cuts a
   character from a part map and measures its rig.
 
 Example: [`creature`](../src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
