@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- [`d.callouts`](docs/callouts.md) draws diagram labels and leaders in two
+  columns and warns about conflicts. `d.placeLabels` and `u.placeLabels`
+  return the positions and problems as data.
+
 - **Breaking visual change.** Seven brush presets look different. `marker`
   has a chisel tip and limited build-up, `pencil` lays graphite, `chalk` skips
   paper valleys and `wash` lays a smooth, feathered tint. `bristle` draws dry

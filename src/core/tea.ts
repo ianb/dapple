@@ -9,8 +9,11 @@ import type { ScaleName } from "./sound/notes.js";
 import type { Voice } from "./sound/voice.js";
 import type { Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, DrawingSymbol, DrawingSymbolOptions, UseOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
 
+import type { Label, LabelLayout, LabelOptions } from "./callouts/types.js";
 import type { TubeOptions } from "./shapes.js";
 import type { EaseName, Keyframe } from "./ease.js";
+
+export type { Label, LabelLayout, LabelOptions, PlacedLabel } from "./callouts/types.js";
 
 /** Where a param's input sits over the canvas: logical pixels; `h` defaults to the input's natural height. */
 export interface ControlBox {
@@ -384,6 +387,8 @@ interface RuntimeTools<D extends ParamsDecl> {
    * @see docs/draw-text.md
    */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
+  /** Measure and place diagram labels without drawing. @see docs/callouts.md */
+  placeLabels(labels: readonly Label[], options: LabelOptions): LabelLayout;
 }
 
 /**
@@ -503,6 +508,11 @@ interface DrawingTools {
    * @see docs/draw-text.md
    */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
+  /** Measure and place diagram labels without drawing. @see docs/callouts.md */
+  placeLabels(labels: readonly Label[], options: LabelOptions): LabelLayout;
+  /** Draw labels and leaders, warning about remaining conflicts. @see docs/callouts.md */
+  callouts(labels: readonly Label[], options: LabelOptions): DrawingNode;
+  callouts(layout: LabelLayout): DrawingNode;
   /**
    * How wide `text` would draw with these options (logical pixels).
    * @see docs/draw-text.md

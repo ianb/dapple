@@ -3,6 +3,7 @@
 // byte-for-byte headless), a live view of the resolved param values, the
 // figure's date (`u.clock.date`), and `log`.
 // No drawing surface — `update` cannot paint, exactly as in the headless runtime.
+import { placeLabels } from "../../core/callouts/layout.js";
 import type { RuntimeLog } from "./engine-types.js";
 import { scaleNote } from "../../core/sound/notes.js";
 import type { ScaleName } from "../../core/sound/notes.js";
@@ -81,6 +82,7 @@ export class BrowserUtil<D extends ParamsDecl> {
     return this.#text().width(content, options);
   }
 
+  readonly placeLabels = placeLabels;
   textBounds(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): TextBounds {
     checkContent(content, { call: "u.textBounds", box, options });
     return this.#text().bounds(content, box, options);
