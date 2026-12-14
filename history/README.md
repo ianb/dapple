@@ -26,9 +26,16 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-14-design-declared-inputs.md](2026-12-14-design-declared-inputs.md) | Astra's design, for the owner's review, in which a figure declares the inputs it uses (time: none, on request, always; pointer, keys, settings), receives only those, and a host can read the declaration. |
 | [2026-12-14-declared-inputs-owner-review.md](2026-12-14-declared-inputs-owner-review.md) | The owner's answers to that design's questions. |
 | [2026-12-14-vocabulary-retest/](2026-12-14-vocabulary-retest/README.md) | The names as built, tested again with fresh agents: what holds, and two that do not (`hold`, and `inputs = {}`). |
+| [2026-12-13-docs-review/](2026-12-13-docs-review/README.md) | The review of the docs for agents: contents (Astra's 50 findings, kept), reachability, layout, and what changed as a result. The knowledge audit's runs are in [test/docs/knowledge-audit/](../test/docs/knowledge-audit/README.md). |
+| [2026-12-14-design-declared-inputs-addendum.md](2026-12-14-design-declared-inputs-addendum.md) | Astra's addendum on the declared wall clock (date, hour, minute, second), after the owner's question. |
 | [2026-12-13-migration-svg-vocabulary.md](2026-12-13-migration-svg-vocabulary.md) | Migrating a sketch to SVG names, degrees, path tags and regions, with the reasons. |
 | [2026-12-13-migration-group.md](2026-12-13-migration-group.md) | Moving transforms to `v.group` and preserving isolation. |
 | [2026-12-14-svg-coverage.md](2026-12-14-svg-coverage.md) | Stage 5 of the SVG plan, CPU export, limits, fixture measurements and renderer choices. |
+| [2026-12-14-gpu-comparisons.md](2026-12-14-gpu-comparisons.md) | Two checks: old against new GPU captures across the restructuring (68 runs, all identical), and SVG against GPU for 43 moments after stage 5. |
+| [2026-12-13-migration-names.md](2026-12-13-migration-names.md) | The breaking renames of 13 December (`DrawTools`, `size`, `symbol`/`use`, `button`, `tick` and the rest), and who chose each. |
+| [2026-12-14-migration-figure-directories.md](2026-12-14-migration-figure-directories.md) | Moving a sketch file into a figure directory with `figure.ts` and `dapple.json`. |
+| [2026-12-14-migration-runs-and-wake.md](2026-12-14-migration-runs-and-wake.md) | Migrating to declared time, `wake`, and inputs files as sequences. |
+| [2026-12-14-migration-accepts.md](2026-12-14-migration-accepts.md) | The `inputs` export renamed to `accepts`, and pointer `"hold"` replaced by separate `"down"` and `"up"`. |
 
 Two running logs stay at the repository root because they still take
 entries: [CHANGELOG.md](../CHANGELOG.md) and

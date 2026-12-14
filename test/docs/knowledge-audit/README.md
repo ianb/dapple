@@ -44,6 +44,8 @@ it is not part of `pnpm test`.
 | 2026-12-14 | `203ffd0` | AGENTS.md paragraph | haiku | 11 of 11 | 35 | 8 of 11 | |
 | 2026-12-14 | `c5a3a72` + the entry paragraph restored (declared inputs, figure directories, the new first read) | AGENTS.md paragraph | sonnet | 12 of 12 | 30 | 12 of 12 | One audit added since the earlier rows. |
 | 2026-12-14 | same | AGENTS.md paragraph | haiku | 12 of 12 | 55 | 10 of 12 | |
+| 2026-12-14 | `97017f8` (after `accepts`, pointer `"up"` and SVG coverage) | AGENTS.md paragraph | sonnet | 12 of 12 | 30 | not counted | |
+| 2026-12-14 | `97017f8` | AGENTS.md paragraph | haiku | 12 of 12 | 48 | not counted | |
 
 Two things this run taught. Rewritten for the new vocabulary, the entry
 paragraph had turned into a list of procedure and lost its two working
