@@ -48,7 +48,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [SVG layer regrouping](#svg-layer-regrouping) | Saves ~50 ms style work per regroup | Kept | 4dc690b |
 | [Glyph uploads by page](#glyph-uploads-by-page) | No faster; more bytes | Removed | 1b98477 (switch) |
 | [Resident glyph pages and canvas reads](#resident-glyph-pages-and-canvas-reads) | Uploads 20× smaller, glyph work ~45% less; batched reads ~10% | Resident adopted; batched reads not | 0138af9 (switch) |
-| [Copying canvas alpha into glyph pages](#copying-canvas-alpha-into-glyph-pages) | CPU simulation matched 8,457 cells | GPU checks pending | pending |
+| [Copying canvas alpha into glyph pages](#copying-canvas-alpha-into-glyph-pages) | Identical pixels, 40% more glyph time | Removed | 691bbfb (switch) |
 | [Mesh edges against tile edges](#mesh-edges-against-tile-edges) | 4-sample edges differ on dense small shapes | Documented, not changed | ad514b6 |
 
 ## Regions instead of square tiles
@@ -352,8 +352,33 @@ A CPU stand-in took canvas snapshots with napi and simulated the pass
 with byte arrays. All 8,457 cell comparisons matched CPU coverage,
 including warm frames, four evictions and six overflow cells. The
 simulation copied 3,785 cells in 27 rectangles. It cannot check browser
-canvas conversion, shader execution, output pixels or speed. Headed
-Chrome and Dawn comparisons and the decision are pending.
+canvas conversion, shader execution, output pixels or speed.
+
+**GPU runs (Claude, 13 December 2026).** Pixels: 35 scenes (cold, warm,
+churn with evictions, returns, quarter-pixel shifts, transparent text,
+turned outlines and an overflow) hashed identical to control on Dawn and
+headed Chrome. Timing: headed Chrome, 1512 × 945 at ratio 2, three runs
+per arm. Milliseconds summed over the run.
+
+| Journey | Field | Control | GPU copy |
+|---|---|---:|---:|
+| Standard | Canvas reads | 321 / 245 / 216 → **245** | 0 |
+| | Painting the glyph sheet | 0 | 526 / 451 / 439 → **451** |
+| | All glyph work | 478 / 391 / 361 → **391** | 628 / 558 / 550 → **558** |
+| | p95 input latency | 81.5 / 75.4 / 75.3 → **75.4** | 94.9 / 95.6 / 100.0 → **95.6** |
+| Visit | All glyph work | 23.0 / 8.5 / 10.2 → **10.2** | 19.2 / 13.9 / 10.0 → **13.9** |
+| Churn | Canvas reads | 1192 / 935 / 861 → **935** | 0 |
+| | Painting the glyph sheet | 0 | 1999 / 1691 / 1527 → **1691** |
+| | All glyph work | 1682 / 1440 / 1387 → **1440** | 2285 / 1969 / 1804 → **1969** |
+
+The copies themselves were cheap (25 ms on the standard script). The
+time attributed to `getImageData` was mostly Chrome's 2D canvas drawing
+the text, deferred until the read forced it; painting the same glyphs
+onto a sheet for copying cost more than the read had. What text costs is
+drawing it on the canvas, not moving its pixels.
+
+**Decision** (Claude). Removed. A further saving would have to draw less
+text or draw it another way, not move it differently.
 
 ## Rerunning
 

@@ -1,12 +1,9 @@
-// The glyph atlas (draft section 7): each glyph is rasterized by the
+// The glyph atlas (draft section 7): each glyph is rasterized once by the
 // runtime's own 2D canvas, at its device size, baseline, halo width,
-// quarter-pixel offset and turn, and its coverage or recipe kept on the CPU. The
+// quarter-pixel offset and turn, and its coverage kept on the CPU. The
 // frame reads it from resident R8 pages. Headless testing mode also asks the same
 // rasterizer which characters a font has no glyph for (`GlyphWatch`).
 import type { MakeRaster, RasterCtx } from "../device/open.js";
-import { GpuRenderError } from "../scene/errors.js";
-import type { CopyCommands } from "./glyph-copy.js";
-import { canCopy, GlyphCopy, glyphStats as stats } from "./glyph-copy.js";
 import type { AtlasPage } from "./atlas.js";
 import { ResidentGlyphs } from "./glyph-pages.js";
 import type { R, Slot } from "./jobs.js";
@@ -32,23 +29,22 @@ export interface GlyphKey {
  */
 export const TURN_STEP = Math.PI / 720;
 
-/** A glyph cell and pen position, with row-major coverage or the key to paint it on demand. */
-export type GlyphCell = {
+/** A rasterized glyph: its cell, the pen position inside it, and its coverage row by row. */
+export interface GlyphCell {
   readonly w: number;
   readonly h: number;
   readonly ax: number;
   readonly ay: number;
+  readonly alpha: Uint8Array;
   /** The cell as a packed box (origin at 0, 0). */
   readonly box: R;
   slot?: Slot;
-} & ({ readonly alpha: Uint8Array; readonly key?: never } | { readonly key: GlyphKey; readonly alpha?: never });
+}
 
 const CACHE_LIMIT = 20_000;
 
 export class GlyphCache {
   readonly #resident = new ResidentGlyphs();
-  // EXPERIMENT (round 21). Defer painting until a visible cell needs a slot.
-  #copy: GlyphCopy | undefined;
   readonly #make: MakeRaster;
   #ctx: RasterCtx | undefined;
   #cap = 0;
@@ -74,7 +70,6 @@ export class GlyphCache {
   release(options?: { keepCpu?: boolean }): void {
     this.endFrame(false);
     if (options?.keepCpu === true) return;
-    this.#copy = undefined;
     this.#cells.clear();
     this.#ctx = undefined;
     this.#cap = 0;
@@ -93,34 +88,21 @@ export class GlyphCache {
   cell(key: GlyphKey): GlyphCell | undefined {
     const id = `${key.font}\n${key.ch}\n${key.baseline}\n${key.halo}\n${key.fx}\n${key.fy}\n${key.turn}`;
     const hit = this.#cells.get(id);
-    if (hit !== undefined) {
-      if (stats !== undefined) stats.hits++;
-      return hit ?? undefined;
-    }
-    if (this.#cells.size >= CACHE_LIMIT) {
-      this.#cells.clear();
-      if (stats !== undefined) stats.flushes++;
-    }
-    const start = stats === undefined ? 0 : performance.now();
+    if (hit !== undefined) return hit ?? undefined;
+    if (this.#cells.size >= CACHE_LIMIT) this.#cells.clear();
     const cell = this.#raster(key);
-    if (stats !== undefined) {
-      stats.rasterMs += performance.now() - start;
-      stats.misses++;
-      if (cell !== undefined) stats.ink++;
-    }
     this.#cells.set(id, cell ?? null);
     return cell;
   }
 
-  #setup(ctx: RasterCtx, key: GlyphKey): void {
-    ctx.font = key.font;
-    ctx.textBaseline = key.baseline;
-    ctx.textAlign = "left";
-  }
-
   #raster(key: GlyphKey): GlyphCell | undefined {
-    const ctx = this.#canvas(1, 1);
-    this.#setup(ctx, key);
+    const setup = (c: RasterCtx): void => {
+      c.font = key.font;
+      c.textBaseline = key.baseline;
+      c.textAlign = "left";
+    };
+    let ctx = this.#canvas(1, 1);
+    setup(ctx);
     const m = ctx.measureText(key.ch);
     const pad = 2 + Math.ceil(key.halo / 2);
     const [l0, r0, u0, d0] = [m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent].map((v) => Math.ceil(v));
@@ -134,35 +116,19 @@ export class GlyphCache {
     const down = Math.ceil(Math.max(...turned.map((p) => p[1])));
     const w = left + right + 2 * pad + 1;
     const h = up + down + 2 * pad + 1;
-    const cell = { w, h, ax: pad + left + key.fx, ay: pad + up + key.fy, box: { x0: 0, y0: 0, x1: w, y1: h } };
-    if (stats?.arm === "gpucopy" && canCopy(ctx)) {
-      this.#copy ??= new GlyphCopy(this.#make);
-      return { ...cell, key };
-    }
-    const painted = this.#paint(key, cell);
-    const start = stats === undefined ? 0 : performance.now();
-    const rgba = painted.getImageData(0, 0, w, h).data;
-    if (stats !== undefined) {
-      stats.readMs += performance.now() - start;
-      stats.readbacks++;
-      stats.readBytes += rgba.byteLength;
-    }
-    const alpha = new Uint8Array(w * h);
-    for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3] ?? 0;
-    return { ...cell, alpha };
-  }
-
-  #paint(key: GlyphKey, cell: Pick<GlyphCell, "w" | "h" | "ax" | "ay">): RasterCtx {
-    const { w, h, ax, ay } = cell;
-    const ctx = this.#canvas(w, h);
-    this.#setup(ctx, key);
+    ctx = this.#canvas(w, h);
+    setup(ctx);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    const [cos, sin] = [Math.cos(key.turn), Math.sin(key.turn)];
+    const ax = pad + left + key.fx;
+    const ay = pad + up + key.fy;
     ctx.setTransform(cos, sin, -sin, cos, ax, ay);
     this.#ink(ctx, key);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    return ctx;
+    const rgba = ctx.getImageData(0, 0, w, h).data;
+    const alpha = new Uint8Array(w * h);
+    for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[i * 4 + 3] ?? 0;
+    return { w, h, ax, ay, alpha, box: { x0: 0, y0: 0, x1: w, y1: h } };
   }
 
   /** The glyph (or its halo) at the context's origin. */
@@ -179,35 +145,8 @@ export class GlyphCache {
   }
 
   /** Update slots before encoding ordinary and mesh text draws. */
-  build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool; commands?: CopyCommands }): AtlasPage[] {
-    const start = stats === undefined ? 0 : performance.now();
-    const { pages, uploads } = this.#resident.pack(cells, { ...f, renderable: this.#copy !== undefined });
-    const packed = stats === undefined ? 0 : performance.now();
-    if (this.#copy !== undefined && uploads.length > 0) {
-      if (f.commands === undefined) throw new GpuRenderError({ detail: "missing glyph copy encoder" });
-      this.#copy.upload(uploads, { pages, target: { ...f, ...f.commands }, paint: (key, c) => this.#paint(key, c) });
-    } else {
-      for (const c of uploads) {
-        const s = c.slot;
-        const tex = s === undefined ? undefined : pages[s.page]?.tex;
-        if (s === undefined || tex === undefined || c.alpha === undefined) throw new GpuRenderError({ detail: "missing glyph slot or coverage" });
-        f.device.queue.writeTexture({ texture: tex, origin: [s.x, s.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
-      }
-      if (stats !== undefined) stats.writes += uploads.length;
-    }
-    if (stats !== undefined) {
-      const end = performance.now();
-      stats.frames++;
-      stats.cells += cells.length;
-      for (const c of cells) stats.cellBytes += c.w * c.h;
-      stats.uploads += uploads.length;
-      for (const c of uploads) stats.uploadBytes += c.w * c.h;
-      stats.residentHits += cells.length - uploads.length;
-      stats.packMs += packed - start;
-      stats.writeMs += end - packed;
-      stats.buildMs += end - start;
-    }
-    return pages;
+  build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
+    return this.#resident.build(cells, f);
   }
 }
 

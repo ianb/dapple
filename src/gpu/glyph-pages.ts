@@ -1,7 +1,7 @@
 // Renderer-owned glyph pages. Each page is one append-only shelf pack
 // until its next eviction. The renderer submits before the next build:
 // queue writes reusing texels follow every draw of their old contents.
-import { glyphStats as stats } from "./glyph-copy.js";
+import { GpuRenderError } from "../scene/errors.js";
 import type { AtlasPage } from "./atlas.js";
 import { shelfPack } from "./atlas.js";
 import type { GlyphCell } from "./glyphs.js";
@@ -9,8 +9,6 @@ import type { TexturePool } from "./pool.js";
 
 const SIDE = 1024;
 const LIMIT = 3;
-
-interface Allocation { readonly device: GPUDevice; readonly renderable: boolean }
 
 interface Page extends AtlasPage {
   readonly index: number;
@@ -51,7 +49,6 @@ export class ResidentGlyphs {
 
   #reset(p: Page): void {
     // Retained mesh quads point to the cell, never a copy of its slot.
-    if (stats !== undefined) stats.slotsLive -= p.cells.length;
     for (const c of p.cells) delete c.slot;
     p.cells.length = 0;
     p.x = p.y = p.bottom = 0;
@@ -61,7 +58,6 @@ export class ResidentGlyphs {
     for (const c of this.#spill) delete c.slot;
     this.#spill.length = 0;
     if (ok) return;
-    if (stats !== undefined) stats.residentBytes -= this.bytes;
     // Sleep, destroy, loss or a failed frame (including allocation errors).
     for (const p of this.#pages) {
       this.#reset(p);
@@ -70,31 +66,23 @@ export class ResidentGlyphs {
     this.#pages.length = 0;
   }
 
-  #fresh({ device, renderable }: Allocation): Page | undefined {
+  #fresh(device: GPUDevice): Page | undefined {
     if (this.count < LIMIT) {
-      const usage = GPUTextureUsage.TEXTURE_BINDING | (renderable ? GPUTextureUsage.RENDER_ATTACHMENT : GPUTextureUsage.COPY_DST);
-      const tex = device.createTexture({ size: [SIDE, SIDE], format: "r8unorm", usage });
+      const tex = device.createTexture({ size: [SIDE, SIDE], format: "r8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
       const p = { tex, width: SIDE, height: SIDE, index: this.count, used: 0, cells: [], x: 0, y: 0, bottom: 0 };
       this.#pages.push(p);
-      if (stats !== undefined) stats.residentBytes += SIDE * SIDE;
       return p;
     }
     let oldest: Page | undefined;
     for (const p of this.#pages) if (p.used < this.#frame && (oldest === undefined || p.used < oldest.used)) oldest = p;
-    if (oldest !== undefined) {
-      if (stats !== undefined) {
-        stats.evictions++;
-        stats.evictedSlots += oldest.cells.length;
-      }
-      this.#reset(oldest);
-    }
+    if (oldest !== undefined) this.#reset(oldest);
     return oldest;
   }
 
-  #placeMiss(c: GlyphCell, f: Allocation): Page | undefined {
+  #placeMiss(c: GlyphCell, device: GPUDevice): Page | undefined {
     if (c.w > SIDE || c.h > SIDE) return undefined;
     for (const p of this.#pages) if (append(p, c)) return p;
-    const fresh = this.#fresh(f);
+    const fresh = this.#fresh(device);
     if (fresh !== undefined) append(fresh, c);
     return fresh;
   }
@@ -102,8 +90,7 @@ export class ResidentGlyphs {
   /** Pin *all* hits first, including those in the mesh placer's kept layouts.
    * New cells also pin their pages until submission. Oversize cells and
    * misses with every page pinned use ordinary pooled pages for one frame. */
-  #place(cells: readonly GlyphCell[], f: Allocation): { pages: AtlasPage[]; uploads: GlyphCell[]; spill: GlyphCell[] } {
-    const { device } = f;
+  #place(cells: readonly GlyphCell[], device: GPUDevice): { pages: AtlasPage[]; uploads: GlyphCell[]; spill: GlyphCell[] } {
     if (this.#device !== device) {
       this.endFrame(false);
       this.#device = device;
@@ -122,19 +109,15 @@ export class ResidentGlyphs {
       else p.used = this.#frame;
     }
     for (const c of uploads.toSorted((a, b) => b.h - a.h)) {
-      const p = this.#placeMiss(c, f);
+      const p = this.#placeMiss(c, device);
       if (p === undefined) this.#spill.push(c);
-      else {
-        p.used = this.#frame;
-        if (stats !== undefined) stats.slotsLive++;
-      }
+      else p.used = this.#frame;
     }
-    if (stats !== undefined) stats.spills += this.#spill.length;
     return { pages: [...this.#pages], uploads, spill: this.#spill };
   }
 
-  pack(cells: readonly GlyphCell[], f: Allocation & { pool: TexturePool }): { pages: AtlasPage[]; uploads: GlyphCell[] } {
-    const { pages, uploads, spill } = this.#place(cells, f);
+  build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
+    const { pages, uploads, spill } = this.#place(cells, f.device);
     if (spill.length > 0) {
       const base = pages.length;
       const sizes = shelfPack(spill, Math.max(SIDE, ...spill.map((c) => c.w + 1)));
@@ -144,6 +127,12 @@ export class ResidentGlyphs {
       }
       if (base > 0) for (const c of spill) if (c.slot !== undefined) c.slot = { ...c.slot, page: base + c.slot.page };
     }
-    return { pages, uploads };
+    for (const c of uploads) {
+      const s = c.slot;
+      const tex = s === undefined ? undefined : pages[s.page]?.tex;
+      if (s === undefined || tex === undefined) throw new GpuRenderError({ detail: "a glyph has no atlas slot for its upload" });
+      f.device.queue.writeTexture({ texture: tex, origin: [s.x, s.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);
+    }
+    return pages;
   }
 }

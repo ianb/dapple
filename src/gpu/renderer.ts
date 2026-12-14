@@ -173,7 +173,7 @@ export class GpuRenderer {
     const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, arena, groups, minWidth: widthOf(root.rect), timer });
     stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
     const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, arena, groups, timer, stats });
-    const glyphPages = this.#glyphs.build(allCells, { device, pool: this.#pool, commands: { enc, arena, groups } });
+    const glyphPages = this.#glyphs.build(allCells, { device, pool: this.#pool });
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
     stats.markPages = markPages.length;
