@@ -40,6 +40,8 @@ it is not part of `pnpm test`.
 | 2026-12-13 | `22df156` | AGENTS.md paragraph | haiku | 11 of 11 | 32 | 8 of 11 | |
 | 2026-12-13 | `22df156` | skill | sonnet | 11 of 11 | 44 | 4 of 11 | The skill was never invoked as a skill; its file was found by searching in 6 of 11. |
 | 2026-12-13 | `22df156` | skill | haiku | 11 of 11 | 40 | 2 of 11 | Never invoked or read; answers came from searching `node_modules`. |
+| 2026-12-14 | `203ffd0` (after the vocabulary renames) | AGENTS.md paragraph | sonnet | 11 of 11 | 23 | 10 of 11 | |
+| 2026-12-14 | `203ffd0` | AGENTS.md paragraph | haiku | 11 of 11 | 35 | 8 of 11 | |
 
 In print mode the model did not invoke the skill by itself, so these runs
 do not show whether the skill triggers in an interactive session. The
