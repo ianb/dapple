@@ -1,8 +1,8 @@
-// R7 for a picture placed outside a lit group: through kept tiles (draft
-// 2.6), or, for a placement outside any picture's recording at a turn or at a
+// R7 for a symbol placed outside a lit group: through kept tiles (draft
+// 2.6), or, for a placement outside any symbol's recording at a turn or at a
 // scale off the ladder, through its canonical layer (turns.ts). The
 // placement's device translation snaps to whole device pixels and is taken
-// out; the picture draws in that raster space, cut into the fixed tile grid
+// out; the symbol draws in that raster space, cut into the fixed tile grid
 // (or as one layer over the tiles it can be seen in when it reads its
 // surroundings), and each tile seen is a layer moved back by the snapped
 // translation. Tiles are disjoint, so compositing each with the placement's
@@ -14,11 +14,11 @@ import { BLEND_MODES } from "../core/compose.js";
 import type { ColorParser } from "../scene/colors.js";
 import { versionReach, versionRect } from "../scene/bounds.js";
 import { linearKey } from "../scene/hash.js";
-import type { Mat, PictureVersion, PixelsVersion, PlaceNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, PixelsVersion, UseNode } from "../scene/nodes.js";
 import { turnOf } from "../scene/turns.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { ATLAS_MAX, EMPTY, heightOf, inter, isEmpty, pad, widthOf } from "./jobs.js";
-import { readsSurroundings } from "./picture-reads.js";
+import { readsSurroundings } from "./symbol-reads.js";
 import type { RasterCache } from "./rasters.js";
 import { TILE, gridPhase, tilesOver, wholeLayer } from "./rasters.js";
 import { clipBox, fillRings } from "./rings.js";
@@ -30,7 +30,7 @@ export const modeOf = (b: BlendMode): number => BLEND_MODES.indexOf(b);
 /** A single axis-aligned image that the mesh path cannot color. Its source
  * texture already supports sampling any crop. Keep canonical resampling
  * whenever it could fit, even if this frame's budget would refuse it. */
-function imageCrop(...[v, m, here, ratio]: [PictureVersion, Mat, PlaceTarget, number]): R | undefined {
+function imageCrop(...[v, m, here, ratio]: [SymbolVersion, Mat, PlaceTarget, number]): R | undefined {
   if (m[1] !== 0 || m[2] !== 0) return undefined;
   let nodes = v.children;
   while (nodes.length === 1 && nodes[0]?.kind === "at") {
@@ -39,7 +39,7 @@ function imageCrop(...[v, m, here, ratio]: [PictureVersion, Mat, PlaceTarget, nu
     nodes = at.children;
   }
   const image = nodes.length === 1 ? nodes[0] : undefined;
-  if (image?.kind !== "place" || image.picture.kind !== "pixels" || image.blend !== "normal" || image.erase) return undefined;
+  if (image?.kind !== "use" || image.symbol.kind !== "pixels" || image.blend !== "normal" || image.erase) return undefined;
   if (image.tint === undefined && image.multiply === undefined) return undefined;
   const turn = turnOf(m, ratio);
   const window = fixedWindow(v, turn.kind === "canonical" ? [turn.scale, 0, 0, turn.scale, 0, 0] : m);
@@ -48,13 +48,13 @@ function imageCrop(...[v, m, here, ratio]: [PictureVersion, Mat, PlaceTarget, nu
   return widthOf(view) <= ATLAS_MAX && heightOf(view) <= ATLAS_MAX ? view : undefined;
 }
 
-/** A version's box as a rect geometry (a self-sizing picture's from its drawing), where its `background` fills. */
-export const rectOf = (v: PictureVersion | PixelsVersion): { kind: "rect"; x: number; y: number; w: number; h: number } => {
+/** A version's box as a rect geometry (a self-sizing symbol's from its drawing), where its `background` fills. */
+export const rectOf = (v: SymbolVersion | PixelsVersion): { kind: "rect"; x: number; y: number; w: number; h: number } => {
   const r = versionRect(v);
   return { kind: "rect", x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 };
 };
 
-/** Where a placement lands: the job it draws into, its clip, what can be seen, and whether it is outside every picture's recording. */
+/** Where a placement lands: the job it draws into, its clip, what can be seen, and whether it is outside every symbol's recording. */
 export interface PlaceTarget {
   readonly job: Job;
   readonly clip: ClipMask | null;
@@ -63,17 +63,17 @@ export interface PlaceTarget {
 }
 
 /** How the caller lowers `v`'s body in raster space: under `rm`, seen in `region`, its background filling `ground`. */
-export type LowerBody<H> = (...a: [PictureVersion, { key: string; here: H; rm: Mat; region: { visible: R; seen: R | undefined }; ground: readonly (readonly number[])[] }]) => Job;
+export type LowerBody<H> = (...a: [SymbolVersion, { key: string; here: H; rm: Mat; region: { visible: R; seen: R | undefined }; ground: readonly (readonly number[])[] }]) => Job;
 
-export class PicturePlacer<H extends PlaceTarget> {
+export class SymbolPlacer<H extends PlaceTarget> {
   readonly #rasters: RasterCache;
   readonly #ratio: number;
   readonly #colors: ColorParser;
   readonly #lower: LowerBody<H>;
   readonly #turned: TurnedLayers;
-  /** Picture tiles and layers lowered this frame, shared by every placement that needs them. */
-  readonly #drawing = new Map<PictureVersion, Map<string, Job>>();
-  /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
+  /** Symbol tiles and layers lowered this frame, shared by every placement that needs them. */
+  readonly #drawing = new Map<SymbolVersion, Map<string, Job>>();
+  /** Per symbol key: tiles lowered this frame and their CPU milliseconds (`FrameStats.symbols`). */
   readonly #cost = new Map<string, { key: string; tiles: number; ms: number }>();
 
   constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R }) {
@@ -89,27 +89,27 @@ export class PicturePlacer<H extends PlaceTarget> {
     return this.#turned.stats;
   }
 
-  /** Per picture key, the tiles drawn afresh and the CPU milliseconds they took (nested pictures count in each). */
+  /** Per symbol key, the tiles drawn afresh and the CPU milliseconds they took (nested symbols count in each). */
   get costs(): { key: string; tiles: number; ms: number }[] {
     return [...this.#cost.values()];
   }
 
-  /** Place `n` (picture `version`) under `m`, its device transform with the translation snapped. */
-  place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): void {
+  /** Place `n` (symbol `version`) under `m`, its device transform with the translation snapped. */
+  place(...[n, a]: [UseNode, { version: SymbolVersion; m: Mat; here: H }]): void {
     const top = a.here.top && this.#rasters.turns;
     const crop = top ? imageCrop(a.version, a.m, a.here, this.#ratio) : undefined;
     if (top && crop === undefined && this.#placeTurned(n, a)) return;
     this.#placeExact(n, a, crop);
   }
 
-  #item(...[n, a]: [PlaceNode, { job: Job; box: R; here: H; shift?: readonly [number, number]; warp?: Extract<Item, { k: "layer" }>["warp"] }]): void {
+  #item(...[n, a]: [UseNode, { job: Job; box: R; here: H; shift?: readonly [number, number]; warp?: Extract<Item, { k: "layer" }>["warp"] }]): void {
     const box = clipBox(a.here.clip, a.box);
     if (isEmpty(box)) return;
     const moved = { ...(a.shift === undefined ? {} : { shift: a.shift }), ...(a.warp === undefined ? {} : { warp: a.warp }) };
     a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, ...moved, box, clip: a.here.clip, tint: n.tint === undefined ? undefined : this.#colors(n.tint), multiply: n.multiply === undefined ? undefined : this.#colors(n.multiply) });
   }
 
-  #placeExact(...[n, a, crop]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }, R | undefined]): void {
+  #placeExact(...[n, a, crop]: [UseNode, { version: SymbolVersion; m: Mat; here: H }, R | undefined]): void {
     const { version: v, m, here } = a;
     const [ix, iy] = [Math.round(m[4]), Math.round(m[5])];
     const rm: Mat = [m[0], m[1], m[2], m[3], 0, 0];
@@ -124,12 +124,12 @@ export class PicturePlacer<H extends PlaceTarget> {
     // A crop is private to this placement, never a partial tile in the cache.
     if (crop !== undefined) {
       const job = this.#lower(v, { key: "crop", region: { visible: vis, seen: vis }, rm, ground, here });
-      job.picture = v.key;
+      job.symbol = v.key;
       place(job);
       return;
     }
     const raster = `${linearKey(rm)}|${this.#ratio}`;
-    // A picture that reads its surroundings draws its whole extent once, keyed by its transform alone: a move or a
+    // A symbol that reads its surroundings draws its whole extent once, keyed by its transform alone: a move or a
     // change in what can be seen reuses it (one over the size limits draws what can be seen, below).
     const fixed = readsSurroundings(v) && here.top ? fixedWindow(v, rm) : undefined;
     if (fixed === "none") return;
@@ -143,7 +143,7 @@ export class PicturePlacer<H extends PlaceTarget> {
         return;
       }
     }
-    // The grid starts at the corner of what the picture draws, so a small picture drawn across its origin is one tile
+    // The grid starts at the corner of what the symbol draws, so a small symbol drawn across its origin is one tile
     // and its placements batch. One that reads its surroundings keeps the origin grid: its one layer must fit TILE_MAX.
     const reads = readsSurroundings(v);
     const side = reads ? TILE : this.#rasters.tile;
@@ -154,8 +154,8 @@ export class PicturePlacer<H extends PlaceTarget> {
     }
   }
 
-  /** R7 through a turned picture's canonical layer (turns.ts); false when the placement keeps its exact transform. */
-  #placeTurned(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): boolean {
+  /** R7 through a turned symbol's canonical layer (turns.ts); false when the placement keeps its exact transform. */
+  #placeTurned(...[n, a]: [UseNode, { version: SymbolVersion; m: Mat; here: H }]): boolean {
     const { version: v, m, here } = a;
     const plan = this.#turned.plan(v, { m, visible: here.visible, clip: here.clip });
     if (plan === "exact" || plan === "none") return plan === "none";
@@ -169,7 +169,7 @@ export class PicturePlacer<H extends PlaceTarget> {
    * One tile of `v` in raster space: kept, drawn earlier this frame, or lowered now (and kept once drawn). A canonical
    * layer (`region.seen` undefined) keeps its whole drawn extent and one more transparent texel round it for the filter.
    */
-  #tileJob(...[v, a]: [PictureVersion, { key: string; region: { visible: R; seen: R | undefined }; rm: Mat; ground: readonly (readonly number[])[]; here: H; fixed?: boolean }]): Job {
+  #tileJob(...[v, a]: [SymbolVersion, { key: string; region: { visible: R; seen: R | undefined }; rm: Mat; ground: readonly (readonly number[])[]; here: H; fixed?: boolean }]): Job {
     const { key } = a;
     // A fixed whole layer is drawn as a canonical layer is (transparent round it), but is not a turned one's statistic.
     const canonical = a.region.seen === undefined;
@@ -177,7 +177,7 @@ export class PicturePlacer<H extends PlaceTarget> {
     const kept = this.#rasters.kept(v, key);
     if (kept !== undefined) {
       if (turned) this.#turned.stats.reused++;
-      return { name: `kept tile ${key} of "${v.key}"`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, keptPeaks: kept.peaks, picture: v.key };
+      return { name: `kept tile ${key} of "${v.key}"`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, keptPeaks: kept.peaks, symbol: v.key };
     }
     const drawing = this.#drawing.get(v)?.get(key);
     if (drawing !== undefined) return drawing;

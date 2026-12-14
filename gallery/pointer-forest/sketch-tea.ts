@@ -3,17 +3,17 @@
 // pointer has gone (or left the canvas), they grow back. The wood sways in a
 // slow wind. Hover only: clicks do nothing.
 //
-// Each tree is three kept pictures drawn around its base (tree-tea.ts), one
+// Each tree is three kept symbols drawn around its base (tree-tea.ts), one
 // version per age level: a tree grows by gaining trunk, limbs, twigs and
 // leaves, not by scaling, and dies back the same way in reverse. Between
 // two levels the next fades in over the last, so growth looks continuous;
 // a tree dying back fades across every fourth level. The wind
 // moves the two crown layers by a pixel or so, which reuses their kept
-// images. Far bands are hazed toward the air in the pictures' own colors.
+// images. Far bands are hazed toward the air in the symbols' own colors.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { type Lch, ok, rng, toward } from "./color-tea.js";
-import { H, HORIZON, W, foreground, glaze, haze, landPicture } from "./land-tea.js";
-import { HEIGHT, LEVELS, PALETTES, PLANS, SPECIES, type Species, VARIANTS, heightAt, treePicture } from "./tree-tea.js";
+import { H, HORIZON, W, foreground, glaze, haze, landSymbol } from "./land-tea.js";
+import { HEIGHT, LEVELS, PALETTES, PLANS, SPECIES, type Species, VARIANTS, heightAt, treeSymbol } from "./tree-tea.js";
 
 export const params = {
   marker: { type: "boolean", default: false, label: "Show pointer", hint: "a ring where the pointer is (for recordings)", panel: false },
@@ -50,7 +50,7 @@ interface Tree {
   readonly rate: number;
   /** Leaves owed to the air, fractional. */
   readonly owed: number;
-  /** Growing this tick. A tree that is not (dying back, or held part-grown) is crossfaded across every fourth age level, so a fast dieback meets few new picture versions. */
+  /** Growing this tick. A tree that is not (dying back, or held part-grown) is crossfaded across every fourth age level, so a fast dieback meets few new symbol versions. */
   readonly growing: boolean;
   readonly phase: number;
 }
@@ -260,7 +260,7 @@ const FLOWERS = Array.from({ length: 4 }, () => Array.from({ length: 6 }, () => 
 /** Grass at a tree's foot, drawn around the foot. */
 function tuft(d: DrawTools, k: number): Drawing {
   const blades = TUFTS[k % TUFTS.length] ?? [];
-  return d.place(d.picture({ key: "tuft", deps: [k % TUFTS.length] }, () =>
+  return d.use(d.symbol({ key: "tuft", deps: [k % TUFTS.length] }, () =>
     blades.map((b, i) => d.line(b.x, 0, b.x + b.lean, -b.h, { stroke: ok(toward([0.46, 0.13, 150], [0.8, 0.17, 118], b.tone)), strokeWidth: 2.2, brush: "ink", gesture: { pressure: "taper-out", seed: i + (k % TUFTS.length) * 20 } })),
   ), 0, 2);
 }
@@ -268,7 +268,7 @@ function tuft(d: DrawTools, k: number): Drawing {
 /** Meadow flowers where a tree has gone. */
 function flowers(d: DrawTools, k: number, opacity: number): Drawing {
   const fl = FLOWERS[k % FLOWERS.length] ?? [];
-  return d.place(d.picture({ key: "flowers", deps: [k % FLOWERS.length] }, () => [
+  return d.use(d.symbol({ key: "flowers", deps: [k % FLOWERS.length] }, () => [
     fl.map((f, i) => d.line(f.x, f.y, f.x + 1, f.y - f.h, { stroke: ok([0.52, 0.13, 140]), strokeWidth: 1.4, brush: "ink", gesture: { seed: i + 40 * (k % FLOWERS.length) } })),
     fl.map((f) => d.circle(f.x + 1, f.y - f.h, 2.4, { fill: FLOWER_COLORS[Math.floor(f.hue * FLOWER_COLORS.length)] ?? "#fff" })),
   ]), 0, 0, { opacity });
@@ -291,10 +291,10 @@ function drawTree(d: DrawTools, t: DeepReadonly<Tree>, tick: number): Drawing {
   // Wind: a slow swell travelling across the wood, and a shiver when the pointer is near. In screen pixels.
   const swell = Math.sin(tick / 95 - t.x / 160 + t.phase * 0.3) * 0.6 + Math.sin(tick / 37 + t.phase) * 0.35;
   const sway = (1.2 + 1.6 * band.scale) * swell * growth + t.fear * Math.sin(tick * 0.9 + t.phase) * 1.6;
-  // The evening air with distance is in the pictures' colors (`haze`). A troubled tree shows it by dropping leaves and shrinking, not by a wash of color.
+  // The evening air with distance is in the symbols' colors (`haze`). A troubled tree shows it by dropping leaves and shrinking, not by a wash of color.
   const part = (p: "wood" | "back" | "front", dx: number): Drawing => [
-    lo > 0 && d.place(treePicture(d, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
-    fade > 0.01 && d.place(treePicture(d, plan, { part: p, level: hi, haze: band.haze }), dx / scale, 0, { opacity: fade }),
+    lo > 0 && d.use(treeSymbol(d, plan, { part: p, level: lo, haze: band.haze }), dx / scale, 0),
+    fade > 0.01 && d.use(treeSymbol(d, plan, { part: p, level: hi, haze: band.haze }), dx / scale, 0, { opacity: fade }),
   ];
   return d.group({ translate: [Math.round(t.x), Math.round(t.y)] }, [
     t.growth < 1 / 3 && flowers(d, t.id, Math.min(1, 1 - t.growth * 3)),
@@ -318,13 +318,13 @@ function drawLeaf(d: DrawTools, l: DeepReadonly<FallingLeaf>): Drawing {
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<P>): RootDrawing {
   return [
-    d.place(landPicture(d), 0, 0),
+    d.use(landSymbol(d), 0, 0),
     BANDS.map((b, i) => [
       model.trees.filter((t) => t.band === i).map((t) => drawTree(d, t, model.tick)),
       b.haze > 0 && haze(d, b.haze * 0.5),
     ]),
     model.leaves.map((l) => drawLeaf(d, l)),
-    d.place(foreground(d), 0, H - 130),
+    d.use(foreground(d), 0, H - 130),
     glaze(d),
     p.marker && model.pointer !== null && [
       d.circle(model.pointer[0], model.pointer[1], R_IN, { stroke: "rgba(255,255,255,0.5)", strokeWidth: 1.5, strokeDasharray: [5, 5] }),

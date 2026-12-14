@@ -124,6 +124,6 @@ export function dinoLive(d: DrawTools, t: number, nt: number, mul: string | null
   const f = Math.floor(t * 4) % 6;
   const west = at.d[0] < -0.3;
   const look: Look = { kind: "walk", col: 2, skin: 3, look: 1, elder: false };
-  const pic = d.picture({ key: "dino-roam", deps: [f, west] }, () => d.group({ scale: [west ? -0.8 : 0.8, 0.8] }, dinoVehicle(d, f, true, look)));
-  return d.place(pic, Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, mul === null ? { name: "dino-0", hitPad: 3 } : { name: "dino-0", hitPad: 3, multiply: mul });
+  const pic = d.symbol({ key: "dino-roam", deps: [f, west] }, () => d.group({ scale: [west ? -0.8 : 0.8, 0.8] }, dinoVehicle(d, f, true, look)));
+  return d.use(pic, Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, mul === null ? { name: "dino-0", hitPad: 3 } : { name: "dino-0", hitPad: 3, multiply: mul });
 }

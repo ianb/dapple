@@ -18,7 +18,7 @@ The request was to show the style and brush strokes of a reference painting of a
 - Brush presets: `brush: "ink"` for an opaque, round-ended body stroke, and `preset: "bristle"` (a brush made of separate bristles) for a texture stroke on top, lighter and narrower. `brush: "ink"` also draws the outlines, as overlapping pieces that taper at their ends (`gesture: { pressure: "taper" }`), with varied width, color and opacity and an occasional gap.
 - `d.line` and `d.curve` marks, each a short curve following a direction field (sky swirls, wall verticals, quay arcs, rows across the lamp's cap and bowl, lanes down its post).
 - `effects: { glow }` on the lantern glass and the stars.
-- `d.picture`: the entire painting is recorded once and placed, so the cost of about 27,000 brushed strokes is paid on the first frame only.
+- `d.symbol`: the entire painting is recorded once and placed, so the cost of about 27,000 brushed strokes is paid on the first frame only.
 - `wobble`, `rng`, `noise1` and `hash` from `@ianb/dapple/random` and `/geometry`: seeded randomness, so the render is the same each time.
 - `inPolygon`: keeps strokes inside a shape such as a wall or the tree.
 

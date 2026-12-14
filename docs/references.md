@@ -119,7 +119,7 @@ corner:
 ```ts
 const posed = poseRig(RIG, { angles: { fUpper: -30 * Math.sin(t), braid: 15 * Math.sin(t - 0.6) } });
 d.group({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => d.group({ matrix }, [
-  d.place(d.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
+  d.use(d.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
 ])))
 ```
 The images are the `piece-<id>.png` files, imported and declared under

@@ -1,5 +1,5 @@
-// Canonical layers for turned top-level pictures (scene/turns.ts has the
-// transform). A picture placed outside any picture's recording, at a rotation
+// Canonical layers for turned top-level symbols (scene/turns.ts has the
+// transform). A symbol placed outside any symbol's recording, at a rotation
 // or at a scale off the ladder, draws once as one layer at `C = s·I` over a
 // fixed region: its conservative ink box (effects, brushes and nested
 // placements included) scaled by `s`, rounded outward and padded. Nothing
@@ -11,17 +11,17 @@
 // is not made: that placement draws at its own transform, as before, and the
 // cost warning names it.
 import { childLists } from "../scene/nodes.js";
-import type { Mat, PictureVersion, SceneNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, SceneNode } from "../scene/nodes.js";
 import { transformed, versionReach } from "../scene/bounds.js";
 import { invert } from "../scene/mat.js";
 import { turnOf } from "../scene/turns.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
-import { readsSurroundings } from "./picture-reads.js";
+import { readsSurroundings } from "./symbol-reads.js";
 import { clipBox } from "./rings.js";
 import type { WorkTally } from "./work.js";
 
-/** A turned picture's layer: at most this many device pixels a side, and this many in all. */
+/** A turned symbol's layer: at most this many device pixels a side, and this many in all. */
 export const TURN_SIDE = 4096;
 export const TURN_AREA = 8 * 1024 * 1024;
 /**
@@ -44,29 +44,29 @@ type Warp = NonNullable<Extract<Item, { k: "layer" }>["warp"]>;
 type Plan = "exact" | "none" | { readonly key: string; readonly window: R; readonly canon: Mat; readonly scale: number };
 
 /** The fixed region (canonical raster space, device px) a layer of `v` at scale `s` is drawn over; undefined when it paints nothing. */
-function windowOf(...[v, s]: [PictureVersion, number]): R | undefined {
+function windowOf(...[v, s]: [SymbolVersion, number]): R | undefined {
   return reachWindow(v, [s, 0, 0, s, 0, 0]);
 }
 
 /** Everything `v` draws or reads under linear part `lin` (raster space, device px), padded; undefined when it paints nothing. */
-function reachWindow(...[v, lin]: [PictureVersion, Mat]): R | undefined {
+function reachWindow(...[v, lin]: [SymbolVersion, Mat]): R | undefined {
   const b = versionReach(v, lin);
   if (!(b.x0 <= b.x1 && b.y0 <= b.y1)) return undefined;
   return { x0: Math.floor(b.x0) - PAD, y0: Math.floor(b.y0) - PAD, x1: Math.ceil(b.x1) + PAD, y1: Math.ceil(b.y1) + PAD };
 }
 
-const smearCounts = new WeakMap<PictureVersion, number>();
+const smearCounts = new WeakMap<SymbolVersion, number>();
 
-/** Smudge and wet strokes a version draws, nested pictures' included once per placement. */
-function smearsIn(v: PictureVersion): number {
+/** Smudge and wet strokes a version draws, nested symbols' included once per placement. */
+function smearsIn(v: SymbolVersion): number {
   const hit = smearCounts.get(v);
   if (hit !== undefined) return hit;
   const count = (nodes: readonly SceneNode[]): number => {
     let total = 0;
     for (const n of nodes) {
       if (n.kind === "shape" && n.style.brush?.brush.kind === "smear") total++;
-      if (n.kind === "place" && n.picture.kind === "picture") total += smearsIn(n.picture);
-      for (const list of childLists(n, { mask: "both", pictures: false })) total += count(list);
+      if (n.kind === "use" && n.symbol.kind === "symbol") total += smearsIn(n.symbol);
+      for (const list of childLists(n, { mask: "both", symbols: false })) total += count(list);
     }
     return total;
   };
@@ -76,12 +76,12 @@ function smearsIn(v: PictureVersion): number {
 }
 
 /**
- * A picture that reads its surroundings (wash, smudge, hatching), placed at its exact transform: its whole extent
+ * A symbol that reads its surroundings (wash, smudge, hatching), placed at its exact transform: its whole extent
  * under raster transform `rm` (linear part only), drawn as one layer with that extent as its fixed read domain, so
  * its pixels depend on the version, `rm` and the ratio alone, not on what can be seen. "none" when it paints nothing;
  * undefined when the extent is past the turned layers' size limits (the caller draws what can be seen, as before).
  */
-export function fixedWindow(...[v, rm]: [PictureVersion, Mat]): R | "none" | undefined {
+export function fixedWindow(...[v, rm]: [SymbolVersion, Mat]): R | "none" | undefined {
   const window = reachWindow(v, rm);
   if (window === undefined) return "none";
   const [w, h] = [widthOf(window), heightOf(window)];
@@ -115,7 +115,7 @@ export class TurnedLayers {
   readonly #work: WorkTally;
   /** This frame's working-memory budget for optional turned and fixed layers. */
   readonly #budget: number;
-  readonly #used = new Map<PictureVersion, Set<string>>();
+  readonly #used = new Map<SymbolVersion, Set<string>>();
   /** Kept textures and smear buffers, summed; pooled working storage, the largest per pool size. */
   #summed = 0;
   readonly #pooled = new Map<string, number>();
@@ -130,7 +130,7 @@ export class TurnedLayers {
   }
 
   /** How placement `m` (device transform, translation snapped) of `v` draws, judged before anything is drawn. */
-  plan(...[v, a]: [PictureVersion, { m: Mat; visible: R; clip: ClipMask | null }]): Plan {
+  plan(...[v, a]: [SymbolVersion, { m: Mat; visible: R; clip: ClipMask | null }]): Plan {
     const turn = turnOf(a.m, this.#ratio);
     if (turn.kind !== "canonical") return "exact";
     const s = turn.scale;
@@ -142,7 +142,7 @@ export class TurnedLayers {
     const refused = this.#admit(v, { key, window });
     if (refused === undefined) return { key, window, canon: [s, 0, 0, s, 0, 0], scale: s };
     this.stats.refused++;
-    if (!this.#work.refusedTurns.some((r) => r.picture === v.key && r.detail === refused)) this.#work.refusedTurns.push({ picture: v.key, detail: refused });
+    if (!this.#work.refusedTurns.some((r) => r.symbol === v.key && r.detail === refused)) this.#work.refusedTurns.push({ symbol: v.key, detail: refused });
     return "exact";
   }
 
@@ -162,12 +162,12 @@ export class TurnedLayers {
    * Whether `v`'s fixed whole layer (`fixedWindow`) over `window` may be made this frame: the same cache-independent
    * check as a turned layer's, working storage counted. False: the caller draws the tiles that can be seen instead.
    */
-  admitFixed(...[v, a]: [PictureVersion, { key: string; window: R }]): boolean {
+  admitFixed(...[v, a]: [SymbolVersion, { key: string; window: R }]): boolean {
     return this.#admit(v, a) === undefined;
   }
 
   /** Undefined when layer `key` of `v` over `window` may be used this frame; else why not, for the warning. */
-  #admit(...[v, a]: [PictureVersion, { key: string; window: R }]): string | undefined {
+  #admit(...[v, a]: [SymbolVersion, { key: string; window: R }]): string | undefined {
     const used = this.#used.get(v) ?? new Set<string>();
     if (used.has(a.key)) return undefined;
     const [w, h] = [widthOf(a.window), heightOf(a.window)];

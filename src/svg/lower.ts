@@ -9,12 +9,12 @@
 // (R4) and `at` (R3) are not isolated: a blend inside them reads the target.
 // So a clip goes on a <g> only when nothing inside it blends with what is
 // below; otherwise it moves onto each element inside (a clipPath per element,
-// chained for nested clips). Pictures (R7), groups (R5) and both parts of a
+// chained for nested clips). Symbols (R7), groups (R5) and both parts of a
 // mask (R6) are isolated, as the contract says.
 //
 // The plan is history/2026-12-12-svg-plan.md at the repository root.
 import type { Effects } from "../core/compose.js";
-import type { PaperSettings, PixelsVersion, PictureVersion, Geom, GroupNode, Mat, PlaceNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
+import type { PaperSettings, PixelsVersion, SymbolVersion, Geom, GroupNode, Mat, UseNode, Scene, SceneNode, ShapeNode, TextNode } from "../scene/nodes.js";
 import { geomKey, keyOf } from "../scene/hash.js";
 import { IDENTITY, invert, mul } from "../scene/mat.js";
 import { inkBox, transformed, versionBox, versionRect } from "../scene/bounds.js";
@@ -61,13 +61,13 @@ const pending = (shapes: readonly Geom[], m: Mat): PendingClip => ({ shapes, m, 
 
 /** Where the walk is. */
 interface Here {
-  /** The transform from the current definition's root: the canvas, or a picture's own coordinates. */
+  /** The transform from the current definition's root: the canvas, or a symbol's own coordinates. */
   readonly m: Mat;
-  /** What `background` fills: the canvas, or the picture's box. */
+  /** What `background` fills: the canvas, or the symbol's box. */
   readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
   /** Clips not yet applied, moved onto the elements inside them. */
   readonly clips: readonly PendingClip[];
-  /** In the scene itself (not a picture's definition): `m` is the transform from the canvas. */
+  /** In the scene itself (not a symbol's definition): `m` is the transform from the canvas. */
   readonly top: boolean;
 }
 
@@ -103,7 +103,7 @@ export class Lowering {
     this.#ratio = d.ratio ?? 1;
   }
 
-  /** A picture definition may itself refer to a ratio-dependent paper filter. */
+  /** A symbol definition may itself refer to a ratio-dependent paper filter. */
   clear(ratio?: number): void {
     this.#ratio = ratio ?? this.#ratio;
     this.defs.clear();
@@ -132,7 +132,7 @@ export class Lowering {
     if (known !== undefined) return known;
     let r = false;
     if (n.kind === "shape") r = n.style.blend !== "normal" || n.style.erase;
-    else if (n.kind === "text" || n.kind === "place") r = n.blend !== "normal" || n.erase;
+    else if (n.kind === "text" || n.kind === "use") r = n.blend !== "normal" || n.erase;
     else if (n.kind === "group") r = n.blend !== "normal";
     else if (n.kind === "at" || n.kind === "clip") r = n.children.some((c) => this.#reads(c));
     this.#reading.set(n, r);
@@ -169,7 +169,7 @@ export class Lowering {
       case "shape":
         return this.#shape(n, here);
       case "background": {
-        // The whole canvas (or picture box), whatever the transforms around it.
+        // The whole canvas (or symbol box), whatever the transforms around it.
         const inv = invert(here.m);
         const b = here.box;
         const r = el("rect", { x: num(b.x), y: num(b.y), width: num(b.w), height: num(b.h), ...this.defs.paint(n.paint, "fill"), ...(inv === undefined || isIdentity(inv) ? {} : { transform: matAttr(inv) }) });
@@ -196,7 +196,7 @@ export class Lowering {
       }
       case "text":
         return this.#text(n, here);
-      case "place":
+      case "use":
         return this.#place(n, here);
       case "light":
         this.#skip("lighting", n);
@@ -299,25 +299,25 @@ export class Lowering {
     return [this.#clipped(t, here)];
   }
 
-  /** A picture or pixels version's definition, made once: an isolated group (R7), or an image. */
-  #picture(v: PictureVersion | PixelsVersion): string {
+  /** A symbol or pixels version's definition, made once: an isolated group (R7), or an image. */
+  #symbol(v: SymbolVersion | PixelsVersion): string {
     return this.defs.keyed(v, "p", (id) => {
       if (v.kind === "pixels") return el("image", { id, width: num(v.width), height: num(v.height), preserveAspectRatio: "none", href: this.#d.png(v) });
       const kids = this.nodes(v.children, { m: IDENTITY, box: { x: v.x, y: v.y, w: v.width, h: v.height }, clips: [], top: false });
-      return el("g", { id, style: "isolation:isolate", "data-picture": v.key }, kids);
+      return el("g", { id, style: "isolation:isolate", "data-symbol": v.key }, kids);
     });
   }
 
-  #place(n: PlaceNode, here: Here): El[] {
+  #place(n: UseNode, here: Here): El[] {
     if (n.erase) {
       this.#skip("erase", n);
       return [];
     }
     if (n.opacity <= 0) return [];
-    const id = this.#picture(n.picture);
-    const filter = this.defs.recolor(n.multiply, n.tint, regionOf(versionBox(n.picture) ?? versionRect(n.picture)));
+    const id = this.#symbol(n.symbol);
+    const filter = this.defs.recolor(n.multiply, n.tint, regionOf(versionBox(n.symbol) ?? versionRect(n.symbol)));
     // R7: a placement's device translation rounds to whole pixels (scene/mat.ts snapPlacement). Only where the
-    // transform from the canvas is known: in the scene itself, not inside a picture, whose one definition serves
+    // transform from the canvas is known: in the scene itself, not inside a symbol, whose one definition serves
     // every placement of it.
     const [x, y] = here.top && n.fitted !== true ? snapped(here.m, n, this.#ratio) : [n.x, n.y];
     const use = el("use", {

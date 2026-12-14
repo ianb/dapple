@@ -1,6 +1,6 @@
 // Lit groups on the GPU (R8), run by renderer.gpu.test.ts: shadows by casting amount
 // (partial alpha and erase) and by caster and light height, nesting, lights
-// in placed pictures, a placement's material, materials ignored outside a lit
+// in placed symbols, a placement's material, materials ignored outside a lit
 // group, and exposure with the tone curve.
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
@@ -286,8 +286,8 @@ export async function nestedLighting(handle: GpuHandle): Promise<void> {
   assert.deepEqual(rgbaAt(lit, [150, 60]), rgbaAt(unlit, [150, 60]), "the inner group's light does not light the outer floor");
 }
 
-/** A light inside a placed picture lights the enclosing lit group wherever the picture is placed. */
-export async function lightsInPictures(handle: GpuHandle, t: TestContext): Promise<void> {
+/** A light inside a placed symbol lights the enclosing lit group wherever the symbol is placed. */
+export async function lightsInSymbols(handle: GpuHandle, t: TestContext): Promise<void> {
   const brightest = (px: Pixels): number => {
     let best = 0;
     let at = 0;
@@ -298,12 +298,12 @@ export async function lightsInPictures(handle: GpuHandle, t: TestContext): Promi
     return at;
   };
   const scene = (xs: readonly number[]) => (d: DrawTools): Drawing => {
-    const lamp = d.picture({ key: "lamp", width: 20, height: 20 }, () => d.light({ kind: "point", at: [10, 10], height: 30, reach: 120 }));
+    const lamp = d.symbol({ key: "lamp", width: 20, height: 20 }, () => d.light({ kind: "point", at: [10, 10], height: 30, reach: 120 }));
     return d.group({ lighting: { ambient: "#000000" } }, [
       d.rect(0, 0, 400, 120, { fill: "#a0a0a0" }),
       d.group({ isolate: true }, ((): Drawing => {
         const drawn: Drawing[] = [];
-        for (const x of xs) drawn.push(d.place(lamp, x, 90));
+        for (const x of xs) drawn.push(d.use(lamp, x, 90));
         return drawn;
       })()),
     ]);
@@ -318,17 +318,17 @@ export async function lightsInPictures(handle: GpuHandle, t: TestContext): Promi
   assert.ok(g(70) > 3 * g(190) && g(310) > 3 * g(190), "each placement brings its own light");
 }
 
-/** `place(…, { material })` gives the picture's shapes a material; materials outside a lit group change nothing. */
+/** `use(…, { material })` gives the symbol's shapes a material; materials outside a lit group change nothing. */
 export async function materialScopes(handle: GpuHandle): Promise<void> {
-  const card = (d: DrawTools): ReturnType<DrawTools["picture"]> => d.picture({ key: "card", width: 20, height: 60 }, () => d.rect(0, 0, 20, 60, { fill: "#606060" }));
-  const placed = (material: Material | undefined) => room((d) => d.place(card(d), 70, 30, material === undefined ? {} : { material }));
+  const card = (d: DrawTools): ReturnType<DrawTools["symbol"]> => d.symbol({ key: "card", width: 20, height: 60 }, () => d.rect(0, 0, 20, 60, { fill: "#606060" }));
+  const placed = (material: Material | undefined) => room((d) => d.use(card(d), 70, 30, material === undefined ? {} : { material }));
   const plain = await renderOnce(handle, { size, draw: placed(undefined) });
   const casting = await renderOnce(handle, { size, draw: placed(CASTER) });
-  assert.ok(linear(casting, [140, 60]) < 0.3 * linear(plain, [140, 60]), "the placement's material makes the picture cast a shadow");
+  assert.ok(linear(casting, [140, 60]) < 0.3 * linear(plain, [140, 60]), "the placement's material makes the symbol cast a shadow");
   const shapes = (material: Material | undefined) => (d: DrawTools): Drawing => {
     return [
       d.rect(10, 10, 80, 80, { fill: "#3b5d8a", ...(material === undefined ? {} : { material }) }),
-      d.place(card(d), 120, 20, material === undefined ? {} : { material }),
+      d.use(card(d), 120, 20, material === undefined ? {} : { material }),
     ];
   };
   const bare = await renderOnce(handle, { size, draw: shapes(undefined) });

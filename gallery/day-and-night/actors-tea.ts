@@ -1,5 +1,5 @@
 // Every moving thing, drawn each tick from sprites and a few cheap marks.
-import type { BlendMode, Drawing, Picture, DrawTools } from "@ianb/dapple";
+import type { BlendMode, Drawing, DrawingSymbol, DrawTools } from "@ianb/dapple";
 import type { Clock, Id, Time } from "./things-tea.js";
 import { BUS_Y, FEET, IDS, W, act, boxOf, busX, snailX } from "./things-tea.js";
 import * as S from "./folk-tea.js";
@@ -33,7 +33,7 @@ interface Place {
 }
 
 /** Draw a sprite with its pivot (px, py) at (x, y), turned, flipped and scaled about the pivot. */
-export function put(d: DrawTools, s: Picture, at: Place): Drawing {
+export function put(d: DrawTools, s: DrawingSymbol, at: Place): Drawing {
   const k = at.scale ?? 1;
   const scaled = at.flip === true || at.scale !== undefined;
   return d.group(
@@ -42,7 +42,7 @@ export function put(d: DrawTools, s: Picture, at: Place): Drawing {
       ...(at.rot === undefined ? {} : { rotate: at.rot * (180 / Math.PI) }),
       ...(scaled ? { scale: [at.flip === true ? -k : k, k] as const } : {}),
     },
-    d.place(s, -at.px, -at.py, {
+    d.use(s, -at.px, -at.py, {
         opacity: at.alpha ?? 1,
         ...(at.blend === undefined ? {} : { blend: at.blend }),
       }),
@@ -492,7 +492,7 @@ export function dog(d: DrawTools, s: Scene): Drawing {
         translate: [x - 19, 584],
         rotate: (-0.55 + Math.sin(s.tick * 0.3) * 0.05) * (180 / Math.PI),
       },
-      d.place(S.dog(d, "stand"), -18, -50),
+      d.use(S.dog(d, "stand"), -18, -50),
     ));
     return out;
   }
@@ -520,7 +520,7 @@ export function dog(d: DrawTools, s: Scene): Drawing {
         false,
         { stroke: "#d9a25f", strokeWidth: 5 },
       ),
-      d.place(S.dog(d, wet ? "wet" : "stand"), -37, -52),
+      d.use(S.dog(d, wet ? "wet" : "stand"), -37, -52),
     ],
   ));
   return out;
@@ -540,7 +540,7 @@ export function lamp(d: DrawTools, s: Scene): Drawing {
   }));
   if (!flick) return out;
   if (!s.evening) {
-    out.push(d.place(S.glow(d), 609 - 80, 400 - 80, { opacity: 0.7, blend: "screen" }));
+    out.push(d.use(S.glow(d), 609 - 80, 400 - 80, { opacity: 0.7, blend: "screen" }));
   }
   if (t !== null) {
     for (let i = 0; i < 2; i += 1) {
@@ -632,7 +632,7 @@ export function clockHands(d: DrawTools, s: Scene): Drawing {
   }));
   out.push(d.circle(cx, cy, 3, { fill: "#c23b3b" }));
   if (s.hover === "clock" && t === null) {
-    out.push(d.place(S.glint(d), cx + 16, cy - 30, {
+    out.push(d.use(S.glint(d), cx + 16, cy - 30, {
       opacity: 0.6 + Math.sin(s.tick * 0.3) * 0.4,
     }));
   }
@@ -833,7 +833,7 @@ export function bus(d: DrawTools, s: Scene): Drawing {
       (1 - age) * 0.45,
     ));
   }
-  drawn.push(d.place(S.bus(d), x, y));
+  drawn.push(d.use(S.bus(d), x, y));
   const turn = x * 0.07;
   for (const wx of [48, 172])
     drawn.push(put(d, S.wheel(d), { x: x + wx, y: y + 98, px: 15, py: 15, rot: turn }));
@@ -1102,7 +1102,7 @@ export function lightsOver(d: DrawTools, s: Scene): Drawing {
   const bx = busX(s);
   const t = act(s, "bus");
   const by = BUS_Y + (t === null ? Math.sin(s.tick * 1.7) * 0.6 : Math.sin(s.tick * 0.9) * 1.2) + hop(s, "bus");
-  out.push(d.place(S.busLit(d), bx, by, { opacity: night ? 1 : 0.75 }));
+  out.push(d.use(S.busLit(d), bx, by, { opacity: night ? 1 : 0.75 }));
   out.push(d.polygon(
     [
       [bx + 214, by + 74],

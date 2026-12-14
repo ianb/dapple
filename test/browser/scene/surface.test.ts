@@ -53,8 +53,8 @@ const renderer = (): SurfaceRenderer => ({
   release: () => {},
   destroy: () => {},
   held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0, arenaBytes: 0, arenaCpu: 0, meshBuffers: 0, meshTargets: 0, meshCpu: 0, meshChunks: 0 },
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
-  stats: { pictures: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-symbol costs and work counters of the stats it passes through
+  stats: { symbols: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
 });
 
 // The page's parser knows six-digit hex colors only.
@@ -190,14 +190,14 @@ test("of resizes queued behind a frame, the last wins, even when it returns to t
 
 test("a wake after sleep refills the caches without a cost warning; the next drawn frame is still judged, tagged with its own frame", async () => {
   const w = emptyWork();
-  const poster = { source: { key: "poster", label: 'picture "poster"' }, amount: 600_000 };
+  const poster = { source: { key: "poster", label: 'symbol "poster"' }, amount: 600_000 };
   const work = { ...w, totals: { ...w.totals, tileArea: 600_000 }, by: { ...w.by, tileArea: [poster] } };
   const logged: { args: readonly unknown[]; frame: number | undefined; level: string | undefined }[] = [];
   const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
   const canvas = { getContext: () => ctx, style: {} } as unknown as HTMLCanvasElement;
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
-  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work } as unknown as SurfaceRenderer["stats"] });
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-symbol costs and work counters of the stats it passes through
+  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { symbols: [], work } as unknown as SurfaceRenderer["stats"] });
   const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: busy, costWarnings: true });
   let frame = 7;
   s.bind((...[args, at]) => void logged.push({ args, frame: at?.tick, level: at?.level }), () => frame);
@@ -217,20 +217,20 @@ test("a wake after sleep refills the caches without a cost warning; the next dra
   assert.equal(logged.length, 1);
   assert.equal(logged[0]?.frame, 41, "tagged with the frame that drew it, not the one presenting it");
   assert.equal(logged[0]?.level, "warn");
-  assert.match(String(logged[0]?.args[0]), /^warning: slow tick 41: 0\.6 M device pixels of picture tiles redrawn/u);
+  assert.match(String(logged[0]?.args[0]), /^warning: slow tick 41: 0\.6 M device pixels of symbol tiles redrawn/u);
   await s.destroy();
 });
 
 test("a published figure (no costWarnings) logs no cost warning", async () => {
   const w = emptyWork();
-  const poster = { source: { key: "poster", label: 'picture "poster"' }, amount: 600_000 };
+  const poster = { source: { key: "poster", label: 'symbol "poster"' }, amount: 600_000 };
   const work = { ...w, totals: { ...w.totals, tileArea: 600_000 }, by: { ...w.by, tileArea: [poster] } };
   const logged: unknown[] = [];
   const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
   const canvas = { getContext: () => ctx, style: {} } as unknown as HTMLCanvasElement;
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
-  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work } as unknown as SurfaceRenderer["stats"] });
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-symbol costs and work counters of the stats it passes through
+  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { symbols: [], work } as unknown as SurfaceRenderer["stats"] });
   const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: busy });
   s.bind((...[args]) => void logged.push(args), () => 0);
   for (let i = 0; i < 3; i++) {

@@ -16,6 +16,7 @@ function isNode(x: object): x is SceneNode & { readonly [MADE_IN]: object } {
 }
 
 /** The scope calls, whose retired form took a body function. */
+// MIGRATION-HINT
 const SCOPES = new Set(["group", "clip", "mask", "paper"]);
 
 function described(x: unknown): string {
@@ -60,11 +61,12 @@ export class Children {
       return;
     }
     if (typeof x === "function") {
+      // MIGRATION-HINT
       if (SCOPES.has(a.call)) throw new RemovedCallError({ call: `${a.call}(${a.call === "mask" ? "mask art" : "options"}, body function)`, replacement: `${a.call} takes its children as a list: d.${a.call}(…, [d.rect(…), …])` });
       throw new SketchUsageError({ detail: `${a.call}: a function is not a drawing; call it and use what it returns` });
     }
     if (typeof x === "object" && isNode(x)) {
-      if (x[MADE_IN] !== a.frame) throw new SketchUsageError({ detail: `${a.call}: this drawing was made in an earlier draw; make it again in draw, or record it once as a picture` });
+      if (x[MADE_IN] !== a.frame) throw new SketchUsageError({ detail: `${a.call}: this drawing was made in an earlier draw; make it again in draw, or record it once as a symbol` });
       if (a.take) this.#d.taken(x);
       a.out.push(x);
       return;

@@ -13,7 +13,7 @@ The request was for a paint program built around one constraint: weaving colored
 - Behind-mesh pieces gained shading along their length, dark at holes.
 
 ## What it uses
-- `d.picture`: the lot, the mesh and each finished strand piece are kept pictures, one per item per side, so adding a piece draws only that piece.
+- `d.symbol`: the lot, the mesh and each finished strand piece are kept symbols, one per item per side, so adding a piece draws only that piece.
 - Layers drawn in order: back chain, mesh, front chain, tails, knots, markers and toolbar. A strand passing a hole changes sides, so it lies in front of or behind the wire.
 - `d.mask` and `effects: { blur }`: the mesh casts a sharp and a soft shadow onto pieces behind it, and front pieces cast shadows on the wire.
 - Brush presets (`chalk`, `pencil`) on `d.curve` for yarn and ribbon texture, with `gesture` seeds.

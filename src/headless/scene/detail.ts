@@ -1,11 +1,11 @@
 // `run --detail`: where a snapshot's drawing is spent, for deciding
-// what to simplify at a zoom. Every shape and text drawn, a picture's body
-// counted once for each placement, is put under the sketch line that drew
+// what to simplify at a zoom. Every shape and text drawn, a symbol's body
+// counted once for each use, is put under the sketch line that drew
 // it, with its size on screen in device pixels: how many are off the
 // canvas, how many under 1 and under 3 pixels across. A line drawing
 // thousands of shapes that are mostly under 3 pixels is a candidate for
-// drawing less at that zoom. A second table lists the pictures by key:
-// placements, versions, and the shapes a placement draws.
+// drawing less at that zoom. A second table lists the symbols by key:
+// uses, versions, and the shapes per use draws.
 import { readFileSync } from "node:fs";
 import { shapeBoxUnder, transformed } from "../../scene/bounds.js";
 import type { CallSite } from "../../scene/call-site.js";
@@ -21,28 +21,28 @@ interface Tally {
   sizes: number[];
 }
 
-interface PictureTally {
-  placements: number;
+interface SymbolTally {
+  uses: number;
   versions: Set<unknown>;
   shapes: number;
 }
 
 const empty = (): Tally => ({ drawn: 0, off: 0, under1: 0, under3: 0, sizes: [] });
 
-/** Shapes (and texts) in a picture body or node list, placements followed. */
+/** Shapes (and texts) in a symbol body or node list, uses followed. */
 function shapesIn(nodes: readonly SceneNode[]): number {
   let n = 0;
   for (const c of nodes) {
     if (c.kind === "shape" || c.kind === "text") n++;
-    else if (c.kind === "place" && c.picture.kind === "pixels") n++;
-    for (const list of childLists(c, { mask: "both", pictures: true })) n += shapesIn(list);
+    else if (c.kind === "use" && c.symbol.kind === "pixels") n++;
+    for (const list of childLists(c, { mask: "both", symbols: true })) n += shapesIn(list);
   }
   return n;
 }
 
 class Walk {
   readonly byLine = new Map<string, Tally>();
-  readonly byKey = new Map<string, PictureTally>();
+  readonly byKey = new Map<string, SymbolTally>();
   readonly #a: { sites: WeakMap<SceneNode, CallSite> | undefined; ratio: number; width: number; height: number };
 
   constructor(a: { sites: WeakMap<SceneNode, CallSite> | undefined; ratio: number; width: number; height: number }) {
@@ -98,16 +98,16 @@ class Walk {
         this.nodes(n.mask, m);
         this.nodes(n.body, m);
         return;
-      case "place": {
-        const v = n.picture;
+      case "use": {
+        const v = n.symbol;
         let p = this.byKey.get(v.key);
         if (p === undefined) {
-          p = { placements: 0, versions: new Set(), shapes: 0 };
+          p = { uses: 0, versions: new Set(), shapes: 0 };
           this.byKey.set(v.key, p);
         }
-        p.placements++;
+        p.uses++;
         p.versions.add(v);
-        if (v.kind === "picture") {
+        if (v.kind === "symbol") {
           p.shapes += shapesIn(v.children);
           this.nodes(v.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
         }
@@ -145,7 +145,7 @@ function sourceOf(fileLine: string, cache: Map<string, readonly string[]>): stri
   return text.length > 70 ? `${text.slice(0, 69)}…` : text;
 }
 
-/** The `--detail` block for one tick: the lines drawing the most, then the pictures. `rows` caps each table. */
+/** The `--detail` block for one tick: the lines drawing the most, then the symbols. `rows` caps each table. */
 export function detailReport(...[scene, a]: [Scene, { sites: WeakMap<SceneNode, CallSite> | undefined; ratio: number; rows?: number }]): string {
   const w = new Walk({ sites: a.sites, ratio: a.ratio, width: scene.width, height: scene.height });
   w.nodes(scene.children, IDENTITY);
@@ -158,7 +158,7 @@ export function detailReport(...[scene, a]: [Scene, { sites: WeakMap<SceneNode, 
   const shown = total - off;
   const cache = new Map<string, readonly string[]>();
   const out = [
-    `detail: ${String(total)} shapes drawn (pictures counted per placement); ${pct(off, total)} off the canvas; of those on it, ${pct(u1, shown)} under 1 device px, ${pct(u3, shown)} under 3`,
+    `detail: ${String(total)} shapes drawn (symbols counted per use); ${pct(off, total)} off the canvas; of those on it, ${pct(u1, shown)} under 1 device px, ${pct(u3, shown)} under 3`,
     "",
     "   drawn   share   off  <1px  <3px  median px  line",
   ];
@@ -169,9 +169,9 @@ export function detailReport(...[scene, a]: [Scene, { sites: WeakMap<SceneNode, 
   }
   if (lines.length > rows) out.push(`   … ${String(lines.length - rows)} more lines`);
   const keys = [...w.byKey.entries()].toSorted((x, y) => y[1].shapes - x[1].shapes);
-  out.push("", "pictures: shapes drawn through placements, placements, versions, shapes a placement", "");
+  out.push("", "symbols: total shapes, uses, versions, shapes per use", "");
   for (const [key, p] of keys.slice(0, rows)) {
-    out.push(`${String(p.shapes).padStart(8)} ${String(p.placements).padStart(6)} ${String(p.versions.size).padStart(6)} ${(p.shapes / p.placements).toFixed(0).padStart(7)}  ${key}`);
+    out.push(`${String(p.shapes).padStart(8)} ${String(p.uses).padStart(6)} ${String(p.versions.size).padStart(6)} ${(p.shapes / p.uses).toFixed(0).padStart(7)}  ${key}`);
   }
   if (keys.length > rows) out.push(`   … ${String(keys.length - rows)} more keys`);
   return out.join("\n");

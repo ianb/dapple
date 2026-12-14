@@ -1,8 +1,8 @@
 // Author-written shader effects (`effects.shader`) on Dawn: one case per claim
 // the effect pass could get wrong. Premultiplication, the pixel's local
-// position at each ratio and across picture tiles, the loop limit's flag and
+// position at each ratio and across symbol tiles, the loop limit's flag and
 // the guard's forms, material layers in nested lit groups, inputs inside a
-// picture, and compile errors at the author's line.
+// symbol, and compile errors at the author's line.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
@@ -61,22 +61,22 @@ test("(b) px.pos is the pixel center in the group's coordinates, at ratio 1 and 
   assert.ok(Math.abs((rgbaAt(two.px, [211, 40])[0] ?? 0) - 0.575 * 255) <= 1, `ratio 2, column 211: ${rgbaAt(two.px, [211, 40]).join(",")}`);
 });
 
-test("(c) a picture wider than one tile: caches on and off agree, and the pattern runs on across the tile edge", async (t) => {
+test("(c) a symbol wider than one tile: caches on and off agree, and the pattern runs on across the tile edge", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
   const size = { width: 2200, height: 40 };
   const scene = (d: DrawTools): Drawing => {
-    const strip = d.picture({ key: "strip", width: 2200, height: 16 }, () => d.group({ effects: { shader: STRIPES } }, d.rect(0, 0, 2200, 16, { fill: "#ffffff" })));
-    return [d.place(strip, 0, 0), d.place(strip, 0, 20)];
+    const strip = d.symbol({ key: "strip", width: 2200, height: 16 }, () => d.group({ effects: { shader: STRIPES } }, d.rect(0, 0, 2200, 16, { fill: "#ffffff" })));
+    return [d.use(strip, 0, 0), d.use(strip, 0, 20)];
   };
   const cached = await draw(handle, { size, draw: scene });
   const fresh = await draw(handle, { size, draw: scene, options: { caches: false } });
-  assert.ok(cached.renderer.stats.tilesDrawn >= 2, `the picture is cut into tiles (drew ${cached.renderer.stats.tilesDrawn})`);
+  assert.ok(cached.renderer.stats.tilesDrawn >= 2, `the symbol is cut into tiles (drew ${cached.renderer.stats.tilesDrawn})`);
   assert.deepEqual(cached.px.data, fresh.px.data);
   // The tile grid starts at the corner of what the strip draws (rasters.ts): read either side of the edge it gets.
   const node = new SceneRecorder(size).record(scene).scene.children[0];
-  assert.ok(node?.kind === "place" && node.picture.kind === "picture");
-  const [phase] = gridPhase(versionReach(node.picture, [1, 0, 0, 1, 0, 0]), TILE);
+  assert.ok(node?.kind === "use" && node.symbol.kind === "symbol");
+  const [phase] = gridPhase(versionReach(node.symbol, [1, 0, 0, 1, 0, 0]), TILE);
   const edge = phase > 0 ? phase : phase + 2048;
   assert.ok(edge < size.width, `the edge ${edge} is on the canvas`);
   for (const x of [edge - 1, edge]) {
@@ -125,13 +125,13 @@ test("(e) a shader in a nested lit group leaves the outer group's materials as t
   assert.deepEqual(rgbaAt(shaded.px, [60, 40]), [0, 0, 255, 255], "the nested group's color is the shader's");
 });
 
-test("(f) inputs inside a picture follow its deps", async (t) => {
+test("(f) inputs inside a symbol follow its deps", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
   const rec = new SceneRecorder({ width: 40, height: 20 });
   const renderer = new GpuRenderer(handle);
   try {
-    const frame = (dusk: number): Scene => rec.record((d) => d.place(d.picture({ key: "sky", width: 40, height: 20, deps: [dusk] }, () => d.group({ effects: { shader: shader("  return vec3f(inputs.dusk, 0.0, 0.0);", { dusk }) } }, d.rect(0, 0, 40, 20, { fill: "#fff" }))), 0, 0)).scene;
+    const frame = (dusk: number): Scene => rec.record((d) => d.use(d.symbol({ key: "sky", width: 40, height: 20, deps: [dusk] }, () => d.group({ effects: { shader: shader("  return vec3f(inputs.dusk, 0.0, 0.0);", { dusk }) } }, d.rect(0, 0, 40, 20, { fill: "#fff" }))), 0, 0)).scene;
     const red = async (dusk: number): Promise<number> => rgbaAt(await renderer.render(frame(dusk), 1), [20, 10])[0] ?? 0;
     assert.equal(await red(0.2), 51);
     assert.equal(await red(0.8), 204);

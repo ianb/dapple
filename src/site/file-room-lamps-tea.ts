@@ -1,8 +1,8 @@
 // The lamps: a banker's lamp with a green glass shade and an enamel pendant on
-// a cord. Their ink outlines are cached pictures. Each tick draws only the
+// a cord. Their ink outlines are cached symbols. Each tick draws only the
 // flat colors that change with the lamp's level: the bulb first, then the
 // shade over it, so only the part of the bulb below the rim shows.
-import type { Drawing, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { INK, penLine } from "./file-room-ink-tea.js";
 import { K, cabAt, clamp01, lampLightAt, lampRim } from "./file-room-layout-tea.js";
 
@@ -18,9 +18,9 @@ const DOME = (w: number, h: number): Vec2[] => [[-w, 0], [-w * 0.95, -h * 0.55],
 const PENDANT = { w: 54, h: 54 };
 const BANKER = { w: 50, h: 38 };
 
-function shadeOutline(d: DrawTools, kind: "pendant" | "banker"): Picture {
+function shadeOutline(d: DrawTools, kind: "pendant" | "banker"): DrawingSymbol {
   const { w, h } = kind === "pendant" ? PENDANT : BANKER;
-  return d.picture({ key: `shade-${kind}`, paper: { scale: 3, contrast: 0.6, seed: 5 } }, () => [
+  return d.symbol({ key: `shade-${kind}`, paper: { scale: 3, contrast: 0.6, seed: 5 } }, () => [
     d.curve(DOME(w, h), false, { stroke: INK, strokeWidth: 3, brush: { preset: "ink", thinning: 0.35 }, gesture: { wobble: 0.8, seed: kind === "pendant" ? 3 : 4 } }),
     penLine(d, { a: [-w - 3, 0], b: [w + 3, 0], seed: kind === "pendant" ? 11 : 12, strokeWidth: 3.6 }),
     kind === "pendant" && [penLine(d, { a: [-6, -h - 8], b: [6, -h - 8], seed: 13, strokeWidth: 4 }), penLine(d, { a: [0, -h - 8], b: [0, -h - 170], seed: 15, strokeWidth: 2.6 }), penLine(d, { a: [-10, -h - 170], b: [10, -h - 170], seed: 16, strokeWidth: 3.4 })],
@@ -45,7 +45,7 @@ export function lampShade(d: DrawTools, spec: LampSpec): Drawing {
     d.circle(0, 7, 11, { fill: blend("#2a2822", "#fff1c4")(level) }),
     dome,
     d.rect(-w, -2, 2 * w, 4, { fill: blend("#080c0b", "#9ee0b8")(level * 0.6) }),
-    d.place(shadeOutline(d, kind), 0, 0),
+    d.use(shadeOutline(d, kind), 0, 0),
     // the lit underside of the shade, just below the rim
     level > 0.01 && d.ellipse(0, 5, w * 0.8, 5, { fill: `rgba(255,236,170,${(0.9 * level).toFixed(2)})` }),
   ]);

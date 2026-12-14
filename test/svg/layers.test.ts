@@ -11,7 +11,7 @@ test("the split goes down through <g>s holding most of the drawing that each lay
   const inner = el("g", { opacity: LAYER, "clip-path": "url(#c)" }, dots(10));
   const cam = el("g", { transform: "matrix(2 0 0 2 0 0)" }, [el("path", { d: "M0 0" }), inner]);
   assert.deepEqual(splitPath([el("rect"), cam, el("text")]), [1, 1]);
-  // A group with real opacity is one picture, faded as a whole: not repeated.
+  // A group with real opacity is one symbol, faded as a whole: not repeated.
   assert.deepEqual(splitPath([el("rect"), el("g", { opacity: "0.5" }, dots(10))]), []);
   // A clip without the layer opacity clips each child on its own: not repeated either.
   assert.deepEqual(splitPath([el("g", { "clip-path": "url(#c)" }, dots(10))]), []);

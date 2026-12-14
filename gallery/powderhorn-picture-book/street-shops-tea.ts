@@ -290,7 +290,7 @@ function tacoTaxi(d: DrawTools, b: Bld): Drawing {
     d.polygon(lift(b.ring, TT_H), { fill: "#d7c6a8", ...OUT }),
   ];
 }
-// The front, in the top picture so the neighbours' signs do not cover it: the
+// The front, in the top symbol so the neighbours' signs do not cover it: the
 // yellow front stands on the roof's Lake Street edge, the awning hangs below it.
 function tacoFrontArt(d: DrawTools): Drawing {
   const b = bldOf(SHOP_IDS.tacoTaxi);
@@ -729,7 +729,7 @@ function taxiBeetle(d: DrawTools): Drawing {
   ]);
 }
 
-// Static: add to the top picture (over buildings, with the GFS and furniture).
+// Static: add to the top symbol (over buildings, with the GFS and furniture).
 export function shopsStanding(d: DrawTools): Drawing {
   return [TRUCKS.map((t) => foodTruck(d, t.at()[0], t.at()[1], t.look)), tacoFrontArt(d), taxiBeetle(d)];
 }
@@ -794,7 +794,7 @@ function midtownNight(d: DrawTools): Drawing {
   ];
 }
 
-// Night accents, for the screen-blended night picture (canvas px).
+// Night accents, for the screen-blended night symbol (canvas px).
 // Note: /_content/map/notes/Midtown_Global_Market.doc.card, /_content/map/notes/Midtown_Exchange.doc.card, /_content/map/notes/Southside_Clinic.doc.card
 export function shopNight(d: DrawTools): Drawing {
   const out: Drawing[] = [];

@@ -1,7 +1,7 @@
 // A bright picture-book map of Powderhorn Park, Minneapolis, built on real
 // data. Click a building or a tree to learn about it; use the key to light up
 // houses by the year they were built, special places, or kinds of trees.
-import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, Picture, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamValues, PointerMsg, ParamsDecl, PathCommand, DrawingSymbol, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 import { regions, type Region } from "@ianb/dapple/regions";
 import type { Rect } from "@ianb/dapple/geometry";
 import { LANDMARKS, MGM_BUILDING, TACO_COUNT } from "./street-data-tea.js";
@@ -80,7 +80,7 @@ function vpOf(s: string): Vp {
   const [w, h] = s.trim().split(/\s+/).map(Number);
   return w !== undefined && h !== undefined && w >= 200 && h >= 200 ? { vw: Math.min(VW, Math.round(w)), vh: Math.min(VH, Math.round(h)) } : VP0;
 }
-// zoom levels sit on the renderer's 2^(1/4) scale steps, so a kept picture
+// zoom levels sit on the renderer's 2^(1/4) scale steps, so a kept symbol
 // is rastered at exactly its level (fit-all is the largest step that fits)
 const zfitOf = (vp: Vp): number => Math.pow(2, Math.floor(Math.log2(Math.min(vp.vw / MAP.w, vp.vh / MAP.h)) * 4) / 4);
 const STREET_ZOOM = 4 * Math.SQRT2;
@@ -1043,9 +1043,9 @@ function terrain(d: DrawTools, camera: Parameters<typeof canopy>[1], season: Sea
   const tint = ([r, g, b, a]: readonly [number, number, number, number]): string =>
     `rgba(${[r, g, b].map((c, i) => Math.round(c * (light[i] ?? 255) / 255)).join(",")},${a})`;
   const winter = season === WINTER;
-  const shade = winter ? { ...camera, place: { ...camera.place, tint: tint([120, 140, 170, 0.9]) } } : camera;
+  const shade = winter ? { ...camera, use: { ...camera.use, tint: tint([120, 140, 170, 0.9]) } } : camera;
   const color = CANOPY_TINT[season];
-  const place = color === null ? camera.place : { ...camera.place, tint: tint(color) };
+  const use = color === null ? camera.use : { ...camera.use, tint: tint(color) };
   // Keep the overview through the opening zoom. Over the next octave,
   // draw the rings over the mask. Solve front + (1-front)*back = alpha
   // so a fully covered patch neither darkens nor thins in the transition.
@@ -1054,8 +1054,8 @@ function terrain(d: DrawTools, camera: Parameters<typeof canopy>[1], season: Sea
   const front = CANOPY_ALPHA * opacity * t;
   return [
     relief(d, shade, winter),
-    t < 1 && distant(d, { ...camera, place: { ...place, opacity: opacity * (1 - t) / (1 - front) } }),
-    t > 0 && d.group({ opacity: front, isolate: true }, canopy(d, { ...camera, place })),
+    t < 1 && distant(d, { ...camera, use: { ...use, opacity: opacity * (1 - t) / (1 - front) } }),
+    t > 0 && d.group({ opacity: front, isolate: true }, canopy(d, { ...camera, use })),
   ];
 }
 
@@ -1121,13 +1121,13 @@ function favOverlay(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const scale = pinScale(model.cam.z);
   const sel = model.sel?.k === "lm" ? LMS[model.sel.i] : undefined;
   // During a pinch draw just the nearby pins instead of keeping a new
-  // picture for each fractional zoom.
+  // symbol for each fractional zoom.
   const pins = (s: number, view?: Box): Drawing => [
     meets(routeBox, view, 2.1 * s) && tacoRoute(d, s),
     LMS.map((l) => marker(d, l, s, view)),
   ];
   return [
-    scale === 1 ? d.place(d.picture({ key: "favourites" }, () => pins(1)), 0, 0) : pins(scale, viewBox(model.cam, 0)),
+    scale === 1 ? d.use(d.symbol({ key: "favourites" }, () => pins(1)), 0, 0) : pins(scale, viewBox(model.cam, 0)),
     sel && d.circle(sel.mx, sel.my, 10.5 * scale, { stroke: "#ffd23f", strokeWidth: 3 * scale, fill: "transparent" }),
   ];
 }
@@ -1178,17 +1178,17 @@ function onScreen(model: DeepReadonly<Model>, cam: Cam): InView {
 }
 // Everything on the map inside its frame: the ground, the moving things, the
 // buildings and trees, the top layer, the events and the night's lights.
-function mapLayer(d: DrawTools, model: DeepReadonly<Model>, maskPic: Picture | null, mul: string | null): Drawing {
+function mapLayer(d: DrawTools, model: DeepReadonly<Model>, maskPic: DrawingSymbol | null, mul: string | null): Drawing {
   const cam = model.cam;
   const season = model.season;
   const visible = viewBox(cam, 0);
-  const camera = { view: rect(visible), scale: cam.z, place: mul === null ? undefined : { multiply: mul } };
+  const camera = { view: rect(visible), scale: cam.z, use: mul === null ? undefined : { multiply: mul } };
   const opacity = labelOpacity(cam.z);
-  const labels = opacity === 0 ? null : opacity === 1 ? camera : { ...camera, place: { ...camera.place, opacity } };
+  const labels = opacity === 0 ? null : opacity === 1 ? camera : { ...camera, use: { ...camera.use, opacity } };
   const { view, calm, cars, buses, folkSeen, dino } = onScreen(model, cam);
   const subjects = cam.z * 1.8 >= 12 ? nearby : standing;
   const buildings = (fade: boolean): Drawing => {
-    const c = fade ? { ...camera, place: { ...camera.place, tint: FADE } } : camera;
+    const c = fade ? { ...camera, use: { ...camera.use, tint: FADE } } : camera;
     const base = subjects(d, c, season);
     if (calm) return base;
     if (opacity === 1) return [base, roofs(d, c)];
@@ -1196,8 +1196,8 @@ function mapLayer(d: DrawTools, model: DeepReadonly<Model>, maskPic: Picture | n
       if (!meets(box, visible)) return null;
       const sign = opacity > 0 && signLayout().byBuilding.get(b.i);
       return [
-        d.place(d.picture({ key: "roof", deps: [b.i] }, () => roofDecor(d, b)), 0, 0, c.place),
-        sign && d.place(d.picture({ key: "roof-sign", deps: [b.i] }, () => roofSign(d, b, sign)), 0, 0, { ...c.place, opacity }),
+        d.use(d.symbol({ key: "roof", deps: [b.i] }, () => roofDecor(d, b)), 0, 0, c.use),
+        sign && d.use(d.symbol({ key: "roof-sign", deps: [b.i] }, () => roofSign(d, b, sign)), 0, 0, { ...c.use, opacity }),
       ];
     })];
   };
@@ -1216,7 +1216,7 @@ function mapLayer(d: DrawTools, model: DeepReadonly<Model>, maskPic: Picture | n
     !calm && lakeLife(d, model.t, mul, model.night, model.nightT, season, view),
     maskPic === null ? buildings(false) : [
       buildings(true),
-      d.mask(d.place(maskPic, 0, 0), buildings(false)),
+      d.mask(d.use(maskPic, 0, 0), buildings(false)),
     ],
     // the top layer: the park's structures, bus stops, signs and the mural bands
     // (on the canvas: cars pass behind them, and they stand on the buildings in front)
@@ -1232,7 +1232,7 @@ function mapLayer(d: DrawTools, model: DeepReadonly<Model>, maskPic: Picture | n
     eventLayer("over-live"),
     !calm && signals(d, signalState(model.t), model.nt > 0.3, view),
     // the night's lights, only while it is (or is turning) night
-    model.nt > 0.001 && [lights(d, { ...camera, place: { opacity: model.nt, blend: "screen" } }), headlights(d, cars, buses, model.nt)],
+    model.nt > 0.001 && [lights(d, { ...camera, use: { opacity: model.nt, blend: "screen" } }), headlights(d, cars, buses, model.nt)],
   ];
 }
 
@@ -1240,14 +1240,14 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, _p: ParamValues<t
   const cam = model.cam;
   const hl = model.hl;
   const mul = nightMul(model.nt);
-  const maskPic = hl.k === "none" || hl.k === "murals" ? null : d.picture({ key: "hl-mask", deps: [JSON.stringify(hl)] }, () => d.path(highlightMask(hl), { fill: "#000" }));
+  const maskPic = hl.k === "none" || hl.k === "murals" ? null : d.symbol({ key: "hl-mask", deps: [JSON.stringify(hl)] }, () => d.path(highlightMask(hl), { fill: "#000" }));
   const camShift: Vec2 = [cam.vw / 2 - cam.cx * cam.z, cam.vh / 2 - cam.cy * cam.z];
   const camT = { translate: camShift, scale: cam.z };
   const [hsx, hsy] = toScr(model.hx, model.hy, cam);
   const bg = model.nt > 0.5 ? "#1e2438" : "#ffe9b8";
   const rest: Drawing[] = [
     d.group(camT, [
-      // the map's frame: a ring, so it covers nothing of the picture under the canvas
+      // the map's frame: a ring, so it covers nothing of the map under the canvas
       d.roundRect(MAP.x - 2, MAP.y - 2, MAP.w + 4, MAP.h + 4, 8, { stroke: LINE, strokeWidth: 4, fill: "transparent" }),
       // everything on the map stays inside its frame
       d.clip(MAP_CLIP, mapLayer(d, model, maskPic, mul)),

@@ -111,7 +111,7 @@
     - Text is exactly what `textBounds` gives. `baseline` is the first text's
       alphabetic baseline y, or `null` when the drawing has no text or a rotation
       or skew turns it.
-    - A placed picture is its box: `width × height` from its origin, or for one
+    - A placed symbol is its box: `width × height` from its origin, or for one
       that sizes itself, the box around what it paints. Backgrounds, lights and
       `erase` shapes add nothing; a clip cuts the box.
     - Measuring does not return the drawing: return it as well, or testing mode

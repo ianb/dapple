@@ -1,7 +1,7 @@
 // Lower a scene to jobs by the lowering contract (draft 2.3 section 3):
 // shapes become coverage pieces in device pixels, brushed strokes become marks
 // or smears (marks.ts), text becomes glyph quads (text.ts), isolating nodes
-// and placed pictures become jobs sized to their content grown by their
+// and placed symbols become jobs sized to their content grown by their
 // effects' reach (R5 bounds, R7), clips become coverage masks in their job.
 // A lit group (R8) lowers its body three times: color, gathering its lights,
 // and its two material layers (material.ts), which the light pass shades; a
@@ -9,7 +9,7 @@
 import type { BrushExpander } from "../scene/brush/expand.js";
 import type { ColorParser } from "../scene/colors.js";
 import { det, invert, mul, snapPlacement } from "../scene/mat.js";
-import type { Geom, GroupNode, Mat, PaperSettings, PlaceNode, SceneNode, Scene, ShapeNode, TextNode } from "../scene/nodes.js";
+import type { Geom, GroupNode, Mat, PaperSettings, UseNode, SceneNode, Scene, ShapeNode, TextNode } from "../scene/nodes.js";
 import { MAX_CASTER_HEIGHT } from "../scene/nodes.js";
 import type { Effects, Material } from "../core/tea.js";
 import type { Rgba } from "../scene/colors.js";
@@ -34,7 +34,7 @@ import type { RasterCache } from "./rasters.js";
 import { ShapeGeometry } from "./shape-geometry.js";
 import { lineQuads } from "./text.js";
 import { WorkSources, type WorkTally } from "./work-sources.js";
-import { PicturePlacer, modeOf, rectOf } from "./place-pictures.js";
+import { SymbolPlacer, modeOf, rectOf } from "./use-symbols.js";
 import type { LowerLeft, MeshPlacer } from "./mesh-place.js";
 
 interface Here {
@@ -45,18 +45,18 @@ interface Here {
   /** Where this job's drawing can still be seen: the canvas grown by every enclosing effect's reach. */
   readonly visible: R;
   /**
-   * Where drawing can be seen, not grown by effects: the canvas, or a picture tile's extent (a kept tile must
+   * Where drawing can be seen, not grown by effects: the canvas, or a symbol tile's extent (a kept tile must
    * not depend on where the canvas edge falls). A wash reads past it as continuous (`Job.seen`). Undefined in a
-   * turned picture's canonical layer, whose region is fixed (turns.ts).
+   * turned symbol's canonical layer, whose region is fixed (turns.ts).
    */
   readonly seen: R | undefined;
-  /** Outside any picture's recording: a placement here may draw through a canonical layer (turns.ts). */
+  /** Outside any symbol's recording: a placement here may draw through a canonical layer (turns.ts). */
   readonly top: boolean;
-  /** What `background` fills, as device rings: the canvas, or inside a picture its box under the placement. */
+  /** What `background` fills, as device rings: the canvas, or inside a symbol its box under the placement. */
   readonly ground: readonly (readonly number[])[];
-  /** The transform `background`'s paint uses: the base at the top level, the placement inside a picture. */
+  /** The transform `background`'s paint uses: the base at the top level, the placement inside a symbol. */
   readonly groundMatrix: Mat;
-  /** The scope's pickup sources (scene/pickup.ts): one per picture (and the top level), started afresh wherever a picture is lowered; undefined in a lit group's material layers, which draw flat material whatever the color. */
+  /** The scope's pickup sources (scene/pickup.ts): one per symbol (and the top level), started afresh wherever a symbol is lowered; undefined in a lit group's material layers, which draw flat material whatever the color. */
   readonly pickup: PickupIndex | undefined;
   /** Whether a brushed stroke here is a pickup source: not inside a clip, a mask, or a group with a clip or opacity 0. */
   readonly source: boolean;
@@ -77,8 +77,8 @@ export class Lowering {
   /** The node being lowered, for render errors. */
   readonly #path = new NodePath();
   readonly #sources: WorkSources;
-  readonly #pictures: PicturePlacer<Here>;
-  /** Meshable pictures placed outside any recording draw from kept meshes (mesh-place.ts); undefined: the tile path only. */
+  readonly #symbols: SymbolPlacer<Here>;
+  /** Meshable symbols placed outside any recording draw from kept meshes (mesh-place.ts); undefined: the tile path only. */
   readonly #meshes: MeshPlacer | undefined;
   /** Whether a shader effect with this source draws (compiled here, shaders not off); one that does not is planned as absent. */
   readonly #shaderOk: (source: string) => boolean;
@@ -87,9 +87,9 @@ export class Lowering {
     this.#shaderOk = options.shaderOk;
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
-    this.#pictures = new PicturePlacer<Here>({
+    this.#symbols = new SymbolPlacer<Here>({
       rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas,
-      lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
+      lower: (v, a) => this.#job(`use symbol "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);
     this.#meshes = options.meshes;
@@ -106,13 +106,13 @@ export class Lowering {
   }
 
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */
-  get turns(): PicturePlacer<Here>["turns"] {
-    return this.#pictures.turns;
+  get turns(): SymbolPlacer<Here>["turns"] {
+    return this.#symbols.turns;
   }
 
-  /** Per picture key, the tiles this lowering drew afresh and the CPU milliseconds they took (nested pictures count in each). */
-  get pictureTiles(): { key: string; tiles: number; ms: number }[] {
-    return this.#pictures.costs;
+  /** Per symbol key, the tiles this lowering drew afresh and the CPU milliseconds they took (nested symbols count in each). */
+  get symbolTiles(): { key: string; tiles: number; ms: number }[] {
+    return this.#symbols.costs;
   }
 
   lower(scene: Scene): Job {
@@ -174,7 +174,7 @@ export class Lowering {
       case "text":
         this.#text(n, here);
         return;
-      case "place":
+      case "use":
         this.#place(n, here);
         return;
       case "light":
@@ -193,7 +193,7 @@ export class Lowering {
     // A nested lit group, in an enclosing group's material layer: its finished color alpha, effects
     // included, drawn as emissive, so it is not lit again (R8).
     const nested = lighting !== undefined && here.mat !== undefined;
-    // A nested lit group's emissive replay keeps its pictures on their exact transforms, as its color lowering does.
+    // A nested lit group's emissive replay keeps its symbols on their exact transforms, as its color lowering does.
     const own = { ...here, source: here.source && n.clip === undefined && n.opacity > 0 };
     const inner = lighting === undefined ? own : nested ? { ...own, lights: undefined, mat: undefined, top: false } : { ...own, lights };
     const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
@@ -285,7 +285,7 @@ export class Lowering {
     else here.job.items.push({ ...d, box, mode: a.mode, erase: a.erase, clip: here.clip, mat: a.mat, node: a.mat === undefined ? n : undefined });
   }
 
-  /** Stroke `n`'s under color when it asks for pickup; then `n` joins the scope's sources if it leaves paint. Before any visibility test, so every tile of a picture agrees. */
+  /** Stroke `n`'s under color when it asks for pickup; then `n` joins the scope's sources if it leaves paint. Before any visibility test, so every tile of a symbol agrees. */
   #pickup(n: ShapeNode, here: Here): number | undefined {
     const index = here.pickup;
     if (index === undefined) return undefined;
@@ -313,28 +313,28 @@ export class Lowering {
     }
   }
 
-  /** R7: replay the picture under the current transform plus (x, y), into its own layer; `background` inside fills its box. */
-  #place(n: PlaceNode, here: Here): void {
+  /** R7: replay the symbol under the current transform plus (x, y), into its own layer; `background` inside fills its box. */
+  #place(n: UseNode, here: Here): void {
     // Draft 2.6: every placement's device translation snaps to whole device pixels (rotation and scale unchanged).
     const m = snapPlacement(here.matrix, n);
     if (invert(m) === undefined) return;
-    const v = n.picture;
-    // Outside a lit group a picture draws in kept tiles or a turned layer (place-pictures.ts); inside one its lights and materials join the group's.
-    if (v.kind === "picture" && here.lights === undefined && here.mat === undefined) {
-      // Left-over nodes of a meshed picture (text, complex fills) lower onto its target under its placement.
+    const v = n.symbol;
+    // Outside a lit group a symbol draws in kept tiles or a turned layer (use-symbols.ts); inside one its lights and materials join the group's.
+    if (v.kind === "symbol" && here.lights === undefined && here.mat === undefined) {
+      // Left-over nodes of a meshed symbol (text, complex fills) lower onto its target under its placement.
       const lower: LowerLeft = (nodes, at) => this.#nodes(nodes, { ...here, job: at.job, clip: null, visible: at.visible, matrix: at.m, ground: fillRings(rectOf(at.version), at.m), groundMatrix: at.m, top: false, pickup: new PickupIndex(), source: true });
       if (here.top && this.#meshes?.place(n, { version: v, m, here, lower }) === true) return;
-      this.#pictures.place(n, { version: v, m, here });
+      this.#symbols.place(n, { version: v, m, here });
       return;
     }
     const ground = fillRings(rectOf(v), m);
-    // R8: the placement's material for the picture's shapes that have none.
+    // R8: the placement's material for the symbol's shapes that have none.
     const mat = here.mat === undefined ? undefined : { ...here.mat, fallback: n.material ?? here.mat.fallback };
-    const job = this.#job(`place ${v.kind} "${v.key}"`, {
+    const job = this.#job(`use ${v.kind} "${v.key}"`, {
       effects: undefined,
       here: { ...here, matrix: m, ground, groundMatrix: m, mat, top: false, pickup: here.mat === undefined ? new PickupIndex() : undefined, source: true },
       body: (inner) => {
-        if (v.kind === "picture") this.#nodes(v.children, inner);
+        if (v.kind === "symbol") this.#nodes(v.children, inner);
         else this.#draw({ shape: linShape(fillRings({ kind: "rect", x: 0, y: 0, w: v.width, h: v.height }, m)), tx: 0, ty: 0, paint: imageRec(v, m), mode: 0, erase: false, mat: this.#matColor(inner, undefined) }, inner);
       },
     });

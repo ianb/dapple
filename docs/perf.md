@@ -12,20 +12,20 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 [cost warnings](#cost-warnings) name the worst drawings.
 
 The rules every sketch follows (the same model when nothing moves, static
-art in a picture) are in [start.md](start.md#performance).
+art in a symbol) are in [start.md](start.md#performance).
 
 - Prefer a clip with one simple outline. The GPU can reuse its coverage
   or draw it as triangles. Complex clips can require testing every edge
   at every pixel of the clip box. For a complex outline that stays put,
-  try a `d.mask` with the outline in a picture and measure both versions.
+  try a `d.mask` with the outline in a symbol and measure both versions.
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.
-- Flat pictures with fills, plain strokes, gradients, simple clips, text
+- Flat symbols with fills, plain strokes, gradients, simple clips, text
   or images can reuse triangles on the GPU. Panning draws the
   visible parts again from those triangles. Zooming may need finer triangles.
-  Zoom steps on a 36,000-call picture took 5 to 14 ms.
-- Brushes, effects, masks, lighting or blends can put a picture on the
+  Zoom steps on a 36,000-call symbol took 5 to 14 ms.
+- Brushes, effects, masks, lighting or blends can put a symbol on the
   raster path. The GPU saves pixels in blocks up to 2048 device pixels
   across or in a single image for effects that need their surroundings.
   Each new block can walk the entire recording. For a large drawing,
@@ -46,7 +46,7 @@ finished the frame that shows it (the compositor shows it after), and
 long animation frames. Below: the
 runtime's phases by time (`update:<type>`, `freeze`, `draw.view` (your
 `draw`), `draw.record` (`draw` and its checks), `hit.test`,
-`render.lower`, `render.encode`, `present.html`, …), the picture keys
+`render.lower`, `render.encode`, `present.html`, …), the symbol keys
 recorded and drawn afresh, and the longest frames with what ran in
 them. Phases nest: `draw.view` runs inside `draw.record` and inside
 `hit.record` (a drawing recorded again for a hit test), and `render.*`
@@ -79,12 +79,12 @@ its scripts.
 
 A mark whose strongest pixel lands below about 8% opacity (after its paint,
 brush and paper grain) is too faint to see. Headless runs warn with the
-mark's line and its center, in its picture's coordinates or the canvas's:
+mark's line and its center, in its symbol's coordinates or the canvas's:
 `faint mark (curve centered at (120,80) in canvas coordinates): its paint,
 brush and paper grain reach only 5% opacity, so it will barely show`. For a mark that is meant to be that
 faint, give its style `gesture: { faint: true }`. The `opacity` of the groups
-and placements around a mark is not counted, so fading a stain or a banner
-out with `place(…, { opacity })` does not warn. Faint warnings are grouped
+and uses around a mark is not counted, so fading a stain or a banner
+out with `d.use(…, { opacity })` does not warn. Faint warnings are grouped
 by source line with at most eight detailed reports per run.
 
 Shading inside a shape: fill the shape, clip to it and draw marks, then draw
@@ -112,7 +112,7 @@ return [
   `cli zoom out/tick-0000.png x,y,w,h` crops an image you already have.
 - `run --ratio 2` renders at twice the pixel density, as a phone screen does.
 - `run --scene` writes each snapshot's drawing into the transcript as an
-  indented outline, with picture versions and each light's peak;
+  indented outline, with symbol versions and each light's peak;
   `--scene first` writes only the first snapshot's. Use it to check what `draw`
   returned: what is inside which group, and in what order. The outline describes
   geometry at recorded precision, `fillRule`, `clipRule`, stroke width (and cap, join or dash when not the default),
@@ -125,14 +125,14 @@ return [
   node and the line that changed. A line inserted above shifts every `@` line
   below it, so for a diff add `--no-scene-lines`, which leaves them out.
 - `run --detail` writes, per snapshot, where its drawing is spent:
-  every shape and text drawn (a picture's body counted once per
-  placement) under the sketch line that drew it, with how many are off the
+  every shape and text drawn (a symbol's body counted once per
+  use) under the sketch line that drew it, with how many are off the
   canvas and how many are under 1 and under 3 device pixels across, then
-  the pictures by key with their placements, versions and shapes per
-  placement. A line drawing thousands of shapes mostly under 3 pixels at
+  the symbols by key with their uses, versions and shapes per
+  use. A line drawing thousands of shapes mostly under 3 pixels at
   a zoom is a candidate for drawing less at that zoom.
 - `run --outline` draws over every snapshot the box of each placed
-  picture (magenta, labelled with its key), each clip region (cyan), and each
+  symbol (magenta, labelled with its key), each clip region (cyan), and each
   `d.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
   areas). Without the flag, `debugBox` draws nothing.
 - `run --hits` draws where each named drawing takes a click, `hitPad`
@@ -151,12 +151,12 @@ return [
 
 Every run judges each tick it renders by the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
-pixels, pixels redrawn for pictures, clip edge tests (a clip that is not one
+pixels, pixels redrawn for symbols, clip edge tests (a clip that is not one
 simple shape tests every edge of its outline at every pixel of its box),
 texel reads by lighting, and pixels composited from isolated groups and
-picture placements laid over one another. A bristle stroke's dab pixels count
+uses of symbols laid over one another. A bristle stroke's dab pixels count
 about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
-different picture keys warns once: a key made new each tick defeats the
+different symbol keys warns once: a key made new each tick defeats the
 kept raster. A tick over budget writes a warning
 to the transcript and to the terminal, once per counter and top drawing:
 
@@ -173,10 +173,10 @@ have budgets of their own; other ratios use ratio 2's. A lit group is judged
 by its own counter (its pixel count times its lights, and its bevels'
 blurs). A tick that refills emptied caches (the first, a figure waking, or a
 snapshot after ticks a run did not render)
-is not judged on brush preparations or redrawing picture pixels, and a picture's first
-paint is not judged on the tick it is first drawn; a picture drawn again (a
+is not judged on brush preparations or redrawing symbol pixels, and a symbol's first
+paint is not judged on the tick it is first drawn; a symbol drawn again (a
 new version, a new scale step) is, and so is one replayed in a lit group.
-If a turned picture is too large for one image or exceeds the tick's
+If a turned symbol is too large for one image or exceeds the tick's
 budget for turned images, the warning names it once and gives its size.
 `examples:check` fails on these warnings like any other.
 
@@ -189,7 +189,7 @@ billionth, so an ease that never quite arrives counts): return the same model
 from `tick` instead. The other says when parts of 100 or more nodes, glyphs and
 outline points stayed exactly the same for 30 redraws while the rest changed
 (400 for 60 on a development page), and names the largest: keep them
-in a picture. A placed picture weighs nothing. Each is said once a run.
+in a symbol. A placed symbol weighs nothing. Each is said once a run.
 
 An effect whose blur passes 256 device pixels, or a shadow whose offset and
 blur together pass 1,024, is drawn cut to that and warns once (a scale-up can

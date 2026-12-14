@@ -45,17 +45,17 @@ function cameraX(r: RoomSpec, focus: number): number {
   return -Math.max(0, Math.min(w - VIEW_W, focus - VIEW_W / 2));
 }
 
-/** The still room, kept as one picture. Port (scene core chunk 5): the strip of
- * 1200 px sprites becomes one picture as wide as the room plus its margins. A
- * picture keeps what it draws outside its box (draft decision 3), so a strip of
+/** The still room, kept as one symbol. Port (scene core chunk 5): the strip of
+ * 1200 px sprites becomes one symbol as wide as the room plus its margins. A
+ * symbol keeps what it draws outside its box (draft decision 3), so a strip of
  * chunks would each draw the whole room; nothing needs chunking once placement
  * replays. */
 function paintCached(d: DrawTools, r: RoomSpec): Drawing {
   const x0 = -300, x1 = m(r.width) + 300;
-  const pic = d.picture({ key: `room-${r.id}`, width: x1 - x0, height: VIEW_H }, () => {
+  const pic = d.symbol({ key: `room-${r.id}`, width: x1 - x0, height: VIEW_H }, () => {
     return d.group({ translate: [-x0, 0] }, paintShell(d, r));
   });
-  return d.place(pic, x0, 0);
+  return d.use(pic, x0, 0);
 }
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {

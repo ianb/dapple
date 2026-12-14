@@ -96,14 +96,14 @@ export async function brushStability(handle: GpuHandle, t: TestContext): Promise
     const place = (dx: number) => (d: DrawTools): Drawing => {
       return [
         d.background("#f4efe2"),
-        d.place(d.picture({ key: "figure", width: 100, height: 90 }, () => figure(d)), 10 + dx, 5),
+        d.use(d.symbol({ key: "figure", width: 100, height: 90 }, () => figure(d)), 10 + dx, 5),
       ];
     };
     const a = await renderOnce(handle, { size, draw: place(0), ratio });
     const b = await renderOnce(handle, { size, draw: place(7), ratio });
     const diff = shiftedDiff({ a, b }, { rect: [0, 0, 110 * ratio, 95 * ratio], dx: 7 * ratio, dy: 0 });
-    t.diagnostic(`ratio ${ratio}: a placed picture moved 7 px differs in ${diff.differ} pixels`);
-    assert.equal(diff.differ, 0, `ratio ${ratio}: the texture moves with the placed picture`);
+    t.diagnostic(`ratio ${ratio}: a placed symbol moved 7 px differs in ${diff.differ} pixels`);
+    assert.equal(diff.differ, 0, `ratio ${ratio}: the texture moves with the placed symbol`);
   }
   const moved = (dx: number) => (d: DrawTools): Drawing => {
     return [
@@ -116,20 +116,20 @@ export async function brushStability(handle: GpuHandle, t: TestContext): Promise
   assert.equal(diff.differ, 0, "paper is anchored to the call's coordinates: a stroke moved with at keeps its grain");
 }
 
-/** R9 (draft 2.11): d.paper applies to the drawing it holds; a picture uses its own paper option, never the paper where it is placed. */
+/** R9 (draft 2.11): d.paper applies to the drawing it holds; a symbol uses its own paper option, never the paper where it is placed. */
 export async function paperScopes(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 40 };
   const stroke = (d: DrawTools): Drawing => d.line(10, 20, 110, 20, { stroke: "#000", strokeWidth: 10, brush: "chalk", gesture: { pressure: "even" } });
   const plain = await renderOnce(handle, { size, draw: stroke });
   const other = await renderOnce(handle, { size, draw: (d) => d.paper({ seed: 9 }, stroke(d)) });
   const scoped = await renderOnce(handle, { size, draw: (d) => [d.paper({ seed: 9 }, []), stroke(d)] });
-  const pictured = await renderOnce(handle, { size, draw: (d) => d.paper({ seed: 1 }, d.place(d.picture({ key: "line", width: 120, height: 40, paper: { seed: 9 } }, () => stroke(d)), 0, 0)) });
-  const placed = await renderOnce(handle, { size, draw: (d) => d.paper({ seed: 9 }, d.place(d.picture({ key: "line", width: 120, height: 40 }, () => stroke(d)), 0, 0)) });
+  const symbold = await renderOnce(handle, { size, draw: (d) => d.paper({ seed: 1 }, d.use(d.symbol({ key: "line", width: 120, height: 40, paper: { seed: 9 } }, () => stroke(d)), 0, 0)) });
+  const placed = await renderOnce(handle, { size, draw: (d) => d.paper({ seed: 9 }, d.use(d.symbol({ key: "line", width: 120, height: 40 }, () => stroke(d)), 0, 0)) });
   const same = (a: { data: Uint8Array }, b: { data: Uint8Array }): boolean => Buffer.from(a.data).equals(Buffer.from(b.data));
   const wide = await renderOnce(handle, { size: { width: 200, height: 40 }, draw: stroke });
   assert.equal(shiftedDiff({ a: plain, b: wide }, { rect: [0, 0, 120, 40], dx: 0, dy: 0 }).differ, 0, "grain does not depend on the canvas size");
   assert.ok(!same(plain, other), "another paper seed changes the grain");
   assert.ok(same(plain, scoped), "paper applies only to the drawing it holds");
-  assert.ok(same(other, pictured), "a picture uses its own paper option");
-  assert.ok(same(plain, placed), "a picture does not take the paper of where it is placed");
+  assert.ok(same(other, symbold), "a symbol uses its own paper option");
+  assert.ok(same(plain, placed), "a symbol does not take the paper of where it is placed");
 }

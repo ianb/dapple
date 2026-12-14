@@ -1,5 +1,5 @@
 // Sprites: every character, pose and prop, painted once and placed every tick.
-import type { Drawing, Picture, DrawTools } from "@ianb/dapple";
+import type { Drawing, DrawingSymbol, DrawTools } from "@ianb/dapple";
 import type { Folk, Topper } from "./paint-tea.js";
 import {
   FOLK_H,
@@ -224,14 +224,14 @@ function poseBody(d: DrawTools, pose: Pose): Drawing {
   return out;
 }
 
-export function folk(d: DrawTools, pose: Pose): Picture {
-  return d.picture({ key: pose, width: FOLK_W, height: FOLK_H }, () =>
+export function folk(d: DrawTools, pose: Pose): DrawingSymbol {
+  return d.symbol({ key: pose, width: FOLK_W, height: FOLK_H }, () =>
     poseBody(d, pose),
   );
 }
 
-export function loaf(d: DrawTools): Picture {
-  return d.picture({ key: "loaf", width: 44, height: 26 }, () => {
+export function loaf(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "loaf", width: 44, height: 26 }, () => {
     const out: Drawing[] = [];
     out.push(d.curve(ellipsePts(22, 14, 18, 9, 10), true, inked("#d58b42", 1.8)));
     for (const x of [14, 22, 30])
@@ -241,8 +241,8 @@ export function loaf(d: DrawTools): Picture {
 }
 
 /** Watering can, 30×22; handle (the pivot) at (6, 10), spout tip at (29, 2). */
-export function wateringCan(d: DrawTools): Picture {
-  return d.picture({ key: "can", width: 30, height: 22 }, () => {
+export function wateringCan(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "can", width: 30, height: 22 }, () => {
     return [
       d.polygon(
         [
@@ -268,8 +268,8 @@ export function wateringCan(d: DrawTools): Picture {
   });
 }
 
-export function chimney(d: DrawTools): Picture {
-  return d.picture({ key: "chimney", width: 34, height: 56 }, () => {
+export function chimney(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "chimney", width: 34, height: 56 }, () => {
     const out: Drawing[] = [];
     out.push(d.rect(4, 8, 26, 46, inked("#b85a40", 2)));
     out.push(d.rect(1, 3, 32, 9, inked("#8a3b2a", 2)));
@@ -280,8 +280,8 @@ export function chimney(d: DrawTools): Picture {
 }
 
 /** The goat's window: shutters shut, or flung open on a dark room. 80×86, sill at y 66. */
-export function windowSprite(d: DrawTools, open: boolean): Picture {
-  return d.picture(
+export function windowSprite(d: DrawTools, open: boolean): DrawingSymbol {
+  return d.symbol(
     { key: open ? "window-open" : "window-shut", width: 80, height: 86 },
     () => {
       const out: Drawing[] = [];
@@ -302,14 +302,14 @@ export function windowSprite(d: DrawTools, open: boolean): Picture {
   );
 }
 
-export function cat(d: DrawTools, mode: "sit" | "arch"): Picture {
-  return d.picture({ key: `cat-${mode}`, width: 50, height: 56 }, () =>
+export function cat(d: DrawTools, mode: "sit" | "arch"): DrawingSymbol {
+  return d.symbol({ key: `cat-${mode}`, width: 50, height: 56 }, () =>
     paintCat(d, mode),
   );
 }
 
-export function mailbox(d: DrawTools, open: boolean): Picture {
-  return d.picture(
+export function mailbox(d: DrawTools, open: boolean): DrawingSymbol {
+  return d.symbol(
     { key: open ? "mailbox-open" : "mailbox", width: 40, height: 66 },
     () => {
       const out: Drawing[] = [];
@@ -345,9 +345,9 @@ export function mailbox(d: DrawTools, open: boolean): Picture {
 }
 
 /** Ladder with the fox on it (painting, or hanging on), or left for the night; 80×240, foot pivot at (16, 236). */
-export function ladder(d: DrawTools, mode: "paint" | "hang" | "empty"): Picture {
+export function ladder(d: DrawTools, mode: "paint" | "hang" | "empty"): DrawingSymbol {
   const hang = mode === "hang";
-  return d.picture(
+  return d.symbol(
     { key: `ladder-${mode}`, width: 80, height: 240 },
     () => {
       const out: Drawing[] = [];
@@ -371,8 +371,8 @@ export function ladder(d: DrawTools, mode: "paint" | "hang" | "empty"): Picture 
   );
 }
 
-export function bucket(d: DrawTools): Picture {
-  return d.picture({ key: "bucket", width: 32, height: 34 }, () => {
+export function bucket(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "bucket", width: 32, height: 34 }, () => {
     return [
       d.polygon(
         [
@@ -390,15 +390,15 @@ export function bucket(d: DrawTools): Picture {
   });
 }
 
-export function owl(d: DrawTools, awake: boolean): Picture {
-  return d.picture(
+export function owl(d: DrawTools, awake: boolean): DrawingSymbol {
+  return d.symbol(
     { key: awake ? "owl-awake" : "owl-asleep", width: 54, height: 60 },
     () => paintOwlWindow(d, awake),
   );
 }
 
-export function hydrant(d: DrawTools): Picture {
-  return d.picture({ key: "hydrant", width: 28, height: 44 }, () => {
+export function hydrant(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "hydrant", width: 28, height: 44 }, () => {
     return [
       d.path(
         [
@@ -417,15 +417,15 @@ export function hydrant(d: DrawTools): Picture {
   });
 }
 
-export function dog(d: DrawTools, mode: "stand" | "wet"): Picture {
-  return d.picture({ key: `dog-${mode}`, width: 74, height: 52 }, () =>
+export function dog(d: DrawTools, mode: "stand" | "wet"): DrawingSymbol {
+  return d.symbol({ key: `dog-${mode}`, width: 74, height: 52 }, () =>
     paintDog(d, mode),
   );
 }
 
 /** Lamp post, 30×190, bulb center at (15, 16). */
-export function lamp(d: DrawTools, on: boolean): Picture {
-  return d.picture(
+export function lamp(d: DrawTools, on: boolean): DrawingSymbol {
+  return d.symbol(
     { key: on ? "lamp-on" : "lamp-off", width: 30, height: 190 },
     () => {
       return [
@@ -453,8 +453,8 @@ export function lamp(d: DrawTools, on: boolean): Picture {
   );
 }
 
-export function apple(d: DrawTools): Picture {
-  return d.picture({ key: "apple", width: 14, height: 15 }, () => {
+export function apple(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "apple", width: 14, height: 15 }, () => {
     return [
       d.circle(7, 9, 5.5, inked("#d8443a", 1.2)),
       d.ellipse(9, 2.5, 2.5, 1.5, { fill: "#3f7a3a" }),
@@ -462,16 +462,16 @@ export function apple(d: DrawTools): Picture {
   });
 }
 
-export function pigeon(d: DrawTools, mode: "stand" | "flap" | "sleep"): Picture {
-  return d.picture(
+export function pigeon(d: DrawTools, mode: "stand" | "flap" | "sleep"): DrawingSymbol {
+  return d.symbol(
     { key: `pigeon-${mode}`, width: 26, height: 22 },
     () => paintPigeon(d, mode),
   );
 }
 
 /** A hand lantern, 16×26; the handle (the pivot) at (8, 0), the flame at (8, 15). */
-export function lantern(d: DrawTools): Picture {
-  return d.picture({ key: "lantern", width: 16, height: 26 }, () => [
+export function lantern(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "lantern", width: 16, height: 26 }, () => [
     d.path(
       [
         ["M", 3, 6],
@@ -494,8 +494,8 @@ export function lantern(d: DrawTools): Picture {
 }
 
 /** A crate of apples, 34×22, carried in front. */
-export function crate(d: DrawTools): Picture {
-  return d.picture({ key: "crate", width: 34, height: 24 }, () => {
+export function crate(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "crate", width: 34, height: 24 }, () => {
     const out: Drawing[] = [];
     for (let i = 0; i < 4; i += 1) out.push(d.circle(6 + i * 7, 8, 4.5, inked(i % 2 === 0 ? "#d8443a" : "#f29a2e", 1)));
     out.push(d.rect(1, 9, 32, 13, inked("#c9a06a", 1.6)));
@@ -504,19 +504,19 @@ export function crate(d: DrawTools): Picture {
   });
 }
 
-export function snail(d: DrawTools, tucked: boolean): Picture {
-  return d.picture(
+export function snail(d: DrawTools, tucked: boolean): DrawingSymbol {
+  return d.symbol(
     { key: tucked ? "snail-tucked" : "snail", width: 36, height: 24 },
     () => paintSnail(d, tucked),
   );
 }
 
-export function mole(d: DrawTools): Picture {
-  return d.picture({ key: "mole", width: 40, height: 40 }, () => paintMole(d));
+export function mole(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "mole", width: 40, height: 40 }, () => paintMole(d));
 }
 
-export function manhole(d: DrawTools): Picture {
-  return d.picture({ key: "manhole", width: 62, height: 20 }, () => {
+export function manhole(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "manhole", width: 62, height: 20 }, () => {
     return [
       d.ellipse(31, 10, 29, 8, inked("#55545e", 1.8)),
       d.ellipse(31, 10, 21, 5, ink(1)),
@@ -525,8 +525,8 @@ export function manhole(d: DrawTools): Picture {
   });
 }
 
-export function letter(d: DrawTools): Picture {
-  return d.picture({ key: "letter", width: 18, height: 13 }, () => {
+export function letter(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "letter", width: 18, height: 13 }, () => {
     return [
       d.rect(1, 1, 16, 11, inked("#ffffff", 1.2)),
       d.line(1, 1, 9, 7, ink(0.9)),
@@ -536,8 +536,8 @@ export function letter(d: DrawTools): Picture {
   });
 }
 
-export function wheel(d: DrawTools): Picture {
-  return d.picture({ key: "wheel", width: 30, height: 30 }, () => {
+export function wheel(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "wheel", width: 30, height: 30 }, () => {
     return [
       d.circle(15, 15, 13.5, inked("#2b2b33", 1.8)),
       d.circle(15, 15, 6, inked("#c9c9d2", 1.2)),
@@ -619,8 +619,8 @@ function busWindows(d: DrawTools, lit: boolean): Drawing {
 }
 
 /** The number 5 bus, 220×100 body (wheels drawn separately), facing right. */
-export function bus(d: DrawTools): Picture {
-  return d.picture({ key: "bus", width: 220, height: 100 }, () => {
+export function bus(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "bus", width: 220, height: 100 }, () => {
     const out: Drawing[] = [];
     // body with window cut-outs: paint the body as four bands around the glass
     out.push(d.rect(2, 2, 216, 12, { fill: "#f2b134" }));
@@ -649,20 +649,20 @@ export function bus(d: DrawTools): Picture {
 }
 
 /** The bus's windows lit from inside, placed over the bus at dusk and night. */
-export function busLit(d: DrawTools): Picture {
-  return d.picture({ key: "bus-lit", width: 220, height: 100 }, () => busWindows(d, true));
+export function busLit(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "bus-lit", width: 220, height: 100 }, () => busWindows(d, true));
 }
 
 /** The bench's seat plank, 96×10, drawn over a sitting duck. */
-export function benchSeat(d: DrawTools): Picture {
-  return d.picture({ key: "bench-seat", width: 98, height: 12 }, () =>
+export function benchSeat(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "bench-seat", width: 98, height: 12 }, () =>
     d.rect(1, 2, 96, 8, inked("#8a5a3a", 1.8)),
   );
 }
 
 /** A soft glint star for hover cues. */
-export function glint(d: DrawTools): Picture {
-  return d.picture({ key: "glint", width: 24, height: 24 }, () => {
+export function glint(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "glint", width: 24, height: 24 }, () => {
     return [
       d.circle(12, 12, 12, {
         fill: d.radialGradient(12, 12, 12, [
@@ -688,8 +688,8 @@ export function glint(d: DrawTools): Picture {
 }
 
 /** A warm glow for lamps and windows, drawn with a screen blend. */
-export function glow(d: DrawTools): Picture {
-  return d.picture({ key: "glow", width: 160, height: 160 }, () => {
+export function glow(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "glow", width: 160, height: 160 }, () => {
     return d.circle(80, 80, 80, {
       fill: d.radialGradient(80, 80, 80, [
         [0, "rgba(255,226,140,0.9)"],

@@ -25,6 +25,7 @@
       | { type: "html"; event: "link"; key: string; msg: string };
     ```
 
+# MIGRATION-HINT Old message names.
 - id: msg-union-migrate
   kind: feature
   tier: topic

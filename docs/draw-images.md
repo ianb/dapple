@@ -10,7 +10,7 @@ Covers `import photo from "./photo.png"`, `export const images = { photo }`, `d.
 A sketch draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
 background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
 declared image once, before `init`, and `d.image(name)` hands it back as a
-`Picture`.
+`DrawingSymbol`.
 
 ```ts
 import photo from "./photo.png";
@@ -21,7 +21,7 @@ export function draw(d: DrawTools): RootDrawing {
   const pic = d.image("photo");
   // Fit the canvas width, keeping its shape.
   const s = d.width / pic.width;
-  return [d.group({ scale: s }, [d.place(pic, 0, 0)])];
+  return [d.group({ scale: s }, [d.use(pic, 0, 0)])];
 }
 ```
 
@@ -35,7 +35,7 @@ export function draw(d: DrawTools): RootDrawing {
   declared images can be drawn; `d.image` with another name is an error
   that lists the declared names. A Bee Box figure lists `images` in the
   module it hands to `mountFigure`, beside `init`, `update` and `draw`.
-- **Draw** with `d.place(d.image(name), x, y, options?)`, like any picture:
+- **Draw** with `d.use(d.image(name), x, y, options?)`, like any symbol:
   its `width` and `height` are the file's pixels, `d.group` scales and rotates
   it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
   Call `d.image` in each `draw`; the decoded image is kept for the run.

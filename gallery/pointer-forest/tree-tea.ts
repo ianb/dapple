@@ -6,13 +6,13 @@
 // a young birch is a whip, a young fir has few whorls, and an oak's crown is
 // the clumps on the twigs it has so far.
 //
-// A tree is three pictures drawn around its base, (0, 0): wood, the shaded
+// A tree is three symbols drawn around its base, (0, 0): wood, the shaded
 // back of the crown (and a birch's hanging twigs), and the lit front. Each
 // is kept per species, variant, age level (`LEVELS` of them) and haze. The
 // sketch sways the two crown layers by moving them a pixel or so. Leaf dabs
 // are polygons and limbs are outlines of a few dozen points, so each new
 // version meshes in milliseconds (see `circle` and `taper`).
-import type { DeepReadonly, Drawing, PathCommand, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, PathCommand, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { toSrgb } from "@ianb/dapple/color";
 import { type Lch, ok, rng } from "./color-tea.js";
 import { AIR } from "./land-tea.js";
@@ -548,7 +548,7 @@ const DAB_ERROR = 0.13;
 
 /**
  * A circle as a closed subpath of straight sides, as few as keep its edge within `DAB_ERROR`. A crown is thousands of
- * these in one path; Bézier circles flatten to about 80 points each when the picture is meshed, and meshing checks
+ * these in one path; Bézier circles flatten to about 80 points each when the symbol is meshed, and meshing checks
  * each ring's edges pair by pair, so a crown took seconds to prepare. A dozen-odd sides look the same at this size.
  */
 function circle(c: { x: number; y: number; r: number }): PathCommand[] {
@@ -602,7 +602,7 @@ const CAP = 6;
 /**
  * The outline of a tapering limb with round ends, as `d.tube` draws it but with a few dozen points: one pair per
  * half span of the limb's own points. `d.tube` samples every eighth of the width, so a thin bough came out as a ring
- * of several hundred points, and a picture of such rings took seconds to mesh.
+ * of several hundred points, and a symbol of such rings took seconds to mesh.
  */
 function taper(pts: readonly Vec2[], a: { width: number; profile: readonly (readonly [number, number])[] }): PathCommand[] {
   const line = smoothLine(pts);
@@ -694,7 +694,7 @@ function crownFront(d: DrawTools, g: Grown, ink: Ink): Drawing {
 
 export type Part = "wood" | "back" | "front";
 
-/** A palette color as CSS, taken `haze` of the way toward the air (sRGB, as a placement's `tint` mixes). */
+/** A palette color as CSS, taken `haze` of the way toward the air (sRGB, as a use's `tint` mixes). */
 type Ink = (c: Lch, alpha?: number) => string;
 
 function inkFor(haze: number): Ink {
@@ -708,11 +708,11 @@ function inkFor(haze: number): Ink {
 
 /**
  * One part of one variant at one age level, drawn around its base; it sizes itself. `haze` (0..1) takes its colors
- * toward the air, for distance. It is part of the version, not a `tint` on the placement: a tinted placement is drawn
+ * toward the air, for distance. It is part of the version, not a `tint` on each use: a tinted use is drawn
  * into a layer of its own every tick, and the far bands hold most of the wood.
  */
-export function treePicture(d: DrawTools, p: Plan, a: { part: Part; level: number; haze: number }): Picture {
-  return d.picture({ key: `${a.part}-${p.species}-${p.variant}`, deps: [a.level, a.haze] }, () => {
+export function treeSymbol(d: DrawTools, p: Plan, a: { part: Part; level: number; haze: number }): DrawingSymbol {
+  return d.symbol({ key: `${a.part}-${p.species}-${p.variant}`, deps: [a.level, a.haze] }, () => {
     const g = grownAt(p, a.level / LEVELS);
     const ink = inkFor(a.haze);
     return a.part === "wood" ? wood(d, g, ink) : a.part === "back" ? crownBack(d, g, ink) : crownFront(d, g, ink);

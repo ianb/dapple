@@ -25,7 +25,7 @@ u.textWidth(s, options)
 | `align` (`"left"`, `"center"`, `"right"`) | `"left"` |
 | `valign` (`"top"`, `"middle"`, `"bottom"`, `"baseline"`) | `"top"` |
 | `halo` (a color drawn as a band around the letters, under them) | none |
-| `keepInside` (slide the text back inside the canvas, or a picture's box, 4px margin, when it would cross an edge) | off |
+| `keepInside` (slide the text back inside the canvas, or a symbol's box, 4px margin, when it would cross an edge) | off |
 | `overlay` (the text floats over the drawing on purpose: the overlap check skips it) | off |
 | `blend`, `erase` | as for a style |
 | `wrap` | on when `w` is set |

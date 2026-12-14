@@ -15,9 +15,9 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 function program(body: (d: DrawTools) => Drawing): Program {
   const rec = new SceneRecorder({ width: 100, height: 100 });
-  const [n] = rec.record((d) => d.place(d.picture({ key: "map", width: 100, height: 100 }, () => body(d)), 0, 0)).scene.children;
-  assert.ok(n?.kind === "place" && n.picture.kind === "picture");
-  const p = versionProgram(n.picture);
+  const [n] = rec.record((d) => d.use(d.symbol({ key: "map", width: 100, height: 100 }, () => body(d)), 0, 0)).scene.children;
+  assert.ok(n?.kind === "use" && n.symbol.kind === "symbol");
+  const p = versionProgram(n.symbol);
   assert.ok(typeof p !== "string");
   return p;
 }
@@ -185,10 +185,10 @@ test("growing packed vertex buffers retain anchors, half offsets, paint and shap
 
 test("compact layer saves are bounded per frame and in total until the placements leave", () => {
   const rec = new SceneRecorder({ width: 200, height: 200 });
-  const [node] = rec.record((d) => d.place(d.picture({ key: "dots" }, () =>
+  const [node] = rec.record((d) => d.use(d.symbol({ key: "dots" }, () =>
     Array.from({ length: 32 }, (_, i) => d.circle(i, 0, 2, { fill: "#888" }))), 0, 0)).scene.children;
-  assert.ok(node?.kind === "place" && node.picture.kind === "picture");
-  const version = node.picture;
+  assert.ok(node?.kind === "use" && node.symbol.kind === "symbol");
+  const version = node.symbol;
   const still = new PlacementCache();
   // eslint-disable-next-line no-restricted-syntax -- no device calls before texture allocation
   const rasters = new RasterCache({} as GPUDevice, { enabled: true, tile: undefined, turns: undefined });

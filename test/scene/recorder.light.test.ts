@@ -29,10 +29,10 @@ test("painterly effects, lighting, lights and materials are checked at the call"
     // @ts-expect-error -- receivesShadow is a boolean
     [/material.receivesShadow: must be true or false, got 0/, (d) => d.rect(0, 0, 1, 1, { fill: "#000", material: { receivesShadow: 0 } })],
     // @ts-expect-error -- receivesShadow is a boolean
-    [/place material.receivesShadow: must be true or false, got no/, (d) => d.place(d.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, { material: { receivesShadow: "no" } })],
+    [/use material.receivesShadow: must be true or false, got no/, (d) => d.use(d.symbol({ key: "p", width: 1, height: 1 }, () => null), 0, 0, { material: { receivesShadow: "no" } })],
     [/lighting.exposure: must be a number in -16..16/, (d) => d.group({ lighting: { exposure: Number.NaN } }, [])],
     [/lighting.toneCurve: must be a number in 0..1/, (d) => d.group({ lighting: { toneCurve: 1.5 } }, [])],
-    [/material.relief: must be a number in 0..1/, (d) => d.place(d.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, { material: { relief: 3 } })],
+    [/material.relief: must be a number in 0..1/, (d) => d.use(d.symbol({ key: "p", width: 1, height: 1 }, () => null), 0, 0, { material: { relief: 3 } })],
     // @ts-expect-error -- not a light kind
     [/light kind: must be point, spot or directional/, (d) => d.light({ kind: "area", at: [0, 0] })],
     // @ts-expect-error A JS caller can still omit the required position.
@@ -76,12 +76,12 @@ test("a lit group is marked when its body draws a material with receivesShadow: 
     assert.ok(g?.kind === "group");
     return g.nonReceiving;
   };
-  const sky = (d: DrawTools): ReturnType<DrawTools["picture"]> => d.picture({ key: "sky", width: 10, height: 10 }, () => d.rect(0, 0, 10, 10, { fill: "#88f", material: SKY }));
+  const sky = (d: DrawTools): ReturnType<DrawTools["symbol"]> => d.symbol({ key: "sky", width: 10, height: 10 }, () => d.rect(0, 0, 10, 10, { fill: "#88f", material: SKY }));
   assert.equal(marked((d) => d.rect(0, 0, 10, 10, { fill: "#888" })), false, "no material: unmarked");
   assert.equal(marked((d) => d.rect(0, 0, 10, 10, { fill: "#888", material: { receivesShadow: true } })), false, "receivesShadow: true: unmarked");
   assert.equal(marked((d) => d.group({ translate: [1, 1] }, d.group({ isolate: true }, d.rect(0, 0, 10, 10, { fill: "#888", material: SKY })))), true, "a shape in a nested unlit group marks it");
-  assert.equal(marked((d) => d.place(d.picture({ key: "p", width: 1, height: 1 }, () => d.rect(0, 0, 1, 1, { fill: "#888" })), 0, 0, { material: SKY })), true, "a placement's material marks it");
-  assert.equal(marked((d) => d.place(sky(d), 0, 0)), true, "a placed picture's shape marks it");
+  assert.equal(marked((d) => d.use(d.symbol({ key: "p", width: 1, height: 1 }, () => d.rect(0, 0, 1, 1, { fill: "#888" })), 0, 0, { material: SKY })), true, "a placement's material marks it");
+  assert.equal(marked((d) => d.use(sky(d), 0, 0)), true, "a placed symbol's shape marks it");
   assert.equal(marked((d) => d.mask(d.rect(0, 0, 10, 10, { fill: "#000", material: SKY }), d.rect(0, 0, 10, 10, { fill: "#888" }))), false, "mask artwork draws no material");
   assert.equal(marked((d) => d.group({ lighting: {} }, d.rect(0, 0, 10, 10, { fill: "#888", material: SKY }))), false, "a nested lit group is emissive to the outer one");
   const [g] = record((d) => d.group({ isolate: true }, d.rect(0, 0, 10, 10, { fill: "#888", material: SKY }))).scene.children;
@@ -103,8 +103,8 @@ test("a group's effects and a shape's effects use the paper of the scope around 
   assert.equal(r.style.brush, undefined);
 });
 
-test("a light outside any lit group, or in a mask's artwork, warns; a picture's light warns where it is placed unlit", () => {
-  const lamp = (d: DrawTools): ReturnType<DrawTools["picture"]> => d.picture({ key: "lamp", width: 10, height: 10 }, () => d.light({ kind: "point", at: [5, 5] }));
+test("a light outside any lit group, or in a mask's artwork, warns; a symbol's light warns where it is placed unlit", () => {
+  const lamp = (d: DrawTools): ReturnType<DrawTools["symbol"]> => d.symbol({ key: "lamp", width: 10, height: 10 }, () => d.light({ kind: "point", at: [5, 5] }));
   assert.match(record((d) => d.light({ kind: "point", at: [1, 2] })).warnings.join("\n"), /light point at \(1,2\) is outside any lit group and does nothing/);
   assert.match(record((d) => d.group({ lighting: {} }, d.mask(d.light({ kind: "directional" }), []))).warnings.join("\n"), /inside a mask's artwork and does nothing/);
   assert.deepEqual(record((d) => d.group({ lighting: {} }, d.group({ isolate: true }, d.light({ kind: "point", at: [0, 0] })))).warnings, [], "any depth inside a lit group");
@@ -114,13 +114,13 @@ test("a light outside any lit group, or in a mask's artwork, warns; a picture's 
       return null;
     }).warnings,
     [],
-    "a light in a picture body warns only where the picture is placed",
+    "a light in a symbol body warns only where the symbol is placed",
   );
-  assert.match(record((d) => d.place(lamp(d), 0, 0)).warnings.join("\n"), /place picture "lamp": its light is outside any lit group/);
-  assert.deepEqual(record((d) => d.group({ lighting: {} }, d.place(lamp(d), 0, 0))).warnings, []);
-  assert.match(record((d) => d.group({ lighting: {} }, d.mask(d.place(lamp(d), 0, 0), []))).warnings.join("\n"), /place picture "lamp": its light is inside a mask's artwork/);
-  const ownLit = (d: DrawTools): Drawing => d.place(d.picture({ key: "lit", width: 1, height: 1 }, () => d.group({ lighting: {} }, d.light({ kind: "point", at: [0, 0] }))), 0, 0);
-  assert.deepEqual(record(ownLit).warnings, [], "a picture's own lit group keeps its light");
+  assert.match(record((d) => d.use(lamp(d), 0, 0)).warnings.join("\n"), /use symbol "lamp": its light is outside any lit group/);
+  assert.deepEqual(record((d) => d.group({ lighting: {} }, d.use(lamp(d), 0, 0))).warnings, []);
+  assert.match(record((d) => d.group({ lighting: {} }, d.mask(d.use(lamp(d), 0, 0), []))).warnings.join("\n"), /use symbol "lamp": its light is inside a mask's artwork/);
+  const ownLit = (d: DrawTools): Drawing => d.use(d.symbol({ key: "lit", width: 1, height: 1 }, () => d.group({ lighting: {} }, d.light({ kind: "point", at: [0, 0] }))), 0, 0);
+  assert.deepEqual(record(ownLit).warnings, [], "a symbol's own lit group keeps its light");
 });
 
 test("noise is seeded value noise in 0..1: deterministic, smooth, seeded by the run's seed", () => {

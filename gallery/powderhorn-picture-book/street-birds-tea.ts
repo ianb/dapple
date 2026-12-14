@@ -4,7 +4,7 @@
 // the lawns and songbirds at the edges of the shore trees; and now and then a
 // red-tailed hawk over the park, mobbed by crows. Positions are closed-form
 // functions of time, so nothing is stored in the model.
-import type { Drawing, PathCommand, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, PathCommand, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { ISLET, LAKE } from "./powderhorn-data-tea.js";
 import { LINE, MAP, TREES_P, WILLOW_I, inPoly, meets, toPx, willow } from "./street-art-tea.js";
@@ -405,8 +405,8 @@ function landPose(d: DrawTools, sp: LandSp, f: number, pose: number): Drawing {
     case "crow": return [d.path([["M", -3.4, -0.4 + pose * 0.8], ["Q", -1.5, -1.6, 0, 0], ["Q", 1.5, -1.6, 3.4, -0.4 + pose * 0.8], ["Q", 0, 1, -3.4, -0.4 + pose * 0.8]], { fill: "#1e1e1e" }), d.circle(0, -0.6, 0.7, { fill: "#1e1e1e" })];
   }
 }
-function birdPic(d: DrawTools, sp: Who, flip: boolean, pose: number, air = false): Picture {
-  return d.picture({ key: "bird", deps: [sp, flip, pose, air] }, () => {
+function birdPic(d: DrawTools, sp: Who, flip: boolean, pose: number, air = false): DrawingSymbol {
+  return d.symbol({ key: "bird", deps: [sp, flip, pose, air] }, () => {
     const f = flip ? -1 : 1;
     if (air || sp === "treeswallow" || sp === "barnswallow") return flyingPic(d, sp, pose);
     switch (sp) {
@@ -498,11 +498,11 @@ export function lakeLife(d: DrawTools, t: number, mul: string | null, night = fa
     const dx = night ? roost[0] - from[0] : from[0] - roost[0], dy = night ? roost[1] - from[1] : from[1] - roost[1];
     return { b, k, a: { p, flip: false, pose: octant(dx, dy) * 2 + flap, air: true, ripple: false } };
   });
-  const ripple = d.picture({ key: "bird-ripple" }, () => d.ellipse(0, 0, 2.4, 1.1, { stroke: "rgba(255,255,255,0.85)", strokeWidth: 0.4 }));
-  const post = d.picture({ key: "bird-post" }, () => [d.rect(-0.6, 0, 1.2, 2.6, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.35 }), d.ellipse(0, 2.6, 1.4, 0.5, { fill: "rgba(30,60,20,0.25)" })]);
+  const ripple = d.symbol({ key: "bird-ripple" }, () => d.ellipse(0, 0, 2.4, 1.1, { stroke: "rgba(255,255,255,0.85)", strokeWidth: 0.4 }));
+  const post = d.symbol({ key: "bird-post" }, () => [d.rect(-0.6, 0, 1.2, 2.6, { fill: "#8a5a35", stroke: LINE, strokeWidth: 0.35 }), d.ellipse(0, 2.6, 1.4, 0.5, { fill: "rgba(30,60,20,0.25)" })]);
   const one = ({ k, a }: { k: number; a: At | null }): Drawing => a && seen(a.p) && [
-    a.ripple && d.place(ripple, Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, plain),
-    !a.hide && d.place(birdPic(d, BIRDS[k]?.sp ?? "goose", a.flip, a.pose, a.air), Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, o(`bird-${k}`)),
+    a.ripple && d.use(ripple, Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, plain),
+    !a.hide && d.use(birdPic(d, BIRDS[k]?.sp ?? "goose", a.flip, a.pose, a.air), Math.round(a.p[0] * 2) / 2, Math.round(a.p[1] * 2) / 2, o(`bird-${k}`)),
   ];
   // a mallard and a goose each lead a line of little ones along their own path
   const young: Drawing[] = [];
@@ -515,12 +515,12 @@ export function lakeLife(d: DrawTools, t: number, mul: string | null, night = fa
         const lagged = birdAt(b, k, t - j * 1.1 / Math.max(0.03, Math.abs(b.w) * b.r));
         if (!lagged || !seen(lagged.p)) continue;
         const pic = birdPic(d, sp, lagged.flip, (Math.floor(t * 2) + j) % 2);
-        young.push(d.group({ translate: [Math.round(lagged.p[0] * 2) / 2, Math.round(lagged.p[1] * 2) / 2], scale: 0.5 }, d.place(pic, 0, 0, plain)));
+        young.push(d.group({ translate: [Math.round(lagged.p[0] * 2) / 2, Math.round(lagged.p[1] * 2) / 2], scale: 0.5 }, d.use(pic, 0, 0, plain)));
       }
     }
   }
   return [
-    BIRDS.map((b) => b.mode === "dart" && season !== WINTER && seen(b.home) && d.place(post, b.home[0], b.home[1], plain)),
+    BIRDS.map((b) => b.mode === "dart" && season !== WINTER && seen(b.home) && d.use(post, b.home[0], b.home[1], plain)),
     young,
     at.filter((x) => !x.a?.air).map(one),
     at.filter((x) => x.a?.air === true).map(one),
@@ -530,9 +530,9 @@ export function lakeLife(d: DrawTools, t: number, mul: string | null, night = fa
         const ahead = hawkAt(t + 0.15) ?? hawk;
         const a = Math.atan2(ahead.p[1] - hawk.p[1], ahead.p[0] - hawk.p[0]) + Math.PI / 2;
         const turn = Math.round(a / (Math.PI / 16)) * (Math.PI / 16);
-        return d.group({ translate: [Math.round(hawk.p[0]), Math.round(hawk.p[1])], rotate: turn * (180 / Math.PI) }, d.place(birdPic(d, "hawk", false, Math.floor(t * 2) % 2), 0, 0, o("bird-hawk")));
+        return d.group({ translate: [Math.round(hawk.p[0]), Math.round(hawk.p[1])], rotate: turn * (180 / Math.PI) }, d.use(birdPic(d, "hawk", false, Math.floor(t * 2) % 2), 0, 0, o("bird-hawk")));
       })(),
-      hawk.crows.map((c, k) => d.place(birdPic(d, "crow", false, (flap + k) % 2), Math.round(c[0]), Math.round(c[1]), o(`bird-crow${k}`))),
+      hawk.crows.map((c, k) => d.use(birdPic(d, "crow", false, (flap + k) % 2), Math.round(c[0]), Math.round(c[1]), o(`bird-crow${k}`))),
     ],
   ];
 }

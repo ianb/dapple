@@ -1,7 +1,7 @@
 // Runtime messages and source comments cite the produced sketch docs by name:
-// a message as "(dapple docs, draw-pictures)" (the same text reaches box
-// authors, whose copy is dapple-draw-pictures.md), a comment as
-// docs/draw-pictures.md. Each cited name must be a produced file, and nothing
+// a message as "(dapple docs, draw-symbols)" (the same text reaches box
+// authors, whose copy is dapple-draw-symbols.md), a comment as
+// docs/draw-symbols.md. Each cited name must be a produced file, and nothing
 // in src/ may cite the retired TEA.md or BRUSHES.md.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";

@@ -1,4 +1,4 @@
-// cli partmap: a part map read into pieces, outlines and a rig, from synthetic pictures.
+// cli partmap: a part map read into pieces, outlines and a rig, from synthetic images.
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +32,7 @@ function png(...args: [size: [number, number], draw: Draw]): Buffer {
   return canvas.encodeSync("png");
 }
 
-/** A temp directory with a picture, its map and a labels file. */
+/** A temp directory with an image, its map and a labels file. */
 function fixture(...args: [size: [number, number], parts: { image: Draw; map: Draw; labels: Labels | string }]): Made {
   const [size, { image, map, labels }] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-partmap-"));
@@ -207,7 +207,7 @@ test("bad labels files: an id that cannot name a file, an unknown parent, a cycl
   await assert.rejects(run(far), /"c" names "a" as its parent but no pixel of "c" is within 2 px of "a"/u);
 });
 
-test("the summary warns when the map and the picture do not line up", async () => {
+test("the summary warns when the map and the image do not line up", async () => {
   const m = fixture([200, 200], { image: rects([["#c08060", 0, 0, 100, 100]]), map: rects([["#0000ff", 60, 60, 100, 100]]), labels: { body: { color: "#0000ff" } } });
   const text = summary(await run(m)).join("\n");
   assert.match(text, /warning: the map's silhouette and the image's differ/u);
@@ -267,7 +267,7 @@ test("a piece keeps the source pixel's alpha", async () => {
   assert.equal(c.getContext("2d").getImageData(5, 5, 1, 1).data[3], 255);
 });
 
-test("an opaque subject touching the corner of a transparent picture still matches its map", async () => {
+test("an opaque subject touching the corner of a transparent image still matches its map", async () => {
   const map = rects([["#0000ff", 0, 0, 20, 20]]);
   const m = fixture([60, 60], { image: map, map, labels: { sq: { color: "#0000ff" } } });
   const img = new Canvas(60, 60);

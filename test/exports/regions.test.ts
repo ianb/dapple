@@ -15,30 +15,30 @@ test("offscreen and small details do no work, including under audit", () => {
   const layer = regions({ key: "town" }, [{ ...house, referenceWidth: 10, details: [detail] }]);
   const rec = new SceneRecorder(canvas, { audit: true });
   const at = (scale: number, x: number) => rec.record((d) => layer(d, { view: { ...box, x }, scale }));
-  assert.equal(at(20, 21).pictures.length, 0);
-  assert.equal(at(1.99, 0).pictures.length, 1);
-  assert.equal(at(2, 3).pictures.length, 0);
+  assert.equal(at(20, 21).symbols.length, 0);
+  assert.equal(at(1.99, 0).symbols.length, 1);
+  assert.equal(at(2, 3).symbols.length, 0);
   assert.equal(calls, 0);
-  assert.equal(at(2, 2).pictures.length, 1); // touching counts
+  assert.equal(at(2, 2).symbols.length, 1); // touching counts
   assert.equal(calls, 1);
 });
 
-test("the camera and fade change placement only, dependencies version both pictures", () => {
+test("the camera and fade change placement only, dependencies version both symbols", () => {
   const layer = regions<[string]>({ key: "town" }, [{
     ...house, draw: (d, fill) => d.circle(10, 10, 10, { fill }), details: [{ ...windowArt, fadeOverPx: 20 }],
   }]);
   const rec = new SceneRecorder(canvas);
-  const at = (scale: number, fill: string) => rec.record((d) => layer(d, { ...camera, scale, place: { opacity: 0.6 } }, fill));
-  assert.equal(at(2, "red").pictures.length, 1);
+  const at = (scale: number, fill: string) => rec.record((d) => layer(d, { ...camera, scale, use: { opacity: 0.6 } }, fill));
+  assert.equal(at(2, "red").symbols.length, 1);
   const half = at(2.5, "red");
-  assert.equal(half.pictures.length, 1);
+  assert.equal(half.symbols.length, 1);
   const node = half.scene.children[1];
-  assert.ok(node?.kind === "place");
+  assert.ok(node?.kind === "use");
   assert.equal(node.opacity, 0.3);
-  assert.equal(at(3, "red").pictures.length, 0);
-  assert.equal(at(3, "blue").pictures.length, 2);
-  assert.equal(at(1, "red").pictures.length, 0);
-  assert.equal(at(4, "red").pictures.length, 0);
+  assert.equal(at(3, "red").symbols.length, 0);
+  assert.equal(at(3, "blue").symbols.length, 2);
+  assert.equal(at(1, "red").symbols.length, 0);
+  assert.equal(at(4, "red").symbols.length, 0);
 });
 
 test("grouping and spatial search preserve occlusion, even with disjoint neighbors and overlapping detail", () => {
@@ -47,7 +47,7 @@ test("grouping and spatial search preserve occlusion, even with disjoint neighbo
     { ...house, key: "behind" }, ...far, { ...house, details: [windowArt] }, { ...house, key: "tree" },
   ]);
   const rec = new SceneRecorder(canvas);
-  const keys = (view: typeof box) => rec.record((d) => layer(d, { view, scale: 2 })).scene.children.map((n) => n.kind === "place" && [n.picture.key, ...(n.picture.deps ?? [])]);
+  const keys = (view: typeof box) => rec.record((d) => layer(d, { view, scale: 2 })).scene.children.map((n) => n.kind === "use" && [n.symbol.key, ...(n.symbol.deps ?? [])]);
   const base = (key: string) => ["regions:town", JSON.stringify([key])];
   const order = [base("behind"), base("house"), ["detail:town", "house", "window"], base("tree")];
   assert.deepEqual(keys(box), order);
@@ -61,8 +61,8 @@ test("audit checks each member and detail against its own ink, including the str
     { ...house, key: "shop", details: [{ ...windowArt, draw: (d) => d.circle(10, 10, 10, { stroke: "red", strokeWidth: 2 }) }] },
   ]);
   const at = (audit: boolean) => new SceneRecorder(canvas, { audit }).record((d) => layer(d, { ...camera, scale: 2 }));
-  const { warnings, pictures } = at(true);
-  assert.equal(pictures.length, 3);
+  const { warnings, symbols } = at(true);
+  assert.equal(symbols.length, 3);
   assert.equal(warnings.length, 2);
   assert.match(warnings.join(" "), /bad.*outside/u);
   assert.match(warnings.join(" "), /window.*outside/u);
@@ -90,8 +90,8 @@ test("batch identity is unambiguous even with punctuation in region keys", () =>
   const layer = regions({ key: "town", maxSpan: 40 }, items);
   const rec = new SceneRecorder(canvas);
   const paint = () => rec.record((d) => layer(d, { ...camera, view: { ...box, w: 120 } }));
-  assert.equal(paint().pictures.length, 2);
-  assert.equal(paint().pictures.length, 0);
+  assert.equal(paint().symbols.length, 2);
+  assert.equal(paint().symbols.length, 0);
 });
 
 test("a group may cross disjoint boxes but must stop at an intervening overlap", () => {
@@ -100,7 +100,7 @@ test("a group may cross disjoint boxes but must stop at an intervening overlap",
   const count = (x: number) => {
     const between = { ...house, key: "wide", cullBox: { ...box, x, w: 100 }, draw: () => null };
     const layer = regions({ key: "town", maxSpan: 40 }, [back, between, front]);
-    return new SceneRecorder(canvas).record((d) => layer(d, { view: { ...box, w: 200 }, scale: 1 })).pictures.length;
+    return new SceneRecorder(canvas).record((d) => layer(d, { view: { ...box, w: 200 }, scale: 1 })).symbols.length;
   };
   assert.equal(count(21), 2);
   assert.equal(count(20), 3);
@@ -111,27 +111,33 @@ test("layer names are unique per recorder, repeated placements of one declaratio
   const a = regions({ key: "town" }, [house]);
   const b = regions({ key: "town" }, [{ ...house, draw: (d) => d.circle(5, 5, 4, { fill: "blue" }) }]);
   const rec = new SceneRecorder(canvas);
-  assert.equal(rec.record((d) => [a(d, camera), a(d, camera)]).pictures.length, 1);
+  assert.equal(rec.record((d) => [a(d, camera), a(d, camera)]).symbols.length, 1);
   assert.throws(() => rec.record((d) => b(d, camera)), /town.*unique/);
   assert.throws(() => new SceneRecorder(canvas).record((d) => [a(d, camera), b(d, camera)]), /town.*unique/);
-  assert.equal(new SceneRecorder(canvas).record((d) => b(d, camera)).pictures.length, 1);
+  assert.equal(new SceneRecorder(canvas).record((d) => b(d, camera)).symbols.length, 1);
 });
 
-test("ordinary pictures cannot claim generated region and detail keys", () => {
+test("ordinary symbols cannot claim generated region and detail keys", () => {
   for (const key of ["regions:town", "detail:town"]) {
-    assert.throws(() => new SceneRecorder(canvas).record((d) => d.place(d.picture({ key }, () => []), 0, 0)), /regions.*another key/);
+    assert.throws(() => new SceneRecorder(canvas).record((d) => d.use(d.symbol({ key }, () => []), 0, 0)), /regions.*another key/);
   }
 });
 
 test("audit warns once about opacity on a shared batch", () => {
   const a = regions({ key: "town", maxSpan: 60 }, [house, { ...house, key: "other" }]);
   const rec = new SceneRecorder(canvas, { audit: true });
-  const frame = () => rec.record((d) => a(d, { ...camera, place: { opacity: .5 } }));
+  const frame = () => rec.record((d) => a(d, { ...camera, use: { opacity: .5 } }));
   assert.match(frame().warnings.join(" "), /maxSpan.*opacity/);
   assert.deepEqual(frame().warnings, []);
 });
 
-test("retired region and detail fields name their replacements", () => {
+test("MIGRATION-HINT an old camera option cannot silently lose its opacity", () => {
+  const layer = regions({ key: "town" }, [house]);
+  const old = { ...camera, place: { opacity: 0.5 } };
+  assert.throws(() => new SceneRecorder(canvas).record((d) => layer(d, old)), /place was renamed to use/u);
+});
+
+test("MIGRATION-HINT retired region and detail fields name their replacements", () => {
   const build = (r: Region) => regions({ key: "town" }, [r]);
   const old = { ...house, box };
   const narrow = { ...house, width: 2 };

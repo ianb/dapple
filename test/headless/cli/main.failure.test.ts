@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { failedArguments, withRunOutput } from "../../../src/headless/run-output.js";
 import { tmpDir } from "../../helpers.js";
 
-test("failed setup replaces stale ticks and transcript before opening a device", () => {
+function setupFailure() {
   const dir = tmpDir();
   const out = join(dir, "output");
   const sketch = join(dir, "sketch.mjs");
@@ -22,10 +22,19 @@ test("failed setup replaces stale ticks and transcript before opening a device",
     assert.match(readFileSync(transcript, "utf8"), expected);
   };
   writeFileSync(sketch, 'throw new Error("import failed")');
-  fails([], /import failed/u);
+  return { fails, sketch, inputs };
+}
+
+test("MIGRATION-HINT retired flags name their replacements in the transcript", () => {
+  const { fails, inputs } = setupFailure();
   fails(["--events", inputs], /--events was renamed to --inputs/u);
   fails(["--frames=12"], /--frames was renamed to --ticks/u);
   fails(["--fps", "12"], /--fps was renamed to --tick-rate/u);
+});
+
+test("failed setup replaces stale ticks and transcript before opening a device", () => {
+  const { fails, sketch, inputs } = setupFailure();
+  fails([], /import failed/u);
   fails(["--bogus"], /Unknown option/u);
   writeFileSync(sketch, "export function init(){} export function draw(){} export function update(){}");
   fails(["--date", "bad"], /--date/u);

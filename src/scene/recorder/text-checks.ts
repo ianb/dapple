@@ -2,7 +2,7 @@
 // (the Canvas2D painter's checks, kept), and the unknown-font check (text.ts). Labels that overlap other labels in one
 // frame (text bounds under their transform, each pair once per run, at most
 // 10 pairs), and characters the font has no glyph for (headless only: the
-// runtime's rasterizer answers `glyphMissing`). Text in a picture body is
+// runtime's rasterizer answers `glyphMissing`). Text in a symbol body is
 // collected when the body records and counted again where each placement puts
 // it; mask artwork is never seen and is not checked.
 import { fontPrefix } from "../../core/text/measure.js";
@@ -11,7 +11,7 @@ import type { CallSite } from "../call-site.js";
 import type { Mat, SceneNode, TextNode } from "../nodes.js";
 import { fontWarning } from "./text.js";
 
-/** A text's letter box, upright, in the coordinates of the frame (or of the picture body it was drawn in). */
+/** A text's letter box, upright, in the coordinates of the frame (or of the symbol body it was drawn in). */
 export interface TextRect {
   readonly content: string;
   readonly x: number;
@@ -59,7 +59,7 @@ export function textRect(content: string, a: { bounds: Pick<TextBounds, "x" | "y
   return { content, ...upright(corners), corners, site: a.site };
 }
 
-/** A picture body's text where a placement under `matrix` puts it: its corners move, and the upright box is taken around them once. */
+/** A symbol body's text where a placement under `matrix` puts it: its corners move, and the upright box is taken around them once. */
 export function placedRect(r: TextRect, matrix: Mat): TextRect {
   const corners = mapped(matrix, r.corners);
   return { ...r, ...upright(corners), corners };
@@ -129,7 +129,7 @@ export class TextChecks {
   readonly #glyphMissing: GlyphMissing | undefined;
   readonly #fontKnown: ((family: string) => boolean) | undefined;
   readonly #warn: (once: string, a: { message: string; line: string | undefined }) => void;
-  /** This frame's texts, then each recording picture body's, innermost last. */
+  /** This frame's texts, then each recording symbol body's, innermost last. */
   #collect: TextRect[][] = [];
   /** Each recorded body's texts, by its node list (a kept version's `children`). */
   readonly #bodies = new WeakMap<readonly SceneNode[], readonly TextRect[]>();
@@ -156,7 +156,7 @@ export class TextChecks {
     if (a.seen) this.#collect.at(-1)?.push(textRect(node.content, { bounds: a.bounds, matrix: a.matrix, site: a.site }));
   }
 
-  /** Resolve a picture body, keeping its texts (in body coordinates) for its placements. */
+  /** Resolve a symbol body, keeping its texts (in body coordinates) for its placements. */
   body(record: () => readonly SceneNode[]): readonly SceneNode[] {
     const texts: TextRect[] = [];
     this.#collect.push(texts);

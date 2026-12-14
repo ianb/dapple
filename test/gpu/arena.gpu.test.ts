@@ -1,5 +1,5 @@
 // The frame's buffer arena (plan:dapple-memory, Track 10): once a scene
-// is warm, a frame of shapes, gradients, a clip, an effect, a mesh picture and
+// is warm, a frame of shapes, gradients, a clip, an effect, a mesh symbol and
 // text makes no GPU buffers but its readback; a frame needing more than a page
 // grows the arena once; and its pixels match a renderer that keeps nothing. A
 // large page ages out under small slices, and a page the device failed to
@@ -25,7 +25,7 @@ const scene = (d: DrawTools, x: number): Drawing => [
   d.rect(10 + x, 10, 80, 50, { fill: { kind: "linear-gradient", x1: 10, y1: 0, x2: 90, y2: 0, stops: [[0, "#f00"], [1, "#00f"]] }, stroke: "#000", strokeWidth: 2 }),
   d.group({ effects: { blur: 3 } }, d.circle(150 + x, 40, 20, { fill: "#3a3" })),
   d.clip([[0, 70], [200, 70], [200, 110], [0, 110]], d.circle(60 + x, 90, 30, { fill: "#a3a" })),
-  d.group({ translate: [x, 0] }, d.place(d.picture({ key: "map", width: 200, height: 120 }, () => [d.rect(120, 70, 60, 40, { fill: "#cc8" }), d.text("Main St", { x: 150, y: 95 }, { fontSize: 12, fill: "#222" })]), 0, 0)),
+  d.group({ translate: [x, 0] }, d.use(d.symbol({ key: "map", width: 200, height: 120 }, () => [d.rect(120, 70, 60, 40, { fill: "#cc8" }), d.text("Main St", { x: 150, y: 95 }, { fontSize: 12, fill: "#222" })]), 0, 0)),
 ];
 
 test("a warm frame makes no GPU buffers but its readback, and draws what an uncached renderer draws", async (t) => {
@@ -47,7 +47,7 @@ test("a warm frame makes no GPU buffers but its readback, and draws what an unca
     const perFrame: number[] = [];
     for (let i = 0; i < 6; i++) {
       made = 0;
-      // The camera moves a whole device pixel each frame (ratio 2): the mesh picture's chunks stay, its batch's uniforms change.
+      // The camera moves a whole device pixel each frame (ratio 2): the mesh symbol's chunks stay, its batch's uniforms change.
       const px = await warm.render(rec.record((d) => scene(d, i * 0.5)).scene, 2);
       perFrame.push(made);
       device.createBuffer = make;

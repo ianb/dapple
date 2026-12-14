@@ -41,7 +41,7 @@ const SHEDS: readonly { readonly x: number; readonly w: number; readonly h: numb
 ];
 
 function setting(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "harbour", width: W, height: H }, () => {
+  return d.use(d.symbol({ key: "harbour", width: W, height: H }, () => {
     const r = rng(17);
     const setts: Drawing[] = [];
     let y = QUAY + 10;
@@ -457,7 +457,7 @@ function fishStall(d: DrawTools, frame: number, short: number): Drawing {
   const [x, y] = FISH_STALL;
   const fish = (fx: number, fy: number, c: Lch, i: number): Drawing => d.path([["M", fx, fy], ["Q", fx + 7, fy - 3, fx + 14, fy], ["L", fx + 18, fy - 3], ["L", fx + 18, fy + 3], ["L", fx + 14, fy], ["Q", fx + 7, fy + 3, fx, fy], ["Z"]], { fill: d.linearGradient(fx, fy - 3, fx, fy + 3, [[0, ok(shift(c, 0.12))], [1, ok(c)]]), stroke: ok(INK, 0.5), strokeWidth: 0.4, ...(i < 0 ? {} : {}) });
   return [
-    d.place(d.picture({ key: "fish-stall" }, () => d.group({ effects: { wash: WASH_FX } }, [
+    d.use(d.symbol({ key: "fish-stall" }, () => d.group({ effects: { wash: WASH_FX } }, [
       d.ellipse(x, y + 2, 80, 10, { fill: ok([0.3, 0.04, 250], 0.2) }),
       d.polygon([[x - 70, y - 30], [x + 70, y - 30], [x + 76, y - 14], [x - 76, y - 14]], { fill: ok([0.92, 0.03, 220]) }),
       d.polygon(wobble(box(x - 76, y - 14, 152, 16), { seed: 3, amp: 0.4, step: 6 }), { fill: lit(d, x - 76, x + 76, [0.55, 0.12, 255]), stroke: ok(INK, 0.6), strokeWidth: 0.9 }),
@@ -475,7 +475,7 @@ function fishStall(d: DrawTools, frame: number, short: number): Drawing {
 }
 
 function rowingBoat(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "rowing-boat" }, () => [
+  return d.use(d.symbol({ key: "rowing-boat" }, () => [
     d.ellipse(122, 500, 70, 10, { fill: ok([0.3, 0.04, 250], 0.25) }),
     // Upturned on the slip: we see its curved bottom.
     d.path("M56 496 Q120 452 190 494 Q122 506 56 496 Z", { fill: lit(d, 56, 190, [0.6, 0.12, 25]), stroke: ok(INK, 0.8), strokeWidth: 1.1 }),
@@ -495,7 +495,7 @@ function crane(d: DrawTools, frame: number): Drawing {
   const hookY = tip[1] + 60 + (cycle > 0.42 && cycle < 0.5 ? 20 : 0);
   const loaded = cycle < 0.45;
   return [
-    d.place(d.picture({ key: "crane-base" }, () => [
+    d.use(d.symbol({ key: "crane-base" }, () => [
       d.ellipse(x, y + 2, 26, 6, { fill: ok([0.3, 0.04, 250], 0.25) }),
       d.rect(x - 18, y - 14, 36, 16, { fill: lit(d, x - 18, x + 18, [0.45, 0.04, 250]), stroke: ok(INK, 0.7), strokeWidth: 1 }),
       d.polygon([[x - 8, y - 14], [x + 8, y - 14], [x + 5, y - 150], [x - 5, y - 150]], { fill: lit(d, x - 8, x + 8, [0.84, 0.15, 95]), stroke: ok(INK, 0.7), strokeWidth: 1 }),
@@ -511,7 +511,7 @@ function crane(d: DrawTools, frame: number): Drawing {
 
 function crates(d: DrawTools): Drawing {
   const [x, y] = CRATES;
-  return d.place(d.picture({ key: "crates" }, () => [
+  return d.use(d.symbol({ key: "crates" }, () => [
     d.ellipse(x, y + 2, 50, 7, { fill: ok([0.3, 0.04, 250], 0.2) }),
     [[-30, 0], [0, 0], [30, 0], [-15, -16], [15, -16], [0, -32]].map(([cx, cy], i) => [
       d.polygon(wobble(box(x + (cx ?? 0) - 14, y + (cy ?? 0) - 16, 28, 16), { seed: i + 30, amp: 0.4, step: 6 }), { fill: lit(d, x + (cx ?? 0) - 14, x + (cx ?? 0) + 14, WOOD), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),

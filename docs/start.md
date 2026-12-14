@@ -111,21 +111,21 @@ Convert an `atan2` result with `Math.atan2(dy, dx) * 180 / Math.PI`.
   that returns one. `draw` returns a **`RootDrawing`**: the same without
   `undefined`. An empty drawing returns `null` or `[]`.
 
-## Pictures
+## Symbols
 
-A picture records a drawing once and places it any number of times. Use one
+Record a drawing once as a symbol and use it any number of times. Use one
 for anything that does not change every draw: a background, a character
 drawn in a few poses, a sign. Reusing the recording saves work in `draw`.
-It takes memory, and placing it can still cost time each tick.
+It takes memory, and each use can still cost time each tick.
 
-- `d.picture({ key, width?, height?, deps?, paper? }, body)` returns a
-  `Picture`. `body` returns the picture's drawing in the picture's own
-  coordinates. `d.place(picture, x, y, { opacity?, blend?, erase?,
+- `d.symbol({ key, width?, height?, deps?, paper? }, body)` returns a
+  `DrawingSymbol`. `body` returns the symbol's drawing in the symbol's own
+  coordinates. `d.use(symbol, x, y, { opacity?, blend?, erase?,
   material?, tint?, multiply? }?)` puts the body's (0, 0) at (x, y), under
   the containers around it.
-- Call `d.picture` in every `draw` that places it: it returns the kept
-  version. Headless audits may rerun `body` or a pixel fill to check it. A `Picture` from an earlier draw is
-  refused at `place`. Versions not asked for stay kept for a while (within a
+- Call `d.symbol` in every `draw` that uses it: it returns the kept
+  version. Headless audits may rerun `body` or a pixel fill to check it. A `DrawingSymbol` from an earlier draw is
+  refused at `d.use`. Versions not asked for stay kept for a while (within a
   memory budget), so poses that come back are not recorded again.
 
 ## Performance
@@ -137,9 +137,9 @@ It takes memory, and placing it can still cost time each tick.
   every tick: an idle worksheet spent 13 ms a tick in `draw` (headless).
   `cli run` warns after 10 redraws for new models or params with the same
   drawing, naming the model fields that changed; a development page after 60.
-- Keep static art in a [picture](#pictures): otherwise it is rebuilt and
-  redrawn every tick. Two fixed paragraphs in one picture cut a worksheet's
-  `draw` from 13 to 8 ms a tick; a glowing sun in a picture cut a drawing's
+- Keep static art in a [symbol](#symbols): otherwise it is rebuilt and
+  redrawn every tick. Two fixed paragraphs in one symbol cut a worksheet's
+  `draw` from 13 to 8 ms a tick; a glowing sun in a symbol cut a drawing's
   GPU time from 2.5 to 1.4 ms a tick, because its glow is drawn once.
   `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
   30 redraws while the rest moves; a development page at 400 for 60.
@@ -149,14 +149,14 @@ It takes memory, and placing it can still cost time each tick.
 Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
 `update` reads the name instead of repeating `draw`'s position math. `name`
 goes in a shape's style and in the options of `d.text`, `d.group`,
-`d.place`, boxed `d.image`, `d.row` and `d.column`; it adds no drawing of its own.
+`d.use`, boxed `d.image`, `d.row` and `d.column`; it adds no drawing of its own.
 
 ## Index
 
 Topic files sit beside start.md in docs/. For React and DappleFigure, see
 [USING.md](../USING.md#react-figure-react).
 
-- **contract**: checks, ticks, inputs, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.today`, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
+- **contract**: checks, ticks, inputs, lint, `import type` from `@ianb/dapple` (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)`, `u.random()`, `u.randomChoice` in `update`, `u.today`, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
 - **input-messages**: drag, hover, pan, zoom, gestures, summary and engagement. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `summary(model)` → [input-messages.md](input-messages.md)
 - **input-params**: param options and controls on the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `button`; `panel: false`; `u.params`; `d.control` → [input-params.md](input-params.md)
 - **input-hits**: click targets, clips and replay. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `d.clip` and `d.mask` named through `d.group`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
@@ -167,7 +167,7 @@ Topic files sit beside start.md in docs/. For React and DappleFigure, see
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, outlines with `d.tube` and `d.offset`. Names: `d.background`, `d.rect`, `d.roundRect`, `d.circle`, `d.ellipse`, `d.arc`, `d.line`, `d.polyline`, `d.polygon`, `d.path`, `d.curve`; `d.linearGradient`, `d.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: width `w`, measuring, overlaps, runs. Names: `d.text`, `d.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: rotate, scale, clip, groups, masks, `ClipShape`; layout boxes, rows, columns. Names: containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.row`, `d.column` → [draw-layout.md](draw-layout.md)
-- **draw-pictures**: size, versions, animation and warnings. Names: `tint` and `multiply` on `d.place`, `d.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
+- **draw-symbols**: size, versions, animation and warnings. Names: `tint` and `multiply` on `d.use`, `d.pixels` for raw RGBA, `figure.surface.symbolCosts()` → [draw-symbols.md](draw-symbols.md)
 - **regions**: pan and zoom, detail by width, order, bounds. Names: `@ianb/dapple/regions` exports `regions`, types `Region` and `Detail` → [regions.md](regions.md)
 - **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `d.image(name)`, `preserveAspectRatio` → [draw-images.md](draw-images.md)
 - **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo` → [motion.md](motion.md)

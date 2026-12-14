@@ -1,4 +1,4 @@
-// The three still layers of the diorama, painted once each into a picture:
+// The three still layers of the diorama, painted once each into a symbol:
 // sky and far mountains, the valley, and the foreground rocks. Everything is
 // in canvas coordinates and runs past the canvas edges by MARGIN so that
 // parallax never shows a layer's edge.

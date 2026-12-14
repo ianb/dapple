@@ -13,7 +13,7 @@
 //
 // Bounds are conservative: a stroke's width, a brush's spread and the reach
 // of effects on the shape and on every group around it count as drawn, so
-// nothing whose ink can reach the canvas is reported. Pictures' bodies, mask
+// nothing whose ink can reach the canvas is reported. Symbols' bodies, mask
 // artwork and shadow casters in a lit group (their shadow can land on the
 // canvas) are not checked; a placement counts the version's whole body
 // (bounds.ts). One warning per run for each line, naming the
@@ -23,7 +23,7 @@
 import type { Effects } from "../../core/tea.js";
 import { maxScale } from "../mat.js";
 import type { CallSite } from "../call-site.js";
-import type { Geom, Mat, PictureVersion, PixelsVersion, ShapeStyle } from "../nodes.js";
+import type { Geom, Mat, SymbolVersion, PixelsVersion, ShapeStyle } from "../nodes.js";
 import type { Box } from "../bounds.js";
 import { effectsReach, shapeBoxUnder, transformed, versionBox } from "../bounds.js";
 
@@ -148,7 +148,7 @@ export class OffCanvas {
   }
 
   /** A placement: the version's whole body under `matrix` (the placement's). One holding a light or a shadow caster can reach anywhere and is not checked. */
-  place(what: string, a: { version: PictureVersion | PixelsVersion; matrix: Mat; site: CallSite | undefined }): void {
+  place(what: string, a: { version: SymbolVersion | PixelsVersion; matrix: Mat; site: CallSite | undefined }): void {
     if (!this.#open) return;
     const body = versionBox(a.version);
     if (body !== undefined) this.#drawing(what, { box: transformed(a.matrix, body), crossing: false, site: a.site });

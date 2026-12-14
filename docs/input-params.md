@@ -40,7 +40,7 @@ equal share of the rest, so size `w` to fit every option). Browser figures place
 the real `<input>`/`<textarea>`/radio buttons there and take it out
 of the panel; headless renders draw a stand-in showing the current value, so
 snapshots show the layout. Coordinates are absolute. `d.group` does not move the
-control. Call it each draw where the overlay should appear. When placement stops,
+control. Call it each draw where the overlay should appear. When you stop calling it,
 the panel widget can return unless the declaration has `panel: false`.
 Scripted `param` inputs drive it headless as before. A text box sends every
 edit (empty included) as a `param` msg, so `update` sees the answer as it is

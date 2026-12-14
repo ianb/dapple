@@ -52,7 +52,7 @@ export interface Cabinet {
   x: number;
   level: number;
   lamp: "banker" | "pendant";
-  /** 0..3: wood or steel, two looks each; cabinets of one variant share their cached pictures. */
+  /** 0..3: wood or steel, two looks each; cabinets of one variant share their cached symbols. */
   variant: number;
 }
 // Left cabinets the clerk stands left of (-1) sit at x 134..140; those they stand right of (+1) at 110..118, so a ladder fits at the band's inner edge.

@@ -1,10 +1,10 @@
 // The drawer that comes out toward the viewer: a dark opening, the tray of
 // index cards seen from above (with a gap where a card was taken or will go),
 // and the face, which grows and drops as it comes out. The parts are cached
-// pictures placed at a few quantized sizes; the clerk's hand follows `pullAt`.
+// symbols placed at a few quantized sizes; the clerk's hand follows `pullAt`.
 import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { K, type Stop, slotOf } from "./file-room-layout-tea.js";
-import { cardIndex, cardX, facePicture, trayPicture } from "./file-room-room-tea.js";
+import { cardIndex, cardX, faceSymbol, traySymbol } from "./file-room-room-tea.js";
 import { cabAt } from "./file-room-layout-tea.js";
 
 export interface DrawerSpec {
@@ -24,7 +24,7 @@ interface Xform {
   top: number;
 }
 
-/** Where the drawer face is, and how big, when `open` of the way out. Sizes step in quarters so the scaled pictures stay cached. */
+/** Where the drawer face is, and how big, when `open` of the way out. Sizes step in quarters so the scaled symbols stay cached. */
 function faceXform(stop: Stop, open: number): Xform {
   const s = slotOf(stop.cab, stop.row);
   const q = Math.max(0.25, Math.round(open * 4) / 4);
@@ -52,8 +52,8 @@ export function openDrawer(d: DrawTools, spec: DrawerSpec): Drawing {
   const f = faceXform(stop, open);
   return [
     d.rect(s.x + 2 * K, s.y, s.w - 4 * K, s.h, { fill: "#0a0705" }),
-    d.group({ translate: [f.cx, s.y + 2 * K], scale: [K * (1 + 0.04 * f.q), K * f.q] }, d.place(trayPicture(d, gap), 0, 0)),
+    d.group({ translate: [f.cx, s.y + 2 * K], scale: [K * (1 + 0.04 * f.q), K * f.q] }, d.use(traySymbol(d, gap), 0, 0)),
     d.rect(f.cx - 78 * K, s.y + s.h + 26 * K * open - 4 * K, 156 * K, 10 * K, { fill: "rgba(0,0,0,0.45)" }),
-    d.group({ translate: [f.cx, f.cy], scale: [f.sx, f.sy] }, d.place(facePicture(d, { variant: cabAt(stop.cab).variant, row: stop.row }), 0, 0)),
+    d.group({ translate: [f.cx, f.cy], scale: [f.sx, f.sy] }, d.use(faceSymbol(d, { variant: cabAt(stop.cab).variant, row: stop.row }), 0, 0)),
   ];
 }

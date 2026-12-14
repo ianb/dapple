@@ -15,28 +15,28 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 const nodes = (): readonly SceneNode[] =>
   new SceneRecorder({ width: 100, height: 100 }).record((d) => {
-    const p = d.picture({ key: "citizen", width: 10, height: 10 }, () => d.circle(5, 5, 4, { fill: "#000" }));
+    const p = d.symbol({ key: "citizen", width: 10, height: 10 }, () => d.circle(5, 5, 4, { fill: "#000" }));
     return [
-      d.group({ name: "room", isolate: true }, d.place(p, 0, 0)),
+      d.group({ name: "room", isolate: true }, d.use(p, 0, 0)),
       d.group({ isolate: true }, d.rect(0, 0, 1, 1, { fill: "#000" })),
       d.group({ translate: [1, 1] }, d.line(0, 0, 5, 5, { stroke: "#000", brush: "pencil" })),
     ];
   }).scene.children;
 
-test("node names: a group by its name, a placement by its picture's key, other nodes by call and place among siblings", () => {
+test("node names: a group by its name, a placement by its symbol's key, other nodes by call and place among siblings", () => {
   const [room, unnamed, at] = nodes();
   assert.ok(room?.kind === "group" && unnamed !== undefined && at?.kind === "at");
   const [place] = room.children;
   const [line] = at.children;
   assert.ok(place !== undefined && line !== undefined);
-  assert.deepEqual([nodeName(room, 1), nodeName(place, 1), nodeName(unnamed, 2), nodeName(at, 3), nodeName(line, 1)], ['group "room"', 'place picture "citizen"', "group #2", "at #3", "line #1"]);
+  assert.deepEqual([nodeName(room, 1), nodeName(place, 1), nodeName(unnamed, 2), nodeName(at, 3), nodeName(line, 1)], ['group "room"', 'use symbol "citizen"', "group #2", "at #3", "line #1"]);
 });
 
 test("render errors: the renderer's own errors and unsupported calls name the path once; other errors pass through", () => {
-  const path = ['group "room"', 'place picture "citizen"', "circle #4"];
+  const path = ['group "room"', 'use symbol "citizen"', "circle #4"];
   const own = atPath(new GpuRenderError({ detail: "too big" }), path);
-  assert.equal(own?.message, 'GPU renderer: too big (at group "room" > place picture "citizen" > circle #4)');
-  assert.equal(own?.path, 'group "room" > place picture "citizen" > circle #4');
+  assert.equal(own?.message, 'GPU renderer: too big (at group "room" > use symbol "citizen" > circle #4)');
+  assert.equal(own?.path, 'group "room" > use symbol "citizen" > circle #4');
   const unsupported = new UnsupportedCallError({ call: "group effects under a skew" });
   const wrapped = atPath(unsupported, path);
   assert.ok(wrapped instanceof GpuRenderError && wrapped.cause === unsupported);
@@ -54,7 +54,7 @@ test("render errors, through NodePath: the innermost open node's path, and the s
   const path = new NodePath();
   assert.throws(
     () => path.inside(room, { index: 1, lower: () => path.inside(place, { index: 1, lower: () => { throw new GpuRenderError({ detail: "boom" }); } }) }),
-    (e: unknown) => e instanceof GpuRenderError && e.path === 'group "room" > place picture "citizen"',
+    (e: unknown) => e instanceof GpuRenderError && e.path === 'group "room" > use symbol "citizen"',
   );
   assert.throws(() => path.inside(room, { index: 1, lower: () => { throw new GpuRenderError({ detail: "again" }); } }), (e: unknown) => e instanceof GpuRenderError && e.path === 'group "room"');
 });
@@ -97,7 +97,7 @@ test("peak slots: one per drawn color mark item; a mark's peak leaves out the op
 });
 
 test("peak aggregation: a mark across two tiles takes its stronger part, whatever opacity each tile is placed at", () => {
-  // One stroke across two tiles of a picture: its opaque end in a tile placed at 1%, its 1% end in a tile placed at 100%.
+  // One stroke across two tiles of a symbol: its opaque end in a tile placed at 1%, its 1% end in a tile placed at 100%.
   const stroke = shape("line");
   const opaqueEnd = job("tile 0,0", [mark(stroke)]);
   const faintEnd = job("tile 1,0", [mark(stroke)]);

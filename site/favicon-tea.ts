@@ -25,7 +25,7 @@ export function draw(d: DrawTools): RootDrawing {
   });
   const stem: [number, number][] = [[350, 40], [350, 250], [350, 420], [362, 456], [414, 462]];
   const gouache = (seed: number, strokeWidth: number) => ({ brush: "gouache", gesture: { seed }, strokeWidth, stroke: INK }) as const;
-  // Kept as a picture: the strokes are laid once, not every frame.
-  const letter = d.picture({ key: "d", width: d.width, height: d.height }, () => [d.curve(bowl, false, gouache(3, 84)), d.curve(stem, false, gouache(7, 88))]);
-  return d.group({ effects: { paper: 0.25 } }, [d.background(PAPER), d.place(letter, 0, 0)]);
+  // Kept as a symbol: the strokes are laid once, not every frame.
+  const letter = d.symbol({ key: "d", width: d.width, height: d.height }, () => [d.curve(bowl, false, gouache(3, 84)), d.curve(stem, false, gouache(7, 88))]);
+  return d.group({ effects: { paper: 0.25 } }, [d.background(PAPER), d.use(letter, 0, 0)]);
 }

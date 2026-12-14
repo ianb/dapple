@@ -4,7 +4,7 @@
 // a hard hit knocks the saucer back toward the middle. Missing hull makes it
 // worn and wonky. Flying near glowing plants (or over them with the beam)
 // scoops their light, which repairs the hull. The run ends at hull 0.
-// The cavern is painted in chunks, each a kept picture placed with a scroll
+// The cavern is painted in chunks, each a kept symbol placed with a scroll
 // offset; only the saucer, its light and the sparks are drawn fresh each
 // tick. Idle on the game-over card.
 import type { DeepReadonly, Drawing, KeyMsg, Msg, ParamValues, ParamsDecl, RootDrawing, SampleName, UpdateTools, DrawTools, Voice } from "@ianb/dapple";
@@ -346,8 +346,8 @@ function onKey(model: DeepReadonly<Model>, msg: KeyMsg, u: U): Model {
 
 // ── draw ─────────────────────────────────────────────────────────────────────
 
-// Each scene part is a list of thunks, one per kept picture placement, so the
-// next cavern's first screen can be painted a few pictures at a time while
+// Each scene part is a list of thunks, one per use of a kept symbol, so the
+// next cavern's first screen can be painted a few symbols at a time while
 // the crash plays out.
 type Part = () => Drawing;
 
@@ -355,7 +355,7 @@ function layer(d: DrawTools, L: Layer, camX: number, seed: number): Part[] {
   const lx = camX * L.factor;
   const out: Part[] = [];
   for (let j = Math.floor((lx - 40) / FW); j <= Math.floor((lx + W + 40) / FW); j++) {
-    out.push(() => d.place(d.picture({ key: L.name, deps: [seed, j] }, () => paintLayer(d, L, j, seed)), Math.round(j * FW - lx), 0));
+    out.push(() => d.use(d.symbol({ key: L.name, deps: [seed, j] }, () => paintLayer(d, L, j, seed)), Math.round(j * FW - lx), 0));
   }
   return out;
 }
@@ -366,11 +366,11 @@ function rock(d: DrawTools, camX: number, seed: number): Part[] {
   // chunks arrive one at a time
   for (let i = Math.floor((camX - 40) / CW); i <= Math.floor((camX + W + 40) / CW); i++) {
     const x0 = i * CW;
-    out.push(() => d.place(d.picture({ key: "ceil", deps: [seed, i] }, () => [paintRock(d, x0, seed, true), paintIsland(d, x0, seed)]), Math.round(x0 - camX), 0));
+    out.push(() => d.use(d.symbol({ key: "ceil", deps: [seed, i] }, () => [paintRock(d, x0, seed, true), paintIsland(d, x0, seed)]), Math.round(x0 - camX), 0));
   }
   for (let i = Math.floor((camX - 40 - CW / 2) / CW); i <= Math.floor((camX + W + 40 - CW / 2) / CW); i++) {
     const x0 = i * CW + CW / 2;
-    out.push(() => d.place(d.picture({ key: "floor", deps: [seed, i] }, () => paintRock(d, x0, seed, false)), Math.round(x0 - camX), 0));
+    out.push(() => d.use(d.symbol({ key: "floor", deps: [seed, i] }, () => paintRock(d, x0, seed, false)), Math.round(x0 - camX), 0));
   }
   return out;
 }
@@ -379,22 +379,22 @@ function rock(d: DrawTools, camX: number, seed: number): Part[] {
 function flora(d: DrawTools, camX: number, seed: number, got: readonly number[]): { pools: Part[]; plants: Part[] } {
   const pools: Part[] = [];
   const plants: Part[] = [];
-  const poolPic = (c: "teal" | "magenta"): ReturnType<DrawTools["picture"]> => d.picture({ key: `pool-${c}` }, () => pool(d, c));
+  const poolPic = (c: "teal" | "magenta"): ReturnType<DrawTools["symbol"]> => d.symbol({ key: `pool-${c}` }, () => pool(d, c));
   for (let i = Math.floor((camX - 220) / CW); i <= Math.floor((camX + W + 100) / CW); i++) {
     for (const g of glowsIn(i, seed)) {
       const lit = !got.includes(g.id);
       const sx = Math.round(g.x - camX);
       if (lit) {
         const py = g.host === "ceil" ? ceilY(g.x, seed) + 34 : g.base - 12;
-        pools.push(() => d.place(poolPic(g.kind === "coral" ? "magenta" : "teal"), sx, Math.round(py), { blend: "overlay", opacity: g.kind === "roots" ? 0.6 : 0.88 }));
+        pools.push(() => d.use(poolPic(g.kind === "coral" ? "magenta" : "teal"), sx, Math.round(py), { blend: "overlay", opacity: g.kind === "roots" ? 0.6 : 0.88 }));
       }
       if (g.host === "ceil") {
         const c = ceilPlant(i, seed);
-        if (c !== null) plants.push(() => d.place(d.picture({ key: "ceil-plant", deps: [seed, i, lit] }, () => paintCeilPlant(d, c, seed, lit)), sx, 0));
+        if (c !== null) plants.push(() => d.use(d.symbol({ key: "ceil-plant", deps: [seed, i, lit] }, () => paintCeilPlant(d, c, seed, lit)), sx, 0));
       } else if (g.host === "floor") {
         const f = floorPlant(i, seed);
-        if (f !== null) plants.push(() => d.place(d.picture({ key: "floor-plant", deps: [seed, i, lit] }, () => paintFloorPlant(d, f, seed, lit)), sx, 0));
-      } else plants.push(() => d.place(d.picture({ key: "shroom", deps: [seed, g.id, lit] }, () => shroom(d, g, lit, seed)), sx, 0));
+        if (f !== null) plants.push(() => d.use(d.symbol({ key: "floor-plant", deps: [seed, i, lit] }, () => paintFloorPlant(d, f, seed, lit)), sx, 0));
+      } else plants.push(() => d.use(d.symbol({ key: "shroom", deps: [seed, g.id, lit] }, () => shroom(d, g, lit, seed)), sx, 0));
     }
   }
   return { pools, plants };
@@ -493,7 +493,7 @@ export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
   const level = levelOf(m.hull);
   const tilt = m.phase === "title" ? 0.05 * Math.sin(m.t * 1.3) : alive ? tiltOf(m.vy) : 0.42;
   const phase = Math.floor(m.t * 8) % 3;
-  const ship = d.picture({ key: "saucer", deps: [alive ? phase : 0, !alive, level] }, () => saucer(d, phase, !alive, level));
+  const ship = d.symbol({ key: "saucer", deps: [alive ? phase : 0, !alive, level] }, () => saucer(d, phase, !alive, level));
   const flick = 0.65 + 0.35 * d.noise(m.t * 14);
   const isl = islandAt(m.x, m.seed);
   const below = isl !== null && m.y < isl.top ? isl.top : floorY(m.x, m.seed);
@@ -508,7 +508,7 @@ export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
   const shake = alive && since < 12 ? (1 - since / 12) * 3 * Math.sin(since * 2.7) : 0;
   return [
     (m.phase === "crash" || m.phase === "over") && preload(d, m.nextSeed, m.phase === "over" ? 1 : (m.tick - m.crashTick) / (CRASH_S * 48)),
-    d.place(d.picture({ key: "backdrop", width: W, height: H }, () => backdrop(d)), 0, 0),
+    d.use(d.symbol({ key: "backdrop", width: W, height: H }, () => backdrop(d)), 0, 0),
     run(layer(d, FAR, camX, m.seed)),
     run(layer(d, MID, camX, m.seed)),
     // the beam, behind the rock
@@ -519,15 +519,15 @@ export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
     smokeTrail(d, m, camX),
     alive && saucerLight(d, m.y, below, reach),
     d.group({ translate: [sx, m.y + shake], rotate: tilt * (180 / Math.PI), scale: SHIP_SCALE }, [
-      d.place(ship, 0, 0, blink ? { opacity: 0.35 } : undefined),
+      d.use(ship, 0, 0, blink ? { opacity: 0.35 } : undefined),
       loose && d.circle(LOOSE_LIGHT[0], LOOSE_LIGHT[1], 2.4, { fill: "#ffe9a8", blend: "add" }),
     ]),
     motes(d, m, camX),
     sparks(d, m, camX),
     alive && grazeSparks(d, m, camX),
-    d.place(d.picture({ key: "vignette", width: W, height: H }, () => vignette(d)), 0, 0),
+    d.use(d.symbol({ key: "vignette", width: W, height: H }, () => vignette(d)), 0, 0),
     m.phase !== "title" && hud(d, score, m.best, m.bonus, m.muted, m.hull, m.phase === "play" && m.pt < 7),
-    m.phase === "title" && d.place(d.picture({ key: "title", deps: [m.best] }, () => titleCard(d, m.best)), 0, 0),
-    m.phase === "over" && d.place(d.picture({ key: "over", deps: [Math.round(score), m.best, m.record] }, () => overCard(d, score, m.best, m.record)), 0, 0),
+    m.phase === "title" && d.use(d.symbol({ key: "title", deps: [m.best] }, () => titleCard(d, m.best)), 0, 0),
+    m.phase === "over" && d.use(d.symbol({ key: "over", deps: [Math.round(score), m.best, m.record] }, () => overCard(d, score, m.best, m.record)), 0, 0),
   ];
 }

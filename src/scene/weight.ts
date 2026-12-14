@@ -1,9 +1,9 @@
-// An estimate of the memory a picture version's recording holds, for the
-// picture table's and the raster cache's idle budgets.
+// An estimate of the memory a symbol version's recording holds, for the
+// symbol table's and the raster cache's idle budgets.
 import { childLists } from "./nodes.js";
-import type { PictureVersion, PixelsVersion, SceneNode } from "./nodes.js";
+import type { SymbolVersion, PixelsVersion, SceneNode } from "./nodes.js";
 
-type Version = PictureVersion | PixelsVersion;
+type Version = SymbolVersion | PixelsVersion;
 
 /** A rough size of one recorded node in bytes. */
 const NODE_BYTES = 512;
@@ -11,8 +11,8 @@ const NODE_BYTES = 512;
 function nodeCount(nodes: readonly SceneNode[], nested: Set<Version>): number {
   let n = nodes.length;
   for (const node of nodes) {
-    if (node.kind === "place") nested.add(node.picture);
-    for (const list of childLists(node, { mask: "both", pictures: false })) n += nodeCount(list, nested);
+    if (node.kind === "use") nested.add(node.symbol);
+    for (const list of childLists(node, { mask: "both", symbols: false })) n += nodeCount(list, nested);
   }
   return n;
 }

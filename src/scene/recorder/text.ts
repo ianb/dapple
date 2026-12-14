@@ -52,7 +52,7 @@ export function fontWarning(node: TextNode, known: ((family: string) => boolean)
   return `text ${JSON.stringify(node.content.slice(0, 24))}: no font family in "${node.fontFamily}" is installed here, so it draws in a fallback font; name an installed family or end the list with a generic one (sans-serif, serif, monospace)`;
 }
 
-/** Lay out `content` where it is called: under `matrix` (logical), keeping inside `canvas` (the scene, or the picture's box). */
+/** Lay out `content` where it is called: under `matrix` (logical), keeping inside `canvas` (the scene, or the symbol's box). */
 export function recordText(given: string | readonly TextRun[], at: { box: TextBox; options: TextOptions; measurer: TextMeasurer; matrix: Mat; canvas: { width: number; height: number } }): { node: TextNode; bounds: TextBounds } {
   const box = at.box;
   if (!(Number.isFinite(box.x) && Number.isFinite(box.y) && (box.w === undefined || Number.isFinite(box.w)) && (box.h === undefined || Number.isFinite(box.h)))) checkNumbers("text box", { values: { x: box.x, y: box.y, ...(box.w === undefined ? {} : { w: box.w }), ...(box.h === undefined ? {} : { h: box.h }) } });

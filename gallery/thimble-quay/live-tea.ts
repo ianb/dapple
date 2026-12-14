@@ -1,9 +1,9 @@
-// Each tick of Thimble Quay: the kept pictures placed in order, the folk and
+// Each tick of Thimble Quay: the kept symbols placed in order, the folk and
 // vehicles at their places, the happenings set off by clicks, the weather, the
 // fall of night with its lit windows and lamps, fireworks, and the hover cue.
 //
-// Each pose of a character is its own kept picture, placed where the character is.
-import type { DeepReadonly, Drawing, PathCommand, Picture, RootDrawing, TextOptions, DrawTools } from "@ianb/dapple";
+// Each pose of a character is its own kept symbol, placed where the character is.
+import type { DeepReadonly, Drawing, PathCommand, DrawingSymbol, RootDrawing, TextOptions, DrawTools } from "@ianb/dapple";
 import { type Carry, FOLK_W, FOOT_X, type Kind, paintBaker, paintBoat, paintCart, paintCat, paintCyclist, paintDuck, paintFolk, paintPigeon, paintTram } from "./folk-tea.js";
 import { INK, blob, clamp01, ellipsePts, hash, ink, mix, rectPts, rgba, type RGB } from "./ink-tea.js";
 import { BACK_FEET, BASE, BOAT_Y, BUILDINGS, CANAL_TOP, CART_FEET, CLOCK, CYCLIST_FEET, H, HOT_AIR, LANE_SCALE, LAMPS, LAMP_H, LEDGE_Y, MILL, MOUSE, RAIL_Y, ROAD_BOT, ROAD_TOP, TOWER, TRAM_H, W, WALKERS, WINDOWS, boatX, cartX, cyclistX, duckHome, hotAirAt, shopWindow, tramX, walkerAt } from "./layout-tea.js";
@@ -21,16 +21,16 @@ const since = (start: number | null, f: number, lasts: number): number | null =>
 const CELL_H = 120;
 const CELL_FOOT = 116;
 
-/** A character or thing in several poses: one picture per pose, each drawn once and kept. */
+/** A character or thing in several poses: one symbol per pose, each drawn once and kept. */
 interface Poses {
-  readonly pose: (k: number) => Picture;
+  readonly pose: (k: number) => DrawingSymbol;
 }
 function poses(d: DrawTools, a: { key: string; w: number; h: number; deps: readonly (string | number | boolean)[]; dy?: number }, paint: (k: number) => Drawing): Poses {
-  return { pose: (k) => d.picture({ key: a.key, width: a.w, height: a.h, deps: [...a.deps, k] }, () => d.group({ translate: [0, a.dy ?? 0] }, paint(k))) };
+  return { pose: (k) => d.symbol({ key: a.key, width: a.w, height: a.h, deps: [...a.deps, k] }, () => d.group({ translate: [0, a.dy ?? 0] }, paint(k))) };
 }
 /** Pose `k` with its top-left at (x, y) in the current coordinates. */
 function cell(d: DrawTools, set: Poses, a: { k: number; x: number; y: number }): Drawing {
-  return d.place(set.pose(a.k), a.x, a.y);
+  return d.use(set.pose(a.k), a.x, a.y);
 }
 /** Something standing at (x, feet), scaled and facing `dir`. */
 function standing(d: DrawTools, a: { x: number; feet: number; scale: number; dir: number }, child: Drawing): Drawing {
@@ -228,12 +228,12 @@ function bakery(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const leap = (u: number, from: readonly [number, number], to: readonly [number, number]): [number, number] => [from[0] + (to[0] - from[0]) * u, from[1] + (to[1] - from[1]) * u - Math.sin(Math.PI * u) * 30];
   const catPos = t < 50 ? sillPos : t < 90 ? leap((t - 50) / 40, sillPos, ground) : t < LASTS.bakery - 80 ? ground : t < LASTS.bakery - 40 ? leap((t - (LASTS.bakery - 80)) / 40, ground, sillPos) : sillPos;
   const moving = (t >= 50 && t < 90) || (t >= LASTS.bakery - 80 && t < LASTS.bakery - 40);
-  const baker = d.picture({ key: "baker", width: 70, height: CELL_H }, () => d.group({ translate: [0, CELL_FOOT - 100] }, paintBaker(d)));
+  const baker = d.symbol({ key: "baker", width: 70, height: CELL_H }, () => d.group({ translate: [0, CELL_FOOT - 100] }, paintBaker(d)));
   return [
     // The open door.
     d.rect(doorX + 2, BASE - 74, 22, 74, { fill: "#2a1a14" }),
     d.rect(doorX + 2, BASE - 74, 22, 74, { fill: "rgba(255,190,110,0.35)" }),
-    standing(d, { x: bx, feet: BACK_FEET + 1, scale: 0.62, dir: 1 }, d.place(baker, -FOOT_X, -CELL_FOOT)),
+    standing(d, { x: bx, feet: BACK_FEET + 1, scale: 0.62, dir: 1 }, d.use(baker, -FOOT_X, -CELL_FOOT)),
     // Steam off the buns.
     out > 0.5 && [0, 1, 2].map((i) => {
       const u = ((f + i * 20) % 60) / 60;
@@ -247,7 +247,7 @@ function bakery(d: DrawTools, model: DeepReadonly<Model>): Drawing {
 function cafe(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
   const f = model.tick;
   const t = since(model.cafe, f, LASTS.cafe);
-  const tables = d.picture({ key: "tables", width: 200, height: 50 }, () => [470, 540].map((x) => [
+  const tables = d.symbol({ key: "tables", width: 200, height: 50 }, () => [470, 540].map((x) => [
     blob(d, ellipsePts(x - 400, 14, 18, 4, 12), { fill: "#f6f1e6", seed: x, line: 1.2, amp: 0.3 }),
     d.line(x - 400, 16, x - 400, 40, { stroke: INK, strokeWidth: 1.8 }),
     d.line(x - 410, 40, x - 390, 40, { stroke: INK, strokeWidth: 1.8 }),
@@ -265,7 +265,7 @@ function cafe(d: DrawTools, model: DeepReadonly<Model>, o: Opts): Drawing {
       return d.circle(x + Math.sin(f * 0.08 + i * 2) * 2, BACK_FEET - 42 - u * 18, 1.5 + u * 2.5, { fill: `rgba(255,255,255,${(0.55 * (1 - u)).toFixed(3)})` });
     }),
   ]);
-  return [d.place(tables, 400, BACK_FEET - 40), cups, waiter];
+  return [d.use(tables, 400, BACK_FEET - 40), cups, waiter];
 }
 
 function balloon(d: DrawTools, model: DeepReadonly<Model>): Drawing {
@@ -273,7 +273,7 @@ function balloon(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const scale = LANE_SCALE[0];
   const mousePic = folkSheet(d, "mouse", "balloon");
   const hand: [number, number] = [MOUSE.x + 5.5 * scale, BACK_FEET - 37 * scale];
-  const pic = d.picture({ key: "balloon", width: 30, height: 36 }, () => [
+  const pic = d.symbol({ key: "balloon", width: 30, height: 36 }, () => [
     blob(d, ellipsePts(15, 15, 11, 13, 16), { fill: "#e0443a", light: "#f07a6a", seed: 700, line: 1.4, amp: 0.4, curve: true }),
     d.ellipse(11, 9, 3, 4.5, { fill: "rgba(255,255,255,0.6)" }),
     d.polygon([[12, 30], [15, 27], [18, 30]], { fill: "#c0342a" }),
@@ -288,7 +288,7 @@ function balloon(d: DrawTools, model: DeepReadonly<Model>): Drawing {
     folkAt(d, mousePic, { k: 0, x: MOUSE.x, feet: BACK_FEET, scale, dir: 1 }),
     !popped && [
       d.curve(held ? [hand, [hand[0] + 4, hand[1] - 18], [bxy[0], bxy[1] + 14]] : [[bxy[0] - 4, bxy[1] + 50], [bxy[0] + Math.sin(f * 0.1) * 4, bxy[1] + 32], [bxy[0], bxy[1] + 14]], false, { stroke: "#4a3a3a", strokeWidth: 0.8 }),
-      d.place(pic, Math.round(bxy[0] - 15), Math.round(bxy[1] - 15)),
+      d.use(pic, Math.round(bxy[0] - 15), Math.round(bxy[1] - 15)),
     ],
     popped && s < 60 && Array.from({ length: 14 }, (_, i) => {
       const a = (i / 14) * Math.PI * 2;
@@ -364,12 +364,12 @@ function canal(d: DrawTools, model: DeepReadonly<Model>, night: number): Drawing
 }
 
 /** The shop fronts upside down in the water, blurred and broken by ripples. */
-function reflection(d: DrawTools, town: Picture): Drawing {
+function reflection(d: DrawTools, town: DrawingSymbol): Drawing {
   const mirror = CANAL_TOP + 420 - 6;
   return d.clip(rectPts(0, CANAL_TOP + 3, W, H - CANAL_TOP), [
     d.group({ opacity: 0.32, effects: { blur: 2.5 } }, Array.from({ length: 9 }, (_, i) => {
       const y0 = CANAL_TOP + 3 + i * 8;
-      return d.clip(rectPts(0, y0, W, 8), [d.group({ translate: [Math.sin(i * 1.7) * 3, mirror], scale: [1, -1] }, d.place(town, 0, 0))]);
+      return d.clip(rectPts(0, y0, W, 8), [d.group({ translate: [Math.sin(i * 1.7) * 3, mirror], scale: [1, -1] }, d.use(town, 0, 0))]);
     })),
   ]);
 }
@@ -437,8 +437,8 @@ function stormClouds(d: DrawTools, w: Weather): Drawing {
     const u = w.arriving ? clamp01((w.t - j * 6) / 44) : clamp01((w.t - j * 3) / 26);
     const x = w.arriving ? from + (to - from) * d.ease("out-back", u) : to + (from - to) * d.ease("in", u);
     if (!w.arriving && u >= 1) return null;
-    const pic = d.picture({ key: "storm", width: cw, height: cw * 0.6, deps: [j, kind] }, () => d.group({ effects: { brightness: kind === "rain" ? 0.58 : 0.86, saturation: 0.3, paper: 0.4 } }, paintCloud(d, 20 + j, cw)));
-    return d.place(pic, Math.round(x), Math.round(y));
+    const pic = d.symbol({ key: "storm", width: cw, height: cw * 0.6, deps: [j, kind] }, () => d.group({ effects: { brightness: kind === "rain" ? 0.58 : 0.86, saturation: 0.3, paper: 0.4 } }, paintCloud(d, 20 + j, cw)));
+    return d.use(pic, Math.round(x), Math.round(y));
   });
 }
 
@@ -504,8 +504,8 @@ function sun(d: DrawTools, clock: number): Drawing {
   if (clock < 5.5 || clock > 20) return null;
   const u = (clock - 5.5) / 14.5;
   const x = 60 + u * 860, y = 300 - Math.sin(Math.PI * u) * 250;
-  const pic = d.picture({ key: "sun", width: 60, height: 60 }, () => d.circle(30, 30, 16, { fill: "#fff3c4", effects: { glow: { blur: 26, color: "#ffd27a", strength: 3 } } }));
-  return d.place(pic, Math.round(x - 30), Math.round(y - 30));
+  const pic = d.symbol({ key: "sun", width: 60, height: 60 }, () => d.circle(30, 30, 16, { fill: "#fff3c4", effects: { glow: { blur: 26, color: "#ffd27a", strength: 3 } } }));
+  return d.use(pic, Math.round(x - 30), Math.round(y - 30));
 }
 
 const CLOUDS = [
@@ -517,9 +517,9 @@ const CLOUDS = [
 
 function clouds(d: DrawTools, f: number): Drawing {
   return CLOUDS.map((c) => {
-    const pic = d.picture({ key: "cloud", width: c.w, height: c.w * 0.6, deps: [c.seed] }, () => d.group({ effects: { paper: 0.4 } }, paintCloud(d, c.seed, c.w)));
+    const pic = d.symbol({ key: "cloud", width: c.w, height: c.w * 0.6, deps: [c.seed] }, () => d.group({ effects: { paper: 0.4 } }, paintCloud(d, c.seed, c.w)));
     const x = ((c.x + f * c.speed) % (W + c.w * 2)) - c.w;
-    return d.place(pic, Math.round(x), c.y);
+    return d.use(pic, Math.round(x), c.y);
   });
 }
 
@@ -560,8 +560,8 @@ function paintHotAir(d: DrawTools): Drawing {
 
 function hotAir(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const [x, y] = hotAirAt(model.tick, model.hotAir);
-  const pic = d.picture({ key: "hot-air", width: HOT_AIR.w, height: HOT_AIR.h }, () => paintHotAir(d));
-  return d.place(pic, Math.round(x), Math.round(y));
+  const pic = d.symbol({ key: "hot-air", width: HOT_AIR.w, height: HOT_AIR.h }, () => paintHotAir(d));
+  return d.use(pic, Math.round(x), Math.round(y));
 }
 
 /** The burner's flame: a roar when clicked, and at night a flare now and then. */
@@ -590,7 +590,7 @@ function litWindows(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const mask = WINDOWS.map((w) => (windowLit(model, w.i) ? "1" : "0")).join("");
   const shops = nightOf(model.clock) > 0.35;
   // The glass and its bars, drawn over the dark facade.
-  const panes = d.picture({ key: "lit-panes", width: W, height: H, deps: [mask] }, () => lit.map((w) => {
+  const panes = d.symbol({ key: "lit-panes", width: W, height: H, deps: [mask] }, () => lit.map((w) => {
     const someone = hash(w.i, 9, 3) < 0.4;
     return [
       d.rect(w.x, w.y, w.w, w.h, { fill: d.linearGradient(w.x, w.y, w.x, w.y + w.h, [[0, "#ffe9a8"], [1, "#f6b45a"]]) }),
@@ -603,7 +603,7 @@ function litWindows(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   // The light itself, screened onto the scene: haloes round the windows, the shop
   // windows aglow, and pools on the pavement. What hangs in front of a shop window
   // (awnings, bunting, lamp posts) is cut out, so the light stays behind it.
-  const light = d.picture({ key: "window-light", width: W, height: H, deps: [mask, shops] }, () => d.group({ isolate: true }, [
+  const light = d.symbol({ key: "window-light", width: W, height: H, deps: [mask, shops] }, () => d.group({ isolate: true }, [
     // One group glow, small blur and high strength, so each window gets its own halo
     // instead of the haze that many wide halos add up to (BRUSHES.md, "Halos add up").
     d.group({ effects: { glow: { blur: 4, color: "#ff9a30", strength: 3 } } }, lit.map((w) => d.rect(w.x, w.y, w.w, w.h, { fill: "#4a2c12" }))),
@@ -616,30 +616,30 @@ function litWindows(d: DrawTools, model: DeepReadonly<Model>): Drawing {
     }),
     occluders(d, CUT),
   ]));
-  return [lit.length > 0 && d.place(panes, 0, 0), (lit.length > 0 || shops) && d.place(light, 0, 0, { blend: "screen" })];
+  return [lit.length > 0 && d.use(panes, 0, 0), (lit.length > 0 || shops) && d.use(light, 0, 0, { blend: "screen" })];
 }
 
-function lampLight(d: DrawTools, model: DeepReadonly<Model>, town: Picture): Drawing {
+function lampLight(d: DrawTools, model: DeepReadonly<Model>, town: DrawingSymbol): Drawing {
   const on = LAMPS.map((_, i) => lampLit(model, i));
   if (!on.some(Boolean)) return null;
-  const pic = d.picture({ key: "lamp-light", width: W, height: H, deps: [on.map((b) => (b ? "1" : "0")).join("")] }, () => [
+  const pic = d.symbol({ key: "lamp-light", width: W, height: H, deps: [on.map((b) => (b ? "1" : "0")).join("")] }, () => [
     // Real light: the lamps light the street and the shop fronts, from black.
     d.group({ lighting: { ambient: "#000000", shadows: "none" } }, [
-      d.place(town, 0, 0),
+      d.use(town, 0, 0),
       d.rect(0, ROAD_BOT, W, CANAL_TOP - ROAD_BOT, { fill: "#cfc3ae" }),
       LAMPS.map((l, i) => on[i] === true && d.light({ kind: "point", at: [l.x, l.foot - LAMP_H], height: 40, energy: 0.5, color: "#ffc77a", reach: 115 })),
     ]),
     // Their reflections in the canal.
     LAMPS.map((l, i) => on[i] === true && i >= 3 && d.ellipse(l.x, CANAL_TOP + 34, 8, 30, { fill: d.radialGradient(l.x, CANAL_TOP + 34, 8, 30, [[0, "rgba(255,200,120,0.55)"], [1, "rgba(255,200,120,0)"]]) })),
   ]);
-  return d.place(pic, 0, 0, { blend: "screen" });
+  return d.use(pic, 0, 0, { blend: "screen" });
 }
 
 function lampHeads(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const on = LAMPS.map((_, i) => lampLit(model, i));
   if (!on.some(Boolean)) return null;
-  const heads = d.picture({ key: "lamp-heads", width: W, height: H, deps: [on.map((b) => (b ? "1" : "0")).join("")] }, () => d.group({ effects: { glow: { blur: 14, color: "#ffb24a", strength: 3 } } }, LAMPS.map((l, i) => on[i] === true && d.polygon([[l.x - 6, l.foot - LAMP_H + 7], [l.x + 6, l.foot - LAMP_H + 7], [l.x + 4.5, l.foot - LAMP_H - 5], [l.x - 4.5, l.foot - LAMP_H - 5]], { fill: "#fff0b8" }))));
-  return d.place(heads, 0, 0);
+  const heads = d.symbol({ key: "lamp-heads", width: W, height: H, deps: [on.map((b) => (b ? "1" : "0")).join("")] }, () => d.group({ effects: { glow: { blur: 14, color: "#ffb24a", strength: 3 } } }, LAMPS.map((l, i) => on[i] === true && d.polygon([[l.x - 6, l.foot - LAMP_H + 7], [l.x + 6, l.foot - LAMP_H + 7], [l.x + 4.5, l.foot - LAMP_H - 5], [l.x - 4.5, l.foot - LAMP_H - 5]], { fill: "#fff0b8" }))));
+  return d.use(heads, 0, 0);
 }
 
 function tramLights(d: DrawTools, f: number, night: number): Drawing {
@@ -730,7 +730,7 @@ export function paintScene(d: DrawTools, model: DeepReadonly<Model>, o: Opts): R
   const wx = weatherOf(model);
   const wet = wx.kind === null ? 0 : wx.arriving ? clamp01(wx.t / 60) : 1 - clamp01(wx.t / 40);
   const full = { width: W, height: H };
-  const town = d.picture({ key: "town", ...full }, () => paintTown(d));
+  const town = d.symbol({ key: "town", ...full }, () => paintTown(d));
   const dim = mix([255, 196, 150], [46, 60, 118], night);
   const shade = Math.max(dusk * 0.4, night * 0.86);
   // What moves is drawn after the lights, so it passes in front of lit windows;
@@ -741,34 +741,34 @@ export function paintScene(d: DrawTools, model: DeepReadonly<Model>, o: Opts): R
     cafe(d, model, o),
     walkers(d, model, 0, o),
     balloon(d, model),
-    d.group({ translate: [Math.round(tramX(f)), RAIL_Y + 4 - TRAM_H] }, d.place(d.picture({ key: "tram", width: 214, height: TRAM_H + 70 }, () => d.group({ translate: [0, 70] }, paintTram(d, false))), 0, -70)),
+    d.group({ translate: [Math.round(tramX(f)), RAIL_Y + 4 - TRAM_H] }, d.use(d.symbol({ key: "tram", width: 214, height: TRAM_H + 70 }, () => d.group({ translate: [0, 70] }, paintTram(d, false))), 0, -70)),
     cyclist(d, model, o),
     walkers(d, model, 1, o),
     cart(d, model, o),
-    d.place(d.picture({ key: "front", ...full }, () => paintFront(d)), 0, 0),
+    d.use(d.symbol({ key: "front", ...full }, () => paintFront(d)), 0, 0),
     canal(d, model, night),
     petals(d, model),
     pigeons(d, model),
     precipitation(d, f, wx, night),
   ];
   return d.paper({ scale: 3, contrast: 0.7 }, [
-    d.place(d.picture({ key: "sky", ...full }, () => paintSky(d)), 0, 0),
-    dusk > 0 && d.place(d.picture({ key: "dusk-sky", ...full }, () => DUSK_SKY(d)), 0, 0, { opacity: dusk * (1 - night * 0.5) }),
-    night > 0 && d.place(d.picture({ key: "stars", ...full }, () => stars(d)), 0, 0, { opacity: night * (1 - wet), blend: "screen" }),
+    d.use(d.symbol({ key: "sky", ...full }, () => paintSky(d)), 0, 0),
+    dusk > 0 && d.use(d.symbol({ key: "dusk-sky", ...full }, () => DUSK_SKY(d)), 0, 0, { opacity: dusk * (1 - night * 0.5) }),
+    night > 0 && d.use(d.symbol({ key: "stars", ...full }, () => stars(d)), 0, 0, { opacity: night * (1 - wet), blend: "screen" }),
     sun(d, model.clock),
     clouds(d, f),
     wet > 0 && d.rect(0, 0, W, 360, { fill: `rgba(112,120,136,${(0.6 * wet).toFixed(3)})` }),
     hotAir(d, model),
     stormClouds(d, wx),
-    d.place(d.picture({ key: "hills", ...full }, () => paintHills(d)), 0, 0),
+    d.use(d.symbol({ key: "hills", ...full }, () => paintHills(d)), 0, 0),
     sails(d, model.millAngle),
     smoke(d, f, since(model.bakery, f, LASTS.bakery) !== null),
-    d.place(town, 0, 0),
-    model.sky.kind === "snow" && d.place(d.picture({ key: "snow", ...full }, () => snowcaps(d)), 0, 0),
+    d.use(town, 0, 0),
+    model.sky.kind === "snow" && d.use(d.symbol({ key: "snow", ...full }, () => snowcaps(d)), 0, 0),
     clockHands(d, model.clock),
     belfry(d, model, night),
-    d.place(d.picture({ key: "canal", ...full }, () => paintCanal(d)), 0, 0),
-    d.place(d.picture({ key: "reflection", ...full }, () => reflection(d, town)), 0, 0),
+    d.use(d.symbol({ key: "canal", ...full }, () => paintCanal(d)), 0, 0),
+    d.use(d.symbol({ key: "reflection", ...full }, () => reflection(d, town)), 0, 0),
     // Evening and rain: the still town darkens, then its lights come on.
     shade > 0.01 && d.rect(0, 0, W, H, { fill: rgba(dim, shade), blend: "multiply" }),
     wet > 0 && d.rect(0, 0, W, H, { fill: `rgba(150,160,182,${(0.35 * wet).toFixed(3)})`, blend: "multiply" }),

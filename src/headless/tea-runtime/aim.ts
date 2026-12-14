@@ -1,7 +1,7 @@
 // Scripted aim (plan:dapple-layout-text-hits.subplan, Track B item 4): a
 // mouse entry with `"target": "pan-left"` and no x or y clicks the center of
 // the layout box of the topmost drawing named so in the hit scene (any depth,
-// inside placed pictures too), in canvas pixels rounded as the browser
+// inside placed symbols too), in canvas pixels rounded as the browser
 // rounds pointer positions. The center is then hit-tested like any click; if
 // it does not land on the name (a ring's hole, another named drawing on top),
 // the run stops rather than click something else.
@@ -40,8 +40,8 @@ function findInside(n: SceneNode, a: { name: string; m: Mat }): Found | undefine
       return find(n.children, a);
     case "mask":
       return find(n.body, a);
-    case "place":
-      return n.picture.kind === "picture" ? find(n.picture.children, { ...a, m: mul(a.m, [1, 0, 0, 1, n.x, n.y]) }) : undefined;
+    case "use":
+      return n.symbol.kind === "symbol" ? find(n.symbol.children, { ...a, m: mul(a.m, [1, 0, 0, 1, n.x, n.y]) }) : undefined;
     case "shape":
     case "text":
     case "background":

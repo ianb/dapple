@@ -41,8 +41,8 @@ change the base, then produce again. Fields and tiers:
    Fact texts keep the links they were seeded with from the retired TEA.md
    and BRUSHES.md. Rewrite them to work from `docs/`: `./src/…` → `../src/…`;
    a link into a TEA.md or BRUSHES.md section (`./BRUSHES.md#effects`,
-   `#pictures`) names the topic file whose facts carry that section as
-   `source` (`[picture](#pictures)` → `[picture](draw-pictures.md)`), with an
+   `#effects`) names the topic file whose facts carry that section as
+   `source` (`[effects](#effects)` → `[effects](effects.md)`), with an
    anchor only for a heading of that file or of `start.md`. A link rewrite alone is not an edit. Where you change wording, keep every backticked identifier,
    number, default and bound, and list the fact id for the fidelity pass.
    You may drop repeats between facts. Do not add a fact: a missing fact goes

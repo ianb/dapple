@@ -1,7 +1,7 @@
 // Conservative boxes around what a drawing can put on the canvas, for the
 // off-canvas check (off-canvas.ts): a shape's outline (an arc by its swept
 // part), a stroke's width, a brush's spread, the reach of effects, text's
-// laid-out lines, and a picture version's whole body. A box may be larger
+// laid-out lines, and a symbol version's whole body. A box may be larger
 // than the ink, never smaller; `undefined` means "can reach anywhere" (a light,
 // or a shadow caster in a lit room).
 import { radians } from "../core/angles.js";
@@ -9,7 +9,7 @@ import type { Effects, Material } from "../core/tea.js";
 import { arcSweep } from "./geometry/flatten.js";
 import { brushGrowth } from "./brush-reach.js";
 import { det, matrixOf, maxScale, mul, snapPlacement } from "./mat.js";
-import type { Geom, Mat, PictureVersion, PixelsVersion, SceneNode, ShapeStyle } from "./nodes.js";
+import type { Geom, Mat, SymbolVersion, PixelsVersion, SceneNode, ShapeStyle } from "./nodes.js";
 import { EMPTY, isEmpty, pad, union, type Box } from "./box.js";
 
 export type { Box } from "./box.js";
@@ -118,17 +118,17 @@ export function shapeBoxUnder(m: Mat, a: { geom: Geom; style: ShapeStyle }): Box
 }
 
 const casts = (m: Material | undefined): boolean => (m?.castsShadow ?? false) !== false;
-const kept = new WeakMap<PictureVersion, Box | undefined>();
+const kept = new WeakMap<SymbolVersion, Box | undefined>();
 
-/** A version's box in its own coordinates: a sized picture's 0..width × 0..height, a self-sized one's from its drawing. */
-export function versionRect(v: PictureVersion | PixelsVersion): Box {
-  const x0 = v.kind === "picture" ? v.x : 0;
-  const y0 = v.kind === "picture" ? v.y : 0;
+/** A version's box in its own coordinates: a sized symbol's 0..width × 0..height, a self-sized one's from its drawing. */
+export function versionRect(v: SymbolVersion | PixelsVersion): Box {
+  const x0 = v.kind === "symbol" ? v.x : 0;
+  const y0 = v.kind === "symbol" ? v.y : 0;
   return { x0, y0, x1: x0 + v.width, y1: y0 + v.height };
 }
 
 /** Everything a version's body draws, in its own coordinates, or undefined when it holds a light or a shadow caster (placed in a lit room, it can reach anywhere). */
-export function versionBox(v: PictureVersion | PixelsVersion): Box | undefined {
+export function versionBox(v: SymbolVersion | PixelsVersion): Box | undefined {
   if (v.kind === "pixels") return versionRect(v);
   if (kept.has(v)) return kept.get(v);
   const box = nodesBox(v.children, { m: [1, 0, 0, 1, 0, 0], ground: versionRect(v), own: false });
@@ -140,37 +140,37 @@ export function versionBox(v: PictureVersion | PixelsVersion): Box | undefined {
  * Everything `nodes` can paint themselves, in their own coordinates, or null
  * when they paint nothing: a light adds nothing and a shadow caster counts by
  * its own ink (the shadows it casts fall where a lit room puts them). A
- * self-sizing picture omits the ground. For masks and effects pass the
- * canvas or picture rectangle in the coordinates of this query.
+ * self-sizing symbol omits the ground. For masks and effects pass the
+ * canvas or symbol rectangle in the coordinates of this query.
  */
 export function inkBox(nodes: readonly SceneNode[], ground?: Box): Box | null {
   const box = nodesBox(nodes, { m: [1, 0, 0, 1, 0, 0], ground: ground ?? EMPTY, own: true }) ?? EMPTY;
   return isEmpty(box) ? null : box;
 }
 
-const reached = new WeakMap<PictureVersion, Map<string, Box>>();
+const reached = new WeakMap<SymbolVersion, Map<string, Box>>();
 /** Linear parts whose reach a version keeps (the ladder's steps and a few exact transforms). */
 export const REACH_MEMO = 16;
 
 /** Test hook: how many reach boxes `v` keeps. */
-export const reachMemoSize = (v: PictureVersion): number => reached.get(v)?.size ?? 0;
+export const reachMemoSize = (v: SymbolVersion): number => reached.get(v)?.size ?? 0;
 
 /**
  * Everything a version's body draws or reads under linear part `lin` (its translation ignored), for a turned
- * picture's canonical layer (gpu/turns.ts): each nested picture's body under its composed transform (a brush keeps
+ * symbol's canonical layer (gpu/turns.ts): each nested symbol's body under its composed transform (a brush keeps
  * its √|det| width there), a mask's artwork as well as its body (an effect or smudge in the artwork reads it), lights
  * and casters by their own ink. Each version is walked once per linear part. Empty: x0 > x1.
  */
-export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box {
+export function versionReach(...[v, lin]: [SymbolVersion, Mat]): Box {
   const m: Mat = [lin[0], lin[1], lin[2], lin[3], 0, 0];
   const key = m.join(",");
   const memo = reached.get(v) ?? new Map<string, Box>();
   reached.set(v, memo);
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
-  // A background fills the picture's box under the placement, whatever `at` it is under (lower.ts): in raster space here.
+  // A background fills the symbol's box under the placement, whatever `at` it is under (lower.ts): in raster space here.
   const box = reachOf(v.children, { m, ground: transformed(m, versionRect(v)) });
-  // Bounded: a picture animated through ever-new transforms keeps only its latest few boxes.
+  // Bounded: a symbol animated through ever-new transforms keeps only its latest few boxes.
   if (memo.size >= REACH_MEMO) memo.delete(memo.keys().next().value ?? key);
   memo.set(key, box);
   return box;
@@ -193,12 +193,12 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
       return reachOf(n.children, a);
     case "mask":
       return union(reachOf(n.body, a), reachOf(n.mask, a));
-    case "place": {
+    case "use": {
       // As the renderer lowers it: each placement's device translation snaps to whole device pixels (draft 2.6), so a
       // deep chain of fractional offsets does not drift the box off the ink.
       const t = snapPlacement(a.m, n);
-      if (n.picture.kind === "pixels") return transformed(t, versionRect(n.picture));
-      const b = versionReach(n.picture, t);
+      if (n.symbol.kind === "pixels") return transformed(t, versionRect(n.symbol));
+      const b = versionReach(n.symbol, t);
       return { x0: b.x0 + t[4], y0: b.y0 + t[5], x1: b.x1 + t[4], y1: b.y1 + t[5] };
     }
     case "light":
@@ -212,10 +212,10 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
   }
 }
 
-const owned = new WeakMap<PictureVersion, Box>();
+const owned = new WeakMap<SymbolVersion, Box>();
 
 /** A placed version's own ink, for `inkBox`: a background fills its box. Found once per version, so a version placed many times over, nested, is walked once. */
-function ownBox(v: PictureVersion | PixelsVersion): Box {
+function ownBox(v: SymbolVersion | PixelsVersion): Box {
   if (v.kind === "pixels") return versionRect(v);
   const hit = owned.get(v);
   if (hit !== undefined) return hit;
@@ -258,9 +258,9 @@ function nodeBox(n: SceneNode, a: { m: Mat; ground: Box; own: boolean }): Box | 
       return nodesBox(n.children, a);
     case "mask":
       return nodesBox(n.body, a);
-    case "place": {
+    case "use": {
       if (casts(n.material) && !a.own) return undefined;
-      const inner = a.own ? ownBox(n.picture) : versionBox(n.picture);
+      const inner = a.own ? ownBox(n.symbol) : versionBox(n.symbol);
       return inner === undefined ? undefined : transformed(mul(m, matrixOf({ translate: [n.x, n.y] })), inner);
     }
     case "light":

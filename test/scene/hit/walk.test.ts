@@ -105,10 +105,10 @@ test("a rotated at: the point is tested in the shape's own coordinates", () => {
   assert.deepEqual(targetsAt(s, [[100, 140], [140, 100]]), [["bar"], []]);
 });
 
-test("a name inside a picture placed twice returns the placement it is in", () => {
+test("a name inside a symbol placed twice returns the placement it is in", () => {
   const s = scene((d) => {
-    const knob = d.picture({ key: "knob", width: 20, height: 20 }, () => d.circle(10, 10, 8, { ...FILL, name: "knob" }));
-    return [d.place(knob, 20, 20, { name: "slot-a" }), d.place(knob, 120, 20, { name: "slot-b" })];
+    const knob = d.symbol({ key: "knob", width: 20, height: 20 }, () => d.circle(10, 10, 8, { ...FILL, name: "knob" }));
+    return [d.use(knob, 20, 20, { name: "slot-a" }), d.use(knob, 120, 20, { name: "slot-b" })];
   });
   assert.deepEqual(targetsAt(s, [[30, 30], [130, 30], [80, 30]]), [["knob", "slot-a"], ["knob", "slot-b"], []]);
 });
@@ -128,16 +128,16 @@ test("erase shapes and mask artwork are not hit areas", () => {
 test("text by its box, a background by the canvas, a pixels placement by its box", () => {
   const s = scene((d) => {
     const dots = d.pixels({ key: "dots", width: 10, height: 10 }, () => {});
-    return [d.group({ name: "ground" }, d.background("#eee")), d.text("Reset", { x: 20, y: 20 }, { fontSize: 20, name: "reset" }), d.place(dots, 200, 100, { name: "dots" })];
+    return [d.group({ name: "ground" }, d.background("#eee")), d.text("Reset", { x: 20, y: 20 }, { fontSize: 20, name: "reset" }), d.use(dots, 200, 100, { name: "dots" })];
   });
   assert.deepEqual(targetsAt(s, [[25, 30], [205, 105], [250, 150], [-5, 10]]), [["reset"], ["dots"], ["ground"], []]);
 });
 
-test("no box rejection: a picture body outside its box, a background under at in a picture, a tall text line box", () => {
-  const outside = scene((d) => d.place(d.picture({ key: "spill", width: 20, height: 20 }, () => d.circle(60, 60, 5, { ...FILL, name: "spill" })), 100, 100));
+test("no box rejection: a symbol body outside its box, a background under at in a symbol, a tall text line box", () => {
+  const outside = scene((d) => d.use(d.symbol({ key: "spill", width: 20, height: 20 }, () => d.circle(60, 60, 5, { ...FILL, name: "spill" })), 100, 100));
   assert.deepEqual(targetsAt(outside, [[160, 160]]), [["spill"]]);
-  // The renderer fills a body's background over the picture's box, whatever `at` it is under.
-  const ground = scene((d) => d.place(d.picture({ key: "card", width: 50, height: 50 }, () => d.group({ translate: [200, 100], name: "card-ground" }, d.background("#eee"))), 10, 10));
+  // The renderer fills a body's background over the symbol's box, whatever `at` it is under.
+  const ground = scene((d) => d.use(d.symbol({ key: "card", width: 50, height: 50 }, () => d.group({ translate: [200, 100], name: "card-ground" }, d.background("#eee"))), 10, 10));
   assert.deepEqual(targetsAt(ground, [[30, 30], [215, 115]]), [["card-ground"], []]);
   let mid: [number, number] = [0, 0];
   const tall = scene((d) => {

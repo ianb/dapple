@@ -36,14 +36,14 @@ const partialDefault = sketch("partial-default", ["export function update(model:
 // An old exhaustive switch that mentions "html" as data still misses the case.
 const mentions = sketch("mentions", ["export function update(model: number, msg: Msg): number {", '  const label = "html";', "  switch (msg.type) {", ...CASES, "  }", "}"]);
 
-test("a default that does not return everywhere gets no html hint; an \"html\" string that is not a case does not hide it", async () => {
+test("MIGRATION-HINT a default that does not return everywhere gets no html hint; an \"html\" string that is not a case does not hide it", async () => {
   const errors = await checkSketchTypes([partialDefault, mentions]);
   assert.ok(errors.some((e) => e.file === partialDefault), "the partial default still fails");
   assert.equal(errors.filter((e) => e.file === partialDefault && e.message.includes('msg.type "html" was added')).length, 0);
   assert.equal(errors.filter((e) => e.file === mentions && e.message.includes('msg.type "html" was added')).length, 1);
 });
 
-test("an update switch without case \"html\" fails with one hint naming the note; a default switch is clean", async () => {
+test("MIGRATION-HINT an update switch without case \"html\" fails with one hint naming the note; a default switch is clean", async () => {
   const errors = await checkSketchTypes([annotated, inferred, withDefault, elsewhere]);
   assert.deepEqual(errors.filter((e) => e.file === withDefault), [], "default: return model needs no change");
   for (const file of [annotated, inferred, elsewhere]) {

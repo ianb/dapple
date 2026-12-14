@@ -192,10 +192,10 @@ function drawLegend(d: DrawTools, g: GraphState): Drawing {
   return out;
 }
 
-/** The graph: a kept picture of everything that changes only with the trials and settings, then the ring and tooltip live. */
+/** The graph: a kept symbol of everything that changes only with the trials and settings, then the ring and tooltip live. */
 export function drawGraph(d: DrawTools, g: GraphState): Drawing {
-  const kept = d.picture({ key: "graph", deps: [g.trials, g.axes, g.theory] }, () => drawGraphBody(d, g));
-  return [d.place(kept, 0, 0), drawFreshRing(d, g), drawTooltip(d, g)];
+  const kept = d.symbol({ key: "graph", deps: [g.trials, g.axes, g.theory] }, () => drawGraphBody(d, g));
+  return [d.use(kept, 0, 0), drawFreshRing(d, g), drawTooltip(d, g)];
 }
 
 function drawGraphBody(d: DrawTools, g: GraphState): Drawing {
@@ -238,11 +238,11 @@ export interface TableState {
   fresh: { n: number; age: number } | null;
 }
 
-/** The table: a kept picture of the card, a live highlight behind the focused or newest row, and a kept picture of the rows. */
+/** The table: a kept symbol of the card, a live highlight behind the focused or newest row, and a kept symbol of the rows. */
 export function drawTable(d: DrawTools, s: TableState): Drawing {
-  const back = d.picture({ key: "table-card", deps: [s.theory] }, () => drawTableCard(d, s));
-  const rows = d.picture({ key: "table-rows", deps: [s.trials, s.theory] }, () => drawRows(d, s));
-  return [d.place(back, 0, 0), drawHighlight(d, s), d.place(rows, 0, 0)];
+  const back = d.symbol({ key: "table-card", deps: [s.theory] }, () => drawTableCard(d, s));
+  const rows = d.symbol({ key: "table-rows", deps: [s.trials, s.theory] }, () => drawRows(d, s));
+  return [d.use(back, 0, 0), drawHighlight(d, s), d.use(rows, 0, 0)];
 }
 
 function drawHighlight(d: DrawTools, s: TableState): Drawing {

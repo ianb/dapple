@@ -115,7 +115,7 @@ An `oil` stroke drags the color under its start along its bristle
 lanes, in streaks that fade within one or two widths: leaves pull the sky
 into their starts, dabs pick up their neighbors. The renderer chooses
 that color: the color of the latest earlier brushed stroke whose center
-line passes within its half width of the start, in the same picture (or
+line passes within its half width of the start, in the same symbol (or
 at the top level). Lower it with `pickup`:
 `brush: { preset: "oil", pickup: 0.2 }`; `pickup: 0` turns it off.
 
@@ -128,7 +128,7 @@ at the top level). Lower it with `pickup`:
 
 - A paint brush needs a solid stroke color, not a gradient.
 - The light is fixed, from the upper left, and baked into the stroke's
-  color, so a kept picture that is turned turns its light with it. It
+  color, so a kept symbol that is turned turns its light with it. It
   is not a lit group's light, and `material.relief` is a different
   setting that works only inside a lit group.
 - A mark shorter than one sample step (an eighth of its width, at most

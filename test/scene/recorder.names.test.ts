@@ -1,5 +1,5 @@
 // Names on drawings (plan:dapple-layout-text-hits.subplan, chunk B1):
-// `name` on a style, text, group, place and flow options is kept on the
+// `name` on a style, text, group, use and flow options is kept on the
 // node, not in the resolved style, and survives the resolve walk. A bad name
 // throws at the call; scope and placement options refuse unknown keys, and a
 // `hit` key is told that every name is a target. A `--scene` outline prints
@@ -25,20 +25,20 @@ function nodes(draw: (d: DrawTools) => Drawing): readonly SceneNode[] {
 }
 
 function nameOf(n: SceneNode | undefined): string | undefined {
-  return n !== undefined && (n.kind === "shape" || n.kind === "text" || n.kind === "at" || n.kind === "group" || n.kind === "place") ? n.name : undefined;
+  return n !== undefined && (n.kind === "shape" || n.kind === "text" || n.kind === "at" || n.kind === "group" || n.kind === "use") ? n.name : undefined;
 }
 
 const usage = (re: RegExp) => (e: unknown): boolean => e instanceof SketchUsageError && re.test(e.message);
 
 test("each call keeps its name on the node, and the style keeps none", () => {
   const got = nodes((d) => {
-    const pic = d.picture({ key: "p", width: 10, height: 10 }, () => d.rect(0, 0, 10, 10, { fill: "#000" }));
+    const pic = d.symbol({ key: "p", width: 10, height: 10 }, () => d.rect(0, 0, 10, 10, { fill: "#000" }));
     return [
       d.rect(0, 0, 10, 10, { fill: "#000", name: "box" }),
       d.text("Hi", { x: 10, y: 10 }, { name: "hi" }),
       d.group({ translate: [5, 5], name: "moved" }, []),
       d.group({ name: "tray", isolate: true }, []),
-      d.place(pic, 20, 20, { name: "card" }),
+      d.use(pic, 20, 20, { name: "card" }),
       d.row({ gap: 4, name: "tally" }, [d.rect(0, 0, 4, 4, { fill: "#000" })]),
       d.circle(0, 0, 4, { fill: "#000" }),
     ];
@@ -73,16 +73,16 @@ test("a name that is empty or not a string throws at the call, naming it", () =>
   bad((d) => d.group(nameless, []), /group: name must be a non-empty string/);
   bad((d) => d.group({ ...nameless, isolate: true }, []), /group: name must be a non-empty string/);
   bad((d) => d.column(numbered, []), /column: name must be a non-empty string/);
-  bad((d) => d.place(d.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, nameless), /place: name must be a non-empty string/);
+  bad((d) => d.use(d.symbol({ key: "p", width: 1, height: 1 }, () => null), 0, 0, nameless), /use: name must be a non-empty string/);
 });
 
-test("group, place and style refuse unknown keys; hit: true is told every name is a target", () => {
+test("group, use and style refuse unknown keys; hit: true is told every name is a target", () => {
   const hit: object = { hit: true };
   const rotation: object = { rotation: 1 };
   const cases: [(d: DrawTools) => unknown, RegExp][] = [
     [(d) => d.group({ ...hit, isolate: true }, []), /group: unknown option "hit" \(name, hitPad, translate, rotate, scale, skew, matrix, pivot, isolate, opacity, blend, effects, lighting, clip, clipRule\); there is no hit flag: every name is a target/],
     [(d) => d.group(hit, []), /group: unknown option "hit" \(name, .*\); there is no hit flag/],
-    [(d) => d.place(d.picture({ key: "p", width: 1, height: 1 }, () => null), 0, 0, hit), /place: unknown option "hit" \(name, hitPad, material, opacity, blend, erase, tint, multiply\); there is no hit flag/],
+    [(d) => d.use(d.symbol({ key: "p", width: 1, height: 1 }, () => null), 0, 0, hit), /use: unknown option "hit" \(name, hitPad, material, opacity, blend, erase, tint, multiply\); there is no hit flag/],
     [(d) => d.rect(0, 0, 1, 1, hit), /rect: unknown style key "hit" .*; there is no hit flag/],
     [(d) => d.group(rotation, []), /group: unknown option "rotation"/],
   ];

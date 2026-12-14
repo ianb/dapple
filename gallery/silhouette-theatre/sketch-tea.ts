@@ -155,7 +155,7 @@ type Pose = Record<string, number>;
 function puppet(d: DrawTools, prefix: string, rig: Record<string, Piece>, pose: Pose, feet: Vec2, at: Vec2, facing: 1 | -1, tilt: number): Drawing {
   const kids = (id: string | null): Piece[] => Object.values(rig).filter((p) => p.parent === id);
   const node = (p: Piece): Drawing => {
-    const img = d.place(d.image(`${prefix}-${p.id}`), p.x, p.y);
+    const img = d.use(d.image(`${prefix}-${p.id}`), p.x, p.y);
     if (p.parent === null) return [img, kids(p.id).map(node)];
     const jx = p.jx!, jy = p.jy!, tab = clamp(p.jr ?? 10, 8, 26);
     return d.group({ rotate: (pose[p.id] ?? 0) * (180 / Math.PI), pivot: [jx, jy] }, [
@@ -203,9 +203,9 @@ export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
     d.clip(opening, [
       d.rect(STAGE.x0, STAGE.y0, STAGE.x1 - STAGE.x0, STAGE.y1 - STAGE.y0, { fill: SKY(d) }),
       d.group({ translate: [par(-0.01), 0] }, [d.line(m.moon[0], STAGE.y0, m.moon[0], m.moon[1] - 40, { stroke: "#2a1d24", strokeWidth: 1.5 }), d.circle(m.moon[0], m.moon[1], 60, { fill: "rgba(255,236,190,0.16)" }), d.circle(m.moon[0], m.moon[1], 40, { fill: "#fbefcd" })]),
-      d.group({ translate: [par(-0.015), 0] }, [d.place(d.picture({ key: "hills", width: 1200, height: 800 }, () => [hills(d, 520, 70, 0.006, 1.3, "#6b3552"), hills(d, 570, 55, 0.009, 4.1, "#3d1f33")]), 0, 0)]),
+      d.group({ translate: [par(-0.015), 0] }, [d.use(d.symbol({ key: "hills", width: 1200, height: 800 }, () => [hills(d, 520, 70, 0.006, 1.3, "#6b3552"), hills(d, 570, 55, 0.009, 4.1, "#3d1f33")]), 0, 0)]),
       d.group({ translate: [par(-0.03), 0] }, [
-        d.place(d.picture({ key: "trees", width: 1200, height: 800 }, () => [filigreeTree(d, 230, STAGE.floor + 4, 520, 3), filigreeTree(d, 1000, STAGE.floor + 4, 600, 11), filigreeTree(d, 610, STAGE.floor + 4, 260, 19)]), 0, 0),
+        d.use(d.symbol({ key: "trees", width: 1200, height: 800 }, () => [filigreeTree(d, 230, STAGE.floor + 4, 520, 3), filigreeTree(d, 1000, STAGE.floor + 4, 600, 11), filigreeTree(d, 610, STAGE.floor + 4, 260, 19)]), 0, 0),
         d.rect(STAGE.x0 - 40, STAGE.floor, STAGE.x1 - STAGE.x0 + 80, 80, { fill: "#140a10" }),
       ]),
       // the puppets on their rods
@@ -213,10 +213,10 @@ export function draw(d: DrawTools, m: DeepReadonly<Model>): RootDrawing {
       puppet(d, "stag", STAG, stagPose, STAG_FEET, [st.x, STAGE.floor + bob(st.amp, ss)], st.facing === 1 ? -1 : 1, 0),
       d.line(g.x, STAGE.floor - 150 + bob(g.amp, gs), g.x - 6, STAGE.y1 + 4, { stroke: "#20151a", strokeWidth: 3 }),
       puppet(d, "girl", GIRL, girlPose, GIRL_FEET, [g.x, STAGE.floor + bob(g.amp, gs)], g.facing, 0.05 * g.amp * g.facing),
-      d.group({ translate: [par(-0.05), 0] }, [d.place(d.picture({ key: "grass", width: 1200, height: 800 }, () => grassFringe(d, STAGE.x0 - 40, STAGE.x1 + 40, STAGE.floor + 18, 5)), 0, 0)]),
+      d.group({ translate: [par(-0.05), 0] }, [d.use(d.symbol({ key: "grass", width: 1200, height: 800 }, () => grassFringe(d, STAGE.x0 - 40, STAGE.x1 + 40, STAGE.floor + 18, 5)), 0, 0)]),
       curtain(true), curtain(false),
     ]),
-    d.place(d.picture({ key: "frame", width: 1200, height: 800 }, () => proscenium(d, opening)), 0, 0),
+    d.use(d.symbol({ key: "frame", width: 1200, height: 800 }, () => proscenium(d, opening)), 0, 0),
   ];
 }
 

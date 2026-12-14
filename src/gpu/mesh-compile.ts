@@ -1,9 +1,9 @@
 // The mesh path's compiled form (plan dapple-zoom-and-tile-cost, Track
-// 4). A picture is meshable when every node is a kind the path keeps: a flat
+// 4). A symbol is meshable when every node is a kind the path keeps: a flat
 // shape (solid or gradient paint, plain stroke, normal blend), `background`,
 // `at`, a `clip` whose shapes flatten to simple rings, an opaque normal group
 // without effects (it composites as its children would), a `pixels`
-// placement, a nested meshable picture placed opaque and normal, text (glyph
+// placement, a nested meshable symbol placed opaque and normal, text (glyph
 // quads in the batch when its paints are solid), and text or a fill a mesh
 // cannot hold (left over: lowered every frame). Its child
 // list becomes a program of runs of up to 128 consecutive nodes and
@@ -16,7 +16,7 @@ import { inkBox } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { IDENTITY, det, maxScale, mul, transformPoints } from "../scene/mat.js";
 import { childLists } from "../scene/nodes.js";
-import type { Geom, Mat, PictureVersion, PlaceNode, SceneNode, ShapeNode } from "../scene/nodes.js";
+import type { Geom, Mat, SymbolVersion, UseNode, SceneNode, ShapeNode } from "../scene/nodes.js";
 import type { ClipMemo } from "./mesh-geometry.js";
 import type { Chunk, Cmd } from "./mesh-builder.js";
 import { Builder } from "./mesh-builder.js";
@@ -50,14 +50,14 @@ const sizes = new WeakMap<SceneNode, number>();
 function sizeOf(n: SceneNode): number {
   const hit = sizes.get(n);
   if (hit !== undefined) return hit;
-  const [kids = []] = childLists(n, { mask: "skip", pictures: false });
+  const [kids = []] = childLists(n, { mask: "skip", symbols: false });
   const size = 1 + kids.reduce((a, c) => a + sizeOf(c), 0);
   sizes.set(n, size);
   return size;
 }
 
 const plainNormal = (n: { blend: string; erase: boolean }): boolean => n.blend === "normal" && !n.erase;
-/** Why a shape keeps its picture on the tile path; undefined when the mesh path keeps it (any paint: solid or gradient). */
+/** Why a shape keeps its symbol on the tile path; undefined when the mesh path keeps it (any paint: solid or gradient). */
 function shapeRefusal(n: ShapeNode): string | undefined {
   const s = n.style;
   if (s.brush !== undefined) return "brush";
@@ -65,13 +65,13 @@ function shapeRefusal(n: ShapeNode): string | undefined {
   return plainNormal(s) ? undefined : "blend or erase";
 }
 
-/** Why a placement inside a picture keeps the picture on the tile path: an image at any opacity draws as one quad; a picture only opaque and normal. */
-function placeRefusal(n: PlaceNode): string | undefined {
+/** Why a placement inside a symbol keeps the symbol on the tile path: an image at any opacity draws as one quad; a symbol only opaque and normal. */
+function placeRefusal(n: UseNode): string | undefined {
   if (n.tint !== undefined || n.multiply !== undefined || !plainNormal(n)) return "blended placement";
-  return n.picture.kind === "picture" && n.opacity !== 1 ? "translucent placement" : undefined;
+  return n.symbol.kind === "symbol" && n.opacity !== 1 ? "translucent placement" : undefined;
 }
 
-/** Why a node keeps its picture on the tile path; undefined when the node is kept by the mesh path. */
+/** Why a node keeps its symbol on the tile path; undefined when the node is kept by the mesh path. */
 function refusal(n: SceneNode): string | undefined {
   switch (n.kind) {
     case "shape":
@@ -80,7 +80,7 @@ function refusal(n: SceneNode): string | undefined {
       return n.opacity !== 1 || n.blend !== "normal" || n.effects !== undefined || n.lighting !== undefined || n.clip !== undefined ? "isolating group" : undefined;
     case "text":
       return plainNormal(n) ? undefined : "blended text";
-    case "place":
+    case "use":
       return placeRefusal(n);
     case "mask":
     case "light":
@@ -95,10 +95,10 @@ function refusal(n: SceneNode): string | undefined {
 
 /** Outcomes of `programOf` per child list: a program, or why the list keeps the tile path. */
 const programs = new WeakMap<readonly SceneNode[], Program | string>();
-const versionPrograms = new WeakMap<PictureVersion, Program | string>();
+const versionPrograms = new WeakMap<SymbolVersion, Program | string>();
 
-/** `v`'s program, or why it stays on the tile path (the first reason met). A nested picture placed in place must leave nothing over. */
-export function versionProgram(v: PictureVersion): Program | string {
+/** `v`'s program, or why it stays on the tile path (the first reason met). A nested symbol placed in place must leave nothing over. */
+export function versionProgram(v: SymbolVersion): Program | string {
   const hit = versionPrograms.get(v);
   if (hit !== undefined) return hit;
   const p = clipDepth(v.children) > MAX_CLIPS ? `more than ${String(MAX_CLIPS)} nested clips` : programOf(v.children);
@@ -110,13 +110,13 @@ export function versionProgram(v: PictureVersion): Program | string {
 const MAX_CLIPS = 250;
 const depths = new WeakMap<SceneNode, number>();
 
-/** The deepest nesting of clips under `nodes`, nested pictures included. */
+/** The deepest nesting of clips under `nodes`, nested symbols included. */
 function clipDepth(nodes: readonly SceneNode[]): number {
   let most = 0;
   for (const n of nodes) {
     let d = depths.get(n);
     if (d === undefined) {
-      const [list] = childLists(n, { mask: "skip", pictures: true });
+      const [list] = childLists(n, { mask: "skip", symbols: true });
       d = list === undefined ? 0 : clipDepth(list) + (n.kind === "clip" ? 1 : 0);
       depths.set(n, d);
     }
@@ -133,22 +133,22 @@ function programOf(list: readonly SceneNode[]): Program | string {
   return out;
 }
 
-/** Why some node under `nodes` keeps the picture on the tile path (the first met), or undefined. */
+/** Why some node under `nodes` keeps the symbol on the tile path (the first met), or undefined. */
 function check(nodes: readonly SceneNode[]): string | undefined {
   for (const n of nodes) {
-    const [list] = childLists(n, { mask: "skip", pictures: false });
+    const [list] = childLists(n, { mask: "skip", symbols: false });
     const why = refusal(n) ?? (list === undefined ? undefined : check(list));
     if (why !== undefined) return why;
-    if (n.kind === "place" && n.picture.kind === "picture") {
-      const p = versionProgram(n.picture);
-      if (typeof p === "string") return `nested picture "${n.picture.key}": ${p}`;
+    if (n.kind === "use" && n.symbol.kind === "symbol") {
+      const p = versionProgram(n.symbol);
+      if (typeof p === "string") return `nested symbol "${n.symbol.key}": ${p}`;
     }
   }
   return undefined;
 }
 
-/** Whether `inkBox` can miss ink in this node: a background (fills the placed picture's box), text (bearings) or a placement (its translation snaps on the device). */
-const unbounded = (n: SceneNode): boolean => n.kind === "background" || n.kind === "text" || n.kind === "place" || childLists(n, { mask: "skip", pictures: false }).some((list) => list.some(unbounded));
+/** Whether `inkBox` can miss ink in this node: a background (fills the placed symbol's box), text (bearings) or a placement (its translation snaps on the device). */
+const unbounded = (n: SceneNode): boolean => n.kind === "background" || n.kind === "text" || n.kind === "use" || childLists(n, { mask: "skip", symbols: false }).some((list) => list.some(unbounded));
 
 const boxOfNodes = (nodes: readonly SceneNode[]): Box | undefined => (nodes.some(unbounded) ? undefined : (inkBox(nodes) ?? undefined));
 
@@ -215,7 +215,7 @@ function build(list: readonly SceneNode[]): Program | string {
 const fits = new WeakMap<readonly SceneNode[], Map<number, boolean>>();
 
 /**
- * Whether every clip in a chunk's `nodes` (not inside nested pictures, which are their own programs) flattens at
+ * Whether every clip in a chunk's `nodes` (not inside nested symbols, which are their own programs) flattens at
  * `step` (under the `at` scales around it, as `compileChunk` flattens it) to simple rings the stencil can fill.
  */
 export function chunkClipsFit(...[nodes, step, clips]: [readonly SceneNode[], number, (ClipMemo | undefined)?]): boolean {
@@ -316,11 +316,11 @@ function node(...[n, a]: [SceneNode, Emit]): void {
       b.cmd({ k: "text", node: n, m: ctx.m, id: b.reserve(2 * glyphs), box: left(ctx.wrap([n])).box });
       return;
     }
-    case "place": {
+    case "use": {
       const m = mul(ctx.m, [1, 0, 0, 1, n.x, n.y]);
-      const v = n.picture;
-      if (v.kind === "picture") {
-        b.cmd({ k: "place", version: v, m, left: ctx.wrap([n]) });
+      const v = n.symbol;
+      if (v.kind === "symbol") {
+        b.cmd({ k: "use", version: v, m, left: ctx.wrap([n]) });
         return;
       }
       const paint = b.imagePaint(m, n.opacity);

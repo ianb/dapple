@@ -4,7 +4,7 @@
 // `run-case.ts` runs them through the headless runner; renderer.gpu.test.ts asserts.
 // A row with `gap` is not met yet: its proposal needs a decision, and its test
 // is marked todo.
-import type { Drawing, Msg, ParamValues, ParamsDecl, Picture, DrawTools } from "../../../src/core/tea.js";
+import type { Drawing, Msg, ParamValues, ParamsDecl, DrawingSymbol, DrawTools } from "../../../src/core/tea.js";
 
 /** Where the message comes out: a thrown error (and its transcript line), a transcript warning, or nothing. */
 export type Channel = "error" | "warning" | "none";
@@ -42,37 +42,37 @@ const loose = (x: unknown): never => {
   return x as never;
 };
 let kept: DrawTools | undefined;
-let keptPicture: Picture | undefined;
+let keptSymbol: DrawingSymbol | undefined;
 
 export const CASES: readonly DevLoopCase[] = [
   {
-    id: "stale-picture",
-    mistake: "a picture body reads model state that is not in its deps",
+    id: "stale-symbol",
+    mistake: "a symbol body reads model state that is not in its deps",
     channel: "warning",
-    names: [/picture "swatch"/, /deps/, /rect #1/, CASE_FILE],
+    names: [/symbol "swatch"/, /deps/, /rect #1/, CASE_FILE],
     ticks: 3,
     update: (m, msg) => (msg.type === "tick" ? { ...m, color: msg.tick >= 1 ? "#e63946" : m.color } : m),
-    draw: (d, m) => d.place(d.picture({ key: "swatch", width: 20, height: 20 }, () => d.rect(0, 0, 20, 20, { fill: m.color })), 10, 10),
+    draw: (d, m) => d.use(d.symbol({ key: "swatch", width: 20, height: 20 }, () => d.rect(0, 0, 20, 20, { fill: m.color })), 10, 10),
   },
   {
     id: "shared-key",
-    mistake: "two different drawings under one picture key with equal deps",
+    mistake: "two different drawings under one symbol key with equal deps",
     channel: "warning",
-    names: [/picture "icon"/, /two drawings share the key/, CASE_FILE],
+    names: [/symbol "icon"/, /two drawings share the key/, CASE_FILE],
     draw: (d) => {
       return [
-        d.place(d.picture({ key: "icon", width: 20, height: 20 }, () => d.rect(0, 0, 20, 20, fill)), 10, 10),
-        d.place(d.picture({ key: "icon", width: 20, height: 20 }, () => d.circle(10, 10, 10, fill)), 40, 10),
+        d.use(d.symbol({ key: "icon", width: 20, height: 20 }, () => d.rect(0, 0, 20, 20, fill)), 10, 10),
+        d.use(d.symbol({ key: "icon", width: 20, height: 20 }, () => d.circle(10, 10, 10, fill)), 40, 10),
       ];
     },
   },
   {
     id: "deps-every-tick",
-    mistake: "a picture whose deps (or size) change every tick, so it records every tick",
+    mistake: "a symbol whose deps (or size) change every tick, so it records every tick",
     channel: "warning",
-    names: [/picture "bar"/, /every draw/, CASE_FILE],
+    names: [/symbol "bar"/, /every draw/, CASE_FILE],
     ticks: 36,
-    draw: (d, m) => d.place(d.picture({ key: "bar", width: 20 + m.t, height: 10, deps: [m.t] }, () => d.rect(0, 0, 20 + m.t, 10, fill)), 10, 10),
+    draw: (d, m) => d.use(d.symbol({ key: "bar", width: 20 + m.t, height: 10, deps: [m.t] }, () => d.rect(0, 0, 20 + m.t, 10, fill)), 10, 10),
   },
   {
     id: "nan-coordinate",
@@ -174,14 +174,14 @@ export const CASES: readonly DevLoopCase[] = [
     },
   },
   {
-    id: "old-picture",
-    mistake: "placing a Picture kept from an earlier draw",
+    id: "old-symbol",
+    mistake: "placing a DrawingSymbol kept from an earlier draw",
     channel: "error",
-    names: [/place/, /picture "dot"/, /earlier draw/, /d\.picture/],
+    names: [/use/, /symbol "dot"/, /earlier draw/, /d\.symbol/],
     ticks: 2,
     draw: (d) => {
-      keptPicture ??= d.picture({ key: "dot", width: 10, height: 10 }, () => d.circle(5, 5, 5, fill));
-      return d.place(keptPicture, 10, 10);
+      keptSymbol ??= d.symbol({ key: "dot", width: 10, height: 10 }, () => d.circle(5, 5, 5, fill));
+      return d.use(keptSymbol, 10, 10);
     },
   },
   {
@@ -248,21 +248,21 @@ export const CASES: readonly DevLoopCase[] = [
     },
   },
   {
-    id: "log-in-picture",
-    mistake: "d.log inside a picture body",
+    id: "log-in-symbol",
+    mistake: "d.log inside a symbol body",
     channel: "error",
-    names: [/d\.log/, /picture "p"/, /cache/, CASE_FILE],
-    draw: (d) => d.place(d.picture({ key: "p", width: 10, height: 10 }, () => {
+    names: [/d\.log/, /symbol "p"/, /cache/, CASE_FILE],
+    draw: (d) => d.use(d.symbol({ key: "p", width: 10, height: 10 }, () => {
       d.log("hi");
       return null;
     }), 0, 0),
   },
   {
     id: "function-dep",
-    mistake: "a function in a picture's deps",
+    mistake: "a function in a symbol's deps",
     channel: "error",
-    names: [/picture "p"/, /deps\[0]/, /function/],
-    draw: (d) => d.place(d.picture({ key: "p", width: 10, height: 10, deps: [() => 1] }, () => d.rect(0, 0, 1, 1, fill)), 0, 0),
+    names: [/symbol "p"/, /deps\[0]/, /function/],
+    draw: (d) => d.use(d.symbol({ key: "p", width: 10, height: 10, deps: [() => 1] }, () => d.rect(0, 0, 1, 1, fill)), 0, 0),
   },
   {
     id: "smudge-with-effects",
@@ -304,7 +304,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a pixels fill that writes color but leaves alpha 0",
     channel: "warning",
     names: [/pixels "field"/, /transparent/, CASE_FILE],
-    draw: (d) => d.place(d.pixels({ key: "field", width: 4, height: 4 }, ({ data }) => {
+    draw: (d) => d.use(d.pixels({ key: "field", width: 4, height: 4 }, ({ data }) => {
       for (let i = 0; i < data.length; i += 4) data[i] = 255;
     }), 0, 0),
   },
@@ -313,7 +313,7 @@ export const CASES: readonly DevLoopCase[] = [
     mistake: "a pixels fill that replaces image.data instead of writing into it",
     channel: "error",
     names: [/pixels "field"/, /data/, /write into/],
-    draw: (d) => d.place(d.pixels({ key: "field", width: 4, height: 4 }, (image) => {
+    draw: (d) => d.use(d.pixels({ key: "field", width: 4, height: 4 }, (image) => {
       Reflect.set(image, "data", new Uint8ClampedArray(8).fill(255));
     }), 0, 0),
   },
@@ -327,28 +327,28 @@ export const CASES: readonly DevLoopCase[] = [
     draw: (d) => d.rect(0, 0, 9000, 20, fill),
   },
   {
-    id: "huge-picture",
-    mistake: "a very large plain picture (40000×40000), mostly off the canvas",
+    id: "huge-symbol",
+    mistake: "a very large plain symbol (40000×40000), mostly off the canvas",
     channel: "none",
     names: [],
-    draw: (d) => d.place(d.picture({ key: "sky", width: 40_000, height: 40_000 }, () => d.rect(0, 0, 40_000, 40_000, fill)), -100, -100),
+    draw: (d) => d.use(d.symbol({ key: "sky", width: 40_000, height: 40_000 }, () => d.rect(0, 0, 40_000, 40_000, fill)), -100, -100),
   },
   {
-    id: "zero-size-picture",
-    mistake: "a picture with a zero width (a size from a measurement that came back 0)",
+    id: "zero-size-symbol",
+    mistake: "a symbol with a zero width (a size from a measurement that came back 0)",
     channel: "error",
-    names: [/picture "label"/, /width/, /> 0/, /got 0/, CASE_FILE],
-    draw: (d) => d.place(d.picture({ key: "label", width: 0, height: 10 }, () => d.rect(0, 0, 1, 1, fill)), 0, 0),
+    names: [/symbol "label"/, /width/, /> 0/, /got 0/, CASE_FILE],
+    draw: (d) => d.use(d.symbol({ key: "label", width: 0, height: 10 }, () => d.rect(0, 0, 1, 1, fill)), 0, 0),
   },
   {
     id: "same-key-sizes",
-    mistake: "one picture key asked for at two sizes in a tick (two versions, by design)",
+    mistake: "one symbol key asked for at two sizes in a tick (two versions, by design)",
     channel: "none",
     names: [],
-    outline: [/place picture "tile" at \(10,0\)/, /place picture "tile" at \(20,0\)/, /^picture "tile" 10×10\n {2}rect \(0,0\) 10×10/m, /^picture "tile" 20×10\n {2}rect \(0,0\) 20×10/m],
+    outline: [/use symbol "tile" at \(10,0\)/, /use symbol "tile" at \(20,0\)/, /^symbol "tile" 10×10\n {2}rect \(0,0\) 10×10/m, /^symbol "tile" 20×10\n {2}rect \(0,0\) 20×10/m],
     draw: (d) => {
       const parts: Drawing[] = [];
-      for (const w of [10, 20]) parts.push(d.place(d.picture({ key: "tile", width: w, height: 10 }, () => d.rect(0, 0, w, 10, fill)), w, 0));
+      for (const w of [10, 20]) parts.push(d.use(d.symbol({ key: "tile", width: w, height: 10 }, () => d.rect(0, 0, w, 10, fill)), w, 0));
       return parts;
     },
   },
@@ -448,9 +448,9 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "removed-call",
-    mistake: "an old figure calls d.cache, which the scene API removed",
+    mistake: "MIGRATION-HINT an old figure calls d.cache, which the scene API removed",
     channel: "error",
-    names: [/RemovedCallError/, /d\.cache was removed/, /d\.picture/, /d\.place/, /dapple docs, draw-pictures/],
+    names: [/RemovedCallError/, /d\.cache was removed/, /d\.symbol/, /d\.use/, /dapple docs, draw-symbols/],
     draw: (d) => Reflect.apply(Reflect.get(d, "cache"), d, ["key", () => d.rect(0, 0, 10, 10, fill)]),
   },
   {
@@ -467,13 +467,13 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "render-node-path",
-    mistake: "a picture with a blurred group placed under a strong skew, past 2:1 (fails at render)",
+    mistake: "a symbol with a blurred group placed under a strong skew, past 2:1 (fails at render)",
     channel: "error",
-    names: [/GpuRenderError/, /skew/, /not supported/, /\(at at #1 > place picture "badge" > group "glow"\)/],
+    names: [/GpuRenderError/, /skew/, /not supported/, /\(at at #1 > use symbol "badge" > group "glow"\)/],
     noSketchLine: "raised while lowering, after draw returned; the node path names where",
     draw: (d) => {
-      const badge = d.picture({ key: "badge", width: 20, height: 20 }, () => d.group({ name: "glow", effects: { blur: 2 } }, d.rect(4, 4, 12, 12, fill)));
-      return d.group({ skew: [1.2 * (180 / Math.PI), 0] }, d.place(badge, 10, 10));
+      const badge = d.symbol({ key: "badge", width: 20, height: 20 }, () => d.group({ name: "glow", effects: { blur: 2 } }, d.rect(4, 4, 12, 12, fill)));
+      return d.group({ skew: [1.2 * (180 / Math.PI), 0] }, d.use(badge, 10, 10));
     },
   },
   {

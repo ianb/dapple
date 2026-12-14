@@ -33,8 +33,8 @@ export function textEntries(site: Site, legend: Captured): Entry[] {
       files: ["progress-tea.ts"],
     },
     {
-      title: "Redrawing a still picture",
-      caption: "The legend sketch stores the time on every tick, so a browser would redraw the same picture 60 times a second.",
+      title: "Redrawing a still drawing",
+      caption: "The legend sketch stores the time on every tick, so a browser would redraw the same drawing 60 times a second.",
       warning: { short: firstClause(idle), full: idle },
       files: ["legend-tea.ts"],
     },

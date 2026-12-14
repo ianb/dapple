@@ -3,7 +3,7 @@
 // stage 3). The runtime draws through `DrawSurface`; the figure's start,
 // sleep and the pages that report on it use the rest.
 import type { DrawSurface, SurfaceLog } from "../runtime/engine.js";
-import type { PictureCost } from "../../scene/picture-costs.js";
+import type { SymbolCost } from "../../scene/symbol-costs.js";
 
 /** `failed`: a frame threw; the canvas keeps its last frame until teardown. */
 export type SurfaceState = "awake" | "asleep" | "lost" | "failed" | "destroyed";
@@ -20,8 +20,8 @@ export interface FigureSurface extends DrawSurface {
   readonly ratio: number;
   /** What the surface holds between frames (bytes and counts), for perf reports. */
   readonly held: unknown;
-  /** What new picture versions cost, by key, since the last call. */
-  pictureCosts(): PictureCost[];
+  /** What new symbol versions cost, by key, since the last call. */
+  symbolCosts(): SymbolCost[];
   /** The device was lost; the figure shows `message` until it wakes. */
   onLost: (message: string) => void;
   sleep(): Promise<void>;

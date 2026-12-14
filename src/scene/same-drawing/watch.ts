@@ -2,9 +2,9 @@
 // browser calls `draw` only when the model or params changed (docs/start.md), so a
 // model that changes while the drawing does not (time kept in the model while
 // nothing moves) costs a whole `draw` and render each tick for nothing; and
-// static art drawn outside a picture is rebuilt every tick the rest moves.
+// static art drawn outside a symbol is rebuilt every tick the rest moves.
 // Development and headless runs only: each drawing is compared with the one a
-// run of repeats began at (`sameData`, picture versions by identity), about as
+// run of repeats began at (`sameData`, symbol versions by identity), about as
 // costly as walking the scene once or twice.
 import { sameData } from "../recorder/view.js";
 import { FieldTally, modelDiff } from "./model-diff.js";
@@ -33,9 +33,9 @@ export const RUN_LIMITS: SameDrawingLimits = { idleRedraws: 10, staticRedraws: 3
  */
 export const STILL_EPSILON = 1e-9;
 
-/** A node's own share of `weight`: 1, plus its glyphs or outline points; a placed picture is kept, so it weighs nothing. */
+/** A node's own share of `weight`: 1, plus its glyphs or outline points; a placed symbol is kept, so it weighs nothing. */
 function ownWeight(node: SceneNode): number {
-  if (node.kind === "place") return 0;
+  if (node.kind === "use") return 0;
   if (node.kind === "text") return node.lines.reduce((n, line) => n + line.glyphs.length, 1);
   if (node.kind === "shape") return 1 + (node.geom.kind === "poly" ? node.geom.points.length : node.geom.kind === "path" ? node.geom.commands.length : 0);
   return 1;
@@ -44,7 +44,7 @@ function ownWeight(node: SceneNode): number {
 /** Nodes plus glyphs plus outline points: a rough size of what `draw` built and the recorder checked. */
 function weight(nodes: readonly SceneNode[]): number {
   let n = 0;
-  for (const node of nodes) n += ownWeight(node) + childLists(node, { mask: "both", pictures: false }).reduce((m, inner) => m + weight(inner), 0);
+  for (const node of nodes) n += ownWeight(node) + childLists(node, { mask: "both", symbols: false }).reduce((m, inner) => m + weight(inner), 0);
   return n;
 }
 
@@ -57,7 +57,7 @@ function quoted(text: string): string {
 function firstText(nodes: readonly SceneNode[]): string | undefined {
   for (const node of nodes) {
     if (node.kind === "text") return node.content;
-    for (const list of childLists(node, { mask: "body", pictures: false })) {
+    for (const list of childLists(node, { mask: "body", symbols: false })) {
       const inner = firstText(list);
       if (inner !== undefined) return inner;
     }
@@ -81,7 +81,7 @@ function describe(node: SceneNode): string {
       return `${label}${name} (${weight([node]) - 1} nodes and glyphs${text === undefined ? "" : `, with text ${quoted(text)}`})`;
     }
     case "background":
-    case "place":
+    case "use":
     case "debug":
     case "light":
       return `a ${node.kind}`;
@@ -90,7 +90,7 @@ function describe(node: SceneNode): string {
 
 function isVersion(x: object): boolean {
   const kind: unknown = Reflect.get(x, "kind");
-  return (kind === "picture" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
+  return (kind === "symbol" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
 }
 
 /**
@@ -128,8 +128,8 @@ function own(node: SceneNode): object {
 function unchanged(pair: { before: SceneNode; now: SceneNode; path: string }, out: [string, Part][]): number | undefined {
   const { before, now, path } = pair;
   if (before.kind !== now.kind) return undefined;
-  const lists = childLists(now, { mask: "both", pictures: false });
-  const was = childLists(before, { mask: "both", pictures: false });
+  const lists = childLists(now, { mask: "both", symbols: false });
+  const was = childLists(before, { mask: "both", symbols: false });
   const start = out.length;
   let same = sameData(own(before), own(now));
   let w = ownWeight(now);
@@ -303,7 +303,7 @@ export class SameDrawingWatch {
         ? `${fieldText(idle)} When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the tick something started at instead of counting ticks. If the model must keep changing, keep`
         : " Keep";
     return [
-      `ticks ${idle.from}–${a.tick}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`d.picture\` (docs/perf.md#cost-warnings).`,
+      `ticks ${idle.from}–${a.tick}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`d.symbol\` (docs/perf.md#cost-warnings).`,
     ];
   }
 
@@ -332,7 +332,7 @@ export class SameDrawingWatch {
     this.#saidStatic = true;
     this.#run.still = undefined;
     return [
-      `ticks ${run.from}–${a.tick}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`d.picture\`: reuse the recording each tick (docs/perf.md#cost-warnings).`,
+      `ticks ${run.from}–${a.tick}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`d.symbol\`: reuse the recording each tick (docs/perf.md#cost-warnings).`,
     ];
   }
 
@@ -346,7 +346,7 @@ export class SameDrawingWatch {
       out.push(`idle: ${r.idle} of ${r.redraws} redraws drew the same drawing (longest run ${r.longest.count}, ticks ${r.longest.from}–${r.longest.to})${what}.`);
     }
     if (r.still !== undefined) {
-      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (ticks ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`d.picture\` keeps them.`);
+      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (ticks ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`d.symbol\` keeps them.`);
     }
     return out;
   }

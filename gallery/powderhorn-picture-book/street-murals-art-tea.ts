@@ -148,7 +148,7 @@ export function muralTiles(d: DrawTools, tiles: readonly TileAt[]): Drawing {
       d.circle(t.ax, t.ay, 2.6, { fill: "#ffd23f", stroke: LINE, strokeWidth: 1 }),
       d.roundRect(t.x - 3, t.y - 3, TILE + 6, TILE + 6, 5, { fill: "#fffdf2", stroke: LINE, strokeWidth: 1.6, name: `mural-${t.m.id}` }),
       img
-        ? d.clip([[t.x, t.y], [t.x + TILE, t.y], [t.x + TILE, t.y + TILE], [t.x, t.y + TILE]], d.group({ translate: [cx - (img.width * s) / 2, cy - (img.height * s) / 2], scale: s }, d.place(img, 0, 0)))
+        ? d.clip([[t.x, t.y], [t.x + TILE, t.y], [t.x + TILE, t.y + TILE], [t.x, t.y + TILE]], d.group({ translate: [cx - (img.width * s) / 2, cy - (img.height * s) / 2], scale: s }, d.use(img, 0, 0)))
         : cols.map((c, k) => d.rect(t.x + (TILE * k) / cols.length, t.y, TILE / cols.length + 0.5, TILE, { fill: c })),
       !img && d.text("mural", { x: cx, y: cy }, { fontSize: 10, fontFamily: "'Arial Rounded MT Bold', sans-serif", fill: "#ffffff", align: "center", valign: "middle", halo: LINE, overlay: true }),
     ];

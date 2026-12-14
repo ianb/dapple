@@ -67,7 +67,7 @@ test("text and a pixels placement are padded around their boxes", () => {
   const box = hitTest(label, [100, 100]).target;
   assert.equal(box, "label");
   assert.equal(targetAt(label, [95, 100]), "label", "5 px left of the box");
-  const img = record((d) => d.place(d.pixels({ key: "dot", width: 2, height: 2 }, (im) => im.data.fill(255)), 100, 100, { name: "img", hitPad: 4 })).scene;
+  const img = record((d) => d.use(d.pixels({ key: "dot", width: 2, height: 2 }, (im) => im.data.fill(255)), 100, 100, { name: "img", hitPad: 4 })).scene;
   assert.deepEqual([targetAt(img, [105, 101]), targetAt(img, [107, 101])], ["img", undefined]);
 });
 

@@ -85,10 +85,10 @@ test("a path with a bezier is bounded by its curve, not its control points", () 
   near(got, { x: 0, y: 0, w: 100, h: 75, tol: 0.1 });
 });
 
-test("a place is its picture's declared box; a background, a light and an erase shape add nothing", () => {
+test("a use is its symbol's declared box; a background, a light and an erase shape add nothing", () => {
   const got = measured((d) => {
-    const pic = d.picture({ key: "p", width: 30, height: 20 }, () => d.rect(-50, -50, 500, 500, { fill: "#000" }));
-    return [d.bounds(d.place(pic, 5, 6)), d.bounds([d.background("#fff"), d.light({ kind: "point", at: [0, 0] }), d.rect(0, 0, 9, 9, { fill: "#000", erase: true })])];
+    const pic = d.symbol({ key: "p", width: 30, height: 20 }, () => d.rect(-50, -50, 500, 500, { fill: "#000" }));
+    return [d.bounds(d.use(pic, 5, 6)), d.bounds([d.background("#fff"), d.light({ kind: "point", at: [0, 0] }), d.rect(0, 0, 9, 9, { fill: "#000", erase: true })])];
   });
   near(got[0] ?? null, { x: 5, y: 6, w: 30, h: 20 });
   assert.equal(got[1], null);

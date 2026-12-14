@@ -14,18 +14,18 @@ test("oversized tinted and multiplied images match full tiles across pans, clip 
   // Small cells exercise seams without allocating several 2048² textures.
   const tiles = new GpuRenderer(gpu, { turns: false, rasterTile: 256, caches: false });
   const at = (...[scale, x, left, winter]: [number, number, number, boolean]) => rec.record((d) => {
-    const world = d.picture({ key: "land", deps: [winter] }, () => {
+    const world = d.symbol({ key: "land", deps: [winter] }, () => {
       const img = d.pixels({ key: "terrain", width: 128, height: 128 }, ({ data }) => {
         for (let i = 0; i < data.length; i++) data[i] = (i * 37 + Math.floor(i / 512) * 97) % 256;
       });
       const color = winter ? { tint: "#abd9", multiply: "#fd48" } : { multiply: "#8bfe" };
-      return d.group({ translate: [0.5, 0.25], scale: 2 }, d.place(img, 0, 0, { ...color, opacity: 0.63 }));
+      return d.group({ translate: [0.5, 0.25], scale: 2 }, d.use(img, 0, 0, { ...color, opacity: 0.63 }));
     });
     return [
       d.background("#ec9"),
       d.clip([[left, 7], [207, 12], [196, 140], [left, 151]],
         d.group({ scale, translate: [x, -2000.2] },
-          d.place(world, 0, 0, { opacity: 0.73, multiply: "#bcfd", tint: "#94f3" }))),
+          d.use(world, 0, 0, { opacity: 0.73, multiply: "#bcfd", tint: "#94f3" }))),
     ];
   }).scene;
   try {

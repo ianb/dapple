@@ -214,7 +214,7 @@ export function keyHit(x: number, y: number, measure: Measure): { k: "bar" } | {
   return { k: "panel" };
 }
 
-// The panel's art, kept as a picture: it changes only when a chip is pressed.
+// The panel's art, kept as a symbol: it changes only when a chip is pressed.
 function keyArt(d: DrawTools, tree: number | null): Drawing {
   const k = KEY_BOX;
   const grad = d.linearGradient(BAR.x, 0, BAR.x + BAR.w, 0, RAMP_STOPS.map(([y, c]): [number, string] => [(y - YEAR0) / (YEAR1 - YEAR0), c]));
@@ -255,7 +255,7 @@ function keyArt(d: DrawTools, tree: number | null): Drawing {
  */
 // Note: /_content/map/notes/Map_Interaction.doc.card
 export function keyPanel(d: DrawTools, years: readonly [number, number] | null, tree: number | null): Drawing {
-  const art = d.picture({ key: "key-art", deps: [tree] }, () => keyArt(d, tree));
+  const art = d.symbol({ key: "key-art", deps: [tree] }, () => keyArt(d, tree));
   const sel = years && ((): Drawing => {
     const a = Math.min(years[0], years[1]);
     const b = Math.max(years[0], years[1]);
@@ -267,5 +267,5 @@ export function keyPanel(d: DrawTools, years: readonly [number, number] | null, 
       d.text(a === b ? String(a) : `${a}–${b}`, { x: lx, y: BAR.y - 7 }, { fontSize: 18, fontFamily: ROUND, fontWeight: "bold", fill: LINE, align: "center", valign: "bottom", overlay: true, halo: "#fff6dc" }),
     ];
   })();
-  return [d.place(art, 0, 0), sel];
+  return [d.use(art, 0, 0), sel];
 }

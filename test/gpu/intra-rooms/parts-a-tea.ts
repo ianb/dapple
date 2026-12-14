@@ -1,6 +1,6 @@
 // Pieces shared by Intake, the Foyer, the Activity Hub, the Joyous Cafe, the
 // Tranquil Pool and the Archive Console: equipment cabinets, tape reels, little
-// screens and their pictures, blinking lamps, lit signs, music notes.
+// screens and their symbols, blinking lamps, lit signs, music notes.
 import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { INK, at, blob, ellipsePts, glow, hash, mixHex, rivet, roundRectPts, stroke } from "./kit-tea.js";
 import { m } from "./sizes-tea.js";

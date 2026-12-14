@@ -1,11 +1,11 @@
 // A still placement's layer, kept (plan dapple-zoom-and-tile-cost,
-// Track 4). A meshed placement of a large picture (`isLarge`: `LARGE` or more
-// recorded nodes, its nested pictures' included) always draws into a layer of its
-// own, never into a shared batch. Smaller pictures can also keep a compact
+// Track 4). A meshed placement of a large symbol (`isLarge`: `LARGE` or more
+// recorded nodes, its nested symbols' included) always draws into a layer of its
+// own, never into a shared batch. Smaller symbols can also keep a compact
 // layer when placement options or a clip already require isolation. Reuse
 // never changes batching. Drawn under the same exact device transform over the
 // same visible region two frames running, we can keep that layer
-// with the picture rasters (rasters.ts); while the transform and region stay
+// with the symbol rasters (rasters.ts); while the transform and region stay
 // the same, later frames composite the kept layer and draw no triangles. A
 // version's drawing under one transform is fixed, and left-over nodes lower as
 // nested placements, never refused (budget.ts), so the kept layer is the
@@ -14,7 +14,7 @@
 // for when the view moves again. A layer not placed in the last frame is
 // dropped: it serves one exact view, which a moving camera rarely meets again.
 import { childLists } from "../scene/nodes.js";
-import type { Mat, PictureVersion, PixelsVersion, SceneNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, PixelsVersion, SceneNode } from "../scene/nodes.js";
 import type { ImageCache } from "./images.js";
 import type { RasterCache } from "./rasters.js";
 import type { GlyphQuad, R } from "./jobs.js";
@@ -22,7 +22,7 @@ import type { Cmd } from "./mesh-builder.js";
 import type { Kept, MeshCache } from "./mesh-cache.js";
 import type { Program } from "./mesh-compile.js";
 
-/** Recorded nodes, nested pictures' included, from which a picture is large. */
+/** Recorded nodes, nested symbols' included, from which a symbol is large. */
 const LARGE = 1024;
 // Many small, detailed placements (e.g. a zoomed-out map). Keep at most
 // 256 compact layers, each at most 64 KiB of RGBA. Leave sprites
@@ -33,17 +33,17 @@ const MAX_COMPACT = 256;
 // Spread texture creation and copies over several frames at a new view.
 const SAVES_PER_FRAME = 48;
 
-const counts = new WeakMap<PictureVersion, number>();
+const counts = new WeakMap<SymbolVersion, number>();
 
-/** `version`'s recorded nodes, the nodes of the pictures it places included (once per placement), kept per version. */
-function nodesOf(version: PictureVersion): number {
+/** `version`'s recorded nodes, the nodes of the symbols it places included (once per placement), kept per version. */
+function nodesOf(version: SymbolVersion): number {
   const known = counts.get(version);
   if (known !== undefined) return known;
   const count = (nodes: readonly SceneNode[]): number => {
     let n = nodes.length;
     for (const node of nodes) {
-      if (node.kind === "place" && node.picture.kind === "picture") n += nodesOf(node.picture);
-      for (const list of childLists(node, { mask: "both", pictures: false })) n += count(list);
+      if (node.kind === "use" && node.symbol.kind === "symbol") n += nodesOf(node.symbol);
+      for (const list of childLists(node, { mask: "both", symbols: false })) n += count(list);
     }
     return n;
   };
@@ -53,8 +53,8 @@ function nodesOf(version: PictureVersion): number {
 }
 
 /** Whether `version`'s placements draw into a layer of their own that a still frame keeps. */
-export const isLarge = (version: PictureVersion): boolean => nodesOf(version) >= LARGE;
-export const canKeep = (version: PictureVersion): boolean => nodesOf(version) >= COMPACT;
+export const isLarge = (version: SymbolVersion): boolean => nodesOf(version) >= LARGE;
+export const canKeep = (version: SymbolVersion): boolean => nodesOf(version) >= COMPACT;
 
 /** The kept layer's key: the exact device transform and visible region. */
 export const stillKey = (...[m, visible]: [Mat, R]): string => `mesh ${m.join(",")} over ${visible.x0},${visible.y0},${visible.x1},${visible.y1}`;
@@ -71,9 +71,9 @@ export class PlacementCache {
   #compact = 0;
   #saves = 0;
   /** Per version, its placements' keys in the last two frames. */
-  readonly #seen = new Map<PictureVersion, Map<string, Seen>>();
+  readonly #seen = new Map<SymbolVersion, Map<string, Seen>>();
   /** The layers kept in the rasters, by version and key. */
-  readonly #layers = new Map<PictureVersion, Set<string>>();
+  readonly #layers = new Map<SymbolVersion, Set<string>>();
 
   /** A new frame: kept layers not placed in the last one are dropped from `rasters`; placements older than that are forgotten. */
   beginFrame(rasters: RasterCache): void {
@@ -95,7 +95,7 @@ export class PlacementCache {
   }
 
   /** Reserve a slot for a new save. Measure the actual layer after culling. */
-  reserve(...[version, key, rect]: [PictureVersion, string, R]): boolean {
+  reserve(...[version, key, rect]: [SymbolVersion, string, R]): boolean {
     const keys = this.#layers.get(version) ?? new Set<string>();
     if (!isLarge(version)) {
       const area = (rect.x1 - rect.x0) * (rect.y1 - rect.y0);
@@ -113,19 +113,19 @@ export class PlacementCache {
   }
 
   /** Whether `version` was placed under `key` in the last frame (or earlier in this one): this placement keeps its layer. */
-  again(...[version, key]: [PictureVersion, string]): boolean {
+  again(...[version, key]: [SymbolVersion, string]): boolean {
     return (this.#seen.get(version)?.get(key)?.frame ?? -1) >= this.#frame - 1;
   }
 
   /** Note a placement of `version` under `key` drawn from `used` and `images`. */
-  drawn(...[version, key, a]: [PictureVersion, string, { used: readonly Kept[]; images: readonly PixelsVersion[] }]): void {
+  drawn(...[version, key, a]: [SymbolVersion, string, { used: readonly Kept[]; images: readonly PixelsVersion[] }]): void {
     const map = this.#seen.get(version) ?? new Map<string, Seen>();
     map.set(key, { frame: this.#frame, used: a.used, images: a.images });
     this.#seen.set(version, map);
   }
 
   /** A kept layer reused: its chunks and images count as drawn this frame. */
-  reused(...[version, key, a]: [PictureVersion, string, { cache: MeshCache; images: ImageCache }]): void {
+  reused(...[version, key, a]: [SymbolVersion, string, { cache: MeshCache; images: ImageCache }]): void {
     const s = this.#seen.get(version)?.get(key);
     if (s === undefined) return;
     s.frame = this.#frame;
@@ -136,7 +136,7 @@ export class PlacementCache {
 
 /**
  * What placers keep from frame to frame: per program and linear transform, whether its clips fit and whether it holds
- * left-over nodes (both follow from the program and the steps; at most `MEMO_KEYS` transforms a program, so a picture
+ * left-over nodes (both follow from the program and the steps; at most `MEMO_KEYS` transforms a program, so a symbol
  * turning every frame does not grow them); per text command, its glyph quads per line (halo, then fill) under the
  * last device transform and visible region it drew with, so a still frame lays out no text. A quad holds its glyph's
  * cell, which outlives the glyph cache dropping it.

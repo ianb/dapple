@@ -81,12 +81,12 @@ export function person(d: DrawTools, look: Look, p: Pose, g: Gesture = {}): Draw
     swing: p.moving ? Math.sin(p.stride) : 0,
     lift: p.moving ? Math.abs(Math.cos(p.stride)) * 0.35 : 0,
   };
-  // Someone not walking is kept as a picture (one version per look, gesture and facing); anyone walking is drawn each frame.
+  // Someone not walking is kept as a symbol (one version per look, gesture and facing); anyone walking is drawn each frame.
   const fixed = !p.moving;
   // Raised arms and hops are kept in steps small enough not to show, so a cheering person reuses a few versions.
   const kept: Gesture = { ...g, ...(g.armsUp === undefined ? {} : { armsUp: Math.round(g.armsUp * 16) / 16 }), ...(g.hop === undefined ? {} : { hop: Math.round(g.hop * 4) / 4 }) };
   const body = fixed
-    ? d.place(d.picture({ key: "person", deps: [look, kept, f] }, () => personBody(d, { look, f, g: kept, s })), 0, 0)
+    ? d.use(d.symbol({ key: "person", deps: [look, kept, f] }, () => personBody(d, { look, f, g: kept, s })), 0, 0)
     : personBody(d, { look, f, g, s });
   return d.group({ translate: [p.x, p.y], scale: s }, body);
 }

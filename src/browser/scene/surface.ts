@@ -98,8 +98,8 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
   }
 
   /**
-   * A web font finished loading: forget measured widths and picture versions
-   * (bodies record again), and free glyph bitmaps and picture rasters drawn
+   * A web font finished loading: forget measured widths and symbol versions
+   * (bodies record again), and free glyph bitmaps and symbol rasters drawn
    * with the fallback font. The runtime then calls `draw` again.
    */
   forgetTextWidths(): void {
@@ -111,7 +111,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
   }
 
   protected submit(rec: FrameRecord, tick: number): void {
-    probe?.drew(rec.scene, rec.pictures);
+    probe?.drew(rec.scene, rec.symbols);
     this.#htmlFor.set(rec.scene, rec.html);
     this.#keptTick = tick;
     this.#show({ scene: rec.scene, tick });
@@ -165,7 +165,7 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
       await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture() });
       // A loss while presenting drops the renderer: a frame it then finishes is not on screen.
       if (this.#renderer !== renderer) return;
-      if (renderer.stats.pictures.length > 0) this.costs?.lowered(renderer.stats.pictures);
+      if (renderer.stats.symbols.length > 0) this.costs?.lowered(renderer.stats.symbols);
       // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
       const cold = this.#cold || at.cold === true;
       this.#cold = false;

@@ -8,7 +8,7 @@ import type { Scene } from "../../scene/nodes.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { FrameRecord } from "../../scene/recorder/frame.js";
 import type { NoteSink } from "../../scene/recorder/notes/record.js";
-import { PictureCosts, type PictureCost } from "../../scene/picture-costs.js";
+import { SymbolCosts, type SymbolCost } from "../../scene/symbol-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import { PAGE_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js";
@@ -26,7 +26,7 @@ export interface RecordingDeps {
   readonly text: TextMeasurer;
   readonly colors: ColorParser;
   readonly images?: DecodedImages;
-  readonly collectPictureCosts?: boolean;
+  readonly collectSymbolCosts?: boolean;
   /** Development pages watch for repeated drawings. */
   readonly costWarnings?: boolean;
   readonly onHtml?: (html: readonly HtmlPlaced[]) => void;
@@ -36,7 +36,7 @@ export interface RecordingDeps {
 export abstract class RecordingSurface {
   readonly #d: RecordingDeps;
   protected readonly recorder: SceneRecorder;
-  protected readonly costs: PictureCosts | undefined;
+  protected readonly costs: SymbolCosts | undefined;
   protected log: SurfaceLog = () => {};
   readonly textMeasure: TextMeasure;
   readonly #same: SameDrawingWatch | undefined;
@@ -47,7 +47,7 @@ export abstract class RecordingSurface {
 
   protected constructor(d: RecordingDeps) {
     this.#d = d;
-    if (d.collectPictureCosts === true) this.costs = new PictureCosts();
+    if (d.collectSymbolCosts === true) this.costs = new SymbolCosts();
     this.#same = d.costWarnings === true ? new SameDrawingWatch(PAGE_LIMITS) : undefined;
     // `d.warn` reaches the console as it is called, once per key (the engine), whichever redraw (hit test, paused) made it.
     const onNote: NoteSink = (note) => note.sketch !== undefined && this.log([`warning: ${note.message}`], { level: "warn", once: note.sketch.key });
@@ -67,7 +67,7 @@ export abstract class RecordingSurface {
 
   forgetTextWidths(): void {
     this.#d.text.clear();
-    this.recorder.forgetPictures();
+    this.recorder.forgetSymbols();
   }
 
   protected abstract submit(rec: FrameRecord, tick: number): void;
@@ -76,7 +76,7 @@ export abstract class RecordingSurface {
     const rec = timed("draw.record", () => this.#record(model, params));
     const tick = this.#tickNow();
     this.records++;
-    this.costs?.recorded(rec.pictures);
+    this.costs?.recorded(rec.symbols);
     for (const line of rec.logs) this.log([line]);
     for (const w of rec.warnings) this.log([`warning: ${w}`], { tick, level: "warn" });
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
@@ -100,8 +100,8 @@ export abstract class RecordingSurface {
     return this.#kept;
   }
 
-  /** What new picture versions cost, by key, since the last call (picture-costs.ts): a dev readout of which pictures make frames slow. */
-  pictureCosts(): PictureCost[] {
+  /** What new symbol versions cost, by key, since the last call (symbol-costs.ts): a dev readout of which symbols make frames slow. */
+  symbolCosts(): SymbolCost[] {
     return this.costs?.take() ?? [];
   }
 }

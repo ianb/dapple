@@ -18,32 +18,32 @@ import type { Scope } from "./areas.js";
 import { BoxPart, GroundPart, MISS, claimParts, clipTest, shapeLeaf } from "./areas.js";
 import { IDENTITY, apply, det, invert, maxScale, mul } from "../mat.js";
 import { childLists } from "../nodes.js";
-import type { Mat, PictureVersion, PlaceNode, Scene, SceneNode } from "../nodes.js";
+import type { Mat, SymbolVersion, UseNode, Scene, SceneNode } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
 import { GridProbe, PointProbe } from "./probe.js";
 
 export type { Hit } from "./probe.js";
 
-/** Whether a node or a picture body holds a name anywhere, kept per object: picture versions and their nodes live across frames. */
-const holds = new WeakMap<SceneNode | PictureVersion, boolean>();
+/** Whether a node or a symbol body holds a name anywhere, kept per object: symbol versions and their nodes live across frames. */
+const holds = new WeakMap<SceneNode | SymbolVersion, boolean>();
 
 export function nameOf(n: SceneNode): string | undefined {
-  return n.kind === "shape" || n.kind === "text" || n.kind === "at" || n.kind === "group" || n.kind === "place" ? n.name : undefined;
+  return n.kind === "shape" || n.kind === "text" || n.kind === "at" || n.kind === "group" || n.kind === "use" ? n.name : undefined;
 }
 
-const padOf = (n: SceneNode): number => (n.kind === "shape" || n.kind === "text" || n.kind === "at" || n.kind === "group" || n.kind === "place" ? n.hitPad : 0);
+const padOf = (n: SceneNode): number => (n.kind === "shape" || n.kind === "text" || n.kind === "at" || n.kind === "group" || n.kind === "use" ? n.hitPad : 0);
 
-/** Whether a node or a picture body holds a `hitPad` anywhere, kept per object as `holds` is. */
-const pads = new WeakMap<SceneNode | PictureVersion, boolean>();
+/** Whether a node or a symbol body holds a `hitPad` anywhere, kept per object as `holds` is. */
+const pads = new WeakMap<SceneNode | SymbolVersion, boolean>();
 
-function holdsPad(n: SceneNode | PictureVersion): boolean {
+function holdsPad(n: SceneNode | SymbolVersion): boolean {
   const known = pads.get(n);
   if (known !== undefined) return known;
-  let found = n.kind !== "picture" && padOf(n) > 0;
+  let found = n.kind !== "symbol" && padOf(n) > 0;
   if (!found) {
-    if (n.kind === "picture") found = n.children.some(holdsPad);
-    else if (n.kind === "place" && n.picture.kind === "picture") found = holdsPad(n.picture);
-    else found = childLists(n, { mask: "body", pictures: false }).some((list) => list.some(holdsPad));
+    if (n.kind === "symbol") found = n.children.some(holdsPad);
+    else if (n.kind === "use" && n.symbol.kind === "symbol") found = holdsPad(n.symbol);
+    else found = childLists(n, { mask: "body", symbols: false }).some((list) => list.some(holdsPad));
   }
   pads.set(n, found);
   return found;
@@ -54,14 +54,14 @@ export function holdsName(n: SceneNode): boolean {
   if (known !== undefined) return known;
   let found = nameOf(n) !== undefined;
   if (!found) {
-    if (n.kind === "place" && n.picture.kind === "picture") found = bodyHoldsName(n.picture);
-    else found = childLists(n, { mask: "body", pictures: false }).some((list) => list.some(holdsName));
+    if (n.kind === "use" && n.symbol.kind === "symbol") found = bodyHoldsName(n.symbol);
+    else found = childLists(n, { mask: "body", symbols: false }).some((list) => list.some(holdsName));
   }
   holds.set(n, found);
   return found;
 }
 
-function bodyHoldsName(v: PictureVersion): boolean {
+function bodyHoldsName(v: SymbolVersion): boolean {
   const known = holds.get(v);
   if (known !== undefined) return known;
   const found = v.children.some(holdsName);
@@ -100,12 +100,12 @@ function walk(nodes: readonly SceneNode[], s: Scope): void {
   }
 }
 
-/** R7: the picture's body under the placement's translation, its background on the picture's box; a pixels image by its box. */
-function place(n: PlaceNode, s: Scope): void {
+/** R7: the symbol's body under the placement's translation, its background on the symbol's box; a pixels image by its box. */
+function place(n: UseNode, s: Scope): void {
   if (n.erase) return;
   const inner = under(s, [1, 0, 0, 1, n.x, n.y]);
   if (inner === undefined) return;
-  const v = n.picture;
+  const v = n.symbol;
   const r = versionRect(v);
   const rect = { x: r.x0, y: r.y0, w: v.width, h: v.height };
   if (v.kind === "pixels") {
@@ -120,7 +120,7 @@ const noCandidate = (n: SceneNode, outer: Scope): boolean => (outer.names.length
 
 function node(n: SceneNode, outer: Scope): void {
   if (outer.masking === true) {
-    if ((n.kind === "group" || n.kind === "place") && n.opacity === 0) return;
+    if ((n.kind === "group" || n.kind === "use") && n.opacity === 0) return;
   } else if (noCandidate(n, outer)) return;
   const name = nameOf(n);
   const s: Scope = { ...outer, names: name === undefined ? outer.names : [...outer.names, name], pad: outer.padded ? Math.max(outer.pad, padOf(n)) : 0 };
@@ -153,7 +153,7 @@ function node(n: SceneNode, outer: Scope): void {
         return probe.empty;
       }) });
       return;
-    case "place":
+    case "use":
       place(n, s);
       return;
     case "light":

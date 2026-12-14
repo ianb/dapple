@@ -11,7 +11,7 @@
 //   is a coverage piece (0), a layer (1, with a mask 2; its color holds a
 //   placement's tint), a brushed mark in the
 //   mark atlas painted (3) or carrying its own colors (4), a glyph cell (5),
-//   a turned picture's layer sampled bilinearly through an affine map (6), or
+//   a turned symbol's layer sampled bilinearly through an affine map (6), or
 //   an axis-aligned rectangle's piece, covering each pixel by its overlap with
 //   the rectangle, summed as the atlas sums its two upright edges, with no
 //   atlas cell (7).

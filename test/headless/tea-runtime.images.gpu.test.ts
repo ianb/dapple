@@ -26,14 +26,14 @@ async function framePixels(file: string): Promise<(x: number, y: number) => numb
   return (x, y) => [...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];
 }
 
-test("a declared PNG is drawn where d.place puts it, with its own pixels", async () => {
+test("a declared PNG is drawn where d.use puts it, with its own pixels", async () => {
   const bytes = new Uint8Array(writePng({ width: 4, height: 4, rgba: quads() }));
   const sketch = toTeaModule({
     size: { width: 20, height: 20 },
     images: { quads: bytes },
     init: () => ({}),
     update: (model: object) => model,
-    draw: (d: DrawTools) => [d.background("#ffffff"), d.place(d.image("quads"), 8, 6)],
+    draw: (d: DrawTools) => [d.background("#ffffff"), d.use(d.image("quads"), 8, 6)],
   });
   const outDir = tmpDir();
   const result = await teaRun(teaRunOptions(sketch, { outDir, ticks: 1, every: 1 }));

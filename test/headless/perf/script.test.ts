@@ -27,10 +27,13 @@ test("a script reads as steps, in a list or under steps", () => {
   assert.deepEqual(readScript(file(steps)).steps.length, 4);
 });
 
+test("MIGRATION-HINT trigger is now press in a performance script", () => {
+  assert.throws(() => readScript(file([{ do: "trigger", name: "reset" }])), /"trigger" was renamed to "press"/u);
+});
+
 test("a bad step is refused, naming it", () => {
   assert.throws(() => readScript(file([{ do: "idle", ms: 1 }, { do: "zoom" }])), /step 2: "do" must be one of/u);
   assert.throws(() => readScript(file([{ do: "pinch", at: [1], scale: 2, ms: 10 }])), /step 1\.at must be \[x, y\]/u);
-  assert.throws(() => readScript(file([{ do: "trigger", name: "reset" }])), /"trigger" was renamed to "press"/u);
   assert.throws(() => readScript(file({ steps: [] })), /expected a list of steps/u);
   assert.throws(() => readScript(file([{ do: "wheel", at: [1, 1], dx: 1, ms: 500, every: 0 }])), /step 1\.every must be above 0/u);
 });

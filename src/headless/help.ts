@@ -11,9 +11,12 @@ export interface CommandHelp {
 
 export const COMMANDS = {
   "agent-setup": {
-    usage: "cli agent-setup [--apply agents|skill]",
+    usage: "cli agent-setup [--apply agents|--apply skill [--copy]]",
     summary: "Show how to point future agents at the installed drawing docs (for-agents/README.md).",
-    options: [["--apply agents|skill", "append the paragraph to AGENTS.md or link the Claude Code skill"]],
+    options: [
+      ["--apply agents|skill", "append the paragraph to AGENTS.md or link the skill in .claude/skills and .agents/skills"],
+      ["--copy", "with --apply skill, copy the folder to both locations. Copies will not update with the package."],
+    ],
   },
   run: {
     usage: "cli run <sketch.ts> [options]",
@@ -29,11 +32,11 @@ export const COMMANDS = {
       ["--zoom <x,y,w,h[@scale]>", "also write an enlarged crop of that region beside each snapshot (repeatable, whole canvas pixels, scale 1–16, default 3, max side 2400)"],
       ["--ratio <r>", "pixel density (default 1)"],
       ["--timing", "render every tick and add timing and work counters (docs/perf.md#performance)"],
-      ["--tiles", "disable triangle reuse to compare drawing pictures from saved pixels (docs/perf.md#performance)"],
-      ["--outline", "draw picture, clip and debugBox outlines over each snapshot"],
+      ["--tiles", "disable triangle reuse to compare drawing symbols from saved pixels (docs/perf.md#performance)"],
+      ["--outline", "draw symbol, clip and debugBox outlines over each snapshot"],
       ["--svg", "also write each snapshot as SVG (tick-NNNN.svg), drawn from the same drawing; what SVG cannot draw is skipped and listed (docs/embed-html.md#mountfigure)"],
       ["--hits", "draw where a click at each point would land (docs/input-hits.md#seeing-hit-areas)"],
-      ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the sketch line that drew them (pictures counted per placement), with how many are off the canvas or under 1 and 3 device px; then pictures by key (docs/perf.md#seeing-what-you-made)"],
+      ["--detail", "report where each snapshot's drawing is spent: shapes drawn by the sketch line that drew them (symbols counted per use), with how many are off the canvas or under 1 and 3 device px; then symbols by key (docs/perf.md#seeing-what-you-made)"],
       ["--scene [first]", "write each snapshot's drawing as an outline, each node ending with @file:line of its sketch call (first: only the first, docs/perf.md#seeing-what-you-made)"],
       ["--no-scene-lines", "with --scene, leave out the @file:line, so a diff of two outlines shows only changed drawing"],
       ["--note <text>", "with DAPPLE_CHECKPOINTS set, the checkpoint's note"],
@@ -42,7 +45,7 @@ export const COMMANDS = {
   },
   page: {
     usage: "cli page <sketch.ts>… [--name n] [--out file.html]",
-    summary: "Build one self-contained HTML page that runs the sketches live, with their controls, frames per second and picture costs.",
+    summary: "Build one self-contained HTML page that runs the sketches live, with their controls, frames per second and symbol costs.",
     options: [
       ["--out <file.html>", "default dapple-pages/<name>.html under the working directory, or dev/dapple-pages/ in Bee Box"],
       ["--name <n>", "the page's name (letters, digits, - or _)"],

@@ -1,13 +1,13 @@
 // Resolve SVG's image viewport once. Both renderers, layout and picking see
-// the same transform of the decoded picture and (for slice) the same clip.
+// the same transform of the decoded symbol and (for slice) the same clip.
 import { SketchUsageError } from "../../core/errors.js";
-import type { AtOptions, ImageBox, Picture, Vec2 } from "../../core/paint.js";
+import type { AtOptions, ImageBox, DrawingSymbol, Vec2 } from "../../core/paint.js";
 import { checkNumbers } from "./checks.js";
 import { checkKeys } from "./options.js";
 
 const fraction = (alignment: string): number => alignment === "Min" ? 0 : alignment === "Max" ? 1 : 0.5;
 
-export function fitImage(pic: Picture, box: ImageBox): { at: AtOptions; clip?: Vec2[] } {
+export function fitImage(pic: DrawingSymbol, box: ImageBox): { at: AtOptions; clip?: Vec2[] } {
   checkKeys("image", { options: box, keys: ["x", "y", "width", "height", "preserveAspectRatio", "name", "hitPad"], what: "box key" });
   const { x = 0, y = 0, width, height, preserveAspectRatio = "xMidYMid meet", name, hitPad } = box;
   checkNumbers("image", { values: { x, y, width, height }, nonNegative: ["width", "height"] });

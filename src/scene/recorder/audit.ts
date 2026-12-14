@@ -15,10 +15,10 @@ import type { GlyphMissing } from "./text-checks.js";
 
 export type { RegionAudit };
 
-/** A brushed mark's call, the picture version whose body drew it (undefined at the top level), and the transform to that picture's coordinates (or the canvas's). */
+/** A brushed mark's call, the symbol version whose body drew it (undefined at the top level), and the transform to that symbol's coordinates (or the canvas's). */
 export interface MarkSite {
   readonly line: CallSite;
-  readonly picture: string | undefined;
+  readonly symbol: string | undefined;
   readonly matrix: Mat;
 }
 
@@ -51,18 +51,18 @@ export class Audit {
    * stencil). A brushed stroke that is drawn, not erased and not marked
    * `gesture({ faint: true })` keeps its call site for the faint-mark check.
    */
-  shape(node: ShapeNode, a: { seen: boolean; site: CallSite; picture: string | undefined; matrix: Mat }): void {
+  shape(node: ShapeNode, a: { seen: boolean; site: CallSite; symbol: string | undefined; matrix: Mat }): void {
     const s = node.style;
-    if (a.seen && s.brush !== undefined && s.stroke !== undefined && !s.erase && s.brush.gesture.faint !== true) this.#marks.set(node, { line: a.site, picture: a.picture, matrix: a.matrix });
+    if (a.seen && s.brush !== undefined && s.stroke !== undefined && !s.erase && s.brush.gesture.faint !== true) this.#marks.set(node, { line: a.site, symbol: a.symbol, matrix: a.matrix });
   }
 
-  /** Where the sketch drew brushed mark `node`, the picture version whose body drew it, and its transform, when its strength is judged. */
+  /** Where the sketch drew brushed mark `node`, the symbol version whose body drew it, and its transform, when its strength is judged. */
   markSite(node: ShapeNode): MarkSite | undefined {
     return this.#marks.get(node);
   }
 }
 
-// Check individual regions even when several share one picture. Layout
+// Check individual regions even when several share one symbol. Layout
 // bounds would miss the reach of a shadow, brush or wide stroke.
 export function regionCheck(children: Children, notes: RecorderNotes): RegionAudit {
   return (drawing, { key, cullBox }) => {

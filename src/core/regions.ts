@@ -1,6 +1,6 @@
 // A spatial index over a fixed paint order. No drawing or frame handle lives
 // here. The recorder owns all memory of what has already been drawn.
-import type { Drawing, Picture, PlaceOptions, RootDrawing, DrawTools } from "./tea.js";
+import type { Drawing, DrawingSymbol, UseOptions, RootDrawing, DrawTools } from "./tea.js";
 import { SketchUsageError } from "./errors.js";
 import { rectUnion, type Rect } from "./point-tests.js";
 
@@ -33,14 +33,15 @@ export interface Region<D extends readonly unknown[] = []> extends Art<D> {
 interface Camera {
   readonly view: Rect;
   readonly scale: number;
-  readonly place?: PlaceOptions | undefined;
+  /** Options passed to `d.use` for the visible symbols. */
+  readonly use?: UseOptions | undefined;
 }
 
 // Optional recorder hook, private to dapple. The helper also works with
 // ordinary drawing tools, including a host with no testing mode.
 export type RegionAudit = (drawing: Drawing, declaration: { key: string; cullBox: Rect }) => void;
-type RegionPicture = (options: { kind: "regions" | "detail"; deps: readonly unknown[] }, body: () => Drawing) => Picture;
-export type RegionLayer = (options: { key: string; declaration: object; hazard: boolean }) => RegionPicture;
+type RegionSymbol = (options: { kind: "regions" | "detail"; deps: readonly unknown[] }, body: () => Drawing) => DrawingSymbol;
+export type RegionLayer = (options: { key: string; declaration: object; hazard: boolean }) => RegionSymbol;
 type RegionTools = DrawTools & {
   readonly auditRegion?: RegionAudit;
   readonly regionLayer?: RegionLayer;
@@ -66,7 +67,9 @@ function checkKeys(items: readonly { key: string }[], where: string): void {
 
 function checkRegion<D extends readonly unknown[]>(r: Region<D>, layer: string): void {
   const name = `regions "${layer}" / "${r.key}"`;
+  // MIGRATION-HINT
   if ("box" in r) throw new SketchUsageError({ detail: `${name}: box was renamed to cullBox` });
+  // MIGRATION-HINT
   if ("width" in r) throw new SketchUsageError({ detail: `${name}: width was renamed to referenceWidth` });
   const b = r.cullBox;
   checkBox(b, `${name} cullBox`);
@@ -74,8 +77,11 @@ function checkRegion<D extends readonly unknown[]>(r: Region<D>, layer: string):
   checkKeys(r.details ?? [], name);
   for (const d of r.details ?? []) {
     const label = `${name} detail "${d.key}"`;
+    // MIGRATION-HINT
     if ("box" in d) throw new SketchUsageError({ detail: `${label}: box was renamed to cullBox` });
+    // MIGRATION-HINT
     if ("minPx" in d) throw new SketchUsageError({ detail: `${label}: minPx was renamed to minWidthPx` });
+    // MIGRATION-HINT
     if ("fadePx" in d) throw new SketchUsageError({ detail: `${label}: fadePx was renamed to fadeOverPx` });
     positive(d.minWidthPx, `${label} minWidthPx`);
     if (d.fadeOverPx !== undefined) positive(d.fadeOverPx, `${label} fadeOverPx`);
@@ -144,23 +150,23 @@ interface Frame<D extends readonly unknown[]> extends Camera {
   d: RegionTools;
   deps: D;
   layer: string;
-  picture: RegionPicture;
+  symbol: RegionSymbol;
 }
 
 function additions<D extends readonly unknown[]>(r: Region<D>, frame: Frame<D>): Drawing {
-  const { d, view, scale, deps, place, layer } = frame;
+  const { d, view, scale, deps, use, layer } = frame;
   const px = (r.referenceWidth ?? r.cullBox.w) * scale;
   return r.details?.map((detail) => {
     const cullBox = detail.cullBox ?? r.cullBox;
     if (px < detail.minWidthPx || !meets(cullBox, view)) return null;
     const fade = detail.fadeOverPx === undefined ? 1 : Math.min(1, (px - detail.minWidthPx) / detail.fadeOverPx);
     if (fade === 0) return null;
-    const picture = frame.picture({ kind: "detail", deps: [r.key, detail.key, ...deps] }, () => {
+    const symbol = frame.symbol({ kind: "detail", deps: [r.key, detail.key, ...deps] }, () => {
       const drawing = detail.draw(d, ...deps);
       d.auditRegion?.(drawing, { key: `detail:${JSON.stringify([layer, r.key, detail.key])}`, cullBox });
       return drawing;
     });
-    return d.place(picture, 0, 0, fade === 1 ? place : { ...place, opacity: fade * (place?.opacity ?? 1) });
+    return d.use(symbol, 0, 0, fade === 1 ? use : { ...use, opacity: fade * (use?.opacity ?? 1) });
   });
 }
 
@@ -176,7 +182,7 @@ export function regions<D extends readonly unknown[] = []>(
   for (const r of items) checkRegion(r, layer);
   // Keep the recorder key count proportional to layers. Put batch
   // membership in deps, encoded once and unambiguous even for keys with
-  // punctuation. No camera input belongs to the picture version.
+  // punctuation. No camera input belongs to the symbol version.
   const entries = batches(items, maxSpan ?? 0).map((b) => ({
     ...b, id: JSON.stringify(b.items.map((r) => r.key)),
   }));
@@ -184,22 +190,24 @@ export function regions<D extends readonly unknown[] = []>(
   const declaration = {};
   const grouped = entries.some((b) => b.items.length > 1);
   return (...[d, camera, ...deps]: [RegionTools, Camera, ...D]) => {
+    // MIGRATION-HINT
+    if ("place" in camera) throw new SketchUsageError({ detail: "regions camera: place was renamed to use" });
     checkBox(camera.view, "regions view");
     positive(camera.scale, "regions scale");
     const hits: typeof entries = [];
     visit(camera.view, hits);
-    const p = camera.place;
+    const p = camera.use;
     const hazard = grouped && p !== undefined && ((p.opacity ?? 1) < 1 || (p.blend ?? "normal") !== "normal" || p.erase === true || (p.hitPad ?? 0) > 0);
-    const make: RegionPicture = d.regionLayer?.({ key: layer, declaration, hazard }) ??
-      (({ kind, deps: values }, body) => d.picture({ key: `${kind}:${layer}`, deps: values }, body));
-    const frame = { ...camera, d, deps, layer, picture: make };
+    const make: RegionSymbol = d.regionLayer?.({ key: layer, declaration, hazard }) ??
+      (({ kind, deps: values }, body) => d.symbol({ key: `${kind}:${layer}`, deps: values }, body));
+    const frame = { ...camera, d, deps, layer, symbol: make };
     return hits.toSorted((a, b) => a.order - b.order).map(({ items: group, id }) => {
-      const picture = make({ kind: "regions", deps: [id, ...deps] }, () => group.map((r) => {
+      const symbol = make({ kind: "regions", deps: [id, ...deps] }, () => group.map((r) => {
         const drawing = r.draw(d, ...deps);
         d.auditRegion?.(drawing, { key: `regions:${JSON.stringify([layer, r.key])}`, cullBox: r.cullBox });
         return drawing;
       }));
-      const base = d.place(picture, 0, 0, camera.place);
+      const base = d.use(symbol, 0, 0, camera.use);
       const first = group[0];
       return first?.details?.length ? [base, additions(first, frame)] : base;
     });

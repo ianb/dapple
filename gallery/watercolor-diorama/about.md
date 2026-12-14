@@ -11,11 +11,11 @@ This piece is based on [a watercolor diorama example](https://motion.dev/example
 
 ### What came later
 
-- The first version cost 30-80 ms of GPU time a frame while painting in, and was slow in the browser. A performance pass kept finished strokes in a picture and replaced the torn-edge clip (about a thousand edges tested at every pixel) with a kept mask. The measured run went from 8 to 60 frames per second.
+- The first version cost 30-80 ms of GPU time a frame while painting in, and was slow in the browser. A performance pass kept finished strokes in a symbol and replaced the torn-edge clip (about a thousand edges tested at every pixel) with a kept mask. The measured run went from 8 to 60 frames per second.
 
 ## What it uses
 
-- `d.picture` (a drawing recorded once and placed each frame): the three still layers (sky and far mountains, valley, foreground rocks) and the finished brush strokes are each kept. The torn-paper edge is a kept mask, not a clip.
+- `d.symbol` (a drawing recorded once and placed each frame): the three still layers (sky and far mountains, valley, foreground rocks) and the finished brush strokes are each kept. The torn-paper edge is a kept mask, not a clip.
 - Brush presets through `brush` and `gesture`: `bristle`, `wash`, `chalk`, `pencil` and `ink`, with `d.paper` and `effects: { wash }` (granulation, edge darkening and bleed) for the pigment look.
 - `d.mask` for the paint-in reveal, and `effects: { blur }` plus saturation and brightness for the unfocused layers.
 - `@ianb/dapple/motion`: `spring` and `springStep` (a spring stored in the model) drive the layer shift and the focus.

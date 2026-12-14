@@ -3,7 +3,7 @@
 // ink or bristle stroke becomes a mark whose dabs, capsules or strips the GPU
 // lays (brush-pass.ts); smudge and wet become a smear that reads the target
 // (smear.ts), its dabs written on the GPU. Grain is cut against paper
-// anchored to the picture or the scene (`toPaper`), then the brush opacity
+// anchored to the symbol or the scene (`toPaper`), then the brush opacity
 // applies once.
 import type { BrushExpander, GpuSet, SmearSet } from "../scene/brush/expand.js";
 import { brushGrowth } from "../scene/brush-reach.js";

@@ -15,5 +15,5 @@ The request in the chat was for a fractal piece with lush, non-RGB colors, separ
 - `params` (a select for the rule, a select for the palette, and a button for a clean sheet) and `keys`: keys 1-4 pick the rule, `p` changes palette, `c` clears.
 - `gesture` and brush presets: strokes use `bristle`, with a `wet` glaze that mixes into paint it crosses, and an `airbrush` wash on the empty sheet.
 - `d.paper` and `effects: { paper }`: the sheet has grain.
-- `d.picture` as a chain: each generation of each stroke is drawn once into a picture laid over the one before, so a frame places one picture plus the stroke under the pointer.
+- `d.symbol` as a chain: each generation of each stroke is drawn once into a symbol laid over the one before, so a frame places one symbol plus the stroke under the pointer.
 - `u.handled` (a pointer message the sketch consumes) for the drag.

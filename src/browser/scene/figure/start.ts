@@ -70,7 +70,7 @@ export interface FigureOptions {
   readonly gpu?: FigureGpu;
   /** Development: log cost warnings. */
   readonly costWarnings?: boolean;
-  readonly collectPictureCosts?: boolean;
+  readonly collectSymbolCosts?: boolean;
   /** What draws: the GPU (default), or live SVG over the canvas (a prototype, history/2026-12-12-svg-plan.md stage 3; needs no WebGPU). */
   readonly renderer?: "gpu" | "svg";
 }
@@ -118,7 +118,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     lease: a.lease,
     onError: a.report,
     costWarnings: opts.costWarnings === true,
-    collectPictureCosts: opts.collectPictureCosts === true,
+    collectSymbolCosts: opts.collectSymbolCosts === true,
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
@@ -132,7 +132,7 @@ function openSvgSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; rep
   const gpu = opts.gpu ?? {};
   return new SvgSurface({
     costWarnings: opts.costWarnings === true,
-    collectPictureCosts: opts.collectPictureCosts === true,
+    collectSymbolCosts: opts.collectSymbolCosts === true,
     canvas,
     size: opts.size,
     ratio: opts.ratio,
@@ -224,7 +224,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       resume: () => void sleep.setOnScreen(true),
       invalidate: () => rt.invalidate(),
       fontsLoaded: () => rt.fontsLoaded(),
-      // Drawn again at the new size only when the ratio moved more than 2%, so a sub-pixel layout change does not re-render every picture.
+      // Drawn again at the new size only when the ratio moved more than 2%, so a sub-pixel layout change does not re-render every symbol.
       resized: (shown) => {
         // A hidden canvas measures 0: keep the size it was last shown at.
         if (shown <= 0) return;

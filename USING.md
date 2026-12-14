@@ -45,25 +45,25 @@ in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
 `--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the inputs
-file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Pictures then use saved pixels. `--scene` writes each
+file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` disables triangle reuse for comparison. Symbols then use saved pixels. `--scene` writes each
 snapshot's drawing as an outline into the transcript (`--scene first`: only the
 first), each node's line ending with `@file:line` of its sketch call;
 `--no-scene-lines` leaves those out, so `diff -u` of two outlines (the code-side
 complement to `cli diff`'s image) shows recorded changes. Long lists use hashes, so check pixels too. `--detail` lists, per snapshot, the
-sketch lines that drew the most shapes (pictures counted per placement), with how many are off the canvas or under 1
-and 3 device pixels, then the pictures by key: where to simplify at a zoom. `--outline` draws picture, clip and `debugBox` outlines over each
+sketch lines that drew the most shapes (symbols counted per use), with how many are off the canvas or under 1
+and 3 device pixels, then the symbols by key: where to simplify at a zoom. `--outline` draws symbol, clip and `debugBox` outlines over each
 snapshot; `--hits` draws, over each snapshot, where a click at
 each point would land (each named drawing's hit area, its `hitPad` hatched)
 and adds a line of each name's area; `--timing` renders every tick and adds
-render counts, work counters, CPU and GPU times and the new picture versions by key, with their
+render counts, work counters, CPU and GPU times and the new symbol versions by key, with their
 cost, to the transcript (see
 [docs/perf.md](./docs/perf.md#seeing-what-you-made)). A tick that does too much
 work (many separate effects, brushed strokes prepared every tick, a large
-picture redrawn every tick) warns on stderr and in the transcript
+symbol redrawn every tick) warns on stderr and in the transcript
 ([cost warnings](./docs/perf.md#cost-warnings)).
 
 `--svg` (experimental, `history/2026-12-12-svg-plan.md` in the repository) also writes every
-snapshot as SVG (`tick-0000.svg`), drawn from the same drawing: pictures
+snapshot as SVG (`tick-0000.svg`), drawn from the same drawing: symbols
 are `<use>`s of one definition each, names are `data-name` attributes. Blur and
 paper work. Brushed strokes (their fills survive), other effects, lighting
 and erase are skipped, with one
@@ -183,7 +183,7 @@ from tick N−1 for the whole batch. At tick 0 there are no targets.
 - A mouse entry can aim by name instead of by position: `"target": "pan-left"`
   clicks the center (in whole pixels) of the topmost drawing with that `name`
   in the image drawn before the input, at any depth and inside placed
-  pictures. Give `target` or `x`/`y`, not both. When no drawing has the name,
+  symbols. Give `target` or `x`/`y`, not both. When no drawing has the name,
   or its center lands on another named drawing or on nothing named (a ring's
   hole), the run stops with an error that says what the center hit; aim with
   `x` and `y` then. A tick-0 input cannot aim: nothing is drawn yet. A
@@ -273,10 +273,10 @@ a scripted input that reads `(unhandled)`, or two runs that differ. The
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
 | [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | a drag or the wheel pans and a pinch zooms about its point (the `gestures` export), clamped at the map's edges; a click that skips a cancelled release |
 | [`regions`](./src/examples/regions-tea.ts) | zoom in on a ladybird to see spots and then dew appear by on-screen width ([regions](./docs/regions.md)) |
-| [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one picture, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
+| [`town-map`](./src/examples/town-map-tea.ts) | a town drawn in one symbol, with `d.popup` Markdown cards that follow a pan, a `#msg:` link back into `update` and `d.buttons` for zoom and labels |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `d.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics advanced in `update` at a fixed tick rate; a slider on the canvas |
-| [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
+| [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of symbols |
 | [`brushes`](./src/examples/brushes-tea.ts) | ten brush presets and five pressure profiles |
 | [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | color jitter, smudge, wet paint and paper |
 | [`looks`](./src/examples/looks-tea.ts) | wash and hatching on one drawing |

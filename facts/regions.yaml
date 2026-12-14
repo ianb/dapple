@@ -19,7 +19,7 @@
     Give the set a unique `key`, each region a key within the set and each
     detail a key within its region. Use stable, non-empty strings. Reuse the same declaration
     across draws. A second declaration with that key in one recorder is
-    an error. Picture and pixel keys starting with “regions:” or “detail:”
+    an error. Symbol and pixel keys starting with “regions:” or “detail:”
     belong to the helper.
 
     ```ts
@@ -69,29 +69,29 @@
     Give overlapping additions the order they need even if one starts at
     a smaller size.
 
-- id: regions-pictures
+- id: regions-symbols
   kind: cost
   tier: topic
   source: new
   text: |
-    The helper asks for self-sizing pictures with `d.picture` and places
-    each at the world origin with `d.place`. Pass placement options in
-    `{ view, scale, place: { multiply: nightColor } }`. A fade multiplies
-    the placement opacity. Camera changes reuse recorded art. Pass changing
+    The helper asks for self-sizing symbols with `d.symbol` and places
+    each at the world origin with `d.use`. Pass `d.use` options in
+    `{ view, scale, use: { multiply: nightColor } }`. A fade multiplies
+    the opacity of each use. Camera changes reuse recorded art. Pass changing
     inputs after the camera, as in `trees(d, camera, season)` for a region set
     declared with `regions<[Season]>`. Each `draw(d, season)` receives
-    those inputs and they go in picture `deps`. Use plain data. Keep time
+    those inputs and they go in symbol `deps`. Use plain data. Keep time
     and moving objects outside the region set.
 
     For many small regions, `regions({ key, maxSpan }, items)` lets
-    neighbors share a picture up to `maxSpan` world units across and tall.
+    neighbors share a symbol up to `maxSpan` world units across and tall.
     The whole group records if its box reaches the view. A region with
-    details always stands alone. Group only ordinary opaque placements
+    details always stands alone. Group only ordinary opaque uses
     where disjoint regions can trade order safely. Leave grouping off for
     padded hits, blending, erase or per-region opacity. Testing mode warns
-    about these placements on shared pictures. For example, two opaque
+    about these uses on shared symbols. For example, two opaque
     squares placed separately at half opacity reach 75% opacity where they
-    overlap. Placed together they reach only 50%. A single large picture
+    overlap. Placed together they reach only 50%. A single large symbol
     can still cost time on the GPU at each new zoom.
 
 - id: regions-checks

@@ -130,6 +130,7 @@ function parseParamKind(raw: Record<string, unknown>, where: string): ParamDecl 
       return selectParam(raw, where);
     case "text":
       return textParam(raw, where);
+    // MIGRATION-HINT
     case "trigger":
       throw new CliError({ detail: `${where}: type "trigger" was renamed to "button"` });
     case "button":
@@ -159,14 +160,19 @@ function parseSize(raw: unknown): CanvasSize | undefined {
 }
 
 /** Typed callers can bypass the loader. Catch old optional exports before a host silently ignores them. */
+// MIGRATION-HINT
 export function checkExportNames(mod: object): void {
+  // MIGRATION-HINT
   if (Object.hasOwn(mod, "canvas")) throw new CliError({ detail: "the canvas export was renamed to size" });
+  // MIGRATION-HINT
   if (Object.hasOwn(mod, "activity")) throw new CliError({ detail: "the activity export was renamed to summary" });
 }
 
 /** Validate a dynamically-imported module against the TEA contract. */
 export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
+  // MIGRATION-HINT
   checkExportNames(mod);
+  // MIGRATION-HINT
   if (typeof mod["setup"] === "function") {
     throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA sketch: export size, init(u), update(model, msg, u) and draw(d, model, p) (dapple docs, start)" });
   }

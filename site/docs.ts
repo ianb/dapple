@@ -50,7 +50,7 @@ export function writeDocs(out: string): void {
     "",
     "## Start",
     "",
-    entry("start.md", "the contract, messages, drawing, pictures, and the index of topics"),
+    entry("start.md", "the contract, messages, drawing, symbols, and the index of topics"),
     entry("USING.md", "running a sketch, the inputs file, capture, the React figure"),
     entry("AGENTS.md", "the write, render, read loop"),
     "",

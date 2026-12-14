@@ -1,7 +1,7 @@
 // A drawing's layout box (`d.bounds`, `d.row`, `d.column`): what layout needs,
 // not the ink. A shape is its geometry (paths flattened, an arc by its swept
 // part) grown by half its stroke; text is its line boxes; a placement is its
-// picture's declared size. Miter spikes, brush wobble and effects are left
+// symbol's declared size. Miter spikes, brush wobble and effects are left
 // out, as are backgrounds, lights and debug boxes. The off-canvas check's
 // boxes (bounds.ts) are larger on purpose and are not used here.
 import type { Bounds } from "../core/paint.js";
@@ -92,9 +92,9 @@ function nodeBox(n: SceneNode): LBox | null {
       return cut(listBox(n.children), n.shapes);
     case "mask":
       return listBox(n.body);
-    case "place":
+    case "use":
     {
-      const r = versionRect(n.picture);
+      const r = versionRect(n.symbol);
       return { x0: n.x + r.x0, y0: n.y + r.y0, x1: n.x + r.x1, y1: n.y + r.y1, baseline: null };
     }
     case "background":

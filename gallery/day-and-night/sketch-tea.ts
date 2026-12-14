@@ -141,7 +141,7 @@ export function draw(
   const { time } = model;
   const night = time === "night";
   const s: A.Scene = { ...model, night, evening: time !== "morning" };
-  out.push(d.place(d.picture({ key: `town-${time}`, width: d.width, height: d.height }, () => paintTown(d, time)), 0, 0));
+  out.push(d.use(d.symbol({ key: `town-${time}`, width: d.width, height: d.height }, () => paintTown(d, time)), 0, 0));
   S.warm(d);
   // back to front
   const folk: Drawing[] = [

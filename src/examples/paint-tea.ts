@@ -1,9 +1,9 @@
-// Strokes kept as data, drawn through a chain of pictures: drag to paint.
-// Each finished stroke is a list of pointer points. Picture `layer-N` places
+// Strokes kept as data, drawn through a chain of symbols: drag to paint.
+// Each finished stroke is a list of pointer points. Symbol `layer-N` places
 // `layer-(N-1)` and adds stroke N, so finishing a stroke costs one stroke,
-// not the whole page, and each tick draws one picture plus the stroke in
+// not the whole page, and each tick draws one symbol plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
-// docs/draw-pictures.md.
+// docs/draw-symbols.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 const COLORS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
@@ -66,13 +66,13 @@ function paint(d: DrawTools, stroke: DeepReadonly<Stroke>, seed: number): Drawin
   return stroke.points.length > 1 && d.curve(stroke.points, false, { stroke: stroke.color, strokeWidth: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
 }
 
-/** The paper and the first `count` strokes: the picture before it, plus one stroke. */
+/** The paper and the first `count` strokes: the symbol before it, plus one stroke. */
 function layer(d: DrawTools, strokes: DeepReadonly<Stroke[]>, count: number): Drawing {
-  const picture = d.picture({ key: `layer-${count}`, width: d.width, height: d.height }, () => {
+  const symbol = d.symbol({ key: `layer-${count}`, width: d.width, height: d.height }, () => {
     const stroke = strokes[count - 1];
     return stroke === undefined ? d.background("#f2ebdc") : [layer(d, strokes, count - 1), paint(d, stroke, count)];
   });
-  return d.place(picture, 0, 0);
+  return d.use(symbol, 0, 0);
 }
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>, _p: ParamValues<typeof params>): RootDrawing {

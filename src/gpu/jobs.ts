@@ -1,11 +1,11 @@
 // The renderer's plan for one frame: a tree of jobs. A job is one layer (the
 // canvas, a group, a mask body or artwork, a shape with effects, a placed
-// picture) in canvas device pixels; its items draw into it in order.
+// symbol) in canvas device pixels; its items draw into it in order.
 // Rectangles are integer device pixels with exclusive ends.
 import type { BristleBrush, InkBrush, SmearBrush, StampBrush } from "../core/brush/types.js";
 import type { Prepared } from "../scene/brush/expand.js";
 import type { Rgba } from "../scene/colors.js";
-import type { Mat, PictureVersion, ShapeNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, ShapeNode } from "../scene/nodes.js";
 import type { FxPlan } from "./effects.js";
 import type { LightPlan } from "./light.js";
 import type { BevelPlan } from "./material.js";
@@ -140,8 +140,8 @@ interface Mat4 {
 export type Item =
   | (Common & Mat4 & { readonly k: "shape"; readonly piece: Piece; readonly paint: PaintRec })
   /**
-   * A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. `warp`: a turned
-   * picture's canonical layer (turns.ts), sampled bilinearly at `inverse · (target pixel center − at)` in raster space,
+   * A layer; `shift` (whole device pixels) moves a symbol tile from raster space to the target's. `warp`: a turned
+   * symbol's canonical layer (turns.ts), sampled bilinearly at `inverse · (target pixel center − at)` in raster space,
    * where `at` is the placement's snapped translation (whole device pixels, subtracted first so a move by whole pixels
    * samples the same texel positions to the last bit).
    */
@@ -180,27 +180,27 @@ export interface Job {
   readonly items: Item[];
   readonly clips: ClipMask[];
   readonly fx: FxPlan | undefined;
-  /** Where the job's drawing can be seen (device px; the canvas, or a picture's tile): a wash reads its layer as continuous past it. */
+  /** Where the job's drawing can be seen (device px; the canvas, or a symbol's tile): a wash reads its layer as continuous past it. */
   readonly seen?: R | undefined;
   /** A lit group (R8): shaded from its material layers before its effects (the third only where a shape receives no shadow). */
   light?: { readonly plan: LightPlan; readonly mats: Mats } | undefined;
   /** A bevelled shape in material layer 0: its coverage becomes rim normals. */
   bevel?: BevelPlan | undefined;
-  /** The finished layer once encoded; texel (0, 0) is device pixel (rect.x0, rect.y0). Set when lowered for a kept picture tile. */
+  /** The finished layer once encoded; texel (0, 0) is device pixel (rect.x0, rect.y0). Set when lowered for a kept symbol tile. */
   tex?: GPUTexture | undefined;
-  /** A kept picture tile reused this frame: its marks' strengths relative to the tile, measured when it was drawn (testing mode, peaks.ts). */
+  /** A kept symbol tile reused this frame: its marks' strengths relative to the tile, measured when it was drawn (testing mode, peaks.ts). */
   keptPeaks?: readonly MarkPeak[] | undefined;
-  /** The picture key a tile or canonical layer draws, drawn now or kept (work.ts composited pixels). */
-  picture?: string | undefined;
-  /** A picture tile to keep once drawn (rasters.ts), in raster space. */
-  keep?: { readonly version: PictureVersion; readonly key: string } | undefined;
+  /** The symbol key a tile or canonical layer draws, drawn now or kept (work.ts composited pixels). */
+  symbol?: string | undefined;
+  /** A symbol tile to keep once drawn (rasters.ts), in raster space. */
+  keep?: { readonly version: SymbolVersion; readonly key: string } | undefined;
   /** The group or shape whose effects or lighting this layer draws, for the work counters (work.ts). */
   src?: Source | undefined;
   /** Spike: a layer drawn from kept meshes (mesh-pass.ts) instead of items. */
   readonly mesh?: MeshDraws | undefined;
 }
 
-/** Every job below `j` (children first, each once: a picture tile may be placed twice), so a job's sources are encoded before it. */
+/** Every job below `j` (children first, each once: a symbol tile may be placed twice), so a job's sources are encoded before it. */
 export function postOrder(j: Job, out: Job[]): Job[] {
   visit(j, { out, seen: new Set() });
   return out;

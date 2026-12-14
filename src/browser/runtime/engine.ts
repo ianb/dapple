@@ -278,7 +278,7 @@ export class Runtime {
     }
     if (ticks > 0) {
       // `draw` depends only on the model and params, so an unchanged pair
-      // means an unchanged picture: a still figure costs almost nothing.
+      // means an unchanged symbol: a still figure costs almost nothing.
       if (this.#dirty) this.#draw();
       this.#onCompletedTicks(this.#completedTicks);
     }

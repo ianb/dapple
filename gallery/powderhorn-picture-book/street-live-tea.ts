@@ -1,5 +1,5 @@
 // Drawing the moving street: cars, buses, people, signal lights, and the night.
-import type { Drawing, PathCommand, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, PathCommand, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { ISLET, LAKE } from "./powderhorn-data-tea.js";
 import { BLDS, LINE, MAP, STREET_PX, meets, toPx, windowSpots } from "./street-art-tea.js";
@@ -12,8 +12,8 @@ import { GFS } from "./street-local-tea.js";
 const MEMORIAL: Vec2 = toPx((GFS.fist[0] ?? 0) / 2, (GFS.fist[1] ?? 0) / 2);
 
 const CAR_COLS = ["#e63946", "#2ea3db", "#f6c445", "#3fb27f", "#7b61c9", "#f28f3b", "#ffffff", "#ff8fc6", "#4a4e69"];
-export function carPic(d: DrawTools, col: number): Picture {
-  return d.picture({ key: "car", deps: [col] }, () => {
+export function carPic(d: DrawTools, col: number): DrawingSymbol {
+  return d.symbol({ key: "car", deps: [col] }, () => {
     const c = CAR_COLS[col] ?? "#e63946";
     return [
       d.roundRect(-4.2, -2.3, 8.4, 4.6, 1.8, { fill: c, stroke: LINE, strokeWidth: 0.7 }),
@@ -26,8 +26,8 @@ export function carPic(d: DrawTools, col: number): Picture {
 }
 // Metro Transit liveries, seen from above, heading +x. Brand colours:
 const MT = { blue: "#0b4ea2", deep: "#13306b", yellow: "#ffc72c", red: "#e4202e", white: "#f7f7f4", glass: "#2b3546", gray: "#8e939c" };
-export function busPic(d: DrawTools, ref: string): Picture {
-  return d.picture({ key: "bus", deps: [ref] }, () => {
+export function busPic(d: DrawTools, ref: string): DrawingSymbol {
+  return d.symbol({ key: "bus", deps: [ref] }, () => {
     // Note: /_content/map/notes/Buses.doc.card
     const brt = ref === "B" || ref === "D";
     const badge = (x: number, ring: string, ink: string): Drawing => [
@@ -118,8 +118,8 @@ export function figure(d: DrawTools, p: Look, pose: number, s: number): Drawing 
     p.elder && d.line(1.8, -3.2, 2.4, 0, { stroke: "#8a5a35", strokeWidth: 0.5 }),
   ]);
 }
-export function personPic(d: DrawTools, p: Look, pose: number, flip: boolean): Picture {
-  return d.picture({ key: "person", deps: [p.kind, p.col, p.skin, p.look, p.elder, pose, flip] }, () => {
+export function personPic(d: DrawTools, p: Look, pose: number, flip: boolean): DrawingSymbol {
+  return d.symbol({ key: "person", deps: [p.kind, p.col, p.skin, p.look, p.elder, pose, flip] }, () => {
     const f = flip ? -1 : 1;
     const shirt = SHIRTS[p.col % SHIRTS.length] ?? "#e63946";
     if (p.kind === "bike") {
@@ -152,8 +152,8 @@ export function personPic(d: DrawTools, p: Look, pose: number, flip: boolean): P
   });
 }
 // A car's headlight beam (soft: about half strength) and its tail lights.
-export function beamPic(d: DrawTools): Picture {
-  return d.picture({ key: "beam" }, () => [
+export function beamPic(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "beam" }, () => [
     d.polygon([[4, -2], [22, -7], [22, 7], [4, 2]], { fill: d.linearGradient(4, 0, 22, 0, [[0, "rgba(255,240,180,0.35)"], [1, "rgba(255,240,180,0)"]]) }),
     d.circle(-4.4, -1.5, 1.4, { fill: "rgba(255,60,60,0.8)" }), d.circle(-4.4, 1.5, 1.4, { fill: "rgba(255,60,60,0.8)" }),
   ]);
@@ -162,8 +162,8 @@ export function beamPic(d: DrawTools): Picture {
 export function vehicles(d: DrawTools, cars: readonly Car[], buses: readonly Bus[], mul: string | null): Drawing {
   const o = (name: string) => (mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   return [
-    cars.map((c) => d.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, d.place(carPic(d, c.col), 0, 0, o(`car-${c.id}`)))),
-    buses.map((b) => d.group({ translate: [b.x, b.y], rotate: Math.atan2(b.hy, b.hx) * (180 / Math.PI) }, d.place(busPic(d, LINES[b.r]?.ref ?? ""), 0, 0, o(`bus-${b.id}`)))),
+    cars.map((c) => d.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, d.use(carPic(d, c.col), 0, 0, o(`car-${c.id}`)))),
+    buses.map((b) => d.group({ translate: [b.x, b.y], rotate: Math.atan2(b.hy, b.hx) * (180 / Math.PI) }, d.use(busPic(d, LINES[b.r]?.ref ?? ""), 0, 0, o(`bus-${b.id}`)))),
   ];
 }
 // `riders`: only the Greenway riders (drawn over the buildings beside the trench), or everyone else
@@ -183,18 +183,18 @@ export function people(d: DrawTools, ps: readonly Person[], _active: number, mul
       let r = p.fl ? p.ha - Math.PI : p.ha;
       r -= Math.round(r / (Math.PI * 2)) * Math.PI * 2;
       r = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, r));
-      return d.group({ translate: [Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2], rotate: Math.round(r * 16 / Math.PI) * 11.25 }, d.place(pic, 0, 0, o));
+      return d.group({ translate: [Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2], rotate: Math.round(r * 16 / Math.PI) * 11.25 }, d.use(pic, 0, 0, o));
     }
     const pic = personPic(d, p, pose, p.hx < 0);
-    return d.place(pic, Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
+    return d.use(pic, Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, mul === null ? { name, hitPad: 3 } : { name, hitPad: 3, multiply: mul });
   });
 }
 // Note: /_content/map/notes/Night.doc.card
 export function headlights(d: DrawTools, cars: readonly Car[], buses: readonly Bus[], nt: number): Drawing {
   const b = beamPic(d);
   return d.group({ blend: "screen", opacity: nt, isolate: true }, [
-    cars.map((c) => d.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, d.place(b, 0, 0))),
-    buses.map((c) => d.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI), scale: 1.4 }, d.place(b, 0, 0))),
+    cars.map((c) => d.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI) }, d.use(b, 0, 0))),
+    buses.map((c) => d.group({ translate: [c.x, c.y], rotate: Math.atan2(c.hy, c.hx) * (180 / Math.PI), scale: 1.4 }, d.use(b, 0, 0))),
   ]);
 }
 
@@ -252,8 +252,8 @@ export function signals(d: DrawTools, state: string, night: boolean, view?: Box)
         ],
       ];
     };
-    const pic = d.picture({ key: "signal", deps: [ni, ew, ns, night] }, () => [head(-w, -w, ew, -1, 0), head(w, w, ns, 0, 1)]);
-    return d.place(pic, n.x, n.y);
+    const pic = d.symbol({ key: "signal", deps: [ni, ew, ns, night] }, () => [head(-w, -w, ew, -1, 0), head(w, w, ns, 0, 1)]);
+    return d.use(pic, n.x, n.y);
   });
 }
 

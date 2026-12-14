@@ -42,7 +42,7 @@ ticks against the closed form. Only aesthetic targets need many iterations.
 ## Live page
 
 `pnpm cli page <sketch.ts>… --out page.html` builds one self-contained page
-with the sketch's controls, frames per second and picture costs; it opens
+with the sketch's controls, frames per second and symbol costs; it opens
 from `file://` with WebGPU by default or `?renderer=svg`. Without `--out`
 it writes `dapple-pages/<name>.html` under the working directory outside Bee Box. To measure jank, `cli perf`
 ([docs/perf.md](docs/perf.md#measuring-in-a-browser)).

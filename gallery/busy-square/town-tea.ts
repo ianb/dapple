@@ -1,6 +1,6 @@
 // The square itself: the row of buildings along the back, the cobbles, the
 // market stalls, the fountain, the trees and the café tables. Everything here
-// is drawn once into kept pictures under a watercolor wash; only the clock's
+// is drawn once into kept symbols under a watercolor wash; only the clock's
 // hands and the fountain's water move.
 import type { Drawing, PathCommand, Vec2, DrawTools } from "@ianb/dapple";
 import { type Lch, ok, rng, shift } from "./color-tea.js";
@@ -18,7 +18,7 @@ function lit(d: DrawTools, x0: number, x1: number, c: Lch): ReturnType<DrawTools
 const STONE: Lch = [0.8, 0.035, 75];
 
 export function ground(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "ground", width: W, height: H }, () => {
+  return d.use(d.symbol({ key: "ground", width: W, height: H }, () => {
     const r = rng(5);
     const stones: Drawing[] = [];
     // Rows of setts, taller and wider toward us.
@@ -259,7 +259,7 @@ function building(d: DrawTools, b: Building): Drawing {
 }
 
 export function buildings(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "buildings", width: W, height: BASE + 4 }, () =>
+  return d.use(d.symbol({ key: "buildings", width: W, height: BASE + 4 }, () =>
     d.group({ effects: { wash: PAPER_WASH, paper: 0.4 } }, [
       d.rect(0, 0, W, BASE, { fill: ok([0.86, 0.05, 230]) }),
       BUILDINGS.map((b) => building(d, b)),
@@ -331,7 +331,7 @@ function produce(d: DrawTools, s: Stall, x: number, y: number, k: number): Drawi
 
 /** The parts of a stall behind the stallholder: back posts and stacked crates. */
 export function stallBack(d: DrawTools, s: Stall): Drawing {
-  return d.place(d.picture({ key: `stall-back-${s.x}` }, () => {
+  return d.use(d.symbol({ key: `stall-back-${s.x}` }, () => {
     const back = s.y - STALL_DEPTH;
     const half = (s.w / 2) * 0.94;
     return d.group({ effects: { wash: PAPER_WASH } }, [
@@ -348,7 +348,7 @@ export function stallBack(d: DrawTools, s: Stall): Drawing {
 
 /** The counter, the front posts and the awning: in front of the stallholder. */
 export function stallFront(d: DrawTools, s: Stall): Drawing {
-  return d.place(d.picture({ key: `stall-front-${s.x}` }, () => {
+  return d.use(d.symbol({ key: `stall-front-${s.x}` }, () => {
     const half = s.w / 2;
     const topY = s.y - COUNTER_H;
     const shelf = 14;
@@ -402,7 +402,7 @@ const WALL = 16;
 /** The fountain: drawn at its center's depth. */
 export function fountain(d: DrawTools, frame: number): Drawing {
   const [cx, cy] = FOUNTAIN;
-  const still = d.picture({ key: "fountain" }, () =>
+  const still = d.symbol({ key: "fountain" }, () =>
     d.group({ effects: { wash: PAPER_WASH } }, [
       d.ellipse(cx + 10, cy + WALL + 6, FRX + 8, FRY + 6, { fill: ok([0.3, 0.04, 250], 0.2) }),
       // Wall: the lower ellipse, joined to the rim.
@@ -420,7 +420,7 @@ export function fountain(d: DrawTools, frame: number): Drawing {
     ]),
   );
   return [
-    d.place(still, 0, 0),
+    d.use(still, 0, 0),
     // A thin veil of water falling from the bowl's front rim into the pool, with drops running down it.
     Array.from({ length: 13 }, (_, i) => {
       const a = 0.25 + (i / 12) * (Math.PI - 0.5);
@@ -467,7 +467,7 @@ export const TREES: readonly Tree[] = [
 
 export function tree(d: DrawTools, t: Tree): Drawing {
   const s = depth(t.y);
-  return d.place(d.picture({ key: `tree-${t.x}` }, () => {
+  return d.use(d.symbol({ key: `tree-${t.x}` }, () => {
     const r = rng(t.x + 17);
     const R = t.r * s;
     const cy = t.y - R * 1.5;
@@ -507,7 +507,7 @@ export const BENCHES: readonly Bench[] = [
 export function bench(d: DrawTools, b: Bench): Drawing {
   const s = depth(b.y);
   const w = 64 * s;
-  return d.place(d.picture({ key: `bench-${b.x}` }, () => [
+  return d.use(d.symbol({ key: `bench-${b.x}` }, () => [
     d.rect(b.x - w / 2, b.y - 16 * s, w, 5 * s, { fill: lit(d, b.x - w / 2, b.x + w / 2, WOOD), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
     d.rect(b.x - w / 2, b.y - 9 * s, w, 4 * s, { fill: lit(d, b.x - w / 2, b.x + w / 2, shift(WOOD, 0.08)), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
     [-1, 1].map((k) => d.line(b.x + k * (w / 2 - 4), b.y - 5 * s, b.x + k * (w / 2 - 4), b.y, { stroke: ok([0.25, 0.02, 250]), strokeWidth: 2 })),
@@ -527,7 +527,7 @@ export const TABLES: readonly Table[] = [
 ];
 
 export function cafeTable(d: DrawTools, t: Table): Drawing {
-  return d.place(d.picture({ key: `table-${t.x}` }, () => [
+  return d.use(d.symbol({ key: `table-${t.x}` }, () => [
     d.ellipse(t.x + 3, t.y, 15, 5, { fill: ok([0.3, 0.04, 250], 0.2) }),
     d.line(t.x, t.y, t.x, t.y - 14, { stroke: ok([0.25, 0.02, 250]), strokeWidth: 2 }),
     d.ellipse(t.x, t.y - 15, 15, 6, { fill: ok([0.95, 0.02, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),
@@ -545,7 +545,7 @@ export const CART: Vec2 = [205, 604];
 export function iceCreamCart(d: DrawTools): Drawing {
   const [x, y] = CART;
   const s = depth(y);
-  return d.place(d.picture({ key: "cart" }, () => d.group({ translate: [x, y], scale: s }, d.group({ effects: { wash: PAPER_WASH } }, [
+  return d.use(d.symbol({ key: "cart" }, () => d.group({ translate: [x, y], scale: s }, d.group({ effects: { wash: PAPER_WASH } }, [
     d.ellipse(4, 2, 40, 7, { fill: ok([0.3, 0.04, 250], 0.22) }),
     // Body, with its lid of tubs.
     d.polygon(wobble(box(-30, -30, 60, 26), { seed: 3, amp: 0.4, step: 6 }), { fill: lit(d, -30, 30, [0.92, 0.04, 200]), stroke: ok(INK, 0.7), strokeWidth: 0.9 }),
@@ -591,7 +591,7 @@ export function bunting(d: DrawTools, frame: number): Drawing {
 /** A giant marrow on the greengrocer's scales, a prize-winner. */
 export function prizeMarrow(d: DrawTools, at: Vec2): Drawing {
   const [x, y] = at;
-  return d.place(d.picture({ key: "marrow" }, () => [
+  return d.use(d.symbol({ key: "marrow" }, () => [
     d.ellipse(x, y + 1, 26, 5, { fill: ok([0.3, 0.04, 250], 0.2) }),
     d.line(x, y, x, y - 22, { stroke: ok([0.35, 0.02, 250]), strokeWidth: 2.4 }),
     d.circle(x, y - 26, 6, { fill: ok([0.92, 0.02, 90]), stroke: ok(INK, 0.6), strokeWidth: 0.8 }),

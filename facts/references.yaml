@@ -9,7 +9,7 @@
 - id: references-when
   kind: taste
   tier: topic
-  why: "research/dapple-anime-figure/drawing-from-references.md and static-illustration-from-a-diagram.md: hand-drawn figures and faces stayed naive; image-model figures, cut and rigged in code, were judged far better; for a static picture the developer judged one guided image-model request better than a hand-drawn diagram with traced figures."
+  why: "research/dapple-anime-figure/drawing-from-references.md and static-illustration-from-a-diagram.md: hand-drawn figures and faces stayed naive; image-model figures, cut and rigged in code, were judged far better; for a static image the developer judged one guided image-model request better than a hand-drawn diagram with traced figures."
   source: new
   text: |
     Draw by hand what has rules you can measure: layout, diagrams, data,
@@ -49,7 +49,7 @@
   kind: cost
   tier: topic
   needs: [references-method]
-  why: "the generated pictures drifted in framing and size when asked for too much at once (overlap 0.71 for a free redesign, 0.95 to 0.99 for small edits); agent-estimated coordinates built a distorted figure until overlays were used (drawing-from-references.md)."
+  why: "the generated images drifted in framing and size when asked for too much at once (overlap 0.71 for a free redesign, 0.95 to 0.99 for small edits); agent-estimated coordinates built a distorted figure until overlays were used (drawing-from-references.md)."
   source: new
   text: |
     Check every generated image before building on it. Blend it over the step
@@ -172,7 +172,7 @@
     ```ts
     const posed = poseRig(RIG, { angles: { fUpper: -30 * Math.sin(t), braid: 15 * Math.sin(t - 0.6) } });
     d.group({ translate: [x, y], scale: 0.42 }, posed.map(({ piece, matrix }) => d.group({ matrix }, [
-      d.place(d.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
+      d.use(d.image(piece.id), PARTS[piece.id].box.x, PARTS[piece.id].box.y),
     ])))
     ```
     The images are the `piece-<id>.png` files, imported and declared under

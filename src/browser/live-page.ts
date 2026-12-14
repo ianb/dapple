@@ -1,6 +1,6 @@
 // The live page (`cli page`): a nav of sketches, the chosen one mounted with its
 // param panel, a frames-per-second readout from the surface's presents, one
-// fixed-height line of what new picture versions cost, and every error kept on
+// fixed-height line of what new symbol versions cost, and every error kept on
 // screen until reload. page-build.ts writes an entry that imports the sketches
 // and calls `livePage`. Script added to the page drives the figure through
 // `exposeFigure`'s handle.
@@ -33,7 +33,7 @@ export interface LivePageEntry {
   readonly module: unknown;
 }
 
-/** How many picture keys the cost line names, most expensive first. */
+/** How many symbol keys the cost line names, most expensive first. */
 const COST_KEYS = 3;
 
 export function livePage(entries: readonly LivePageEntry[]): void {
@@ -98,7 +98,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       module: chosen.module,
       panel: true,
       costWarnings: true,
-      collectPictureCosts: true,
+      collectSymbolCosts: true,
       // The figure is what the page is for: a sketch with keys takes them from the start.
       engage: "page",
       ...(svg ? { renderer: "svg" as const } : {}),
@@ -128,13 +128,13 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     const held = figure.surface instanceof SvgSurface ? figure.surface.held : undefined;
     fps.textContent = `${held === undefined ? "" : `${(held.elements / 1000).toFixed(0)}k SVG elements · `}${((presents - last.presents) / seconds).toFixed(1)} frames/s`;
     last = { at: now, presents };
-    // pictureCosts() is the cost since the last read; the timer can fire late, so divide by the time that passed.
-    const list = figure.surface.pictureCosts();
+    // symbolCosts() is the cost since the last read; the timer can fire late, so divide by the time that passed.
+    const list = figure.surface.symbolCosts();
     const ms = list.reduce((n, c) => n + c.recordMs + c.rasterMs, 0);
     costs.textContent =
       list.length === 0
-        ? "new pictures: none"
-        : `new pictures: ${(ms / seconds).toFixed(0)} ms/s; ${list
+        ? "new symbols: none"
+        : `new symbols: ${(ms / seconds).toFixed(0)} ms/s; ${list
             .slice(0, COST_KEYS)
             .map((c) => `${c.key} ×${String(c.versions)} ${(c.recordMs + c.rasterMs).toFixed(0)} ms`)
             .join(", ")}`;

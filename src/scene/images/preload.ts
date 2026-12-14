@@ -4,7 +4,7 @@
 // per-sketch limits (read from each header before anything decodes), and a
 // decode that must give the header's size. Images decode one at a time.
 // Each becomes one asset-owned `PixelsVersion`, which `d.image(name)` wraps
-// in a frame's Picture.
+// in a frame's DrawingSymbol.
 import { SketchUsageError } from "../../core/errors.js";
 import type { PixelsVersion } from "../nodes.js";
 import { readImageHeader } from "./header.js";

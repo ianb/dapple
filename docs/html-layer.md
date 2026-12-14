@@ -52,7 +52,7 @@ leaves. A held Esc acts once. Esc never reaches `update` as a key.
 Every node and every button item has a `key`, unique among the drawing's
 HTML nodes: it names the node in messages, and its element (with its
 focus, scroll and selection) stays while the key is drawn. An HTML node
-may not be in a picture body or mask artwork, nor returned twice in one
+may not be in a symbol body or mask artwork, nor returned twice in one
 draw. A draw holds at most 64 HTML elements and 65,536 UTF-16 code units of popup
 Markdown. In the same units keys must have length 1–64 and button labels
 1–80. Each button group needs at least one item.

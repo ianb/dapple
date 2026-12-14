@@ -252,8 +252,8 @@ function windowFigure(w: (typeof WINDOW_FOLK)[number], frame: number): Figure | 
       const lean = w.act === "rug" || w.act === "water" ? 4 : 0;
       const armsUp = w.act === "wave" ? 0.7 + 0.3 * Math.sin(frame * 0.3) : w.act === "trumpet" ? 0.5 : 0;
       const paintBust = (): Drawing => d.clip([[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, by + lean], [r.x, by + lean]], d.group({ translate: [0, 8 + lean] }, person(d, w.look, still(cx, by, [0, 1]), { armsUp })));
-      // A figure that holds still in its window is kept as a picture; a waving one is drawn each frame.
-      const bust = w.act === "wave" ? paintBust() : d.place(d.picture({ key: `window-bust-${r.x}-${r.y}`, deps: [lean, armsUp] }, paintBust), 0, 0);
+      // A figure that holds still in its window is kept as a symbol; a waving one is drawn each frame.
+      const bust = w.act === "wave" ? paintBust() : d.use(d.symbol({ key: `window-bust-${r.x}-${r.y}`, deps: [lean, armsUp] }, paintBust), 0, 0);
       const lit_ = w.act === "read" ? d.rect(r.x, r.y, r.w, r.h, { fill: ok([0.92, 0.12, 85], 0.5) }) : null;
       const extra: Drawing = (() => {
         switch (w.act) {

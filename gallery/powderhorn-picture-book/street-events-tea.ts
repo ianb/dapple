@@ -44,7 +44,7 @@ export interface MapEvent {
   draw(d: DrawTools, c: EventClock, ctx: EventDrawCtx): Drawing;
   /** road closures while running, or null */
   traffic?(c: EventClock): EventTraffic | null;
-  /** a hit target the event placed (d.place name), at hover point (hx, hy) */
+  /** a hit target the event placed (d.use name), at hover point (hx, hy) */
   hover?(target: string, c: EventClock, hx: number, hy: number): EventHover | null;
   /** the card for a hover's card index */
   card?(i: number): EventCard | null;

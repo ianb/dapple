@@ -22,7 +22,7 @@ for (const meshes of [false, true]) test(`open strokes, parity, nested clips and
   const data = new Uint8Array([red, red, blue, blue, red, red, blue, blue].flat());
   const photo: PixelsVersion = { kind: "pixels", key: "wide", asset: true, width: 4, height: 2, deps: undefined, data };
   const rec = new SceneRecorder({ width: 160, height: 80 }, { images: new Map([["wide", photo]]) });
-  const scene = rec.record((d) => [d.background("#fff"), d.place(d.picture({ key: "sheet" }, () => [
+  const scene = rec.record((d) => [d.background("#fff"), d.use(d.symbol({ key: "sheet" }, () => [
     d.path(ring, { fill: "#f00", fillRule: "evenodd" }),
     d.group({ translate: [40, 0] }, d.path(ring, { fill: "#f00" })),
     d.group({ translate: [80, 0] }, d.clip("M0 0H35V40H0Z", d.clip([ring, "M4 4H16V16H4Z"], d.rect(0, 0, 40, 40, { fill: "#00f" }), { clipRule: "evenodd" }))),

@@ -23,11 +23,11 @@ export interface TeaRunOptions {
   zooms?: readonly Zoom[];
   /** Add a timing summary line to the transcript (`--timing`); the scene renderer adds its counts per snapshot. */
   timing?: boolean;
-  /** Every picture through kept tiles, never meshes (`--tiles`), to compare the paths. */
+  /** Every symbol through kept tiles, never meshes (`--tiles`), to compare the paths. */
   tiles?: boolean;
-  /** Outline debug boxes, controls, clips and placed pictures over each image (`--outline`). */
+  /** Outline debug boxes, controls, clips and placed symbols over each image (`--outline`). */
   outline?: boolean;
-  /** Scene renderer: report where each snapshot's drawing is spent, by sketch line and picture (`--detail`). */
+  /** Scene renderer: report where each snapshot's drawing is spent, by sketch line and symbol (`--detail`). */
   detail?: boolean;
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   svg?: boolean;

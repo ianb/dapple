@@ -1,6 +1,6 @@
 // The <defs> the lowering refers to: ids, and every definition made once and
-// found again by its key (its content, or a picture version): gradients,
-// recoloring filters, clip paths, masks and pictures. A static SVG takes them
+// found again by its key (its content, or a symbol version): gradients,
+// recoloring filters, clip paths, masks and symbols. A static SVG takes them
 // all at the end; a live one keeps a Defs across frames, takes each frame's
 // new ones, and drops what no frame has used for a while (browser/scene/live-svg.ts).
 import { keyOf } from "../scene/hash.js";
@@ -53,8 +53,8 @@ export class Defs {
   }
 
   /**
-   * The id of the definition with `key` (a string of its content, or a picture version), made by `make` the first
-   * time; `kind` is a letter for the id. `make` may make other definitions first (a picture's gradients and clips).
+   * The id of the definition with `key` (a string of its content, or a symbol version), made by `make` the first
+   * time; `kind` is a letter for the id. `make` may make other definitions first (a symbol's gradients and clips).
    */
   keyed(...[key, kind, make]: [key: unknown, kind: string, make: (id: string) => El]): string {
     const had = this.#byKey.get(key);
@@ -119,7 +119,7 @@ export class Defs {
   /**
    * A placement's `multiply` then `tint` (gpu/shader-draw.ts) as one color matrix on straight sRGB:
    * rgb' = rgb × mix(1, m.rgb, m.a) × (1 − t.a) + t.rgb × t.a; alpha kept. Its id, or undefined for neither.
-   * `region`: where the picture draws, in the placement's coordinates (a filter draws nothing outside its region).
+   * `region`: where the symbol draws, in the placement's coordinates (a filter draws nothing outside its region).
    */
   recolor(...[multiply, tint, region]: [multiply: string | undefined, tint: string | undefined, region: FilterRegion]): string | undefined {
     if (multiply === undefined && tint === undefined) return undefined;

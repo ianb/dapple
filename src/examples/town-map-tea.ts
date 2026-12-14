@@ -1,7 +1,7 @@
 // HTML over a moving map (docs/html-layer.md). Drag, scroll or pinch the
 // town and click a landmark to open its Markdown card.
 //
-//   - the streets and buildings share one picture under the camera.
+//   - the streets and buildings share one symbol under the camera.
 //   - names, landmarks and their hit shapes follow the camera too.
 //     Each is drawn at a world point inside the camera and scaled by
 //     `1 / zoom`, so it keeps its size on screen while the map zooms.
@@ -373,13 +373,13 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const z = zoomOf(model);
   const camera = { translate: [-model.x * z, -model.y * z], scale: z } as const;
   const open = model.open === undefined ? undefined : PLACES[model.open];
-  const map = d.picture({ key: "town", width: WORLD.w, height: WORLD.h }, () =>
+  const map = d.symbol({ key: "town", width: WORLD.w, height: WORLD.h }, () =>
     d.clip([[0, 0], [WORLD.w, 0], [WORLD.w, WORLD.h], [0, WORLD.h]], town(d)),
   );
   return [
     d.background("#f4efe3"),
     d.group(camera, [
-      d.place(map, 0, 0),
+      d.use(map, 0, 0),
       model.labels && z >= 0.4 && areaNames(d, model),
       model.labels && z >= 0.5 && streetNames(d, model),
       IDS.map((id) => landmark(d, model, id)),

@@ -7,7 +7,7 @@ import type { ClipOptions, ClipShape, ColorStop, LinearGradient, Paint, PathComm
 import type { Paper } from "./brush/types.js";
 import type { ScaleName } from "./sound/notes.js";
 import type { Voice } from "./sound/voice.js";
-import type { Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, Picture, PictureOptions, PlaceOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
+import type { Bounds, Drawing, DrawingNode, FlowOptions, GroupOptions, ImageBox, Light, DrawingSymbol, DrawingSymbolOptions, UseOptions, RootDrawing, Style, TextBounds, TextBox, TextOptions, TextRun } from "./paint.js";
 
 import type { TubeOptions } from "./shapes.js";
 import type { EaseName, Keyframe } from "./ease.js";
@@ -29,7 +29,7 @@ export type { BlendMode, ClipOptions, ClipShape, ColorStop, FillRule, Gradient, 
 export type { BristleBrush, Brush, BrushKind, BrushOverrides, Envelope, EnvelopePreset, Gesture, InkBrush, Paper, SmearBrush, StampBrush } from "./brush/types.js";
 export type { BrushName } from "./brush/presets.js";
 export type { Drawing, DrawingNode, RootDrawing } from "./paint.js";
-export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, ImageBox, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
+export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, ImageBox, Light, Lighting, Material, DrawingSymbol, DrawingSymbolOptions, UseOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
 export type { EaseName, Keyframe } from "./ease.js";
 export type { TubeOptions } from "./shapes.js";
 export type { NoiseVoice, NoteVoice, PluckVoice, SampleVoice, ToneVoice, Voice } from "./sound/voice.js";
@@ -346,7 +346,7 @@ export interface UpdateTools<D extends ParamsDecl = ParamsDecl> {
  * `draw` returns the drawing (a node, a list, or `null`), which the
  * renderer draws; each image starts clear. Containers (`group`, `clip`,
  * `mask`, `paper`) take their children as a list. A node belongs to the draw
- * that made it; keep drawing across draws with `picture`. No randomness and
+ * that made it; keep drawing across draws with `symbol`. No randomness and
  * no parameter store beyond the `p` argument — `draw` cannot change the world,
  * only describe it.
  * @see docs/start.md
@@ -443,7 +443,7 @@ export interface DrawTools {
    */
   text(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): DrawingNode;
   /**
-   * The bounds `text` would draw for these arguments where no transform moves it (inside the canvas, or the picture's box in a body).
+   * The bounds `text` would draw for these arguments where no transform moves it (inside the canvas, or the symbol's box in a body).
    * @see docs/draw-text.md
    */
   textBounds(content: string | readonly TextRun[], box: TextBox, options?: TextOptions): TextBounds;
@@ -499,32 +499,32 @@ export interface DrawTools {
    */
   clip(shape: ClipShape | readonly ClipShape[], children: Drawing, options?: ClipOptions): DrawingNode;
   /**
-   * Record a reusable drawing (see PictureOptions): headless audits may rerun `body` on reuse. Place it with `place`.
-   * @see docs/draw-pictures.md
+   * Record a reusable drawing (see DrawingSymbolOptions): headless audits may rerun `body` on reuse. Draw it with `d.use`.
+   * @see docs/draw-symbols.md
    */
-  picture(options: PictureOptions, body: () => Drawing): Picture;
+  symbol(options: DrawingSymbolOptions, body: () => Drawing): DrawingSymbol;
   /**
-   * A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) on creation and in headless audits. Ignores `paper`.
-   * @see docs/draw-pictures.md
+   * A fixed-resolution symbol for `d.use`. `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) on creation and in headless audits. Ignores `paper`.
+   * @see docs/draw-symbols.md
    */
-  pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
+  pixels(options: DrawingSymbolOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): DrawingSymbol;
   /**
-   * The image file the sketch declared as `name` in `export const images`, decoded before tick 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`.
+   * The image file the sketch declared as `name` in `export const images`, decoded before tick 0 (docs/draw-images.md). Draw it with `d.use`; its size is `width` × `height`.
    * @see docs/draw-images.md
    */
-  image(name: string): Picture;
+  image(name: string): DrawingSymbol;
   /**
    * Draw a declared image in a viewport, fitted according to preserveAspectRatio.
    * @see docs/draw-images.md
    */
   image(name: string, box: ImageBox): DrawingNode;
   /**
-   * A picture with its local origin at (x, y), under the transforms around it.
-   * @see docs/draw-pictures.md
+   * Draw a symbol with its local origin at (x, y), under the transforms around it.
+   * @see docs/draw-symbols.md
    */
-  place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
+  use(symbol: DrawingSymbol, x: number, y: number, options?: UseOptions): DrawingNode;
   /**
-   * The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead.
+   * The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A symbol takes its own `paper` option instead.
    * @see docs/brush-gestures.md
    */
   paper(paper: Paper, children: Drawing): DrawingNode;
@@ -561,7 +561,7 @@ export interface DrawTools {
    * anchor moves with the group transforms around the node (a camera moves the
    * card), which do not resize it; the card hides while its anchor is off the
    * canvas. `key` names it in `html` messages and keeps its element across
-   * draws. Not in a picture body or mask artwork. docs/html-layer.md.
+   * draws. Not in a symbol body or mask artwork. docs/html-layer.md.
    * @see docs/html-layer.md
    */
   popup(key: string, anchor: Vec2Like, markdown: string, options?: PopupOptions): DrawingNode;

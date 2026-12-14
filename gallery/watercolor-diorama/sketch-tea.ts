@@ -189,16 +189,16 @@ function revealStroke(...[d, s, u]: [DrawTools, Stroke, number]): Drawing {
 }
 
 /**
- * The paint the brush has laid so far, as mask art. Finished strokes are kept in a picture, drawn once each time
+ * The paint the brush has laid so far, as mask art. Finished strokes are kept in a symbol, drawn once each time
  * another stroke finishes; only the strokes still moving are drawn (and prepared) each frame.
  */
 function revealMask(d: DrawTools, i: number, at: { r: number; fill: number }): Drawing {
   const strokes = STROKES[i] ?? [];
   const progress = strokes.map((s) => clamp((at.r - s.from) / (s.to - s.from), 0, 1));
   const done = strokes.filter((_, k) => (progress[k] ?? 0) >= 1);
-  const kept = d.picture({ key: `reveal-${i}`, deps: [done.length], width: W, height: H }, () => done.map((s) => revealStroke(d, s, 1)));
+  const kept = d.symbol({ key: `reveal-${i}`, deps: [done.length], width: W, height: H }, () => done.map((s) => revealStroke(d, s, 1)));
   return [
-    done.length > 0 && d.place(kept, 0, 0),
+    done.length > 0 && d.use(kept, 0, 0),
     strokes.map((s, k) => {
       const u = progress[k] ?? 0;
       return u <= 0.01 || u >= 1 ? null : revealStroke(d, s, u);
@@ -224,7 +224,7 @@ const TORN: PathCommand[] = (() => {
 })();
 
 function paper(d: DrawTools): Drawing {
-  const pic = d.picture({ key: "paper", width: W, height: H }, () =>
+  const pic = d.symbol({ key: "paper", width: W, height: H }, () =>
     d.group({ effects: { paper: 0.25 } }, [
       d.rect(0, 0, W, H, { fill: PAPER }),
       d.rect(0, 0, W, H, { fill: d.radialGradient(W / 2, H / 2, W * 0.7, H * 0.75, [[0.6, ok(0.9, 0.04, 75, 0)], [1, ok(0.82, 0.06, 65, 0.6)]]) }),
@@ -232,24 +232,24 @@ function paper(d: DrawTools): Drawing {
       ([[80, 560, 40], [900, 40, 30], [880, 570, 24]] as const).map(([x, y, r], k) => d.circle(x, y, r, { stroke: ok(0.8, 0.05, 70), strokeWidth: 10, brush: { preset: "wash", opacity: 0.3 }, gesture: { seed: 700 + k } })),
     ]),
   );
-  return d.place(pic, 0, 0);
+  return d.use(pic, 0, 0);
 }
 
 /** The pencil drawing under the paint, seen before the brush reaches it. */
 function underdrawing(d: DrawTools): Drawing {
-  const pic = d.picture({ key: "pencil", width: W, height: H }, () =>
+  const pic = d.symbol({ key: "pencil", width: W, height: H }, () =>
     [FAR, VOLCANO, NEAR, MID_RIDGE, ROCK.slice(0, 8), RIVER].map((line, k) => d.curve(line, false, { stroke: ok(0.55, 0.01, 270), strokeWidth: 2.2, brush: { preset: "pencil", opacity: 0.9 }, gesture: { pressure: "taper", wobble: 1.5, seed: 800 + k } })),
   );
-  return d.place(pic, 0, 0);
+  return d.use(pic, 0, 0);
 }
 
 /** The torn rim: a darker pigment line where the paint meets the tear, then a thin shadow beyond it. */
 function rim(d: DrawTools): Drawing {
-  const pic = d.picture({ key: "rim", width: W, height: H }, () => [
+  const pic = d.symbol({ key: "rim", width: W, height: H }, () => [
     d.path(TORN, { stroke: ok(0.6, 0.06, 60), strokeWidth: 4, brush: { preset: "chalk", opacity: 0.5 }, gesture: { pressure: 0.8, seed: 900 } }),
     d.path(TORN, { stroke: ok(0.98, 0.015, 85), strokeWidth: 2, brush: { preset: "chalk", opacity: 0.8 }, gesture: { pressure: 0.7, wobble: 0.8, seed: 901 } }),
   ]);
-  return d.place(pic, 0, 0);
+  return d.use(pic, 0, 0);
 }
 
 // ------------------------------------------------------------------ layers
@@ -259,11 +259,11 @@ function layerArt(d: DrawTools, i: number, model: DeepReadonly<Model>): Drawing 
   const since = (l: Layer): number => (model.focus === l ? t - model.focusAt : -1);
   switch (LAYERS[i] ?? "bg") {
     case "bg":
-      return [d.place(d.picture({ key: "bg" }, () => paintBackground(d)), 0, 0), clouds(d, t), volcanoSmoke(d, t), birds(d, t)];
+      return [d.use(d.symbol({ key: "bg" }, () => paintBackground(d)), 0, 0), clouds(d, t), volcanoSmoke(d, t), birds(d, t)];
     case "mid":
-      return [d.place(d.picture({ key: "mid" }, () => paintMiddle(d)), 0, 0), windmillSails(d, t), sheep(d, t, since("mid")), chimneySmoke(d, t)];
+      return [d.use(d.symbol({ key: "mid" }, () => paintMiddle(d)), 0, 0), windmillSails(d, t), sheep(d, t, since("mid")), chimneySmoke(d, t)];
     case "fg":
-      return [d.place(d.picture({ key: "fg" }, () => paintForeground(d)), 0, 0), dog(d, t, since("fg")), traveller(d, t), lanternGlow(d, t), d.place(d.picture({ key: "branch" }, () => paintBranch(d)), 0, 0)];
+      return [d.use(d.symbol({ key: "fg" }, () => paintForeground(d)), 0, 0), dog(d, t, since("fg")), traveller(d, t), lanternGlow(d, t), d.use(d.symbol({ key: "branch" }, () => paintBranch(d)), 0, 0)];
   }
 }
 
@@ -284,9 +284,9 @@ function layer(d: DrawTools, model: DeepReadonly<Model>, i: number): Drawing {
 export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   return [
     paper(d),
-    // The torn edge as a mask kept in a picture: a clip by this wobbly outline would test its ~1,000 edges at every
+    // The torn edge as a mask kept in a symbol: a clip by this wobbly outline would test its ~1,000 edges at every
     // pixel of the canvas, every frame.
-    d.mask(d.place(d.picture({ key: "torn", width: W, height: H }, () => d.path(TORN, { fill: "#fff" })), 0, 0), [underdrawing(d), LAYERS.map((_, i) => layer(d, model, i))]),
+    d.mask(d.use(d.symbol({ key: "torn", width: W, height: H }, () => d.path(TORN, { fill: "#fff" })), 0, 0), [underdrawing(d), LAYERS.map((_, i) => layer(d, model, i))]),
     rim(d),
   ];
 }

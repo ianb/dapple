@@ -5,6 +5,15 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** Record with `d.symbol` and draw with `d.use` (formerly
+  `d.picture` and `d.place`). `DrawingSymbol` replaces `Picture` for recordings,
+  loaded images and pixel blocks. Use `DrawingSymbolOptions`, `UseOptions`,
+  the region camera's `use` option, `collectSymbolCosts` and `symbolCosts()`.
+  See [Symbols](docs/draw-symbols.md).
+- **Project skills.** `agent-setup --apply skill` links the skill under both
+  `.claude/skills` and `.agents/skills`. Add `--copy` for tools that need a
+  local copy. Copies do not track package updates.
+
 - **Breaking.** `DrawTools` (`d`), `UpdateTools` (`u`), `size`, `summary`,
   `button` events and `press(name)`. Regions use `cullBox`, `referenceWidth`,
   `minWidthPx` and `fadeOverPx`. Hosts use `mountFigure`, `attachFigure`,
@@ -25,7 +34,7 @@ us more. Every change lands here — hand-written and terse.
   whose signed areas cancel.
 - **Image boxes.** `d.image(name, { width, height, preserveAspectRatio })`
   draws the image fitted as in SVG (default `"xMidYMid meet"`). The one-argument
-  call still returns a picture.
+  call returns a `DrawingSymbol`.
 
 - **Breaking. SVG names and degrees.** `weight` → `strokeWidth`, `cap` →
   `strokeLinecap`, `join` → `strokeLinejoin`, `miterLimit` → `strokeMiterlimit`
@@ -43,19 +52,19 @@ us more. Every change lands here — hand-written and terse.
 - **`@ianb/dapple/regions`.** Declare bounded drawings in paint order.
   `regions` draws those in view and adds detail by on-screen width, with
   an optional fade. Testing checks the bounds (docs/regions.md).
-- **Large pictures on the GPU.** Only visible runs compile and draw.
-  The placement cache reuses a layer while its transform and visible
+- **Large symbols on the GPU.** Only visible runs compile and draw.
+  The renderer reuses a layer while its transform and visible
   area stay fixed. Mesh chunks are shared by recorded run and flattening
   step. Dense small fills can show the difference between four-sample
   mesh edges and the area coverage of tiles (RENDERER.md).
 - **Powderhorn Picture Book.** Pinch stays where the gesture ends.
   Zoom buttons still glide. The overview fades into regional tree canopy
   outlines up close. Winter colors no longer require full-view image crops.
-- **Live SVG** keeps placed pictures' `<use>` elements across layer splits.
+- **Live SVG** keeps symbols' `<use>` elements across layer splits.
   It drops a definition no frame has used for 600 frames, and keeps no
   count limit: in Chrome a limit only made revisits slower.
 - **Errors at the sketch call.** Shapes, clips and text options are checked
-  there. Negative corner radii are refused. Picture keys starting with
+  there. Negative corner radii are refused. Symbol keys starting with
   `regions:` or `detail:` are reserved, and two region sets cannot
   declare the same key in one recorder.
 - **SVG drawing rules on both renderers.** Gradient offsets clamp and
@@ -67,7 +76,7 @@ us more. Every change lands here — hand-written and terse.
   `gpu/mesh-still.ts` became `PlacementCache` in `gpu/placement-cache.ts`.
 - **Stills, the per-frame tile limit and the square-tile recipe are gone.**
   `d.still`, `export const stills` and the backdrop example are removed;
-  draw a backdrop as an ordinary picture, and group parts of a large drawing
+  draw a backdrop as an ordinary symbol, and group parts of a large drawing
   with `regions` (docs/regions.md). A frame now draws every raster tile it
   needs. Bee Box drops its stills support when it next updates.
 - **`--scene` outlines are complete, with source lines.** A line now holds

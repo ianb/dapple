@@ -1,10 +1,10 @@
 // The townsfolk of Thimble Quay and their vehicles, each drawn facing right in a
-// small box, in a few poses. The live layer records each pose once as a picture
+// small box, in a few poses. The live layer records each pose once as a symbol
 // and places it wherever the folk are.
 import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { INK, blob, ellipsePts, ink, rectPts, shade, stroke } from "./ink-tea.js";
 
-/** Every walker's picture is this size, feet at (FOOT_X, FOOT_Y). */
+/** Every walker's symbol is this size, feet at (FOOT_X, FOOT_Y). */
 export const FOLK_W = 70;
 export const FOLK_H = 104;
 export const FOOT_X = 35;

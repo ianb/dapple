@@ -40,4 +40,4 @@ The agent ran the image steps through OpenAI's Codex, whose image-generation too
 ## Terms
 - **Gouache**: opaque, matte watercolor, here imitated with flat fills and paper grain.
 - **Mask**: a black-and-white image marking which pixels belong to the characters.
-- **Tracing**: turning a picture made of pixels into vector shapes (outlines with fills) that can be drawn at any size.
+- **Tracing**: turning an image made of pixels into vector shapes (outlines with fills) that can be drawn at any size.

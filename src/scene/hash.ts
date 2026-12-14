@@ -4,7 +4,7 @@
 // key is two independent 32-bit hashes over the exact bits of every number, so
 // equal data gives equal keys and a collision needs both lanes to collide
 // (about one in 2^64 per pair). Keys are memoized by object identity, so a
-// picture's nodes, kept across frames, are hashed once. Keys live only in this
+// symbol's nodes, kept across frames, are hashed once. Keys live only in this
 // process: strings are hashed by an id given on first sight.
 import type { Gesture } from "../core/brush/types.js";
 import type { Geom } from "./nodes.js";

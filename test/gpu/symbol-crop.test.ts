@@ -14,14 +14,14 @@ import { SceneRecorder } from "../../src/scene/recorder/view.js";
 function plan(scale: number, mixed?: boolean) {
   const size = { width: 360, height: 260 };
   const scene = new SceneRecorder(size).record((d) => {
-    const picture = d.picture({ key: "map" }, () => [
-      d.group({ translate: [0.5, 0.25], scale: 2 }, d.place(
+    const symbol = d.symbol({ key: "map" }, () => [
+      d.group({ translate: [0.5, 0.25], scale: 2 }, d.use(
         d.pixels({ key: "relief", width: 128, height: 128 }, () => {}),
         0, 0, { opacity: 0.5, tint: "#3df8" })),
       mixed && d.circle(2, 2, 1, { fill: "#444" }),
     ]);
     return d.clip([[10, 20], [110, 20], [110, 90], [10, 90]],
-      d.group({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, d.place(picture, 0, 0, { multiply: "#a3f" })));
+      d.group({ scale, translate: scale < 8 ? [0, 0] : [-1999.7, -2000.2] }, d.use(symbol, 0, 0, { multiply: "#a3f" })));
   }).scene;
   return lower(scene);
 }
@@ -53,7 +53,7 @@ test("an oversized colored image keeps both layers in snapped raster space, only
     const outer = root.items[0];
     assert.ok(outer?.k === "layer" && outer.clip && outer.multiply);
     assert.deepEqual(outer.shift, [-2000, -2000]);
-    assert.equal(outer.job.picture, "map");
+    assert.equal(outer.job.symbol, "map");
     const inner = outer.job.items[0];
     assert.ok(inner?.k === "layer" && inner.tint);
     assert.equal(inner.opacity, 0.5);
@@ -73,10 +73,10 @@ test("a fitting canonical image still resamples, and mixed art keeps its tiles a
   assert.ok(mixed.jobs.some((j) => j.keep !== undefined));
 });
 
-test("a cold frame lowers every visible picture even with 72 MB of new rasters", () => {
+test("a cold frame lowers every visible symbol even with 72 MB of new rasters", () => {
   const size = { width: 400, height: 300 };
   const scene = new SceneRecorder(size).record((d) => Array.from({ length: 150 }, (_, i) =>
-    d.place(d.picture({ key: `sheet-${i}`, ...size }, () => d.rect(0, 0, 400, 300, { fill: "#123" })), 0, 0),
+    d.use(d.symbol({ key: `sheet-${i}`, ...size }, () => d.rect(0, 0, 400, 300, { fill: "#123" })), 0, 0),
   )).scene;
   const { jobs, root, work } = lower(scene);
   assert.equal(root.items.length, 150);

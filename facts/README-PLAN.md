@@ -14,7 +14,7 @@ lives behind a link.
 
 KNOWS: only that this is a library (the repo page says so).
 LEAVE THEM KNOWING: it is a drawing library for AI agents, for interactive
-pieces (educational interactives, toys, maps) as much as for pictures; it is
+pieces (educational interactives, toys, maps) as much as for images; it is
 made by agents too; there is a gallery to look at right now. One screen, no
 jargon. Name: "Dapple" in prose, `dapple` in code and paths.
 
@@ -27,9 +27,9 @@ Elm Architecture here, with a link, as the reason runs are reproducible.
 
 KNOWS: what problem it solves.
 LEAVE THEM KNOWING: the shape of a sketch: three functions, model in,
-picture out; time and randomness are passed in. A small, real, working
+image out; time and randomness are passed in. A small, real, working
 sketch (this is the front page's sample, built and run by the site build) and
-its picture. Don't explain every term; link to docs/start.md for that.
+its image. Don't explain every term; link to docs/start.md for that.
 
 KNOWS: what a sketch is.
 LEAVE THEM KNOWING: the range, each item tied to something they can look at

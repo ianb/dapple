@@ -268,7 +268,7 @@ export function leaning(d: DrawTools, c: Crt, body: () => Drawing): Drawing {
   const [px, py] = crtPivot(c);
   return d.group({ translate: [px, py], rotate: (c.tilt ?? 0) * (180 / Math.PI) }, d.group({ translate: [-px, -py] }, body()));
 }
-/** An old television set: bulging casing, knobs, a grille. Its picture is drawn per frame. */
+/** An old television set: bulging casing, knobs, a grille. Its symbol is drawn per frame. */
 export function crt(d: DrawTools, c: Crt, seed: number): Drawing {
   return leaning(d, c, () => {
     const drawn: Drawing[] = [];

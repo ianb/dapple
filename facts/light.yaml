@@ -55,11 +55,11 @@
       a sky behind a character in a side view). A shape with no material is flat
       matte. Outside a lit group, materials are ignored.
     - A light lights only the nearest lit group around it, including inside
-      pictures placed there: a picture holding a lamp brings its light. A light
+      symbols placed there: a symbol holding a lamp brings its light. A light
       outside any lit group, or in mask art, does nothing and warns. A lit group
       with no light warns.
-    - `d.place(picture, x, y, { material })` gives that material to the
-      picture's shapes that have none, so an unlit drawing can cast shadows.
+    - `d.use(symbol, x, y, { material })` gives that material to the
+      symbol's shapes that have none, so an unlit drawing can cast shadows.
     - A lit group inside a lit group is lit only by its own lights; to the outer
       group its result counts as emissive.
     - Lighting comes before the group's effects, so a wash paints over the lit

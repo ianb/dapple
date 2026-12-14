@@ -1,4 +1,4 @@
-// View-sized cache budgets (plan:dapple-memory, Track 8): a picture 20
+// View-sized cache budgets (plan:dapple-memory, Track 8): a symbol 20
 // views wide panned across and back keeps its mesh buffers and its tiles
 // within six views' worth (or the floor), drops what it panned away from, and
 // draws the same bytes as a fresh renderer when it comes back.
@@ -34,7 +34,7 @@ async function panAndBack(...[t, meshes]: [TestContext, boolean]): Promise<void>
   }
   const handle = gpu;
   const rec = new SceneRecorder(SIZE);
-  const at = (x: number) => rec.record((d) => [d.background("#fff"), d.group({ translate: [-x, 0] }, d.place(d.picture({ key: "strip", width: SIZE.width * SCREENS, height: SIZE.height }, () => strip(d)), 0, 0))]).scene;
+  const at = (x: number) => rec.record((d) => [d.background("#fff"), d.group({ translate: [-x, 0] }, d.use(d.symbol({ key: "strip", width: SIZE.width * SCREENS, height: SIZE.height }, () => strip(d)), 0, 0))]).scene;
   const budget = viewBudget({ w: SIZE.width * RATIO, h: SIZE.height * RATIO }, Infinity);
   const r = new GpuRenderer(handle, { meshes });
   try {
@@ -64,5 +64,5 @@ async function panAndBack(...[t, meshes]: [TestContext, boolean]): Promise<void>
   }
 }
 
-test("a picture 20 views wide panned across and back keeps its mesh buffers within the view's budget", (t) => panAndBack(t, true));
-test("a picture 20 views wide panned across and back keeps its tiles within the view's budget", (t) => panAndBack(t, false));
+test("a symbol 20 views wide panned across and back keeps its mesh buffers within the view's budget", (t) => panAndBack(t, true));
+test("a symbol 20 views wide panned across and back keeps its tiles within the view's budget", (t) => panAndBack(t, false));

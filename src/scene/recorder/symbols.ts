@@ -1,4 +1,4 @@
-// Picture versions (draft section 5): identified by key, width, height, the
+// Symbol versions (draft section 5): identified by key, width, height, the
 // values of `deps` (plain data, compared deeply) and its paper option (R9).
 // The table lives across frames. Versions not used directly or through a
 // parent in the last two frames stay while they fit in about 16 MB, least
@@ -9,10 +9,10 @@
 // `AUDIT_FIRST` frames, and then at the first ask `AUDIT_EVERY` frames or
 // more after the last comparison.
 import { SketchUsageError } from "../../core/errors.js";
-import type { PaperSettings, PictureVersion, PixelsVersion } from "../nodes.js";
+import type { PaperSettings, SymbolVersion, PixelsVersion } from "../nodes.js";
 import { recordingOf } from "../weight.js";
 
-type Version = PictureVersion | PixelsVersion;
+type Version = SymbolVersion | PixelsVersion;
 
 /** Why `value` is not plain data, with its path, or undefined when it is. */
 function notPlain(value: unknown, at: { path: string; seen: Set<object> }): string | undefined {
@@ -36,14 +36,14 @@ function notPlain(value: unknown, at: { path: string; seen: Set<object> }): stri
 /** `deps` checked as plain data (numbers, strings, booleans, null, arrays and plain objects) and copied. */
 export function copyDeps(deps: readonly unknown[] | undefined, key: string): readonly unknown[] | undefined {
   if (deps === undefined) return undefined;
-  if (!Array.isArray(deps)) throw new SketchUsageError({ detail: `picture "${key}": deps must be an array` });
+  if (!Array.isArray(deps)) throw new SketchUsageError({ detail: `symbol "${key}": deps must be an array` });
   const why = notPlain(deps, { path: "deps", seen: new Set() });
-  if (why !== undefined) throw new SketchUsageError({ detail: `picture "${key}": deps must be plain data compared by value, but ${why}` });
+  if (why !== undefined) throw new SketchUsageError({ detail: `symbol "${key}": deps must be plain data compared by value, but ${why}` });
   return structuredClone(deps);
 }
 
 /**
- * Deep equality of plain data (and of scene nodes). Two picture or pixels versions are the same when they are one
+ * Deep equality of plain data (and of scene nodes). Two symbol or pixels versions are the same when they are one
  * object, or share kind, key, size, deps and paper and draw the same (their nodes, or their pixels): a nested version
  * dropped from the table and recorded again in a re-record then matches the one the kept recording placed when it
  * draws the same, and differs when its body or fill read something not in deps.
@@ -84,7 +84,7 @@ function sameVersion(a: object, b: object): boolean {
 
 function isVersion(x: object): boolean {
   const kind: unknown = Reflect.get(x, "kind");
-  return (kind === "picture" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
+  return (kind === "symbol" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
 }
 
 function nodeName(n: unknown, index: number): string {
@@ -141,11 +141,11 @@ export const REUSE_WINDOW = 30;
 /** Testing mode compares a kept version in each of the frames after the one that made it, up to this many. */
 export const AUDIT_FIRST = 2;
 
-/** Then at the first ask this many frames (half a second) or more after the last comparison: a stale capture that lasts that long is still found, and a picture-heavy run does not record every body every frame. */
+/** Then at the first ask this many frames (half a second) or more after the last comparison: a stale capture that lasts that long is still found, and a symbol-heavy run does not record every body every frame. */
 export const AUDIT_EVERY = 30;
 
-/** The versions a sketch's pictures have recorded, across frames. */
-export class PictureTable {
+/** The versions a sketch's symbols have recorded, across frames. */
+export class SymbolTable {
   #entries: Entry[] = [];
   /** The same entries by key and `dataKey` of their deps, and by version. */
   readonly #buckets = new Map<string, Entry[]>();
@@ -207,8 +207,8 @@ export class PictureTable {
   find(id: { kind: Version["kind"]; key: string; size: Size | undefined; deps: readonly unknown[] | undefined; paper?: PaperSettings }): Version | undefined {
     const hit = this.#buckets.get(`${id.key}\u0000${dataKey(id.deps)}`)?.find((e) => {
       const v = e.version;
-      const size = id.size === undefined ? v.kind === "picture" && !v.sized : (v.kind === "pixels" || v.sized) && v.width === id.size.width && v.height === id.size.height;
-      return v.kind === id.kind && size && sameData(v.deps, id.deps) && (v.kind !== "picture" || sameData(v.paper, id.paper));
+      const size = id.size === undefined ? v.kind === "symbol" && !v.sized : (v.kind === "pixels" || v.sized) && v.width === id.size.width && v.height === id.size.height;
+      return v.kind === id.kind && size && sameData(v.deps, id.deps) && (v.kind !== "symbol" || sameData(v.paper, id.paper));
     });
     if (hit === undefined) return undefined;
     hit.lastAsked = this.#frame;
@@ -273,7 +273,7 @@ export class PictureTable {
     return entry?.gone === false ? entry : undefined;
   }
 
-  /** Forget every version, so each picture records again (a web font loaded). */
+  /** Forget every version, so each symbol records again (a web font loaded). */
   clear(): void {
     for (const e of this.#entries) e.gone = true;
     this.#entries = [];
@@ -287,20 +287,20 @@ export class PictureTable {
   }
 }
 
-/** What `d.picture`, `d.pixels` and `d.image` hand back: the version, behind the draft's opaque `Picture`. */
-export class PictureHandle {
+/** What `d.symbol`, `d.pixels` and `d.image` hand back: the version, behind the draft's opaque `DrawingSymbol`. */
+export class SymbolHandle {
   readonly version: Version;
-  /** The recorder's frame it was handed out in; `place` refuses it in another frame. */
+  /** The recorder's frame it was handed out in; `use` refuses it in another frame. */
   readonly frame: object;
   constructor(version: Version, frame: object) {
     this.version = version;
     this.frame = frame;
   }
   get x(): number {
-    return this.version.kind === "picture" ? this.version.x : 0;
+    return this.version.kind === "symbol" ? this.version.x : 0;
   }
   get y(): number {
-    return this.version.kind === "picture" ? this.version.y : 0;
+    return this.version.kind === "symbol" ? this.version.y : 0;
   }
   get width(): number {
     return this.version.width;
@@ -309,16 +309,20 @@ export class PictureHandle {
     return this.version.height;
   }
   /** The draft's brand: never read. */
-  get pictureBrand(): never {
-    throw new SketchUsageError({ detail: "a Picture is opaque: place it with d.place" });
+  get symbolBrand(): never {
+    throw new SketchUsageError({ detail: "a DrawingSymbol is opaque: draw it with d.use" });
   }
 }
 
-/** The version behind a Picture `place` was given: one from `d.picture`, `d.pixels` or `d.image`, this frame (`frame`). */
-export function placedVersion(picture: unknown, frame: object): Version {
-  if (!(picture instanceof PictureHandle)) throw new SketchUsageError({ detail: "place: the picture must come from d.picture, d.pixels or d.image" });
-  if (picture.frame !== frame) throw new SketchUsageError({ detail: `place(${picture.version.kind} "${picture.version.key}"): this Picture came from an earlier draw; call d.picture in each draw (it returns the kept version even on an audit) and place what it returns` });
-  return picture.version;
+/** The version behind a DrawingSymbol `use` was given: one from `d.symbol`, `d.pixels` or `d.image`, this frame (`frame`). */
+export function placedVersion(symbol: unknown, frame: object): Version {
+  if (!(symbol instanceof SymbolHandle)) throw new SketchUsageError({ detail: "use: the symbol must come from d.symbol, d.pixels or d.image" });
+  if (symbol.frame !== frame) {
+    const v = symbol.version;
+    const call = v.kind === "symbol" ? "symbol" : v.asset === true ? "image" : "pixels";
+    throw new SketchUsageError({ detail: `use(${call} "${v.key}"): this DrawingSymbol came from an earlier draw. Call d.${call} in each draw and use what it returns.` });
+  }
+  return symbol.version;
 }
 
 interface Size {
@@ -326,22 +330,22 @@ interface Size {
   readonly height: number;
 }
 
-/** A picture's key and size, checked: a picture may leave out both width and height (it sizes itself); `pixels` needs both, in whole pixels. */
-export function checkPictureOptions(o: { key: unknown; width?: unknown; height?: unknown }, call: "picture" | "pixels"): { key: string; size: Size | undefined } {
+/** A symbol's key and size, checked: a symbol may leave out both width and height (it sizes itself); `pixels` needs both, in whole pixels. */
+export function checkSymbolOptions(o: { key: unknown; width?: unknown; height?: unknown }, call: "symbol" | "pixels"): { key: string; size: Size | undefined } {
   const { key, width, height } = o;
   if (typeof key !== "string" || key === "") throw new SketchUsageError({ detail: `${call}: key must be a non-empty string` });
-  if (call === "picture" && width === undefined && height === undefined) return { key, size: undefined };
-  if (call === "picture" && (width === undefined || height === undefined)) throw new SketchUsageError({ detail: `picture "${key}": give both width and height, or neither (the picture then sizes itself from its drawing); got only ${width === undefined ? "height" : "width"}` });
+  if (call === "symbol" && width === undefined && height === undefined) return { key, size: undefined };
+  if (call === "symbol" && (width === undefined || height === undefined)) throw new SketchUsageError({ detail: `symbol "${key}": give both width and height, or neither (the symbol then sizes itself from its drawing); got only ${width === undefined ? "height" : "width"}` });
   for (const [name, v] of [["width", width], ["height", height]] as const) {
-    const ok = typeof v === "number" && Number.isFinite(v) && v > 0 && (call === "picture" || (Number.isInteger(v) && v <= 4096));
+    const ok = typeof v === "number" && Number.isFinite(v) && v > 0 && (call === "symbol" || (Number.isInteger(v) && v <= 4096));
     if (!ok) throw new SketchUsageError({ detail: `${call} "${key}": ${name} must be ${call === "pixels" ? "a whole number of pixels, 1..4096" : "a number > 0"}, got ${String(v)}` });
   }
   if (typeof width !== "number" || typeof height !== "number") throw new SketchUsageError({ detail: `${call}: width and height must be numbers` });
   return { key, size: { width, height } };
 }
 
-/** The size `a.call` reads: refused inside the body of a picture that sizes itself, whose size is known only once its drawing is. */
-export function sizeToRead(size: Size | undefined, a: { call: string; picture: string | undefined }): Size {
+/** The size `a.call` reads: refused inside the body of a symbol that sizes itself, whose size is known only once its drawing is. */
+export function sizeToRead(size: Size | undefined, a: { call: string; symbol: string | undefined }): Size {
   if (size !== undefined) return size;
-  throw new SketchUsageError({ detail: `${a.call} inside the body of ${a.picture ?? "a picture"}, which sizes itself from its drawing: it has no size while it records; give the picture a width and height, or draw without it` });
+  throw new SketchUsageError({ detail: `${a.call} inside the body of ${a.symbol ?? "a symbol"}, which sizes itself from its drawing: it has no size while it records; give the symbol a width and height, or draw without it` });
 }

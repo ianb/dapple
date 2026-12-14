@@ -1,7 +1,7 @@
 // The still parts of the file room, drawn by hand: a faint floor and four
 // separate cabinets standing in the dark, each with drawers, label holders and
-// pulls. Every part is a cached picture, recorded once.
-import type { Drawing, Picture, Style, DrawTools } from "@ianb/dapple";
+// pulls. Every part is a cached symbol, recorded once.
+import type { Drawing, DrawingSymbol, Style, DrawTools } from "@ianb/dapple";
 import { corners, pencilHatch, penBox, penLine } from "./file-room-ink-tea.js";
 import { hash } from "./file-room-layout-tea.js";
 
@@ -53,9 +53,9 @@ export function drawerFace(d: DrawTools, spec: FaceSpec): Drawing {
   ];
 }
 
-/** The picture of one drawer face, for the drawer that slides out. */
-export function facePicture(d: DrawTools, spec: FaceSpec): Picture {
-  return d.picture({ key: `face-${spec.variant}-${spec.row}` }, () => drawerFace(d, spec));
+/** The symbol of one drawer face, for the drawer that slides out. */
+export function faceSymbol(d: DrawTools, spec: FaceSpec): DrawingSymbol {
+  return d.symbol({ key: `face-${spec.variant}-${spec.row}` }, () => drawerFace(d, spec));
 }
 
 /** Index of the card at the clerk's side of a drawer (-1: left, 1: right): the one they take or file. */
@@ -67,8 +67,8 @@ export const cardX = (i: number): number => -58 + i * 9.6;
  * The inside of a drawer seen from above, at full depth: dark tray and a row of
  * index cards, with one card missing when `gap` names its index. Anchored at the back edge.
  */
-export function trayPicture(d: DrawTools, gap: number): Picture {
-  return d.picture({ key: `tray-${gap}` }, () => [
+export function traySymbol(d: DrawTools, gap: number): DrawingSymbol {
+  return d.symbol({ key: `tray-${gap}` }, () => [
     d.polygon([[-62, 0], [62, 0], [75, 28], [-75, 28]], { fill: "#1c1410" }),
     Array.from({ length: 13 }, (_, i) => {
       const x = cardX(i);
@@ -118,21 +118,21 @@ function bankerBase(d: DrawTools, c: number): Drawing {
 }
 
 /** One cabinet look, drawn around the middle of its base; wood ones (0, 1) carry a banker's lamp base. */
-export function cabinetPicture(d: DrawTools, variant: number): Picture {
-  return d.picture({ key: `cab-${variant}`, paper: { scale: 3, contrast: 0.6, seed: variant } }, () => [cabinet(d, variant), variant < 2 && bankerBase(d, variant)]);
+export function cabinetSymbol(d: DrawTools, variant: number): DrawingSymbol {
+  return d.symbol({ key: `cab-${variant}`, paper: { scale: 3, contrast: 0.6, seed: variant } }, () => [cabinet(d, variant), variant < 2 && bankerBase(d, variant)]);
 }
 
 /** A faint patch of floor under a level, with a few pencil board lines, so lamplight has something to fall on. */
-export function floorPicture(d: DrawTools): Picture {
-  return d.picture({ key: "floor", width: 1600, height: 200, paper: { scale: 3, contrast: 0.6, seed: 11 } }, () => [
+export function floorSymbol(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "floor", width: 1600, height: 200, paper: { scale: 3, contrast: 0.6, seed: 11 } }, () => [
     d.ellipse(800, 100, 900, 90, { fill: d.radialGradient(800, 100, 900, 90, [[0, "#352d33"], [0.5, "#272127"], [1, "rgba(30,26,30,0)"]]) }),
     Array.from({ length: 14 }, (_, i) => d.line(800 + (i - 6.5) * 40, 30, -100 + i * 140, 190, { stroke: "rgba(15,10,10,0.6)", strokeWidth: 1.5, brush: { preset: "pencil", opacity: 0.7 }, gesture: { wobble: 1, seed: i + 1 } })),
   ]);
 }
 
 /** The plank platform a level stands on: top edge at y = 0, a front board below. */
-export function platformPicture(d: DrawTools): Picture {
-  return d.picture({ key: "platform", width: 1600, height: 30, paper: { scale: 3, contrast: 0.6, seed: 12 } }, () => [
+export function platformSymbol(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "platform", width: 1600, height: 30, paper: { scale: 3, contrast: 0.6, seed: 12 } }, () => [
     d.polygon([[-10, 0], [1610, 0], [1610, 18], [-10, 18]], { fill: "#3a2c22" }),
     penLine(d, { a: [-10, 1], b: [1610, 2], seed: 90, strokeWidth: 3 }),
     penLine(d, { a: [-10, 18], b: [1610, 17], seed: 91, strokeWidth: 2.4 }),
@@ -141,8 +141,8 @@ export function platformPicture(d: DrawTools): Picture {
 }
 
 /** A ladder between two levels, hung from the top at y = 0, `height` pixels tall. */
-export function ladderPicture(d: DrawTools, height: number): Picture {
-  return d.picture({ key: `ladder-${Math.round(height)}`, paper: { scale: 3, contrast: 0.6, seed: 13 } }, () => [
+export function ladderSymbol(d: DrawTools, height: number): DrawingSymbol {
+  return d.symbol({ key: `ladder-${Math.round(height)}`, paper: { scale: 3, contrast: 0.6, seed: 13 } }, () => [
     [-17, 17].map((x, i) => d.line(x, 0, x + (i === 0 ? 1.5 : -1.5), height, { stroke: "#5a4430", strokeWidth: 6, brush: { preset: "bristle", load: 0.6, lightJitter: 0.06, opacity: 0.9 }, gesture: { wobble: 1.2, seed: 95 + i } })),
     [-17, 17].map((x, i) => penLine(d, { a: [x, 0], b: [x, height], seed: 97 + i, strokeWidth: 2.2 })),
     Array.from({ length: Math.floor(height / 26) }, (_, i) => penLine(d, { a: [-17, 14 + i * 26], b: [17, 14 + i * 26 + 1], seed: 100 + i, strokeWidth: 3 })),

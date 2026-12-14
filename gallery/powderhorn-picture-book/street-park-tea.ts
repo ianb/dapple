@@ -1018,16 +1018,16 @@ const kidLook = (seed: number, k: number): Look => ({ kind: "walk", col: (seed +
 export function parkKids(d: DrawTools, t: number, nt: number, mul: string | null, season: Season = SUMMER): Drawing {
   // after dark the swings and seesaws hang at rest, tinted like the night
   if (nt > 0.5) {
-    const rest = d.picture({ key: "play-rest" }, () => playMoving(d, 0, false).d);
-    return mul === null ? d.place(rest, 0, 0) : d.place(rest, 0, 0, { multiply: mul });
+    const rest = d.symbol({ key: "play-rest" }, () => playMoving(d, 0, false).d);
+    return mul === null ? d.use(rest, 0, 0) : d.use(rest, 0, 0, { multiply: mul });
   }
   // Note: /_content/map/notes/Seasons.doc.card
   // In winter the playgrounds are nearly empty (the swings and planks hang at
   // rest, a couple of kids on the generic pieces); the kids are skating and sledding.
   if (season === WINTER) {
-    const rest = d.picture({ key: "play-rest" }, () => playMoving(d, 0, false).d);
+    const rest = d.symbol({ key: "play-rest" }, () => playMoving(d, 0, false).d);
     const few = PLAY_SPOTS.filter((s, k) => k % 4 === 0 && s.what === "climber");
-    return [d.place(rest, 0, 0), few.map((s) => d.group({ translate: [s.x, s.y - 3] }, figure(d, kidLook(s.seed, 2), Math.floor(t * 2) % 2, KID_S))), winterPeople(d, t)];
+    return [d.use(rest, 0, 0), few.map((s) => d.group({ translate: [s.x, s.y - 3] }, figure(d, kidLook(s.seed, 2), Math.floor(t * 2) % 2, KID_S))), winterPeople(d, t)];
   }
   const live = playMoving(d, t, true);
   const out: Drawing[] = [live.d, live.kids, namedKids(d, t)];

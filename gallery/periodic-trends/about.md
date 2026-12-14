@@ -16,7 +16,7 @@ This was built twice as a dapple-versus-d3 test, from the same brief. In the fir
 - `d.linearGradient`: the color-ramp legend. Each cell is shaded by interpolating the same ramp.
 - `d.text` with `align`, `valign` and `fit`: all labels, with notes fitted into boxes.
 - `d.group` with `rotate`: the rotated axis labels.
-- Shapes only (`d.roundRect`, `d.rect`, `d.line`, `d.circle`): there are no brushes, effects or pictures.
+- Shapes only (`d.roundRect`, `d.rect`, `d.line`, `d.circle`): there are no brushes, effects or symbols.
 
 ## Terms
 - **Covalent radius**: half the distance between two bonded atoms of the element, in picometers.

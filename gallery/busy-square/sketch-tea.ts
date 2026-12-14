@@ -307,12 +307,12 @@ export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
 const PAPER = ok([0.96, 0.03, 88]);
 const BROWN = ok([0.32, 0.05, 55]);
 
-/** The strip along the bottom, kept as a picture: it changes only with the scene, the finds and the arrow under the pointer. */
+/** The strip along the bottom, kept as a symbol: it changes only with the scene, the finds and the arrow under the pointer. */
 function strip(d: DrawTools, model: DeepReadonly<Model>, s: Scene): Drawing {
   const found = foundIn(model, s);
   const hover = model.pointer === null ? null : navAt(model.pointer.x, model.pointer.y);
-  const kept = d.picture({ key: "strip", deps: [model.scene, Object.keys(found), hover] }, () => stripBody(d, { scene: model.scene, s, found, hover }));
-  return d.place(kept, 0, 0);
+  const kept = d.symbol({ key: "strip", deps: [model.scene, Object.keys(found), hover] }, () => stripBody(d, { scene: model.scene, s, found, hover }));
+  return d.use(kept, 0, 0);
 }
 
 function stripBody(d: DrawTools, a: { scene: number; s: Scene; found: Readonly<Record<string, number>>; hover: NavButton | null }): Drawing {
@@ -380,13 +380,13 @@ function intro(d: DrawTools, s: Scene, age: number): Drawing {
   const a = Math.min(1, age / 20, (INTRO_FRAMES - age) / 40);
   const w = 640;
   const x = (W - w) / 2;
-  const card = d.picture({ key: "intro", deps: [s.id] }, () => [
+  const card = d.symbol({ key: "intro", deps: [s.id] }, () => [
     d.roundRect(x + 3, 22, w, 66, 10, { fill: ok([0.25, 0.04, 260], 0.25) }),
     d.roundRect(x, 18, w, 66, 10, { fill: PAPER, stroke: ok([0.5, 0.06, 60]), strokeWidth: 1.5 }),
     d.text(`${s.title}, ${s.time}`, { x: W / 2, y: 26 }, { fontSize: 18, align: "center", fill: BROWN, fontWeight: "bold", fontFamily: "Georgia, serif", overlay: true }),
     d.text(s.intro, { x: x + 20, y: 50, w: w - 40, h: 30 }, { fontSize: 13, align: "center", fill: ok([0.4, 0.05, 60]), fontFamily: "Georgia, serif", fontStyle: "italic", overlay: true }),
   ]);
-  return d.place(card, 0, 0, { opacity: a });
+  return d.use(card, 0, 0, { opacity: a });
 }
 
 /** A ring that follows each newly found thing for a few seconds; a ripple where a look found nobody. */

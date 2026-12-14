@@ -1,7 +1,7 @@
 // Art for the cavern: painted rock chunks (acrylic, strokes along the rock
 // face), gouache parallax walls, engraved bioluminescent flora with
-// specimen labels, and the saucer. Every body here runs once per picture
-// version; the sketch places the kept pictures with a scroll offset.
+// specimen labels, and the saucer. Every body here runs once per symbol
+// version; the sketch places the kept symbols with a scroll offset.
 import type { Drawing, PathCommand, Style, Vec2, DrawTools } from "@ianb/dapple";
 import { hash, noise1, rng } from "@ianb/dapple/random";
 import { CW, H, W, ceilY, clamp, floorY, islandAt, roomBelowCeil, type CeilKind, type FloorKind, type Plant } from "./terrain-tea.js";

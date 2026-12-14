@@ -462,7 +462,7 @@ const WASHERS = [870, 930, 990] as const;
 const LAMP: Vec2 = [72, on(LV.f1, 8)];
 
 function setting(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "linden-court", width: W, height: H }, () => {
+  return d.use(d.symbol({ key: "linden-court", width: W, height: H }, () => {
     const r = rng(61);
     return d.group({ effects: { wash: WASH_FX, paper: 0.45 } }, [
       // Night sky, moon and stars; the town's roofs behind.

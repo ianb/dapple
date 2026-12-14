@@ -11,9 +11,9 @@ The request was an interactive paper-theater piece with a distinctive style. The
 The chat asked for no changes to this piece.
 
 ## What it uses
-- `d.image` and `d.place`: the girl and the stag are 14 PNG pieces (body, braid, upper and lower arms, legs, neck, forelegs and hind legs), placed by a rig table.
+- `d.image` and `d.use`: the girl and the stag are 14 PNG pieces (body, braid, upper and lower arms, legs, neck, forelegs and hind legs), placed by a rig table.
 - `d.group` transforms: each piece turns about its joint, so legs and arms swing on their pins.
-- `d.picture`: the hills, filigree trees, grass fringe and proscenium (the red frame) are each recorded once and placed every frame, so only the puppets are redrawn.
+- `d.symbol`: the hills, filigree trees, grass fringe and proscenium (the red frame) are each recorded once and placed every frame, so only the puppets are redrawn.
 - Pointer messages (`onPointer` handling in `update`): dragging picks a puppet or the moon; the pointer position also shifts the scenery layers by different amounts (parallax).
 - `@ianb/dapple/random` (`rng`): seeded randomness for the trees and grass, so the render is identical each run.
 - Gradients, `d.clip`, `d.curve`, `d.polygon`: the dusk sky, curtains, scalloped arch and tree branches ending in curls.

@@ -108,7 +108,7 @@ export interface Effects {
   readonly sepia?: number;
   /** 0..1 toward the negative. */
   readonly invert?: number;
-  /** Gaussian standard deviation in pixels (SVG `stdDeviation`); `[x, y]` blurs along the container's x and y by each (under axis-aligned transforms and quarter turns only, and not in a picture body unless the two are equal). */
+  /** Gaussian standard deviation in pixels (SVG `stdDeviation`); `[x, y]` blurs along the container's x and y by each (under axis-aligned transforms and quarter turns only, and not in a symbol body unless the two are equal). */
   readonly blur?: number | readonly [number, number];
   /**
    * A colored halo under what the group drew: its silhouette blurred with

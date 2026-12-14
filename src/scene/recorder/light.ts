@@ -5,7 +5,7 @@
 import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
 import type { Effects, Light, Lighting, Material } from "../../core/tea.js";
-import type { LightRec, LightingRec, PictureVersion, SceneNode } from "../nodes.js";
+import type { LightRec, LightingRec, SymbolVersion, SceneNode } from "../nodes.js";
 import { childLists, MAX_CASTER_HEIGHT } from "../nodes.js";
 
 type Range = readonly [number, number];
@@ -119,7 +119,7 @@ export function resolveLight(light: Light): LightRec {
   };
 }
 
-/** The warning for a light (or a placed picture holding one) where it does nothing (R8). */
+/** The warning for a light (or a placed symbol holding one) where it does nothing (R8). */
 export function lightWarning(where: "mask" | "unlit", what: string): string {
   return where === "mask"
     ? `${what} is inside a mask's artwork and does nothing: a mask uses only its artwork's coverage, so nothing there is lit; put the light outside the mask, inside the lit group (docs/light.md#lit-groups)`
@@ -131,8 +131,8 @@ export function noLightWarning(name: string | undefined, lighting: LightingRec):
   return `lit group${name === undefined ? "" : ` "${name}"`} has no light inside it, so only its ambient (${lighting.ambient}) lights it: a lit group is lit only by the lights drawn inside it; add d.light({ kind: "point", at: [x, y] }) inside the group (docs/light.md#lit-groups)`;
 }
 
-/** A placed picture's answer to `holdsNonReceiving`, kept per picture body: a picture is placed many times. */
-const nonReceivingPictures = new WeakMap<readonly SceneNode[], boolean>();
+/** A placed symbol's answer to `holdsNonReceiving`, kept per symbol body: a symbol is placed many times. */
+const nonReceivingSymbols = new WeakMap<readonly SceneNode[], boolean>();
 
 /**
  * Whether `nodes` draw a material with `receivesShadow: false` into an enclosing lit group's
@@ -144,25 +144,25 @@ export function holdsNonReceiving(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
     if (n.kind === "shape") return n.style.material?.receivesShadow === false;
     if (n.kind === "group" && n.lighting !== undefined) return false;
-    if (n.kind === "place") {
+    if (n.kind === "use") {
       if (n.material?.receivesShadow === false) return true;
-      if (n.picture.kind !== "picture") return false;
-      const body = n.picture.children;
-      let held = nonReceivingPictures.get(body);
+      if (n.symbol.kind !== "symbol") return false;
+      const body = n.symbol.children;
+      let held = nonReceivingSymbols.get(body);
       if (held === undefined) {
         held = holdsNonReceiving(body);
-        nonReceivingPictures.set(body, held);
+        nonReceivingSymbols.set(body, held);
       }
       return held;
     }
-    return childLists(n, { mask: "body", pictures: false }).some(holdsNonReceiving);
+    return childLists(n, { mask: "body", symbols: false }).some(holdsNonReceiving);
   });
 }
 
-/** Per picture version, whether it holds an open light: found once, so repeated nested placements are not walked again. */
-const openIn = new WeakMap<PictureVersion, boolean>();
+/** Per symbol version, whether it holds an open light: found once, so repeated nested placements are not walked again. */
+const openIn = new WeakMap<SymbolVersion, boolean>();
 
-function versionHasOpenLight(v: PictureVersion): boolean {
+function versionHasOpenLight(v: SymbolVersion): boolean {
   let open = openIn.get(v);
   if (open === undefined) {
     open = hasOpenLight(v.children);
@@ -176,7 +176,7 @@ export function hasOpenLight(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
     if (n.kind === "light") return true;
     if (n.kind === "group" && n.lighting !== undefined) return false;
-    if (n.kind === "place") return n.picture.kind === "picture" && versionHasOpenLight(n.picture);
-    return childLists(n, { mask: "body", pictures: false }).some(hasOpenLight);
+    if (n.kind === "use") return n.symbol.kind === "symbol" && versionHasOpenLight(n.symbol);
+    return childLists(n, { mask: "body", symbols: false }).some(hasOpenLight);
   });
 }

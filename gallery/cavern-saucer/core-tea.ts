@@ -1,6 +1,6 @@
 // The rules of a run, shared by the sketch and the autopilot: flight, the
 // hull, impacts, recovery, and scooping glowing plants. No randomness and no
-// drawing; the sketch adds sparks, sound and pictures on top of the events.
+// drawing; the sketch adds sparks, sound and symbols on top of the events.
 import { CW, DT, HEAL, clamp, flightStep, glowsIn, safeY, scoops, sputtering, type Flight, type GlowKind } from "./terrain-tea.js";
 
 export const FULL = 100;
@@ -30,7 +30,7 @@ export type CoreEvent =
 
 /** Missing hull as wear, 0..3: it sets how wonky the saucer flies. */
 export const wearOf = (hull: number): number => ((FULL - hull) / FULL) * 3;
-/** Missing hull as a damage picture level, 0..3. */
+/** Missing hull as a damage symbol level, 0..3. */
 export const levelOf = (hull: number): number => (hull >= 75 ? 0 : hull >= 50 ? 1 : hull >= 25 ? 2 : 3);
 
 export function freshCore(x: number, y: number): Core {

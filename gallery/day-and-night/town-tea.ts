@@ -618,7 +618,7 @@ function buildings(d: DrawTools): Drawing {
 }
 
 /**
- * The whole still town at a time of day, for one picture. By morning it is
+ * The whole still town at a time of day, for one symbol. By morning it is
  * as painted. At dusk and night the sky is painted for the hour, the street
  * is shaded by the light field, and the lit glass goes on last, over the
  * shade, so the window bars stand in front of the light.

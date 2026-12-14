@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { PathCommand, Vec2 } from "../../src/core/paint.js";
-import type { Drawing, Picture, DrawTools } from "../../src/core/tea.js";
+import type { Drawing, DrawingSymbol, DrawTools } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderError, UnsupportedCallError } from "../../src/scene/errors.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
@@ -59,8 +59,8 @@ export async function svgPaths(handle: GpuHandle): Promise<void> {
     for (const p of [[50, 50], [50, 28], [50, 72], [8, 50]] as const) assert.equal(alpha(px, p), 0);
   }
   const zoom = await render(handle, { size, draw: (d) => {
-    const pic = d.picture({ key: "disk" }, () => d.path("M.0001 .0005a.0004 .0004 0 01.0008 0 .0004 .0004 0 01-.0008 0z", { fill: "#000" }));
-    return d.group({ scale: 100000 }, d.place(pic, 0, 0));
+    const pic = d.symbol({ key: "disk" }, () => d.path("M.0001 .0005a.0004 .0004 0 01.0008 0 .0004 .0004 0 01-.0008 0z", { fill: "#000" }));
+    return d.group({ scale: 100000 }, d.use(pic, 0, 0));
   } });
   assert.equal(alpha(zoom, [50, 50]), 255);
   assert.equal(alpha(zoom, [50, 11]), 255);
@@ -134,15 +134,15 @@ export async function twoRadiiBlur(handle: GpuHandle): Promise<void> {
   const r = new GpuRenderer(handle);
   try {
     const rec = new SceneRecorder({ width: 200, height: 120 });
-    const inBody = (d: DrawTools, blur: readonly [number, number]): Picture => d.picture({ key: `streak-${blur.join("-")}`, width: 40, height: 20 }, () => dot(d, blur));
-    assert.throws(() => rec.record((d) => d.place(inBody(d, [6, 0]), 0, 0)), (e: unknown) => e instanceof SketchUsageError && /a blur with two standard deviations cannot be inside a picture/.test(e.message));
-    // Canonical path: a small picture turned.
-    const canon = await r.render(rec.record((d) => d.group({ translate: [60, 60], rotate: 0.3 * (180 / Math.PI) }, d.place(inBody(d, [6, 6]), -40, -30))).scene, 2);
-    assert.ok(r.stats.turns.drawn + r.stats.turns.reused >= 1 && alpha(canon, [120, 120]) > 0, "a round blur in a turned picture draws on the canonical path");
-    // Exact path: a picture whose turned layer is over the size limit is refused a canonical layer.
-    const wide = (d: DrawTools): Picture => d.picture({ key: "wide", width: 2400, height: 20 }, () => d.group({ effects: { blur: [6, 6] } }, d.rect(0, 5, 2400, 10, { fill: "#000" })));
-    const exact = await r.render(rec.record((d) => d.group({ translate: [100, 60], rotate: 0.3 * (180 / Math.PI) }, d.place(wide(d), -1200, -10))).scene, 2);
-    assert.equal(r.stats.turns.refused, 1, "the wide picture takes the exact path");
+    const inBody = (d: DrawTools, blur: readonly [number, number]): DrawingSymbol => d.symbol({ key: `streak-${blur.join("-")}`, width: 40, height: 20 }, () => dot(d, blur));
+    assert.throws(() => rec.record((d) => d.use(inBody(d, [6, 0]), 0, 0)), (e: unknown) => e instanceof SketchUsageError && /a blur with two standard deviations cannot be inside a symbol/.test(e.message));
+    // Canonical path: a small symbol turned.
+    const canon = await r.render(rec.record((d) => d.group({ translate: [60, 60], rotate: 0.3 * (180 / Math.PI) }, d.use(inBody(d, [6, 6]), -40, -30))).scene, 2);
+    assert.ok(r.stats.turns.drawn + r.stats.turns.reused >= 1 && alpha(canon, [120, 120]) > 0, "a round blur in a turned symbol draws on the canonical path");
+    // Exact path: a symbol whose turned layer is over the size limit is refused a canonical layer.
+    const wide = (d: DrawTools): DrawingSymbol => d.symbol({ key: "wide", width: 2400, height: 20 }, () => d.group({ effects: { blur: [6, 6] } }, d.rect(0, 5, 2400, 10, { fill: "#000" })));
+    const exact = await r.render(rec.record((d) => d.group({ translate: [100, 60], rotate: 0.3 * (180 / Math.PI) }, d.use(wide(d), -1200, -10))).scene, 2);
+    assert.equal(r.stats.turns.refused, 1, "the wide symbol takes the exact path");
     assert.ok(alpha(exact, [200, 120]) > 0, "and draws its blur there");
   } finally {
     r.destroy();

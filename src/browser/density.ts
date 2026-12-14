@@ -18,7 +18,7 @@ function screenDensity(): number {
 
 /** The most device pixels a figure's backing store holds, and the longest side. */
 const MOST_PIXELS = 6_000_000;
-// Half the 8192 px a GPU texture is guaranteed: a picture layer that reads its surroundings covers the canvas padded out to 2048 px tiles (rasters.ts).
+// Half the 8192 px a GPU texture is guaranteed: a symbol layer that reads its surroundings covers the canvas padded out to 2048 px tiles (rasters.ts).
 const MOST_SIDE = 4096;
 /** A figure shown tiny still draws at least this many device pixels per logical pixel. */
 const LEAST_RATIO = 0.1;

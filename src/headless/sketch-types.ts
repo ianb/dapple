@@ -58,22 +58,27 @@ export interface SketchTypeOptions {
    * The migration note an error naming a removed message type points to.
    * Default: its path in the dapple checkout; a box names its box-docs copy.
    */
+  // MIGRATION-HINT
   migrationDoc?: string;
 }
 
 /** Where the `Msg` migration guide lives in this checkout or installed package. */
+// MIGRATION-HINT
 export const MSG_MIGRATION_DOC = join(PACKAGE_ROOT, "history/2026-11-27-migration-msg-categories.md");
 
 /** The message types the regrouping removed, as a TypeScript message quotes them (`Type '"mousedown"' is not comparable …`, or `'mousedown'`). */
+// MIGRATION-HINT
 const OLD_MSG_TYPE = /["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
 /**
  * An old message type used as one in source: `case "mousedown"`, `type: "keydown"`
  * (an `Extract<Msg, …>` that became `never`), `msg.type === "keyup"`. Read when
  * a file's errors name none (an `Extract` that became `never` reports only `never`).
  */
+// MIGRATION-HINT
 const OLD_MSG_USE = /(?:\bcase\s+|\btype\s*:\s*|\.type\s*[!=]==?\s*)["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
 
 /** The line added to the first error that names a removed message type, in the `<call> was removed: <replacement>` form hosts look for. */
+// MIGRATION-HINT
 export function msgMigrationHint(oldType: string, doc: string): string {
   return `msg.type "${oldType}" was removed: input messages are grouped now ({ type: "pointer", phase: "down" }, { type: "key", phase: "down" }); migrate the sketch by ${doc}`;
 }
@@ -83,6 +88,7 @@ export function msgMigrationHint(oldType: string, doc: string): string {
  * error that names a removed message type, or else, when the file's source
  * uses one as a message type, to its first error about `never`.
  */
+// MIGRATION-HINT
 function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: (file: string) => string }): SketchTypeError[] {
   const named = new Map<string | undefined, { index: number; old: string }>();
   for (const [index, e] of errors.entries()) {
@@ -104,14 +110,17 @@ function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: 
 
 // `Msg` gained `html` (plan:dapple-html-layer): an exhaustive `update` switch that does not name it no longer
 // returns on every path (TS2366 with a return annotation, TS7030 without, and then the contract check's error).
+// MIGRATION-HINT
 const NO_ENDING_RETURN: ReadonlySet<number> = new Set([2366, 7030]);
 
 /** The line added to an `update` that misses the `html` message, in the form hosts lift into an "outdated" notice. */
+// MIGRATION-HINT
 export function htmlMigrationHint(doc: string): string {
   return `msg.type "html" was added: popups and buttons send { type: "html" } messages; add case "html" to update's switch (return the model if the sketch draws none), as ${doc} says`;
 }
 
 /** `update`'s lines in `text` (1-based, its declaration to the next line that closes a top-level block) and its source. */
+// MIGRATION-HINT
 function updateBody(text: string): { start: number; end: number; body: string } | undefined {
   const lines = text.split("\n");
   const start = lines.findIndex((l) => /^\s*export\s+(?:function\s+update\b|const\s+update\s*[:=])/u.test(l));
@@ -122,6 +131,7 @@ function updateBody(text: string): { start: number; end: number; body: string } 
 }
 
 /** `errors` with the hint on the first one per file that comes from an `update` whose own body names no `"html"`. */
+// MIGRATION-HINT
 function withHtmlHint(errors: SketchTypeError[], a: { doc: string; textOf: (file: string) => string }): SketchTypeError[] {
   const hinted = new Set<string>();
   return errors.map((e) => {
@@ -154,7 +164,9 @@ const CHECKED_EXPORTS = [
   'the export "update"',
   'the export "draw"',
   "the params, size, keys, gestures, images, sound or summary export",
+  // MIGRATION-HINT
   "the canvas export (renamed to size)",
+  // MIGRATION-HINT
   "the activity export (renamed to summary)",
 ] as const;
 
@@ -180,7 +192,9 @@ function boundarySource(importPath: string): string {
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
     'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; size?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
     // Extra exports normally pass structural checking, even if the host would ignore them.
+    // MIGRATION-HINT
     "export const oldSize: { readonly [name: string]: unknown; canvas?: never } = sketch;",
+    // MIGRATION-HINT
     "export const oldSummary: { readonly [name: string]: unknown; activity?: never } = sketch;",
     "",
   ].join("\n");
@@ -244,26 +258,35 @@ function flatten(diagnostic: ChainedDiagnostic, depth: number): string {
  * returns a `Drawing` (which may be undefined) is told to wrap it in a list.
  */
 function withReplacement(message: string): string {
+  // MIGRATION-HINT
   if (message.includes("Property 'frame' does not exist") && (message.includes('type: "tick"') || message.includes("type 'Msg'"))) {
     return message + "\n  msg.frame was renamed to msg.tick";
   }
-  const removed = /Module ['"].*@ianb\/dapple.* has no exported member '(View|Util|TriggerParam)'/u.exec(message)?.[1];
-  if (removed) return `${message}\n  ${removed} was renamed to ${removed === "View" ? "DrawTools" : removed === "Util" ? "UpdateTools" : "ButtonParam"}`;
+  // MIGRATION-HINT
+  const removed = /['"]@ianb\/dapple['"]['"]? has no exported member(?: named)? '(\w+)'/u.exec(message)?.[1];
+  const types = { View: "DrawTools", Util: "UpdateTools", TriggerParam: "ButtonParam", Picture: "DrawingSymbol", PictureOptions: "DrawingSymbolOptions", PlaceOptions: "UseOptions" };
+  if (removed && Object.hasOwn(types, removed)) return `${message}\n  ${removed} was renamed to ${Reflect.get(types, removed)}`;
+  // MIGRATION-HINT
   if (message.includes('"trigger"') && message.includes('"button"')) return `${message}\n  type "trigger" was renamed to "button"`;
+  // MIGRATION-HINT
+  if (message.includes("'place' does not exist in type 'Camera'")) return message + "\n  place was renamed to use";
+  // MIGRATION-HINT
   const field = /'(box|width|minPx|fadePx)' does not exist in type '(?:Region|Detail)</u.exec(message)?.[1];
   if (field) {
     const replacement = { box: "cullBox", width: "referenceWidth", minPx: "minWidthPx", fadePx: "fadeOverPx" };
     return `${message}\n  ${field} was renamed to ${Reflect.get(replacement, field)}`;
   }
+  // MIGRATION-HINT
   if (message.includes("Type 'void' is not assignable to type 'RootDrawing'")) return `${message}\n  ${STATEMENT_DRAW.call} was removed: ${STATEMENT_DRAW.replacement}`;
   if (message.includes("Type 'undefined' is not assignable to type 'RootDrawing'")) return `${message}\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(d, model)]`;
+  // MIGRATION-HINT
   if (message.includes("'transform' does not exist in type 'GroupOptions'") || (message.includes("transform:") && message.includes("no properties in common with type 'GroupOptions'"))) {
     return `${message}\n  use structured fields translate, rotate, scale, skew, matrix and pivot, for example d.group({ rotate: 30, pivot: [80, 60] }, children)`;
   }
   const name = /^Property '(\w+)' does not exist on type 'DrawTools'/u.exec(message)?.[1];
+  // MIGRATION-HINT
   if (name === "at") return `${message}\n  d.at was removed: use d.group({ translate: [x, y] }, children) with the same transform fields`;
-  if (name === "symbol") return `${message}\n  use d.picture({ key }, () => children) to record reusable artwork`;
-  if (name === "use") return `${message}\n  use d.place(picture, x, y) to draw a recorded picture`;
+  // MIGRATION-HINT
   const call = `d.${name ?? ""}`;
   return name !== undefined && Object.hasOwn(REPLACEMENTS, call) ? `${message}\n  ${call} was removed: ${Reflect.get(REPLACEMENTS, call)}` : message;
 }
@@ -345,6 +368,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         texts.set(file, read);
         return read;
       };
+      // MIGRATION-HINT
       const hints = { doc: options?.migrationDoc ?? MSG_MIGRATION_DOC, textOf };
       return withHtmlHint(withMigrationHint(diagnostics.map((d): SketchTypeError => {
         const message = withReplacement(flatten(d, 0));

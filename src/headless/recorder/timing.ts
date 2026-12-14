@@ -40,7 +40,7 @@ export class TickTimer {
   report(): string {
     const parts = [summary("draw", this.#draw)];
     if (this.#update.length > 0) parts.push(summary("update", this.#update));
-    if (this.#first !== undefined) parts.push(`tick 0 draw ${this.#first.toFixed(1)} ms (records pictures)`);
+    if (this.#first !== undefined) parts.push(`tick 0 draw ${this.#first.toFixed(1)} ms (records symbols)`);
     return `timing: ${parts.join("; ")}`;
   }
 }

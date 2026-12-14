@@ -1,5 +1,5 @@
-// Kept picture rasters and clips, run by renderer.gpu.test.ts: memory stays
-// inside the raster budget, a walk cycle's poses are drawn once, a picture
+// Kept symbol rasters and clips, run by renderer.gpu.test.ts: memory stays
+// inside the raster budget, a walk cycle's poses are drawn once, a symbol
 // that reads its surroundings draws as one layer, a tile placed twice in a
 // frame is drawn once, and a clip to a path whose contours overlap keeps
 // winding coverage.
@@ -19,7 +19,7 @@ function maxDiff(a: Uint8Array, b: Uint8Array): number {
   return most;
 }
 
-/** A picture whose size grows every frame: idle versions' textures stay within the 32 MB idle budget, the oldest destroyed first. */
+/** A symbol whose size grows every frame: idle versions' textures stay within the 32 MB idle budget, the oldest destroyed first. */
 export async function rasterMemory(handle: GpuHandle): Promise<void> {
   const size = { width: 1000, height: 1000 };
   const rec = new SceneRecorder(size);
@@ -27,7 +27,7 @@ export async function rasterMemory(handle: GpuHandle): Promise<void> {
   try {
     let most = 0;
     for (let f = 0; f < 8; f++) {
-      const scene = rec.record((d) => d.place(d.picture({ key: "grow", width: 800 + f * 10, height: 800 }, () => d.rect(0, 0, 800 + f * 10, 800, { fill: "#3a6a9a" })), 10, 10)).scene;
+      const scene = rec.record((d) => d.use(d.symbol({ key: "grow", width: 800 + f * 10, height: 800 }, () => d.rect(0, 0, 800 + f * 10, 800, { fill: "#3a6a9a" })), 10, 10)).scene;
       await renderer.render(scene, 2);
       most = Math.max(most, renderer.held.tileBytes);
     }
@@ -47,7 +47,7 @@ export async function poseCycleReuse(handle: GpuHandle): Promise<void> {
     let drawn = 0;
     for (let f = 0; f < 36; f++) {
       const pose = Math.floor(f / 3) % 4;
-      const scene = rec.record((d) => d.place(d.picture({ key: "walker", width: 40, height: 60, deps: [pose] }, () => d.rect(pose * 5, 0, 20, 60, { fill: "#8a4f9a" })), 20 + f, 20)).scene;
+      const scene = rec.record((d) => d.use(d.symbol({ key: "walker", width: 40, height: 60, deps: [pose] }, () => d.rect(pose * 5, 0, 20, 60, { fill: "#8a4f9a" })), 20 + f, 20)).scene;
       await renderer.render(scene, 1);
       drawn += renderer.stats.tilesDrawn;
     }
@@ -57,7 +57,7 @@ export async function poseCycleReuse(handle: GpuHandle): Promise<void> {
   }
 }
 
-/** A smudge crossing the tile edge (x = 2048) carries paint across it: the picture draws as one layer, as the group does. */
+/** A smudge crossing the tile edge (x = 2048) carries paint across it: the symbol draws as one layer, as the group does. */
 export async function smudgeAcrossTiles(handle: GpuHandle): Promise<void> {
   const size = { width: 2200, height: 80 };
   const body = (d: DrawTools): Drawing => {
@@ -66,22 +66,22 @@ export async function smudgeAcrossTiles(handle: GpuHandle): Promise<void> {
     out.push(d.curve([[1960, 40], [2050, 44], [2150, 38]], false, { stroke: "#000", strokeWidth: 18, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }));
     return out;
   };
-  const placed = await renderOnce(handle, { size, draw: (d) => d.place(d.picture({ key: "smudged", width: 2200, height: 80 }, () => body(d)), 0, 0) });
+  const placed = await renderOnce(handle, { size, draw: (d) => d.use(d.symbol({ key: "smudged", width: 2200, height: 80 }, () => body(d)), 0, 0) });
   const group = await renderOnce(handle, { size, draw: (d) => d.group({ isolate: true }, body(d)) });
   const most = maxDiff(placed.data, group.data);
-  assert.ok(most <= 1, `a placed picture smudged across the tile edge matches the group (largest difference ${most})`);
+  assert.ok(most <= 1, `a placed symbol smudged across the tile edge matches the group (largest difference ${most})`);
 }
 
-/** A picture placed twice in a frame, cold, draws its tile once and keeps one texture. */
+/** A symbol placed twice in a frame, cold, draws its tile once and keeps one texture. */
 export async function tilePlacedTwice(handle: GpuHandle): Promise<void> {
   const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const rec = new SceneRecorder({ width: 200, height: 100 });
     const scene = rec.record((d) => {
-      const pic = d.picture({ key: "twice", width: 40, height: 40 }, () => d.circle(20, 20, 18, { fill: "#e0b02a" }));
+      const pic = d.symbol({ key: "twice", width: 40, height: 40 }, () => d.circle(20, 20, 18, { fill: "#e0b02a" }));
       return [
-        d.place(pic, 10, 10),
-        d.place(pic, 120, 30),
+        d.use(pic, 10, 10),
+        d.use(pic, 120, 30),
       ];
     }).scene;
     await renderer.render(scene, 1);
@@ -109,8 +109,8 @@ export async function overlappingContourClip(handle: GpuHandle): Promise<void> {
   assert.ok(most <= 2, `a doubled contour clips as the contour once (largest difference ${most})`);
 }
 
-/** A wide picture that reads its surroundings, placed far left: its one layer covers what can be seen of it, wherever that lies in the picture. */
-export async function wideReadingPicture(handle: GpuHandle): Promise<void> {
+/** A wide symbol that reads its surroundings, placed far left: its one layer covers what can be seen of it, wherever that lies in the symbol. */
+export async function wideReadingSymbol(handle: GpuHandle): Promise<void> {
   const size = { width: 400, height: 100 };
   const body = (d: DrawTools): Drawing => {
     return [
@@ -118,35 +118,35 @@ export async function wideReadingPicture(handle: GpuHandle): Promise<void> {
       d.rect(9000, 20, 100, 60, { fill: "#c84a3a" }),
     ];
   };
-  const placed = await renderOnce(handle, { size, draw: (d) => d.place(d.picture({ key: "wide", width: 10000, height: 100 }, () => body(d)), -9000, 0) });
+  const placed = await renderOnce(handle, { size, draw: (d) => d.use(d.symbol({ key: "wide", width: 10000, height: 100 }, () => body(d)), -9000, 0) });
   const group = await renderOnce(handle, { size, draw: (d) => d.group({ translate: [-9000, 0] }, d.group({ isolate: true }, body(d))) });
-  assert.equal(placed.data[(50 * 400 + 50) * 4 + 3], 255, "the rect at picture x 9000 shows at canvas x 0..100");
+  assert.equal(placed.data[(50 * 400 + 50) * 4 + 3], 255, "the rect at symbol x 9000 shows at canvas x 0..100");
   const most = maxDiff(placed.data, group.data);
-  assert.ok(most <= 1, `the placed wide picture matches the group (largest difference ${most})`);
+  assert.ok(most <= 1, `the placed wide symbol matches the group (largest difference ${most})`);
 }
 
-/** Draft 2.6 for every placement: `pixels` images and pictures inside a lit group snap to whole device pixels too. */
+/** Draft 2.6 for every placement: `pixels` images and symbols inside a lit group snap to whole device pixels too. */
 export async function everyPlacementSnaps(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 80 };
   const image = (d: DrawTools): ReturnType<DrawTools["pixels"]> => d.pixels({ key: "ramp", width: 4, height: 2 }, (im) => {
     for (let i = 0; i < 8; i++) im.data.set([i * 30, 255 - i * 30, 90, 255], i * 4);
   });
-  const px = (x: number, y: number) => (d: DrawTools): Drawing => d.place(image(d), x, y);
+  const px = (x: number, y: number) => (d: DrawTools): Drawing => d.use(image(d), x, y);
   assert.ok(Buffer.from((await renderOnce(handle, { size, draw: px(10.3, 5.6), ratio: 2 })).data).equals(Buffer.from((await renderOnce(handle, { size, draw: px(10.5, 5.5), ratio: 2 })).data)), "a pixels image at a sub-pixel position draws at the snapped device position");
   const lit = (x: number, y: number) => (d: DrawTools): Drawing => d.group({ lighting: { ambient: "#404040" } }, [
     d.light({ kind: "point", at: [60, 40], height: 50, energy: 2 }),
-    d.place(d.picture({ key: "lit", width: 40, height: 30 }, () => d.rect(0, 0, 40, 30, { fill: "#d8c890" })), x, y),
+    d.use(d.symbol({ key: "lit", width: 40, height: 30 }, () => d.rect(0, 0, 40, 30, { fill: "#d8c890" })), x, y),
   ]);
-  assert.ok(Buffer.from((await renderOnce(handle, { size, draw: lit(20.3, 10.6) })).data).equals(Buffer.from((await renderOnce(handle, { size, draw: lit(20, 11) })).data)), "a picture in a lit group at a sub-pixel position draws at the snapped device position");
+  assert.ok(Buffer.from((await renderOnce(handle, { size, draw: lit(20.3, 10.6) })).data).equals(Buffer.from((await renderOnce(handle, { size, draw: lit(20, 11) })).data)), "a symbol in a lit group at a sub-pixel position draws at the snapped device position");
 }
 
-/** 300 placements of a picture of `body`, each moved by (dx, dy); the second frame's bytes and draw count. */
+/** 300 placements of a symbol of `body`, each moved by (dx, dy); the second frame's bytes and draw count. */
 async function placedDots(handle: GpuHandle, dot: { body: (d: DrawTools) => Drawing; dx: number; dy: number; ratio?: number }): Promise<{ data: Uint8Array; draws: number }> {
   const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const scene = new SceneRecorder({ width: 200, height: 160 }).record((d) => {
-      const pic = d.picture({ key: "dot" }, () => dot.body(d));
-      return [d.background("#ffffff"), ...Array.from({ length: 300 }, (_, i) => d.place(pic, 6 + (i % 20) * 9 + dot.dx, 6 + Math.floor(i / 20) * 9 + dot.dy, { opacity: 0.5 + (i % 5) / 10 }))];
+      const pic = d.symbol({ key: "dot" }, () => dot.body(d));
+      return [d.background("#ffffff"), ...Array.from({ length: 300 }, (_, i) => d.use(pic, 6 + (i % 20) * 9 + dot.dx, 6 + Math.floor(i / 20) * 9 + dot.dy, { opacity: 0.5 + (i % 5) / 10 }))];
     }).scene;
     // The first frame also draws the tile; the second only composites it.
     await renderer.render(scene, dot.ratio ?? 1);
@@ -157,7 +157,7 @@ async function placedDots(handle: GpuHandle, dot: { body: (d: DrawTools) => Draw
   }
 }
 
-/** A picture drawn across its origin (or across x = 2048) is one tile: its placements batch, with the bytes of the same dot drawn inside the first tile. */
+/** A symbol drawn across its origin (or across x = 2048) is one tile: its placements batch, with the bytes of the same dot drawn inside the first tile. */
 export async function originCrossingBatches(handle: GpuHandle): Promise<void> {
   const inside = await placedDots(handle, { body: (d) => d.circle(4, 4, 3, { fill: "#204080" }), dx: -4, dy: -4 });
   assert.ok(inside.draws <= 2, `a dot inside its first tile: ${inside.draws} draws`);
@@ -183,8 +183,8 @@ export async function emitSparksBatch(handle: GpuHandle): Promise<void> {
   const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const scene = new SceneRecorder(size).record((d) => {
-      const spark = d.picture({ key: "spark" }, () => d.circle(0, 0, 3, { fill: "#ffb703" }));
-      return [d.background("#102030"), ...sparks.map((p) => d.place(spark, p.x, p.y, { opacity: 1 - p.u }))];
+      const spark = d.symbol({ key: "spark" }, () => d.circle(0, 0, 3, { fill: "#ffb703" }));
+      return [d.background("#102030"), ...sparks.map((p) => d.use(spark, p.x, p.y, { opacity: 1 - p.u }))];
     }).scene;
     await renderer.render(scene, 1);
     const px = await renderer.render(scene, 1);
@@ -201,32 +201,32 @@ export async function emitSparksBatch(handle: GpuHandle): Promise<void> {
   }
 }
 
-/** A reading picture keeps the origin grid: on a 6,400 px canvas a shifted grid would need 5 tiles (10,240 px, past the 8,192 limit) where the origin grid needs 4. */
+/** A reading symbol keeps the origin grid: on a 6,400 px canvas a shifted grid would need 5 tiles (10,240 px, past the 8,192 limit) where the origin grid needs 4. */
 export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
   const size = { width: 6400, height: 40 };
   const body = (d: DrawTools): Drawing => [
     d.rect(100, 4, 40, 32, { fill: "#c84a3a" }),
     d.curve([[100, 20], [2600, 22], [5100, 18]], false, { stroke: "#000", strokeWidth: 10, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
   ];
-  const placed = await renderOnce(handle, { size, draw: (d) => d.place(d.picture({ key: "wide-smudge" }, () => body(d)), 0, 0) });
+  const placed = await renderOnce(handle, { size, draw: (d) => d.use(d.symbol({ key: "wide-smudge" }, () => body(d)), 0, 0) });
   const group = await renderOnce(handle, { size, draw: (d) => d.group({ isolate: true }, body(d)) });
   const most = maxDiff(placed.data, group.data);
-  assert.ok(most <= 1, `the placed picture matches the group (largest difference ${most})`);
+  assert.ok(most <= 1, `the placed symbol matches the group (largest difference ${most})`);
 }
 
-/** A sized picture holding an arc at a huge finite start angle and a dot renders: its reach (on every placement now) returns. */
+/** A sized symbol holding an arc at a huge finite start angle and a dot renders: its reach (on every placement now) returns. */
 export async function hugeArcStart(handle: GpuHandle): Promise<void> {
-  const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (d) => d.place(d.picture({ key: "arc", width: 40, height: 40 }, () => [d.arc(20, 20, 5, (1e20) * (180 / Math.PI), (1e20) * (180 / Math.PI), { stroke: "#000", strokeWidth: 2 }), d.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
+  const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (d) => d.use(d.symbol({ key: "arc", width: 40, height: 40 }, () => [d.arc(20, 20, 5, (1e20) * (180 / Math.PI), (1e20) * (180 / Math.PI), { stroke: "#000", strokeWidth: 2 }), d.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
   assert.equal(alphaAt(px, [40, 40]), 255, "the dot shows");
 }
 
-/** A kept parent holds all 150 nested pictures, cold, warm and without caches. */
+/** A kept parent holds all 150 nested symbols, cold, warm and without caches. */
 export async function nestedTiles(handle: GpuHandle): Promise<void> {
   const size = { width: 400, height: 300 };
   const draw = (d: DrawTools): Drawing => {
-    const parent = d.picture({ key: "parent", width: 400, height: 300 }, () => Array.from({ length: 150 }, (_, i) =>
-      d.place(d.picture({ key: `part-${i}`, width: 400, height: 300 }, () => [d.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), d.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0)));
-    return d.place(parent, 0, 0);
+    const parent = d.symbol({ key: "parent", width: 400, height: 300 }, () => Array.from({ length: 150 }, (_, i) =>
+      d.use(d.symbol({ key: `part-${i}`, width: 400, height: 300 }, () => [d.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), d.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0)));
+    return d.use(parent, 0, 0);
   };
   const reds = (px: Pixels): number => {
     let n = 0;
@@ -257,7 +257,7 @@ export async function nestedTiles(handle: GpuHandle): Promise<void> {
 
 export async function allTilesOnFirstPresent(handle: GpuHandle): Promise<void> {
   const size = { width: 400, height: 300 };
-  const draw = (d: DrawTools): Drawing => Array.from({ length: 150 }, (_, i) => d.place(d.picture({ key: `sheet-${String(i)}`, width: 400, height: 300 }, () => [d.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), d.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0));
+  const draw = (d: DrawTools): Drawing => Array.from({ length: 150 }, (_, i) => d.use(d.symbol({ key: `sheet-${String(i)}`, width: 400, height: 300 }, () => [d.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), d.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0));
   const rec = new SceneRecorder(size);
   const capture = new GpuRenderer(handle, { caches: false, meshes: false });
   const browser = new GpuRenderer(handle, { meshes: false });

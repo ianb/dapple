@@ -1,4 +1,4 @@
-// The live SVG (history/2026-12-12-svg-plan.md stages 3 and 4): a picture version is built into
+// The live SVG (history/2026-12-12-svg-plan.md stages 3 and 4): a symbol version is built into
 // the DOM once and kept across frames; a frame that only moves a placement
 // changes one attribute; a definition no frame uses is removed after a while;
 // what keeps moving goes into its own <svg> layer.
@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { parseHTML } from "linkedom";
 import { createCanvas } from "@napi-rs/canvas";
 import type { Ctx2D } from "../../../src/core/ctx2d.js";
-import type { Drawing, DrawingNode, Picture, DrawTools } from "../../../src/core/tea.js";
+import type { Drawing, DrawingNode, DrawingSymbol, DrawTools } from "../../../src/core/tea.js";
 import { openTextMeasurer } from "../../../src/device/open.js";
 import { colorsFrom } from "../../../src/scene/colors.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
@@ -30,20 +30,20 @@ async function live(): Promise<{ svg: LiveSvg; frame: (draw: (d: DrawTools) => D
   return { svg, frame: (draw) => svg.show(rec.record(draw).scene) };
 }
 
-const tree = (d: DrawTools): Picture => d.picture({ key: "tree" }, () => [d.circle(0, -10, 8, { fill: "#2a7" }), d.rect(-1, -2, 2, 4, { fill: "#753" })]);
+const tree = (d: DrawTools): DrawingSymbol => d.symbol({ key: "tree" }, () => [d.circle(0, -10, 8, { fill: "#2a7" }), d.rect(-1, -2, 2, 4, { fill: "#753" })]);
 
-test("a picture is built once and kept; a frame that moves its placement changes one attribute", async () => {
+test("a symbol is built once and kept; a frame that moves its placement changes one attribute", async () => {
   const { svg, frame } = await live();
-  const first = frame((d) => [d.rect(0, 0, 100, 80, { fill: "#eee" }), d.place(tree(d), 10, 20)]);
+  const first = frame((d) => [d.rect(0, 0, 100, 80, { fill: "#eee" }), d.use(tree(d), 10, 20)]);
   assert.ok(first.made >= 1);
-  const def = svg.host.querySelector("[data-picture]");
+  const def = svg.host.querySelector("[data-symbol]");
   assert.ok(def !== null);
-  const moved = frame((d) => [d.rect(0, 0, 100, 80, { fill: "#eee" }), d.place(tree(d), 30, 20)]);
+  const moved = frame((d) => [d.rect(0, 0, 100, 80, { fill: "#eee" }), d.use(tree(d), 30, 20)]);
   assert.equal(moved.made, 0, "nothing new to define");
   assert.equal(moved.changes, 1, "only the <use>'s transform");
-  assert.equal(svg.host.querySelector("[data-picture]"), def, "the same definition element");
+  assert.equal(svg.host.querySelector("[data-symbol]"), def, "the same definition element");
   assert.equal(svg.host.querySelector("use")?.getAttribute("transform"), "translate(30 20)");
-  const same = frame((d) => [d.rect(0, 0, 100, 80, { fill: "#eee" }), d.place(tree(d), 30, 20)]);
+  const same = frame((d) => [d.rect(0, 0, 100, 80, { fill: "#eee" }), d.use(tree(d), 30, 20)]);
   assert.equal(same.changes, 0);
 });
 
@@ -61,28 +61,28 @@ test("the body follows added, replaced and removed drawings", async () => {
 
 test("a definition no frame has used for a while is removed, and made again if it returns", async () => {
   const { svg, frame } = await live();
-  frame((d) => d.place(tree(d), 10, 20));
+  frame((d) => d.use(tree(d), 10, 20));
   assert.equal(svg.held.defs, 1);
   for (let i = 0; i < 700; i++) frame((d) => d.rect(0, 0, 10, 10, { fill: "#000" }));
   assert.equal(svg.held.defs, 0);
-  assert.equal(svg.host.querySelector("[data-picture]"), null);
-  const back = frame((d) => d.place(tree(d), 10, 20));
+  assert.equal(svg.host.querySelector("[data-symbol]"), null);
+  const back = frame((d) => d.use(tree(d), 10, 20));
   assert.equal(back.made, 1);
 });
 
-test("a nested picture lives as long as its parent, and an aged-out pair drops the lookup and recorder hold together", async () => {
+test("a nested symbol lives as long as its parent, and an aged-out pair drops the lookup and recorder hold together", async () => {
   const { svg, frame } = await live();
   const grove = (d: DrawTools): Drawing => {
     const child = tree(d);
-    const p = d.picture({ key: "grove" }, () => [d.place(child, 4, 0), d.place(child, 16, 0)]);
-    return d.place(p, 2, 25);
+    const p = d.symbol({ key: "grove" }, () => [d.use(child, 4, 0), d.use(child, 16, 0)]);
+    return d.use(p, 2, 25);
   };
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors });
   const scene = rec.record(grove).scene;
   const [root] = scene.children;
-  assert.ok(root?.kind === "place" && root.picture.kind === "picture");
-  const [child] = root.picture.children;
-  assert.ok(child?.kind === "place");
+  assert.ok(root?.kind === "use" && root.symbol.kind === "symbol");
+  const [child] = root.symbol.children;
+  assert.ok(child?.kind === "use");
   const check = (): void => {
     const ids = [...svg.host.querySelectorAll("[id]")].map((e) => e.id);
     assert.equal(ids.length, 2);
@@ -90,7 +90,7 @@ test("a nested picture lives as long as its parent, and an aged-out pair drops t
     const uses = [...svg.host.querySelectorAll("use")];
     assert.equal(uses.length, 3);
     for (const use of uses) assert.ok(ids.includes(use.getAttribute("href")?.slice(1) ?? ""));
-    assert.ok(svg.holds(root.picture) && svg.holds(child.picture));
+    assert.ok(svg.holds(root.symbol) && svg.holds(child.symbol));
     assert.equal(svg.held.elements, svg.host.querySelectorAll("defs *").length + svg.held.bodyElements);
   };
   assert.equal(svg.show(scene).made, 2);
@@ -98,7 +98,7 @@ test("a nested picture lives as long as its parent, and an aged-out pair drops t
   let dropped = 0;
   for (let i = 0; i < 700; i++) dropped += frame((d) => d.rect(0, 0, 1, 1, { fill: "#fff" })).dropped;
   assert.equal(dropped, 2);
-  assert.ok(!svg.holds(root.picture) && !svg.holds(child.picture));
+  assert.ok(!svg.holds(root.symbol) && !svg.holds(child.symbol));
   assert.equal(svg.show(scene).made, 2);
   check();
   svg.clear();
@@ -106,15 +106,15 @@ test("a nested picture lives as long as its parent, and an aged-out pair drops t
 });
 
 // A map: tiles under and over a moving car, all inside one moved and clipped <g>.
-const tile = (d: DrawTools, i: number): Picture => d.picture({ key: `tile-${String(i)}` }, () => [d.rect(0, 0, 20, 20, { fill: "#8c8" }), d.circle(10, 10, 5, { fill: "#363" })]);
+const tile = (d: DrawTools, i: number): DrawingSymbol => d.symbol({ key: `tile-${String(i)}` }, () => [d.rect(0, 0, 20, 20, { fill: "#8c8" }), d.circle(10, 10, 5, { fill: "#363" })]);
 const map = (...[d, carX, blend]: [DrawTools, number, "multiply"?]): Drawing =>
   d.group({ translate: [5, 5] }, [
     d.clip([[0, 0], [90, 0], [90, 70], [0, 70]], [
-      d.place(tile(d, 0), 0, 0),
-      d.place(tile(d, 1), 20, 0),
+      d.use(tile(d, 0), 0, 0),
+      d.use(tile(d, 1), 20, 0),
       d.rect(carX, 30, 6, 3, { fill: "#d22", ...(blend === undefined ? {} : { blend }) }),
-      d.place(tile(d, 2), 40, 0),
-      d.place(tile(d, 3), 60, 0),
+      d.use(tile(d, 2), 40, 0),
+      d.use(tile(d, 3), 60, 0),
     ]),
   ]);
 
@@ -178,15 +178,15 @@ test("a pan moves the layers inside the camera by CSS, and the DOM's camera foll
   for (const l of moving()) assert.equal(camera(l), "matrix(1 0 0 1 12 0)", "resizing preserves the current pan");
 });
 
-test("an item that comes or goes does not shift the placed pictures after it: they are followed by key", async () => {
+test("an item that comes or goes does not shift the placed symbols after it: they are followed by key", async () => {
   const { svg, frame } = await live();
-  const tiles = (d: DrawTools): DrawingNode[] => [0, 1, 2, 3].map((i) => d.place(tile(d, i), i * 20, 0));
+  const tiles = (d: DrawTools): DrawingNode[] => [0, 1, 2, 3].map((i) => d.use(tile(d, i), i * 20, 0));
   frame((d) => tiles(d));
   const uses = [...svg.host.querySelectorAll("use")];
-  const came = frame((d) => [d.place(tile(d, 9), 0, 40), ...tiles(d)]);
+  const came = frame((d) => [d.use(tile(d, 9), 0, 40), ...tiles(d)]);
   assert.equal(came.changes, 1, "one <use> added");
   assert.deepEqual([...svg.host.querySelectorAll("use")].slice(1), uses);
-  const went = frame((d) => [d.place(tile(d, 9), 0, 40), ...tiles(d)].filter((_, i) => i !== 2));
+  const went = frame((d) => [d.use(tile(d, 9), 0, 40), ...tiles(d)].filter((_, i) => i !== 2));
   assert.equal(went.changes, 1, "one <use> removed");
 });
 
@@ -195,9 +195,9 @@ test("splitting and rejoining a moving layer preserves the uses above it in plac
   const show = (x: number) => frame((d) => [
     d.rect(0, 0, 100, 80, { fill: "#fed" }),
     d.group({ translate: [4, 5] }, [
-      d.place(tile(d, 0), 0, 0),
+      d.use(tile(d, 0), 0, 0),
       d.rect(x, 0, 3, 8, { fill: "#d22" }),
-      [1, 2, 3, 4].map((i) => d.place(tile(d, i), i * 16, 5)),
+      [1, 2, 3, 4].map((i) => d.use(tile(d, i), i * 16, 5)),
     ]),
     d.circle(8, 8, 3, { fill: "#ddd" }),
   ]);
@@ -264,7 +264,7 @@ test("SvgSurface watches repeat drawings only with cost warnings and respects so
 
 test("paper PNGs belong to one renderer and a new ratio rebuilds nested filters", () => {
   const rec = new SceneRecorder({ width: 100, height: 80 }, { colors });
-  const { scene } = rec.record((d) => d.place(d.picture({ key: "paper" }, () =>
+  const { scene } = rec.record((d) => d.use(d.symbol({ key: "paper" }, () =>
     d.group({ effects: { paper: 0.5 } }, d.rect(0, 0, 10, 10, { fill: "red" }))), 0, 0));
   let encoded = 0;
   const make = (): LiveSvg => new LiveSvg(document.createElement("div"), { colors, png: () => String(++encoded) });
@@ -279,17 +279,17 @@ test("paper PNGs belong to one renderer and a new ratio rebuilds nested filters"
   assert.equal(svg.host.querySelector("feImage")?.getAttribute("width"), "128");
 });
 
-test("only surfaces with a cost reader accumulate picture costs", async () => {
-  for (const collectPictureCosts of [false, true]) {
+test("only surfaces with a cost reader accumulate symbol costs", async () => {
+  for (const collectSymbolCosts of [false, true]) {
     const surface = new SvgSurface({
       canvas: document.createElement("canvas"), size: { width: 100, height: 80 }, seed: 1, ratio: 1, decl: {},
-      text: await openTextMeasurer(), colors, collectPictureCosts, costWarnings: true,
-      draw: (d) => d.place(tree(d), 10, 20), onError: (e) => { throw e; },
+      text: await openTextMeasurer(), colors, collectSymbolCosts, costWarnings: true,
+      draw: (d) => d.use(tree(d), 10, 20), onError: (e) => { throw e; },
     });
     surface.draw({}, {});
     await surface.drawn;
-    assert.deepEqual(surface.pictureCosts().map((c) => c.key), collectPictureCosts ? ["tree"] : []);
-    assert.deepEqual(surface.pictureCosts(), []);
+    assert.deepEqual(surface.symbolCosts().map((c) => c.key), collectSymbolCosts ? ["tree"] : []);
+    assert.deepEqual(surface.symbolCosts(), []);
     await surface.destroy();
   }
 });

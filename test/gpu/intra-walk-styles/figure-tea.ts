@@ -449,7 +449,7 @@ function band(a: Vec, b: Vec, c: Vec, ra: number, rb: number, rc: number): Vec[]
   return sausage(center(a, b, c), w, w);
 }
 
-/** The person standing and looking out of the picture: the middle tick of a turn. */
+/** The person standing and looking out of the symbol: the middle tick of a turn. */
 export function personFront(d: DrawTools, q: Place, o: Outfit, b: Build = REFERENCE): Drawing {
   const out: Drawing[] = [];
   const s = b.height / 1.65, k = b.limb;

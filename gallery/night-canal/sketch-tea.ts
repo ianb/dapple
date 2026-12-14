@@ -721,7 +721,7 @@ function scene(d: DrawTools): Drawing {
 }
 
 export function draw(d: DrawTools, _model: Model): RootDrawing {
-  const pic = d.picture({ key: "canal", width: W, height: H }, () => scene(d));
-  return [d.background("#000000"), d.place(pic, 0, 0)];
+  const pic = d.symbol({ key: "canal", width: W, height: H }, () => scene(d));
+  return [d.background("#000000"), d.use(pic, 0, 0)];
 }
 

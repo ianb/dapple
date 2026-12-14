@@ -1,4 +1,4 @@
-// The drawing-data types used by DrawTools: styles, effects, light, pictures, text
+// The drawing-data types used by DrawTools: styles, effects, light, symbols, text
 // options. Everything here is DATA, not calls on a live context: point arrays,
 // a tagged path mini-language, and gradient handles, which the scene recorder
 // copies at the call.
@@ -79,7 +79,7 @@ export interface TextBounds {
 /**
  * A drawing's layout box (`d.bounds`), in the coordinates where it is
  * returned: shape geometry plus half the stroke, text's line boxes, a placed
- * picture's declared size. `baseline` is the first text's alphabetic baseline
+ * symbol's declared size. `baseline` is the first text's alphabetic baseline
  * y, or null when it holds no text or a rotation or skew moves it.
  */
 export interface Bounds {
@@ -288,7 +288,7 @@ export type Light = (
   | { readonly kind: "point" | "spot"; readonly at: Vec2 }
   | { readonly kind: "directional"; readonly at?: Vec2 }
 ) & {
-  /** Height above the picture plane in logical pixels: higher gives a wider, softer pool and shorter shadows; low lights rake across relief. */
+  /** Height above the drawing plane in logical pixels: higher gives a wider, softer pool and shorter shadows; low lights rake across relief. */
   readonly height?: number;
   readonly color?: string;
   /** Brightness, 0.. (1 is a normal lamp). */
@@ -333,12 +333,12 @@ export type Drawing = DrawingNode | readonly Drawing[] | null | undefined | fals
 /** What `draw` returns: a `Drawing`, but not `undefined`, so a `draw` that forgets to return its drawing is an error. */
 export type RootDrawing = DrawingNode | readonly Drawing[] | null | false;
 
-// ── Pictures ─────────────────────────────────────────────────────────
+// ── Symbols ─────────────────────────────────────────────────────────
 
-/** A reusable drawing, recorded once and placed any number of times. */
-export interface Picture {
-  readonly pictureBrand: never;
-  /** The left and top of its box in its own coordinates: 0 for a sized picture, where its drawing starts for one that sizes itself. */
+/** A recording, loaded image or block of pixels. Draw it with `d.use`. */
+export interface DrawingSymbol {
+  readonly symbolBrand: never;
+  /** The left and top of its box in its own coordinates: 0 for a sized symbol, where its drawing starts for one that sizes itself. */
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -360,32 +360,32 @@ export interface ImageBox {
   readonly hitPad?: number;
 }
 
-export interface PictureOptions {
+export interface DrawingSymbolOptions {
   /** With width, height and deps, identifies a version; headless audits may rerun `body` while reusing the cached version. */
   readonly key: string;
   /** Everything the body reads that can change. Omitted: never changes. Testing mode re-records to catch missing deps. */
   readonly deps?: readonly unknown[];
   /**
-   * The picture's layout box (0..width, 0..height); drawing outside it is kept.
-   * Leave both out and the picture sizes itself: its box is the box around
+   * The symbol's layout box (0..width, 0..height); drawing outside it is kept.
+   * Leave both out and the symbol sizes itself: its box is the box around
    * everything its drawing paints (strokes, brush marks, effects), and inside
    * its body `d.width`, `d.height`, `d.background` and `keepInside` are errors.
    */
   readonly width?: number;
   readonly height?: number;
-  /** The paper its brushed strokes and effects use (part of the version); default the default paper. A picture never takes the paper of where it is placed. */
+  /** The paper its brushed strokes and effects use (part of the version); default the default paper. A symbol never takes the paper of where it is placed. */
   readonly paper?: Paper;
 }
 
-export interface PlaceOptions {
-  /** A material for the picture's shapes that have none (used only inside a lit group). */
+export interface UseOptions {
+  /** A material for the symbol's shapes that have none (used only inside a lit group). */
   readonly material?: Material;
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly erase?: boolean;
-  /** A color the picture's colors move toward, by the color's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the picture's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
+  /** A color the symbol's colors move toward, by the color's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the symbol's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
   readonly tint?: string;
-  /** A color each color channel of the picture is multiplied by, by the color's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
+  /** A color each color channel of the symbol is multiplied by, by the color's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
   readonly multiply?: string;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and `--scene` outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;

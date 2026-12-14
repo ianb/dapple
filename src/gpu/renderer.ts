@@ -36,7 +36,7 @@ import { PassTimer } from "./timing.js";
 import { KeptValues } from "./geometry-cache.js";
 import { RasterCache } from "./rasters.js";
 import { Meshes } from "./meshes.js";
-import type { PictureVersion } from "../scene/nodes.js";
+import type { SymbolVersion } from "../scene/nodes.js";
 import type { R } from "./jobs.js";
 import { ErrorScopes } from "./error-scopes.js";
 import type { MarkPeak, PeakPlan } from "./peaks.js";
@@ -50,16 +50,16 @@ import { limitsOf, readPixels } from "./readback.js";
 
 export type { MarkPeak } from "./peaks.js";
 export type { Budget, Counter, Share, Source, Work } from "./budget.js";
-export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "./budget.js";
+export { COUNTERS, CostWatch, MAX_SYMBOL_KEYS, budgetFor, emptyWork } from "./budget.js";
 export type { FrameStats } from "./frame.js";
 export type { Pixels } from "./readback.js";
 export { ShaderCompileError } from "./shader-user.js";
 export { ITERATION_LIMIT } from "./shader-user-wgsl.js";
-export { readsSurroundings } from "./picture-reads.js";
+export { readsSurroundings } from "./symbol-reads.js";
 export type { GpuTimes } from "./timing.js";
-/** A picture tile drawn this frame, kept once the frame has succeeded. */
+/** A symbol tile drawn this frame, kept once the frame has succeeded. */
 interface NewTile {
-  readonly version: PictureVersion;
+  readonly version: SymbolVersion;
   readonly key: string;
   readonly rect: R;
   readonly tex: GPUTexture;
@@ -100,7 +100,7 @@ export class GpuRenderer {
   /**
    * `timing` times every pass (the device must have been opened with
    * timestamps). `caches: false` keeps nothing between frames (brush
-   * expansions, coverage geometry, picture rasters): cache-equivalence checks
+   * expansions, coverage geometry, symbol rasters): cache-equivalence checks
    * compare its frames with a caching renderer's. `peaks` (testing mode)
    * measures each brushed mark's peak alpha in every frame `render` draws, for
    * the faint-mark check; its color output is the same. `brushLimit` (tests)
@@ -110,9 +110,9 @@ export class GpuRenderer {
    * `shaders` (the browser): `drop` draws a group without a shader that fails
    * to compile instead of throwing, `off` turns every shader effect off, and
    * `ran` hears each one drawn. `meshes: false` (tests of the tile path) draws
-   * every picture through kept tiles, never from meshes (meshes.ts).
-   * `rasterTile` sets the side of a kept picture tile in device px (default
-   * 2048, rasters.ts), and `turns: false` draws every picture placement at
+   * every symbol through kept tiles, never from meshes (meshes.ts).
+   * `rasterTile` sets the side of a kept symbol tile in device px (default
+   * 2048, rasters.ts), and `turns: false` draws every symbol placement at
    * its exact transform, never through a canonical layer (turns.ts).
    */
   constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean; rasterTile?: number; turns?: boolean }) {
@@ -187,14 +187,14 @@ export class GpuRenderer {
     for (const j of jobs) {
       encodeJob(j, f);
       if (j.keep !== undefined && j.tex !== undefined) {
-        // A drawn picture tile moves into a texture of its own, kept between frames.
+        // A drawn symbol tile moves into a texture of its own, kept between frames.
         const tex = this.#rasters.texture(j.rect);
         enc.copyTextureToTexture({ texture: j.tex }, { texture: tex }, [widthOf(j.rect), heightOf(j.rect)]);
         f.pool.release(j.tex);
         j.tex = tex;
         a.tiles.push({ version: j.keep.version, key: j.keep.key, rect: j.rect, tex });
-        const picture = `picture ${JSON.stringify(j.keep.version.key)}`;
-        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture, picture: j.keep.version.key });
+        const symbol = `symbol ${JSON.stringify(j.keep.version.key)}`;
+        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: symbol, label: symbol, symbol: j.keep.version.key });
       }
     }
     const t3 = performance.now();
@@ -202,7 +202,7 @@ export class GpuRenderer {
     stats.tilesDrawn = a.tiles.length;
     [stats.keptHits, stats.keptMisses] = [this.#kept.hits, this.#kept.misses];
     stats.cpu = { lower: t1 - t0, atlas: t2 - t1, encode: t3 - t2, submit: 0, brush: lowering.brushMs + stats.cpu.brush };
-    stats.pictures = lowering.pictureTiles;
+    stats.symbols = lowering.symbolTiles;
     stats.turns = { ...lowering.turns };
     stats.meshes = this.#mesh.stats;
     stats.work = work.work;
@@ -261,13 +261,13 @@ export class GpuRenderer {
   /**
    * Render `scene` and read nothing back (`--timing`'s frames between
    * captures): its counts, work and pass times are kept as `render`'s are. In
-   * testing mode, a picture tile drawn this frame still keeps its marks'
+   * testing mode, a symbol tile drawn this frame still keeps its marks'
    * strengths, which a later capture that reuses the tile reads.
    */
   async measure(scene: Scene, ratio: number): Promise<void> {
     await this.#shaders.prepare(sceneShaders(scene), { by: "frame" });
     await this.#frame(scene, { ratio, read: false }, async (out) => {
-      // A picture tile first drawn here is reused later without running its shader again: report its flags now.
+      // A symbol tile first drawn here is reused later without running its shader again: report its flags now.
       this.shaderLimits = await limitsOf(out);
       if (out.peaks !== undefined && out.peaks.plan.tiles.some((t) => t.job.keep !== undefined)) await this.#peaksOf(out.peaks);
     });
@@ -291,7 +291,7 @@ export class GpuRenderer {
 
   /**
    * Free every texture and forget every kept value (brush expansions, coverage
-   * geometry, picture rasters, glyphs, images, pooled textures and atlas
+   * geometry, symbol rasters, glyphs, images, pooled textures and atlas
    * pages): a figure going to sleep (draft section 8). Pipelines and the
    * device stay; the next frame is drawn cold, with the same pixels. With
    * `keepCpu`, brush expansions, coverage geometry and glyph bitmaps (CPU

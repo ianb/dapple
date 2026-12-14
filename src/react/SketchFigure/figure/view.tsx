@@ -190,6 +190,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // from module-scope functions then stays stable across re-renders.
   const { init: modInit, update: modUpdate, draw: modDraw, params: modParams, summary: modSummary, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures } = props.module;
   const decl = modParams ?? {};
+  // MIGRATION-HINT
   checkExportNames(props.module);
   const size = props.module.size ?? DEFAULT_SIZE;
   const { width: logicalWidth, height: logicalHeight } = size;

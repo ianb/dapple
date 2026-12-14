@@ -16,7 +16,7 @@ The request was a one-button game in the style of Flappy Bird with a random unde
 
 ## What it uses
 - Terrain as pure functions of (seed, world x) in `terrain-tea.ts`: the painting and the collision test read the same ceiling and floor lines, so what you see is what you hit. It uses `hash` and `noise1` from `@ianb/dapple/random`.
-- `d.picture`: the rock is painted in 160 px chunks, each a kept picture placed with a scroll offset. Only the saucer, its light and the sparks are drawn fresh.
+- `d.symbol`: the rock is painted in 160 px chunks, each a kept symbol placed with a scroll offset. Only the saucer, its light and the sparks are drawn fresh.
 - Brush presets (`gouache`, `ink`) on `d.curve` strokes for rock and engraved plants; plant labels use `text` with a halo.
 - `effects: { glow }` for the plants, lanterns, sparks and the saucer's beam; `overlay` blending places light pools on the rock.
 - `d.noise` for flicker.

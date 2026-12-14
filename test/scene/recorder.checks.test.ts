@@ -105,7 +105,7 @@ function warningsOf(draw: (d: DrawTools) => Drawing, options?: { glyphMissing?: 
   return rec.record(draw).warnings;
 }
 
-test("label overlap, through the recorder: top-level labels, labels inside a placed picture where it lands, not mask artwork", () => {
+test("label overlap, through the recorder: top-level labels, labels inside a placed symbol where it lands, not mask artwork", () => {
   const plain = warningsOf((d) => {
     return [
       d.text("left", { x: 10, y: 20 }, { fontSize: 14 }),
@@ -115,15 +115,15 @@ test("label overlap, through the recorder: top-level labels, labels inside a pla
   assert.equal(plain.length, 1);
   assert.match(plain[0] ?? "", /^text "right" overlaps text "left" near \(\d+, \d+\); .* \(at test\/scene\/recorder\.checks\.test\.ts:\d+:\d+\)$/);
   const placed = warningsOf((d) => {
-    const tag = d.picture({ key: "tag", width: 60, height: 30 }, () => d.text("in a picture", { x: 2, y: 2 }, { fontSize: 14 }));
+    const tag = d.symbol({ key: "tag", width: 60, height: 30 }, () => d.text("in a symbol", { x: 2, y: 2 }, { fontSize: 14 }));
     return [
       d.text("over it", { x: 105, y: 52 }, { fontSize: 14 }),
-      d.place(tag, 100, 50),
-      d.place(tag, 10, 10),
+      d.use(tag, 100, 50),
+      d.use(tag, 10, 10),
     ];
   });
   assert.equal(placed.length, 1, "the placement at (100, 50) overlaps; the one at (10, 10) does not");
-  assert.match(placed[0] ?? "", /text "in a picture" overlaps text "over it"/);
+  assert.match(placed[0] ?? "", /text "in a symbol" overlaps text "over it"/);
   assert.deepEqual(warningsOf((d) => d.mask(d.text("stencil", { x: 10, y: 20 }, { fontSize: 14 }), d.text("seen", { x: 12, y: 22 }, { fontSize: 14 }))), []);
 });
 
@@ -141,14 +141,14 @@ test("label overlap: overlay text (a hover hint) is skipped, also with keepInsid
   assert.match(out[0] ?? "", /^text "other" overlaps text "sign"/);
 });
 
-test("label overlap: a rotation inside a picture undone by its placement leaves the label upright, not a box around a box (review probe)", () => {
+test("label overlap: a rotation inside a symbol undone by its placement leaves the label upright, not a box around a box (review probe)", () => {
   const r = textRect("a", { bounds: { x: 0, y: 0, w: 100, h: 10, fontSize: 10 }, matrix: [Math.SQRT1_2, Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, 0, 0], site: site("x") });
   const back = placedRect(r, [Math.SQRT1_2, -Math.SQRT1_2, Math.SQRT1_2, Math.SQRT1_2, 0, 0]);
   assert.deepEqual([back.x, back.y, back.w, back.h].map((n) => Math.round(n * 100) / 100), [0, 1.2, 100, 7.6]);
   const out = warningsOf((d) => {
-    const tag = d.picture({ key: "tag", width: 200, height: 200 }, () => d.group({ rotate: 45 }, d.text("a long label in a turned picture", { x: 0, y: 0 }, { fontSize: 14 })));
+    const tag = d.symbol({ key: "tag", width: 200, height: 200 }, () => d.group({ rotate: 45 }, d.text("a long label in a turned symbol", { x: 0, y: 0 }, { fontSize: 14 })));
     return [
-      d.group({ rotate: -45 }, d.place(tag, 0, 0)),
+      d.group({ rotate: -45 }, d.use(tag, 0, 0)),
       d.text("below it", { x: 20, y: 30 }, { fontSize: 14 }),
     ];
   });
@@ -181,7 +181,7 @@ test("missing glyph: the glyph atlas's rasterizer tells a private-use character 
   assert.equal(watch.missing("", font), true);
 });
 
-test("removed calls: d.ctx, d.cache, d.sprite and d.paperTexture fail with RemovedCallError naming the replacement", () => {
+test("MIGRATION-HINT removed DrawTools calls fail with RemovedCallError naming the replacement", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   for (const call of Object.keys(REPLACEMENTS)) {
     const member = call.slice(2);

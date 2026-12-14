@@ -3,7 +3,7 @@
 // Children are flattened into a list the node owns; a node belongs to the
 // frame that made it; a `draw` that returns nothing is the retired statement
 // form; testing mode warns of a node made and never returned; paper is a
-// container, and a picture takes its own paper.
+// container, and a symbol takes its own paper.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
@@ -47,7 +47,7 @@ function shapeOf(nodes: readonly SceneNode[]): unknown[] {
       case "mask":
         return ["mask", shapeOf(n.mask), shapeOf(n.body)];
       case "text":
-      case "place":
+      case "use":
       case "light":
       case "background":
       case "debug":
@@ -66,7 +66,7 @@ test("children: nested lists are flattened, and null, undefined and false are sk
   assert.deepEqual(shapeOf(scene.children), ["rect", "circle", ["group", ["line"]], ["at", ["ellipse"]]]);
 });
 
-test("children: a number, a string, true, a plain object and a function are refused at the call", () => {
+test("children: a number, a string, true and a plain object are refused at the call", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   // Each refused value goes in untyped (the types refuse them first), as from a sketch compiled without types.
   const refused: [string, (d: DrawTools) => unknown, RegExp][] = [
@@ -77,6 +77,10 @@ test("children: a number, a string, true, a plain object and a function are refu
     ["root", () => [v0()], /draw: .* got an object that is not a drawing/],
   ];
   for (const [what, draw, message] of refused) assert.throws(() => rec.record(draw), (e: unknown) => e instanceof SketchUsageError && message.test(e.message), what);
+});
+
+test("MIGRATION-HINT containers reject a body function and suggest a list", () => {
+  const rec = new SceneRecorder({ width: 10, height: 10 });
   for (const call of ["plain", "group", "clip", "mask"] as const) {
     const draw = (d: DrawTools): unknown => {
       const body = (): void => undefined;
@@ -123,12 +127,12 @@ test("a node may appear twice in its frame; a node from an earlier draw is refus
     return [kept, d.group({ translate: [2, 0] }, kept)];
   });
   assert.deepEqual(shapeOf(scene.children), ["rect", ["at", ["rect"]]]);
-  const earlier = /this drawing was made in an earlier draw; make it again in draw, or record it once as a picture/;
+  const earlier = /this drawing was made in an earlier draw; make it again in draw, or record it once as a symbol/;
   assert.throws(() => rec.record(() => kept ?? null), (e: unknown) => e instanceof SketchUsageError && earlier.test(e.message));
   assert.throws(() => rec.record((d) => d.group({ isolate: true }, kept ?? null)), (e: unknown) => e instanceof SketchUsageError && /^.*group: this drawing/.test(e.message));
 });
 
-test("a draw that returns undefined is the retired statement form, whatever it made; null, false and [] draw nothing", () => {
+test("MIGRATION-HINT a draw that returns undefined is the retired statement form, whatever it made; null, false and [] draw nothing", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   const statements = (d: DrawTools): void => void d.rect(0, 0, 1, 1, FILL);
   assert.throws(
@@ -164,7 +168,7 @@ test("testing mode warns once per line of a node made and not returned, at most 
   assert.ok(many.warnings.every((w) => w.startsWith("d.rect made a drawing that was not returned")));
 });
 
-test("made and not returned: a node inside an unreturned container warns only for the container; picture bodies and the frame may trade nodes", () => {
+test("made and not returned: a node inside an unreturned container warns only for the container; symbol bodies and the frame may trade nodes", () => {
   const scoped = testing().record((d) => {
     d.group({ name: "lost", isolate: true }, [d.rect(0, 0, 1, 1, FILL), d.circle(0, 0, 1, FILL)]);
     return null;
@@ -174,15 +178,15 @@ test("made and not returned: a node inside an unreturned container warns only fo
   const traded = testing().record((d) => {
     const outer = d.rect(0, 0, 1, 1, FILL);
     let inner: DrawingNode | undefined;
-    const p = d.picture({ key: "trade", width: 4, height: 4 }, () => {
+    const p = d.symbol({ key: "trade", width: 4, height: 4 }, () => {
       inner = d.circle(0, 0, 1, FILL);
       return outer;
     });
-    return [d.place(p, 0, 0), inner ?? null];
+    return [d.use(p, 0, 0), inner ?? null];
   });
   assert.deepEqual(traded.warnings, [], "a frame node returned by a body, and a body node returned by the frame, are drawn");
   const unplaced = testing().record((d) => {
-    d.picture({ key: "stray", width: 4, height: 4 }, () => {
+    d.symbol({ key: "stray", width: 4, height: 4 }, () => {
       d.line(0, 0, 1, 1, PENCIL);
       return null;
     });
@@ -202,39 +206,39 @@ test("made and not returned: a draw that throws gives its error and no such warn
   assert.deepEqual(rec.record((d) => d.circle(0, 0, 1, FILL)).warnings, []);
 });
 
-test("a re-record of a kept picture (testing mode) counts no node as made", () => {
+test("a re-record of a kept symbol (testing mode) counts no node as made", () => {
   const rec = testing();
-  const draw = (d: DrawTools): Drawing => d.place(d.picture({ key: "k", width: 4, height: 4 }, () => d.rect(0, 0, 1, 1, FILL)), 0, 0);
+  const draw = (d: DrawTools): Drawing => d.use(d.symbol({ key: "k", width: 4, height: 4 }, () => d.rect(0, 0, 1, 1, FILL)), 0, 0);
   assert.deepEqual(rec.record(draw).warnings, []);
   assert.deepEqual(rec.record(draw).warnings, [], "the second frame re-records the body and compares");
 });
 
-test("a picture's paper option is part of its version; placed in a paper container with other paper, a brushed picture hints once", () => {
+test("a symbol's paper option is part of its version; placed in a paper container with other paper, a brushed symbol hints once", () => {
   const rec = testing();
   let line = 0;
   const brushed = (d: DrawTools, paper?: { seed: number }): Drawing => {
-    const p = d.picture({ key: "b", width: 4, height: 4, ...(paper === undefined ? {} : { paper }) }, () => d.line(0, 0, 4, 4, PENCIL));
-    const node = d.place(p, 0, 0); line = here();
+    const p = d.symbol({ key: "b", width: 4, height: 4, ...(paper === undefined ? {} : { paper }) }, () => d.line(0, 0, 4, 4, PENCIL));
+    const node = d.use(p, 0, 0); line = here();
     return node;
   };
   const first = rec.record((d) => d.paper({ seed: 5 }, brushed(d)));
   assert.deepEqual(first.warnings, []);
-  assert.deepEqual(first.hints, [`picture "b" keeps its own paper (its paper option, default the default paper) but is placed inside a d.paper container with other paper; to draw it on that paper, pass the same settings as the picture's paper option (at test/scene/recorder.returned.test.ts:${line}:20)`]);
+  assert.deepEqual(first.hints, [`symbol "b" keeps its own paper (its paper option, default the default paper) but is placed inside a d.paper container with other paper; to draw it on that paper, pass the same settings as the symbol's paper option (at test/scene/recorder.returned.test.ts:${line}:20)`]);
   const placed = first.scene.children[0];
-  assert.ok(placed?.kind === "place" && placed.picture.kind === "picture");
-  const [stroke] = placed.picture.children;
+  assert.ok(placed?.kind === "use" && placed.symbol.kind === "symbol");
+  const [stroke] = placed.symbol.children;
   assert.ok(stroke?.kind === "shape");
-  assert.equal(stroke.style.brush?.paper.seed, 1, "the picture keeps the default paper");
+  assert.equal(stroke.style.brush?.paper.seed, 1, "the symbol keeps the default paper");
   const matched = rec.record((d) => d.paper({ seed: 5 }, brushed(d, { seed: 5 })));
   assert.deepEqual(matched.hints, []);
   const kept = matched.scene.children[0];
-  assert.ok(kept?.kind === "place" && kept.picture.kind === "picture" && kept.picture.paper.seed === 5);
-  const plain = rec.record((d) => d.paper({ seed: 5 }, d.place(d.picture({ key: "plain", width: 4, height: 4 }, () => d.rect(0, 0, 1, 1, FILL)), 0, 0)));
-  assert.deepEqual(plain.hints, [], "a picture that reads no paper does not hint");
+  assert.ok(kept?.kind === "use" && kept.symbol.kind === "symbol" && kept.symbol.paper.seed === 5);
+  const plain = rec.record((d) => d.paper({ seed: 5 }, d.use(d.symbol({ key: "plain", width: 4, height: 4 }, () => d.rect(0, 0, 1, 1, FILL)), 0, 0)));
+  assert.deepEqual(plain.hints, [], "a symbol that reads no paper does not hint");
   const unscoped = testing().record((d) => brushed(d, { seed: 5 }));
-  assert.deepEqual(unscoped.hints, [], "a picture with its own paper placed outside any paper container does not hint");
-  const inner = testing().record((d) => d.paper({ seed: 5 }, d.place(d.picture({ key: "inner", width: 4, height: 4 }, () => d.paper({ seed: 5 }, d.line(0, 0, 4, 4, PENCIL))), 0, 0)));
-  assert.deepEqual(inner.hints, [], "a picture whose strokes take the outer paper from a container in its body does not hint");
+  assert.deepEqual(unscoped.hints, [], "a symbol with its own paper placed outside any paper container does not hint");
+  const inner = testing().record((d) => d.paper({ seed: 5 }, d.use(d.symbol({ key: "inner", width: 4, height: 4 }, () => d.paper({ seed: 5 }, d.line(0, 0, 4, 4, PENCIL))), 0, 0)));
+  assert.deepEqual(inner.hints, [], "a symbol whose strokes take the outer paper from a container in its body does not hint");
 });
 
 test("a paper container sets brushed strokes and effects inside it, leaves no node, and is laid out like its children", () => {
@@ -272,11 +276,11 @@ function textX(n: TextNode): number {
   return n.lines[0]?.xs[0] ?? Number.NaN;
 }
 
-test("made and not returned: a frame node returned by a kept picture's body is drawn on every frame, re-record included", () => {
+test("made and not returned: a frame node returned by a kept symbol's body is drawn on every frame, re-record included", () => {
   const rec = testing();
   const draw = (d: DrawTools): Drawing => {
     const outer = d.rect(0, 0, 1, 1, FILL);
-    return d.place(d.picture({ key: "kept", width: 4, height: 4 }, () => outer), 0, 0);
+    return d.use(d.symbol({ key: "kept", width: 4, height: 4 }, () => outer), 0, 0);
   };
   assert.deepEqual(rec.record(draw).warnings, []);
   assert.deepEqual(rec.record(draw).warnings, [], "the second frame re-records the body, which takes the outer node");

@@ -81,7 +81,7 @@ class CallSiteError extends Error {
 
 /** A stack captured at the current call. */
 function capture(): CallSiteError {
-  // The recorder can be a dozen frames deep (groups, picture bodies); V8 keeps 10 by default.
+  // The recorder can be a dozen frames deep (groups, symbol bodies); V8 keeps 10 by default.
   const limit: unknown = Reflect.get(Error, "stackTraceLimit");
   Reflect.set(Error, "stackTraceLimit", 64);
   try {

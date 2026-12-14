@@ -1,6 +1,6 @@
 // The recorder's bookkeeping for messages: whether `draw` is running (DrawTools
-// kept past `draw` must refuse to record), the frame's identity (a Picture
-// handle from another frame is refused by `place`), and testing-mode warnings,
+// kept past `draw` must refuse to record), the frame's identity (a DrawingSymbol
+// handle from another frame is refused by `use`), and testing-mode warnings,
 // each naming the sketch's line and given once per run, and performance hints.
 import { SketchUsageError } from "../../../core/errors.js";
 import { atSketchLine } from "../../call-site.js";
@@ -95,7 +95,7 @@ export class RecorderNotes {
     return true;
   }
 
-  /** Testing mode: one warning per line for nodes made this frame (`made`, with their call) that no container, picture body or `draw` returned. */
+  /** Testing mode: one warning per line for nodes made this frame (`made`, with their call) that no container, symbol body or `draw` returned. */
   warnUnreturned(made: ReadonlyMap<SceneNode, string> | undefined, sites: WeakMap<SceneNode, CallSite> | undefined): void {
     if (made === undefined || made.size === 0) return;
     let given = 0;

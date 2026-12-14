@@ -302,7 +302,7 @@ function speech(d: DrawTools, em: Vec2, text: string, z: number): Drawing {
 }
 
 // Only what is in view (with a margin) is drawn: the track and its bales are
-// one kept picture placed only when the track is in view, and each sled,
+// one kept symbol placed only when the track is in view, and each sled,
 // visitor and pin only when it is. Zoomed all the way out the map is calm: no
 // crowd, emcee or sled crews, just the track and the sleds.
 // Note: /_content/map/notes/Performance.doc.card
@@ -354,7 +354,7 @@ function sledItems(d: DrawTools, j: number, sl: Sled, c: RallyClock, box: Box, c
   if (!inBox(box, at.p[0], at.p[1])) return [];
   const fl = Math.floor(s * 6) % 2, loud = sl.kind === "chicken" && at.running, br = Math.round(at.broken * 4) / 4, sp = sl.kind === "die" || sl.kind === "ball" ? Math.round(at.spin * 2) / 2 : 0;
   const hauler = sledCrew(d, j, at, s, calm);
-  const main: Item = { y: at.p[1], d: d.place(d.picture({ key: "rally-sled", deps: [j, br, at.flip, sp, fl, loud] }, () => { const art = sledArt(d, sl.kind, fl, br, sp, at.flip, loud); return d.group({ scale: [at.flip ? -1.3 : 1.3, 1.3] }, art); }), Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, { name: `rs-${j}`, hitPad: 2 }) };
+  const main: Item = { y: at.p[1], d: d.use(d.symbol({ key: "rally-sled", deps: [j, br, at.flip, sp, fl, loud] }, () => { const art = sledArt(d, sl.kind, fl, br, sp, at.flip, loud); return d.group({ scale: [at.flip ? -1.3 : 1.3, 1.3] }, art); }), Math.round(at.p[0] * 2) / 2, Math.round(at.p[1] * 2) / 2, { name: `rs-${j}`, hitPad: 2 }) };
   return hauler ? [main, { y: at.p[1] + 0.1, d: d.group({ translate: at.p }, hauler) }] : [main];
 }
 // the bowling ball's pins at the bottom: knocked down when the ball arrives
@@ -387,7 +387,7 @@ function rally(d: DrawTools, c: RallyClock, { mul, view: box, calm, z }: EventDr
   const fade = 1 - clamp01((stopS - SEC.leave * 0.6) / (SEC.leave * 0.4));
   const setup = clamp01(s / 4);
   const trackSeen = meetsBox(TRACK_BOX, box);
-  const still = trackSeen ? d.picture({ key: "rally-static" }, () => [trackGround(d), BALES.map((b) => bale(d, b)), startFlag(d)]) : null;
+  const still = trackSeen ? d.symbol({ key: "rally-static" }, () => [trackGround(d), BALES.map((b) => bale(d, b)), startFlag(d)]) : null;
   const items: Item[] = [
     ...crowdItems(d, c, box, calm), // the crowd
     ...SLEDS.flatMap((sl, j) => sledItems(d, j, sl, c, box, calm)), // the sleds, and their riders
@@ -402,7 +402,7 @@ function rally(d: DrawTools, c: RallyClock, { mul, view: box, calm, z }: EventDr
   const say = emceeSay(c, cur);
   const awards = cur === -2 && stopS < 0 && inBox(box, T(1.3, 0)[0], T(1.3, 0)[1]);
   return d.group({ opacity: fade * (0.3 + 0.7 * setup), isolate: true }, [
-    still && (mul === null ? d.place(still, 0, 0) : d.place(still, 0, 0, { multiply: mul })),
+    still && (mul === null ? d.use(still, 0, 0) : d.use(still, 0, 0, { multiply: mul })),
     sorted.map((it) => it.d),
     awards && confetti(d, s),
     awards && ribbonPost(d),

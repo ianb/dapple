@@ -12,7 +12,7 @@ This was the dapple side of a head-to-head test against d3, the second round. On
 
 ## What it uses
 - `d.control`: the length, gravity, angle and speed inputs, the "Time 10 swings" button, the theory and square-root-of-length checkboxes and the clear button are native controls placed inside the drawing.
-- `d.picture` with `key` and `deps`: the backdrop for each planet, the stopwatch dial, the graph and the table rows are recorded once and redrawn only when their inputs change.
+- `d.symbol` with `key` and `deps`: the backdrop for each planet, the stopwatch dial, the graph and the table rows are recorded once and redrawn only when their inputs change.
 - `update` on `tick`: the swing integrates the full pendulum equation with fixed substeps, so tick N is always the same.
 - `d.radialGradient`, `d.linearGradient`, `d.clip`, `d.roundRect`, `d.ellipse`, `d.curve`: the backdrops (sky, ground, rocks), stage, graph and ghost-bob trail.
 - `d.textWidth`: sizes the result banner to its text.

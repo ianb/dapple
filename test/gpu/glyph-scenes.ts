@@ -10,7 +10,7 @@ export async function glyphScenes() {
     const label = (y: number) => d.text("Ag yj 01345 • Powderhorn", { x: 15.25, y }, { ...style, fontSize: 26 });
     return [
       d.background("#fff"), label(8), d.group({ translate: [14, 54], rotate: 6 }, label(0)),
-      d.place(d.picture({ key: "letters" }, () => label(0)), 15, 145),
+      d.use(d.symbol({ key: "letters" }, () => label(0)), 15, 145),
     ];
   }).scene;
   const rows = ["ABCDEFGHIJKLMN", "OPQRSTUVWXYZ", "abcdefghijklmno", "pqrstuvwxyz0123"];

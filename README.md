@@ -100,10 +100,10 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
   [docs/effects.md](./docs/effects.md)
 - **Motion**: springs, walks, waves, creatures that blink and breathe.
   [docs/motion.md](./docs/motion.md)
-- **Large drawings**: pictures recorded once and placed each tick, and
+- **Large drawings**: symbols recorded once and placed each tick, and
   regions that select visible subjects and add detail as you zoom.
   [Powderhorn picture-book map](https://dappledraw.dev/gallery/powderhorn-picture-book.html),
-  [docs/draw-pictures.md](./docs/draw-pictures.md), [docs/regions.md](./docs/regions.md)
+  [docs/draw-symbols.md](./docs/draw-symbols.md), [docs/regions.md](./docs/regions.md)
 - **Input and controls**: clicks that hit drawings by name, keys, wheel and
   pinch, and a panel generated from declared params.
   [docs/input-messages.md](./docs/input-messages.md), [docs/input-params.md](./docs/input-params.md)

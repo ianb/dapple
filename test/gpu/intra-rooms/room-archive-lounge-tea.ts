@@ -10,7 +10,7 @@
 //
 // Sketch files may import only sibling -tea helpers, so intra-lounge-side's
 // painters (placing, the sets, shelves, cabinet, vending tank, sofa, sitter and
-// the per-frame pictures) are copied here, unchanged but for the rim light.
+// the per-frame symbols) are copied here, unchanged but for the rim light.
 import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import type { Rim } from "./ink-tea.js";
 import { INK, type RoomSpec, at, blob, ellipsePts, glow, hash, ink, rgba, rivet, roundRectPts, stroke, wobble } from "./kit-tea.js";
@@ -224,7 +224,7 @@ function sitter(d: DrawTools, rim: Rim): Drawing {
   ]);
 }
 
-// --- Copied from intra-lounge-side/live-tea.ts (the pictures, per frame) -------------------------
+// --- Copied from intra-lounge-side/live-tea.ts (the symbols, per frame) -------------------------
 
 const PERIOD = 144;
 type RGB = readonly [number, number, number];
@@ -254,7 +254,7 @@ function glyphs(d: DrawTools, a: { x: number; y: number; w: number; h: number; c
   }
   return out;
 }
-function picture(d: DrawTools, tl: Telly, i: number, t: number): Drawing {
+function symbol(d: DrawTools, tl: Telly, i: number, t: number): Drawing {
   const s = screenOf(tl);
   const { x, y, w, h } = s;
   const st = state(i, t);
@@ -411,10 +411,10 @@ export const ARCHIVE_LOUNGE: RoomSpec = {
     }
     out.push(placed(d, PLACES.tellies, () => {
       const drawn: Drawing[] = [];
-      for (const [i, tl] of TELLIES.entries()) drawn.push(leaning(d, tl, () => picture(d, tl, i, t)));
+      for (const [i, tl] of TELLIES.entries()) drawn.push(leaning(d, tl, () => symbol(d, tl, i, t)));
       return drawn;
     }));
-    out.push(d.place(d.picture({ key: "archive-lounge-sitter", width: d.width, height: d.height }, () => placed(d, PLACES.sofa, () => sitter(d, rimFor(PLACES.sofa)))), 0, 0));
+    out.push(d.use(d.symbol({ key: "archive-lounge-sitter", width: d.width, height: d.height }, () => placed(d, PLACES.sofa, () => sitter(d, rimFor(PLACES.sofa)))), 0, 0));
     out.push(placed(d, PLACES.shelves, () => reels(d, t)));
     out.push(placed(d, PLACES.vending, () => vendingWindow(d, t)));
     // The bare bulb, mostly dead, sometimes catching.

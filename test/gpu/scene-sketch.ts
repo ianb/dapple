@@ -18,7 +18,7 @@ export function draw(d: DrawTools, model: { t: number }): RootDrawing {
   out.push(d.group({ translate: [80, 60], rotate: (model.t * 0.1) * (180 / Math.PI) }, d.rect(-30, -20, 60, 40, { fill: "#2a9d8f", stroke: "#264653", strokeWidth: 3 })));
   out.push(d.group({ effects: { glow: { blur: 4, color: "#ffd166" } } }, d.circle(30, 30, 12, { fill: "#e63946" })));
   out.push(d.curve([[10, 100], [60, 90], [110, 108]], false, { stroke: "#1d2a44", strokeWidth: 5, brush: "pencil" }));
-  out.push(d.place(d.picture({ key: "badge", width: 30, height: 16 }, () => d.rect(0, 0, 30, 16, { fill: "#2a9d8f" })), 120, 96));
+  out.push(d.use(d.symbol({ key: "badge", width: 30, height: 16 }, () => d.rect(0, 0, 30, 16, { fill: "#2a9d8f" })), 120, 96));
   out.push(d.text(`t ${model.t}`, { x: 120, y: 10 }, { fontSize: 12 }));
   // Logs on one frame only, so the capture test can show a logged frame is captured and others are skipped.
   if (model.t === 2) d.log("t", model.t);

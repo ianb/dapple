@@ -1,9 +1,9 @@
 // The resolve walk: one pass over a returned tree, after `draw` returns (or a
-// picture body records), for what needs a node's ancestors: the transform,
+// symbol body records), for what needs a node's ancestors: the transform,
 // the paper container, the lit groups around it, mask artwork, and the canvas or
-// picture box. It runs the effects-scale check, the light warnings, testing
+// symbol box. It runs the effects-scale check, the light warnings, testing
 // mode's off-canvas and text checks, the faint-mark sites and the
-// picture-paper hint, lays `keepInside` text out under
+// symbol-paper hint, lays `keepInside` text out under
 // its transform, gives brushed strokes and effects the paper of their container,
 // and replaces each paper container with its children. A node comes back as it was
 // unless one of these changed it; a container whose children changed comes
@@ -25,17 +25,17 @@ import type { HtmlCollector } from "./html.js";
 import { hasOpenLight, lightWarning, noLightWarning } from "./light.js";
 import type { RecorderNotes } from "./notes/record.js";
 import { recordText } from "./text.js";
-import { sameData } from "./pictures.js";
+import { sameData } from "./symbols.js";
 
-/** Where the walk is: the transform to canvas (or body) coordinates, the box text keeps inside, the picture body's name for messages, lit groups open around it, and mask artwork. */
+/** Where the walk is: the transform to canvas (or body) coordinates, the box text keeps inside, the symbol body's name for messages, lit groups open around it, and mask artwork. */
 export interface ResolveContext {
   readonly matrix: Mat;
-  /** Undefined inside a self-sizing picture's body. */
+  /** Undefined inside a self-sizing symbol's body. */
   readonly size: { readonly width: number; readonly height: number } | undefined;
-  readonly picture: string | undefined;
+  readonly symbol: string | undefined;
   readonly lit: number;
   readonly inMask: boolean;
-  /** The paper of the nearest `d.paper` container, or the picture's own. */
+  /** The paper of the nearest `d.paper` container, or the symbol's own. */
   readonly paper: PaperSettings;
   /** Inside a `d.paper` container (in this frame or body). */
   readonly scoped?: boolean;
@@ -72,7 +72,7 @@ function readsPaper(nodes: readonly SceneNode[], paper: PaperSettings): boolean 
       return (brush !== undefined && sameData(brush.paper, paper)) || (effectsPaper !== undefined && sameData(effectsPaper, paper));
     }
     if (n.kind === "group" && n.effects !== undefined && sameData(n.paper, paper)) return true;
-    return childLists(n, { mask: "both", pictures: false }).some((list) => readsPaper(list, paper));
+    return childLists(n, { mask: "both", symbols: false }).some((list) => readsPaper(list, paper));
   });
 }
 
@@ -139,17 +139,17 @@ export class Resolver {
    * the node path; in testing mode it carries the stack of the call that made
    * `n`, so the transcript lists the sketch's lines as for an error at the call.
    */
-  #axes(n: SceneNode, a: { index: number; matrix: Mat; call: string; picture: string | undefined; effects: Effects }): void {
+  #axes(n: SceneNode, a: { index: number; matrix: Mat; call: string; symbol: string | undefined; effects: Effects }): void {
     const names = (): string => {
       const all = [...this.#open, { n, index: a.index, name: undefined }].map((o) => (o.name === undefined ? nodeName(o.n, o.index) : `${o.name} #${o.index}`));
-      // In a picture body the path starts at the picture: two pictures can hold the same nodes.
-      return (a.picture === undefined ? all : [a.picture, ...all]).join(" > ");
+      // In a symbol body the path starts at the symbol: two symbols can hold the same nodes.
+      return (a.symbol === undefined ? all : [a.symbol, ...all]).join(" > ");
     };
     const stack = this.#site(n)?.stack;
-    // Two standard deviations in a picture body: a turned placement draws the body's blur on the canonical path and lowers it under the turn on the exact one.
+    // Two standard deviations in a symbol body: a turned use draws the body's blur on the canonical path and lowers it under the turn on the exact one.
     const twoRadii = a.effects.blur !== undefined && roundBlur(a.effects.blur) === undefined;
-    if (twoRadii && a.picture !== undefined) {
-      const refused = new SketchUsageError({ detail: `${a.call}: a blur with two standard deviations cannot be inside a picture (${names()}): a placement may turn it; blur the placed picture with a group instead` });
+    if (twoRadii && a.symbol !== undefined) {
+      const refused = new SketchUsageError({ detail: `${a.call}: a blur with two standard deviations cannot be inside a symbol (${names()}): a use may turn it; blur the placed symbol with a group instead` });
       if (stack !== undefined) refused.stack = [`${refused.name}: ${refused.message}`, ...stack.split("\n").slice(1)].join("\n");
       throw refused;
     }
@@ -164,16 +164,16 @@ export class Resolver {
     }
   }
 
-  /** A `hitPad` with no name on, around or inside its drawing takes no hits: warn once per call site. A picture body is skipped, since a placement may name it. */
+  /** A `hitPad` with no name on, around or inside its drawing takes no hits: warn once per call site. A symbol body is skipped, since a use may name it. */
   #unusedPad(n: SceneNode, ctx: ResolveContext): void {
-    if (!("hitPad" in n) || n.hitPad === 0 || ctx.picture !== undefined || holdsName(n) || this.#open.some((o) => nameOf(o.n) !== undefined)) return;
+    if (!("hitPad" in n) || n.hitPad === 0 || ctx.symbol !== undefined || holdsName(n) || this.#open.some((o) => nameOf(o.n) !== undefined)) return;
     const line = this.#site(n)?.line;
     this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a container around it a name (docs/input-hits.md#rules-and-gaps)", line });
   }
 
-  /** Where a light here does nothing (R8): mask artwork, or outside any lit group outside a picture body (a body may be placed lit). */
+  /** Where a light here does nothing (R8): mask artwork, or outside any lit group outside a symbol body (a body may be placed lit). */
   #unlit(ctx: ResolveContext): "mask" | "unlit" | undefined {
-    return ctx.inMask ? "mask" : ctx.lit === 0 && ctx.picture === undefined ? "unlit" : undefined;
+    return ctx.inMask ? "mask" : ctx.lit === 0 && ctx.symbol === undefined ? "unlit" : undefined;
   }
 
   #node(n: SceneNode, a: { index: number; ctx: ResolveContext }): SceneNode {
@@ -182,13 +182,13 @@ export class Resolver {
     const audit = this.#d.audit;
     switch (n.kind) {
       case "shape": {
-        if (n.style.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: n.call, picture: ctx.picture, effects: n.style.effects });
+        if (n.style.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: n.call, symbol: ctx.symbol, effects: n.style.effects });
         const r = withPaper(n, ctx.paper);
         if (audit !== undefined) {
           const site = this.#site(n);
-          audit.shape(r, { seen: !ctx.inMask, site: site ?? NO_SITE, picture: ctx.picture, matrix: ctx.matrix });
-          // Checked against the canvas, except in a picture body (placed anywhere) or a mask's artwork.
-          if (ctx.picture === undefined && !ctx.inMask) audit.offCanvas.shape(n.call, { geom: n.geom, style: n.style, matrix: ctx.matrix, lit: ctx.lit > 0, site });
+          audit.shape(r, { seen: !ctx.inMask, site: site ?? NO_SITE, symbol: ctx.symbol, matrix: ctx.matrix });
+          // Checked against the canvas, except in a symbol body (placed anywhere) or a mask's artwork.
+          if (ctx.symbol === undefined && !ctx.inMask) audit.offCanvas.shape(n.call, { geom: n.geom, style: n.style, matrix: ctx.matrix, lit: ctx.lit > 0, site });
         }
         return r;
       }
@@ -209,7 +209,7 @@ export class Resolver {
       }
       case "text":
         return this.#text(n, ctx);
-      case "place":
+      case "use":
         this.#place(n, ctx);
         return n;
       case "light": {
@@ -226,7 +226,7 @@ export class Resolver {
 
   #group(n: Extract<SceneNode, { kind: "group" }>, a: { index: number; ctx: ResolveContext }): SceneNode {
     const { index, ctx } = a;
-    if (n.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: "group", picture: ctx.picture, effects: n.effects });
+    if (n.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: "group", symbol: ctx.symbol, effects: n.effects });
     const offCanvas = this.#d.audit?.offCanvas;
     const outer = offCanvas?.enter(n.effects, ctx.matrix) ?? 0;
     try {
@@ -248,32 +248,32 @@ export class Resolver {
     let bounds = facts.bounds;
     const keep = facts.keep;
     if (keep !== undefined && this.#d.text !== undefined) {
-      if (ctx.size === undefined) throw new SketchUsageError({ detail: `text with keepInside in the body of ${ctx.picture ?? "a picture"}, which sizes itself from its drawing: there is no box to keep inside; give the picture a width and height` });
+      if (ctx.size === undefined) throw new SketchUsageError({ detail: `text with keepInside in the body of ${ctx.symbol ?? "a symbol"}, which sizes itself from its drawing: there is no box to keep inside; give the symbol a width and height` });
       const laid = recordText(keep.content, { box: keep.box, options: keep.options, measurer: this.#d.text, matrix: ctx.matrix, canvas: ctx.size });
       ({ node, bounds } = laid);
     }
     const audit = this.#d.audit;
     if (audit !== undefined) {
       const site = this.#site(n) ?? NO_SITE;
-      if (ctx.picture === undefined && !ctx.inMask) audit.offCanvas.text(`text ${JSON.stringify(n.content.slice(0, 24))}`, { bounds, matrix: ctx.matrix, unboxed: facts.unboxed, site });
+      if (ctx.symbol === undefined && !ctx.inMask) audit.offCanvas.text(`text ${JSON.stringify(n.content.slice(0, 24))}`, { bounds, matrix: ctx.matrix, unboxed: facts.unboxed, site });
       audit.text.text(node, { bounds, matrix: ctx.matrix, seen: !ctx.inMask && !facts.overlay, site });
     }
     return node;
   }
 
-  #place(n: Extract<SceneNode, { kind: "place" }>, ctx: ResolveContext): void {
-    const v = n.picture;
+  #place(n: Extract<SceneNode, { kind: "use" }>, ctx: ResolveContext): void {
+    const v = n.symbol;
     const unlit = this.#unlit(ctx);
     const site = this.#site(n);
-    if (unlit !== undefined && v.kind === "picture" && hasOpenLight(v.children)) this.#d.notes.warnAt(`${unlit} place ${v.key}`, { message: lightWarning(unlit, `place ${versionName(v)}: its light`), line: site?.line });
+    if (unlit !== undefined && v.kind === "symbol" && hasOpenLight(v.children)) this.#d.notes.warnAt(`${unlit} use ${v.key}`, { message: lightWarning(unlit, `use ${versionName(v)}: its light`), line: site?.line });
     const audit = this.#d.audit;
     if (audit === undefined) return;
     const matrix = mul(ctx.matrix, [1, 0, 0, 1, n.x, n.y]);
-    if (v.kind === "picture" && !ctx.inMask) audit.text.placed(v.children, matrix);
-    if (ctx.picture === undefined && !ctx.inMask && !(ctx.lit > 0 && (n.material?.castsShadow ?? false) !== false)) audit.offCanvas.place(`place ${versionName(v)}`, { version: v, matrix, site });
-    // Only nodes drawn on the picture's own paper: one in a paper container of the body has the paper its sketch chose.
-    if (ctx.scoped === true && v.kind === "picture" && !sameData(v.paper, ctx.paper) && readsPaper(v.children, v.paper)) {
-      this.#d.notes.hintAt(`paper ${v.key}`, { message: `picture "${v.key}" keeps its own paper (its paper option, default the default paper) but is placed inside a d.paper container with other paper; to draw it on that paper, pass the same settings as the picture's paper option`, line: site?.line });
+    if (v.kind === "symbol" && !ctx.inMask) audit.text.placed(v.children, matrix);
+    if (ctx.symbol === undefined && !ctx.inMask && !(ctx.lit > 0 && (n.material?.castsShadow ?? false) !== false)) audit.offCanvas.place(`use ${versionName(v)}`, { version: v, matrix, site });
+    // Only nodes drawn on the symbol's own paper: one in a paper container of the body has the paper its sketch chose.
+    if (ctx.scoped === true && v.kind === "symbol" && !sameData(v.paper, ctx.paper) && readsPaper(v.children, v.paper)) {
+      this.#d.notes.hintAt(`paper ${v.key}`, { message: `symbol "${v.key}" keeps its own paper (its paper option, default the default paper) but is placed inside a d.paper container with other paper; to draw it on that paper, pass the same settings as the symbol's paper option`, line: site?.line });
     }
   }
 }

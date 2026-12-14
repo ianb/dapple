@@ -298,12 +298,12 @@ export function summary(model: DeepReadonly<Model>): Record<string, unknown> {
 }
 
 // ── Draw ──
-/** Finished items on one side, as a chain of pictures: each adds one item to the last. */
+/** Finished items on one side, as a chain of symbols: each adds one item to the last. */
 function chain(d: DrawTools, items: readonly Item[], n: number, side: Side, shadow: () => Drawing): Drawing {
   const it = items[n - 1];
   if (it === undefined) return null;
-  const pic = d.picture({ key: `${side}-${it.id}`, width: W, height: FENCE_H }, () => [chain(d, items, n - 1, side, shadow), itemArt(d, it, side, shadow)]);
-  return d.place(pic, 0, 0);
+  const pic = d.symbol({ key: `${side}-${it.id}`, width: W, height: FENCE_H }, () => [chain(d, items, n - 1, side, shadow), itemArt(d, it, side, shadow)]);
+  return d.use(pic, 0, 0);
 }
 const FRONT_SHADOW = { x: 3, y: 4, blur: 2.5, color: "rgba(12,16,24,0.5)" } as const;
 function itemArt(d: DrawTools, it: DeepReadonly<Item>, side: Side, shadow: () => Drawing): Drawing {
@@ -403,39 +403,39 @@ function hint(m: Model): string {
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const m: Model = model;
-  const lot = d.picture({ key: "lot", width: W, height: FENCE_H }, () => lotArt(d));
-  const mesh = d.picture({ key: "mesh", width: W, height: FENCE_H }, () => meshArt(d));
-  const meshShadow = (): Drawing => d.place(d.picture({ key: "mesh-shadow", width: W, height: FENCE_H }, () => meshShadowArt(d)), 3.5, 4.5);
+  const lot = d.symbol({ key: "lot", width: W, height: FENCE_H }, () => lotArt(d));
+  const mesh = d.symbol({ key: "mesh", width: W, height: FENCE_H }, () => meshArt(d));
+  const meshShadow = (): Drawing => d.use(d.symbol({ key: "mesh-shadow", width: W, height: FENCE_H }, () => meshShadowArt(d)), 3.5, 4.5);
   const a = m.active;
   const activeSide = (side: Side): Drawing => {
     if (a === null) return null;
-    const pic = d.picture({ key: `active-${side}`, width: W, height: FENCE_H, deps: [a.id, a.mat, a.color, a.holes.map(key), [...a.sides]] }, () => itemArt(d, a, side, meshShadow));
-    return d.place(pic, 0, 0);
+    const pic = d.symbol({ key: `active-${side}`, width: W, height: FENCE_H, deps: [a.id, a.mat, a.color, a.holes.map(key), [...a.sides]] }, () => itemArt(d, a, side, meshShadow));
+    return d.use(pic, 0, 0);
   };
   const pv = preview(m);
   const pvSide = (side: Side): Drawing => (pv === null || pv.item.sides[0] !== side ? null : d.group({ opacity: 0.6 }, itemArt(d, pv.item, side, meshShadow)));
   const tailed = m.items.filter(hasTail);
   const g = tailed.length > 0 ? gust(m.t) : 0;
   const last = tailed[tailed.length - 1];
-  const tails = g > 0 ? tailsArt(d, tailed, g, m.t) : d.place(d.picture({ key: "tails-still", deps: [last?.id ?? 0, tailed.length] }, () => tailsArt(d, tailed, 0, 0)), 0, 0);
-  const knots = d.place(d.picture({ key: "knots", deps: [last?.id ?? 0, tailed.length] }, () => knotsArt(d, tailed)), 0, 0);
+  const tails = g > 0 ? tailsArt(d, tailed, g, m.t) : d.use(d.symbol({ key: "tails-still", deps: [last?.id ?? 0, tailed.length] }, () => tailsArt(d, tailed, 0, 0)), 0, 0);
+  const knots = d.use(d.symbol({ key: "knots", deps: [last?.id ?? 0, tailed.length] }, () => knotsArt(d, tailed)), 0, 0);
   const tip = hint(m);
-  const hintPic = d.picture({ key: "hint", deps: [tip] }, () => d.text(tip, { x: 12, y: FENCE_H + 86 }, { fontSize: 11.5, fill: "#c9cfd4", valign: "middle" }));
-  const bar = d.picture({ key: "toolbar", width: W, height: H, deps: [m.mat, m.col, m.whip !== m.shift] }, () => toolbarArt(d, m.mat, m.col, m.whip !== m.shift));
+  const hintPic = d.symbol({ key: "hint", deps: [tip] }, () => d.text(tip, { x: 12, y: FENCE_H + 86 }, { fontSize: 11.5, fill: "#c9cfd4", valign: "middle" }));
+  const bar = d.symbol({ key: "toolbar", width: W, height: H, deps: [m.mat, m.col, m.whip !== m.shift] }, () => toolbarArt(d, m.mat, m.col, m.whip !== m.shift));
   return [
-    d.place(lot, 0, 0),
+    d.use(lot, 0, 0),
     chain(d, m.items, m.items.length, "back", meshShadow),
     activeSide("back"),
     pvSide("back"),
-    d.place(mesh, 0, 0),
+    d.use(mesh, 0, 0),
     chain(d, m.items, m.items.length, "front", meshShadow),
     activeSide("front"),
     pvSide("front"),
     tails,
     knots,
     markers(d, m),
-    d.place(bar, 0, 0),
+    d.use(bar, 0, 0),
     toolbarHits(d),
-    d.place(hintPic, 0, 0),
+    d.use(hintPic, 0, 0),
   ];
 }

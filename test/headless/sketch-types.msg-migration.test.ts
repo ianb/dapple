@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import { checkSketchTypes, MSG_MIGRATION_DOC } from "../../src/headless/sketch-types.js";
 
-test("the default migration path points at a shipped note", () => {
+test("MIGRATION-HINT the default migration path points at a shipped note", () => {
   assert.ok(existsSync(MSG_MIGRATION_DOC));
 });
 
@@ -43,7 +43,7 @@ const migrated = sketch("migrated", [
   "}",
 ].join("\n"));
 
-test("an old message name fails, and each file's first such error names the migration note", async () => {
+test("MIGRATION-HINT an old message name fails, and each file's first such error names the migration note", async () => {
   const errors = await checkSketchTypes([old.switch, old.compare, old.extract, migrated]);
   assert.deepEqual(errors.filter((e) => e.file === migrated), [], "a migrated sketch is clean");
   for (const file of [old.switch, old.compare, old.extract]) {
@@ -55,19 +55,19 @@ test("an old message name fails, and each file's first such error names the migr
   }
 });
 
-test("a host names its own copy of the note", async () => {
+test("MIGRATION-HINT a host names its own copy of the note", async () => {
   const errors = await checkSketchTypes([old.compare], { migrationDoc: "dapple-msg-categories.md (box-docs)" });
   assert.ok(errors.some((e) => e.message.endsWith("migrate the sketch by dapple-msg-categories.md (box-docs)")));
 });
 
-test("an unrelated error in a sketch that mentions an old name as data gets no hint", async () => {
+test("MIGRATION-HINT an unrelated error in a sketch that mentions an old name as data gets no hint", async () => {
   const unrelated = sketch("unrelated", 'export const recorded = [{ tick: 1, type: "mousedown", x: 1, y: 1 }];\nconst wrong: number = "four";\nexport function update(model: number, _msg: Msg): number { return model + wrong; }');
   const errors = await checkSketchTypes([unrelated]);
   assert.equal(errors.length, 1);
   assert.equal(errors[0]?.message.includes("was removed"), false);
 });
 
-test("an old tick field points to msg.tick", async () => {
+test("MIGRATION-HINT an old tick field points to msg.tick", async () => {
   const file = sketch("old-time", 'export function update(model: number, msg: Msg): number { return msg.type === "tick" ? msg.frame : model; }');
   const errors = await checkSketchTypes([file]);
   assert.match(errors[0]?.message ?? "", /msg\.frame was renamed to msg\.tick/u);

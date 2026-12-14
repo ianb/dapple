@@ -1,6 +1,6 @@
 // The dotting warning (headless/scene/dotting.ts), on recorded scenes: a dotted
 // scene warns, a varied one does not, small dots under the coverage gate do not,
-// and a picture placed over itself counts its marks once.
+// and a symbol placed over itself counts its marks once.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { countDots, dottingWarning } from "../../../src/headless/scene/dotting.js";
@@ -37,10 +37,10 @@ test("dots that touch under 2% of the canvas's 4 px cells do not warn; the same 
   assert.notEqual(dottingWarning(large), undefined);
 });
 
-test("marks are measured under their transforms, and a picture placed over itself counts its marks once", () => {
+test("marks are measured under their transforms, and a symbol placed over itself counts its marks once", () => {
   const twice = scene((d) => {
-    const sheet = d.picture({ key: "sheet", width: 200, height: 100 }, () => grid(40, (x, y) => dab(d, { x, y, length: 3, strokeWidth: 7 })));
-    return [d.place(sheet, 0, 0), d.place(sheet, 0, 0)];
+    const sheet = d.symbol({ key: "sheet", width: 200, height: 100 }, () => grid(40, (x, y) => dab(d, { x, y, length: 3, strokeWidth: 7 })));
+    return [d.use(sheet, 0, 0), d.use(sheet, 0, 0)];
   });
   assert.equal(countDots(twice, size).marks, 40);
   // Stretched 4× along x, a 3 px line of weight 2.5 is 12 px long and 5 wide (weight × √|det|): a stroke, though unscaled it is a dot.
@@ -68,7 +68,7 @@ test("marks wholly off the canvas are not counted; marks that differ in length b
 test("a group or placement at opacity 0 and a singular transform count no marks; crossing dabs with one box stay two marks", () => {
   const dots = (d: DrawTools): Drawing => grid(40, (x, y) => dab(d, { x, y, length: 3, strokeWidth: 7 }));
   assert.equal(countDots(scene((d) => d.group({ opacity: 0 }, dots(d))), size).marks, 0);
-  assert.equal(countDots(scene((d) => d.place(d.picture({ key: "dots", width: 200, height: 100 }, () => dots(d)), 0, 0, { opacity: 0 })), size).marks, 0);
+  assert.equal(countDots(scene((d) => d.use(d.symbol({ key: "dots", width: 200, height: 100 }, () => dots(d)), 0, 0, { opacity: 0 })), size).marks, 0);
   assert.equal(countDots(scene((d) => d.group({ scale: [1, 0] }, dots(d))), size).marks, 0);
   const brushed = { stroke: "#335", strokeWidth: 5, brush: "ink" } as const;
   assert.equal(countDots(scene((d) => [d.line(9, 9, 13, 13, brushed), d.line(9, 13, 13, 9, brushed)]), size).marks, 2);

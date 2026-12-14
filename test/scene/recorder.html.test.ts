@@ -1,7 +1,7 @@
 // `d.popup` and `d.buttons` in the recorder (plan:dapple-html-layer, track A):
 // the resolve walk gathers each node where the drawing returned it, with its
 // anchor mapped through the `at` scopes into canvas pixels, and leaves it out
-// of the scene; a node in a picture body or mask artwork, returned twice, or
+// of the scene; a node in a symbol body or mask artwork, returned twice, or
 // sharing a key is refused there.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -31,11 +31,11 @@ test("a key used twice, by nodes or by button items, is refused", () => {
   assert.throws(() => recorder().record((d) => [d.popup("in", { x: 0, y: 0 }, "x"), d.buttons("b", { x: 0, y: 0 }, [{ key: "in", label: "+" }])]), /key "in" is used twice/u);
 });
 
-test("a node made outside a picture and returned in its body, in mask artwork, or twice is refused", () => {
+test("a node made outside a symbol and returned in its body, in mask artwork, or twice is refused", () => {
   assert.throws(() => recorder().record((d) => {
     const card = d.popup("card", { x: 0, y: 0 }, "x");
-    return d.place(d.picture({ key: "p", width: 20, height: 20 }, () => card), 0, 0);
-  }), /popup\("card"\) inside the body of p/u);
+    return d.use(d.symbol({ key: "p", width: 20, height: 20 }, () => card), 0, 0);
+  }), /popup\("card"\) inside the body of symbol "p"/u);
   assert.throws(() => recorder().record((d) => d.mask(d.popup("card", { x: 0, y: 0 }, "x"), [d.rect(0, 0, 5, 5, { fill: "#000" })])), /in mask artwork/u);
   assert.throws(() => recorder().record((d) => {
     const card = d.popup("card", { x: 0, y: 0 }, "x");

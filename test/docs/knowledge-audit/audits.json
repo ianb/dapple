@@ -42,8 +42,8 @@
   "level": "find",
   "prompt": "In one of this project's drawings, I draw the same complicated tree 200 times every tick and it is slow. What should I use? Name the two calls.",
   "expect": [
-   "picture",
-   "place"
+   "symbol",
+   "use"
   ]
  },
  {

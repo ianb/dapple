@@ -8,7 +8,7 @@
 // of light appear in the dark and go out again. Their pronoun is "they".
 //
 // Drawn like an illustration made by hand: ink and pencil strokes with wobble,
-// bristle paint, hatched shadow, paper grain. Still parts are cached pictures;
+// bristle paint, hatched shadow, paper grain. Still parts are cached symbols;
 // per tick only the open drawer, the clerk, the card and the lamp levels
 // change. Every motion is a pure function of the tick inside one loop: the
 // room is dark and empty at tick 0 and again at the end.
@@ -20,9 +20,9 @@
 //
 // Lighting: the room is drawn once at full brightness; a lit group of plain
 // white, blended with `multiply`, then darkens it everywhere except where a
-// lamp's point light reaches. (Lighting the cached pictures directly would
+// lamp's point light reaches. (Lighting the cached symbols directly would
 // replay all their shapes every tick.)
-import type { DeepReadonly, Drawing, Msg, Picture, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, DrawingSymbol, ParamValues, ParamsDecl, RootDrawing, DrawTools } from "@ianb/dapple";
 import { actAt } from "./file-room-act-tea.js";
 import { clerk } from "./file-room-clerk-tea.js";
 import { openDrawer } from "./file-room-drawer-tea.js";
@@ -30,7 +30,7 @@ import { type LampSpec, lampHalo, lampLight, lampShade } from "./file-room-lamps
 import { CABS, GROUND_OFF, HEIGHT, K, LADDER_X, LEVELS, LEVEL_GAP, VARIATIONS, WIDTH, bandBottom, bandTop, cabAt, cabBase, levelFloor, planFor, stopAt } from "./file-room-layout-tea.js";
 import { moth } from "./file-room-moth-tea.js";
 import { LOOP, beeAt, lampLevel } from "./file-room-path-tea.js";
-import { cabinetPicture, floorPicture, ladderPicture, platformPicture } from "./file-room-room-tea.js";
+import { cabinetSymbol, floorSymbol, ladderSymbol, platformSymbol } from "./file-room-room-tea.js";
 
 export const params = {
   variation: { type: "select", options: VARIATIONS, default: "auto", label: "Variation", hint: "auto: chosen from the cycle number; or force stilts, a hop, or one easter egg" },
@@ -55,22 +55,22 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
 }
 
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, k) => k);
-/** Color an unlit level's pictures are drawn in: nearly black, with just enough edge to sense. */
+/** Color an unlit level's symbols are drawn in: nearly black, with just enough edge to sense. */
 const DARK = "rgba(1,1,3,0.985)";
 
 function levelScene(d: DrawTools, spec: { k: number }): Drawing {
   const { k } = spec;
   return [
-    d.place(floorPicture(d), 0, levelFloor(k) - 80),
-    d.place(platformPicture(d), 0, levelFloor(k)),
-    [2 * k, 2 * k + 1].map((i) => d.group({ translate: [cabAt(i).x, cabBase(i)], scale: K }, d.place(cabinetPicture(d, cabAt(i).variant), 0, 0))),
+    d.use(floorSymbol(d), 0, levelFloor(k) - 80),
+    d.use(platformSymbol(d), 0, levelFloor(k)),
+    [2 * k, 2 * k + 1].map((i) => d.group({ translate: [cabAt(i).x, cabBase(i)], scale: K }, d.use(cabinetSymbol(d, cabAt(i).variant), 0, 0))),
   ];
 }
 
 /** The whole archive at rest, drawn once: every level, ladder, cabinet and unlit lamp. */
-function worldPicture(d: DrawTools): Picture {
-  return d.picture({ key: "world", width: WIDTH, height: HEIGHT }, () => [
-    LEVEL_LIST.slice(0, -1).map((k) => Object.values(LADDER_X).map((x) => d.place(ladderPicture(d, LEVEL_GAP + GROUND_OFF + 30), x, levelFloor(k) - 30))),
+function worldSymbol(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "world", width: WIDTH, height: HEIGHT }, () => [
+    LEVEL_LIST.slice(0, -1).map((k) => Object.values(LADDER_X).map((x) => d.use(ladderSymbol(d, LEVEL_GAP + GROUND_OFF + 30), x, levelFloor(k) - 30))),
     LEVEL_LIST.map((k) => levelScene(d, { k })),
     CABS.map((_, cab) => lampShade(d, { cab, level: 0 })),
   ]);
@@ -93,7 +93,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<ty
 
   return [
     d.background("#000000"),
-    d.place(worldPicture(d), 0, 0, { tint: DARK }),
+    d.use(worldSymbol(d), 0, 0, { tint: DARK }),
     LEVEL_LIST.map((k) => {
       if (!active[k]) return null;
       const top = bandTop(k);

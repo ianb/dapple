@@ -47,12 +47,12 @@ test("controls are kept in call order with their values, and stand-ins sit above
   assert.deepEqual(rec.debugBoxes.map((b) => [b.label, b.corners[0]]), [["control c1", [20, 30]], ["control reaction", [100, 0]]]);
 });
 
-test("a control inside a picture body, or for an undeclared param, is an error", async () => {
+test("a control inside a symbol body, or for an undeclared param, is an error", async () => {
   const r = await recorder(() => ({ reaction: "water", c1: 1 }));
   assert.throws(
     () =>
       r.record((d) => {
-        d.picture({ key: "p", width: 10, height: 10 }, () => {
+        d.symbol({ key: "p", width: 10, height: 10 }, () => {
           d.control("c1", { x: 0, y: 0, w: 10 });
           return null;
         });

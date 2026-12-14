@@ -1,5 +1,5 @@
 // A live SVG's body split into stacked <svg> layers (history/2026-12-12-svg-plan.md, stage 4).
-// Chrome rasterizes one <svg> as one picture: anything that changes in it
+// Chrome rasterizes one <svg> as one symbol: anything that changes in it
 // makes Chrome raster again every tile it touches, replaying all that is drawn
 // there, and a clipped map tile (drawn as one layer, svg/lower.ts) is replayed
 // whole. With the parts that move in their own <svg>, stacked between the
@@ -7,7 +7,7 @@
 //
 // The split is made in one list of elements: the body, or the children of a
 // <g> that holds most of the drawing, followed down while each such <g> can be
-// repeated in every layer without changing the picture (a transform, a clip
+// repeated in every layer without changing the symbol (a transform, a clip
 // drawn as one layer, a name). Ordinary compositing is associative, so the
 // stack draws what the one <svg> drew; a blend reads only its own <svg>, so a
 // list where anything blends is not split.
@@ -144,7 +144,7 @@ export function same(...[a, b]: [Node | undefined, Node | undefined]): boolean {
 }
 
 /**
- * Keys that follow items across frames when others come and go before them: a name, or the picture a <use> places;
+ * Keys that follow items across frames when others come and go before them: a name, or the symbol a <use> places;
  * a key that comes again in the list is counted (`car#2`). Undefined for an item with neither.
  */
 export function keysOf(list: readonly Node[]): (string | undefined)[] {
@@ -206,7 +206,7 @@ export class Heat {
   }
 }
 
-/** A layer with more shared pictures than all the others combined. Only
+/** A layer with more shared symbols than all the others combined. Only
  * used when the layer count changes. A hint for matching, never paint order. */
 export function sharedLayer(prev: Layers["layers"], next: Layers["layers"]): { from: number; to: number } | undefined {
   const uses = (layers: Layers["layers"]): Map<string, number> => {

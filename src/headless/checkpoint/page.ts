@@ -1,5 +1,5 @@
 // `cli checkpoints <dir> [--out page.html]`: one self-contained page that steps
-// through saved checkpoints: each run's picture, note, time, which source files
+// through saved checkpoints: each run's image, note, time, which source files
 // changed (lines added/removed), and the source as it stood.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -42,7 +42,7 @@ function readSources(dir: string): Record<string, string> {
   return out;
 }
 
-/** The picture to show for a run: its last full snapshot (not a zoom), as an inline JPEG (a PNG per step makes the page huge). */
+/** The image to show for a run: its last full snapshot (not a zoom), as an inline JPEG (a PNG per step makes the page huge). */
 async function mainSnapshot(snapshotsDir: string): Promise<string | undefined> {
   if (!existsSync(snapshotsDir)) return undefined;
   const snapshots = readdirSync(snapshotsDir)

@@ -1,11 +1,11 @@
 // The bee: an upright little office clerk in a striped jumper, green eyeshade,
 // bow tie and sleeve garters. They walk on two legs with knees that bend and
 // feet that plant, climb ladders, stand on accordion stilts and hold things in
-// two arms with elbows. Their pronoun is "they". Parts are cached pictures
+// two arms with elbows. Their pronoun is "they". Parts are cached symbols
 // drawn in ink (head and torso, each leg pose, each arm pose to a tenth of a
 // radian); a tick only places them. Drawn facing right with their feet at
 // (0, 0); a negative x scale turns them, squashing through a few steps.
-import type { Drawing, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { type Act, holdOffset } from "./file-room-act-tea.js";
 import { INK, penLine } from "./file-room-ink-tea.js";
 import { S, smooth } from "./file-room-layout-tea.js";
@@ -71,8 +71,8 @@ function knee(hip: Vec2, foot: Vec2): Vec2 {
   return [hip[0] + ux * (d / 2) + uy * h, hip[1] + uy * (d / 2) - ux * h];
 }
 
-function legPicture(d: DrawTools, pose: LegPose): Picture {
-  return d.picture({ key: `clerk-legs-${pose}`, paper: { scale: 3, contrast: 0.5, seed: 2 } }, () => {
+function legSymbol(d: DrawTools, pose: LegPose): DrawingSymbol {
+  return d.symbol({ key: `clerk-legs-${pose}`, paper: { scale: 3, contrast: 0.5, seed: 2 } }, () => {
     const { hip, a, b } = feetFor(pose);
     return [a, b].map((foot, i) => [
       d.curve([hip, knee(hip, foot), foot], false, { stroke: i === 0 ? "#8a5a12" : "#6e480e", strokeWidth: 5, brush: PEN, gesture: { pressure: "even", wobble: 0.4, seed: 20 + i } }),
@@ -103,9 +103,9 @@ function handOf(angles: Angles): Vec2 {
   return polar(e, { len: ARM, angle: quant(angles[1]) * STEP });
 }
 
-function armPicture(d: DrawTools, spec: { angles: Angles; near: boolean }): Picture {
+function armSymbol(d: DrawTools, spec: { angles: Angles; near: boolean }): DrawingSymbol {
   const [ui, fi] = [quant(spec.angles[0]), quant(spec.angles[1])];
-  return d.picture({ key: `clerk-arm-${spec.near ? "n" : "f"}-${ui}-${fi}`, paper: { scale: 3, contrast: 0.5, seed: 3 } }, () => {
+  return d.symbol({ key: `clerk-arm-${spec.near ? "n" : "f"}-${ui}-${fi}`, paper: { scale: 3, contrast: 0.5, seed: 3 } }, () => {
     const elbow = polar(SHOULDER, { len: ARM, angle: ui * STEP });
     const hand = polar(elbow, { len: ARM, angle: fi * STEP });
     const mid = polar(SHOULDER, { len: 14, angle: ui * STEP });
@@ -149,13 +149,13 @@ function headAndTorso(d: DrawTools): Drawing {
   ];
 }
 
-const torsoPicture = (d: DrawTools): Picture => d.picture({ key: "clerk-torso", paper: { scale: 3, contrast: 0.5, seed: 4 } }, () => headAndTorso(d));
+const torsoSymbol = (d: DrawTools): DrawingSymbol => d.symbol({ key: "clerk-torso", paper: { scale: 3, contrast: 0.5, seed: 4 } }, () => headAndTorso(d));
 
 const CARD_EDGES: readonly (readonly [Vec2, Vec2])[] = [[[-20, -13], [20, -14]], [[20, -14], [21, 13]], [[21, 13], [-19, 14]], [[-19, 14], [-20, -13]]];
 
 /** An index card with a red rule and pencil lines. Centered on (0, 0). */
-export function cardPicture(d: DrawTools): Picture {
-  return d.picture({ key: "card", paper: { scale: 3, contrast: 0.5, seed: 6 } }, () => [
+export function cardSymbol(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "card", paper: { scale: 3, contrast: 0.5, seed: 6 } }, () => [
     d.polygon([[-20, -13], [20, -14], [21, 13], [-19, 14]], { fill: "#eadfc2" }),
     CARD_EDGES.map(([a, b], i) => penLine(d, { a, b, seed: 60 + i, strokeWidth: 1.4 })),
     d.line(-15, -6, 15, -6, { stroke: "#c07a74", strokeWidth: 1.4, brush: { preset: "pencil", opacity: 0.9 }, gesture: { faint: true } }),
@@ -164,8 +164,8 @@ export function cardPicture(d: DrawTools): Picture {
 }
 
 /** An accordion stilt `height` pixels tall: crossed scissor bars between a foot plate and a shoe plate. Bottom center at (0, 0). */
-function stiltPicture(d: DrawTools, height: number): Picture {
-  return d.picture({ key: `stilt-${height}`, paper: { scale: 3, contrast: 0.5, seed: 7 } }, () => {
+function stiltSymbol(d: DrawTools, height: number): DrawingSymbol {
+  return d.symbol({ key: `stilt-${height}`, paper: { scale: 3, contrast: 0.5, seed: 7 } }, () => {
     const n = Math.max(1, Math.round(height / 13));
     const h = height / n;
     return [
@@ -188,7 +188,7 @@ export interface ClerkSpec {
   tick: number;
 }
 
-/** The squash steps a turning body passes through, so each stays a cached picture version. */
+/** The squash steps a turning body passes through, so each stays a cached symbol version. */
 const TURN_STEPS = [-1, -0.5, -0.15, 0.15, 0.5, 1] as const;
 const squash = (turn: number): number => TURN_STEPS.reduce((best, s) => (Math.abs(s - turn) < Math.abs(best - turn) ? s : best), 1);
 
@@ -239,16 +239,16 @@ export function clerk(d: DrawTools, spec: ClerkSpec): Drawing {
   const stiltH = act.stilts ? Math.round(act.lift / 6) * 6 : 0;
   return [
     d.ellipse(state.x, state.y + 3, 24 - act.lift * 0.08, 4.5, { fill: "rgba(0,0,0,0.4)" }),
-    stiltH > 5 && [-3, 5].map((off) => d.place(stiltPicture(d, stiltH), state.x + state.dir * off, state.y)),
-    d.group({ translate: [state.x, by - bob], scale: [S * sx, S] }, d.place(legPicture(d, legPose(spec)), 0, 0)),
+    stiltH > 5 && [-3, 5].map((off) => d.use(stiltSymbol(d, stiltH), state.x + state.dir * off, state.y)),
+    d.group({ translate: [state.x, by - bob], scale: [S * sx, S] }, d.use(legSymbol(d, legPose(spec)), 0, 0)),
     d.group({ translate: [state.x, by + act.crouch - bob], scale: [S * sx, S] }, [
       wing(d, { spin, far: true }),
-      d.place(armPicture(d, { angles: far, near: false }), 0, 0),
+      d.use(armSymbol(d, { angles: far, near: false }), 0, 0),
       wing(d, { spin: spin * 0.8 + 0.1, far: false }),
-      d.place(torsoPicture(d), 0, 0),
-      d.place(armPicture(d, { angles: near, near: true }), 0, 0),
+      d.use(torsoSymbol(d), 0, 0),
+      d.use(armSymbol(d, { angles: near, near: true }), 0, 0),
     ]),
-    card !== null && d.group({ translate: cardAt, rotate: (Math.round(card.rot / 0.3) * 0.3) * (180 / Math.PI), scale: [CARD_SCALE * (Math.round(card.sx * 2.5) / 2.5), CARD_SCALE] }, d.place(cardPicture(d), 0, 0)),
+    card !== null && d.group({ translate: cardAt, rotate: (Math.round(card.rot / 0.3) * 0.3) * (180 / Math.PI), scale: [CARD_SCALE * (Math.round(card.sx * 2.5) / 2.5), CARD_SCALE] }, d.use(cardSymbol(d), 0, 0)),
     act.mark !== null && d.text("!", { x: act.mark[0] + 8, y: act.mark[1] }, { fontSize: 26, fontFamily: "Georgia, serif", fontWeight: "bold", fill: "#f4e7b8", halo: "#2a1d14", align: "center", valign: "middle" }),
   ];
 }

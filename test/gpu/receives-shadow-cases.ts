@@ -99,19 +99,19 @@ export async function halfOverReceiver(handle: GpuHandle, t: TestContext): Promi
   assert.ok(Math.abs(h - (u + f) / 2) < 0.05 * u, "half the pixel's material receives no shadow: half the shadow");
 }
 
-/** A placement's `material` supplies `receivesShadow` to the picture's shapes that have none. */
+/** A placement's `material` supplies `receivesShadow` to the symbol's shapes that have none. */
 export async function placedNonReceiver(handle: GpuHandle): Promise<void> {
   const scene = (a: { material: Material | undefined; caster: boolean }) => lit((d) => {
     const out: Drawing[] = [];
-    const sky = d.picture({ key: "sky", width: 200, height: 120 }, () => d.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
-    out.push(d.place(sky, 0, 0, a.material === undefined ? {} : { material: a.material }));
+    const sky = d.symbol({ key: "sky", width: 200, height: 120 }, () => d.rect(0, 0, 200, 120, { fill: "#a0a0a0" }));
+    out.push(d.use(sky, 0, 0, a.material === undefined ? {} : { material: a.material }));
     if (a.caster) out.push(caster(d));
     return out;
   });
   const open = await renderOnce(handle, { size, draw: scene({ material: SKY, caster: false }) });
   const kept = await renderOnce(handle, { size, draw: scene({ material: SKY, caster: true }) });
   const shaded = await renderOnce(handle, { size, draw: scene({ material: undefined, caster: true }) });
-  assert.ok(linear(shaded, BEHIND) < 0.3 * linear(open, BEHIND), "placed without it, the picture takes the shadow");
+  assert.ok(linear(shaded, BEHIND) < 0.3 * linear(open, BEHIND), "placed without it, the symbol takes the shadow");
   assert.deepEqual(rgbaAt(kept, BEHIND), rgbaAt(open, BEHIND), "placed with receivesShadow: false, it keeps its lit pixels");
 }
 

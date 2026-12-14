@@ -37,10 +37,10 @@ const SCENES: Record<string, (d: DrawTools, p: Pad) => Drawing> = {
   ],
   "a ring with a hole": (d) => d.path([["M", 20, 10], ["L", 100, 10], ["L", 100, 80], ["L", 20, 80], ["Z"], ["M", 40, 30], ["L", 40, 60], ["L", 80, 60], ["L", 80, 30], ["Z"]], { fill: "#888", stroke: "#000", strokeWidth: 3, name: "ring" }),
   "a brushed stroke under a non-uniform scale": (d, p) => d.group({ scale: [2.5, 0.5] }, d.curve([[5, 20], [20, 150], [40, 40]], false, { stroke: "#000", strokeWidth: 6, brush: "ink", name: "brushed", hitPad: p(2) })),
-  "a placed picture with a named background, a pixels placement": (d, p) => {
-    const card = d.picture({ key: "card", width: 40, height: 30 }, () => [d.group({ translate: [5, 5], name: "card-ground" }, d.background("#eee")), d.circle(20, 15, 6, { fill: "#888", name: "pip" })]);
+  "a placed symbol with a named background, a pixels placement": (d, p) => {
+    const card = d.symbol({ key: "card", width: 40, height: 30 }, () => [d.group({ translate: [5, 5], name: "card-ground" }, d.background("#eee")), d.circle(20, 15, 6, { fill: "#888", name: "pip" })]);
     const dots = d.pixels({ key: "dots", width: 10, height: 10 }, () => {});
-    return [d.place(card, 10, 10, { name: "card" }), d.place(card, 60, 40, { name: "card-2", hitPad: p(3) }), d.place(dots, 100, 5, { name: "dots", hitPad: p(2) })];
+    return [d.use(card, 10, 10, { name: "card" }), d.use(card, 60, 40, { name: "card-2", hitPad: p(3) }), d.use(dots, 100, 5, { name: "dots", hitPad: p(2) })];
   },
   "erasing, unnamed over named, nested names": (d, p) => [
     d.group({ name: "outer" }, d.group({ name: "inner", isolate: true }, d.rect(10, 10, 60, 60, { fill: "#888", name: "leaf" }))),
@@ -86,7 +86,7 @@ test("pinned: a pad under a non-uniform scale is canvas pixels, a sub-pixel rect
   assert.deepEqual(scaled(10, 20), { target: "thin", padded: false });
   const tiny = gridAt(record((d) => d.rect(9.9, 9.9, 0.2, 0.2, { fill: "#888", name: "tiny" })), SIZE);
   assert.equal(tiny(10, 10).target, "tiny");
-  const ground = gridAt(record((d) => d.place(d.picture({ key: "card", width: 50, height: 50 }, () => d.group({ translate: [200, 100], name: "card-ground" }, d.background("#eee"))), 10, 10), { width: 300, height: 200 }), { width: 300, height: 200 });
+  const ground = gridAt(record((d) => d.use(d.symbol({ key: "card", width: 50, height: 50 }, () => d.group({ translate: [200, 100], name: "card-ground" }, d.background("#eee"))), 10, 10), { width: 300, height: 200 }), { width: 300, height: 200 });
   assert.deepEqual([ground(30, 30).target, ground(215, 115).target], ["card-ground", undefined]);
   const edge = gridAt(record((d) => d.group({ translate: [-0.7, 0] }, d.group({ scale: [0.1, 1] }, d.rect(17, 10, 100, 20, { fill: "#888", name: "edge" })))), SIZE);
   assert.equal(edge(1, 20).target, hitTest(record((d) => d.group({ translate: [-0.7, 0] }, d.group({ scale: [0.1, 1] }, d.rect(17, 10, 100, 20, { fill: "#888", name: "edge" })))), [1, 20]).target);

@@ -49,7 +49,7 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   if (lo > 0.0 && hw > 0.0) {
     // The offset in the shape's own coordinates (the paint's inverse undoes the at scopes baked into the list), its
     // perpendicular there, and that tangent back in the list: the half-width across the segment under the whole
-    // transform, whatever shear lies inside or outside the picture.
+    // transform, whatever shear lies inside or outside the symbol.
     let q = paints[paint].inv0;
     let ns = vec2f(q.x * o.x + q.z * o.y, q.y * o.x + q.w * o.y);
     let ls = length(ns);

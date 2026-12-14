@@ -149,7 +149,7 @@ the runtime's store, model is the sketch's.
   contract types (`DrawTools`, `UpdateTools`, `Msg`, `DeepReadonly`, `ParamsDecl`,
   `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
   `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
-  `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`), sound
+  `Lighting`, `DrawingSymbol`, `TextOptions`, `TextRun`, `Bounds`), sound
   (`Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`) and
   `EaseName`. Type a helper file's arguments with these rather than
   redeclaring them.

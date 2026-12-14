@@ -77,7 +77,7 @@ function withPeak(recs: Rec[], peak: number | undefined): Rec[] {
   return peak === undefined ? recs : recs.map((r) => ({ ...r, peak }));
 }
 
-/** Release what `job`'s items held once the job is encoded; a drawn picture tile is kept (another placement may read it). */
+/** Release what `job`'s items held once the job is encoded; a drawn symbol tile is kept (another placement may read it). */
 function releaseSources(job: Job, f: Frame): void {
   for (const it of job.items) {
     if (it.k !== "layer") continue;
@@ -89,12 +89,12 @@ function releaseSources(job: Job, f: Frame): void {
   }
 }
 
-/** Who a composited layer is charged to: the group or shape it draws, else the picture whose tile or turned layer it is. */
+/** Who a composited layer is charged to: the group or shape it draws, else the symbol whose tile or turned layer it is. */
 function layerSource(job: Job): Source | undefined {
   if (job.src !== undefined) return job.src;
-  const picture = job.picture ?? job.keep?.version.key;
-  // Its own key, apart from the picture's drawing: laying a picture down is judged even on the frame it is first drawn.
-  return picture === undefined ? undefined : { key: JSON.stringify(["placed", picture]), label: `picture ${JSON.stringify(picture)} placed` };
+  const symbol = job.symbol ?? job.keep?.version.key;
+  // Its own key, apart from the symbol's drawing: laying a symbol down is judged even on the frame it is first drawn.
+  return symbol === undefined ? undefined : { key: JSON.stringify(["placed", symbol]), label: `symbol ${JSON.stringify(symbol)} placed` };
 }
 
 const isBatch = (it: Item): boolean => it.k === "layer" && it.job.mesh !== undefined;
@@ -113,7 +113,7 @@ function resolvePlacement(job: Job, f: Frame): boolean {
   // backdrop, effects or other sources. Its resolve covers the entire layer.
   // Keep the final placement composite (clip, opacity, tint, blend) intact.
   const only = job.items.length === 1 ? job.items[0] : undefined;
-  if (job.picture !== undefined && only?.k === "layer" && only.job.mesh !== undefined && job.fx === undefined && job.light === undefined && job.bevel === undefined) {
+  if (job.symbol !== undefined && only?.k === "layer" && only.job.mesh !== undefined && job.fx === undefined && job.light === undefined && job.bevel === undefined) {
     const size = resolveSize(w, h);
     const tex = f.pool.acquire({ ...(size ?? { w, h }), format: "rgba8unorm", exact: size !== undefined });
     f.mesh(only.job, { tex, rect: job.rect, replace: true });

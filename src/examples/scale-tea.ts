@@ -9,7 +9,7 @@
 //
 // `update` never repeats `draw`'s position math, and the inputs file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.
-import type { DeepReadonly, Drawing, Msg, Picture, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 
 export const size = { width: 480, height: 340 };
 
@@ -95,10 +95,10 @@ function pan(d: DrawTools, opts: { side: Side; end: { x: number; y: number }; we
   ];
 }
 
-function caption(d: DrawTools, model: DeepReadonly<Model>): Picture {
+function caption(d: DrawTools, model: DeepReadonly<Model>): DrawingSymbol {
   const [left, right] = [model.left.length, model.right.length];
   const verdict = left === right ? "balanced" : left > right ? "left is heavier" : "right is heavier";
-  return d.picture({ key: "caption", deps: [left, right] }, () =>
+  return d.symbol({ key: "caption", deps: [left, right] }, () =>
     d.column({ x: PIVOT.x, y: 302, gap: 4, align: "center" }, [
       d.row({ gap: 10, valign: "baseline" }, [
         d.text(`Left ${left} g`, { x: 0, y: 0 }, LABEL),
@@ -119,7 +119,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
     d.line(PIVOT.x - dx, PIVOT.y + dy, PIVOT.x + dx, PIVOT.y - dy, { stroke: INK, strokeWidth: 5 }),
     pan(d, { side: "left", end: { x: PIVOT.x - dx, y: PIVOT.y + dy }, weights: model.left }),
     pan(d, { side: "right", end: { x: PIVOT.x + dx, y: PIVOT.y - dy }, weights: model.right }),
-    // The caption changes only with the weights; a picture keeps it while the beam swings.
-    d.place(caption(d, model), 0, 0),
+    // The caption changes only with the weights; a symbol keeps it while the beam swings.
+    d.use(caption(d, model), 0, 0),
   ];
 }

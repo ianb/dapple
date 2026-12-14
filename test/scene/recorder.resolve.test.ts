@@ -1,5 +1,5 @@
 // The resolve walk (returned-scene plan, chunk R1): the checks that need a
-// node's ancestors run after `draw` returns, or after a picture body records.
+// node's ancestors run after `draw` returns, or after a symbol body records.
 // Warnings still name the line of the call that made the node (testing mode
 // keeps each node's stack), an effects-scale error names the node path, a
 // `draw` that throws gives no walk warnings, and `keepInside` text is laid
@@ -39,8 +39,8 @@ test("light warnings found after draw name the line of the call that made the no
     const out: Drawing[] = [];
     out.push(d.light({ kind: "point", at: [1, 2] })); light = here();
     out.push(d.group({ name: "room", lighting: {} }, d.rect(0, 0, 10, 10, { fill: "#888" }))); group = here();
-    const lamp = d.picture({ key: "lamp", width: 10, height: 10 }, () => d.light({ kind: "point", at: [5, 5] }));
-    out.push(d.place(lamp, 0, 0)); place = here();
+    const lamp = d.symbol({ key: "lamp", width: 10, height: 10 }, () => d.light({ kind: "point", at: [5, 5] }));
+    out.push(d.use(lamp, 0, 0)); place = here();
     return out;
   });
   assert.equal(warnings.length, 3, warnings.join("\n"));
@@ -49,7 +49,7 @@ test("light warnings found after draw name the line of the call that made the no
   assert.equal(lineIn(l), light);
   assert.match(g ?? "", /^lit group "room" has no light inside it/);
   assert.equal(lineIn(g), group);
-  assert.match(p ?? "", /^place picture "lamp": its light is outside any lit group/);
+  assert.match(p ?? "", /^use symbol "lamp": its light is outside any lit group/);
   assert.equal(lineIn(p), place);
 });
 
@@ -118,33 +118,33 @@ test("keepInside text is laid out by the walk under its transform", () => {
   assert.ok(Math.abs(x + width - 23) < 0.01, `right edge: ${x + width}`);
 });
 
-test("keepInside text in a picture body keeps inside the picture's box; changing the options after the call moves nothing", () => {
+test("keepInside text in a symbol body keeps inside the symbol's box; changing the options after the call moves nothing", () => {
   const options: { fontSize: number; keepInside: true } = { fontSize: 12, keepInside: true };
   const { scene } = testing({ width: 200, height: 100 }).record((d) => {
-    const card = d.picture({ key: "card", width: 60, height: 30 }, () => {
+    const card = d.symbol({ key: "card", width: 60, height: 30 }, () => {
       const parts: Drawing[] = [];
       parts.push(d.text("Off the edge", { x: 55, y: 0 }, options));
       options.fontSize = 40;
       return parts;
     });
-    return d.place(card, 0, 0);
+    return d.use(card, 0, 0);
   });
   const placed = scene.children[0];
-  assert.ok(placed?.kind === "place" && placed.picture.kind === "picture");
-  const [node] = textsOf(placed.picture.children);
+  assert.ok(placed?.kind === "use" && placed.symbol.kind === "symbol");
+  const [node] = textsOf(placed.symbol.children);
   assert.ok(node !== undefined);
   assert.equal(node.fontSize, 12, "laid out with the options as they were at the call");
   assert.ok((node.lines[0]?.xs[0] ?? Number.NaN) < 55 - 20, `slid back inside the 60 px box: ${node.lines[0]?.xs[0]}`);
 });
 
-test("an effects-scale error inside a picture body names the picture first", () => {
+test("an effects-scale error inside a symbol body names the symbol first", () => {
   const draw = (d: DrawTools): Drawing => {
     const out: Drawing[] = [];
     for (const key of ["a", "b"]) {
       const skew = key === "b" ? 0.4 : 0;
-      out.push(d.place(d.picture({ key, width: 10, height: 10, deps: [skew] }, () => d.group({ skew: [(skew) * (180 / Math.PI), 0] }, d.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))), 0, 0));
+      out.push(d.use(d.symbol({ key, width: 10, height: 10, deps: [skew] }, () => d.group({ skew: [(skew) * (180 / Math.PI), 0] }, d.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: 1 } }))), 0, 0));
     }
     return out;
   };
-  assert.throws(() => new SceneRecorder({ width: 100, height: 80 }).record(draw), (e: unknown) => e instanceof UnsupportedCallError && e.message.endsWith(' in picture "b" [0.4] > at #1 > rect #1'), "the path starts at the picture");
+  assert.throws(() => new SceneRecorder({ width: 100, height: 80 }).record(draw), (e: unknown) => e instanceof UnsupportedCallError && e.message.endsWith(' in symbol "b" [0.4] > at #1 > rect #1'), "the path starts at the symbol");
 });

@@ -40,7 +40,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 
 - A node belongs to the call that made it. Make the drawing again in each
   `draw`; to keep a drawing across draws, record it as a
-  [picture](draw-pictures.md).
+  [symbol](draw-symbols.md).
 
 - `log`, `warn`, `snapshot`, `cursor` and `control` are not drawings: call them as
   statements before `return`.
@@ -51,14 +51,14 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
 | --- | --- |
 | `draw` has no `return` | `cli run` stops on a type error: `TS2355: A function whose declared type is neither 'undefined', 'void', nor 'any' must return a value`, or without a return type, `the export "draw" does not fit the sketch contract … Type 'void' is not assignable to type 'RootDrawing'`. With `--no-typecheck`: `RemovedCallError: … drawing calls as statements was removed: return the drawing from draw`. |
 | A node made and not returned (`d.circle(…);` as a statement, a helper's result dropped) | The image omits it. The transcript reports up to eight new unreturned drawings per draw by source line, for example `warn: d.circle made a drawing that was not returned; put it in the list draw returns, or in a container's children (docs/draw-basics.md#mistakes-and-what-you-see) (at sketch-tea.ts:10:5)`. |
-| A node kept and returned in a later draw | The draw fails: `group: this drawing was made in an earlier draw; make it again in draw, or record it once as a picture (at …)`. |
+| A node kept and returned in a later draw | The draw fails: `group: this drawing was made in an earlier draw; make it again in draw, or record it once as a symbol (at …)`. |
 | A number where a child goes (`count && d.rect(…)` with `count` 0) | A type error: `Type 'number' is not assignable to type 'Drawing'`. With `--no-typecheck`: `a child must be a drawing …; got the number 0`. Write `count > 0 && …`. |
 | A body function (`d.group({ ...options, isolate: true }, () => { … })`, the old form) | A type error. With `--no-typecheck`: `RemovedCallError: group(options, body function) was removed: group takes its children as a list`. |
 
 ## Other DrawTools members
 
-- `d.width`, `d.height`: the logical size, or the picture's size inside a
-  picture body.
+- `d.width`, `d.height`: the logical size, or the symbol's size inside a
+  symbol body.
 - `d.tween(keys, t, ease?)`: a number moving through keyframes
   `[[time, value], …]` (sorted by time) at time `t`, eased within each span:
   `d.tween([[0, 40], [30, 260], [60, 260]], model.tick, "in-out")`. It holds
@@ -95,9 +95,9 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   `console` is not typed in a sketch: use `d.log`/`u.warn`/`d.warn`.
 - `d.snapshot(label?)`: capture this image.
 
-`d.image(name)` returns a picture for a declared image. Place it with
-`d.place`. The removed calls `d.ctx`, `d.cache`, `d.sprite` and `d.paperTexture`
-throw `RemovedCallError`. Use `DrawTools` calls or `d.pixels` for `ctx`, pictures
+`d.image(name)` returns a symbol for a declared image. Draw it with
+`d.use`. The removed calls `d.ctx`, `d.cache`, `d.sprite` and `d.paperTexture`
+throw `RemovedCallError`. Use `DrawTools` calls or `d.pixels` for `ctx`, symbols
 for `cache` and `sprite`, and `effects: { paper }` for `paperTexture`.
 
 Example: [`lamps`](../src/examples/lamps-tea.ts) — animation as tweens of the ticks since a recorded click.

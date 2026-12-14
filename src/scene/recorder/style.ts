@@ -6,7 +6,7 @@ import { SketchUsageError, assertUnit } from "../../core/errors.js";
 import type { BlendMode, ClipShape, FillRule, Paint, PathCommand, Vec2 } from "../../core/paint.js";
 import { parsePath } from "../../core/svg-path.js";
 import { isPathShape } from "../../core/paint.js";
-import type { Effects, GroupOptions, Material, PlaceOptions, Style } from "../../core/tea.js";
+import type { Effects, GroupOptions, Material, UseOptions, Style } from "../../core/tea.js";
 import { UnsupportedCallError } from "../errors.js";
 import type { BrushStroke, Geom, LightingRec, PaperSettings, ShapeStyle } from "../nodes.js";
 import { resolveBrushStroke } from "./brush-style.js";
@@ -16,7 +16,7 @@ import { checkGeom, checkGroupTransform, checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
 const STYLE_KEYS = ["fill", "fillRule", "stroke", "strokeWidth", "brush", "gesture", "blend", "erase", "strokeDasharray", "strokeDashoffset", "strokeLinecap", "strokeLinejoin", "strokeMiterlimit", "material", "effects", "name", "hitPad"];
-const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
+const USE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
 function copyPoints(points: readonly Vec2[]): Vec2[] {
   return points.map((p): Vec2 => [p[0], p[1]]);
@@ -41,7 +41,7 @@ function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
   return commands.map(copyCommand);
 }
 
-/** Resolve SVG gradient rules once, before any renderer or picture cache sees the paint. */
+/** Resolve SVG gradient rules once, before any renderer or symbol cache sees the paint. */
 export function copyPaint(paint: Paint | undefined, where: string): Paint | undefined {
   if (paint === "none") return undefined;
   if (paint === undefined || typeof paint === "string") return paint;
@@ -226,18 +226,18 @@ export function resolveGroup(options: GroupOptions): { name: string | undefined;
   return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip, { where: "group clip", rule: options.clipRule }) };
 }
 
-/** Placement options (R7), checked and copied. */
-export function resolvePlace(options: PlaceOptions | undefined): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; erase: boolean; material: Material | undefined; tint: string | undefined; multiply: string | undefined } {
+/** Options for d.use (R7), checked and copied. */
+export function resolveUse(options: UseOptions | undefined): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; erase: boolean; material: Material | undefined; tint: string | undefined; multiply: string | undefined } {
   const o = options ?? {};
-  checkKeys("place", { options: o, keys: PLACE_KEYS, what: "option" });
+  checkKeys("use", { options: o, keys: USE_KEYS, what: "option" });
   const opacity = o.opacity ?? 1;
-  assertUnit(opacity, "place opacity");
+  assertUnit(opacity, "use opacity");
   const blend = o.blend ?? "normal";
   compositeOp(blend);
   for (const key of ["tint", "multiply"] as const) {
-    if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `place ${key} must be a CSS color string, got ${typeof o[key]}` });
+    if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `use ${key} must be a CSS color string, got ${typeof o[key]}` });
   }
-  return { name: checkName(o.name, "place"), hitPad: checkHitPad(o.hitPad, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
+  return { name: checkName(o.name, "use"), hitPad: checkHitPad(o.hitPad, "use"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "use"), tint: o.tint, multiply: o.multiply };
 }
 
 /**

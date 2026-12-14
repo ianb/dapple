@@ -92,8 +92,8 @@ export interface AttachFigureOptions {
   gpu?: FigureGpu;
   /** Development (the playground, live pages, dev figures): log a warning when a frame's work passes its budget. Default off: a published figure says nothing. */
   costWarnings?: boolean;
-  /** Collect per-key costs for a reader that drains figure.surface.pictureCosts() regularly. */
-  collectPictureCosts?: boolean;
+  /** Collect per-key costs for a reader that drains figure.surface.symbolCosts() regularly. */
+  collectSymbolCosts?: boolean;
   /** What draws: the GPU (default), or live SVG over the canvas (a prototype, history/2026-12-12-svg-plan.md stage 3). */
   renderer?: "gpu" | "svg";
   /**
@@ -123,6 +123,7 @@ export interface FigureAttachment {
 export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOptions): FigureAttachment {
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachFigure without coerceModule.
+  // MIGRATION-HINT
   checkExportNames(opts.module);
   const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
   // The date the figure opens on, read now: the device can take a while, past midnight.
@@ -233,7 +234,7 @@ export function attachFigure(canvas: HTMLCanvasElement, opts: AttachFigureOption
 }
 
 /** Options for {@link mountFigure}. */
-export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer" | "costWarnings" | "collectPictureCosts" | "inspect" | "gpu"> {
+export interface MountFigureOptions extends Pick<AttachFigureOptions, "renderer" | "costWarnings" | "collectSymbolCosts" | "inspect" | "gpu"> {
   /**
    * The TEA sketch module: an object with `init`/`update`/`draw` (+ optional
    * `params`, `size`). Untrusted — validated against the TEA contract; an
@@ -339,7 +340,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     ...(opts.today === undefined ? {} : { today: opts.today }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
-    collectPictureCosts: opts.collectPictureCosts === true,
+    collectSymbolCosts: opts.collectSymbolCosts === true,
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
     ...(opts.engage === undefined ? {} : { engage: opts.engage }), ...(opts.renderer === undefined ? {} : { renderer: opts.renderer }),
     onNotice: notice,

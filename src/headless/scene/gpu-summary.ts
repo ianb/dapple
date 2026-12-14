@@ -22,7 +22,7 @@ const NAMES: Readonly<Record<Counter, string>> = {
   effectPasses: "effect passes",
   brushMisses: "brushed strokes prepared afresh",
   brushArea: "brush dab pixels",
-  tileArea: "picture tile pixels redrawn",
+  tileArea: "symbol tile pixels redrawn",
   clipEdges: "clip edge tests",
   lightReads: "texel reads by lighting",
   composited: "pixels composited from layers",
@@ -90,6 +90,6 @@ export function workLine(stats: FrameStats): string {
   const t = stats.work.totals;
   const down = stats.downBlurs.f2 + stats.downBlurs.f4 > 0 ? `; reduced-resolution blurs ${stats.downBlurs.f2} at ½, ${stats.downBlurs.f4} at ¼` : "";
   const u = stats.turns;
-  const turned = u.drawn + u.reused + u.refused > 0 ? `; turned pictures: layers drawn ${u.drawn}, reused ${u.reused}, ${amount(u.pixels)} px composited, refused ${u.refused}` : "";
+  const turned = u.drawn + u.reused + u.refused > 0 ? `; turned symbols: layers drawn ${u.drawn}, reused ${u.reused}, ${amount(u.pixels)} px composited, refused ${u.refused}` : "";
   return `work: ${COUNTERS.map((c) => `${NAMES[c]} ${amount(t[c])}`).join(", ")}, clip pages ${stats.work.clipPages}${down}${turned}`;
 }

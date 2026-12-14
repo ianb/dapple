@@ -15,15 +15,15 @@ const CLOUDS = [
   { x: 860, y: 50, s: 1, speed: 4 },
 ] as const;
 
-/** One cloud as a kept picture: a soft white heap with a gray belly. */
+/** One cloud as a kept symbol: a soft white heap with a gray belly. */
 export function cloud(d: DrawTools, s: number): Drawing {
-  const pic = d.picture({ key: "cloud", deps: [s] }, () =>
+  const pic = d.symbol({ key: "cloud", deps: [s] }, () =>
     d.group({ effects: { wash: { granulate: 0.3, edges: 0.35, blotch: 0.5, bleed: 3 } } }, [
       ([[-60, 0, 34], [-20, -16, 36], [22, -10, 32], [58, 2, 26], [0, 6, 40]] as const).map(([x, y, r]) => d.ellipse(x * s, y * s, r * s, r * s * 0.7, { fill: ok(0.985, 0.01, 85) })),
       d.curve([[-80 * s, 14 * s], [0, 20 * s], [80 * s, 12 * s]], false, { stroke: ok(0.86, 0.025, 260), strokeWidth: 14 * s, brush: { preset: "wash", opacity: 0.6 }, gesture: { pressure: "swell", seed: 300 } }),
     ]),
   );
-  return d.place(pic, 0, 0);
+  return d.use(pic, 0, 0);
 }
 
 export function clouds(d: DrawTools, t: number): Drawing {
@@ -104,16 +104,16 @@ const SHEEP: readonly { at: Vec2; dir: 1 | -1; s: number }[] = [
   { at: [884, 440], dir: 1, s: 0.8 },
 ];
 
-/** A sheep's woolly body, kept as a picture; the head is drawn each frame so it can graze. */
+/** A sheep's woolly body, kept as a symbol; the head is drawn each frame so it can graze. */
 function fleece(d: DrawTools): Drawing {
-  const pic = d.picture({ key: "fleece" }, () => [
+  const pic = d.symbol({ key: "fleece" }, () => [
     d.ellipse(0, 1, 11, 2.5, { fill: ok(0.55, 0.08, 145, 0.45) }),
     d.line(-5, -2, -5, 2, { stroke: ok(0.3, 0.02, 60), strokeWidth: 2 }),
     d.line(5, -2, 5, 2, { stroke: ok(0.3, 0.02, 60), strokeWidth: 2 }),
     ([[-6, -6, 5], [0, -8, 5.5], [6, -6, 5], [-2, -4, 6], [4, -3, 5]] as const).map(([x, y, r]) => d.circle(x, y, r, { fill: ok(0.97, 0.015, 90) })),
     d.curve([[-9, -4], [-3, -1], [4, -1], [9, -4]], false, { stroke: ok(0.82, 0.02, 270), strokeWidth: 3, brush: { preset: "wash", opacity: 0.7 }, gesture: { seed: 310 } }),
   ]);
-  return d.place(pic, 0, 0);
+  return d.use(pic, 0, 0);
 }
 
 export function sheep(d: DrawTools, t: number, called: number): Drawing {

@@ -9,9 +9,9 @@
 // shrinks about a point beside the stroke), mandala (sixfold mirror, echoing
 // inward). Keys 1–4 pick a rule, p the next palette, c a clean sheet.
 //
-// Speed: finished paint is a chain of pictures, as in the paint example.
+// Speed: finished paint is a chain of symbols, as in the paint example.
 // Each step of the chain is one generation of one stroke laid over the step
-// before, so a tick places one picture plus the stroke under the pointer,
+// before, so a tick places one symbol plus the stroke under the pointer,
 // and a generation is drawn once, when it grows.
 import type { DeepReadonly, Drawing, KeysDecl, Msg, PointerMsg, ParamValues, ParamsDecl, RootDrawing, Style, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
@@ -81,7 +81,7 @@ export interface Model {
   /** The rule new strokes take: the param, or the last key 1–4. */
   readonly rule: Rule;
   readonly palette: PaletteName;
-  /** Each clean sheet gets a new number, so its chain of pictures is new. */
+  /** Each clean sheet gets a new number, so its chain of symbols is new. */
   readonly sheet: number;
   readonly strokes: readonly Stroke[];
   /** The chain: each step lays some pieces over the step before. */
@@ -188,7 +188,7 @@ function finish(model: DeepReadonly<Model>, tick: number): Model {
   return { ...model, wet: null, strokes: [...(model.strokes), stroke], nextId: model.nextId + 1 };
 }
 
-/** Frames between chain steps: each step draws the whole sheet's picture again, so steps are batched. */
+/** Frames between chain steps: each step draws the whole sheet's symbol again, so steps are batched. */
 const STEP = 3;
 
 /** Every few ticks a chain step lays down each stroke's next generation that is due. */
@@ -319,10 +319,10 @@ function piece(d: DrawTools, pal: Palette, s: DeepReadonly<Stroke>, gen: number)
   }));
 }
 
-/** The sheet and the first `count` chain steps: the picture before it, plus the step's pieces. */
+/** The sheet and the first `count` chain steps: the symbol before it, plus the step's pieces. */
 function chain(d: DrawTools, model: DeepReadonly<Model>, count: number): Drawing {
   const pal = PALETTES[model.palette];
-  const pic = d.picture({ key: `sheet-${model.sheet}-${count}`, width: W, height: H }, () => {
+  const pic = d.symbol({ key: `sheet-${model.sheet}-${count}`, width: W, height: H }, () => {
     const step = model.steps[count - 1];
     if (step === undefined) return [d.background(ok(pal.ground)), ground(d, pal, model.sheet)];
     return [chain(d, model, count - 1), step.map((p) => {
@@ -330,7 +330,7 @@ function chain(d: DrawTools, model: DeepReadonly<Model>, count: number): Drawing
       return s !== undefined && piece(d, pal, s, p.gen);
     })];
   });
-  return d.place(pic, 0, 0);
+  return d.use(pic, 0, 0);
 }
 
 /** The bare sheet: broad soft washes near the ground color, a vignette, and a little paper. */

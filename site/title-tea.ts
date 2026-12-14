@@ -113,8 +113,8 @@ export function draw(d: DrawTools, model: Model): RootDrawing {
       const gesture = { seed: i + 1, pressure: pressureUpTo(s.stroke.pressure, f) };
       return d.curve(shown.map(at), false, { brush: "oil", strokeWidth: 11, stroke: PAINT[scheme], gesture });
     });
-  // Once written, the word is a picture: its strokes are laid once, not every frame.
-  const word = model.t >= DONE ? d.place(d.picture({ key: `word-${scheme}`, width: d.width, height: d.height }, written), 0, 0) : written();
+  // Once written, the word is a symbol: its strokes are laid once, not every frame.
+  const word = model.t >= DONE ? d.use(d.symbol({ key: `word-${scheme}`, width: d.width, height: d.height }, written), 0, 0) : written();
   // The paper's tooth shows in the paint only: the background matches the page, edge to edge.
   return [d.background(PAPER[scheme]), d.group({ effects: { paper: 0.2 } }, word)];
 }

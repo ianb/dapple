@@ -8,7 +8,7 @@ import type { Paint } from "../core/paint.js";
 import type { Box } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { invert } from "../scene/mat.js";
-import type { Mat, PictureVersion, PixelsVersion, SceneNode, TextNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, PixelsVersion, SceneNode, TextNode } from "../scene/nodes.js";
 import type { Tris } from "./mesh-geometry.js";
 
 /** Bytes per packed vertex. */
@@ -46,10 +46,10 @@ export type Cmd =
   | { readonly k: "left"; readonly nodes: readonly SceneNode[]; readonly box: Box | undefined }
   /** Text drawn as glyph quads in the batch, under `m` (list coordinates); ids `id` … for its halo's glyphs, then its fill's. */
   | { readonly k: "text"; readonly node: TextNode; readonly m: Mat; readonly id: number; readonly box: Box | undefined }
-  /** `background`: the placed picture's box, filled each frame under its placement. */
+  /** `background`: the placed symbol's box, filled each frame under its placement. */
   | { readonly k: "background"; readonly paint: Paint; readonly id: number }
-  /** A nested meshable picture drawn in place under `m` (list coordinates; its translation snaps on the device). */
-  | { readonly k: "place"; readonly version: PictureVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
+  /** A nested meshable symbol drawn in place under `m` (list coordinates; its translation snaps on the device). */
+  | { readonly k: "use"; readonly version: SymbolVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
 
 /** A chunk's arrays, read only to upload it. */
 export interface ChunkArrays {

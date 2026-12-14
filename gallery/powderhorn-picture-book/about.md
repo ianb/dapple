@@ -43,16 +43,16 @@ What it has, beyond the streets and houses:
 - The agent first measured smooth panning and blamed other causes; the author insisted it stuttered when zoomed in over the park.
 - A wheel shim faked a mouse press, so two-finger scrolling flipped between cards.
 - Too many birds, gravel-looking alleys, bikes that did not turn with the path, and no way to show all murals.
-- Memory. The author asked to change the scene itself instead of only the renderer ("change the nature of the scene"), and proposed drawing most of the map once as a flat picture.
+- Memory. The author asked to change the scene itself instead of only the renderer ("change the nature of the scene"), and proposed drawing most of the map once as a flat symbol.
 
 ### Making it pan and zoom
 
-- **Panning stalls.** All the buildings and trees once shared a picture of about 40,000 drawing steps. Processing it again whenever a new part scrolled into view took 90 to 250 ms.
+- **Panning stalls.** All the buildings and trees once shared a symbol of about 40,000 drawing steps. Processing it again whenever a new part scrolled into view took 90 to 250 ms.
 - **Only what is in view.** Cars, people, birds and the events keep moving everywhere but are drawn only on screen. At the widest view the map leaves out street names, roof decorations, walkers, moving birds, games and half the cars.
 - **Animation yields.** While the camera moves, cars, people and birds step at a third of the frame rate.
-- **Renderer fixes.** Picture lookup by `deps` (draw time 4.0 to 1.0 ms a frame), lazy hit tests, and an HTML layer that writes only changed styles.
-- **Meshes.** A PixiJS redraw for comparison answered a zoom press in 2-7 ms, against dapple's 210-390 ms. dapple then drew flat pictures from triangle meshes kept on the GPU: the `+` press fell from 277 to 28 ms, and GPU memory to about 236 MB.
-- **Regions.** A region is a drawing with a cull box around all its ink. The map asks for pictures whose cull boxes reach the view. Nearby houses and trees can share one picture. Each house is recorded once, even if only part of it is on screen. The streets span the map, so a new zoom can still be expensive on the GPU.
+- **Renderer fixes.** Symbol lookup by `deps` (draw time 4.0 to 1.0 ms a frame), lazy hit tests, and an HTML layer that writes only changed styles.
+- **Meshes.** A PixiJS redraw for comparison answered a zoom press in 2-7 ms, against dapple's 210-390 ms. dapple then drew flat symbols from triangle meshes kept on the GPU: the `+` press fell from 277 to 28 ms, and GPU memory to about 236 MB.
+- **Regions.** A region is a drawing with a cull box around all its ink. The map asks for symbols whose cull boxes reach the view. Nearby houses and trees can share one symbol. Each house is recorded once, even if only part of it is on screen. The streets span the map, so a new zoom can still be expensive on the GPU.
 
 ### Measurements of the earlier version, before regions
 
@@ -65,9 +65,9 @@ Measured with `cli perf` in headless Chrome on the author's Mac (Apple GPU), at 
 
 ## What it uses
 
-- `regions` uses `d.picture` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more pictures fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
+- `regions` uses `d.symbol` to keep drawings between frames. The season is a dependency for buildings, trees and park art. Roads and roof signs can reuse the same recording all year. As the mural house grows on screen, two more symbols fade in, first the painted faces and jellyfish, then the patio details. For details repeated across the map, the sketch switches to smaller groups of buildings and trees when a window reaches 12 pixels across. The panes and curtains go on before the roof, so an overhanging roof still covers them.
 - `d.pixels` draws the hill shading and a distant view of the tree canopy. Zoom in and the original canopy polygons take over. One translucent group keeps overlapping patches the same shade.
-- `d.place` with `multiply`, `tint` and `blend: "screen"`, and `d.mask`: night darkens the kept pictures and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
+- `d.use` with `multiply`, `tint` and `blend: "screen"`, and `d.mask`: night darkens the kept symbols and adds lamps and headlights; a highlight fades all but the chosen houses or trees.
 - `u.today`: the season the map opens in.
 - `gestures` (wheel and pinch) and `d.buttons`: pan, zoom, night, seasons, the events, the key and the favorites.
 - `d.popup`: a Markdown card in the HTML layer, anchored to the clicked place.
@@ -83,4 +83,4 @@ Map © OpenStreetMap contributors (ODbL); trees: Minneapolis Park & Recreation B
 - **Lidar**: a laser elevation survey; a height is the surface model (DSM, roofs and treetops) minus the ground model (DEM).
 - **Parcel data**: the county's property records.
 - **Mesh**: shapes cut into triangles the GPU draws at any scale.
-- **Node**: one drawing step (a shape, a text, a placement) in a frame's recorded drawing.
+- **Node**: one drawing step (a shape, a text, a use) in a frame's recorded drawing.

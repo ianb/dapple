@@ -1,7 +1,7 @@
 // The renderer's mesh path, in one place (plan dapple-zoom-and-tile-cost,
 // Track 4): the kept chunks (mesh-cache.ts), the pass that draws batches
 // (mesh-pass.ts), and a placer per frame (mesh-place.ts). Off (`meshes:
-// false`), every picture takes the tile path, for tests of that path.
+// false`), every symbol takes the tile path, for tests of that path.
 import type { ColorParser } from "../scene/colors.js";
 import type { Frame, MeshDestination } from "./frame.js";
 import type { Job } from "./jobs.js";

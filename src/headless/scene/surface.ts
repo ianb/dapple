@@ -1,5 +1,5 @@
 // The scene surface of a headless run: each `draw` is recorded as a scene
-// (testing mode: pictures audited, colors parsed at the call, unknown fonts
+// (testing mode: symbols audited, colors parsed at the call, unknown fonts
 // warned, characters with no glyph warned), and a snapshot is rendered
 // by the GPU renderer on Dawn, measuring each brushed mark for the faint-mark
 // warning and the tick's brushed marks for the dotting warning. One
@@ -24,7 +24,7 @@ import { hitGrid } from "../../scene/hit/walk.js";
 import { faintState, faintWarnings, markBox, markCenter } from "./faint.js";
 import { countDots, dottingWarning } from "./dotting.js";
 import type { Outline } from "./outlines.js";
-import { PictureCosts, costLine } from "../../scene/picture-costs.js";
+import { SymbolCosts, costLine } from "../../scene/symbol-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
 import { GpuSummary, workLine } from "./gpu-summary.js";
 import { RUN_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js";
@@ -84,7 +84,7 @@ export interface SceneSurfaceOptions {
   readonly detail?: boolean;
   /** With `scene`, end each node's line with the sketch line that made it (default: yes). */
   readonly sceneLines?: boolean;
-  /** Outline debug boxes, controls, clips and placed pictures over each snapshot. */
+  /** Outline debug boxes, controls, clips and placed symbols over each snapshot. */
   readonly outline: boolean;
   /** Also write each snapshot as SVG, from the same scene (`--svg`). */
   readonly svg?: boolean;
@@ -92,7 +92,7 @@ export interface SceneSurfaceOptions {
   readonly hits: boolean;
   /** Per snapshot, the renderer's counts and (when the device grants timestamps) pass times. */
   readonly timing: boolean;
-  /** Every picture through kept tiles, never from meshes (`--tiles`). */
+  /** Every symbol through kept tiles, never from meshes (`--tiles`). */
   readonly tiles: boolean;
   /** Tests: open the device another way. Default: the process's one device. */
   readonly openGpu?: () => Promise<GpuHandle | undefined>;
@@ -105,7 +105,7 @@ export async function openSceneSurface(o: SceneSurfaceOptions): Promise<SceneSur
   return new SceneSurface(o, { gpu, ...(await sharedText()) });
 }
 
-const OUTLINE_COLORS = { picture: "#ff00aa", clip: "#00c8ff", box: "#ffd000" } as const;
+const OUTLINE_COLORS = { symbol: "#ff00aa", clip: "#00c8ff", box: "#ffd000" } as const;
 
 /** Premultiplied RGBA, as the renderer reads back, to the unpremultiplied bytes `ImageData` (and the PNG) hold. */
 function unpremultiply(src: Uint8Array): Uint8ClampedArray {
@@ -132,7 +132,7 @@ export class SceneSurface implements TickSurface {
   readonly #renderer: GpuRenderer;
   readonly #text: TextMeasurer;
   readonly #faint = faintState();
-  readonly #costs: PictureCosts | undefined;
+  readonly #costs: SymbolCosts | undefined;
   readonly #watch: CostWatch;
   readonly #same = new SameDrawingWatch(RUN_LIMITS, { summary: true });
   /** The tick rendered last, to tell a tick that follows unrendered ones. */
@@ -149,12 +149,12 @@ export class SceneSurface implements TickSurface {
 
   constructor(o: SceneSurfaceOptions, a: { gpu: GpuHandle; text: TextMeasurer; fontKnown: (family: string) => boolean }) {
     this.#o = o;
-    if (o.timing) this.#costs = new PictureCosts();
+    if (o.timing) this.#costs = new SymbolCosts();
     this.#gpu = a.gpu;
     this.#watch = new CostWatch(o.timing ? "every tick (--timing)" : "snapshots only; run with --timing to inspect every tick");
     this.adapter = a.gpu.description;
     const size = { width: o.width, height: o.height };
-    // Headless rendering is testing mode: reused pictures are sampled for comparison.
+    // Headless rendering is testing mode: reused symbols are sampled for comparison.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote: NoteSink = (note) => {
       if (note.sketch === undefined) o.host.recordLog({ level: note.kind, message: note.message });
@@ -177,7 +177,7 @@ export class SceneSurface implements TickSurface {
     this.#last = undefined;
     const rec = this.#recorder.record((d) => paint(d));
     this.#last = rec;
-    this.#costs?.recorded(rec.pictures);
+    this.#costs?.recorded(rec.symbols);
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
     for (const message of this.#html.problems(rec.html)) this.#o.host.recordLog({ level: "warn", message: `${message} (docs/html-layer.md#markdown)` });
   }
@@ -250,7 +250,7 @@ export class SceneSurface implements TickSurface {
     if (rec === undefined) throw new GpuRenderError({ detail: "measure before the first draw" });
     await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
     this.#warnLimits();
-    this.#costs?.lowered(this.#renderer.stats.pictures);
+    this.#costs?.lowered(this.#renderer.stats.symbols);
     return this.#rendered(tick);
   }
 
@@ -291,8 +291,8 @@ export class SceneSurface implements TickSurface {
     const marks = this.#renderer.peaks.flatMap((p) => {
       const site = this.#recorder.markSite(p.node);
       if (site === undefined) return [];
-      if (site.picture === undefined && this.#offCanvas(markBox(p.node.geom, site.matrix), p.alpha)) return [];
-      return [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
+      if (site.symbol === undefined && this.#offCanvas(markBox(p.node.geom, site.matrix), p.alpha)) return [];
+      return [{ call: p.node.call, alpha: p.alpha, symbol: site.symbol, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
   }
@@ -339,7 +339,7 @@ export class SceneSurface implements TickSurface {
     const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { fontSize: 10 }) + 6 });
     // Each tick's image is a new version: the tick is in its deps.
     const nodes = this.#overlay.record((d) => [
-      ...chunks.map((c) => d.place(d.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [tick] }, (im) => im.data.set(c.data)), c.x, c.y)),
+      ...chunks.map((c) => d.use(d.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [tick] }, (im) => im.data.set(c.data)), c.x, c.y)),
       ...labels.map((l) => [
         d.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, strokeWidth: 1 }),
         d.text(l.text, { x: l.x + 3, y: l.y + 1 }, { fontSize: 10, fill: "#ffffff" }),
@@ -352,8 +352,8 @@ export class SceneSurface implements TickSurface {
   #timingLines(): string[] {
     const s = this.#renderer.stats;
     const held = this.#renderer.held;
-    this.#costs?.lowered(s.pictures);
-    const pictures = costLine(this.#costs?.take() ?? []);
+    this.#costs?.lowered(s.symbols);
+    const symbols = costLine(this.#costs?.take() ?? []);
     const lines = [
       `render: passes ${s.passes}, effect passes ${s.effectPasses}, copies ${s.copies}, draws ${s.draws}; brushed strokes ${s.strokes} (expanded ${s.expanded}, cache hits ${s.cacheHits}); kept rasters ${held.tiles} (${held.tileBytes} bytes); cpu lower ${round(s.cpu.lower)} ms (brush ${round(s.cpu.brush)} ms), encode ${round(s.cpu.encode)} ms`,
     ];
@@ -363,7 +363,7 @@ export class SceneSurface implements TickSurface {
       lines.push(`gpu: ${round(times.spanMs)} ms; ${kinds.join(", ")}${times.untimed > 0 ? `; ${times.untimed} passes untimed` : ""}`);
     }
     lines.push(workLine(s));
-    if (pictures !== undefined) lines.push(`new pictures since the last snapshot (record, and tiles lowered for this tick): ${pictures}`);
+    if (symbols !== undefined) lines.push(`new symbols since the last snapshot (record, and tiles lowered for this tick): ${symbols}`);
     return lines;
   }
 }

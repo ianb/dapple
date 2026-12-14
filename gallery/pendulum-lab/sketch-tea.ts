@@ -207,7 +207,7 @@ function drawStopwatch(d: DrawTools, a: { mode: DeepReadonly<Mode>; tick: number
   // dial: one turn per 10 s
   const cx = x0 + 26;
   const cy = CONTROLS.y + 64;
-  out.push(d.place(d.picture({ key: "dial", deps: [done] }, () => drawDial(d, { cx, cy, done })), 0, 0));
+  out.push(d.use(d.symbol({ key: "dial", deps: [done] }, () => drawDial(d, { cx, cy, done })), 0, 0));
   const hand = (t / 10) * Math.PI * 2 - Math.PI / 2;
   out.push(d.line(cx, cy, cx + 18 * Math.cos(hand), cy + 18 * Math.sin(hand), { stroke: "#c03a2b", strokeWidth: 2 }));
   out.push(d.circle(cx, cy, 2, { fill: "#c03a2b" }));
@@ -248,7 +248,7 @@ const SETTING_ROWS: readonly { name: "length" | "angle" | "speed"; label: string
 ];
 const rowTop = (i: number): number => CONTROLS.y + 68 + i * 31;
 
-/** The page's fixed lettering and cards, kept in one picture. */
+/** The page's fixed lettering and cards, kept in one symbol. */
 function drawChrome(d: DrawTools): Drawing {
   const out: Drawing[] = [];
   out.push(say(d, "Pendulum Lab", { x: 22, y: 38 }, { fontSize: 24, bold: true }));
@@ -322,10 +322,10 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootD
       ? { theta: (p.angle * Math.PI) / 180, omega: 0, length: p.length, angle: p.angle, held: true, dark: planet === "Moon" || planet === "Jupiter" }
       : { theta: mode.swing.theta, omega: mode.swing.omega, length: mode.swing.length, angle: mode.swing.angle, held: false, dark: planet === "Moon" || planet === "Jupiter" };
   out.push(drawPendulum(d, pose));
-  out.push(d.place(d.picture({ key: "place", deps: [planet] }, () => drawPlace(d, planet)), 0, 0));
+  out.push(d.use(d.symbol({ key: "place", deps: [planet] }, () => drawPlace(d, planet)), 0, 0));
   out.push(drawBanner(d, model));
 
-  out.push(d.place(d.picture({ key: "chrome" }, () => drawChrome(d)), 0, 0));
+  out.push(d.use(d.symbol({ key: "chrome" }, () => drawChrome(d)), 0, 0));
   out.push(drawStopwatch(d, { mode, tick: model.tick }));
   drawSettings(d);
 
@@ -337,7 +337,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: Params): RootD
   d.control("theory", { x: GRAPH_CARD.x + 232, y: GRAPH_CARD.y + 12, w: 20, h: 22 });
 
   d.control("sqrtAxis", { x: GRAPH_CARD.x + 346, y: GRAPH_CARD.y + 12, w: 20, h: 22 });
-  out.push(d.place(d.picture({ key: "graph-labels" }, () => drawGraphLabels(d)), 0, 0));
+  out.push(d.use(d.symbol({ key: "graph-labels" }, () => drawGraphLabels(d)), 0, 0));
 
   out.push(drawTable(d, { trials: model.trials, theory: p.theory, focus, fresh }));
   d.control("clear", { x: TABLE_CARD.x + TABLE_CARD.w - 116, y: TABLE_CARD.y + 12, w: 100, h: 26, fontSize: 12 });

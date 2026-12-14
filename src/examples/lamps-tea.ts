@@ -4,7 +4,7 @@
 // up; the pool of light on the path spreads), so `update` keeps no animation
 // state: it keeps the tick only while a lamp is warming, then returns the
 // same model. Linked from docs/draw-basics.md (`tween`) and
-// docs/draw-pictures.md.
+// docs/draw-symbols.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, UpdateTools, Vec2, DrawTools } from "@ianb/dapple";
 
 export const size = { width: 520, height: 320 };

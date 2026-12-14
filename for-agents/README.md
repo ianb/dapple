@@ -12,8 +12,12 @@ before writing or changing a figure, rendering snapshots or embedding it.
   In the [knowledge audit](../test/docs/knowledge-audit/README.md) the
   paragraph was always loaded. The print-mode runs did not invoke the skill.
 - **Project skill**. Run `pnpm dapple agent-setup --apply skill` to link
-  `.claude/skills/dapple` to the package's [skill](skill/dapple/SKILL.md).
-  The link follows dependency updates. Both options can be used together.
+  the package's [skill](skill/dapple/SKILL.md) in both project locations.
+  Claude Code follows the link at `.claude/skills/dapple`. Codex and
+  Antigravity read `.agents/skills/dapple`. Whether they follow symlinks
+  is unverified. If a tool does not follow links, run
+  `pnpm dapple agent-setup --apply skill --copy` to copy the folder to both
+  locations. Links follow dependency updates. Copies do not.
 - **Claude Code plugin**. This repository is the marketplace. Its one
   plugin in `for-agents/` links to the same skill under `skills/dapple`.
   After the marketplace is published, run these from the project root.

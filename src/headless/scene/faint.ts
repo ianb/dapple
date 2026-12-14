@@ -2,11 +2,11 @@
 // a brushed mark whose strongest pixel lands under 8% opacity, after its
 // brush, paint and paper grain, cannot be seen, and an agent would otherwise
 // spend a render cycle finding that out. The opacity of the groups and
-// placements around a mark is not counted, so a fade does not warn. The renderer
+// uses around a mark is not counted, so a fade does not warn. The renderer
 // measures each mark (gpu/peaks.ts); this decides which to warn about: each
 // sketch line once per run, at most 8, then one line saying the rest are
 // suppressed. `gesture: { faint: true }` marks are never measured. A warning
-// says where the mark is: the center of its outline's box, in its picture's
+// says where the mark is: the center of its outline's box, in its symbol's
 // coordinates or the canvas's, since a helper's line does not say which of its
 // marks is the faint one.
 import { polylines } from "../../scene/geometry/flatten.js";
@@ -22,9 +22,9 @@ export interface MeasuredMark {
   readonly call: string;
   readonly alpha: number;
   readonly line: string | undefined;
-  /** The picture version whose body drew it, as `picture "tuft" [1]`; undefined at the top level. */
-  readonly picture?: string | undefined;
-  /** The center of the mark's outline box, in its picture's coordinates (or the canvas's at the top level). */
+  /** The symbol version whose body drew it, as `symbol "tuft" [1]`; undefined at the top level. */
+  readonly symbol?: string | undefined;
+  /** The center of the mark's outline box, in its symbol's coordinates (or the canvas's at the top level). */
   readonly center?: readonly [number, number] | undefined;
 }
 
@@ -50,12 +50,12 @@ export function markCenter(geom: Geom, matrix: Mat): [number, number] {
   return b === undefined ? [Number.NaN, Number.NaN] : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 }
 
-/** `line in picture "tuft" [1], centered at (12,30) in the picture's coordinates`: the call, and where its mark is. */
+/** `line in symbol "tuft" [1], centered at (12,30) in the symbol's coordinates`: the call, and where its mark is. */
 function where(m: MeasuredMark): string {
   const c = m.center;
-  const at = c === undefined || !Number.isFinite(c[0]) ? "" : `centered at (${Math.round(c[0])},${Math.round(c[1])}) in ${m.picture === undefined ? "canvas" : "the picture's"} coordinates`;
-  if (m.picture === undefined) return at === "" ? m.call : `${m.call} ${at}`;
-  return `${m.call} in ${m.picture}${at === "" ? "" : `, ${at}`}`;
+  const at = c === undefined || !Number.isFinite(c[0]) ? "" : `centered at (${Math.round(c[0])},${Math.round(c[1])}) in ${m.symbol === undefined ? "canvas" : "the symbol's"} coordinates`;
+  if (m.symbol === undefined) return at === "" ? m.call : `${m.call} ${at}`;
+  return `${m.call} in ${m.symbol}${at === "" ? "" : `, ${at}`}`;
 }
 
 /** What a run has warned about so far. */
@@ -79,7 +79,7 @@ export function faintWarnings(marks: readonly MeasuredMark[], state: FaintState)
       out.push("faint marks: more marks are too faint to see; further warnings suppressed (docs/perf.md#faint-marks)");
       continue;
     }
-    out.push(`faint mark (${where(m)}): its paint, brush and paper grain reach only ${Math.round(m.alpha * 100)}% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture: { faint: true } if faint is intended (group and placement opacity are not counted, so fading with them does not warn) (docs/perf.md#faint-marks)${m.line === undefined ? "" : ` (at ${m.line})`}`);
+    out.push(`faint mark (${where(m)}): its paint, brush and paper grain reach only ${Math.round(m.alpha * 100)}% opacity, so it will barely show; raise the paint's alpha or the brush's opacity, or add gesture: { faint: true } if faint is intended (group and use opacity are not counted, so fading with them does not warn) (docs/perf.md#faint-marks)${m.line === undefined ? "" : ` (at ${m.line})`}`);
   }
   return out;
 }

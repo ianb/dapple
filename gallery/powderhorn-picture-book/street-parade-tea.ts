@@ -5,7 +5,7 @@
 // of the seconds since the start, so the model holds only the start time.
 // Its wording, unit order and card text are in event.json; this module is a
 // map event (the contract is in street-events-tea.ts and events/AGENTS.md).
-import type { Drawing, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { LAKE } from "./powderhorn-data-tea.js";
 import { LINE, MAP, ROUND, STREET_PX, inPoly, moonPuppet, sunPuppet, toPx } from "./street-art-tea.js";
@@ -536,9 +536,9 @@ function propFolk(d: DrawTools, kind: Exclude<UnitKind, BigKind>, i: number, pos
         return figure(d, look, pose, 0.66);
   }
 }
-function propPic(d: DrawTools, kind: UnitKind, i: number, pose: number, f: number): Picture {
+function propPic(d: DrawTools, kind: UnitKind, i: number, pose: number, f: number): DrawingSymbol {
   const anim = TRAIN.has(kind) || kind === "beast" ? f : 0;
-  return d.picture({ key: "parade-unit", deps: [kind, i, pose, anim] }, () => {
+  return d.symbol({ key: "parade-unit", deps: [kind, i, pose, anim] }, () => {
     const u = UNITS[i];
     const look = u?.look ?? { kind: "walk", col: 0, skin: 2, look: 0, elder: false };
     const sign = SIGNS[u?.sign ?? 0] ?? { t: "MAYDAY", src: null };
@@ -576,11 +576,11 @@ function flotilla(d: DrawTools, p: Vec2, lifted: number): Drawing {
   ];
 }
 
-function crowdHillPic(d: DrawTools): Picture {
-  return d.picture({ key: "parade-crowd-hill" }, () => HILL_SPOTS.map((p, k) => d.group({ translate: p }, figure(d, { kind: "walk", col: k % 7, skin: Math.floor(hash(k, 91) * 7), look: Math.floor(hash(k, 92) * 6), elder: hash(k, 93) < 0.12 }, 0, k % 6 === 0 ? 0.66 : 1))));
+function crowdHillPic(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "parade-crowd-hill" }, () => HILL_SPOTS.map((p, k) => d.group({ translate: p }, figure(d, { kind: "walk", col: k % 7, skin: Math.floor(hash(k, 91) * 7), look: Math.floor(hash(k, 92) * 6), elder: hash(k, 93) < 0.12 }, 0, k % 6 === 0 ? 0.66 : 1))));
 }
-function specPic(d: DrawTools, vi: number, kind: SpecKind, pose: number): Picture {
-  return d.picture({ key: "parade-spec", deps: [vi, kind, pose] }, () => {
+function specPic(d: DrawTools, vi: number, kind: SpecKind, pose: number): DrawingSymbol {
+  return d.symbol({ key: "parade-spec", deps: [vi, kind, pose] }, () => {
     const lk = specLook(vi);
     switch (kind) {
       case 1: return [d.rect(-3.2, -1.6, 6.4, 3, { fill: ["#e63946", "#2ea3db", "#f6c445", "#3fb27f"][vi % 4] ?? "#e63946", stroke: LINE, strokeWidth: 0.3 }), d.line(-3.2, -0.1, 3.2, -0.1, { stroke: "#ffffff", strokeWidth: 0.4, strokeDasharray: [0.8, 0.8] }), d.group({ translate: [0, 0.6] }, figure(d, lk, 0, 0.7))];
@@ -707,7 +707,7 @@ function beastSmoke(d: DrawTools, units: readonly UnitPos[], pt: number): Drawin
 }
 function specDrawn(d: DrawTools, s: SpecView): { y: number; d: () => Drawing } {
   const kind = s.walking && (s.sp.kind === 1 || s.sp.kind === 2) ? 0 : s.sp.kind;
-  return { y: s.p[1], d: (): Drawing => d.place(specPic(d, s.sp.vi, kind, s.walking ? Math.floor(s.dist / 2.5) % 2 : 0), Math.round(s.p[0] * 2) / 2, Math.round(s.p[1] * 2) / 2) };
+  return { y: s.p[1], d: (): Drawing => d.use(specPic(d, s.sp.vi, kind, s.walking ? Math.floor(s.dist / 2.5) % 2 : 0), Math.round(s.p[0] * 2) / 2, Math.round(s.p[1] * 2) / 2) };
 }
 function unitDrawn(d: DrawTools, u: UnitPos, lead: number, f: number): { y: number; d: () => Drawing } {
   return { y: u.y, d: (): Drawing => {
@@ -715,7 +715,7 @@ function unitDrawn(d: DrawTools, u: UnitPos, lead: number, f: number): { y: numb
     if (!unit) return null;
     const s = lead - unit.off;
     const pose = Math.floor(s / 3) % 2 === 0 ? 0 : 1;
-    return d.place(propPic(d, unit.kind, u.i, s < RLEN ? pose : 0, f), Math.round(u.x * 2) / 2, Math.round(u.y * 2) / 2, { name: `pu-${u.i}`, hitPad: 2 });
+    return d.use(propPic(d, unit.kind, u.i, s < RLEN ? pose : 0, f), Math.round(u.x * 2) / 2, Math.round(u.y * 2) / 2, { name: `pu-${u.i}`, hitPad: 2 });
   } };
 }
 function sunFlotilla(d: DrawTools, pt: number, fadeOut: number, joy: number): Drawing {
@@ -723,8 +723,8 @@ function sunFlotilla(d: DrawTools, pt: number, fadeOut: number, joy: number): Dr
   const eased = sunT * sunT * (3 - 2 * sunT);
   const sunP: Vec2 = [lerp(LAKE_SE[0] - 14, LAKE_N[0] + 2, eased), lerp(LAKE_SE[1] - 10, LAKE_N[1] + 14, eased)];
   const lifted = joy > 0 ? Math.round((0.5 + 0.25 * Math.sin((pt - T_SUN1) * 3) + 0.25 * joy) * 8) / 8 : 0;
-  const pic = d.picture({ key: "flotilla", deps: [lifted] }, () => flotilla(d, [0, 0], lifted));
-  return d.place(pic, Math.round(sunP[0] * 2) / 2, Math.round(sunP[1] * 2) / 2, { opacity: fadeOut, name: "pu-sun", hitPad: 2 });
+  const pic = d.symbol({ key: "flotilla", deps: [lifted] }, () => flotilla(d, [0, 0], lifted));
+  return d.use(pic, Math.round(sunP[0] * 2) / 2, Math.round(sunP[1] * 2) / 2, { opacity: fadeOut, name: "pu-sun", hitPad: 2 });
 }
 function parade(d: DrawTools, pt: number, box: Box, z: number): Drawing {
   if (pt < 0 || pt > T_END) return null;
@@ -751,7 +751,7 @@ function parade(d: DrawTools, pt: number, box: Box, z: number): Drawing {
   const smoke = beastSmoke(d, units, pt);
   const drawn = [...specs.map((s) => specDrawn(d, s)), ...units.map((u) => unitDrawn(d, u, lead, f))].toSorted((a, b) => a.y - b.y);
   return [
-    hillIn > 0.01 && d.place(crowdHillPic(d), 0, 0, { opacity: hillIn }),
+    hillIn > 0.01 && d.use(crowdHillPic(d), 0, 0, { opacity: hillIn }),
     d.group({ opacity: fadeOut, isolate: true }, [drawn.map((item) => item.d()), smoke]),
     pt < T_END && sunFlotilla(d, pt, fadeOut, joy),
     petals,

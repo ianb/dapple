@@ -3,7 +3,7 @@
 import type { DeepReadonly, Drawing, Style, TextOptions, Vec2, DrawTools } from "@ianb/dapple";
 import { ELEMENTS, formulaParts } from "./chem-tea.js";
 import type { Analysis, El, Molecule, Slot, Tally } from "./chem-tea.js";
-import { ARROW_GAP, BANNER, EQUATION, HEADER, PICTURE, TALLY, tallyRow, W } from "./layout-tea.js";
+import { ARROW_GAP, BANNER, EQUATION, HEADER, SYMBOL, TALLY, tallyRow, W } from "./layout-tea.js";
 import type { Box } from "./layout-tea.js";
 import type { Model } from "./sketch-tea.js";
 
@@ -249,12 +249,12 @@ function speciesBoxes(side: readonly Slot[], area: Box): Box[] {
 }
 
 function sideAreas(): { left: Box; right: Box } {
-  const top = PICTURE.y + 34;
-  const h = PICTURE.h - 44;
-  const w = (PICTURE.w - ARROW_GAP) / 2 - 16;
+  const top = SYMBOL.y + 34;
+  const h = SYMBOL.h - 44;
+  const w = (SYMBOL.w - ARROW_GAP) / 2 - 16;
   return {
-    left: { x: PICTURE.x + 16, y: top, w, h },
-    right: { x: PICTURE.x + PICTURE.w / 2 + ARROW_GAP / 2, y: top, w, h },
+    left: { x: SYMBOL.x + 16, y: top, w, h },
+    right: { x: SYMBOL.x + SYMBOL.w / 2 + ARROW_GAP / 2, y: top, w, h },
   };
 }
 
@@ -294,16 +294,16 @@ function drawSpecies(d: DrawTools, slot: Slot, at: { box: Box; scale: number; fr
   return out;
 }
 
-function drawPicture(d: DrawTools, frame: Frame): Drawing {
+function drawSymbol(d: DrawTools, frame: Frame): Drawing {
   const out: Drawing[] = [];
   const { analysis } = frame;
-  out.push(d.roundRect(PICTURE.x, PICTURE.y, PICTURE.w, PICTURE.h, 14, CARD));
+  out.push(d.roundRect(SYMBOL.x, SYMBOL.y, SYMBOL.w, SYMBOL.h, 14, CARD));
   out.push(drawSparkles(d, frame.model));
   const { left, right } = sideAreas();
-  out.push(d.text("Start with", { x: left.x + left.w / 2, y: PICTURE.y + 12 }, { ...T, fontSize: 14, fontWeight: "bold", fill: MUTED, align: "center" }));
-  out.push(d.text("End with", { x: right.x + right.w / 2, y: PICTURE.y + 12 }, { ...T, fontSize: 14, fontWeight: "bold", fill: MUTED, align: "center" }));
-  const ax = PICTURE.x + PICTURE.w / 2 - 17;
-  out.push(drawArrow(d, ax, PICTURE.y + PICTURE.h / 2, analysis.balanced ? GOOD : "#9ca3af"));
+  out.push(d.text("Start with", { x: left.x + left.w / 2, y: SYMBOL.y + 12 }, { ...T, fontSize: 14, fontWeight: "bold", fill: MUTED, align: "center" }));
+  out.push(d.text("End with", { x: right.x + right.w / 2, y: SYMBOL.y + 12 }, { ...T, fontSize: 14, fontWeight: "bold", fill: MUTED, align: "center" }));
+  const ax = SYMBOL.x + SYMBOL.w / 2 - 17;
+  out.push(drawArrow(d, ax, SYMBOL.y + SYMBOL.h / 2, analysis.balanced ? GOOD : "#9ca3af"));
   const placed = [
     ...speciesBoxes(analysis.left, left).map((box, i) => ({ box, slot: analysis.left[i] })),
     ...speciesBoxes(analysis.right, right).map((box, i) => ({ box, slot: analysis.right[i] })),
@@ -413,7 +413,7 @@ function drawTally(d: DrawTools, frame: Frame): Drawing {
   const max = Math.max(10, ...frame.analysis.tallies.flatMap((t) => [t.left, t.right]));
   const unit = BAR.w / max;
   for (const [i, t] of frame.analysis.tallies.entries()) out.push(drawTallyRow(d, t, { i, unit, frame }));
-  out.push(d.text("Point at an element to light up its atoms in the picture. Click to keep it lit.", {
+  out.push(d.text("Point at an element to light up its atoms in the symbol. Click to keep it lit.", {
     x: TALLY.x + TALLY.w - 16,
     y: TALLY.y + 14,
   }, { ...T, fontSize: 12, fill: MUTED, align: "right" }));
@@ -472,7 +472,7 @@ function star(x: number, y: number, r: number, turn: number): Vec2[] {
 }
 
 /**
- * A gentle burst of sparkles from the picture's arrow, behind the molecules.
+ * A gentle burst of sparkles from the symbol's arrow, behind the molecules.
  * Sparkles, not atoms: loose atoms would say atoms appeared from nowhere.
  */
 function drawSparkles(d: DrawTools, model: DeepReadonly<Model>): Drawing {
@@ -481,8 +481,8 @@ function drawSparkles(d: DrawTools, model: DeepReadonly<Model>): Drawing {
   const t = model.tick - model.balancedAt;
   const life = 90;
   if (t > life) return out;
-  const ox = PICTURE.x + PICTURE.w / 2;
-  const oy = PICTURE.y + PICTURE.h / 2;
+  const ox = SYMBOL.x + SYMBOL.w / 2;
+  const oy = SYMBOL.y + SYMBOL.h / 2;
   const fade = 1 - t / life;
   const ease = 1 - (1 - Math.min(1, t / 45)) ** 3;
   out.push(d.group({ opacity: Math.min(1, fade * 1.5), isolate: true }, ((): Drawing => {
@@ -507,7 +507,7 @@ export function paint(d: DrawTools, frame: Frame): readonly Drawing[] {
     d.group({ effects: { paper: 0.22 } }, d.background(PAGE)),
     drawHeader(d, frame.analysis),
     drawEquation(d, frame),
-    drawPicture(d, frame),
+    drawSymbol(d, frame),
     drawTally(d, frame),
     drawBanner(d, frame),
   ];

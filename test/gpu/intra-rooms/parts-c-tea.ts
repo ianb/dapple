@@ -1,5 +1,5 @@
 // Pieces shared by the Quiet Plaza, Nursery, Reflection Chamber, Utility Closet,
-// Archive Lounge and the quarters: boxes in meters, metal shelving, picture frames,
+// Archive Lounge and the quarters: boxes in meters, metal shelving, symbol frames,
 // stencilled lettering, a bare bulb, frayed wire and its sparks.
 import type { Drawing, Vec2, DrawTools } from "@ianb/dapple";
 import { INK, at, blob, ellipsePts, glow, hash, mixHex, rivet, roundRectPts, stroke } from "./kit-tea.js";
@@ -46,7 +46,7 @@ export function shelfUnit(d: DrawTools, s: { x: number; w: number; h: number; de
   })()));
 }
 
-/** A picture frame on the wall, its middle at height h; `tilt` radians. Draws `body`
+/** A symbol frame on the wall, its middle at height h; `tilt` radians. Draws `body`
  * inside it, in a frame-centered coordinate system (0,0 the middle). */
 export function frame(d: DrawTools, f: { x: number; h: number; w: number; hh: number; tilt?: number; color?: string; seed: number }, body?: (w: number, h: number) => Drawing): Drawing {
   const [cx, cy] = at(f.x, f.h, 0);

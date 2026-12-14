@@ -28,9 +28,9 @@ function overlayEntries(site: Site): Entry[] {
   const hits = overlay("--hits");
   return [
     {
-      title: "Where pictures and clips sit",
-      caption: "`--outline` boxes and labels each reused picture, clip and debug box over the image.",
-      image: { src: outline.image, alt: "A lamp, a rounded window and two buttons, with labeled boxes around the lamp shade picture, the window clip and the button row" },
+      title: "Where symbols and clips sit",
+      caption: "`--outline` boxes and labels each reused symbol, clip and debug box over the image.",
+      image: { src: outline.image, alt: "A lamp, a rounded window and two buttons, with labeled boxes around the lamp shade symbol, the window clip and the button row" },
       command: outline.run.shown,
       files: ["panel-tea.ts"],
     },
@@ -99,7 +99,7 @@ function motionEntries(site: Site): Entry[] {
 
 export function toolSections(site: Site): Section[] {
   return [
-    { id: "overlays", title: "Overlays", intro: "Flags on `cli run` that draw over the image what the picture cannot show.", entries: overlayEntries(site) },
+    { id: "overlays", title: "Overlays", intro: "Flags on `cli run` that draw over the image what the drawing cannot show.", entries: overlayEntries(site) },
     { id: "compare", title: "Comparing snapshots", intro: "What a click changed, by pixels and by drawing.", entries: compareEntries(site) },
     { id: "motion", title: "Motion", intro: "Many snapshots in one image.", entries: motionEntries(site) },
   ];

@@ -3,7 +3,7 @@
 // tick; and the cap on blurs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "../../src/gpu/renderer.js";
+import { CostWatch, MAX_SYMBOL_KEYS, budgetFor, emptyWork } from "../../src/gpu/renderer.js";
 import type { Counter, Work } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { SketchUsageError } from "../../src/core/errors.js";
@@ -34,7 +34,7 @@ test("a counter warns once per top drawing, naming the top three and how many mo
   assert.deepEqual(watch.check(work("effectPasses", [["y", 120]]), { tick: 7, ratio: 3 }), [], "a counter warns at most twice");
 });
 
-test("brush preparations and picture tiles are judged from the second tick watched", () => {
+test("brush preparations and symbol tiles are judged from the second tick watched", () => {
   const watch = new CostWatch("every tick");
   const cold = work("brushMisses", [["s", 500]]);
   assert.deepEqual(watch.check(cold, { tick: 0, ratio: 1 }), []);
@@ -47,11 +47,11 @@ test("a blur, glow or shadow wider than 100 px is refused, naming a cheaper way"
   assert.doesNotThrow(() => rec.record((d) => d.group({ effects: { shadow: { blur: 100, color: "#000" } } }, d.circle(50, 50, 10, { fill: "#000" }))));
 });
 
-test("a picture's first paint is not judged; drawing it again is", () => {
+test("a symbol's first paint is not judged; drawing it again is", () => {
   const watch = new CostWatch("every tick");
   const paint = (): Work => {
     const w = emptyWork();
-    const share = { source: { key: 'picture "map"', label: 'picture "map"', picture: "map" }, amount: 5e6 };
+    const share = { source: { key: 'symbol "map"', label: 'symbol "map"', symbol: "map" }, amount: 5e6 };
     return { ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } };
   };
   watch.check(emptyWork(), { tick: 0, ratio: 2 });
@@ -59,38 +59,38 @@ test("a picture's first paint is not judged; drawing it again is", () => {
   assert.equal(watch.check(paint(), { tick: 2, ratio: 2 }).length, 1, "drawn again on tick 2: judged");
 });
 
-test("a picture replayed inline (in a lit group, no tile drawn) is judged on every tick", () => {
+test("a symbol replayed inline (in a lit group, no tile drawn) is judged on every tick", () => {
   const watch = new CostWatch("every tick");
   const w = emptyWork();
-  const glows = { source: { key: "badge glows", label: 'circle "glow" in picture "badge"', picture: "badge" }, amount: 120 };
+  const glows = { source: { key: "badge glows", label: 'circle "glow" in symbol "badge"', symbol: "badge" }, amount: 120 };
   const lit = { ...w, totals: { ...w.totals, effectPasses: 120 }, by: { ...w.by, effectPasses: [glows] } };
   assert.equal(watch.check(lit, { tick: 0, ratio: 2 }).length, 1);
 });
 
-test("a run that paints too many picture keys warns once, and stops remembering them", () => {
+test("a run that paints too many symbol keys warns once, and stops remembering them", () => {
   const watch = new CostWatch("every tick");
   const said: string[] = [];
-  for (let i = 0; i <= MAX_PICTURE_KEYS + 20; i++) {
+  for (let i = 0; i <= MAX_SYMBOL_KEYS + 20; i++) {
     const w = emptyWork();
-    const share = { source: { key: `poster-${i}`, label: `picture "poster-${i}"`, picture: `poster-${i}` }, amount: 5e6 };
+    const share = { source: { key: `poster-${i}`, label: `symbol "poster-${i}"`, symbol: `poster-${i}` }, amount: 5e6 };
     said.push(...watch.check({ ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } }, { tick: i, ratio: 2 }));
   }
   // Keys past the cap are judged: each 5 M tile paint is over budget (two warnings at most for the counter).
-  const keys = said.filter((m) => m.includes("different picture keys"));
+  const keys = said.filter((m) => m.includes("different symbol keys"));
   assert.equal(keys.length, 1, said.join("\n"));
-  assert.ok(said.some((m) => m.startsWith("slow tick 400: 5.0 M device pixels of picture tiles redrawn")), said.join("\n"));
-  assert.match(keys[0] ?? "", /^tick 400: this run has drawn more than 400 different picture keys \(the latest "poster-400"\)/u);
+  assert.ok(said.some((m) => m.startsWith("slow tick 400: 5.0 M device pixels of symbol tiles redrawn")), said.join("\n"));
+  assert.match(keys[0] ?? "", /^tick 400: this run has drawn more than 400 different symbol keys \(the latest "poster-400"\)/u);
 });
 
 test("a painted child drawn again inside a freshly keyed wrapper is judged, not exempted as the wrapper's first paint", () => {
   const watch = new CostWatch("every tick");
-  const tile = (picture: string): { source: { key: string; label: string; picture: string }; amount: number } => ({ source: { key: `tile ${picture}`, label: `picture "${picture}"`, picture }, amount: 1e5 });
+  const tile = (symbol: string): { source: { key: string; label: string; symbol: string }; amount: number } => ({ source: { key: `tile ${symbol}`, label: `symbol "${symbol}"`, symbol }, amount: 1e5 });
   watch.check(emptyWork(), { tick: 0, ratio: 2 });
   const w = emptyWork();
   // Tick 1: the child is painted (its first paint, exempt).
   watch.check({ ...w, by: { ...w.by, tileArea: [tile("child")] } }, { tick: 1, ratio: 2 });
   // Tick 2: a new wrapper's first paint, the child's 150 strokes prepared again inside it.
-  const strokes = { source: { key: "child strokes", label: 'curve in picture "child"', picture: "child", pictures: ["wrap-2", "child"] }, amount: 150 };
+  const strokes = { source: { key: "child strokes", label: 'curve in symbol "child"', symbol: "child", symbols: ["wrap-2", "child"] }, amount: 150 };
   const said = watch.check({ ...w, totals: { ...w.totals, brushMisses: 150, tileArea: 2e5 }, by: { ...w.by, brushMisses: [strokes], tileArea: [tile("wrap-2"), tile("child")] } }, { tick: 2, ratio: 2 });
   assert.equal(said.filter((m) => m.includes("prepared afresh")).length, 1, said.join("\n"));
 });

@@ -8,7 +8,7 @@
 // and a stroke paint is a mark, measured in canvas pixels under the transforms
 // and placements around it. Mask artwork (a stencil), erasing marks and marks
 // wholly off the canvas are left out, and a mark drawn again with the same
-// geometry (a picture placed over itself, a cross-fade) counts once. Clips are
+// geometry (a symbol placed over itself, a cross-fade) counts once. Clips are
 // not read: a mark a clip hides counts. A group or placement at opacity 0 is
 // left out, so a fade-in's first tick does not use up the run's warning.
 // Coverage is estimated from each subpath's box grown by half the width.
@@ -125,8 +125,8 @@ export function countDots(scene: Scene, size: { width: number; height: number })
         case "mask":
           visit(n.body, m);
           break;
-        case "place":
-          if (n.picture.kind === "picture" && !n.erase && n.opacity > 0) visit(n.picture.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
+        case "use":
+          if (n.symbol.kind === "symbol" && !n.erase && n.opacity > 0) visit(n.symbol.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
           break;
         case "text":
         case "light":

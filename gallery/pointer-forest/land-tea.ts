@@ -1,8 +1,8 @@
-// The still land, painted once into pictures: a warm evening sky with
+// The still land, painted once into symbols: a warm evening sky with
 // clouds that bloom recursively (each puff carries smaller puffs on its
 // crown), ridges made by midpoint displacement (the same jag at every
 // scale), the meadow, and ferns whose fronds are fronds of fronds.
-import type { Drawing, PathCommand, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, PathCommand, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { type Lch, ok, rng, toward } from "./color-tea.js";
 
 export const W = 960;
@@ -148,8 +148,8 @@ function meadow(d: DrawTools): Drawing {
   ];
 }
 
-export function landPicture(d: DrawTools): Picture {
-  return d.picture({ key: "land", width: W, height: H }, () =>
+export function landSymbol(d: DrawTools): DrawingSymbol {
+  return d.symbol({ key: "land", width: W, height: H }, () =>
     d.paper({ scale: 4, contrast: 0.5 }, [
       d.group({ effects: { wash: { granulate: 0.05, edges: 0.1, blotch: 0.1 }, paper: 0.12 } }, [sky(d), hills(d)]),
       d.group({ effects: { wash: { granulate: 0.3, edges: 0.25, blotch: 0.18 }, paper: 0.3 } }, meadow(d)),
@@ -192,9 +192,9 @@ const FERNS = Array.from({ length: 9 }, (_, i) => ({ x: 30 + i * 112 + (R() - 0.
 const FORE = Array.from({ length: 70 }, () => ({ x: R() * (W + 40) - 20, h: 18 + R() * 40, lean: (R() - 0.5) * 22, tone: R(), flower: R() }));
 
 /** Ferns, tall grass and a few flowers along the bottom edge, in front of everything. */
-export function foreground(d: DrawTools): Picture {
+export function foreground(d: DrawTools): DrawingSymbol {
   const blooms = [ok([0.95, 0.04, 95]), ok([0.88, 0.16, 92]), ok([0.66, 0.2, 340]), ok([0.62, 0.17, 290])];
-  return d.picture({ key: "foreground", width: W, height: 130 }, () => [
+  return d.symbol({ key: "foreground", width: W, height: 130 }, () => [
     d.rect(0, 90, W, 40, { fill: d.linearGradient(0, 90, 0, 130, [[0, ok([0.4, 0.12, 150], 0)], [1, ok([0.32, 0.1, 160], 0.6)]]) }),
     FERNS.map((f) => {
       const out: { lines: [Vec2, Vec2, number][] } = { lines: [] };

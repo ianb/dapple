@@ -18,7 +18,7 @@ What was measured before a mechanism was kept or removed is in
    into a `Scene` (`scene/nodes.ts`). It holds every check that needs a
    node's ancestors: the transform (effect scales, off-canvas bounds,
    `keepInside` layout), the paper scope, the lit depth and the mask flag.
-   Picture bodies are resolved when they are recorded, under the picture's
+   Symbol bodies are resolved when they are recorded, under the symbol's
    own size, identity transform and paper.
 3. Lowering (`gpu/lower.ts`) turns the scene into GPU work: coverage, brush
    expansion (a compute pass), layers, effects and lighting.
@@ -57,7 +57,7 @@ lands on. The scene starts with one target, the canvas.
 | `clip(shape, children, options?)` | R4 | no | as its children do |
 | `group` (internal isolated composite) | R5 | yes | at its final composite |
 | `mask(maskArt, children)` | R6 | yes, one per part | at its final composite |
-| `place(picture, x, y, options)` | R7 | yes | at its final composite |
+| `use(symbol, x, y, options)` | R7 | yes | at its final composite |
 | `group({ lighting }, children)` | R8 | yes | at its final composite |
 | `paper(settings, children)` | R9 | no | no |
 
@@ -114,22 +114,22 @@ alpha, and the result composites onto the target with `normal` blend. Both
 parts are isolated: a smudge in either reads only its own layer. Effects in
 the mask art shape the mask.
 
-**R7, placement.** A picture is a recorded subtree with its own coordinates.
-Placing it replays the recording under the current transform plus a
+**R7, use.** A symbol holds a recorded subtree, a loaded image or a
+block of pixels in its own coordinates. A use draws the symbol under the current transform plus a
 translation to (x, y), into a new transparent layer, which composites with
-the placement's `opacity`, `blend` and `erase`. Brush widths, effect lengths
-and text follow the placement transform as if the subtree were drawn there;
-under a non-uniform scale, brush widths scale by √|det|. Placement means
-replay; a renderer may reuse a raster only where the result matches (What a
-renderer may keep), except a turned picture's canonical layer, below. Under
-a placement transform that is not canonical, the picture is drawn at its
-canonical scale and resampled (What a renderer may keep). A picture whose
+the use's `opacity`, `blend` and `erase`. Brush widths, effect lengths
+and text follow the transform of each use as if the subtree were drawn there;
+under a non-uniform scale, brush widths scale by √|det|. A renderer may
+reuse a raster only where the result matches replay (What a
+renderer may keep), except a turned symbol's canonical layer, below. Under
+a noncanonical transform, the symbol is drawn at its
+canonical scale and resampled (What a renderer may keep). A symbol whose
 drawing a renderer can keep as geometry (flat fills and plain strokes,
-gradients, clips, text, `pixels` images, and such pictures placed in it opaque
-and `normal`) may instead be drawn from that geometry under the placement's
+gradients, clips, text, `pixels` images, and such symbols placed in it opaque
+and `normal`) may instead be drawn from that geometry under the use's
 exact transform (`gpu/meshes.ts`). A stroke narrower than a device pixel
 is drawn one device pixel wide with its paint faded by its width. The
-translation part of a placement's final device transform is rounded to
+translation part of a use's final device transform is rounded to
 whole device pixels with or without caching. A boxed `image` uses its exact
 fitted transform so fractional alignment survives. `slice` also clips the
 scaled image to the requested viewport.
@@ -141,7 +141,7 @@ can cover 0, ¼, ½, ¾ or all of a pixel. Opposite edges of a small circle
 can hit different sample counts. Tiles integrate the area of the flattened
 outline in each pixel, with curves flattened at the actual device scale.
 Meshes flatten at the step described below. Fills left to ordinary
-lowering inside a mesh placement still use area coverage. Complex
+lowering inside a mesh use still use area coverage. Complex
 `"evenodd"` fills use the clip shader's winding test, exact along x and
 sampled in 64 horizontal bands per pixel, so parity is resolved before
 coverage is averaged.
@@ -157,7 +157,7 @@ coverage is averaged.
 - **Effects change color only.** Pixels a glow adds are emissive; pixels a
   shadow adds are flat matte. A smudge moves color only.
 - **Lights.** Every `light` in the children, at any depth and inside placed
-  pictures, lights the group, transformed by its placement. A light in mask
+  symbols, lights the group, transformed by its use. A light in mask
   art does nothing and warns.
 - **Shading.** color × ((1 − e)(ambient + the lights' sum, each blocked by
   casters between it and the pixel) + e), where e is the pixel's emissive
@@ -175,10 +175,10 @@ coverage is averaged.
 - **Nesting.** A lit group inside a lit group is lit only by its own lights;
   to the outer group its finished color alpha counts as emissive.
 - **Outside a lit group,** `material` is ignored silently, and a `light`
-  warns in testing mode. `place(…, { material })` supplies a material to the
-  picture's shapes that have none.
+  warns in testing mode. `use(…, { material })` supplies a material to the
+  symbol's shapes that have none.
 - **Conventions.** Angles are degrees from +x, clockwise (y down), as `arc`.
-  A point or spot light's `height` is its distance above the picture plane; a
+  A point or spot light's `height` is its distance above the drawing plane; a
   directional light's `height` is an elevation slope (height ÷ 100). Spot
   cones accept up to 180°.
 - Lighting happens before the group's effects (R5).
@@ -188,7 +188,7 @@ stroke and every effect in its children (`brush.paper` and `effectsPaper` are
 resolved apart, so a shape with `effects.paper` and no brush gets it too). A
 nested scope wins. A group's `effects.wash` and `effects.paper` use the paper
 of the scope around the group. The scope leaves no node in the scene: the walk
-replaces it with its children. A picture uses its own `paper` option (part of
+replaces it with its children. A symbol uses its own `paper` option (part of
 its version), never the paper where it is placed.
 
 ## Coordinate spaces
@@ -200,17 +200,17 @@ its version), never the paper where it is placed.
 | Brush widths | current coordinates; the tip stays round, its width scaled by √\|det\| |
 | Effect lengths and directions (blur, glow, shadow offset, wash bleed, hatch spacing and angle) | the coordinates where the group or shape is; an axis-aligned scale gives separate x and y sizes |
 | Wash pigment, hatching lines, paper-effect texture | the coordinates where the group is |
-| Brush paper grain | the coordinates at the brushed call, before any placement |
-| Brush randomness seed | a hash of the mark's geometry as passed to the call, or `gesture.seed`; never its order among other marks, the pixel ratio or the placement |
-| Light positions | current coordinates at the `light` call, then the placement |
+| Brush paper grain | the coordinates at the brushed call, before any use |
+| Brush randomness seed | a hash of the mark's geometry as passed to the call, or `gesture.seed`; never its order among other marks, the pixel ratio or the use |
+| Light positions | current coordinates at the `light` call, then the use |
 
 Put a panning camera's `at` outside a washed group and the pigment moves with
 the world; put it inside and the pigment stays on the screen.
 
-## Pictures
+## Symbols
 
 - **A version** is the key, `width`, `height`, `paper` and the values of
-  `deps`. `d.picture` returns the version for the current values and records
+  `deps`. `d.symbol` returns the version for the current values and records
   it if it does not exist. Several versions of one key can live at once.
 - **`deps`** are plain data, compared deeply by value. A function, class
   instance or cycle is an error naming the value. Omitted `deps` mean "never
@@ -218,10 +218,10 @@ the world; put it inside and the pigment stays on the screen.
 - **Captured by value.** Every call captures its arguments at the call; a
   `pixels` version owns its finished bytes.
 - **Body rules.** `control`, `cursor`, `log` and `snapshot` are errors inside
-  a body. `d.width` and `d.height` are the picture's box; `keepInside` keeps
+  a body. `d.width` and `d.height` are the symbol's box; `keepInside` keeps
   inside it; drawing outside it is kept.
-- **Frames.** A `Picture` handle belongs to the frame that asked for it; a
-  handle from an earlier frame is refused at `place`.
+- **Frames.** A `DrawingSymbol` handle belongs to the frame that asked for it; a
+  handle from an earlier frame is refused at `use`.
 - **`pixels`** makes exactly `width × height` pixels of straight RGBA, sampled
   bilinearly when placed.
 
@@ -237,48 +237,48 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   frames discard the pages. `held` counts their textures and bytes.
 - expanded brush geometry for a stroke whose data and transform scale are
   unchanged (the key omits the pixel ratio and uses exact values);
-- a rasterized picture whose version, placement scale and rotation, pixel
+- a rasterized symbol whose version, scale, rotation, pixel
   ratio, paper and fonts are unchanged; a move by whole device pixels reuses
   it. Kept rasters are 2048-device-pixel tiles aligned to the corner of
-  what the picture draws (a picture that reads its surroundings: its
-  origin), so a small picture drawn across its origin is one tile and its
-  placements batch; a picture with backdrop-reading content (`smudge`, `wet`) or
+  what the symbol draws (a symbol that reads its surroundings: its
+  origin), so a small symbol drawn across its origin is one tile and its
+  uses batch; a symbol with backdrop-reading content (`smudge`, `wet`) or
   effects that read their surroundings (hatching's tone range, wash bleed,
   blur near a tile edge) is kept as one raster over the tiles it can be seen
   in;
-- a turned picture's canonical layer (`scene/turns.ts`, `gpu/turns.ts`). A
-  raster placement outside any picture's recording whose device linear part `L` is
-  not `s·I` for a ladder scale `s = ratio · 2^(k/4)` draws the whole picture
+- a turned symbol's canonical layer (`scene/turns.ts`, `gpu/turns.ts`). A
+  raster use outside any symbol's recording whose device linear part `L` is
+  not `s·I` for a ladder scale `s = ratio · 2^(k/4)` draws the whole symbol
   once at `C = s·I`, `s` the smallest step at or above `L`'s larger singular
   value, over a fixed region (a conservative box of everything it draws or reads
-  at `C`, nested pictures under their composed transforms and mask artwork
+  at `C`, nested symbols under their composed transforms and mask artwork
   included, rounded out and padded), and composites it through `L·C⁻¹` with bilinear sampling. When no
   step is within 2:1 of the smaller singular value, the layer would pass 4096
   device px a side or 8 M px, or the frame's turned and fixed layers (each placed one,
   kept or not: its texture, pooled working storage by size, and smear
   buffers) would exceed the lesser of 128 MiB and 16 RGBA canvas backing
-  stores, the placement draws at `L` as above. Effects inside run at `C`: shadow offsets round, σ
+  stores, the use draws at `L` as above. Effects inside run at `C`: shadow offsets round, σ
   caps apply and blur resolution is chosen there, and a wash, hatching or
-  smear reads the whole fixed region; nested placements snap in `C`'s raster;
+  smear reads the whole fixed region; nested uses snap in `C`'s raster;
   a skew within 2:1 that `L` would refuse draws;
 - inside a lit group, the color and material layers of a still subtree, but
   never the lit result while a light in the group changes;
-- triangulated geometry for runs of a picture's drawing at a flattening step
+- triangulated geometry for runs of a symbol's drawing at a flattening step
   (the octave at or above the transform's scale, at least 8 device px per
   unit). A program cuts runs at 128 siblings or a separate scope and may
-  subdivide wide runs. Placements of the same recorded scope reuse its
+  subdivide wide runs. Uses of the same recorded scope reuse its
   run arrays and their compiled chunks at that step. A new child list
   containing the same nodes gets separate runs.
-- the layer of a large picture (1,024 recorded nodes or more, nested
-  pictures' included) drawn from that geometry under the same exact device
-  transform over the same visible region two frames running. Such a picture
+- the layer of a large symbol (1,024 recorded nodes or more, nested
+  symbols' included) drawn from that geometry under the same exact device
+  transform over the same visible region two frames running. Such a symbol
   always draws into a layer of its own, so a frame that composites the kept
-  layer gives the same bytes as one that draws it. A smaller picture with
-  at least 32 nodes can also keep its layer when a clip or placement options
+  layer gives the same bytes as one that draws it. A smaller symbol with
+  at least 32 nodes can also keep its layer when a clip or use options
   already require isolation and the visible layer covers at most 16,384
-  device pixels. The placement cache allows 256 compact layers and up to
+  device pixels. The layer cache allows 256 compact layers and up to
   48 compact saves per frame. Both kinds count toward the raster budget
-  and leave the cache after a frame without that placement.
+  and leave the cache after a frame without that use.
 
 The recorder keeps up to an estimated 16 MiB of versions idle for more
 than two frames, evicting the least recently used first. Versions held by
@@ -290,7 +290,7 @@ frame's working set even when it exceeds that budget.
 
 A dropped version is recorded again when asked for. Cache keys
 are 64-bit hashes of recorded data; a collision is the accepted risk. A
-picture that measured text is recorded again when fonts finish loading
+symbol that measured text is recorded again when fonts finish loading
 (browser).
 
 **Cache equivalence.** Within one runtime on one machine, a frame rendered
@@ -314,22 +314,22 @@ all the visible tiles it needs, even on a cold cache.
 ## Testing mode
 
 Headless rendering is testing mode. Its checks name the node by its path
-(`group "room" > place "citizen" at (240,360) > picture "citizen" {…} > circle #4`)
+(`group "room" > use symbol "citizen" at (240,360) > symbol "citizen" {…} > circle #4`)
 and, for most, the sketch line that made it.
 
 | Check | Kind |
 |---|---|
-| Faint brushed marks (a readback of each mark's strongest pixel, before group and placement opacity) | warning |
+| Faint brushed marks (a readback of each mark's strongest pixel, before group and use opacity) | warning |
 | Labels overlapping in one frame (`overlay` text excepted); a missing glyph; an unknown font family | warning |
 | Drawings off the canvas on every frame; unboxed text across the canvas edge | warning, after the run |
 | A node made and not returned (at most 8 a frame) | warning |
-| A picture recorded differently with the same deps (checked on reuse in its first frame and the next two frames, then on the first request at least 30 frames after the last check) | warning |
-| A picture key that records a new version in every frame for over 30 frames, most of those from 30 frames ago not asked for again (poses that come back within half a second do not count) | warning |
-| A turned picture refused its canonical layer (size, or the frame's budget) | warning |
-| A picture on its own paper placed in a paper scope with other paper | hint |
+| A symbol recorded differently with the same deps (checked on reuse in its first frame and the next two frames, then on the first request at least 30 frames after the last check) | warning |
+| A symbol key that records a new version in every frame for over 30 frames, most of those from 30 frames ago not asked for again (poses that come back within half a second do not count) | warning |
+| A turned symbol refused its canonical layer (size, or the frame's budget) | warning |
+| A symbol on its own paper placed in a paper scope with other paper | hint |
 | `light` outside a lit group or in mask art; a lit group with no light | warning (also in the browser) |
 | A `pixels` fill left fully transparent | warning |
-| Non-plain `deps`; `control`, `cursor`, `log` or `snapshot` in a picture body; `smudge`/`wet` with effects, blend or erase; a node from an earlier frame; a child that is not a drawing | error |
+| Non-plain `deps`; `control`, `cursor`, `log` or `snapshot` in a symbol body; `smudge`/`wet` with effects, blend or erase; a node from an earlier frame; a child that is not a drawing | error |
 
 The browser shows the recorder's warnings in the console without call sites.
 
@@ -351,8 +351,8 @@ reasoning:
 3. **Stability over time.** Still parts of a scene do not change frame to
    frame; a moving brushed shape's texture moves with it; a small edit
    changes only the pixels that shape and its effects reach, except that
-   where two shapes' edges meet in a picture drawn from geometry, the pixels
-   may change when a node elsewhere in that picture starts or ends a batch.
+   where two shapes' edges meet in a symbol drawn from geometry, the pixels
+   may change when a node elsewhere in that symbol starts or ends a batch.
 4. **Geometry against tiles.** For the representative parity scenes in
    `test/gpu/mesh-cases.ts` at zoom 0.5 to 4, no channel differs by more
    than 96/255, at most 5% of pixels differ by over 16/255, mean luminance

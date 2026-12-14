@@ -1,7 +1,7 @@
 // Balancing a chemical equation, for a learner of about 12-15.
 //
 // The learner picks a reaction and types a whole-number coefficient (1-12) in
-// front of each substance. The picture draws each side's molecules, repeated
+// front of each substance. The symbol draws each side's molecules, repeated
 // by coefficient, and tallies every element on each side. Pointing at a tally
 // row lights up that element's atoms; clicking a row keeps it lit. When every
 // element matches, the banner turns green and a few atoms burst out of it.

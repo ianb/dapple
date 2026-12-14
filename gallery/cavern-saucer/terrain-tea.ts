@@ -175,7 +175,7 @@ export const HULL: readonly (readonly [number, number])[] = [
   [-20, -3], [20, -3], [-9, -12], [0, -16], [9, -12],
 ];
 
-/** The saucer is drawn at one picture scale step up (2^¼), so it stays exact. */
+/** The saucer is drawn at one symbol scale step up (2^¼), so it stays exact. */
 export const SHIP_SCALE = Math.pow(2, 0.25);
 
 /** Open space under the ceiling at x: down to the island or the floor. */

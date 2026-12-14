@@ -290,7 +290,7 @@ export function summary(result: PartmapResult): string[] {
   }
   lines.push(`unknown pixels left: ${result.unknown}`, `silhouette overlap, map vs image: ${result.overlap.toFixed(3)}`);
   if (result.overlap < 0.9) {
-    lines.push("warning: the map's silhouette and the image's differ (overlap under 0.9); the map may be shifted, scaled or drawn from a different picture. Check them blended before trusting the pieces. (docs/references.md#reading-a-part-map)");
+    lines.push("warning: the map's silhouette and the image's differ (overlap under 0.9); the map may be shifted, scaled or drawn from a different image. Check them blended before trusting the pieces. (docs/references.md#reading-a-part-map)");
   }
   return lines;
 }

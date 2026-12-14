@@ -1,11 +1,11 @@
 // CPU milliseconds by key for recording new versions and lowering new
-// picture rasters (tiles or whole layers). These counters omit mesh
+// symbol rasters (tiles or whole layers). These counters omit mesh
 // compilation, GPU execution and compositing a kept layer. Headless
 // --timing drains them at each capture. The live page reads them once
-// per second through figure.surface.pictureCosts().
+// per second through figure.surface.symbolCosts().
 
 /** One key's cost since it was last read. */
-export interface PictureCost {
+export interface SymbolCost {
   readonly key: string;
   /** New versions recorded, and the milliseconds their bodies and checks took. */
   readonly versions: number;
@@ -15,9 +15,9 @@ export interface PictureCost {
   readonly rasterMs: number;
 }
 
-type Mutable = { -readonly [K in keyof PictureCost]: PictureCost[K] };
+type Mutable = { -readonly [K in keyof SymbolCost]: SymbolCost[K] };
 
-export class PictureCosts {
+export class SymbolCosts {
   #by = new Map<string, Mutable>();
 
   #entry(key: string): Mutable {
@@ -46,7 +46,7 @@ export class PictureCosts {
   }
 
   /** Each key's cost since the last `take`, costliest first; the counts start again. */
-  take(): PictureCost[] {
+  take(): SymbolCost[] {
     const out = [...this.#by.values()].toSorted((a, b) => b.recordMs + b.rasterMs - (a.recordMs + a.rasterMs));
     this.#by = new Map();
     return out;
@@ -54,7 +54,7 @@ export class PictureCosts {
 }
 
 /** `wood-oak-2: 3 versions (4.1 ms), 12 tiles (31.0 ms)` for the costliest `limit` keys (6 when not given), or undefined for none. */
-export function costLine(costs: readonly PictureCost[], limitGiven?: number): string | undefined {
+export function costLine(costs: readonly SymbolCost[], limitGiven?: number): string | undefined {
   const limit = limitGiven ?? 6;
   if (costs.length === 0) return undefined;
   const ms = (n: number): string => n.toFixed(1);

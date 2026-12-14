@@ -6,11 +6,11 @@
   { "tick": 26, "type": "param", "name": "color", "value": "ochre" },
   { "tick": 26, "type": "mousedown", "x": 371, "y": 86 },
   { "tick": 27, "type": "mousepath", "ticks": 15, "points": [[380, 75], [393, 67], [408, 64], [423, 66], [437, 73], [447, 83], [454, 97], [456, 112], [453, 127], [445, 140], [434, 149], [420, 155], [405, 156], [390, 151], [378, 143], [369, 130]] },
-  { "tick": 35, "type": "snapshot", "label": "the wet stroke, over the picture" },
+  { "tick": 35, "type": "snapshot", "label": "the wet stroke, over the symbol" },
   { "tick": 43, "type": "mouseup", "x": 369, "y": 130 },
   { "tick": 47, "type": "param", "name": "color", "value": "madder" },
   { "tick": 47, "type": "mousedown", "x": 70, "y": 150 },
   { "tick": 48, "type": "mousepath", "ticks": 16, "points": [[86, 150], [102, 152], [118, 154], [132, 157], [145, 161], [158, 166], [170, 172], [182, 179], [193, 186], [205, 195], [218, 204], [232, 215], [247, 226], [262, 238], [278, 251], [295, 265], [311, 280]] },
   { "tick": 65, "type": "mouseup", "x": 311, "y": 280 },
-  { "tick": 69, "type": "snapshot", "label": "three strokes, one picture" }
+  { "tick": 69, "type": "snapshot", "label": "three strokes, one symbol" }
 ]

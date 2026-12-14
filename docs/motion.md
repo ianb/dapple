@@ -96,14 +96,14 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
   cannot have `stop`. A rate is refused immediately if it could exceed
   10,000 live particles (rate times maximum lifetime or the shorter
   emission interval), even before any are born. Place one
-  kept picture per particle: placements of one picture batch.
+  kept symbol per particle: the GPU batches uses of the same symbol.
 
   ```ts
   // update stamps the click's t and point on the tick, as above: burstAt, at.
-  const spark = d.picture({ key: "spark" }, () => d.circle(0, 0, 3, { fill: "#ffb703" }));
+  const spark = d.symbol({ key: "spark" }, () => d.circle(0, 0, 3, { fill: "#ffb703" }));
   const sparks = emit({ seed: 1, from: model.at, burst: 40, start: model.burstAt,
     life: [0.4, 0.8], speed: [80, 200], gravity: [0, 300] }, model.t);
-  return sparks.map((p) => d.place(spark, p.x, p.y, { opacity: 1 - p.u }));
+  return sparks.map((p) => d.use(spark, p.x, p.y, { opacity: 1 - p.u }));
   ```
 
   After `burstAt` plus the longest life, `emit` returns `[]`: clear `burstAt`

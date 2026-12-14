@@ -1,5 +1,5 @@
 // R7 through the mesh path (plan dapple-zoom-and-tile-cost, Track 4):
-// a meshable picture placed outside any picture's recording draws from kept
+// a meshable symbol placed outside any symbol's recording draws from kept
 // chunks (mesh-cache.ts) under its exact device transform, as one composite.
 // A plain placement (opacity 1, normal, no tint, multiply or erase, no
 // enclosing clip) draws its chunks straight onto the target in order, which
@@ -18,7 +18,7 @@ import { geomBox, transformed, versionRect } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { maxScale, mul, snapPlacement } from "../scene/mat.js";
 import { linearKey } from "../scene/hash.js";
-import type { Mat, PictureVersion, PixelsVersion, PlaceNode, SceneNode } from "../scene/nodes.js";
+import type { Mat, SymbolVersion, PixelsVersion, UseNode, SceneNode } from "../scene/nodes.js";
 import type { ClipMask, Job, R } from "./jobs.js";
 import { EMPTY, inter, isEmpty, union } from "./jobs.js";
 import { Builder, type Cmd } from "./mesh-builder.js";
@@ -29,7 +29,7 @@ import type { Program } from "./mesh-compile.js";
 import { chunkClipsFit, stepOf, versionProgram, visitRuns } from "./mesh-compile.js";
 import type { MeshDraws, Op } from "./mesh-pass.js";
 import { clipBox } from "./rings.js";
-import { modeOf } from "./place-pictures.js";
+import { modeOf } from "./use-symbols.js";
 import { IDS } from "./shader-mesh.js";
 import type { RasterCache } from "./rasters.js";
 import type { ImageCache } from "./images.js";
@@ -53,7 +53,7 @@ export interface MeshTarget {
 }
 
 /** How left-over nodes are lowered: onto `job`, under `m` (the placed version's coordinates → device px). */
-export type LowerLeft = (...a: [readonly SceneNode[], { job: Job; m: Mat; version: PictureVersion; visible: R }]) => void;
+export type LowerLeft = (...a: [readonly SceneNode[], { job: Job; m: Mat; version: SymbolVersion; visible: R }]) => void;
 
 /** A batch being filled: its job, the next free shape id, and the item that composites it. */
 interface Batch {
@@ -67,7 +67,7 @@ interface Walk {
   cull: R;
   readonly lower: LowerLeft;
   /** The placed (top) version and its device transform, for left-overs. */
-  readonly top: { readonly version: PictureVersion; readonly m: Mat };
+  readonly top: { readonly version: SymbolVersion; readonly m: Mat };
   /** Open clips, outermost first: replayed when a new batch starts; each keeps the cull region outside it. */
   readonly clips: { kept: Kept; first: number; count: number; m: Mat; outside: R }[];
   /** The chunks and clips drawn from, and the images. */
@@ -102,7 +102,7 @@ export class MeshPlacer {
   }
 
   /** Place `n` from meshes; false when it takes the tile path. */
-  place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: MeshTarget; lower: LowerLeft }]): boolean {
+  place(...[n, a]: [UseNode, { version: SymbolVersion; m: Mat; here: MeshTarget; lower: LowerLeft }]): boolean {
     const p = versionProgram(a.version);
     if (typeof p === "string" || !this.#fits(p, a.m)) return false;
     this.stats.placements++;
@@ -115,11 +115,11 @@ export class MeshPlacer {
     if (still !== undefined && kept !== undefined) {
       this.stats.still++;
       this.#memo.still.reused(a.version, still, { cache: this.#cache, images: this.#images });
-      this.#composite(n, { here: a.here, job: { name: `kept layer of "${a.version.key}" (meshes)`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, picture: a.version.key } });
+      this.#composite(n, { here: a.here, job: { name: `kept layer of "${a.version.key}" (meshes)`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, symbol: a.version.key } });
       return true;
     }
     const keep = still !== undefined && this.#memo.still.again(a.version, still);
-    const target: Job = plain ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
+    const target: Job = plain ? a.here.job : { name: `use symbol "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, symbol: a.version.key };
     const walk: Walk = { target, cull: visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
     this.#program(p, { walk, m: a.m, version: a.version, vm: a.m, wrap: (ns) => ns });
     if (still !== undefined) this.#memo.still.drawn(a.version, still, walk);
@@ -136,14 +136,14 @@ export class MeshPlacer {
   }
 
   /** Composite `job`, the placement's own layer, onto its target with the placement's options and enclosing clip. */
-  #composite(...[n, a]: [PlaceNode, { here: MeshTarget; job: Job }]): void {
+  #composite(...[n, a]: [UseNode, { here: MeshTarget; job: Job }]): void {
     if (isEmpty(a.job.rect)) return;
     const color = (css: string | undefined): readonly [number, number, number, number] | undefined => (css === undefined ? undefined : this.#colors(css));
     const box = clipBox(a.here.clip, a.job.rect);
     if (!isEmpty(box)) a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, box, clip: a.here.clip, tint: color(n.tint), multiply: color(n.multiply) });
   }
 
-  /** Whether every chunk's clips (nested pictures' included) are simple rings at the chunk's step under `m`. */
+  /** Whether every chunk's clips (nested symbols' included) are simple rings at the chunk's step under `m`. */
   #fits(...[p, m]: [Program, Mat]): boolean {
     return remember(this.#memo.fitting, { p, key: linearKey(m) }, () => p.entries.every((e) => {
       const step = stepOf(maxScale(m));
@@ -156,8 +156,8 @@ export class MeshPlacer {
     return nodes.every((n) => {
       if (n.kind === "at") return this.#nestedFit(n.children, mul(m, n.matrix));
       if (n.kind === "group" || n.kind === "clip") return this.#nestedFit(n.children, m);
-      if (n.kind !== "place" || n.picture.kind !== "picture") return true;
-      const p = versionProgram(n.picture);
+      if (n.kind !== "use" || n.symbol.kind !== "symbol") return true;
+      const p = versionProgram(n.symbol);
       return typeof p !== "string" && this.#fits(p, snapPlacement(m, n));
     });
   }
@@ -208,7 +208,7 @@ export class MeshPlacer {
     return inter({ x0: Math.floor(d.x0) - 2, y0: Math.floor(d.y0) - 2, x1: Math.ceil(d.x1) + 2, y1: Math.ceil(d.y1) + 2 }, w.cull);
   }
 
-  #program(...[p, a]: [Program, { walk: Walk; m: Mat; version: PictureVersion; vm: Mat; wrap: (ns: SceneNode[]) => SceneNode[] }]): void {
+  #program(...[p, a]: [Program, { walk: Walk; m: Mat; version: SymbolVersion; vm: Mat; wrap: (ns: SceneNode[]) => SceneNode[] }]): void {
     const w = a.walk;
     const step = stepOf(maxScale(a.m));
     for (const e of p.entries) {
@@ -230,16 +230,16 @@ export class MeshPlacer {
     }
   }
 
-  /** Whether `p` under `m` holds left-over nodes at its steps (nested pictures' included); decided per step, whatever can be seen. */
+  /** Whether `p` under `m` holds left-over nodes at its steps (nested symbols' included); decided per step, whatever can be seen. */
   #leaves(...[p, m]: [Program, Mat]): boolean {
     const step = stepOf(maxScale(m));
     // Nested placements must decide this for the whole version, including
     // hidden parts. Visit the same leaves so drawing reuses their geometry.
     const leaves = (nodes: readonly SceneNode[]): boolean => {
       const cmds = this.#cache.chunk(nodes, { step, colors: this.#colors }).chunk.cmds;
-      return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
+      return cmds.some((c) => c.k === "left" || (c.k === "use" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
     };
-    // Keyed by the whole linear part: nested pictures' steps follow their own scales under it.
+    // Keyed by the whole linear part: nested symbols' steps follow their own scales under it.
     return remember(this.#memo.leaving, { p, key: linearKey(m) }, () => p.entries.some((e) => {
       if (e.k === "scope") return this.#leaves(e.body, mul(m, e.m));
       return visitRuns(e, { step, visit: leaves });
@@ -262,7 +262,7 @@ export class MeshPlacer {
     w.cull = c.outside;
   }
 
-  #chunk(...[kept, a]: [Kept, { walk: Walk; m: Mat; version: PictureVersion; vm: Mat; wrap: (ns: SceneNode[]) => SceneNode[] }]): void {
+  #chunk(...[kept, a]: [Kept, { walk: Walk; m: Mat; version: SymbolVersion; vm: Mat; wrap: (ns: SceneNode[]) => SceneNode[] }]): void {
     const w = a.walk;
     const cmds = kept.chunk.cmds;
     // The chunk's shape ids take a fresh range in each batch it draws into.
@@ -311,14 +311,14 @@ export class MeshPlacer {
           // Its id is the chunk's, in paint order, so batches do not depend on where chunks were cut.
           this.#background(c.paint, { ...a, base: idBase() + c.id });
           break;
-        case "place": {
+        case "use": {
           const q = versionProgram(c.version);
           if (typeof q === "string") break;
           const vm = snapPlacement(mul(a.m, c.m));
           if (this.#leaves(q, vm)) {
-            // A nested picture with left-over nodes at this step is not drawn in place: the placement itself is
-            // lowered on the ordinary path (as a tile), in this frame's place. Only the top picture's frame gets here,
-            // since a picture holding such a placement has left-overs itself.
+            // A nested symbol with left-over nodes at this step is not drawn in place: the placement itself is
+            // lowered on the ordinary path (as a tile), in this frame's place. Only the top symbol's frame gets here,
+            // since a symbol holding such a placement has left-overs itself.
             this.#open.delete(w.target);
             base = undefined;
             w.lower(a.wrap([...c.left]), { job: w.target, m: w.top.m, version: w.top.version, visible: w.cull });
@@ -358,7 +358,7 @@ export class MeshPlacer {
   }
 
   /** `background`: the placed version's box filled under its placement, drawn from a chunk made this frame. */
-  #background(...[paint, a]: [Parameters<Builder["paintOf"]>[0], { walk: Walk; version: PictureVersion; vm: Mat; base: number }]): void {
+  #background(...[paint, a]: [Parameters<Builder["paintOf"]>[0], { walk: Walk; version: SymbolVersion; vm: Mat; base: number }]): void {
     const w = a.walk;
     const r = versionRect(a.version);
     const b = new Builder(this.#colors, 1);

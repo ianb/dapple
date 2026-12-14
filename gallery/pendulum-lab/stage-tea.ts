@@ -134,7 +134,7 @@ function stand(d: DrawTools): Drawing {
 }
 
 export function drawBackdrop(d: DrawTools, planet: Planet): Drawing {
-  return d.place(d.picture({ key: `stage-${planet}`, width: d.width, height: d.height }, () => {
+  return d.use(d.symbol({ key: `stage-${planet}`, width: d.width, height: d.height }, () => {
     const drawn: Drawing[] = [];
     drawn.push(card(d, STAGE));
     const outline: Vec2[] = [

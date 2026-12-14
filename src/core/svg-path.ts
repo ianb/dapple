@@ -203,7 +203,7 @@ function arc(out: PathCommand[], a: Arc): void {
   const angle = (a.sweep ? 1 : -1) * (a.large ? 2 * Math.PI - small : small);
 
   // Tangent cubics at most 11.25 degrees each: radial error < 1.1e-9 of
-  // the larger radius, even when the recorded picture is later magnified.
+  // the larger radius, even when the recorded symbol is later magnified.
   const n = Math.max(1, Math.ceil(Math.abs(angle) / (Math.PI / 16)));
   const step = angle / n, k = 4 / 3 * Math.tan(step / 4);
   const map = (i: number, j: number): Vec2 => [rx * i * cos - ry * j * sin, rx * i * sin + ry * j * cos];

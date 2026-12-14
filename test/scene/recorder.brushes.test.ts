@@ -69,15 +69,18 @@ test("paper applies to the drawing it holds, through at and group; the innermost
   // @ts-expect-error -- not a paper field; the runtime must refuse it
   assert.throws(() => record((d) => d.paper({ grit: 1 }, [])), usage(/paper has no "grit"/));
   assert.throws(() => record((d) => d.paper({ contrast: 2 }, [])), usage(/paper contrast must be a number in 0..1/));
+});
+
+test("MIGRATION-HINT paper as a statement needs children", () => {
   // @ts-expect-error -- the retired statement form: no children
   assert.throws(() => record((d) => d.paper({ seed: 2 })), (e: unknown) => e instanceof RemovedCallError && /d\.paper\(settings, children\)/.test(e.message));
 });
 
-test("a picture's paper is part of its version (R9)", () => {
+test("a symbol's paper is part of its version (R9)", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   let runs = 0;
   const ask = (seed: number) => (d: DrawTools): Drawing => {
-    d.picture({ key: "k", width: 1, height: 1, paper: { seed } }, () => {
+    d.symbol({ key: "k", width: 1, height: 1, paper: { seed } }, () => {
       runs++;
       return null;
     });
@@ -94,7 +97,7 @@ before(async () => {
   text = await openTextMeasurer();
 });
 
-test("text is measured at the call with today's numbers, inside a picture against the picture's box", (t) => {
+test("text is measured at the call with today's numbers, inside a symbol against the symbol's box", (t) => {
   if (text === undefined) return t.skip("no text measurer");
   const rec = new SceneRecorder({ width: 200, height: 100 }, { text });
   const cases: [string, { x: number; y: number; w?: number }, { fontSize?: number; align?: "center"; keepInside?: boolean }][] = [
@@ -108,7 +111,7 @@ test("text is measured at the call with today's numbers, inside a picture agains
   const scene = rec.record((d) => {
     for (const [s, box, o] of cases) got.push(d.textBounds(s, box, o));
     width = d.textWidth("Hello", { fontSize: 20 });
-    d.picture({ key: "label", width: 60, height: 20 }, () => {
+    d.symbol({ key: "label", width: 60, height: 20 }, () => {
       inside = d.textBounds("Off the edge", { x: 55, y: 0 }, { keepInside: true });
       return null;
     });
@@ -121,7 +124,7 @@ test("text is measured at the call with today's numbers, inside a picture agains
     { x: 130.169921875, y: 50, w: 65.830078125, h: 15, lines: 1, fontSize: 12, overflow: false },
   ]);
   assert.equal(width, 45.576171875);
-  assert.ok(inside.x < 55 - 20, `keepInside keeps the text inside the picture's 60 px box (x ${inside.x})`);
+  assert.ok(inside.x < 55 - 20, `keepInside keeps the text inside the symbol's 60 px box (x ${inside.x})`);
   const node = scene.children[1];
   assert.ok(node?.kind === "text");
   assert.deepEqual(node.lines.map((l) => l.glyphs.join("")), ["Two", "words", "wrap"]);

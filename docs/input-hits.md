@@ -37,14 +37,14 @@ case "pointer": {
   every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
   `targets.includes(…)` for a name that can hold named drawings.
 - `hitPad` (canvas pixels, 0..64) goes wherever `name` goes: a style and the
-  options of `d.text`, `d.group`, `d.place`, boxed `d.image`, `d.row` and `d.column`. A
+  options of `d.text`, `d.group`, `d.use`, boxed `d.image`, `d.row` and `d.column`. A
   point that hits no named drawing is tried again with the pads: each hit area
   grows by its drawing's pad, or by the largest pad on a container around it,
   measured on the canvas, so a dash gap wider than twice the pad stays a gap.
   A point on a drawing's paint goes to that drawing first, so a pad never takes
   a hit from a neighbor. A pad draws nothing, and one with no name on, around
-  or inside its drawing does nothing. The warning skips picture bodies
-  because a placement can supply a name.
+  or inside its drawing does nothing. The warning skips symbol bodies
+  because a use can supply a name.
 - Build names from the model's ids (`weight-${w.id}`), and in `update` look
   the id up again: an item `update` has removed since the image was drawn is
   not found, so ignore it.
@@ -52,10 +52,10 @@ case "pointer": {
   unpadded geometry. Empty masks and zero-opacity mask groups block hits.
   Mask names never become targets. This test ignores paint alpha, effects
   and erasure, so a soft fade can still hit at its transparent end.
-- Outside mask artwork, zero opacity keeps a named group or placement
+- Outside mask artwork, zero opacity keeps a named group or use
   interactive. Use it for an invisible button. Omit the drawing to disable
   it. Pixel images hit throughout their rectangles, including clear pixels.
-  Erasing shapes, text and placements take no hits.
+  Erasing shapes, text and uses take no hits.
 - `d.clip` accepts `clipRule` in its third argument. Neither `d.clip` nor
   `d.mask` takes `name`. Wrap them in `d.group({ name }, …)`.
 - Hit testing uses the last image drawn before the message: the first input

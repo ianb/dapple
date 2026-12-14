@@ -44,7 +44,9 @@ decided what). Keeping them there was Claude's choice, not the owner's.
   the past!" Once Bee Box and the boxes are migrated, remove every such
   hint, and the old words with them, from code, diagnostics and current
   docs; only `history/` and the changelog keep them. Each hint is marked
-  `MIGRATION-HINT` in the source so they can be found.
+  `MIGRATION-HINT`. Run `rg -n MIGRATION-HINT src test facts` to find the checks,
+  messages, tests and related facts. At purge time, empty the inventory in
+  [the inventory test](../test/migration-hints.test.ts).
 - **Bee Box and its boxes** have not been migrated to the December 2026
   vocabulary; the owner will sign off before that starts (the migration
   record has the quote and the regions plan has Bee Box's stills list).

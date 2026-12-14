@@ -79,7 +79,7 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
     case "layer": {
       const layer: Rec = { box, src: it.mask === undefined ? 1 : 2, mode, job: it.job, ...(it.mask === undefined ? {} : { mask: it.mask }), ...(it.shift === undefined ? {} : { shift: it.shift }), clip, opacity: it.opacity, tint: it.tint, multiply: it.multiply };
       if (it.warp === undefined) return [layer];
-      // A turned picture's layer: srcO.xy the snapped translation, pap0 the inverse map, pap1.xy the layer's raster corner; no paper, a unit factor.
+      // A turned symbol's layer: srcO.xy the snapped translation, pap0 the inverse map, pap1.xy the layer's raster corner; no paper, a unit factor.
       const { inverse, at } = it.warp;
       const r = it.job.rect;
       return [{ ...layer, src: 6, shift: [at[0] - r.x0, at[1] - r.y0], pap: [...inverse, r.x0, r.y0, 0, 0, 0, 0, 1, 0] }];

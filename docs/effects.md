@@ -71,13 +71,13 @@ group, so give it a group with light and dark parts.
 Lengths (blur, glow, shadow offset, bleed, hatch spacing) are in the
 coordinates where the group is: under `d.group({ scale: 0.5 }, children)` a blur is half as
 wide, and a shadow's offset turns with a rotation. A group's image grows to
-hold its blur, glow and shadow, and a picture keeps what spills past its box
+hold its blur, glow and shadow, and a symbol keeps what spills past its box
 (one without a size takes all of it into its box).
 Effects work under scales along the axes and under rotation with a uniform
 scale; under `skew`, or a rotated non-uniform scale, an effect is an error.
 A `blur: [x, y]` with two different standard deviations works only under scales along the
-axes and quarter turns, and not inside a picture's body (a placement may turn
-it): blur the placed picture in a group instead.
+axes and quarter turns, and not inside a symbol's body (a use may turn
+it): blur the placed symbol in a group instead.
 For `blur`, `glow` and `shadow`, `blur` is the Gaussian standard deviation
 in pixels, at most 100. A large blur (above 4
 device pixels) is drawn at half resolution, and above 16 at a quarter, so a
@@ -86,7 +86,7 @@ wide soft shadow costs about what a small one does.
 Each shape or group with effects is drawn separately, with two to six passes
 over it, every tick it is drawn. Twenty glowing shapes need twenty separate images:
 put shapes that share an effect in one group with the effect, draw a soft glow
-as a radial gradient, or keep the drawing in a picture (drawn once, then
+as a radial gradient, or keep the drawing in a symbol (drawn once, then
 reused). A run warns when a tick does too much of this (see
 [perf.md](perf.md)).
 

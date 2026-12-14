@@ -124,15 +124,15 @@ function drawBar(d: DrawTools, i: number, model: DeepReadonly<Model>): Drawing {
 }
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
-  // The words and the floor never change: a picture records them once.
-  const still = d.picture({ key: "still" }, () => [
+  // The words and the floor never change: a symbol records them once.
+  const still = d.symbol({ key: "still" }, () => [
     d.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { fontSize: 13, align: "center", valign: "middle", fill: "#5a5040" }),
     d.rect(0, FLOOR, 400, 30, { fill: "#6b4a2b" }),
   ]);
   return [
     d.background("#f4efe4"),
     d.rect(0, 0, 400, FLOOR, { fill: "transparent", name: "sky" }),
-    d.place(still, 0, 0),
+    d.use(still, 0, 0),
     BARS.map((i) => drawBar(d, i, model)),
     model.balls.map((ball) => d.circle(ball.x, ball.y, 5, { fill: "#3b6ea8" })),
   ];

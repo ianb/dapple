@@ -336,7 +336,7 @@ const JUNE: Dress = {
   },
   live: (d, t) => {
     const out: Drawing[] = [];
-    // The picture over the bed will not hang straight.
+    // The symbol over the bed will not hang straight.
     const tilt = 0.06 + Math.sin(t * 0.02) * 0.05;
     out.push(frame(d, { x: 1.75, h: 1.6, w: 0.5, hh: 0.34, tilt, seed: 7450, color: "#5a3a2a" }, (w, h) => {
       return [

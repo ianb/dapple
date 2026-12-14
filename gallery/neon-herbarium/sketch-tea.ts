@@ -3,7 +3,7 @@
 // thick paint, lit pink by the night behind the sheet. Hover a specimen and it
 // sways; click it and it is repainted in the next medium. Drag the paper to
 // tear the hole wider.
-import type { DeepReadonly, Drawing, Msg, PointerMsg, Picture, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, Msg, PointerMsg, DrawingSymbol, RootDrawing, Style, UpdateTools, Vec2, DrawTools, Voice } from "@ianb/dapple";
 import { mix, oklch, shift, type Oklch } from "@ianb/dapple/color";
 import { hash, noise1 } from "@ianb/dapple/random";
 import { clamp, ease, smoothstep } from "@ianb/dapple/motion";
@@ -669,10 +669,10 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
 // ── draw ─────────────────────────────────────────────────────────────────────
 
 
-function tornSheet(d: DrawTools, paperPic: Picture, hole: Vec2[]): Drawing {
+function tornSheet(d: DrawTools, paperPic: DrawingSymbol, hole: Vec2[]): Drawing {
   return [
     d.group({ effects: { shadow: { x: 5, y: 8, blur: 14, color: "rgba(10,0,20,0.75)" } } }, [
-      d.place(paperPic, 0, 0),
+      d.use(paperPic, 0, 0),
       d.polygon(hole, { fill: "#000", erase: true }),
     ]),
     d.polygon(hole, { stroke: "#f6eedd", strokeWidth: 3, fill: "transparent", brush: { preset: "chalk", grain: 0.5 } }),
@@ -686,27 +686,27 @@ function swayAngle(s: DeepReadonly<SpecState>, t: number, salt: number): number 
 }
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
-  const nightPic = d.picture({ key: "night", width: W, height: H }, () => night(d));
-  const paperPic = d.picture({ key: "paper", width: W, height: H, paper: { scale: 3, contrast: 0.6 } }, () => paperSheet(d));
+  const nightPic = d.symbol({ key: "night", width: W, height: H }, () => night(d));
+  const paperPic = d.symbol({ key: "paper", width: W, height: H, paper: { scale: 3, contrast: 0.6 } }, () => paperSheet(d));
   const level = model.peel;
-  const torn = d.picture({ key: "torn", width: W, height: H, deps: [level] }, () => tornSheet(d, paperPic, holePoints(1 + 0.8 * (level / PEEL_LEVELS))));
+  const torn = d.symbol({ key: "torn", width: W, height: H, deps: [level] }, () => tornSheet(d, paperPic, holePoints(1 + 0.8 * (level / PEEL_LEVELS))));
   const specimens = SPECIMENS.map((s, i) => {
     const st = model.specs[s.id];
     if (st === undefined) return null;
-    const line = d.picture({ key: `line-${s.id}`, paper: { scale: 3, contrast: 0.6 } }, () => linework(d, s.id));
-    const bloom = (m: number) => d.picture({ key: `bloom-${s.id}`, deps: [m], paper: { scale: 3, contrast: 0.6 } }, () => paint(d, s, MEDIA[m] ?? "oil"));
+    const line = d.symbol({ key: `line-${s.id}`, paper: { scale: 3, contrast: 0.6 } }, () => linework(d, s.id));
+    const bloom = (m: number) => d.symbol({ key: `bloom-${s.id}`, deps: [m], paper: { scale: 3, contrast: 0.6 } }, () => paint(d, s, MEDIA[m] ?? "oil"));
     const u = st.changedAt === null || st.changedAt < 0 ? 1 : clamp((model.t - st.changedAt) / FADE, 0, 1);
     const fading = st.prev !== null && u < 1;
     const angle = swayAngle(st, model.t, i * 1.7);
     return d.group({ rotate: angle * (180 / Math.PI), pivot: s.pivot, name: `spec-${s.id}` }, [
-      d.place(line, 0, 0),
-      fading && st.prev !== null && d.place(bloom(st.prev), 0, 0, { opacity: 1 - smoothstep(0.45, 1, u) }),
-      d.place(bloom(st.medium), 0, 0, { opacity: fading ? ease("out-quad", u) : 1 }),
+      d.use(line, 0, 0),
+      fading && st.prev !== null && d.use(bloom(st.prev), 0, 0, { opacity: 1 - smoothstep(0.45, 1, u) }),
+      d.use(bloom(st.medium), 0, 0, { opacity: fading ? ease("out-quad", u) : 1 }),
     ]);
   });
   return [
-    d.place(nightPic, 0, 0),
-    d.place(torn, 0, 0, { name: "paper" }),
+    d.use(nightPic, 0, 0),
+    d.use(torn, 0, 0, { name: "paper" }),
     specimens,
   ];
 }

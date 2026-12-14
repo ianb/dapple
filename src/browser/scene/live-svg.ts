@@ -1,16 +1,16 @@
 // A live SVG on the page: each frame's scene lowered into <svg> elements that
 // are kept, not rebuilt: a stack of layers, the parts that move apart from the
-// parts that hold still (svg/layers.ts). Definitions (pictures, gradients, clips, masks,
-// filters) are found again by key across frames (svg/defs.ts), so a picture
+// parts that hold still (svg/layers.ts). Definitions (symbols, gradients, clips, masks,
+// filters) are found again by key across frames (svg/defs.ts), so a symbol
 // version is built into the DOM once and every later frame refers to it. The
-// body (the scene outside picture definitions: for a map, its placements and
+// body (the scene outside symbol definitions: for a map, its placements and
 // what moves) is lowered each frame and patched into the DOM element by
 // element against the last frame's, so a moving car changes one transform.
 // Drop definitions no frame has used for a while (KEEP_FRAMES).
 //
 // Hit testing and the HTML layer stay dapple's (the runtime's own walk of the
 // scene); the <svg> takes no pointer events. history/2026-12-12-svg-plan.md, stage 3; the lowering is svg/lower.ts.
-import type { PictureVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
+import type { SymbolVersion, PixelsVersion, Scene } from "../../scene/nodes.js";
 import { Lowering, type SvgDeps } from "../../svg/lower.js";
 import { type El, countEls, num, refsInto } from "../../svg/el.js";
 import { blends, Heat, keysOf, layered, listAt, runsOf, sharedLayer, splitPath, type Layers } from "../../svg/layers.js";
@@ -108,8 +108,8 @@ export class LiveSvg {
     return this.#lowering.skipped;
   }
 
-  /** Whether a picture or pixels version's definition is kept: the recorder keeps such a version findable (scene/recorder/pictures.ts). */
-  holds(v: PictureVersion | PixelsVersion): boolean {
+  /** Whether a symbol or pixels version's definition is kept: the recorder keeps such a version findable (scene/recorder/symbols.ts). */
+  holds(v: SymbolVersion | PixelsVersion): boolean {
     return this.#lowering.defs.has(v);
   }
 
@@ -179,7 +179,7 @@ export class LiveSvg {
     return { ...layered(body, path, runsOf(hot)), camera };
   }
 
-  /** When motion splits or joins layers, keep the largest run of pictures
+  /** When motion splits or joins layers, keep the largest run of symbols
    * in its SVG. Removing and reinserting a use rebuilds its instance tree. */
   #stack(...[split, size, scene]: [split: Layers["layers"], size: string, scene: Scene]): void {
     const n = split.length;
@@ -281,7 +281,7 @@ export class LiveSvg {
 
   /**
    * Make `parent`'s children after the first `skip` match `next`, given that they match `prev` now. Items with a key
-   * (`keysOf`: a name, a placed picture) are followed by it, so one that comes or goes does not shift those after it;
+   * (`keysOf`: a name, a placed symbol) are followed by it, so one that comes or goes does not shift those after it;
    * the others by their place among the unkeyed.
    */
   #patchChildren(...[parent, skip, prev, next]: [parent: Element, skip: number, prev: readonly (El | string)[], next: readonly (El | string)[]]): void {

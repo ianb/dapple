@@ -1,14 +1,14 @@
 // `cli perf` benchmark (docs/perf.md, "Measuring in a browser"): a synthetic
 // map shaped like a heavy real one. A 2880 × 1800 world under a camera the
 // wheel pans and a pinch zooms (zoom levels on the renderer's 2^(1/4) steps),
-// drawn as two big kept pictures: ground (blocks, streets, a lake) and
+// drawn as two big kept symbols: ground (blocks, streets, a lake) and
 // standing art (about 36,000 calls: houses with roofs, trees, labels).
 // 600 walkers move every frame. A click opens a Markdown card
 // (`d.popup`) at that spot; the `cmd` text param stands in for a page that
 // streams params.
 //
 //   pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
-import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
+import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, DrawingSymbol, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
 export const size = { width: 1440, height: 900 };
@@ -105,8 +105,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools<type
   }
 }
 
-const ground = (d: DrawTools): Picture =>
-  d.picture({ key: "ground", width: WORLD.w, height: WORLD.h }, () => [
+const ground = (d: DrawTools): DrawingSymbol =>
+  d.symbol({ key: "ground", width: WORLD.w, height: WORLD.h }, () => [
     d.background("#efe6d2"),
     d.ellipse(1900, 1100, 260, 160, { fill: "#8fc3e0", stroke: "#5f8fb0", strokeWidth: 3 }),
     BLOCKS.map((pts) => d.polygon(pts, { fill: "#e3d6b8", stroke: "#cbb994", strokeWidth: 1 })),
@@ -126,12 +126,12 @@ function standingArt(d: DrawTools, box: { x0: number; y0: number; x1: number; y1
 }
 
 function standing(d: DrawTools, tiled: boolean): Drawing {
-  if (!tiled) return d.place(d.picture({ key: "standing" }, () => standingArt(d, undefined)), 0, 0);
+  if (!tiled) return d.use(d.symbol({ key: "standing" }, () => standingArt(d, undefined)), 0, 0);
   const out: Drawing[] = [];
   for (let ty = 0; ty < WORLD.h; ty += TILE)
     for (let tx = 0; tx < WORLD.w; tx += TILE) {
       const box = { x0: tx, y0: ty, x1: tx + TILE, y1: ty + TILE };
-      out.push(d.place(d.picture({ key: "standing-tile", deps: [tx, ty] }, () => d.clip([[tx, ty], [tx + TILE, ty], [tx + TILE, ty + TILE], [tx, ty + TILE]], standingArt(d, box))), 0, 0));
+      out.push(d.use(d.symbol({ key: "standing-tile", deps: [tx, ty] }, () => d.clip([[tx, ty], [tx + TILE, ty], [tx + TILE, ty + TILE], [tx, ty + TILE]], standingArt(d, box))), 0, 0));
     }
   return out;
 }
@@ -145,7 +145,7 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>, p: ParamValues<ty
   return [
     d.background("#d8d0bf"),
     d.group({ translate: [size.width / 2 - model.cx * model.z, size.height / 2 - model.cy * model.z], scale: model.z }, [
-      d.place(ground(d), 0, 0),
+      d.use(ground(d), 0, 0),
       standing(d, p.tiled),
       walkers,
       card !== undefined && d.popup("card", { x: card.x, y: card.y }, `### A place\nAt **${card.x.toFixed(0)}, ${card.y.toFixed(0)}**.\n\n- built long ago\n- [a link](https://example.org)`, { side: "top", maxWidth: 260, close: true }),

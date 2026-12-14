@@ -1,6 +1,6 @@
 // The map's seasons: which one it is, and the colours that change with it.
 // The figure's model holds the season (street-tea.ts). The drawing functions
-// take it as an argument (summer when left out), and every kept picture that
+// take it as an argument (summer when left out), and every kept symbol that
 // depends on it lists it in its deps. This module imports nothing from the
 // sketch, so any module can use it.
 // Note: /_content/map/notes/Seasons.doc.card

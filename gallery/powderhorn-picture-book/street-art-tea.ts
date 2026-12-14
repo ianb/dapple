@@ -350,7 +350,7 @@ export function hills(d: DrawTools, winter: boolean): Drawing {
     }
   });
   const [x0, y0] = toPx(SHADE.x0, SHADE.y0);
-  return d.group({ translate: [x0, y0], scale: SHADE.cell * K }, d.place(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
+  return d.group({ translate: [x0, y0], scale: SHADE.cell * K }, d.use(img, 0, 0, { opacity: winter ? 0.5 : 0.85 }));
 }
 
 export const STREET_PX = STREETS.map((s) => ({ c: s.c, n: s.n, pts: ringOf(s.p) }));
@@ -402,7 +402,7 @@ export function canopyRaster(d: DrawTools): Drawing {
       data[o] = 0x5f; data[o + 1] = 0xae; data[o + 2] = 0x4a; data[o + 3] = 255 * CANOPY_ALPHA;
     }
   });
-  return d.group({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, d.place(img, 0, 0));
+  return d.group({ translate: [MAP.x, MAP.y], scale: 1 / CANOPY_RES }, d.use(img, 0, 0));
 }
 
 // `aboveAlleys` goes over the alleys, driveways and park paths and under the streets.
@@ -919,7 +919,7 @@ function specialDecor(d: DrawTools, b: Bld, wallCol: string): Drawing {
   }
 }
 
-// Centres of the front windows, for the night picture's lit windows.
+// Centres of the front windows, for the night symbol's lit windows.
 export function windowSpots(b: Bld): Vec2[] {
   if (b.kind === 1) return [];
   const big = b.kind >= 2 || b.sp !== "";
@@ -1445,7 +1445,7 @@ function midtownDecor(d: DrawTools, b: Bld): Drawing {
     const dir = Math.sign(south.c[0] - south.a[0]) || 1;
     const xl = Math.min(x, x + 5.6 * dir), w = 5.6;
     awn.push(
-      // the window, lit warm at night by the night picture's own windows
+      // the window, lit warm at night by the night symbol's own windows
       d.rect(xl + 0.6, y + 2.2, w - 1.2, 3.2, { fill: "#3b4a6b", stroke: LINE, strokeWidth: 0.4 }),
       d.line(xl + 1.2, y + 2.8, xl + 2.2, y + 4.8, { stroke: "rgba(255,255,255,0.45)", strokeWidth: 0.4 }),
       // the awning: sloped, in yellow and white stripes, with a scalloped edge

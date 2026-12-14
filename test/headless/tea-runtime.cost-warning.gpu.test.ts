@@ -56,18 +56,18 @@ test("brushed strokes prepared afresh every tick warn from the second tick", asy
   assert.match(result.warnings[0] ?? "", /^slow tick 1: 130 brushed strokes prepared afresh, over the budget of 120 .* for ratio 1\. Most from curve "line-\d+"/u);
 });
 
-test("one large picture turned every tick warns by the tile pixels it redraws", async () => {
+test("one large symbol turned every tick warns by the tile pixels it redraws", async () => {
   const turning = toTeaModule({
     size: { width: 900, height: 700 },
     ...ticks,
     draw: (d: DrawTools, model: Model) => {
-      const big = d.picture({ key: "big", width: 800, height: 600 }, () => [d.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), d.circle(400, 300, 200, { fill: "#a03020" })]);
-      return d.group({ translate: [450, 350], rotate: (model.tick * 0.05) * (180 / Math.PI) }, d.place(big, -400, -300));
+      const big = d.symbol({ key: "big", width: 800, height: 600 }, () => [d.rect(0, 0, 800, 600, { fill: "#e8dcc0" }), d.circle(400, 300, 200, { fill: "#a03020" })]);
+      return d.group({ translate: [450, 350], rotate: (model.tick * 0.05) * (180 / Math.PI) }, d.use(big, -400, -300));
     },
   });
   const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), ticks: 3, every: 1, ratio: 2, tiles: true }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
-  assert.match(result.warnings[0] ?? "", /^slow tick 1: [\d.]+ M device pixels of picture tiles redrawn, over the budget of 1\.5 M .* Most from picture "big"/u);
+  assert.match(result.warnings[0] ?? "", /^slow tick 1: [\d.]+ M device pixels of symbol tiles redrawn, over the budget of 1\.5 M .* Most from symbol "big"/u);
 });
 
 test("a clip by a long self-crossing outline over the canvas warns by its edge tests", async () => {
@@ -116,24 +116,24 @@ test("a blur widened past the device-space ceiling by a scale-up is drawn cut to
   assert.match(cut[0] ?? "", /^tick 0: the effects of group "fog" reach past what the renderer draws \(a blur's σ up to 256 device pixels/u);
 });
 
-test("drawings named alike in different pictures stay apart in the warning", async () => {
+test("drawings named alike in different symbols stay apart in the warning", async () => {
   const rims = toTeaModule({
     size: { width: 600, height: 400 },
     ...ticks,
-    // Pictures unturned in tick 0 and turned in tick 1 are drawn again in tick 1, through their canonical layers, so
+    // Symbols unturned in tick 0 and turned in tick 1 are drawn again in tick 1, through their canonical layers, so
     // their rims' effects are that tick's work.
     draw: (d: DrawTools, model: Model) => {
       const rim = (x: number, y: number): Drawing => d.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
-      const a = d.picture({ key: "A" }, () => rim(10, 10));
-      const b = d.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
-      return [d.group({ rotate: (model.tick * 0.01) * (180 / Math.PI) }, d.place(a, 40, 40)), d.group({ rotate: (model.tick * 0.01) * (180 / Math.PI) }, d.place(b, 200, 60))];
+      const a = d.symbol({ key: "A" }, () => rim(10, 10));
+      const b = d.symbol({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
+      return [d.group({ rotate: (model.tick * 0.01) * (180 / Math.PI) }, d.use(a, 40, 40)), d.group({ rotate: (model.tick * 0.01) * (180 / Math.PI) }, d.use(b, 200, 60))];
     },
   });
   const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), ticks: 2, every: 1, ratio: 2 }));
   const passes = result.warnings.find((w) => w.includes("effect passes, over"));
   assert.ok(passes !== undefined, result.warnings.join("\n"));
-  // Each rim is its own drawing (its picture and path), not one "rim" summing all 21: in tick 1 each picture is one layer.
-  assert.match(passes, /Most from circle "rim" in picture "A" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\) and 18 more\./u);
+  // Each rim is its own drawing (its symbol and path), not one "rim" summing all 21: in tick 1 each symbol is one layer.
+  assert.match(passes, /Most from circle "rim" in symbol "A" \(5 effect passes\), circle "rim" in symbol "B" \(5 effect passes\), circle "rim" in symbol "B" \(5 effect passes\) and 18 more\./u);
 });
 
 test("a widened blur clipped out of sight draws nothing and says nothing", async () => {
@@ -163,30 +163,30 @@ test("brush dabs are counted as the atlas lays them: erasers past a group's ink 
   }
 });
 
-test("one large picture placed fifty times over itself warns by the pixels composited", async () => {
+test("one large symbol placed fifty times over itself warns by the pixels composited", async () => {
   const stacked = toTeaModule({
     size: { width: 800, height: 600 },
     ...ticks,
     draw: (d: DrawTools) => {
-      const card = d.picture({ key: "card", width: 760, height: 560 }, () => d.rect(0, 0, 760, 560, { fill: "rgba(200,180,120,0.05)" }));
-      return Array.from({ length: 50 }, (_, i) => d.place(card, 10 + (i % 5), 10 + (i % 7)));
+      const card = d.symbol({ key: "card", width: 760, height: 560 }, () => d.rect(0, 0, 760, 560, { fill: "rgba(200,180,120,0.05)" }));
+      return Array.from({ length: 50 }, (_, i) => d.use(card, 10 + (i % 5), 10 + (i % 7)));
     },
   });
   const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), ticks: 2, every: 1, ratio: 2, tiles: true }));
   const over = result.warnings.find((w) => w.includes("pixels composited"));
   assert.ok(over !== undefined, result.warnings.join("\n"));
-  // Judged on the tick the picture is first drawn too: laying it down fifty times is not part of drawing it.
-  assert.match(over, /^slow tick 0: .* Most from picture "card" placed \(\d+ M pixels composited from layers\)/u);
+  // Judged on the tick the symbol is first drawn too: laying it down fifty times is not part of drawing it.
+  assert.match(over, /^slow tick 0: .* Most from symbol "card" placed \(\d+ M pixels composited from layers\)/u);
 });
 
-test("twelve large washed pictures share one tick's budget for fixed layers; the rest draw what can be seen", async () => {
+test("twelve large washed symbols share one tick's budget for fixed layers; the rest draw what can be seen", async () => {
   const gpu = await sharedGpu();
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
     const scene = new SceneRecorder({ width: 1280, height: 800 }).record((d) => Array.from({ length: 12 }, (_, i) => {
-      const pic = d.picture({ key: `wash-${i}` }, () => d.group({ effects: { wash: { bleed: 1 } } }, d.rect(0, 0, 1500, 1000, { fill: "#48c" })));
-      return d.place(pic, -i * 10, -i * 10);
+      const pic = d.symbol({ key: `wash-${i}` }, () => d.group({ effects: { wash: { bleed: 1 } } }, d.rect(0, 0, 1500, 1000, { fill: "#48c" })));
+      return d.use(pic, -i * 10, -i * 10);
     })).scene;
     await renderer.render(scene, 1);
     // A 1280×800 canvas gets 16 backing stores (62.5 MB); each fixed layer is about 6 MB kept and 31 MB of working
@@ -199,12 +199,12 @@ test("twelve large washed pictures share one tick's budget for fixed layers; the
   }
 });
 
-test("a washed picture wholly off the canvas draws nothing", async () => {
+test("a washed symbol wholly off the canvas draws nothing", async () => {
   const gpu = await sharedGpu();
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
-    const scene = new SceneRecorder({ width: 400, height: 300 }).record((d) => d.place(d.picture({ key: "far" }, () => d.group({ effects: { wash: {} } }, d.rect(0, 0, 3000, 1800, { fill: "#48c" }))), 5000, 0)).scene;
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((d) => d.use(d.symbol({ key: "far" }, () => d.group({ effects: { wash: {} } }, d.rect(0, 0, 3000, 1800, { fill: "#48c" }))), 5000, 0)).scene;
     await renderer.render(scene, 1);
     assert.equal(renderer.stats.tilesDrawn, 0);
     assert.equal(renderer.held.tiles, 0);

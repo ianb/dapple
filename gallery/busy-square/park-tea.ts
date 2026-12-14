@@ -41,7 +41,7 @@ const PATHS: readonly (readonly Vec2[])[] = [
 ];
 
 function setting(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "park", width: W, height: H }, () => {
+  return d.use(d.symbol({ key: "park", width: W, height: H }, () => {
     const r = rng(29);
     return d.group({ effects: { wash: WASH_FX, paper: 0.45 } }, [
       // An evening sky over the town's roofs, and the clock tower from the market.
@@ -128,7 +128,7 @@ function lampGlow(d: DrawTools, frame: number): Drawing {
 
 function bandstandBack(d: DrawTools): Drawing {
   const [x, y] = BANDSTAND;
-  return d.place(d.picture({ key: "bandstand-back" }, () => d.group({ effects: { wash: WASH_FX } }, [
+  return d.use(d.symbol({ key: "bandstand-back" }, () => d.group({ effects: { wash: WASH_FX } }, [
     d.ellipse(x + 10, y + 12, 120, 34, { fill: ok([0.2, 0.04, 260], 0.25) }),
     // The platform: its top and its front wall.
     d.ellipse(x, y + 12, 110, 32, { fill: lit(d, x - 110, x + 110, [0.8, 0.03, 70]) }),
@@ -143,7 +143,7 @@ function bandstandBack(d: DrawTools): Drawing {
 function bandstandFront(d: DrawTools, frame: number): Drawing {
   const [x, y] = BANDSTAND;
   return [
-    d.place(d.picture({ key: "bandstand-front" }, () => d.group({ effects: { wash: WASH_FX } }, [
+    d.use(d.symbol({ key: "bandstand-front" }, () => d.group({ effects: { wash: WASH_FX } }, [
       // Front posts and railing.
       [-1, -0.62, 0.62, 1].map((k) => d.line(x + k * 106, y - 4 + Math.sqrt(Math.max(0, 1 - k * k)) * 30, x + k * 106, y - 118, { stroke: ok([0.97, 0.02, 90]), strokeWidth: 4.5 })),
       d.curve(Array.from({ length: 9 }, (_, i): Vec2 => [x - 108 + i * 27, y - 18 + Math.sqrt(Math.max(0, 1 - ((i - 4) / 4) ** 2)) * 30]), false, { stroke: ok([0.97, 0.02, 90]), strokeWidth: 2.2 }),
@@ -176,7 +176,7 @@ function bandstandFront(d: DrawTools, frame: number): Drawing {
 
 function treeAt(d: DrawTools, p: Vec2, R: number, key: string): Drawing {
   const s = depth(p[1]);
-  return d.place(d.picture({ key }, () => {
+  return d.use(d.symbol({ key }, () => {
     const r = rng(Math.round(p[0]) + 5);
     const RR = R * s;
     const cy = p[1] - RR * 1.4;
@@ -478,7 +478,7 @@ function torches(d: DrawTools, x: number, y: number, frame: number): Drawing {
 
 function blanket(d: DrawTools): Drawing {
   const [x, y] = PICNIC;
-  return d.place(d.picture({ key: "blanket" }, () => [
+  return d.use(d.symbol({ key: "blanket" }, () => [
     d.polygon(wobble([[x - 96, y - 40], [x + 96, y - 42], [x + 108, y + 26], [x - 106, y + 28]], { seed: 8, amp: 1.2 }), { fill: ok([0.92, 0.04, 90]), stroke: ok(INK, 0.5), strokeWidth: 0.8 }),
     Array.from({ length: 8 }, (_, i) => d.line(x - 96 + i * 26, y - 41, x - 104 + i * 28.5, y + 27, { stroke: ok([0.6, 0.17, 25], 0.7), strokeWidth: 6 })),
     Array.from({ length: 4 }, (_, i) => d.line(x - 100, y - 30 + i * 17, x + 102, y - 31 + i * 17, { stroke: ok([0.6, 0.17, 25], 0.5), strokeWidth: 5 })),

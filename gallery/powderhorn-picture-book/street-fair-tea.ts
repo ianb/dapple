@@ -4,7 +4,7 @@
 // Recreation Center, the Family Zone, a band on the park stage and balloon
 // arches at the entrances; and a strolling crowd that is a closed-form
 // function of the seconds since the start. All in map px.
-import type { Drawing, Picture, Vec2, DrawTools } from "@ianb/dapple";
+import type { Drawing, DrawingSymbol, Vec2, DrawTools } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 import { LAKE, PARKS, PATHS } from "./powderhorn-data-tea.js";
 import { PARK_BUILDINGS_M, STAGES_M } from "./street-park-data-tea.js";
@@ -194,7 +194,7 @@ const FLAGS: { z: ZoneId; p: Vec2 }[] = ZONES.flatMap((z) => {
   return p ? [{ z: z.id, p }] : [];
 });
 
-// ── pictures of things ───────────────────────────────────────────────────────
+// ── symbols of things ───────────────────────────────────────────────────────
 
 const OUT = { stroke: LINE, strokeWidth: 0.3, strokeLinejoin: "round" as const };
 const TABLE_COLS = ["#2ea3db", "#e63946", "#3fb27f", "#7b61c9", "#f6c445", "#ff8fc6", "#f28f3b", "#1d3557"];
@@ -379,8 +379,8 @@ function flag(d: DrawTools, z: (typeof ZONES)[number]): Drawing {
 const BIG = 1.35; // the info booth, lounge and stage drawn a size up so their signs read
 
 // The complete fair, back to front: each piece at its place on the map (x, y,
-// its foot) and how it is drawn there. Each is its own kept picture, drawn in
-// map px and placed at the origin, so the fair looks as one picture of them
+// its foot) and how it is drawn there. Each is its own kept symbol, drawn in
+// map px and placed at the origin, so the fair looks as one symbol of them
 // all did; only the pieces in view (with a margin) are asked for.
 // Note: /_content/map/notes/Performance.doc.card
 interface Piece { readonly x: number; readonly y: number; readonly d: (d: DrawTools) => Drawing }
@@ -406,8 +406,8 @@ function fairStatic(d: DrawTools, box: Box, mul: string | null): Drawing {
   const o = mul === null ? undefined : { multiply: mul };
   return PIECES.map((pc, i) => {
     if (!inBox(box, pc.x, pc.y)) return null;
-    const pic = d.picture({ key: "fair-piece", deps: [i] }, () => pc.d(d));
-    return o ? d.place(pic, 0, 0, o) : d.place(pic, 0, 0);
+    const pic = d.symbol({ key: "fair-piece", deps: [i] }, () => pc.d(d));
+    return o ? d.use(pic, 0, 0, o) : d.use(pic, 0, 0);
   });
 }
 
@@ -422,8 +422,8 @@ const VARIANTS: Variant[] = Array.from({ length: 28 }, (_, k): Variant => {
   return { look: { kind: "walk", col: (k * 3) % 7, skin: (k * 5 + 2) % 7, look: extra.startsWith("sunhat") && (look === 3 || look === 4) ? 0 : look, elder: k % 9 === 4 }, extra };
 });
 const FAIR_SCALE = 0.5;
-function walkerPic(d: DrawTools, vi: number, pose: number): Picture {
-  return d.picture({ key: "fair-walker", deps: [vi, pose] }, () => {
+function walkerPic(d: DrawTools, vi: number, pose: number): DrawingSymbol {
+  return d.symbol({ key: "fair-walker", deps: [vi, pose] }, () => {
     const vt = VARIANTS[vi] ?? { look: LOOK0, extra: "none" };
     const hat = vt.extra.startsWith("sunhat");
     const tote = vt.extra.endsWith("tote");
@@ -560,8 +560,8 @@ const FIXES: FixPlan[] = [
 ].map((f, key) => ({ ...f, cx: f.x === 0 ? (FAMILY[0] + FAMILY[2]) / 2 : f.x, key }));
 
 // A vendor carrying a box (0), pushing a cart (1) or shouldering tent poles (2).
-function vendorPic(d: DrawTools, vi: number, pose: number, gear: number): Picture {
-  return d.picture({ key: "fair-vendor", deps: [vi, pose, gear] }, () => {
+function vendorPic(d: DrawTools, vi: number, pose: number, gear: number): DrawingSymbol {
+  return d.symbol({ key: "fair-vendor", deps: [vi, pose, gear] }, () => {
     const vt = VARIANTS[vi] ?? { look: LOOK0, extra: "none" };
     return d.group({ scale: FAIR_SCALE }, [
       d.ellipse(0.6, 0.3, gear === 1 ? 4.6 : 2.2, 0.8, { fill: "rgba(30,50,20,0.3)" }),
@@ -657,30 +657,30 @@ function fairLive(d: DrawTools, e: number, c: number, eEnd: number, mul: string 
   if (calm) return null;
   const pos = WALKERS.flatMap((w) => { const q = walkerPos(w, e, c, eEnd); return q && inBox(box, q.x, q.y) ? [{ w, ...q }] : []; });
   pos.sort((a, b) => a.y - b.y);
-  const pics = new Map<number, Picture>();
+  const pics = new Map<number, DrawingSymbol>();
   return pos.map(({ w, x, y, moving, adv }) => {
     const pose = moving ? Math.floor(adv / 0.9) % 2 : 0;
     const key = w.vi * 2 + pose;
     let pic = pics.get(key);
     if (!pic) { pic = walkerPic(d, w.vi, pose); pics.set(key, pic); }
     const name = `fair-${w.k}`;
-    return d.place(pic, Math.round(x * 2) / 2, Math.round(y * 2) / 2, mul === null ? { name, hitPad: 2 } : { name, hitPad: 2, multiply: mul });
+    return d.use(pic, Math.round(x * 2) / 2, Math.round(y * 2) / 2, mul === null ? { name, hitPad: 2 } : { name, hitPad: 2, multiply: mul });
   });
 }
 
 // True while the fair is complete and still (its pieces as they stand).
 const fairSettled = (e: number, c: number): boolean => (c < 0 ? e >= 23 : c < 12);
 
-// The fair partly up or partly down: each piece is its own kept picture.
+// The fair partly up or partly down: each piece is its own kept symbol.
 // Only what is in view is drawn; zoomed all the way out, no vendors walking.
 // Note: /_content/map/notes/Performance.doc.card
 function fairStaged(d: DrawTools, e: number, c: number, mul: string | null, box: Box, calm: boolean): Drawing {
   const o = mul === null ? undefined : { multiply: mul };
-  const put = (pic: Picture, x: number, y: number): Drawing => (o ? d.place(pic, x, y, o) : d.place(pic, x, y));
+  const put = (pic: DrawingSymbol, x: number, y: number): Drawing => (o ? d.use(pic, x, y, o) : d.use(pic, x, y));
   const items: { y: number; d: () => Drawing }[] = [];
   for (const [k, vp] of VENDORS.entries()) {
     const sg = stallStage(vp, e, c);
-    if (sg > 0 && inBox(box, vp.st.x, vp.st.y)) items.push({ y: vp.st.y, d: () => put(d.picture({ key: "fair-tent", deps: [k, sg] }, () => tent(d, vp.st, sg)), vp.st.x, vp.st.y) });
+    if (sg > 0 && inBox(box, vp.st.x, vp.st.y)) items.push({ y: vp.st.y, d: () => put(d.symbol({ key: "fair-tent", deps: [k, sg] }, () => tent(d, vp.st, sg)), vp.st.x, vp.st.y) });
     const at0 = calm ? null : vendorAt(vp, e, c);
     if (at0 && inBox(box, at0.p[0], at0.p[1])) {
       const pose = at0.walk < 0 ? 0 : Math.floor(at0.walk / 1.1) % 2;
@@ -691,12 +691,12 @@ function fairStaged(d: DrawTools, e: number, c: number, mul: string | null, box:
     const ta = truckAt(tp, e, c);
     const f = foodSpots[k];
     if (!ta || !f) continue;
-    if (inBox(box, ta.p[0], ta.p[1])) items.push({ y: ta.p[1], d: () => put(d.picture({ key: "fair-truck", deps: [k] }, () => truck(d, k * 3 + f.k)), ta.p[0], ta.p[1]) });
-    if (ta.parked && inBox(box, f.p[0] - 1, f.p[1] + 4)) items.push({ y: f.p[1] + 4, d: () => put(d.picture({ key: "fair-table" }, () => picnicTable(d)), f.p[0] - 1, f.p[1] + 4) });
+    if (inBox(box, ta.p[0], ta.p[1])) items.push({ y: ta.p[1], d: () => put(d.symbol({ key: "fair-truck", deps: [k] }, () => truck(d, k * 3 + f.k)), ta.p[0], ta.p[1]) });
+    if (ta.parked && inBox(box, f.p[0] - 1, f.p[1] + 4)) items.push({ y: f.p[1] + 4, d: () => put(d.symbol({ key: "fair-table" }, () => picnicTable(d)), f.p[0] - 1, f.p[1] + 4) });
   }
   for (const fx of FIXES) {
     if (e < fx.up || (c >= 0 && c >= fx.down) || !inBox(box, fx.cx, fx.y)) continue;
-    items.push({ y: fx.y, d: () => put(d.picture({ key: "fair-fix", deps: [fx.key] }, () => fx.d(d)), fx.x, fx.y) });
+    items.push({ y: fx.y, d: () => put(d.symbol({ key: "fair-fix", deps: [fx.key] }, () => fx.d(d)), fx.x, fx.y) });
   }
   items.sort((a, b) => a.y - b.y);
   return items.map((it) => it.d());

@@ -22,13 +22,13 @@ Dapple's pixel-art support came out of this piece. Its code still carries the fi
 - **`@ianb/dapple/pixel`**: `ramp` (a hue-shifted color ramp for one material), `rampShader` (the per-material shader that turns gray lighting into that ramp's steps, with speckle and dithering near step edges), `snapShader` (every pixel to its nearest palette color) and `gray`.
 - **`toSrgb`** in `@ianb/dapple/color`, to turn the ramps' OKLCH colors into the screen colors the palette snap compares against.
 - **`cli animate`**: a run's frames as one looping animated WebP, with `--scale` and `--nearest` for hard, enlarged pixels.
-- **[docs/pixel-art.md](https://github.com/ianb/dapple/blob/main/docs/pixel-art.md)**: the method as a recipe: draw at the final pixel size, light each material in gray inside its ramp shader, and snap the whole picture to the palette.
+- **[docs/pixel-art.md](https://github.com/ianb/dapple/blob/main/docs/pixel-art.md)**: the method as a recipe: draw at the final pixel size, light each material in gray inside its ramp shader, and snap the whole image to the palette.
 
 ## What it uses
 
 - Ordinary vector calls (`d.rect`, `d.ellipse`, `d.polygon`, `d.curve`, `d.line`) at sub-pixel positions on a 360 by 270 canvas, shown at 4x with hard edges.
 - `effects: { shader }` (a small GPU program run over a group) in two layers. Inside each material, a shader maps a gray lighting value onto that material's own color ramp (a series of shades whose hue shifts from cool and dark to warm and light). An outer shader snaps every pixel to its nearest palette color (palette snapping), which cleans up antialiased edges.
 - Dithering (mixing two nearby shades in a fine pattern) near step edges, plus fixed speckle that does not shimmer as things move.
-- `d.picture` for the static backdrop, `d.clip` and `d.linearGradient` for the sun and shadow shapes, and a light `effects: { blur }` for soft shadows.
+- `d.symbol` for the static backdrop, `d.clip` and `d.linearGradient` for the sun and shadow shapes, and a light `effects: { blur }` for soft shadows.
 - A 384-frame loop that plays at 12 frames per second (32 seconds), counted from the tick's seconds, so each drawing holds for several screen frames as pixel animation does: weather and water repeat twice per loop, people walk once.
 - Colors are OKLCH (a color space where equal numeric steps look like equal changes in lightness) ramps.

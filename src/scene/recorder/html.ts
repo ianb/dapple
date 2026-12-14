@@ -4,7 +4,7 @@
 // returned it, maps its anchor through the `at` scopes around it into canvas
 // pixels, adds it to the frame's HTML list and leaves it out of the scene, so
 // no renderer or hit test sees it. The checks run on that real occurrence: a
-// node returned inside a picture body or mask artwork, returned twice, or
+// node returned inside a symbol body or mask artwork, returned twice, or
 // sharing a key is refused there.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
@@ -89,7 +89,7 @@ export function buttonsSpec(...[key, anchor, items]: [unknown, ButtonsAnchor, un
 /** Where the resolve walk is when it meets an HTML node. */
 export interface HtmlAt {
   readonly matrix: Mat;
-  readonly picture: string | undefined;
+  readonly symbol: string | undefined;
   readonly inMask: boolean;
 }
 
@@ -127,7 +127,7 @@ export class HtmlCollector {
     if (made === undefined) return false;
     const { spec } = made;
     const call = `${spec.kind}("${spec.key}")`;
-    if (where.picture !== undefined) throw new SketchUsageError({ detail: `${call} inside the body of ${where.picture}: an HTML node sits over the canvas, not in a picture; return it from draw outside the picture` });
+    if (where.symbol !== undefined) throw new SketchUsageError({ detail: `${call} inside the body of ${where.symbol}: an HTML node sits over the canvas, not in a symbol; return it from draw outside the symbol` });
     if (where.inMask) throw new SketchUsageError({ detail: `${call} in mask artwork: an HTML node is not drawing; return it outside the mask` });
     if (this.#seen.has(node)) throw new SketchUsageError({ detail: `${call} returned twice in one draw: make one node per card` });
     this.#seen.add(node);

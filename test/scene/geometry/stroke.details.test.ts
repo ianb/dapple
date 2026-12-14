@@ -56,15 +56,15 @@ test("strokeMiterlimit: a 90° corner is mitered at √2 and bevelled at 1.41; a
 
 const recorder = (): SceneRecorder => new SceneRecorder({ width: 200, height: 200 });
 
-test("a sizeless picture holds a thin ellipse's miter tips at strokeMiterlimit 20", () => {
+test("a sizeless symbol holds a thin ellipse's miter tips at strokeMiterlimit 20", () => {
   let width = 0;
   recorder().record((d) => {
-    const pic = d.picture({ key: "thin" }, () => d.ellipse(0, 0, 100, 0.25, { stroke: "#000", strokeWidth: 2, strokeMiterlimit: 20 }));
+    const pic = d.symbol({ key: "thin" }, () => d.ellipse(0, 0, 100, 0.25, { stroke: "#000", strokeWidth: 2, strokeMiterlimit: 20 }));
     width = pic.width;
-    return d.place(pic, 100, 100);
+    return d.use(pic, 100, 100);
   });
   // The tip's miter is about 12.6 widths long, so it reaches about 12.6 px past x = ±100; the old reach was 2 px.
-  assert.ok(width > 2 * 112, `picture width ${width}`);
+  assert.ok(width > 2 * 112, `symbol width ${width}`);
 });
 
 /** The commands of the one shape `draw` records. */
@@ -105,12 +105,12 @@ test("stroke details are checked at the call", () => {
   for (const [draw, message] of cases) assert.throws(() => recorder().record(draw), usage(message));
 });
 
-test("a stroked circle in a sizeless picture keeps its size: only an ellipse sharper than a weight at its tips takes the miter reach", () => {
+test("a stroked circle in a sizeless symbol keeps its size: only an ellipse sharper than a weight at its tips takes the miter reach", () => {
   let widths: number[] = [];
   recorder().record((d) => {
-    const ring = d.picture({ key: "ring" }, () => d.circle(0, 0, 10, { stroke: "#000", strokeWidth: 2 }));
+    const ring = d.symbol({ key: "ring" }, () => d.circle(0, 0, 10, { stroke: "#000", strokeWidth: 2 }));
     widths = [ring.width];
-    return d.row({}, [d.place(ring, 0, 0), d.rect(0, 0, 5, 5, { fill: "#000" })]);
+    return d.row({}, [d.use(ring, 0, 0), d.rect(0, 0, 5, 5, { fill: "#000" })]);
   });
   assert.deepEqual(widths, [24], "10 radius each side, and a weight");
 });
@@ -127,9 +127,9 @@ test("a closed dash that ends exactly at the seam joins the first dash, as one t
 test("a small circle stays un-cornered, and a repeated closing vertex keeps the seam join", () => {
   let width = 0;
   recorder().record((d) => {
-    const dot = d.picture({ key: "dot" }, () => d.circle(0, 0, 1, { stroke: "#000", strokeWidth: 2 }));
+    const dot = d.symbol({ key: "dot" }, () => d.circle(0, 0, 1, { stroke: "#000", strokeWidth: 2 }));
     width = dot.width;
-    return d.place(dot, 10, 10);
+    return d.use(dot, 10, 10);
   });
   assert.equal(width, 6);
   const repeated: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38, 20, 20], closed: true };

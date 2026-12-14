@@ -62,7 +62,7 @@ function hits(e: Entry, p: Vec2): boolean {
   return e.lines.some((line) => line.some((a, i) => segDist(p, { a, b: line[i + 1] ?? a }) <= e.half));
 }
 
-/** The sources of one scope (the top level, or one picture tile), in draw order. */
+/** The sources of one scope (the top level, or one symbol tile), in draw order. */
 export class PickupIndex {
   #queued: { readonly source: PickupSource; readonly ord: number }[] = [];
   #ord = 0;

@@ -1,7 +1,7 @@
 // The browser surface that draws each frame as live SVG (history/2026-12-12-svg-plan.md, stage 3):
 // the sketch's `draw` is recorded as the GPU surface records it, and the scene
 // is shown by kept <svg> elements stacked over the figure's canvas
-// (live-svg.ts), whose picture definitions are built once and whose body is
+// (live-svg.ts), whose symbol definitions are built once and whose body is
 // patched frame by frame. Input, hit testing and the HTML layer are the
 // runtime's, as on the GPU: the SVG takes no pointer events, so presses reach
 // the canvas below.
@@ -56,7 +56,7 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
     Object.assign(host.style, { position: "absolute", zIndex: "1", pointerEvents: "none", overflow: "hidden", borderRadius: "6px" });
     this.#live = new LiveSvg(host, { colors: (css) => d.colors(css), png: pngOf, ratio: d.ratio, prefix: `dsvg${String(Math.floor(Math.random() * 1e6))}` });
     // A version whose definition the page keeps stays findable, so a return to it reuses the definition.
-    this.recorder.holdPictures((v) => this.#live.holds(v));
+    this.recorder.holdSymbols((v) => this.#live.holds(v));
     d.canvas.parentElement?.append(host);
     this.#place();
     this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#place());
@@ -81,7 +81,7 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
   }
 
   protected submit(rec: FrameRecord): void {
-    probe?.drew(rec.scene, rec.pictures);
+    probe?.drew(rec.scene, rec.symbols);
     if (this.#state === "awake") this.#queue(rec.scene, rec.html);
   }
 

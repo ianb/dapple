@@ -60,16 +60,16 @@ test("a drawing that changes every tick never warns, even beside small static ar
   assert.deepEqual(warned, []);
 });
 
-test("large static art rebuilt while something else moves warns, naming it; in a picture it does not", () => {
+test("large static art rebuilt while something else moves warns, naming it; in a symbol it does not", () => {
   const warned = run({ ticks: 300, draw: (d, f) => [d.background("#fff"), hills(d, 500), d.circle(f, 100, 20, { fill: "#c33" })] });
   assert.equal(warned.length, 1);
   assert.match(warned[0]?.text ?? "", /polygon "hills"/u);
-  assert.match(warned[0]?.text ?? "", /d\.picture/u);
-  const pictured = run({
+  assert.match(warned[0]?.text ?? "", /d\.symbol/u);
+  const symbold = run({
     ticks: 300,
-    draw: (d, f) => [d.background("#fff"), d.place(d.picture({ key: "hills" }, () => hills(d, 500)), 0, 0), d.circle(f, 100, 20, { fill: "#c33" })],
+    draw: (d, f) => [d.background("#fff"), d.use(d.symbol({ key: "hills" }, () => hills(d, 500)), 0, 0), d.circle(f, 100, 20, { fill: "#c33" })],
   });
-  assert.deepEqual(pictured, []);
+  assert.deepEqual(symbold, []);
 });
 
 test("two large parts that take turns changing are not static art", () => {
@@ -83,12 +83,12 @@ test("two large parts that take turns changing are not static art", () => {
   assert.deepEqual(warned, []);
 });
 
-test("many placements of a kept picture beside a moving shape are not static art", () => {
+test("many placements of a kept symbol beside a moving shape are not static art", () => {
   const warned = run({
     ticks: 300,
     draw: (d, f) => {
-      const dot = d.picture({ key: "dot" }, () => d.circle(2, 2, 2, { fill: "#000" }));
-      return [Array.from({ length: 600 }, (_, i) => d.place(dot, (i % 30) * 10, Math.floor(i / 30) * 10)), d.circle(f, 100, 20, { fill: "#c33" })];
+      const dot = d.symbol({ key: "dot" }, () => d.circle(2, 2, 2, { fill: "#000" }));
+      return [Array.from({ length: 600 }, (_, i) => d.use(dot, (i % 30) * 10, Math.floor(i / 30) * 10)), d.circle(f, 100, 20, { fill: "#c33" })];
     },
   });
   assert.deepEqual(warned, []);
@@ -134,7 +134,7 @@ test("redraws only for new params warn without the advice about tick", () => {
   }
   assert.equal(out.length, 1);
   assert.doesNotMatch(out[0] ?? "", /\btick\b|[Cc]hanging/u);
-  assert.match(out[0] ?? "", /Keep the drawing in a `d\.picture`/u);
+  assert.match(out[0] ?? "", /Keep the drawing in a `d\.symbol`/u);
 });
 
 const still = (d: DrawTools): Drawing => d.circle(100, 100, 20, { fill: "#c33" });
@@ -196,5 +196,5 @@ test("the summary counts idle redraws after both warnings fired, with their fiel
 test("the summary names static parts that stayed for a while without warning", () => {
   const watch = new SameDrawingWatch(RUN_LIMITS, { summary: true });
   assert.deepEqual(run({ ticks: 12, draw: (d, f) => [hills(d, 150), d.circle(f, 100, 20, { fill: "#c33" })], watch }), []);
-  assert.match(watch.summary().join("\n"), /^static: 151 nodes, glyphs and points stayed the same for 11 redraws \(ticks 0–11\), most in polygon "hills"; a `d\.picture` keeps them\.$/u);
+  assert.match(watch.summary().join("\n"), /^static: 151 nodes, glyphs and points stayed the same for 11 redraws \(ticks 0–11\), most in polygon "hills"; a `d\.symbol` keeps them\.$/u);
 });

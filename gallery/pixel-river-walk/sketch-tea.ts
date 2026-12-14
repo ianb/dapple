@@ -151,7 +151,7 @@ function mat(cx: Ctx, m: Mat, speck: number, children: Drawing, extra?: string):
   return cx.d.group({ effects: { shader: { code: matShader(m, speck, extra), inputs } } }, children);
 }
 // A part that never changes, recorded once in canvas coordinates and placed at the origin.
-const still = (d: DrawTools, key: string, body: () => Drawing): Drawing => d.place(d.picture({ key, width: W, height: H }, body), 0, 0);
+const still = (d: DrawTools, key: string, body: () => Drawing): Drawing => d.use(d.symbol({ key, width: W, height: H }, body), 0, 0);
 const box = (x: number, y: number, w: number, h: number): P[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 // Soft shadow shapes, clipped to the surface they fall on.
 const shade = (cx: Ctx, clip: readonly P[], opacity: number, blur: number, children: Drawing): Drawing => cx.d.clip(clip, cx.d.group({ opacity, effects: { blur }, isolate: true }, children));

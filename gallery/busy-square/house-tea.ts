@@ -684,7 +684,7 @@ function rug(d: DrawTools, x: number, y: number, rx: number, c: Lch): Drawing {
   return [0, 1, 2, 3].map((i) => d.ellipse(x, y, rx - i * rx * 0.2, 6 - i * 1.3, { fill: ok(i % 2 === 0 ? c : shift(c, 0.12, -0.04, 30)), stroke: ok(shift(c, -0.15), 0.4), strokeWidth: 0.5 }));
 }
 
-function picture(d: DrawTools, x: number, y: number, w: number, h: number, tilt: number, c: Lch): Drawing {
+function wallArt(d: DrawTools, x: number, y: number, w: number, h: number, tilt: number, c: Lch): Drawing {
   return d.group({ translate: [x, y], rotate: tilt * (180 / Math.PI) }, [
     d.rect(-w / 2, -h / 2, w, h, { fill: ok(c), stroke: ok([0.55, 0.1, 75]), strokeWidth: 2.4 }),
     d.circle(-w * 0.12, -h * 0.05, Math.min(w, h) * 0.22, { fill: ok(shift(c, 0.15, 0.02, 50)) }),
@@ -718,7 +718,7 @@ function garland(d: DrawTools, a: Vec2, b: Vec2, sag: number, n: number, kind: "
   ];
 }
 
-/** Rugs, plants, pictures, books: what makes it his. */
+/** Rugs, plants, paintings, books: what makes it his. */
 function decor(d: DrawTools): Drawing {
   const bedTop = ceiling(LV.first);
   const liv = ceiling(LV.ground);
@@ -737,11 +737,11 @@ function decor(d: DrawTools): Drawing {
     plant(d, 900, ceiling(LV.first) + 64, "cactus", 0.8),
     d.line(960, ceiling(LV.first), 960, ceiling(LV.first) + 18, { stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
     plant(d, 960, ceiling(LV.first) + 30, "trail", 0.9),
-    // Sitting room: a braided rug, pictures hung a bit crooked, a fringed lamp, books everywhere, a trailing plant on the shelf.
+    // Sitting room: a braided rug, paintings hung a bit crooked, a fringed lamp, books everywhere, a trailing plant on the shelf.
     rug(d, 360, LV.ground - 6, 110, [0.6, 0.12, 30]),
-    picture(d, 266, liv + 30, 22, 18, -0.06, [0.7, 0.08, 220]),
-    picture(d, 298, liv + 26, 16, 22, 0.05, [0.75, 0.1, 60]),
-    picture(d, 282, liv + 52, 18, 14, 0.03, [0.62, 0.1, 150]),
+    wallArt(d, 266, liv + 30, 22, 18, -0.06, [0.7, 0.08, 220]),
+    wallArt(d, 298, liv + 26, 16, 22, 0.05, [0.75, 0.1, 60]),
+    wallArt(d, 282, liv + 52, 18, 14, 0.03, [0.62, 0.1, 150]),
     d.line(410, backG + 8, 410, backG - 56, { stroke: ok([0.4, 0.05, 60]), strokeWidth: 2 }),
     d.path([["M", 398, backG - 56], ["L", 422, backG - 56], ["L", 416, backG - 74], ["L", 404, backG - 74], ["Z"]], { fill: ok([0.8, 0.12, 60]), stroke: ok(INK, 0.5), strokeWidth: 0.6 }),
     Array.from({ length: 8 }, (_, i) => d.line(399 + i * 3, backG - 56, 399 + i * 3, backG - 52, { stroke: ok([0.6, 0.14, 25]), strokeWidth: 0.8 })),
@@ -819,7 +819,7 @@ function outside(d: DrawTools): Drawing {
 }
 
 function setting(d: DrawTools): Drawing {
-  return d.place(d.picture({ key: "wick-lane", width: W, height: H }, () => {
+  return d.use(d.symbol({ key: "wick-lane", width: W, height: H }, () => {
     const r = rng(12);
     return d.group({ effects: { wash: WASH_FX, paper: 0.5 } }, [
       // Earth around the cellar, the pavement, the lawn.

@@ -3,9 +3,9 @@
 //   - `import badge from "./images-badge.png"` is the file's bytes, and
 //     `export const images = { badge }` declares it; the runtime decodes it
 //     once, before `init`.
-//   - `d.image("badge")` is the decoded image as a Picture: its `width` and
-//     `height` are the file's, and `place` sets it down like any picture, at
-//     any scale or angle inside `d.group`, tinted or faded with `place`'s options.
+//   - `d.image("badge")` is the decoded image as a DrawingSymbol: its `width` and
+//     `height` are the file's, and `use` sets it down like any symbol, at
+//     any scale or angle inside `d.group`, tinted or faded with `use`'s options.
 //   - the big badge is named `badge`; a click on it spins it once.
 import type { DeepReadonly, Msg, RootDrawing, UpdateTools, DrawTools } from "@ianb/dapple";
 import badge from "./images-badge.png";
@@ -63,9 +63,9 @@ export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const [w, h] = [pic.width, pic.height];
   return [
     d.background("#f1ede4"),
-    d.group({ translate: [CENTER.x, CENTER.y], rotate: turn(d, model), scale: BIG, name: "badge" }, [d.place(pic, -w / 2, -h / 2)]),
-    d.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => d.group({ scale: s }, [d.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
-    d.place(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
+    d.group({ translate: [CENTER.x, CENTER.y], rotate: turn(d, model), scale: BIG, name: "badge" }, [d.use(pic, -w / 2, -h / 2)]),
+    d.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => d.group({ scale: s }, [d.use(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
+    d.use(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
     d.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { fontSize: 12, fill: "#57534e", align: "center" }),
   ];
 }

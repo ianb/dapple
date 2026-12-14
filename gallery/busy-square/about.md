@@ -6,7 +6,7 @@ The request was a find-the-people picture-book scene from above, with characters
 ### What the agent got right on its own
 - Choosing keyframe tracks instead of a simulation, which keeps every scene deterministic and cheap.
 - Giving the characters linked stories that run across scenes (a delivery, a lost key, a runaway dog).
-- Keeping all still art in pictures under one wash.
+- Keeping all still art in symbols under one wash.
 
 ### What took pushback
 - The first scene read as too round and computer-made; it needed more painterly texture, more background and a larger size.
@@ -14,7 +14,7 @@ The request was a find-the-people picture-book scene from above, with characters
 - The first house scene was not appealing: the resident needed hair, moods and a stronger sense of place, and several lighting and animation details were redone.
 
 ## What it uses
-- `d.picture`: the buildings, stalls, fountain and each character pose are recorded once and placed every frame, so only the moving characters are redrawn.
+- `d.symbol`: the buildings, stalls, fountain and each character pose are recorded once and placed every frame, so only the moving characters are redrawn.
 - Brush presets (`ink`, `wash`, `bristle`) with `gesture` (wobble, pressure, seed): outlines and tinted washes that look hand-drawn but repeat exactly.
 - `effects: { wash, paper }` on a group: a watercolor wash (pigment pooling at edges, granulation) and paper grain over the still town.
 - Keyframe tracks (`track-tea.ts`): each character's position is a pure function of the frame, looping every 2,400 frames, so scenes need no simulation and replay identically.

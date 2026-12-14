@@ -51,7 +51,7 @@ function treatmentChair(d: DrawTools, x: number, depth: number, a: { color: stri
 }
 const INK_STRAP = "#3a2a1a";
 
-/** The screen Ama demonstrates on: a 70s rounded bezel. Its picture is drawn per frame. */
+/** The screen Ama demonstrates on: a 70s rounded bezel. Its symbol is drawn per frame. */
 const SCREEN = { x: 3.95, h0: 1.55, h1: 2.6, w: 1.7 };
 function screenRect(): { x: number; y: number; w: number; h: number } {
   const [x0, y0] = at(SCREEN.x - SCREEN.w / 2, SCREEN.h1, 0), [x1, y1] = at(SCREEN.x + SCREEN.w / 2, SCREEN.h0, 0);

@@ -1,7 +1,7 @@
 // The scene that one `draw` records (draft 2.3, beebox/docs/plans/dapple-scene/scene-api-draft.md):
 // plain data, captured by value at each call. A renderer draws it by the
 // lowering contract (R1–R9). Transforms are `at` nodes; every other node's
-// geometry is in the coordinates of its enclosing `at` scopes. Pictures are
+// geometry is in the coordinates of its enclosing `at` scopes. Symbols are
 // versions shared by reference between the frames that place them.
 import type { Brush, Gesture } from "../core/brush/types.js";
 import type { BlendMode, FillRule, Paint, PathCommand, FontFaceOptions, Vec2 } from "../core/paint.js";
@@ -172,19 +172,19 @@ export interface TextNode extends Readonly<Required<FontFaceOptions>> {
   readonly erase: boolean;
 }
 
-/** A recorded picture (section 5): its body as nodes in its own coordinates. */
-export interface PictureVersion {
-  readonly kind: "picture";
+/** A recorded symbol (section 5): its body as nodes in its own coordinates. */
+export interface SymbolVersion {
+  readonly kind: "symbol";
   readonly key: string;
-  /** False when the picture sizes itself: its box is then the box around everything its drawing paints, from (x, y). */
+  /** False when the symbol sizes itself: its box is then the box around everything its drawing paints, from (x, y). */
   readonly sized: boolean;
-  /** The box's left and top in the picture's own coordinates: 0 for a sized picture. */
+  /** The box's left and top in the symbol's own coordinates: 0 for a sized symbol. */
   readonly x: number;
   readonly y: number;
   readonly width: number;
   readonly height: number;
   readonly deps: readonly unknown[] | undefined;
-  /** The picture's `paper` option (R9), part of the version. */
+  /** The symbol's `paper` option (R9), part of the version. */
   readonly paper: PaperSettings;
   readonly children: readonly SceneNode[];
 }
@@ -199,26 +199,26 @@ export interface PixelsVersion {
   /** A decoded image file (`d.image`), made once before the run and kept for it: its texture stays while frames do not draw it. */
   readonly asset?: true;
 }
-/** R7: a picture replayed under the current transform plus (x, y), into its own layer. */
-export interface PlaceNode {
+/** R7: a symbol replayed under the current transform plus (x, y), into its own layer. */
+export interface UseNode {
   /** A fitted image uses the exact viewport transform, without placement snapping. */
   readonly fitted?: true;
-  readonly kind: "place";
+  readonly kind: "use";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
   /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
   readonly hitPad: number;
-  readonly picture: PictureVersion | PixelsVersion;
+  readonly symbol: SymbolVersion | PixelsVersion;
   readonly x: number;
   readonly y: number;
   readonly opacity: number;
   readonly blend: BlendMode;
   readonly erase: boolean;
-  /** A material for the picture's shapes that have none, inside a lit group (R8). */
+  /** A material for the symbol's shapes that have none, inside a lit group (R8). */
   readonly material: Material | undefined;
-  /** A color the picture's colors move toward, by its alpha, as the kept image is laid down. */
+  /** A color the symbol's colors move toward, by its alpha, as the kept image is laid down. */
   readonly tint: string | undefined;
-  /** A color the picture's color channels are multiplied by, by its alpha, before the tint. */
+  /** A color the symbol's color channels are multiplied by, by its alpha, before the tint. */
   readonly multiply: string | undefined;
 }
 
@@ -230,7 +230,7 @@ export interface LightNode {
   readonly light: LightRec;
 }
 
-/** `debugBox`: drawn only with `run --outline`; inside a picture it is part of the recording and moves with each placement (section 8). */
+/** `debugBox`: drawn only with `run --outline`; inside a symbol it is part of the recording and moves with each placement (section 8). */
 export interface DebugNode {
   readonly kind: "debug";
   readonly label: string;
@@ -240,7 +240,7 @@ export interface DebugNode {
   readonly h: number;
 }
 
-export type SceneNode = ShapeNode | BackgroundNode | AtNode | GroupNode | ClipNode | MaskNode | TextNode | PlaceNode | DebugNode | LightNode;
+export type SceneNode = ShapeNode | BackgroundNode | AtNode | GroupNode | ClipNode | MaskNode | TextNode | UseNode | DebugNode | LightNode;
 
 /** What one `draw` recorded: the canvas size in logical pixels and the top-level nodes. */
 export interface Scene {
@@ -251,9 +251,9 @@ export interface Scene {
 
 const NO_CHILDREN: readonly (readonly SceneNode[])[] = [];
 
-/** Direct child lists in drawing order. Walks that memoize picture versions
+/** Direct child lists in drawing order. Walks that memoize symbol versions
  * handle placements themselves. Mask artwork precedes the masked body. */
-export function childLists(n: SceneNode, visit: { mask: "both" | "body" | "skip"; pictures: boolean }): readonly (readonly SceneNode[])[] {
+export function childLists(n: SceneNode, visit: { mask: "both" | "body" | "skip"; symbols: boolean }): readonly (readonly SceneNode[])[] {
   switch (n.kind) {
     case "at":
     case "group":
@@ -261,8 +261,8 @@ export function childLists(n: SceneNode, visit: { mask: "both" | "body" | "skip"
       return [n.children];
     case "mask":
       return visit.mask === "both" ? [n.mask, n.body] : visit.mask === "body" ? [n.body] : NO_CHILDREN;
-    case "place":
-      return visit.pictures && n.picture.kind === "picture" ? [n.picture.children] : NO_CHILDREN;
+    case "use":
+      return visit.symbols && n.symbol.kind === "symbol" ? [n.symbol.children] : NO_CHILDREN;
     case "shape":
     case "background":
     case "text":

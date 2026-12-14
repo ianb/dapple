@@ -1,7 +1,7 @@
 // The brushed strokes of a recorded scene, as the renderer's lowering asks the
 // expander for them (gpu/marks.ts `brushDraw`): one request per brushed shape,
 // under the logical transform of its call, with that transform's translation.
-// Pictures are walked where placed.
+// Symbols are walked where placed.
 import type { ExpandRequest } from "../../src/scene/brush/expand.js";
 import type { ColorParser } from "../../src/scene/colors.js";
 import { mul } from "../../src/scene/mat.js";
@@ -27,7 +27,7 @@ export function brushRequests(scene: Scene, colors: ColorParser): PlacedRequest[
       else if (n.kind === "mask") {
         walk(n.mask, m);
         walk(n.body, m);
-      } else if (n.kind === "place" && n.picture.kind === "picture") walk(n.picture.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
+      } else if (n.kind === "use" && n.symbol.kind === "symbol") walk(n.symbol.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
     }
   };
   walk(scene.children, [1, 0, 0, 1, 0, 0]);

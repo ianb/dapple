@@ -1,6 +1,6 @@
 // How far a brushed stroke's marks reach past its centerline, in the units of
 // its width: the GPU's mark boxes (gpu/marks.ts) and the scene's conservative
-// boxes (bounds.ts) both use it, so a picture that sizes itself from its
+// boxes (bounds.ts) both use it, so a symbol that sizes itself from its
 // drawing holds every mark the GPU lays.
 import type { BristleBrush, Brush } from "../core/brush/types.js";
 

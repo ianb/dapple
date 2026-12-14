@@ -114,7 +114,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: UpdateTools): Mo
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   d.cursor(model.drag === null ? "grab" : "grabbing");
-  // Drawn under the camera each tick, not as one picture: a picture this large, scaled, is drawn again at each zoom step.
+  // Drawn under the camera each tick, not as one symbol: a symbol this large, scaled, is drawn again at each zoom step.
   return [
     d.background("#e2e8f0"),
     d.group({ translate: [-model.x * model.zoom, -model.y * model.zoom], scale: model.zoom }, [

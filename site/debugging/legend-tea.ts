@@ -1,6 +1,6 @@
 // The debugging page: a bar turns orange at tick 30, but the legend is a kept
-// picture whose deps leave out the color, so it stays green. The sketch also
-// stores the time on every tick, so it redraws a still picture. Fixed, the
+// symbol whose deps leave out the color, so it stays green. The sketch also
+// stores the time on every tick, so it redraws a still drawing. Fixed, the
 // legend's deps name the color and the model changes only when the color does.
 import type { DeepReadonly, Msg, RootDrawing, DrawTools } from "@ianb/dapple";
 import { setFixed } from "./fixed-tea.js";
@@ -27,13 +27,13 @@ export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model
 
 export function draw(d: DrawTools, model: DeepReadonly<Model>): RootDrawing {
   const deps = model.fixed ? [model.color] : [];
-  const legend = d.picture({ key: "legend", width: 90, height: 30, deps }, () => [
+  const legend = d.symbol({ key: "legend", width: 90, height: 30, deps }, () => [
     d.rect(0, 3, 24, 24, { fill: model.color }),
     d.text("best", { x: 30, y: 6 }, { fontSize: 16 }),
   ]);
   return [
     d.background("#f4efe2"),
     d.rect(24, 30, 50, 80, { fill: model.color }),
-    d.place(legend, 100, 40),
+    d.use(legend, 100, 40),
   ];
 }

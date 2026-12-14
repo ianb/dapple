@@ -50,7 +50,7 @@ function dressing(d: DrawTools, name: (typeof NAMES)[number], x: number): Drawin
       }
       break;
     case "June":
-      // A small picture beside the door, hung crooked.
+      // A small symbol beside the door, hung crooked.
       drawn.push(d.group({ translate: [cx + m(0.75), top + 70], rotate: 0.12 * (180 / Math.PI) }, [
         blob(d, roundRectPts(-16, -12, 32, 24, 2), { fill: "#c8a870", seed: 1230, line: 1.6 }),
         d.rect(-12, -8, 24, 16, { fill: "#7ab8c8" }),

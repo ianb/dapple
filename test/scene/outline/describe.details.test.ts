@@ -75,7 +75,7 @@ test("a second text line that moves with the alignment changes the outline when 
 });
 
 test("raster content with the same key, size and deps changes the outline", () => {
-  const image = (value: number) => (d: DrawTools): Drawing => d.place(d.pixels({ key: "img", width: 2, height: 2 }, (im) => im.data.fill(value)), 0, 0);
+  const image = (value: number) => (d: DrawTools): Drawing => d.use(d.pixels({ key: "img", width: 2, height: 2 }, (im) => im.data.fill(value)), 0, 0);
   assert.notEqual(outlineOf(image(10)), outlineOf(image(200)));
 });
 
@@ -88,10 +88,10 @@ test("a directional light's direction and a paper scope's seed change the outlin
   assert.match(two, /paper scale=3,contrast=0.7,seed=2/);
 });
 
-test("a picture's nodes keep their sketch lines on the frames that reuse the cached picture", () => {
+test("a symbol's nodes keep their sketch lines on the frames that reuse the cached symbol", () => {
   if (text === undefined) throw new Error("no text measurer");
   const rec = new SceneRecorder({ width: 50, height: 50 }, { text, audit: true });
-  const draw = (d: DrawTools): Drawing => d.place(d.picture({ key: "dot", width: 10, height: 10, deps: [] }, () => d.rect(0, 0, 5, 5, { fill: "#000" })), 0, 0);
+  const draw = (d: DrawTools): Drawing => d.use(d.symbol({ key: "dot", width: 10, height: 10, deps: [] }, () => d.rect(0, 0, 5, 5, { fill: "#000" })), 0, 0);
   const lines = [0, 1, 2].map(() => {
     const frame = rec.record(draw);
     return sceneOutline(frame.scene, { sites: frame.sites }).split("\n").filter((l) => l.includes("rect"));

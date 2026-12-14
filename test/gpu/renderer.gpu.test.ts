@@ -23,18 +23,18 @@ import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.
 import { parity } from "./compare.js";
 import { CASE_NAMES, drawDraft, fixtures } from "./fixtures.js";
 import { brushBlends, brushParity, frozen, brushStability, expansionCache, paperScopes } from "./brush-cases.js";
-import { pictureBackground, pictureSpill, pixelImages, placeMultiply, placeOptions, placementReplays } from "./picture-cases.js";
+import { symbolBackground, symbolSpill, pixelImages, placeMultiply, placeOptions, placementReplays } from "./symbol-cases.js";
 import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, svgPaths, twoRadiiBlur } from "./renderer-cases.js";
 import { rotatedText, subRun, textParity, turnedTextStrength } from "./text-cases.js";
 import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigmentMoves, washCanvasEdge } from "./paint-cases.js";
-import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
+import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInSymbols, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
 import { meshCache, meshClips, meshDenseCircles, meshHairlines, meshKinds, meshShared, meshStill, meshUploadFailure } from "./mesh-cases.js";
-import { allTilesOnFirstPresent, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTiles, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
+import { allTilesOnFirstPresent, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTiles, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingSymbol } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
-import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
+import { keptSymbolFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
 import { runCase } from "./dev-loop/run-case.js";
 import * as sceneSketchModule from "./scene-sketch.js";
@@ -117,7 +117,7 @@ test("runs a sketch using DrawTools, renders only snapshots, and repeats exactly
   assert.match(transcript, /### tick 0\n.*\n\n\*\*\[tick 0]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 1, cache hits 0\)/);
   assert.match(transcript, /### tick 1\n.*\n\n\*\*\[tick 1]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 0, cache hits 1\)/);
   assert.match(transcript, /text "t 4" 12px sans-serif/);
-  assert.match(transcript, /picture "badge" 30×16\n {2}rect/);
+  assert.match(transcript, /symbol "badge" 30×16\n {2}rect/);
   assert.doesNotMatch(transcript, /warn:/);
   const bytesA = readDirBytes(a);
   const bytesB = readDirBytes(b);
@@ -134,7 +134,7 @@ test("--scene first writes the outline for the first snapshot only", async (t) =
   assert.match(transcript, /### tick 0\n!\[tick 0]\(tick-0000\.png\)\n\n```\nscene 160×120\n/);
 });
 
-test("--outline draws debug boxes, clips and placed pictures over the tick; without it the tick has none", async (t) => {
+test("--outline draws debug boxes, clips and placed symbols over the tick; without it the tick has none", async (t) => {
   if (needGpu(t) === undefined) return;
   const plain = tmpDir();
   const outlined = tmpDir();
@@ -167,7 +167,7 @@ test("shapes off the canvas are culled or cut, never aborting the tick", async (
   if (handle !== undefined) await offscreenShapes(handle);
 });
 
-onGpu("SVG paths: corrected and rotated arcs, holes, mixed clips and a magnified picture", svgPaths);
+onGpu("SVG paths: corrected and rotated arcs, holes, mixed clips and a magnified symbol", svgPaths);
 
 test("a clip union is the geometric union: repeats, shared edges, overlaps, holes", async (t) => {
   const handle = needGpu(t);
@@ -179,7 +179,7 @@ test("effects follow an axis-aligned non-uniform scale; rotated non-uniform scal
   if (handle !== undefined) await anisotropicEffects(handle);
 });
 
-onGpu("a blur with two standard deviations follows axis-aligned transforms and quarter turns, and is refused in a picture body", twoRadiiBlur);
+onGpu("a blur with two standard deviations follows axis-aligned transforms and quarter turns, and is refused in a symbol body", twoRadiiBlur);
 
 test("a failed frame closes its error scopes and frees its resources", async (t) => {
   const handle = needGpu(t);
@@ -197,13 +197,13 @@ function onGpu(name: string, run: (handle: GpuHandle, t: TestContext) => Promise
 onGpu("brushed strokes match today's Skia marks by crop: luminance within 3%, contrast within 15%", brushParity);
 onGpu("a brushed stroke takes the brush's blend unless the style sets one; a brush erases by its mark", brushBlends);
 onGpu("unchanged strokes reuse their expansion, byte-identically; a new scale expands again", expansionCache);
-onGpu("a brushed picture moved by whole pixels moves its texture with it", brushStability);
-onGpu("paper is scoped to its group; a picture keeps the paper where it was recorded", paperScopes);
-onGpu("placing a picture replays it under the placement transform (R7)", placementReplays);
-onGpu("placement opacity, erase and blend apply to the picture's layer", placeOptions);
-onGpu("placement multiply scales the picture's colors by a color and keeps the batch", placeMultiply);
-onGpu("background inside a picture fills the picture's box, not the canvas", pictureBackground);
-onGpu("a picture's size never clips its drawing; a self-sizing box holds every painted pixel", pictureSpill);
+onGpu("a brushed symbol moved by whole pixels moves its texture with it", brushStability);
+onGpu("paper is scoped to its group; a symbol keeps the paper where it was recorded", paperScopes);
+onGpu("placing a symbol replays it under the placement transform (R7)", placementReplays);
+onGpu("placement opacity, erase and blend apply to the symbol's layer", placeOptions);
+onGpu("placement multiply scales the symbol's colors by a color and keeps the batch", placeMultiply);
+onGpu("background inside a symbol fills the symbol's box, not the canvas", symbolBackground);
+onGpu("a symbol's size never clips its drawing; a self-sizing box holds every painted pixel", symbolSpill);
 onGpu("pixels images are sampled bilinearly at their own resolution", pixelImages);
 onGpu("text sits where today's does, at today's size, through the glyph atlas", async (handle, t) => {
   if (text !== undefined) await textParity(handle, { t, text });
@@ -224,7 +224,7 @@ onGpu("a wash is continuous past the canvas edge: no rim along the border; edges
 onGpu("hatching follows tone relative to the group: light bare, mid hatched, dark cross-hatched", hatchingTones);
 onGpu("R8: a caster blocks by its casting amount; half alpha blocks half; an erased part casts nothing", castingAmount);
 onGpu("R8: a nested lit group is lit only by its own lights, and not lit again", nestedLighting);
-onGpu("R8: a light in a placed picture lights the room wherever it is placed", lightsInPictures);
+onGpu("R8: a light in a placed symbol lights the room wherever it is placed", lightsInSymbols);
 onGpu("R8: a placement supplies a material; materials are ignored outside a lit group", materialScopes);
 onGpu("R8: shading takes material per unit of coverage, so a translucent emissive shape is not dimmed twice", translucentMaterial);
 onGpu("R8: a feathered mask and a blurred nested lit group cut color and material alike", featheredCoverage);
@@ -264,18 +264,18 @@ onGpu("cached, uncached and cold renders give the same bytes: the walker sheet, 
   for (const p of ports) {
     const scenes = portFrames(p.mod, { at: p.at, text, ...("params" in p ? { params: p.params } : {}) });
     const used = await sameWarmColdOff(handle, { scenes, ratio: 1, what: p.name });
-    t.diagnostic(`${p.name}: warm renderer reused ${used.kept} geometry entries, ${used.tiles} picture tiles, ${used.strokes} brush expansions`);
+    t.diagnostic(`${p.name}: warm renderer reused ${used.kept} geometry entries, ${used.tiles} symbol tiles, ${used.strokes} brush expansions`);
   }
 });
-onGpu("a quarter-resolution halo in a kept picture moved by one device pixel: tile reused, warm, cold and uncached the same", haloMovedOnePixel);
-onGpu("a washed picture is drawn once over its whole extent: a 2 px move across its origin reuses it, warm, cold and uncached the same", washMovedAcrossOrigin);
+onGpu("a quarter-resolution halo in a kept symbol moved by one device pixel: tile reused, warm, cold and uncached the same", haloMovedOnePixel);
+onGpu("a washed symbol is drawn once over its whole extent: a 2 px move across its origin reuses it, warm, cold and uncached the same", washMovedAcrossOrigin);
 onGpu("kept rasters stay inside the budget: dropped versions' textures are destroyed", rasterMemory);
 onGpu("a walk cycle's poses are each drawn once and reused when they come back", poseCycleReuse);
-onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
+onGpu("a symbol with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
 onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTwice);
-onGpu("a kept parent includes all nested picture tiles", nestedTiles);
-onGpu("150 canvas-sized pictures draw in the first browser frame and match an uncached capture", allTilesOnFirstPresent);
-onGpu("the mesh path matches the tile path for each kind it keeps (fills, strokes, gradients, dashes, holes, images, nested pictures, text)", meshKinds);
+onGpu("a kept parent includes all nested symbol tiles", nestedTiles);
+onGpu("150 canvas-sized symbols draw in the first browser frame and match an uncached capture", allTilesOnFirstPresent);
+onGpu("the mesh path matches the tile path for each kind it keeps (fills, strokes, gradients, dashes, holes, images, nested symbols, text)", meshKinds);
 onGpu("the mesh path's stencil clips: polygons, unions, nested and disjoint clips, holes, batch splits, culling, one composite under a clip", meshClips);
 onGpu("hairlines on the mesh path stay continuous and as dark as the tile path's", meshHairlines);
 onGpu("a shared scope reuses its mesh runs at the same step", meshShared);
@@ -284,25 +284,25 @@ onGpu("mesh frames are the same warm, uncached, after a release and after any zo
 onGpu("a frame whose GPU work fails drops the mesh chunks it uploaded", meshUploadFailure);
 onGpu("a still placement keeps its layer and composites it, with the same bytes", meshStill);
 onGpu("a clip to a path whose contours overlap keeps winding coverage", overlappingContourClip);
-onGpu("a wide picture that reads its surroundings is one layer over what can be seen of it", wideReadingPicture);
-onGpu("placements of a picture drawn across its origin or a tile edge batch, with the bytes of one drawn inside its tile", originCrossingBatches);
+onGpu("a wide symbol that reads its surroundings is one layer over what can be seen of it", wideReadingSymbol);
+onGpu("placements of a symbol drawn across its origin or a tile edge batch, with the bytes of one drawn inside its tile", originCrossingBatches);
 onGpu("the docs' emit spark recipe is one batch, each spark at its closed-form position", emitSparksBatch);
-onGpu("a 6,400 px picture that reads its surroundings keeps the origin grid and matches the group", wideReadingKeepsGrid);
-onGpu("a sized picture holding an arc at a huge start angle renders", hugeArcStart);
-onGpu("pixels images and pictures in a lit group snap to whole device pixels (draft 2.6)", everyPlacementSnaps);
-onGpu("a turned picture's target frame is the same after any history, caches off included; each frame draws what its history implies", turnHistories);
-onGpu("a picture turning and scaling for 60 frames draws one layer per ladder step", turningOncePerStep);
-onGpu("a turned washed picture's layer does not depend on what can be seen", washReadDomain);
+onGpu("a 6,400 px symbol that reads its surroundings keeps the origin grid and matches the group", wideReadingKeepsGrid);
+onGpu("a sized symbol holding an arc at a huge start angle renders", hugeArcStart);
+onGpu("pixels images and symbols in a lit group snap to whole device pixels (draft 2.6)", everyPlacementSnaps);
+onGpu("a turned symbol's target frame is the same after any history, caches off included; each frame draws what its history implies", turnHistories);
+onGpu("a symbol turning and scaling for 60 frames draws one layer per ladder step", turningOncePerStep);
+onGpu("a turned washed symbol's layer does not depend on what can be seen", washReadDomain);
 onGpu("a turn through zero while panning: warm, cold and uncached agree; turned frames share one layer", turnThroughZero);
-onGpu("an uneven placement keeps its exact transform; an oversized turned picture is refused, named with its size", unevenAndOversized);
+onGpu("an uneven placement keeps its exact transform; an oversized turned symbol is refused, named with its size", unevenAndOversized);
 onGpu("turned layers past the frame's memory budget keep their exact transforms, the same ones whatever is kept", frameBudget);
-onGpu("mask artwork and a multiply blend through turned pictures", turnedMaskAndBlend);
-onGpu("a thin line in a nested picture snaps in the turned layer's space, within 1.5 device px", nestedThinFeature);
-onGpu("a blurred picture under a mild skew draws (its effect unskewed in the layer)", mildSkewDraws);
+onGpu("mask artwork and a multiply blend through turned symbols", turnedMaskAndBlend);
+onGpu("a thin line in a nested symbol snaps in the turned layer's space, within 1.5 device px", nestedThinFeature);
+onGpu("a blurred symbol under a mild skew draws (its effect unskewed in the layer)", mildSkewDraws);
 
 onGpu("testing mode's faint-mark readback leaves the color output byte-identical", peakVariantSameBytes);
 onGpu("a mark's measured peak is its resolved alpha, before its groups' opacities; erasing marks are not measured", peaksMeasured);
-onGpu("a picture tile reused from an earlier frame keeps its marks' peaks, whatever opacity it is placed at now", keptPictureFaint);
+onGpu("a symbol tile reused from an earlier frame keeps its marks' peaks, whatever opacity it is placed at now", keptSymbolFaint);
 onGpu("a tile drawn on a measured frame keeps its marks' peaks for the capture that reuses it", measuredTileFaint);
 
 // The dev-loop checklist (beebox/docs/plans/dapple-scene/stage4/dev-loop.md): each deliberately bad
@@ -366,11 +366,11 @@ onGpu("off the canvas: only what is off on every tick warns, once; unboxed text 
   assert.match(out.warnings[0] ?? "", /^\*\*\[tick 2]\*\* warn: text "Period: 2\.00 s" crosses the edge of the 80×60 canvas on every tick \(0–2\), .* \(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
 });
 
-onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture placed off it, and an arc whose circle reaches it but whose sweep does not, warn", async () => {
+onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a symbol placed off it, and an arc whose circle reaches it but whose sweep does not, warn", async () => {
   const fill = { fill: "#2a9d8f" };
   const out = await runCase({
     id: "off-canvas-more",
-    mistake: "a picture placed in the wrong units, and an arc's sweep off the canvas",
+    mistake: "a symbol placed in the wrong units, and an arc's sweep off the canvas",
     channel: "warning",
     names: [],
     ticks: 3,
@@ -378,8 +378,8 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
       const drawn: Drawing[] = [];
       // Tick 0: one rect, off the canvas; then a second one on it, from the same line.
       for (let i = 0; i < m.t; i++) drawn.push(d.rect(i === 0 ? 200 : 10, 10, 10, 10, fill));
-      const p = d.picture({ key: "badge", width: 20, height: 10 }, () => d.rect(0, 0, 20, 10, fill));
-      drawn.push(d.place(p, 1000, 1000));
+      const p = d.symbol({ key: "badge", width: 20, height: 10 }, () => d.rect(0, 0, 20, 10, fill));
+      drawn.push(d.use(p, 1000, 1000));
       drawn.push(d.arc(150, 30, 100, -0.2 * (180 / Math.PI), 0.2 * (180 / Math.PI), { stroke: "#000000", strokeWidth: 2 }));
       return drawn;
     },
@@ -387,6 +387,6 @@ onGpu("off the canvas: a loop that grows onto the canvas stays quiet; a picture 
   assert.equal(out.error, undefined);
   const warnings = out.warnings.join("\n");
   assert.equal(out.warnings.length, 2, warnings);
-  assert.match(warnings, /place picture "badge" lands entirely off the 80×60 canvas on every tick \(0–2\), the first at \(1000,1000\)–\(1020,1010\)/);
+  assert.match(warnings, /use symbol "badge" lands entirely off the 80×60 canvas on every tick \(0–2\), the first at \(1000,1000\)–\(1020,1010\)/);
   assert.match(warnings, /arc lands entirely off the 80×60 canvas/);
 });

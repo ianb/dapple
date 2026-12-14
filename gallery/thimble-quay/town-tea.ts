@@ -1,4 +1,4 @@
-// The still parts of Thimble Quay, painted once into pictures: the sky, the far
+// The still parts of Thimble Quay, painted once into symbols: the sky, the far
 // hills with the windmill's tower, the row of shops, the street and the canal.
 import type { BrushPreset, Drawing, PathCommand, Style, TextOptions, Vec2, DrawTools } from "@ianb/dapple";
 import { INK, blob, hash, ink, rectPts, shade, stroke } from "./ink-tea.js";
@@ -354,7 +354,7 @@ export function occluders(d: DrawTools, cut: Style): Drawing {
   return [BUILDINGS.map((b, bi) => awning(d, b, 0 + bi, cut)), buntings(d, cut), LAMPS.map((l, i) => i < 3 && d.rect(l.x - 7, l.foot - LAMP_H - 14, 14, LAMP_H + 14, cut))];
 }
 
-/** The whole still town, in one picture's coordinates (the canvas). */
+/** The whole still town, in one symbol's coordinates (the canvas). */
 export function paintTown(d: DrawTools): Drawing {
   return [
     d.group({ effects: { wash: { edges: 0.45, blotch: 0.22, granulate: 0.45 }, paper: 0.35 } }, [

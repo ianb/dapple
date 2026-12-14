@@ -3,7 +3,7 @@
 // keeps nothing (caches off), and by a fresh renderer for each frame (cold, as
 // after waking) give the same bytes. The frames move things by whole and by
 // fractional device pixels, come back to earlier positions, and use every
-// kept thing: coverage geometry, brush expansions, picture tiles, clip pages.
+// kept thing: coverage geometry, brush expansions, symbol tiles, clip pages.
 import assert from "node:assert/strict";
 import type { TestContext } from "node:test";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
@@ -48,7 +48,7 @@ export async function sameWarmColdOff(handle: GpuHandle, a: { scenes: readonly S
 
 const star: Vec2[] = Array.from({ length: 10 }, (_, i): Vec2 => [40 + (i % 2 === 0 ? 30 : 12) * Math.cos(-Math.PI / 2 + (Math.PI * i) / 5), 40 + (i % 2 === 0 ? 30 : 12) * Math.sin(-Math.PI / 2 + (Math.PI * i) / 5)]);
 
-/** A wide still picture: shapes, a gradient, brushes, a blurred group, a nested clip, text, a nested picture. */
+/** A wide still drawing: shapes, a gradient, brushes, a blurred group, a nested clip, text, a nested symbol. */
 function room(d: DrawTools, text: boolean): Drawing {
   const out: Drawing[] = [];
   out.push(d.rect(0, 0, 1400, 220, { fill: d.linearGradient(0, 0, 1400, 0, [[0, "#e8dcc0"], [1, "#9ab0c8"]]) }));
@@ -63,7 +63,7 @@ function room(d: DrawTools, text: boolean): Drawing {
   out.push(d.group({ effects: { blur: 3, shadow: { x: 4, y: 4, blur: 3, color: "rgba(0,0,0,0.5)" } } }, d.circle(700, 100, 40, { fill: "#e0b02a" })));
   out.push(d.curve([[300, 200], [700, 190], [1100, 205]], false, { stroke: "#b0563a", strokeWidth: 10, brush: "chalk" }));
   if (text) out.push(d.text("kept tiles", { x: 1000, y: 20 }, { fontSize: 18, fill: "#1a1410", align: "left", valign: "top" }));
-  out.push(d.place(d.picture({ key: "badge", width: 40, height: 40 }, () => d.circle(20, 20, 16, { fill: "#3a6a9a", stroke: "#fff", strokeWidth: 3 })), 1200, 120));
+  out.push(d.use(d.symbol({ key: "badge", width: 40, height: 40 }, () => d.circle(20, 20, 16, { fill: "#3a6a9a", stroke: "#fff", strokeWidth: 3 })), 1200, 120));
   return out;
 }
 
@@ -75,8 +75,8 @@ export function movingFrames(a: { text: TextMeasurer | undefined }): Scene[] {
   return pans.map((pan, f) => rec.record((d) => {
     const out: Drawing[] = [];
     out.push(d.background("#20242a"));
-    const pic = d.picture({ key: "room", width: 1400, height: 220 }, () => room(d, a.text !== undefined));
-    out.push(d.group({ translate: [pan, 20] }, d.place(pic, 0, 0)));
+    const pic = d.symbol({ key: "room", width: 1400, height: 220 }, () => room(d, a.text !== undefined));
+    out.push(d.group({ translate: [pan, 20] }, d.use(pic, 0, 0)));
     out.push(d.group({ translate: [100 + f * 7.5, 120] }, [
       d.circle(0, 0, 18, { fill: "#d8a070", stroke: "#1e1812", strokeWidth: 2 }),
       d.curve([[-20, 30], [0, 50], [20, 30]], false, { stroke: "#1e1812", strokeWidth: 3, brush: "ink" }),
@@ -95,7 +95,7 @@ export async function cacheEquivalence(handle: GpuHandle, a: { t: TestContext; t
   const scenes = movingFrames({ text: a.text });
   for (const ratio of [1, 2]) {
     const used = await sameWarmColdOff(handle, { scenes, ratio, what: `moving frames at ratio ${ratio}` });
-    a.t.diagnostic(`ratio ${ratio}: warm renderer reused ${used.kept} geometry entries, ${used.tiles} picture tiles, ${used.strokes} brush expansions`);
+    a.t.diagnostic(`ratio ${ratio}: warm renderer reused ${used.kept} geometry entries, ${used.tiles} symbol tiles, ${used.strokes} brush expansions`);
     assert.ok(used.kept > 0 && used.tiles > 0 && used.strokes > 0, "the warm renderer reused geometry, tiles and expansions");
   }
 }
@@ -130,31 +130,31 @@ export function portFrames(mod: PortModule, a: { at: readonly number[]; text: Te
 }
 
 /**
- * A visible σ 20 halo (a quarter-resolution blur, its grid anchored in the picture's raster) in a kept picture moved
+ * A visible σ 20 halo (a quarter-resolution blur, its grid anchored in the symbol's raster) in a kept symbol moved
  * by one device pixel: the tile is reused, and warm, caches-off and cold renders agree byte for byte.
  */
 export async function haloMovedOnePixel(handle: GpuHandle): Promise<void> {
   const recorder = new SceneRecorder({ width: 160, height: 120 });
   const at = (x: number): Scene => recorder.record((d) => {
-    const halo = d.picture({ key: "halo", width: 60, height: 60 }, () => d.circle(30, 30, 12, { fill: "#f4a261", effects: { glow: { blur: 20, color: "#e9c46a", strength: 3 } } }));
-    return [d.background("#203040"), d.place(halo, x, 30)];
+    const halo = d.symbol({ key: "halo", width: 60, height: 60 }, () => d.circle(30, 30, 12, { fill: "#f4a261", effects: { glow: { blur: 20, color: "#e9c46a", strength: 3 } } }));
+    return [d.background("#203040"), d.use(halo, x, 30)];
   }).scene;
   const used = await sameWarmColdOff(handle, { scenes: [at(50), at(51), at(53)], ratio: 1, what: "a σ 20 halo moved by whole device pixels" });
-  assert.ok(used.tiles > 0, `the moved picture's tiles are reused (${used.tiles})`);
+  assert.ok(used.tiles > 0, `the moved symbol's tiles are reused (${used.tiles})`);
 }
 
 /**
- * A picture that reads its surroundings (a wash) draws its whole extent once, keyed by its transform: moved 2 px
+ * A symbol that reads its surroundings (a wash) draws its whole extent once, keyed by its transform: moved 2 px
  * either way across its own origin, it is reused, not drawn again; warm, caches-off and cold renders agree.
  */
 export async function washMovedAcrossOrigin(handle: GpuHandle): Promise<void> {
   const recorder = new SceneRecorder({ width: 400, height: 300 });
   const at = (dx: number): Scene => recorder.record((d) => {
-    const pic = d.picture({ key: "wash" }, () => d.group({ effects: { wash: { bleed: 2 } } }, [d.rect(40, 60, 320, 180, { fill: "#48c" })]));
-    return [d.background("#fff"), d.group({ translate: [dx, 0] }, d.place(pic, 0, 0))];
+    const pic = d.symbol({ key: "wash" }, () => d.group({ effects: { wash: { bleed: 2 } } }, [d.rect(40, 60, 320, 180, { fill: "#48c" })]));
+    return [d.background("#fff"), d.group({ translate: [dx, 0] }, d.use(pic, 0, 0))];
   }).scene;
   for (const ratio of [1, 2]) {
-    const used = await sameWarmColdOff(handle, { scenes: [at(0), at(2), at(-2), at(0)], ratio, what: `a washed picture moved 2 px at ratio ${ratio}` });
+    const used = await sameWarmColdOff(handle, { scenes: [at(0), at(2), at(-2), at(0)], ratio, what: `a washed symbol moved 2 px at ratio ${ratio}` });
     assert.equal(used.tiles, 3, `the layer drawn once is reused by the three moves (ratio ${ratio})`);
   }
 }

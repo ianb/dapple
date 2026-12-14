@@ -73,11 +73,11 @@ test("a sketch exporting only init, update and draw has no errors", async () => 
   assert.deepEqual(await checkSketchTypes([path]), []);
 });
 
-test("a removed DrawTools member gets what replaces it, as the recorder's RemovedCallError would say", async () => {
+test("MIGRATION-HINT a removed DrawTools member gets what replaces it, as the recorder's RemovedCallError would say", async () => {
   const path = sketch("cache-tea.ts", { draw: "export function draw(d: DrawTools): RootDrawing {\n  return d.cache(\"k\", 10, 10, () => null);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => [e.line, e.code, e.message]), [
-    [6, 2339, "Property 'cache' does not exist on type 'DrawTools'.\n  d.cache was removed: use d.picture({ key, width, height, deps }, body) and d.place(picture, x, y) (dapple docs, draw-pictures)"],
+    [6, 2339, "Property 'cache' does not exist on type 'DrawTools'.\n  d.cache was removed: use d.symbol({ key, width, height, deps }, body) and d.use(symbol, x, y) (dapple docs, draw-symbols)"],
   ]);
 });
 
@@ -88,7 +88,7 @@ test("a draw that returns a component's Drawing is told to wrap it in a list", a
   assert.ok(errors[0]?.message.endsWith("\n  a Drawing may be undefined, which draw may not return (it means a draw that forgot to return); return a list instead: return [tree(d, model)]"), errors[0]?.message);
 });
 
-test("a draw that returns nothing gets the statement-draw replacement, as the recorder's RemovedCallError would say", async () => {
+test("MIGRATION-HINT a draw that returns nothing gets the statement-draw replacement, as the recorder's RemovedCallError would say", async () => {
   const errors = errorsIn(await checkSketchTypes([cases.nothing]), cases.nothing);
   assert.equal(errors.length, 1, JSON.stringify(errors));
   assert.ok(errors[0]?.message.endsWith("\n  drawing calls as statements was removed: return the drawing from draw: return [d.rect(…), d.group(options, [children])] (a node, a list, or null for nothing)"), errors[0]?.message);
@@ -186,14 +186,28 @@ test("examples check fails when it finds no examples", async () => {
   assert.deepEqual(result, { entries: [{ name: "(examples)", ok: false, detail: `no *-tea.ts files in ${examples}/` }], ok: false });
 });
 
-test("DrawTools hints cover group transforms, reusable artwork and positional shape arguments", async () => {
+test("MIGRATION-HINT DrawTools hints cover group transforms and reusable artwork", async () => {
   const path = sketch("group-tea.ts", { draw: `export function draw(d: DrawTools): RootDrawing {
-    const box = { x: 0, y: 0, width: 10, height: 10 };
-    const other = { rect: (x: number, y: number) => x + y };
     return [
       d.at({ translate: [2, 3] }, []),
       d.group({ transform: "rotate(30 80 60)" }, []),
-      d.symbol("badge", []), d.use("badge", 0, 0),
+      d.picture({ key: "badge" }, () => []), d.place(null, 0, 0),
+    ];
+  }` });
+  const errors = errorsIn(await checkSketchTypes([path]), path);
+  assert.deepEqual(errors.map((e) => e.message.split("\n")[1]?.trim()), [
+    "d.at was removed: use d.group({ translate: [x, y] }, children) with the same transform fields",
+    "use structured fields translate, rotate, scale, skew, matrix and pivot, for example d.group({ rotate: 30, pivot: [80, 60] }, children)",
+    "d.picture was removed: use d.symbol({ key }, () => children) to record reusable artwork (dapple docs, draw-symbols)",
+    "d.place was removed: draw the symbol with d.use(symbol, x, y) (dapple docs, draw-symbols)",
+  ]);
+});
+
+test("shape hints give positional arguments only for DrawTools calls with an object", async () => {
+  const path = sketch("shapes-tea.ts", { draw: `export function draw(d: DrawTools): RootDrawing {
+    const box = { x: 0, y: 0, width: 10, height: 10 };
+    const other = { rect: (x: number, y: number) => x + y };
+    return [
       d.rect({ x: 0, y: 0, width: 10, height: 10 }),
       d.circle(box, { fill: "red" }),
       d.path({ d: "M0 0" }, {}),
@@ -202,10 +216,6 @@ test("DrawTools hints cover group transforms, reusable artwork and positional sh
   }` });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => e.message.split("\n")[1]?.trim()), [
-    "d.at was removed: use d.group({ translate: [x, y] }, children) with the same transform fields",
-    "use structured fields translate, rotate, scale, skew, matrix and pivot, for example d.group({ rotate: 30, pivot: [80, 60] }, children)",
-    "use d.picture({ key }, () => children) to record reusable artwork",
-    "use d.place(picture, x, y) to draw a recorded picture",
     "use positional arguments: d.rect(x, y, w, h, style)",
     "use positional arguments: d.circle(x, y, radius, style)",
     "use positional arguments: d.path(commands, style)",
@@ -213,17 +223,19 @@ test("DrawTools hints cover group transforms, reusable artwork and positional sh
   ]);
 });
 
-test("retired names get migration hints, including otherwise unchecked optional exports", async () => {
+test("MIGRATION-HINT retired names get migration hints, including otherwise unchecked optional exports", async () => {
   const path = sketch("names-tea.ts", {
-    imports: 'import type { View, Util } from "@ianb/dapple";\nimport { regions } from "@ianb/dapple/regions";\n',
+    imports: 'import type { View, Util, Picture, PictureOptions, PlaceOptions } from "@ianb/dapple";\nimport { regions } from "@ianb/dapple/regions";\n',
     draw: `export const canvas = { width: 40, height: 20 };
 export function activity() { return {}; }
 const controls = { reset: { type: "trigger" } } as const satisfies ParamsDecl;
 const map = regions({ key: "town" }, [{ key: "house", box: { x: 0, y: 0, w: 1, h: 1 }, draw: () => null }]);
-export function draw() { return null; }`,
+export function draw(d: DrawTools) {
+  return map(d, { view: { x: 0, y: 0, w: 1, h: 1 }, scale: 1, place: {} });
+}`,
   });
   const messages = (await checkSketchTypes([path])).map((e) => e.message).join("\n");
-  for (const name of ["DrawTools", "UpdateTools", "size", "summary", '"button"', "cullBox"]) {
+  for (const name of ["DrawTools", "UpdateTools", "DrawingSymbol", "DrawingSymbolOptions", "UseOptions", "use", "size", "summary", '"button"', "cullBox"]) {
     assert.ok(messages.includes(`renamed to ${name}`), messages);
   }
 });
