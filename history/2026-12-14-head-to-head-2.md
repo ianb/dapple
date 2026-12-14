@@ -147,6 +147,24 @@ Mean rank of each system's three builds among the twelve; lower is better.
 - Within a system the spread is wide (D3's diagrams ranked 1st, 1st and
   7th), so a difference of a place or two means nothing.
 
+### The owner's view of the pictures
+
+The owner looked at all twelve builds of each piece on 14 December 2026 and
+disagreed with the judge on the canal:
+
+- "Night canal: dapple definitely wins. Maybe I'd score it dapple, p5, D3,
+  pixijs"
+- "Volcano: hard to say, they are all very similar. Though dapple has some
+  issues."
+- "Same with thin lens, all very simlar. They all seem to suffer from poor
+  equation text (no latex or anything)"
+- "stacking blocks: can't really say, they all look basically the same,
+  but might behave differently"
+
+As in the first round, the owner's view of the painted piece is the one to
+act on; the judge saw two of the dapple canals cropped from a smaller
+picture and enlarged.
+
 ### What dapple's features did
 
 - Used: declared inputs with `wake`, `summary`, `hitPad`, `d.symbol`
