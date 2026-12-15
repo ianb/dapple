@@ -12,7 +12,8 @@ export type { MomentRecipe } from "./moment-plan.js";
 export interface Manifest {
   inputVersion?: 1;
   accepts?: AcceptsDecl;
-  size?: CanvasSize;
+  /** The size at the default params; `fromParams` when the figure's `size` is a function of its starting params. */
+  size?: CanvasSize & { fromParams?: true };
   images?: string[];
   sound?: boolean;
   summary?: boolean;
@@ -91,7 +92,8 @@ function checkGenerated(m: Record<string, unknown>): void {
   if ("inputVersion" in m && m.inputVersion !== 1) fail("invalid inputVersion");
   if ("images" in m) strings(m.images, "images");
   if ("size" in m) {
-    const size = fields(m.size, "size", ["width", "height"]);
+    const size = fields(m.size, "size", ["width", "height", "fromParams"]);
+    if ("fromParams" in size && size.fromParams !== true) fail("size.fromParams must be true or absent");
     for (const v of [size.width, size.height]) if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) fail("invalid size");
   }
   for (const k of ["sound", "summary"]) if (k in m && typeof m[k] !== "boolean") fail(k + " must be boolean");

@@ -1,9 +1,10 @@
 import { checkMissingUpdate } from "./input-gate.js";
 import { CliError } from "./errors.js";
+import type { SizeExport } from "../core/figure-size.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseKeysDecl } from "./keys-decl.js";
 import { parseGesturesDecl } from "./gestures-decl.js";
-import type { Wake, AcceptsDecl, Voice, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
+import type { Wake, AcceptsDecl, Voice, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamDecl, ParamsDecl, ParamValues, UpdateTools, DrawTools } from "../core/tea.js";
 
 /**
  * A TEA figure module after validation; the model is opaque to the runtime.
@@ -16,7 +17,8 @@ export interface LoadedTeaModule {
   inputVersion?: 1;
   accepts?: AcceptsDecl;
   params: ParamsDecl;
-  size: CanvasSize | undefined;
+  /** The `size` export: a size, or a function of the starting params. Read it with `figureSize` (core/figure-size.ts). */
+  size: SizeExport | undefined;
   /** The keys the figure uses in a page (`undefined`: none). */
   keys?: KeysDecl;
   /** The wheel and pinch gestures the figure takes in a page (`undefined`: none). */
@@ -276,9 +278,12 @@ function inputFields(raw: Record<string, unknown>, params: ParamsDecl): AcceptsD
   };
 }
 
-function parseSize(raw: unknown): CanvasSize | undefined {
+function parseSize(raw: unknown): SizeExport | undefined {
   if (raw === undefined) return undefined;
-  if (!isRecord(raw)) throw new CliError({ detail: '"size" export must be { width, height }' });
+  // A function of the starting params: `figureSize` calls it and checks what it returns.
+  // eslint-disable-next-line no-restricted-syntax -- a loaded module's export is untyped; figureSize validates the result
+  if (typeof raw === "function") return raw as Extract<SizeExport, (...args: never[]) => unknown>;
+  if (!isRecord(raw)) throw new CliError({ detail: '"size" export must be { width, height }, or a function of the starting params that returns one' });
   return {
     width: requireFiniteNumber({ record: raw, key: "width", where: "size" }),
     height: requireFiniteNumber({ record: raw, key: "height", where: "size" }),

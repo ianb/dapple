@@ -63,7 +63,7 @@ test("a mount started at a moment waits there, with the recipe's seed and params
   assert.deepEqual({ ...m.handle.params }, { gain: 4, on: true });
   const rec = m.handle.recording();
   assert.deepEqual({ seed: rec?.seed, tick: rec?.tick, at: rec?.at, exact: rec?.exact, params: rec?.params }, { seed: 5, tick: 90, at: 89, exact: true, params: { gain: 4 } });
-  // The inputs file: the date line, then the two inputs before tick 90.
+  // The inputs file: the two inputs before tick 90.
   assert.deepEqual(rec?.inputs, late.slice(0, 2));
   runFrames(5);
   assert.equal(m.handle.tick, 90, "paused: time does not move");

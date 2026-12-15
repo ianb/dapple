@@ -7,10 +7,13 @@ import { WallClock, type ClockStart } from "../../core/wall-clock.js";
 import { checkActions } from "../input-gate.js";
 import type { ScriptEntry } from "../tea-inputs.js";
 import type { LoadedTeaModule } from "../tea-load.js";
+import type { SizeExport } from "../../core/figure-size.js";
+import { runSize } from "./start-params.js";
 
 /** What the checks read of a run's options. */
 export interface RunCheck {
-  module: Pick<LoadedTeaModule, "accepts" | "keys" | "gestures" | "params">;
+  module: Pick<LoadedTeaModule, "accepts" | "keys" | "gestures" | "params"> & { size?: SizeExport | undefined };
+  initialParams?: Readonly<Record<string, number | boolean | string>> | undefined;
   ticks?: number | undefined;
   restLimit?: number | undefined;
   inputMs?: number | undefined;
@@ -29,6 +32,8 @@ export function validateRun(options: RunCheck): void {
   const clock = runClock(options);
   for (const e of options.inputs) if (e.type === "clock") clock?.sample(e);
   checkActions(module, options.inputs);
+  // A size function that throws or returns a bad size stops the run here, before a device opens.
+  runSize(options);
   validatePositions(options);
 }
 

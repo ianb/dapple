@@ -473,6 +473,9 @@ keyed on the module's **sub-references** (`init`, `update`, `draw`, `accepts`,
 also restart it. Wrapper identity is ignored. An inline literal built from
 top-level functions is stable across parent re-renders. Include `wake`
 exactly when `accepts.time` is `"request"`, as in this example.
+A [`size` function](docs/contract.md) is read with the starting params
+(`params`, else `initialParams`) when the figure mounts for a new module
+or seed. A later param change does not resize the figure.
 
 ```tsx
 // Safe: composed from stable top-level references — the figure keeps

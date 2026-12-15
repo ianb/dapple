@@ -91,7 +91,7 @@ const CHECKED_EXPORTS = [
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { AcceptsDecl, Msg, CanvasSize, TeaModule } from "@ianb/dapple";',
+    'import type { AcceptsDecl, Msg, TeaModule } from "@ianb/dapple";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type M = typeof sketch extends { init: (...args: never[]) => infer R } ? R : undefined;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
@@ -106,7 +106,7 @@ function boundarySource(importPath: string): string {
     'export const update: { readonly [name: string]: unknown; update?: Fn<Contract["update"]> } = sketch;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a figure exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; accepts?: AcceptsDecl; size?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; accepts?: AcceptsDecl; size?: Contract["size"]; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; summary?: Fn<Contract["summary"]> } = sketch;',
     "export const message: Exact = true;",
     "export const wake: { readonly [name: string]: unknown } & (Contract extends { wake: infer W } ? { wake: Fn<W> } : { wake?: never }) = sketch;",
     "",

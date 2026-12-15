@@ -5,6 +5,20 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `size` may be a function of the params a figure starts with: `export
+  const size = (p: ParamValues<typeof accepts.params>) => ({ width: 300,
+  height: 40 * p.rows })`. It is called once, before `init`, with the
+  defaults under a moment's params, `--param`, a link's values or
+  `initialParams`. A later param change does not resize the figure; a host
+  mounts it again. The manifest records the size at the default params
+  with `"fromParams": true`, each moment is drawn at its own size, and the
+  transcript's size line says when the size came from params.
+  `figureSize(module, params)` and `defaultParams(decl)` are exported from
+  `@ianb/dapple/browser` and `@ianb/dapple/headless` for hosts. The owner,
+  14 December 2026: "Yes, seems reasonable".
+- **Breaking for hosts.** A loaded module's `size` can be a function: read
+  it with `figureSize`, not `module.size ?? default`. `mountFigure` throws
+  for a `size` that is not finite and positive.
 - A text param takes `suggestions`, a list of strings the box offers as
   an HTML `<datalist>` does: `{ type: "text", default: "warm", suggestions:
   ["warm", "cool"] }`. The value is still any string within `maxLength`,

@@ -2,6 +2,7 @@
 // process-wide guards) so a browser mount that starts at a moment checks them the same way.
 import { checkParam } from "../../browser/param-validate.js";
 import { SketchUsageError } from "../../core/errors.js";
+import { figureSize, type FigureSize, type SizeExport } from "../../core/figure-size.js";
 import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 
 /**
@@ -21,4 +22,9 @@ export function startParams(decl: ParamsDecl, initial: Readonly<Record<string, n
   const values: Record<string, number | boolean | string> = {};
   for (const [name, p] of Object.entries(decl)) if (p.type !== "button") values[name] = Object.hasOwn(initial, name) ? initial[name] ?? p.default : p.default;
   return values;
+}
+
+/** The size a run starts at, and keeps: the figure's `size` for the run's starting params. */
+export function runSize(run: { module: { params: ParamsDecl; size?: SizeExport | undefined }; initialParams?: Readonly<Record<string, number | boolean | string>> | undefined }): FigureSize {
+  return figureSize(run.module, startParams(run.module.params, run.initialParams ?? {}));
 }

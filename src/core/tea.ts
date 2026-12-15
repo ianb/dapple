@@ -659,11 +659,19 @@ interface DrawingTools {
   snapshot(label?: string): void;
 }
 
-/** Optional `size` export: the logical size (default 400×300). */
+/** The logical size of a figure (default 400×300). */
 export interface CanvasSize {
   width: number;
   height: number;
 }
+
+/**
+ * The optional `size` export: a size, or a function that gives one for the
+ * params the figure starts with. The function runs once, before `init`; a
+ * later change to a param does not resize the figure (a host mounts it again).
+ * @see docs/contract.md
+ */
+export type FigureSizeExport<I extends AcceptsDecl = Record<never, never>> = CanvasSize | ((params: ParamValues<Settings<I>>) => CanvasSize);
 
 /**
  * Internal form of accepts.keys: the keys the figure uses in a page, and a short hint
@@ -705,7 +713,7 @@ export type Wake = "never" | "next" | { readonly at: number };
  * @see docs/contract.md
  */
 export type TeaModule<I extends AcceptsDecl = Record<never, never>, M = undefined> = {
-  size?: CanvasSize;
+  size?: FigureSizeExport<I>;
   draw(d: DrawTools<I>, model: DeepReadonly<M>, p: ParamValues<Settings<I>>): RootDrawing;
   images?: Readonly<Record<string, Uint8Array>>;
   /**

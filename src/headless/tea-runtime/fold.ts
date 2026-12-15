@@ -1,3 +1,4 @@
+import { runSize } from "./start-params.js";
 import { CliError, UnhandledMsgError } from "../errors.js";
 import { frozen } from "../../browser/runtime/freeze.js";
 import { assertSync, guardParams, withGuards } from "./guards.js";
@@ -331,10 +332,10 @@ export class TeaRunner {
 }
 
 export function runMeta(options: TeaRunOptions, { adapter, completed }: { adapter: string | undefined; completed?: number }): RunMeta {
-  const size = options.module.size ?? { width: 400, height: 300 };
+  const size = runSize(options);
   const { sketchPath, seed, tickRate, inputsPath } = options;
   const ticks = options.ticks ?? completed ?? 0;
   const untimed = options.module.accepts?.time === "none";
   const clock = runClock(options)?.initial;
-  return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ...(options.module.size === undefined && { defaultSize: true }), ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
+  return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, sizeFrom: size.from, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }

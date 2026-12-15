@@ -21,7 +21,7 @@ import { mountHandle, type MountHandle } from "./mount-handle.js";
 // hosts with a strict CSP import the stylesheet instead:
 //
 //   import "@ianb/dapple/browser/figure.css";
-import type { CanvasSize, ControlBox, Wake } from "../core/tea.js";
+import type { ControlBox, Wake } from "../core/tea.js";
 import { coerceModule } from "./coerce-module.js";
 import { buildControls, ControlOverlay } from "./controls/overlay.js";
 import { checkParam } from "./param-validate.js";
@@ -36,6 +36,7 @@ import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
 import { atMoment, type MomentOptions } from "./moment-start.js";
+import { mountSize, startSize } from "./mount-size.js";
 
 export type { FigureRecording, MomentOptions, MomentRecipe } from "./moment-start.js";
 
@@ -54,7 +55,7 @@ export { coerceModule } from "./coerce-module.js";
 export { sanitizeInitialParams } from "./param-validate.js";
 
 /** Default logical size when a figure declares no `size`. */
-export const DEFAULT_SIZE: CanvasSize = { width: 400, height: 300 };
+export { DEFAULT_SIZE, defaultParams, figureSize, type FigureSize } from "../core/figure-size.js";
 
 const DEFAULT_SEED = 42;
 
@@ -164,7 +165,7 @@ export function attachFigure(canvas: HTMLCanvasElement, given: AttachFigureOptio
     // a teardown meanwhile starts no further decode and closes the one in flight unread.
     const images = await preloadImages(opts.module.images, { decode: decodeInBrowser, stopped: torn });
     if (images === undefined || torn()) return;
-    const size = opts.module.size ?? DEFAULT_SIZE;
+    const size = startSize(module, opts.initialParams); // Read once: a later param change does not resize.
     // Starting image is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;
     setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
@@ -290,7 +291,7 @@ export type { MountHandle } from "./mount-handle.js";
 export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): MountHandle {
   const module = coerceModule(opts.module);
   const decl = module.params ?? {};
-  const size = module.size ?? DEFAULT_SIZE;
+  const size = mountSize({ ...runtimeModule(module), size: module.size }, opts);
   const shell = buildShell(size);
   // Over-canvas inputs. The first draw runs before `ready`, so the latest placements are kept and synced after.
   let placed: ReadonlyMap<string, ControlBox> = new Map();

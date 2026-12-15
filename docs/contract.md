@@ -71,7 +71,7 @@ export const accepts = {
   time: "always",
   params: { speed: { type: "number", min: 0, max: 5, default: 1 } },
 } as const satisfies AcceptsDecl;
-export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300)
+export const size = { width: 500, height: 400 };                   // optional logical size (default 400×300), or a function of the starting params
 
 export type Model = { /* your state */ };                          // figure-defined
 
@@ -99,6 +99,30 @@ separate exports for settings, keys or gestures are errors.
 
 With `motion: true`, `u.reducedMotion` is the preference at mount, false
 by default headless. For civil time see [Wall clock](contract.md#wall-clock).
+
+`size` may be a function of the params the figure starts with:
+
+```ts
+export const size = (p: ParamValues<typeof accepts.params>) =>
+  ({ width: 300, height: 40 * p.rows });
+```
+
+It is called once, before `init`, with the declared defaults under the
+starting values: a moment's `params`, `--param`, a link's values or a
+host's `initialParams`. **A later change to a param does not resize the
+figure.** To resize, the host mounts the figure again with the new
+starting values (`<DappleFigure>` reads the size when it mounts for a new
+module or seed). Return finite positive numbers; anything else stops the
+run or the mount with an error naming the figure's `size`. Keep the
+function pure: it reads only `p`.
+
+The manifest then records the size at the default params and marks it:
+`"size": { "width": 300, "height": 80, "fromParams": true }`. A host that
+starts the figure with other params asks for the size with
+`figureSize(module, params)` from `@ianb/dapple/browser` or
+`@ianb/dapple/headless` and does not assume the recorded one. Each moment
+is drawn at the size its own params give. The transcript's size line says
+when the size came from params.
 
 ## Manifest and moments
 

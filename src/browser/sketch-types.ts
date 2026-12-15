@@ -4,14 +4,15 @@ import type { MomentRecipe } from "../headless/moment-plan.js";
 // dynamically-loaded) modules. A figure's own `update`/`draw` are typed against
 // `DeepReadonly<Model>`; the runtime treats the model as opaque `unknown`, so the
 // registry adapts each module across that one variance boundary (see registry.ts).
-import type { Wake, AcceptsDecl, CanvasSize, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
+import type { SizeExport } from "../core/figure-size.js";
+import type { Wake, AcceptsDecl, GesturesDecl, KeysDecl, ClickMsg, Msg, ParamsDecl, ParamValues, UpdateTools, DrawTools, Voice } from "../core/tea.js";
 
 /** A figure module as the runtime folds it: params/size optional, model opaque. */
 export interface PlaygroundModule {
   accepts?: AcceptsDecl;
   inputVersion?: 1;
   params?: ParamsDecl;
-  size?: CanvasSize;
+  size?: SizeExport;
   /** The keys the figure uses in a page; validated again by `attachFigure`. */
   keys?: KeysDecl;
   /** The wheel and pinch gestures the figure takes in a page; validated again by `attachFigure`. */

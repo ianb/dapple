@@ -5,6 +5,7 @@
 // pointer inputs aimed by name, sequences with `advance` and `rest`, seeds
 // and reduced motion. The browser side is the runtime with a recording
 // surface (no canvas); headless renders on the GPU.
+import { startSize } from "../../../src/browser/mount-size.js";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -60,7 +61,7 @@ async function browserState(module: LoadedTeaModule, { dir, name }: { dir: strin
   const recipe = manifest.moments?.[name];
   const inputs: unknown = recipe?.inputs === undefined ? undefined : JSON.parse(readFileSync(join(dir, recipe.inputs), "utf8"));
   const start = momentStart(module, { moment: name, momentInputs: inputs, manifest }) ?? assert.fail("no start");
-  const size = module.size ?? { width: 400, height: 300 };
+  const size = startSize(module, start.initialParams);
   const images = (await preloadImages(module.images, { decode: decodeHeadless })) ?? new Map();
   const spy = spied(module);
   const measure = text ?? assert.fail("no text measurer");

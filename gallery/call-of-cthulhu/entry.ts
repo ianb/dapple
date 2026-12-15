@@ -2,7 +2,7 @@
 // which drives the two dapple desks (behind the pages and, late, in front
 // of them), the clay tablet, the sound, and the page's own breakdown: words that
 // will not stay, notes that notice you, a voice that reads back what you read.
-import { attachFigure } from "../../src/browser/mount.js";
+import { attachFigure, defaultParams, figureSize } from "../../src/browser/mount.js";
 import { coerceModule } from "../../src/browser/coerce-module.js";
 import deskManifest from "./dapple.json" with { type: "json" };
 import reliefManifest from "./relief/dapple.json" with { type: "json" };
@@ -18,7 +18,7 @@ const rand = Math.random;
 function mount(canvas: HTMLCanvasElement, fig: { mod: object; onReady: (set: Setter) => void }): void {
   const { mod, onReady } = fig;
   const module = coerceModule(mod);
-  const size = module.size ?? { width: 400, height: 300 };
+  const size = figureSize(module, defaultParams(module.params ?? {}));
   canvas.width = size.width;
   canvas.height = size.height;
   const attached = attachFigure(canvas, {
