@@ -324,6 +324,9 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
   says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
   corner are written once, in `accepts`.
+- On a touch-only device (a finger, no hover, no mouse or trackpad) the
+  overlay is hidden, since there is likely no keyboard or wheel; the first
+  key pressed on the page shows it. A tap still focuses the figure.
 - A figure that takes only the wheel is focusable by a press but is not a
   tab stop. A pinch needs no engagement: it goes to a figure that declares
   `"pinch"` whenever it runs, and shows no overlay when that is all the

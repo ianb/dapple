@@ -26,7 +26,7 @@
   --dapple-keys-pill-paper: rgba(15, 23, 42, 0.55);
 }
 .dapple-keys { position: absolute; pointer-events: none; --dapple-keys-arm: var(--dapple-keys-bracket); --dapple-keys-w: var(--dapple-keys-bracket-width); --dapple-keys-color: var(--dapple-keys-wants); }
-.dapple-keys[data-dapple-keys="none"] { display: none; }
+.dapple-keys[data-dapple-keys="none"], .dapple-keys[data-dapple-keys-touch] { display: none; }
 .dapple-keys[data-dapple-keys="engaged"] { --dapple-keys-arm: var(--dapple-keys-bracket-engaged); --dapple-keys-w: var(--dapple-keys-bracket-width-engaged); --dapple-keys-color: var(--dapple-keys-ring); }
 .dapple-keys[data-dapple-keys-all] { --dapple-keys-color: var(--dapple-keys-ring-all); }
 /* A thin shadow keeps the brackets visible on a light canvas and a dark one. */
