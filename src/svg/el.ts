@@ -74,7 +74,7 @@ export function named(name: string | undefined): Attrs {
 }
 
 /** Set both attributes so a run can override either part of its parent's face. */
-export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold"; fontStyle: string }): Attrs {
+export function fontAttrs(family: string, face: { fontSize: number; fontWeight: number | "bold" | "normal"; fontStyle: string }): Attrs {
   return {
     "font-family": family,
     "font-size": num(face.fontSize),

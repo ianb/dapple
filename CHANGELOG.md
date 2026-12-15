@@ -11,6 +11,10 @@ us more. Every change lands here — hand-written and terse.
   around one shape painted once has no layer. SVG with clips changes by
   those bytes; other SVG is unchanged.
 - `run` suggests `sheet` after writing more than two snapshots.
+- `fontWeight` takes `"normal"` (400) as well as `"bold"` and a number.
+- When a value in `accepts` loses its literal type, the type check names
+  the field and the type it found (for example
+  `accepts.params.tone.default … its type is string`).
 - `manifestFacts(module)` (`@ianb/dapple/headless`) returns the generated
   fields of `dapple.json` for a module the host loaded itself.
   `validateManifest` is also exported from `@ianb/dapple/sketch-check`,

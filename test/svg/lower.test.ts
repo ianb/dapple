@@ -127,6 +127,11 @@ test("a placement's multiply then tint is one sRGB color matrix, alpha kept", as
   assert.equal(all(root, "feColorMatrix")[0]?.attrs["values"], "0.75 0 0 0 0  0 0.375 0 0 0  0 0 0.375 0 0.25  0 0 0 1 0");
 });
 
+test("fontWeight takes \"normal\", as CSS and SVG do", async () => {
+  const { root } = await svgOf((d) => d.text(["a", { text: "b", fontWeight: "normal" }], { x: 10, y: 20 }, { fontSize: 12, fill: "#000", fontWeight: "normal" }));
+  assert.equal(all(root, "text")[0]?.attrs["font-weight"], "normal");
+});
+
 test("text keeps its recorded per-character positions and baselines; a halo is a round-joined stroke under the fill", async () => {
   const { root } = await svgOf((d) => d.text("Hi", { x: 10, y: 20 }, { fontSize: 12, fill: "#000", halo: "#fff", fontWeight: "bold" }));
   const text = all(root, "text")[0];
