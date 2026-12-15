@@ -58,10 +58,12 @@ header { padding-top: 56px; padding-bottom: 8px; }
 h1 { margin: 0 0 8px; line-height: 0; }
 /* The title is the word painted by site/title/figure.ts: its preview until the live figure has drawn, then the figure. The text is for screen readers. */
 .title-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.title { display: inline-grid; width: 300px; margin-left: -12px; }
+/* Twice the figure's own 366 px. One column the width of the box: an auto column would grow to the still's natural width. */
+.title { display: inline-grid; grid-template-columns: minmax(0, 1fr); width: min(732px, 100%); margin-left: -24px; }
 .title > * { grid-area: 1 / 1; }
 .title-still img { display: block; width: 100%; height: auto; }
-#title-figure .dapple-canvas { border-radius: 0; background: transparent; }
+/* The page does not load figure.css, so the canvas takes its box from here; without a width it would be as wide as its backing store. */
+#title-figure .dapple-canvas { display: block; width: 100%; height: auto; border-radius: 0; background: transparent; }
 body.title-drawn .title-still { visibility: hidden; }
 .lede { font-size: 22px; max-width: 40em; margin: 0 0 16px; }
 nav a, a { color: var(--accent); }
@@ -78,7 +80,7 @@ h2 { font-size: 28px; margin: 48px 0 12px; font-weight: 600; }
 .card h3 { font-size: 19px; margin: 10px 4px 2px; font-weight: 600; }
 .card p { margin: 0 4px; color: var(--muted); font-size: 15px; line-height: 1.45; }
 footer { margin-top: 64px; padding-top: 16px; padding-bottom: 40px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
-@media (max-width: 720px) { .title { width: 230px; } .sample { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .sample { grid-template-columns: 1fr; } }
 `;
 
 function cardHtml(card: GalleryCard): string {
