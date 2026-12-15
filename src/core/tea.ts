@@ -80,7 +80,7 @@ export interface SelectParam extends Setting {
   default: string;
 }
 /**
- * Typed text: `{ type: "text", default, placeholder?, multiline?, maxLength? }`.
+ * Typed text: `{ type: "text", default, placeholder?, multiline?, maxLength?, suggestions? }`.
  * A native text box (a textarea with `multiline`); empty is allowed. With notify, each edit
  * arrives as a `param` msg, and a link can set it like any other param.
  */
@@ -92,6 +92,11 @@ export interface TextParam extends Setting {
   multiline?: boolean;
   /** The longest value accepted; the box stops typing there and a longer value is rejected. */
   maxLength?: number;
+  /**
+   * Values the box offers, as an HTML `<datalist>` does: the person may pick one or type anything else.
+   * The value is still any string within `maxLength`. Not with `multiline`.
+   */
+  suggestions?: readonly string[];
 }
 /** A fire-and-forget button — no value, arrives only as a `button` Msg. */
 export interface ButtonParam extends ParamText {

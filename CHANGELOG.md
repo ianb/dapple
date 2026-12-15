@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- A text param takes `suggestions`, a list of strings the box offers as
+  an HTML `<datalist>` does: `{ type: "text", default: "warm", suggestions:
+  ["warm", "cool"] }`. The value is still any string within `maxLength`,
+  and a link or host can set one that is not listed. The built-in panel,
+  `<DappleFigure>`'s panel and a `d.control` box all show the list.
+  `suggestions` with `multiline` is an error. The owner, 14 December 2026:
+  "Sure, seems interesting".
 - **Breaking.** The `today` line in an inputs file is gone (the owner, 14
   December 2026: "oh, just get rid of today."). `{"type":"today"}` now
   fails as any unknown input type does, a browser recording of a figure

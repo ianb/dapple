@@ -79,6 +79,18 @@ export function draw(d: DrawTools<typeof accepts>, n: number) {
   assert.deepEqual(await checkSketchTypes([path]), []);
 });
 
+test("the type check takes text suggestions from a shared constant and refuses them with multiline", async () => {
+  const body = "export function draw(d: DrawTools) { return d.rect(0, 0, 1, 1, { fill: \"#000\" }); }\n";
+  const head = 'import type { AcceptsDecl, DrawTools } from "@ianb/dapple";\nconst TONES = ["warm", "cool"] as const;\n';
+  const ok = join(dir, "suggest-tea.ts");
+  writeFileSync(ok, `${head}export const accepts = { params: { tone: { type: "text", default: "", suggestions: TONES } } } as const satisfies AcceptsDecl;\n${body}`);
+  const both = join(dir, "suggest-lines-tea.ts");
+  writeFileSync(both, `${head}export const accepts = { params: { tone: { type: "text", default: "", multiline: true, suggestions: TONES } } } as const satisfies AcceptsDecl;\n${body}`);
+  const errors = await checkSketchTypes([ok, both]);
+  assert.deepEqual(errors.filter((e) => e.file === ok), []);
+  assert.match(errors.filter((e) => e.file === both).map((e) => e.message).join("\n"), /params\.tone: "suggestions" cannot be combined with "multiline"/u);
+});
+
 test("an accepts value that lost its literal type is named with its field and type", async () => {
   const body = "export function draw(d: DrawTools) { return d.rect(0, 0, 1, 1, { fill: \"#000\" }); }\n";
   const wide = join(dir, "wide-tea.ts");

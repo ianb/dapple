@@ -86,11 +86,22 @@ function selectParam(record: Record<string, unknown>, where: string): ParamDecl 
   return { type: "select", options: [...options], default: fallback };
 }
 
+/** A text param's `suggestions`: a non-empty list of distinct strings, each one a value the box would accept. */
+function textSuggestions(raw: unknown, a: { where: string; multiline: boolean; maxLength: number | undefined }): string[] {
+  const { where, maxLength } = a;
+  if (a.multiline) throw new CliError({ detail: `${where}: "suggestions" cannot be combined with "multiline": a multi-line box has no list to offer. Remove one of the two` });
+  if (!Array.isArray(raw) || raw.length === 0 || !raw.every((s): s is string => typeof s === "string")) throw new CliError({ detail: `${where}: "suggestions" must be a non-empty list of strings` });
+  if (new Set(raw).size !== raw.length) throw new CliError({ detail: `${where}: "suggestions" must be distinct` });
+  const long = maxLength === undefined ? undefined : raw.find((s) => s.length > maxLength);
+  if (long !== undefined) throw new CliError({ detail: `${where}: the suggestion ${JSON.stringify(long)} is longer than "maxLength" ${String(maxLength)}` });
+  return [...raw];
+}
+
 function textParam(record: Record<string, unknown>, where: string): ParamDecl {
   const fallback = record["default"];
   if (typeof fallback !== "string") throw new CliError({ detail: `${where}: text param "default" must be a string ("" for empty)` });
   const decl: ParamDecl = { type: "text", default: fallback };
-  const { placeholder, multiline, maxLength } = record;
+  const { placeholder, multiline, maxLength, suggestions } = record;
   if (placeholder !== undefined) {
     if (typeof placeholder !== "string") throw new CliError({ detail: `${where}: "placeholder" must be a string` });
     decl.placeholder = placeholder;
@@ -104,6 +115,7 @@ function textParam(record: Record<string, unknown>, where: string): ParamDecl {
     if (fallback.length > maxLength) throw new CliError({ detail: `${where}: "default" is longer than "maxLength"` });
     decl.maxLength = maxLength;
   }
+  if (suggestions !== undefined) decl.suggestions = textSuggestions(suggestions, { where, multiline: decl.multiline === true, maxLength: decl.maxLength });
   return decl;
 }
 
@@ -113,7 +125,7 @@ function parseParam(raw: unknown, name: string): ParamDecl {
   const decl = parseParamKind(raw, where);
   const fields = {
     number: ["min", "max", "step", "control"], boolean: [], select: ["options"],
-    text: ["placeholder", "multiline", "maxLength"], button: [],
+    text: ["placeholder", "multiline", "maxLength", "suggestions"], button: [],
   };
   const allowed = ["type", "label", "hint", "panel", ...fields[decl.type]];
   if (decl.type !== "button") {
