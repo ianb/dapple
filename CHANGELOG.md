@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- SVG: a clipped group drawn as one layer now starts with an unpainted
+  `<rect>` over the clip. Chrome then keeps the group out of its compositor:
+  on a 10,000-element map a panned frame went from 49 ms to 8 ms. A clip
+  around one shape painted once has no layer. SVG with clips changes by
+  those bytes; other SVG is unchanged.
 - `run` suggests `sheet` after writing more than two snapshots.
 - `manifestFacts(module)` (`@ianb/dapple/headless`) returns the generated
   fields of `dapple.json` for a module the host loaded itself.
