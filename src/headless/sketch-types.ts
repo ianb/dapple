@@ -25,6 +25,8 @@ import { CliError } from "./errors.js";
 export { HELPERS, IMAGE_EXTENSIONS, type HelperName } from "../core/helper-modules.js";
 /** The checked image loader, for hosts that bundle figures themselves (Bee Box figures). */
 export { imageBytesPlugin, ImageImportError } from "./image-file.js";
+// A host validates a figure's dapple.json where it serves the figure, without loading the runner.
+export { validateManifest, type Manifest } from "./moments.js";
 
 /** Where the image module declarations live, relative to the package root (shipped beside the other declarations). */
 const IMAGE_DECLARATIONS = "src/exports/images.d.ts";
