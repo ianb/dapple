@@ -6,7 +6,8 @@ import type { AcceptsDecl, Drawing, RootDrawing, Style, DrawTools } from "@ianb/
 export const accepts = {} as const satisfies AcceptsDecl;
 
 const CELL = { w: 360, h: 92 };
-export const size = { width: CELL.w * 2, height: CELL.h * 6 };
+const CAPTION = 26;
+export const size = { width: CELL.w * 2, height: CELL.h * 6 + CAPTION };
 
 type Preset = NonNullable<Style["brush"]> & string;
 // [preset, thin strokeWidth, wide strokeWidth], inside each preset's typical range.
@@ -30,10 +31,14 @@ function cell(d: DrawTools, row: (typeof ROWS)[number], i: number): Drawing {
     d.rect(x + 282, y + 24, 22, 62, { fill: "#e3b23c" }),
     mark(y + 38, thin, "even"),
     mark(y + 68, wide, "taper"),
-    d.text(`${brush}  ${thin} and ${wide}`, { x: x + 12, y: y + 17 }, { fontSize: 13, fill: "#222", valign: "baseline" }),
+    d.text(`${brush} · strokeWidth ${thin}, ${wide}`, { x: x + 12, y: y + 17 }, { fontSize: 13, fill: "#222", valign: "baseline" }),
   ];
 }
 
 export function draw(d: DrawTools): RootDrawing {
-  return d.group({ effects: { paper: 0.2 } }, [d.background("#f4efe2"), ROWS.map((row, i) => cell(d, row, i))]);
+  return d.group({ effects: { paper: 0.2 } }, [
+    d.background("#f4efe2"),
+    ROWS.map((row, i) => cell(d, row, i)),
+    d.text("Each brush: an even stroke and a wide tapered stroke. The bars show what it does over paint already there.", { x: 12, y: size.height - 9 }, { fontSize: 13, fill: "#222", valign: "baseline" }),
+  ]);
 }
