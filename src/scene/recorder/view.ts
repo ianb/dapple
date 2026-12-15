@@ -60,7 +60,8 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
   readonly #text: TextMeasurer | undefined;
   /** Testing mode's checks (audit.ts); undefined when not testing. */
   readonly #audit: Audit | undefined;
-  readonly #seed: number;
+  /** The run's seed, which `noise` follows; a browser restart sets a new one. */
+  seed: number;
   readonly #params: ControlParams | undefined;
   readonly #table = new SymbolTable();
   readonly #colors: ColorParser | undefined;
@@ -101,7 +102,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     this.#size = size;
     this.#text = options?.text;
     this.#audit = options?.audit === true ? new Audit(size, { glyphMissing: options.glyphMissing, fontKnown: options.fontKnown, warn: (once, a) => this.#notes.warnAt(once, { ...a, message: `${a.message} (docs/draw-text.md#measuring-and-overlap)` }) }) : undefined;
-    this.#seed = options?.seed ?? 0;
+    this.seed = options?.seed ?? 0;
     this.#params = options?.params;
     this.#colors = options?.colors;
     this.#images = options?.images ?? new Map();
@@ -355,7 +356,7 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     return this.#stamp({ kind: "light", light: resolveLight(light) }, "light");
   }
   noise(...[x, y, z]: [number, number?, number?]): number {
-    return valueNoise(this.#seed, { x, y: y ?? 0, z: z ?? 0 });
+    return valueNoise(this.seed, { x, y: y ?? 0, z: z ?? 0 });
   }
 
   // ── HTML over the canvas (html.ts): an empty `at` node the resolve walk gathers with its canvas anchor ──

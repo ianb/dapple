@@ -42,6 +42,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Regions instead of square tiles](#regions-instead-of-square-tiles) | Faster on both renderers | Adopted | 849e1dd and after |
 | [Detail by zoom in the sketch](#detail-by-zoom-in-the-sketch) | No saving worth the complexity | Set aside | 174ce0b |
 | [Live SVG definition count limit](#live-svg-definition-count-limit) | Limit slowed revisits, saved ~20 MB | Removed | 39a0b2b |
+| [Checkpoints for a seek](#checkpoints-for-a-seek) | A seek back costs a checkpoint's spacing, not the run so far | Adopted | this change (uncommitted, 14 December 2026) |
 | [Rust/WASM geometry](#rustwasm-geometry) | Strokes 2.3× faster, ~3–5% overall | Not pursued | none |
 | [Mesh chunk sharing across pictures](#mesh-chunk-sharing-across-pictures) | Never used on a real map | Removed | ad514b6 |
 | [Settling the camera after a pinch](#settling-the-camera-after-a-pinch) | ~0.5 s slower to rest, no sharper | Removed | ad514b6 |
@@ -937,3 +938,36 @@ brush data from `brushes/golden-brushes.ts`. The old samples, strips,
 dabs and Skia images still test the inputs they recorded. The translated
 paper test in `gpu/paint-cases.ts` uses ink with grain so the paper follows
 the group.
+
+## Checkpoints for a seek
+
+The owner asked on 14 December 2026 for a scrubber on time in Codapple
+("if there's time, then there should be a scrubber on time"). The design
+is the agents': the browser runtime replays its recorded inputs to seek
+back (`src/browser/runtime/timeline.ts`), and keeps the state at the end
+of a tick every 120 ticks (the model, params, random stream, schedule and
+input gate) so a seek back starts from the nearest one before its target.
+The spacing doubles each time there are 128 checkpoints. A figure with a
+wall clock or a `sound` export keeps none and replays from the start.
+
+Question: is replaying from the start fast enough for a drag, or are
+checkpoints needed? Measured in Node 24 on an Apple M2 Pro, the runtime
+alone with a surface that draws nothing: a sweep of 120 seeks from the end
+of a run to its start and forward again, as a drag does. The second arm
+turns checkpoints off (the figure declares `sound`). One run per arm.
+Designed and run by the agent that built the change.
+
+| Figure, ticks | Checkpoints: median / p95 / max | From the start: median / p95 / max |
+|---|---|---|
+| 1 particle, 3,000 | 0.05 / 0.13 / 0.75 | 0.07 / 3.0 / 4.4 |
+| 1 particle, 12,000 | 0.08 / 0.18 / 1.7 | 0.20 / 11.3 / 12.8 |
+| 300 particles, 3,000 | 8.5 / 16.8 / 19.3 | 15.5 / 411 / 462 |
+| 300 particles, 12,000 | 26.5 / 45.0 / 57.1 | 49.4 / 1,929 / 2,076 |
+
+The 300-particle update costs about 0.17 ms a tick. With checkpoints a
+seek back replays at most the spacing; what remains in the last row is the
+forward half of the sweep, 200 ticks a step, which no checkpoint shortens.
+Without them every seek back replays the whole run. Decision (the
+agent's): keep the checkpoints. The cost is one retained model per
+spacing, at most 128. Not measured: memory with a large model, and the
+draw after each seek.

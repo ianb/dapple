@@ -36,5 +36,6 @@ export type { DiffStats } from "../headless/diff.js";
 export { CHECKPOINT_ENV, saveCheckpoint } from "../headless/checkpoint/save.js";
 export type { CheckpointMeta } from "../headless/checkpoint/save.js";
 export { checkpointPage, lineChanges } from "../headless/checkpoint/page.js";
-export { momentRun, readManifest, validateManifest, type Manifest } from "../headless/moments.js";
+export { momentRun, readManifest, validateManifest, type Manifest, type MomentRecipe } from "../headless/moments.js";
+export { momentPlan } from "../headless/moment-plan.js";
 export { figureManifest, manifestFacts } from "../headless/manifest.js";

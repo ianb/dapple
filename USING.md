@@ -59,7 +59,7 @@ until-rest recordings include the tail.
 
 ```sh
 dapple run <figure-dir> [--moment name] \
-  [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--tick-rate 60] \
+  [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--param name=value]... [--tick-rate 60] \
   [--date 2026-01-01 | --clock 2026-01-01T00:00:00Z --zone UTC] [--rest-limit 36000] [--input-ms 1000] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]

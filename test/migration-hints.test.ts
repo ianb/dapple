@@ -11,7 +11,7 @@ const inventory = {
   "src/browser/mount.ts": 1,
   "src/core/regions.ts": 6,
   "src/headless/cli/args.ts": 4,
-  "src/headless/moments.ts": 1,
+  "src/headless/moment-plan.ts": 1,
   "src/headless/perf/script.ts": 1,
   "src/headless/sketch-types.ts": 26,
   "src/headless/tea-inputs.ts": 4,

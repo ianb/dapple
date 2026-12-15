@@ -5,6 +5,39 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- A mount can start live at a manifest moment: `mountFigure` and
+  `attachFigure` take `moment` (a name in `manifest.moments`, or the
+  recipe) and `momentInputs` (the parsed inputs file). The figure takes
+  the recipe's params, seed, clock and motion, folds its inputs up to `at`
+  without drawing, draws once and waits paused (`autoplay: true` plays
+  on). The plan is the headless runner's (`src/headless/moment-plan.ts`),
+  and every example moment is checked to reach the same model and params
+  both ways.
+- The mount handle carries the transport for a host with its own
+  controls: `paused`, `setPaused`, `tick`, `furthestTick`, `seed`,
+  `params`, `restart(seed?)`, `seek(tick)` and `recording()`. A seek back
+  replays the recording from a checkpoint; a seek past the furthest tick
+  folds ticks with no inputs. Later recorded inputs are kept, and play
+  again (`onEvent` entries with `replayed: true`), until a new input at an
+  earlier tick drops them. `recording()` gives `{ seed, tick, at, exact,
+  params, inputs }` for saving a moment.
+  ([docs](docs/embed-html.md#time-and-moments-from-the-page))
+- Breaking: `Runtime.restart(seed?)` keeps the seed by default.
+  `Runtime.inputsJSON()` gives the inputs of the state now, which after a
+  seek back is less than all recorded. A new input made after a seek back
+  drops the inputs recorded after it. `validateRun` reads only the fields
+  it checks (`RunCheck`).
+- Breaking, live play: once time moves past a tick, the state there is what
+  the next pointer hits, also when inputs were made at that tick while the
+  figure was paused and no tick was due after it (it was so only for
+  figures with a clock). `atRest` is false while recorded inputs wait
+  ahead. `restart(seed)` with a new seed reseeds `d.noise` too.
+- An untimed moment's `at` no longer counts a `rest` line as an input
+  (a snapshot never counted). A mount given a recorded `clock-start`
+  keeps its civil reading (`reading` beside `clock` in the mount options).
+- `dapple run --param name=value` (repeatable) sets starting params,
+  checked as a moment's are; with `--moment` it replaces that param of the
+  recipe.
 - SVG: a clipped group drawn as one layer now starts with an unpainted
   `<rect>` over the clip. Chrome then keeps the group out of its compositor:
   on a 10,000-element map a panned frame went from 49 ms to 8 ms. A clip

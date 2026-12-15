@@ -20,6 +20,11 @@ function validPosition(input: TeaScriptInput): boolean {
   return (!("x" in input) || Number.isFinite(input.x)) && (!("y" in input) || Number.isFinite(input.y));
 }
 
+export interface GateSnapshot {
+  readonly pressed: boolean;
+  readonly click: Extract<PointerMsg, { phase: "down" }> | undefined;
+}
+
 /** One gate per run. Feed it actions in dispatch order, including cancellations. */
 export class InputGate {
   readonly #contract: Contract;
@@ -28,6 +33,16 @@ export class InputGate {
 
   constructor(contract: Contract) {
     this.#contract = contract;
+  }
+
+  /** The press in progress, to return to with `restore` (a browser seek's checkpoint). */
+  snapshot(): GateSnapshot {
+    return { pressed: this.#pressed, click: this.#click };
+  }
+
+  restore(s: GateSnapshot): void {
+    this.#pressed = s.pressed;
+    this.#click = s.click;
   }
 
   /** A rejected action cannot change the gate or enter the recording. */
