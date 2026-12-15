@@ -394,6 +394,7 @@ a checkout builds it with `pnpm run build:playground <file.html>`.
 | [`pendulum`](./src/examples/pendulum/figure.ts) | physics advanced in `update` at a fixed tick rate; a slider on the canvas |
 | [`paint`](./src/examples/paint/figure.ts) | strokes from the pointer kept as data, drawn through a chain of symbols |
 | [`brushes`](./src/examples/brushes/figure.ts) | ten brush presets and five pressure profiles |
+| [`brush-samples`](./src/examples/brush-samples/figure.ts) | every brush preset in one picture, at two widths |
 | [`paint-mixing`](./src/examples/paint-mixing/figure.ts) | color jitter, smudge, wet paint and paper |
 | [`looks`](./src/examples/looks/figure.ts) | wash and hatching on one drawing |
 | [`effects`](./src/examples/effects/figure.ts) | blur, glow, shadow, mask fade, tween, color adjustment |

@@ -78,7 +78,12 @@ wrapper for other GPU work.
   its one point and names the doc section that links it.
   Add it to `src/browser/app/registry.ts`, then run `pnpm run examples:check`:
   it fails on a warning and on a scripted input that reads `(unhandled)`. Do
-  not commit PNGs or transcripts.
+  not commit PNGs or transcripts. The one render kept in the repository is
+  `docs/brush-samples.jpg`, which the owner allowed on 15 December 2026
+  ("You can commit this one png. It should be small."; it became a JPEG the
+  same day, at the owner's suggestion, because it is smaller); when a brush changes,
+  `pnpm run brush-samples:build` renders the `brush-samples` example and
+  writes the picture again.
 - **Exports.** The package paths a figure may import are one list,
   `src/core/helper-modules.ts`; its header names the readers. A module's
   fields are picked in `toTeaModule` (`src/headless/tea-load.ts`),

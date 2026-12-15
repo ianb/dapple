@@ -2,7 +2,7 @@
 // Every link is a full URL: an agent's fetch tool may refuse a URL it has
 // not seen written out, so a relative link in a fetched page is a dead end.
 // Links into the source tree go to GitHub's raw files for the same reason.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { SITE } from "./html.js";
 
@@ -37,6 +37,7 @@ export function writeDocs(out: string): void {
   const topics = readdirSync(join(ROOT, "docs")).filter((name) => name.endsWith(".md")).toSorted();
   for (const name of topics) writeFileSync(join(dir, name), siteMarkdown(`docs/${name}`));
   writeFileSync(join(dir, "USING.md"), siteMarkdown("USING.md"));
+  for (const name of readdirSync(join(ROOT, "docs")).filter((file) => file.endsWith(".jpg"))) copyFileSync(join(ROOT, "docs", name), join(dir, name));
   const notes = topicNotes();
   const entry = (name: string, note: string | undefined): string => `- [${name}](${DOCS}${name})${note === undefined ? "" : `: ${note}`}`;
   writeFileSync(join(out, "llms.txt"), [
