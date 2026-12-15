@@ -971,3 +971,81 @@ Without them every seek back replays the whole run. Decision (the
 agent's): keep the checkpoints. The cost is one retained model per
 spacing, at most 128. Not measured: memory with a large model, and the
 draw after each seek.
+
+## A symbol against the same nodes inline
+
+14 December 2026. Agents migrating figures in another repository reported
+that moving static text and shapes into a `d.symbol`, as the rebuilt-nodes
+warning suggests, changed about 9,400 pixels per capture in one figure.
+The owner asked that the report be fixed ("This is something we should fix
+in this stream"). Question: is that a bug, and if not, what differs and by
+how much? Designed and run by the agent (Claude); one run per case.
+
+Method: headless on the GPU renderer (Apple M-series, Metal), a 520×160
+canvas on `#f4f1ea`. Each case draws the same nodes twice, once as
+`d.group(place, art)` and once as `d.group(place, d.use(d.symbol({ key }, () => art), 0, 0))`,
+and compares the two PNGs: pixels with any channel different, pixels with
+a channel more than 8 in 255 apart, and the largest difference. Art:
+`text` (two lines, 16 and 11 px), `shapes` (a stroked rectangle, a circle,
+a 1.5 px diagonal line, a triangle at opacity 0.6), `translucent` (a
+200×40 rectangle at alpha 0.37 and a circle at alpha 0.5). Placing by
+`d.use(symbol, x, y)` in place of a group gave the same numbers in every
+translation case.
+
+Ratio 1 (differ / over 8 / max):
+
+| Place | text | shapes | translucent |
+|---|---|---|---|
+| `translate: [20, 20]` | 571 / 0 / 1 | 935 / 206 / 41 | 7,998 / 45 / 23 |
+| `[20.5, 20.5]` | 1,364 / 1,201 / 134 | 1,183 / 695 / 170 | 8,241 / 605 / 82 |
+| `[20.25, 20.25]` | 1,359 / 1,157 / 210 | 1,148 / 658 / 94 | 8,241 / 576 / 49 |
+| `[20.3, 20.7]` | 1,302 / 1,121 / 148 | 1,151 / 690 / 114 | 8,240 / 582 / 57 |
+| `scale: 2` | 1,192 / 0 / 1 | 2,410 / 435 / 52 | 32,000 / 76 / 25 |
+| `scale: 1.5` | 904 / 0 / 1 | 1,465 / 319 / 52 | 18,000 / 92 / 22 |
+| `scale: 1.37` | 806 / 0 / 1 | 1,803 / 624 / 50 | 15,067 / 57 / 28 |
+| `[20.4, 20.4]`, `scale: 0.8` | 896 / 753 / 128 | 854 / 550 / 132 | 5,313 / 476 / 70 |
+| `[40, 40]`, `rotate: 7` | 550 / 0 / 1 | 1,152 / 453 / 58 | 8,245 / 134 / 25 |
+
+Ratio 2 gave the whole-pixel numbers at `[20.5, 20.5]` (a whole device
+pixel there) and the fractional pattern at `[20.25, 20.25]` and
+`[20.3, 20.7]`: text 3,398 / 3,084 / 210 and 3,099 / 2,711 / 159.
+
+One shape at a time, ratio 1, `translate: [20, 20]`, with a third arm, the
+same nodes in `d.group({ isolate: true })`:
+
+| Art | Inline against symbol | Isolated group against symbol |
+|---|---|---|
+| filled rectangle | 0 / 0 / 0 | 0 / 0 / 0 |
+| rectangle, 1 px stroke | 188 / 4 / 31 | 4 / 4 / 31 |
+| rectangle, 2 px stroke only | 0 / 0 / 0 | 0 / 0 / 0 |
+| circle, radius 14 | 100 / 50 / 40 | 102 / 46 / 40 |
+| diagonal line, 1.5 px | 182 / 122 / 41 | 182 / 122 / 41 |
+| triangle | 45 / 30 / 32 | 30 / 30 / 32 |
+| triangle, opacity 0.6 | 465 / 30 / 20 | 60 / 30 / 20 |
+| rectangle, alpha 0.37 | 8,000 / 0 / 1 | 0 / 0 / 0 |
+| circle, alpha 0.5 | 140 / 47 / 26 | 138 / 45 / 27 |
+
+Reading (the agent's): three causes, all in `RENDERER.md` already and none
+a bug.
+
+1. A use's translation is rounded to whole device pixels (R7), and inline
+   art keeps the fraction. This is the large one: at a fractional place
+   most of the pixels text touches differ by more than 8 in 255. A symbol
+   placed at `[20.3, 20.7]` is byte-identical to one at `[20, 21]`.
+2. A flat symbol is drawn from triangles at four samples per pixel; inline
+   shapes use area coverage (Edge coverage). Edges on the pixel grid match;
+   slanted and curved ones differ by up to about 40 in 255 at whole pixels.
+   An isolated group differs from the symbol in the same way, so the layer
+   is not the cause.
+3. A symbol composites as a layer: text and translucent fills differ by 1
+   in 255 over their area. For the translucent rectangle an isolated
+   group matches the symbol exactly, so this is the layer (text was not
+   run in an isolated group).
+
+Decision (the agent's): no renderer change. `docs/draw-symbols.md` now
+has "The same art inline" with these amounts, the rebuilt-nodes warning
+says a symbol is not pixel-identical and links there, and
+`test/gpu/symbol-inline.gpu.test.ts` holds the three properties. Not
+measured: brushed strokes and effects in a symbol against inline, the SVG
+renderer, and the figure in the report itself (it is in a private
+repository).

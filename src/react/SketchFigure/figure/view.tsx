@@ -33,7 +33,7 @@ import { ControlOverlay } from "../../../browser/controls/overlay.js";
 import type { EmittedEvent } from "../../../browser/runtime/engine-types.js";
 import { asPlaygroundModule, type PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
-import { checkExportNames, runtimeModule } from "../../../headless/tea-load.js";
+import { runtimeModule } from "../../../headless/tea-load.js";
 import { DEFAULT_SIZE, attachFigure } from "../../../browser/mount.js";
 import type { FigureGpu } from "../../../browser/scene/figure/start.js";
 import { ParamControls } from "./ParamControls.js";
@@ -203,8 +203,6 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
   // from module-scope functions then stays stable across re-renders.
   const { accepts: modAccepts, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages } = asPlaygroundModule(props.module);
   const decl = runtimeModule(props.module).params;
-  // MIGRATION-HINT
-  checkExportNames(props.module);
   const size = props.module.size ?? DEFAULT_SIZE;
   const { width: logicalWidth, height: logicalHeight } = size;
   const { today, clock, zone } = props;

@@ -167,8 +167,6 @@ export function restrictTools(tools: UpdateTools, options: { accepts: AcceptsDec
   }
   if (accepts.clock && options.clock) Object.defineProperty(tools, "clock", { get: () => options.clock?.reading });
   else deny(tools, "clock", "clock");
-  // MIGRATION-HINT
-  deny(tools, "today", "clock and use clock.date");
   if (accepts.motion) Object.defineProperty(tools, "reducedMotion", { value: reducedMotion });
   else deny(tools, "reducedMotion", "motion");
 }

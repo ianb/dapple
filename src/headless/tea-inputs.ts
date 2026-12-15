@@ -263,10 +263,6 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   const { raw, index, decl } = params;
   const where = `input[${index}]`;
   if (!isRecord(raw)) throw new InputsFileError({ detail: `${where} must be an object` });
-  // MIGRATION-HINT
-  if (Object.hasOwn(raw, "frame")) throw new InputsFileError({ detail: where + ': "frame" was renamed to "tick"' });
-  // MIGRATION-HINT
-  if (raw["type"] === "mousepath" && Object.hasOwn(raw, "frames")) throw new InputsFileError({ detail: where + ': mousepath "frames" was renamed to "ticks"' });
   // The file's date, not an input (inputs-file.ts reads it).
   if (raw["type"] === "today") return [];
   const tick = readTick(raw, where);
@@ -274,8 +270,6 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (typeof type !== "string") throw new InputsFileError({ detail: `${where}: "type" must be a string` });
   if (type === "clock") return { type, tick, ...clockInput(raw) };
   if (type === "param") return parseParamInput({ record: raw, tick, decl, where });
-  // MIGRATION-HINT
-  if (type === "trigger") throw new InputsFileError({ detail: `${where}: type "trigger" was renamed to "button"` });
   if (type === "button") return parseButtonInput({ record: raw, tick, decl, where });
   if (type === "snapshot") return parseSnapshotInput({ record: raw, tick, where });
   if (type === "mouseleave") return parseLeaveInput({ record: raw, tick, where });
@@ -312,8 +306,6 @@ export function parseInputLines(raw: unknown, decl: ParamsDecl): ScriptEntry[] {
       if (typeof ticks !== "number" || !Number.isSafeInteger(ticks) || ticks < 1) throw new InputsFileError({ detail: `${where}: advance needs a positive integer "ticks"` });
       return [{ type, ticks, ...named }];
     }
-    // MIGRATION-HINT
-    if (type === "mousepath" && "frames" in entry) return [parseOne({ raw: entry, index, decl })].flat();
     const parsed = type === "mousepath"
       ? parsePathInput({ record: entry, tick: 0, where, details: readDetails(entry, { where, press: false }), sequence: true })
       : parseOne({ raw: { ...entry, tick: 0 }, index, decl });

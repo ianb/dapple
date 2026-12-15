@@ -5,6 +5,41 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** The hints for retired names are gone (the owner, 14
+  December 2026: "the migration has finished and we can do the hint purge
+  here"). An old spelling now fails as any unknown name does: a type error
+  such as `Property 'cache' does not exist on type 'DrawTools'`, `Unknown
+  option '--events'`, `unknown field manifest.inputs`, with nothing about
+  what it used to be. Removed with them: `RemovedCallError` (from
+  `@ianb/dapple/browser`), `MSG_MIGRATION_DOC`, `msgMigrationHint`,
+  `htmlMigrationHint` and the `migrationDoc` option (from
+  `@ianb/dapple/sketch-check`), the checks for the `canvas`, `activity`,
+  `inputs`, `params`, `keys`, `gestures`, `hint`, `hintCorner` and `setup`
+  exports (an export dapple does not know is ignored), and `u.today`'s
+  message. The guides in `history/` are the map from old to new.
+- A `draw` that returns nothing fails with `draw returned nothing. Return
+  the drawing: …`, and a function passed where children go (a `clip`,
+  `group`, `mask` or `paper` body, a list entry) with `a function is not a
+  drawing. Pass the drawings themselves…`; the type check adds the same
+  line under `'() => void' is not assignable to … 'Drawing'`. A region
+  without a `cullBox` is told what a box is.
+- Text, style, group, use, image-box, row and column options take an
+  explicit `undefined` under `exactOptionalPropertyTypes`, with the
+  meaning of leaving the option out (`fontWeight: bold ? "bold" :
+  undefined`). Text options set to `undefined` used to replace the
+  default at run time; they now keep it.
+- A run of a figure with no `size` export says so in the transcript's
+  header: `logical size: 400x300 (the default: the figure exports no
+  size; set it with export const size = { width, height })`.
+- [Symbols](docs/draw-symbols.md#the-same-art-inline) says how a symbol
+  differs from the same nodes drawn inline (its place rounds to whole
+  device pixels, slanted edges are sampled at four points a pixel, text
+  can differ by 1 in 255), with measured amounts. The warning that `draw`
+  rebuilt the same nodes now says so and links there.
+- [What no error tells a migrating figure](history/2026-12-14-migration-findings.md):
+  radians, `isolate`, the miter limit, a missing `size`, scripted
+  `mouseup`, dead `msg.type` guards and transcript differences, from the
+  migration of 33 figures.
 - A mount can start live at a manifest moment: `mountFigure` and
   `attachFigure` take `moment` (a name in `manifest.moments`, or the
   recipe) and `momentInputs` (the parsed inputs file). The figure takes

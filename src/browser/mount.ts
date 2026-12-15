@@ -30,7 +30,7 @@ import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start
 import type { FigurePresentation, PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
-import { checkExportNames, runtimeModule } from "../headless/tea-load.js";
+import { runtimeModule } from "../headless/tea-load.js";
 import { declaresGesture } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
@@ -46,7 +46,7 @@ export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanv
 export type { EmittedEvent } from "./runtime/engine.js";
 export type { FigureGpu, SceneFigure } from "./scene/figure/start.js";
 // The errors a host matches on, by class.
-export { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError } from "../scene/errors.js";
+export { NoGpuAdapterError, NoWebGpuError, SketchMountError } from "../scene/errors.js";
 export { coerceModule } from "./coerce-module.js";
 
 // Re-exported here so the public `./browser` subpath keeps exporting it (the
@@ -81,8 +81,7 @@ export interface AttachFigureOptions extends ClockOptions, MomentOptions {
   /**
    * Called once if the figure fails: no WebGPU (`NoWebGpuError`), no adapter
    * (`NoGpuAdapterError`), a canvas without a WebGPU context
-   * (`SketchMountError`), a frame that throws (a removed call is a
-   * `RemovedCallError`), or a GPU fault. The loop stops and the GPU resources
+   * (`SketchMountError`), a frame that throws, or a GPU fault. The loop stops and the GPU resources
    * are freed. Default: `console.error`.
    */
   onError?: (error: unknown) => void;
@@ -129,8 +128,6 @@ export interface FigureAttachment {
 export function attachFigure(canvas: HTMLCanvasElement, given: AttachFigureOptions): FigureAttachment {
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachFigure without coerceModule.
-  // MIGRATION-HINT
-  checkExportNames(given.module);
   const module = runtimeModule(given.module);
   const opts = atMoment({ ...module, size: module.size }, given);
   const { renderer, restore } = present(canvas, opts);

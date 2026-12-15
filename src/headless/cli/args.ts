@@ -93,17 +93,6 @@ const options = {
 export function parseCommand() {
   const args = sceneArgs(process.argv.slice(2));
   try {
-    // MIGRATION-HINT
-    for (const arg of args) {
-      if (arg === "--") break;
-      const flag = arg.split("=")[0];
-      // MIGRATION-HINT
-      if (flag === "--events") throw new CliError({ detail: "--events was renamed to --inputs" });
-      // MIGRATION-HINT
-      if (flag === "--frames") throw new CliError({ detail: "--frames was renamed to --ticks" });
-      // MIGRATION-HINT
-      if (flag === "--fps" && args[0] === "run") throw new CliError({ detail: "run --fps was renamed to --tick-rate" });
-    }
     return parseArgs({ args, allowPositionals: true, options });
   } catch (error) {
     if (args[0] === "run") {

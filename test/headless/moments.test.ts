@@ -25,12 +25,6 @@ test("a host derives the generated manifest fields from a module it loaded itsel
   validateManifest(facts);
 });
 
-test("MIGRATION-HINT only top-level inputs was renamed in a manifest", () => {
-  const manifest = { accepts: {}, moments: { demo: { inputs: "tour.json" } } };
-  validateManifest(manifest);
-  assert.throws(() => validateManifest({ ...manifest, inputs: {} }), /top-level inputs was renamed to accepts/u);
-});
-
 test("a moment replays the recorded preference and initial settings through a position", () => {
   const dir = tmpDir();
   const file = "tour.json";

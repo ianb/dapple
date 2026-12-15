@@ -32,6 +32,8 @@ export interface RunMeta {
   inputsPath: string | undefined;
   width: number;
   height: number;
+  /** The figure exports no `size`, so the run used the default. */
+  defaultSize?: boolean;
   /** The device pixel ratio (`--ratio`). */
   ratio?: number;
   /** The GPU adapter the scene renderer drew with. */
@@ -48,7 +50,7 @@ function renderHeader(meta: RunMeta): string {
     ...(meta.clock ? [`- clock: ${meta.clock.instant} ${meta.clock.zone} ${JSON.stringify(meta.clock.reading)}`] : []),
     ...(meta.untimed ? [`- actions: ${Math.max(0, meta.ticks - 1)}`] : [`- tick rate: ${meta.tickRate}`, `- ticks: ${meta.ticks}`]),
     `- inputs: ${meta.inputsPath === undefined ? "none" : `\`${meta.inputsPath}\``}`,
-    `- logical size: ${meta.width}x${meta.height}`,
+    `- logical size: ${meta.width}x${meta.height}${meta.defaultSize === true ? " (the default: the figure exports no size; set it with export const size = { width, height })" : ""}`,
     ...(meta.ratio === undefined ? [] : [`- ratio: ${meta.ratio}`]),
     ...(meta.adapter === undefined ? [] : [`- adapter: ${meta.adapter}`]),
   ].join("\n");

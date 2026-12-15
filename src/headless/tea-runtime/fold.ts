@@ -337,5 +337,5 @@ export function runMeta(options: TeaRunOptions, { adapter, completed }: { adapte
   const ticks = options.ticks ?? completed ?? 0;
   const untimed = options.module.accepts?.time === "none";
   const clock = runClock(options)?.initial;
-  return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
+  return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, ...(options.module.size === undefined && { defaultSize: true }), ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }

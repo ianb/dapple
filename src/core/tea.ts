@@ -532,7 +532,7 @@ interface DrawingTools {
    * `children` top to bottom by their layout boxes, `gap` apart; its baseline is the first available child baseline.
    * @see docs/draw-layout.md
    */
-  column(options: Omit<FlowOptions, "valign"> & { valign?: "top" | "middle" | "bottom" }, children: Drawing): DrawingNode;
+  column(options: Omit<FlowOptions, "valign"> & { valign?: "top" | "middle" | "bottom" | undefined }, children: Drawing): DrawingNode;
   /**
    * Transform children together. They draw directly onto the current target unless opacity below 1,
    * non-normal blend, effects, lighting, a clip or `isolate: true` calls for a single composite.

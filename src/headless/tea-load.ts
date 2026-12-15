@@ -151,9 +151,6 @@ function parseParamKind(raw: Record<string, unknown>, where: string): ParamDecl 
       return selectParam(raw, where);
     case "text":
       return textParam(raw, where);
-    // MIGRATION-HINT
-    case "trigger":
-      throw new CliError({ detail: `${where}: type "trigger" was renamed to "button"` });
     case "button":
       return { type: "button" };
     default:
@@ -208,8 +205,6 @@ function immutable<T>(value: T): T {
 function list<const T extends string>(raw: unknown, ...[name, choices]: [string, readonly T[]]): T[] {
   const result: T[] = [];
   if (!Array.isArray(raw) || raw.length === 0) throw new CliError({ detail: `accepts.${name} must be a non-empty list` });
-  // MIGRATION-HINT
-  if (name === "pointer" && raw.includes("hold")) throw new CliError({ detail: 'accepts.pointer: replace "hold" with "down", "up"' });
   for (const item of raw) {
     const found = choices.find((v) => v === item);
     if (!found || result.includes(found)) throw new CliError({ detail: `accepts.${name}: expected distinct values from ${choices.join(", ")}` });
@@ -221,12 +216,6 @@ function list<const T extends string>(raw: unknown, ...[name, choices]: [string,
 /** Single declaration reader for the runtime loaders and the literal type check.
  * Already loaded modules have derived params, keys and gestures. Ignore those copies. */
 export function parseDeclaration(mod: object, loaded?: boolean) {
-  // MIGRATION-HINT
-  if (Object.hasOwn(mod, "inputs")) throw new CliError({ detail: "the inputs export was renamed to accepts" });
-  // MIGRATION-HINT
-  for (const key of ["params", "keys", "gestures", "hint", "hintCorner"]) {
-    if (!loaded && Object.hasOwn(mod, key)) throw new CliError({ detail: `move the "${key}" export into accepts` });
-  }
   const raw: unknown = loaded || Object.hasOwn(mod, "accepts") ? Reflect.get(mod, "accepts") : {};
   if (!isRecord(raw) || Array.isArray(raw)) throw new CliError({ detail: "accepts must be an object" });
   checkData(raw, new Set());
@@ -284,15 +273,6 @@ function parseSize(raw: unknown): CanvasSize | undefined {
   };
 }
 
-/** Typed callers can bypass the loader. Catch old optional exports before a host silently ignores them. */
-// MIGRATION-HINT
-export function checkExportNames(mod: object): void {
-  // MIGRATION-HINT
-  if (Object.hasOwn(mod, "canvas")) throw new CliError({ detail: "the canvas export was renamed to size" });
-  // MIGRATION-HINT
-  if (Object.hasOwn(mod, "activity")) throw new CliError({ detail: "the activity export was renamed to summary" });
-}
-
 // Stable defaults keep a still figure mounted across React renders.
 function noModel(): undefined { return undefined; }
 function unchanged(model: unknown): unknown { return model; }
@@ -322,13 +302,6 @@ export function runtimeModule<T extends { draw: unknown; accepts?: AcceptsDecl; 
 
 /** Validate a dynamically-imported module against the TEA contract. */
 export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
-  // MIGRATION-HINT
-  checkExportNames(mod);
-  // MIGRATION-HINT
-  if (typeof mod["setup"] === "function") {
-    // MIGRATION-HINT
-    throw new CliError({ detail: "this module exports setup(): the p5-style sketch form is retired. Write a TEA figure with draw(d), adding init(u) for a model and update(model, msg, u) for messages (dapple docs, start)" });
-  }
   const { keys, gestures, params, inputVersion, accepts } = parseDeclaration(mod);
   const { init, update, draw } = figureFunctions(mod, accepts);
   if (mod["sound"] !== undefined && typeof mod["sound"] !== "function") {
