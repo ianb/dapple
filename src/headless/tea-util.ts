@@ -26,10 +26,8 @@ export class TeaUtil<D extends ParamsDecl> {
   readonly #log: (message: readonly unknown[]) => void;
   readonly #warn: (...a: [key: string, message: string, at: string]) => void;
   readonly #text: UtilText;
-  readonly today: string;
 
-  constructor(deps: { random: SeededRandom; getParams: () => ParamValues<D>; today: string; onHandled: (name: string) => void; log: (args: readonly unknown[]) => void; warn: (...a: [key: string, message: string, at: string]) => void; text: UtilText }) {
-    this.today = deps.today;
+  constructor(deps: { random: SeededRandom; getParams: () => ParamValues<D>; onHandled: (name: string) => void; log: (args: readonly unknown[]) => void; warn: (...a: [key: string, message: string, at: string]) => void; text: UtilText }) {
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#onHandled = deps.onHandled;

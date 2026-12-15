@@ -232,7 +232,7 @@ test("restart clears the recording and takes a new seed", () => {
   assert.equal(r.runtime.timeline.furthest, 0);
   assert.equal(r.runtime.seed, 99);
   assert.deepEqual(r.last(), run(figure("always"), { seed: 99 }).last());
-  assert.equal(r.runtime.timeline.recording().inputs.length, 1);
+  assert.equal(r.runtime.timeline.recording().inputs.length, 0);
 });
 
 // ── Against live play (not the script fold): what an independent review of the seek asked for ──

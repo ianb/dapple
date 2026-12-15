@@ -5,6 +5,16 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- **Breaking.** The `today` line in an inputs file is gone (the owner, 14
+  December 2026: "oh, just get rid of today."). `{"type":"today"}` now
+  fails as any unknown input type does, a browser recording of a figure
+  without a clock starts with no date line, and `parseTeaScript` returns no
+  `today`. `runToday` takes the `--date` value alone. `u.today`, which only
+  a figure without typed `accepts` could reach, is removed with it (the
+  agent's reading of the same instruction). A date comes from `--date`,
+  `--clock` and `--zone`, a recording's `clock-start`, a moment's `clock`
+  or the mount's `today`, `clock` and `zone` options, and a figure reads it
+  as `u.clock.date`.
 - **Breaking.** The hints for retired names are gone (the owner, 14
   December 2026: "the migration has finished and we can do the hint purge
   here"). An old spelling now fails as any unknown name does: a type error

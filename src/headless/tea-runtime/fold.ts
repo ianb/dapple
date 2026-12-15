@@ -80,7 +80,6 @@ export class TeaRunner {
     this.#util = new TeaUtil({
       random: new SeededRandom(options.seed),
       getParams: () => this.#state.params,
-      today: options.today ?? DEFAULT_TODAY,
       onHandled: (name) => void this.#handledNames.push(name),
       log: (args) => this.#recorder.recordLog({ level: "log", message: formatArgs(args) }),
       warn: (...[key, message, at]) => this.#notes.sketchWarn({ key, message, site: at }),

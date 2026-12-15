@@ -47,7 +47,7 @@ function checkClock(value: unknown, name: string): void {
     if (problem || Object.keys(clock).length !== 1) fail(name + ".clock: " + (problem ?? "date means UTC midnight"));
   } else {
     if (typeof clock.instant !== "string" || ("zone" in clock && typeof clock.zone !== "string")) fail(name + ".clock needs an instant and optional zone");
-    clockOptions({ instant: clock.instant, zone: typeof clock.zone === "string" ? clock.zone : undefined }, { today: undefined });
+    clockOptions({ instant: clock.instant, zone: typeof clock.zone === "string" ? clock.zone : undefined }, {});
   }
 }
 

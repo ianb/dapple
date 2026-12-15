@@ -339,8 +339,6 @@ interface RuntimeTools<D extends ParamsDecl> {
    * @see docs/input-params.md
    */
   readonly params: ParamValues<D>;
-  /** Internal date for legacy hosts. Declared figures read u.clock. */
-  readonly today: string;
   /**
    * Tick-tagged log line into the transcript.
    * @see docs/draw-basics.md

@@ -19,7 +19,7 @@ export interface TeaRunOptions {
   /** Spacing for the audio track of an untimed sequence. */
   inputMs?: number;
   seed: number;
-  /** `u.clock.date`, `"YYYY-MM-DD"` (`--date`, or the inputs file's `today` line: `runToday`). Default `DEFAULT_TODAY`. */
+  /** `u.clock.date`, `"YYYY-MM-DD"` (`--date`: `runToday`). Default `DEFAULT_TODAY`. */
   today?: string;
   clock?: ClockStart | { instant: string; zone: string };
   /** Fixed for the run, visible only with accepts.motion. */

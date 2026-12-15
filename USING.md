@@ -218,7 +218,7 @@ work in the same lock.
 
 ## Inputs file
 
-Use one JSON array. Choose one form for the whole file, apart from the recorded `clock-start`, `today` and `motion` metadata.
+Use one JSON array. Choose one form for the whole file, apart from the recorded `clock-start` and `motion` metadata.
 
 **Sequence.** Omit tick numbers. Each action can target what the preceding
 one drew. A request figure normally runs to rest after each action. To see
@@ -315,7 +315,6 @@ drawing. At tick 0 this is the initial drawing.
   sends a `clock` message. A browser recording includes `clock-start`
   with `instant`, `zone` and `reading`, then each change with its `reading`.
   `parseTeaScript` preserves that metadata. Pass its `clock` to `teaRun`.
-  A legacy `today` line supplies the date and rejects a conflicting `--date`.
 
 Each interaction line in the transcript gets an engagement verdict
 (`pointer down (200,150) → grab`); see

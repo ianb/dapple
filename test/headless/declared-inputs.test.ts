@@ -163,8 +163,6 @@ test("entry annotations stay narrow, including names, correlated values and capa
       u.reducedMotion;
       // @ts-expect-error requires clock
       u.clock;
-      // @ts-expect-error v0 only
-      u.today;
       return m;
     }
     const entry: TeaModule<I, number> = { accepts, init, update, draw };

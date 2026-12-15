@@ -40,7 +40,6 @@ export class Runtime {
   #util: BrowserUtil<ParamsDecl>;
   #seed: number;
   readonly #clock: LiveClock | undefined;
-  readonly #today: string;
   #params: ParamValues<ParamsDecl>;
   #model: unknown = undefined;
   #pending: { at: number; intent: Intent }[] = [];
@@ -83,7 +82,8 @@ export class Runtime {
     });
     this.#reducedMotion = module.accepts.motion === true && (deps.reducedMotion ?? (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches));
     this.#seed = deps.seed;
-    this.#today = hostToday(deps.today);
+    // A bad `today` option is refused even for a figure with no clock.
+    hostToday(deps.today);
     this.#clock = module.accepts.clock ? new LiveClock(module.accepts.clock, deps) : undefined;
     this.#overrides = deps.initialParams;
     this.#params = initialParams(this.#module.params, this.#overrides);
@@ -111,7 +111,7 @@ export class Runtime {
       // Only a seek or a start script moves the tick: sound from before goes.
       moveTo: (tick) => { this.#player?.stopAll(); this.#completedTicks = this.#currentTick = tick; }, completed: (tick) => { this.#completedTicks = tick; }, replaying: (tick) => { this.#currentTick = tick; this.#dirty = true; },
       state: () => ({ model: this.#model, params: this.#params, random: this.#random.state }), restore: (state) => { this.#model = state.model; this.#params = state.params; this.#random.state = state.random; },
-      run: () => ({ seed: this.#seed, params: this.#overrides, header: [this.#clock ? { type: "clock-start", ...this.#clock.initial } : { type: "today", date: this.#today }, ...(this.#module.accepts?.motion ? [{ type: "motion", reduced: this.#reducedMotion }] : [])] }),
+      run: () => ({ seed: this.#seed, params: this.#overrides, header: [...(this.#clock ? [{ type: "clock-start", ...this.#clock.initial }] : []), ...(this.#module.accepts?.motion ? [{ type: "motion", reduced: this.#reducedMotion }] : [])] }),
     });
     this.#initialized();
     // A start script (a moment) is folded before anything is shown: the first frame is its last state.
@@ -145,7 +145,7 @@ export class Runtime {
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
     this.#random = new SeededRandom(this.#seed);
-    const util = new BrowserUtil({ random: this.#random, getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
+    const util = new BrowserUtil({ random: this.#random, getParams: () => this.#params, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message} (docs/draw-basics.md#other-drawtools-members)`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
     restrictTools(util, { clock: this.#clock, accepts: this.#module.accepts, reducedMotion: this.#reducedMotion });
     return util;
   }

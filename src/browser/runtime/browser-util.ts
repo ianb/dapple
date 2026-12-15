@@ -22,12 +22,10 @@ export class BrowserUtil<D extends ParamsDecl> {
   #warn: (...a: [key: string, message: string]) => void;
   #onHandled: (name: string) => void;
   #text: () => TextMeasure;
-  readonly today: string;
 
   constructor(deps: {
     random: SeededRandom;
     getParams: () => ParamValues<D>;
-    today: string;
     log: (args: readonly unknown[]) => void;
     /** Where a warning goes: the host, which gives each key once. */
     warn: (...a: [key: string, message: string]) => void;
@@ -36,7 +34,6 @@ export class BrowserUtil<D extends ParamsDecl> {
     text: () => TextMeasure;
   }) {
     this.#text = deps.text;
-    this.today = deps.today;
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#log = deps.log;

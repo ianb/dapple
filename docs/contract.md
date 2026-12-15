@@ -200,7 +200,7 @@ sequence to cross midnight in that example. On a timeline include `tick`.
 Simulated ticks alone never move the wall clock. A recording supplies
 `clock-start` metadata with the initial instant, zone and reading, then
 ordered changes with their readings. Replay uses those readings even if zone
-rules differ. Omit clock flags when replaying. Older `today` lines still work.
+rules differ. Omit clock flags when replaying.
 For a declared clock each snapshot in `captures.json` has a `history` digest
 of the starting settings, zone, readings and inputs through that position.
 
@@ -249,7 +249,7 @@ Simulated time passes during visible sleep and freezes while paused or off
 screen. Sleeping consumes no random numbers.
 
 An inputs file is one JSON array. Give every action a `tick` for a timeline
-or omit them all for a sequence. The `clock-start`, `today` and `motion` lines are metadata in either.
+or omit them all for a sequence. The `clock-start` and `motion` lines are metadata in either.
 This sequence shows the middle of the dip, presses again and waits for rest.
 
 ```json
