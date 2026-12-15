@@ -337,8 +337,7 @@ function declarationError(project: Project, file: string): SketchTypeError[] {
   if (!namespace) return [];
   const exports = checker.getPropertiesOfType(namespace);
   const accepts = exports.find((e) => e.name === "accepts");
-  function literal(type: Type | undefined, at: { depth: number; path: string }): unknown {
-    const { depth, path } = at;
+  function literal(type: Type | undefined, { depth, path }: { depth: number; path: string }): unknown {
     if (type?.isLiteralType()) return type.value;
     if (type && !type.isObjectType()) {
       const spelling = checker.typeToString(type);
