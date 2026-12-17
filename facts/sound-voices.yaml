@@ -152,7 +152,7 @@
 - id: soundtrack-clock
   kind: feature
   tier: topic
-  source: USING.md#soundtracks
+  source: new
   text: |
     For a recorded song that drives an animation, use `accepts.time` of
     `"always"` and declare `presentation.soundtrack` in the manifest.
