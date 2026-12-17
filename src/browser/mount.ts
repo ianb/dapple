@@ -28,7 +28,8 @@ import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { FigurePresentation, PlaygroundModule } from "./sketch-types.js";
-import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { startsPaused, setupTransport } from "./soundtrack-controls.js";
+import { buildNotice, buildShell, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
 import { runtimeModule } from "../headless/tea-load.js";
 import { declaresGesture } from "../headless/gestures-decl.js";
@@ -324,7 +325,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
   });
   const notice = buildNotice(shell.stage, () => void figure?.setOnScreen(true));
   // A figure started at a moment waits there unless asked to play on.
-  const paused = !(opts.autoplay ?? (opts.moment === undefined ? opts.manifest?.presentation?.autoplay ?? true : false));
+  const paused = startsPaused(opts, module.accepts?.time);
   const attached = attachFigure(shell.canvas, {
     module,
     seed: opts.seed ?? DEFAULT_SEED,
@@ -343,9 +344,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       figure = f;
       opts.inspect?.(f);
     },
-    onCompletedTicks: (completedTicks) => {
-      shell.tickLabel.textContent = `completed ticks: ${completedTicks}`;
-    },
+    onCompletedTicks: (ticks) => { if (!opts.manifest?.presentation?.soundtrack) shell.tickLabel.textContent = `completed ticks: ${ticks}`; },
     onPlace: (placements) => {
       placed = placements;
       const rt = attached.runtime;
@@ -381,7 +380,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       const showPanel = opts.panel ?? opts.manifest?.presentation?.panel ?? Object.keys(decl).length > 0;
       // No panel shown: nothing to rebuild when a param changes.
       renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onPress, classPrefix: "dapple-", exclude: excluded })) : (): void => {};
-      if (opts.transport && module.accepts?.time !== "none") shell.container.append(buildTransport({ runtime: rt, tickLabel: shell.tickLabel, renderPanel: refreshed }));
+      setupTransport(opts, { runtime: rt, container: shell.container, tickLabel: shell.tickLabel, renderPanel: refreshed });
       if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);

@@ -382,3 +382,44 @@ test("a seek to a number that is not finite does nothing, and a far one is bound
   r.runtime.timeline.seek(1e12);
   assert.equal(r.runtime.tick, 50 + 216000);
 });
+
+test("the soundtrack clock drives ticks, waits on buffering and follows seeks in both directions", () => {
+  const { runtime, last } = run(figure("always"), { script: upTo(60) });
+  let playing = false;
+  const audio: Partial<HTMLAudioElement> = {
+    currentTime: 0, duration: 120, play: () => { playing = true; return Promise.resolve(); },
+    pause: () => { playing = false; }, removeAttribute: () => {}, load: () => {},
+  };
+  runtime.setPaused(true);
+  // eslint-disable-next-line no-restricted-syntax -- only the media clock and transport are used by this fake
+  runtime.bindSoundtrack(audio as HTMLAudioElement);
+  runtime.start();
+  assert.equal(audio.currentTime, 1);
+  runtime.setPaused(false);
+  assert.ok(playing);
+  step();
+  step();
+  assert.equal(runtime.tick, 60);
+  audio.currentTime = 1.05;
+  step();
+  assert.equal(runtime.tick, 63);
+  runtime.suspend();
+  audio.currentTime = 16.008;
+  runtime.resume();
+  step();
+  assert.equal(audio.currentTime, 16.008);
+  assert.equal(last().model.ticks, 960);
+  audio.currentTime = 0.05;
+  step();
+  assert.equal(runtime.tick, 3);
+  assert.deepEqual(last(), straight("always", 3).last());
+  runtime.setPaused(true);
+  assert.equal(playing, false);
+  runtime.timeline.seek(900);
+  assert.equal(audio.currentTime, 15);
+  runtime.restart();
+  assert.equal(audio.currentTime, 0);
+  runtime.setPaused(false);
+  runtime.stop();
+  assert.equal(playing, false);
+});

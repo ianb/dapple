@@ -1,0 +1,145 @@
+[
+  {
+    "type": "snapshot",
+    "label": "Pixel"
+  },
+  {
+    "type": "param",
+    "name": "finish",
+    "value": "Projection"
+  },
+  {
+    "type": "param",
+    "name": "finish",
+    "value": "Gouache"
+  },
+  {
+    "type": "param",
+    "name": "light",
+    "value": "Blue hour"
+  },
+  {
+    "type": "param",
+    "name": "roof",
+    "value": "Flat"
+  },
+  {
+    "type": "param",
+    "name": "siding",
+    "value": "Enamel"
+  },
+  {
+    "type": "param",
+    "name": "finish",
+    "value": "Pixel"
+  },
+  {
+    "type": "param",
+    "name": "light",
+    "value": "Morning"
+  },
+  {
+    "type": "param",
+    "name": "roof",
+    "value": "Gable"
+  },
+  {
+    "type": "param",
+    "name": "bays",
+    "value": 4
+  },
+  {
+    "type": "param",
+    "name": "study",
+    "value": "Values"
+  },
+  {
+    "type": "param",
+    "name": "study",
+    "value": "Silhouettes"
+  },
+  {
+    "type": "param",
+    "name": "study",
+    "value": "Finished"
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0.25
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0.5
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0.75
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 1
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 1.25
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 2
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0
+  },
+  {
+    "type": "param",
+    "name": "snap",
+    "value": false
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0.25
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0.5
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0.75
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 1
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 1.25
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 2
+  },
+  {
+    "type": "param",
+    "name": "position",
+    "value": 0
+  },
+  {
+    "type": "snapshot",
+    "label": "Truck at rest"
+  }
+]

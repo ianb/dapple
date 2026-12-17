@@ -58,6 +58,8 @@ export async function figureManifest(entry: string, options?: { out?: string | u
   const mod = toTeaModule(loaded.exports);
 
   const facts = manifestFacts(mod);
+  const declared: Manifest = existing;
+  if (declared.presentation?.soundtrack && facts.accepts?.time !== "always") throw new CliError({ detail: "a soundtrack requires accepts.time always" });
   const generated = { ...facts, digest: hash.update(JSON.stringify(facts)).digest("hex") };
   if (options?.check) {
     for (const [key, expected] of Object.entries(generated)) {

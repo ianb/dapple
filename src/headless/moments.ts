@@ -1,3 +1,4 @@
+import type { SoundtrackSpec } from "../core/soundtrack.js";
 import { readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import type { CanvasSize, AcceptsDecl } from "../core/tea.js";
@@ -22,16 +23,39 @@ export interface Manifest {
   description?: string;
   credits?: string[];
   sources?: string[];
-  presentation?: { panel?: boolean; autoplay?: boolean };
+  presentation?: { panel?: boolean; autoplay?: boolean; soundtrack?: SoundtrackSpec };
   moments?: Record<string, MomentRecipe>;
   preview?: string;
   renderers?: { preferred?: "gpu" | "svg"; checked?: ("gpu" | "svg")[]; accepted?: string[] };
   hosts?: Record<string, unknown>;
 }
 
+/** Resolve a validated recording for both standalone and gallery pages. */
+export function soundtrackPath(dir: string, track: SoundtrackSpec): string {
+  const path = realpathSync(join(dir, track.src));
+  if (dirname(path) !== join(realpathSync(dir), "assets")) fail("soundtrack must stay inside the figure's assets folder");
+  return path;
+}
+
 function strings(value: unknown, ...[name, choices]: [string, string[]?]): void {
   if (!Array.isArray(value) || value.some(x => typeof x !== "string" || !x.trim() || (choices && !choices.includes(x))) || new Set(value).size !== value.length) {
     fail(`${name} must be a list of distinct strings${choices ? " from " + choices.join(", ") : ""}`);
+  }
+}
+
+function checkPresentation(presentation: unknown): void {
+  const p = fields(presentation, "presentation", ["panel", "autoplay", "soundtrack"]);
+  for (const key of ["panel", "autoplay"]) if (key in p && typeof p[key] !== "boolean") fail("presentation values must be boolean");
+  if ("soundtrack" in p) {
+    const track = fields(p.soundtrack, "presentation.soundtrack", ["src", "title", "artist", "credit", "loop"]);
+    if (typeof track.src !== "string" || !/^assets\/[a-zA-Z0-9_-][a-zA-Z0-9_. -]*\.(?:mp3|wav|ogg|m4a)$/u.test(track.src)) fail("soundtrack.src must name a local audio file in assets/");
+    for (const key of ["title", "artist", "credit"]) {
+      if (key === "title" || key in track) {
+        const value = track[key];
+        if (typeof value !== "string" || !value.trim()) fail("soundtrack." + key + " must be nonempty text");
+      }
+    }
+    if ("loop" in track && typeof track.loop !== "boolean") fail("soundtrack.loop must be boolean");
   }
 }
 
@@ -43,10 +67,7 @@ export function validateManifest(value: unknown): asserts value is Manifest {
   for (const k of ["credits", "sources"]) if (k in m) strings(m[k], k);
   checkGenerated(m);
   if ("hosts" in m) fields(m.hosts, "hosts");
-  if ("presentation" in m) {
-    const p = fields(m.presentation, "presentation", ["panel", "autoplay"]);
-    if (Object.values(p).some(v => typeof v !== "boolean")) fail("presentation values must be boolean");
-  }
+  if ("presentation" in m) checkPresentation(m.presentation);
   const moments = "moments" in m ? fields(m.moments, "moments") : {};
   for (const [name, moment] of Object.entries(moments)) {
     if (!name.trim()) fail("empty moment name");

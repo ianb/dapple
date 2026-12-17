@@ -54,8 +54,7 @@ export class Runtime {
   #schedule: Schedule;
   #dirty = true;
   readonly #playback = new Playback((now) => this.#guard(() => looped(now, () => this.#advance())), () => ({
-    dirty: this.#dirty || this.#pending.length > 0,
-    delay: this.#next() - this.#completedTicks,
+    dirty: this.#dirty || this.#pending.length > 0, delay: this.#next() - this.#completedTicks,
   }));
   #onCompletedTicks: (completedTicks: number) => void;
   // Plays the figure's voices, when it has a `sound` export.
@@ -129,6 +128,9 @@ export class Runtime {
   get clockExpiresAt(): number | undefined { return this.#clock?.expires; }
 
   start(): void { this.#playback.start(); this.#syncClock(); }
+
+  get soundtrack() { return this.#playback.soundtrack; }
+  bindSoundtrack(audio: HTMLAudioElement): void { this.#playback.bind(audio, { tick: this.tick, pause: () => this.setPaused(true) }); }
 
   stop(): void { this.#clock?.stop(); this.#playback.stop(); this.#player?.close(); }
 
@@ -205,7 +207,7 @@ export class Runtime {
 
   /** After a restart or a seek: frame pacing afresh, the tick reported, one draw. */
   #show(): void {
-    this.#playback.reset();
+    this.#playback.reset(this.tick);
     if (this.#schedule.mode !== "none") this.#onCompletedTicks(this.#completedTicks);
     this.#draw();
     this.#playback.schedule();
@@ -301,14 +303,14 @@ export class Runtime {
   }
 
   #advance(): void {
-    const start = this.#completedTicks;
-    const untimed = this.#schedule.mode === "none";
+    const start = this.#completedTicks, untimed = this.#schedule.mode === "none";
     // A wall redraw becomes the hit scene once its position is past,
     // even if the scheduler skipped every intervening tick.
     const moveTo = (position: number): void => {
       if (position > this.#completedTicks) this.#commit();
       this.#completedTicks = position;
     };
+    if (this.#playback.catchUp(start, this.#timeline)) return;
     const end = this.#playback.drain({
       start, untimed, pending: this.#pending, next: () => this.#next(),
       dispatch: (tick, batch) => {

@@ -1,0 +1,131 @@
+{
+  "title": "Union Yard",
+  "description": "A single industrial block with three treatments of the same warehouse, street and water tower.",
+  "preview": "Late delivery",
+  "moments": {
+    "Late delivery": {
+      "at": 0
+    },
+    "First shift": {
+      "params": {
+        "light": "Morning",
+        "finish": "Projection",
+        "roof": "Gable",
+        "siding": "Concrete"
+      }
+    },
+    "After hours": {
+      "params": {
+        "light": "Blue hour",
+        "finish": "Gouache",
+        "siding": "Enamel",
+        "roof": "Flat"
+      }
+    }
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "params": {
+      "finish": {
+        "type": "select",
+        "options": [
+          "Projection",
+          "Pixel",
+          "Gouache"
+        ],
+        "default": "Pixel",
+        "label": "Rendering"
+      },
+      "light": {
+        "type": "select",
+        "options": [
+          "Morning",
+          "Golden hour",
+          "Blue hour"
+        ],
+        "default": "Golden hour",
+        "label": "Light"
+      },
+      "roof": {
+        "type": "select",
+        "options": [
+          "Sawtooth",
+          "Gable",
+          "Flat"
+        ],
+        "default": "Sawtooth",
+        "label": "Roof"
+      },
+      "siding": {
+        "type": "select",
+        "options": [
+          "Brick",
+          "Enamel",
+          "Concrete"
+        ],
+        "default": "Brick",
+        "label": "Walls"
+      },
+      "bays": {
+        "type": "number",
+        "min": 1,
+        "max": 4,
+        "default": 3,
+        "step": 1,
+        "label": "Loading bays"
+      },
+      "tower": {
+        "type": "boolean",
+        "default": true,
+        "label": "Water tower"
+      },
+      "position": {
+        "type": "number",
+        "min": -74,
+        "max": 52,
+        "default": 0,
+        "step": 0.25,
+        "label": "Truck position"
+      },
+      "snap": {
+        "type": "boolean",
+        "default": true,
+        "label": "Move as one sprite"
+      },
+      "truck": {
+        "type": "boolean",
+        "default": true,
+        "label": "Delivery truck"
+      },
+      "wires": {
+        "type": "boolean",
+        "default": true,
+        "label": "Power lines"
+      },
+      "study": {
+        "type": "select",
+        "options": [
+          "Finished",
+          "Values",
+          "Silhouettes"
+        ],
+        "default": "Finished",
+        "label": "Study"
+      }
+    }
+  },
+  "size": {
+    "width": 1152,
+    "height": 768
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "9c690a54371dc73883ac7c82fe0700b5aff8fbd70cc8de86ecbe624b3c28945c",
+  "hosts": {
+    "gallery": {
+      "page": "build.ts"
+    }
+  }
+}

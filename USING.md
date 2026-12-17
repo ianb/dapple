@@ -579,6 +579,39 @@ in your own layout.
 dapple page <figure-dir>… [--name n] --out page.html
 ```
 
+### Soundtracks
+
+For an animation with `accepts.time` set to `"always"`, put one MP3, WAV,
+M4A or Ogg recording in the figure's assets folder. Give it a title in
+the authored part of `dapple.json`. Artist, credit and loop are optional.
+
+```json
+{
+  "presentation": {
+    "soundtrack": {
+      "src": "assets/song.mp3",
+      "title": "Night ride",
+      "artist": "Example artist",
+      "loop": true
+    }
+  }
+}
+```
+
+Use the ordinary tick message's `t` in seconds for cues. A browser mount
+waits for Play. During playback the recording sets the pace of the 60 Hz
+timeline. A seek, restart or preset moves the song with the picture.
+After a loop or a long gap between frames, the animation replays to the
+recording's position. Muting keeps the clock running.
+
+`dapple page` embeds the recording and credits in the HTML. For a custom
+page, serve the asset relative to that page, pass the manifest to
+`mountFigure` and set `transport: true` or supply your own controls.
+The handle's `soundtrack` exposes `durationTicks`, `volume` (0–1), `muted`
+and `error`. The existing `seek`, `restart` and `setPaused` control both.
+Headless runs still use the scripted timeline and omit the recording
+from their audio output.
+
 ## Development
 
 These scripts run only in a checkout.

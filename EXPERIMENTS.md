@@ -1049,3 +1049,54 @@ says a symbol is not pixel-identical and links there, and
 measured: brushed strokes and effects in a symbol against inline, the SVG
 renderer, and the figure in the report itself (it is in a private
 repository).
+
+## 2026-12-17 · Using a recording as the animation clock
+
+Agent experiment. Can a recorded track and a 60 Hz figure share one scrubber?
+In headless Chrome, a Codapple drawing with a 196-second MP3 reached tick
+960 on a paused seek to 16 s. After a seek during playback the media element
+read 48.331 s at 2,899 completed ticks. After looping it read 0.212 s at
+12 ticks. Switching tabs and returning gave 18.081 s at 1,084 ticks.
+These are individual samples of the browser clocks, not measurements of
+speaker or display latency. The runtime test also advances a fake media
+clock during suspension and checks the resulting model against replay.
+
+Kept the recording as the pacing source for soundtrack figures in
+`src/browser/runtime/playback.ts`. A long gap or loop uses silent timeline
+replay. Ordinary figures retain the existing frame clock.
+
+## 2026-12-17 · Union Yard, one block in three finishes
+
+Agent experiment. Can a projected street keep a uniform pixel grid when the
+same geometry also drives a vector drawing and a painting? I ran the scripted
+inputs in `gallery/union-yard` on Metal at ratio 1. I counted distinct
+RGBA values in the first three PNGs and checked all 98,304 aligned 3 × 3
+blocks in each image for differences within the block.
+
+| Golden hour, sawtooth roof | Colors | Blocks with more than one color |
+| --- | ---: | ---: |
+| Pixel | 30 | 0 |
+| Projection | 5,898 | 16,955 |
+| Gouache | 77,802 | 98,304 |
+
+This tests the exported 1152 × 768 images. A browser can resample them to fit
+its window. Pixel draws at 384 × 256 with evenly spaced rectangular panes and
+expands the pixels before handing them to Dapple. Gouache uses seeded strokes
+and restores thin details from the original shapes. The color counts include
+antialiasing and paint grain. They do not measure legibility. I kept both
+passes local to the figure in `gallery/union-yard/surface-tea.ts` so the
+comparison can guide any later library changes.
+
+## 2026-12-17 · Union Yard in motion
+
+Agent experiment. Does rounding the projected truck position once reduce
+changes inside a rolling wheel? In the Metal snapshots from
+`gallery/union-yard/inputs.json`, I sampled one pixel from each 3 × 3 block
+in the 10 × 10 art-pixel region starting at (131, 153). I compared input
+19 at rest with inputs 14 and 22 half a unit along the road, shifting the
+sample area right by one pixel to follow the rounded displacement. With
+one translation for the truck, 1 of 100 samples changed. Redrawing each
+edge at the fractional position changed 24. The region includes background
+around the rim. At two units both modes changed zero samples. I kept both
+choices for comparison. The windows now share a sloping sill, replacing
+the screen-aligned rectangles in the earlier experiment.

@@ -1,0 +1,201 @@
+{
+  "title": "Backlots",
+  "description": "A drive through the warehouse district, under the docks and out into the desert, set to “Memorize” by ZiMPL.",
+  "preview": "Warehouse district",
+  "moments": {
+    "start": {
+      "at": 0
+    },
+    "Before the turn": {
+      "at": 900,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Garage approach · 1m02": {
+      "at": 3720,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Underground · 1m12": {
+      "at": 4320,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Exit approach · 1m34": {
+      "at": 5640,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Back outside · 1m36": {
+      "at": 5760,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Boat ramp · 1m48": {
+      "at": 6480,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Under the piers · 1m54": {
+      "at": 6840,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Resurface · 2m06": {
+      "at": 7560,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "City limits · 2m30": {
+      "at": 9000,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Open road · 2m44": {
+      "at": 9840,
+      "params": {
+        "scene": "Backlots",
+        "music": true,
+        "color": "On cue"
+      }
+    },
+    "Warehouse district": {
+      "at": 0,
+      "params": {
+        "stillTime": 30
+      }
+    }
+  },
+  "presentation": {
+    "soundtrack": {
+      "src": "assets/zimpl-memorize.mp3",
+      "title": "Memorize",
+      "artist": "ZiMPL",
+      "loop": true,
+      "credit": "CC BY 3.0 · free-stock-music.com"
+    }
+  },
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "params": {
+      "stillTime": {
+        "type": "number",
+        "min": 0,
+        "max": 196,
+        "default": 0,
+        "panel": false
+      },
+      "scene": {
+        "type": "select",
+        "options": [
+          "Backlots",
+          "Ride home",
+          "Neon valley"
+        ],
+        "default": "Backlots",
+        "label": "Scene"
+      },
+      "color": {
+        "type": "select",
+        "options": [
+          "On cue",
+          "Tape",
+          "Full"
+        ],
+        "default": "On cue",
+        "label": "Backlots color",
+        "hint": "Color follows the sections of Memorize."
+      },
+      "music": {
+        "type": "boolean",
+        "default": true,
+        "label": "Follow song cues",
+        "hint": "Sync Backlots to Memorize. Use the volume slider to silence the track."
+      },
+      "bpm": {
+        "type": "number",
+        "min": 60,
+        "max": 160,
+        "default": 120,
+        "step": 1,
+        "label": "Tempo (BPM)",
+        "hint": "Memorize locks Backlots to 120 BPM. Adjust this for other rides."
+      },
+      "demo": {
+        "type": "boolean",
+        "default": true,
+        "label": "Automatic levels",
+        "hint": "Turn off for direct control of the three levels."
+      },
+      "bass": {
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0.8,
+        "step": 0.01,
+        "label": "Bass · reflections or ridges"
+      },
+      "beat": {
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0.85,
+        "step": 0.01,
+        "label": "Beat · glow"
+      },
+      "treble": {
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "default": 0.7,
+        "step": 0.01,
+        "label": "Treble · distant lights"
+      }
+    }
+  },
+  "size": {
+    "width": 1000,
+    "height": 750
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "648dbaf0238ab7a78a105796f81beb578884268aab84bce0ef5c465089239757",
+  "credits": [
+    "Visual direction by Ian Bicking, made with Codex in Codapple",
+    "Memorize by ZiMPL, CC BY 3.0. Unmodified recording synchronized with Backlots."
+  ],
+  "sources": [
+    "https://soundcloud.com/zimplmusic",
+    "https://www.free-stock-music.com/zimpl-memorize.html",
+    "https://creativecommons.org/licenses/by/3.0/"
+  ]
+}

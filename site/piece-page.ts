@@ -50,6 +50,7 @@ export function piecePage(module: unknown, opts: { fill: boolean; manifest: Moun
   try {
     const mounted = mountFigure(host, {
       module,
+      transport: Boolean(opts.manifest?.presentation?.soundtrack),
       ...(opts.manifest && { manifest: opts.manifest }),
       // The figure is what the page is for: a figure with keys takes them from the start.
       engage: "page",

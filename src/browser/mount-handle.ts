@@ -1,6 +1,7 @@
 import type { FigureRecording, Runtime } from "./runtime/engine.js";
 
 export interface MountHandle {
+  readonly soundtrack?: Runtime["soundtrack"];
   readonly accepts: Runtime["accepts"];
   readonly nextWake: Runtime["nextWake"] | undefined;
   readonly asleepUntil: number | undefined;
@@ -82,6 +83,7 @@ export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "d
   const handle = Object.assign(() => actions.dispose(), actions, transport, { accepts: source.accepts });
   // eslint-disable-next-line no-restricted-syntax -- defineProperties adds the live getters to the callable handle
   return Object.defineProperties(handle, {
+    soundtrack: { get: () => source.runtime()?.soundtrack },
     nextWake: { get: () => source.runtime()?.nextWake },
     asleepUntil: { get: () => source.runtime()?.asleepUntil },
     clockExpiresAt: { get: () => source.runtime()?.clockExpiresAt },

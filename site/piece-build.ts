@@ -1,12 +1,12 @@
 // Build a gallery figure's page (site/piece.ts): type-check its figure,
 // bundle it with the page's browser side (site/piece-page.ts), render its
 // about.md, and write gallery/<slug>.html with the license notice.
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { marked } from "marked";
 import { bundleEntry } from "../src/browser/bundle.js";
-import { readManifest } from "../src/headless/moments.js";
+import { readManifest, soundtrackPath, type Manifest } from "../src/headless/moments.js";
 import { checkSketchTypes, formatSketchTypeError } from "../src/headless/sketch-types.js";
 import { piecePageHtml, type PieceLink } from "./piece.js";
 import { finishPage } from "./stamp.js";
@@ -30,12 +30,12 @@ export async function checkSketches(sketches: readonly string[]): Promise<void> 
 }
 
 /** The page's module script: the figure and the page's mount code, bundled. */
-async function sketchScript(sketch: string, fill: boolean): Promise<string> {
+async function sketchScript(sketch: string, opts: { fill: boolean; manifest: Manifest }): Promise<string> {
   const temp = mkdtempSync(join(tmpdir(), "dapple-piece-"));
   try {
     const entry = join(temp, "entry.ts");
     const imports = [`import * as sketch from ${JSON.stringify(sketch)};`, `import { piecePage } from ${JSON.stringify(join(HERE, "piece-page.ts"))};`];
-    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch, { manifest: ${JSON.stringify(readManifest(dirname(sketch)))}, fill: ${String(fill)} });\n`);
+    writeFileSync(entry, `${imports.join("\n")}\npiecePage(sketch, ${JSON.stringify(opts)});\n`);
     return await bundleEntry(entry);
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -78,7 +78,21 @@ export interface PieceToWrite {
 
 /** Write gallery/<slug>.html into the site's gallery directory. */
 export async function writePiecePage(piece: PieceToWrite, galleryDir: string): Promise<void> {
-  const js = piece.sketch === undefined ? undefined : await sketchScript(piece.sketch, piece.fill);
+  let js: string | undefined;
+  if (piece.sketch !== undefined) {
+    const dir = dirname(piece.sketch);
+    const manifest = readManifest(dir);
+    const track = manifest.presentation?.soundtrack;
+    if (track) {
+      // Keep recordings streamable and isolate identically named assets by figure.
+      const source = soundtrackPath(dir, track);
+      track.src = piece.slug + "/" + track.src;
+      const target = join(galleryDir, track.src);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(source, target);
+    }
+    js = await sketchScript(piece.sketch, { fill: piece.fill, manifest });
+  }
   const html = piecePageHtml({ ...piece, aboutHtml: aboutHtml(piece.about), js, figureCss: FIGURE_CSS });
   const file = join(galleryDir, `${piece.slug}.html`);
   writeFileSync(file, html);
