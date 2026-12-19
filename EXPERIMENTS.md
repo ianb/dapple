@@ -2023,3 +2023,19 @@ but cannot tell whether the feathers are visible or the wing looks right.
 A 20-frame comparison exposed pointed stroke joins and a zigzag over
 the elbow. Round the joins and span the bend with a continuous patch
 of coverts. Keep the trial open for visual judgment.
+
+## 2026-12-18 · D4f taper and flight timing
+
+Agent follow-up in The Return. The wool sleeve widened again before the
+gauntlet. Remove the local bulge, reduce the hanging allowance and taper
+to a cuff with a 38-unit outer radius instead of 46. All 970 mask
+comparisons still passed with no boundary clipping. The scarf now yields
+under the projected chin and is painted behind it. Compare Touch and Turn.
+
+Keep the 2.07 s landing. Compare the approach at 1.25 s with the flare at
+1.86 s. A bank rolls out, the body rises after a downstroke and the
+longest feathers respond to the recent change in hand angle. Continuous
+tangents carry motion through intermediate poses. The 65 ms history and
+bank angles are authored choices. The 961-pose geometry check still passed
+with minimum projected reach above 91 units. The figure remains a profile
+drawing and the stroke still needs visual judgment in motion.

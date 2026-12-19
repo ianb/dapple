@@ -178,6 +178,20 @@ Keep the simpler method if the difference disappears at dialogue size.
 Use the closure frames (local portrait-study/README.md)
 as a baseline before trying automatic alignment.
 
+### D5b
+
+**Queued · Hair in motion.** On December 18, 2026 the owner said
+“Probably sometime we should do some work just on hair”.
+
+Agent proposal. Give hair its own study. Turn the same head from profile
+through the back view, nod, then stop sharply. Compare a close crop,
+tied hair and loose curls. Block in the skull and rooted masses first.
+Compare rigid tips with delayed bends along each lock. Use a collar and
+an ear as landmarks. Look for sliding roots, implausible volume changes,
+a lock popping across the cheek or passing through the collar. Check the
+silhouette, then the color overlaps. Repeat at sprite size before deciding
+whether individual locks earn their pixels.
+
 ## D6
 
 **Parked · Cost of depth and drawn edges.** Reopen bulk WASM only if a

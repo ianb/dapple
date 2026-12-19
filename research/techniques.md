@@ -37,9 +37,11 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:panel-containment:adopted` | [D4d](depth.md#d4d) encloses a bent limb with overlapping panels. Compare covered pixels with and without skin, including mirrored poses. | `credit:dapple` |
 | `tech:uniform-elbow-expansion:discarded` | [D4e](depth.md#d4e) inflated the sleeve. Keep a coverage layer under an asymmetric cut instead. | `credit:dapple` |
 | `tech:laundry-shear:discarded` | [D4c](depth.md#d4c) did not convey pinned fabric convincingly. Try independent corners and tension before revisiting. | `credit:dapple` |
+| `tech:rooted-hair:uninvestigated` | [D5b](depth.md#d5b) Anchor hair masses to the skull and delay the ends. Test turns, stops and collar contact. | `credit:dapple` |
 | `tech:swept-sleeve:testing` | [D4f](depth.md#d4f) compares a fitted tube with extra material below the elbow. Judge the moving contour and cuff from several directions. | `credit:dapple` |
 | `tech:retracting-wing:discarded` | [D4f](depth.md#d4f) Scaling an open wing onto a painted folded wing makes the tips disappear into the bird. | `credit:dapple` |
 | `tech:folding-feather-fan:testing` | [D4f](depth.md#d4f) Can the same primaries stay legible as the wrist folds and the tips sweep back? | `credit:wingfold` `credit:perching` |
+| `tech:wing-stroke-delay:testing` | [D4f](depth.md#d4f) Can a banked approach and staggered reversals from shoulder to feather tips break the hinged appearance? | `credit:perching` `credit:dapple` |
 | `tech:pose-space-corrections:uninvestigated` | [D3](depth.md#d3) interpolate artist-drawn corrections near a difficult pose. A procedural bend function alone does not test this. | `credit:psd` |
 | `tech:rigid-patch:uninvestigated` | Compare an as-rigid-as-possible elbow patch with a local correction on the same bend. | `credit:arap` |
 | `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |
