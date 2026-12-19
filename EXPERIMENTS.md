@@ -2135,3 +2135,16 @@ Keep a small fill under their ends. Compare eight crops from 1.08 to
 2 seconds, including the intermediate outline. The length and loop
 checks still pass. The guide roots describe the visible edge of the
 hair in projection. They do not track individual follicles in 3D.
+
+## 2026-12-19 · D5b guide extraction
+
+Agent trial. Replace the portrait's point accumulation loop with
+`traceGuide` from Dapple geometry. Convert its left-facing radian
+convention to clockwise degrees. Leave the wind field, root placement,
+turn response and paint in the study. The 15 guides passed attachment,
+length and loop checks over 721 samples at each of four wind levels.
+The five Chrome comparison sheets for turns, face details, silhouettes,
+gusts and steady wind matched their pre-extraction PNGs byte for byte.
+The face sheet includes 1.24 seconds. This checks preservation of the
+drawing, including any remaining flaws. It does not validate collisions
+or a general model of head rotation.

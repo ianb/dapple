@@ -200,28 +200,40 @@ as a baseline before trying automatic alignment.
 
 ### D5b
 
-**Active · Night tide.** On December 18, 2026 the owner said
-“Probably sometime we should do some work just on hair”.
+**Moving hair.** Start with [fixed-length guides](../docs/helpers.md#fixed-length-guides-for-hair-and-ribbons)
+and the [drawing and motion references](credits.md#hair). These are the
+agent's recommendations for long, loose hair in stylized animation.
 
-The first trial uses loose copper hair in a moving profile. Watch the
-default breeze, let it settle, then trigger a gust. Compare the silhouette
-with the guides near the ear and shoulder. The [first pass](../EXPERIMENTS.md#2026-12-18--d5b-night-tide)
-kept lengths constant but left a visible cap and independent fingers of
-hair. The [second pass](../EXPERIMENTS.md#2026-12-18--d5b-shared-hair-guides)
-paints across neighboring guides. Watch for the opposite failure, a
-single stiff sheet. In the depth trial, follow the hair on both sides of
-the neck in still air. Switch to the guides and check that the back
-group can move behind the neck while the near group crosses the shoulder.
-Trigger a gust and watch for an abrupt edge where the groups separate.
+1. **Design the resting shape.** Block in the skull, hairline and large
+   masses before adding strands. Draw the paths that gravity and contact
+   with the neck, shoulders or clothing suggest. Group hair by what it
+   passes in front of or behind. Decide where each group can change sides.
+2. **Build the painted shapes from a few curves.** Attach the roots to
+   the head. Fill across neighboring guides and follow the roots when
+   closing the shape. Use the same grid for broad shadows, highlights
+   and finer strands. Taper both edges of a band together where the
+   tips separate. Check that adjacent guides stay in order.
+3. **Animate one influence at a time.** Try a turn in still air, then a
+   gust with the head at rest. Keep nearby curves moving together. Vary
+   the wind strength with exposure. Give the onset of lift, travel of
+   a bend and return to rest separate timing.
+4. **Let the free length follow through.** For a seekable animation,
+   sample the head angle now, one delay ago and two delays ago. Unwrap
+   the angle across full rotations. Subtract a fraction of the earlier
+   change from the most recent change to get a swing that reverses after
+   a stop. Add it to the resting heading. Increase the delay and influence
+   toward the tips. Compare a slow movement and a quick one before tuning.
+5. **Check the result at display size.** Use the silhouette to judge
+   weight and volume, color to check overlaps, and guides to isolate
+   geometry from paint. Scrub through intermediate views and watch the
+   recovery at normal speed. Track the hairline against facial landmarks
+   as the head turns. Check where hair crosses a garment or changes depth.
 
-Agent proposal for later comparisons. Turn the same head from profile
-through the back view, nod, then stop sharply. Compare a close crop,
-tied hair and loose curls. Block in the skull and rooted masses first.
-Compare rigid tips with delayed bends along each lock. Use a collar and
-an ear as landmarks. Look for sliding roots, implausible volume changes,
-a lock popping across the cheek or passing through the collar. Check the
-silhouette, then the color overlaps. Repeat at sprite size before deciding
-whether individual locks earn their pixels.
+**Scope.** Fixed guide length leaves spacing between guides, contact
+and visibility to the artist. For a new hairstyle, test the simplest
+motion that challenges its attachments. A ponytail turning across a
+collar tests both the tie and the change in drawing order. At sprite
+size, add detail only where it stays legible in motion.
 
 ## D6
 
