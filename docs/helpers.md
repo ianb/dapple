@@ -93,6 +93,22 @@ More in **`/geometry`**, for outlines traced from images and characters cut into
   `twoBone` limb at a hip. `dapple partmap` cuts a
   character from a part map and measures its rig.
 
+- `attachments(points, containers)` from `@ianb/dapple/geometry` places named
+  local points in the same space as the drawing. Pass the same group
+  transforms, outermost first. Stop at the space where the shoulder lives.
+  For example, a newspaper can define both grips in its own coordinates.
+
+  ```ts
+  const place = { translate: [30, 20], rotate: 8 } as const;
+  const grips = attachments({ left: [-8, 1], right: [8, 1] }, [place]);
+  const arm = twoBone([12, 10], grips.left, { upper: 9, lower: 8, bend: 1 });
+  // Draw the paper with d.group(place, paper).
+  ```
+
+  Draw through `arm.joint` to `arm.end`. If `arm.reached` is false, move the
+  paper or lean the body to close the gap. For a single posed piece use
+  `[{ matrix: piece.matrix }]` as the containers.
+
 Example: [`creature`](../src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
 
 ## Draw at sprite resolution

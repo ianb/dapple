@@ -7,4 +7,4 @@ export { add, cross, dot, length, normalize, project, reflect, rotate, scale, su
 export { inCircle, inEllipse, inPath, inPolygon, inRect, inRoundRect, onStroke, rectOverlap, rectUnion, segmentIntersection } from "../core/point-tests.js";
 export type { Rect } from "../core/point-tests.js";
 export { fitCurve, type FitCurveOptions } from "../core/fit-curve.js";
-export { blendPose, poseRig, rigPoint, type RigMatrix, type RigPiece, type RigPose } from "../core/rig.js";
+export { attachments, blendPose, poseRig, rigPoint, type RigMatrix, type RigPiece, type RigPose } from "../core/rig.js";
