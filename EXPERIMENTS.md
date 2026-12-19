@@ -2173,3 +2173,20 @@ the position-based constraint reference. No external art or motion data.
   the foreground. The reflection reuses the painted rows. The check
   covers one resolution and two silhouettes. Test multiple scales before
   treating the planting rules as general.
+
+## 2026-12-19 · Estuary staging
+
+Agent trials. Compare a rear-to-profile turn using separate scaled
+shapes with a single head boundary that reveals features. Inspect ten
+intermediate views for changes in volume. The revised drawing keeps
+one contour. The test cannot establish whether the turn reads naturally.
+
+For a second comparison, drive the gaze and reach of an animal from a
+shared target. Hold the choreography fixed under continuous color, a
+screened print and a reduced nine-color raster. At 60 samples per second
+the closest distance between the paw center and the leaping fish's nose
+was 24.32 drawing units. This measures timing, not outline separation.
+The returning moth stays six units above the animated nose at the sampled
+hold. The moving targets and paw return to their initial positions after
+12 seconds. Inspect the reach, recoil and resolution at playback speed
+before selecting a rendering style.
