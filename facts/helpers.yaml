@@ -168,6 +168,85 @@
   text: |
     Example: [`creature`](./src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
 
+- id: helpers-fabric
+  kind: api
+  tier: topic
+  source: new
+  text: |
+    Use `coverRows` and `fabricPoint` from `@ianb/dapple/geometry` for a
+    garment drawn around a pose or a pattern printed on a moving surface.
+
+    A `FabricRow` is `[y, left, right]` in one drawing space. Give each
+    profile at least two finite rows in increasing y order with left ≤ right.
+    `coverRows(cloth, { body, clearance?, keepRows? })` returns a fresh
+    profile. It expands the cloth horizontally around every body profile
+    within the cloth's height. The nonnegative clearance defaults to 0.
+
+    ```ts
+    const leg = [[0, 4, 14], [30, -5, 8], [60, 3, 11]] as const;
+    const cut = [[0, 1, 18], [60, 0, 16]] as const;
+    const fit = coverRows(cut, { body: [leg], clearance: 2, keepRows: true });
+    const left = fit.map(([y, x]) => [x, y] as const);
+    const right = fit.map(([y, , x]) => [x, y] as const);
+    const badge = fabricPoint([left, right], [0.5, 0.25]);
+    return [
+      d.polygon([...left, ...right.toReversed()], { fill: "#b53f31" }),
+      d.circle(badge[0], badge[1], 2, { fill: "#ffe5a6" }),
+    ];
+    ```
+
+    The default includes intermediate body rows, so the knee at y = 30
+    pushes the left edge to −7. With `keepRows: true`, the two neighboring
+    cloth rows widen enough to enclose that knee. Use this for a stable
+    row count across frames. A coarse grid can add room near the waist.
+    Draw straight segments between rows. Smoothing inward or rounding
+    the edges separately can lose coverage. Use one fit per trouser leg
+    and a single fit over both legs for a skirt.
+
+    `fabricPoint(grid, [u, v])` returns a bilinearly interpolated 2D point.
+    A `FabricGrid` has at least two columns of equal length, each with at
+    least two points. Points can be 2D or 3D. Depth is ignored. Both
+    coordinates run from 0 to 1 by index, u across columns and v down rows.
+    Sample along a stripe at each crossed grid line so it bends with the
+    cloth. Draw overlapping folds in the intended order.
+
+- id: helpers-containment
+  kind: api
+  tier: topic
+  source: new
+  text: |
+    A sleeve can double back through the same horizontal row. Use a chain
+    of disks along the limb so the space inside the bend can stay open.
+    Each `Section` is a finite `[x, y, radius]` with positive radius.
+    Match the cut and each inner layer section for section in the same
+    drawing space, from shoulder to elbow to cuff in this example.
+
+    ```ts
+    import { chainPanels, coverChain, type Section } from "@ianb/dapple/geometry";
+
+    const arm: Section[] = [[40, 20, 10], [45, 85, 12], [90, 40, 7]];
+    const cut: Section[] = [[40, 20, 15], [42, 81, 13], [90, 40, 11]];
+    const sleeve = coverChain(cut, { body: [arm], clearance: 3, maxGrowth: 5 });
+    return chainPanels(sleeve.chain).map(points => d.polygon(points, { fill: "#963c32" }));
+    ```
+
+    `coverChain` keeps the cut centers. Each radius grows enough to
+    cover every corresponding inner disk plus `clearance` (default 0).
+    `growth` gives the added radius per section and `peak` the largest.
+    Optional `maxGrowth` sets the warning threshold for `withinBudget`.
+    Both options use nonnegative drawing units. Here the elbow needs
+    5 + 12 + 3 = 20 units, so it grows by 7 and `withinBudget` is false.
+    Draw the stretched result or change the pose and fit again. Clamping
+    the radius would expose the elbow. Fit each successive layer around
+    the previous result, for example `body: [sleeve.chain]`.
+
+    `chainPanels` returns one enclosing polygon per adjacent pair of disks,
+    or one polygon for a single disk. Paint all panels of a layer opaquely
+    before the next layer. Use the same construction for the covered body.
+    End the covered chain inside a cuff and draw the exposed hand separately.
+    Allow room for antialiasing at the smallest output scale. Check again
+    after rounding, smoothing or adding texture with transparent gaps.
+
 - id: helpers-body
   kind: api
   tier: topic

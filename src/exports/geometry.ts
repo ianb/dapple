@@ -8,3 +8,5 @@ export { inCircle, inEllipse, inPath, inPolygon, inRect, inRoundRect, onStroke, 
 export type { Rect } from "../core/point-tests.js";
 export { fitCurve, type FitCurveOptions } from "../core/fit-curve.js";
 export { attachments, blendPose, poseRig, rigPoint, type RigMatrix, type RigPiece, type RigPose } from "../core/rig.js";
+export { coverRows, fabricPoint, type FabricRow, type FabricGrid } from "../core/fabric.js";
+export { chainPanels, coverChain, type CoverChainOptions, type Section } from "../core/containment.js";

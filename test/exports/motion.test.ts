@@ -25,7 +25,7 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(motion).toSorted(), REVIEWED.toSorted());
   assert.deepEqual(Object.keys(random).toSorted(), ["hash", "noise1", "rng"]);
   assert.deepEqual(Object.keys(geometry).toSorted(), [
-    "add", "angle", "arcPoint", "attachments", "blendPose", "box", "cross", "dist", "dot", "fitCurve", "inCircle", "inEllipse", "inPath", "inPolygon", "inRect", "inRoundRect", "length", "lerpPoint", "normalize",
+    "add", "angle", "arcPoint", "attachments", "blendPose", "box", "chainPanels", "coverChain", "coverRows", "cross", "dist", "dot", "fabricPoint", "fitCurve", "inCircle", "inEllipse", "inPath", "inPolygon", "inRect", "inRoundRect", "length", "lerpPoint", "normalize",
     "onStroke", "polar", "poseRig", "project", "rectOverlap", "rectUnion", "reflect", "rigPoint", "ring", "rotate", "scale", "segmentIntersection", "sub", "twoBone", "wobble",
   ]);
   assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift", "toSrgb"]);
