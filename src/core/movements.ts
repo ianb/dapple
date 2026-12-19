@@ -1,6 +1,12 @@
 // Derived from 100STYLE by Ian Mason, Sebastian Starke and Taku Komura.
 // https://www.ianxmason.com/100style/ · https://creativecommons.org/licenses/by/4.0/
-// Excerpted, rotated, phase aligned and resampled in millimeters by bake-walks.mjs.
+// From each start frame below, take up to 720 frames at 60 Hz. Split
+// the longest straight walk at alternating ankle separation peaks. Align
+// each step to half a cycle, then average the joint positions by phase.
+// Blend the loop seam, turn the mean hip axis to X and put left support
+// at phase zero (shift half a cycle for backward travel). Store 40 samples
+// per joint, rounded to millimeters. The split retains the first step’s
+// fraction of the cycle so playback can recover the unequal step lengths.
 import type { WalkCycle } from "./performance.js";
 
 // Neutral_FW, window starting at frame 465
