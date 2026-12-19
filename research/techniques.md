@@ -56,6 +56,9 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:collar-contact:testing` | [Contact](../EXPERIMENTS.md#2026-12-19--estuary) Project contact after the last length pass. Check both node penetration and stretch before judging the painted outline. | `credit:pbd` `credit:dapple` |
 | `tech:turn-contour:testing` | [Turning](../EXPERIMENTS.md#2026-12-19--estuary-staging) Clip facial features to one changing outline. Check both turn directions through the in-between poses. | `credit:dapple` |
 | `tech:shared-action:testing` | [Staging](../EXPERIMENTS.md#2026-12-19--estuary-staging) Share a moving target across gaze, reach and contact. Check the silhouette of the gesture in each style. | `credit:dapple` |
+| `tech:river-flight:testing` | Can a moving camera hold a continuous articulated figure through submersion, coils and a close pass? | `credit:dapple` `credit:three` |
+| `tech:tree-portraits:testing` | Choose a branching habit from the inventory label and seed variation by location. Compare neighbors at a common scale, then check the map. | `credit:east-shore` |
+| `tech:paired-seasons:testing` | Align the same months across years. Show both counts and rates when the population changes. | `credit:two-winters` |
 | `tech:swimming-wave:testing` | [Swimming](../EXPERIMENTS.md#2026-12-19--estuary) Hold the nose path and fin beats fixed while comparing a traveling bend with simultaneous motion. | `credit:dapple` |
 | `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |
 | `tech:bulk-wasm:parked` | [D6](depth.md#d6) needs a measured bottleneck in an actual scene before another port. | `credit:dapple` |

@@ -83,3 +83,12 @@ Keep attribution with any distributed material as well as here.
 - `credit:hair-wind` — Marc Thyng et al., [The Art and Technology of Simulating Hair in Disney’s Moana](https://media.disneyanimation.com/uploads/production/publication_asset/167/asset/moanaHair_abstract1.pdf). Wind shielding and connections between curves. The study approximates shelter with a depth parameter.
 - `credit:hair-drawing` — elzaza, [Everything you need to know about hair](https://tips.clip-studio.com/en-us/articles/10805). Place the hairline and block in grouped shapes before adding fine strands.
 - `credit:night-tide-reference` — OpenAI imagegen edit of the original Night tide calm frame, December 18, 2026. Reference for the temple, flyaways and part. Local study only. No generated pixels in the animation.
+
+## Development tools
+
+- `credit:three` — [Three.js](https://threejs.org/), MIT. Local 3D experiment renderer and geometry utilities. Original scene assets and choreography.
+
+## Place and historical graphics
+
+- `credit:east-shore` — [Powderhorn atlas](../gallery/powderhorn-atlas-plate/about.md). © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. Tree inventory from Minneapolis Park & Recreation Board and OSM. USGS 3DEP terrain. OpenAI imagegen supplied a winter print reference for the local study.
+- `credit:two-winters` — Charles Joseph Minard's Russian campaign graphic inspired the comparison of strength and losses. Florence Nightingale's monthly returns via [HistData](https://vincentarelbundock.github.io/Rdatasets/doc/HistData/Nightingale.html) and [Rdatasets](https://vincentarelbundock.github.io/Rdatasets/csv/HistData/Nightingale.csv) supply the figures.

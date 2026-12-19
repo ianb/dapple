@@ -2190,3 +2190,23 @@ The returning moth stays six units above the animated nose at the sampled
 hold. The moving targets and paw return to their initial positions after
 12 seconds. Inspect the reach, recoil and resolution at playback speed
 before selecting a rendering style.
+
+## 2026-12-19 · Local visual studies
+
+- **East shore.** Can an illustrated map preserve its geography during motion?
+  Sampled 600 positions on each of six skating loops against lake and island
+  polygons. All 3,600 centers were on the lake outside the island. Compare
+  six elm portraits against their map marks to judge within-species variation.
+  Keep branching rules experimental. No measurements of actual crowns were used.
+- **Two winters.** Can individual marks survive a dense seasonal comparison?
+  Counted 17,982 SVG marks against the three cause totals in the 24 monthly
+  records. Keep the table and rate view for precise comparisons.
+- **The Flood Bell.** Can a moving camera follow a flexible body around buildings?
+  Sampled a 24-second orbit every two seconds. Buildings blocked the view at
+  10, 12 and 18 seconds. Moved the towers and checked those views again.
+  Inspect between keys too, especially near gateways. Free camera clearance
+  remains open.
+
+Sources and reproduction notes live in the local workshop under shore, winters
+and flood respectively. These are Canvas, SVG and Three.js studies. No Dapple
+renderer changes were made.
