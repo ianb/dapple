@@ -2073,3 +2073,14 @@ are measured. In the nine-frame sheet the separate cap edge disappeared.
 A tight bend folded the outer color layer over the ear in calm air.
 Distribute the turn over more of the outer guides. Compare the still and
 windy poses at 2 s. Whether the moving mass reads as hair remains open.
+
+## 2026-12-18 · D5b settled silhouette
+
+Agent trial. At zero wind the guides still traveled backward, opening
+a wedge of sky between hair and neck. Sample a separate resting curve
+by distance for each guide, blending its angles into the wind response.
+At six samples per second over the 12-second cycle, the settled silhouette
+had no background pixels in the 85 by 85 patch starting at (715, 350).
+The length and loop checks still passed. This checks a fixed region of
+one portrait. It cannot detect hair passing through the shoulder or
+establish how much volume looks natural.
