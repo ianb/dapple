@@ -3,3 +3,4 @@
  * @see docs/pixel-art.md
  */
 export { gray, MAX_PALETTE, ramp, rampShader, snapShader, WGSL_NOISE, type RampShaderOptions, type RampSpec } from "../core/pixel.js";
+export { pixelPen, pixelPaths, type PixelBuffer, type PixelPen } from "../core/pixel-pen.js";

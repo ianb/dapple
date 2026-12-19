@@ -26,7 +26,7 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
     "onStroke", "polar", "poseRig", "project", "rectOverlap", "rectUnion", "reflect", "rigPoint", "ring", "rotate", "scale", "segmentIntersection", "sub", "twoBone", "wobble",
   ]);
   assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift", "toSrgb"]);
-  assert.deepEqual(Object.keys(pixel).toSorted(), ["MAX_PALETTE", "WGSL_NOISE", "gray", "ramp", "rampShader", "snapShader"]);
+  assert.deepEqual(Object.keys(pixel).toSorted(), ["MAX_PALETTE", "WGSL_NOISE", "gray", "pixelPaths", "pixelPen", "ramp", "rampShader", "snapShader"]);
   assert.deepEqual(Object.keys(creature).toSorted(), ["blink", "breath", "gait", "strike", "sway", "trail", "walkGait"]);
   assert.deepEqual(Object.keys(regions), ["regions"]);
   assert.equal(motion.TICKS_PER_SECOND, 60);

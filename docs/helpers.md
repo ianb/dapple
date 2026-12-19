@@ -94,3 +94,30 @@ More in **`/geometry`**, for outlines traced from images and characters cut into
   character from a part map and measures its rig.
 
 Example: [`creature`](../src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
+
+## Draw at sprite resolution
+
+`pixelPen` from `@ianb/dapple/pixel` writes opaque RGB marks into a
+supplied RGBA buffer. Use a fresh buffer per moving frame or the image
+supplied inside `d.pixels` for a reusable strip. Pass true as the
+second argument to wrap horizontally. Use `dot`, `rect`, `line`
+(optional final width), `oval` (center and radii) or `poly` (vertices).
+An oval of integer radius r spans 2r + 1 pixels on its center line. Use
+packed RGB colors such as `0xffcc77`.
+
+```ts
+const image = { width: 16, height: 16, data: new Uint8ClampedArray(16 * 16 * 4) };
+const pen = pixelPen(image);
+pen.stamp([".###.", "#s#ss", ".sss.", "..s.."], {
+  at: [8, 9], anchor: [2, 3], flip: true,
+  palette: { "#": 0x23334a, s: 0xffcc77 },
+});
+return pixelPaths(image).map(({ path, fill }) => d.path(path, { fill }));
+```
+
+The anchor is a column and row in the stamp. It stays at the same
+rounded destination under reflection. A dot or an unmapped character
+leaves the underlying pixel alone. Optional `scale` enlarges the cells
+by a whole number. `pixelPaths` groups horizontal runs by ink, treating
+every nonzero alpha as opaque. Reserve it for small moving layers with
+few colors. Display at an integer multiple and check the final output.
