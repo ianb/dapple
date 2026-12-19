@@ -28,6 +28,7 @@ separates landing contact from the harder question of convincing flight.
 | [Acting and control](motion.md) | We can vary gait, predict landings and attach props. | [M1](motion.md#m1) · Can people tell which pot is heavy? |
 | [Rich, readable places](places.md) | We can draw detailed sets and move characters through them. | [E2](places.md#e2) · Can branch structure survive a change in scale? |
 | [Drawing with references and reviewing results](process.md) | We can extract art, reconstruct characters and compare rendered poses. | [R1](process.md#r1) · When does a generated pose help a programmable character? |
+| [Reader understanding](audience.md) | A worksheet tracks what each route has established and what a reader may still wonder. | [S4](audience.md) · Which clues survive a detour or a change of scale? |
 
 ## First pass through the queue
 

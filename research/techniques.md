@@ -63,6 +63,7 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:live-pulse:testing` | [MV2](music-visuals.md) Separate pulse availability from forecast agreement. | `credit:music-timing` `credit:music-recordings` |
 | `tech:branching-energy:testing` | Show population shares before offering paths through individual cases. Change narrators when absorption ends an individual journey. | `credit:photon` |
 | `tech:witness:testing` | [S1–S2](storytelling.md) Let a narrator describe what reached a witness. Leave the interpretation to that witness. | `credit:story-craft` |
+| `tech:audience-model:testing` | [S4](audience.md) Track what a reader can infer at each stop, then compare predictions with an unprompted reading. | `credit:story-craft` |
 | `tech:scale-models:testing` | [S3](storytelling.md) Carry one familiar measure through a change of scale and offer a reversible zoom. | `credit:scale-models` `credit:photon` |
 | `tech:swimming-wave:testing` | [Swimming](../EXPERIMENTS.md#2026-12-19--estuary) Hold the nose path and fin beats fixed while comparing a traveling bend with simultaneous motion. | `credit:dapple` |
 | `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |

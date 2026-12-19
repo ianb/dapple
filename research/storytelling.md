@@ -2,6 +2,8 @@
 
 These are craft exercises and proposed tests. A successful render says little about what a reader understood. Try the first pass without captions, the second with the voice alone, and the third with both.
 
+Start a [reader model](audience.md) beside the storyboard. Revisit it when a scene changes or a reader takes an unexpected path.
+
 ## Read as a maker
 
 **Who needs to hear this?** In Anton Chekhov’s [“Misery”](https://www.gutenberg.org/files/1732/1732-h/1732-h.htm), a cabman keeps trying to speak about the death of his son. The passengers leave him with the story still to tell. When he finally talks to his mare he imagines the loss of a colt. Addressing a different listener changes the actual words he uses. Try writing the same news to someone who already knows half of it, someone who doubts it, and someone too young to understand it. Keep the listener who makes the speaker most particular.
