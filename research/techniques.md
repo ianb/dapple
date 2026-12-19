@@ -59,6 +59,8 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:river-flight:testing` | Can a moving camera hold a continuous articulated figure through submersion, coils and a close pass? | `credit:dapple` `credit:three` |
 | `tech:tree-portraits:testing` | Choose a branching habit from the inventory label and seed variation by location. Compare neighbors at a common scale, then check the map. | `credit:east-shore` |
 | `tech:paired-seasons:testing` | Align the same months across years. Show both counts and rates when the population changes. | `credit:two-winters` |
+| `tech:music-anchors:testing` | [MV1](music-visuals.md) Compare sustained changes at candidate downbeats with simple peak snapping. | `credit:music-timing` `credit:music-recordings` |
+| `tech:live-pulse:testing` | [MV2](music-visuals.md) Separate pulse availability from forecast agreement. | `credit:music-timing` `credit:music-recordings` |
 | `tech:branching-energy:testing` | Show population shares before offering paths through individual cases. Change narrators when absorption ends an individual journey. | `credit:photon` |
 | `tech:swimming-wave:testing` | [Swimming](../EXPERIMENTS.md#2026-12-19--estuary) Hold the nose path and fin beats fixed while comparing a traveling bend with simultaneous motion. | `credit:dapple` |
 | `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |

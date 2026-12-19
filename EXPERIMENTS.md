@@ -2219,3 +2219,19 @@ separately from the choices. Its 100 strokes represent incoming energy across
 wavelengths. The buttons select stories. Chrome traversed six routes through
 15 plates to five endings. The 390 px viewport had no horizontal overflow.
 Reader comprehension remains untested. Keep this as a local Canvas study.
+
+## 2026-12-19 · Music cues for animation
+
+Can a listener find where to prepare a visual change? The local signal study
+compared acoustic contrast, learned downbeats and direction of bass change.
+In Memorize the two main garage transitions were manually placed at 64 and 96 s.
+Contrast alone gave 64.75 and 97.25. Nearest proposed bars gave 64.08 and 98.04.
+Sustained bass entry and exit gave 64.08 and 96.06. Five of seven bass returns
+fell within 100 ms of the six existing color entries. These are retrospective
+comparisons with artistic choices on the tuning song.
+
+Measured at 100 ms intervals, the rolling listener emitted a pulse estimate on
+1,303/1,960 frames in Memorize, 1,272/1,537 in Dancefloor and 118/4,360 in a
+Fulda performance of Beethoven's Fifth, first movement. For a recording, plan
+major movements offline and expose the musical evidence for review. Keep
+live reactions reversible. [Methods and limits](research/music-visuals.md).

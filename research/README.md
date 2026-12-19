@@ -108,3 +108,4 @@ things at a time. Each study can also run independently.
   Check availability before promising a reproduction.
 - [Music](../history/2026-12-16-codapple-music/README.md) has a separate
   design brief. This queue covers visual work.
+- [Timing pictures to music](music-visuals.md) covers offline cues, live estimates and the next listening tests MV1–MV3.
