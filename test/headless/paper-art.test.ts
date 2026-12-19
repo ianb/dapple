@@ -1,15 +1,23 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Sharp from "sharp";
 
-const tool = fileURLToPath(new URL("../../for-agents/art.mjs", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 test("paper tools run from a work directory, preserve white eyes and export registered frames", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "dapple-paper-"));
+  // Node handles TypeScript under node_modules differently than source in a checkout.
+  const pkg = join(cwd, "node_modules/@ianb/dapple");
+  mkdirSync(pkg, { recursive: true });
+  for (const path of ["package.json", "for-agents/art.mjs", "for-agents/art"]) {
+    cpSync(join(root, path), join(pkg, path), { recursive: true });
+  }
+  symlinkSync(join(root, "node_modules"), join(pkg, "node_modules"), "dir");
+  const tool = join(pkg, "for-agents/art.mjs");
   const run = (...args: string[]) => execFileSync(process.execPath, [tool, ...args], { cwd });
   for (const [name, left] of [
     ["a", 10],
