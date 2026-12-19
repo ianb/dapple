@@ -1,4 +1,4 @@
-Choose **Open the page**, then **Drive**. For a closer look at the wheels, turn on **Slow** and **Compare**, choose **Pixel motion** on the left and pull the divider over the truck. You can also drag the position slider a quarter of a pixel at a time.
+Choose **Open the page**, then **Drive**. For a closer look at the wheels, turn on **Slow** and **Compare**, choose **Pixel motion** on the left and pull the divider over the truck. You can also drag the position slider to inspect a particular position.
 
 ## How it was made
 
@@ -16,4 +16,4 @@ The first lighting changes were mostly color swaps. Now the buildings and truck 
 
 **Projection** uses Dapple polygons and lines directly. **Pixel** checks which pixel centers fall inside each face on a 384 × 256 grid, then repeats each color in a three-by-three square. **Gouache** samples the projected colors for layers of short opaque strokes and brings back fine lines from the drawing underneath. Both use Dapple’s `d.pixels`, which lets a figure write the individual colors in an image.
 
-A sprite is a picture moved as a unit. In Pixel mode, **Move as one sprite** rounds the truck’s position once for all its parts. Turn it off and the tires, stripes and windows each cross the pixel grid at slightly different times.
+A sprite is a picture moved as a unit. **Smooth** slides the truck along the exact slope, blending colors just where an edge crosses part of a display pixel. **Stepped** rounds each axis to a whole art pixel, which makes the truck bob. **Redrawn** draws every face at its new position, so the rims and stripes can change shape as they cross the grid.

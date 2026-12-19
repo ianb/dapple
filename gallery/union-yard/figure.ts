@@ -1,7 +1,7 @@
 // Union Yard. The same block is projected three ways. World axes run down-right,
 // down-left and up. One world unit is one horizontal art pixel.
 import type { AcceptsDecl, DrawTools, ParamValues } from "@ianb/dapple";
-import { paint, type Mark, type Point } from "./surface-tea.js";
+import { paint, slide, roadStrip, type Mark, type Point } from "./surface-tea.js";
 
 export const size = {width:1152,height:768};
 export const accepts = {params:{
@@ -11,13 +11,13 @@ export const accepts = {params:{
   siding:{type:"select",label:"Walls",options:["Brick","Enamel","Concrete"],default:"Brick"},
   bays:{type:"number",label:"Loading bays",min:1,max:4,step:1,default:3},
   tower:{type:"boolean",label:"Water tower",default:true},
-  position:{type:"number",label:"Truck position",min:-74,max:52,default:0,step:.25},
-  snap:{type:"boolean",label:"Move as one sprite",default:true},
+  position:{type:"number",label:"Truck position",min:-74,max:52,default:0,step:.001},
+  motion:{type:"select",label:"Pixel motion",options:["Smooth","Stepped","Redrawn"],default:"Smooth"},
   truck:{type:"boolean",label:"Delivery truck",default:true},
   wires:{type:"boolean",label:"Power lines",default:true},
   study:{type:"select",label:"Study",options:["Finished","Values","Silhouettes"],default:"Finished"},
 }} as const satisfies AcceptsDecl;
-type Settings=ParamValues<typeof accepts.params>;
+export type Settings=ParamValues<typeof accepts.params>;
 type V=[number,number,number];
 
 // Columns are morning, late sun and after sunset. Separate paints for
@@ -41,19 +41,24 @@ const colors={
   board:["deae6d","fba651","bf6450"],tire:["192836","292032","10132c"],
 };
 type Ink=keyof typeof colors;
+const poles=[12,47,173];
+export function lampStrength(travel:number){
+  const distance=Math.min(...poles.map(x=>Math.abs(x-93-travel)));
+  return Math.max(0,Math.min(1,(20-distance)/12));
+}
+
 // eslint-disable-next-line complexity -- draw the projected block and its optional street furniture in depth order
-export function draw(d:DrawTools<typeof accepts>,_model:undefined,p:Settings){
+export function yard(p:Settings){
   const pixel=p.finish==="Pixel";
   const time=p.light==="Morning"?0:p.light==="Golden hour"?1:2;
   const night=time===2;
   const marks:Mark[]=[];
   const travel=p.position;
-  // Snap once, in screen space. A one-unit step along the road moves
-  // right by one art pixel and down by half an art pixel.
-  const lock=pixel&&p.snap;
-  const dx=lock?Math.round(travel):travel;
-  const dy=lock?Math.round(travel/2):travel/2;
-  const poles=[12,47,173];
+  // For a sprite, rasterize at rest. Translate the finished
+  // pixels along the road. Redrawn samples each face at its new position.
+  const sprite=pixel&&p.motion!=="Redrawn";
+  const dx=sprite?0:travel;
+  const dy=dx/2;
   let seed=79;
   function rand(){seed=seed*16807%2147483647;return seed/2147483647;}
   let moving=false;
@@ -84,6 +89,27 @@ export function draw(d:DrawTools<typeof accepts>,_model:undefined,p:Settings){
   function disc(c:Ink,pt:V,rx:number,ry:number){
     const [x,y]=project(pt);
     mark(c,Array.from({length:20},(_,i)=>[x+rx*Math.cos(i*Math.PI/10),y+ry*Math.sin(i*Math.PI/10)]));
+  }
+  // Each contour contributes a little more light toward the center.
+  // Projection foreshortens the pools on the pavement with the road.
+  function light(points:Point[],power:number){
+    if(p.study==="Silhouettes")return;
+    marks.push({points,width:0,color:p.study==="Values"?"#bcbcbc":"#ffac43",power});
+  }
+  function pool(x:number,y:number,beam:boolean){
+    for(let i=0;i<16;i++){
+      const r=1-i/16;
+      const contour:Point[]=Array.from({length:32},(_,j)=>{
+        const angle=j*Math.PI/16;
+        const u=Math.cos(angle),v=Math.sin(angle);
+        // Slide the wider, dimmer rings forward. The spot is brightest
+        // a short distance beyond the bumper, where the beam meets the road.
+        const along=beam?10+10*r*r+19*r*u:10*r*u;
+        const across=beam?9*r*v*(1+.35*r*u):9*r*v;
+        return project([Math.max(0,Math.min(184,x+along)),y+across,0]);
+      });
+      light(contour,(beam ? .085 : .04)*(1-r*r));
+    }
   }
   function pole(x:number,y:number,z:number,h:number,w=2){
     line("edge",w,[x,y,z],[x,y,z+h]);
@@ -132,25 +158,19 @@ export function draw(d:DrawTools<typeof accepts>,_model:undefined,p:Settings){
       line("base",1.5,[x,115,0],[u,v,0]);
       line("base",1,[u,v-5,0],[u,v+5,0]);
     }
-    if(p.truck){
-      cast(77+travel,117,32,16,28);
-      cast(110+travel,118,12,14,23);
-    }
   }else{
-    if(p.wires)for(const x of poles){
-      disc("metal",[x,126,0],14,5);
-      disc("yard",[x,126,0],10,3.6);
-      disc("walk",[x,126,0],6,2);
-    }
-    if(p.truck)for(const y of [120,130]){
-      const x=128+travel;
-      for(const [length,radius,color] of [[35,8,"yard"],[22,5,"walk"],[11,3,"chalk"]] as const){
-        const u=Math.min(184,x+length), r=(u-x)*radius/length;
-        face(color,[x,y-1,0],[u,y-r,0],[u,y+r,0],[x,y+1,0]);
-      }
-    }
+    if(p.wires)for(const x of poles)pool(x,126,false);
   }
-  if(p.truck)slab("dark",78+travel,118,0,50,15);
+  if(night&&p.truck&&!sprite)slab("dark",78+dx,118,0,50,15);
+  const streetEnd=marks.length;
+  if(p.truck){
+    if(!night){
+      cast(77+dx,117,32,16,28);
+      cast(110+dx,118,12,14,23);
+      slab("dark",78+dx,118,0,50,15);
+    }else for(const y of [119,131])pool(128+dx,y,true);
+  }
+  const shadowEnd=marks.length;
   ground=false;
   for(let i=0;i<16;i++)shrub(4+i*10,6,8+rand()*12);
   for(let i=0;i<9;i++)shrub(7,15+i*10,7+rand()*12);
@@ -313,9 +333,11 @@ export function draw(d:DrawTools<typeof accepts>,_model:undefined,p:Settings){
       line("edge",.8,...path);
     }
   }
+  const yardEnd=marks.length;
+  const underLamp=night&&p.wires&&lampStrength(travel)>.5;
   if(p.truck){
     moving=true;
-    const underLamp=night&&p.wires&&poles.some(x=>Math.abs(x-93-travel)<14);
+    if(night&&sprite)slab("dark",78,118,0,50,15);
     for(const x of [88,118]){
       disc("tire",[x,132,5],5,5.4);disc("steel",[x,132,5],2.5,2.8);disc("dark",[x,132,5],1.1,1.5);
     }
@@ -331,11 +353,49 @@ export function draw(d:DrawTools<typeof accepts>,_model:undefined,p:Settings){
     side("dark",128,121,9,8,4);
     for(const y of [118,130])side("lamp",128,y,10,2,2);
     box(126,117,6,3,16,2,"metal","edge","zinc");
+    if(night)for(const y of [119,131]){
+      const [u,v]=project([128,y,11]);
+      for(let r=5;r>0;r--){
+        light(Array.from({length:16},(_,j)=>[u+r*Math.cos(j*Math.PI/8),v+r*Math.sin(j*Math.PI/8)]),.55/r);
+      }
+    }
     moving=false;
   }
+  const truckEnd=marks.length;
   for(let i=0;i<22;i++)shrub(4+rand()*36,155+rand()*4,2+rand()*5);
+  const lot:Point[]=([[0,0,0],[184,0,0],[184,160,0],[0,160,0]] as const)
+    .map(([a,b,z]):Point=>{const [u,v]=project([a,b,z]);return [u*3,v*3];});
+  return {marks,pixel,sprite,travel,streetEnd,shadowEnd,yardEnd,truckEnd,underLamp,lot};
+}
+
+export function draw(d:DrawTools<typeof accepts>,_model:undefined,p:Settings){
+  const {marks,pixel,sprite,travel,streetEnd,shadowEnd,yardEnd,truckEnd,underLamp,lot}=yard(p);
   if(p.finish==="Projection")return d.group({scale:3},marks.map(m=>m.width?
     d.polyline(m.points,{stroke:m.color,strokeWidth:m.width}):
-    d.polygon(m.points,{fill:m.color})));
-  return d.use(d.pixels({key:"yard",...size,deps:[p.finish,p.light,p.roof,p.siding,p.bays,p.tower,p.truck,p.wires,p.study,p.position,p.snap]},({data})=>paint(marks,{data,pixel})),0,0);
+    d.polygon(m.points,m.power===undefined?{fill:m.color}:{fill:m.color,blend:"screen",opacity:m.power})));
+  const deps=[p.light,p.roof,p.siding,p.bays,p.tower,p.wires,p.study];
+  if(!sprite||!p.truck){
+    return d.use(d.pixels({key:"yard",...size,deps:[...deps,p.finish,p.truck,travel]},({data})=>paint(marks,{data,pixel})),0,0);
+  }
+  const scale=3;
+  const x=scale*(p.motion==="Stepped"?Math.round(travel):travel);
+  const y=scale*(p.motion==="Stepped"?Math.round(travel/2):travel/2);
+  function layer(key:string,start:number,end:number){
+    return d.use(d.pixels({key,...size,deps},({data})=>
+      paint(marks.slice(start,end),{data,pixel:true})),0,0);
+  }
+  function movingLayer(key:string,start:number,end:number){
+    const {width,height}=roadStrip;
+    const picture=d.pixels({key,width,height,deps:[p.light,p.study,underLamp,x,y]},({data})=>
+      slide(marks.slice(start,end),{data,x,y}));
+    const beam=key==="roadLights"&&p.light==="Blue hour";
+    return d.use(picture,roadStrip.x,roadStrip.y,{blend:beam?"screen":"normal"});
+  }
+  return [
+    layer("street",0,streetEnd),
+    ...(shadowEnd>streetEnd?[d.clip([lot],movingLayer("roadLights",streetEnd,shadowEnd))]:[]),
+    layer("buildings",shadowEnd,yardEnd),
+    movingLayer("truck",yardEnd,truckEnd),
+    layer("verge",truckEnd,marks.length),
+  ];
 }

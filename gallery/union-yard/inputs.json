@@ -100,8 +100,8 @@
   },
   {
     "type": "param",
-    "name": "snap",
-    "value": false
+    "name": "motion",
+    "value": "Redrawn"
   },
   {
     "type": "param",

@@ -1,4 +1,5 @@
 import {mountFigure} from "../../src/browser/mount.js";
+import { roadView, locationAt, type Drive } from "./drive.js";
 import * as figure from "./figure.js";
 
 const app=document.querySelector<HTMLElement>("#app")!;
@@ -8,7 +9,7 @@ app.innerHTML=`
 <main>
 <section>
 <div id="bar"><div id="treatments"></div><label><input id="compare" type="checkbox"> Compare</label></div>
-<div id="drive"><button id="play">Drive</button><input id="position" type="range" aria-label="Truck position" min="-74" max="52" value="0" step="0.25"><label><input type="checkbox" id="slow"> Slow</label></div>
+<div id="drive"><button id="play">Drive</button><input id="position" type="range" aria-label="Truck position" min="-74" max="52" value="0" step="0.001"><label><input type="checkbox" id="slow"> Slow</label></div>
 <div id="stage">
   <div id="under"></div><div id="over"></div>
   <div id="divider"><b>↔</b></div>
@@ -24,38 +25,86 @@ const compare=app.querySelector<HTMLInputElement>("#compare")!;
 const referencePicker=app.querySelector("select")!;
 const split=app.querySelector<HTMLInputElement>("#split")!;
 const report=(error:unknown)=>{app.querySelector("[role=alert]")!.textContent=String(error);};
-const mount=(id:string,finish:string)=>mountFigure(el(id),{module:figure,panel:false,initialParams:{finish},onError:report});
+const settings=figure.accepts.params;
+let running:Drive|undefined;
+function mount(id:string,finish:figure.Settings["finish"]){
+  const host=el(id);
+  const stage=document.createElement("div");
+  const road=document.createElement("div");
+  road.className="road-view";
+  host.append(stage,road);
+  const params:figure.Settings={
+    finish,light:settings.light.default,roof:settings.roof.default,siding:settings.siding.default,
+    motion:settings.motion.default,position:settings.position.default,study:settings.study.default,
+    tower:settings.tower.default,truck:settings.truck.default,wires:settings.wires.default,bays:settings.bays.default,
+  };
+  let mounted:ReturnType<typeof mountFigure>|undefined;
+  let placeTruck:ReturnType<typeof roadView>|undefined;
+  function render(){
+    const smooth=params.finish==="Pixel"&&params.motion==="Smooth"&&params.truck;
+    stage.hidden=smooth;
+    road.hidden=!smooth;
+    if(smooth){
+      mounted?.dispose();
+      mounted=undefined;
+      placeTruck=roadView(road,params);
+      placeTruck(params.position,running);
+    }else{
+      placeTruck=undefined;
+      road.replaceChildren();
+      mounted??=mountFigure(stage,{module:figure,panel:false,initialParams:params,onError:report});
+    }
+  }
+  render();
+  return {
+    setParam(name:string,value:string|boolean|number){
+      if(Reflect.get(params,name)===value)return;
+      Reflect.set(params,name,value);
+      if(placeTruck&&name==="position"){
+        placeTruck(params.position,running);
+        return;
+      }
+      mounted?.setParam(name,value);
+      render();
+    },
+    sync(){placeTruck?.(params.position,running);},
+  };
+}
 const main=mount("under","Pixel");
 const other=mount("over","Projection");
-const settings=figure.accepts.params;
 const position=app.querySelector<HTMLInputElement>("#position")!;
 const play=app.querySelector<HTMLButtonElement>("#play")!;
 const slow=app.querySelector<HTMLInputElement>("#slow")!;
-let frame=0,last=0,distance=0;
+let frame=0;
 function place(){
   main.setParam("position",position.valueAsNumber);
   if(compare.checked)other.setParam("position",position.valueAsNumber);
 }
 function stop(){
   cancelAnimationFrame(frame);
-  frame=0; last=0; play.textContent="Drive";
+  running=undefined;
+  main.sync();other.sync();
+  play.textContent="Drive";
 }
 function drive(now:number){
-  if(last)distance+=Math.min(100,now-last)*(slow.checked ? .003 : .022);
-  last=now;
-  if(distance>52)distance=-74;
-  const next=Math.round(distance*4)/4;
-  if(next!==position.valueAsNumber){position.valueAsNumber=next;place();}
+  if(!running)return;
+  position.valueAsNumber=locationAt(running,now);
+  place();
   frame=requestAnimationFrame(drive);
 }
-play.onclick=()=>{
-  if(frame){stop();return;}
-  distance=position.valueAsNumber;
+function start(){
+  cancelAnimationFrame(frame);
+  const speed=slow.checked ? .003 : .022;
+  const now=Number(document.timeline.currentTime);
+  running={start:now-(position.valueAsNumber-settings.position.min)/speed,speed};
+  main.sync();other.sync();
   play.textContent="Pause";
   frame=requestAnimationFrame(drive);
-};
+}
+play.onclick=()=>{if(running)stop();else start();};
+slow.onchange=()=>{if(running)start();};
 position.oninput=()=>{stop();place();};
-let locked=true;
+let motion:string=settings.motion.default;
 let finish:string=settings.finish.default;
 function show(){
   const choices:string[]=finish==="Pixel"?[...settings.finish.options,"Pixel motion"]:[...settings.finish.options];
@@ -64,7 +113,7 @@ function show(){
   el("reference").hidden=!compare.checked;
   referencePicker.replaceChildren(...choices.filter(v=>v!==finish).map(v=>new Option(v,v,false,v===reference)));
   const notes:Record<string,string>={
-    Pixel:"Try Slow and Drive. Watch the wheel rims and stripes with “Move as one sprite” on and off.",
+    Pixel:"Smooth moves the whole truck. Stepped rounds its position to the grid. In Redrawn, each edge crosses the grid separately.",
     Projection:"The original projected shapes. Look for the fine window frames and angled panes.",
     Gouache:"Broad strokes lay in the colors. Smaller marks pick out the edges of the roof and wires.",
   };
@@ -75,8 +124,9 @@ function show(){
   el("caption").textContent=compare.checked?reference+" on the left, "+finish+" on the right. Drag across the scene to compare.":notes[finish]!;
   const pair=reference==="Pixel motion";
   other.setParam("finish",pair?"Pixel":reference);
-  other.setParam("snap",pair?!locked:locked);
-  if(pair&&compare.checked)el("caption").textContent=(locked?"Redrawn on the left, locked on the right.":"Locked on the left, redrawn on the right.")+" Drag the divider over the truck.";
+  const alternative=motion==="Smooth"?"Stepped":"Smooth";
+  other.setParam("motion",pair?alternative:motion);
+  if(pair&&compare.checked)el("caption").textContent=alternative+" on the left, "+motion.toLowerCase()+" on the right. Drag the divider over the truck.";
   if(compare.checked)place();
 }
 for(const [name,setting] of Object.entries(settings)){
@@ -88,7 +138,7 @@ for(const [name,setting] of Object.entries(settings)){
   const update=(value:string|number|boolean)=>{
     main.setParam(name,value);
     if(name==="finish"){finish=String(value);show();}
-    else if(name==="snap"){locked=Boolean(value);show();}
+    else if(name==="motion"){motion=String(value);show();}
     else {
       other.setParam(name,value);
       if(name==="truck"){stop();play.disabled=position.disabled=!value;}
