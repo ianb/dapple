@@ -9,6 +9,9 @@ import * as motion from "@ianb/dapple/motion";
 import * as pixel from "@ianb/dapple/pixel";
 import * as random from "@ianb/dapple/random";
 import * as regions from "@ianb/dapple/regions";
+import * as body from "@ianb/dapple/body";
+import * as movements from "@ianb/dapple/movements";
+import * as performance from "@ianb/dapple/performance";
 
 // The reviewed export list. Everything here is a pure function or a constant;
 // a new export must be added here deliberately, after checking it keeps no
@@ -29,6 +32,9 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(pixel).toSorted(), ["MAX_PALETTE", "WGSL_NOISE", "gray", "pixelPaths", "pixelPen", "pixelSurface", "printShader", "ramp", "rampShader", "snapShader"]);
   assert.deepEqual(Object.keys(creature).toSorted(), ["blink", "breath", "gait", "strike", "sway", "trail", "walkGait"]);
   assert.deepEqual(Object.keys(regions), ["regions"]);
+  assert.deepEqual(Object.keys(body).toSorted(), ["blendBody", "composeBody", "floorPoint", "pinLimb", "projectBody", "projectInks", "projectPoint", "projectSilhouette", "reach"]);
+  assert.deepEqual(Object.keys(movements).toSorted(), ["movement"]);
+  assert.deepEqual(Object.keys(performance).toSorted(), ["advanceWalker", "landingFrame", "sampleCycle", "stridePhase", "walker", "walkingBody"]);
   assert.equal(motion.TICKS_PER_SECOND, 60);
 });
 

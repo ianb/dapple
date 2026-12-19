@@ -111,6 +111,98 @@ More in **`/geometry`**, for outlines traced from images and characters cut into
 
 Example: [`creature`](../src/examples/creature/figure.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
 
+## Projecting an articulated body
+
+`@ianb/dapple/body` works on joint positions. A `Body` has `root`, `neck`,
+`head`, a forward `face` point, and left and right `Hip`, `Knee`, `Ankle`,
+`Toe`, `Shoulder`, `Elbow`, `Wrist` with prefixes `l` and `r`. A `Point3`
+is [x, y, z]. World axes point right, up and away. Keep z positive.
+`blendBody(base, { pose, weight })` interpolates only the specified joints.
+Linear blends can change bone lengths. Use `reach(start, { target, guide,
+lengths: [a, b] })` to get a bent `joint` toward the guide and an `end`
+clamped to the reachable distance. Supply positive lengths.
+A `Camera` has `center`, `horizon`, `focal` in drawing units and `eye`
+in meters. `projectPoint(camera, point)` gives a drawing position.
+`floorPoint(camera, { point: [x, y], near, far })` maps a click back to
+the floor. `projectBody(pose, { camera, ground, units })` returns local
+`points` to draw inside a group translated by `origin` and scaled by
+`scale`. Choose `units` per meter, default 1. Use `depth`, `nearArm` and
+`nearLeg` to order parts. `face` and `torso` are signed radians from looking
+toward the viewer, positive toward screen right.
+
+## Walking and steering
+
+`@ianb/dapple/performance` advances a human-sized walker in meters.
+Start with `walker({ x: 0, z: 6, yaw: 0 })`. Zero yaw looks away, positive
+turns right in radians. Keep the returned state in the model. On a tick
+call `advanceWalker(state, { drive, steer, dt: 1 / TICKS_PER_SECOND })`
+with drive and steer in −1..1. An optional `bounds` function maps an
+attempted { x, z } to a legal position. Set `target` on the state for
+automatic steering. Manual input cancels the target.
+`sampleCycle(clip, phase)` wraps at 1. A `WalkCycle` stores one nonempty
+track per joint in local millimeters [left, up, forward], equally spaced
+from left support to just before the next left support.
+`walkingBody(state, { forward, reverse, time })` places the two cycles in
+the world with foot anchors and a head lead. Time is in seconds. Pass
+`alternate` and `weight` in 0..1 to blend a second forward gait in phase.
+
+## Start with a captured stride
+
+The three clips in `@ianb/dapple/movements` share the same 18 joints.
+Each comes from a 720-frame window of 100STYLE, rotated into local
+coordinates, aligned at the ankles and sampled at 40 phases. The phase
+landmarks in `support` are a convention inferred from the stride.
+Check the foot against a fixed floor mark before claiming contact.
+
+| Name | Take | First frame (zero-based) | Seconds per stride |
+| --- | --- | ---: | ---: |
+| forward | Neutral_FW | 465 | 1.350 |
+| reverse | Neutral_BW | 530 | 1.325 |
+| weary | Depressed_FW | 647 | 1.550 |
+
+```ts
+import { movement } from "@ianb/dapple/movements";
+import { sampleCycle, stridePhase } from "@ianb/dapple/performance";
+import { composeBody, pinLimb } from "@ianb/dapple/body";
+
+const walk = movement("forward");
+const tired = movement("weary");
+function study(seconds: number, weight: number) {
+  const phase = stridePhase(seconds, walk);
+  const a = sampleCycle(walk.cycle, phase);
+  const b = sampleCycle(tired.cycle, phase);
+  const pose = composeBody(a, {
+    pose: b, weight, weights: { legs: 0 },
+    proportions: { arms: 1.2 },
+  });
+  return pinLimb(pose, { side: "r", limb: "arm", target: a.rWrist });
+}
+```
+
+`stridePhase` restores the unequal step durations using `seconds` and
+`split`. To mix takes, sample both at the same phase. For steering use
+the walker's phase. Include the returned `credit`, `sourceUrl` and
+`license` in work using these clips and describe further edits.
+Derived from [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason,
+Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Compose a performance
+
+`composeBody` attaches each bone to its new parent. It interpolates
+directions separately from lengths. Supply a common `weight` (default 1)
+and optional `weights` for `head`, `torso`, `arms` and `legs` in 0..1.
+The legs control root travel. `proportions` multiplies link lengths
+by region around that root. Changing leg length can move the soles.
+Place the pelvis first, then use `pinLimb` on the supporting leg.
+A target outside the reachable range stops at the limit. A `guide`
+point chooses the elbow or knee bend. Supply an intermediate pose for
+opposing directions, where a straight blend can flip.
+
+Try a change of mind over half a stride. Let the gaze go first, then
+the chest, finally the feet. Reverse the order and watch what changes.
+A hand entering a pocket needs an authored approach, a hold relative
+to the coat and a release. Check those moments separately.
+
 ## Draw at sprite resolution
 
 `pixelPen` from `@ianb/dapple/pixel` writes opaque RGB marks into a
@@ -137,3 +229,43 @@ leaves the underlying pixel alone. Optional `scale` enlarges the cells
 by a whole number. `pixelPaths` groups horizontal runs by ink, treating
 every nonzero alpha as opaque. Reserve it for small moving layers with
 few colors. Display at an integer multiple and check the final output.
+
+## Paint a projected mesh
+
+`projectSilhouette(mesh, view)` from `@ianb/dapple/body` returns 2D
+contours. Use `outline` to see the whole pose. Use `regions`, a map
+from ink numbers to loops, to paint the visible part of each material.
+A loop contains coordinate pairs around a closed shape, without a
+repeated endpoint. Holes wind in the opposite direction. Combine all
+the loops of an ink in a single compound path to preserve those holes.
+
+```ts
+const mesh = {
+  positions: [-1, 0, 0, 1, 0, 0, 1, 2, 0, -1, 2, 0],
+  indices: [0, 1, 2, 0, 2, 3],
+  inks: [1, 2],
+};
+const view = { width: 240, height: 240, origin: [120, 220] as const, scale: 96 };
+const { regions } = projectSilhouette(mesh, view);
+return Array.from(regions, ([ink, loops]) => {
+  const path = loops.map(loop => "M" + loop.join("L") + "Z").join("");
+  return d.path(path, { fill: ink === 1 ? "#d75435" : "#164055" });
+});
+```
+
+In a `TriangleMesh`, pack positions as consecutive x, y, z numbers
+(right, up, **toward** the viewer). For a body in the walker's world
+coordinates reverse the depth axis first. Supply three zero-based
+vertex indices and one positive unsigned 32-bit ink per triangle.
+`SilhouetteView` uses orthographic projection, with optional `yaw`
+followed by `pitch` in radians. Positive yaw turns the front toward
+screen right. Scale is samples per world unit. Origin is in samples
+from the top left. The grid clips at its boundaries and is limited to
+4,194,304 cells. Use a tight grid around the subject.
+
+Depth resolves crossings before tracing. Optional `shade(ink, [dx, dy])`
+returns a positive ink for each visible sample. The slopes approximate
+depth change toward screen right and down, including depth jumps where
+surfaces overlap. Combine nearby tones for quieter shapes. At low
+resolution thin marks can disappear. Keep the raw steps for pixel art
+or smooth the loops before using them as brush and hatch masks.

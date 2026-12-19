@@ -24,6 +24,18 @@
       "types": "./src/exports/core.ts",
       "default": "./src/exports/core.ts"
     },
+    "./body": {
+      "types": "./src/exports/body.ts",
+      "default": "./src/exports/body.ts"
+    },
+    "./movements": {
+      "types": "./src/exports/movements.ts",
+      "default": "./src/exports/movements.ts"
+    },
+    "./performance": {
+      "types": "./src/exports/performance.ts",
+      "default": "./src/exports/performance.ts"
+    },
     "./motion": {
       "types": "./src/exports/motion.ts",
       "default": "./src/exports/motion.ts"
