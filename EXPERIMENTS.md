@@ -2084,3 +2084,14 @@ had no background pixels in the 85 by 85 patch starting at (715, 350).
 The length and loop checks still passed. This checks a fixed region of
 one portrait. It cannot detect hair passing through the shoulder or
 establish how much volume looks natural.
+
+## 2026-12-18 · D5b gust response
+
+Agent trial. Separate the onset of wind from the traveling wave of
+curvature. Start in still air and sample twelve frames from gust onset
+through five seconds. With a large onset delay across the depth of the
+hair, the outer layer stretched away from the inner guides. Reduce
+the difference in onset across depth to 45 ms. Use a longer release
+varying with depth and distance along the guide. This is an authored
+response. How much the ends should separate remains open. The temple
+was redrawn using an [image reference](research/credits.md#hair).

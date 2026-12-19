@@ -39,6 +39,8 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:laundry-shear:discarded` | [D4c](depth.md#d4c) did not convey pinned fabric convincingly. Try independent corners and tension before revisiting. | `credit:dapple` |
 | `tech:rooted-hair:discarded` | [D5b](depth.md#d5b) Discard separately outlined, independently waving locks under a rigid cap in Night tide. Keep the root attachment. | `credit:dapple` |
 | `tech:shared-hair-guides:testing` | [D5b](depth.md#d5b) Can a continuous surface from the hairline through a shared wind field remove the cap seam and separate waving fingers? | `credit:hair-volume` `credit:hair-wind` `credit:hair-drawing` |
+| `tech:hair-gust:testing` | [D5b](depth.md#d5b) Separate wind onset from wave travel. Compare the first half second with the slower fall. | `credit:hair-wind` `credit:dapple` |
+| `tech:temple-reference:testing` | [D5b](depth.md#d5b) Redraw the part and temple curl from a generated close-up. Check the join during a tilt. | `credit:night-tide-reference` |
 | `tech:jaw-following-wrap:parked` | [D4f](depth.md#d4f) Local overlap bug. Reopen if jaw contact fails in a second drawing. | `credit:dapple` |
 | `tech:face-light-shape:parked` | [D4f](depth.md#d4f) Local shading bug. Reopen if a different portrait shows the same accidental beard. | `credit:dapple` |
 | `tech:swept-sleeve:testing` | [D4f](depth.md#d4f) compares a fitted tube with extra material below the elbow. Judge the moving contour and cuff from several directions. | `credit:dapple` |
