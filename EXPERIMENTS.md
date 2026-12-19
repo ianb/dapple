@@ -2210,3 +2210,12 @@ before selecting a rendering style.
 Sources and reproduction notes live in the local workshop under shore, winters
 and flood respectively. These are Canvas, SVG and Three.js studies. No Dapple
 renderer changes were made.
+
+## 2026-12-19 · Branching energy story
+
+Can a first-person journey show a distribution without implying that every
+outcome is equally likely? The local photon study draws the distribution
+separately from the choices. Its 100 strokes represent incoming energy across
+wavelengths. The buttons select stories. Chrome traversed six routes through
+15 plates to five endings. The 390 px viewport had no horizontal overflow.
+Reader comprehension remains untested. Keep this as a local Canvas study.
