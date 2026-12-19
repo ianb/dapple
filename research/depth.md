@@ -159,14 +159,10 @@ a general drawing rule or a reason to add a library routine.
   extra width just before the gauntlet made the forearm look swollen.
   Compare silhouettes at the same angle with and without the extra width.
   Check taper from shoulder through cuff before adding fold shadows.
-- **Scarf.** Putting the jaw in front fixes which surface is visible.
-  Moving the front edge with the chin only partly suggests compression.
-  Try a nod with the shoulders still. Watch where the wrap contacts the
-  jaw and whether the back of the wrap stays put.
-- **Face.** Removing a narrow jaw shadow left a much larger beard shape.
-  The lit cheek ended above the mouth. In this palette, carrying that
-  light through the chin removed the boundary. Try a flat two-color
-  thumbnail at several head angles before adjusting contrast or grain.
+- **Local visual bugs.** In this portrait the wrap crossed the chin
+  during a nod. A cheek highlight also left a beard-shaped area below
+  it. Check these poses when editing this drawing. Neither observation
+  rules out the underlying shading or layering technique.
 - **Bird.** Keep the contact beat as a baseline. Fixed lengths rule out
   feathers shrinking into the body, yet the flight still reads as hinged.
   Compare an isolated approach against side-view footage of a falcon.
@@ -204,10 +200,16 @@ as a baseline before trying automatic alignment.
 
 ### D5b
 
-**Queued · Hair in motion.** On December 18, 2026 the owner said
+**Active · Night tide.** On December 18, 2026 the owner said
 “Probably sometime we should do some work just on hair”.
 
-Agent proposal. Give hair its own study. Turn the same head from profile
+The first trial uses loose copper hair in a moving profile. Watch the
+default breeze, let it settle, then trigger a gust. Compare the silhouette
+with the lock paths near the ear and shoulder. Do the ends follow through
+or move like a set of ribbons? [Geometry checks](../EXPERIMENTS.md#2026-12-18--d5b-night-tide)
+cover length and loop continuity. The foreground locks stay in front.
+
+Agent proposal for later comparisons. Turn the same head from profile
 through the back view, nod, then stop sharply. Compare a close crop,
 tied hair and loose curls. Block in the skull and rooted masses first.
 Compare rigid tips with delayed bends along each lock. Use a collar and

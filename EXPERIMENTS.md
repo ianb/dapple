@@ -2039,3 +2039,18 @@ tangents carry motion through intermediate poses. The 65 ms history and
 bank angles are authored choices. The 961-pose geometry check still passed
 with minimum projected reach above 91 units. The figure remains a profile
 drawing and the stroke still needs visual judgment in motion.
+
+## 2026-12-18 · D5b Night tide
+
+Agent trial. A 12-second profile portrait tests whether anchored locks
+can respond to a gust without stretching. Each path starts at a rotated
+head landmark. Accumulate 72 equal steps with angles sampled at increasing
+delays. Paint bands and thin flyaways along the resulting curves.
+
+For 15 locks at wind settings 0, 0.5, 1 and 1.25, sample 721 times per
+setting at 60 Hz including the endpoint. All roots matched their landmarks.
+Maximum length error and endpoint loop mismatch were each below 0.000001
+drawing units. These checks cover the steady wind cycle. A nine-frame
+sheet showed locks crossing the shoulder in fixed layers and long ends
+leaving the frame in calm air. Contact, gust dynamics and the quality of
+the motion remain open. Original code-drawn artwork and timing.

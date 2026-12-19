@@ -37,9 +37,9 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:panel-containment:adopted` | [D4d](depth.md#d4d) encloses a bent limb with overlapping panels. Compare covered pixels with and without skin, including mirrored poses. | `credit:dapple` |
 | `tech:uniform-elbow-expansion:discarded` | [D4e](depth.md#d4e) inflated the sleeve. Keep a coverage layer under an asymmetric cut instead. | `credit:dapple` |
 | `tech:laundry-shear:discarded` | [D4c](depth.md#d4c) did not convey pinned fabric convincingly. Try independent corners and tension before revisiting. | `credit:dapple` |
-| `tech:rooted-hair:uninvestigated` | [D5b](depth.md#d5b) Anchor hair masses to the skull and delay the ends. Test turns, stops and collar contact. | `credit:dapple` |
-| `tech:jaw-following-wrap:testing` | [D4f](depth.md#d4f) Drawing the chin in front preserves its outline. Contact during a nod needs a separate test. | `credit:dapple` |
-| `tech:face-light-shape:testing` | [D4f](depth.md#d4f) Check whether a cheek highlight leaves a beard-shaped region below it. Compare flat color shapes first. | `credit:dapple` |
+| `tech:rooted-hair:testing` | [D5b](depth.md#d5b) Night tide anchors 15 locks and delays the wind along their lengths. Judge the tips at full speed. | `credit:dapple` |
+| `tech:jaw-following-wrap:parked` | [D4f](depth.md#d4f) Local overlap bug. Reopen if jaw contact fails in a second drawing. | `credit:dapple` |
+| `tech:face-light-shape:parked` | [D4f](depth.md#d4f) Local shading bug. Reopen if a different portrait shows the same accidental beard. | `credit:dapple` |
 | `tech:swept-sleeve:testing` | [D4f](depth.md#d4f) compares a fitted tube with extra material below the elbow. Judge the moving contour and cuff from several directions. | `credit:dapple` |
 | `tech:retracting-wing:discarded` | [D4f](depth.md#d4f) Scaling an open wing onto a painted folded wing makes the tips disappear into the bird. | `credit:dapple` |
 | `tech:folding-feather-fan:testing` | [D4f](depth.md#d4f) The same feathers persist through the fold. Check their overlap from another angle. | `credit:wingfold` `credit:perching` |
