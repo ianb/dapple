@@ -209,7 +209,10 @@ with the guides near the ear and shoulder. The [first pass](../EXPERIMENTS.md#20
 kept lengths constant but left a visible cap and independent fingers of
 hair. The [second pass](../EXPERIMENTS.md#2026-12-18--d5b-shared-hair-guides)
 paints across neighboring guides. Watch for the opposite failure, a
-single stiff sheet. Test the timing of separation during a gust.
+single stiff sheet. In the depth trial, follow the hair on both sides of
+the neck in still air. Switch to the guides and check that the back
+group can move behind the neck while the near group crosses the shoulder.
+Trigger a gust and watch for an abrupt edge where the groups separate.
 
 Agent proposal for later comparisons. Turn the same head from profile
 through the back view, nod, then stop sharply. Compare a close crop,

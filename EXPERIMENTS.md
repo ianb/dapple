@@ -2095,3 +2095,18 @@ the difference in onset across depth to 45 ms. Use a longer release
 varying with depth and distance along the guide. This is an authored
 response. How much the ends should separate remains open. The temple
 was redrawn using an [image reference](research/credits.md#hair).
+
+## 2026-12-18 · D5b hair depth
+
+Agent trial in Night tide. In profile the single surface funneled the
+hair into one bend behind the ear. Give six guides behind the neck
+their own path to the far shoulder and fan the nine nearer guides
+over the near shoulder. Joining the rear tips with a straight edge
+left a corner during a gust. Taper each painted strip and its highlights
+toward the same point instead.
+
+Checked 721 poses at each of four constant wind strengths. All 15 roots
+stayed attached and the maximum length and loop errors were below
+0.000001 drawing units. Inspect the jaw in silhouette and the gust in
+color. The tests cannot judge depth or contact with the body. This
+profile uses authored paths and a fixed drawing order.
