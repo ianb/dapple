@@ -53,6 +53,8 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:wing-stroke-delay:testing` | [D4f](depth.md#d4f) Bank and delayed tips still leave a hinged stroke. Compare against a falcon in profile. | `credit:perching` `credit:dapple` |
 | `tech:pose-space-corrections:uninvestigated` | [D3](depth.md#d3) interpolate artist-drawn corrections near a difficult pose. A procedural bend function alone does not test this. | `credit:psd` |
 | `tech:rigid-patch:uninvestigated` | Compare an as-rigid-as-possible elbow patch with a local correction on the same bend. | `credit:arap` |
+| `tech:collar-contact:testing` | [Contact](../EXPERIMENTS.md#2026-12-19--estuary) Project contact after the last length pass. Check both node penetration and stretch before judging the painted outline. | `credit:pbd` `credit:dapple` |
+| `tech:swimming-wave:testing` | [Swimming](../EXPERIMENTS.md#2026-12-19--estuary) Hold the nose path and fin beats fixed while comparing a traveling bend with simultaneous motion. | `credit:dapple` |
 | `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |
 | `tech:bulk-wasm:parked` | [D6](depth.md#d6) needs a measured bottleneck in an actual scene before another port. | `credit:dapple` |
 
@@ -76,6 +78,6 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | --- | --- | --- |
 | `tech:direct-downsampling:discarded` | For the smallest tea sprites, shrinking detailed art lost openings. [P1](pixels.md#p1) still needs a fixed-design control. | `credit:generated` |
 | `tech:pixel-facing:adopted` | [Directional palette lighting](../docs/pixel-art.md#light-a-pixel-surface) lets the glint move independently of the motif. Material recognition remains open. | `credit:pixelcore` `credit:dapple` |
-| `tech:procedural-botany:uninvestigated` | [E2](places.md#e2) test branching and clusters from several distances. | `credit:emberwick` |
+| `tech:procedural-botany:testing` | [E2](places.md#e2) Keep the scaffold independent of foliage. Compare the same branch pattern at several scales. | `credit:emberwick` |
 | `tech:environment-layering:uninvestigated` | [E3](places.md#e3) test whether a moving figure stays legible across a densely planted screen. | `credit:tufte` `credit:emberwick` |
 | `tech:building-families:uninvestigated` | [E4](places.md#e4) compare related buildings with independently drawn silhouettes. | `credit:hietala` |

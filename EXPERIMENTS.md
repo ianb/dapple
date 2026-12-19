@@ -2148,3 +2148,28 @@ gusts and steady wind matched their pre-extraction PNGs byte for byte.
 The face sheet includes 1.24 seconds. This checks preservation of the
 drawing, including any remaining flaws. It does not validate collisions
 or a general model of head rotation.
+
+## 2026-12-19 · Estuary
+
+Agent trials in three local, original Canvas studies. The viewer holds
+time fixed across mode changes. See [credits](research/credits.md) for
+the position-based constraint reference. No external art or motion data.
+
+- **Collar contact.** A 26-link 3D chain follows a moving tie through two
+  turns. At 120 steps per second with 18 length and depth passes per step,
+  a subsequent link adjustment could leave a node 0.139 drawing units
+  inside the clearance envelope. Projecting all nodes onto the allowed
+  side at the end of the step reduced the maximum to zero at 721 sampled
+  poses. The largest absolute length error was 0.393 on a 12-unit link.
+  With contact disabled, maximum penetration was 141.4. These measurements
+  cover nodes only. Projected strands and painted edges can cross.
+- **Swimming.** Compare a traveling bend, a simultaneous bend and a glide
+  with identical nose paths. The lead fish's 50-step spine kept length
+  205 within 1e-8 over 721 samples per mode. The fin strokes remain in
+  all versions. The choice of which motion reads best is open.
+- **Botany.** Compare the same fork structure with and without hanging
+  leaf clusters, then a tiered pine at 320 by 180. Separate random
+  streams for secondary detail keep changes in foliage from rearranging
+  the foreground. The reflection reuses the painted rows. The check
+  covers one resolution and two silhouettes. Test multiple scales before
+  treating the planting rules as general.

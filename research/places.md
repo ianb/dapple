@@ -62,8 +62,9 @@ between adjacent pixels when the light moves slowly.
 
 ## E2
 
-**Ready · Botanical structure.** The Wick Lane tree (local wick-lane/props-tea.ts)
-lost its forks under the first canopy. Start with the same tree in
+**Testing · Botanical structure.** [First comparison](../EXPERIMENTS.md#2026-12-19--estuary).
+Use separate seeds for branches, leaves and surrounding scenery so that
+changing the season preserves the underlying structure. Start with the same tree in
 winter and summer, then a second species at the same height. Compare
 hand-placed branches with rules for fork angle, taper, crown gaps and
 leaf clusters. Hide the color. Can a viewer match a summer tree to its
