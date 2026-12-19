@@ -2110,3 +2110,18 @@ stayed attached and the maximum length and loop errors were below
 0.000001 drawing units. Inspect the jaw in silhouette and the gust in
 color. The tests cannot judge depth or contact with the body. This
 profile uses authored paths and a fixed drawing order.
+
+## 2026-12-18 · D5b turning in still air
+
+Agent trial. Turn from profile toward a three-quarter view twice in
+twelve seconds. Sample earlier head angles farther down each guide
+and subtract a weaker, later response to produce a return swing.
+In still air from 7.24 to 7.52 seconds the seventh near guide moved
+less than one drawing unit horizontally at its root and 47 at its
+midpoint. By 7.86 the midpoint had traveled 21 units back.
+Length and loop checks passed at four wind strengths.
+
+Inspect the part in color. Keeping the far hair entirely behind the face
+exposed a bald wedge invisible in the silhouette. Paint the far crown
+across the forehead under the near roots. This arrangement covers one
+authored turn and has yet to be tested beyond three-quarter view.
