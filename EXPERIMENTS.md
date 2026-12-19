@@ -1100,3 +1100,44 @@ edge at the fractional position changed 24. The region includes background
 around the rim. At two units both modes changed zero samples. I kept both
 choices for comparison. The windows now share a sloping sill, replacing
 the screen-aligned rectangles in the earlier experiment.
+
+## 2026-12-18 · Moving light on pixel art
+
+Which cues make a moving lamp reveal a shape? In a 208 × 116 scene,
+a highlight painted directly on a pitcher stayed left when the lamp
+moved right. A circular pool of light brightened the handle and body
+together. Giving the pixels a facing let the glint cross the pitcher
+while its printed motif stayed in place. The directional treatment also
+changed the glint itself, so this comparison cannot isolate the effect
+of facing alone. For angular stone, one direction per facet was enough
+to make neighboring planes respond differently.
+
+Can the same shape show different finishes? Five identical disks used
+the same palette and relative lamp position, with no secondary light.
+As a control, assigning copper to all five yielded byte-identical
+41 × 41 RGBA crops in Chrome. This checks the comparison setup. Whether
+a viewer recognizes the material is still a visual judgment.
+
+To repeat the comparison in a new figure, paint a disk of radius 20
+using a nine-color palette. For each pixel inside the disk, set
+`step: 3` and `facing: [dx / 20, dy / 20]`, where dx and dy are offsets
+from its center. Use the same 41 × 41 surface coordinates for each
+sample, centered at [20, 20]. Sweep a lamp from [−23, −16] to [63, −16]
+with reach 107 and power 1.42. Set `base: -1.15` and `dither: 0.43`.
+To isolate the floor, set the lamp power to zero. With these settings,
+the wax floor holds step 3 where the other finishes drop to step 2.
+Keep the palette and light fixed when comparing these starting values.
+
+| Finish | Diffuse | Shine | Sharpness | Transmission | Floor |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Wool | 0.65 | 0 | 12 | 0 | 0 |
+| Copper | 0.31 | 1 | 8 | 0 | 0 |
+| Glaze | 0.68 | 1 | 32 | 0 | 0 |
+| Leaf | 0.58 | 0 | 12 | 0.65 | 0 |
+| Wax | 0.46 | 0 | 12 | 0.53 | 3 |
+
+The [pixel surface](docs/pixel-art.md#light-a-pixel-surface) applies
+palette shading and the per-lamp `visibility(x, y)` you supply. The artist chooses the palette,
+the shape of cast shadows and where to add a second lamp. A wax
+floor preserves the candle's color. Lighting its neighbors requires
+another lamp. The study assets are local and optional.
