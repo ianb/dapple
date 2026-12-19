@@ -19,19 +19,30 @@ export const VIEWER_JS = `(() => {
   // resolve against the figure's; fix every link and image to its absolute URL first.
   for (const a of document.querySelectorAll("a[href]")) a.href = a.href;
   for (const img of document.querySelectorAll("img[src]")) img.src = img.src;
+  const galleryTitle = document.title;
   const dialog = document.getElementById("viewer");
   const frame = document.getElementById("viewer-frame");
   // The frame navigates with location.replace: setting its src would add a
   // history entry, and the back button (and closing) would step the frame
   // back instead of closing the viewer.
   const load = (href) => frame.contentWindow.location.replace(href);
+  function syncTitle() {
+    const page = frame.contentDocument;
+    // Ignore about:blank on close and any previous figure still finishing its load.
+    if (!dialog.open || page?.URL !== location.href || !page.title) return;
+    frame.title = page.title;
+    document.title = page.title;
+    frame.contentWindow.focus();
+  }
   function show(href) {
-    if (frame.contentWindow.location.href !== href) load(href);
     if (!dialog.open) { dialog.showModal(); document.body.classList.add("viewing"); }
+    if (frame.contentWindow.location.href !== href) load(href);
+    else syncTitle();
   }
   function hide() {
     if (dialog.open) dialog.close();
     document.body.classList.remove("viewing");
+    document.title = galleryTitle;
     load("about:blank");
   }
   for (const a of document.querySelectorAll("a[data-view]")) {
@@ -50,6 +61,6 @@ export const VIEWER_JS = `(() => {
   });
   dialog.addEventListener("cancel", (e) => { e.preventDefault(); history.back(); });
   dialog.addEventListener("click", (e) => { if (e.target === dialog) history.back(); });
-  frame.addEventListener("load", () => { if (frame.contentDocument) frame.title = frame.contentDocument.title; frame.contentWindow?.focus(); });
+  frame.addEventListener("load", syncTitle);
   addEventListener("popstate", () => { if (history.state && history.state.viewer) show(location.href); else hide(); });
 })();`;
