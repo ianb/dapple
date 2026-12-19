@@ -2125,3 +2125,13 @@ Inspect the part in color. Keeping the far hair entirely behind the face
 exposed a bald wedge invisible in the silhouette. Paint the far crown
 across the forehead under the near roots. This arrangement covers one
 authored turn and has yet to be tested beyond three-quarter view.
+
+## 2026-12-19 · D5b continuous crown
+
+Agent trial. A separate sweep scaled up over the forehead filled the
+gap but produced a divided crown during the turn. Instead, fan the outer
+guide roots toward the far temple while the inner roots follow the ear.
+Keep a small fill under their ends. Compare eight crops from 1.08 to
+2 seconds, including the intermediate outline. The length and loop
+checks still pass. The guide roots describe the visible edge of the
+hair in projection. They do not track individual follicles in 3D.
