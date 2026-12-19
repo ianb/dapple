@@ -150,6 +150,43 @@ coordinates run from 0 to 1 by index, u across columns and v down rows.
 Sample along a stripe at each crossed grid line so it bends with the
 cloth. Draw overlapping folds in the intended order.
 
+## Fixed-length guides for hair and ribbons
+
+For hair, tassels and ribbons, use `traceGuide` from
+`@ianb/dapple/geometry` when the length should stay the same as the
+root slows down or stops. Use `trail` from `@ianb/dapple/creature`
+for a record of where a moving point has been.
+
+`traceGuide(root, { length, segments, heading })` returns the finite
+root point followed by one point per equal step. Supply a positive
+finite length and a positive integer segment count. For segment i
+starting at 0, `heading` receives `(i + 0.5) / segments` in increasing
+order. Return an absolute direction in finite degrees, 0 right and
+90 down. A bend changes the distance between endpoints while the
+sum of the segment lengths stays fixed.
+
+```ts
+import { fabricPoint, traceGuide } from "@ianb/dapple/geometry";
+
+function ribbon(seconds: number) {
+  const edges = [30, 42].map(x => traceGuide([x, 10], {
+    length: 100, segments: 24,
+    heading: u => 90 + 36 * u * Math.sin(4 * seconds - 5 * u),
+  }));
+  const stripe = Array.from({ length: 25 }, (_, i) =>
+    fabricPoint(edges, [0.35, i / 24]));
+  return { edges, stripe };
+}
+```
+
+Fill between consecutive guides, walking the second edge in reverse.
+Paint highlights across the same grid. For hair, draw a broad mass
+first and separate the tips last. Keep the roots on the head and let
+neighboring guides share a wave. To show a quick turn, sample the head
+angle slightly earlier as you move toward the ends. Check the frame
+after the head stops. Guides can cross, the paint between them can
+stretch, and contact with a shoulder still needs a drawn path.
+
 ## Fitting around bends
 
 A sleeve can double back through the same horizontal row. Use a chain
