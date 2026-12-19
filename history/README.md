@@ -40,6 +40,7 @@ add to the record, write a new dated file rather than revising an old one.
 | [2026-12-14-migration-findings.md](2026-12-14-migration-findings.md) | What no error tells a migrating figure (radians, `isolate`, the miter limit, a missing `size`), script and message changes, and transcript differences; from the migration of 33 figures. Also records that the hints for old spellings were purged. |
 | [2026-12-14-readme-plan.md](2026-12-14-readme-plan.md) | Drafting notes for the December README, formerly in `facts/README-PLAN.md`. |
 | [2026-12-16-codapple-music/](2026-12-16-codapple-music/README.md) | Music authoring, listening, rhythm tracing and an executable score. |
+| [2026-12-17-illustration/](2026-12-17-illustration/README.md) | The 2.5D animation brief and code audit, pixel art and generated references, and ideas from Tufte for comparing drawings. |
 
 Two running logs stay at the repository root because they still take
 entries: [CHANGELOG.md](../CHANGELOG.md) and

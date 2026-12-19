@@ -102,7 +102,10 @@ wrapper for other GPU work.
   no state and needs no capability.
 - **Experiments.** The owner asked that experiments be written down, kept
   or not; `EXPERIMENTS.md` in the repository quotes the request and holds
-  the entries. Add an entry for each measured experiment.
+  the entries. Add an entry for each measured experiment. For illustration
+  and animation research, [the working queue](research/README.md) links
+  open questions to earlier studies. Update the relevant entry with the
+  result and the next decision.
 - **History.** A document that records the past (a finished plan, the
   reasoning behind a change, a migration guide) goes in
   [history/](history/README.md) under a name that starts with its date.
