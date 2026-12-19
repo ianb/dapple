@@ -1976,3 +1976,29 @@ palette shading and the per-lamp `visibility(x, y)` you supply. The artist choos
 the shape of cast shadows and where to add a second lamp. A wax
 floor preserves the candle's color. Lighting its neighbors requires
 another lamp. The study assets are local and optional.
+
+## 2026-12-18 — D4f The Return
+
+Can a drawn sleeve enclose a spatially bent arm when the wrist comes
+toward the viewer? The agent's prediction was that the outline would
+flatten as the hand approached the shoulder on screen, even if the
+cloth continued to cover the skin. The local Return study uses two links
+of 178 and 163 units, a downward elbow guide and a rounded path through
+the bend. The two sleeve cuts share the glove. The wider cut also changes
+the underside, fold shadows and lag after the bird arrives.
+
+At −24°, −9°, 0°, 12° and 25°, sample 97 poses at 12 Hz including
+both ends of the eight-second loop. Rasterize each bare arm and both
+sleeves into the same 520 × 368 grid. For each visible arm pixel, test
+whether the corresponding clothed pixel is occupied. All 970 comparisons
+had zero exposed pixels. Neither garment touched the grid boundary.
+Maximum wrist error was below 0.000001 drawing units. The grid test
+cannot detect interpenetration inside a covered outline or a bad drawing
+of the hand. It excludes the torso and bird.
+
+In the 4.75-second silhouette at 25°, the face and bird merged.
+Keep the angle available to test staging. Coverage passed, while the
+appearance of the folds and weight transfer awaits review. The bird is
+an authored animation attached at the glove, not a landing simulation.
+The local study uses original code-drawn art, Dapple reach and visible
+inks. See [the research queue](research/depth.md#d4f) for the next test.

@@ -120,6 +120,32 @@ then let only the upper stretch. Measure sole length and heel coverage
 through toe-off. Compare the inner gap of a bent elbow with an asymmetric
 cut. Symmetric growth can close the gap even when coverage is perfect.
 
+### D4e
+
+**Decided for coverage · Open for appearance.** [Ease at the elbow](../EXPERIMENTS.md#2026-12-18--d4e-ease-at-the-elbow)
+showed why adding room in every direction can look inflated. Preserve
+a coverage layer. Test the drawn fold separately at maximum bend.
+
+### D4f
+
+**Active · The Return.** A falconer catches a bird, turns her wrist
+toward us and lets it go. The glove and bird share a contact landmark.
+The painter combines an illustrated profile with an arm made of projected
+rings. Compare a bare arm, fitted sleeve and wool sleeve on identical poses.
+The wool hangs below the arm and responds later than the wrist.
+
+- Seek to 2.07 and 2.34 seconds. Does the bend read as accepting weight?
+  Watch it again at normal speed. Could the same movement be a wave?
+- At 4.75 seconds, turn the arm from −24° to +25°. Check the outline
+  before enabling the rig. The steepest turn merges the bird with the
+  face. Try changing the shoulder and head staging together before
+  building a more detailed surface.
+- Compare the bare arm mask against both garments, including the cuff.
+  [Measured result](../EXPERIMENTS.md#2026-12-18--d4f-the-return).
+  This study does not decide D1's spatial versus planar comparison.
+  The next test should hold the arm fixed and vary only the delay of
+  the fabric to separate it from the effect of extra width.
+
 ## D5
 
 **Ready · Head turns.** Sweep yaw slowly through front, profile, back
