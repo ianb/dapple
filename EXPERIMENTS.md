@@ -2235,3 +2235,7 @@ Measured at 100 ms intervals, the rolling listener emitted a pulse estimate on
 Fulda performance of Beethoven's Fifth, first movement. For a recording, plan
 major movements offline and expose the musical evidence for review. Keep
 live reactions reversible. [Methods and limits](research/music-visuals.md).
+
+## 2026-12-19 · Scale and viewpoint in the photon study
+
+The local photon study tests whether a familiar object bridges large changes in scale. With a model Sun of 16 cm, Earth measures about 1.47 mm across at 17.2 m. In the 548-unit overview that diameter occupies 0.047 drawing units, so a separate ring locates it. A 3 mm opening spans about 4,839 vacuum wavelengths at 620 nm. The second zoom ends at three periods. Checked both ends and the midpoint of both controls, six paths, and a 390 px layout. Keep these techniques experimental pending the [reader tests](research/storytelling.md).
