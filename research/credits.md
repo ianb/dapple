@@ -1,0 +1,73 @@
+# Illustration and animation credits
+
+This register follows the [technique decisions](techniques.md). It collects
+the evidence in the study notes as of December 18, 2026. These are different
+kinds of credit. Studying a reference does not imply use of its code or art.
+Keep attribution with any distributed material as well as here.
+
+## Material and code used
+
+- `credit:100style` — [100STYLE](https://www.ianxmason.com/100style/) by Ian Mason,
+  Sebastian Starke and Taku Komura, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  [Dapple's cycles](../src/core/movements.ts) excerpt Neutral_FW, Neutral_BW
+  and Depressed_FW starting at frames 465, 530 and 647. The processing
+  aligns steps, averages repeated motion, rotates and resamples joints to
+  40 phases in millimeters. Local running work also used Neutral_FR.
+  Preserve the authors, source, license and change description with derivatives.
+- `credit:cmu` — [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/),
+  supported by NSF EIA-0196217. Local comparison of ASF/AMC takes,
+  including 133_11 and 03_01, decoded using the
+  [Acclaim format notes](https://graphics.cs.cmu.edu/nsp/course/cs229/info/ACCLAIMdef.html).
+  The local figure study keeps take IDs in capture.js. These recordings
+  are distinct from the three 100STYLE cycles above.
+- `credit:rumpus` — The separate Rumpus project supplied the cutout,
+  cleanup, registration and pose workflow. Dapple's [adaptation](../for-agents/hand-drawn-animation.md)
+  is self-contained. The exact source revision is unrecorded. Do not infer
+  a revision from a later checkout.
+- `credit:portraits` — The Night Watch audition used the macOS Samantha and
+  Daniel voices and ffmpeg. The timed cues were aligned by hand. Keep those
+  recordings local and check terms before distributing audio.
+- `credit:generated` — Generated reference images informed the tea sprites,
+  Arthur and the lighthouse portrait comparisons. Some experiments sample
+  the generated pixels directly. The playable drawings also include
+  separately authored shapes. See the [measurement record](../EXPERIMENTS.md)
+  and local tea-study, arthur and portrait-study folders. **Incomplete**
+  per-image provenance. The original model versions, prompts and inputs
+  are not consistently recorded. Keep these assets local until identified.
+- `credit:dapple` — Project-authored implementation or trial. This is a
+  provenance label for the drawing or test, not a priority claim about
+  the underlying mathematics. Earlier local rig and projection studies
+  used [Three.js](https://threejs.org/) 0.180.0 as a development tool.
+  The Return uses Dapple reach and visible inks with Canvas 2D. Its
+  shapes, motion and soundless performance were authored in code without
+  external artwork, motion recordings or generated images.
+
+## Influences and reading leads
+
+- `credit:pixelcore` — xikhar's [Pixelcore surface notes](https://github.com/xikhar/pixelcore/blob/main/skills/pixelcore/references/surfaces.md)
+  and [character guide](https://github.com/xikhar/pixelcore/blob/main/skills/pixelcore/references/characters.md).
+  The [original pixel notes](../history/2026-12-17-illustration/2026-12-17-pixels.md)
+  credit the surface painter as inspiration for storing local surface direction.
+- `credit:emberwick` — [Mopan's article](https://mopan.ai/blog/how-to-make-real-pixel-art-games-with-ai)
+  and [discussion](https://news.ycombinator.com/item?id=50849320) led to
+  [Emberwick by xikhar](https://github.com/xikhar/emberwick-demo/blob/main/index.html).
+  The reference points are the moss, foliage placement and separate pose,
+  sculpt and cloak treatments. These are examples to examine.
+- `credit:hietala` — [Jonas Hietala's pixel building study](https://www.jonashietala.se/blog/2026/12/14/pixel_art_for_an_incompetent_artist/)
+  and [discussion](https://news.ycombinator.com/item?id=50890124).
+  A lead for editable families of buildings.
+- `credit:tufte` — Edward Tufte, [Envisioning Information](https://www.edwardtufte.com/book/envisioning-information/).
+  Small multiples, layering and separation, micro/macro design. The
+  [applications to Dapple](../history/2026-12-17-illustration/2026-12-17-tufte.md)
+  are the agent's extrapolations.
+- `credit:psd` — Lewis, Cordner and Fong, [Pose Space Deformation](https://www.researchgate.net/publication/220720724_Pose_Space_Deformation_A_Unified_Approach_to_Shape_Interpolation_and_Skeleton-Driven_Deformation).
+  Reading lead for pose-dependent shape corrections.
+- `credit:arap` — Igarashi, Moscovich and Hughes, [As-Rigid-As-Possible Shape Manipulation](https://www-ui.is.s.u-tokyo.ac.jp/~takeo/research/rigid/).
+  Reading lead for constrained changes to a drawn patch.
+- `credit:pbd` — Müller and colleagues, [Position Based Dynamics](https://www.sciencedirect.com/science/article/pii/S1047320307000065).
+  Reading lead for constrained cloth motion.
+- `credit:controlnet` — Zhang, Rao and Agrawala, [Adding Conditional Control to Text-to-Image Diffusion Models](https://arxiv.org/abs/2302.05543).
+  A reference for pose guidance. No use of this specific model is established.
+- `credit:studio` — [acatovic/ai-game-studio](https://github.com/acatovic/ai-game-studio)
+  was a suggested reference for Arthur. The retained notes do not establish
+  a particular technique or asset taken from it.

@@ -1,0 +1,68 @@
+# Technique decisions
+
+A study asks a question. A technique is something another drawing might use.
+One study can keep the geometry and reject the shading. The decisions below
+are the agent's working synthesis, scoped to the uses named here.
+
+Search with `rg 'tech:.*:uninvestigated' research`, `rg 'tech:.*:discarded' research`
+or `rg 'credit:100style' research`. Run `node research/check.mjs` for counts
+and broken references. A tag is a current assessment, not a publication clearance.
+
+## Keeping the record
+
+- Before trying a technique, give it one stable, lower-case name and a row
+  in the relevant section below. Start at **uninvestigated**. Include the
+  question or prediction and a credit even when the source is our own work.
+- Change the tag in place. Use **testing** for a trial awaiting evidence,
+  **adopted** for a repeatable choice within a named scope, **discarded**
+  when a comparison rules it out for that use, and **parked** for a deliberate
+  pause with a condition for retrying. Keep rejected rows searchable.
+- Link the test, code or decision. Record measurements and earlier outcomes
+  in [the log](../EXPERIMENTS.md). Preserve the earlier reason there when
+  reversing a decision. Record subjective judgments separately.
+- Give each source one entry in [Credits](credits.md). Distinguish an idea
+  from code, a tool, data, generated imagery or an asset actually reused.
+  Record author, URL, version or clip, modifications, terms and uncertainties
+  where applicable. Carry required credits into the distributing artifact.
+  Keep prompts, inputs and specific output filenames in the local study README
+  when they are private. A missing credit is a gap to resolve before sharing.
+
+## Depth and clothes
+
+| Technique | Decision or next test | Origin |
+| --- | --- | --- |
+| `tech:spatial-reach:adopted` | [Two links and a bend guide](../src/core/body.ts) preserve lengths. The [D1](depth.md#d1) comparison against a planar drawing is still open. | `credit:dapple` |
+| `tech:visible-inks:adopted` | [Project labeled triangles](../src/core/silhouette.ts) to settle crossings before painting. Useful for overlaps, insufficient for a readable end-on pose. | `credit:dapple` |
+| `tech:cloth-profile:adopted` | [D4b](depth.md#d4b) widens a garment around the moving leg. Keep the material rows stable when attaching a pattern. | `credit:dapple` |
+| `tech:panel-containment:adopted` | [D4d](depth.md#d4d) encloses a bent limb with overlapping panels. Compare covered pixels with and without skin, including mirrored poses. | `credit:dapple` |
+| `tech:uniform-elbow-expansion:discarded` | [D4e](depth.md#d4e) inflated the sleeve. Keep a coverage layer under an asymmetric cut instead. | `credit:dapple` |
+| `tech:laundry-shear:discarded` | [D4c](depth.md#d4c) did not convey pinned fabric convincingly. Try independent corners and tension before revisiting. | `credit:dapple` |
+| `tech:swept-sleeve:testing` | [D4f](depth.md#d4f) compares a fitted tube with extra material below the elbow. Judge the moving contour and cuff from several directions. | `credit:dapple` |
+| `tech:pose-space-corrections:uninvestigated` | [D3](depth.md#d3) interpolate artist-drawn corrections near a difficult pose. A procedural bend function alone does not test this. | `credit:psd` |
+| `tech:rigid-patch:uninvestigated` | Compare an as-rigid-as-possible elbow patch with a local correction on the same bend. | `credit:arap` |
+| `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |
+| `tech:bulk-wasm:parked` | [D6](depth.md#d6) needs a measured bottleneck in an actual scene before another port. | `credit:dapple` |
+
+## Acting and making pictures
+
+| Technique | Decision or next test | Origin |
+| --- | --- | --- |
+| `tech:decoded-gait:adopted` | Compare ground contact with decoded source motion before judging the costume. [M2](motion.md#m2) still asks how far a blend can go. | `credit:cmu` `credit:100style` |
+| `tech:sampled-stride:adopted` | Use the [three resampled cycles](../src/core/movements.ts) with their unequal step durations. | `credit:100style` |
+| `tech:landing-prediction:adopted` | [Landing preparation](../src/core/landing.ts) can precede contact. [M3](motion.md#m3) still needs a moving destination. | `credit:dapple` |
+| `tech:authored-mouth-cues:adopted` | [D5a](depth.md#d5a) uses the audio clock for both ink and pixel mouths. Each new reading needs alignment. | `credit:portraits` |
+| `tech:paper-cutout:adopted` | [Pack and align drawings](../for-agents/hand-drawn-animation.md). The full animation test still needs a cleared drawing. | `credit:rumpus` |
+| `tech:generated-pose-guide:uninvestigated` | [R1](process.md#r1) isolate the benefit of a generated correction on the same pose and rig. | `credit:controlnet` `credit:generated` |
+| `tech:screen-print:adopted` | [Print presets](../docs/print-styles.md) work as a starting treatment. [R5](process.md#r5) asks how much texture a whole scene tolerates. | `credit:dapple` `credit:generated` |
+| `tech:contact-measurement:testing` | [R3](process.md#r3) found a small slide, but geometry alone missed an invisible hand. Keep the rendered strip. | `credit:dapple` |
+| `tech:matched-sheets:adopted` | Hold framing and sample times constant across alternatives. Compare the full-speed loop as well. | `credit:tufte` |
+
+## Pixels and places
+
+| Technique | Decision or next test | Origin |
+| --- | --- | --- |
+| `tech:direct-downsampling:discarded` | For the smallest tea sprites, shrinking detailed art lost openings. [P1](pixels.md#p1) still needs a fixed-design control. | `credit:generated` |
+| `tech:pixel-facing:adopted` | [Directional palette lighting](../docs/pixel-art.md#light-a-pixel-surface) lets the glint move independently of the motif. Material recognition remains open. | `credit:pixelcore` `credit:dapple` |
+| `tech:procedural-botany:uninvestigated` | [E2](places.md#e2) test branching and clusters from several distances. | `credit:emberwick` |
+| `tech:environment-layering:uninvestigated` | [E3](places.md#e3) test whether a moving figure stays legible across a densely planted screen. | `credit:tufte` `credit:emberwick` |
+| `tech:building-families:uninvestigated` | [E4](places.md#e4) compare related buildings with independently drawn silhouettes. | `credit:hietala` |

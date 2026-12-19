@@ -105,7 +105,11 @@ wrapper for other GPU work.
   the entries. Add an entry for each measured experiment. For illustration
   and animation research, [the working queue](research/README.md) links
   open questions to earlier studies. Update the relevant entry with the
-  result and the next decision.
+  result and the next decision. Register a new technique as
+  `uninvestigated` in [technique decisions](research/techniques.md) before
+  the trial. Update its tag in place with evidence, including when discarded.
+  Record sources in [credits](research/credits.md) and keep attribution with
+  reused material. Run `node research/check.mjs` to check the tags.
 - **History.** A document that records the past (a finished plan, the
   reasoning behind a change, a migration guide) goes in
   [history/](history/README.md) under a name that starts with its date.

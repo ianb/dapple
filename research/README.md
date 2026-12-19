@@ -10,6 +10,15 @@ a stable ID so a run, a review and a later decision can refer to the same
 question. The order and proposed tests are the agent's suggestions, open to
 revision. [D5a Dialogue portraits](depth.md#d5a) records the voiced study and a follow-up on retiming.
 
+[Technique decisions](techniques.md) track what to use, what failed and
+what remains untried. [Credits](credits.md) separate reused material from
+reading leads. Check both when starting a study. The queue below tracks
+questions, which can remain open after a tool has been adopted.
+
+**Active comparison** · [D4f The Return](depth.md#d4f) tests a spatial
+reach and a clothed elbow under a landing bird. Follow the turn in
+silhouette before deciding whether to change the pose or the sleeve.
+
 ## Choose a goal
 
 | Goal | What we have evidence for | Next comparison |
@@ -17,7 +26,7 @@ revision. [D5a Dialogue portraits](depth.md#d5a) records the voiced study and a 
 | [Small, expressive drawings](pixels.md) | A bigger grid recovered details in the tea studies. The earlier workflow comparison varied both design and pose. | [P1](pixels.md#p1) · Can a handle stay open at 24 pixels when the source stays fixed? |
 | [Depth without a paper doll](depth.md) | Projected surfaces and reach solvers work in several figures. | [D1](depth.md#d1) · Does a spatial arm improve a reach toward us over a well-drawn planar one? |
 | [Acting and control](motion.md) | We can vary gait, predict landings and attach props. | [M1](motion.md#m1) · Can people tell which pot is heavy? |
-| [Rich, readable places](places.md) | We can draw detailed sets and move characters through them. | [E1](places.md#e1) · What surface information does a moving lamp need? |
+| [Rich, readable places](places.md) | We can draw detailed sets and move characters through them. | [E2](places.md#e2) · Can branch structure survive a change in scale? |
 | [Drawing with references and reviewing results](process.md) | We can extract art, reconstruct characters and compare rendered poses. | [R1](process.md#r1) · When does a generated pose help a programmable character? |
 
 ## First pass through the queue
@@ -47,7 +56,7 @@ things at a time. Each study can also run independently.
 | Area | Studies |
 | --- | --- |
 | Pixels | [P1 Teapot](pixels.md#p1) · [P2 Travel](pixels.md#p2) · [P3 Sprite redraw](pixels.md#p3) · [P4 Exposure](pixels.md#p4) |
-| Depth | [D1 Foreshortening](depth.md#d1) · [D2 IK and fingers](depth.md#d2) · [D3 Skin](depth.md#d3) · [D4 Cloth](depth.md#d4) · [D4a Windward](depth.md#d4a) · [D4b Walking](depth.md#d4b) · [D4c Laundry](depth.md#d4c) · [D4d Containment](depth.md#d4d) · [D5 Head turns](depth.md#d5) · [D5a Portraits](depth.md#d5a) · [D6 Performance and edges](depth.md#d6) |
+| Depth | [D1 Foreshortening](depth.md#d1) · [D2 IK and fingers](depth.md#d2) · [D3 Skin](depth.md#d3) · [D4 Cloth](depth.md#d4) · [D4a Windward](depth.md#d4a) · [D4b Walking](depth.md#d4b) · [D4c Laundry](depth.md#d4c) · [D4d Containment](depth.md#d4d) · [D4e Elbow](depth.md#d4e) · [D4f The Return](depth.md#d4f) · [D5 Head turns](depth.md#d5) · [D5a Portraits](depth.md#d5a) · [D6 Performance and edges](depth.md#d6) |
 | Motion | [M1 Weight](motion.md#m1) · [M2 Gaits](motion.md#m2) · [M3 Landing](motion.md#m3) · [M4 Attention](motion.md#m4) · [M5 Handoff](motion.md#m5) |
 | Places | [E1 Lighting](places.md#e1) · [E1a Lamplight](places.md#e1a) · [E1b Pixel materials](places.md#e1b) · [E2 Botany](places.md#e2) · [E3 Side-scroller](places.md#e3) · [E4 Buildings](places.md#e4) |
 | Process | [R1 Generated corrections](process.md#r1) · [R2 Paper art](process.md#r2) · [R3 Review sampling](process.md#r3) · [R4 Codapple](process.md#r4) · [R5 Print](process.md#r5) |
