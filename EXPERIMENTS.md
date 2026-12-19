@@ -2054,3 +2054,22 @@ drawing units. These checks cover the steady wind cycle. A nine-frame
 sheet showed locks crossing the shoulder in fixed layers and long ends
 leaving the frame in calm air. Contact, gust dynamics and the quality of
 the motion remain open. Original code-drawn artwork and timing.
+
+## 2026-12-18 · D5b shared hair guides
+
+On December 18, 2026 the owner wrote “There's some cool effects, but it's mostly like tentacles from her head.”
+
+Agent trial. The original cap ended at a circular edge. Fifteen bands
+had their own waves, widths and bright rims. Replace that construction
+with nine guides starting along the hairline. Paint the silhouette and
+highlights between guides. Apply a common traveling bend with less wind
+underneath and vary the ends. The [references](research/credits.md#hair)
+informed the grouping and wind exposure. This approximation does not
+simulate friction, collisions or true wind occlusion.
+
+Repeat the first length and loop checks at 721 times for four wind
+settings. Maximum errors were below 0.000001 drawing units. Only guides
+are measured. In the nine-frame sheet the separate cap edge disappeared.
+A tight bend folded the outer color layer over the ear in calm air.
+Distribute the turn over more of the outer guides. Compare the still and
+windy poses at 2 s. Whether the moving mass reads as hair remains open.

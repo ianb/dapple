@@ -205,9 +205,11 @@ as a baseline before trying automatic alignment.
 
 The first trial uses loose copper hair in a moving profile. Watch the
 default breeze, let it settle, then trigger a gust. Compare the silhouette
-with the lock paths near the ear and shoulder. Do the ends follow through
-or move like a set of ribbons? [Geometry checks](../EXPERIMENTS.md#2026-12-18--d5b-night-tide)
-cover length and loop continuity. The foreground locks stay in front.
+with the guides near the ear and shoulder. The [first pass](../EXPERIMENTS.md#2026-12-18--d5b-night-tide)
+kept lengths constant but left a visible cap and independent fingers of
+hair. The [second pass](../EXPERIMENTS.md#2026-12-18--d5b-shared-hair-guides)
+paints across neighboring guides. Watch for the opposite failure, a
+single stiff sheet. Test the timing of separation during a gust.
 
 Agent proposal for later comparisons. Turn the same head from profile
 through the back view, nod, then stop sharply. Compare a close crop,

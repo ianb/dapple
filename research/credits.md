@@ -76,3 +76,9 @@ Keep attribution with any distributed material as well as here.
 
 - `credit:wingfold` — Stowers et al., [pigeon wing morphing, Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5582118/). Joint arrangement and out-of-plane folding. No falcon joint measurements inferred.
 - `credit:perching` — KleinHeerenbrink, France, Brighton and Taylor, [Optimization of avian perching manoeuvres](https://pmc.ncbi.nlm.nih.gov/articles/PMC9259480/), Supplementary Video 1. Second approach of a Harris’ hawk, viewed frame by frame for braking and balance. Reference only.
+
+## Hair
+
+- `credit:hair-volume` — Kelly Ward et al., [Simulating Rapunzel’s Hair in Disney’s Tangled](https://media.disneyanimation.com/uploads/production/publication_asset/56/asset/rapzHairSim.pdf). Sparse guides and support between neighboring curves near the head.
+- `credit:hair-wind` — Marc Thyng et al., [The Art and Technology of Simulating Hair in Disney’s Moana](https://media.disneyanimation.com/uploads/production/publication_asset/167/asset/moanaHair_abstract1.pdf). Wind shielding and connections between curves. The study approximates shelter with a depth parameter.
+- `credit:hair-drawing` — elzaza, [Everything you need to know about hair](https://tips.clip-studio.com/en-us/articles/10805). Place the hairline and block in grouped shapes before adding fine strands.
