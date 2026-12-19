@@ -1,4 +1,18 @@
-Press **Play** to start the drive. Watch the shop windows at 0:16, when the color first breaks through. At 1:48 the road bends down a boat ramp. Look up as you pass under the docks.
+Sometimes a song comes on in the car and, for a few seconds, the streetlights seem to be keeping time. What would it feel like if that coincidence lasted a whole song?
+
+Press **Play** to start the drive. The **Scene** menu also offers **Ride home** and **Neon valley**, two other treatments of the song.
+
+## Finding the rhythm
+
+A bend in the road takes a surprisingly long time to happen. You see it in the distance, follow it with your eyes, then feel yourself turn. To land a turn on a beat, the curve has to come into view several beats earlier.
+
+Codex worked out how to draw the road ahead and time the bends. Ian watched successive drives with the song playing, picking out places where the music seemed to call for a change of scenery and others where the picture was already doing too much.
+
+One of the hardest choices was what to keep still. After trying a camera that pulsed with the music, we kept the ride steady and let the light move. Sometimes a reflection on the pavement is enough to catch a beat.
+
+## Drawing the drive
+
+Dapple draws each view from flat shapes. As you approach a building, its windows grow and slip past the edge of the picture. The recording sets the pace. The big turns are planned by ear, while measurements of the bass in the song control how brightly the light reflects off the road.
 
 ## Credits
 
@@ -9,17 +23,3 @@ Royalty Free Music by [free-stock-music.com](https://www.free-stock-music.com)<b
 [Creative Commons Attribution 3.0 Unported (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/)
 
 The original recording plays unedited, synchronized with this animation.
-
-## How it was made
-
-Two earlier sketches are still in the **Scene** menu. Neon valley had the forward motion. Ride home had the familiar streets and the feeling of watching lights come on at dusk. Backlots took the curves of the first and the everyday surroundings of the second out to the industrial edge of town.
-
-Codex worked out how to make the road turn on musical cues and how to bring color in like a faulty tape. Narrow strips of the picture slip sideways, then snap into place. The color drains away slowly on the way out.
-
-The drive took a few rounds of direction. An early eight-bar music loop gave way to ZiMPL’s full recording. A submerged sound in the middle suggested taking the road underwater. Fish distracted from the feeling of passing beneath a working dock, so the view now looks up at boat hulls and pilings. A late experiment made the camera pulse with the shakers. The final ride keeps it steady.
-
-## How the song steers the picture
-
-The song is the clock. Drag the song position slider and the road moves to the same point in the recording. The turns and changes of scenery are timed by hand. For the smaller movements, a script measures the strength of low and high sounds 25 times a second. Those two changing values drive details like reflections and distant lights.
-
-Dapple draws the road and buildings from flat shapes that get smaller with distance. Clipping, which hides everything outside a chosen shape, lets the waterline divide the view above and below the surface. A layer of individually colored pixels adds the grain of an old tape.
