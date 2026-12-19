@@ -136,6 +136,10 @@ The wool hangs below the arm and responds later than the wrist.
 
 - Seek to 2.07 and 2.34 seconds. Does the bend read as accepting weight?
   Watch it again at normal speed. Could the same movement be a wave?
+- At contact, follow one dark feather tip through the balance stroke
+  and into the closed wing. In Glove close-up, step across Fold with
+  the arrow keys. Compare Rig and Silhouette for gaps or abrupt changes.
+  [Wing measurements and references](../EXPERIMENTS.md#2026-12-18--d4f-wing-fold).
 - At 4.75 seconds, turn the arm from −24° to +25°. Check the outline
   before enabling the rig. The steepest turn merges the bird with the
   face. Try changing the shoulder and head staging together before

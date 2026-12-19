@@ -2002,3 +2002,24 @@ appearance of the folds and weight transfer awaits review. The bird is
 an authored animation attached at the glove, not a landing simulation.
 The local study uses original code-drawn art, Dapple reach and visible
 inks. See [the research queue](research/depth.md#d4f) for the next test.
+
+## 2026-12-18 · D4f wing fold
+
+The owner on December 18, 2026 said “The wings shrinking into the falcon's body is freaky. Generally bad wing work. I feel like you aren't going to pull off wings without source material and study”.
+
+Agent trial. Discard the shrinking open drawing over a static folded wing.
+In the second approach in [Supplementary Video 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC9259480/),
+the Harris’ hawk continues balancing after contact. Study 9.25–11.1 s at
+12 samples per second. Use the order of actions only. Use the [pigeon
+wing study, Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5582118/)
+for the arrangement of joints. Neither supplies measured falcon poses.
+
+The local Return trial keeps three rigid links, nine primaries and eight
+secondaries per side. At 120 Hz over eight seconds (961 poses), all
+link and feather lengths stayed within 0.000001 drawing units of their
+starting values. On each side the most distant projected primary tip
+stayed at least 91 units from the shoulder. That test catches collapse
+but cannot tell whether the feathers are visible or the wing looks right.
+A 20-frame comparison exposed pointed stroke joins and a zigzag over
+the elbow. Round the joins and span the bend with a continuous patch
+of coverts. Keep the trial open for visual judgment.

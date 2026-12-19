@@ -71,3 +71,8 @@ Keep attribution with any distributed material as well as here.
 - `credit:studio` — [acatovic/ai-game-studio](https://github.com/acatovic/ai-game-studio)
   was a suggested reference for Arthur. The retained notes do not establish
   a particular technique or asset taken from it.
+
+## Flight
+
+- `credit:wingfold` — Stowers et al., [pigeon wing morphing, Fig. 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC5582118/). Joint arrangement and out-of-plane folding. No falcon joint measurements inferred.
+- `credit:perching` — KleinHeerenbrink, France, Brighton and Taylor, [Optimization of avian perching manoeuvres](https://pmc.ncbi.nlm.nih.gov/articles/PMC9259480/), Supplementary Video 1. Second approach of a Harris’ hawk, viewed frame by frame for braking and balance. Reference only.
