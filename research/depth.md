@@ -128,7 +128,7 @@ a coverage layer. Test the drawn fold separately at maximum bend.
 
 ### D4f
 
-**Active · The Return.** A falconer catches a bird, turns her wrist
+**Preliminary · The Return.** A falconer catches a bird, turns her wrist
 toward us and lets it go. The glove and bird share a contact landmark.
 The painter combines an illustrated profile with an arm made of projected
 rings. Compare a bare arm, fitted sleeve and wool sleeve on identical poses.
@@ -149,6 +149,30 @@ The wool hangs below the arm and responds later than the wrist.
   This study does not decide D1's spatial versus planar comparison.
   The next test should hold the arm fixed and vary only the delay of
   the fabric to separate it from the effect of extra width.
+
+#### What to test again
+
+Agent interpretation of this one drawing. None of these trials establishes
+a general drawing rule or a reason to add a library routine.
+
+- **Sleeve.** Both cuts covered the arm in all 970 comparisons. Even so,
+  extra width just before the gauntlet made the forearm look swollen.
+  Compare silhouettes at the same angle with and without the extra width.
+  Check taper from shoulder through cuff before adding fold shadows.
+- **Scarf.** Putting the jaw in front fixes which surface is visible.
+  Moving the front edge with the chin only partly suggests compression.
+  Try a nod with the shoulders still. Watch where the wrap contacts the
+  jaw and whether the back of the wrap stays put.
+- **Face.** Removing a narrow jaw shadow left a much larger beard shape.
+  The lit cheek ended above the mouth. In this palette, carrying that
+  light through the chin removed the boundary. Try a flat two-color
+  thumbnail at several head angles before adjusting contrast or grain.
+- **Bird.** Keep the contact beat as a baseline. Fixed lengths rule out
+  feathers shrinking into the body, yet the flight still reads as hinged.
+  Compare an isolated approach against side-view footage of a falcon.
+  Match the path of the chest, wrist and wingtip through one stroke
+  before adding plumage. The [current references](credits.md#flight)
+  cover hawk perching and pigeon joints, leaving that comparison open.
 
 ## D5
 
