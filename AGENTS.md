@@ -12,6 +12,11 @@ running, inputs, capture and `<DappleFigure>`; the
 renderer, see `RENDERER.md` in the repository.
 Search docs/ and USING.md for figure guidance and src/examples/ for working code.
 
+For character motion, projected bodies, clothing or animated sprites, read
+[the character guide](for-agents/character-animation.md). It covers pose comparisons and
+optional Three.js authoring. If a local workshop is present, read its
+README under experiments. Keep its source and raw assets out of Dapple.
+
 For paper cutouts and generated poses, see [Animate a drawing from paper](for-agents/hand-drawn-animation.md).
 Dapple ships separate commands for local cutout and Codex image editing.
 
