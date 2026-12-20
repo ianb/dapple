@@ -19,6 +19,9 @@ README under experiments. Keep its source and raw assets out of Dapple.
 
 For paper cutouts and generated poses, see [Animate a drawing from paper](for-agents/hand-drawn-animation.md).
 Dapple ships separate commands for local cutout and Codex image editing.
+For a requested image edit of a hand drawing, delegate a pose to Codex with
+`node for-agents/art.mjs pose <drawing.png> "<pose>" --out <result.png>` and
+inspect the result. Background removal alone uses `node for-agents/art.mjs frames`.
 
 ## The loop
 
