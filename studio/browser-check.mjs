@@ -31,7 +31,7 @@ try {
     window.AudioContext = class extends AudioContext {
       constructor(opts) {
         super(opts);
-        const analyser = this.createAnalyser();
+        const analyzer = this.createAnalyser();
         window.audio = this;
         window.starts = [];
         const create = this.createBufferSource.bind(this);
@@ -46,16 +46,16 @@ try {
         };
         const silent = this.createGain();
         silent.gain.value = 0;
-        analyser.connect(silent).connect(this.destination);
+        analyzer.connect(silent).connect(this.destination);
         window.sample = () => {
-          const b = new Float32Array(analyser.fftSize);
-          analyser.getFloatTimeDomainData(b);
+          const b = new Float32Array(analyzer.fftSize);
+          analyzer.getFloatTimeDomainData(b);
           return b.reduce((a, x) => Math.max(a, Math.abs(x)), 0);
         };
         const make = this.createDynamicsCompressor.bind(this);
         this.createDynamicsCompressor = () => {
           const c = make();
-          c.connect(analyser);
+          c.connect(analyzer);
           return c;
         };
       }
