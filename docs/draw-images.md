@@ -80,8 +80,8 @@ export function draw(d: DrawTools): RootDrawing {
   is damaged but whole is not detected: both runtimes draw the same wrong
   pixels, or gray for rows that are missing.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
-  a figure's declared files at most 4 MB in all; at most 2048 px a side;
-  at most 32 MiB of decoded pixels in all (width × height × 4 bytes per
+  a figure's declared files at most 16 MB in all; at most 2048 px a side;
+  at most 128 MiB of decoded pixels in all (width × height × 4 bytes per
   image). A file that is missing, too large or outside the figure's
   directory (a box figure: outside the box) fails the build naming the
   import; one that is over a limit or does not decode fails before `init`

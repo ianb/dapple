@@ -37,7 +37,7 @@ export class DecodedSizeError extends Error {
 }
 
 /** The per-figure limits: the declared files' bytes in all, a side in pixels, and the decoded RGBA kept in all. */
-export const IMAGE_LIMITS = { totalBytes: 4_000_000, side: 2048, decodedBytes: 32 * 1024 * 1024 } as const;
+export const IMAGE_LIMITS = { totalBytes: 16_000_000, side: 2048, decodedBytes: 128 * 1024 * 1024 } as const;
 
 /** The `images` export, checked: a plain object of non-empty names to `Uint8Array`s; undefined when the figure has none. */
 export function readImagesExport(raw: unknown): { images: Readonly<Record<string, Uint8Array>> | undefined } | { problem: string } {

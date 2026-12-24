@@ -179,9 +179,9 @@ test("preload decodes each declared image into an asset-owned pixels version", a
 
 test("preload refuses the limits before decoding anything, naming the image", async () => {
   const calls = { n: 0 };
-  await rejected(preloadImages({ big: new Uint8Array(IMAGE_LIMITS.totalBytes + 1) }, { decode: solid(calls) }), /4\.0 MB in all, over the 4\.0 MB/);
+  await rejected(preloadImages({ big: new Uint8Array(IMAGE_LIMITS.totalBytes + 1) }, { decode: solid(calls) }), /16\.0 MB in all, over the 16\.0 MB/);
   await rejected(preloadImages({ wide: headerOnly(IMAGE_LIMITS.side + 1, 4) }, { decode: solid(calls) }), /image "wide" is 2049×4 px, over the 2048 px a side/);
-  await rejected(preloadImages({ a: headerOnly(2048, 2048), b: headerOnly(2048, 2048), c: headerOnly(1, 1) }, { decode: solid(calls) }), /more than 32\.0 MiB .* image "c"/);
+  await rejected(preloadImages({ ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`full${i}`, headerOnly(2048, 2048)])), c: headerOnly(1, 1) }, { decode: solid(calls) }), /more than 128\.0 MiB .* image "c"/);
   await rejected(preloadImages({ junk: new Uint8Array([1, 2, 3, 4]) }, { decode: solid(calls) }), /image "junk" cannot be read: it is not a PNG, WebP, AVIF or JPEG file/);
   assert.equal(calls.n, 0, "no limit failure reaches a decoder");
 });
