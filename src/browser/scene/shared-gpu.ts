@@ -103,16 +103,19 @@ export async function leaseGpu(): Promise<GpuLease> {
     gpu,
     onLost: (listener) => {
       if (mine !== undefined) entry.listeners.delete(mine);
-      mine = released ? undefined : listener;
-      if (mine === undefined) return;
+      mine = undefined;
+      if (released) return;
+      // Each registration is its own function, so a late notice reaches only the last one, even for the same listener.
+      const own: LostListener = (i) => listener(i);
+      mine = own;
       const info = entry.lostInfo;
       if (info === undefined) {
-        entry.listeners.add(mine);
+        entry.listeners.add(own);
         return;
       }
       // The device was lost between this lease and this call. Later, not now: a surface listens from its constructor, before its host listens to it.
       queueMicrotask(() => {
-        if (mine === listener) listener(info);
+        if (mine === own) own(info);
       });
     },
     release: () => {

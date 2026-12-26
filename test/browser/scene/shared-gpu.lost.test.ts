@@ -43,7 +43,9 @@ test("a lease that starts listening after its device was lost hears the loss onc
   gone.onLost(() => heard.push("gone"));
   gone.release();
   twice.onLost(() => heard.push("replaced"));
-  twice.onLost((info) => heard.push(`second ${info.message}`));
+  const second = (info: GPUDeviceLostInfo): void => void heard.push(`second ${info.message}`);
+  twice.onLost(second);
+  twice.onLost(second);
   await turn();
   assert.deepEqual(heard, ["early driver reset", "late driver reset", "second driver reset"], "a released lease and a replaced listener hear nothing");
   assert.equal(warn.mock.callCount(), 1);
