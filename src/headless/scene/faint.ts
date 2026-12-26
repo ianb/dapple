@@ -22,7 +22,7 @@ export interface MeasuredMark {
   readonly call: string;
   readonly alpha: number;
   readonly bristle?: boolean;
-  /** A clip cut the mark, and `alpha` is the peak of what was left. */
+  /** The mark is inside a clip, and `alpha` is the peak of what the clip lets through. */
   readonly clipped?: boolean | undefined;
   readonly line: string | undefined;
   /** The symbol version whose body drew it, as `symbol "tuft" [1]`; undefined at the top level. */
@@ -104,7 +104,7 @@ export function faintWarnings(marks: readonly MeasuredMark[], state: FaintState)
       continue;
     }
     const peak = m.alpha > 0 && m.alpha < 0.01 ? "<1" : Math.floor(m.alpha * 100);
-    out.push(`faint mark (${where(m)}): peak opacity ${peak}% after paint, brush and paper grain, before shape or group fades. ${m.clipped === true ? "A clip cuts the mark; what is left may be only its edge. " : ""}If the mark is hard to see, raise paint alpha or brush opacity. For intentional texture use gesture: { faint: true } (docs/perf.md#faint-marks)${m.line === undefined ? "" : ` (at ${m.line})`}`);
+    out.push(`faint mark (${where(m)}): peak opacity ${peak}% after paint, brush and paper grain, before shape or group fades. ${m.clipped === true ? "The mark is inside a clip, which may show only its edge. " : ""}If the mark is hard to see, raise paint alpha or brush opacity. For intentional texture use gesture: { faint: true } (docs/perf.md#faint-marks)${m.line === undefined ? "" : ` (at ${m.line})`}`);
   }
   return out;
 }

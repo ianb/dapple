@@ -21,9 +21,11 @@
 //   coverage exactly as color does.
 // - drawWgsl(true): the same shader for testing mode's faint-mark check. A draw
 //   whose record carries a peak index (clipA.z, 1 and up) also writes its
-//   resolved alpha (paint alpha × coverage × paper grain × brush opacity, before
-//   any clip) into that slot of a storage buffer with an atomic max. Its color
-//   output is the plain shader's.
+//   resolved alpha (paint alpha × coverage × paper grain × brush opacity) into
+//   that slot of a storage buffer with an atomic max, at each pixel the mark
+//   covers and its clip lets through. The clip's own coverage is left out of the
+//   alpha. A slot holds 1 for alpha 0, so 0 means that no such pixel exists. Its
+//   color output is the plain shader's.
 import { NIB } from "../core/brush/presets.js";
 import { MEDIA_DRAW } from "./shader-media.js";
 import { COMPOSE_WGSL } from "./shader-compose.js";
@@ -74,7 +76,7 @@ fn G(f: f32) -> f32 { if (f <= 0) { return 0.0; } if (f >= 1) { return f - 0.5; 
 
 // Testing mode: the peak slots, and the write into them.
 const PEAK_BINDING = /* wgsl */ "@group(2) @binding(0) var<storage, read_write> peaks: array<atomic<u32>>;";
-const PEAK_WRITE = /* wgsl */ "if (d.clipA.z > 0) { atomicMax(&peaks[u32(d.clipA.z)], u32(round(clamp(s.a * *cov, 0.0, 1.0) * 65535.0))); }";
+const PEAK_WRITE = /* wgsl */ "if (d.clipA.z > 0 && markAt(d, pix).a > 0 && (d.clipO.z == 0 || clipAt(d, pix) > 0)) { atomicMax(&peaks[u32(d.clipA.z)], 1 + u32(round(clamp(s.a * *cov, 0.0, 1.0) * 65534.0))); }";
 
 // An axis-aligned rectangle (src 7).
 const RECT_WGSL = /* wgsl */ `

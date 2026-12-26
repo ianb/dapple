@@ -15,8 +15,8 @@ us more. Every change lands here — hand-written and terse.
   stroke still refuses them.
 
 - The faint-mark warning skips a mark that its clip hides completely, such
-  as a loose dab just outside the face it is clipped to. When a clip cuts a
-  faint mark, the warning says so.
+  as a loose dab just outside the face it is clipped to. For a faint
+  mark inside a clip, the warning says that the clip may be the cause.
 
 - A figure whose GPU device is lost while it is still loading now shows the
   notice and draws again when it next comes into view. It used to keep the

@@ -8,9 +8,9 @@
 // purpose, usually to fade something in or out, and a fade passing through a
 // few faint frames is not a mistake. A symbol tile drawn this frame keeps its
 // marks' strengths beside its kept raster (rasters.ts); a later frame that
-// reuses the tile takes them as they are. A mark is measured only inside its
-// clip's box; one that shows no ink there lies outside the clip, so it has no
-// strength (it is hidden, not faint). Mask layers are stencils and
+// reuses the tile takes them as they are. A mark is measured only where its
+// clip lets it through; one that covers no pixel there has no strength (it is
+// hidden, not faint). Mask layers are stencils and
 // material layers are not color, so neither is measured.
 import type { ShapeNode } from "../scene/nodes.js";
 import type { Item, Job } from "./jobs.js";
@@ -21,7 +21,7 @@ import type { PeakPipelines } from "./pipelines.js";
 export interface MarkPeak {
   readonly node: ShapeNode;
   readonly alpha: number;
-  /** A clip's box cut the mark, and this is the peak of what was left. */
+  /** The mark is inside a clip, and this is the peak of what the clip lets through. */
   readonly clipped?: boolean | undefined;
 }
 
@@ -49,19 +49,13 @@ function layersFrom(start: Job): Set<Job> {
   return seen;
 }
 
-/** Whether the mark's item is smaller than the mark: lowering cuts it to its clip's box. */
-function cutByClip(it: Extract<Item, { k: "mark" }>): boolean {
-  const [a, b] = [it.box, it.mark.box];
-  return a.x0 > b.x0 || a.y0 > b.y0 || a.x1 < b.x1 || a.y1 < b.y1;
-}
-
 /** The parts of the marks under `start`: items drawn this frame (in `slots`) and kept tiles' marks. */
 function partsUnder(start: Job, slots: ReadonlyMap<Item, number>): PeakPart[] {
   const parts: PeakPart[] = [];
   for (const job of layersFrom(start)) {
     for (const it of job.items) {
       const slot = slots.get(it);
-      if (slot !== undefined && it.k === "mark" && it.node !== undefined) parts.push({ node: it.node, slot, clipped: cutByClip(it) });
+      if (slot !== undefined && it.k === "mark" && it.node !== undefined) parts.push({ node: it.node, slot, clipped: it.clip !== null });
     }
     for (const p of job.keptPeaks ?? []) parts.push(p);
   }
@@ -92,12 +86,13 @@ export function planPeaks(...[jobs, options]: [readonly Job[], { tilesOnly?: boo
   };
 }
 
-/** Each mark's strength: the largest over its parts of the part's peak (`raw[slot]`, 0..1, or a kept tile's). A mark whose clip leaves no ink of it is left out. */
-export function peaksOf(parts: readonly PeakPart[], raw: readonly number[]): MarkPeak[] {
+/** Each mark's strength: the largest over its parts of the part's peak (`raw[slot]`, 0..1, undefined where it covers no pixel, or a kept tile's). A mark that its clip hides completely is left out. */
+export function peaksOf(parts: readonly PeakPart[], raw: readonly (number | undefined)[]): MarkPeak[] {
   const best = new Map<ShapeNode, MarkPeak>();
   for (const p of parts) {
-    const alpha = "slot" in p ? (raw[p.slot] ?? 0) : p.alpha;
-    if (alpha === 0 && p.clipped === true) continue;
+    const measured = "slot" in p ? raw[p.slot] : p.alpha;
+    if (measured === undefined && p.clipped === true) continue;
+    const alpha = measured ?? 0;
     if (alpha > (best.get(p.node)?.alpha ?? -1)) best.set(p.node, { node: p.node, alpha, clipped: p.clipped });
   }
   return [...best.values()];
@@ -127,10 +122,10 @@ export function copyPeaks(buffer: GPUBuffer, a: { enc: GPUCommandEncoder; device
   return read;
 }
 
-/** Map the copied slots: each slot's peak alpha, 0..1, by slot index (index 0 is unused). */
-export async function readPeaks(read: GPUBuffer): Promise<number[]> {
+/** Map the copied slots: each slot's peak alpha, 0..1, by slot index (index 0 is unused); undefined where the mark covers no pixel its clip lets through. */
+export async function readPeaks(read: GPUBuffer): Promise<(number | undefined)[]> {
   await read.mapAsync(GPUMapMode.READ);
   const words = new Uint32Array(read.getMappedRange().slice(0));
   read.unmap();
-  return Array.from(words, (w) => w / 65535);
+  return Array.from(words, (w) => (w === 0 ? undefined : (w - 1) / 65534));
 }
