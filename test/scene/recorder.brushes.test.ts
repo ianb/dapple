@@ -151,6 +151,16 @@ test("line ends and corners on a brushed stroke warn once per run in testing mod
   assert.deepEqual(warned({ ...brushed, stroke: "none", fill: "#000" }, true), []);
 });
 
+test("one helper line that draws two brushes with line ends or corners warns for each", () => {
+  const { warnings } = new SceneRecorder({ width: 100, height: 100 }, { audit: true }).record((d) => {
+    const draw = (style: Style): Drawing => d.line(5, 5, 50, 5, { stroke: "#000", ...style });
+    return [draw({ brush: "pencil", strokeLinecap: "round" }), draw({ brush: "ink", strokeLinejoin: "round" })];
+  });
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0] ?? "", /ignores strokeLinecap: the brush \(pencil\)/);
+  assert.match(warnings[1] ?? "", /ignores strokeLinejoin: the brush \(ink\)/);
+});
+
 test("a paint medium is one of three; pickup needs one", () => {
   assert.equal(record((d) => d.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "oil", pickup: 0 } })).length, 1);
   // @ts-expect-error -- not a medium; the runtime must refuse it
