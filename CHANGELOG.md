@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- A figure whose GPU device is lost while it is still loading now shows the
+  notice and draws again when it next comes into view. It used to keep the
+  dead device and stay blank.
+
 - `MountHandle.pointAt(event)` returns where a DOM event is in the figure,
   `{ x, y, width, height, targets }`, without the figure hearing it, and
   `teaRun` takes `mark: [x, y]`, which rings that point in each image. With
