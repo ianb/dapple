@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- On a device that cannot blend 32-bit floats, a shape that overlaps itself
+  many times in one pixel (from about 16 windings) draws as it does
+  elsewhere. Its edges and holes used to come out wrong. Coverage pages there
+  now take 4 bytes a pixel, as on other devices, instead of 2.
+
 - `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` on a brushed
   stroke do nothing, and headless runs now warn about it. A fading ink
   stroke still refuses them.

@@ -1,5 +1,5 @@
 // WGSL for coverage and drawing. Ported from the Stage 3 probes:
-// - EDGE_WGSL: the geometry probe's exact-area coverage atlas. Each polygon
+// - edgeWgsl: the geometry probe's exact-area coverage atlas. Each polygon
 //   edge draws a quad from the edge to its slot's right side and adds, per
 //   pixel, the signed area of the pixel right of the edge (closed form). The
 //   sum is the exact covered area with nonzero winding. Edges are in their
@@ -33,7 +33,12 @@ import { PAPER_WGSL } from "./shader-paper.js";
 /** 32-bit words per draw record (the WGSL `Draw` struct). */
 export const WORDS = 76;
 
-export const EDGE_WGSL = /* wgsl */ `
+/**
+ * The atlas's edge shader. With `split` (an rg16float page, where the device cannot blend r32float), each area goes in
+ * as quarters (r) and the rest (g): half floats add quarters exactly up to a winding of 512, and the rests stay small.
+ */
+export function edgeWgsl(split: boolean): string {
+  return /* wgsl */ `
 struct U { size: vec4f };
 @group(0) @binding(0) var<uniform> u: U;
 struct SegOut { @builtin(position) pos: vec4f, @location(0) @interpolate(flat) seg: vec4f, @location(1) @interpolate(flat) slot: vec2f };
@@ -62,9 +67,10 @@ fn G(f: f32) -> f32 { if (f <= 0) { return 0.0; } if (f >= 1) { return f - 0.5; 
   else if (max(fa, fb) <= 0) { area = 0.0; }
   else if (abs(fb - fa) < 1e-3) { area = clamp(0.5 * (fa + fb), 0, 1) * (yb - ya); }
   else { area = (G(fb) - G(fa)) / (fb - fa) * (yb - ya); }
-  return vec4f(sgn * area, 0, 0, 0);
+  ${split ? "let hi = round(area * 4.0) / 4.0; return vec4f(sgn * hi, sgn * (area - hi), 0, 0);" : "return vec4f(sgn * area, 0, 0, 0);"}
 }
 `;
+}
 
 // Testing mode: the peak slots, and the write into them.
 const PEAK_BINDING = /* wgsl */ "@group(2) @binding(0) var<storage, read_write> peaks: array<atomic<u32>>;";
@@ -137,7 +143,9 @@ fn bilinear(t: texture_2d<f32>, p: vec2f, o: vec4f, edge: bool) -> vec4f {
 fn cover(d: Draw, pix: vec2f) -> f32 {
   let q = pix - d.covO.xy;
   if (q.x < 0 || q.y < 0 || q.x >= d.covO.z || q.y >= d.covO.w) { return 0.0; }
-  return min(abs(textureLoad(atlasT, vec2i(q + d.covA.xy), 0).r), 1.0);
+  // The sum's two parts (edgeWgsl); a one-channel page reads 0 for the second.
+  let sum = textureLoad(atlasT, vec2i(q + d.covA.xy), 0).rg;
+  return min(abs(sum.r + sum.g), 1.0);
 }
 ${RECT_WGSL}
 fn markAt(d: Draw, pix: vec2f) -> vec4f {

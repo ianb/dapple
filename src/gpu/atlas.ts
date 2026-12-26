@@ -1,9 +1,10 @@
 // The coverage atlas (Stage 3 geometry probe): every piece of a frame gets a
 // slot on a float page; one instanced draw per page adds each edge's exact
 // signed area into its slot's pixels. A draw then reads its coverage from its
-// slot: min(|area|, 1).
+// slot: min(|area|, 1). Where the device cannot blend r32float, the page is
+// rg16float and each sum is kept in two parts (shader-draw.ts `edgeWgsl`).
 import { GpuRenderError } from "../scene/errors.js";
-import { EDGE_WGSL } from "./shader-draw.js";
+import { edgeWgsl } from "./shader-draw.js";
 import type { Piece, R, Slot } from "./jobs.js";
 import { ATLAS_MAX, heightOf, widthOf } from "./jobs.js";
 import type { BufferArena } from "./arena.js";
@@ -99,9 +100,9 @@ export class CoverageAtlas {
   readonly #pipe: GPURenderPipeline;
   readonly #layout: GPUBindGroupLayout;
 
-  constructor(device: GPUDevice, format: "r32float" | "r16float") {
+  constructor(device: GPUDevice, format: "r32float" | "rg16float") {
     this.#format = format;
-    const module = device.createShaderModule({ code: EDGE_WGSL });
+    const module = device.createShaderModule({ code: edgeWgsl(format === "rg16float") });
     const add: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
     this.#pipe = device.createRenderPipeline({
       layout: "auto",
