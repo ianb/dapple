@@ -96,6 +96,13 @@ test("peak slots: one per drawn color mark item; a mark's peak leaves out the op
   assert.deepEqual(peaksOf(plan.frame, raw).map((m) => [m.node.call, m.alpha]).toSorted(), [["curve", 0.5], ["line", 1]], "the tile's line keeps its own peak under layers at 0.2 × 0.5 and 0.8; the arc in the mask is not measured");
 });
 
+test("a mark its clip leaves no ink of is left out; one with ink inside keeps its peak and is marked as cut, and an uncut mark that measures 0 stays", () => {
+  const cut = { x0: 10, y0: 10, x1: 12, y1: 20 };
+  const [hidden, edge, clear] = [shape("line"), shape("curve"), shape("arc")];
+  const plan = planPeaks([job("canvas", [mark(hidden, { box: cut }), mark(edge, { box: cut }), mark(clear)])]);
+  assert.deepEqual(peaksOf(plan.frame, [0, 0, 0.02, 0]).map((m) => [m.node.call, m.alpha, m.clipped]), [["curve", 0.02, true], ["arc", 0, false]]);
+});
+
 test("peak aggregation: a mark across two tiles takes its stronger part, whatever opacity each tile is placed at", () => {
   // One stroke across two tiles of a symbol: its opaque end in a tile placed at 1%, its 1% end in a tile placed at 100%.
   const stroke = shape("line");

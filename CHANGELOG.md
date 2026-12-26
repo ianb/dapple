@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- The faint-mark warning skips a mark that its clip hides completely, such
+  as a loose dab just outside the face it is clipped to. When a clip cuts a
+  faint mark, the warning says so.
+
 - A figure whose GPU device is lost while it is still loading now shows the
   notice and draws again when it next comes into view. It used to keep the
   dead device and stay blank.

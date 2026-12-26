@@ -513,6 +513,23 @@ export const CASES: readonly DevLoopCase[] = [
     draw: (d) => d.line(-40, 25, 25, -40, { stroke: "#000", strokeWidth: 4, brush: "marker" }),
   },
   {
+    id: "clip-hides-mark",
+    mistake: "none: a loose dab of paint just outside the face it is clipped to, near enough to its box (hidden, not faint)",
+    channel: "none",
+    names: [],
+    draw: (d) => d.clip([[10, 10], [40, 10], [40, 50], [10, 50]], [
+      d.line(20, 20, 20, 40, { stroke: "#334", strokeWidth: 8, brush: "acrylic" }),
+      d.line(46, 20, 46, 40, { stroke: "#334", strokeWidth: 8, brush: "acrylic" }),
+    ]),
+  },
+  {
+    id: "clipped-faint-mark",
+    mistake: "a mark too faint to see that a clip also cuts",
+    channel: "warning",
+    names: [/faint mark \(line centered at \(38,28\) in canvas coordinates\): peak opacity (?:<1|[0-7])% .* A clip cuts the mark/, CASE_FILE],
+    draw: (d) => d.clip([[10, 10], [40, 10], [40, 50], [10, 50]], d.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", strokeWidth: 3, brush: "ink" })),
+  },
+  {
     id: "dotting",
     mistake: "a scene painted in dabs shorter than 1.5 of their width, on every tick (the warning comes once per run)",
     channel: "warning",
