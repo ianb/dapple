@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `strokeLinecap`, `strokeLinejoin` and `strokeMiterlimit` on a brushed
+  stroke do nothing, and headless runs now warn about it. A fading ink
+  stroke still refuses them.
+
 - The faint-mark warning skips a mark that its clip hides completely, such
   as a loose dab just outside the face it is clipped to. When a clip cuts a
   faint mark, the warning says so.

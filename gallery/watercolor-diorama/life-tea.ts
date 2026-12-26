@@ -161,7 +161,7 @@ export function traveller(d: DrawTools, t: number): Drawing {
   return [
     d.ellipse(x, y + 2, 36, 5, { fill: ok(0.3, 0.04, 280, 0.25) }),
     // Staff, from the hand up past the hook.
-    d.line(x + 18, y - 52, hook[0] + 3, hook[1] - 6, { stroke: ok(0.4, 0.06, 55), strokeWidth: 3.5, strokeLinecap: "round", brush: "ink", gesture: { pressure: 0.9, seed: 400 } }),
+    d.line(x + 18, y - 52, hook[0] + 3, hook[1] - 6, { stroke: ok(0.4, 0.06, 55), strokeWidth: 3.5, brush: "ink", gesture: { pressure: 0.9, seed: 400 } }),
     d.path(d.tube(scarf, { width: 9, profile: [[0, 1], [0.5, 0.85], [1, 1.15]] }), { fill: SCARF }),
     d.curve(scarf.slice(1), false, { stroke: ok(0.62, 0.13, 70), strokeWidth: 2, brush: "ink", gesture: { pressure: "taper", seed: 401 } }),
     // Bedroll on the back.

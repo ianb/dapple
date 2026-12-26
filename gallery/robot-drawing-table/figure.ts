@@ -49,7 +49,7 @@ const C = {
   red: "#d2412c",
   pink: "#eab3a0",
 };
-const LINE: Style = { stroke: C.char, strokeWidth: 2.6, brush: { preset: "ink", thinning: 0.35 }, strokeLinejoin: "round", strokeLinecap: "round" };
+const LINE: Style = { stroke: C.char, strokeWidth: 2.6, brush: { preset: "ink", thinning: 0.35 } };
 const THIN: Style = { ...LINE, strokeWidth: 1.8 };
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
@@ -132,7 +132,7 @@ function smear(d: DrawTools, from: P, to: P, color: string, width = 26): Drawing
   if (L < 40) return [];
   const n: P = [-delta[1] / L, delta[0] / L];
   return [-1, -0.4, 0.3, 1].map((o, i) =>
-    d.line(...add(from, scl(n, o * width * 0.5)), ...add(mixP(from, to, 0.85 - i * 0.05), scl(n, o * width * 0.5)), { stroke: color, strokeWidth: 5 - Math.abs(o) * 2, brush: { preset: "chalk" }, strokeLinecap: "round" }),
+    d.line(...add(from, scl(n, o * width * 0.5)), ...add(mixP(from, to, 0.85 - i * 0.05), scl(n, o * width * 0.5)), { stroke: color, strokeWidth: 5 - Math.abs(o) * 2, brush: { preset: "chalk" } }),
   );
 }
 function eyes(d: DrawTools, c: P, angle: number, look: P, r: number, open: number): Drawing {
