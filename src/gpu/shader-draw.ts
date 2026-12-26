@@ -35,9 +35,20 @@ import { PAPER_WGSL } from "./shader-paper.js";
 /** 32-bit words per draw record (the WGSL `Draw` struct). */
 export const WORDS = 76;
 
+// `area` as four digits (edgeWgsl).
+const SPLIT_AREA = /* wgsl */ `let d0 = round(area * 8.0) / 8.0;
+  let d1 = round((area - d0) * 128.0) / 128.0;
+  let d2 = round((area - d0 - d1) * 2048.0) / 2048.0;
+  let d3 = round((area - d0 - d1 - d2) * 32768.0);
+  return sgn * vec4f(d0, d1, d2, d3);`;
+
 /**
- * The atlas's edge shader. With `split` (an rg16float page, where the device cannot blend r32float), each area goes in
- * as quarters (r) and the rest (g): half floats add quarters exactly up to a winding of 512, and the rests stay small.
+ * The atlas's edge shader. With `split` (an rgba16float page, where the device cannot blend r32float), each area is
+ * rounded to 1/32768 and goes in as four signed digits, in units of 1/8, 1/128, 1/2048 and 1/32768. A digit is at most
+ * 8 units and a half float holds every whole number to 2048, so no channel's running sum rounds while at most 255 edges
+ * reach a pixel (an edge reaches the pixels it crosses and those right of it in its rows). The last digit is stored in
+ * whole units (as a fraction it would be a subnormal half float) on a page cleared to 1, the value an r32float page
+ * reads there: `cover` reads both formats alike.
  */
 export function edgeWgsl(split: boolean): string {
   return /* wgsl */ `
@@ -69,7 +80,7 @@ fn G(f: f32) -> f32 { if (f <= 0) { return 0.0; } if (f >= 1) { return f - 0.5; 
   else if (max(fa, fb) <= 0) { area = 0.0; }
   else if (abs(fb - fa) < 1e-3) { area = clamp(0.5 * (fa + fb), 0, 1) * (yb - ya); }
   else { area = (G(fb) - G(fa)) / (fb - fa) * (yb - ya); }
-  ${split ? "let hi = round(area * 4.0) / 4.0; return vec4f(sgn * hi, sgn * (area - hi), 0, 0);" : "return vec4f(sgn * area, 0, 0, 0);"}
+  ${split ? SPLIT_AREA : "return vec4f(sgn * area, 0, 0, 0);"}
 }
 `;
 }
@@ -145,9 +156,9 @@ fn bilinear(t: texture_2d<f32>, p: vec2f, o: vec4f, edge: bool) -> vec4f {
 fn cover(d: Draw, pix: vec2f) -> f32 {
   let q = pix - d.covO.xy;
   if (q.x < 0 || q.y < 0 || q.x >= d.covO.z || q.y >= d.covO.w) { return 0.0; }
-  // The sum's two parts (edgeWgsl); a one-channel page reads 0 for the second.
-  let sum = textureLoad(atlasT, vec2i(q + d.covA.xy), 0).rg;
-  return min(abs(sum.r + sum.g), 1.0);
+  // The digits' sums (edgeWgsl). A one-channel page reads (area, 0, 0, 1).
+  let sum = textureLoad(atlasT, vec2i(q + d.covA.xy), 0);
+  return min(abs(sum.r + sum.g + sum.b + (sum.a - 1.0) / 32768.0), 1.0);
 }
 ${RECT_WGSL}
 fn markAt(d: Draw, pix: vec2f) -> vec4f {

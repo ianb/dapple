@@ -1,10 +1,10 @@
-// The coverage atlas's two formats (plan:dapple-memory, Track 4): rg16float
-// (each sum in two parts, used where an adapter cannot blend r32float) and
+// The coverage atlas's two formats (plan:dapple-memory, Track 4): rgba16float
+// (each area summed as four digits, used where an adapter cannot blend r32float) and
 // r32float, on one adapter that can blend both. The fixtures hold the parity
 // criteria against the frozen references in either format. So does a stress
 // scene (paths of many overlapping, opposing and holed rings, whose signed sums
 // run far past the final clamp): holes clear, insides solid, and the two
-// formats within 4/255 of each other.
+// formats within 2/255 of each other.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
@@ -26,16 +26,16 @@ before(async () => {
 });
 
 /** The shared device under each atlas format; undefined (skipped) unless it can blend r32float. */
-function formats(t: TestContext): { r32: GpuHandle; r16: GpuHandle } | undefined {
+function formats(t: TestContext): { r32: GpuHandle; rgba16: GpuHandle } | undefined {
   if (gpu === undefined) {
     t.skip("Dawn found no GPU adapter on this machine");
     return undefined;
   }
   if (gpu.atlasFormat !== "r32float") {
-    t.skip("this adapter cannot blend r32float: only rg16float runs here");
+    t.skip("this adapter cannot blend r32float: only rgba16float runs here");
     return undefined;
   }
-  return { r32: gpu, r16: { ...gpu, atlasFormat: "rg16float" } };
+  return { r32: gpu, rgba16: { ...gpu, atlasFormat: "rgba16float" } };
 }
 
 async function render(...[handle, scene, ratio]: [GpuHandle, Scene, number]): Promise<Uint8Array> {
@@ -47,7 +47,7 @@ async function render(...[handle, scene, ratio]: [GpuHandle, Scene, number]): Pr
   }
 }
 
-test("the fixtures meet the parity criteria with an rg16float coverage atlas", async (t) => {
+test("the fixtures meet the parity criteria with an rgba16float coverage atlas", async (t) => {
   const h = formats(t);
   if (h === undefined) return;
   const list = fixtures([...CASE_NAMES], 6);
@@ -94,19 +94,19 @@ const stress = (d: DrawTools): Drawing => [
 ];
 
 // One r16float channel failed here from about 16 opposing windings in a pixel (measured 2026-11-28, Apple M-series,
-// Dawn: 64 windings gave flat 55%, max 174/255), so rg16float splits each area (shader-draw.ts `edgeWgsl`).
+// Dawn: 64 windings gave flat 55%, max 174/255), so an area is summed there as four digits (shader-draw.ts `edgeWgsl`).
 test("many overlapping, opposing and holed edges in one pixel: both atlas formats keep holes and cancelled rings clear, and agree", async (t) => {
   const h = formats(t);
   if (h === undefined) return;
   const size = { width: 360, height: 120 };
   const scene = new SceneRecorder(size).record(stress).scene;
-  const [ref, half] = [await render(h.r32, scene, 2), await render(h.r16, scene, 2)];
+  const [ref, half] = [await render(h.r32, scene, 2), await render(h.rgba16, scene, 2)];
   const p = parity({ ref, gpu: half }, { width: 720, height: 240, rect: [0, 0, 720, 240] });
   let max = 0;
   for (let i = 0; i < ref.length; i++) max = Math.max(max, Math.abs((ref[i] ?? 0) - (half[i] ?? 0)));
-  t.diagnostic(`rg16float against r32float: flat ${String(p.flat)}% edge ${String(p.edgeMean)} max ${String(max)}/255`);
-  assert.ok(p.pass && max <= 4, `the formats agree: flat ${String(p.flat)}% max ${String(max)}/255`);
-  for (const [name, data] of [["r32float", ref], ["rg16float", half]] as const) {
+  t.diagnostic(`rgba16float against r32float: flat ${String(p.flat)}% edge ${String(p.edgeMean)} max ${String(max)}/255`);
+  assert.ok(p.pass && max <= 2, `the formats agree: flat ${String(p.flat)}% max ${String(max)}/255`);
+  for (const [name, data] of [["r32float", ref], ["rgba16float", half]] as const) {
     // Below white, per channel, at device pixel (x, y).
     const ink = (x: number, y: number): number => Math.max(...[0, 1, 2].map((k) => 255 - (data[(y * 720 + x) * 4 + k] ?? 0)));
     for (const [x, y] of [[120, 120], [110, 110], [130, 128]] as const) assert.ok(ink(x, y) <= 1, `${name}: the hole is clear at ${String(x)},${String(y)}: ${String(ink(x, y))}`);
@@ -114,4 +114,34 @@ test("many overlapping, opposing and holed edges in one pixel: both atlas format
     // Solid inside the stack and the star: #123 is 0x11 0x22 0x33 below white by 238 221 204.
     for (const [x, y] of [[60, 120], [180, 120], [600, 120]] as const) assert.ok(ink(x, y) >= 190, `${name}: solid at ${String(x)},${String(y)}: ${String(ink(x, y))}`);
   }
+});
+
+/** `n` pairs of the same rectangle wound both ways; the reverse one's left edge is split at `split`, so one pixel row gets it in two parts. */
+function pairs(...[n, a]: [number, { x: number; w: number; split: number }]): PathCommand[] {
+  const out: PathCommand[] = [];
+  const [x0, x1] = [a.x, a.x + a.w];
+  for (let k = 0; k < n; k++) {
+    out.push(["M", x0, 4], ["L", x1, 4], ["L", x1, 36], ["L", x0, 36], ["Z"]);
+    out.push(["M", x0, 4], ["L", x0, a.split], ["L", x0, 36], ["L", x1, 36], ["L", x1, 4], ["Z"]);
+  }
+  return out;
+}
+
+// An edge split inside a pixel adds two parts that must cancel the whole: a format that rounds a part or a running
+// sum the same way 96 times leaves ink (two half-float channels left 0.5 at the first case's pixel (10, 18)).
+test("rings that cancel draw nothing at any pixel, though one's edge is split inside a pixel, in both atlas formats", async (t) => {
+  const h = formats(t);
+  if (h === undefined) return;
+  const size = { width: 40, height: 40 };
+  const fail: string[] = [];
+  const cases = [{ x: 10.86328125, split: 18.5 }, ...Array.from({ length: 24 }, (_, i) => ({ x: 6 + ((i * 0.61803) % 1), split: 18 + ((i * 0.41421 + 0.07) % 1) }))];
+  for (const c of cases) {
+    const scene = new SceneRecorder(size).record((d) => [d.background("#fff"), d.path(pairs(96, { ...c, w: 20.3 }), { fill: "#000" })]).scene;
+    for (const [name, handle] of Object.entries(h)) {
+      const data = await render(handle, scene, 1);
+      const darkest = data.reduce((m, v) => Math.min(m, v), 255);
+      if (darkest < 254) fail.push(`${name} x ${String(c.x)} split ${String(c.split)}: ${String(255 - darkest)}/255 of ink`);
+    }
+  }
+  assert.deepEqual(fail, []);
 });
