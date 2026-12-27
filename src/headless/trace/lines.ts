@@ -32,7 +32,6 @@ interface Chain {
   dead: boolean;
 }
 
-const FIT_TOLERANCE = 1.2;
 /** A spur shorter than this many of its own widths is cut, and never one longer than MAX_SPUR pixels. */
 const SPUR_WIDTHS = 1.6;
 const MAX_SPUR = 24;
@@ -185,8 +184,8 @@ function joinThrough(...args: [chains: Chain[], input: { centers: readonly Vec2[
 }
 
 /** The lines and dots of an ink mask. Lines come longest first. A dot is a mark about as long as it is wide. */
-export function traceLines(...args: [mask: Uint8Array, grid: Grid]): { lines: Line[]; dots: Dot[] } {
-  const [mask, grid] = args;
+export function traceLines(...args: [mask: Uint8Array, input: { grid: Grid; fit: number }]): { lines: Line[]; dots: Dot[] } {
+  const [mask, { grid, fit }] = args;
   const skel = thin(mask, grid), deep = depth(mask, grid);
   const { nodeOf, centers, firstPixel } = findNodes(skel, grid);
   const chains = findChains(skel, { grid, nodeOf });
@@ -211,7 +210,7 @@ export function traceLines(...args: [mask: Uint8Array, grid: Grid]): { lines: Li
       dots.push({ x: points.reduce((a, q) => a + q[0], 0) / points.length, y: points.reduce((a, q) => a + q[1], 0) / points.length, r: Math.max(0.5, width / 2) });
       continue;
     }
-    const path = points.length < 2 ? [] : fitCurve(points, { closed: c.closed, tolerance: FIT_TOLERANCE });
+    const path = points.length < 2 ? [] : fitCurve(points, { closed: c.closed, tolerance: fit });
     if (path.length > 0) lines.push({ path, width, length: points.length, closed: c.closed });
   }
   return { lines: lines.toSorted((a, b) => b.length - a.length), dots };

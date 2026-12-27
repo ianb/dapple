@@ -179,3 +179,19 @@ test("what it cannot use is refused: a missing image, a clear image, options out
   await assert.rejects(traced({ size: [20, 20], paper: "#fff", draw: () => {} }, { colors: 0 }), /--colors must be a whole number from 1 to 32/u);
   await assert.rejects(traced({ size: [20, 20], paper: "#fff", draw: () => {} }, { gap: -1 }), /--gap must be zero or more/u);
 });
+
+test("--fit: a wavy blob takes fewer path segments at 3 px than at 0.3, and both still cover it", async () => {
+  const blob = { size: [300, 300] as const, paper: "#ffffff", draw: (ctx: SKRSContext2D): void => {
+    ctx.fillStyle = "#2f6f4f";
+    ctx.beginPath();
+    for (let k = 0; k <= 360; k += 2) {
+      const a = (k * Math.PI) / 180, r = 100 + 6 * Math.sin(a * 14);
+      ctx.lineTo(150 + Math.cos(a) * r, 150 + Math.sin(a) * r);
+    }
+    ctx.fill();
+  } };
+  const exact = await traced({ ...blob, size: [300, 300] }, { fit: 0.3 }), loose = await traced({ ...blob, size: [300, 300] }, { fit: 3 });
+  assert.ok(loose.result.segments * 1.5 < exact.result.segments, `${loose.result.segments} against ${exact.result.segments}`);
+  assert.ok(exact.result.agreement > 0.99 && loose.result.agreement > 0.97, `${exact.result.agreement} ${loose.result.agreement}`);
+  await assert.rejects(traced({ size: [20, 20], paper: "#fff", draw: () => {} }, { fit: 0 }), /--fit must be from 0.1 to 20/u);
+});

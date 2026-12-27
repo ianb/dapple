@@ -130,7 +130,7 @@ the figure sorts it.
 
 ## Tracing a picture
 
-`dapple trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n]`
+`dapple trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n] [--fit px]`
 reads a flat picture (a scan, a cutout, an image model's illustration)
 into data a figure draws, with no label map. It needs no GPU. The output
 defaults to `<image>-trace` beside the image: `trace-data.ts` and check
@@ -155,6 +155,11 @@ pictures. Copy the module beside the figure as `trace-data-tea.ts`.
 - `--pieces` adds `PIECES` `{ file, box, area }` and writes `piece-<n>.png`,
   the separate drawings on a sheet in reading order, each cut out with the
   background clear. Marks within `--gap` pixels (default 12) are one piece.
+- `--fit` is how far, in pixels, a curve may stray from what it traces
+  (default 0.75, from 0.1 to 20). Smaller follows every bump and writes
+  more curves; larger rounds the shapes off and writes fewer. The command
+  prints the count of path segments, so the trade shows. Try 2 to 4 for
+  a loose, cut-paper look or a lighter figure; 0.3 to keep a rough edge.
 - Areas of `--min-area` pixels or fewer (default 12) join what surrounds
   them. A picture over 1600 px on a side is traced smaller; coordinates
   are always in the source's pixels, and `SIZE` is its size.

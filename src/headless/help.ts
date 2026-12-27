@@ -126,7 +126,7 @@ export const COMMANDS = {
     ],
   },
   trace: {
-    usage: `${invocation} trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n]`,
+    usage: `${invocation} trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n] [--fit px]`,
     summary: "Read a picture into things a figure can draw: its colors, each area of one color as an outline and, on request, the ink's strokes as center lines and the separate drawings on a sheet (docs/references.md).",
     options: [
       ["--out <dir>", "default <image>-trace beside the image"],
@@ -135,6 +135,7 @@ export const COMMANDS = {
       ["--pieces", "also cut the sheet into its separate drawings, as piece-<n>.png"],
       ["--gap <n>", "with --pieces, marks nearer than this many pixels are one piece (default 12)"],
       ["--min-area <n>", "areas of this many pixels or fewer join what surrounds them (default 12)"],
+      ["--fit <px>", "how far a curve may stray from what it traces, 0.1 to 20 (default 0.75): smaller is more exact with more curves, larger is smoother with fewer"],
     ],
   },
   partmap: {

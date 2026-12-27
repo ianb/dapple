@@ -9,6 +9,7 @@ export interface TraceValues {
   lines?: string;
   pieces?: boolean;
   gap?: string;
+  fit?: string;
 }
 
 const number = (text: string | undefined): number | undefined => (text === undefined ? undefined : Number(text));
@@ -18,6 +19,6 @@ export async function traceFile(...args: [positionals: readonly string[], values
   if (image === undefined) throw new CliError({ detail: `usage: ${COMMANDS.trace.usage}` });
   if (values.lines !== undefined && values.lines !== "dark" && values.lines !== "all") throw new CliError({ detail: `--lines takes dark or all, got ${values.lines}` });
   const { trace, summary } = await import("../trace/trace.js");
-  const result = await trace({ image, out: values.out, colors: number(values.colors), minArea: number(values["min-area"]), lines: values.lines, pieces: values.pieces, gap: number(values.gap) });
+  const result = await trace({ image, out: values.out, colors: number(values.colors), minArea: number(values["min-area"]), lines: values.lines, pieces: values.pieces, gap: number(values.gap), fit: number(values.fit) });
   for (const line of summary(result)) console.log(line);
 }

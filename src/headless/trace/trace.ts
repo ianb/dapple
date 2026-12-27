@@ -26,6 +26,8 @@ export interface TraceOptions {
   readonly minArea?: number | undefined;
   /** Trace center lines: of the darkest color (`"dark"`) or of everything that is not background (`"all"`). */
   readonly lines?: "dark" | "all" | undefined;
+  /** How far a curve may stray from what it traces, in pixels of the traced picture (default 0.75; center lines get 1.6 times it). Smaller follows every bump with more curves; larger gives fewer, smoother ones. */
+  readonly fit?: number | undefined;
   /** Cut the sheet into its separate drawings. */
   readonly pieces?: boolean | undefined;
   /** Marks nearer than this many pixels are one piece (default 12). */
@@ -38,6 +40,8 @@ export interface TraceResult {
   readonly scale: number;
   readonly palette: readonly { readonly hex: string; readonly share: number; readonly background: boolean }[];
   readonly shapes: number;
+  /** Curve and line segments in all the outlines (and center lines): what `--fit` trades against exactness. */
+  readonly segments: number;
   /** The share of pixels the redrawn shapes give the color they were sorted into, 0..1. */
   readonly agreement: number;
   readonly lines: number | undefined;
@@ -50,6 +54,9 @@ export interface TraceResult {
 const MAX_SIDE = 1600;
 const DEFAULT_MIN_AREA = 12;
 const DEFAULT_GAP = 12;
+const DEFAULT_FIT = 0.75;
+/** A center line is fitted this much more loosely than an outline: a skeleton is rougher than an edge. */
+const LINE_FIT = 1.6;
 
 async function readReduced(path: string): Promise<{ canvas: Canvas; grid: Grid; rgba: Uint8ClampedArray; size: { width: number; height: number }; scale: number }> {
   const img = await loadImage(resolve(path)).catch(() => {
@@ -63,7 +70,8 @@ async function readReduced(path: string): Promise<{ canvas: Canvas; grid: Grid; 
 }
 
 function checkOptions(options: TraceOptions): void {
-  const { colors, minArea, gap } = options;
+  const { colors, minArea, gap, fit } = options;
+  if (fit !== undefined && !(fit >= 0.1 && fit <= 20)) throw new TraceError({ detail: `--fit must be from 0.1 to 20, got ${fit}` });
   if (colors !== undefined && !(Number.isInteger(colors) && colors >= 1 && colors <= 32)) throw new TraceError({ detail: `--colors must be a whole number from 1 to 32, got ${colors}` });
   if (minArea !== undefined && !(minArea >= 0)) throw new TraceError({ detail: `--min-area must be zero or more, got ${minArea}` });
   if (gap !== undefined && !(gap >= 0)) throw new TraceError({ detail: `--gap must be zero or more, got ${gap}` });
@@ -94,10 +102,11 @@ export async function trace(options: TraceOptions): Promise<TraceResult> {
   const found = findPalette(rgba, options.colors);
   if (found.length === 0) throw new TraceError({ detail: "the image has no opaque pixels" });
   const cls = classifyPixels(rgba, { grid, palette: found, minArea: options.minArea ?? DEFAULT_MIN_AREA });
-  const background = backgroundColor(cls, grid), regions = traceRegions(cls, grid);
+  const fit = options.fit ?? DEFAULT_FIT;
+  const background = backgroundColor(cls, grid), regions = traceRegions(cls, { grid, fit });
   const foreground = Uint8Array.from(cls, (c) => (c >= 0 && c !== background ? 1 : 0));
   let lines: Line[] | undefined, dots: Dot[] | undefined;
-  if (options.lines !== undefined) ({ lines, dots } = traceLines(inkMask(cls, { which: options.lines, background, lightness: found.map((p) => p.lab[0]) }), grid));
+  if (options.lines !== undefined) ({ lines, dots } = traceLines(inkMask(cls, { which: options.lines, background, lightness: found.map((p) => p.lab[0]) }), { grid, fit: fit * LINE_FIT }));
   const pieces = options.pieces === true ? findPieces(foreground, { grid, gap: options.gap ?? DEFAULT_GAP, minArea: options.minArea ?? DEFAULT_MIN_AREA }) : undefined;
 
   const out = resolve(options.out ?? join(dirname(options.image), `${basename(options.image, extname(options.image))}-trace`));
@@ -113,14 +122,14 @@ export async function trace(options: TraceOptions): Promise<TraceResult> {
   written.push(["trace-data.ts", traceModule({ size: src.size, palette, shapes: regions, lines, dots, pieces: pieceFiles, scale: src.scale })]);
   mkdirSync(out, { recursive: true });
   for (const [name, bytes] of written) writeFileSync(join(out, name), bytes);
-  return { out, size: src.size, scale: src.scale, palette, shapes: regions.length, agreement: agreement(redrawn, { grid, cls, palette: found }), lines: lines?.length, dots: dots?.length, pieces: pieces?.length, files: written.map(([name]) => join(out, name)) };
+  return { out, size: src.size, scale: src.scale, palette, shapes: regions.length, segments: regions.reduce((a, r) => a + r.path.length, 0) + (lines ?? []).reduce((a, l) => a + l.path.length, 0), agreement: agreement(redrawn, { grid, cls, palette: found }), lines: lines?.length, dots: dots?.length, pieces: pieces?.length, files: written.map(([name]) => join(out, name)) };
 }
 
 /** The lines `cli trace` prints. */
 export function summary(result: TraceResult): string[] {
   const lines = [`${result.out} — ${result.size.width}x${result.size.height}${result.scale > 1 ? `, traced at 1/${result.scale.toFixed(2)} size` : ""}`];
   lines.push(`palette: ${result.palette.map((p) => `${p.hex} ${(p.share * 100).toFixed(1)}%${p.background ? " (background)" : ""}`).join(", ")}`);
-  lines.push(`shapes: ${result.shapes}; redrawn, ${(result.agreement * 100).toFixed(1)}% of pixels get their color (check.png: source left, redraw right)`);
+  lines.push(`shapes: ${result.shapes}, ${result.segments} path segments in all; redrawn, ${(result.agreement * 100).toFixed(1)}% of pixels get their color (check.png: source left, redraw right)`);
   if (result.lines !== undefined) lines.push(`lines: ${result.lines}, dots: ${result.dots ?? 0} (check-lines.png)`);
   if (result.pieces !== undefined) lines.push(`pieces: ${result.pieces} (check-pieces.png, piece-<n>.png)`);
   if (result.agreement < 0.95) lines.push("note: under 95% of pixels match. The picture may have gradients or texture a few flat colors cannot hold; try --colors with a larger number, or use the image itself.");

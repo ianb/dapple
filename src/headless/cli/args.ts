@@ -78,6 +78,7 @@ const options = {
   lines: { type: "string" },
   pieces: { type: "boolean" },
   gap: { type: "string" },
+  fit: { type: "string" },
   zoom: { type: "string", multiple: true },
   timing: { type: "boolean" },
   tiles: { type: "boolean" },

@@ -117,7 +117,6 @@ function holeIsFilled(...args: [loop: readonly Vec2[], input: { cls: Int16Array;
 
 /** Loops enclosing fewer pixels than this keep their pixel edges. */
 const SMALL = 24;
-const FIT = 0.75;
 /** A turn sharper than this, measured four points either side, is a corner to keep (radians). */
 const CORNER = 0.9;
 
@@ -125,15 +124,16 @@ const CORNER = 0.9;
  * One pixel-edge loop as curves. The loop's corners are replaced by the middles of its edges first, which
  * turns a staircase into the slanted line it stands for, so the fit follows the shape and not the pixels.
  */
-function smoothLoop(loop: readonly Vec2[]): PathCommand[] {
+function smoothLoop(...args: [loop: readonly Vec2[], fit: number]): PathCommand[] {
+  const [loop, fit] = args;
   if (Math.abs(signedArea(loop)) < SMALL) return loopCommands(loop);
   let points = loop.map((a, i): Vec2 => {
     const b = loop[(i + 1) % loop.length] ?? a;
     return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   });
-  // Two rounds of a 1-2-1 average take out the one-pixel jogs a nearly straight edge has; a point at a real corner stays put.
+  // Rounds of a 1-2-1 average take out the one-pixel jogs a nearly straight edge has; a point at a real corner stays put. A looser fit smooths more.
   const n = points.length, at = (k: number): Vec2 => points[((k % n) + n) % n] ?? [0, 0];
-  for (let round = 0; round < 2; round++) {
+  for (let round = 0; round < Math.min(8, Math.round(fit * 3)); round++) {
     points = points.map((p, i): Vec2 => {
       const [a, b] = [at(i - 4), at(i + 4)];
       const turn = Math.abs(Math.atan2((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0]), (p[0] - a[0]) * (b[0] - p[0]) + (p[1] - a[1]) * (b[1] - p[1])));
@@ -142,13 +142,13 @@ function smoothLoop(loop: readonly Vec2[]): PathCommand[] {
       return [(l[0] + 2 * p[0] + r[0]) / 4, (l[1] + 2 * p[1] + r[1]) / 4];
     });
   }
-  const fitted = fitCurve(points, { closed: true, tolerance: FIT });
+  const fitted = fitCurve(points, { closed: true, tolerance: fit });
   return fitted.length > 0 ? fitted : loopCommands(loop);
 }
 
-/** Every connected region of every color, largest enclosure first. */
-export function traceRegions(...args: [cls: Int16Array, grid: Grid]): Region[] {
-  const [cls, grid] = args;
+/** Every connected region of every color, largest enclosure first. `fit` is how far, in pixels, an outline may stray from the traced edge. */
+export function traceRegions(...args: [cls: Int16Array, input: { grid: Grid; fit: number }]): Region[] {
+  const [cls, { grid, fit }] = args;
   const out: Region[] = [];
   for (const comp of components(cls, grid)) {
     const box = boxOf(comp.pixels, grid.w), data = new Uint8Array(box.w * box.h);
@@ -159,7 +159,7 @@ export function traceRegions(...args: [cls: Int16Array, grid: Grid]): Region[] {
       const area = signedArea(loop);
       if (area < 0 && holeIsFilled(loop, { cls, w: grid.w, box })) continue;
       enclosed += Math.max(0, area);
-      for (const cmd of smoothLoop(loop)) path.push(shifted(cmd, box.x, box.y));
+      for (const cmd of smoothLoop(loop, fit)) path.push(shifted(cmd, box.x, box.y));
     }
     out.push({ color: comp.part, path, box, area: comp.pixels.length, enclosed });
   }
