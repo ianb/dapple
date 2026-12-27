@@ -3,7 +3,7 @@
 # Drawing from image-model references
 <!-- Produced from dapple/facts/references.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `dapple partmap` (pieces, outlines and a rig from a part map); prompts for the image model.
+Covers `dapple partmap` (pieces, outlines and a rig from a part map); `dapple trace` (colors, outlines, center lines and pieces from any flat picture); prompts for the image model.
 
 ## When to reach for an image model
 
@@ -127,3 +127,43 @@ their part ids. A piece that turns on its parent opens a gap at the joint:
 draw a round tab (a circle at `piece.pivot`, in the piece's color) with it.
 `blendPose(a, b, t)` blends two poses. Draw order is the rig's order unless
 the figure sorts it.
+
+## Tracing a picture
+
+`dapple trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n]`
+reads a flat picture (a scan, a cutout, an image model's illustration)
+into data a figure draws, with no label map. It needs no GPU. The output
+defaults to `<image>-trace` beside the image: `trace-data.ts` and check
+pictures. Copy the module beside the figure as `trace-data-tea.ts`.
+
+- `PALETTE`: the picture's colors, largest share first, as
+  `{ color, share, background }`. `background` marks the color that fills
+  the picture's border. Without `--colors` it finds as many colors as the
+  picture has, up to 12, and leaves out the blends at edges. Use it alone
+  to take a color scheme from a reference.
+- `SHAPES`: each connected area of one color as `{ color, path, box, area }`,
+  `color` an index into `PALETTE`. They are stacked: draw them in order and
+  each sits on the ones before it. Stroke each in its own fill color, 1 px
+  wide, or a hairline of what is underneath shows between neighbors:
+  `SHAPES.map((s) => d.path(s.path, { fill: PALETTE[s.color].color, stroke: PALETTE[s.color].color, strokeWidth: 1 }))`.
+- `--lines dark` adds `LINES`, the darkest color's strokes as center lines
+  `{ path, width, closed }`, longest first, and `DOTS` `{ x, y, r }` for
+  marks about as long as they are wide. `--lines all` uses everything that
+  is not background. Stroke a line at its `width`, or give it a `brush`:
+  an ink drawing becomes strokes dapple draws again. A line runs straight
+  through a crossing; at a fork the branches are separate lines.
+- `--pieces` adds `PIECES` `{ file, box, area }` and writes `piece-<n>.png`,
+  the separate drawings on a sheet in reading order, each cut out with the
+  background clear. Marks within `--gap` pixels (default 12) are one piece.
+- Areas of `--min-area` pixels or fewer (default 12) join what surrounds
+  them. A picture over 1600 px on a side is traced smaller; coordinates
+  are always in the source's pixels, and `SIZE` is its size.
+
+Look at the check pictures before using the data. `check.png` has the
+source on the left and the shapes redrawn on the right. `check-lines.png`
+draws each line in its own color over the faded source, and rings each
+dot. `check-pieces.png` boxes and numbers the pieces. The command prints
+the share of pixels the redraw gives their color. Small text, gradients,
+texture and photographs do not survive a few flat colors: keep those as
+an image (`d.image`). For a photo of a drawing on paper, cut the paper
+away first ([for-agents/hand-drawn-animation.md](../for-agents/hand-drawn-animation.md)).

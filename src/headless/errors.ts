@@ -45,6 +45,14 @@ export class CliError extends Error {
   }
 }
 
+/** Thrown when `dapple trace` cannot read its image or is given an option it cannot use. */
+export class TraceError extends Error {
+  name = "TraceError";
+  constructor(options: { detail: string }) {
+    super(`dapple trace: ${options.detail}`);
+  }
+}
+
 /** Thrown when snapshots cannot be made into an animated WebP: a missing transcript or snapshot, or an encoder chunk the muxer does not know. */
 export class AnimationError extends Error {
   name = "AnimationError";

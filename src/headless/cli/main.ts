@@ -1,3 +1,5 @@
+import { traceFile } from "./trace-command.js";
+import type { TraceValues } from "./trace-command.js";
 import { svgCommand } from "./svg.js";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -174,13 +176,14 @@ async function rasterFiles(...[files, ratio]: [files: readonly string[], ratio: 
   for (const r of await rasterSvgs(files.map((f) => resolve(f)), ratioOption(ratio))) console.log(`${r.file} (${Math.round(r.ms)} ms)`);
 }
 
-/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`, `partmap`, `raster`); false for any other command. */
-async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] & Parameters<typeof partmapFiles>[1] & { ratio?: string } }]): Promise<boolean> {
+/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`, `partmap`, `trace`, `raster`); false for any other command. */
+async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] & Parameters<typeof partmapFiles>[1] & TraceValues & { ratio?: string } }]): Promise<boolean> {
   const [command, parsed] = args;
   if (command === "zoom") await zoomFile(parsed.positionals.slice(1));
   else if (command === "animate") await animateDir(parsed.positionals[1], parsed.values);
   else if (command === "sheet") await sheetDir(parsed.positionals[1], parsed.values);
   else if (command === "partmap") await partmapFiles(parsed.positionals.slice(1), parsed.values);
+  else if (command === "trace") await traceFile(parsed.positionals.slice(1), parsed.values);
   else if (command === "raster") await rasterFiles(parsed.positionals.slice(1), parsed.values.ratio);
   else return false;
   return true;

@@ -4,7 +4,7 @@
   why: "Route the first read to the full list in this topic."
   source: new
   text: |
-    `dapple partmap`
+    `dapple partmap`, `dapple trace`
 
 - id: references-index
   kind: api
@@ -12,7 +12,7 @@
   why: "canvas-brushes session 2026-12-06: across a mallard, a fox, a walking figure, a night-market scene and a silhouette theater, familiar figures an agent drew by hand stayed naive, and the ones made from image-model drawings read well; the developer asked for the tooling and instructions to be kept (research/dapple-anime-figure/)."
   source: new
   text: |
-    `dapple partmap` (pieces, outlines and a rig from a part map); prompts for the image model
+    `dapple partmap` (pieces, outlines and a rig from a part map); `dapple trace` (colors, outlines, center lines and pieces from any flat picture); prompts for the image model
 
 - id: references-when
   kind: taste
@@ -188,3 +188,49 @@
     draw a round tab (a circle at `piece.pivot`, in the piece's color) with it.
     `blendPose(a, b, t)` blends two poses. Draw order is the rig's order unless
     the figure sorts it.
+
+- id: references-trace
+  kind: api
+  tier: topic
+  why: "An agent with a scan or a generated illustration had no tool between a labelled part map and using the image whole. The owner, 27 December 2026: \"Image to shapes sounds great, yes. Mostly about tools for the agent to use.\""
+  source: new
+  text: |
+    ## Tracing a picture
+
+    `dapple trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n]`
+    reads a flat picture (a scan, a cutout, an image model's illustration)
+    into data a figure draws, with no label map. It needs no GPU. The output
+    defaults to `<image>-trace` beside the image: `trace-data.ts` and check
+    pictures. Copy the module beside the figure as `trace-data-tea.ts`.
+
+    - `PALETTE`: the picture's colors, largest share first, as
+      `{ color, share, background }`. `background` marks the color that fills
+      the picture's border. Without `--colors` it finds as many colors as the
+      picture has, up to 12, and leaves out the blends at edges. Use it alone
+      to take a color scheme from a reference.
+    - `SHAPES`: each connected area of one color as `{ color, path, box, area }`,
+      `color` an index into `PALETTE`. They are stacked: draw them in order and
+      each sits on the ones before it. Stroke each in its own fill color, 1 px
+      wide, or a hairline of what is underneath shows between neighbors:
+      `SHAPES.map((s) => d.path(s.path, { fill: PALETTE[s.color].color, stroke: PALETTE[s.color].color, strokeWidth: 1 }))`.
+    - `--lines dark` adds `LINES`, the darkest color's strokes as center lines
+      `{ path, width, closed }`, longest first, and `DOTS` `{ x, y, r }` for
+      marks about as long as they are wide. `--lines all` uses everything that
+      is not background. Stroke a line at its `width`, or give it a `brush`:
+      an ink drawing becomes strokes dapple draws again. A line runs straight
+      through a crossing; at a fork the branches are separate lines.
+    - `--pieces` adds `PIECES` `{ file, box, area }` and writes `piece-<n>.png`,
+      the separate drawings on a sheet in reading order, each cut out with the
+      background clear. Marks within `--gap` pixels (default 12) are one piece.
+    - Areas of `--min-area` pixels or fewer (default 12) join what surrounds
+      them. A picture over 1600 px on a side is traced smaller; coordinates
+      are always in the source's pixels, and `SIZE` is its size.
+
+    Look at the check pictures before using the data. `check.png` has the
+    source on the left and the shapes redrawn on the right. `check-lines.png`
+    draws each line in its own color over the faded source, and rings each
+    dot. `check-pieces.png` boxes and numbers the pieces. The command prints
+    the share of pixels the redraw gives their color. Small text, gradients,
+    texture and photographs do not survive a few flat colors: keep those as
+    an image (`d.image`). For a photo of a drawing on paper, cut the paper
+    away first ([for-agents/hand-drawn-animation.md](./for-agents/hand-drawn-animation.md)).

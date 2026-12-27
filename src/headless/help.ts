@@ -125,6 +125,18 @@ export const COMMANDS = {
       ["--title <text>", "the page's title"],
     ],
   },
+  trace: {
+    usage: `${invocation} trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n]`,
+    summary: "Read a picture into things a figure can draw: its colors, each area of one color as an outline and, on request, the ink's strokes as center lines and the separate drawings on a sheet (docs/references.md).",
+    options: [
+      ["--out <dir>", "default <image>-trace beside the image"],
+      ["--colors <n>", "how many colors to find, 1 to 32 (default: as many as the picture has, up to 12)"],
+      ["--lines <dark|all>", "also trace center lines: of the darkest color, or of everything that is not background"],
+      ["--pieces", "also cut the sheet into its separate drawings, as piece-<n>.png"],
+      ["--gap <n>", "with --pieces, marks nearer than this many pixels are one piece (default 12)"],
+      ["--min-area <n>", "areas of this many pixels or fewer join what surrounds them (default 12)"],
+    ],
+  },
   partmap: {
     usage: `${invocation} partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`,
     summary: "Read a color-coded part map of an image into piece PNGs, outlines and, if the labels name parents, a rig (docs/references.md).",
@@ -182,6 +194,7 @@ const GUIDES: Partial<Record<CommandName, string>> = {
   raster: "USING.md#svg-and-raster-comparison",
   checkpoints: "USING.md#checkpoints",
   partmap: "docs/references.md#reading-a-part-map",
+  trace: "docs/references.md#tracing-a-picture",
   perf: "docs/perf.md#measuring-in-a-browser",
   examples: "USING.md#examples",
 };

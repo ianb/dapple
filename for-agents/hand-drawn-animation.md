@@ -35,6 +35,11 @@ isolated specks and crops. Check pencil tips, detached dots and pale paint.
 Try `--holes` in a separate pass for trapped paper between limbs. It can
 also erase white eyes. Skip paper removal for a painted background.
 
+A cutout can go further with `dapple trace` (see "Tracing a picture" in
+the references guide): `--pieces` cuts a sheet of several drawings into one
+PNG each, `--lines all` turns an ink drawing into center lines a brush can
+draw again, and its palette lists the drawing's colors.
+
 ## 2. Claude Code can delegate a pose to Codex
 
 When generation is requested and delegation is allowed, Claude can run

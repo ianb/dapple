@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `dapple trace <image>` reads a flat picture into data a figure draws: its
+  palette, each area of one color as a stacked outline and, on request, an
+  ink drawing's strokes as center lines (`--lines`) and the separate
+  drawings on a sheet (`--pieces`). It writes `trace-data.ts` and check
+  pictures of the trace against the source, and needs no GPU. See "Tracing
+  a picture" in `docs/references.md`.
+
 - `strokeText` in the new `@ianb/dapple/lettering` sets text in a stroke
   font and returns path data, so lettering can be drawn with any stroke or
   brush and comes out the same on every machine. Nineteen fonts ship: ten
