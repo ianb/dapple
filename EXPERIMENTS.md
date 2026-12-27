@@ -2292,4 +2292,7 @@ Decision, the agent's reading: correctness is not a reason for a kit. The
 owner's test for including a routine, the same day: "it can make sense if
 (a) the routine is useful, and (b) it is complex", and it must be "something
 the agent would know what to do with". By that test the agent proposed
-Voronoi and Delaunay only; whether to build them was not decided here.
+Voronoi and Delaunay only. Asked when those would be used, the agent found
+no figure in the gallery, the examples or the owner's drawings that uses
+either. The owner: "Those aren't terrible ideas, but I'd generally say they
+aren't that useful then, yes." Nothing was added to the library.
