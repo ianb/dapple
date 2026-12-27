@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `strokeText` in the new `@ianb/dapple/lettering` sets text in a stroke
+  font and returns path data, so lettering can be drawn with any stroke or
+  brush and comes out the same on every machine. Nineteen fonts ship: ten
+  Hershey faces and nine EMS faces. All but `hersheyCursive` cover accented
+  Latin letters. A figure can pass its own `StrokeFont`. See "Stroke
+  lettering" in `docs/draw-text.md`.
+
 - On a device that cannot blend 32-bit floats, a shape that overlaps itself
   many times in one pixel (from about 16 windings) draws as it does
   elsewhere, as long as at most 255 edges reach the pixel. Its edges and holes

@@ -28,6 +28,10 @@
       "types": "./src/exports/body.ts",
       "default": "./src/exports/body.ts"
     },
+    "./lettering": {
+      "types": "./src/exports/lettering.ts",
+      "default": "./src/exports/lettering.ts"
+    },
     "./movements": {
       "types": "./src/exports/movements.ts",
       "default": "./src/exports/movements.ts"
@@ -111,6 +115,7 @@
     "examples:check": "sh src/headless/with-gpu.sh node --import tsx src/headless/cli/main.ts examples check",
     "sounds:build": "node --import tsx src/headless/sound-library-build.ts",
     "brush-samples:build": "node --import tsx src/headless/brush-samples-build.ts",
+    "lettering:build": "node --import tsx src/headless/lettering-build.ts",
     "site": "node --import tsx site/build.ts",
     "typecheck:site": "tsc --noEmit -p site/tsconfig.json && tsc --noEmit -p gallery/tsconfig.json"
   },

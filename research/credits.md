@@ -14,6 +14,25 @@ Keep attribution with any distributed material as well as here.
   aligns steps, averages repeated motion, rotates and resamples joints to
   40 phases in millimeters. Local running work also used Neutral_FR.
   Preserve the authors, source, license and change description with derivatives.
+- `credit:hershey` — The Hershey Fonts were originally created by Dr. A. V. Hershey
+  while working at the U. S. National Bureau of Standards; the format of the font
+  data was originally created by James Hurt, Cognition, Inc. Their terms allow any
+  use if that acknowledgement stays with the data, and forbid converting it to the
+  NTIS format. [Dapple's stroke fonts](../src/core/lettering/fonts/) take ten faces
+  from [hersheytext](https://github.com/techninja/hersheytextjs) 2.0.0: nine SVG
+  fonts converted by Windell H. Oskay (Evil Mad Scientist), which add accented Latin
+  letters, and the ASCII `cursive` set from its JSON. Coordinates are rounded to a
+  1000-unit em. Each font's `credit` field carries the acknowledgement.
+- `credit:ems-fonts` — Nine EMS stroke fonts created by Sheldon B. Michaels, SVG
+  conversion by Windell H. Oskay, [SIL Open Font License](https://openfontlicense.org),
+  from the same hersheytext 2.0.0 package. Each derives from an OFL typeface
+  (Allura, Mountains of Christmas, Felipa, Nixie One, Orbitron, Source Sans Pro,
+  Architects Daughter); the font's `credit` field names it and its designer. The
+  data is reformatted and rounded, not redrawn. Uncertain: the license asks that
+  its text travel with the fonts, and the repository holds only the link.
+- `credit:dither` — [Dither](https://dither-lang.netlify.app/) by Lingdong Huang
+  ships Hershey fonts as polylines. The idea of stroke fonts for brushed lettering
+  came from reading its documentation; no code or data was taken.
 - `credit:cmu` — [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/),
   supported by NSF EIA-0196217. Local comparison of ASF/AMC takes,
   including 133_11 and 03_01, decoded using the

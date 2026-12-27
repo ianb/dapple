@@ -4,7 +4,7 @@
   why: "Route the first read to the full list in this topic."
   source: new
   text: |
-    `sub` and `sup`
+    `sub` and `sup`, `strokeText`
 
 - id: text-text-example
   kind: api
@@ -135,3 +135,62 @@
       run together.
     - These throw at the call: `\n` in a run, `wrap: true`, a run with both `sub`
       and `sup`, and any other key (a run in another color is its own `d.text`).
+
+- id: text-stroke-lettering
+  kind: api
+  tier: topic
+  why: "Lettering a brush can draw, and that renders from the same data on every machine. The owner, 27 December 2026: \"stroke fonts are great, and I'd like to include them.\""
+  source: new
+  text: |
+    ## Stroke lettering
+
+    `strokeText` from `@ianb/dapple/lettering` sets text in a stroke font: each
+    letter is a few open lines instead of a filled outline. It returns path
+    data, so the lettering takes any stroke or `brush` and draws the same on
+    every machine.
+
+    ```ts
+    import { strokeText, emsTech } from "@ianb/dapple/lettering";
+
+    const title = strokeText("Thimble Quay, 1894", { font: emsTech, fontSize: 48, x: 40, y: 90 });
+    d.path(title.data, { fill: "none", brush: "ink", stroke: "#1d2a44", strokeWidth: 3 })
+    ```
+
+    - Options: `font`, `fontSize` (capitals come to about two thirds of it),
+      `x` and `y` (where the first baseline starts, default 0), `align`
+      (`"start"`, `"middle"` or `"end"`: the part of each line at `x`),
+      `letterSpacing` (default 0) and `lineHeight` (default 1.3, times
+      `fontSize`). `\n` starts a line. Nothing wraps.
+    - The result is `{ data, width, lineWidths, missing }`. `width` is the
+      widest line. `missing` lists each character the font has no glyph for;
+      it is skipped at a space's width and no run warns, so check `missing`
+      when the text is not plain ASCII.
+    - Draw with `fill: "none"`. Without a brush, add `strokeLinecap: "round"`
+      and `strokeLinejoin: "round"`. Start `strokeWidth` near `fontSize / 16`.
+      The medium, bold and gothic faces draw a stem as two or more lines side
+      by side: give them a thinner stroke or a larger size.
+    - `d.text` rules do not apply: there is no `textBounds`, `fit`, `halo` or
+      overlap check. Place it from `width`.
+
+    | Look | Fonts |
+    | --- | --- |
+    | Sans | `hersheySans`, `hersheySansMedium`, `emsReadability`, `emsReadabilityItalic`, `emsNixish`, `emsNixishItalic` |
+    | Serif | `hersheySerif`, `hersheySerifItalic`, `hersheySerifBold`, `hersheySerifBoldItalic` |
+    | Script | `hersheyScript`, `hersheyScriptMedium`, `hersheyCursive`, `emsAllure`, `emsFelix` |
+    | Hand lettering | `emsTech` (an architect's capitals), `emsElfin` |
+    | Display | `hersheyGothic` (blackletter), `emsOsmotron` (squared) |
+
+    - Every font has ASCII. All but `hersheyCursive` also have the accented
+      Latin letters and signs of Latin-1 (`é`, `ü`, `ñ`, `ß`, `£`, `«`).
+    - Import only the fonts the figure uses: each is 15 to 66 KB of source.
+    - `font` takes any `StrokeFont`: `{ name, unitsPerEm, credit, glyphs }`,
+      where `glyphs` maps a character to `[advance, data]` and `data` is path
+      data in `M`, `L`, `C` and `Z` with absolute coordinates, y up from the
+      baseline. The other Hershey sets (Greek, Cyrillic, Japanese, math, music
+      and weather symbols) are in the `hersheytext` npm package;
+      [the build script](./src/headless/lettering-build.ts) shows the conversion.
+    - Each font's `credit` names its makers and terms. The Hershey faces ask
+      for that acknowledgement to stay with the data; the `ems` faces are under
+      the SIL Open Font License.
+
+    Example: [`lettering`](./src/examples/lettering/figure.ts) — six faces, each under a plain stroke or a brush.

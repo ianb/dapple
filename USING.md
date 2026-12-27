@@ -395,6 +395,7 @@ a checkout builds it with `pnpm run build:playground <file.html>`.
 | [`paint`](./src/examples/paint/figure.ts) | strokes from the pointer kept as data, drawn through a chain of symbols |
 | [`brushes`](./src/examples/brushes/figure.ts) | ten brush presets and five pressure profiles |
 | [`brush-samples`](./src/examples/brush-samples/figure.ts) | every brush preset in one picture, at two widths |
+| [`lettering`](./src/examples/lettering/figure.ts) | text in stroke fonts, drawn with a plain stroke and four brushes |
 | [`paint-mixing`](./src/examples/paint-mixing/figure.ts) | color jitter, smudge, wet paint and paper |
 | [`looks`](./src/examples/looks/figure.ts) | wash and hatching on one drawing |
 | [`effects`](./src/examples/effects/figure.ts) | blur, glow, shadow, mask fade, tween, color adjustment |

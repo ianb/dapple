@@ -68,6 +68,7 @@ and broken references. A tag is a current assessment, not a publication clearanc
 | `tech:swimming-wave:testing` | [Swimming](../EXPERIMENTS.md#2026-12-19--estuary) Hold the nose path and fin beats fixed while comparing a traveling bend with simultaneous motion. | `credit:dapple` |
 | `tech:cloth-constraints:uninvestigated` | Compare a 3D chain with iterative constraints against the authored scarf. | `credit:pbd` |
 | `tech:bulk-wasm:parked` | [D6](depth.md#d6) needs a measured bottleneck in an actual scene before another port. | `credit:dapple` |
+| `tech:stroke-lettering:adopted` | Set text in [a stroke font](../docs/draw-text.md#stroke-lettering) when a brush should draw the letters. One render of six faces was judged by the owner; small sizes and rough brushes are not compared yet. | `credit:hershey` `credit:ems-fonts` `credit:dither` |
 
 ## Acting and making pictures
 

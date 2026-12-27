@@ -1,0 +1,22 @@
+{
+  "title": "Stroke lettering",
+  "description": "One line of text in six stroke fonts, each drawn with a different stroke or brush.",
+  "moments": {
+    "preview": {
+      "inputs": "inputs.json"
+    }
+  },
+  "preview": "preview",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none"
+  },
+  "size": {
+    "width": 720,
+    "height": 620
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "650a80abd5678b6ee4a63a99a8754acea7ce30e6059203651ab13ba615b9d246"
+}

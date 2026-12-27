@@ -12,6 +12,7 @@ import * as regions from "@ianb/dapple/regions";
 import * as body from "@ianb/dapple/body";
 import * as movements from "@ianb/dapple/movements";
 import * as performance from "@ianb/dapple/performance";
+import * as lettering from "@ianb/dapple/lettering";
 
 // The reviewed export list. Everything here is a pure function or a constant;
 // a new export must be added here deliberately, after checking it keeps no
@@ -35,6 +36,10 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(body).toSorted(), ["blendBody", "composeBody", "floorPoint", "pinLimb", "projectBody", "projectInks", "projectPoint", "projectSilhouette", "reach"]);
   assert.deepEqual(Object.keys(movements).toSorted(), ["movement"]);
   assert.deepEqual(Object.keys(performance).toSorted(), ["advanceWalker", "landingFrame", "sampleCycle", "stridePhase", "walker", "walkingBody"]);
+  assert.deepEqual(Object.keys(lettering).toSorted(), [
+    "emsAllure", "emsElfin", "emsFelix", "emsNixish", "emsNixishItalic", "emsOsmotron", "emsReadability", "emsReadabilityItalic", "emsTech", "hersheyCursive",
+    "hersheyGothic", "hersheySans", "hersheySansMedium", "hersheyScript", "hersheyScriptMedium", "hersheySerif", "hersheySerifBold", "hersheySerifBoldItalic", "hersheySerifItalic", "strokeText",
+  ]);
   assert.equal(motion.TICKS_PER_SECOND, 60);
 });
 
