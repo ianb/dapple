@@ -193,5 +193,24 @@ test("--fit: a wavy blob takes fewer path segments at 3 px than at 0.3, and both
   const exact = await traced({ ...blob, size: [300, 300] }, { fit: 0.3 }), loose = await traced({ ...blob, size: [300, 300] }, { fit: 3 });
   assert.ok(loose.result.segments * 1.5 < exact.result.segments, `${loose.result.segments} against ${exact.result.segments}`);
   assert.ok(exact.result.agreement > 0.99 && loose.result.agreement > 0.97, `${exact.result.agreement} ${loose.result.agreement}`);
-  await assert.rejects(traced({ size: [20, 20], paper: "#fff", draw: () => {} }, { fit: 0 }), /--fit must be from 0.1 to 20/u);
+  await assert.rejects(traced({ size: [20, 20], paper: "#fff", draw: () => {} }, { fit: 0 }), /--fit and each --compare value must be from 0.1 to 20/u);
+});
+
+test("--compare writes one sheet of the fits and reports each one's segments and match; lines are scored by the ink they cover", async () => {
+  const wavy: Draw = (ctx) => {
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    for (let x = 20; x <= 280; x += 2) ctx.lineTo(x, 100 + 30 * Math.sin(x / 12) + 3 * Math.sin(x / 1.7));
+    ctx.stroke();
+  };
+  const { result } = await traced({ size: [300, 200], paper: "#ffffff", draw: wavy }, { lines: "all", compare: [0.5, 6] });
+  const [tight, loose] = result.compared ?? [];
+  assert.deepEqual(result.compared?.map((c) => c.fit), [0.5, 6]);
+  assert.ok(tight !== undefined && loose !== undefined && loose.segments < tight.segments && loose.agreement < tight.agreement && tight.agreement > 0.8, JSON.stringify(result.compared));
+  assert.ok(readdirSync(result.out).includes("compare.png"));
+  assert.match(summary(result).join("\n"), /--fit 6: \d+ path segments, [\d.]+% of the ink is covered by the lines/u);
+  const shapes = await traced({ size: [300, 200], paper: "#ffffff", draw: wavy }, { compare: [0.5, 6] });
+  assert.match(summary(shapes.result).join("\n"), /--fit 0\.5: \d+ path segments, [\d.]+% of pixels get their color/u);
+  await assert.rejects(traced({ size: [20, 20], paper: "#fff", draw: () => {} }, { compare: [1] }), /--compare takes two to six fits/u);
 });

@@ -197,7 +197,7 @@
   text: |
     ## Tracing a picture
 
-    `dapple trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n] [--fit px]`
+    `dapple trace <image> [--out dir] [--colors n] [--lines dark|all] [--pieces] [--gap n] [--min-area n] [--fit px] [--compare px,px,…]`
     reads a flat picture (a scan, a cutout, an image model's illustration)
     into data a figure draws, with no label map. It needs no GPU. The output
     defaults to `<image>-trace` beside the image: `trace-data.ts` and check
@@ -227,6 +227,18 @@
       more curves; larger rounds the shapes off and writes fewer. The command
       prints the count of path segments, so the trade shows. Try 2 to 4 for
       a loose, cut-paper look or a lighter figure; 0.3 to keep a rough edge.
+    - `--compare 0.3,0.75,2,5` (two to six fits) also writes `compare.png`:
+      the source and the trace at each fit side by side, whole on top and
+      enlarged below where the picture is busiest, each labeled with its
+      segment count and its match. For shapes the match is the share of
+      pixels that get their color; with `--lines` it is the share of the ink
+      the lines cover when stroked at their widths. Choose by looking, not
+      by the highest match: a generated or scanned edge carries noise, and a
+      looser fit often draws the shape that was meant. Smooth on purpose
+      when the figure animates or reshapes the paths, when it draws them
+      with a brush that adds its own texture, or when the style is bold
+      and simple. Keep it tight when a rough or torn edge is the point.
+      Then run again with the `--fit` you chose.
     - Areas of `--min-area` pixels or fewer (default 12) join what surrounds
       them. A picture over 1600 px on a side is traced smaller; coordinates
       are always in the source's pixels, and `SIZE` is its size.

@@ -9,8 +9,10 @@ us more. Every change lands here — hand-written and terse.
   palette, each area of one color as a stacked outline and, on request, an
   ink drawing's strokes as center lines (`--lines`) and the separate
   drawings on a sheet (`--pieces`). It writes `trace-data.ts` and check
-  pictures of the trace against the source, and needs no GPU. See "Tracing
-  a picture" in `docs/references.md`.
+  pictures of the trace against the source, and needs no GPU. `--fit` sets
+  how closely curves follow the picture, and `--compare` writes one sheet
+  of several fits with what each costs. See "Tracing a picture" in
+  `docs/references.md`.
 
 - `strokeText` in the new `@ianb/dapple/lettering` sets text in a stroke
   font and returns path data, so lettering can be drawn with any stroke or
