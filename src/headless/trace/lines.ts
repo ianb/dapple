@@ -1,9 +1,9 @@
 // `cli trace --lines`: the strokes of an ink drawing as center lines. The ink is thinned to a skeleton
 // (thin.ts); the skeleton is followed from each end or junction to the next; short spurs, which thinning
 // leaves at a stroke's blunt ends and bumps, are cut; and what is left is fitted with curves.
-import { fitCurve } from "../../core/fit-curve.js";
 import type { PathCommand, Vec2 } from "../../core/paint.js";
 import type { Grid } from "../partmap/pixels.js";
+import { fitApart, owners } from "./owners.js";
 import { depth, thin } from "./thin.js";
 
 export interface Line {
@@ -197,20 +197,22 @@ export function traceLines(...args: [mask: Uint8Array, input: { grid: Grid; fit:
   cutSpurs(chains, { degrees, widthOf });
   joinThrough(chains, { centers, w: grid.w });
   const point = (i: number): Vec2 => [(i % grid.w) + 0.5, Math.floor(i / grid.w) + 0.5];
+  // Whose ground each pixel is, so a loosely fitted line is kept off its neighbors (owners.ts).
+  const owner = owners(chains.map((c) => (c.dead ? [] : c.pixels)), { grid, reach: Math.ceil(fit * 2) + 4 });
   const lines: Line[] = [];
   // A node no chain leaves is a mark that thinned to one pixel.
   const dots: Dot[] = centers.flatMap((c, id) => ((degrees[id] ?? 0) === 0 ? [{ x: c[0], y: c[1], r: Math.max(0.5, widthAt(firstPixel[id] ?? 0) / 2) }] : []));
-  for (const c of chains) {
+  for (const [id, c] of chains.entries()) {
     if (c.dead) continue;
-    const ends = c.ends.map((id) => (id === -1 ? undefined : centers[id]));
+    const ends = c.ends.map((node) => (node === -1 ? undefined : centers[node]));
     const points: Vec2[] = [...(ends[0] === undefined ? [] : [ends[0]]), ...c.pixels.map((i) => point(i)), ...(ends[1] === undefined || c.closed ? [] : [ends[1]])];
     const width = Math.round(widthOf(c) * 10) / 10;
-    const loose = c.ends.every((id) => id === -1 || live(chains, id).length === 1);
+    const loose = c.ends.every((node) => node === -1 || live(chains, node).length === 1);
     if (!c.closed && loose && points.length <= Math.max(3, 1.5 * width)) {
       dots.push({ x: points.reduce((a, q) => a + q[0], 0) / points.length, y: points.reduce((a, q) => a + q[1], 0) / points.length, r: Math.max(0.5, width / 2) });
       continue;
     }
-    const path = points.length < 2 ? [] : fitCurve(points, { closed: c.closed, tolerance: fit });
+    const path = points.length < 2 ? [] : fitApart(points, { closed: c.closed, fit, id, owner, w: grid.w }).path;
     if (path.length > 0) lines.push({ path, width, length: points.length, closed: c.closed });
   }
   return { lines: lines.toSorted((a, b) => b.length - a.length), dots };
