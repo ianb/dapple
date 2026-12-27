@@ -28,8 +28,10 @@ Keep attribution with any distributed material as well as here.
   from the same hersheytext 2.0.0 package. Each derives from an OFL typeface
   (Allura, Mountains of Christmas, Felipa, Nixie One, Orbitron, Source Sans Pro,
   Architects Daughter); the font's `credit` field names it and its designer. The
-  data is reformatted and rounded, not redrawn. Uncertain: the license asks that
-  its text travel with the fonts, and the repository holds only the link.
+  data is reformatted and rounded, not redrawn. The license text is beside the
+  fonts in [OFL.txt](../src/core/lettering/fonts/OFL.txt). Uncertain: the source
+  files state no copyright line or Reserved Font Name for the typefaces they
+  derive from, so that file carries only the credits they give.
 - `credit:dither` — [Dither](https://dither-lang.netlify.app/) by Lingdong Huang
   ships Hershey fonts as polylines. The idea of stroke fonts for brushed lettering
   came from reading its documentation; no code or data was taken.
