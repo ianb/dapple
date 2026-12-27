@@ -2239,3 +2239,57 @@ live reactions reversible. [Methods and limits](research/music-visuals.md).
 ## 2026-12-19 · Scale and viewpoint in the photon study
 
 The local photon study tests whether a familiar object bridges large changes in scale. With a model Sun of 16 cm, Earth measures about 1.47 mm across at 17.2 m. In the 548-unit overview that diameter occupies 0.047 drawing units, so a separate ring locates it. A 3 mm opening spans about 4,839 vacuum wavelengths at 620 nm. The second zoom ends at three periods. Checked both ends and the midpoint of both controls, six paths, and a 390 px layout. Keep these techniques experimental pending the [reader tests](research/storytelling.md).
+
+## 2026-12-27 · Do agents write computational geometry correctly from scratch?
+
+The question came with a proposed geometry kit (issue #29). The owner,
+27 December 2026: "Geometry kit could be good, assuming agents can't just
+one-shot them perfectly well. Some things that are hard for humans to code
+are trivial for agents to code from scratch, probably including a lot of
+math. Worth testing before actually including."
+
+Eight agents each wrote one TypeScript module with six functions from a
+written specification, in one pass, without running or testing anything:
+convex hull, Delaunay triangulation, Voronoi cells clipped to a rectangle,
+the parts of a polyline inside a polygon, Ramer–Douglas–Peucker
+simplification and triangulation of a simple polygon. A grader the agent
+running the test wrote ran 207 cases against each module: random inputs,
+2,000-point inputs, and collinear points, duplicates, grids, points on a
+circle, concave and spiral polygons, and coordinates 1e6 from the origin.
+It checks properties (empty circumcircles, covered area, every corner of a
+cell nearest its own point), not agreement with a reference, except for
+simplification, where the result is fixed by the algorithm.
+
+| Run | Cases passed | Lines | Tokens |
+| --- | ---: | ---: | ---: |
+| Fable 5.2, two runs | 207 and 207 | 627, 644 | 74k, 69k |
+| Opus | 207 | 624 | 61k |
+| Sonnet, two runs | 207 and 207 | 580, 530 | 52k, 50k |
+| gpt-6.3-astra (Codex), two runs | 207 and 207 | 748, 857 | 20k, 16k |
+| Haiku | 200 | 363 | 58k |
+
+Haiku's Delaunay left out triangles along the hull on seven inputs
+(99.7 to 99.98% of the hull covered). One Sonnet module had one strict type
+error. The slowest case of any passing module took 0.7 s. The Claude token
+counts include each subagent's fixed session overhead, so they are not
+comparable with the Codex counts. Median lines per function, roughly, since
+shared helpers are counted with the function they precede: Delaunay 156,
+polyline clipping 116, polygon triangulation 83, Voronoi 71, hull 40,
+simplification 39.
+
+The first grading run failed every module on the same three cases; all
+three were the grader's errors (a shoelace sum that lost precision far from
+the origin, a zero-area threshold tied to the whole input's extent, and a
+simplification input with exact ties). After those fixes, six deliberately
+wrong implementations were each caught on 17 to 27 cases.
+
+Limits: one specification, written carefully with the edge cases named; an
+agent in the middle of a figure writes to a looser one. Two runs at most per
+model. The grader was written by one agent and not reviewed. The modules and
+the grader were kept outside the repository.
+
+Decision, the agent's reading: correctness is not a reason for a kit. The
+owner's test for including a routine, the same day: "it can make sense if
+(a) the routine is useful, and (b) it is complex", and it must be "something
+the agent would know what to do with". By that test the agent proposed
+Voronoi and Delaunay only; whether to build them was not decided here.
