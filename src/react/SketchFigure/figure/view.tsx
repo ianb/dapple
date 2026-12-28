@@ -28,8 +28,8 @@ import type { AttachFigureOptions } from "../../../browser/mount.js";
 //     generalizes past params, since every input is already a logged msg.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX, RefObject } from "react";
-import type { ControlBox } from "../../../core/tea.js";
 import { ControlOverlay } from "../../../browser/controls/overlay.js";
+import { placedControls } from "../../../browser/controls/placed.js";
 import type { EmittedEvent } from "../../../browser/runtime/engine-types.js";
 import { asPlaygroundModule, type PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
@@ -165,23 +165,6 @@ function useControlHandlers(runtimeRef: RefObject<Runtime | null>, latestRef: Re
   return { handleParam, handlePress };
 }
 
-/**
- * The inputs `d.control` places over the canvas for one run. The first draw
- * runs before `ready`, so the latest placements are kept and synced once the
- * runtime exists.
- */
-function overCanvasInputs(overlay: ControlOverlay, runtime: () => Runtime | null): { onPlace: (placements: ReadonlyMap<string, ControlBox>) => void; sync: (rt: Runtime) => void; remove: () => void } {
-  let latest: ReadonlyMap<string, ControlBox> = new Map();
-  return {
-    onPlace: (placements) => {
-      latest = placements;
-      const rt = runtime();
-      if (rt !== null) overlay.sync(placements, rt.paramValues());
-    },
-    sync: (rt) => overlay.sync(latest, rt.paramValues()),
-    remove: () => overlay.remove(),
-  };
-}
 
 /**
  * Once the runtime arrives: apply what changed while the device opened (the
@@ -295,7 +278,7 @@ export function DappleFigure(props: DappleFigureProps): JSX.Element {
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
     const module = sketchModule({ accepts: modAccepts, init: modInit, update: modUpdate, draw: modDraw, summary: modSummary, wake: modWake, sound: modSound, images: modImages, size: { width: logicalWidth, height: logicalHeight } });
-    const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: logicalWidth, height: logicalHeight }, decl: modAccepts?.params ?? {}, handlers: { onParam: handleParam, onPress: handlePress }, onShownChange: setPlaced }), () => runtimeRef.current);
+    const overlay = placedControls(new ControlOverlay({ stage, size: { width: logicalWidth, height: logicalHeight }, decl: modAccepts?.params ?? {}, handlers: { onParam: handleParam, onPress: handlePress }, onShownChange: setPlaced }), () => runtimeRef.current);
     const attached = attachFigure(el, {
       module,
       seed,

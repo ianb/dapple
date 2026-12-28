@@ -24,6 +24,7 @@ import { mountHandle, type MountHandle } from "./mount-handle.js";
 import type { ControlBox, Wake } from "../core/tea.js";
 import { coerceModule } from "./coerce-module.js";
 import { buildControls, ControlOverlay } from "./controls/overlay.js";
+import { placedControls } from "./controls/placed.js";
 import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
@@ -295,7 +296,6 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
   const size = mountSize({ ...runtimeModule(module), size: module.size }, opts);
   const shell = buildShell(size);
   // Over-canvas inputs. The first draw runs before `ready`, so the latest placements are kept and synced after.
-  let placed: ReadonlyMap<string, ControlBox> = new Map();
   let excluded: ReadonlySet<string> = new Set();
   let renderPanel = (): void => {};
   let figure: SceneFigure | undefined;
@@ -323,6 +323,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       renderPanel();
     },
   });
+  const inputs = placedControls(overlay, () => attached.runtime);
   const notice = buildNotice(shell.stage, () => void figure?.setOnScreen(true));
   // A figure started at a moment waits there unless asked to play on.
   const paused = startsPaused(opts, module.accepts?.time);
@@ -345,11 +346,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
       opts.inspect?.(f);
     },
     onCompletedTicks: (ticks) => { if (!opts.manifest?.presentation?.soundtrack) shell.tickLabel.textContent = `completed ticks: ${ticks}`; },
-    onPlace: (placements) => {
-      placed = placements;
-      const rt = attached.runtime;
-      if (rt !== undefined) overlay.sync(placements, rt.paramValues());
-    },
+    onPlace: inputs.onPlace,
     onEvent: (entry) => {
       opts.onEvent?.(entry);
       const rt = attached.runtime;
@@ -386,7 +383,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
         shell.container.append(panelHost);
       }
       // After insertion, so the stage has its shown width for scaling input text.
-      overlay.sync(placed, rt.paramValues());
+      inputs.sync(rt);
       const queued = waiting ?? [];
       waiting = undefined;
       for (const call of queued) call();
@@ -402,7 +399,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     torn = true;
     waiting = undefined;
     attached.teardown();
-    overlay.remove();
+    inputs.remove();
     shell.container.remove();
   };
   // Host calls go through the panel's own path. Sound unlocks now, inside the caller's gesture, once

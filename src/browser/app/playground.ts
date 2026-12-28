@@ -4,9 +4,9 @@
 import { attachFigure } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
 import type { FigureAttachment } from "../mount.js";
-import type { ControlBox } from "../../core/tea.js";
 import { startSize } from "../mount-size.js";
 import { buildControls, ControlOverlay } from "../controls/overlay.js";
+import { placedControls } from "../controls/placed.js";
 import { exampleSources, meterFps, showAbout } from "./about-example.js";
 import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";
@@ -140,8 +140,6 @@ class Playground {
     // The last figure's controls go at once; this one's appear when its device is ready.
     this.#controlsHost.replaceChildren();
     this.#applyScale(canvas);
-    // The first draw runs before `ready`: the latest placements are kept and synced once the runtime exists.
-    let placements: ReadonlyMap<string, ControlBox> = new Map();
     const overlay = new ControlOverlay({
       stage,
       size,
@@ -163,6 +161,7 @@ class Playground {
         if (this.#session === session && runtime !== undefined) this.#renderControls(runtime);
       },
     });
+    const inputs = placedControls(overlay, () => attached.runtime);
     const attached = attachFigure(canvas, {
       module: entry.module,
       ...(entry.manifest && { manifest: entry.manifest }),
@@ -175,11 +174,7 @@ class Playground {
       inspect: (figure) => { if (!untimed) meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }); },
       onLog: (line) => this.#onLog(line),
       onError: (error) => this.#onLog({ tick: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
-      onPlace: (placed) => {
-        placements = placed;
-        const runtime = attached.runtime;
-        if (runtime !== undefined) overlay.sync(placed, runtime.paramValues());
-      },
+      onPlace: inputs.onPlace,
     });
     const session: Session = { attached, canvas, overlay, placed: new Set() };
     this.#session = session;
@@ -189,7 +184,7 @@ class Playground {
     this.#markActiveTab();
     void attached.ready.then((runtime) => {
       if (this.#session !== session) return;
-      overlay.sync(placements, runtime.paramValues());
+      inputs.sync(runtime);
       this.#renderControls(runtime);
     });
   }
