@@ -1,0 +1,6 @@
+[{"tick":1,"type":"mousedown","target":"call"},
+{"tick":300,"type":"snapshot","label":"going up"},
+{"tick":470,"type":"keydown","key":" "},{"tick":472,"type":"snapshot","label":"called"},
+{"tick":480,"type":"mousedown","target":"call"},
+{"tick":900,"type":"snapshot","label":"coming down"},
+{"tick":1370,"type":"mousedown","target":"call"},{"tick":1372,"type":"snapshot","label":"done"}]

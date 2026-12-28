@@ -1,0 +1,25 @@
+{
+  "title": "The same gray",
+  "description": "Two exercises after Josef Albers. First, two squares of one paint look like two colors because of what surrounds them: drag one onto the other's ground and see. Then the harder one: adjust a different paint until the pair look alike where they sit, lay them side by side, and see how far apart they really are.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "drag"
+    ]
+  },
+  "size": {
+    "width": 960,
+    "height": 580
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "9bd0853bccb0b57e7b477f943c8c6526aeabcf884634e255857a029140122959"
+}

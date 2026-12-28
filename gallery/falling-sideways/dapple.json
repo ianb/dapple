@@ -1,0 +1,22 @@
+{
+  "title": "Falling sideways",
+  "description": "A still plate. One ball is dropped and another rolled off the same table at the same instant, each drawn at ten equal moments. They are level at every moment and land together: going sideways takes nothing from falling. The gaps grow as 1, 3, 5, 7, Galileo's odd numbers. Computed from the law of fall, drawn with ink and pencil brushes.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none"
+  },
+  "size": {
+    "width": 960,
+    "height": 640
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "98ae2541d96eec3bca600e763460646ae286d9f696a47570e630805345fb6864"
+}

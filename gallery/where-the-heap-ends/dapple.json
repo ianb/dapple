@@ -1,0 +1,30 @@
+{
+  "title": "Where the heap ends",
+  "description": "One grain is not a heap, and one more grain never makes the difference: so when is it a heap? Give your own answer twice. Grains are added until you say “heap”; then grains are taken from a big heap until you say “no longer”. Your two lines rarely agree, and the piles between them are ones you have called both.",
+  "moments": {
+    "cover": {
+      "at": 1372,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "keys": [
+      " "
+    ],
+    "hint": "Space to call it"
+  },
+  "size": {
+    "width": 960,
+    "height": 560
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "f6ba63834a79a35c209fb77e4a2a7d46632adf6f21420ad7d655c99ecd000d81"
+}
