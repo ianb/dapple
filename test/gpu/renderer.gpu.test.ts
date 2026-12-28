@@ -27,7 +27,7 @@ import { symbolBackground, symbolSpill, pixelImages, placeMultiply, placeOptions
 import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, svgPaths, twoRadiiBlur } from "./renderer-cases.js";
 import { rotatedText, subRun, textParity, turnedTextStrength } from "./text-cases.js";
 import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigmentMoves, washCanvasEdge } from "./paint-cases.js";
-import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInSymbols, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
+import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, stackedSheets, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInSymbols, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
@@ -236,6 +236,7 @@ onGpu("R8: the tone curve is monotonic; at full strength highlights roll off and
 onGpu("R8: a zero-height caster casts nothing, so a floor at height 0 still receives shadows", zeroHeightFloor);
 onGpu("R8: a taller caster shadows a shorter one it touches", touchingCasters);
 onGpu("R8: a thin, very tall caster under a low directional light is not skipped by the march", thinTallCaster);
+onGpu("R8: a directional light is above every caster: a sheet with a hole shadows the sheet under it", stackedSheets);
 onGpu("R8: hard shadows read casters unblurred; soft ones blur them", hardEdges);
 onGpu("R8: a caster made taller than 1024 by a transform keeps its height", scaledTallCaster);
 onGpu("R8: shadow grain is keyed to canvas pixels, not the layer's bounds", stableShadowGrain);

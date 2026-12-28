@@ -128,7 +128,10 @@ fn shadow(P: vec3f, L: vec3f, recvIn: bool) -> f32 {
   let D = L.xy - P.xy; let len = length(D);
   let ratio = U.misc.z; let H = U.misc.w;
   if (H <= 0.0) { return 1.0; }
-  let lightIn = casts(L.xy) > 0.02;
+  // A light is inside a caster only when it is no higher than the caster's top: a lamp over a sheet of paper, or a
+  // directional light (placed above every caster), is outside it, and that caster's last run blocks as any other.
+  let atL = inO(matB, texel(L.xy), U.bO);
+  let lightIn = atL.g > 0.02 && L.z <= topOf(atL) + ratio;
   var tmax = 1.0;
   if (!lightIn && L.z > H) { tmax = clamp((H + ratio - P.z) / (L.z - P.z), 0.0, 1.0); }
   let span = inCasters(P.xy, D, tmax);

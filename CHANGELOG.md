@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- A light above a caster's top is outside it. A directional light, or a lamp
+  held over a sheet that covers the canvas, was taken to be inside the caster
+  under it, and the last caster on each ray then cast no shadow: stacked
+  sheets with holes showed shadows over only part of the canvas.
+
 - `d.points(drawing, { step? })` returns the outlines of anything made in
   `draw` as points, with its groups' transforms applied; `curvePoints(points,
   { closed?, step? })` and `pathPoints(path, { step? })` in

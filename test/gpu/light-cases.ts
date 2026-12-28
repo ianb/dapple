@@ -204,6 +204,30 @@ export async function thinTallCaster(handle: GpuHandle): Promise<void> {
   for (const y of [40, 60, 80]) assert.ok(rel({ px: lit, open }, [246, y]) < 0.3, `the floor 140 px past the caster is in shadow at y ${y} (${rel({ px: lit, open }, [246, y]).toFixed(3)} of open)`);
 }
 
+/**
+ * Sheets of paper with holes: a low sheet everywhere and a taller one over it with a hole. A directional light
+ * is above every caster, so the taller sheet's edge shadows the lower sheet in the hole, wherever on the canvas
+ * the hole is. (The march once took the light for one inside the tall sheet and let its last run pass.)
+ */
+export async function stackedSheets(handle: GpuHandle): Promise<void> {
+  const wide = { width: 400, height: 120 };
+  const draw = (upper: boolean) => (d: DrawTools): Drawing => d.group({ lighting: { ambient: "#202020", shadows: "hard" } }, ((): Drawing => {
+    const out: Drawing[] = [];
+    out.push(d.rect(0, 0, 400, 120, { fill: "#a0a0a0", material: { castsShadow: 10 } }));
+    // The upper sheet, with a hole from x 60 to 120: the light comes from the right, so the hole's right edge shadows its floor.
+    if (upper) out.push(d.path("M0 0 H400 V120 H0 Z M60 20 H120 V100 H60 Z", { fill: "#a0a0a0", fillRule: "evenodd", material: { castsShadow: 40 } }));
+    out.push(d.light({ kind: "directional", direction: 180, height: 100, energy: 2 }));
+    return out;
+  })());
+  const open = await renderOnce(handle, { size: wide, draw: draw(false) });
+  const lit = await renderOnce(handle, { size: wide, draw: draw(true) });
+  // The edge stands 30 above the hole's floor under a 45 degree light: 30 px of shadow, then light.
+  for (const y of [40, 60, 80]) {
+    assert.ok(rel({ px: lit, open }, [108, y]) < 0.3, `the hole's floor 12 px from the edge is in shadow at y ${y} (${rel({ px: lit, open }, [108, y]).toFixed(3)} of open)`);
+    assert.ok(rel({ px: lit, open }, [72, y]) > 0.9, `the hole's floor 48 px from the edge is lit at y ${y} (${rel({ px: lit, open }, [72, y]).toFixed(3)} of open)`);
+  }
+}
+
 /** Hard shadows read casters as drawn: across a shadow's side, almost no pixel is part-lit; soft shadows blur it. */
 export async function hardEdges(handle: GpuHandle, t: TestContext): Promise<void> {
   const draw = (shadows: "hard" | "soft" | "none") => (d: DrawTools): Drawing => d.group({ lighting: { ambient: "#202020", shadows } }, [
