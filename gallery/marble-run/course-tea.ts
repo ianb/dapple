@@ -76,8 +76,9 @@ function piece(kind: number, a: { from: Vec3; h: number; dir: number }): { point
     }
     case "ramp":
     case undefined:
-      return { points: along(18, (t) => ({ p: flat(t, { far: 6, y: -1.8 * ease(t) }), side: l })), h: a.h };
+      break;
   }
+  return { points: along(18, (t) => ({ p: flat(t, { far: 6, y: -1.8 * ease(t) }), side: l })), h: a.h };
 }
 
 export const start = (): Course => ({ samples: [{ p: [0, 0, 0], side: left(AHEAD), gap: false, kind: 0 }], first: 0, structures: [], pieces: 0, end: [0, 0, 0], heading: AHEAD });
