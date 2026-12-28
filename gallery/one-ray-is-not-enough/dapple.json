@@ -18,7 +18,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "← → also move the bright ray"
+    "hint": "← → also move the bright ray",
+    "hintCorner": "top-left"
   },
   "size": {
     "width": 960,
@@ -27,5 +28,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "41bcfa422ac6821fe6ceb50b20a74b32e4a2d8edd58190618964529301016b9b"
+  "digest": "cb3b1b7a75d2b2f95429f3cb55e218daaf88159a2e55790b465b3dbf6f995c5d"
 }

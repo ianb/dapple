@@ -17,7 +17,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "← → also move the year"
+    "hint": "← → also move the year",
+    "hintCorner": "top-right"
   },
   "size": {
     "width": 960,
@@ -26,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "62e63c48dfbf257a75fbed8d2139e474ae7b3ee4db50c26782dbdc8034805f17"
+  "digest": "65c72d47963ba0b3c7730bc8dfb1d670d9bf8c43d82a7740a83269c3e185f938"
 }

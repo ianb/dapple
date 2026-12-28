@@ -7,7 +7,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools } 
 export const size = { width: 960, height: 580 };
 export const accepts = {
   pointer: ["drag"],
-  keys: ["ArrowLeft", "ArrowRight"], hint: "Drag a number, or ← → on the last one touched",
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → nudge the number last touched", hintCorner: "bottom-right",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -129,10 +129,10 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         d.text(`It is ${c.chance.toFixed(0)}%.`, { x: 44, y: 384 }, { fontSize: 34, fontFamily: SERIF, fill: SICK }),
         d.text(
           off <= 5 ? `Your guess was close. Most people, and in one much-cited study most doctors, say something near ${m.caught}%.`
-            : `Your guess was ${Math.round(off)} points ${m.guess > c.chance ? "high" : "low"}. ${m.guess > c.chance ? `Most people, and in one much-cited study most doctors, answer near ${m.caught}%, the share of the sick that the test catches.` : ""}`,
-          { x: 44, y: 434, w: 440, h: 50 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
+            : `Your guess was ${Math.round(off)} points ${m.guess > c.chance ? "high" : "low"}. ${m.guess > c.chance ? `Most people, and in one much-cited study most doctors, answer near ${m.caught}%.` : ""}`,
+          { x: 44, y: 432, w: 440, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
         d.text(`${c.hits} of the ${m.sick} sick are flagged, and so are ${c.alarms} of the ${1000 - m.sick} well. The well are so many that their few mistakes outnumber the sick. Now drag the numbers above, the 10 first: how common must the disease be before a positive test probably means yes?`,
-          { x: 44, y: 488, w: 450, h: 80 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
+          { x: 44, y: 484, w: 450, h: 90 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
       ],
     // The thousand people.
     d.text("1,000 people", { x: GRID.x, y: GRID.y - 26 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),

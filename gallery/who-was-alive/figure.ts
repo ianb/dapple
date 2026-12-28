@@ -8,7 +8,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools } 
 export const size = { width: 960, height: 640 };
 export const accepts = {
   pointer: ["drag"],
-  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the year",
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the year", hintCorner: "top-right",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";

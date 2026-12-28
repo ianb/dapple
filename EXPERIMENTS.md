@@ -2442,3 +2442,13 @@ target, so three figures laid out paragraphs by hand; a press does not
 know the tick, so five figures carry a "due" flag for the next tick to
 stamp; ten figures draw their own buttons, tabs and slider tracks; text
 has no `opacity`; there is no sideways-resize cursor.
+
+A third check, the same night: ten of the figures were driven with pointer
+events in a headless browser on the built site. It found two faults that
+neither the headless runs nor the readers of stills could: the keys hint
+pill, which a browser draws over the bottom-left corner and a headless
+snapshot does not, covered the "Show the answer" button of
+`draw-your-guess`, so the press engaged the keys and did nothing else; and
+browser fonts wrapped one paragraph of `the-positive-test` into the next.
+Both were fixed (`hintCorner`, shorter text). A stand-in for the pill in
+headless snapshots would have shown the first.

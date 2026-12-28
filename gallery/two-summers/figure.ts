@@ -147,7 +147,7 @@ function orbit(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.circle(ex + 30 * Math.cos(lean), ey - 30 * Math.sin(lean), 3.5, { fill: PAPER }),
     d.text("N", { x: ex + 42 * Math.cos(lean), y: ey - 42 * Math.sin(lean) }, { fontSize: 12, fontFamily: SERIF, fill: PAPER, align: "center", valign: "middle", overlay: true }),
     d.text("drag Earth", { x: ex, y: ey + 26 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: "#f3ead7b0", align: "center", overlay: true }),
-    d.text("Seen from above the north pole. The orbit is drawn to its true shape; Earth and sun are not to size. The white line is Earth's axis, which leans the same way all year.", { x: 24, y: 496, w: 440, h: 60 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, lineHeight: 1.4 }),
+    d.text("Seen from above the north pole. The orbit is drawn to its true shape; Earth and sun are not to size. The white line is Earth's axis, which leans the same way all year.", { x: 24, y: 462, w: 440, h: 60 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, lineHeight: 1.4 }),
   ];
 }
 

@@ -17,7 +17,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "Drag a number, or ← → on the last one touched"
+    "hint": "← → nudge the number last touched",
+    "hintCorner": "bottom-right"
   },
   "size": {
     "width": 960,
@@ -26,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "c5c32bcedc4838e0024f304154ffa6a00530a12aa7f5f2ebb61505ca37076f08"
+  "digest": "e5d6eda3ad6dba54bfe46215199e605935726ca37e3252fd541a7854f4e2371e"
 }

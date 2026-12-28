@@ -18,7 +18,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "← → also step through the proof"
+    "hint": "← → also step through the proof",
+    "hintCorner": "top-left"
   },
   "size": {
     "width": 960,
@@ -27,5 +28,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "b6332fb85a1a5ef47db9bacd738a09e19042303819fe09d3c4ef4c077b7fa9b2"
+  "digest": "cf6ee80cddc9733133e34bb5f56cc3b987b7f6734ddefa23631e4f5eeadb66a6"
 }

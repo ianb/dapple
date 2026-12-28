@@ -9,7 +9,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, V
 export const size = { width: 960, height: 580 };
 export const accepts = {
   pointer: ["drag"],
-  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also change the color, in exercise 2",
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → change the color", hintCorner: "top-left",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";

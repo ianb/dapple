@@ -18,7 +18,8 @@
       "ArrowRight",
       " "
     ],
-    "hint": "Space or → for the next word"
+    "hint": "Space or → for the next word",
+    "hintCorner": "top-right"
   },
   "size": {
     "width": 960,
@@ -27,5 +28,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "1ef74301aeaacf8989d86b9d7c77ab94e282cbf19be99eb02c0352125cb34067"
+  "digest": "255010445a01883e3aae645694f085d3e0c1d2d957f3824c6efc4296e59668ca"
 }

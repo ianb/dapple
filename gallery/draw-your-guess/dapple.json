@@ -19,7 +19,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "← → change the room, once the answer is shown"
+    "hint": "← → change the room",
+    "hintCorner": "top-right"
   },
   "size": {
     "width": 960,
@@ -28,5 +29,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "de40126f95c9332ed28f1f75dedc950683b69c613225c35b555b62f99972d389"
+  "digest": "23e4455e8bc152c00b25ced896b14718638168b7fd25538d41c7b8230cd9851e"
 }

@@ -8,7 +8,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, V
 export const size = { width: 960, height: 600 };
 export const accepts = {
   pointer: ["drag"],
-  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the bright ray",
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the bright ray", hintCorner: "top-left",
 } as const satisfies AcceptsDecl;
 
 const NIGHT = "#141826";

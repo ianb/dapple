@@ -17,7 +17,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "← → also change the color, in exercise 2"
+    "hint": "← → change the color",
+    "hintCorner": "top-left"
   },
   "size": {
     "width": 960,
@@ -26,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "ab8f0a37c4a59390a85f740af7c100e48062c5a72a303e7419fdfd3458553723"
+  "digest": "6f0c148839977023a244c22ed4fdbef84735f4a45a70f96fd65e842feb46c050"
 }

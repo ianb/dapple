@@ -17,7 +17,8 @@
       "ArrowLeft",
       "ArrowRight"
     ],
-    "hint": "← → also tune the fifth"
+    "hint": "← → also tune the fifth",
+    "hintCorner": "top-left"
   },
   "size": {
     "width": 960,
@@ -26,5 +27,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "6591a8cc9fdac5f6199ad46bcd779732c59bf643adbbe58fa4d50f3b02c490d5"
+  "digest": "bb17b8e904ac33fef0d6d30a12b36deb3fcd34067ccb5f43a09e6fdf92074feb"
 }

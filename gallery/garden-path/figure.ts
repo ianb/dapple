@@ -9,7 +9,7 @@ export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "request",
   pointer: ["down"],
-  keys: ["ArrowRight", " "], hint: "Space or → for the next word",
+  keys: ["ArrowRight", " "], hint: "Space or → for the next word", hintCorner: "top-right",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";

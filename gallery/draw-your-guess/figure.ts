@@ -9,7 +9,7 @@ export const accepts = {
   time: "request",
   seed: true,
   pointer: ["drag"],
-  keys: ["ArrowLeft", "ArrowRight"], hint: "← → change the room, once the answer is shown",
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → change the room", hintCorner: "top-right",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
