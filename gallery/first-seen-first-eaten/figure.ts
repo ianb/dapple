@@ -29,7 +29,7 @@ const PAUSE = 50;
 const SHOWN = 9;
 
 interface Moth { readonly id: number; readonly x: number; readonly y: number; readonly turn: number; readonly tone: number; readonly eaten: boolean }
-interface Past { readonly tones: readonly number[]; readonly bark: number; readonly ticks: number }
+interface Past { readonly tones: readonly number[]; readonly bark: number; readonly ticks: number; readonly byBird: boolean }
 
 interface Model {
   readonly moths: readonly Moth[];
@@ -81,7 +81,7 @@ function breed(m: Model, u: UpdateTools<typeof accepts>): Model {
     const parent = u.randomChoice(parents);
     return clamp(parent.tone + (u.random() + u.random() + u.random() - 1.5) * 0.09, 0.03, 0.97);
   }).toSorted((a, b) => a - b);
-  const past = [...m.past, { tones: m.tones, bark: m.bark, ticks: m.done - m.began }];
+  const past = [...m.past, { tones: m.tones, bark: m.bark, ticks: m.done - m.began, byBird: m.bird }];
   return { ...m, moths: settle(tones, m.born, u), tones, past, began: -1, done: -1, born: m.born + FLOCK };
 }
 
@@ -152,10 +152,10 @@ function button(d: DrawTools, name: string, label: string, x: number, w: number,
   ]);
 }
 
-const CHART = { x: 676, y: 150, w: 250, h: 170 };
+const CHART = { x: 676, y: 158, w: 250, h: 162 };
 
 function chart(d: DrawTools, m: DeepReadonly<Model>): Drawing {
-  const all: readonly DeepReadonly<Past>[] = [...m.past, { tones: m.tones, bark: m.bark, ticks: -1 }];
+  const all: readonly DeepReadonly<Past>[] = [...m.past, { tones: m.tones, bark: m.bark, ticks: -1, byBird: false }];
   const from = Math.max(0, all.length - SHOWN);
   const col = CHART.w / SHOWN;
   const cx = (i: number): number => CHART.x + (i - from + 0.5) * col;
@@ -173,15 +173,16 @@ function chart(d: DrawTools, m: DeepReadonly<Model>): Drawing {
         p.tones.map((t) => d.circle(cx(i), ty(t), 2.5, { fill: INK, opacity: 0.35 })),
         d.line(cx(i) - 8, ty(mean(p.tones)), cx(i) + 8, ty(mean(p.tones)), { stroke: ACCENT, strokeWidth: 2.5 }),
         d.text(`${i + 1}`, { x: cx(i), y: ty(0) + 6 }, { fontSize: 11, fontFamily: SERIF, fill: SOFT, align: "center" }),
-        p.ticks >= 0 && [
+        p.ticks >= 0 && !p.byBird && [
           d.rect(cx(i) - 7, BARS + 60 - (p.ticks / longest) * 56, 14, (p.ticks / longest) * 56, { fill: SOFT }),
           d.text((p.ticks / 60).toFixed(1), { x: cx(i), y: BARS + 64 }, { fontSize: 10, fontFamily: SERIF, fill: SOFT, align: "center" }),
         ],
       ];
     }),
     all.length - from > 1 && d.polyline(all.slice(from).map((p, k): Vec2 => [cx(from + k), ty(mean(p.tones))]), { stroke: ACCENT, strokeWidth: 1 }),
+    d.text("band: the bark   dot: a moth   bar: their average", { x: CHART.x, y: CHART.y - 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     d.text("generation", { x: CHART.x + CHART.w, y: ty(0) + 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
-    d.text("seconds to catch eight", { x: CHART.x, y: BARS - 6 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text("your seconds to catch eight", { x: CHART.x, y: BARS - 6 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     d.line(CHART.x, BARS + 60, CHART.x + CHART.w, BARS + 60, { stroke: RULE, strokeWidth: 1 }),
   ];
 }
@@ -214,9 +215,10 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text(`${clock.toFixed(1)} s`, { x: 930, y: 118 }, { fontSize: 15, fontFamily: SERIF, fill: hunting ? ACCENT : SOFT, align: "right", valign: "middle" }),
     chart(d, m),
     d.text(
-      m.past.length < 2 ? "Each dot is a moth; the bar is the average shade. Nothing here favors any shade except what you happen to see."
+      m.past.length < 2 ? "The program has no rule about which shade lives. The only thing choosing is the eye of whoever hunts."
+        : Math.abs(mean(m.tones) - m.bark) < 0.12 ? "The moths now match the bark. Nobody designed that: the ones that showed were eaten."
         : Math.abs(drift) < 0.05 ? "On this bark the average shade has hardly moved yet."
-        : `The moths are ${drift > 0 ? "paler" : "darker"} than they were, and the hunting did it: every moth eaten was one that could be seen.`,
+        : `Still ${mean(m.tones) > m.bark ? "paler" : "darker"} than the bark, but ${drift > 0 ? "paler" : "darker"} with each generation. The hunting does it: every moth eaten was one that could be seen.`,
       { x: 652, y: 446, w: 284, h: 66 }, { fontSize: 13, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
     button(d, "soot", m.bark === PALE ? "Soot the trees" : "Clean the trees", 652, 132, false),
     button(d, "bird", "Watch a bird", 792, 116, m.bird),

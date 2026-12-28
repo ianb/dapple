@@ -97,11 +97,11 @@ function shadowed(d: DrawTools, at: Vec2, r: number, angle: number): Drawing {
 const STORY: readonly (readonly [number, string, string])[] = [
   [0.07, "New moon", "The moon is toward the sun, with its lit half turned away from us. Earth's shadow points the other way, so the shadow idea has nothing to darken it with: it predicts a full moon here, in the daytime sky."],
   [0.2, "Waxing crescent", "From Earth we look at the moon almost from behind its lit half, and see a sliver with two horns. A round shadow cannot cut that shape, and the shadow is nowhere near."],
-  [0.3, "First quarter", "A quarter of the way round, we see the lit half exactly from the side. The edge of the light is a straight line. This moon is up in the afternoon, a quarter of the sky from the sun."],
+  [0.3, "First quarter", "A quarter of the way round, we see the lit half exactly from the side. The edge of the light is a straight line. This moon is up in the afternoon, a quarter turn from the sun."],
   [0.44, "Waxing gibbous", "More than half of the face we see is lit. Under the shadow idea nothing has happened all month: the moon has been full since the first day."],
-  [0.56, "Full moon", "Earth's shadow is real, and it is here. Most months the moon's tilted orbit carries it above or below. When it does pass through, the right-hand picture is what we see: a lunar eclipse, a round bite, over in a few hours."],
+  [0.56, "Full moon", "Earth's shadow is real, and it points here. Most months the moon's tilted orbit carries it above or below. When it does pass through, we see a lunar eclipse: a round bite, then a dull red disc, over in a few hours. Carry the moon through the shadow to see the right-hand picture do it."],
   [0.7, "Waning gibbous", "The light now leaves from the other edge. The shadow idea is back to a plain full moon, and stays there."],
-  [0.8, "Last quarter", "The other half, up in the morning sky. Every shape in the left-hand row has a line from pole to pole. No shape in the right-hand row does."],
+  [0.8, "Last quarter", "The other half, up in the morning sky. Every part-lit shape in the upper row has an edge running from pole to pole. No shape in the lower row does."],
   [0.93, "Waning crescent", "A thin moon before dawn, close to the sun. The only dark moons the shadow idea can make are opposite the sun, high at midnight."],
   [1.01, "New moon", "The moon is toward the sun, with its lit half turned away from us. Earth's shadow points the other way, so the shadow idea has nothing to darken it with: it predicts a full moon here, in the daytime sky."],
 ];
@@ -131,8 +131,9 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.arc(mx, my, 16, 90, 270, { fill: LIT }),
     // The half we can see is the half toward Earth.
     d.arc(mx, my, 22, toward + 90, toward + 270, { stroke: PAPER, strokeWidth: 2.5 }),
+    d.text("the side we see", { x: mx + (mx > EARTH[0] ? 34 : -34), y: my - 34 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: mx > EARTH[0] ? "left" : "right", overlay: true }),
     d.circle(mx, my, 30, { stroke: PAPER, strokeWidth: 1, opacity: m.held ? 0.9 : 0.35, strokeDasharray: [3, 4] }),
-    d.text(m.held ? "" : "drag the moon", { x: mx, y: my + 36 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
+    d.text("drag the moon", { x: mx, y: my + 36 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
     d.text("Seen from above the north pole. Nothing is to scale.", { x: 20, y: 500 }, { fill: DIM, fontSize: 12, fontFamily: SERIF, fontStyle: "italic" }),
   ];
 }

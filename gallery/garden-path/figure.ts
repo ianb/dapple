@@ -1,4 +1,4 @@
-// Garden path. Some sentences are grammatical and still trip every reader: "The old man the boats." Reading
+// Garden path. Some sentences are grammatical and still trip nearly every reader: "The old man the boats." Reading
 // builds a structure word by word, long before the sentence ends, and these sentences reward the wrong structure
 // until the last moment. Here the words arrive one at a time and the tree is drawn as it is built. At the fork the
 // reader says what the words mean so far. If they take the bait, the next word has nowhere to go, and the tree is
@@ -51,7 +51,7 @@ const SENTENCES: readonly Sentence[] = [
     baited: [
       { words: 3, tree: "(S (NP (Det) (Adj) (N)))", says: "The noun arrives and the phrase closes: an old man. Now for what he did." },
       { words: 4, tree: "(S (NP (Det) (Adj) (N))) (Det)", stuck: true, says: "Another “the”, and no verb yet. Nothing in “the old man” can take it. The reading has to be given up." },
-      { words: 4, tree: "(S (NP (Det) (N)) (VP (V) (NP (Det))))", says: "Back up. “The old” are the old people, and “man” is what they do, as a crew mans a ship." },
+      { words: 4, tree: "(S (NP (Det) (N)) (VP (V) (NP (Det))))", says: "Back up. “The old” are the old people, the adjective standing as a noun, and “man” is what they do, as a crew mans a ship." },
       { words: 5, tree: "(S (NP (Det) (N)) (VP (V) (NP (Det) (N))))", says: "The old are the ones who man the boats." },
     ],
     wary: [
@@ -289,7 +289,9 @@ function drawSays(d: DrawTools, m: DeepReadonly<Model>, torn: number): Drawing {
   const done = finished(m);
   return [
     d.text(arrived === 0 ? "" : frame.says, { x: 130, y: 446, w: 700, h: 46 }, { fontSize: 16, fontFamily: SERIF, fill: frame.stuck === true ? BROKEN : INK, align: "center", lineHeight: 1.35 }),
-    chip(d, "next", frame.stuck === true ? "Back up and read it again" : done ? "That is the sentence" : arrived === 0 ? "First word" : "Next word", 350, 502, 260, { solid: true, live: !done }),
+    done
+      ? d.text("The whole sentence.", { x: 480, y: 521 }, { fontSize: 15, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center", valign: "middle" })
+      : chip(d, "next", frame.stuck === true ? "Back up and read it again" : arrived === 0 ? "First word" : "Next word", 350, 502, 260, { solid: true }),
     m.way !== "start" && torn > 0 && m.before !== "" && framesOf(m)[m.step - 1]?.stuck === true
       && d.text(`${torn} parts of the first reading had to be torn down.`, { x: 630, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: BROKEN, valign: "middle" }),
     (done || m.way !== "start") && d.group({ name: "restart", hitPad: 8 }, d.text("read it again from the start", { x: 330, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),

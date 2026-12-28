@@ -164,7 +164,7 @@ function button(d: DrawTools, name: string, label: string, x: number, w: number,
   const color = o.color ?? INK;
   return d.group({ name, hitPad: 4 }, [
     d.roundRect(x, 474, w, 38, 19, { fill: o.on === true ? color : "transparent", stroke: color, strokeWidth: 1.5 }),
-    o.play === true && d.polygon([[x + 18, 485], [x + 30, 493], [x + 18, 501]], { fill: color }),
+    o.play === true && d.polygon([[x + 18, 485], [x + 30, 493], [x + 18, 501]], { fill: o.on === true ? PAPER : color }),
     d.text(label, { x: x + (o.play === true ? 38 : w / 2), y: 493 }, { fontSize: 15, fontFamily: SERIF, fill: o.on === true ? PAPER : color, align: o.play === true ? "left" : "center", valign: "middle" }),
   ]);
 }
@@ -204,6 +204,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: u
     }),
     // Levels.
     d.text("stressed", { x: 40, y: HIGH }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    d.text("the metre: the beat the line expects", { x: (xs[0] ?? 0) - 14, y: HIGH - 46 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: "#a39c88" }),
     d.text("light", { x: 40, y: LOW }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
     // Feet: the metre counts the line off in pairs.
     boxes.map((b, i) => i % 2 === 0 && i > 0 && i < 10 && d.line(b.x - (line.syllables[i]?.startsWith(" ") === true ? gap / 2 : 0), HIGH - 26, b.x - (line.syllables[i]?.startsWith(" ") === true ? gap / 2 : 0), LOW + 22, { stroke: GHOST, strokeWidth: 1, strokeDasharray: [2, 4] })),
@@ -221,9 +222,9 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: u
     d.text(line.from, { x: size.width / 2, y: 318 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
     // What the picture says so far.
     d.text(
-      !marked ? "Say the line aloud, then press each syllable your voice leans on."
+      !marked ? (reading !== undefined ? "Press the syllables to set your own marks beside this reading." : "Say the line aloud, then press each syllable your voice leans on.")
         : off === 0 ? "Your marks sit on the metre exactly."
-        : `Your marks leave the metre in ${off} ${off === 1 ? "place" : "places"}${reading !== undefined ? `, and this reading in ${differ(yours, reading.stress)}` : ""}.`,
+        : `Your marks leave the metre in ${off} ${off === 1 ? "place" : "places"}.${reading !== undefined ? ` You and this reading part in ${differ(yours, reading.stress)}.` : ""}`,
       { x: size.width / 2, y: 356 }, { fontSize: 17, fontFamily: SERIF, fill: marked ? YOURS : INK, align: "center" }),
     reading !== undefined && d.text(reading.says, { x: 150, y: 392, w: 660, h: 70 }, { fontSize: 15, fontFamily: SERIF, fill: THEIRS, align: "center", lineHeight: 1.4 }),
     // Controls, in fixed places.

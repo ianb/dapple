@@ -31,7 +31,7 @@ interface Model {
 }
 
 export function init(): Model {
-  return { sick: 10, caught: 90, alarm: 9, guess: 50, held: "none", last: "guess", checked: false };
+  return { sick: 10, caught: 90, alarm: 5, guess: 50, held: "none", last: "guess", checked: false };
 }
 
 const clamp = (v: number, [lo, hi]: readonly [number, number]): number => Math.min(hi, Math.max(lo, Math.round(v)));
@@ -128,10 +128,10 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       : [
         d.text(`It is ${c.chance.toFixed(0)}%.`, { x: 44, y: 384 }, { fontSize: 34, fontFamily: SERIF, fill: SICK }),
         d.text(
-          off <= 5 ? "Your guess was close. Most people, and in one much-cited study most doctors, say something near the test's own accuracy."
-            : `Your guess was ${Math.round(off)} points ${m.guess > c.chance ? "high" : "low"}. ${m.guess > c.chance ? "Most people, and in one much-cited study most doctors, answer with the test's own accuracy." : ""}`,
+          off <= 5 ? `Your guess was close. Most people, and in one much-cited study most doctors, say something near ${m.caught}%.`
+            : `Your guess was ${Math.round(off)} points ${m.guess > c.chance ? "high" : "low"}. ${m.guess > c.chance ? `Most people, and in one much-cited study most doctors, answer near ${m.caught}%, the share of the sick that the test catches.` : ""}`,
           { x: 44, y: 434, w: 440, h: 50 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
-        d.text(`${c.hits} of the ${m.sick} sick are flagged, and so are ${c.alarms} of the ${1000 - m.sick} well. The well are so many that their few mistakes outnumber the sick. Now drag the numbers above: what would the test need for a positive to mean yes?`,
+        d.text(`${c.hits} of the ${m.sick} sick are flagged, and so are ${c.alarms} of the ${1000 - m.sick} well. The well are so many that their few mistakes outnumber the sick. Now drag the numbers above, the 10 first: how common must the disease be before a positive test probably means yes?`,
           { x: 44, y: 488, w: 450, h: 80 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
       ],
     // The thousand people.

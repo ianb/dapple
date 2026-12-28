@@ -1,7 +1,8 @@
 // Who was alive. A chart of lives after Joseph Priestley's Chart of Biography of 1765: one line for each life, on
 // one scale of years. Drag the year across and every life it cuts shows that person's age, so a date becomes a room
-// of people: in 1787 Mozart is 31, Franklin 81, Austen 12. Press a life to see whose years overlapped it. Three
-// lives begin in dots: nobody wrote down the year those people were born, and the chart says so.
+// of people: in 1787 Mozart is 31, Franklin 81. Press a life to see whose years overlapped it. Three lives begin in
+// dots: those people, born enslaved, could never be sure of the year, and the chart says so. Ages are the
+// difference of years, so they can be one too many for part of a year.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools } from "@ianb/dapple";
 
 export const size = { width: 960, height: 640 };
@@ -97,9 +98,10 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
   if (msg.phase === "move") return { ...m, year };
   if (!msg.targets.includes("chart")) return m;
   const life = msg.targets.find((t) => t.startsWith("life-"));
-  const chosen = life === undefined ? -1 : Number(life.slice(5));
-  u.handled(chosen >= 0 ? "choose-life" : "set-year");
-  return { year, held: true, chosen: chosen === m.chosen ? -1 : chosen };
+  // Pressing a life chooses it and leaves the year alone; pressing bare paper takes the year there.
+  if (life !== undefined) { u.handled("choose-life"); return { ...m, chosen: Number(life.slice(5)) === m.chosen ? -1 : Number(life.slice(5)) }; }
+  u.handled("set-year");
+  return { year, held: true, chosen: -1 };
 }
 
 const alive = (l: Life, year: number): boolean => l.born <= year && year <= l.died;
@@ -148,7 +150,7 @@ function lifeLine(d: DrawTools, p: Placed, m: DeepReadonly<Model>): Drawing {
   return d.group({ name: `life-${p.index}`, hitPad: 4 }, [
     d.rect(x0, y - 17, Math.max(x1 - x0, 30), 20, { fill: "transparent" }),
     d.text(life.name, { x: x0, y: y - 18 }, { fontSize: 12, fontFamily: SERIF, fill: lit ? INK : "#a39d8f", fontWeight: chosen === life ? "bold" : "normal" }),
-    life.unsure === true && d.line(x0 - 4, y, solidFrom, y, { stroke: color, strokeWidth: 2, strokeDasharray: [2, 3] }),
+    life.unsure === true && d.line(x0 - 6, y, solidFrom, y, { stroke: color, strokeWidth: 2.5, strokeDasharray: [2.5, 3.5] }),
     d.line(solidFrom, y, x1, y, { stroke: color, strokeWidth: lit ? 2.5 : 1.5 }),
     d.line(x1, y - 3, x1, y + 3, { stroke: color, strokeWidth: 1.5 }),
     // The years this life shared with the chosen one.
@@ -174,7 +176,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         : `${chosen.name}, ${chosen.unsure === true ? "about " : ""}${chosen.born} to ${chosen.died}, shared years with ${sharers.length} of the others.`,
       { x: LEFT + 130, y: 28 }, { fontSize: 18, fontFamily: SERIF, fill: INK }),
     d.text(
-      chosen === undefined ? "Drag the year. Press a life to see whose years overlapped it." : "The thick spans are the years both were alive. Press the life again to let it go.",
+      chosen === undefined ? "Drag the year across the chart. Press a name to see whose years overlapped that life." : "The thick spans are the years both were alive. Press the life again to let it go.",
       { x: LEFT + 130, y: 54 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     // Centuries.
     [1500, 1600, 1700, 1800, 1900].map((c) => [
@@ -199,9 +201,10 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       const flip = x > LEFT + WIDTH - 60;
       return [
         d.circle(x, p.y, 3.5, { fill: PAPER, stroke: NOW, strokeWidth: 1.5 }),
-        d.text(`${p.life.unsure === true ? "about " : ""}${age}`, { x: flip ? x - 7 : x + 7, y: p.y }, { fontSize: 11, fontFamily: SERIF, fill: NOW, halo: PAPER, valign: "middle", align: flip ? "right" : "left", overlay: true }),
+        d.rect(flip ? x - 30 : x + 5, p.y - 7, 25, 14, { fill: PAPER }),
+        d.text(`${p.life.unsure === true ? "~" : ""}${age}`, { x: flip ? x - 8 : x + 8, y: p.y }, { fontSize: 11, fontFamily: SERIF, fill: NOW, halo: PAPER, valign: "middle", align: flip ? "right" : "left", overlay: true }),
       ];
     }),
-    d.text("After Joseph Priestley, A Chart of Biography, 1765. A dotted start is a birth nobody recorded: Truth, Douglass and Tubman were born enslaved.", { x: LEFT, y: bottom + 30, w: WIDTH, h: 40 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text("After Joseph Priestley, A Chart of Biography, 1765. A dotted start is a birth year the person could never be sure of: Truth, Douglass and Tubman were born enslaved.", { x: LEFT, y: bottom + 30, w: WIDTH, h: 40 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
   ];
 }

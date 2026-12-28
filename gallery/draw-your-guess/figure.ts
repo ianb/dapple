@@ -19,7 +19,8 @@ const YOURS = "#c2452d";
 const TRUE = "#2f6f9f";
 const SERIF = "Georgia, serif";
 
-const PLOT = { x: 72, y: 96, w: 480, h: 300 };
+const PLOT = { x: 72, y: 116, w: 480, h: 280 };
+const MATCH = "#1f1c1a";
 const DAYS = 365;
 /** The guess is kept at this many places across the plot. */
 const SLOTS = 74;
@@ -140,7 +141,7 @@ function pairs(d: DrawTools, m: DeepReadonly<Model>, at: Vec2, side: number): Dr
   return [
     d.polygon([[at[0], at[1] + side], [at[0] + side, at[1]], [at[0] + side, at[1] + side]], { fill: "#ece5d3" }),
     d.polygon(steps, { fill: "#b9cfdf" }),
-    matches(m, n).map(([a, b]) => d.rect(at[0] + (b - 1) * cell - 1.5, at[1] + side - (a + 1) * cell - 1.5, cell + 3, cell + 3, { fill: YOURS })),
+    matches(m, n).map(([a, b]) => d.rect(at[0] + (b - 1) * cell - 1.5, at[1] + side - (a + 1) * cell - 1.5, cell + 3, cell + 3, { fill: MATCH })),
     d.text("people", { x: at[0] + side, y: at[1] + side + 26 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
     d.line(at[0] + (n - 1) * cell, at[1] + side, at[0] + (n - 1) * cell, at[1] + side + 6, { stroke: INK, strokeWidth: 1.5 }),
     d.text(`${n}`, { x: at[0] + (n - 1) * cell, y: at[1] + side + 8 }, { fontSize: 13, fontFamily: SERIF, fill: INK, align: n > 70 ? "right" : n < 12 ? "left" : "center", overlay: true }),
@@ -223,9 +224,9 @@ function drawReason(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   return [
     pairs(d, m, [628, 96], 280),
     d.text(`${m.people} people make ${pairCount.toLocaleString("en-US")} pairs.`, { x: 628, y: 110 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
-    d.text("Each square is one pair, and each pair is its own 1-in-365 chance. The squares pile up far faster than the people.", { x: 628, y: 140, w: 210, h: 110 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
-    d.text(found.length === 0 ? "In this room, no two share a birthday yet." : found.length === 1 ? "In this room, one pair shares a birthday." : `In this room, ${found.length} pairs share a birthday.`, { x: 628, y: 418 }, { fontSize: 16, fontFamily: SERIF, fill: found.length > 0 ? YOURS : INK }),
-    d.text("Point along the plot to change the number of people.", { x: 628, y: 446, w: 300, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
+    d.text("Each square is one pair, and each pair has its own small chance, 1 in 365, of matching. Dark squares are pairs that do. The squares pile up far faster than the people.", { x: 628, y: 140, w: 210, h: 110 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
+    d.text(found.length === 0 ? "In this room, no two share a birthday yet." : found.length === 1 ? "In this room, one pair shares a birthday." : `In this room, ${found.length} pairs share a birthday.`, { x: 628, y: 418 }, { fontSize: 16, fontFamily: SERIF, fill: INK }),
+    d.text("The axis has closed in on the first 80 people. Point along the plot to change the size of the room.", { x: 628, y: 446, w: 300, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
     button(d, "room", "Another room", 628, 506, 150, { live: true }),
   ];
 }

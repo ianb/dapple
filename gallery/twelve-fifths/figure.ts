@@ -96,11 +96,13 @@ function star(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const few = m.steps <= 12;
   return [
     d.circle(RING[0], RING[1], RADIUS, { stroke: RULE, strokeWidth: 1.5 }),
+    // The piano's twelve equal steps, as marks on the rim: pure fifths drift off them as they go round.
+    Array.from({ length: 12 }, (_, k) => { const [a, b] = [onRing(k * 100, RADIUS - 5), onRing(k * 100, RADIUS + 5)]; return d.line(a[0], a[1], b[0], b[1], { stroke: SOFT, strokeWidth: 1.5 }); }),
     d.polyline(stops.map((c) => onRing(c)), { stroke: INK, strokeWidth: few ? 1.6 : 0.8, strokeLinejoin: "round", opacity: few ? 1 : 0.7 }),
     stops.map((c, n) => {
       const last = n === m.steps && n > 0;
       const [x, y] = onRing(c);
-      const [lx, ly] = onRing(c, RADIUS + (n === 12 && few ? 34 : 18));
+      const [lx, ly] = onRing(Math.round(c / 100) * 100, RADIUS + 20);
       return [
         d.circle(x, y, n === 0 ? 6 : last ? 5 : 3, { fill: last && !closed ? GAP : INK }),
         few && n < 12 && d.text(NAMES[n] ?? "", { x: lx, y: ly }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, align: "center", valign: "middle" }),
@@ -130,7 +132,7 @@ function tuner(d: DrawTools, m: DeepReadonly<Model>): Drawing {
 function nearMisses(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const bar = PLOT.w / MOST;
   return [
-    d.text("How far from home each further fifth lands", { x: PLOT.x, y: PLOT.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text("How far from home each further fifth lands (dark: the fifths added so far)", { x: PLOT.x, y: PLOT.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     Array.from({ length: MOST }, (_, i) => {
       const n = i + 1;
       const far = Math.abs(miss(m.fifth, n));
@@ -166,7 +168,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text(
       closed ? (m.steps === 12 ? "This is the piano's bargain: every fifth a hair narrow, so that twelve of them close. No fifth on a piano is pure." : "A closed circle: a tuning with this many equal steps.")
         : m.steps === 0 ? ""
-        : Math.abs(off) < 30 ? `Sounded with home, that is a beat ${beats.toFixed(1)} times a second. ${m.steps === 12 && pure ? "Musicians have called this gap the comma since antiquity." : m.steps === 53 && pure ? "53 notes to the octave: closer than twelve by far, and too many for a keyboard." : ""}`
+        : Math.abs(off) < 30 ? `Sounded with home at middle C, the pair swells and fades ${beats.toFixed(1)} times a second. ${m.steps === 12 && pure ? "Musicians have called this gap the comma since antiquity." : m.steps === 53 && pure ? "53 notes to the octave: closer than twelve by far, and too many for an ordinary keyboard." : ""}`
         : "Not close to home. Keep going.",
       { x: 560, y: 222, w: 360, h: 66 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
     nearMisses(d, m),

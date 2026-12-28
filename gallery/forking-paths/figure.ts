@@ -2,7 +2,9 @@
 // Five choices a careful person might make about the analysis give 108 ways to ask "did music matter?". The reader
 // walks the choices looking for a result worth publishing, and can watch students drop out of the picture as each
 // choice is made. Then the whole garden is shown: every analysis at once, the ones walked and the ones not. The
-// students were made with dice and music did nothing. The phrase is Andrew Gelman and Eric Loken's (2013).
+// students were made with dice and music did nothing. The name, borrowed from a story by Borges, is Andrew Gelman
+// and Eric Loken's (2013), for one analysis chosen after seeing the data; hunting through many, as the reader does
+// first, is what Simmons, Nelson and Simonsohn (2011) called researcher degrees of freedom.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2 } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
@@ -206,15 +208,15 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         d.text(avg.toFixed(1), { x: sx(avg), y: y - 18 + row * (STRIP.h + 26) }, { fontSize: 12, fontFamily: SERIF, fill: color, align: "center", overlay: true }),
       ];
     }),
-    d.text(`${now.n} students in, ${m.students.length - now.n} left out`, { x: STRIP.x + STRIP.w, y: 62 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
+    d.text(`${now.n} students in, ${m.students.length - now.n} left out (hollow)`, { x: STRIP.x + STRIP.w, y: 62 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
     d.text("This analysis", { x: STRIP.x, y: 62 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     d.text(`Music ${now.diff >= 0 ? "ahead" : "behind"} by ${Math.abs(now.diff).toFixed(1)} points.`, { x: STRIP.x, y: 250 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
     d.text(pText(now.p), { x: STRIP.x + STRIP.w, y: 250 }, { fontSize: 19, fontFamily: SERIF, fill: hit ? FOUND : INK, align: "right", fontWeight: hit ? "bold" : "normal" }),
-    d.text(hit ? "Below 0.05. A journal would call this a finding." : "Not below 0.05. Try another path, or another class.", { x: STRIP.x, y: 278 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: hit ? FOUND : SOFT }),
+    d.text(hit ? "Below 0.05. A journal would call this a finding." : "p is how often dice alone would do this well. Not below 0.05: try another path.", { x: STRIP.x, y: 278 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: hit ? FOUND : SOFT }),
     // The garden.
     d.line(GARDEN.x, gy(0), GARDEN.x + GARDEN.w, gy(0), { stroke: SOFT, strokeWidth: 1 }),
-    d.text("music ahead", { x: GARDEN.x - 10, y: gy(reach * 0.7) }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
-    d.text("behind", { x: GARDEN.x - 10, y: gy(-reach * 0.7) }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
+    d.text("music ahead", { x: GARDEN.x + 2, y: gy(reach * 0.8) }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    d.text("music behind", { x: GARDEN.x + GARDEN.w, y: gy(-reach * 0.8) }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
     order.map(({ r, i }, rank) => {
       const seen = m.shown || m.walked[i] === true;
       const here: Vec2 = [gx(rank), seen ? gy(r.diff) : gy(0)];
@@ -225,11 +227,11 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         i === at && d.circle(here[0], here[1], 10, { stroke: INK, strokeWidth: 1.2 }),
       ]);
     }),
-    d.text(m.shown ? `All ${PATHS} analyses of the same students, in order of what they found` : `${walked} of ${PATHS} paths walked. The rest are still in the grass.`, { x: GARDEN.x, y: GARDEN.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text(m.shown ? `All ${PATHS} analyses of the same students, in order of what they found` : `${walked} of ${PATHS} paths walked so far. Each dot is one analysis; the rest are not yet run.`, { x: GARDEN.x, y: GARDEN.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     m.shown && d.text(
       hits.length === 0
-        ? `No path through this class crosses the line. Enroll new students and look again. So far ${m.lucky} of your ${m.classes} ${m.classes === 1 ? "class has" : "classes have"} held a publishable result.`
-        : `${hits.length} of ${PATHS} ${hits.length === 1 ? "path crosses" : "paths cross"} the line: ${helps} saying music helps, ${hits.length - helps} that it hurts. These students were made with dice. Music did nothing; only the analysis varied. ${m.lucky} of your ${m.classes} ${m.classes === 1 ? "class has" : "classes have"} held a path like this.`,
+        ? `No analysis of this class comes out below 0.05. Enroll new students and look again. Of the ${m.classes} ${m.classes === 1 ? "class" : "classes"} you have enrolled, ${m.lucky} held such a result somewhere.`
+        : `${hits.length} of ${PATHS} analyses (in red) come out below 0.05: ${helps} saying music helps, ${hits.length - helps} that it hurts. They lean one way because they share the same students. Those students were made with dice. Music did nothing; only the analysis varied. Classes enrolled: ${m.classes}. Classes hiding a result like this: ${m.lucky}.`,
       { x: GARDEN.x, y: 520, w: GARDEN.w + 10, h: 70 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
   ];
 }
