@@ -2296,3 +2296,60 @@ Voronoi and Delaunay only. Asked when those would be used, the agent found
 no figure in the gallery, the examples or the owner's drawings that uses
 either. The owner: "Those aren't terrible ideas, but I'd generally say they
 aren't that useful then, yes." Nothing was added to the library.
+
+## 2026-12-27 · Does hatching inside a shape need a geometry-clipping helper?
+
+The question is issue #32. Dither's `geom.clip` cuts a line against a
+polygon and returns the pieces; dapple only clips pixels. The owner,
+27 December 2026: "Geometry clipping might be a good use of geometry, but
+I'm not sure, worth investigating before committing to including an
+implementation." And, setting the experiment: "with an eye to whether it's
+useful, and whether it's something we need actual code for in the library."
+
+**Is it useful?** The same hatching was drawn in one shape both ways, in
+ink, pencil and gouache. Clipped as pixels (`d.clip`), each stroke is cut
+off square at the edge. Cut as geometry, each piece is a stroke with its own
+tapered start and end, and reads as drawn by hand. Existing figures do put
+brushed strokes inside a pixel clip: of the 31 gallery files that clip, at
+least eight do (hatch lines in `day-and-night`, gouache curves in
+`cavern-saucer`, bristle strokes in `watercolor-diorama`, washes in
+`thimble-quay`), and two of the owner's maps do. For a wash meant to stop at
+an edge the pixel clip is right; for hatch lines it is not. None was redrawn
+to compare.
+
+**Does it need library code?** Six fresh agents (Claude, the session's
+model) each got the same brief: three pears on a table, shaded with hatching
+that "should look as if someone drew each stroke by hand inside the shape",
+no flat fills for shading. The brief did not say how. Two agents each worked
+from one of three copies of the repository:
+
+| Copy | Cut by geometry | Figure lines | Tokens | Renders |
+| --- | --- | ---: | ---: | ---: |
+| The docs as they were | 2 of 2 | 203, 159 | 82k, 92k | 3, 5 |
+| A prose note on the technique in `brush-strokes.md`, no helper | 2 of 2 | 214, 194 | 88k, 86k | 3, 4 |
+| The note and a `clipLine(line, shape, { trim })` helper in `/geometry` | 2 of 2 | 153, 182 | 79k, 81k | 4, 3 |
+
+No agent used `d.clip`. The two with unchanged docs chose geometry on
+their own, each against the docs' advice (`draw-shapes.md` and the "Faint
+marks" part of `perf.md` say to draw marks inside a clip), and wrote a
+scanline cutter of about 45 to 50 lines. With the note, the cutter was about
+30 to 40 lines on `segmentIntersection` and `inPolygon`. With the helper,
+both used it, and still wrote their own code to make the hatch rows and to
+keep only the part of each piece where the shade is dark enough. All six
+pictures are comparable; the agent running the test could not rank them by
+condition. Tokens include each subagent's fixed overhead.
+
+What the agents asked for, unprompted, more than a line cutter: a way to
+get points from a smooth curve (four of six built their outline polygon by
+hand because `d.curvePath` returns path commands), a hatch-row generator
+(two), and cutting by a condition or against "inside this, outside that"
+(four). Three noted the docs' contradiction above.
+
+Limits: one brief, worded so that a hand-drawn look was the stated goal; an
+agent given a looser brief might clip. Two runs a condition. One model. The
+helper was a prototype written for the test and is not in the repository.
+
+Decision, the agent's reading, not yet the owner's: the technique is worth
+having, and a line-cutting helper is not what makes agents use it or do it
+well. The docs should stop recommending a pixel clip for hatching. The
+request that recurred, points from a curve, was not tested.
