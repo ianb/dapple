@@ -2379,3 +2379,66 @@ as the form an agent meets first because it asks the thing drawn, with
 `curvePoints` and `pathPoints` in `/geometry` for code outside `draw`. No
 line cutter or hatch generator was added, following the owner's "hatches
 aren't that big a deal".
+
+## 2026-12-28 · Can a fresh agent, shown only stills, find what is wrong with an explanation?
+
+The owner's request, 28 December 2026: "I'm thinking about interactives,
+educational demonstrations, even just static educational illustrations.
+[…] research the topic, investigate things people are proud of or find
+problematic, try to implement your own equivalent controls or improvements,
+experiment, experiment with analysis itself, covering a range of subjects
+from math, science, humanities." What follows was chosen and run by an
+agent overnight; the owner had seen none of it when this was written.
+
+The agent made fifteen gallery figures (`two-moons`, `two-summers`,
+`draw-your-guess`, `the-positive-test`, `forking-paths`,
+`first-seen-first-eaten`, `where-the-heap-ends`, `the-same-gray`,
+`one-ray-is-not-enough`, `falling-sideways`, `nothing-added-nothing-cut`,
+`twelve-fifths`, `stress-marks`, `garden-path`, `who-was-alive`), then
+tested fourteen of them in two ways, each by an agent that had not made them.
+
+**Reader test.** A fresh agent was told to read only the PNG stills of a
+scripted run, two to nine for each figure, and no source. For each figure
+it reported what a stranger sees, the idea it took away, what it would
+press, its answers to two or three set questions (for example "Why can't
+Earth's shadow explain a crescent moon?"), what misled it, and one change.
+Three such agents covered the fourteen figures in two rounds. Each took
+one to two minutes.
+
+**Fact-check.** Another agent read the sources and checked every claim in
+their strings and comments, with web search.
+
+| | Reader tests | Fact-checks |
+|---|---|---|
+| Figures covered | 14 | 14 |
+| Defects that led to a change | about 30 | 10 |
+| Wrong numbers, dates or quotations | — | 0 |
+
+Kinds of defect the readers found that the making agent had looked at and
+missed: a caption promising what the picture did not show (the moon at
+full); an answer that coincided with an input and so taught a wrong rule
+(9% and 9% in `the-positive-test`); one color meaning two things; an axis
+that changed scale without saying so; numbers printed under a line;
+rounded areas that did not visibly add up (8.0 + 22.2 beside 30.3); a
+plate that said ten moments and drew nine. The fact-checks found claims
+worded too strongly, the worst of them that nobody recorded Frederick
+Douglass's birth, when his enslaver's ledger did.
+
+What the readers did not do: none said a figure was dull, and their
+rankings of the figures did not agree with the making agent's. They
+answer "can this be read?", not "is this worth reading?".
+
+Limits. The readers were agents of the same model as the maker. They saw
+stills, so nothing about timing, sound or the feel of a drag was tested.
+The count of defects is the agent's tally of its own edits, not an
+independent one. `two-summers` was made last and had neither check.
+
+Next decision, for the owner: whether the set questions should live beside
+each figure (a `questions` list in `dapple.json`, or a sibling file) so
+that a reader test can be rerun after a change, as inputs files are. The
+agent thinks so and has not done it. Other things the fifteen figures
+showed about dapple, none acted on: a run of text cannot be a named
+target, so three figures laid out paragraphs by hand; a press does not
+know the tick, so five figures carry a "due" flag for the next tick to
+stamp; ten figures draw their own buttons, tabs and slider tracks; text
+has no `opacity`; there is no sideways-resize cursor.
