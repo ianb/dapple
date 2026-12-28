@@ -1,0 +1,77 @@
+// Paper well: sheets of white paper, each with a hole cut a little smaller than the one above, under a low sun.
+// Nothing is drawn but paper of one color; every edge you see is a shadow. The pointer carries the sun: its
+// direction from the middle is where the light comes from, and the farther out it is, the lower the sun.
+import type { AcceptsDecl, DrawTools, Msg, ParamValues, UpdateTools } from "@ianb/dapple";
+import { noise1 } from "@ianb/dapple/random";
+
+export const size = { width: 640, height: 640 };
+export const accepts = {
+  time: "always",
+  seed: true,
+  pointer: ["hover"],
+  params: {
+    sheets: { type: "number", min: 3, max: 12, step: 1, default: 9, label: "Sheets" },
+    cut: { type: "button", label: "Cut another" },
+  },
+} as const satisfies AcceptsDecl;
+
+type Vec = readonly [number, number];
+interface Model { held: Vec | null; sun: Vec; salt: number }
+
+const MID = 320;
+/** Left alone, the sun goes round once in about forty seconds, rising and sinking a little as it goes. */
+const orbit = (t: number): Vec => {
+  const a = t / 380 - 0.6, r = 190 + Math.sin(t / 170) * 70;
+  return [MID + Math.cos(a) * r, MID + Math.sin(a) * r];
+};
+
+export function init(u: UpdateTools<typeof accepts>): Model {
+  return { held: null, sun: orbit(0), salt: Math.floor(u.random() * 1000) };
+}
+
+export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
+  if (msg.type === "button") return { ...m, salt: Math.floor(u.random() * 1000) };
+  if (msg.type === "pointer") return { ...m, held: msg.phase === "leave" ? null : [msg.x, msg.y] };
+  if (msg.type !== "tick") return m;
+  // The sun eases toward the pointer, and back to its slow round when the pointer has gone.
+  const to = m.held ?? orbit(msg.tick);
+  return { ...m, sun: [m.sun[0] + (to[0] - m.sun[0]) * 0.07, m.sun[1] + (to[1] - m.sun[1]) * 0.07] };
+}
+
+/** The hole in sheet `i` of `n` (0 the deepest): a ring of points whose radius wavers, wider toward the top. */
+function hole(i: number, a: { n: number; salt: number }): [number, number][] {
+  const k = i / (a.n - 1);
+  const r = 40 + Math.pow(k, 0.85) * 222;
+  // Each hole sits a little off the one above, so the well leans as it goes down.
+  const cx = MID + noise1(i * 0.5, a.salt + 1) * 60 * (1 - k);
+  const cy = MID + noise1(i * 0.5, a.salt + 2) * 60 * (1 - k);
+  return Array.from({ length: 9 }, (_, j) => {
+    const turn = (j / 9) * Math.PI * 2 + i * 0.13;
+    const waver = 1 + noise1(j * 1.1 + i * 0.3, a.salt + 3) * 0.2;
+    return [cx + Math.cos(turn) * r * waver, cy + Math.sin(turn) * r * waver];
+  });
+}
+
+const PAPER = "#f5f2eb";
+/** How far each sheet stands above the one below, in pixels. */
+const RISE = 14;
+
+export function draw(d: DrawTools<typeof accepts>, m: Model, p: ParamValues<typeof accepts.params>) {
+  const n = p.sheets;
+  const sheets = d.symbol({ key: `sheets-${n}-${m.salt}` }, () =>
+    Array.from({ length: n }, (_, i) =>
+      d.path([["M", 0, 0], ["L", 640, 0], ["L", 640, 640], ["L", 0, 640], ["Z"], ...d.curvePath(hole(i, { n, salt: m.salt }), true)], {
+        fill: PAPER, fillRule: "evenodd", material: { castsShadow: (i + 1) * RISE },
+      }),
+    ),
+  );
+  const [dx, dy] = [MID - m.sun[0], MID - m.sun[1]];
+  const slope = 2.3 - Math.min(1, Math.hypot(dx, dy) / 300) * 1.95;
+  return d.group({ lighting: { ambient: "#8e93ad", shadows: "soft" } }, [
+    d.rect(0, 0, 640, 640, { fill: PAPER }),
+    d.use(sheets, 0, 0),
+    // A directional light's height is its slope: 100 is 45 degrees. Overhead in the middle, grazing at the rim.
+    // A grazing light lands thinly on flat paper, so it is turned up as it sinks and the lit paper keeps its tone.
+    d.light({ kind: "directional", direction: (Math.atan2(dy, dx) * 180) / Math.PI, height: slope * 100, energy: 0.37 / (slope / Math.hypot(1, slope)), color: "#ffeed2" }),
+  ]);
+}

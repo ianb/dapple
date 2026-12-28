@@ -1,0 +1,40 @@
+{
+  "title": "Paper well",
+  "description": "Nine sheets of white paper, each with a smaller hole than the one above, under a low sun. Every line is a shadow; move the pointer to carry the sun around and down.",
+  "moments": {
+    "cover": {
+      "at": 300
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "hover"
+    ],
+    "params": {
+      "sheets": {
+        "type": "number",
+        "min": 3,
+        "max": 12,
+        "default": 9,
+        "step": 1,
+        "label": "Sheets"
+      },
+      "cut": {
+        "type": "button",
+        "label": "Cut another"
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 640,
+    "height": 640
+  },
+  "images": [],
+  "sound": false,
+  "summary": false,
+  "digest": "2e8914cc5744a61d8fad31568fb5bb873e902d696236a01a67f0a95497df4af4"
+}

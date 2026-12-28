@@ -1,0 +1,27 @@
+{
+  "title": "Still water",
+  "description": "A moon, a far shore with one lit window, and their reflection. Only the sky is drawn; the water is a shader that mirrors it through ripples. Move the pointer in the sky to carry the moon, and press on the water to drop a stone.",
+  "moments": {
+    "cover": {
+      "at": 130,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "hover",
+      "down"
+    ]
+  },
+  "size": {
+    "width": 640,
+    "height": 640
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "43fd0fc0db4c435377bee3fc1619aea004020ba2e932ef54b19c7e967891ade7"
+}

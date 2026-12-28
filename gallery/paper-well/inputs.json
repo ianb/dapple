@@ -1,0 +1,1 @@
+[{"type":"mousemove","x":600,"y":90},{"type":"advance","ticks":90},{"type":"snapshot","label":"low-sun"},{"type":"mousemove","x":330,"y":300},{"type":"advance","ticks":120},{"type":"snapshot","label":"noon"},{"type":"button","name":"cut"},{"type":"mousemove","x":60,"y":560},{"type":"advance","ticks":120},{"type":"snapshot","label":"another"}]
