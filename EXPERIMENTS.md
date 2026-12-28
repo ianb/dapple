@@ -2464,3 +2464,23 @@ snapshot does not, covered the "Show the answer" button of
 browser fonts wrapped one paragraph of `the-positive-test` into the next.
 Both were fixed (`hintCorner`, shorter text). A stand-in for the pill in
 headless snapshots would have shown the first.
+
+## 2026-12-28 · Can a fresh agent, shown only the opening picture, say what can be touched?
+
+The owner, on sixteen educational gallery figures, 28 December 2026: "One thing I'm noticing on many of the interactives is I can't tell what is interactive. Like... it's a major problem!" and, after three were moved to native HTML controls: "it's not to say that you couldn't make clear hints at functionality yourself, with custom controls, just that you have to think consciously about legibility. Legibility is very important!"
+
+Everything below is the agent's method and reading.
+
+**Why it was missed.** The earlier reader tests (the entry above) asked what a figure taught, from scripted stills. No question asked what could be pressed, and a still shows neither cursor nor hover. The figures had drawn buttons in the body text's ink, a pointer cursor over the whole canvas, and no hover.
+
+**The test.** A fresh agent is given only the opening screenshot of each figure (taken in a headless browser, pointer over a blank spot) and asked to list what it would press, what it would drag, what it is unsure of, what looks like a control but probably is not, and what it would do first.
+
+**Round one**, after a pass that made real controls legible (touchables look touchable at rest, one accent colour per figure kept for touch, hover, cursor only over a control, an opening instruction): the reader found every real control in all fifteen interactive figures and said the picture told it the first move in all fifteen. Its errors were all the other way: readouts drawn as a dot on a line or a ringed dot, which it took for sliders and knobs (ten cases).
+
+**Round two**, after those ten were redrawn as ticks, bars, diamonds, plain numbers and keys: fewer false controls, not none. Still read as controls: the month strip of small moons in `two-moons`, the note circle in `twelve-fifths` ("looks like a dial"), the first grain on the ground in `where-the-heap-ends`, the category labels in `who-was-alive`. It also could not tell what the keys hint pill and the blue engagement brackets were.
+
+**Limits.** The reader is the same model that made the figures; it never moved a pointer; no person has confirmed any of it. The owner's first look found the problem at once where two rounds of agent reader tests had not.
+
+**Also found.** `d.control` inputs had no `z-index` and sat under the SVG renderer's layer, working but invisible; fixed in `src/browser/figure.css`.
+
+**Next decision (the owner's).** Whether "what can you press here?" on the opening picture should be a standing check for gallery figures, and whether dapple should carry a handle helper (ring, hover, cursor, grab offset, key nudge, first-use label), which the agents wrote by hand about a dozen times.
