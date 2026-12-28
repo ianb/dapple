@@ -23,7 +23,7 @@ const PALETTES: Record<string, readonly string[]> = {
   Moss: ["#10200e", "#3a5a40", "#8fa878", "#e9c46a", "#fefae0"],
   Ember: ["#0b0b0f", "#3d1c2b", "#a8322d", "#ff7b2e", "#ffe9a8"],
 };
-const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
+const rgb = (hex: string): [number, number, number] => [parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255];
 
 interface Note { readonly n: number; readonly tick: number; readonly voice: number; readonly note: string }
 interface Model { readonly now: number; readonly notes: readonly Note[]; readonly played: number; readonly turn: number; readonly want: number }

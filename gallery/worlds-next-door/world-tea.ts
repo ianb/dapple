@@ -23,9 +23,8 @@ const MARKERS = ["#ff7a59", "#ffc94d", "#5fc9c1", "#8f9bff", "#ff8fc0", "#9bd66b
 const line = (seed: number, width = 2.6): Style => ({ stroke: INK, strokeWidth: width, brush: "ink", gesture: { pressure: [[0, 0.7], [0.5, 1], [1, 0.75]], wobble: 0.7, seed } });
 const SHADE: Style = { fill: "rgba(22,22,29,0.2)" };
 
-/** The lower half of a flattened circle, left to right, and the upper half, right to left. */
+/** The lower half of a flattened circle, left to right. */
 const under = (c: Vec, r: number): Vec[] => Array.from({ length: 13 }, (_, k): Vec => [c[0] - r * Math.cos((k / 12) * Math.PI), c[1] + r * 0.34 * Math.sin((k / 12) * Math.PI)]);
-const over = (c: Vec, r: number): Vec[] => Array.from({ length: 13 }, (_, k): Vec => [c[0] + r * Math.cos((k / 12) * Math.PI), c[1] - r * 0.34 * Math.sin((k / 12) * Math.PI)]);
 
 interface Tower { readonly at: Vec; readonly r: number; readonly tall: number; readonly top: number; readonly color: string; readonly seed: number }
 
@@ -33,8 +32,9 @@ interface Tower { readonly at: Vec; readonly r: number; readonly tall: number; r
 function tower(d: DrawTools, t: Tower): Drawing {
   const [x, y] = t.at;
   const head: Vec = [x, y - t.tall];
-  const body = [[x - t.r, head[1]] as Vec, ...under([x, y], t.r), [x + t.r, head[1]] as Vec];
-  const dark = [[x + t.r * 0.42, head[1]] as Vec, ...under([x, y], t.r).filter((p) => p[0] >= x + t.r * 0.42), [x + t.r, head[1]] as Vec];
+  const [topLeft, topRight, topShade]: Vec[] = [[x - t.r, head[1]], [x + t.r, head[1]], [x + t.r * 0.42, head[1]]];
+  const body = [topLeft, ...under([x, y], t.r), topRight].filter((q) => q !== undefined);
+  const dark = [topShade, ...under([x, y], t.r).filter((q) => q[0] >= x + t.r * 0.42), topRight].filter((q) => q !== undefined);
   const cap = t.top === 0
     ? [d.ellipse(x, head[1], t.r, t.r * 0.34, { fill: PAPER, ...line(t.seed + 2) })]
     : t.top === 1
@@ -64,7 +64,7 @@ function island(d: DrawTools, a: { at: Vec; r: number; color: string; seed: numb
   const stand = Array.from({ length: a.towers }, (_, k): Tower => {
     const turn = r() * Math.PI * 2, out = Math.sqrt(r()) * 0.68;
     return { at: [x + Math.cos(turn) * a.r * out, y + Math.sin(turn) * a.r * 0.34 * out], r: a.r * (0.07 + r() * 0.08), tall: a.r * (0.25 + r() * 0.75), top: Math.floor(r() * 3), color: MARKERS[Math.floor(r() * MARKERS.length)] ?? PAPER, seed: a.seed + k * 10 };
-  }).sort((p, q) => p.at[1] - q.at[1]);
+  }).toSorted((p, q) => p.at[1] - q.at[1]);
   const craters = Array.from({ length: 3 }, () => { const turn = r() * Math.PI * 2; return [x + Math.cos(turn) * a.r * 0.74, y + Math.sin(turn) * a.r * 0.25, a.r * (0.05 + r() * 0.05)] as const; });
   return [
     d.polygon(rim, { fill: PAPER }),
@@ -118,7 +118,7 @@ export function world(d: DrawTools, p: Page, salt: number): Drawing {
   const size = 150 + r() * 50;
   const stars = Array.from({ length: 34 }, (): readonly [number, number, number] => [r() * WIDTH, r() * HEIGHT * 0.8, r()]);
   const planet: Vec = [WIDTH * (r() < 0.5 ? 0.14 + r() * 0.1 : 0.8 + r() * 0.1), 70 + r() * 60];
-  const far = Array.from({ length: 1 + Math.floor(r() * 2) }, (_, k) => ({ at: [WIDTH * (k === 0 ? 0.16 + r() * 0.12 : 0.76 + r() * 0.12), 170 + r() * 80] as Vec, r: 44 + r() * 26, color: MARKERS[Math.floor(r() * MARKERS.length)] ?? PAPER, seed: seed + 500 + k * 100, towers: 1 + Math.floor(r() * 3) }));
+  const far = Array.from({ length: 1 + Math.floor(r() * 2) }, (_, k) => ({ at: [WIDTH * (k === 0 ? 0.16 + r() * 0.12 : 0.76 + r() * 0.12), 170 + r() * 80] as const, r: 44 + r() * 26, color: MARKERS[Math.floor(r() * MARKERS.length)] ?? PAPER, seed: seed + 500 + k * 100, towers: 1 + Math.floor(r() * 3) }));
   return [
     d.rect(0, 0, WIDTH, HEIGHT, { fill: PAPER }),
     stars.map(([x, y, s], k) => (s < 0.3
