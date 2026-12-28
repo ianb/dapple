@@ -11,7 +11,8 @@
   "accepts": {
     "time": "always",
     "pointer": [
-      "drag"
+      "drag",
+      "hover"
     ],
     "keys": [
       "ArrowLeft",
@@ -26,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "ba37fcb9c71b387d85cea95fa0f08e2f8518f97c89ef588f5af9e248435188a4"
+  "digest": "78e3c1317abe8c6c87ffa5e38b945fa0063490c57d5c76600e5c29e3ff8ade3b"
 }

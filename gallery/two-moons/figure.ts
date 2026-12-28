@@ -7,7 +7,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, V
 export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "always",
-  pointer: ["drag"],
+  pointer: ["drag", "hover"],
   keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the moon",
 } as const satisfies AcceptsDecl;
 
@@ -30,12 +30,14 @@ interface Model {
   /** Angle round the orbit in radians: 0 is new moon (toward the sun), π is full. */
   readonly angle: number;
   readonly held: boolean;
+  /** The pointer is over the orbit: the cursor and the ring round the moon say so. */
+  readonly over: boolean;
   /** The tick of the last release: the moon drifts on again REST ticks later. */
   readonly released: number;
 }
 
 export function init(): Model {
-  return { angle: 0.9, held: false, released: -REST };
+  return { angle: 0.9, held: false, over: false, released: -REST };
 }
 
 const TURN = Math.PI * 2;
@@ -54,9 +56,10 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
       u.handled("step-moon");
       return { ...m, angle: wrap(m.angle + (msg.key === "ArrowRight" ? 1 : -1) * (TURN / 59)), released: Infinity };
     case "pointer": {
+      if (msg.phase === "leave") return m.over ? { ...m, over: false } : m;
+      if (msg.phase === "move" && !m.held) { const over = msg.targets.includes("orbit"); return over === m.over ? m : { ...m, over }; }
       if (msg.phase === "up") return m.held ? { ...m, held: false, released: Infinity } : m;
       if (msg.phase === "down" && !msg.targets.includes("orbit")) return m;
-      if (msg.phase === "move" && !m.held) return m;
       if (msg.phase === "down") u.handled("move-moon");
       return { ...m, held: true, angle: wrap(Math.atan2(msg.y - EARTH[1], EARTH[0] - msg.x)) };
     }
@@ -137,9 +140,9 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     // The half we can see is the half toward Earth.
     d.arc(mx, my, 22, toward + 90, toward + 270, { stroke: PAPER, strokeWidth: 2.5 }),
     d.text("the side we see", { x: mx + (mx > EARTH[0] + 60 ? -34 : 34), y: my - 38 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: mx > EARTH[0] + 60 ? "right" : "left", overlay: true }),
-    d.circle(mx, my, 30, { stroke: PAPER, strokeWidth: 1, opacity: m.held ? 0.9 : 0.35, strokeDasharray: [3, 4] }),
+    d.circle(mx, my, m.held || m.over ? 32 : 30, { stroke: SUN, strokeWidth: m.held || m.over ? 3 : 2, opacity: m.held || m.over ? 1 : 0.75 }),
     // The invitation goes once the moon has been moved.
-    d.text(m.held || m.released !== -REST ? "" : "drag the moon", { x: mx, y: my + 36 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
+    d.text(m.held || m.released !== -REST ? "" : "drag the moon", { x: mx, y: my + 38 }, { fill: SUN, fontSize: 14, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
     d.text("Seen from above the north pole. Nothing is to scale.", { x: 20, y: 500 }, { fill: DIM, fontSize: 12, fontFamily: SERIF, fontStyle: "italic" }),
   ];
 }
@@ -155,7 +158,7 @@ function strip(d: DrawTools, y: number, angle: number, moon: (d: DrawTools, at: 
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
-  d.cursor(m.held ? "grabbing" : "grab");
+  d.cursor(m.held ? "grabbing" : m.over ? "grab" : "default");
   const part = m.angle / TURN;
   const [, title, words] = STORY.find(([until]) => part < until) ?? STORY[0] ?? [0, "", ""];
   const day = (part * MONTH).toFixed(0);

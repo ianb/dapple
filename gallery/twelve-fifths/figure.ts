@@ -1,14 +1,15 @@
-// Twelve fifths. Why does a piano have twelve notes? Go up by a pure fifth (three vibrations for two) again and
-// again, folding each note back into one octave drawn as a circle. After twelve steps you are almost home, and not
-// quite: the star does not close. The gap can be heard as a slow beating. Drag the size of the fifth a hair
-// narrower and the star closes: that is the piano's compromise. Keep adding pure fifths and the plot on the right
-// shows the next near misses, at 41 and 53 notes.
-import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Voice } from "@ianb/dapple";
+// Twelve fifths. Why does a piano have twelve notes? Jump up by a pure fifth (three vibrations for two) again and
+// again, dropping each note back into one octave drawn as a circle. Twelve jumps give twelve different notes and
+// then almost come home: the star does not close. The reader presses one button to make each jump and hears it.
+// Only when the gap has appeared do two more things: a button to hear it, and a switch that narrows every fifth a
+// hair so the star closes, which is what a piano does. Going on past twelve shows the next near misses, 41 and 53.
+// Every control is a real button (`d.buttons`, `d.control`): nothing drawn on the paper takes a press.
+import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, ParamValues, UpdateTools, Vec2, Voice } from "@ianb/dapple";
 
 export const size = { width: 960, height: 580 };
 export const accepts = {
-  pointer: ["drag"],
-  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also tune the fifth", hintCorner: "top-left",
+  html: ["press"],
+  params: { fifths: { type: "select", options: ["pure", "a hair narrow"] as const, default: "pure", panel: false, notify: true } },
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -16,56 +17,49 @@ const INK = "#22202a";
 const SOFT = "#8a8578";
 const RULE = "#d9d2c0";
 const GAP = "#c2452d";
-const KNOB = "#2f6f9f";
 const SERIF = "Georgia, serif";
 
 const PURE = 1200 * Math.log2(3 / 2);
 const EQUAL = 700;
 const MOST = 53;
 const HOME = 261.63;
-const RING: Vec2 = [250, 262];
-const RADIUS = 178;
-const TRACK = { x: 70, y: 520, w: 360, from: 694, to: 706 };
-const PLOT = { x: 560, y: 330, w: 360, h: 130 };
-const NAMES = ["C", "G", "D", "A", "E", "B", "F#", "C#", "G#", "D#", "A#", "E#"];
+const RING: Vec2 = [250, 270];
+const RADIUS = 172;
+const COL = 540;
+const PLOT = { x: COL, y: 372, w: 380, h: 70 };
+const NAMES = ["C", "G", "D", "A", "E", "B", "F♯", "C♯", "G♯", "D♯", "A♯", "F"];
 
 interface Model {
   readonly steps: number;
-  readonly fifth: number;
-  readonly held: boolean;
   /** What to sound, counted so each press plays once. */
   readonly heard: { readonly n: number; readonly kind: "note" | "gap"; readonly freq: number };
 }
 
 export function init(): Model {
-  return { steps: 12, fifth: PURE, held: false, heard: { n: 0, kind: "note", freq: HOME } };
+  return { steps: 0, heard: { n: 0, kind: "note", freq: HOME } };
 }
 
+const sizeOf = (choice: string): number => (choice === "pure" ? PURE : EQUAL);
 /** Where n fifths land, in cents above home, folded into one octave. */
 const landing = (fifth: number, n: number): number => ((n * fifth) % 1200 + 1200) % 1200;
 /** The same, as a signed distance from home: positive is sharp. */
 const miss = (fifth: number, n: number): number => { const c = landing(fifth, n); return c > 600 ? c - 1200 : c; };
+/** The most jumps this kind of fifth allows: narrowed fifths only go round again after twelve. */
+const most = (choice: string): number => (choice === "pure" ? MOST : 12);
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
-  if (msg.type === "key") {
-    if (msg.phase === "up") return m;
-    u.handled("tune-fifth");
-    const stepped = Math.min(TRACK.to, Math.max(TRACK.from, Math.round((m.fifth + (msg.key === "ArrowRight" ? 1 : -1) * 0.1) * 10) / 10));
-    // The pure fifth is not a round tenth, so a step that lands beside it takes it.
-    return { ...m, fifth: Math.abs(stepped - PURE) < 0.06 ? PURE : stepped };
+  const fifth = sizeOf(u.params.fifths);
+  if (msg.type === "param") return { ...m, steps: Math.min(m.steps, 12) };
+  if (msg.key === "up" && m.steps < most(u.params.fifths)) {
+    u.handled("up-a-fifth");
+    return { steps: m.steps + 1, heard: { n: m.heard.n + 1, kind: "note", freq: HOME * 2 ** (landing(fifth, m.steps + 1) / 1200) } };
   }
-  if (msg.phase === "up") return m.held ? { ...m, held: false } : m;
-  if (msg.phase === "move" && !m.held) return m;
-  const name = msg.phase === "down" ? msg.target ?? "" : "fifth";
-  if (name === "add" && m.steps < MOST) { u.handled("add-fifth"); return { ...m, steps: m.steps + 1, heard: { n: m.heard.n + 1, kind: "note", freq: HOME * 2 ** (landing(m.fifth, m.steps + 1) / 1200) } }; }
-  if (name === "gap" && m.steps > 0) { u.handled("hear-gap"); return { ...m, heard: { n: m.heard.n + 1, kind: "gap", freq: HOME * 2 ** (miss(m.fifth, m.steps) / 1200) } }; }
-  if (name === "over") { u.handled("start-over"); return { ...m, steps: 0 }; }
-  if (name === "twelve") { u.handled("twelve"); return { ...m, steps: 12 }; }
-  if (name !== "fifth") return m;
-  if (msg.phase === "down") u.handled("tune-fifth");
-  const raw = TRACK.from + ((msg.x - TRACK.x) / TRACK.w) * (TRACK.to - TRACK.from);
-  const near = [PURE, EQUAL].find((c) => Math.abs(raw - c) < 0.2);
-  return { ...m, held: true, fifth: near ?? Math.min(TRACK.to, Math.max(TRACK.from, Math.round(raw * 10) / 10)) };
+  if (msg.key === "gap" && m.steps >= 12) {
+    u.handled("hear-gap");
+    return { ...m, heard: { n: m.heard.n + 1, kind: "gap", freq: HOME * 2 ** (miss(fifth, m.steps) / 1200) } };
+  }
+  if (msg.key === "over") { u.handled("start-over"); return { ...m, steps: 0 }; }
+  return m;
 }
 
 export function sound(m: DeepReadonly<Model>): readonly Voice[] {
@@ -79,109 +73,99 @@ export function sound(m: DeepReadonly<Model>): readonly Voice[] {
 }
 
 export function summary(m: DeepReadonly<Model>) {
-  return {
-    fifthCents: Math.round(m.fifth * 100) / 100, fifths: m.steps,
-    missCents: Math.round(miss(m.fifth, m.steps) * 100) / 100,
-    beatsPerSecond: Math.round(Math.abs(HOME * 2 ** (miss(m.fifth, m.steps) / 1200) - HOME) * 10) / 10,
-  };
+  return { fifths: m.steps, lastSoundedHz: Math.round(m.heard.freq * 100) / 100 };
 }
 
 const onRing = (cents: number, r = RADIUS): Vec2 => [RING[0] + r * Math.sin((cents / 1200) * Math.PI * 2), RING[1] - r * Math.cos((cents / 1200) * Math.PI * 2)];
 
-function chip(d: DrawTools, name: string, label: string, x: number, w: number, o: { solid?: boolean; live?: boolean }): Drawing {
-  const live = o.live !== false;
-  const color = live ? INK : RULE;
-  return d.group({ name, hitPad: 4 }, [
-    d.roundRect(x, 502, w, 38, 19, { fill: o.solid === true && live ? INK : "transparent", stroke: color, strokeWidth: 1.5 }),
-    d.text(label, { x: x + w / 2, y: 521 }, { fontSize: 15, fontFamily: SERIF, fill: o.solid === true && live ? PAPER : color, align: "center", valign: "middle" }),
-  ]);
-}
-
-function star(d: DrawTools, m: DeepReadonly<Model>): Drawing {
-  const stops = Array.from({ length: m.steps + 1 }, (_, n) => landing(m.fifth, n));
-  const off = miss(m.fifth, m.steps);
-  const closed = m.steps > 0 && Math.abs(off) < 0.05;
-  const few = m.steps <= 12;
+function star(d: DrawTools, steps: number, fifth: number): Drawing {
+  const stops = Array.from({ length: steps + 1 }, (_, n) => landing(fifth, n));
+  const off = miss(fifth, steps);
+  const closed = steps > 0 && Math.abs(off) < 0.05;
+  const few = steps <= 12;
+  const [hx, hy] = onRing(landing(fifth, steps));
   return [
     d.circle(RING[0], RING[1], RADIUS, { stroke: RULE, strokeWidth: 1.5 }),
     // The piano's twelve equal steps, as marks on the rim: pure fifths drift off them as they go round.
     Array.from({ length: 12 }, (_, k) => { const [a, b] = [onRing(k * 100, RADIUS - 5), onRing(k * 100, RADIUS + 5)]; return d.line(a[0], a[1], b[0], b[1], { stroke: SOFT, strokeWidth: 1.5 }); }),
     d.polyline(stops.map((c) => onRing(c)), { stroke: INK, strokeWidth: few ? 1.6 : 0.8, strokeLinejoin: "round", opacity: few ? 1 : 0.7 }),
     stops.map((c, n) => {
-      const last = n === m.steps && n > 0;
       const [x, y] = onRing(c);
-      const [lx, ly] = onRing(Math.round(c / 100) * 100, RADIUS + 20);
+      const [lx, ly] = onRing(Math.round(c / 100) * 100, RADIUS + 22);
       return [
-        d.circle(x, y, n === 0 ? 6 : last ? 5 : 3, { fill: last && !closed ? GAP : INK }),
-        few && n < 12 && d.text(NAMES[n] ?? "", { x: lx, y: ly }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, align: "center", valign: "middle" }),
+        d.circle(x, y, n === 0 ? 6 : 3.5, { fill: INK }),
+        few && n > 0 && n < 12 && d.text(NAMES[n] ?? "", { x: lx, y: ly }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center", valign: "middle" }),
       ];
     }),
+    // The newest note, ringed.
+    steps > 0 && d.circle(hx, hy, 9, { stroke: closed ? INK : GAP, strokeWidth: 2.5 }),
     // The gap between home and where the last fifth landed.
-    m.steps > 0 && !closed && Math.abs(off) < 90 && d.arc(RING[0], RING[1], RADIUS + 9, -90 + Math.min(0, off) * 0.3, -90 + Math.max(0, off) * 0.3, { stroke: GAP, strokeWidth: 5 }),
-    d.text("one octave, as a circle", { x: RING[0], y: RING[1] - 8 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center", halo: PAPER, overlay: true }),
-    d.text(m.steps === 0 ? "home" : `${m.steps} ${m.steps === 1 ? "fifth" : "fifths"} up`, { x: RING[0], y: RING[1] + 12 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center", halo: PAPER, overlay: true }),
+    steps >= 12 && !closed && Math.abs(off) < 90 && d.arc(RING[0], RING[1], RADIUS + 12, -90 + Math.min(0, off) * 0.3, -90 + Math.max(0, off) * 0.3, { stroke: GAP, strokeWidth: 5 }),
+    d.text("C, home", { x: RING[0], y: RING[1] - RADIUS - 44 }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center" }),
+    d.text("One octave, bent into a circle.", { x: RING[0], y: 512 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
+    d.text("Clockwise is higher; all the way round is C again.", { x: RING[0], y: 532 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
   ];
 }
 
-function tuner(d: DrawTools, m: DeepReadonly<Model>): Drawing {
-  const tx = (cents: number): number => TRACK.x + ((cents - TRACK.from) / (TRACK.to - TRACK.from)) * TRACK.w;
-  return d.group({ name: "fifth", hitPad: 14 }, [
-    d.rect(TRACK.x - 10, TRACK.y - 16, TRACK.w + 20, 32, { fill: "transparent" }),
-    d.line(TRACK.x, TRACK.y, TRACK.x + TRACK.w, TRACK.y, { stroke: SOFT, strokeWidth: 1.5 }),
-    ([[EQUAL, "equal: 700"], [PURE, "pure: 702"]] as const).map(([c, label]) => [
-      d.line(tx(c), TRACK.y - 7, tx(c), TRACK.y + 7, { stroke: SOFT, strokeWidth: 1.5 }),
-      d.text(label, { x: tx(c), y: TRACK.y + 12 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: c === EQUAL ? "right" : "left" }),
-    ]),
-    d.circle(tx(m.fifth), TRACK.y, 10, { fill: KNOB }),
-    d.text(`the size of a fifth: ${m.fifth.toFixed(1)} cents (hundredths of a piano semitone)`, { x: TRACK.x, y: TRACK.y - 34 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: KNOB }),
-  ]);
-}
-
-function nearMisses(d: DrawTools, m: DeepReadonly<Model>): Drawing {
+/** Shown past twelve: how near home every count of fifths lands. */
+function nearMisses(d: DrawTools, steps: number): Drawing {
   const bar = PLOT.w / MOST;
   return [
-    d.text("How far from home each fifth lands (dark: added so far)", { x: PLOT.x, y: PLOT.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text("How far from home each count of fifths lands. Short is close.", { x: PLOT.x, y: PLOT.y - 24 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     Array.from({ length: MOST }, (_, i) => {
       const n = i + 1;
-      const far = Math.abs(miss(m.fifth, n));
+      const far = Math.abs(miss(PURE, n));
       const h = Math.max(1.5, Math.sqrt(far / 600) * PLOT.h);
       const close = far < 30;
       return [
-        d.rect(PLOT.x + i * bar + 1, PLOT.y + PLOT.h - h, bar - 2, h, { fill: n <= m.steps ? (close ? GAP : INK) : close ? "#e3b3a6" : RULE }),
-        close && d.text(`${n}`, { x: PLOT.x + (i + 0.5) * bar, y: PLOT.y + PLOT.h + 6 }, { fontSize: 12, fontFamily: SERIF, fill: n <= m.steps ? GAP : SOFT, align: "center" }),
+        d.rect(PLOT.x + i * bar + 1, PLOT.y + PLOT.h - h, bar - 2, h, { fill: n <= steps ? (close ? GAP : INK) : close ? "#e3b3a6" : RULE }),
+        close && d.text(`${n}`, { x: PLOT.x + (i + 0.5) * bar, y: PLOT.y + PLOT.h + 6 }, { fontSize: 12, fontFamily: SERIF, fill: n <= steps ? GAP : SOFT, align: "center" }),
       ];
     }),
     d.line(PLOT.x, PLOT.y + PLOT.h, PLOT.x + PLOT.w, PLOT.y + PLOT.h, { stroke: SOFT, strokeWidth: 1 }),
-    d.text("number of fifths", { x: PLOT.x + PLOT.w, y: PLOT.y + PLOT.h + 24 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
   ];
 }
 
-export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
-  const off = miss(m.fifth, m.steps);
+/** A distance from home in words a non-musician has a picture for: parts of the step between two piano keys. */
+function inKeySteps(cents: number): string {
+  const part = Math.abs(cents) / 100;
+  if (part > 0.9) return `${part.toFixed(1)} piano keys`;
+  return `about one ${["half", "third", "quarter", "fifth", "sixth"][Math.round(1 / part) - 2] ?? `${Math.round(1 / part)}th`} of the step between two piano keys`;
+}
+
+/** The headline and the paragraph under it, for where the reader has got to. */
+function telling(steps: number, pure: boolean): readonly [string, string] {
+  const off = miss(pure ? PURE : EQUAL, steps);
   const beats = Math.abs(HOME * 2 ** (off / 1200) - HOME);
-  const closed = m.steps > 0 && Math.abs(off) < 0.05;
-  const pure = Math.abs(m.fifth - PURE) < 0.01;
-  d.cursor(m.held ? "grabbing" : "pointer");
+  if (steps === 0) return ["You are on C.", "Press “Up a fifth” and listen. The dot jumps seven-twelfths of the way round."];
+  if (steps < 12) return [`${steps} ${steps === 1 ? "fifth" : "fifths"} up: ${NAMES[steps] ?? ""}.`, steps < 4 ? "A note you have not had yet. Keep going." : steps < 11 ? "Another new note. The star is filling in." : "Eleven new notes. One more jump should bring you home."];
+  if (!pure) return ["Twelve fifths up: exactly C. The star closes.", "This is the piano’s bargain. Every fifth is narrowed by a fiftieth of a key-step, too little to notice, so that twelve of them close. No fifth on a piano is pure."];
+  if (steps === 12) return ["Twelve fifths up: almost C. Not quite.", `Twelve jumps made the twelve notes of a piano, and then overshot home by ${inKeySteps(off)}: the red mark. Played with the true C it pulses ${beats.toFixed(1)} times a second. Hear it, then try narrowing every fifth.`];
+  if (Math.abs(off) < 30) return [`${steps} fifths up: close to home again.`, `Off by ${inKeySteps(off)}. ${steps === 53 ? "A scale of 53 notes closes far better than twelve. A 53-note organ was built in the 1870s; it did not catch on." : "A scale of this many notes would also nearly close."}`];
+  return [`${steps} fifths up: nowhere near home.`, "Pure fifths never land exactly on C again. Some counts come close: watch for the short red bars."];
+}
+
+export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>) {
+  const pure = p.fifths === "pure";
+  const [head, body] = telling(m.steps, pure);
+  const closed = !pure && m.steps === 12;
+  if (m.steps >= 12) d.control("fifths", { x: COL + 112, y: 524, w: 200, h: 34 });
   return [
     d.background(PAPER),
-    star(d, m),
-    tuner(d, m),
-    d.text("Twelve fifths", { x: 560, y: 28 }, { fontSize: 26, fontFamily: SERIF, fill: INK }),
-    d.text("A fifth is the sweetest interval after the octave: three vibrations against two. Climb by fifths, folding each note back into one octave, and twelve steps bring you almost home.", { x: 560, y: 72, w: 360, h: 100 }, { fontSize: 15, fontFamily: SERIF, fill: SOFT, lineHeight: 1.5 }),
-    d.text(
-      m.steps === 0 ? "Nothing yet. Add a fifth."
-        : closed ? `${m.steps} fifths, and the circle closes exactly.`
-        : `${m.steps} ${m.steps === 1 ? "fifth lands" : "fifths land"} ${Math.abs(off).toFixed(1)} cents ${off > 0 ? "sharp" : "flat"} of home.`,
-      { x: 560, y: 190 }, { fontSize: 19, fontFamily: SERIF, fill: closed ? INK : GAP }),
-    d.text(
-      closed ? (m.steps === 12 ? "This is the piano's bargain: every fifth a hair narrow, so that twelve of them close. No fifth on a piano is pure." : "A closed circle: a tuning with this many equal steps.")
-        : m.steps === 0 ? ""
-        : Math.abs(off) < 30 ? `Sounded with home at middle C, the pair swells and fades ${beats.toFixed(1)} times a second. ${m.steps === 12 && pure ? "Musicians have called this gap the comma since antiquity." : m.steps === 53 && pure ? "53 notes to the octave: closer than twelve by far, and too many for an ordinary keyboard." : ""}`
-        : "Not close to home. Keep going.",
-      { x: 560, y: 222, w: 360, h: 66 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
-    nearMisses(d, m),
-    chip(d, "add", "Add a fifth", 560, 130, { solid: true, live: m.steps < MOST }),
-    chip(d, "gap", "Hear the gap", 700, 130, { live: m.steps > 0 }),
-    d.group({ name: m.steps === 12 ? "over" : "twelve", hitPad: 8 }, d.text(m.steps === 12 ? "start over" : "back to twelve", { x: 920, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),
+    star(d, m.steps, sizeOf(p.fifths)),
+    d.text("Why twelve notes?", { x: COL, y: 28 }, { fontSize: 26, fontFamily: SERIF, fill: INK }),
+    d.text("Sing “Twinkle, twinkle”. The jump from the first “twinkle” to the second is a fifth, the sweetest jump after the octave. Start on C and keep jumping up a fifth. Whenever a note climbs out of the octave, drop it back in.", { x: COL, y: 70, w: 380, h: 100 }, { fontSize: 15, fontFamily: SERIF, fill: SOFT, lineHeight: 1.5 }),
+    d.buttons("jump", { x: COL, y: 180 }, [
+      { key: "up", label: "Up a fifth ♪", disabled: m.steps >= most(p.fifths) },
+      { key: "over", label: "Start over", disabled: m.steps === 0 },
+    ]),
+    d.text(head, { x: COL, y: 236 }, { fontSize: 19, fontFamily: SERIF, fill: m.steps >= 12 && !closed && pure && Math.abs(miss(PURE, m.steps)) < 30 ? GAP : INK }),
+    d.text(body, { x: COL, y: 266, w: 380, h: 84 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
+    m.steps > 12 && nearMisses(d, m.steps),
+    // The second layer appears only once the gap has: a way to hear it and a way to close it.
+    m.steps >= 12 && [
+      d.buttons("listen", { x: COL, y: 478 }, [{ key: "gap", label: closed ? "Hear C twice ♪" : "Hear the gap ♪" }]),
+      d.text("Make every fifth", { x: COL, y: 541 }, { fontSize: 14, fontFamily: SERIF, fill: INK, valign: "middle" }),
+    ],
   ];
 }

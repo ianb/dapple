@@ -8,7 +8,8 @@ export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "request",
   seed: true,
-  pointer: ["drag"],
+  pointer: ["drag", "hover"],
+  html: ["press"],
   keys: ["ArrowLeft", "ArrowRight"], hint: "← → change the room", hintCorner: "top-right",
 } as const satisfies AcceptsDecl;
 
@@ -22,6 +23,7 @@ const SERIF = "Georgia, serif";
 
 const PLOT = { x: 72, y: 116, w: 480, h: 280 };
 const MATCH = "#1f1c1a";
+const SHEET = "#fffdf7";
 const DAYS = 365;
 /** The guess is kept at this many places across the plot. */
 const SLOTS = 74;
@@ -49,12 +51,14 @@ interface Model {
   readonly people: number;
   readonly birthdays: readonly number[];
   readonly rooms: number;
+  /** The pointer is over the plot: the cursor says so. */
+  readonly over: boolean;
 }
 
 const roll = (u: UpdateTools<typeof accepts>): number[] => Array.from({ length: 90 }, () => Math.floor(u.random() * DAYS));
 
 export function init(u: UpdateTools<typeof accepts>): Model {
-  return { guess: Array.from({ length: SLOTS }, () => -1), pen: "up", phase: "draw", since: 0, now: 0, people: 23, birthdays: roll(u), rooms: 1 };
+  return { guess: Array.from({ length: SLOTS }, () => -1), pen: "up", phase: "draw", since: 0, now: 0, people: 23, birthdays: roll(u), rooms: 1, over: false };
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -81,20 +85,27 @@ function onTick(m: Model, tick: number): Model {
   return m.phase === "shown" && tick - m.since <= ZOOMED ? { ...m, now: tick } : m;
 }
 
+/** A press on one of the real buttons under the plot. */
+function byButton(m: Model, key: string, u: UpdateTools<typeof accepts>): Model {
+  if (key === "show" && ready(m) && m.phase === "draw") { u.handled("show"); return { ...m, phase: "asked" }; }
+  if (key === "again") { u.handled("again"); return { ...init(u), birthdays: m.birthdays, rooms: m.rooms }; }
+  if (key === "room" && m.phase === "shown") { u.handled("room"); return { ...m, birthdays: roll(u), rooms: m.rooms + 1 }; }
+  return m;
+}
+
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
       return onTick(m, msg.tick);
     case "key":
       return byKey(m, msg);
+    case "html":
+      return byButton(m, msg.key, u);
     case "pointer": {
+      if (msg.phase === "leave") return m.over ? { ...m, over: false } : m;
       if (msg.phase === "up") return m.pen === "up" ? m : { ...m, pen: "up" };
-      if (msg.phase === "down") {
-        if (msg.target === "show" && ready(m) && m.phase === "draw") { u.handled("show"); return { ...m, phase: "asked" }; }
-        if (msg.target === "again") { u.handled("again"); return { ...init(u), birthdays: m.birthdays, rooms: m.rooms }; }
-        if (msg.target === "room" && m.phase === "shown") { u.handled("room"); return { ...m, birthdays: roll(u), rooms: m.rooms + 1 }; }
-        if (!msg.targets.includes("plot")) return m;
-      }
+      if (msg.phase === "move" && m.pen === "up") { const over = msg.targets.includes("plot"); return over === m.over ? m : { ...m, over }; }
+      if (msg.phase === "down" && !msg.targets.includes("plot")) return m;
       const across = clamp((msg.x - PLOT.x) / PLOT.w, 0, 1);
       if (m.phase === "shown") {
         if (msg.phase === "move" && m.pen === "up") return m;
@@ -135,14 +146,6 @@ function matches(m: DeepReadonly<Model>, n: number): [number, number][] {
 
 export function summary(m: DeepReadonly<Model>) {
   return { phase: m.phase, guessDrawn: Math.round((filled(m) / SLOTS) * 100) / 100, guessedEvenAt: guessedEven(m), trueEvenAt: 23, people: m.people };
-}
-
-function button(d: DrawTools, name: string, label: string, x: number, y: number, w: number, o: { live: boolean; solid?: boolean }): Drawing {
-  const color = o.live ? INK : RULE;
-  return d.group({ name, hitPad: 4 }, [
-    d.roundRect(x, y, w, 38, 19, { fill: o.solid === true && o.live ? INK : "transparent", stroke: color, strokeWidth: 1.5 }),
-    d.text(label, { x: x + w / 2, y: y + 19 }, { fontSize: 15, fontFamily: SERIF, fill: o.solid === true && o.live ? PAPER : color, align: "center", valign: "middle" }),
-  ]);
 }
 
 /** A room of n people as its pairs: one square for every two people. */
@@ -194,9 +197,12 @@ function drawPlot(d: DrawTools, m: DeepReadonly<Model>, v: View): Drawing {
   const { shown, right, upTo, settled, guess, truth, px, py } = v;
   const ticks = right > 200 ? [0, 100, 200, 300, 365] : right > 120 ? [0, 50, 100, 150] : [0, 20, 40, 60, 80];
   return [
+    // The sheet the guess goes on: lighter than the page, so it reads as a place to draw.
+    d.rect(PLOT.x, PLOT.y, PLOT.w, PLOT.h, { fill: SHEET }),
+    !settled && d.text("chance that two share a birthday", { x: PLOT.x, y: PLOT.y - 26 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     [0, 0.5, 1].map((c) => [
       d.line(PLOT.x, py(c), PLOT.x + PLOT.w, py(c), { stroke: RULE, strokeWidth: 1, ...(c === 0.5 ? { strokeDasharray: [4, 4] } : {}) }),
-      d.text(c === 0 ? "never" : c === 1 ? "certain" : "even", { x: PLOT.x - 10, y: py(c) }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
+      d.text(c === 0 ? "0%" : c === 1 ? "100%" : "50%", { x: PLOT.x - 10, y: py(c) }, { fontSize: 12, fontFamily: SERIF, fill: SOFT, align: "right", valign: "middle" }),
     ]),
     ticks.filter((t) => t <= right + 0.5).map((t) => [
       d.line(px(t), py(0), px(t), py(0) + 5, { stroke: SOFT, strokeWidth: 1 }),
@@ -210,12 +216,24 @@ function drawPlot(d: DrawTools, m: DeepReadonly<Model>, v: View): Drawing {
       truth.length > 1 && d.polyline(truth, { stroke: TRUE, strokeWidth: 3, strokeLinejoin: "round", strokeLinecap: "round" }),
       settled && [
         d.line(px(m.people), py(0), px(m.people), py(CHANCE[m.people] ?? 0), { stroke: INK, strokeWidth: 1 }),
-        d.circle(px(m.people), py(CHANCE[m.people] ?? 0), 5, { fill: PAPER, stroke: INK, strokeWidth: 2 }),
+        d.circle(px(m.people), py(CHANCE[m.people] ?? 0), m.over ? 11 : 9, { fill: TRUE, stroke: SHEET, strokeWidth: 3 }),
       ],
     ]),
     d.rect(PLOT.x - 6, PLOT.y - 10, PLOT.w + 12, PLOT.h + 20, { fill: "transparent", name: "plot", hitPad: 10 }),
     settled && d.text(`${m.people} people: ${Math.round((CHANCE[m.people] ?? 0) * 100)}%`, { x: clamp(px(m.people), PLOT.x + 60, PLOT.x + PLOT.w - 60), y: PLOT.y - 24 }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center" }),
-    !shown && guess.length < 2 && d.text("Draw your guess here, from left to right.", { x: PLOT.x + PLOT.w / 2, y: PLOT.y + PLOT.h / 2 - 30 }, { fontSize: 17, fontFamily: SERIF, fill: YOURS, align: "center" }),
+    // The two ends everyone agrees on, and between them the invitation.
+    !shown && [
+      d.circle(px(1), py(0), 5, { fill: INK }),
+      d.text("1 person: no chance", { x: px(1) + 10, y: py(0) - 22 }, { fontSize: 13, fontFamily: SERIF, fill: INK }),
+      d.circle(px(DAYS), py(1), 5, { fill: INK }),
+      d.text("366 people: certain", { x: px(DAYS) - 10, y: py(1) + 8 }, { fontSize: 13, fontFamily: SERIF, fill: INK, align: "right" }),
+    ],
+    !shown && guess.length < 2 && [
+      d.polyline([[px(1) + 14, py(0) - 40], [px(1) + 52, py(0) - 62], [px(1) + 96, py(0) - 76]], { stroke: YOURS, strokeWidth: 3, strokeDasharray: [2, 8], strokeLinecap: "round" }),
+      d.polygon([[px(1) + 96, py(0) - 84], [px(1) + 114, py(0) - 80], [px(1) + 99, py(0) - 68]], { fill: YOURS }),
+      d.text("Press on the chart and drag across to the other dot,", { x: PLOT.x + PLOT.w / 2 + 20, y: PLOT.y + PLOT.h / 2 - 24 }, { fontSize: 17, fontFamily: SERIF, fill: YOURS, align: "center" }),
+      d.text("drawing how you think the chance rises.", { x: PLOT.x + PLOT.w / 2 + 20, y: PLOT.y + PLOT.h / 2 }, { fontSize: 17, fontFamily: SERIF, fill: YOURS, align: "center" }),
+    ],
   ];
 }
 
@@ -240,23 +258,25 @@ function drawReason(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.text(`${m.people} people make ${pairCount.toLocaleString("en-US")} pairs.`, { x: 628, y: 110 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
     d.text("Each square is one pair, and each pair has its own small chance, 1 in 365, of matching. Dark squares are pairs that do. The squares pile up far faster than the people.", { x: 628, y: 140, w: 210, h: 110 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
     d.text(found.length === 0 ? "In this room, no two share a birthday yet." : found.length === 1 ? "In this room, one pair shares a birthday." : `In this room, ${found.length} pairs share a birthday.`, { x: 628, y: 418 }, { fontSize: 16, fontFamily: SERIF, fill: INK }),
-    d.text("The axis has closed in on the first 80 people. Point along the plot to change the size of the room.", { x: 628, y: 446, w: 300, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
-    button(d, "room", "Another room", 628, 506, 150, { live: true }),
+    d.text("The chart now shows only the first 80 people. Drag the blue dot along the curve to change the size of the room.", { x: 628, y: 446, w: 300, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
+    d.buttons("rooms", { x: 628, y: 506 }, [{ key: "room", label: "Fill another room" }]),
   ];
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const v = viewOf(m);
-  d.cursor(v.shown ? "pointer" : "crosshair");
+  d.cursor(!m.over ? "default" : !v.shown ? "crosshair" : m.pen === "up" ? "grab" : "grabbing");
 
   return [
     d.background(PAPER),
-    d.text("A room fills with people, one at a time.", { x: PLOT.x, y: 26 }, { fontSize: 22, fontFamily: SERIF, fill: INK }),
-    d.text("How does the chance that two of them share a birthday grow?", { x: PLOT.x, y: 56 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
+    d.text("How many people before two of them share a birthday?", { x: PLOT.x, y: 22 }, { fontSize: 22, fontFamily: SERIF, fill: INK }),
+    d.text("A room fills up, one person at a time. Draw your guess before you see the answer.", { x: PLOT.x, y: 54 }, { fontSize: 15, fontFamily: SERIF, fill: SOFT }),
     drawPlot(d, m, v),
     drawCaption(d, m, v),
-    button(d, "show", "Show the answer", PLOT.x, 506, 170, { live: ready(m) && m.phase === "draw", solid: true }),
-    button(d, "again", "Start over", PLOT.x + 184, 506, 120, { live: v.guess.length > 1 }),
-    v.settled ? drawReason(d, m) : !v.shown && d.text("Most people have a picture of this curve before they are shown it. Put yours on the paper first. The difference between the two lines is the part worth remembering.", { x: 628, y: 150, w: 280, h: 200 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, lineHeight: 1.5 }),
+    d.buttons("act", { x: PLOT.x, y: 506 }, [
+      { key: "show", label: "Show the answer", disabled: !(ready(m) && m.phase === "draw") },
+      { key: "again", label: "Start over", disabled: v.guess.length < 2 },
+    ]),
+    v.settled ? drawReason(d, m) : !v.shown && d.text("With one person there is nobody to match. With 366 a match is certain, since the year has only 365 days. In between, the chance climbs. But how? Slowly at first, steadily, or all at once? Put your line on the paper, then ask for the answer.", { x: 628, y: 150, w: 280, h: 200 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, lineHeight: 1.5 }),
   ];
 }

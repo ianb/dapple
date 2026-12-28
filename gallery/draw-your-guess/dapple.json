@@ -12,7 +12,11 @@
   "accepts": {
     "time": "request",
     "pointer": [
-      "drag"
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
     ],
     "seed": true,
     "keys": [
@@ -29,5 +33,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "23e4455e8bc152c00b25ced896b14718638168b7fd25538d41c7b8230cd9851e"
+  "digest": "5c1b222ce011d4265c24a27ce3020ad3ba794e9e67cff4e37ab88b90ddbff38c"
 }

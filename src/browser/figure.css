@@ -100,7 +100,8 @@ textarea.dapple-text { min-height: 3.5em; resize: vertical; }
 .dapple-overlay-input.dapple-text { min-width: 0; min-height: 0; resize: none; }
 .dapple-param-hint { grid-column: 2; color: #64748b; font-size: 12px; }
 .dapple-stage { position: relative; max-width: 100%; margin-inline: auto; isolation: isolate; }
-.dapple-overlay-input { font: 14px ui-sans-serif, system-ui, sans-serif; }
+/* Over the SVG renderer's layer (z-index 1), level with the HTML layer. */
+.dapple-overlay-input { z-index: 2; font: 14px ui-sans-serif, system-ui, sans-serif; }
 .dapple-overlay-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .dapple-overlay-input[type="number"]::-webkit-inner-spin-button,
 .dapple-overlay-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

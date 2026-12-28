@@ -1,6 +1,6 @@
 {
   "title": "Twelve fifths",
-  "description": "Why twelve notes? Climb by pure fifths, folding each note into one octave drawn as a circle: twelve steps bring you almost home, and the star does not close. Hear the gap as a slow beating. Drag the fifth a hair narrower and it closes, which is the piano's bargain. Keep adding fifths to find the near misses at 41 and 53.",
+  "description": "Why twelve notes? Press one button to jump up a fifth, again and again, each note dropped back into one octave drawn as a circle. Twelve jumps make the twelve notes of a piano and then just miss home. Hear the gap, narrow every fifth a hair to close it, which is the piano's bargain, or keep going to the near misses at 41 and 53.",
   "moments": {
     "cover": {
       "at": 0
@@ -10,15 +10,21 @@
   "inputVersion": 1,
   "accepts": {
     "time": "none",
-    "pointer": [
-      "drag"
+    "html": [
+      "press"
     ],
-    "keys": [
-      "ArrowLeft",
-      "ArrowRight"
-    ],
-    "hint": "← → also tune the fifth",
-    "hintCorner": "top-left"
+    "params": {
+      "fifths": {
+        "type": "select",
+        "options": [
+          "pure",
+          "a hair narrow"
+        ],
+        "default": "pure",
+        "notify": true,
+        "panel": false
+      }
+    }
   },
   "size": {
     "width": 960,
@@ -27,5 +33,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "bb17b8e904ac33fef0d6d30a12b36deb3fcd34067ccb5f43a09e6fdf92074feb"
+  "digest": "7dd7d8badc9d08a60d5eebdc82d46adca042e4ab59d14608147f7a0ff337610d"
 }
