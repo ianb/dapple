@@ -147,14 +147,11 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   ];
 }
 
-function strip(d: DrawTools, y: number, angle: number, moon: (d: DrawTools, at: Vec2, r: number, a: number) => Drawing): Drawing {
-  const count = 13;
-  const x0 = 520;
-  const gap = 32.5;
-  return [
-    Array.from({ length: count }, (_, i) => moon(d, [x0 + i * gap, y], 11, (i / (count - 1)) * TURN * 0.999)),
-    d.polygon([[x0 + (angle / TURN) * gap * (count - 1) - 5, y + 24], [x0 + (angle / TURN) * gap * (count - 1), y + 16], [x0 + (angle / TURN) * gap * (count - 1) + 5, y + 24]], { fill: PAPER }),
-  ];
+const STRIP = { x0: 520, gap: 32.5, count: 13 };
+
+/** Thirteen small moons across one month. A picture to read, like a row of a table: nothing in it takes a press. */
+function strip(d: DrawTools, y: number, moon: (d: DrawTools, at: Vec2, r: number, a: number) => Drawing): Drawing {
+  return Array.from({ length: STRIP.count }, (_, i) => moon(d, [STRIP.x0 + i * STRIP.gap, y], 11, (i / (STRIP.count - 1)) * TURN * 0.999));
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
@@ -162,6 +159,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const part = m.angle / TURN;
   const [, title, words] = STORY.find(([until]) => part < until) ?? STORY[0] ?? [0, "", ""];
   const day = (part * MONTH).toFixed(0);
+  const today = STRIP.x0 + part * STRIP.gap * (STRIP.count - 1);
   return [
     d.background(SKY),
     topView(d, m),
@@ -174,10 +172,14 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     litHalf(d, [610, 140], 62, m.angle),
     shadowed(d, [830, 140], 62, m.angle),
     // The whole month, both ways.
-    d.text(`day ${day} of 29½`, { x: 520, y: 226 }, { fill: DIM, fontSize: 13, fontFamily: SERIF, fontStyle: "italic" }),
-    strip(d, 262, m.angle, litHalf),
-    strip(d, 316, m.angle, shadowed),
-    d.text("sunlit half", { x: 932, y: 236 }, { fill: PAPER, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
+    d.text("One month, new moon to new moon, as each idea draws it:", { x: 520, y: 220 }, { fill: DIM, fontSize: 13, fontFamily: SERIF, fontStyle: "italic" }),
+    // Where the moon on the left is in that month: a hairline behind both rows with the day written under it.
+    // It is a reading, so it is dim and has no knob or arrowhead.
+    d.line(today, 244, today, 336, { stroke: DIM, strokeWidth: 1 }),
+    d.text(`day ${day}`, { x: today, y: 338 }, { fill: DIM, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center" }),
+    strip(d, 262, litHalf),
+    strip(d, 316, shadowed),
+    d.text("sunlit half", { x: 932, y: 238 }, { fill: PAPER, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
     d.text("shadow: full all month but a night", { x: 932, y: 290 }, { fill: WRONG, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
     // What to notice here.
     d.text(title, { x: 520, y: 366 }, { fill: PAPER, fontSize: 22, fontFamily: SERIF }),

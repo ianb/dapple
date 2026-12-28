@@ -158,11 +158,13 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text("0°", { x: PLOT.x - 8, y: py(0) }, { fontSize: 12, fontFamily: SERIF, fill: DIM, align: "right", valign: "middle" }),
     // One tick for each ray drawn at the left, at the angle it leaves by: the ticks crowd where the bow is.
     FAN.map((h) => d.line(PLOT.x + PLOT.w + 8, py(trace(h, WATER).angle), PLOT.x + PLOT.w + 26, py(trace(h, WATER).angle), { stroke: HELD, strokeWidth: 1.2, opacity: 0.7 })),
-    d.text("one tick for each ray: see them crowd", { x: PLOT.x + PLOT.w + 26, y: PLOT.y - 28 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: HELD, align: "right" }),
+    d.text("one tick per ray →", { x: PLOT.x + PLOT.w + 26, y: PLOT.y - 28 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right" }),
     d.polyline(curve(WATER_RED), { stroke: RED, strokeWidth: 2 }),
     d.polyline(curve(WATER_VIOLET), { stroke: VIOLET, strokeWidth: 2 }),
     d.line(px(m.height), py(0), px(m.height), py(held.angle), { stroke: HELD, strokeWidth: 1 }),
-    d.circle(px(m.height), py(held.angle), 6, { fill: HELD }),
+    // No dot where the ray meets the curve (a dot on a curve reads as a handle): the reading runs on across to its tick.
+    d.line(px(m.height), py(held.angle), PLOT.x + PLOT.w + 30, py(held.angle), { stroke: HELD, strokeWidth: 1 }),
+    d.line(PLOT.x + PLOT.w + 6, py(held.angle), PLOT.x + PLOT.w + 30, py(held.angle), { stroke: HELD, strokeWidth: 3 }),
     // The plot's bottom axis is the second slider for the same ray.
     d.group({ name: "plot", hitPad: 8 }, [
       d.rect(PLOT.x - 14, py(0) - 16, PLOT.w + 28, 32, { fill: "transparent" }),

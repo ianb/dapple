@@ -173,13 +173,21 @@ function chart(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   return [
     d.text("light", { x: CHART.x - 8, y: ty(0.92) }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
     d.text("dark", { x: CHART.x - 8, y: ty(0.08) }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
+    // The frame of a chart, with a slot waiting for each generation to come.
+    d.line(CHART.x, ty(1), CHART.x, ty(0), { stroke: RULE, strokeWidth: 1 }),
+    d.line(CHART.x, ty(0), CHART.x + CHART.w, ty(0), { stroke: RULE, strokeWidth: 1 }),
+    Array.from({ length: SHOWN }, (_, k) => k >= all.length - from && [
+      d.line(cx(from + k), ty(0) - 3, cx(from + k), ty(0), { stroke: RULE, strokeWidth: 1 }),
+      d.text(`${from + k + 1}`, { x: cx(from + k), y: ty(0) + 6 }, { fontSize: 11, fontFamily: SERIF, fill: RULE, align: "center" }),
+    ]),
     all.slice(from).map((p, k) => {
       const i = from + k;
       return [
         // The bark this generation lived on.
         d.rect(cx(i) - col / 2 + 1, ty(p.bark) - 9, col - 2, 18, { fill: shade(p.bark), opacity: 0.55 }),
-        p.tones.map((t) => d.circle(cx(i), ty(t), 2.5, { fill: INK, opacity: 0.35 })),
-        d.line(cx(i) - 8, ty(mean(p.tones)), cx(i) + 8, ty(mean(p.tones)), { stroke: ACCENT, strokeWidth: 2.5 }),
+        // The moths are scattered sideways so a column reads as a swarm of marks, not a knob on a track.
+        p.tones.map((t, n) => d.circle(cx(i) + (hash(i, n, 71) - 0.5) * (col - 10), ty(t), 2, { fill: INK, opacity: 0.4 })),
+        d.line(cx(i) - col / 2 + 2, ty(mean(p.tones)), cx(i) + col / 2 - 2, ty(mean(p.tones)), { stroke: ACCENT, strokeWidth: 1.5 }),
         d.text(`${i + 1}`, { x: cx(i), y: ty(0) + 6 }, { fontSize: 11, fontFamily: SERIF, fill: SOFT, align: "center" }),
         p.ticks >= 0 && !p.byBird && [
           d.rect(cx(i) - 7, BARS + 60 - (p.ticks / longest) * 56, 14, (p.ticks / longest) * 56, { fill: SOFT }),
@@ -188,7 +196,7 @@ function chart(d: DrawTools, m: DeepReadonly<Model>): Drawing {
       ];
     }),
     all.length - from > 1 && d.polyline(all.slice(from).map((p, k): Vec2 => [cx(from + k), ty(mean(p.tones))]), { stroke: ACCENT, strokeWidth: 1 }),
-    d.text("band: the bark   dot: a moth   bar: their average", { x: CHART.x, y: CHART.y - 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text("band: bark   dots: moths   red line: their average", { x: CHART.x, y: CHART.y - 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     d.text("generation", { x: CHART.x + CHART.w, y: ty(0) + 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
     m.past.some((p) => !p.byBird) && d.text("your seconds to catch eight", { x: CHART.x, y: BARS - 6 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     m.past.some((p) => !p.byBird) && d.line(CHART.x, BARS + 60, CHART.x + CHART.w, BARS + 60, { stroke: RULE, strokeWidth: 1 }),

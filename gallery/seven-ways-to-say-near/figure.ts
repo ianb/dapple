@@ -179,7 +179,7 @@ function button(d: DrawTools, name: string, label: string, box: Box & { readonly
   ]);
 }
 
-/** The sun. While it lights something it has a ring and arrows to say it slides; otherwise it is faint and fixed. */
+/** The sun. While it lights something it has a ring and, until it is first moved, a label to say it slides (no arrowheads beside it: they read as buttons); otherwise it is faint and fixed. */
 function sun(d: DrawTools, m: DeepReadonly<Model>, lit: boolean): Drawing {
   const sunX = SUN_TRACK.x + ((m.sun + 1) / 2) * SUN_TRACK.w;
   const y = SUN_TRACK.y;
@@ -195,9 +195,8 @@ function sun(d: DrawTools, m: DeepReadonly<Model>, lit: boolean): Drawing {
       d.circle(sunX, y, hot ? 37 : 35, { fill: "transparent", stroke: grip.stroke, strokeWidth: hot ? 3 : 2 }),
       disc,
     ]),
-    [-1, 1].map((side) => d.polyline([[sunX + side * 45, y - 8], [sunX + side * 53, y], [sunX + side * 45, y + 8]], grip)),
     // The invitation goes once the sun has been moved.
-    d.text(m.sunMoved ? "" : "drag the sun", { x: sunX + 64, y }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, valign: "middle", overlay: true }),
+    d.text(m.sunMoved ? "" : "↔ drag the sun", { x: sunX + 48, y }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, valign: "middle", overlay: true }),
   ];
 }
 

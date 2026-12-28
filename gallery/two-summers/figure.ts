@@ -121,7 +121,7 @@ export function summary(m: DeepReadonly<Model>) {
 const CHART = { x: 540, w: 380, h: 104 };
 
 /** One idea's prediction for the two cities through the year. */
-function prediction(d: DrawTools, y: number, day: number, o: { title: string; color: string; value: (latitude: number, day: number) => number; same: boolean; hot: boolean; grip: boolean }): Drawing {
+function prediction(d: DrawTools, y: number, day: number, o: { title: string; color: string; value: (latitude: number, day: number) => number; same: boolean; hot: boolean }): Drawing {
   const px = (when: number): number => CHART.x + (when / YEAR) * CHART.w;
   const py = (v: number): number => y + CHART.h - v * CHART.h;
   const curve = (latitude: number): Vec2[] => Array.from({ length: 74 }, (_, i): Vec2 => [px(i * 5), py(o.value(latitude, i * 5))]);
@@ -140,7 +140,7 @@ function prediction(d: DrawTools, y: number, day: number, o: { title: string; co
     d.circle(px(day), py(s), 5, { fill: SOUTH }),
     d.circle(px(day), py(n), 5, { fill: NORTH }),
     d.circle(px(day), py(0), o.hot ? 8 : 6.5, { fill: TOUCH, stroke: SKY, strokeWidth: 2 }),
-    o.grip && d.text("← drag →", { x: Math.min(CHART.x + CHART.w - 24, Math.max(CHART.x + 24, px(day))), y: y - 17 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, align: "center" }),
+    d.text("← drag →", { x: Math.min(CHART.x + CHART.w - 24, Math.max(CHART.x + 24, px(day))), y: y - 17 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, align: "center" }),
     MONTHS.map((letter, i) => d.text(letter, { x: px((STARTS[i] ?? 0) + 15), y: py(0) + 10 }, { fontSize: 11, fontFamily: SERIF, fill: DIM, align: "center" })),
   ];
 }
@@ -193,11 +193,14 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text(dateOf(m.day), { x: 24, y: 22 }, { fontSize: 26, fontFamily: SERIF, fill: PAPER }),
     d.line(500, 24, 500, 556, { stroke: DIM, strokeWidth: 1, opacity: 0.4 }),
     d.text("A day's sunlight on the ground, through the year, for", { x: CHART.x, y: 22 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: DIM }),
-    d.text("a northern city", { x: CHART.x, y: 42 }, { fontSize: 15, fontFamily: SERIF, fill: NORTH }),
-    d.text("and a southern one", { x: CHART.x + 112, y: 42 }, { fontSize: 15, fontFamily: SERIF, fill: SOUTH }),
+    // A key, not links: a sample of each curve, then its name in the color of the other words.
+    d.line(CHART.x, 52, CHART.x + 20, 52, { stroke: NORTH, strokeWidth: 2.5 }),
+    d.text("a northern city", { x: CHART.x + 26, y: 43 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: "#c9d0e2" }),
+    d.line(CHART.x + 150, 52, CHART.x + 170, 52, { stroke: SOUTH, strokeWidth: 2.5 }),
+    d.text("and a southern one", { x: CHART.x + 176, y: 43 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: "#c9d0e2" }),
     d.rect(CHART.x - 10, 96, CHART.w + 20, 330, { fill: "transparent", name: "year", hitPad: 6 }),
-    prediction(d, 116, m.day, { title: "If the tilt of Earth's axis makes the seasons", color: PAPER, value: daylight, same: false, hot: m.over === "year", grip: true }),
-    prediction(d, 294, m.day, { title: "If distance from the sun made the seasons", color: WRONG, value: (_, day) => byDistance(day), same: true, hot: m.over === "year", grip: false }),
+    prediction(d, 116, m.day, { title: "If the tilt of Earth's axis makes the seasons", color: PAPER, value: daylight, same: false, hot: m.over === "year" }),
+    prediction(d, 294, m.day, { title: "If distance from the sun made the seasons", color: WRONG, value: (_, day) => byDistance(day), same: true, hot: m.over === "year" }),
     d.text("one line for both: 7% from least to most, most in January (dashes: 8 times taller)", { x: CHART.x, y: 426 }, { fontSize: 11.5, fontFamily: SERIF, fontStyle: "italic", fill: WRONG }),
     d.text(words, { x: CHART.x, y: 460, w: CHART.w, h: 100 }, { fontSize: 15, fontFamily: SERIF, fill: "#c9d0e2", lineHeight: 1.45 }),
   ];

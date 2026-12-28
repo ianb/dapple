@@ -234,16 +234,24 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       const here: Vec2 = [gx(rank), seen ? gy(r.diff) : gy(0)];
       const color = !seen ? RULE : r.p < 0.05 ? FOUND : m.walked[i] === true ? INK : SOFT;
       const hot = i === m.over;
+      // Before the garden is shown nothing here takes a press, so nothing is a dot: an analysis not yet run is a
+      // tick on the axis, one that was run is a bar, and the current one is a bar with a word over it.
+      if (!m.shown) {
+        if (!seen) return d.line(here[0], gy(0), here[0], gy(0) + 4, { stroke: RULE, strokeWidth: 1 });
+        const top = Math.min(here[1], gy(0) - 2);
+        const bar = d.rect(here[0] - 2, top, 4, Math.max(here[1], gy(0) + 2) - top, { fill: color });
+        const tx = Math.min(GARDEN.x + GARDEN.w - 34, Math.max(GARDEN.x + 34, here[0]));
+        return i === at ? [bar, d.text("this analysis", { x: tx, y: r.diff >= 0 ? top - 16 : top + (Math.max(here[1], gy(0) + 2) - top) + 4 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: INK, align: "center" })] : bar;
+      }
       return d.group({ name: `dot-${i}`, hitPad: 2 }, [
         seen && d.line(here[0], gy(0), here[0], here[1], { stroke: color, strokeWidth: 1, opacity: 0.5 }),
-        // An analysis not yet run is a speck: a row of them reads as dots, not as a slider's track.
-        seen ? d.circle(here[0], here[1], i === at ? 6 : hot ? 4.5 : 3, { fill: m.walked[i] === true ? color : PAPER, stroke: color, strokeWidth: 1.5 }) : d.circle(here[0], here[1], 1.4, { fill: SOFT }),
+        d.circle(here[0], here[1], i === at ? 6 : hot ? 4.5 : 3, { fill: m.walked[i] === true ? color : PAPER, stroke: color, strokeWidth: 1.5 }),
         i === at && d.circle(here[0], here[1], 10, { stroke: INK, strokeWidth: 1.2 }),
         hot && i !== at && d.circle(here[0], here[1], 9, { stroke: TOUCH, strokeWidth: 2 }),
       ]);
     }),
     m.shown && d.text("Press any dot to walk to that analysis.", { x: GARDEN.x + 2, y: gy(reach * 0.8) + 12 }, { fontSize: 13, fontFamily: SERIF, fill: TOUCH }),
-    d.text(m.shown ? `All ${PATHS} analyses of the same students, in order of what they found` : `${walked} of ${PATHS} paths walked so far. Each dot is one analysis; the rest are not yet run.`, { x: GARDEN.x, y: GARDEN.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text(m.shown ? `All ${PATHS} analyses of the same students, in order of what they found` : `${walked} of ${PATHS} paths walked so far: a bar for each, a tick for the rest.`, { x: GARDEN.x, y: GARDEN.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     m.shown && d.text(
       hits.length === 0
         ? `No analysis of this class comes out below 0.05. Enroll new students and look again. Of the ${m.classes} ${m.classes === 1 ? "class" : "classes"} you have enrolled, ${m.lucky} held such a result somewhere.`

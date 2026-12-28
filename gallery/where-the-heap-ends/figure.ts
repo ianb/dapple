@@ -105,6 +105,8 @@ export function summary(m: DeepReadonly<Model>) {
 
 function pile(d: DrawTools, grains: number, at: Vec2, scale: number): Drawing {
   return d.group({ translate: at, scale }, [
+    // A slab of ground, not a bare line: one grain on a line would read as the knob of a slider.
+    d.rect(MIDDLE - 230, GROUND, 460, 16, { fill: RULE }),
     d.line(MIDDLE - 230, GROUND, MIDDLE + 230, GROUND, { stroke: SOFT, strokeWidth: 1.5 }),
     PLACES.slice(0, grains).map(([x, y], i) => d.circle(x, y, GRAIN, { fill: `oklch(${0.72 + hash(i, 7) * 0.1} 0.1 80)`, stroke: "#8a6a2c", strokeWidth: 1 })),
   ]);
@@ -170,6 +172,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       ]
       : [
         pile(d, m.phase === "ready" ? 1 : m.phase === "between" ? m.called : m.grains, [0, 0], 1),
+        m.phase === "ready" && d.text("one grain of sand", { x: (PLACES[0]?.[0] ?? MIDDLE), y: (PLACES[0]?.[1] ?? GROUND) - 34 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
         d.text(ask, { x: 480, y: 404 }, { fontSize: 18, fontFamily: SERIF, fill: m.phase === "down" ? DOWN : m.phase === "up" ? UP : INK, align: "center" }),
         m.phase === "between" && d.text(`You called it at ${m.called} grains.`, { x: 480, y: 80 }, { fontSize: 15, fontFamily: SERIF, fontStyle: "italic", fill: UP, align: "center" }),
         judging && d.text("the count is hidden while you judge", { x: 920, y: 34 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),

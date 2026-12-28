@@ -78,6 +78,8 @@ export function summary(m: DeepReadonly<Model>) {
 
 const onRing = (cents: number, r = RADIUS): Vec2 => [RING[0] + r * Math.sin((cents / 1200) * Math.PI * 2), RING[1] - r * Math.cos((cents / 1200) * Math.PI * 2)];
 
+const diamond = (d: DrawTools, [x, y]: Vec2, r: number, fill: string): Drawing => d.polygon([[x, y - r], [x + r, y], [x, y + r], [x - r, y]], { fill });
+
 function star(d: DrawTools, steps: number, fifth: number): Drawing {
   const stops = Array.from({ length: steps + 1 }, (_, n) => landing(fifth, n));
   const off = miss(fifth, steps);
@@ -93,12 +95,14 @@ function star(d: DrawTools, steps: number, fifth: number): Drawing {
       const [x, y] = onRing(c);
       const [lx, ly] = onRing(Math.round(c / 100) * 100, RADIUS + 22);
       return [
-        d.circle(x, y, n === 0 ? 6 : 3.5, { fill: INK }),
+        // Notes are small diamonds and home is a heavy tick across the rim: neither is a knob on a dial.
+        n > 0 && diamond(d, [x, y], 4, INK),
         few && n > 0 && n < 12 && d.text(NAMES[n] ?? "", { x: lx, y: ly }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center", valign: "middle" }),
       ];
     }),
-    // The newest note, ringed.
-    steps > 0 && d.circle(hx, hy, 9, { stroke: closed ? INK : GAP, strokeWidth: 2.5 }),
+    d.line(...onRing(0, RADIUS - 10), ...onRing(0, RADIUS + 10), { stroke: INK, strokeWidth: 4 }),
+    // The newest note: a larger diamond, in the gap's red until the star closes.
+    steps > 0 && diamond(d, [hx, hy], 7.5, closed ? INK : GAP),
     // The gap between home and where the last fifth landed.
     steps >= 12 && !closed && Math.abs(off) < 90 && d.arc(RING[0], RING[1], RADIUS + 12, -90 + Math.min(0, off) * 0.3, -90 + Math.max(0, off) * 0.3, { stroke: GAP, strokeWidth: 5 }),
     d.text("C, home", { x: RING[0], y: RING[1] - RADIUS - 44 }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center" }),
@@ -137,7 +141,7 @@ function inKeySteps(cents: number): string {
 function telling(steps: number, pure: boolean): readonly [string, string] {
   const off = miss(pure ? PURE : EQUAL, steps);
   const beats = Math.abs(HOME * 2 ** (off / 1200) - HOME);
-  if (steps === 0) return ["You are on C.", "Press “Up a fifth” and listen. The dot jumps seven-twelfths of the way round."];
+  if (steps === 0) return ["You are on C.", "Press “Up a fifth” and listen. The note jumps seven-twelfths of the way round."];
   if (steps < 12) return [`${steps} ${steps === 1 ? "fifth" : "fifths"} up: ${NAMES[steps] ?? ""}.`, steps < 4 ? "A note you have not had yet. Keep going." : steps < 11 ? "Another new note. The star is filling in." : "Eleven new notes. One more jump should bring you home."];
   if (!pure) return ["Twelve fifths up: exactly C. The star closes.", "This is the piano’s bargain. Every fifth is narrowed by a fiftieth of a key-step, too little to notice, so that twelve of them close. No fifth on a piano is pure."];
   if (steps === 12) return ["Twelve fifths up: almost C. Not quite.", `Twelve jumps made the twelve notes of a piano, and then overshot home by ${inKeySteps(off)}: the red mark. Played with the true C it pulses ${beats.toFixed(1)} times a second. Hear it, then try narrowing every fifth.`];

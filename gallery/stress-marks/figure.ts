@@ -158,12 +158,9 @@ const HIGH = 150;
 const LOW = 208;
 const TEXT_Y = 262;
 
-function contour(d: DrawTools, xs: readonly number[], pattern: string, style: { color: string; width: number; big: number; small: number; dash?: boolean }): Drawing {
-  const at = (i: number): Vec2 => [xs[i] ?? 0, pattern[i] === "1" ? HIGH : LOW];
-  return [
-    d.polyline(xs.map((_, i) => at(i)), { stroke: style.color, strokeWidth: style.width, strokeLinejoin: "round", ...(style.dash === true ? { strokeDasharray: [5, 5] } : {}) }),
-    xs.map((_, i) => d.circle(...at(i), pattern[i] === "1" ? style.big : style.small, { fill: pattern[i] === "1" ? style.color : PAPER, stroke: style.color, strokeWidth: style.width })),
-  ];
+/** A reading as a bare line, high over a stressed syllable and low over a light one. It has no dots at its corners: a dot on a line reads as a node to drag, and nothing up here takes a press. */
+function contour(d: DrawTools, xs: readonly number[], pattern: string, style: { color: string; width: number; dash?: boolean }): Drawing {
+  return d.polyline(xs.map((x, i): Vec2 => [x, pattern[i] === "1" ? HIGH : LOW]), { stroke: style.color, strokeWidth: style.width, strokeLinejoin: "round", strokeLinecap: "round", ...(style.dash === true ? { strokeDasharray: [5, 5] } : {}) });
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: unknown) {
@@ -201,15 +198,15 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: u
     // Feet: the metre counts the line off in pairs.
     boxes.map((b, i) => i % 2 === 0 && i > 0 && i < 10 && d.line(b.x - (line.syllables[i]?.startsWith(" ") === true ? gap / 2 : 0), HIGH - 26, b.x - (line.syllables[i]?.startsWith(" ") === true ? gap / 2 : 0), LOW + 22, { stroke: GHOST, strokeWidth: 1, strokeDasharray: [2, 4] })),
     // The metre, behind; another reading, if asked for; yours, on top.
-    contour(d, xs, metre, { color: GHOST, width: 6, big: 9, small: 5 }),
-    reading !== undefined && contour(d, xs, reading.stress, { color: THEIRS, width: 2, big: 8, small: 4, dash: true }),
-    marked && contour(d, xs, yours, { color: YOURS, width: 2.5, big: 7, small: 3.5 }),
+    contour(d, xs, metre, { color: GHOST, width: 7 }),
+    reading !== undefined && contour(d, xs, reading.stress, { color: THEIRS, width: 2.5, dash: true }),
+    marked && contour(d, xs, yours, { color: YOURS, width: 3 }),
     // The line itself. Each syllable is a place to press.
     boxes.map((b, i) => {
       const on = yours[i] === "1";
       const under = TEXT_Y + fontSize * 1.2;
       return d.group({ name: `syl-${i}`, hitPad: 3 }, [
-        d.rect(b.x, HIGH - 30, b.w, TEXT_Y + fontSize - HIGH + 34, { fill: "transparent" }),
+        d.rect(b.x, TEXT_Y - 4, b.w, fontSize + 8, { fill: "transparent" }),
         i === m.over && d.roundRect(b.x - 4, TEXT_Y - 4, b.w + 8, under - TEXT_Y + 10, 5, { fill: `color-mix(in srgb, ${YOURS} 14%, ${PAPER})` }),
         d.text(b.text, { x: b.mid, y: TEXT_Y }, { align: "center", fontSize, fontFamily: SERIF, fill: YOURS, fontWeight: on ? "bold" : "normal" }),
         d.line(b.x + 2, under, b.x + b.w - 2, under, { stroke: YOURS, strokeWidth: on || i === m.over ? 3.5 : 1.5 }),

@@ -18,7 +18,6 @@ const SOFT = "#8a8578";
 const RULE = "#ddd6c4";
 /** Only what can be pressed or dragged is this color. */
 const TOUCH = "#c2452d";
-const FAINT = `color-mix(in srgb, ${TOUCH} 60%, #f6f1e6)`;
 const SERIF = "Georgia, serif";
 
 type Band = "science" | "arts" | "state";
@@ -182,7 +181,7 @@ function lifeLine(d: DrawTools, p: Placed, m: DeepReadonly<Model>): Drawing {
   return d.group({ name: `life-${p.index}`, hitPad: 4 }, [
     d.rect(x0, y - 17, Math.max(x1 - x0, nameWidth), 20, { fill: "transparent" }),
     over && d.roundRect(x0 - 4, y - 19, nameWidth + 8, 16, 4, { fill: `color-mix(in srgb, ${TOUCH} 16%, ${PAPER})` }),
-    d.text(life.name, { x: x0, y: y - 18 }, { fontSize: 12, fontFamily: SERIF, fill: lit || over ? TOUCH : FAINT, fontWeight: chosen === life ? "bold" : "normal" }),
+    d.text(life.name, { x: x0, y: y - 18 }, { fontSize: 12, fontFamily: SERIF, fill: TOUCH, fontWeight: chosen === life ? "bold" : "normal" }),
     life.unsure === true && d.line(x0 - 6, y, solidFrom, y, { stroke: color, strokeWidth: 2.5, strokeDasharray: [2.5, 3.5] }),
     d.line(solidFrom, y, x1, y, { stroke: color, strokeWidth: (lit ? 2.5 : 1.5) + (over ? 1.5 : 0) }),
     d.line(x1, y - 3, x1, y + 3, { stroke: color, strokeWidth: 1.5 }),
@@ -226,7 +225,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text(`${m.year}`, { x: LEFT, y: 18 }, { fontSize: 44, fontFamily: SERIF, fill: INK }),
     d.text(
       chosen === undefined
-        ? `${living.length} of these ${LIVES.length} lives are under way.`
+        ? `${living.length} of these ${LIVES.length} lives are under way. The numbers are their ages.`
         : `${chosen.name}, ${chosen.unsure === true ? "about " : ""}${chosen.born} to ${chosen.died}, shared years with ${sharers.length} of the others.`,
       { x: LEFT + 130, y: 28 }, { fontSize: 18, fontFamily: SERIF, fill: INK }),
     d.text(
@@ -252,7 +251,6 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       const age = m.year - p.life.born;
       const flip = x > LEFT + WIDTH - 60;
       return [
-        d.circle(x, p.y, 3.5, { fill: PAPER, stroke: INK, strokeWidth: 1.5 }),
         d.rect(flip ? x - 30 : x + 5, p.y - 7, 25, 14, { fill: PAPER }),
         d.text(`${p.life.unsure === true ? "~" : ""}${age}`, { x: flip ? x - 8 : x + 8, y: p.y }, { fontSize: 11, fontFamily: SERIF, fill: INK, halo: PAPER, valign: "middle", align: flip ? "right" : "left", overlay: true }),
       ];
