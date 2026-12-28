@@ -123,7 +123,7 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.text("sunlight", { x: 20, y: 40 }, { fill: SUN, fontSize: 14, fontFamily: SERIF, fontStyle: "italic" }),
     // Earth's shadow: real, narrow, and pointing away from the sun.
     d.polygon([[EARTH[0], EARTH[1] - 20], [EARTH[0] + 232, EARTH[1] - 11], [EARTH[0] + 232, EARTH[1] + 11], [EARTH[0], EARTH[1] + 20]], { fill: "#000", opacity: 0.45 }),
-    d.text("Earth's shadow", { x: EARTH[0] + 34, y: EARTH[1] - 40 }, { fill: WRONG, fontSize: 13, fontFamily: SERIF, fontStyle: "italic" }),
+    d.text("Earth's shadow", { x: EARTH[0] + 44, y: EARTH[1] + 20 }, { fill: WRONG, fontSize: 13, fontFamily: SERIF, fontStyle: "italic" }),
     d.circle(EARTH[0], EARTH[1], ORBIT, { stroke: DIM, strokeWidth: 1, strokeDasharray: [2, 6], fill: "transparent", name: "orbit", hitPad: 40 }),
     // Our line of sight, and the half of the moon that faces us.
     d.line(EARTH[0], EARTH[1], mx, my, { stroke: DIM, strokeWidth: 1, opacity: 0.7 }),
