@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- A scripted press with `"target"` no longer stops when the named drawing is
+  not there at its center (a ring, a bent tube, another named drawing over
+  its middle): it presses the nearest place in the drawing's box that lands
+  on it, and stops only when none does.
+
 - A light above a caster's top is outside it. A directional light, or a lamp
   held over a sheet that covers the canvas, was taken to be inside the caster
   under it, and the last caster on each ray then cast no shadow: stacked

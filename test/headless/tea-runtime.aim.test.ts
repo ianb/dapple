@@ -43,16 +43,26 @@ test("of two drawings with the name, the topmost is aimed at", () => {
   assert.deepEqual(aim(s, "dot").point, [150, 50]);
 });
 
-test("a missing scene, a missing name and a center that lands elsewhere stop the run with what the center hit", () => {
+test("a missing scene and a missing name stop the run; a drawing not there at its center is pressed at the nearest place that is", () => {
   fails(undefined, { target: "pan-left", says: 'tick 30: mousedown target "pan-left": no drawing available' });
   const s = scene((d) => [
     d.circle(50, 50, 30, { stroke: "#000", strokeWidth: 4, name: "ring" }),
     d.rect(120, 20, 60, 60, { ...FILL, name: "pan-left" }),
     d.rect(140, 40, 20, 20, { ...FILL, name: "weight-2" }),
+    d.rect(200, 100, 20, 20, { ...FILL, name: "under" }),
+    d.rect(190, 90, 40, 40, { ...FILL, name: "lid" }),
   ]);
   fails(s, { target: "pan-right", says: 'tick 30: mousedown target "pan-right": no drawing named so, with a size, in the scene drawn at tick 29' });
-  fails(s, { target: "ring", says: 'target "ring": its center (50,50) lands on no named drawing; aim with x and y' });
-  fails(s, { target: "pan-left", says: 'target "pan-left": its center (150,50) lands on "weight-2"; aim with x and y' });
+  // A ring is hollow at its center: the press lands on the ring itself, as near the middle as it can.
+  const ring = aim(s, "ring");
+  assert.deepEqual(ring.hit.targets, ["ring"]);
+  assert.ok(Math.abs(Math.hypot(ring.point[0] - 50, ring.point[1] - 50) - 30) <= 3, `on the ring: ${ring.point.join(",")}`);
+  // Another named drawing sits over the middle: the press goes beside it.
+  const pan = aim(s, "pan-left");
+  assert.deepEqual(pan.hit.targets, ["pan-left"]);
+  assert.ok(Math.hypot(pan.point[0] - 150, pan.point[1] - 50) < 20, `beside the weight: ${pan.point.join(",")}`);
+  // Wholly covered: nothing to press, and the error says what the center hit.
+  fails(s, { target: "under", says: 'target "under": its center (210,110) lands on "lid", and so does every other place tried in its box; aim with x and y' });
 });
 
 test("a padded drawing above a neighbor does not move an aim at the neighbor", () => {

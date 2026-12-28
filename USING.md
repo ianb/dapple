@@ -288,9 +288,11 @@ drawing. At tick 0 this is the initial drawing.
 - A mouse entry can aim by name instead of by position: `"target": "pan-left"`
   clicks the center (in whole pixels) of the topmost drawing with that `name`
   in the image drawn before the input, at any depth and inside placed
-  symbols. Give `target` or `x`/`y`, not both. When no drawing has the name,
-  or its center lands on another named drawing or on nothing named (a ring's
-  hole), the run stops with an error that says what the center hit; aim with
+  symbols. Give `target` or `x`/`y`, not both. A drawing that is not there at
+  its center (a ring, a bent tube, one with another named drawing over its
+  middle) is pressed at the nearest place in its box that does land on it.
+  When no drawing has the name, or no place tried lands on it (it is wholly
+  covered), the run stops with an error that says what the center hit; aim with
   `x` and `y` then. A tick-0 input can aim at the initial drawing. A
   browser's recorded inputs keep `x` and `y`, and the details below that
   differ from their defaults.
