@@ -1,9 +1,9 @@
 {
   "title": "One ray is not enough",
-  "description": "The textbook rainbow draws one ray bent back at 42 degrees, and the number looks arbitrary. This plate traces many rays through a raindrop: near 42 degrees their directions stop changing and the light gathers. Drag the bright ray, or the dot on the plot, and find where the curve runs flat.",
+  "description": "The textbook rainbow draws one ray bent back at 42 degrees, and the number looks arbitrary. This plate traces many rays through a raindrop: near 42 degrees their directions stop changing and the light gathers. Drag the green knob where the bright ray comes in, or the one under the plot, and find where the curve runs flat.",
   "moments": {
     "cover": {
-      "at": 3,
+      "at": 4,
       "inputs": "cover.json"
     }
   },
@@ -12,7 +12,8 @@
   "accepts": {
     "time": "none",
     "pointer": [
-      "drag"
+      "drag",
+      "hover"
     ],
     "keys": [
       "ArrowLeft",
@@ -28,5 +29,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "cb3b1b7a75d2b2f95429f3cb55e218daaf88159a2e55790b465b3dbf6f995c5d"
+  "digest": "3b47a7ef63078ee902f1a8e065d52b63c881b3f500bea2249d15341180bad1f1"
 }

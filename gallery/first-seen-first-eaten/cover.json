@@ -1,1 +1,1 @@
-[{"tick": 10, "type": "mousedown", "target": "bird"}]
+[{"tick": 10, "type": "html", "event": "press", "key": "bird"}]

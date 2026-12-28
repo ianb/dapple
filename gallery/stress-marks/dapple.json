@@ -12,7 +12,11 @@
   "accepts": {
     "time": "request",
     "pointer": [
-      "down"
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press"
     ]
   },
   "size": {
@@ -22,5 +26,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "d47a79c6e1833c3d45237471e386cec41ca3681871d0a4d4f9c2de9a5a38820f"
+  "digest": "5576fac64d8c3da88350cd0ee19d49d67b60421562f5eb3c18ef540508a587df"
 }

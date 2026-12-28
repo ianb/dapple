@@ -2,12 +2,15 @@
 // contour over the line, with the metre's regular zigzag ghosted behind it, so every place your voice leaves the
 // pattern shows as a place the two lines part. Then compare with another reading, and hear either one tapped out.
 // The marks are a reading, not a measurement: one line here is given two, and they mean different things.
+// What takes a press: the syllables, which are red and underlined as a link is, and real buttons (`d.buttons`) for
+// choosing a line, hearing a pattern, comparing and clearing. Red is the reader's own color and nothing else's.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Voice, Wake } from "@ianb/dapple";
 
 export const size = { width: 960, height: 540 };
 export const accepts = {
   time: "request",
-  pointer: ["down"],
+  pointer: ["down", "hover"],
+  html: ["press"],
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -82,6 +85,8 @@ interface Model {
   readonly asked: Source | "none";
   readonly play: { readonly n: number; readonly start: number; readonly pattern: string; readonly source: Source } | "none";
   readonly plays: number;
+  /** The syllable the pointer is over, or -1. */
+  readonly over: number;
 }
 
 const lineAt = (i: number): Line => LINES[i] ?? LINES[0] ?? { tab: "", syllables: [], from: "", readings: [] };
@@ -89,7 +94,7 @@ const metreOf = (line: Line): string => line.syllables.map((_, i) => (i % 2 === 
 const blank = (line: Line): string => "0".repeat(line.syllables.length);
 
 export function init(): Model {
-  return { line: 0, marks: LINES.map(blank), shown: 0, asked: "none", play: "none", plays: 0 };
+  return { line: 0, marks: LINES.map(blank), shown: 0, asked: "none", play: "none", plays: 0, over: -1 };
 }
 
 function patternFor(m: DeepReadonly<Model>, source: Source): string {
@@ -109,17 +114,18 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
       return m;
     }
     case "pointer": {
-      const name = msg.target ?? "";
-      const [kind, rest] = name.split("-");
-      const n = Number(rest);
-      if (kind === "syl") {
-        const now = m.marks[m.line] ?? "";
-        const flipped = now.slice(0, n) + (now[n] === "1" ? "0" : "1") + now.slice(n + 1);
-        u.handled("mark");
-        return { ...m, marks: m.marks.map((s, i) => (i === m.line ? flipped : s)) };
-      }
-      if (kind === "tab") { u.handled("line"); return { ...m, line: n, shown: 0, play: "none", asked: "none" }; }
-      if (kind === "hear") { u.handled("hear"); return { ...m, asked: rest === "yours" ? "yours" : rest === "metre" ? "metre" : "reading" }; }
+      const n = msg.phase === "leave" || msg.target?.startsWith("syl-") !== true ? -1 : Number(msg.target.slice(4));
+      if (msg.phase !== "down") return n === m.over ? m : { ...m, over: n };
+      if (n < 0) return m;
+      const now = m.marks[m.line] ?? "";
+      const flipped = now.slice(0, n) + (now[n] === "1" ? "0" : "1") + now.slice(n + 1);
+      u.handled("mark");
+      return { ...m, marks: m.marks.map((s, i) => (i === m.line ? flipped : s)) };
+    }
+    case "html": {
+      const name = msg.key;
+      if (name.startsWith("tab-")) { u.handled("line"); return { ...m, line: Number(name.slice(4)), shown: 0, play: "none", asked: "none", over: -1 }; }
+      if (name.startsWith("hear-")) { u.handled("hear"); return { ...m, asked: name === "hear-yours" ? "yours" : name === "hear-metre" ? "metre" : "reading" }; }
       if (name === "compare") { u.handled("compare"); return { ...m, shown: (m.shown + 1) % (lineAt(m.line).readings.length + 1) }; }
       if (name === "clear") { u.handled("clear"); return { ...m, marks: m.marks.map((s, i) => (i === m.line ? blank(lineAt(i)) : s)) }; }
       return m;
@@ -160,15 +166,6 @@ function contour(d: DrawTools, xs: readonly number[], pattern: string, style: { 
   ];
 }
 
-function button(d: DrawTools, name: string, label: string, x: number, w: number, o: { play?: boolean; on?: boolean; color?: string }): Drawing {
-  const color = o.color ?? INK;
-  return d.group({ name, hitPad: 4 }, [
-    d.roundRect(x, 474, w, 38, 19, { fill: o.on === true ? color : "transparent", stroke: color, strokeWidth: 1.5 }),
-    o.play === true && d.polygon([[x + 18, 485], [x + 30, 493], [x + 18, 501]], { fill: o.on === true ? PAPER : color }),
-    d.text(label, { x: x + (o.play === true ? 38 : w / 2), y: 493 }, { fontSize: 15, fontFamily: SERIF, fill: o.on === true ? PAPER : color, align: o.play === true ? "left" : "center", valign: "middle" }),
-  ]);
-}
-
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: unknown) {
   const line = lineAt(m.line);
   const yours = m.marks[m.line] ?? blank(line);
@@ -191,17 +188,12 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: u
   const off = differ(yours, metre);
   const marked = yours.includes("1");
 
+  d.cursor(m.over >= 0 ? "pointer" : "default");
+  const playing = m.play === "none" ? "none" : m.play.source;
   return [
     d.background(PAPER),
     // Which line.
-    LINES.map((l, i) => {
-      const tx = 60 + i * 140;
-      return d.group({ name: `tab-${i}`, hitPad: 6 }, [
-        d.rect(tx, 22, 130, 34, { fill: "transparent" }),
-        d.text(l.tab, { x: tx + 65, y: 39 }, { fontSize: 16, fontFamily: SERIF, fill: i === m.line ? INK : SOFT, align: "center", valign: "middle", fontStyle: i === m.line ? "normal" : "italic" }),
-        i === m.line && d.line(tx + 25, 56, tx + 105, 56, { stroke: INK, strokeWidth: 1.5 }),
-      ]);
-    }),
+    d.buttons("lines", { x: 60, y: 18 }, LINES.map((l, i) => ({ key: `tab-${i}`, label: l.tab, pressed: i === m.line }))),
     // Levels.
     d.text("stressed", { x: 40, y: HIGH }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
     d.text("the metre: the beat the line expects", { x: (xs[0] ?? 0) - 14, y: HIGH - 46 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: "#a39c88" }),
@@ -214,24 +206,32 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: u
     marked && contour(d, xs, yours, { color: YOURS, width: 2.5, big: 7, small: 3.5 }),
     // The line itself. Each syllable is a place to press.
     boxes.map((b, i) => {
+      const on = yours[i] === "1";
+      const under = TEXT_Y + fontSize * 1.2;
       return d.group({ name: `syl-${i}`, hitPad: 3 }, [
         d.rect(b.x, HIGH - 30, b.w, TEXT_Y + fontSize - HIGH + 34, { fill: "transparent" }),
-        d.text(b.text, { x: b.mid, y: TEXT_Y }, { align: "center", fontSize, fontFamily: SERIF, fill: yours[i] === "1" ? INK : "#5e5a52", fontWeight: yours[i] === "1" ? "bold" : "normal" }),
+        i === m.over && d.roundRect(b.x - 4, TEXT_Y - 4, b.w + 8, under - TEXT_Y + 10, 5, { fill: `color-mix(in srgb, ${YOURS} 14%, ${PAPER})` }),
+        d.text(b.text, { x: b.mid, y: TEXT_Y }, { align: "center", fontSize, fontFamily: SERIF, fill: YOURS, fontWeight: on ? "bold" : "normal" }),
+        d.line(b.x + 2, under, b.x + b.w - 2, under, { stroke: YOURS, strokeWidth: on || i === m.over ? 3.5 : 1.5 }),
       ]);
     }),
-    d.text(line.from, { x: size.width / 2, y: 318 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
+    d.text(line.from, { x: size.width / 2, y: 322 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
     // What the picture says so far.
     d.text(
       !marked ? (reading !== undefined ? "Press the syllables to set your own marks beside this reading." : "Say the line aloud, then press each syllable your voice leans on.")
         : off === 0 ? "Your marks sit on the metre exactly."
         : `Your marks leave the metre in ${off} ${off === 1 ? "place" : "places"}.${reading !== undefined ? ` You differ from this reading in ${differ(yours, reading.stress)}.` : ""}`,
-      { x: size.width / 2, y: 356 }, { fontSize: 17, fontFamily: SERIF, fill: marked ? YOURS : INK, align: "center" }),
+      { x: size.width / 2, y: 356 }, { fontSize: 17, fontFamily: SERIF, fill: INK, align: "center" }),
     reading !== undefined && d.text(reading.says, { x: 150, y: 392, w: 660, h: 70 }, { fontSize: 15, fontFamily: SERIF, fill: THEIRS, align: "center", lineHeight: 1.4 }),
-    // Controls, in fixed places.
-    button(d, "hear-yours", "Hear your marks", 60, 176, { play: true, color: YOURS, on: m.play !== "none" && m.play.source === "yours" }),
-    button(d, "hear-metre", "Hear the metre", 250, 166, { play: true, color: SOFT, on: m.play !== "none" && m.play.source === "metre" }),
-    reading !== undefined && button(d, "hear-reading", "Hear this reading", 430, 184, { play: true, color: THEIRS, on: m.play !== "none" && m.play.source === "reading" }),
-    button(d, "compare", m.shown === 0 ? "Compare with a reading" : m.shown < line.readings.length ? "Another reading" : "Hide the reading", 628, 200, { color: THEIRS, on: false }),
-    button(d, "clear", "Clear", 842, 78, { color: SOFT }),
+    // Controls, in fixed places: each group starts at its own x, so a longer label moves nothing.
+    d.buttons("hear", { x: 60, y: 478 }, [
+      { key: "hear-yours", label: "Hear your marks ♪", pressed: playing === "yours" },
+      { key: "hear-metre", label: "Hear the metre ♪", pressed: playing === "metre" },
+      { key: "hear-reading", label: "Hear this reading ♪", pressed: playing === "reading", disabled: reading === undefined },
+    ]),
+    d.buttons("marks", { x: 590, y: 478 }, [
+      { key: "clear", label: "Clear my marks", disabled: !marked },
+      { key: "compare", label: m.shown === 0 ? "Compare with a reading" : m.shown < line.readings.length ? "Another reading" : "Hide the reading" },
+    ]),
   ];
 }

@@ -1,5 +1,5 @@
 [{"type":"mousedown","target":"tab-1"},
-{"type":"keydown","key":" "},{"type":"rest"},{"type":"keydown","key":" "},{"type":"rest"},{"type":"keydown","key":" "},{"type":"snapshot","label":"fork"},
+{"type":"keydown","key":" "},{"type":"rest"},{"type":"keydown","key":" "},{"type":"rest"},{"type":"snapshot","label":"fork"},
 {"type":"mousedown","target":"bait"},{"type":"rest"},
 {"type":"mousedown","target":"next"},{"type":"rest"},{"type":"mousedown","target":"next"},{"type":"rest"},{"type":"mousedown","target":"next"},{"type":"rest"},{"type":"snapshot","label":"whole sentence"},
 {"type":"mousedown","target":"next"},{"type":"rest"},{"type":"snapshot","label":"stuck"},

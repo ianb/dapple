@@ -1,7 +1,20 @@
-[{"type":"mousedown","target":"tab-3"},
-{"type":"mousedown","target":"syl-1"},{"type":"mousedown","target":"syl-3"},{"type":"mousedown","target":"syl-5"},{"type":"mousedown","target":"syl-6"},{"type":"mousedown","target":"syl-9"},
-{"type":"snapshot","label":"marked"},
-{"type":"mousedown","target":"compare"},{"type":"snapshot","label":"reading A"},
-{"type":"mousedown","target":"compare"},{"type":"snapshot","label":"reading B"},
-{"type":"mousedown","target":"hear-yours"},{"type":"advance","ticks":40},{"type":"snapshot","label":"playing"},{"type":"rest"},
-{"type":"mousedown","target":"tab-4"},{"type":"mousedown","target":"compare"},{"type":"snapshot","label":"milton"}]
+[
+{"type": "html", "event": "press", "key": "tab-3"},
+{"type": "mousedown", "target": "syl-1"},
+{"type": "mousedown", "target": "syl-3"},
+{"type": "mousedown", "target": "syl-5"},
+{"type": "mousedown", "target": "syl-6"},
+{"type": "mousedown", "target": "syl-9"},
+{"type": "snapshot", "label": "marked"},
+{"type": "html", "event": "press", "key": "compare"},
+{"type": "snapshot", "label": "reading A"},
+{"type": "html", "event": "press", "key": "compare"},
+{"type": "snapshot", "label": "reading B"},
+{"type": "html", "event": "press", "key": "hear-yours"},
+{"type": "advance", "ticks": 40},
+{"type": "snapshot", "label": "playing"},
+{"type": "rest"},
+{"type": "html", "event": "press", "key": "tab-4"},
+{"type": "html", "event": "press", "key": "compare"},
+{"type": "snapshot", "label": "milton"}
+]

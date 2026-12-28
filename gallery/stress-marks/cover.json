@@ -1,1 +1,10 @@
-[{"tick": 1, "type": "mousedown", "target": "tab-3"}, {"tick": 2, "type": "mousedown", "target": "syl-1"}, {"tick": 3, "type": "mousedown", "target": "syl-3"}, {"tick": 4, "type": "mousedown", "target": "syl-5"}, {"tick": 5, "type": "mousedown", "target": "syl-6"}, {"tick": 6, "type": "mousedown", "target": "syl-9"}, {"tick": 7, "type": "mousedown", "target": "compare"}, {"tick": 8, "type": "mousedown", "target": "compare"}]
+[
+{"tick": 1, "type": "html", "event": "press", "key": "tab-3"},
+{"tick": 2, "type": "mousedown", "target": "syl-1"},
+{"tick": 3, "type": "mousedown", "target": "syl-3"},
+{"tick": 4, "type": "mousedown", "target": "syl-5"},
+{"tick": 5, "type": "mousedown", "target": "syl-6"},
+{"tick": 6, "type": "mousedown", "target": "syl-9"},
+{"tick": 7, "type": "html", "event": "press", "key": "compare"},
+{"tick": 8, "type": "html", "event": "press", "key": "compare"}
+]

@@ -2,13 +2,14 @@
 // would give a northern city and a southern city through the year, beside what the tilt of Earth's axis gives
 // them. The distance idea makes the same season in both at once, a mild one, and puts its warmest day in early
 // January, when Earth really is nearest the sun. Drag Earth round its orbit. The orbit is drawn to its true shape:
-// it is so nearly a circle that the sun's offset from the center is under three pixels.
+// it is so nearly a circle that the sun's offset from the center is under three pixels. One color, a mint green, is
+// kept for what can be dragged: the ring round Earth, and the day marker on the two charts.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2 } from "@ianb/dapple";
 
 export const size = { width: 960, height: 580 };
 export const accepts = {
   time: "always",
-  pointer: ["drag"],
+  pointer: ["drag", "hover"],
   keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move Earth",
 } as const satisfies AcceptsDecl;
 
@@ -19,6 +20,8 @@ const SUN = "#f2c14e";
 const NORTH = "#6fb6e8";
 const SOUTH = "#f08a5d";
 const WRONG = "#e0705a";
+/** Kept for what can be dragged. */
+const TOUCH = "#7fe3a6";
 const SERIF = "Georgia, serif";
 
 const CENTER: Vec2 = [250, 268];
@@ -35,10 +38,15 @@ const REST = 150;
 const TURN = Math.PI * 2;
 const rad = (degrees: number): number => (degrees * Math.PI) / 180;
 
-interface Model { readonly day: number; readonly held: boolean; readonly released: number }
+type Place = "none" | "orbit" | "year";
+interface Model {
+  readonly day: number; readonly held: boolean; readonly released: number;
+  /** Which draggable thing the pointer is over, or has hold of. */
+  readonly over: Place;
+}
 
 export function init(): Model {
-  return { day: 200, held: false, released: -REST };
+  return { day: 200, held: false, released: -REST, over: "none" };
 }
 
 /** The angle round the orbit on a day, counterclockwise from the point nearest the sun, which is drawn at the right. */
@@ -48,6 +56,12 @@ const earthOn = (day: number): Vec2 => {
   const r = ORBIT * (1 - STRETCH * Math.cos(a));
   return [CENTER[0] + r * Math.cos(a), CENTER[1] - r * Math.sin(a)];
 };
+
+/** Which draggable thing is at a point: the band round the orbit, or the two charts. */
+function placeAt(x: number, y: number, targets: readonly string[]): Place {
+  if (targets.includes("year")) return "year";
+  return Math.abs(Math.hypot(x - CENTER[0], y - CENTER[1]) - ORBIT) < 40 ? "orbit" : "none";
+}
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
@@ -60,15 +74,16 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
       u.handled("step-day");
       return { ...m, day: (m.day + (msg.key === "ArrowRight" ? 1 : -1) * 3 + YEAR) % YEAR, released: Infinity };
     case "pointer": {
+      if (msg.phase === "leave") return m.over === "none" ? m : { ...m, over: "none" };
       if (msg.phase === "up") return m.held ? { ...m, held: false, released: Infinity } : m;
-      if (msg.phase === "move" && !m.held) return m;
-      const onChart = msg.phase === "down" ? msg.target === "year" : msg.x > 500;
-      if (msg.phase === "down" && msg.target !== "orbit" && msg.target !== "year") return m;
+      const over = m.held ? m.over : placeAt(msg.x, msg.y, msg.targets);
+      if (msg.phase === "move" && !m.held) return over === m.over ? m : { ...m, over };
+      if (over === "none") return m;
       if (msg.phase === "down") u.handled("set-day");
-      const day = onChart
+      const day = over === "year"
         ? Math.min(YEAR - 1, Math.max(0, ((msg.x - CHART.x) / CHART.w) * YEAR))
         : (((Math.atan2(CENTER[1] - msg.y, msg.x - CENTER[0]) / TURN) * YEAR + NEAREST) % YEAR + YEAR) % YEAR;
-      return { ...m, held: true, day };
+      return { ...m, held: true, over, day };
     }
   }
 }
@@ -106,7 +121,7 @@ export function summary(m: DeepReadonly<Model>) {
 const CHART = { x: 540, w: 380, h: 104 };
 
 /** One idea's prediction for the two cities through the year. */
-function prediction(d: DrawTools, y: number, day: number, o: { title: string; color: string; value: (latitude: number, day: number) => number; same: boolean }): Drawing {
+function prediction(d: DrawTools, y: number, day: number, o: { title: string; color: string; value: (latitude: number, day: number) => number; same: boolean; hot: boolean; grip: boolean }): Drawing {
   const px = (when: number): number => CHART.x + (when / YEAR) * CHART.w;
   const py = (v: number): number => y + CHART.h - v * CHART.h;
   const curve = (latitude: number): Vec2[] => Array.from({ length: 74 }, (_, i): Vec2 => [px(i * 5), py(o.value(latitude, i * 5))]);
@@ -114,16 +129,19 @@ function prediction(d: DrawTools, y: number, day: number, o: { title: string; co
   return [
     d.text("more", { x: CHART.x - 8, y: y + 4 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right" }),
     d.text("none", { x: CHART.x - 8, y: y + CHART.h - 8 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right" }),
-    d.text(o.title, { x: CHART.x, y: y - 28 }, { fontSize: 15, fontFamily: SERIF, fill: o.color }),
+    d.text(o.title, { x: CHART.x, y: y - 36 }, { fontSize: 15, fontFamily: SERIF, fill: o.color }),
     d.line(CHART.x, py(0), CHART.x + CHART.w, py(0), { stroke: DIM, strokeWidth: 1 }),
     // The distance line is too flat to read, so it is drawn again stretched tall.
     o.same && d.polyline(Array.from({ length: 74 }, (_, i): Vec2 => [px(i * 5), py(0.5 + (o.value(0, i * 5) - 0.5) * 8)]), { stroke: WRONG, strokeWidth: 1.5, strokeDasharray: [4, 4] }),
     d.polyline(curve(-LATITUDE), { stroke: SOUTH, strokeWidth: o.same ? 6 : 2.5, strokeLinejoin: "round" }),
     d.polyline(curve(LATITUDE), { stroke: NORTH, strokeWidth: 2.5, strokeLinejoin: "round" }),
-    d.line(px(day), y - 4, px(day), py(0), { stroke: PAPER, strokeWidth: 1, opacity: 0.7 }),
+    // The day marker: a line with a knob that slides along the year.
+    d.line(px(day), y - 2, px(day), py(0), { stroke: TOUCH, strokeWidth: o.hot ? 2 : 1.2, opacity: o.hot ? 1 : 0.8 }),
     d.circle(px(day), py(s), 5, { fill: SOUTH }),
     d.circle(px(day), py(n), 5, { fill: NORTH }),
-    MONTHS.map((letter, i) => d.text(letter, { x: px((STARTS[i] ?? 0) + 15), y: py(0) + 5 }, { fontSize: 11, fontFamily: SERIF, fill: DIM, align: "center" })),
+    d.circle(px(day), py(0), o.hot ? 8 : 6.5, { fill: TOUCH, stroke: SKY, strokeWidth: 2 }),
+    o.grip && d.text("← drag →", { x: Math.min(CHART.x + CHART.w - 24, Math.max(CHART.x + 24, px(day))), y: y - 17 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, align: "center" }),
+    MONTHS.map((letter, i) => d.text(letter, { x: px((STARTS[i] ?? 0) + 15), y: py(0) + 10 }, { fontSize: 11, fontFamily: SERIF, fill: DIM, align: "center" })),
   ];
 }
 
@@ -135,13 +153,15 @@ function orbit(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const ring: Vec2[] = Array.from({ length: 120 }, (_, i) => earthOn((i / 120) * YEAR));
   const nearest = earthOn(NEAREST);
   const farthest = earthOn(NEAREST + YEAR / 2);
+  const hot = m.over === "orbit";
   return [
     d.polygon(ring, { stroke: DIM, strokeWidth: 1, strokeDasharray: [2, 6], fill: "transparent", name: "orbit", hitPad: 44 }),
     d.circle(CENTER[0], CENTER[1], 26, { fill: d.radialGradient(CENTER[0], CENTER[1], 26, [[0, "#fff3c4"], [0.6, SUN], [1, "#f2c14e00"]]) }),
     d.circle(CENTER[0], CENTER[1], 13, { fill: SUN }),
     d.text("nearest the sun, about 3 January", { x: nearest[0] - 12, y: nearest[1] - 30 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: WRONG, align: "right", overlay: true }),
     d.circle(nearest[0], nearest[1], 3, { fill: WRONG }),
-    d.text("farthest, about 4 July", { x: farthest[0] + 12, y: farthest[1] + 14 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, overlay: true }),
+    d.text("farthest,", { x: farthest[0] - 8, y: farthest[1] - 40 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right", overlay: true }),
+    d.text("about 4 July", { x: farthest[0] - 8, y: farthest[1] - 25 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right", overlay: true }),
     d.circle(farthest[0], farthest[1], 3, { fill: DIM }),
     // Earth: its sunward half lit, and the way its north pole leans.
     d.circle(ex, ey, 17, { fill: "#1c2b52" }),
@@ -149,8 +169,10 @@ function orbit(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.line(ex - 26 * Math.cos(lean), ey + 26 * Math.sin(lean), ex + 30 * Math.cos(lean), ey - 30 * Math.sin(lean), { stroke: PAPER, strokeWidth: 2 }),
     d.circle(ex + 30 * Math.cos(lean), ey - 30 * Math.sin(lean), 3.5, { fill: PAPER }),
     d.text("N", { x: ex + 42 * Math.cos(lean), y: ey - 42 * Math.sin(lean) }, { fontSize: 12, fontFamily: SERIF, fill: PAPER, align: "center", valign: "middle", overlay: true }),
-    d.text(m.held || m.released !== -REST ? "" : "drag Earth", { x: ex, y: ey + 26 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: "#f3ead7b0", align: "center", overlay: true }),
-    d.text("Seen from above the north pole. The orbit is drawn to its true shape; Earth and sun are not to size. The white line is Earth's axis, which leans the same way all year.", { x: 24, y: 462, w: 440, h: 60 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, lineHeight: 1.4 }),
+    d.circle(ex, ey, hot ? 35 : 33, { stroke: TOUCH, strokeWidth: hot ? 3 : 2, opacity: hot ? 1 : 0.8 }),
+    // The invitation goes once Earth has been moved.
+    d.text(m.held || m.released !== -REST ? "" : "drag Earth round the sun", { x: Math.max(96, ex), y: ey + 40 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, align: "center", overlay: true }),
+    d.text("Seen from above the north pole. The orbit is drawn to its true shape; Earth and sun are not to size. The white line is Earth's axis, which leans the same way all year.", { x: 24, y: 496, w: 440, h: 60 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, lineHeight: 1.4 }),
   ];
 }
 
@@ -164,7 +186,7 @@ const STORY: readonly (readonly [number, string])[] = [
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const words = STORY.find(([until]) => m.day < until)?.[1] ?? "";
-  d.cursor(m.held ? "grabbing" : "grab");
+  d.cursor(m.held ? "grabbing" : m.over === "none" ? "default" : "grab");
   return [
     d.background(SKY),
     orbit(d, m),
@@ -174,8 +196,8 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text("a northern city", { x: CHART.x, y: 42 }, { fontSize: 15, fontFamily: SERIF, fill: NORTH }),
     d.text("and a southern one", { x: CHART.x + 112, y: 42 }, { fontSize: 15, fontFamily: SERIF, fill: SOUTH }),
     d.rect(CHART.x - 10, 96, CHART.w + 20, 330, { fill: "transparent", name: "year", hitPad: 6 }),
-    prediction(d, 116, m.day, { title: "If the tilt of Earth's axis makes the seasons", color: PAPER, value: daylight, same: false }),
-    prediction(d, 294, m.day, { title: "If distance from the sun made the seasons", color: WRONG, value: (_, day) => byDistance(day), same: true }),
+    prediction(d, 116, m.day, { title: "If the tilt of Earth's axis makes the seasons", color: PAPER, value: daylight, same: false, hot: m.over === "year", grip: true }),
+    prediction(d, 294, m.day, { title: "If distance from the sun made the seasons", color: WRONG, value: (_, day) => byDistance(day), same: true, hot: m.over === "year", grip: false }),
     d.text("one line for both: 7% from least to most, most in January (dashes: 8 times taller)", { x: CHART.x, y: 426 }, { fontSize: 11.5, fontFamily: SERIF, fontStyle: "italic", fill: WRONG }),
     d.text(words, { x: CHART.x, y: 460, w: CHART.w, h: 100 }, { fontSize: 15, fontFamily: SERIF, fill: "#c9d0e2", lineHeight: 1.45 }),
   ];

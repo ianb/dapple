@@ -3,17 +3,24 @@
 // and the fading of far things. Here each trick is a switch. With all seven off the shapes lie flat on the paper;
 // turn them on one at a time and the space opens up. Turn one off in a finished picture to see what it was doing.
 // The sun can be dragged, and the shading and shadows follow it.
+// Violet is kept for what can be touched: the seven switches, the two buttons beside them and the ring round the
+// sun. No shape in the scene is violet. While neither shading nor shadow is on the sun does nothing, so it loses
+// its ring and takes no drag.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2 } from "@ianb/dapple";
 
 export const size = { width: 960, height: 600 };
 export const accepts = {
-  pointer: ["drag"],
+  pointer: ["drag", "hover"],
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f4ecd8";
 const INK = "#221f26";
 const SOFT = "#857d6c";
 const SERIF = "Georgia, serif";
+/** The color of everything that takes a press or a drag. Nothing else uses it. */
+const TOUCH = "#6a3d9a";
+const TOUCH_LIT = "#8d5fc4";
+const TOUCH_TINT = "#e4d6ee";
 
 const CUES = ["size", "placement", "overlap", "shading", "shadow", "contour", "fading"] as const;
 type Cue = (typeof CUES)[number];
@@ -49,22 +56,32 @@ interface Model {
   /** Where the sun is, from -1 at the left to 1 at the right. */
   readonly sun: number;
   readonly held: boolean;
+  /** The name of the touchable thing under the pointer, or "". */
+  readonly over: string;
+  /** The sun has been dragged: its invitation goes. */
+  readonly sunMoved: boolean;
 }
 
 const all = (value: boolean): Record<Cue, boolean> => ({ size: value, placement: value, overlap: value, shading: value, shadow: value, contour: value, fading: value });
 
 export function init(): Model {
-  return { on: all(true), last: "none", sun: -0.6, held: false };
+  return { on: all(true), last: "none", sun: -0.6, held: false, over: "", sunMoved: false };
 }
 
 const isCue = (s: string): s is Cue => s in SAYS;
 const SUN_TRACK = { x: 80, w: 800, y: 44 };
 
+const isTouchable = (s: string): boolean => isCue(s) || s === "sun" || s === "flat" || s === "full";
+
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
-  if (msg.phase === "up") return m.held ? { ...m, held: false } : m;
-  if (msg.phase === "move") return m.held ? { ...m, sun: Math.min(1, Math.max(-1, ((msg.x - SUN_TRACK.x) / SUN_TRACK.w) * 2 - 1)) } : m;
-  const name = msg.target ?? "";
-  if (name === "sun") { u.handled("hold-sun"); return { ...m, held: true }; }
+  if (msg.phase === "leave") return m.over === "" ? m : { ...m, over: "" };
+  const name = msg.targets.find(isTouchable) ?? "";
+  if (msg.phase === "up") return m.held ? { ...m, held: false, over: name } : m;
+  if (msg.phase === "move") {
+    if (m.held) return { ...m, sun: Math.min(1, Math.max(-1, ((msg.x - SUN_TRACK.x) / SUN_TRACK.w) * 2 - 1)) };
+    return name === m.over ? m : { ...m, over: name };
+  }
+  if (name === "sun") { u.handled("hold-sun"); return { ...m, held: true, sunMoved: true }; }
   if (name === "flat") { u.handled("all-off"); return { ...m, on: all(false), last: "none" }; }
   if (name === "full") { u.handled("all-on"); return { ...m, on: all(true), last: "none" }; }
   if (!isCue(name)) return m;
@@ -141,21 +158,56 @@ function thing(d: DrawTools, t: Thing, i: number, m: DeepReadonly<Model>): Drawi
   return out;
 }
 
-function chip(d: DrawTools, name: string, label: string, x: number, w: number, on: boolean): Drawing {
+interface Box { readonly x: number; readonly w: number }
+
+/** A switch: a track with a knob at the left when off, and filled with the knob at the right when on. */
+function toggle(d: DrawTools, name: string, box: Box, look: { readonly on: boolean; readonly lit: boolean }): Drawing {
+  const edge = look.lit ? TOUCH_LIT : TOUCH;
   return d.group({ name, hitPad: 3 }, [
-    d.roundRect(x, 548, w, 36, 18, { fill: on ? INK : "transparent", stroke: INK, strokeWidth: 1.5 }),
-    d.text(label, { x: x + w / 2, y: 566 }, { fontSize: 14, fontFamily: SERIF, fill: on ? PAPER : INK, align: "center", valign: "middle" }),
+    d.roundRect(box.x, 548, box.w, 36, 18, { fill: look.on ? TOUCH_TINT : PAPER, stroke: edge, strokeWidth: look.lit ? 3 : 1.5 }),
+    d.roundRect(box.x + 9, 558, 30, 16, 8, { fill: look.on ? edge : PAPER, stroke: edge, strokeWidth: 1.5 }),
+    d.circle(look.on ? box.x + 31 : box.x + 17, 566, 5, { fill: look.on ? "#ffffff" : edge }),
+    d.text(name, { x: box.x + 46, y: 566 }, { fontSize: 14, fontFamily: SERIF, fill: INK, valign: "middle" }),
   ]);
+}
+
+/** A plain button, outlined. */
+function button(d: DrawTools, name: string, label: string, box: Box & { readonly lit: boolean }): Drawing {
+  return d.group({ name, hitPad: 3 }, [
+    d.roundRect(box.x, 548, box.w, 36, 8, { fill: box.lit ? TOUCH_TINT : PAPER, stroke: box.lit ? TOUCH_LIT : TOUCH, strokeWidth: box.lit ? 3 : 1.5 }),
+    d.text(label, { x: box.x + box.w / 2, y: 566 }, { fontSize: 14, fontFamily: SERIF, fill: TOUCH, align: "center", valign: "middle" }),
+  ]);
+}
+
+/** The sun. While it lights something it has a ring and arrows to say it slides; otherwise it is faint and fixed. */
+function sun(d: DrawTools, m: DeepReadonly<Model>, lit: boolean): Drawing {
+  const sunX = SUN_TRACK.x + ((m.sun + 1) / 2) * SUN_TRACK.w;
+  const y = SUN_TRACK.y;
+  const hot = m.held || m.over === "sun";
+  const disc = [
+    d.circle(sunX, y, 15, { fill: "#f0b93a", stroke: INK, strokeWidth: 2, brush: "ink", gesture: { wobble: 0.5, seed: 77 } }),
+    [0, 45, 90, 135, 180, 225, 270, 315].map((a) => d.line(sunX + 21 * Math.cos((a * Math.PI) / 180), y + 21 * Math.sin((a * Math.PI) / 180), sunX + 29 * Math.cos((a * Math.PI) / 180), y + 29 * Math.sin((a * Math.PI) / 180), { stroke: INK, strokeWidth: 2 })),
+  ];
+  if (!lit) return d.group({ opacity: 0.3 }, disc);
+  const grip = { stroke: hot ? TOUCH_LIT : TOUCH, strokeWidth: hot ? 3.5 : 2.5, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+  return [
+    d.group({ name: "sun", hitPad: 14 }, [
+      d.circle(sunX, y, hot ? 37 : 35, { fill: "transparent", stroke: grip.stroke, strokeWidth: hot ? 3 : 2 }),
+      disc,
+    ]),
+    [-1, 1].map((side) => d.polyline([[sunX + side * 45, y - 8], [sunX + side * 53, y], [sunX + side * 45, y + 8]], grip)),
+    // The invitation goes once the sun has been moved.
+    d.text(m.sunMoved ? "" : "drag the sun", { x: sunX + 64, y }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, valign: "middle", overlay: true }),
+  ];
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const count = CUES.filter((c) => m.on[c]).length;
   // Overlap puts near things over far ones; without it the order is just the order they were listed in.
   const order = THINGS.map((t, i) => ({ t, i })).toSorted((a, b) => (m.on.overlap ? b.t.depth - a.t.depth : 0));
-  const sunX = SUN_TRACK.x + ((m.sun + 1) / 2) * SUN_TRACK.w;
   const lit = m.on.shading || m.on.shadow;
-  d.cursor(m.held ? "grabbing" : "pointer");
-  let x = 40;
+  d.cursor(m.held ? "grabbing" : m.over === "sun" ? "grab" : m.over !== "" ? "pointer" : "default");
+  let x = 30;
   return d.paper({ scale: 3, contrast: 0.5 }, [
     d.background(PAPER),
     m.on.placement && [
@@ -163,25 +215,20 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       d.line(0, HORIZON, size.width, HORIZON, { stroke: SOFT, strokeWidth: 1.5, brush: "pencil", gesture: { wobble: 0.6, seed: 40 } }),
     ],
     order.map(({ t, i }) => thing(d, t, i, m)),
-    // The sun, to drag.
-    d.group({ name: "sun", hitPad: 18, opacity: lit ? 1 : 0.3 }, [
-      d.circle(sunX, SUN_TRACK.y, 15, { fill: "#f0b93a", stroke: INK, strokeWidth: 2, brush: "ink", gesture: { wobble: 0.5, seed: 77 } }),
-      [0, 45, 90, 135, 180, 225, 270, 315].map((a) => d.line(sunX + 21 * Math.cos((a * Math.PI) / 180), SUN_TRACK.y + 21 * Math.sin((a * Math.PI) / 180), sunX + 29 * Math.cos((a * Math.PI) / 180), SUN_TRACK.y + 29 * Math.sin((a * Math.PI) / 180), { stroke: INK, strokeWidth: 2 })),
-    ]),
-    d.text(lit ? "drag the sun" : "", { x: sunX, y: SUN_TRACK.y + 36 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center", overlay: true }),
+    sun(d, m, lit),
     // The words, and the seven switches.
     d.text(
       m.last !== "none" ? `${SAYS[m.last]}${m.on[m.last] ? "" : " (Now off.)"}`
-        : count === 0 ? "The same eleven shapes with every trick off: flat marks on flat paper. Turn the tricks on one at a time."
-        : "A flat page, and seven separate tricks that make it deep. Turn one off to see what it was doing.",
+        : count === 0 ? "The same eleven shapes with every trick off: flat marks on flat paper. Switch the tricks on one at a time."
+        : "A flat page, and seven separate tricks that make it deep. Switch one off to see what it was doing.",
       { x: 40, y: 516 }, { fontSize: 16, fontFamily: SERIF, fill: INK }),
     CUES.map((cue) => {
-      const w = d.textWidth(cue, { fontSize: 14, fontFamily: SERIF }) + 34;
+      const w = d.textWidth(cue, { fontSize: 14, fontFamily: SERIF }) + 58;
       const at = x;
-      x += w + 8;
-      return chip(d, cue, cue, at, w, m.on[cue]);
+      x += w + 6;
+      return toggle(d, cue, { x: at, w }, { on: m.on[cue], lit: m.over === cue });
     }),
-    d.group({ name: "flat", hitPad: 8 }, d.text("all off", { x: 836, y: 566 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),
-    d.group({ name: "full", hitPad: 8 }, d.text("all on", { x: 920, y: 566 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),
+    button(d, "flat", "all off", { x: 800, w: 62, lit: m.over === "flat" }),
+    button(d, "full", "all on", { x: 868, w: 62, lit: m.over === "full" }),
   ]);
 }

@@ -3,13 +3,14 @@
 // line, twice. Grains are added one at a time until they say "heap"; then grains are taken from a large heap until
 // they say "no longer". The two lines almost never agree, and the piles in between are ones the reader has called
 // both. The count is hidden while judging, so the judgment is made by eye.
+// One thing takes a press: the green button. Green is kept for it, and nothing else on the page is green.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Voice, Wake } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
 export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "request",
-  pointer: ["down"],
+  pointer: ["down", "hover"],
   keys: [" "], hint: "Space to call it",
 } as const satisfies AcceptsDecl;
 
@@ -19,6 +20,9 @@ const SOFT = "#8a8578";
 const RULE = "#d9d2c0";
 const UP = "#2f6f9f";
 const DOWN = "#c2452d";
+/** The color of the one thing that takes a press. Nothing else uses it. */
+const TOUCH = "#1f7a5c";
+const TOUCH_LIT = "#2a9872";
 const SERIF = "Georgia, serif";
 
 const MOST = 160;
@@ -51,10 +55,12 @@ interface Model {
   readonly called: number;
   readonly trials: readonly Trial[];
   readonly calls: number;
+  /** The pointer is over the button. */
+  readonly over: boolean;
 }
 
 export function init(): Model {
-  return { phase: "ready", grains: 1, began: "due", called: 0, trials: [], calls: 0 };
+  return { phase: "ready", grains: 1, began: "due", called: 0, trials: [], calls: 0, over: false };
 }
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
@@ -69,7 +75,11 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
     return { ...m, grains };
   }
   if (msg.type === "key" && msg.phase === "up") return m;
-  if (msg.type === "pointer" && msg.target !== "call") return m;
+  if (msg.type === "pointer" && msg.phase !== "down") {
+    const over = msg.phase === "move" && msg.targets.includes("call");
+    return over === m.over ? m : { ...m, over };
+  }
+  if (msg.type === "pointer" && !msg.targets.includes("call")) return m;
   u.handled(m.phase);
   const calls = m.calls + 1;
   switch (m.phase) {
@@ -139,7 +149,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const [label, ask] = ASK[m.phase];
   const last = m.trials.at(-1);
   const judging = m.phase === "up" || m.phase === "down";
-  d.cursor("pointer");
+  d.cursor(m.over ? "pointer" : "default");
   return [
     d.background(PAPER),
     d.text("Where the heap ends", { x: 40, y: 26 }, { fontSize: 26, fontFamily: SERIF, fill: INK }),
@@ -165,9 +175,13 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         judging && d.text("the count is hidden while you judge", { x: 920, y: 34 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
       ],
     (m.trials.length > 0 || m.phase === "done") && record(d, m),
+    // The one button. A dark edge under it lifts it off the paper; under the pointer it brightens and gains a ring.
     d.group({ name: "call", hitPad: 6 }, [
-      d.roundRect(370, 508, 220, 42, 21, { fill: INK }),
-      d.text(label, { x: 480, y: 529 }, { fontSize: 16, fontFamily: SERIF, fill: PAPER, align: "center", valign: "middle" }),
+      m.over && d.roundRect(366, 504, 228, 50, 25, { stroke: TOUCH, strokeWidth: 2 }),
+      d.roundRect(370, 511, 220, 42, 21, { fill: "#14503c" }),
+      d.roundRect(370, 508, 220, 42, 21, { fill: m.over ? TOUCH_LIT : TOUCH }),
+      d.text(label, { x: 480, y: 529 }, { fontSize: 17, fontFamily: SERIF, fill: "#ffffff", align: "center", valign: "middle" }),
     ]),
+    d.text("or press Space", { x: 606, y: 530 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
   ];
 }

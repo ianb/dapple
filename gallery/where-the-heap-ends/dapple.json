@@ -12,7 +12,8 @@
   "accepts": {
     "time": "request",
     "pointer": [
-      "down"
+      "down",
+      "hover"
     ],
     "keys": [
       " "
@@ -26,5 +27,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "f6ba63834a79a35c209fb77e4a2a7d46632adf6f21420ad7d655c99ecd000d81"
+  "digest": "02eebfa996c3072e96126f87b380273f6ec458ef80af1405a38b4aa9dda629fd"
 }

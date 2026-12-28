@@ -11,7 +11,11 @@
   "accepts": {
     "time": "none",
     "pointer": [
-      "drag"
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
     ],
     "keys": [
       "ArrowLeft",
@@ -27,5 +31,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "e5d6eda3ad6dba54bfe46215199e605935726ca37e3252fd541a7854f4e2371e"
+  "digest": "134c7573a0622bc7d7246b97a7ed3de53015c7fc121aa19d1173cd4b1e0542ea"
 }

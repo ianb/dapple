@@ -20,7 +20,7 @@ The day before, 27 December 2026, the owner had described a drawing teacher he r
 ## What it uses
 - `d.paper` around the drawing; `brush: "ink"` with `gesture: { wobble, seed }` for outlines.
 - `d.radialGradient` and `d.linearGradient` for shading; `color-mix()` toward the paper color for fading.
-- `pointer: ["drag"]`; named groups for the switches and the sun; `toSorted` for the drawing order.
+- `pointer: ["drag", "hover"]`; named groups for the switches and the sun; `toSorted` for the drawing order.
 
 ## Terms
 - **Depth cue**: something in a flat picture that tells the eye how far away a thing is.

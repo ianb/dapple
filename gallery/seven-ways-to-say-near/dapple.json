@@ -11,7 +11,8 @@
   "accepts": {
     "time": "none",
     "pointer": [
-      "drag"
+      "drag",
+      "hover"
     ]
   },
   "size": {
@@ -21,5 +22,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "8b82c5154e47940cd8ff768d31d2c4d49649114a33e57973a1a5544d26d8d0c1"
+  "digest": "cfb29372a20545f2dae58c6f6577d8a6276f5c8e6341d49703c60a71acca13fb"
 }

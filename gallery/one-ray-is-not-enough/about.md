@@ -16,7 +16,7 @@ Two checks were run by other agents, at the making agent's request. A first-time
 
 ## What it uses
 - `d.polyline` for each ray; a group with `blend: "screen"` so overlapping rays brighten.
-- `pointer: ["drag"]` on two named areas, the rays and the plot, driving one number.
+- `pointer: ["drag", "hover"]` on two named sliders, one where the ray enters and one along the plot's bottom axis, driving one number.
 
 ## Terms
 - **Refraction**: light bending as it passes from air into water or back.

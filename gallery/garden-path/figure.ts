@@ -2,13 +2,14 @@
 // builds a structure word by word, long before the sentence ends, and these sentences reward the wrong structure
 // until the last moment. Here the words arrive one at a time and the tree is drawn as it is built. At the fork the
 // reader says what the words mean so far. If they take the bait, the next word has nowhere to go, and the tree is
-// torn down and built again in front of them.
+// torn down and built again in front of them. Blue is kept for what takes a press: the three sentence buttons, the
+// button for the next word, the two answers at the fork and the link that starts again. Nothing else is blue.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Wake } from "@ianb/dapple";
 
 export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "request",
-  pointer: ["down"],
+  pointer: ["down", "hover"],
   keys: ["ArrowRight", " "], hint: "Space or → for the next word", hintCorner: "top-right",
 } as const satisfies AcceptsDecl;
 
@@ -17,7 +18,10 @@ const INK = "#22202a";
 const SOFT = "#8a8578";
 const RULE = "#cfc8b6";
 const BROKEN = "#c2452d";
-const FRESH = "#2f6f9f";
+const FRESH = "#3d7d4f";
+/** Only what can be pressed is this color. */
+const TOUCH = "#2a66a8";
+const TINT = `color-mix(in srgb, ${TOUCH} 12%, ${PAPER})`;
 const SERIF = "Georgia, serif";
 
 const NAMES: Readonly<Record<string, string>> = {
@@ -142,10 +146,12 @@ interface Model {
   readonly before: string;
   readonly moved: number | "due" | "still";
   readonly now: number;
+  /** The name of the button the pointer is over, or "". */
+  readonly over: string;
 }
 
 export function init(): Model {
-  return { sentence: 0, way: "start", step: 0, asking: false, before: "", moved: "still", now: 0 };
+  return { sentence: 0, way: "start", step: 0, asking: false, before: "", moved: "still", now: 0, over: "" };
 }
 
 const sentenceOf = (m: DeepReadonly<Model>): Sentence => SENTENCES[m.sentence] ?? SENTENCES[0] ?? { tab: "", words: [], start: [], fork: { ask: "", bait: "", other: "" }, baited: [], wary: [], plain: "" };
@@ -165,17 +171,24 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
       if (m.moved === "still") return m;
       return msg.tick - m.moved >= MOVE ? { ...m, moved: "still", now: msg.tick } : { ...m, now: msg.tick };
     case "key":
+      return msg.phase === "down" ? press(m, "next", u) : m;
     case "pointer": {
-      const name = msg.type === "key" ? (msg.phase === "down" ? "next" : "") : msg.target ?? "";
-      if (name.startsWith("tab-")) { u.handled("sentence"); return { ...init(), sentence: Number(name.slice(4)), now: m.now }; }
-      if (name === "restart") { u.handled("restart"); return { ...init(), sentence: m.sentence, now: m.now }; }
-      if (m.asking && (name === "bait" || name === "other")) { u.handled(name === "bait" ? "took-the-bait" : "stayed-wary"); return go(m, { way: name === "bait" ? "baited" : "wary", step: 0, asking: false }); }
-      if (name !== "next" || m.asking || finished(m)) return m;
-      u.handled("next-word");
-      if (m.way === "start" && m.step >= framesOf(m).length - 1) return { ...m, asking: true, before: frameOf(m).tree };
-      return go(m, { step: m.step + 1 });
+      if (msg.phase === "down") return press(m, msg.target ?? "", u);
+      const over = msg.phase === "leave" ? "" : msg.target ?? "";
+      return over === m.over ? m : { ...m, over };
     }
   }
+}
+
+/** A press on a named button, or the key that stands for "next". */
+function press(m: Model, name: string, u: UpdateTools<typeof accepts>): Model {
+  if (name.startsWith("tab-")) { u.handled("sentence"); return { ...init(), sentence: Number(name.slice(4)), now: m.now, over: m.over }; }
+  if (name === "restart") { u.handled("restart"); return { ...init(), sentence: m.sentence, now: m.now, over: m.over }; }
+  if (m.asking && (name === "bait" || name === "other")) { u.handled(name === "bait" ? "took-the-bait" : "stayed-wary"); return go(m, { way: name === "bait" ? "baited" : "wary", step: 0, asking: false }); }
+  if (name !== "next" || m.asking || finished(m)) return m;
+  u.handled("next-word");
+  if (m.way === "start" && m.step >= framesOf(m).length - 1) return { ...m, asking: true, before: frameOf(m).tree };
+  return go(m, { step: m.step + 1 });
 }
 
 export function wake(m: DeepReadonly<Model>): Wake {
@@ -213,12 +226,13 @@ function layout(forest: readonly Node[], xs: readonly number[]): Map<string, Spo
   return out;
 }
 
-function chip(d: DrawTools, name: string, label: string, x: number, y: number, w: number, o: { solid?: boolean; live?: boolean }): Drawing {
-  const live = o.live !== false;
-  const color = live ? INK : RULE;
+/** A drawn button: a filled pill, or a tinted one with a blue edge. Under the pointer it is a little larger. */
+function chip(d: DrawTools, name: string, label: string, box: { x: number; y: number; w: number; h?: number }, o: { solid: boolean; over: boolean }): Drawing {
+  const grow = o.over ? 2 : 0;
+  const h = box.h ?? 38;
   return d.group({ name, hitPad: 4 }, [
-    d.roundRect(x, y, w, 38, 19, { fill: o.solid === true && live ? INK : "transparent", stroke: color, strokeWidth: 1.5 }),
-    d.text(label, { x: x + w / 2, y: y + 19 }, { fontSize: 15, fontFamily: SERIF, fill: o.solid === true && live ? PAPER : color, align: "center", valign: "middle" }),
+    d.roundRect(box.x - grow, box.y - grow, box.w + grow * 2, h + grow * 2, h / 2 + grow, { fill: o.solid ? TOUCH : o.over ? `color-mix(in srgb, ${TOUCH} 24%, ${PAPER})` : TINT, stroke: TOUCH, strokeWidth: o.over ? 2.5 : 1.5 }),
+    d.text(label, { x: box.x + box.w / 2, y: box.y + h / 2 }, { fontSize: 15, fontFamily: SERIF, fill: o.solid ? PAPER : TOUCH, align: "center", valign: "middle" }),
   ]);
 }
 
@@ -262,13 +276,12 @@ function drawTree(d: DrawTools, move: Move): Drawing[] {
   return tree;
 }
 
-/** The sentence tabs along the top. */
+/** The sentences to choose from, along the top: three buttons, the chosen one filled. */
 function drawTabs(d: DrawTools, m: DeepReadonly<Model>): Drawing {
-  return SENTENCES.map((one, i) => d.group({ name: `tab-${i}`, hitPad: 6 }, [
-    d.rect(60 + i * 190, 20, 180, 34, { fill: "transparent" }),
-    d.text(one.tab, { x: 150 + i * 190, y: 37 }, { fontSize: 16, fontFamily: SERIF, fill: i === m.sentence ? INK : SOFT, fontStyle: i === m.sentence ? "normal" : "italic", align: "center", valign: "middle" }),
-    i === m.sentence && d.line(100 + i * 190, 54, 200 + i * 190, 54, { stroke: INK, strokeWidth: 1.5 }),
-  ]));
+  return [
+    d.text("Sentence", { x: 60, y: 37 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    SENTENCES.map((one, i) => chip(d, `tab-${i}`, one.tab, { x: 134 + i * 180, y: 20, w: 168, h: 34 }, { solid: i === m.sentence, over: m.over === `tab-${i}` })),
+  ];
 }
 
 /** The words that have arrived, and a rule for each one still to come. */
@@ -287,30 +300,44 @@ function drawSays(d: DrawTools, m: DeepReadonly<Model>, torn: number): Drawing {
   const frame = frameOf(m);
   const arrived = frame.words;
   const done = finished(m);
+  const again = "read it again from the start";
+  const againWidth = d.textWidth(again, { fontSize: 14, fontFamily: SERIF });
   return [
     d.text(arrived === 0 ? "" : frame.says, { x: 130, y: 446, w: 700, h: 46 }, { fontSize: 16, fontFamily: SERIF, fill: frame.stuck === true ? BROKEN : INK, align: "center", lineHeight: 1.35 }),
     done
       ? d.text("The whole sentence.", { x: 480, y: 521 }, { fontSize: 15, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center", valign: "middle" })
-      : chip(d, "next", frame.stuck === true ? "Back up and read it again" : arrived === 0 ? "First word" : "Next word", 350, 502, 260, { solid: true }),
+      : chip(d, "next", frame.stuck === true ? "Back up and read it again" : arrived === 0 ? "First word" : "Next word", { x: 350, y: 502, w: 260 }, { solid: true, over: m.over === "next" }),
     m.way !== "start" && torn > 0 && m.before !== "" && framesOf(m)[m.step - 1]?.stuck === true
       && d.text(`${torn} parts of the first reading had to be torn down.`, { x: 630, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: BROKEN, valign: "middle" }),
-    (done || m.way !== "start") && d.group({ name: "restart", hitPad: 8 }, d.text("read it again from the start", { x: 330, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),
+    m.way === "start" && m.step === 0 && d.text("Press for each word, or use the space bar.", { x: 630, y: 521 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: INK, valign: "middle" }),
+    (done || m.way !== "start") && d.group({ name: "restart", hitPad: 8 }, [
+      d.rect(330 - againWidth, 509, againWidth, 26, { fill: "transparent" }),
+      d.text(again, { x: 330, y: 521 }, { fontSize: 14, fontFamily: SERIF, fill: TOUCH, align: "right", valign: "middle" }),
+      d.line(330 - againWidth, 531, 330, 531, { stroke: TOUCH, strokeWidth: m.over === "restart" ? 2.5 : 1 }),
+    ]),
   ];
 }
 
 /** The question at the fork and its two answers. */
-function drawFork(d: DrawTools, s: Sentence): Drawing {
+function drawFork(d: DrawTools, s: Sentence, over: string): Drawing {
   return [
-    d.text(s.fork.ask, { x: size.width / 2, y: 452 }, { fontSize: 17, fontFamily: SERIF, fill: FRESH, align: "center" }),
-    chip(d, "bait", s.fork.bait, 210, 494, 260, {}),
-    chip(d, "other", s.fork.other, 490, 494, 260, {}),
+    d.text(s.fork.ask, { x: size.width / 2, y: 452 }, { fontSize: 17, fontFamily: SERIF, fill: INK, align: "center" }),
+    chip(d, "bait", s.fork.bait, { x: 210, y: 494, w: 260 }, { solid: false, over: over === "bait" }),
+    chip(d, "other", s.fork.other, { x: 490, y: 494, w: 260 }, { solid: false, over: over === "other" }),
   ];
+}
+
+/** Whether the button of this name is on the page now: a button that has just gone leaves no cursor behind. */
+function live(m: DeepReadonly<Model>, name: string): boolean {
+  if (name.startsWith("tab-")) return true;
+  if (name === "bait" || name === "other") return m.asking;
+  if (name === "next") return !m.asking && !finished(m);
+  return name === "restart" && !m.asking && m.way !== "start";
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const s = sentenceOf(m);
   const frame = frameOf(m);
-  const arrived = m.asking ? frame.words + 1 : frame.words;
   const xs = wordPlaces(d, s);
 
   const t = m.moved === "still" || m.moved === "due" ? (m.moved === "due" ? 0 : 1) : Math.min(1, (m.now - m.moved) / MOVE);
@@ -319,13 +346,14 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const was = layout(parse(m.before), xs);
   const torn = [...was.keys()].filter((id) => !now.has(id)).length;
   const tree = drawTree(d, { now, was, t, ease });
+  d.cursor(live(m, m.over) ? "pointer" : "default");
   return [
     d.background(PAPER),
     drawTabs(d, m),
-    arrived === 0 && d.text("A sentence, one word at a time. Watch what your reading builds before the sentence is over.", { x: size.width / 2, y: 210 }, { fontSize: 17, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
+    m.way === "start" && m.step === 0 && !m.asking && d.text("A sentence, one word at a time. Watch what your reading builds before the sentence is over.", { x: size.width / 2, y: 210 }, { fontSize: 17, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
     tree,
     drawWords(d, m, xs),
     // What the reading says, or the question at the fork.
-    m.asking ? drawFork(d, s) : drawSays(d, m, torn),
+    m.asking ? drawFork(d, s, m.over) : drawSays(d, m, torn),
   ];
 }

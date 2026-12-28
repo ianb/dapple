@@ -5,13 +5,16 @@
 // students were made with dice and music did nothing. The name, borrowed from a story by Borges, is Andrew Gelman
 // and Eric Loken's (2013), for one analysis chosen after seeing the data; hunting through many, as the reader does
 // first, is what Simmons, Nelson and Simonsohn (2011) called researcher degrees of freedom.
-import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2 } from "@ianb/dapple";
+// Every choice is a real button (`d.buttons`), pressed-in for the one in force. Once the garden is shown its dots
+// take a press too, and a line in green, the one color kept for that, says so.
+import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, UpdateTools, Vec2 } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
 export const size = { width: 960, height: 600 };
 export const accepts = {
   seed: true,
-  pointer: ["down"],
+  pointer: ["down", "hover"],
+  html: ["press"],
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -21,6 +24,8 @@ const RULE = "#d9d2c0";
 const MUSIC = "#2f6f9f";
 const QUIET = "#b07a2a";
 const FOUND = "#c2452d";
+/** Kept for what takes a press on the paper: the garden's dots, once shown. */
+const TOUCH = "#1f7a55";
 const SERIF = "Georgia, serif";
 
 interface Student {
@@ -95,6 +100,8 @@ interface Model {
   readonly classes: number;
   /** How many of the classes enrolled so far held at least one path below 0.05. */
   readonly lucky: number;
+  /** The garden dot the pointer is over, or -1. */
+  readonly over: number;
 }
 
 function enroll(u: UpdateTools<typeof accepts>): Student[] {
@@ -115,7 +122,7 @@ function begin(u: UpdateTools<typeof accepts>, classes: number, lucky: number): 
   const path = [0, 0, 0, 0, 0];
   const results = Array.from({ length: PATHS }, (_, i) => analyse(students, pathOf(i)));
   return {
-    students, path, shown: false, classes, results,
+    students, path, shown: false, classes, results, over: -1,
     lucky: lucky + (results.some((r) => r.p < 0.05) ? 1 : 0),
     walked: Array.from({ length: PATHS }, (_, i) => i === indexOf(path)),
   };
@@ -125,16 +132,28 @@ export function init(u: UpdateTools<typeof accepts>): Model {
   return begin(u, 1, 0);
 }
 
-export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
-  const name = msg.target ?? "";
-  if (name === "new") { u.handled("new-students"); return begin(u, m.classes + 1, m.lucky); }
-  if (name === "all") { u.handled("show-all"); return { ...m, shown: !m.shown }; }
-  const parts = name.split("-");
-  const at = parts[0] === "dot" ? Number(parts[1]) : parts[0] === "way" ? indexOf(m.path.map((w, i) => (i === Number(parts[1]) ? Number(parts[2]) : w))) : -1;
-  if (at < 0 || at === indexOf(m.path)) return m;
+/** Walk to the analysis at this index. */
+function walkTo(m: Model, at: number, u: UpdateTools<typeof accepts>): Model {
+  if (at < 0 || at >= PATHS || at === indexOf(m.path)) return m;
   u.handled("choose");
   const found = (m.results[at]?.p ?? 1) < 0.05;
   return { ...m, path: pathOf(at), walked: m.walked.map((w, i) => w || i === at), shown: m.shown || found };
+}
+
+/** The garden dot a pointer is on. Dots take the pointer only once the garden is shown. */
+const dotAt = (m: Model, target: string | undefined): number => (m.shown && target?.startsWith("dot-") === true ? Number(target.slice(4)) : -1);
+
+export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
+  if (msg.type === "pointer") {
+    if (msg.phase === "leave") return m.over < 0 ? m : { ...m, over: -1 };
+    const over = dotAt(m, msg.target);
+    if (msg.phase === "move") return over === m.over ? m : { ...m, over };
+    return over < 0 ? m : walkTo({ ...m, over }, over, u);
+  }
+  if (msg.key === "new") { u.handled("new-students"); return begin(u, m.classes + 1, m.lucky); }
+  if (msg.key === "all") { u.handled("show-all"); return { ...m, shown: !m.shown, over: -1 }; }
+  const parts = msg.key.split("-");
+  return parts[0] === "way" ? walkTo(m, indexOf(m.path.map((w, i) => (i === Number(parts[1]) ? Number(parts[2]) : w))), u) : m;
 }
 
 export function summary(m: DeepReadonly<Model>) {
@@ -146,13 +165,6 @@ export function summary(m: DeepReadonly<Model>) {
     pathsWalked: m.walked.filter(Boolean).length,
     ...(m.shown ? { pathsBelow05: hits.length, sayingMusicHelps: hits.filter((r) => r.diff > 0).length } : {}),
   };
-}
-
-function chip(d: DrawTools, name: string, label: string, x: number, y: number, w: number, on: boolean): Drawing {
-  return d.group({ name, hitPad: 3 }, [
-    d.roundRect(x, y, w, 30, 15, { fill: on ? INK : "transparent", stroke: on ? INK : SOFT, strokeWidth: 1.2 }),
-    d.text(label, { x: x + w / 2, y: y + 15 }, { fontSize: 13, fontFamily: SERIF, fill: on ? PAPER : INK, align: "center", valign: "middle" }),
-  ]);
 }
 
 const STRIP = { x: 500, w: 420, y: 96, h: 46 };
@@ -173,23 +185,23 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const gx = (rank: number): number => GARDEN.x + ((rank + 0.5) / PATHS) * GARDEN.w;
   const gy = (diff: number): number => GARDEN.y + GARDEN.h / 2 - (diff / reach) * (GARDEN.h / 2);
   const walked = m.walked.filter(Boolean).length;
-  d.cursor("pointer");
+  d.cursor(m.over >= 0 ? "pointer" : "default");
   return [
     d.background(PAPER),
     d.text("The garden of forking paths", { x: 36, y: 22 }, { fontSize: 26, fontFamily: SERIF, fill: INK }),
     d.text("A made-up study. 160 students took two tests; half of them studied with music on. Did the music matter? Each choice below is one a careful person might make.", { x: 36, y: 64, w: 410, h: 70 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.45 }),
-    d.text("Find a result worth publishing: p below 0.05.", { x: 36, y: 140 }, { fontSize: 16, fontFamily: SERIF, fill: FOUND }),
+    d.text("Find a result worth publishing: p below 0.05.", { x: 36, y: 130 }, { fontSize: 16, fontFamily: SERIF, fill: FOUND }),
+    d.text("Press a choice in any row: the analysis on the right is run again.", { x: 36, y: 154 }, { fontSize: 13, fontFamily: SERIF, fill: INK }),
     // The forks.
     FORKS.map((fork, i) => {
-      const y = 178 + i * 64;
-      const w = fork.ways.length === 3 ? 130 : 150;
+      const y = 186 + i * 62;
       return [
         d.text(fork.ask, { x: 36, y }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
-        fork.ways.map((way, k) => chip(d, `way-${i}-${k}`, way, 36 + k * (w + 8), y + 20, w, m.path[i] === k)),
+        d.buttons(`fork-${i}`, { x: 36, y: y + 20 }, fork.ways.map((way, k) => ({ key: `way-${i}-${k}`, label: way, pressed: m.path[i] === k }))),
       ];
     }),
-    chip(d, "new", "New students", 36, 532, 130, false),
-    chip(d, "all", m.shown ? "Hide the garden" : "Show every path", 176, 532, 150, m.shown),
+    d.line(36, 506, 446, 506, { stroke: RULE, strokeWidth: 1 }),
+    d.buttons("class", { x: 36, y: 524 }, [{ key: "new", label: "New students" }, { key: "all", label: "Show every path", pressed: m.shown }]),
     // The students, in or out of this analysis.
     ([true, false] as const).map((music, row) => {
       const y = STRIP.y + row * (STRIP.h + 22);
@@ -221,12 +233,16 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       const seen = m.shown || m.walked[i] === true;
       const here: Vec2 = [gx(rank), seen ? gy(r.diff) : gy(0)];
       const color = !seen ? RULE : r.p < 0.05 ? FOUND : m.walked[i] === true ? INK : SOFT;
+      const hot = i === m.over;
       return d.group({ name: `dot-${i}`, hitPad: 2 }, [
         seen && d.line(here[0], gy(0), here[0], here[1], { stroke: color, strokeWidth: 1, opacity: 0.5 }),
-        d.circle(here[0], here[1], i === at ? 6 : 3, { fill: m.walked[i] === true || !seen ? color : PAPER, stroke: color, strokeWidth: 1.5 }),
+        // An analysis not yet run is a speck: a row of them reads as dots, not as a slider's track.
+        seen ? d.circle(here[0], here[1], i === at ? 6 : hot ? 4.5 : 3, { fill: m.walked[i] === true ? color : PAPER, stroke: color, strokeWidth: 1.5 }) : d.circle(here[0], here[1], 1.4, { fill: SOFT }),
         i === at && d.circle(here[0], here[1], 10, { stroke: INK, strokeWidth: 1.2 }),
+        hot && i !== at && d.circle(here[0], here[1], 9, { stroke: TOUCH, strokeWidth: 2 }),
       ]);
     }),
+    m.shown && d.text("Press any dot to walk to that analysis.", { x: GARDEN.x + 2, y: gy(reach * 0.8) + 12 }, { fontSize: 13, fontFamily: SERIF, fill: TOUCH }),
     d.text(m.shown ? `All ${PATHS} analyses of the same students, in order of what they found` : `${walked} of ${PATHS} paths walked so far. Each dot is one analysis; the rest are not yet run.`, { x: GARDEN.x, y: GARDEN.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     m.shown && d.text(
       hits.length === 0

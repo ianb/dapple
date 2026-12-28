@@ -2,6 +2,9 @@
 // first ones you see. The survivors breed, and their young are a little like them. Nothing in the program prefers
 // one shade to another: the only selection is the reader's own eye. The chart beside the tree is drawn by that eye,
 // generation by generation, and the clock shows the hunt getting harder. Then soot the trees.
+// The moths cannot be marked as things to press: finding them is the game. So the bark is: it has a blue frame (blue
+// is kept for that), a line beside it says to press a moth, and the pointer over it is a crosshair that does not
+// change over a moth. The three switches are real buttons.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Voice } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 
@@ -9,7 +12,8 @@ export const size = { width: 960, height: 580 };
 export const accepts = {
   time: "always",
   seed: true,
-  pointer: ["down"],
+  pointer: ["down", "hover"],
+  html: ["press"],
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -17,6 +21,8 @@ const INK = "#22202a";
 const SOFT = "#8a8578";
 const RULE = "#d9d2c0";
 const ACCENT = "#c2452d";
+/** Kept for the one place on the paper that takes a press: the bark. */
+const TOUCH = "#2f6f9f";
 const SERIF = "Georgia, serif";
 
 const TREE = { x: 24, y: 24, w: 600, h: 532 };
@@ -45,6 +51,8 @@ interface Model {
   readonly bird: boolean;
   readonly bites: number;
   readonly born: number;
+  /** The pointer is over the bark. */
+  readonly over: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -65,7 +73,7 @@ function settle(tones: readonly number[], born: number, u: UpdateTools<typeof ac
 
 export function init(u: UpdateTools<typeof accepts>): Model {
   const tones = Array.from({ length: FLOCK }, (_, i) => 0.14 + (0.72 * i) / (FLOCK - 1));
-  return { moths: settle(tones, 0, u), bark: PALE, past: [], tones, now: 0, began: -1, done: -1, bird: false, bites: 0, born: FLOCK };
+  return { moths: settle(tones, 0, u), bark: PALE, past: [], tones, now: 0, began: -1, done: -1, bird: false, bites: 0, born: FLOCK, over: false };
 }
 
 function eat(m: Model, id: number): Model {
@@ -98,11 +106,18 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
       const prey = left.find((_, i) => (pick -= weights[i] ?? 0) <= 0) ?? left[0];
       return prey === undefined ? next : eat(next, prey.id);
     }
+    case "html":
+      if (msg.key === "soot") { u.handled("change-bark"); return { ...m, bark: m.bark === PALE ? SOOT : PALE }; }
+      if (msg.key === "bird") { u.handled("bird"); return { ...m, bird: !m.bird }; }
+      if (msg.key === "again") { u.handled("again"); return { ...init(u), now: m.now, bites: m.bites, born: m.born + FLOCK, over: m.over }; }
+      return m;
     case "pointer": {
+      if (msg.phase === "leave") return m.over ? { ...m, over: false } : m;
+      if (msg.phase === "move") {
+        const over = msg.x >= TREE.x && msg.x <= TREE.x + TREE.w && msg.y >= TREE.y && msg.y <= TREE.y + TREE.h;
+        return over === m.over ? m : { ...m, over };
+      }
       const name = msg.target ?? "";
-      if (name === "soot") { u.handled("change-bark"); return { ...m, bark: m.bark === PALE ? SOOT : PALE }; }
-      if (name === "bird") { u.handled("bird"); return { ...m, bird: !m.bird }; }
-      if (name === "again") { u.handled("again"); return { ...init(u), now: m.now, bites: m.bites, born: m.born + FLOCK }; }
       if (!name.startsWith("moth-") || m.done >= 0) return m;
       const prey = m.moths.find((o) => `moth-${o.id}` === name && !o.eaten);
       if (prey === undefined) return m;
@@ -142,13 +157,6 @@ function moth(d: DrawTools, o: DeepReadonly<Moth>): Drawing {
       return d.line(fx, fy, fx + 1, fy + 5, { stroke: shade(o.tone, hash(o.id, k, 3) < 0.5 ? -0.07 : 0.07), strokeWidth: 2 });
     }),
     d.ellipse(0, 1, 2.5, 9, { fill: shade(o.tone, -0.05) }),
-  ]);
-}
-
-function button(d: DrawTools, name: string, label: string, x: number, w: number, on: boolean): Drawing {
-  return d.group({ name, hitPad: 4 }, [
-    d.roundRect(x, 520, w, 36, 18, { fill: on ? INK : "transparent", stroke: INK, strokeWidth: 1.5 }),
-    d.text(label, { x: x + w / 2, y: 538 }, { fontSize: 14, fontFamily: SERIF, fill: on ? PAPER : INK, align: "center", valign: "middle" }),
   ]);
 }
 
@@ -203,16 +211,20 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const drift = mean(m.tones) - mean(since?.tones ?? m.tones);
   const hunting = m.began >= 0 && m.done < 0;
   const clock = m.began < 0 ? 0 : ((m.done >= 0 ? m.done : m.now) - m.began) / 60;
-  d.cursor("pointer");
+  d.cursor(m.over && m.done < 0 ? "crosshair" : "default");
   return [
     d.background(PAPER),
     d.use(bark, TREE.x, TREE.y),
     m.moths.map((o) => !o.eaten && moth(d, o)),
+    // The frame says the bark is the place to press; it thickens under the pointer.
+    d.rect(TREE.x - 2, TREE.y - 2, TREE.w + 4, TREE.h + 4, { stroke: TOUCH, strokeWidth: m.over ? 4 : 2.5 }),
     // The reader's side.
     d.text(`Generation ${m.past.length + 1}`, { x: 652, y: 22 }, { fontSize: 24, fontFamily: SERIF, fill: INK }),
-    d.text("You are a bird. Eat eight moths, the first eight you see.", { x: 652, y: 58, w: 280, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
-    Array.from({ length: MEAL }, (_, i) => d.circle(660 + i * 18, 118, 6, { fill: i < eaten ? ACCENT : "transparent", stroke: ACCENT, strokeWidth: 1.5 })),
-    d.text(`${clock.toFixed(1)} s`, { x: 930, y: 118 }, { fontSize: 15, fontFamily: SERIF, fill: hunting ? ACCENT : SOFT, align: "right", valign: "middle" }),
+    d.text("You are a bird. Eat eight moths, the first eight you see.", { x: 652, y: 52, w: 284, h: 38 }, { fontSize: 13, fontFamily: SERIF, fill: SOFT, lineHeight: 1.35 }),
+    d.text("← Press a moth on the bark to eat it.", { x: 652, y: 91 }, { fontSize: 15, fontFamily: SERIF, fill: TOUCH }),
+    // A tally, not a control: plain dots that fill in as moths are eaten.
+    Array.from({ length: MEAL }, (_, i) => d.circle(660 + i * 18, 124, i < eaten ? 6 : 4, { fill: i < eaten ? ACCENT : RULE })),
+    d.text(`${clock.toFixed(1)} s`, { x: 930, y: 124 }, { fontSize: 15, fontFamily: SERIF, fill: hunting ? ACCENT : SOFT, align: "right", valign: "middle" }),
     chart(d, m),
     d.text(
       m.past.length < 2 ? "The program has no rule about which shade lives. The only thing choosing is the eye of whoever hunts."
@@ -220,8 +232,10 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         : Math.abs(drift) < 0.05 ? "On this bark the average shade has hardly moved yet."
         : `Still ${mean(m.tones) > m.bark ? "paler" : "darker"} than the bark, but ${drift > 0 ? "paler" : "darker"} with each generation. The hunting does it: every moth eaten was one that could be seen.`,
       { x: 652, y: 446, w: 284, h: 66 }, { fontSize: 13, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
-    button(d, "soot", m.bark === PALE ? "Soot the trees" : "Clean the trees", 652, 132, false),
-    button(d, "bird", "Watch a bird", 792, 116, m.bird),
-    d.group({ name: "again", hitPad: 6 }, d.text("start again", { x: 932, y: 24 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" })),
+    d.buttons("modes", { x: 652, y: 524 }, [
+      { key: "soot", label: "Soot the trees", pressed: m.bark !== PALE },
+      { key: "bird", label: "Watch a bird", pressed: m.bird },
+    ]),
+    d.buttons("restart", { x: 936, y: 20, corner: "top-right" }, [{ key: "again", label: "Start again" }]),
   ];
 }

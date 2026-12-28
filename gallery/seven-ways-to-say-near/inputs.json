@@ -1,8 +1,9 @@
 [{"type":"snapshot","label":"all on"},
-{"type":"mousedown","target":"flat"},{"type":"mouseup","x":820,"y":566},{"type":"snapshot","label":"flat"},
-{"type":"mousedown","target":"size"},{"type":"mouseup","x":60,"y":566},
-{"type":"mousedown","target":"placement"},{"type":"mouseup","x":60,"y":566},{"type":"snapshot","label":"size and placement"},
-{"type":"mousedown","target":"overlap"},{"type":"mouseup","x":60,"y":566},{"type":"snapshot","label":"overlap"},
-{"type":"mousedown","target":"full"},{"type":"mouseup","x":900,"y":566},
+{"type":"mousemove","target":"overlap"},{"type":"snapshot","label":"hover a switch"},
+{"type":"mousedown","target":"flat"},{"type":"mouseleave"},{"type":"snapshot","label":"flat"},
+{"type":"mousedown","target":"size"},
+{"type":"mousedown","target":"placement"},{"type":"snapshot","label":"size and placement"},
+{"type":"mousedown","target":"overlap"},{"type":"snapshot","label":"overlap"},
+{"type":"mousedown","target":"full"},
 {"type":"mousedown","target":"sun"},{"type":"mousemove","x":760,"y":44},{"type":"mouseup","x":760,"y":44},{"type":"snapshot","label":"sun moved"},
-{"type":"mousedown","target":"shadow"},{"type":"mouseup","x":60,"y":566},{"type":"snapshot","label":"no shadow"}]
+{"type":"mousedown","target":"shadow"},{"type":"snapshot","label":"no shadow"}]

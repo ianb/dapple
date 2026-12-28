@@ -15,7 +15,7 @@ This one was made after the first round of checks by other agents; what a later 
 - Only lightness can be adjusted, with a slider. Albers's students chose the grounds and the colors themselves, in colored paper; a fact-checking agent pointed this out, and that the first draft said "paint".
 
 ## What it uses
-- `pointer: ["drag"]`, keeping where in the square the pointer took hold so it does not jump.
+- `pointer: ["drag", "hover"]`, keeping where in the square the pointer took hold so it does not jump.
 - `d.linearGradient` for the track; no ticks.
 
 ## Terms

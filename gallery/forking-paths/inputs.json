@@ -1,3 +1,4 @@
 [{"type":"snapshot","label":"open"},
-{"type":"mousedown","target":"way-0-1"},{"type":"mousedown","target":"way-3-1"},{"type":"mousedown","target":"way-1-1"},{"type":"snapshot","label":"walking"},
-{"type":"mousedown","target":"all"},{"type":"snapshot","label":"garden"}]
+{"type":"html","event":"press","key":"way-0-1"},{"type":"html","event":"press","key":"way-3-1"},{"type":"html","event":"press","key":"way-1-1"},{"type":"snapshot","label":"walking"},
+{"type":"html","event":"press","key":"all"},{"type":"snapshot","label":"garden"},
+{"type":"mousemove","target":"dot-5"},{"type":"snapshot","label":"over a dot"},{"type":"mousedown","target":"dot-5"},{"type":"snapshot","label":"walked to a dot"}]
