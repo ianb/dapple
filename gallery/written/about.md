@@ -10,6 +10,7 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 ### What is weaker
 - The poems are the agent's own and nobody has edited them.
 - While a page is held, the model still counts ticks, so a run warns of idle redraws.
+- A second agent, shown only stills, said the even line read as a font, not ink. The pen now presses and lifts along each stroke, and the ink brush thins more with low pressure.
 
 ## What it uses
 - `strokeText` with the `emsAllure` font from `@ianb/dapple/lettering`, which gives each letter as open lines.

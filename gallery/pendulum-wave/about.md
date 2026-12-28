@@ -11,6 +11,7 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 ### What went wrong on the way
 - The first try used `d.mix` for the bob's flash; there is no such call. A CSS `color-mix()` string did it.
 - A scripted key press is `keydown` in an inputs file, not `key`.
+- A second agent, shown only stills, said the trails looked like stamped discs and the lowest bob crowded the edge. The trail became sixteen marks one tick apart, and the longest string was shortened.
 
 ## What it uses
 - `time: "always"` with a model that holds only the tick of the last release and the notes still sounding.

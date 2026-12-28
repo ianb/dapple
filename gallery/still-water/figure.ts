@@ -55,14 +55,17 @@ fn shade(px: Pixel) -> vec3f {
   let rows = log(near + 0.03) * 17.0;
   let swell = vec2f(
     sin(rows * 1.7 - inputs.t * 0.9 + px.pos.x * 0.045) * (0.5 + near * 7.0),
-    (sin(rows * 2.3 + inputs.t * 1.3 + sin(px.pos.x * 0.031 + inputs.t * 0.4) * 1.8) + 0.8 * sin(rows * 6.3 - inputs.t * 1.9 + px.pos.x * 0.11) + 0.5 * sin(rows * 13.0 + inputs.t * 2.6 - px.pos.x * 0.07)) * (1.0 + near * 15.0));
+    (sin(rows * 2.3 + inputs.t * 1.3 + sin(px.pos.x * 0.031 + inputs.t * 0.4) * 1.8) + 0.8 * sin(rows * 6.3 - inputs.t * 1.9 + px.pos.x * 0.11)) * (1.0 + near * 15.0));
+  // Small quick waves tip the water much more than they move it: each throws its piece of the sky far up or
+  // down, which is what breaks a moon into a long path of slivers.
+  let chop = sin(px.pos.y * 0.9 + sin(px.pos.x * 0.05 + inputs.t * 1.7) * 2.6 - inputs.t * 3.1) * sin(px.pos.x * 0.083 + px.pos.y * 0.31 + inputs.t * 0.9);
   let rings = ring(px.pos, inputs.s0) + ring(px.pos, inputs.s1) + ring(px.pos, inputs.s2) + ring(px.pos, inputs.s3);
-  let push = swell + rings;
+  let push = swell + rings + vec2f(0.0, chop * (5.0 + near * 62.0));
   let up = vec2f(clamp(px.pos.x + push.x, 0.5, 639.5), min(SHORE - 0.5, 2.0 * SHORE - px.pos.y - push.y));
   // Water gives back less than it is shown, and less still close by, where one looks down into it. A ring's
   // near slope tips toward the sky and catches a little of its light, so a ring shows on dark water too.
   let sheen = max(0.0, rings.y) * 0.02 + max(0.0, swell.y) * 0.0012 * near;
-  return sample(up).rgb * mix(0.86, 0.5, near) + vec3f(0.004, 0.008, 0.02) + vec3f(0.45, 0.55, 0.8) * sheen;
+  return sample(up).rgb * mix(0.92, 0.7, near) + vec3f(0.004, 0.008, 0.02) + vec3f(0.45, 0.55, 0.8) * sheen;
 }`;
 
 const STARS = Array.from({ length: 46 }, (_, i): [number, number, number] => [hash(i, 1) * 640, hash(i, 2) ** 1.6 * 280, 0.5 + hash(i, 3) * 0.9]);
@@ -74,12 +77,15 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     const s = m.stones[i];
     return s === undefined ? [0, 0, -1] : [s.at[0], s.at[1], Math.max(0, m.now - s.tick) / 60];
   };
-  return d.group({ effects: { shader: { code: WATER, inputs: { t: m.now / 60, s0: stone(0), s1: stone(1), s2: stone(2), s3: stone(3) } } } }, [
-    d.rect(0, 0, 640, 640, { fill: d.linearGradient(0, 0, 0, SHORE, [[0, "#070b1c"], [0.7, "#152048"], [1, "#2b3a6b"]]) }),
+  return [
+    d.group({ effects: { shader: { code: WATER, inputs: { t: m.now / 60, s0: stone(0), s1: stone(1), s2: stone(2), s3: stone(3) } } } }, [
+      d.rect(0, 0, 640, 640, { fill: d.linearGradient(0, 0, 0, SHORE, [[0, "#070b1c"], [0.7, "#152048"], [1, "#2b3a6b"]]) }),
+      d.circle(m.moon[0], m.moon[1], 110, { fill: d.radialGradient(m.moon[0], m.moon[1], 110, [[0.28, "rgba(190,205,255,0.3)"], [1, "rgba(190,205,255,0)"]]) }),
+      d.circle(m.moon[0], m.moon[1], 34, { fill: "#f6f3e6" }),
+      d.polygon(HILLS, { fill: "#050814" }),
+      d.rect(447, 316, 3, 3, { fill: "#ffb45e", effects: { glow: { blur: 3, color: "#ff9a3c", strength: 3 } } }),
+    ]),
+    // The stars are left out of the mirror: broken up by the water, they read as dust.
     STARS.map(([x, y, r]) => d.circle(x, y, r, { fill: "#dfe6ff", opacity: 0.35 + r * 0.4 })),
-    d.circle(m.moon[0], m.moon[1], 60, { fill: d.radialGradient(m.moon[0], m.moon[1], 0, 60, [[0.55, "rgba(214,224,255,0.28)"], [1, "rgba(214,224,255,0)"]]) }),
-    d.circle(m.moon[0], m.moon[1], 34, { fill: "#f4f1e4" }),
-    d.polygon(HILLS, { fill: "#050814" }),
-    d.rect(447, 316, 3, 3, { fill: "#ffb45e", effects: { glow: { blur: 3, color: "#ff9a3c", strength: 3 } } }),
-  ]);
+  ];
 }

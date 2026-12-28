@@ -71,7 +71,9 @@ export function draw(d: DrawTools<typeof accepts>, m: Model, p: ParamValues<type
     d.rect(0, 0, 640, 640, { fill: PAPER }),
     d.use(sheets, 0, 0),
     // A directional light's height is its slope: 100 is 45 degrees. Overhead in the middle, grazing at the rim.
-    // A grazing light lands thinly on flat paper, so it is turned up as it sinks and the lit paper keeps its tone.
-    d.light({ kind: "directional", direction: (Math.atan2(dy, dx) * 180) / Math.PI, height: slope * 100, energy: 0.37 / (slope / Math.hypot(1, slope)), color: "#ffeed2" }),
+    // The sun is three lights, one above another: the lowest throws the longest shadow and the highest the
+    // shortest, so a shadow is deepest against the edge that casts it and thins in steps as it runs out.
+    // A grazing light lands thinly on flat paper, so each is turned up as it sinks and lit paper keeps its tone.
+    [1, 1.7, 2.9].map((k) => d.light({ kind: "directional", direction: (Math.atan2(dy, dx) * 180) / Math.PI, height: slope * k * 100, energy: 0.125 / ((slope * k) / Math.hypot(1, slope * k)), color: "#ffeed2" })),
   ]);
 }

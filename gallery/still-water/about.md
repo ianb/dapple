@@ -12,6 +12,8 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 - The first reflection was one soft blob: the ripples were too long. Shorter ripples, packed tighter toward the far shore, broke it into streaks.
 - A stone thrown at a tick was first given that tick's number for its sound, one earlier than the sound could start. A press arrives before its tick, so the stone lands on the next.
 - Samples past the left and right edges came back black until the position was clamped.
+- A second agent, shown only stills, ranked this last: the reflection was a dull blob, the moon had no halo and reflected stars read as dust. Quick small waves now throw each piece of sky far up or down, which breaks the moon into a path of slivers; the halo was added; the stars are drawn outside the mirrored group.
+- The halo first came out as a tall streak: `d.radialGradient(x, y, 30, 110, stops)` is an ellipse with radii 30 and 110, not an inner and outer radius.
 
 ## What it uses
 - `effects: { shader }` on one group, with `sample(pos)` to read the group's own picture, and `inputs` for the time and four stones.

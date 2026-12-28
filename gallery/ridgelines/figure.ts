@@ -39,8 +39,8 @@ const SPARE = 90;
 /** Ridge `k` (0 the farthest) as points left to right. Near ridges are lower on the page and rougher. */
 function ridge(k: number, land: number): [number, number][] {
   const near = k / (RIDGES - 1);
-  const base = 196 + near * near * 210 + near * 40;
-  const tall = 46 + near * 54;
+  const base = 196 + near * near * 170 + near * 40;
+  const tall = 46 + near * 44;
   return Array.from({ length: 28 }, (_, j) => {
     const x = -SPARE + (j / 27) * (size.width + SPARE * 2);
     const u = x / 250 + k * 7.3;
@@ -72,11 +72,11 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         // Mist: the ridge's tone under its line, thinning to nothing, over paper that hides what is behind.
         d.polygon([...line, [size.width + SPARE, size.height + 10], [-SPARE, size.height + 10]], { fill: PAPER }),
         d.polygon([...line, [size.width + SPARE, size.height + 10], [-SPARE, size.height + 10]], {
-          fill: d.linearGradient(0, top, 0, top + 150 + near * 70, [[0, tone(near, 0.34 + near * 0.4)], [1, tone(near, 0)]]),
+          fill: d.linearGradient(0, top, 0, top + 170 + near * 90, [[0, tone(near, 0.34 + near * 0.4)], [1, tone(near, 0.06 + near * 0.16)]]),
         }),
         d.curve(line, false, {
-          stroke: tone(near, 1), strokeWidth: 1.4 + near * near * 4.6, brush: "ink",
-          gesture: { pressure: [[0, 0.5], [0.3, 1], [0.6, 0.55], [0.85, 0.95], [1, 0.4]], wobble: 0.3 + near * 0.5, seed: m.land + k },
+          stroke: tone(near, 1), strokeWidth: 1.6 + near * near * 6, brush: { preset: "ink", thinning: 0.92 },
+          gesture: { pressure: [[0, 0.25], [0.18, 0.9], [0.4, 0.3], [0.62, 1], [0.8, 0.35], [1, 0.15]], wobble: 0.3 + near * 0.5, seed: m.land + k },
         }),
       ]);
       return d.use(drawn, -m.look * (6 + near * near * 70), 0);

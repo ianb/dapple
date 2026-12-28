@@ -51,7 +51,8 @@ export function summary(m: DeepReadonly<Model>) {
 
 const NIGHT = "#0e1120";
 /** The longest string, in pixels at the front. */
-const LONGEST = 500;
+const LONGEST = 468;
+const TRAIL = Array.from({ length: 16 }, (_, k) => 16 - k);
 const TOP: readonly [number, number] = [320, 70];
 /** Farther back is smaller: the row runs away from the eye. */
 const depth = (i: number): number => 1 + i * 0.105;
@@ -74,10 +75,10 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       const bob = at(i, ticks);
       return d.line(TOP[0], TOP[1], bob[0], bob[1], { stroke: "#9aa3c7", strokeWidth: 1.1 / depth(i), opacity: 0.55 / depth(i) });
     }),
-    // Where each bob has just been: six fainter marks behind it, three ticks apart.
-    order.map((i) => [6, 5, 4, 3, 2, 1].map((back) => {
-      const [x, y] = at(i, ticks - back * 3);
-      return d.circle(x, y, (10 - back) / depth(i), { fill: "#d9a05b", opacity: 0.2 - back * 0.028 });
+    // Where each bob has just been: a streak of marks one tick apart, thinning and fading behind it.
+    order.map((i) => TRAIL.map((back) => {
+      const [x, y] = at(i, ticks - back);
+      return d.circle(x, y, (10 * (1 - back / 20)) / depth(i), { fill: "#d9a05b", opacity: 0.11 * (1 - back / 18) });
     })),
     d.group({ effects: { glow: { blur: 7, color: "#ffb866", strength: 1.6 } } },
       order.map((i) => {

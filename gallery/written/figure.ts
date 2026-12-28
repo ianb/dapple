@@ -10,7 +10,7 @@ export const accepts = { time: "always", pointer: ["down"], keys: [" "], hint: "
 
 const POEMS: readonly (readonly string[])[] = [
   ["white paper, cut deep", "the only ink on the page", "is where the light is not"],
-  ["twelve let go at once", "a minute of falling out", "and then the same breath"],
+  ["twelve let go at once", "a minute of falling out", "then the same breath"],
   ["far hills are thin lines", "the near ones take all the ink", "walking moves them both"],
   ["the moon in the pond", "a stone, and it is many", "wait, and it is one"],
 ];
@@ -75,7 +75,7 @@ export function summary(m: DeepReadonly<Model>) {
 }
 
 const PAPER = "#f3eee2";
-const INK: Style = { fill: "none", stroke: "#1b2233", strokeWidth: 2.3, brush: "ink" };
+const INK: Style = { fill: "none", stroke: "#1b2233", strokeWidth: 3, brush: { preset: "ink", thinning: 0.85 } };
 
 /** A stroke as far as the pen has got: all of it, or its points up to `upTo` pixels along. */
 function part(s: Stroke, upTo: number): Vec[] {
@@ -93,7 +93,7 @@ function part(s: Stroke, upTo: number): Vec[] {
 
 const drawn = (d: DrawTools<typeof accepts>, s: Stroke, a: { upTo: number; seed: number }): Drawing => {
   const points = part(s, a.upTo);
-  return points.length < 2 ? null : d.polyline(points, { ...INK, gesture: { pressure: [[0, 0.75], [0.25, 1], [1, 0.55]], seed: a.seed } });
+  return points.length < 2 ? null : d.polyline(points, { ...INK, gesture: { pressure: [[0, 0.5], [0.2, 1], [0.55, 0.6], [0.8, 0.95], [1, 0.35]], seed: a.seed } });
 };
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {

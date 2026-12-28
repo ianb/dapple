@@ -10,6 +10,7 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 ### What is weaker
 - It is the most conventional of the five: a pleasant poster more than a surprise.
 - The brush's wobble moves the line off the edge of its fill, so the wobble is kept small.
+- A second agent, shown only stills, said the lines were uniform, the near hills looked hollow where they faded to paper, and one view left a bare corner. The pressure now swings wider, the mist keeps some tone at its foot, and the near ridges were lowered to cover the bottom edge. It still called the piece generic, which is fair.
 
 ## What it uses
 - `brush: "ink"` with a `gesture` of pressure keyframes and a `seed`.
