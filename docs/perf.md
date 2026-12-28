@@ -100,8 +100,10 @@ least 30 bristle marks from one call site in the same symbol or on the
 canvas, fewer than 10% faint marks there count as texture. Warnings are
 grouped by source line with at most eight detailed reports per run.
 
-Shading inside a shape: fill the shape, clip to it and draw marks, then draw
-its outline last. The clip includes the inside half of the outline, so marks
+A texture inside a shape that runs to its edge (a wash, scumbled marks): fill
+the shape, clip to it and draw marks, then draw its outline last. Hatching,
+where each stroke should end like a mark of the brush, is cut by geometry
+instead ([Hatching inside a shape](brush-strokes.md#hatching-inside-a-shape)). The clip includes the inside half of the outline, so marks
 drawn after the outline cover part of it.
 
 ```ts

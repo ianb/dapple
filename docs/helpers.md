@@ -3,7 +3,7 @@
 # Helper modules
 <!-- Produced from dapple/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
+Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `curvePoints`, `pathPoints`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
 
 ## The four modules
 
@@ -29,6 +29,13 @@ use them too.
   Geometry also exports `FitCurveOptions`, `RigMatrix`, `RigPiece` and `RigPose`
   as types. The color module exports `Oklch` and the creature module
   exports `Foot` and `Gait`.
+  - Outlines as points: `curvePoints(points, { closed?, step? })` gives the
+    points along the curve `d.curve` draws through `points`, and
+    `pathPoints(path, { step? })` one list per subpath of SVG path data or
+    path commands. `step` is about the gap between neighbors on a curve (default 2).
+    A closed run does not repeat its first point. Use them when a figure
+    treats an outline as geometry (cutting lines against it, `inPolygon`,
+    placing things along it) and draws the same outline.
   - Vectors: `add`, `sub`, `scale(a, k)`, `dot`, `cross` (positive when the
     second turns clockwise on screen from the first), `length`, `normalize`,
     `rotate(a, degrees, about?)`, `project(a, onto)`, `reflect(a, normal)`.

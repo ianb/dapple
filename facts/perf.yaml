@@ -159,8 +159,10 @@
   tier: topic
   source: BRUSHES.md#faint-marks
   text: |
-    Shading inside a shape: fill the shape, clip to it and draw marks, then draw
-    its outline last. The clip includes the inside half of the outline, so marks
+    A texture inside a shape that runs to its edge (a wash, scumbled marks): fill
+    the shape, clip to it and draw marks, then draw its outline last. Hatching,
+    where each stroke should end like a mark of the brush, is cut by geometry
+    instead ([Hatching inside a shape](brush-strokes.md#hatching-inside-a-shape)). The clip includes the inside half of the outline, so marks
     drawn after the outline cover part of it.
 
 - id: faint-marks-ts

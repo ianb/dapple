@@ -15,7 +15,7 @@ import { curveCommands } from "../../core/contours.js";
 import { SketchUsageError } from "../../core/errors.js";
 import { formatArgs } from "../../core/format.js";
 import { MADE_IN } from "../../core/paint.js";
-import type { Bounds, ClipOptions, ClipShape, ImageBox, Drawing, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
+import type { ClipOptions, ClipShape, ImageBox, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
 import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
@@ -46,7 +46,7 @@ import { valueNoise } from "./noise.js";
 import { controlBoxes, drawStandIns, placeControl, type ControlParams } from "./controls.js";
 import type { FrameOutputs, FrameRecord } from "./frame.js";
 import { Children } from "./children.js";
-import { layoutBox } from "../layout-box.js";
+import { measuresFor } from "./measures.js";
 import { flowChildren } from "./flow.js";
 import { checkHitPad, checkKeys, checkName } from "./options.js";
 
@@ -236,10 +236,9 @@ export class SceneRecorder extends PureHelpers implements DrawTools {
     checkContent(content, { call: "d.textWidth", options });
     return this.#measurer("textWidth").width(content, options);
   }
-  bounds(drawing: Drawing): Bounds | null {
-    this.#notes.live("bounds");
-    return layoutBox(this.#children.look("bounds", drawing));
-  }
+  readonly #measures = measuresFor((call, drawing) => { this.#notes.live(call); return this.#children.look(call, drawing); });
+  readonly bounds = this.#measures.bounds;
+  readonly points = this.#measures.points;
 
   // ── containers ──
   group(options: GroupOptions, children: unknown): DrawingNode {

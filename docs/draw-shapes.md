@@ -87,7 +87,7 @@ All stroked shapes take their style's brush: `line`, `curve`, `path`, `polyline`
   Each piece tapers on its own.
 
 A shape whose style has no `stroke` gets no mark. A fill can be a color or
-gradient. Brushes affect strokes only. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).
+gradient. Brushes affect strokes only. To hatch a shape with brushed strokes, see [Hatching inside a shape](brush-strokes.md#hatching-inside-a-shape); for a texture that runs to the edge, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)). `d.points(drawing)` gives any shape's outline as points ([draw-layout.md](draw-layout.md)).
 
 ## Shape helpers
 

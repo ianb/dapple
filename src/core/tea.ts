@@ -527,6 +527,11 @@ interface DrawingTools {
    */
   bounds(drawing: Drawing): Bounds | null;
   /**
+   * The outlines of `drawing` (any drawing of this draw) as points, one list per outline, where it is returned: a group's transforms are applied. `step` is about the gap between points on a curve (default 2). A closed outline does not repeat its first point. Text and placed symbols have none. It does not count as returning it.
+   * @see docs/draw-layout.md
+   */
+  points(drawing: Drawing, options?: { step?: number }): Vec2[][];
+  /**
    * `children` left to right by their layout boxes, `gap` apart; one node holding each child in its own translating group.
    * @see docs/draw-layout.md
    */

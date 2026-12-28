@@ -104,6 +104,55 @@ variable needs the `BrushPreset` type:
 
 Example: [`brushes`](../src/examples/brushes/figure.ts) — ten brush presets and five pressure profiles, chosen with params.
 
+## Hatching inside a shape
+
+To hatch or shade a shape with brushed strokes, cut each hatch line against
+the shape and draw every piece as a stroke of its own. Each piece then
+starts and ends like a mark of the brush. `d.clip` only hides what falls
+outside, so it cuts brushed strokes off square at the shape's edge; keep it
+for a wash or a texture that should run to the edge.
+
+Have the outline as points. In `draw`, `d.points(drawing)` gives the outlines
+of anything just made, as placed: a curve, a circle, a shape inside a rotated
+group. It returns one list of points per outline, in drawing order
+([draw-layout.md](draw-layout.md)). The shape cut against is then the shape
+drawn.
+
+```ts
+import type { Vec2 } from "@ianb/dapple";
+import { inPolygon } from "@ianb/dapple/geometry";
+
+// In draw: the pear, turned and placed by its group, and its outline where it sits.
+const pear = d.group({ translate: [200, 240], rotate: -12 }, d.curve(PEAR, true, OUTLINE));
+const [outline = []] = d.points(pear);
+
+/** The pieces of the line from a to b that lie inside the polygon. */
+function inside(a: Vec2, b: Vec2, poly: readonly Vec2[]): [Vec2, Vec2][] {
+  const at = (t: number): Vec2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const ts = [0, 1];
+  poly.forEach((c, i) => {
+    const e = poly[(i + 1) % poly.length] ?? c;
+    const den = (b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0]);
+    const t = ((c[0] - a[0]) * (e[1] - c[1]) - (c[1] - a[1]) * (e[0] - c[0])) / den;
+    const s = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+    if (den !== 0 && t > 0 && t < 1 && s >= 0 && s <= 1) ts.push(t);
+  });
+  ts.sort((x, y) => x - y);
+  return ts.slice(0, -1).flatMap((t, k): [Vec2, Vec2][] => {
+    const next = ts[k + 1] ?? 1;
+    return next - t > 1e-6 && inPolygon(at((t + next) / 2), poly) ? [[at(t), at(next)]] : [];
+  });
+}
+```
+
+- Draw each piece with its own `gesture.seed`, and pull both ends in by
+  about half the stroke width, or a round end pokes past the outline.
+- For shading, keep only part of a piece: sample along it and keep the runs
+  where the tone is dark enough, or cut it again against a second shape.
+- To leave out what another shape covers, cut the piece again against that
+  shape and keep the parts whose middle is outside it: the same function
+  with the `inPolygon` test turned around.
+
 ## Oil, acrylic and gouache
 
 `oil`, `acrylic` and `gouache` lay opaque paint. As pressure eases to zero,

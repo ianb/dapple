@@ -3,7 +3,7 @@
 # Groups, clips, masks and layout
 <!-- Produced from dapple/facts/draw-layout.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.row`, `d.column`.
+This file covers containers `d.group` with `isolate`, `d.mask`, `d.clip`, `d.paper`; layout `d.bounds(drawing)`, `d.points(drawing)`, `d.row`, `d.column`.
 
 ## Groups and other containers
 
@@ -74,6 +74,17 @@ Example: [`effects`](../src/examples/effects/figure.ts) — `mask` fades a refle
 when it has no layout box. An unpainted shape can reserve space. A mask
 uses its body's box and ignores the mask artwork. Measure a component's result instead of writing a
 second function that computes its size.
+
+`d.points(drawing, { step? })` returns the outlines of any drawing made in
+this call to `draw` as points, one list per outline, in the coordinates
+where it is returned: a circle, a rounded rectangle, a curve, each subpath
+of a path, and every shape in a group with the group's transforms applied.
+`step` is about the gap between points on a curve (default 2). A closed
+outline does not repeat its first point. A shape with no paint still has
+its outline. Text, images and placed symbols have none. Use it to treat what was drawn as geometry: `inPolygon`, cutting
+lines against it, placing marks along it. Outside `draw`, `curvePoints` and
+`pathPoints` ([helpers.md](helpers.md)) give the same points from a curve's
+or a path's own arguments.
 
 - A shape is its geometry (a path by its curve) plus half its stroke width.
   Miter spikes, brush wobble and effects are not counted.

@@ -2349,7 +2349,33 @@ Limits: one brief, worded so that a hand-drawn look was the stated goal; an
 agent given a looser brief might clip. Two runs a condition. One model. The
 helper was a prototype written for the test and is not in the repository.
 
-Decision, the agent's reading, not yet the owner's: the technique is worth
-having, and a line-cutting helper is not what makes agents use it or do it
-well. The docs should stop recommending a pixel clip for hatching. The
-request that recurred, points from a curve, was not tested.
+The owner's reply, 27 December 2026: "hatches aren't that big a deal, so
+maybe not useful, but I don't nkow. Seems like the points thing is useful."
+On the docs: "Sure, change docs/etc". On points from a curve: "Yes
+investigate". Asked which form, the owner said: "I want you to think about
+what is most intuitive or expected; my personal aesthetics aren't really the
+point. But then yes go ahead with that point thing".
+
+Follow-up the same day, four more runs of the same brief, same model:
+
+| Docs | Outline from | Cut by geometry | Figure lines | Tokens |
+|---|---|---|---|---|
+| Hatching section, `curvePoints` | `curvePoints`, 2 of 2 | 2 of 2 | 218, 165 | 88k, 88k |
+| The same with `d.points` | `d.points`, 2 of 2 | 2 of 2 | 173, 178 | 80k, 72k |
+
+All four pasted the docs' line cutter and rendered without a type error on
+the first run. None built an outline polygon by hand. With `curvePoints`
+alone, both placed their pears by transforming control points themselves,
+and one wrote its own ellipse points for shadows; with `d.points`, one read
+a pear back from a rotated group and one read an unpainted ellipse back from
+a rotated group. Figure length did not fall: rows of lines, keeping the dark
+part of a stroke, and stroke ends are still each figure's own code. All four
+again asked for the cutter as an export; two asked for a hatch-row example.
+
+What was done, the agent's choices within the owner's words above: the docs
+gained "Hatching inside a shape" in `brush-strokes.md` and stopped sending
+hatching to a clip; `d.points(drawing)` was added beside `d.bounds`, chosen
+as the form an agent meets first because it asks the thing drawn, with
+`curvePoints` and `pathPoints` in `/geometry` for code outside `draw`. No
+line cutter or hatch generator was added, following the owner's "hatches
+aren't that big a deal".

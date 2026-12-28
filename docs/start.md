@@ -163,7 +163,7 @@ Topics sit beside start.md in docs/. For React and DappleFigure see [USING.md](.
 - **sound-voices** [`sound(model, p)`, instruments](sound-voices.md)
 - **sound-samples** [recordings, voice `id`, `at`](sound-samples.md)
 - **perf** [debugging tools, slow runs, warnings, `--tiles`, `--scene`, `--detail`](perf.md)
-- **brush-strokes** [`brush` presets, mixing and trails](brush-strokes.md)
+- **brush-strokes** [`brush` presets, hatching, trails](brush-strokes.md)
 - **brush-gestures** [`gesture: { pressure, wobble, seed }`, `d.paper`](brush-gestures.md)
 - **svg** [`dapple svg`, `--moment`, `run --svg`, `renderers.checked`, `renderers.accepted`](svg.md)
 - **effects** [blur, shadow, `blend`, `erase`](effects.md)

@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `d.points(drawing, { step? })` returns the outlines of anything made in
+  `draw` as points, with its groups' transforms applied; `curvePoints(points,
+  { closed?, step? })` and `pathPoints(path, { step? })` in
+  `@ianb/dapple/geometry` give the same from a curve's or a path's arguments. The brush docs gain "Hatching inside a shape": cut each
+  hatch line against the outline and draw every piece as its own stroke,
+  where they used to say to draw marks inside a clip.
+
 - A shader effect can read the rest of its group's picture: `sample(pos)`
   returns the color at any position in the group's coordinates. That gives
   warps, neighbor filters (emboss, outline, blur) and passes, by nesting one
