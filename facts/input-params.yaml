@@ -116,6 +116,10 @@
     snapshots show the layout. Coordinates are absolute. `d.group` does not move the
     control. Call it each draw where the overlay should appear. When you stop calling it,
     the panel widget can return unless the declaration has `panel: false`.
+    Tab reaches the inputs in the order `draw` first placed them: the order of
+    the `d.control` calls in the first draw that has them, and an input first
+    placed in a later draw comes after those. A figure that takes keys is
+    itself a tab stop, before its inputs.
     Scripted `param` inputs drive it headless as before. A text box with `notify: true` sends every
     edit (empty included) as a `param` msg, so `update` sees the answer as it is
     typed; keys typed into it are not `key` msgs. Use `u.handled` and a check
