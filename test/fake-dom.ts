@@ -14,6 +14,80 @@ import type { SurfaceRenderer } from "../src/browser/scene/surface.js";
 
 type Listener = (event: unknown) => void;
 
+/** The fake `document`. `activeElement` is the element with the focus, moved by `moveFocus` and `FakeElement.press`. */
+export const fakeDocument: {
+  activeElement: FakeElement | null;
+  visibilityState: string;
+  createTextNode(s: string): FakeElement;
+  createElement(tag: string): FakeElement;
+  createElementNS(ns: string, tag: string): FakeElement;
+  addEventListener(type: string, fn: Listener): void;
+  removeEventListener(type: string, fn: Listener): void;
+} = {
+  activeElement: null,
+  visibilityState: "visible",
+  createTextNode: (s) => Object.assign(new FakeElement("#text"), { textContent: s }),
+  createElement: (tag) => new FakeElement(tag),
+  createElementNS: (_ns, tag) => new FakeElement(tag),
+  addEventListener: (type, fn) => documentEvents.addEventListener(type, fn),
+  removeEventListener: (type, fn) => documentEvents.removeEventListener(type, fn),
+};
+
+/** An event the fake DOM dispatches: what listeners read, and whether one of them prevented its default. */
+export interface FakeEvent extends Record<string, unknown> {
+  readonly type: string;
+  readonly bubbles: boolean;
+  defaultPrevented: boolean;
+  preventDefault(): void;
+  stopPropagation(): void;
+}
+
+/** A bubbling event of `type` carrying `fields`. */
+export function fakeEvent(...args: [type: string, fields?: Record<string, unknown>]): FakeEvent {
+  const [type, fields = {}] = args;
+  const event: FakeEvent = { ...fields, type, bubbles: true, defaultPrevented: false, preventDefault: () => void (event.defaultPrevented = true), stopPropagation: () => {} };
+  return event;
+}
+
+/** Whether `el` matches one compound selector (a tag, classes, an id and attribute tests, with nothing between them). */
+function matchesCompound(...args: [el: FakeElement, compound: string]): boolean {
+  const [el, compound] = args;
+  const tag = /^[a-zA-Z][\w-]*/u.exec(compound)?.[0];
+  if (tag !== undefined && el.tagName.toLowerCase() !== tag.toLowerCase()) return false;
+  for (const [, cls] of compound.matchAll(/\.([\w-]+)/gu)) if (!el.className.split(/\s+/u).includes(cls ?? "")) return false;
+  for (const [, id] of compound.matchAll(/#([\w-]+)/gu)) if (el.getAttribute("id") !== id) return false;
+  for (const [, name, , value] of compound.matchAll(/\[([\w-]+)(="([^"]*)")?\]/gu)) {
+    const has = el.getAttribute(name ?? "");
+    if (has === null || (value !== undefined && has !== value)) return false;
+  }
+  return true;
+}
+
+/** The first of `from` and its ancestors that passes `test`. */
+function upward(...args: [from: FakeElement, test: (at: FakeElement) => boolean]): FakeElement | null {
+  for (let at: FakeElement | null = args[0]; at !== null; at = at.parent) if (args[1](at)) return at;
+  return null;
+}
+
+/**
+ * Move the focus to `to` (null: nowhere), as a browser does: "blur" on the element that had it, then a
+ * bubbling "focusout", each naming where the focus goes in `relatedTarget`; then "focus" and a bubbling
+ * "focusin" on the new one, naming where it came from. Nothing happens when `to` already has the focus.
+ */
+export function moveFocus(to: FakeElement | null): void {
+  const from = fakeDocument.activeElement;
+  if (from === to) return;
+  fakeDocument.activeElement = to;
+  if (from !== null) {
+    from.fire("blur", { ...fakeEvent("blur", { target: from, relatedTarget: to }), bubbles: false });
+    from.dispatchEvent(fakeEvent("focusout", { target: from, relatedTarget: to }));
+  }
+  if (to !== null) {
+    to.fire("focus", { ...fakeEvent("focus", { target: to, relatedTarget: from }), bubbles: false });
+    to.dispatchEvent(fakeEvent("focusin", { target: to, relatedTarget: from }));
+  }
+}
+
 export class FakeElement {
   tagName: string;
   className = "";
@@ -90,12 +164,44 @@ export class FakeElement {
   }
   /** Calls recorded, so key-engagement tests can assert what the controller asked for. */
   calls: string[] = [];
+  /**
+   * Whether `focus()` and `blur()` move the focus and fire its events, as a browser does. Off unless a test
+   * turns it on: most tests record the call and fire "focus" themselves. A `press` moves focus either way.
+   */
+  static liveFocus = false;
   focus(): void {
-    // No real focus here: the call is recorded, and a test fires "focus" itself.
     this.calls.push("focus");
+    if (FakeElement.liveFocus) moveFocus(this);
   }
   blur(): void {
     this.calls.push("blur");
+    if (FakeElement.liveFocus && fakeDocument.activeElement === this) moveFocus(null);
+  }
+  /** Whether a click can give this element the focus: it has a tabindex, or is a control or a link. */
+  get focusable(): boolean {
+    return this.attributes.has("tabindex") || ["button", "input", "textarea", "select"].includes(this.tagName.toLowerCase()) || (this.tagName.toLowerCase() === "a" && this.attributes.has("href"));
+  }
+  /**
+   * The nearest of this element and its ancestors that matches `selector`: a comma list of compounds of a
+   * tag, `.class`, `#id`, `[attr]` and `[attr="value"]`. No combinators and no `:not`.
+   */
+  closest(selector: string): FakeElement | null {
+    const alternatives = selector.split(",").map((part) => part.trim());
+    return upward(this, (at) => alternatives.some((one) => matchesCompound(at, one)));
+  }
+  /**
+   * A primary mouse press, as a browser delivers it: a bubbling "pointerdown", then a bubbling "mousedown",
+   * then, unless a listener called `preventDefault` on either, the focus moves to the nearest focusable
+   * element at or above this one (or leaves, when there is none). A press on the element that already has
+   * the focus moves nothing. Returns the two events.
+   */
+  press(init?: Record<string, unknown>): { pointerdown: FakeEvent; mousedown: FakeEvent } {
+    const pointerdown = fakeEvent("pointerdown", { isPrimary: true, pointerId: 1, button: 0, ...init, target: this });
+    this.dispatchEvent(pointerdown);
+    const mousedown = fakeEvent("mousedown", { button: 0, ...init, target: this });
+    this.dispatchEvent(mousedown);
+    if (!pointerdown.defaultPrevented && !mousedown.defaultPrevented) moveFocus(upward(this, (at) => at.focusable));
+    return { pointerdown, mousedown };
   }
   scrollIntoView(): void {
     this.calls.push("scrollIntoView");
@@ -134,7 +240,7 @@ export class FakeElement {
     return false;
   }
   /** Fire `event.type` here, then on each parent while the event bubbles. */
-  dispatchEvent(event: Event): boolean {
+  dispatchEvent(event: Event | FakeEvent): boolean {
     this.fire(event.type, event);
     if (event.bubbles) this.parent?.dispatchEvent(event);
     return true;
@@ -199,15 +305,7 @@ export const documentEvents = new FakeElement("#document");
 Object.assign(globalThis, {
   HTMLElement: FakeElement,
   Element: FakeElement,
-  document: {
-    createTextNode: (s: string) => Object.assign(new FakeElement("#text"), { textContent: s }),
-    createElement: (tag: string) => new FakeElement(tag),
-    createElementNS: (_ns: string, tag: string) => new FakeElement(tag),
-    activeElement: null,
-    visibilityState: "visible",
-    addEventListener: (type: string, fn: Listener) => documentEvents.addEventListener(type, fn),
-    removeEventListener: (type: string, fn: Listener) => documentEvents.removeEventListener(type, fn),
-  },
+  document: fakeDocument,
   requestAnimationFrame: (cb: (now: number) => void): number => {
     rafState.pending.set(rafState.next, cb);
     return rafState.next++;
