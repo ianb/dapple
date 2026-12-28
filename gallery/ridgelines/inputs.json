@@ -1,1 +1,1 @@
-[{"type":"mousemove","x":700,"y":200},{"type":"rest","label":"right"},{"type":"button","name":"again"},{"type":"mousemove","x":20,"y":200},{"type":"rest","label":"another-left"}]
+[{"type":"rest","label":"one"},{"type":"mousedown","x":300,"y":200},{"type":"rest","label":"nine"},{"type":"mousedown","target":"tile-5"},{"type":"mousedown","target":"tile-2"},{"type":"mousedown","target":"tile-2"},{"type":"rest","label":"dusk-sharp"},{"type":"mousedown","target":"tile-4"},{"type":"rest","label":"look"}]

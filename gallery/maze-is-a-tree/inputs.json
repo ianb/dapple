@@ -1,0 +1,1 @@
+[{"type":"mousemove","x":140,"y":500},{"type":"rest","label":"field"},{"type":"mousedown","x":140,"y":500},{"type":"advance","ticks":18,"label":"letting-go"},{"type":"rest","label":"tree"},{"type":"mousedown","x":5,"y":5},{"type":"rest","label":"folded"},{"type":"mousemove","x":500,"y":140},{"type":"mousedown","x":500,"y":140},{"type":"rest","label":"another-root"}]

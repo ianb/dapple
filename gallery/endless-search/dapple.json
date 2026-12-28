@@ -1,0 +1,27 @@
+{
+  "title": "Endless search",
+  "description": "A maze with no edge, and something walking it with one hand on the wall, looking for nothing. Press a room to leave a mark and it goes to find it by the only way there is, which may lead far off the page and back.",
+  "moments": {
+    "cover": {
+      "at": 459,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "down"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 640,
+    "height": 640
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "f8c8187bb072b5f66e8113ec435932adcf09896417a5e2cbe1bceddbb89c662f"
+}

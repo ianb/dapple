@@ -11,11 +11,13 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 - It is the most conventional of the five: a pleasant poster more than a surprise.
 - The brush's wobble moves the line off the edge of its fill, so the wobble is kept small.
 - A second agent, shown only stills, said the lines were uniform, the near hills looked hollow where they faded to paper, and one view left a bare corner. The pressure now swings wider, the mist keeps some tone at its foot, and the near ridges were lowered to cover the bottom edge. It still called the piece generic, which is fair.
+- The owner saw it on 27 December 2026 and said: "Ridge lines is really quite lovely. I'd love to see that enriched. Not necessarily complexified visually, but maybe ways to navigate the space of different shapes, tones, kinds of variation". A range became five numbers (hills, sharpness, height, mist, hour), and a press now shows it among eight neighbors, each one named step away. The picture itself is no busier.
 
 ## What it uses
 - `brush: "ink"` with a `gesture` of pressure keyframes and a `seed`.
 - `d.linearGradient` with an `oklch()` color that fades to clear, over a paper-colored fill that hides the ridges behind.
 - `d.paper`, `effects: { paper }` on the sun, `noise1` for the ridge shapes, `d.symbol` with `deps`, `time: "request"` with `wake` so it ticks only while sliding.
+- `mix` and `oklch` from `@ianb/dapple/color` for the light at each hour; `d.clip` and a scaled group for each of the nine tiles; named groups as press targets.
 
 ## Terms
 - **Parallax**: near things appear to move farther than distant ones when the viewer moves sideways.

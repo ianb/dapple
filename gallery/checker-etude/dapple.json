@@ -1,0 +1,25 @@
+{
+  "title": "Checker etude",
+  "description": "Three mirror balls hop a tune across a checkered floor to the horizon, ray traced a pixel at a time in the manner of early-2000s renders. Each tile along a row is a note, and a ball lands on its note as it sounds. Move the pointer to walk the camera round.",
+  "moments": {
+    "cover": {
+      "at": 100
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "hover"
+    ]
+  },
+  "size": {
+    "width": 720,
+    "height": 450
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "443ad724843a321477a4e5d7718334b7d0eaaef1ffe08948fbfa6d750e044c4a"
+}

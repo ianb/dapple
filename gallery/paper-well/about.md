@@ -10,16 +10,16 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 
 ### What went wrong on the way
 - The first renders showed shadows over only the right third of the canvas. The renderer took a light that stood over a sheet to be inside that sheet, and let the sheet's edge cast nothing. That was a bug in dapple, fixed in the same sitting with a test (`stackedSheets` in `test/gpu/light-cases.ts`).
-- Each sheet is a rectangle with a curved hole. Recording them warns once about cost ("clip edge tests"), though the figure has no clip; they are kept in a symbol so the cost is paid once.
+- Each sheet was first a path with a hole cut by the even-odd rule. The owner found it slow, and a timed run showed why: 100 ms of GPU time a tick, all of it testing every edge of the nine holes at every pixel, which a symbol does not save for a lit shape. Each sheet is now one plain polygon that runs round the page, in along a slit and round the hole. The same picture takes under 5 ms.
 - A second agent, shown only stills, said the shadow was one flat grey that read as a cut-out. The sun became three lights at three heights, so a shadow is deepest against the edge that casts it and thins in steps.
 
 ## What it uses
 - A lit group (`lighting`) with one `d.light` of kind `directional`, and `material: { castsShadow: height }` on each sheet: a taller sheet shadows the lower ones.
-- `d.path` with `fillRule: "evenodd"` and `d.curvePath` for a sheet with a hole.
+- `curvePoints` from `@ianb/dapple/geometry` for each hole's outline, joined to the page's outline as one `d.polygon`.
 - `d.symbol` for the sheets, `seed: true` and a button for a new set of holes, `pointer: ["hover"]` for the sun.
 
 ## Terms
 - **Lit group**: a group whose shapes are shaded by the lights placed inside it.
 - **Caster**: a shape given a height, so that it throws a shadow on anything lower.
 - **Directional light**: light from one direction everywhere, like the sun, with no position of its own.
-- **Even-odd fill**: a rule for which parts of a path are inside; a second outline inside the first becomes a hole.
+- **Even-odd rule**: a rule for which parts of a path are inside; a second outline inside the first becomes a hole.

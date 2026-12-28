@@ -11,10 +11,12 @@ The request, on 27 December 2026, was open: "try something creative and exciting
 - The poems are the agent's own and nobody has edited them.
 - While a page is held, the model still counts ticks, so a run warns of idle redraws.
 - A second agent, shown only stills, said the even line read as a font, not ink. The pen now presses and lifts along each stroke, and the ink brush thins more with low pressure.
+- The owner asked on 27 December 2026: "I'm curious if you can make it look like handwriting, and not a handwriting font. So if there is 'oo' the two o's shouldn't match each other". Each line is now set a letter at a time. Every letter gets its own size, lean and height above the line, the gaps are uneven, and a smooth wander bends each stroke by where on the page it falls, so the same letter is never the same shape twice.
 
 ## What it uses
 - `strokeText` with the `emsAllure` font from `@ianb/dapple/lettering`, which gives each letter as open lines.
-- `pathPoints` from `@ianb/dapple/geometry` to turn those lines into points, so a stroke can be drawn part of the way.
+- `pathPoints` from `@ianb/dapple/geometry` to turn those lines into points, so a stroke can be drawn part of the way and each letter can be bent.
+- `hash` and `noise1` from `@ianb/dapple/random` for the differences between letters.
 - `d.polyline` with `brush: "ink"` and a seeded `gesture`; `d.symbol` with `deps`; a group's `opacity` for the drying.
 
 ## Terms

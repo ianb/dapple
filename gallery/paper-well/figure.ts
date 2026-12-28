@@ -2,6 +2,7 @@
 // Nothing is drawn but paper of one color; every edge you see is a shadow. The pointer carries the sun: its
 // direction from the middle is where the light comes from, and the farther out it is, the lower the sun.
 import type { AcceptsDecl, DrawTools, Msg, ParamValues, UpdateTools } from "@ianb/dapple";
+import { curvePoints } from "@ianb/dapple/geometry";
 import { noise1 } from "@ianb/dapple/random";
 
 export const size = { width: 640, height: 640 };
@@ -52,6 +53,20 @@ function hole(i: number, a: { n: number; salt: number }): [number, number][] {
   });
 }
 
+/**
+ * A sheet with a hole as one outline: around the page, in along a slit to the hole, around the hole the other
+ * way, and back out. One plain polygon fills far faster than a path with a hole cut by the even-odd rule,
+ * which is tested edge by edge at every pixel, every tick.
+ */
+function sheet(ring: readonly [number, number][]): (readonly [number, number])[] {
+  const edge = curvePoints(ring, { closed: true, step: 3 });
+  // Start the hole at its topmost point, so the slit runs straight up to the page's top edge.
+  const top = edge.reduce((best, p, k) => (p[1] < (edge[best]?.[1] ?? Infinity) ? k : best), 0);
+  const around = [...edge.slice(top), ...edge.slice(0, top + 1)];
+  const x = around[0]?.[0] ?? MID;
+  return [[x, 0], [640, 0], [640, 640], [0, 640], [0, 0], [x, 0], ...around.reverse()];
+}
+
 const PAPER = "#f5f2eb";
 /** How far each sheet stands above the one below, in pixels. */
 const RISE = 14;
@@ -59,11 +74,7 @@ const RISE = 14;
 export function draw(d: DrawTools<typeof accepts>, m: Model, p: ParamValues<typeof accepts.params>) {
   const n = p.sheets;
   const sheets = d.symbol({ key: `sheets-${n}-${m.salt}` }, () =>
-    Array.from({ length: n }, (_, i) =>
-      d.path([["M", 0, 0], ["L", 640, 0], ["L", 640, 640], ["L", 0, 640], ["Z"], ...d.curvePath(hole(i, { n, salt: m.salt }), true)], {
-        fill: PAPER, fillRule: "evenodd", material: { castsShadow: (i + 1) * RISE },
-      }),
-    ),
+    Array.from({ length: n }, (_, i) => d.polygon(sheet(hole(i, { n, salt: m.salt })), { fill: PAPER, material: { castsShadow: (i + 1) * RISE } })),
   );
   const [dx, dy] = [MID - m.sun[0], MID - m.sun[1]];
   const slope = 2.3 - Math.min(1, Math.hypot(dx, dy) / 300) * 1.95;

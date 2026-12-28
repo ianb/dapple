@@ -1,0 +1,34 @@
+{
+  "title": "A maze is a tree",
+  "description": "Point at a room and every passage is colored by its distance from there. Press, and the maze lets go of its grid and hangs from that room as a tree: the same rooms and passages, nothing cut. Press a room in the tree to hang it from there; press bare paper to fold it back.",
+  "moments": {
+    "cover": {
+      "at": 82,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "hover",
+      "down"
+    ],
+    "params": {
+      "again": {
+        "type": "button",
+        "label": "Another maze"
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 640,
+    "height": 640
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "63bfe7a4a924a05df414d0357437135b6f50b49d08fb4051fc1cf0f8fc9e0bb0"
+}

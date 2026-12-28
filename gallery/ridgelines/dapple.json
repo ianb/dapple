@@ -1,6 +1,6 @@
 {
   "title": "Ridgelines",
-  "description": "Six ridges, each one brushed line with mist under it, and a sun. Move the pointer across to walk sideways: the near ridges slide past the far ones. Another range draws new mountains.",
+  "description": "Six ridges, each one brushed line with mist under it, and a sun. Press the picture to see it among eight neighbors, each one step away (sharper, softer, higher, lower, mistier, clearer, earlier, later); press one to go there, and the middle to look. Moving the pointer slides the near ridges past the far ones.",
   "moments": {
     "cover": {
       "at": 0
@@ -11,7 +11,8 @@
   "accepts": {
     "time": "request",
     "pointer": [
-      "hover"
+      "hover",
+      "down"
     ],
     "params": {
       "again": {
@@ -27,6 +28,6 @@
   },
   "images": [],
   "sound": false,
-  "summary": false,
-  "digest": "49cbeb4a345c97f40829e471b964cf1e44001f096aca0b4ea1d2faef6eea08f0"
+  "summary": true,
+  "digest": "be37be23ecbd77460de88aae81bd7a73a2de66c0e67cdcfa21811843db9d44fa"
 }

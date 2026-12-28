@@ -1,9 +1,11 @@
 // Written: four short poems that write themselves, one pen stroke after another, then dry away. The letters are
 // a stroke font, so each is a few lines a pen can follow; the pen moves along them at one speed and lifts between.
+// Each letter is then bent a little as a hand would: no two are alike, even the same letter twice in a word.
 // Press, or Space, to turn to the next poem.
 import type { AcceptsDecl, DeepReadonly, DrawTools, Drawing, Msg, Style, UpdateTools } from "@ianb/dapple";
 import { pathPoints } from "@ianb/dapple/geometry";
 import { emsAllure, strokeText } from "@ianb/dapple/lettering";
+import { hash, noise1 } from "@ianb/dapple/random";
 
 export const size = { width: 640, height: 420 };
 export const accepts = { time: "always", pointer: ["down"], keys: [" "], hint: "Space or a press turns the page" } as const satisfies AcceptsDecl;
@@ -26,20 +28,50 @@ const LEADING = 64;
 const LIFT = 7;
 const RETURN = 150;
 
-function laidOut(poem: readonly string[]): Line[] {
-  const widest = Math.max(...poem.map((text) => strokeText(text, { font: emsAllure, fontSize: FONT_SIZE }).width));
+/**
+ * One letter's lines, written by a hand and not set from a font: this letter, here, is a little larger or
+ * smaller, leans a little more or less and sits a little above or below the line, and the hand's wander bends
+ * its strokes by where on the page they fall. So no two letters match, even the same one twice in a word.
+ */
+function byHand(points: readonly Vec[], a: { origin: Vec; nth: number; poem: number }): Vec[] {
+  const salt = a.poem * 97 + 5;
+  const grow = 1 + noise1(a.nth * 0.9, salt) * 0.05 + (hash(a.nth, salt) - 0.5) * 0.1;
+  const tall = grow * (1 + (hash(a.nth, salt + 1) - 0.5) * 0.14);
+  const lean = noise1(a.nth * 0.35, salt + 2) * 0.09 + (hash(a.nth, salt + 3) - 0.5) * 0.08;
+  const drift = noise1(a.nth * 0.22, salt + 4) * 3.2 + (hash(a.nth, salt + 5) - 0.5) * 1.6;
+  return points.map(([x, y]): Vec => {
+    const [dx, dy] = [(x - a.origin[0]) * grow, (y - a.origin[1]) * tall];
+    const [px, py] = [a.origin[0] + dx - dy * lean, a.origin[1] + dy + drift];
+    // The wander: smooth, a couple of pixels, different at every place on the page.
+    return [px + noise1(px * 0.045 + py * 0.021, salt + 6) * 1.5 + noise1(py * 0.07, salt + 7) * 0.9, py + noise1(px * 0.052 - py * 0.03, salt + 8) * 1.6];
+  });
+}
+
+function laidOut(poem: readonly string[], which: number): Line[] {
+  const set = (text: string) => strokeText(text, { font: emsAllure, fontSize: FONT_SIZE });
+  const widest = Math.max(...poem.map((text) => set(text).width));
   const left = (size.width - widest) / 2;
   const top = (size.height - LEADING * (poem.length - 1)) / 2 + 10;
   let gone = 0;
+  let nth = 0;
   return poem.map((text, row): Line => {
     const from = gone;
-    const data = strokeText(text, { font: emsAllure, fontSize: FONT_SIZE, x: left, y: top + row * LEADING }).data;
-    const strokes = pathPoints(data, { step: 1.5 }).map((points): Stroke => {
-      const length = points.reduce((sum, p, i) => { const q = points[i - 1]; return q === undefined ? 0 : sum + Math.hypot(p[0] - q[0], p[1] - q[1]); }, 0);
-      const stroke = { points, from: gone, length };
-      gone += length + LIFT;
-      return stroke;
-    });
+    const strokes: Stroke[] = [];
+    let x = left;
+    // Letter by letter, so each can be its own: the font says only how far to move on after each.
+    for (const letter of text) {
+      const origin: Vec = [x, top + row * LEADING];
+      const glyph = strokeText(letter, { font: emsAllure, fontSize: FONT_SIZE, x: origin[0], y: origin[1] });
+      nth += 1;
+      for (const run of pathPoints(glyph.data, { step: 1.5 })) {
+        const points = byHand(run, { origin, nth, poem: which });
+        const length = points.reduce((sum, p, i) => { const q = points[i - 1]; return q === undefined ? 0 : sum + Math.hypot(p[0] - q[0], p[1] - q[1]); }, 0);
+        strokes.push({ points, from: gone, length });
+        gone += length + LIFT;
+      }
+      // The gaps between letters and words are not even either.
+      x += glyph.width * (1 + (hash(nth, which + 40) - 0.5) * (letter === " " ? 0.22 : 0.07));
+    }
     gone += RETURN;
     return { strokes, from, to: gone - RETURN };
   });
@@ -93,7 +125,7 @@ function part(s: Stroke, upTo: number): Vec[] {
 
 const drawn = (d: DrawTools<typeof accepts>, s: Stroke, a: { upTo: number; seed: number }): Drawing => {
   const points = part(s, a.upTo);
-  return points.length < 2 ? null : d.polyline(points, { ...INK, gesture: { pressure: [[0, 0.5], [0.2, 1], [0.55, 0.6], [0.8, 0.95], [1, 0.35]], seed: a.seed } });
+  return points.length < 2 ? null : d.polyline(points, { ...INK, gesture: { pressure: [[0, 0.4 + hash(a.seed, 1) * 0.3], [0.15 + hash(a.seed, 2) * 0.2, 0.8 + hash(a.seed, 3) * 0.2], [0.5 + hash(a.seed, 4) * 0.15, 0.5 + hash(a.seed, 5) * 0.25], [0.82, 0.75 + hash(a.seed, 6) * 0.25], [1, 0.3 + hash(a.seed, 7) * 0.2]], wobble: 0.35, seed: a.seed } });
 };
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
