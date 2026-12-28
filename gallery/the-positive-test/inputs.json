@@ -1,0 +1,4 @@
+[{"type":"snapshot","label":"open"},
+{"type":"mousedown","target":"guess"},{"type":"mousemove","x":295,"y":340},{"type":"mouseup","x":295,"y":340},{"type":"snapshot","label":"guessed"},
+{"type":"mousedown","target":"check"},{"type":"mouseup","x":139,"y":412},{"type":"snapshot","label":"people"},
+{"type":"mousedown","target":"alarm"},{"type":"mousemove","x":200,"y":160},{"type":"mouseup","x":200,"y":160},{"type":"snapshot","label":"fewer alarms"}]

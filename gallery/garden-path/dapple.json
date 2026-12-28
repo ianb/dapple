@@ -1,0 +1,22 @@
+{
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "keys": [
+      "ArrowRight",
+      " "
+    ],
+    "hint": "Space or → for the next word"
+  },
+  "size": {
+    "width": 960,
+    "height": 560
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "2e840cb4f0f75ddd1b3f76aa273f03a4fafa84380e17138326d2a90a9323c5e9"
+}

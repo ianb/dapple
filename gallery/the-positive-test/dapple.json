@@ -1,0 +1,22 @@
+{
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "drag"
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "Drag a number, or ← → on the last one touched"
+  },
+  "size": {
+    "width": 960,
+    "height": 580
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "cf16c6129e6e0bd4662d500853822f20224ccaef048cc128970674caf1b6ee17"
+}

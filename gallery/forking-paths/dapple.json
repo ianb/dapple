@@ -1,0 +1,18 @@
+{
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "down"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 600
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "3d2ed29dc241738e329d9b2225882018f7e7f086a29ab61a1fd854dfb54bc3cd"
+}
