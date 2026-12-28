@@ -210,7 +210,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     }),
     d.text(`${now.n} students in, ${m.students.length - now.n} left out (hollow)`, { x: STRIP.x + STRIP.w, y: 62 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
     d.text("This analysis", { x: STRIP.x, y: 62 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
-    d.text(`Music ${now.diff >= 0 ? "ahead" : "behind"} by ${Math.abs(now.diff).toFixed(1)} points.`, { x: STRIP.x, y: 250 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
+    d.text(`Music ${now.diff >= 0 ? "ahead" : "behind"} by ${Math.abs(Number(now.music.toFixed(1)) - Number(now.quiet.toFixed(1))).toFixed(1)} points.`, { x: STRIP.x, y: 250 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
     d.text(pText(now.p), { x: STRIP.x + STRIP.w, y: 250 }, { fontSize: 19, fontFamily: SERIF, fill: hit ? FOUND : INK, align: "right", fontWeight: hit ? "bold" : "normal" }),
     d.text(hit ? "Below 0.05. A journal would call this a finding." : "p is how often dice alone would do this well. Not below 0.05: try another path.", { x: STRIP.x, y: 278 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: hit ? FOUND : SOFT }),
     // The garden.
@@ -231,7 +231,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     m.shown && d.text(
       hits.length === 0
         ? `No analysis of this class comes out below 0.05. Enroll new students and look again. Of the ${m.classes} ${m.classes === 1 ? "class" : "classes"} you have enrolled, ${m.lucky} held such a result somewhere.`
-        : `${hits.length} of ${PATHS} analyses (in red) come out below 0.05: ${helps} saying music helps, ${hits.length - helps} that it hurts. They lean one way because they share the same students. Those students were made with dice. Music did nothing; only the analysis varied. Classes enrolled: ${m.classes}. Classes hiding a result like this: ${m.lucky}.`,
+        : `${hits.length} of ${PATHS} analyses (in red) come out below 0.05: ${helps} saying music helps, ${hits.length - helps} that it hurts. They lean one way because they share the same students. Those students were made with dice. Music did nothing; only the analysis varied.`,
       { x: GARDEN.x, y: 520, w: GARDEN.w + 10, h: 70 }, { fontSize: 14, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
   ];
 }

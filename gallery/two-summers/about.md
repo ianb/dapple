@@ -6,12 +6,13 @@ The owner asked on 28 December 2026: "I'm thinking about interactives, education
 This one was made after the first round of checks by other agents; what a later check found, if any, is listed below.
 
 ### What the agent got right on its own
-- Drawing the orbit to its true shape. Textbook pictures of the seasons often show a long oval, which invites the distance idea; here the sun is two pixels off center and the orbit is a circle to the eye.
+- Drawing the orbit to its true shape. Textbook pictures of the seasons often show a long oval; here the sun is under three pixels off center and the orbit is a circle to the eye. Whether the oval causes the wrong idea is not settled: one study (Lee, 2010) found that elongation did not appear to.
 - Putting both ideas on one scale. The distance idea's line is nearly flat, the same for both cities, and highest in January, when Earth is nearest the sun. Each of those three is something the reader can check against what they know.
 - The sunlight is a whole day's worth on level ground at 42 degrees north and south, from the usual formula, so both the height of the sun and the length of the day are in it.
 
 ### What took correction, and what is weaker
-- It has had no reader test or fact-check by another agent. The dates of nearest and farthest (about 3 January and 4 July) and the 7% are from the agent's memory and its own arithmetic.
+- A fact-checking agent confirmed the constants and the geometry, and found a date that could read "32 December", captions that spoke as if the axis moved, and the overclaim about the oval. All are fixed. A reader-testing agent said the distance idea's line was too flat to read, so it is now also drawn stretched.
+- The level of the distance line is arbitrary: only its shape and its sameness for both cities are the prediction.
 - Earth is moved at an even pace round the orbit; the real Earth goes slightly faster when nearer the sun.
 - It does not show why a low sun warms less. A second picture, of one beam of light spread over more ground, would do that.
 

@@ -2443,6 +2443,17 @@ know the tick, so five figures carry a "due" flag for the next tick to
 stamp; ten figures draw their own buttons, tabs and slider tracks; text
 has no `opacity`; there is no sideways-resize cursor.
 
+A retest, the same night: a fourth reader agent was shown stills of the
+final versions of fifteen figures with one set question each, and asked in
+addition whether each was dull. It took away the intended idea with high
+or medium-high confidence for all but `who-was-alive` ("no stated point")
+and answered fourteen of the fifteen questions correctly from the stills;
+the one it could not was a real fault (arrow keys had moved a "pure" fifth
+off pure). It named three it would not stay with and found seven places
+where picture and words still disagreed, five of which led to changes. So
+a second pass still finds things, fewer and smaller. A sixteenth figure,
+`seven-ways-to-say-near`, was made after this and has had no check.
+
 A third check, the same night: ten of the figures were driven with pointer
 events in a headless browser on the built site. It found two faults that
 neither the headless runs nor the readers of stills could: the keys hint

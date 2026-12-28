@@ -57,7 +57,7 @@ export function init(): Model {
   return { on: all(true), last: "none", sun: -0.6, held: false };
 }
 
-const isCue = (s: string): s is Cue => CUES.some((c) => c === s);
+const isCue = (s: string): s is Cue => s in SAYS;
 const SUN_TRACK = { x: 80, w: 800, y: 44 };
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
@@ -84,7 +84,7 @@ interface Look { readonly at: Vec2; readonly r: number; readonly light: string; 
 /** Where a thing is drawn and in what tones, given the cues that are on. */
 function lookOf(t: Thing, m: DeepReadonly<Model>): Look {
   const far = t.depth;
-  const scale = m.on.size ? 1 - 0.62 * far : 0.72;
+  const scale = m.on.size === true ? 1 - 0.62 * far : 0.72;
   const base = m.on.placement ? NEAR - far * (NEAR - HORIZON - 24) : 400;
   const fade = m.on.fading ? far * 0.62 : 0;
   const tone = (lightness: number, chroma: number): string => `color-mix(in oklab, oklch(${lightness} ${chroma} ${t.hue}), ${PAPER} ${Math.round(fade * 100)}%)`;

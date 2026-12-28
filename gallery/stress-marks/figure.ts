@@ -224,7 +224,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, _p: u
     d.text(
       !marked ? (reading !== undefined ? "Press the syllables to set your own marks beside this reading." : "Say the line aloud, then press each syllable your voice leans on.")
         : off === 0 ? "Your marks sit on the metre exactly."
-        : `Your marks leave the metre in ${off} ${off === 1 ? "place" : "places"}.${reading !== undefined ? ` You and this reading part in ${differ(yours, reading.stress)}.` : ""}`,
+        : `Your marks leave the metre in ${off} ${off === 1 ? "place" : "places"}.${reading !== undefined ? ` You differ from this reading in ${differ(yours, reading.stress)}.` : ""}`,
       { x: size.width / 2, y: 356 }, { fontSize: 17, fontFamily: SERIF, fill: marked ? YOURS : INK, align: "center" }),
     reading !== undefined && d.text(reading.says, { x: 150, y: 392, w: 660, h: 70 }, { fontSize: 15, fontFamily: SERIF, fill: THEIRS, align: "center", lineHeight: 1.4 }),
     // Controls, in fixed places.

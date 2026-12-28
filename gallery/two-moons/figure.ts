@@ -133,7 +133,7 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.text("Earth", { x: EARTH[0], y: EARTH[1] + 26 }, { fill: DIM, fontSize: 13, fontFamily: SERIF, align: "center" }),
     // The moon: its left half is always lit.
     d.circle(mx, my, 16, { fill: DARK }),
-    d.arc(mx, my, 16, 90, 270, { fill: LIT }),
+    d.arc(mx, my, 16, 90, 270, { fill: Math.abs(shadowOffset(m.angle)) < SHADOW - 0.6 ? "#8a5a55" : LIT }),
     // The half we can see is the half toward Earth.
     d.arc(mx, my, 22, toward + 90, toward + 270, { stroke: PAPER, strokeWidth: 2.5 }),
     d.text("the side we see", { x: mx + (mx > EARTH[0] + 60 ? -34 : 34), y: my - 38 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: mx > EARTH[0] + 60 ? "right" : "left", overlay: true }),
@@ -175,7 +175,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     strip(d, 262, m.angle, litHalf),
     strip(d, 316, m.angle, shadowed),
     d.text("sunlit half", { x: 932, y: 236 }, { fill: PAPER, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
-    d.text("shadow", { x: 932, y: 290 }, { fill: WRONG, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
+    d.text("shadow: full all month but a night", { x: 932, y: 290 }, { fill: WRONG, fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
     // What to notice here.
     d.text(title, { x: 520, y: 366 }, { fill: PAPER, fontSize: 22, fontFamily: SERIF }),
     d.text(words, { x: 520, y: 400, w: 412, h: 140 }, { fill: "#c9d0e2", fontSize: 15, fontFamily: SERIF, lineHeight: 1.45 }),

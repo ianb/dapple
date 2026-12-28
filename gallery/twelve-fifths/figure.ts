@@ -50,7 +50,9 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
   if (msg.type === "key") {
     if (msg.phase === "up") return m;
     u.handled("tune-fifth");
-    return { ...m, fifth: Math.min(TRACK.to, Math.max(TRACK.from, Math.round((m.fifth + (msg.key === "ArrowRight" ? 1 : -1) * 0.1) * 10) / 10)) };
+    const stepped = Math.min(TRACK.to, Math.max(TRACK.from, Math.round((m.fifth + (msg.key === "ArrowRight" ? 1 : -1) * 0.1) * 10) / 10));
+    // The pure fifth is not a round tenth, so a step that lands beside it takes it.
+    return { ...m, fifth: Math.abs(stepped - PURE) < 0.06 ? PURE : stepped };
   }
   if (msg.phase === "up") return m.held ? { ...m, held: false } : m;
   if (msg.phase === "move" && !m.held) return m;

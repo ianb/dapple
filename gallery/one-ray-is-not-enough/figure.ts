@@ -110,7 +110,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text(`${held.angle.toFixed(1)}°`, { x: p3[0] - 76, y: p3[1] + 8 + held.angle * 0.35 }, { fontSize: 15, fontFamily: SERIF, fill: HELD, align: "right", halo: NIGHT, overlay: true }),
     d.text("sunlight", { x: 14, y: 52 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: DIM }),
     d.text("a raindrop", { x: DROP[0] + 112, y: DROP[1] - 150 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: DIM }),
-    d.text("to your eye", { x: 14, y: 566 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: PAPER, halo: NIGHT, overlay: true }),
+    d.text("back out, toward the ground", { x: 14, y: 566 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: PAPER, halo: NIGHT, overlay: true }),
     // The words.
     d.text("One ray is not enough", { x: 610, y: 36 }, { fontSize: 26, fontFamily: SERIF, fill: PAPER }),
     d.text("Light that enters a raindrop at different heights comes back out in different directions, but not evenly. Near 42° the direction stops changing, and ray after ray leaves the same way. That gathering is the rainbow. Water bends violet a little more than red, so red gathers at 42.4° and violet at 40.5°: the bow is red on its outer edge.", { x: 610, y: 80, w: 310, h: 190 }, { fontSize: 15, fontFamily: SERIF, fill: "#c5cade", lineHeight: 1.5 }),
@@ -121,8 +121,8 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text("42°", { x: PLOT.x - 8, y: py(42.1) }, { fontSize: 12, fontFamily: SERIF, fill: DIM, align: "right", valign: "middle" }),
     d.text("0°", { x: PLOT.x - 8, y: py(0) }, { fontSize: 12, fontFamily: SERIF, fill: DIM, align: "right", valign: "middle" }),
     // One tick for each ray drawn at the left, at the angle it leaves by: the ticks crowd where the bow is.
-    FAN.map((h) => d.line(PLOT.x + PLOT.w + 10, py(trace(h, WATER).angle), PLOT.x + PLOT.w + 22, py(trace(h, WATER).angle), { stroke: HELD, strokeWidth: 1, opacity: 0.45 })),
-    d.text("one tick for each ray", { x: PLOT.x + PLOT.w + 22, y: PLOT.y - 28 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right" }),
+    FAN.map((h) => d.line(PLOT.x + PLOT.w + 8, py(trace(h, WATER).angle), PLOT.x + PLOT.w + 26, py(trace(h, WATER).angle), { stroke: HELD, strokeWidth: 1.2, opacity: 0.7 })),
+    d.text("one tick for each ray: see them crowd", { x: PLOT.x + PLOT.w + 26, y: PLOT.y - 28 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: HELD, align: "right" }),
     d.polyline(curve(WATER_RED), { stroke: RED, strokeWidth: 2 }),
     d.polyline(curve(WATER_VIOLET), { stroke: VIOLET, strokeWidth: 2 }),
     d.line(px(m.height), py(0), px(m.height), py(held.angle), { stroke: HELD, strokeWidth: 1 }),

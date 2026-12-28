@@ -113,7 +113,7 @@ function moved(near: Vec2, far: Vec2, corner: Vec2, quarter: number, at: number)
 const STEPS: readonly (readonly [string, string])[] = [
   ["Slide", "One edge of each square slides along its own line. The base stays, the height stays, so the area stays."],
   ["Turn", "Each piece turns a quarter turn about its corner. Turning changes no area."],
-  ["Slide again", "The edge through the right angle slides straight down the dotted line. Same base, same height, same area: and now it is a rectangle."],
+  ["Slide again", "The edge through the right angle slides straight down the dotted line. Same base, same height, same area. When it arrives it is a rectangle."],
   ["Done", "The two rectangles fill the big square, with nothing added and nothing cut. So the two small squares together equal the large one."],
 ];
 

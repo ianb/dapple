@@ -224,7 +224,7 @@ function drawCaption(d: DrawTools, m: DeepReadonly<Model>, v: View): Drawing {
   const even = guessedEven(m);
   if (v.shown) {
     return [
-      d.text(even < 0 ? "Your line never reached an even chance." : `Your line reaches an even chance at ${even} people.`, { x: PLOT.x, y: 452 }, { fontSize: 16, fontFamily: SERIF, fill: YOURS }),
+      d.text(even < 0 ? "Your line never reached an even chance." : `Your line reaches an even chance at ${even} people${even > CLOSE_UP && v.settled ? ", off the right of this close-up" : ""}.`, { x: PLOT.x, y: 452 }, { fontSize: 16, fontFamily: SERIF, fill: YOURS }),
       v.age > DRAWN && d.text("The true line reaches it at 23. By 57 it is 99 in 100.", { x: PLOT.x, y: 478 }, { fontSize: 16, fontFamily: SERIF, fill: TRUE }),
     ];
   }

@@ -182,7 +182,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         : `${chosen.name}, ${chosen.unsure === true ? "about " : ""}${chosen.born} to ${chosen.died}, shared years with ${sharers.length} of the others.`,
       { x: LEFT + 130, y: 28 }, { fontSize: 18, fontFamily: SERIF, fill: INK }),
     d.text(
-      chosen === undefined ? "Drag the year across the chart. Press a name to see whose years overlapped that life." : "The thick spans are the years both were alive. Press the life again to let it go.",
+      chosen === undefined ? "Drag the year across the chart. Press a name to see whose years overlapped that life. Could Newton have met Bach?" : "The thick spans are the years both were alive. Press the life again to let it go.",
       { x: LEFT + 130, y: 54 }, { fontSize: 14, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     // Centuries.
     [1500, 1600, 1700, 1800, 1900].map((c) => [

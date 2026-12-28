@@ -182,8 +182,8 @@ function chart(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     all.length - from > 1 && d.polyline(all.slice(from).map((p, k): Vec2 => [cx(from + k), ty(mean(p.tones))]), { stroke: ACCENT, strokeWidth: 1 }),
     d.text("band: the bark   dot: a moth   bar: their average", { x: CHART.x, y: CHART.y - 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     d.text("generation", { x: CHART.x + CHART.w, y: ty(0) + 22 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
-    d.text("your seconds to catch eight", { x: CHART.x, y: BARS - 6 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
-    d.line(CHART.x, BARS + 60, CHART.x + CHART.w, BARS + 60, { stroke: RULE, strokeWidth: 1 }),
+    m.past.some((p) => !p.byBird) && d.text("your seconds to catch eight", { x: CHART.x, y: BARS - 6 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    m.past.some((p) => !p.byBird) && d.line(CHART.x, BARS + 60, CHART.x + CHART.w, BARS + 60, { stroke: RULE, strokeWidth: 1 }),
   ];
 }
 
@@ -216,7 +216,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     chart(d, m),
     d.text(
       m.past.length < 2 ? "The program has no rule about which shade lives. The only thing choosing is the eye of whoever hunts."
-        : Math.abs(mean(m.tones) - m.bark) < 0.12 ? "The moths now match the bark. Nobody designed that: the ones that showed were eaten."
+        : Math.abs(mean(m.tones) - m.bark) < 0.07 ? "On average the moths now match the bark. Nobody designed that: the ones that showed were eaten."
         : Math.abs(drift) < 0.05 ? "On this bark the average shade has hardly moved yet."
         : `Still ${mean(m.tones) > m.bark ? "paler" : "darker"} than the bark, but ${drift > 0 ? "paler" : "darker"} with each generation. The hunting does it: every moth eaten was one that could be seen.`,
       { x: 652, y: 446, w: 284, h: 66 }, { fontSize: 13, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
