@@ -21,7 +21,7 @@ interface Token {
 const DERIVATIVES = new Set(["dpdx", "dpdy", "fwidth"].flatMap((d) => [d, `${d}Coarse`, `${d}Fine`]));
 const DIRECTIVES = new Set(["enable", "requires", "diagnostic", "override"]);
 /** Built-in names the generated wrapper uses, in either variant (shader-user-wgsl.ts): a module-scope declaration of one would change what the wrapper reads. */
-const WRAPPER_NAMES = new Set(["floor", "textureLoad", "clamp", "bitcast", "atomicOr", "atomic", "array", "bool", "f32", "i32", "u32", "vec2f", "vec3f", "vec4f", "vec2i", "Pixel", "Inputs", "inputs"]);
+const WRAPPER_NAMES = new Set(["floor", "ceil", "mix", "any", "textureLoad", "clamp", "bitcast", "atomicOr", "atomic", "array", "bool", "f32", "i32", "u32", "vec2f", "vec3f", "vec4f", "vec2i", "Pixel", "Inputs", "inputs", "sample"]);
 const TYPE_NAMES = new Set(["atomic", "array", "bool", "f32", "i32", "u32", "vec2f", "vec3f", "vec4f", "vec2i"]);
 const DECLARES = new Set(["fn", "struct", "alias", "const", "var", "let"]);
 
@@ -87,7 +87,7 @@ function refusal(tokens: readonly Token[], i: number): string | undefined {
     const space = tokens[i + 2]?.text ?? "";
     if (space !== "private" && space !== "function") return `\`var<${space}>\` is not allowed: only \`private\` and \`function\` variables; read values through \`inputs\``;
   }
-  if (t.startsWith("texture_") || t === "sampler" || t === "sampler_comparison") return `\`${t}\` is not allowed: a shader reads only its own pixel`;
+  if (t.startsWith("texture_") || t === "sampler" || t === "sampler_comparison") return `\`${t}\` is not allowed: a shader reads the group's own picture, through \`px.color\` and \`sample(pos)\``;
   if (DERIVATIVES.has(t)) return `\`${t}\` is not allowed: derivatives depend on where the layer starts, so a moving group would shimmer; compute from \`px.pos\` and \`px.size\``;
   if (t === "discard") return "`discard` is not allowed: the shader keeps each pixel's alpha";
   if (t.startsWith("cl_")) return `\`${t}\`: names starting with \`cl_\` are reserved`;
@@ -205,6 +205,14 @@ function checkInput(name: string, value: unknown): void {
   if (fits(value)) return;
   const ok = Array.isArray(value) && value.length >= 2 && value.length <= 4 && Array.from({ length: value.length }, (_, k): unknown => value[k]).every(fits);
   if (!ok) throw shaderError(`${where} must be a finite number or 2–4 of them (a color as [r, g, b]), got ${JSON.stringify(value)}`);
+}
+
+/**
+ * Whether the shader calls `sample`: it then reads the group's picture away from the pixel it shades, so a symbol
+ * holding it cannot be cut into tiles (gpu/symbol-reads.ts).
+ */
+export function samplesPicture(code: string): boolean {
+  return /\bsample\s*\(/u.test(stripComments(code));
 }
 
 /** `effects.shader`, checked at the call: `code` (see `checkShaderCode`) and at most 16 `inputs`. */

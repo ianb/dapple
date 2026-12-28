@@ -146,3 +146,55 @@ test("a compile error names the group and the author's line", async (t) => {
   const scene = (d: DrawTools): Drawing => d.group({ name: "sky", effects: { shader: shader("  let x = px.colour;\n  return vec3f(x);") } }, d.rect(0, 0, 10, 10, { fill: "#fff" }));
   await assert.rejects(draw(handle, { size: { width: 20, height: 20 }, draw: scene }), (e: unknown) => e instanceof ShaderCompileError && /shader in group "sky": line 2: .*colour/.test(e.message));
 });
+
+test("(g) sample(pos) reads the group's picture at another place in its coordinates, and reads clear outside it", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  const halves = (d: DrawTools): Drawing => [d.rect(10, 10, 40, 20, { fill: "#ff0000" }), d.rect(50, 10, 40, 20, { fill: "#0000ff" })];
+  const size = { width: 100, height: 40 };
+  for (const ratio of [1, 2]) {
+    // Each pixel takes the color 40 to its right: the red half turns blue, and the blue half reads past the group.
+    const { px } = await draw(handle, { size, ratio, draw: (d) => d.group({ effects: { shader: shader("  return sample(px.pos + vec2f(40.0, 0.0)).rgb;") } }, halves(d)) });
+    assert.deepEqual(rgbaAt(px, [30 * ratio, 20 * ratio]), [0, 0, 255, 255], `ratio ${ratio}: the red half shows the blue half`);
+    assert.deepEqual(rgbaAt(px, [70 * ratio, 20 * ratio]), [0, 0, 0, 255], `ratio ${ratio}: past the group is clear, and alpha is the pixel's own`);
+    assert.deepEqual(rgbaAt(px, [5 * ratio, 20 * ratio]), [0, 0, 0, 0], `ratio ${ratio}: the shader paints nowhere the group did not`);
+  }
+  // Its own position gives back its own pixel, translucent edges included.
+  const scene = (effects: { shader?: ShaderEffect }) => (d: DrawTools): Drawing => d.group({ effects, isolate: true }, [d.circle(40, 20, 13.3, { fill: "rgba(200, 120, 40, 0.6)" }), halves(d)]);
+  const plain = await draw(handle, { size, draw: scene({}) });
+  const same = await draw(handle, { size, draw: scene({ shader: shader("  return sample(px.pos).rgb;") }) });
+  assert.deepEqual(same.px.data, plain.px.data);
+  // Between two pixels it blends them: half a pixel left of the seam's first blue pixel is half red, half blue.
+  const blend = await draw(handle, { size, draw: (d) => d.group({ effects: { shader: shader("  return sample(px.pos - vec2f(0.5, 0.0)).rgb;") } }, halves(d)) });
+  const [r, , b] = rgbaAt(blend.px, [50, 20]);
+  assert.ok(Math.abs((r ?? 0) - 128) <= 2 && Math.abs((b ?? 0) - 128) <= 2, `half and half: ${rgbaAt(blend.px, [50, 20]).join(",")}`);
+});
+
+test("(h) passes nest: an outer group's shader samples what an inner group's shader painted", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  const ramp = shader("  return vec3f(px.pos.x / 100.0, 0.0, 0.0);");
+  const { px } = await draw(handle, { size: { width: 100, height: 20 }, draw: (d) =>
+    d.group({ effects: { shader: shader("  return sample(vec2f(100.0 - px.pos.x, px.pos.y)).rgb;") } }, [d.group({ effects: { shader: ramp } }, [d.rect(0, 0, 100, 20, { fill: "#ffffff" })])]) });
+  // The inner ramp runs dark to red, left to right; the outer pass mirrors it.
+  for (const x of [10, 50, 90]) assert.ok(Math.abs((rgbaAt(px, [x, 10])[0] ?? 0) - ((100 - (x + 0.5)) / 100) * 255) <= 2, `column ${x}: ${rgbaAt(px, [x, 10]).join(",")}`);
+});
+
+test("(i) a symbol whose shader samples is not cut into tiles, so a read across where a tile's edge would be finds the picture", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  const size = { width: 2200, height: 20 };
+  const strip = (code: ShaderEffect) => (d: DrawTools): Drawing =>
+    d.use(d.symbol({ key: "strip", width: 2200, height: 16 }, () => d.group({ effects: { shader: code } }, [d.group({ effects: { shader: STRIPES } }, d.rect(0, 0, 2200, 16, { fill: "#ffffff" }))])), 0, 0);
+  // The same symbol with a shader that reads only its own pixel is tiled: that is where the edge would be.
+  const tiled = await draw(handle, { size, draw: strip(shader("  return px.color.rgb;")) });
+  assert.ok(tiled.renderer.stats.tilesDrawn >= 2, `without sample the symbol is cut into tiles (drew ${tiled.renderer.stats.tilesDrawn})`);
+  const node = new SceneRecorder(size).record(strip(shader("  return px.color.rgb;"))).scene.children[0];
+  assert.ok(node?.kind === "use" && node.symbol.kind === "symbol");
+  const [phase] = gridPhase(versionReach(node.symbol, [1, 0, 0, 1, 0, 0]), TILE);
+  const edge = phase > 0 ? phase : phase + 2048;
+  assert.ok(edge > 30 && edge < size.width - 30, `the edge ${edge} is on the canvas`);
+  const shifted = await draw(handle, { size, draw: strip(shader("  return sample(px.pos + vec2f(24.0, 0.0)).rgb;")) });
+  assert.ok(shifted.renderer.stats.tilesDrawn < tiled.renderer.stats.tilesDrawn, `with sample it is one layer (drew ${shifted.renderer.stats.tilesDrawn}, tiled ${tiled.renderer.stats.tilesDrawn})`);
+  for (const x of [edge - 20, edge - 1, edge]) assert.ok(Math.abs((rgbaAt(shifted.px, [x, 8])[0] ?? 0) - (((x + 24.5) / 10) % 1) * 255) <= 2, `column ${x}: ${rgbaAt(shifted.px, [x, 8]).join(",")}`);
+});

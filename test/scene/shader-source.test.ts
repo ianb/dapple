@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
-import { MAX_SHADER_CHARS, checkShaderCode, guardLoops, inputLayout } from "../../src/scene/shader-source.js";
+import { MAX_SHADER_CHARS, checkShaderCode, guardLoops, inputLayout, samplesPicture } from "../../src/scene/shader-source.js";
 
 const SHADE = "fn shade(px: Pixel) -> vec3f { return px.color.rgb; }";
 
@@ -84,4 +84,16 @@ test("a line comment ends at CR too; non-ASCII text and declarations of the wrap
   refused(`alias vec4f = vec4<f32>;\n${SHADE}`, /`vec4f` cannot be declared:/);
   refused(`var<private> textureLoad: f32;\n${SHADE}`, /`textureLoad` cannot be declared/);
   checkShaderCode("fn shade(px: Pixel) -> vec3f { return vec3f(floor(px.pos.x)); }");
+});
+
+test("sample is the wrapper's: a shader may call it and may not declare it; a call marks the shader as reading the picture", () => {
+  const warp = "fn shade(px: Pixel) -> vec3f { return sample(px.pos + vec2f(4.0, 0.0)).rgb; }";
+  checkShaderCode(warp);
+  refused(`fn sample(p: vec2f) -> vec4f { return vec4f(0.0); }\n${SHADE}`, /line 1: `sample` cannot be declared at module scope/);
+  refused(`fn mix(a: f32, b: f32, t: f32) -> f32 { return a; }\n${SHADE}`, /`mix` cannot be declared at module scope/);
+  refused(`var<private> t: texture_2d<f32>;\n${SHADE}`, /`texture_2d` is not allowed: a shader reads the group's own picture, through `px.color` and `sample\(pos\)`/);
+  assert.equal(samplesPicture(warp), true);
+  assert.equal(samplesPicture(SHADE), false);
+  assert.equal(samplesPicture(`// sample(px.pos) would read elsewhere\n${SHADE}`), false, "a comment is not a call");
+  assert.equal(samplesPicture("fn shade(px: Pixel) -> vec3f { let samples = 3.0; return px.color.rgb / samples * 3.0; }"), false, "another name that starts the same");
 });

@@ -79,7 +79,8 @@ export interface Hatching {
 
 /**
  * An author-written WGSL effect (docs/effect-shader.md): `code` defines
- * `fn shade(px: Pixel) -> vec3f`, which recolors each pixel the group drew;
+ * `fn shade(px: Pixel) -> vec3f`, which recolors each pixel the group drew
+ * and may read the group's picture elsewhere with `sample(pos)`;
  * `inputs` are named numbers (or 2–4 of them) it reads as `inputs.<name>`.
  */
 export interface ShaderEffect {

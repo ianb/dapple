@@ -1,8 +1,11 @@
 // The WGSL around an author's shader effect (docs/effect-shader.md):
-// the prelude (the effect record, the layer, `Pixel`, the iteration counter),
+// the prelude (the effect record, the layer, `Pixel`, `sample`, the iteration counter),
 // then the inputs struct and the guarded code, then the entry point. The
 // entry point skips transparent pixels and keeps alpha, as fxMatrix does
 // (shader-fx.ts), so the effect never paints where the group did not.
+// `sample(pos)` reads the layer at a position in the group's coordinates: the
+// inverse of device→local, then the four texels around it blended, clear
+// outside the group's rectangle (v[0], in layer pixels).
 // Record v[1] = device→local (a, b, c, d), v[2] = (e, f, local units per
 // device pixel, testing-mode flag slot). Internal names start with `cl_`.
 
@@ -15,6 +18,19 @@ const prelude = (testing: boolean): string => `struct cl_Fx { v: array<vec4f, 10
 @group(1) @binding(0) var cl_t0: texture_2d<f32>;
 ${testing ? "@group(2) @binding(0) var<storage, read_write> cl_flags: array<atomic<u32>>;" : ""}
 struct Pixel { color: vec4f, pos: vec2f, size: f32 };
+fn cl_texel(p: vec2i) -> vec4f {
+  let r = cl_fx[0].v[0];
+  if (any(p < vec2i(floor(r.xy))) || any(p >= vec2i(ceil(r.xy + r.zw)))) { return vec4f(0.0); }
+  return textureLoad(cl_t0, p, 0);
+}
+fn sample(pos: vec2f) -> vec4f {
+  let f = cl_fx[0]; let t = f.v[1]; let d = pos - f.v[2].xy;
+  let q = vec2f(t.w * d.x - t.z * d.y, t.x * d.y - t.y * d.x) / (t.x * t.w - t.z * t.y) - 0.5;
+  let b = floor(q); let w = q - b; let i = vec2i(b);
+  let c = mix(mix(cl_texel(i), cl_texel(i + vec2i(1, 0)), w.x), mix(cl_texel(i + vec2i(0, 1)), cl_texel(i + vec2i(1, 1)), w.x), w.y);
+  if (c.a <= 0.0) { return vec4f(0.0); }
+  return vec4f(c.rgb / c.a, c.a);
+}
 var<private> cl_n: u32;
 fn cl_step() -> bool { cl_n += 1u; return cl_n > ${ITERATION_LIMIT}u; }
 fn cl_nan(x: f32) -> bool { return (bitcast<u32>(x) & 0x7fffffffu) > 0x7f800000u; }

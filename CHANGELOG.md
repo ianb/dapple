@@ -5,6 +5,13 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- A shader effect can read the rest of its group's picture: `sample(pos)`
+  returns the color at any position in the group's coordinates. That gives
+  warps, neighbor filters (emboss, outline, blur) and passes, by nesting one
+  shaded group in another. A symbol holding such a shader is drawn as one
+  layer, not in tiles. See "Reading the rest of the picture" in
+  `docs/effect-shader.md`.
+
 - `dapple sheet` and `dapple animate` read a run only from its
   `captures.json`. A directory without one is refused; they used to fall
   back to the transcript and guess a failed run from its text. Run the

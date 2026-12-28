@@ -134,7 +134,7 @@ in `light`), which the ramp turns into close steps with dither between them.
 
 ## Pitfalls
 
-- A shader reads only its own pixel, so draw at the final pixel size:
+- These shaders read only the pixel they shade, so draw at the final pixel size:
   enlarging inside the figure would make every art pixel a block of shader
   pixels that cannot agree.
 - Snapping keeps alpha and reaches only what is inside its group. A
