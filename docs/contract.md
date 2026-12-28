@@ -53,6 +53,8 @@ pure helper modules `@ianb/dapple/motion`, `/random`,
 [Motion helpers](motion.md), [Helpers](helpers.md) and [Regions](regions.md)), sibling images (see [Images](draw-images.md)) and helper
 files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
 applies to them too).
+Before writing vector math by hand, import it: `/geometry` has `add`,
+`sub`, `scale`, `dot`, `cross`, `dist` and `rotate` for `[x, y]` points.
 
 Export `draw` in every figure. Without `init`, the model is `undefined`.
 Write `draw(d)` or, for settings, `draw(d, _model: undefined, p)`.
