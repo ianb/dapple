@@ -1,7 +1,8 @@
 // `cli trace --lines`: keeping neighboring strokes apart when lines are fitted loosely. Every pixel near
 // a stroke is given to the stroke whose skeleton is nearest; a fitted curve that wanders into another
 // stroke's ground has strayed too far, and is fitted again more tightly. So a loose `--fit` smooths a
-// stroke without sliding it onto the stroke beside it.
+// stroke without sliding it onto the stroke beside it. The smoothing itself is here too: a stroke's
+// points are steadied along its length before curves are fitted.
 import { fitCurve } from "../../core/fit-curve.js";
 import type { PathCommand, Vec2 } from "../../core/paint.js";
 import type { Grid } from "../partmap/pixels.js";
@@ -67,10 +68,58 @@ const TIGHTEST = 0.7;
  * runs through a junction crosses its branches there (pixels).
  */
 const OWN_REACH = 2;
+/** A turn sharper than this, measured `CORNER_SPAN` points either side, is a corner the smoothing leaves alone (radians). */
+const CORNER = 1;
+const CORNER_SPAN = 6;
+/** The widest the smoothing ever spreads, in points along the stroke. */
+const WIDEST = 14;
+
+/** Which points are corners: where the stroke turns sharply, and the two ends of an open one. */
+function corners(...args: [points: readonly Vec2[], closed: boolean]): boolean[] {
+  const [points, closed] = args;
+  const n = points.length, at = (k: number): Vec2 | undefined => (closed ? points[((k % n) + n) % n] : points[k]);
+  return points.map((p, i) => {
+    const [a, b] = [at(i - CORNER_SPAN), at(i + CORNER_SPAN)];
+    if (a === undefined || b === undefined) return !closed && (i === 0 || i === n - 1);
+    const [ux, uy, vx, vy] = [p[0] - a[0], p[1] - a[1], b[0] - p[0], b[1] - p[1]];
+    return Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)) > CORNER;
+  });
+}
 
 /**
- * Fit a stroke's points with curves no further than `fit` from them, tightening the fit by half for as
- * long as the curve leaves its own skeleton for another stroke's ground. Returns the path and the fit it took.
+ * The stroke's points with the shake taken out: each is replaced by a bell-weighted mean of its neighbors
+ * along the stroke, `spread` points wide. A skeleton steps a pixel at a time and wanders with the ink's
+ * rough edges; fitting curves tightly to it draws that wander, and fitting loosely lets the curve cut
+ * corners. Averaging along the stroke keeps its course and loses the wander. The mean never reaches past
+ * a corner or an end, so those stay where they are.
+ */
+export function steadied(...args: [points: readonly Vec2[], input: { spread: number; closed: boolean }]): Vec2[] {
+  const [points, { spread, closed }] = args;
+  const n = points.length;
+  if (n < 5 || spread < 0.5) return [...points];
+  const fixed = corners(points, closed);
+  // How far each point is from the nearest corner, along the stroke: the mean reaches no further.
+  const room = fixed.map((f) => (f ? 0 : Infinity));
+  for (let pass = 0; pass < (closed ? 2 : 1); pass++) {
+    for (let i = 1; i < n + (closed && pass === 1 ? 1 : 0); i++) room[i % n] = Math.min(room[i % n] ?? 0, (room[(i - 1) % n] ?? 0) + 1);
+    for (let i = n - 2 + (closed && pass === 1 ? 1 : 0); i >= 0; i--) room[i] = Math.min(room[i] ?? 0, (room[(i + 1) % n] ?? 0) + 1);
+  }
+  return points.map((p, i) => {
+    const reach = Math.min(Math.ceil(spread * 2), room[i] ?? 0, closed ? Math.floor((n - 1) / 2) : Infinity);
+    if (reach < 1) return p;
+    let [x, y, total] = [0, 0, 0];
+    for (let k = -reach; k <= reach; k++) {
+      const q = points[(((i + k) % n) + n) % n] ?? p, weight = Math.exp(-((k / spread) ** 2));
+      [x, y, total] = [x + q[0] * weight, y + q[1] * weight, total + weight];
+    }
+    return [x / total, y / total];
+  });
+}
+
+/**
+ * A stroke's points as curves, as smooth as `fit` asks: the points are steadied over a spread that grows
+ * with the fit, then fitted closely. If the curve leaves its own skeleton for another stroke's ground,
+ * the fit is halved and tried again. Returns the path and the fit it took.
  */
 export function fitApart(...args: [points: readonly Vec2[], input: { closed: boolean; fit: number; id: number; owner: Int32Array; w: number }]): { path: PathCommand[]; fit: number } {
   const [points, { closed, fit, id, owner, w }] = args;
@@ -78,8 +127,9 @@ export function fitApart(...args: [points: readonly Vec2[], input: { closed: boo
     const who = owner[Math.floor(p[1]) * w + Math.floor(p[0])] ?? NOBODY;
     return who !== NOBODY && who !== id && !points.some((q) => Math.abs(q[0] - p[0]) <= OWN_REACH && Math.abs(q[1] - p[1]) <= OWN_REACH);
   };
-  for (let tolerance = Math.max(TIGHTEST, fit); ; tolerance = Math.max(TIGHTEST, tolerance / 2)) {
-    const path = fitCurve(points, { closed, tolerance });
-    if (tolerance <= TIGHTEST || !samples(path).some((p) => strays(p))) return { path, fit: tolerance };
+  for (let level = Math.max(TIGHTEST, fit); ; level = Math.max(TIGHTEST, level / 2)) {
+    const steady = steadied(points, { spread: Math.min(WIDEST, 1.5 + level), closed });
+    const path = fitCurve(steady, { closed, tolerance: Math.min(3, Math.max(TIGHTEST, level / 2)) });
+    if (level <= TIGHTEST || !samples(path).some((p) => strays(p))) return { path, fit: level };
   }
 }

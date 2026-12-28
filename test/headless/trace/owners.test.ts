@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Vec2 } from "../../../src/core/paint.js";
-import { NOBODY, fitApart, owners } from "../../../src/headless/trace/owners.js";
+import { NOBODY, fitApart, owners, steadied } from "../../../src/headless/trace/owners.js";
 
 const W = 120, H = 60;
 
@@ -31,4 +31,20 @@ test("a loose fit is tightened until the curve stays off another stroke's ground
   // A stroke with nothing near it keeps the loose fit.
   const far = fitApart(points, { closed: false, fit: 12, id: 0, owner: owners([first], { grid: { w: W, h: H }, reach: 20 }), w: W });
   assert.equal(far.fit, 12);
+});
+
+test("steadying takes the shake out of a stroke and leaves its ends and corners where they are", () => {
+  // An L: along y = 10 then down x = 60, each point knocked a pixel to one side or the other.
+  const shake = (k: number): number => (k % 2 === 0 ? 0.5 : -0.5);
+  const points: Vec2[] = [...Array.from({ length: 51 }, (_, k): Vec2 => [10 + k, 10 + shake(k)]), ...Array.from({ length: 50 }, (_, k): Vec2 => [60 + shake(k), 11 + k])];
+  const steady = steadied(points, { spread: 4, closed: false });
+  assert.deepEqual(steady[0], points[0]);
+  assert.deepEqual(steady.at(-1), points.at(-1));
+  // Mid-run the shake is nearly gone.
+  for (const i of [20, 25, 30]) assert.ok(Math.abs((steady[i]?.[1] ?? 0) - 10) < 0.1, String(steady[i]?.[1]));
+  for (const i of [70, 75, 80]) assert.ok(Math.abs((steady[i]?.[0] ?? 0) - 60) < 0.1, String(steady[i]?.[0]));
+  // The corner is not rounded off: the point there has not moved more than its own shake.
+  const corner = steady[50] ?? [0, 0];
+  assert.ok(Math.hypot(corner[0] - 60, corner[1] - 10) < 1, JSON.stringify(corner));
+  assert.deepEqual(steadied(points.slice(0, 4), { spread: 4, closed: false }), points.slice(0, 4), "too short to steady");
 });
