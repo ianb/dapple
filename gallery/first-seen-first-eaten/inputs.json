@@ -1,0 +1,5 @@
+[{"tick":2,"type":"snapshot","label":"open"},
+{"tick":10,"type":"mousedown","target":"bird"},
+{"tick":520,"type":"snapshot","label":"after four"},
+{"tick":530,"type":"mousedown","target":"soot"},
+{"tick":1500,"type":"snapshot","label":"sooted"}]
