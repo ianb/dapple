@@ -122,15 +122,15 @@ function place(d: DrawTools): Placed[] {
   let y = TOP;
   for (const { band, color } of BANDS) {
     const ends: number[] = [];
-    LIVES.forEach((life, index) => {
-      if (life.band !== band) return;
+    for (const [index, life] of LIVES.entries()) {
+      if (life.band !== band) continue;
       const start = xOf(life.born);
       const end = Math.max(xOf(life.died), start + d.textWidth(life.name, { fontSize: 12, fontFamily: SERIF })) + 14;
       let row = ends.findIndex((e) => e <= start);
       if (row < 0) { row = ends.length; ends.push(0); }
       ends[row] = end;
       out.push({ life, index, y: y + row * ROW + 16, color });
-    });
+    }
     y += ends.length * ROW + 14;
   }
   return out;

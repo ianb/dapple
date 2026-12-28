@@ -108,7 +108,7 @@ export function wake(m: DeepReadonly<Model>): Wake {
 /** The number of people at which a guess first reaches an even chance, or -1. */
 function guessedEven(m: DeepReadonly<Model>): number {
   const slot = m.guess.findIndex((g) => g >= 0.5);
-  return slot < 0 ? -1 : Math.round((slot / (SLOTS - 1)) * DAYS);
+  return slot === -1 ? -1 : Math.round((slot / (SLOTS - 1)) * DAYS);
 }
 
 /** Pairs among the first n people of this room who share a birthday. */
@@ -147,7 +147,21 @@ function pairs(d: DrawTools, m: DeepReadonly<Model>, at: Vec2, side: number): Dr
   ];
 }
 
-export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
+/** The plot at this moment: where people and chances fall on the page, and the two lines. */
+interface View {
+  readonly shown: boolean;
+  readonly age: number;
+  readonly right: number;
+  readonly upTo: number;
+  /** The axis has closed in and the plot takes pointing. */
+  readonly settled: boolean;
+  readonly guess: readonly Vec2[];
+  readonly truth: readonly Vec2[];
+  readonly px: (people: number) => number;
+  readonly py: (chance: number) => number;
+}
+
+function viewOf(m: DeepReadonly<Model>): View {
   const shown = m.phase === "shown";
   const age = shown ? m.now - m.since : 0;
   const right = span(m);
@@ -157,18 +171,14 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const upTo = shown ? Math.min(right, (clamp(age / DRAWN, 0, 1) ** 1.6) * DAYS) : 0;
   const truth: Vec2[] = [];
   for (let n = 0; n <= Math.floor(upTo); n++) truth.push([px(n), py(CHANCE[n] ?? 1)]);
-  const even = guessedEven(m);
-  const ticks = right > 200 ? [0, 100, 200, 300, 365] : right > 120 ? [0, 50, 100, 150] : [0, 20, 40, 60, 80];
-  const settled = shown && age >= ZOOMED;
-  const found = matches(m, m.people);
-  const pairCount = (m.people * (m.people - 1)) / 2;
-  d.cursor(shown ? "pointer" : "crosshair");
+  return { shown, age, right, upTo, settled: shown && age >= ZOOMED, guess, truth, px, py };
+}
 
+/** The axes, the guess, the true line and the gap between them. */
+function drawPlot(d: DrawTools, m: DeepReadonly<Model>, v: View): Drawing {
+  const { shown, right, upTo, settled, guess, truth, px, py } = v;
+  const ticks = right > 200 ? [0, 100, 200, 300, 365] : right > 120 ? [0, 50, 100, 150] : [0, 20, 40, 60, 80];
   return [
-    d.background(PAPER),
-    d.text("A room fills with people, one at a time.", { x: PLOT.x, y: 26 }, { fontSize: 22, fontFamily: SERIF, fill: INK }),
-    d.text("How does the chance that two of them share a birthday grow?", { x: PLOT.x, y: 56 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
-    // The plot.
     [0, 0.5, 1].map((c) => [
       d.line(PLOT.x, py(c), PLOT.x + PLOT.w, py(c), { stroke: RULE, strokeWidth: 1, ...(c === 0.5 ? { strokeDasharray: [4, 4] } : {}) }),
       d.text(c === 0 ? "never" : c === 1 ? "certain" : "even", { x: PLOT.x - 10, y: py(c) }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" }),
@@ -191,25 +201,47 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.rect(PLOT.x - 6, PLOT.y - 10, PLOT.w + 12, PLOT.h + 20, { fill: "transparent", name: "plot", hitPad: 10 }),
     settled && d.text(`${m.people} people: ${Math.round((CHANCE[m.people] ?? 0) * 100)}%`, { x: clamp(px(m.people), PLOT.x + 60, PLOT.x + PLOT.w - 60), y: PLOT.y - 24 }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center" }),
     !shown && guess.length < 2 && d.text("Draw your guess here, from left to right.", { x: PLOT.x + PLOT.w / 2, y: PLOT.y + PLOT.h / 2 - 30 }, { fontSize: 17, fontFamily: SERIF, fill: YOURS, align: "center" }),
-    // Under the plot: what the two lines say.
-    shown
-      ? [
-        d.text(even < 0 ? "Your line never reached an even chance." : `Your line reaches an even chance at ${even} people.`, { x: PLOT.x, y: 452 }, { fontSize: 16, fontFamily: SERIF, fill: YOURS }),
-        age > DRAWN && d.text("The true line reaches it at 23. By 57 it is 99 in 100.", { x: PLOT.x, y: 478 }, { fontSize: 16, fontFamily: SERIF, fill: TRUE }),
-      ]
-      : d.text(ready(m) ? "A guess is drawn. Draw over it to change it." : guess.length > 1 ? "Carry the line on to the right edge." : "", { x: PLOT.x, y: 452 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
+  ];
+}
+
+/** Under the plot: what the two lines say. */
+function drawCaption(d: DrawTools, m: DeepReadonly<Model>, v: View): Drawing {
+  const even = guessedEven(m);
+  if (v.shown) {
+    return [
+      d.text(even < 0 ? "Your line never reached an even chance." : `Your line reaches an even chance at ${even} people.`, { x: PLOT.x, y: 452 }, { fontSize: 16, fontFamily: SERIF, fill: YOURS }),
+      v.age > DRAWN && d.text("The true line reaches it at 23. By 57 it is 99 in 100.", { x: PLOT.x, y: 478 }, { fontSize: 16, fontFamily: SERIF, fill: TRUE }),
+    ];
+  }
+  return d.text(ready(m) ? "A guess is drawn. Draw over it to change it." : v.guess.length > 1 ? "Carry the line on to the right edge." : "", { x: PLOT.x, y: 452 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" });
+}
+
+/** The reason, once the answer is in: the room as its pairs. */
+function drawReason(d: DrawTools, m: DeepReadonly<Model>): Drawing {
+  const found = matches(m, m.people);
+  const pairCount = (m.people * (m.people - 1)) / 2;
+  return [
+    pairs(d, m, [628, 96], 280),
+    d.text(`${m.people} people make ${pairCount.toLocaleString("en-US")} pairs.`, { x: 628, y: 110 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
+    d.text("Each square is one pair, and each pair is its own 1-in-365 chance. The squares pile up far faster than the people.", { x: 628, y: 140, w: 210, h: 110 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
+    d.text(found.length === 0 ? "In this room, no two share a birthday yet." : found.length === 1 ? "In this room, one pair shares a birthday." : `In this room, ${found.length} pairs share a birthday.`, { x: 628, y: 418 }, { fontSize: 16, fontFamily: SERIF, fill: found.length > 0 ? YOURS : INK }),
+    d.text("Point along the plot to change the number of people.", { x: 628, y: 446, w: 300, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
+    button(d, "room", "Another room", 628, 506, 150, { live: true }),
+  ];
+}
+
+export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
+  const v = viewOf(m);
+  d.cursor(v.shown ? "pointer" : "crosshair");
+
+  return [
+    d.background(PAPER),
+    d.text("A room fills with people, one at a time.", { x: PLOT.x, y: 26 }, { fontSize: 22, fontFamily: SERIF, fill: INK }),
+    d.text("How does the chance that two of them share a birthday grow?", { x: PLOT.x, y: 56 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
+    drawPlot(d, m, v),
+    drawCaption(d, m, v),
     button(d, "show", "Show the answer", PLOT.x, 506, 170, { live: ready(m) && m.phase === "draw", solid: true }),
-    button(d, "again", "Start over", PLOT.x + 184, 506, 120, { live: guess.length > 1 }),
-    // The reason, once the answer is in.
-    settled
-      ? [
-        pairs(d, m, [628, 96], 280),
-        d.text(`${m.people} people make ${pairCount.toLocaleString("en-US")} pairs.`, { x: 628, y: 110 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
-        d.text("Each square is one pair, and each pair is its own 1-in-365 chance. The squares pile up far faster than the people.", { x: 628, y: 140, w: 210, h: 110 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, lineHeight: 1.4 }),
-        d.text(found.length === 0 ? "In this room, no two share a birthday yet." : found.length === 1 ? "In this room, one pair shares a birthday." : `In this room, ${found.length} pairs share a birthday.`, { x: 628, y: 418 }, { fontSize: 16, fontFamily: SERIF, fill: found.length > 0 ? YOURS : INK }),
-        d.text("Point along the plot to change the number of people.", { x: 628, y: 446, w: 300, h: 44 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, fontStyle: "italic" }),
-        button(d, "room", "Another room", 628, 506, 150, { live: true }),
-      ]
-      : !shown && d.text("Most people have a picture of this curve before they are shown it. Put yours on the paper first. The difference between the two lines is the part worth remembering.", { x: 628, y: 150, w: 280, h: 200 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, lineHeight: 1.5 }),
+    button(d, "again", "Start over", PLOT.x + 184, 506, 120, { live: v.guess.length > 1 }),
+    v.settled ? drawReason(d, m) : !v.shown && d.text("Most people have a picture of this curve before they are shown it. Put yours on the paper first. The difference between the two lines is the part worth remembering.", { x: 628, y: 150, w: 280, h: 200 }, { fontSize: 16, fontFamily: SERIF, fill: SOFT, lineHeight: 1.5 }),
   ];
 }

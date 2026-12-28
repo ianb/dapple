@@ -191,6 +191,8 @@ export function summary(m: DeepReadonly<Model>) {
 const LEAF_Y = 352;
 const LEVEL = 46;
 const TEXT_Y = 384;
+const FONT_SIZE = 40;
+const WORD_GAP = 16;
 
 interface Spot { readonly node: Node; readonly at: Vec2; readonly parent: string; readonly loose: boolean }
 
@@ -207,7 +209,7 @@ function layout(forest: readonly Node[], xs: readonly number[]): Map<string, Spo
     out.set(node.id, { node, at: [x, LEAF_Y - level * LEVEL], parent, loose });
     return { x, level };
   };
-  forest.forEach((tree, i) => place(tree, "", i > 0));
+  for (const [i, root] of forest.entries()) place(root, "", i > 0);
   return out;
 }
 
@@ -220,22 +222,19 @@ function chip(d: DrawTools, name: string, label: string, x: number, y: number, w
   ]);
 }
 
-export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
-  const s = sentenceOf(m);
-  const frame = frameOf(m);
-  const arrived = m.asking ? frame.words + 1 : frame.words;
-  // Every word has its place from the start, so nothing shifts as they arrive.
-  const fontSize = 40;
-  const gap = 16;
-  const widths = s.words.map((w) => d.textWidth(w, { fontSize, fontFamily: SERIF }));
-  let x = (size.width - widths.reduce((a, w) => a + w + gap, -gap)) / 2;
-  const xs = widths.map((w) => { const mid = x + w / 2; x += w + gap; return mid; });
+/** Where the tree is between the structure being left and the one being built. */
+interface Move { readonly now: Map<string, Spot>; readonly was: Map<string, Spot>; readonly t: number; readonly ease: number }
 
-  const t = m.moved === "still" || m.moved === "due" ? (m.moved === "due" ? 0 : 1) : Math.min(1, (m.now - m.moved) / MOVE);
-  const ease = d.ease("in-out", t);
-  const now = layout(parse(frame.tree), xs);
-  const was = layout(parse(m.before), xs);
-  const torn = [...was.keys()].filter((id) => !now.has(id)).length;
+/** The middle of each word. Every word has its place from the start, so nothing shifts as they arrive. */
+function wordPlaces(d: DrawTools, s: Sentence): number[] {
+  const widths = s.words.map((w) => d.textWidth(w, { fontSize: FONT_SIZE, fontFamily: SERIF }));
+  let x = (size.width - widths.reduce((a, w) => a + w + WORD_GAP, -WORD_GAP)) / 2;
+  return widths.map((w) => { const mid = x + w / 2; x += w + WORD_GAP; return mid; });
+}
+
+/** The tree: what is going, fading out; then what stays or arrives. */
+function drawTree(d: DrawTools, move: Move): Drawing[] {
+  const { now, was, t, ease } = move;
   const tree: Drawing[] = [];
   const spotAt = (id: string): Vec2 | undefined => {
     const to = now.get(id)?.at;
@@ -243,7 +242,6 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     if (to === undefined) return from;
     return from === undefined ? to : [from[0] + (to[0] - from[0]) * ease, from[1] + (to[1] - from[1]) * ease];
   };
-  // What is going, fading out; then what stays or arrives.
   for (const [id, spot] of was) {
     if (now.has(id) || t >= 1) continue;
     const up = was.get(spot.parent)?.at;
@@ -261,31 +259,71 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     tree.push(d.text(NAMES[spot.node.label] ?? spot.node.label, { x: at[0], y: at[1] }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: `color-mix(in srgb, ${color} ${Math.round(show * 100)}%, ${PAPER})`, align: "center", valign: "middle", overlay: true }));
     if (spot.loose && spot.node.kids.length === 0) tree.push(d.text("?", { x: at[0], y: at[1] - 34 }, { fontSize: 26, fontFamily: SERIF, fill: BROKEN, align: "center", valign: "middle" }));
   }
+  return tree;
+}
+
+/** The sentence tabs along the top. */
+function drawTabs(d: DrawTools, m: DeepReadonly<Model>): Drawing {
+  return SENTENCES.map((one, i) => d.group({ name: `tab-${i}`, hitPad: 6 }, [
+    d.rect(60 + i * 190, 20, 180, 34, { fill: "transparent" }),
+    d.text(one.tab, { x: 150 + i * 190, y: 37 }, { fontSize: 16, fontFamily: SERIF, fill: i === m.sentence ? INK : SOFT, fontStyle: i === m.sentence ? "normal" : "italic", align: "center", valign: "middle" }),
+    i === m.sentence && d.line(100 + i * 190, 54, 200 + i * 190, 54, { stroke: INK, strokeWidth: 1.5 }),
+  ]));
+}
+
+/** The words that have arrived, and a rule for each one still to come. */
+function drawWords(d: DrawTools, m: DeepReadonly<Model>, xs: readonly number[]): Drawing {
+  const s = sentenceOf(m);
+  const frame = frameOf(m);
+  const arrived = m.asking ? frame.words + 1 : frame.words;
+  return [
+    s.words.map((w, i) => i < arrived && d.text(w, { x: xs[i] ?? 0, y: TEXT_Y }, { fontSize: FONT_SIZE, fontFamily: SERIF, fill: frame.stuck === true && i === arrived - 1 ? BROKEN : INK, align: "center" })),
+    s.words.map((_, i) => i >= arrived && d.line((xs[i] ?? 0) - 14, TEXT_Y + 40, (xs[i] ?? 0) + 14, TEXT_Y + 40, { stroke: RULE, strokeWidth: 2 })),
+  ];
+}
+
+/** What the reading says and the button for the next word. */
+function drawSays(d: DrawTools, m: DeepReadonly<Model>, torn: number): Drawing {
+  const frame = frameOf(m);
+  const arrived = frame.words;
   const done = finished(m);
   return [
+    d.text(arrived === 0 ? "" : frame.says, { x: 130, y: 446, w: 700, h: 46 }, { fontSize: 16, fontFamily: SERIF, fill: frame.stuck === true ? BROKEN : INK, align: "center", lineHeight: 1.35 }),
+    chip(d, "next", frame.stuck === true ? "Back up and read it again" : done ? "That is the sentence" : arrived === 0 ? "First word" : "Next word", 350, 502, 260, { solid: true, live: !done }),
+    m.way !== "start" && torn > 0 && m.before !== "" && framesOf(m)[m.step - 1]?.stuck === true
+      && d.text(`${torn} parts of the first reading had to be torn down.`, { x: 630, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: BROKEN, valign: "middle" }),
+    (done || m.way !== "start") && d.group({ name: "restart", hitPad: 8 }, d.text("read it again from the start", { x: 330, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),
+  ];
+}
+
+/** The question at the fork and its two answers. */
+function drawFork(d: DrawTools, s: Sentence): Drawing {
+  return [
+    d.text(s.fork.ask, { x: size.width / 2, y: 452 }, { fontSize: 17, fontFamily: SERIF, fill: FRESH, align: "center" }),
+    chip(d, "bait", s.fork.bait, 210, 494, 260, {}),
+    chip(d, "other", s.fork.other, 490, 494, 260, {}),
+  ];
+}
+
+export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
+  const s = sentenceOf(m);
+  const frame = frameOf(m);
+  const arrived = m.asking ? frame.words + 1 : frame.words;
+  const xs = wordPlaces(d, s);
+
+  const t = m.moved === "still" || m.moved === "due" ? (m.moved === "due" ? 0 : 1) : Math.min(1, (m.now - m.moved) / MOVE);
+  const ease = d.ease("in-out", t);
+  const now = layout(parse(frame.tree), xs);
+  const was = layout(parse(m.before), xs);
+  const torn = [...was.keys()].filter((id) => !now.has(id)).length;
+  const tree = drawTree(d, { now, was, t, ease });
+  return [
     d.background(PAPER),
-    SENTENCES.map((one, i) => d.group({ name: `tab-${i}`, hitPad: 6 }, [
-      d.rect(60 + i * 190, 20, 180, 34, { fill: "transparent" }),
-      d.text(one.tab, { x: 150 + i * 190, y: 37 }, { fontSize: 16, fontFamily: SERIF, fill: i === m.sentence ? INK : SOFT, fontStyle: i === m.sentence ? "normal" : "italic", align: "center", valign: "middle" }),
-      i === m.sentence && d.line(100 + i * 190, 54, 200 + i * 190, 54, { stroke: INK, strokeWidth: 1.5 }),
-    ])),
+    drawTabs(d, m),
     arrived === 0 && d.text("A sentence, one word at a time. Watch what your reading builds before the sentence is over.", { x: size.width / 2, y: 210 }, { fontSize: 17, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
     tree,
-    s.words.map((w, i) => i < arrived && d.text(w, { x: xs[i] ?? 0, y: TEXT_Y }, { fontSize, fontFamily: SERIF, fill: frame.stuck === true && i === arrived - 1 ? BROKEN : INK, align: "center" })),
-    s.words.map((_, i) => i >= arrived && d.line((xs[i] ?? 0) - 14, TEXT_Y + 40, (xs[i] ?? 0) + 14, TEXT_Y + 40, { stroke: RULE, strokeWidth: 2 })),
+    drawWords(d, m, xs),
     // What the reading says, or the question at the fork.
-    m.asking
-      ? [
-        d.text(s.fork.ask, { x: size.width / 2, y: 452 }, { fontSize: 17, fontFamily: SERIF, fill: FRESH, align: "center" }),
-        chip(d, "bait", s.fork.bait, 210, 494, 260, {}),
-        chip(d, "other", s.fork.other, 490, 494, 260, {}),
-      ]
-      : [
-        d.text(arrived === 0 ? "" : frame.says, { x: 130, y: 446, w: 700, h: 46 }, { fontSize: 16, fontFamily: SERIF, fill: frame.stuck === true ? BROKEN : INK, align: "center", lineHeight: 1.35 }),
-        chip(d, "next", frame.stuck === true ? "Back up and read it again" : done ? "That is the sentence" : arrived === 0 ? "First word" : "Next word", 350, 502, 260, { solid: true, live: !done }),
-        m.way !== "start" && torn > 0 && m.before !== "" && framesOf(m)[m.step - 1]?.stuck === true
-          && d.text(`${torn} parts of the first reading had to be torn down.`, { x: 630, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: BROKEN, valign: "middle" }),
-        (done || m.way !== "start") && d.group({ name: "restart", hitPad: 8 }, d.text("read it again from the start", { x: 330, y: 521 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right", valign: "middle" })),
-      ],
+    m.asking ? drawFork(d, s) : drawSays(d, m, torn),
   ];
 }
