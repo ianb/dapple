@@ -1,5 +1,5 @@
 // Endless search: a maze with no edge and no exit, and something walking it with one hand on the wall. It is not
-// looking for anything. Press a room to leave a mark there, and it goes to find it: by the only way there is,
+// looking for anything. The page holds still and turns when the walker nears its edge. Press a room to leave a mark there, and it goes to find it: by the only way there is,
 // which may lead far off the page and back. The maze is not stored: each room's one open wall, north or east,
 // comes from a hash of where the room is, so the same maze is there however far it walks.
 import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, UpdateTools, Voice } from "@ianb/dapple";
@@ -54,6 +54,9 @@ interface Model {
   /** Ticks this step takes: seven at a stroll, fewer when the way to a mark is long. */
   readonly pace: number;
   readonly facing: number;
+  /** The room at the middle of the page, and the room the page is sliding to. The page holds still while the
+   * walker is well inside it and turns when the walker comes near an edge. */
+  readonly page: readonly [number, number]; readonly pageTo: Cell;
   readonly trail: readonly Cell[];
   readonly mark: Cell | null;
   readonly route: readonly Cell[];
@@ -65,7 +68,7 @@ interface Model {
 }
 
 export function init(u: UpdateTools<typeof accepts>): Model {
-  return { salt: Math.floor(u.random() * 1000), now: 0, from: [0, 0], to: [0, 0], since: -PACE, pace: PACE, facing: 1, trail: [[0, 0]], mark: null, route: [], hops: 1, sounds: [], made: 0, found: 0 };
+  return { salt: Math.floor(u.random() * 1000), now: 0, from: [0, 0], to: [0, 0], since: -PACE, pace: PACE, facing: 1, page: [0, 0], pageTo: [0, 0], trail: [[0, 0]], mark: null, route: [], hops: 1, sounds: [], made: 0, found: 0 };
 }
 
 /** Where it is, between rooms, at a tick. */
@@ -77,16 +80,15 @@ const place = (m: DeepReadonly<Model>, tick: number): readonly [number, number] 
 
 export function update(m: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   if (msg.type === "pointer") {
-    // The page is centered on the walker, so a press is a room relative to where it is now.
-    const at = place(m, m.now);
-    const mark: Cell = [Math.round(at[0] + (msg.x - 320) / ROOM), Math.round(at[1] + (msg.y - 320) / ROOM)];
+    const mark: Cell = [Math.round(m.page[0] + (msg.x - 320) / ROOM), Math.round(m.page[1] + (msg.y - 320) / ROOM)];
     u.handled("mark");
     const route = way(m.to, mark, m.salt);
     u.log(`mark ${mark.join(",")} from ${m.to.join(",")}: ${route === null ? "no way found" : `${route.length} rooms`}`);
     return { ...m, mark, route: route ?? [], hops: Math.max(1, Math.ceil((route?.length ?? 0) / 300)) };
   }
   if (msg.type !== "tick") return { ...m };
-  if (msg.tick - m.since < m.pace) return { ...m, now: msg.tick };
+  const page: [number, number] = [m.page[0] + (m.pageTo[0] - m.page[0]) * 0.14, m.page[1] + (m.pageTo[1] - m.page[1]) * 0.14];
+  if (msg.tick - m.since < m.pace) return { ...m, now: msg.tick, page };
   // It has arrived in a room. Is this the mark? Then where next: along the route, or by the wall.
   const here = m.to;
   const sounds = m.sounds.filter((s) => msg.tick - s.tick < 200);
@@ -109,15 +111,22 @@ export function update(m: DeepReadonly<Model>, msg: Msg<typeof accepts>, u: Upda
     // Right hand on the wall: try right, ahead, left, back, and take the first that is open.
     const turn = [1, 0, 3, 2].map((t) => (m.facing + t) % 4).find((w) => open(here, w, m.salt)) ?? m.facing;
     // Turning right round means a dead end: it sounds a low, quiet note of its own.
-    if (turn === (m.facing + 2) % 4) rung.push({ n: m.made, tick: msg.tick, note: u.scaleNote(Math.floor(hash(here[0], here[1], 7) * 8) - 6, { root: "C4" }), gain: 0.1 });
+    if (turn === (m.facing + 2) % 4) rung.push({ n: m.made + rung.length, tick: msg.tick, note: u.scaleNote(Math.floor(hash(here[0], here[1], 7) * 8) - 6, { root: "C4" }), gain: 0.1 });
     facing = turn;
     const step = WAYS[turn] ?? [0, 0];
     to = [here[0] + step[0], here[1] + step[1]];
   }
   return {
-    ...m, now: msg.tick, from: here, to, since: msg.tick, pace, facing, mark: atMark ? null : m.mark, route: next === undefined ? [] : route.slice(hops),
+    ...m, now: msg.tick, from: here, to, since: msg.tick, pace, page, pageTo: turned(m.pageTo, to), facing, mark: atMark ? null : m.mark, route: next === undefined ? [] : route.slice(hops),
     trail: [...m.trail, here, ...passed].slice(-260), sounds: [...sounds, ...rung], made: m.made + rung.length, found: m.found + (atMark ? 1 : 0),
   };
+}
+
+/** The page for a walker heading to `to`: the same page while it is within six rooms of the middle, else one
+ * turned a page's width toward it (or straight to it, when it has run several pages off). */
+function turned(page: Cell, to: Cell): Cell {
+  const shift = (at: number, mid: number): number => (Math.abs(at - mid) <= 6 ? mid : Math.abs(at - mid) > 14 ? at : mid + Math.sign(at - mid) * 10);
+  return [shift(to[0], page[0]), shift(to[1], page[1])];
 }
 
 export function sound(m: DeepReadonly<Model>): readonly Voice[] {
@@ -133,7 +142,9 @@ const BLOCK = 8;
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const at = place(m, m.now);
-  const toPage = (c: readonly [number, number]): [number, number] => [320 + (c[0] - at[0]) * ROOM, 320 + (c[1] - at[1]) * ROOM];
+  const mid = m.page;
+  const toPage = (c: readonly [number, number]): [number, number] => [320 + (c[0] - mid[0]) * ROOM, 320 + (c[1] - mid[1]) * ROOM];
+  const dot = toPage(at);
   // Walls are kept in blocks of eight rooms by eight, each drawn once and placed where the walk has brought it.
   const block = (bx: number, by: number) => d.symbol({ key: "block", deps: [bx, by, m.salt], width: BLOCK * ROOM + 4, height: BLOCK * ROOM + 4 }, () => {
     const walls: string[] = [];
@@ -145,7 +156,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     }
     return d.path(walls.join(" "), { fill: "none", stroke: "#b9b2a2", strokeWidth: 1.6, strokeLinecap: "round" });
   });
-  const [bx0, by0] = [Math.floor((at[0] - 10.5) / BLOCK), Math.floor((at[1] - 10.5) / BLOCK)];
+  const [bx0, by0] = [Math.floor((mid[0] - 10.5) / BLOCK), Math.floor((mid[1] - 10.5) / BLOCK)];
   const blocks = [0, 1, 2, 3].flatMap((j) => [0, 1, 2, 3].map((i) => {
     const [x, y] = toPage([(bx0 + i) * BLOCK - 0.5, (by0 + j) * BLOCK - 0.5]);
     return d.use(block(bx0 + i, by0 + j), x - 2, y - 2);
@@ -163,8 +174,8 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     blocks,
     runs,
     mark !== null && d.circle(mark[0], mark[1], 7, { fill: "#c8452f" }),
-    d.circle(320, 320, 6, { fill: "#141a2a" }),
+    d.circle(dot[0], dot[1], 6, { fill: "#141a2a" }),
     // A soft edge all round, so rooms come out of the paper and go back into it.
-    d.rect(0, 0, 640, 640, { fill: d.radialGradient(320, 320, 330, [[0.62, "rgba(241,236,224,0)"], [1, "rgba(241,236,224,1)"]]) }),
+    d.rect(0, 0, 640, 640, { fill: d.radialGradient(320, 320, 330, [[0.8, "rgba(241,236,224,0)"], [1, "rgba(241,236,224,1)"]]) }),
   ];
 }

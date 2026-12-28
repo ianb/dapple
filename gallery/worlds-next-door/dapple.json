@@ -1,0 +1,33 @@
+{
+  "title": "Worlds next door",
+  "description": "An endless maze where every room is a little floating world drawn in marker, joined to its neighbors by tubes. Press a tube or an arrow key to travel down it and the page turns. The drawing manner is after Mark Kistler's 1980s television drawing lessons.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "seed": true,
+    "keys": [
+      "ArrowUp",
+      "ArrowRight",
+      "ArrowDown",
+      "ArrowLeft"
+    ],
+    "hint": "Arrow keys or a press on a tube to travel"
+  },
+  "size": {
+    "width": 720,
+    "height": 480
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "8f5030dfb01d8255ca80ae448cc27eb2368b60d69931411646fa7cc153f8fbda"
+}

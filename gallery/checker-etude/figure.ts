@@ -1,11 +1,29 @@
-// Checker etude: three balls hop a tune across a checkered floor. The picture is ray traced, a pixel at a time,
-// in the manner of early-2000s renders: a hard sun, mirror balls, a floor to the horizon. Each ball keeps to its
+// Checker etude: three balls hop a tune across a checkered floor. The picture is ray traced in the manner of
+// early-2000s renders (a hard sun, mirror balls, a floor to the horizon) and then made coarse on purpose: one
+// exact ray for each block of pixels, and every color replaced by one of five, dithered. Each ball keeps to its
 // own row, each tile along a row is a note of the scale, and a ball lands on its note exactly as it sounds.
-import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, UpdateTools, Voice } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, ParamValues, UpdateTools, Voice } from "@ianb/dapple";
 import { STEPS, STEP_TICKS, VOICES, ball } from "./tune-tea.js";
 
 export const size = { width: 720, height: 450 };
-export const accepts = { time: "always", pointer: ["hover"] } as const satisfies AcceptsDecl;
+export const accepts = {
+  time: "always",
+  pointer: ["hover"],
+  params: {
+    palette: { type: "select", options: ["Dusk", "Lagoon", "Riso", "Moss", "Ember"], default: "Dusk", label: "Palette" },
+    grain: { type: "number", min: 1, max: 10, step: 1, default: 4, label: "Pixel size" },
+  },
+} as const satisfies AcceptsDecl;
+
+/** Five colors, dark to light: everything in the picture becomes one of them. */
+const PALETTES: Record<string, readonly string[]> = {
+  Dusk: ["#170f2e", "#5b2a6e", "#d1495b", "#f6ae2d", "#fff3c7"],
+  Lagoon: ["#06182f", "#1f4287", "#1fb7a6", "#9df3c4", "#fffbe0"],
+  Riso: ["#231942", "#5e548e", "#ff5d8f", "#ffd166", "#f8f7ff"],
+  Moss: ["#10200e", "#3a5a40", "#8fa878", "#e9c46a", "#fefae0"],
+  Ember: ["#0b0b0f", "#3d1c2b", "#a8322d", "#ff7b2e", "#ffe9a8"],
+};
+const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as [number, number, number];
 
 interface Note { readonly n: number; readonly tick: number; readonly voice: number; readonly note: string }
 interface Model { readonly now: number; readonly notes: readonly Note[]; readonly played: number; readonly turn: number; readonly want: number }
@@ -41,7 +59,7 @@ export function summary(m: DeepReadonly<Model>) {
 }
 
 const TRACER = `
-const SUN = vec3f(0.48, 0.72, -0.5);
+const SUN = vec3f(-0.62, 0.62, 0.48);
 struct Hit { t: f32, n: vec3f, id: i32 }
 
 fn ballHit(ro: vec3f, rd: vec3f, s: vec4f) -> f32 {
@@ -71,7 +89,7 @@ fn lit(p: vec3f) -> f32 {
 }
 fn sky(rd: vec3f) -> vec3f {
   let up = max(rd.y, 0.0);
-  let blue = mix(vec3f(0.62, 0.76, 0.95), vec3f(0.05, 0.16, 0.5), pow(up, 0.5));
+  let blue = mix(vec3f(0.5, 0.6, 0.78), vec3f(0.02, 0.06, 0.22), pow(up, 0.45));
   let s = max(dot(rd, SUN), 0.0);
   return blue + vec3f(1.0, 0.9, 0.7) * (pow(s, 600.0) * 3.0 + pow(s, 12.0) * 0.18);
 }
@@ -85,7 +103,7 @@ fn floorColor(p: vec3f, far: f32) -> vec3f {
   let odd = abs(tile.x + tile.y) % 2.0;
   let ivory = vec3f(0.9, 0.86, 0.74); let ink = vec3f(0.015, 0.02, 0.05);
   // Far away a pixel covers many tiles: the squares give way to their average before they can shimmer.
-  let blur = smoothstep(18.0, 60.0, far);
+  let blur = smoothstep(12.0, 34.0, far);
   let base = mix(mix(ivory, ink, odd), (ivory + ink) * 0.5, blur);
   return base + glow(tile, inputs.s0, vec3f(1.0, 0.25, 0.2)) + glow(tile, inputs.s1, vec3f(1.0, 0.7, 0.15)) + glow(tile, inputs.s2, vec3f(0.3, 0.7, 1.0));
 }
@@ -95,10 +113,10 @@ fn trace(roIn: vec3f, rdIn: vec3f) -> vec3f {
     let hit = scene(ro, rd);
     if (hit.id < 0) { color += left * sky(rd); return color; }
     let p = ro + rd * hit.t;
-    var albedo = vec3f(0.9); var mirror = 0.82; var tint = vec3f(0.95, 0.96, 1.0); var shine = 180.0;
+    var albedo = vec3f(0.95); var mirror = 0.3; var tint = vec3f(0.95, 0.96, 1.0); var shine = 90.0;
     if (hit.id == 0) { albedo = floorColor(p, hit.t); mirror = 0.06 + 0.5 * pow(1.0 - max(-rd.y, 0.0), 5.0); tint = vec3f(1.0); shine = 60.0; }
-    if (hit.id == 1) { albedo = vec3f(0.85, 0.08, 0.06); mirror = 0.28; tint = vec3f(1.0); }
-    if (hit.id == 2) { albedo = vec3f(0.95, 0.62, 0.12); mirror = 0.6; tint = vec3f(1.0, 0.8, 0.4); }
+    if (hit.id == 1) { albedo = vec3f(0.95, 0.2, 0.12); mirror = 0.1; tint = vec3f(1.0); }
+    if (hit.id == 2) { albedo = vec3f(1.0, 0.75, 0.2); mirror = 0.18; tint = vec3f(1.0, 0.8, 0.4); }
     let sun = lit(p) * max(dot(hit.n, SUN), 0.0);
     let spark = lit(p) * pow(max(dot(reflect(rd, hit.n), SUN), 0.0), shine);
     var local = albedo * (0.16 * vec3f(0.6, 0.75, 1.0) + sun * vec3f(1.05, 1.0, 0.9));
@@ -109,30 +127,45 @@ fn trace(roIn: vec3f, rdIn: vec3f) -> vec3f {
   }
   return color + left * sky(rd);
 }
+// A 4 by 4 ordered-dither threshold for a block: which of two neighboring colors it gets.
+fn bayer(q: vec2f) -> f32 {
+  let x = u32(q.x) % 4u; let y = u32(q.y) % 4u;
+  let m = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  return (m[y * 4u + x] + 0.5) / 16.0;
+}
+fn ramp(k: i32) -> vec3f {
+  if (k <= 0) { return inputs.p0; }
+  if (k == 1) { return inputs.p1; }
+  if (k == 2) { return inputs.p2; }
+  if (k == 3) { return inputs.p3; }
+  return inputs.p4;
+}
 fn shade(px: Pixel) -> vec3f {
   let eye = inputs.eye;
   let fwd = normalize(vec3f(0.0, 0.7, 0.0) - eye);
   let right = normalize(cross(fwd, vec3f(0.0, 1.0, 0.0)));
   let upv = cross(right, fwd);
-  var sum = vec3f(0.0);
-  // Four rays a pixel, a quarter of a pixel apart, soften the stairs on every edge.
-  for (var k = 0; k < 4; k++) {
-    let jit = vec2f(f32(k % 2) - 0.5, f32(k / 2) - 0.5) * 0.5;
-    let uv = (px.pos + jit - vec2f(360.0, 225.0)) / 450.0;
-    sum += trace(eye, normalize(fwd * 1.45 + right * uv.x - upv * uv.y));
-  }
-  let c = sum / 4.0;
-  // Bright values roll off instead of clipping, then go to the screen's curve.
-  return pow(c / (1.0 + c * 0.12), vec3f(0.4545));
+  // One exact ray for each block of pixels: the geometry is as true as ever and the picture is coarse.
+  let block = floor(px.pos / inputs.grain);
+  let uv = ((block + 0.5) * inputs.grain - vec2f(360.0, 225.0)) / 450.0;
+  let lin = trace(eye, normalize(fwd * 1.45 + right * uv.x - upv * uv.y));
+  let c = pow(lin / (1.0 + lin * 0.12), vec3f(0.4545));
+  // The traced color is only read for how light it is, nudged by how warm: warm things sit a step up the ramp
+  // of five colors and cool things a step down. Between two steps, the dither decides block by block.
+  let light = clamp(dot(c, vec3f(0.3, 0.59, 0.11)) + (c.r - c.b) * 0.22, 0.0, 1.0);
+  let tone = min(light * light * (3.0 - 2.0 * light), 0.999) * 4.0;
+  let step = i32(floor(tone));
+  return ramp(step + i32(fract(tone) > bayer(block)));
 }`;
 
-export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
+export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, p: ParamValues<typeof accepts.params>) {
+  const ink = (k: number): [number, number, number] => rgb((PALETTES[p.palette] ?? [])[k] ?? "#000000");
   const balls = VOICES.map((v) => ball(v, m.now));
   const turn = -0.95 + Math.sin(m.now / 420) * 0.35 + m.turn * 0.9;
   const eye: [number, number, number] = [Math.sin(turn) * 8.6, 2.6 + Math.sin(m.now / 610) * 0.5, Math.cos(turn) * 8.6];
   const at = (k: number): [number, number, number, number] => { const b = balls[k]?.at ?? [0, -9, 0, 0.1]; return [b[0], b[1], b[2], b[3]]; };
   const struck = (k: number): [number, number, number] => { const s = balls[k]?.struck ?? [99, 99, 9]; return [s[0], s[1], s[2]]; };
-  return d.group({ effects: { shader: { code: TRACER, inputs: { eye, b0: at(0), b1: at(1), b2: at(2), s0: struck(0), s1: struck(1), s2: struck(2) } } } }, [
+  return d.group({ effects: { shader: { code: TRACER, inputs: { eye, b0: at(0), b1: at(1), b2: at(2), s0: struck(0), s1: struck(1), s2: struck(2), grain: p.grain, p0: ink(0), p1: ink(1), p2: ink(2), p3: ink(3), p4: ink(4) } } } }, [
     d.rect(0, 0, size.width, size.height, { fill: "#000" }),
   ]);
 }

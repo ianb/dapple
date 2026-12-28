@@ -1,6 +1,6 @@
 {
   "title": "Checker etude",
-  "description": "Three mirror balls hop a tune across a checkered floor to the horizon, ray traced a pixel at a time in the manner of early-2000s renders. Each tile along a row is a note, and a ball lands on its note as it sounds. Move the pointer to walk the camera round.",
+  "description": "Three balls hop a tune across a checkered floor, ray traced and then made coarse on purpose: one exact ray for each block of pixels, every color replaced by one of five. Pick a palette and a pixel size; move the pointer to walk the camera round.",
   "moments": {
     "cover": {
       "at": 100
@@ -12,7 +12,29 @@
     "time": "always",
     "pointer": [
       "hover"
-    ]
+    ],
+    "params": {
+      "palette": {
+        "type": "select",
+        "options": [
+          "Dusk",
+          "Lagoon",
+          "Riso",
+          "Moss",
+          "Ember"
+        ],
+        "default": "Dusk",
+        "label": "Palette"
+      },
+      "grain": {
+        "type": "number",
+        "min": 1,
+        "max": 10,
+        "default": 4,
+        "step": 1,
+        "label": "Pixel size"
+      }
+    }
   },
   "size": {
     "width": 720,
@@ -21,5 +43,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "443ad724843a321477a4e5d7718334b7d0eaaef1ffe08948fbfa6d750e044c4a"
+  "digest": "0b46497d3d2adc0a37591eb534c4969da5425c9de37b72ad4a5cc6db7070ee65"
 }

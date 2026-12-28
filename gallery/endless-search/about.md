@@ -6,12 +6,14 @@ The owner saw the first five figures on 27 December 2026 and replied with direct
 ### What the agent got right on its own
 - A maze that is never stored: each room opens north or east by a hash of its place, which is enough to make one way between any two rooms, however far the walk goes.
 - Finding the way to a mark by following both rooms' open walls until the two trails meet.
-- Keeping the walker in the middle and fading the rooms into the paper at the edge.
+- Fading the rooms into the paper at the edge.
 
 ### What is weaker
 - Every passage in this kind of maze leads north or east in the end, so it has a grain: long corridors run those ways.
 - The only way to a mark a few rooms off is often thousands of rooms long (in a test of 300 marks: 59 rooms at the middle, 1,371 for one in ten). The walker hurries by how far it has to go, so a search takes about ten seconds at most; a long one is a blur off the page and back.
 - With its hand on the wall the walker goes round the same few rooms for a long time before it gets anywhere new.
+
+- The owner found the first version "a little jarring having the maze move around and the dots stay in place... It feels a little swimmy". The maze now holds still, the dot walks across it, and the page turns when the dot comes within a few rooms of an edge.
 
 ## What it uses
 - `hash` from `@ianb/dapple/random` for the maze; `d.symbol` with `deps` and a fixed size for blocks of walls, placed with `d.use` as the page scrolls.

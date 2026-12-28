@@ -12,6 +12,8 @@ The owner saw the first five figures on 27 December 2026 and replied with direct
 - The tune is the agent's own, sixteen seconds long, and loops. Nobody has heard it: the agent cannot listen.
 - It is the look of that era and not much more: there is no course to roll through, which was half of what the owner named.
 
+- The owner saw it on 27 December 2026 and said it lacked depth, and asked what "lo-fi ray tracing" would look like: "the preciseness of ray tracing with the impreciseness of like a low resolution or something, along with... interesting colors and tones, or using a different palette". Each block of pixels now gets one exact ray, the result is read only for how light and how warm it is, and that picks one of five colors, dithered between neighbors. There are five palettes and a pixel size. The balls were made matte and the sun moved to the camera's side so that each reads as a shaded sphere.
+
 ## What it uses
 - `effects: { shader }` on one black rectangle, with the camera, the three balls and the three struck tiles as `inputs`.
 - `sound(model)` with `note` voices on `marimba`, `kalimba` and `epiano`, pitched by `u.scaleNote` in the major scale.
