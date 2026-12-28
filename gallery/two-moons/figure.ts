@@ -123,7 +123,7 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.text("sunlight", { x: 20, y: 40 }, { fill: SUN, fontSize: 14, fontFamily: SERIF, fontStyle: "italic" }),
     // Earth's shadow: real, narrow, and pointing away from the sun.
     d.polygon([[EARTH[0], EARTH[1] - 20], [EARTH[0] + 232, EARTH[1] - 11], [EARTH[0] + 232, EARTH[1] + 11], [EARTH[0], EARTH[1] + 20]], { fill: "#000", opacity: 0.45 }),
-    d.text("Earth's shadow", { x: EARTH[0] + 232, y: EARTH[1] + 40 }, { fill: WRONG, fontSize: 13, fontFamily: SERIF, fontStyle: "italic", align: "right" }),
+    d.text("Earth's shadow", { x: EARTH[0] + 34, y: EARTH[1] - 40 }, { fill: WRONG, fontSize: 13, fontFamily: SERIF, fontStyle: "italic" }),
     d.circle(EARTH[0], EARTH[1], ORBIT, { stroke: DIM, strokeWidth: 1, strokeDasharray: [2, 6], fill: "transparent", name: "orbit", hitPad: 40 }),
     // Our line of sight, and the half of the moon that faces us.
     d.line(EARTH[0], EARTH[1], mx, my, { stroke: DIM, strokeWidth: 1, opacity: 0.7 }),
@@ -136,7 +136,7 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.arc(mx, my, 16, 90, 270, { fill: LIT }),
     // The half we can see is the half toward Earth.
     d.arc(mx, my, 22, toward + 90, toward + 270, { stroke: PAPER, strokeWidth: 2.5 }),
-    d.text("the side we see", { x: mx + (mx > EARTH[0] ? 34 : -34), y: my - 34 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: mx > EARTH[0] ? "left" : "right", overlay: true }),
+    d.text("the side we see", { x: mx + (mx > EARTH[0] + 60 ? -34 : 34), y: my - 38 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: mx > EARTH[0] + 60 ? "right" : "left", overlay: true }),
     d.circle(mx, my, 30, { stroke: PAPER, strokeWidth: 1, opacity: m.held ? 0.9 : 0.35, strokeDasharray: [3, 4] }),
     d.text("drag the moon", { x: mx, y: my + 36 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
     d.text("Seen from above the north pole. Nothing is to scale.", { x: 20, y: 500 }, { fill: DIM, fontSize: 12, fontFamily: SERIF, fontStyle: "italic" }),
