@@ -28,7 +28,11 @@ export interface Course {
 }
 
 export const PIECES = ["ramp", "bumps", "turn", "drop", "jump", "loop", "helix"] as const;
-const AHEAD = Math.PI / 4;
+/** The track only ever heads one of two ways across the ground, a quarter turn apart. Seen from the eye's corner
+ * they run down the page to the right and down the page to the left, so every rise, dip, jump and loop is seen
+ * from the side. Heading straight at the eye would hide them: up and forward would fall on the same line. */
+const RIGHTWARD = 0;
+const LEFTWARD = Math.PI / 2;
 const forward = (h: number): Vec3 => [Math.cos(h), 0, Math.sin(h)];
 const left = (h: number): Vec3 => [-Math.sin(h), 0, Math.cos(h)];
 const ease = (t: number): number => t * t * (3 - 2 * t);
@@ -81,15 +85,15 @@ function piece(kind: number, a: { from: Vec3; h: number; dir: number }): { point
   return { points: along(18, (t) => ({ p: flat(t, { far: 6, y: -1.8 * ease(t) }), side: l })), h: a.h };
 }
 
-export const start = (): Course => ({ samples: [{ p: [0, 0, 0], side: left(AHEAD), gap: false, kind: 0 }], first: 0, structures: [], pieces: 0, end: [0, 0, 0], heading: AHEAD });
+export const start = (): Course => ({ samples: [{ p: [0, 0, 0], side: left(RIGHTWARD), gap: false, kind: 0 }], first: 0, structures: [], pieces: 0, end: [0, 0, 0], heading: RIGHTWARD });
 
 /** The course with one more piece on its end, and what stands beside it. */
 export function longer(c: Course, salt: number): Course {
   const h = (n: number): number => hash(c.pieces, n, salt);
   // The first pieces are plain; after that, any of the seven, but never the same fancy one twice running.
   const kind = c.pieces < 2 ? 0 : Math.floor(h(1) * PIECES.length);
-  // A bend goes whichever way brings the track back toward straight ahead, so the course keeps running down the page.
-  const dir = c.heading > AHEAD + 0.1 ? -1 : c.heading < AHEAD - 0.1 ? 1 : h(2) < 0.5 ? -1 : 1;
+  // A bend takes the track from one of its two headings to the other, so the course zigzags down the page.
+  const dir = c.heading > (RIGHTWARD + LEFTWARD) / 2 ? -1 : 1;
   const made = piece(kind, { from: c.end, h: c.heading, dir });
   const count = c.first + c.samples.length;
   const samples = made.points.map((q): Sample => ({ p: q.p, side: unit(q.side), gap: q.gap === true, kind }));

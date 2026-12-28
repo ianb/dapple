@@ -12,6 +12,8 @@ The owner, on 27 December 2026: "I like the effect [of the lo-fi ray tracer]. I 
 - Boxes, round towers with cone roofs and arches stand beside the track.
 - Two looks for the same course. "Lo-fi": each block of pixels takes one color, cut to four steps of red, green and blue with a dither, in hues that turn as the marble goes down. "Marker": dark line and grey shade on ochre paper, each corner a pixel or so off true as a hand's line is.
 
+- The owner, on the first rebuilt version: "the course is very weird when it's straight on". A track heading straight at the eye hides its own ups and downs, since up and forward fall on the same line of the page: a loop is seen edge-on. The track now only ever heads one of two ways, a quarter turn apart, which run down the page to the right and to the left, so every piece is seen from the side.
+
 ### What is weaker
 - It is drawn as flat pieces sorted far to near, not ray traced, so where the track crosses itself closely a piece can show through another.
 - Structures do not know about the track: one can stand in its way.
