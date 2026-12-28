@@ -138,7 +138,8 @@ function topView(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.arc(mx, my, 22, toward + 90, toward + 270, { stroke: PAPER, strokeWidth: 2.5 }),
     d.text("the side we see", { x: mx + (mx > EARTH[0] + 60 ? -34 : 34), y: my - 38 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: mx > EARTH[0] + 60 ? "right" : "left", overlay: true }),
     d.circle(mx, my, 30, { stroke: PAPER, strokeWidth: 1, opacity: m.held ? 0.9 : 0.35, strokeDasharray: [3, 4] }),
-    d.text("drag the moon", { x: mx, y: my + 36 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
+    // The invitation goes once the moon has been moved.
+    d.text(m.held || m.released !== -REST ? "" : "drag the moon", { x: mx, y: my + 36 }, { fill: "#f3ead7b0", fontSize: 12, fontFamily: SERIF, fontStyle: "italic", align: "center", overlay: true }),
     d.text("Seen from above the north pole. Nothing is to scale.", { x: 20, y: 500 }, { fill: DIM, fontSize: 12, fontFamily: SERIF, fontStyle: "italic" }),
   ];
 }
