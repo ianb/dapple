@@ -8,6 +8,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, V
 export const size = { width: 960, height: 600 };
 export const accepts = {
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the bright ray",
 } as const satisfies AcceptsDecl;
 
 const NIGHT = "#141826";
@@ -61,6 +62,11 @@ export function init(): Model {
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
+  if (msg.type === "key") {
+    if (msg.phase === "up") return m;
+    u.handled("step-ray");
+    return { ...m, height: clamp(Math.round((m.height + (msg.key === "ArrowRight" ? 1 : -1) * 0.01) * 200) / 200, 0.02, 0.985) };
+  }
   if (msg.phase === "up") return m.held ? { ...m, held: false } : m;
   if (msg.phase === "move" && !m.held) return m;
   if (msg.phase === "down" && msg.target !== "rays" && msg.target !== "plot") return m;

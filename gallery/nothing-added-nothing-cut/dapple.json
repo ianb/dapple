@@ -13,7 +13,12 @@
     "time": "request",
     "pointer": [
       "drag"
-    ]
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → also step through the proof"
   },
   "size": {
     "width": 960,
@@ -22,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "4c59ea7a5540da9195b872b2d00dc5c02abf55922eacee1911f4c5fc4b19cf01"
+  "digest": "b6332fb85a1a5ef47db9bacd738a09e19042303819fe09d3c4ef4c077b7fa9b2"
 }

@@ -9,6 +9,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, V
 export const size = { width: 960, height: 580 };
 export const accepts = {
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also change the color, in exercise 2",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -43,7 +44,14 @@ export function init(): Model {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
+/** An arrow key changes the right-hand color a little, in the second exercise. */
+function byKey(m: Model, key: string): Model {
+  if (key === "" || m.stage !== 2 || m.compared) return m;
+  return { ...m, light: clamp(m.light + (key === "ArrowRight" ? 1 : -1) * 0.01, 0.3, 0.92) };
+}
+
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
+  if (msg.type === "key") return byKey(m, msg.phase === "down" ? msg.key : "");
   if (msg.phase === "up") return m.held === "none" ? m : { ...m, held: "none" };
   if (msg.phase === "down") {
     const name = msg.target ?? "";

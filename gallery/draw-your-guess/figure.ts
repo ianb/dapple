@@ -2,13 +2,14 @@
 // reader draws the curve before seeing it. Then the true curve is drawn over the guess, the space between them is
 // shaded, and the axis closes in on where the action was. After that the plot is the control: point at a number of
 // people and a real room of that size appears as a triangle of pairs, every pair a small chance of its own.
-import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Wake } from "@ianb/dapple";
+import type { AcceptsDecl, KeyMsg, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Wake } from "@ianb/dapple";
 
 export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "request",
   seed: true,
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → change the room, once the answer is shown",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -68,11 +69,24 @@ function span(m: DeepReadonly<Model>): number {
   return DAYS * Math.pow(CLOSE_UP / DAYS, eased);
 }
 
+/** An arrow key moves the number of people by one, once the answer is shown. */
+function byKey(m: Model, msg: KeyMsg): Model {
+  if (msg.phase === "up" || m.phase !== "shown") return m;
+  return { ...m, people: clamp(m.people + (msg.key === "ArrowRight" ? 1 : -1), 2, CLOSE_UP) };
+}
+
+/** A tick starts the reveal if one was asked for, and keeps time while it plays. */
+function onTick(m: Model, tick: number): Model {
+  if (m.phase === "asked") return { ...m, phase: "shown", since: tick, now: tick };
+  return m.phase === "shown" && tick - m.since <= ZOOMED ? { ...m, now: tick } : m;
+}
+
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
   switch (msg.type) {
     case "tick":
-      if (m.phase === "asked") return { ...m, phase: "shown", since: msg.tick, now: msg.tick };
-      return m.phase === "shown" && msg.tick - m.since <= ZOOMED ? { ...m, now: msg.tick } : m;
+      return onTick(m, msg.tick);
+    case "key":
+      return byKey(m, msg);
     case "pointer": {
       if (msg.phase === "up") return m.pen === "up" ? m : { ...m, pen: "up" };
       if (msg.phase === "down") {

@@ -12,7 +12,12 @@
     "time": "none",
     "pointer": [
       "drag"
-    ]
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → also tune the fifth"
   },
   "size": {
     "width": 960,
@@ -21,5 +26,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "423b200ea53928caab3582d51536a07c1defa2a780cb4a24529c3e38f67bc36f"
+  "digest": "6591a8cc9fdac5f6199ad46bcd779732c59bf643adbbe58fa4d50f3b02c490d5"
 }

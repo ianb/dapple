@@ -14,7 +14,12 @@
     "pointer": [
       "drag"
     ],
-    "seed": true
+    "seed": true,
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → change the room, once the answer is shown"
   },
   "size": {
     "width": 960,
@@ -23,5 +28,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "e4ee88ea6f3025b884877442643e4c249ec7e900098689fc4edef174c3de781a"
+  "digest": "de40126f95c9332ed28f1f75dedc950683b69c613225c35b555b62f99972d389"
 }

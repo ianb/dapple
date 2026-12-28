@@ -9,6 +9,7 @@ export const size = { width: 960, height: 600 };
 export const accepts = {
   time: "request",
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also step through the proof",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f4ecd8";
@@ -45,6 +46,11 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
     if (!m.playing) return m;
     const at = Math.min(3, m.at + 1 / 80);
     return { ...m, at, playing: at < 3 };
+  }
+  if (msg.type === "key") {
+    if (msg.phase === "up") return m;
+    u.handled("step-proof");
+    return { ...m, playing: false, at: clamp(Math.round((m.at + (msg.key === "ArrowRight" ? 1 : -1) * 0.1) * 10) / 10, 0, 3) };
   }
   if (msg.phase === "up") return m.held === "none" ? m : { ...m, held: "none" };
   if (msg.phase === "down") {

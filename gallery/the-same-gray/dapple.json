@@ -12,7 +12,12 @@
     "time": "none",
     "pointer": [
       "drag"
-    ]
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → also change the color, in exercise 2"
   },
   "size": {
     "width": 960,
@@ -21,5 +26,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "9bd0853bccb0b57e7b477f943c8c6526aeabcf884634e255857a029140122959"
+  "digest": "ab8f0a37c4a59390a85f740af7c100e48062c5a72a303e7419fdfd3458553723"
 }

@@ -8,6 +8,7 @@ export const size = { width: 960, height: 560 };
 export const accepts = {
   time: "always",
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the moon",
 } as const satisfies AcceptsDecl;
 
 const SKY = "#101a33";
@@ -48,6 +49,10 @@ export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof
       if (m.released === Infinity) return { ...m, released: msg.tick };
       if (m.held || msg.tick - m.released < REST) return m;
       return { ...m, angle: wrap(m.angle + 0.005) };
+    case "key":
+      if (msg.phase === "up") return m;
+      u.handled("step-moon");
+      return { ...m, angle: wrap(m.angle + (msg.key === "ArrowRight" ? 1 : -1) * (TURN / 59)), released: Infinity };
     case "pointer": {
       if (msg.phase === "up") return m.held ? { ...m, held: false, released: Infinity } : m;
       if (msg.phase === "down" && !msg.targets.includes("orbit")) return m;

@@ -1,2 +1,1 @@
-[{"type":"snapshot","label":"open"},
-{"type":"mousedown","x":100,"y":168},{"type":"mousemove","x":100,"y":107},{"type":"mouseup","x":100,"y":107},{"type":"snapshot","label":"at the bow"}]
+[{"type": "snapshot", "label": "open"}, {"type": "mousedown", "x": 100, "y": 168}, {"type": "mousemove", "x": 100, "y": 107}, {"type": "mouseup", "x": 100, "y": 107}, {"type": "snapshot", "label": "at the bow"}, {"type": "keydown", "key": "ArrowRight"}, {"type": "keydown", "key": "ArrowLeft"}, {"type": "keydown", "key": "ArrowLeft"}, {"type": "snapshot", "label": "by keys"}]

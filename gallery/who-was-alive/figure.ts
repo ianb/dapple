@@ -8,6 +8,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools } 
 export const size = { width: 960, height: 640 };
 export const accepts = {
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also move the year",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -92,6 +93,11 @@ export function init(): Model {
 }
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
+  if (msg.type === "key") {
+    if (msg.phase === "up") return m;
+    u.handled("step-year");
+    return { ...m, year: Math.min(TO - 5, Math.max(FROM + 2, m.year + (msg.key === "ArrowRight" ? 1 : -1))) };
+  }
   if (msg.phase === "up") return m.held ? { ...m, held: false } : m;
   if (msg.phase === "move" && !m.held) return m;
   const year = Math.round(Math.min(TO - 5, Math.max(FROM + 2, FROM + ((msg.x - LEFT) / WIDTH) * (TO - FROM))));

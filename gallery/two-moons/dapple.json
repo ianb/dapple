@@ -12,7 +12,12 @@
     "time": "always",
     "pointer": [
       "drag"
-    ]
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → also move the moon"
   },
   "size": {
     "width": 960,
@@ -21,5 +26,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "adc26cd4c2e72f85b72eddf65387c6ce026b2b52d66676caacb392527ad508ae"
+  "digest": "ba37fcb9c71b387d85cea95fa0f08e2f8518f97c89ef588f5af9e248435188a4"
 }

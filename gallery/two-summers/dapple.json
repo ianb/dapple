@@ -1,0 +1,30 @@
+{
+  "title": "Two summers",
+  "description": "Ask why summer is hot and many people say Earth is nearer the sun. This draws what that idea would give a northern and a southern city through the year, beside what the tilt of Earth's axis gives them. The distance idea makes one mild season for both, warmest in January. Drag Earth round its orbit, which is drawn to its true shape.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "drag"
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → also move Earth"
+  },
+  "size": {
+    "width": 960,
+    "height": 580
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "36ca5650d723238d2eb04ba015a4b6e61ff00206a8a1d99f3972c9cb341d026c"
+}

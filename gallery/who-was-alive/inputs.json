@@ -1,3 +1,1 @@
-[{"type":"snapshot","label":"1787"},
-{"type":"mousedown","x":300,"y":90},{"type":"mousemove","x":790,"y":90},{"type":"mouseup","x":790,"y":90},{"type":"snapshot","label":"1885"},
-{"type":"mousedown","target":"life-21"},{"type":"mouseup","target":"life-21"},{"type":"snapshot","label":"Bach chosen"}]
+[{"type": "snapshot", "label": "1787"}, {"type": "mousedown", "x": 300, "y": 90}, {"type": "mousemove", "x": 790, "y": 90}, {"type": "mouseup", "x": 790, "y": 90}, {"type": "snapshot", "label": "1885"}, {"type": "mousedown", "target": "life-21"}, {"type": "mouseup", "target": "life-21"}, {"type": "snapshot", "label": "Bach chosen"}, {"type": "keydown", "key": "ArrowRight"}, {"type": "keydown", "key": "ArrowLeft"}, {"type": "keydown", "key": "ArrowLeft"}, {"type": "snapshot", "label": "by keys"}]

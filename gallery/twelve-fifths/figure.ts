@@ -8,6 +8,7 @@ import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, V
 export const size = { width: 960, height: 580 };
 export const accepts = {
   pointer: ["drag"],
+  keys: ["ArrowLeft", "ArrowRight"], hint: "← → also tune the fifth",
 } as const satisfies AcceptsDecl;
 
 const PAPER = "#f6f1e6";
@@ -46,6 +47,11 @@ const landing = (fifth: number, n: number): number => ((n * fifth) % 1200 + 1200
 const miss = (fifth: number, n: number): number => { const c = landing(fifth, n); return c > 600 ? c - 1200 : c; };
 
 export function update(m: Model, msg: Msg<typeof accepts>, u: UpdateTools<typeof accepts>): Model {
+  if (msg.type === "key") {
+    if (msg.phase === "up") return m;
+    u.handled("tune-fifth");
+    return { ...m, fifth: Math.min(TRACK.to, Math.max(TRACK.from, Math.round((m.fifth + (msg.key === "ArrowRight" ? 1 : -1) * 0.1) * 10) / 10)) };
+  }
   if (msg.phase === "up") return m.held ? { ...m, held: false } : m;
   if (msg.phase === "move" && !m.held) return m;
   const name = msg.phase === "down" ? msg.target ?? "" : "fifth";

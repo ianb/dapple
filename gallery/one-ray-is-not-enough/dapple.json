@@ -13,7 +13,12 @@
     "time": "none",
     "pointer": [
       "drag"
-    ]
+    ],
+    "keys": [
+      "ArrowLeft",
+      "ArrowRight"
+    ],
+    "hint": "← → also move the bright ray"
   },
   "size": {
     "width": 960,
@@ -22,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "0f1a4dee705ca2679c23fa004c66c1ea9efa8deba96d83c4cecdfa0d4807e083"
+  "digest": "41bcfa422ac6821fe6ceb50b20a74b32e4a2d8edd58190618964529301016b9b"
 }
