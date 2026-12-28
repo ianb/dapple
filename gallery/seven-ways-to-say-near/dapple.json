@@ -1,0 +1,25 @@
+{
+  "title": "Seven ways to say near",
+  "description": "A drawing lesson. A page is flat, and a drawing says “this is in front of that” by seven separate tricks: size, placement, overlap, shading, shadow, contour lines and fading. Each is a switch. Turn them all off and the shapes lie flat; turn them on one at a time and the space opens. Drag the sun and the shading and shadows follow.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "drag"
+    ]
+  },
+  "size": {
+    "width": 960,
+    "height": 600
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "8b82c5154e47940cd8ff768d31d2c4d49649114a33e57973a1a5544d26d8d0c1"
+}
