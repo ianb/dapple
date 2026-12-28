@@ -7,17 +7,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Canvas } from "@napi-rs/canvas";
-import { animate, durationMs, timeline } from "../../../src/headless/animation/animate.js";
+import { animate, durationMs } from "../../../src/headless/animation/animate.js";
 import { muxAnimation, riffChunks } from "../../../src/headless/animation/webp.js";
 import { decodeAnimation } from "./decode.js";
 
 type Px = readonly (readonly [number, number, number, number])[];
 
-/** A run directory: a transcript saying `frames` at `fps`, and a PNG per given frame number (3 × 2 pixels, row-major). */
-function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Px>>]): string {
-  const [frames, fps, pngs] = args;
+/** A run directory: a capture index of `frames` ticks at `fps` (`complete` unless told), and a PNG per given tick number (3 × 2 pixels, row-major). */
+function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Px>>, complete?: boolean]): string {
+  const [frames, fps, pngs, complete = true] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-animate-"));
-  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- tick rate: ${fps}\n- ticks: ${frames}\n- logical size: 3x2\n`);
+  const at = Object.keys(pngs).map(Number).toSorted((a, b) => a - b);
+  const captures = at.map((position, i) => ({ position, through: (at[i + 1] ?? frames) - 1, file: `tick-${String(position).padStart(4, "0")}.png`, labels: [] }));
+  writeFileSync(join(dir, "captures.json"), JSON.stringify({ kind: "timed", positions: frames, tickRate: fps, complete, captures }));
   for (const [n, px] of Object.entries(pngs)) {
     const c = new Canvas(3, 2);
     const ctx = c.getContext("2d");
@@ -33,11 +35,6 @@ const R = [200, 40, 30, 255] as const;
 const B = [20, 60, 220, 255] as const;
 const CLEAR = [0, 0, 0, 0] as const;
 const at = (data: Uint8ClampedArray, [x, y, w]: readonly [number, number, number]): number[] => [...data.subarray((y * w + x) * 4, (y * w + x) * 4 + 4)];
-
-test("timeline: frames with no PNG of their own hold the newest one before them, through the last frame", () => {
-  assert.deepEqual(timeline([0, 2, 3], 6), [{ file: 0, count: 2 }, { file: 2, count: 1 }, { file: 3, count: 3 }]);
-  assert.throws(() => timeline([1, 2], 4), /tick-0000\.png not found/u);
-});
 
 test("durations are rounded so their sum stays on frames ÷ fps", () => {
   const ds = [0, 1, 2, 3, 4, 5].map((k) => durationMs(k, 1, 12));
@@ -89,17 +86,16 @@ test("the muxer keeps the encoder's ICC profile once, pads odd chunks, and refus
   assert.throws(() => muxAnimation([{ webp: still, durationMs: 2 ** 24, blend: false }], { width: 3, height: 3 }), /duration/u);
 });
 
-test("animate refuses a fractional nearest scale and a directory without a transcript", async () => {
+test("animate refuses a fractional nearest scale and a directory without a capture index", async () => {
   const dir = runDir(1, 10, { 0: [R, R, R, R, R, R] });
   await assert.rejects(animate({ dir, out: join(dir, "a.webp"), scale: 1.5, nearest: true }), /whole-number --scale/u);
-  await assert.rejects(animate({ dir: mkdtempSync(join(tmpdir(), "dapple-empty-")), out: join(dir, "b.webp") }), /transcript\.md not found/u);
+  await assert.rejects(animate({ dir: mkdtempSync(join(tmpdir(), "dapple-empty-")), out: join(dir, "b.webp") }), /captures\.json not found/u);
 });
 
 test("animate refuses a failed run, and frames that change size", async () => {
-  const failed = runDir(120, 10, { 0: [R, R, R, R, R, R] });
-  writeFileSync(join(failed, "transcript.md"), `${readFileSync(join(failed, "transcript.md"), "utf8")}\ntick 2: error in draw: TypeError: x is undefined\n`);
+  const failed = runDir(2, 10, { 0: [R, R, R, R, R, R] }, false);
   await assert.rejects(animate({ dir: failed, out: join(failed, "a.webp") }), /the run failed/u);
-  const dir = runDir(2, 10, { 0: [R, R, R, R, R, R] });
+  const dir = runDir(2, 10, { 0: [R, R, R, R, R, R], 1: [B, R, R, R, R, R] });
   const wide = new Canvas(4, 2);
   wide.getContext("2d").fillRect(0, 0, 4, 2);
   writeFileSync(join(dir, "tick-0001.png"), wide.encodeSync("png"));
@@ -124,9 +120,9 @@ test("the alpha flag is set only when a frame carries alpha", async () => {
   assert.equal((await decodeAnimation(readFileSync(join(dir, "delta.webp")))).flags & 0x10, 0x10, "a delta frame is transparent where nothing changed");
 });
 
-test("a logged message that mentions an error does not count as a failed run", async () => {
+test("a transcript that logs the words of an error does not make a complete run a failed one", async () => {
   const dir = runDir(1, 10, { 0: [R, R, R, R, R, R] });
-  writeFileSync(join(dir, "transcript.md"), `${readFileSync(join(dir, "transcript.md"), "utf8")}\n**[tick 0]** log: parser output:\nerror in draw: sample diagnostic\n`);
+  writeFileSync(join(dir, "transcript.md"), "# dapple transcript\n\n**[tick 0]** log: parser output:\n\nerror in draw: sample diagnostic\n");
   const r = await animate({ dir, out: join(dir, "a.webp") });
   assert.equal(r.shown, 1);
 });

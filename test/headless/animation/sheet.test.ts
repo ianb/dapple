@@ -1,17 +1,19 @@
 // cli sheet: chosen ticks of a run in one labeled grid.
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import { borrowedNote, captureFor, parseCrop, parseTickList, pickTicks, sheet } from "../../../src/headless/animation/sheet.js";
 
-/** A run directory of 80 × 60 ticks, each one solid gray level per given tick number; `ticks` in the transcript when given. */
-function runDir(...args: [captures: readonly number[], ticks?: number]): string {
-  const [captures, ticks] = args;
+/** A run directory of 80 × 60 ticks, each one solid gray level per given tick number, with its capture index: `ticks` long (the last capture + 1 when not given), failed at `ticks` when `complete` is false. */
+function runDir(...args: [captures: readonly number[], ticks?: number, complete?: boolean]): string {
+  const [captures, ticks = Math.max(...captures) + 1, complete = true] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-sheet-"));
-  if (ticks !== undefined) writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- tick rate: 12\n- ticks: ${ticks}\n`);
+  const kept = captures.filter((n) => n < ticks);
+  const index = kept.map((position, i) => ({ position, through: (kept[i + 1] ?? ticks) - 1, file: `tick-${String(position).padStart(4, "0")}.png`, labels: [] }));
+  writeFileSync(join(dir, "captures.json"), JSON.stringify({ kind: "timed", positions: ticks, tickRate: 12, complete, captures: index }));
   for (const n of captures) {
     const c = new Canvas(80, 60);
     const ctx = c.getContext("2d");
@@ -85,14 +87,16 @@ test("a crop shows the same region of each snapshot, and one outside the image i
 });
 
 test("a failed run's sheet stops before the tick it failed on", async () => {
-  const dir = runDir([0, 30], 90);
-  writeFileSync(join(dir, "transcript.md"), "# dapple transcript\n\n- tick rate: 12\n- ticks: 90\n\ntick 35: error in draw: TypeError: x is undefined\n");
+  const dir = runDir([0, 30], 35, false);
   const r = await sheet({ dir, out: join(dir, "s.png"), ticks: [34] });
   assert.deepEqual(r.cells, [{ tick: 34, capture: 30 }]);
   await assert.rejects(sheet({ dir, out: join(dir, "t.png"), ticks: [80] }), /the run failed at tick 35/u);
 });
 
-test("without a transcript, the run's length is its last capture + 1", async () => {
+test("a directory without a capture index is refused, whatever its transcript says", async () => {
   const dir = runDir([0, 5]);
   await assert.rejects(sheet({ dir, out: join(dir, "s.png"), ticks: [6] }), /it has 6 ticks/u);
+  rmSync(join(dir, "captures.json"));
+  writeFileSync(join(dir, "transcript.md"), "# dapple transcript\n\n- ticks: 6\n");
+  await assert.rejects(sheet({ dir, out: join(dir, "s.png") }), /captures\.json not found/u);
 });

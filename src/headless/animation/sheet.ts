@@ -4,7 +4,7 @@
 // the newest capture before it, as in `cli animate`; its cell then reads
 // `48 ← 30`. A failed or sparse run still gets a sheet: looking at a broken
 // run is what a sheet is for.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import { readIndex } from "./index.js";
@@ -98,25 +98,6 @@ export function pickTicks(o: { ticks?: readonly number[] | undefined; count?: nu
   return [...new Set(Array.from({ length: count }, (_, i) => Math.floor((i * o.total) / count)))];
 }
 
-/** The run's captures (tick numbers with a PNG) and tick count: the transcript's, or the last capture + 1; a failed run ends before the tick it failed on. */
-function readRun(dir: string): { captures: number[]; total: number; failedAt?: number } {
-  const all = readdirSync(dir).flatMap((name) => {
-    const m = /^tick-(\d+)\.png$/u.exec(name);
-    return m === null ? [] : [Number(m[1])];
-  });
-  if (all.length === 0) throw new SheetError({ detail: `${dir} has no tick-NNNN.png files` });
-  const path = join(dir, "transcript.md");
-  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
-  const declared = /^- ticks: (\d+)$/mu.exec(text)?.[1];
-  // The recorder writes a failure as its own paragraph (transcript.ts, formatError).
-  const lines = text.split("\n");
-  const failure = lines.map((l, i) => ((lines[i - 1] ?? "") === "" ? /^(?:tick (\d+): )?error in \w+: /u.exec(l) : null)).find((m) => m !== null);
-  const failedAt = failure === undefined ? undefined : Number(failure[1] ?? 0);
-  const total = Math.min(declared === undefined ? Math.max(...all) + 1 : Number(declared), failedAt ?? Infinity);
-  if (total < 1) throw new SheetError({ detail: `the run failed before its first tick (${failure?.[0] ?? ""})` });
-  return { captures: all.filter((n) => n < total).toSorted((a, b) => a - b), total, ...(failedAt === undefined ? {} : { failedAt }) };
-}
-
 /** Columns for `n` cells: near square in cells, so the sheet keeps about the image's aspect. */
 const columns = (n: number): number => Math.ceil(Math.sqrt(n));
 
@@ -124,14 +105,16 @@ function select(o: SheetOptions) {
   const index = readIndex(o.dir);
   const untimed = index?.kind === "untimed";
   if (untimed ? o.ticks : o.inputs) throw new SheetError({ detail: untimed ? "use --inputs for an untimed sequence" : "use --ticks for a timed run" });
-  const run = index ? { captures: index.captures.map(c => c.position), total: index.positions } : readRun(o.dir);
+  if (!index) throw new SheetError({ detail: `${join(o.dir, "captures.json")} not found: sheet reads the run's capture index. Run the figure again to write one.` });
+  // A failed run's index ends where it failed.
+  const run = { captures: index.captures.map(c => c.position), total: index.positions, ...(index.complete ? {} : { failedAt: index.positions }) };
   if (o.inputs?.some(n => n >= run.total)) throw new SheetError({ detail: `--inputs must be in 0 to ${run.total - 1}` });
   if (run.captures.length === 0) throw new SheetError({ detail: "no captures to show" });
   // With nothing chosen, a sequence shows every snapshot, and so does a timed run of at most 12: the first sheet of a short run drops none.
   const everything = !o.count && (untimed ? !o.inputs : !o.ticks && run.captures.length <= 12);
   const selected = everything ? run.captures : pickTicks({ ...o, ...run, ticks: untimed ? o.inputs : o.ticks });
   const cells = selected.map(tick => ({ tick, capture: captureFor(tick, run.captures) }));
-  const byPosition = new Map(index?.captures.map(c => [c.position, c]));
+  const byPosition = new Map(index.captures.map(c => [c.position, c]));
   const name = (n: number): string => join(o.dir, byPosition.get(n)?.file ?? `tick-${String(n).padStart(4, "0")}.png`);
   return { cells, name, byPosition };
 }

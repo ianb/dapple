@@ -7,7 +7,7 @@
 // Otherwise every lossless frame is whole and replaces the one before. A lossy
 // export (quality below 100) goes through libwebp's own animation encoder
 // (webp.ts).
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import { readIndex } from "./index.js";
@@ -35,31 +35,6 @@ export interface AnimateResult {
   readonly height: number;
   /** Problems that did not stop the export: frames too short for some players. */
   readonly warnings: readonly string[];
-}
-
-/** The run's tick count and tick rate, from the header of its `transcript.md`. */
-export function readRunMeta(dir: string): { ticks: number; tickRate: number } {
-  const path = join(dir, "transcript.md");
-  if (!existsSync(path)) throw new AnimationError({ detail: `${path} not found: animate reads the run's transcript for its tick count and tick rate` });
-  const text = readFileSync(path, "utf8");
-  const lines = text.split("\n");
-  // The recorder writes a failure as its own paragraph; a logged message that merely contains the words continues a log line.
-  const failed = lines.find((l, i) => /^(?:tick \d+: )?error in \w+: /u.test(l) && (lines[i - 1] ?? "") === "");
-  if (failed !== undefined) throw new AnimationError({ detail: `the run failed (${failed}); its frames are not a complete loop` });
-  const field = (name: string): number => {
-    const value = lines.find((l) => l.startsWith(`- ${name}: `))?.slice(name.length + 4);
-    if (value === undefined || !/^\d+$/u.test(value)) throw new AnimationError({ detail: `${path} has no "- ${name}: <number>" line` });
-    return Number(value);
-  };
-  return { ticks: field("ticks"), tickRate: field("tick rate") };
-}
-
-/** For each run of frames that show the same PNG: the PNG's tick number and how many frames it holds. */
-export function timeline(...args: [pngFrames: readonly number[], frames: number]): { file: number; count: number }[] {
-  const [pngFrames, frames] = args;
-  const sorted = [...new Set(pngFrames)].filter((n) => n < frames).toSorted((a, b) => a - b);
-  if (sorted[0] !== 0) throw new AnimationError({ detail: "tick-0000.png not found: run with --every 1 so each changed image is saved" });
-  return sorted.map((file, i) => ({ file, count: (sorted[i + 1] ?? frames) - file }));
 }
 
 /** Milliseconds for the frames from `start` lasting `count`, rounded so the total never drifts from frames ÷ fps. */
@@ -112,15 +87,7 @@ const MAX_DURATION_MS = 0xff_ffff;
 
 function playback(o: AnimateOptions) {
   const index = readIndex(o.dir);
-  if (!index) {
-    const meta = readRunMeta(o.dir);
-    const pngs = readdirSync(o.dir).flatMap(name => {
-      const m = /^tick-(\d+)\.png$/u.exec(name);
-      return m === null ? [] : [Number(m[1])];
-    });
-    const runs = timeline(pngs, meta.ticks).map(r => ({ file: `tick-${String(r.file).padStart(4, "0")}.png`, count: r.count }));
-    return { runs, ticks: meta.ticks, fps: o.fps ?? meta.tickRate };
-  }
+  if (!index) throw new AnimationError({ detail: `${join(o.dir, "captures.json")} not found: animate reads the run's capture index. Run the figure again to write one.` });
   if (!index.complete) throw new AnimationError({ detail: "the run failed. Its captures do not make a complete animation." });
   const fps = o.fps ?? index.tickRate;
   if (fps === undefined) throw new AnimationError({ detail: "an untimed sequence has no duration. Give --fps for a slideshow of its captures." });

@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## Unreleased
 
+- `dapple sheet` and `dapple animate` read a run only from its
+  `captures.json`. A directory without one is refused; they used to fall
+  back to the transcript and guess a failed run from its text. Run the
+  figure again to write the index.
+
 - `dapple trace <image>` reads a flat picture into data a figure draws: its
   palette, each area of one color as a stacked outline and, on request, an
   ink drawing's strokes as center lines (`--lines`) and the separate

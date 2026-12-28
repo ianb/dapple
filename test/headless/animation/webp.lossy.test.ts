@@ -21,11 +21,13 @@ function png(...args: [paint: (ctx: SKRSContext2D) => void, size?: readonly [num
   return c.encodeSync("png");
 }
 
-/** A run directory: a transcript saying `frames` at `fps`, and the given PNG per frame number. */
+/** A run directory: a capture index of `frames` ticks at `fps`, and the given PNG per tick number. */
 function runDir(...args: [frames: number, fps: number, pngs: Readonly<Record<number, Uint8Array>>]): string {
   const [frames, fps, pngs] = args;
   const dir = mkdtempSync(join(tmpdir(), "dapple-lossy-"));
-  writeFileSync(join(dir, "transcript.md"), `# dapple transcript\n\n- sketch: \`x.ts\`\n- seed: 42\n- tick rate: ${fps}\n- ticks: ${frames}\n`);
+  const at = Object.keys(pngs).map(Number).toSorted((a, b) => a - b);
+  const captures = at.map((position, i) => ({ position, through: (at[i + 1] ?? frames) - 1, file: `tick-${String(position).padStart(4, "0")}.png`, labels: [] }));
+  writeFileSync(join(dir, "captures.json"), JSON.stringify({ kind: "timed", positions: frames, tickRate: fps, complete: true, captures }));
   for (const [n, bytes] of Object.entries(pngs)) writeFileSync(join(dir, `tick-${n.padStart(4, "0")}.png`), bytes);
   return dir;
 }
