@@ -2390,12 +2390,12 @@ experiment, experiment with analysis itself, covering a range of subjects
 from math, science, humanities." What follows was chosen and run by an
 agent overnight; the owner had seen none of it when this was written.
 
-The agent made fifteen gallery figures (`two-moons`, `two-summers`,
+The agent made sixteen gallery figures (`two-moons`, `two-summers`,
 `draw-your-guess`, `the-positive-test`, `forking-paths`,
 `first-seen-first-eaten`, `where-the-heap-ends`, `the-same-gray`,
 `one-ray-is-not-enough`, `falling-sideways`, `nothing-added-nothing-cut`,
-`twelve-fifths`, `stress-marks`, `garden-path`, `who-was-alive`), then
-tested fourteen of them in two ways, each by an agent that had not made them.
+`twelve-fifths`, `stress-marks`, `garden-path`, `who-was-alive`,
+`seven-ways-to-say-near`), then tested fourteen of them in two ways, each by an agent that had not made them.
 
 **Reader test.** A fresh agent was told to read only the PNG stills of a
 scripted run, two to nine for each figure, and no source. For each figure
@@ -2431,7 +2431,8 @@ answer "can this be read?", not "is this worth reading?".
 Limits. The readers were agents of the same model as the maker. They saw
 stills, so nothing about timing, sound or the feel of a drag was tested.
 The count of defects is the agent's tally of its own edits, not an
-independent one. `two-summers` was made last and had neither check.
+independent one. `two-summers` was made after these two rounds; it had a
+fact-check of its own and was in the retest below.
 
 Next decision, for the owner: whether the set questions should live beside
 each figure (a `questions` list in `dapple.json`, or a sibling file) so
@@ -2447,10 +2448,10 @@ A retest, the same night: a fourth reader agent was shown stills of the
 final versions of fifteen figures with one set question each, and asked in
 addition whether each was dull. It took away the intended idea with high
 or medium-high confidence for all but `who-was-alive` ("no stated point")
-and answered fourteen of the fifteen questions correctly from the stills;
-the one it could not was a real fault (arrow keys had moved a "pure" fifth
-off pure). It named three it would not stay with and found seven places
-where picture and words still disagreed, five of which led to changes. So
+and answered all fifteen questions correctly from the stills. It named
+three it would not stay with and found seven places where picture and
+words still disagreed, five of which led to changes; one was a real fault
+(arrow keys had moved a "pure" fifth off pure). So
 a second pass still finds things, fewer and smaller. A sixteenth figure,
 `seven-ways-to-say-near`, was made after this and has had no check.
 
