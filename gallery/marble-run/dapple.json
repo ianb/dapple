@@ -1,9 +1,9 @@
 {
   "title": "Marble run",
-  "description": "A marble bouncing down a stair that never ends, through blocks falling away on every side. Ray traced one coarse block of pixels at a time, each kind of surface cut to five dithered colors of its own hue, the hues turning as it goes deeper. Set the speed and the pixel size.",
+  "description": "A marble on a track that never ends: ramps, bumps, banked turns, drops, jumps across gaps, loops and helixes, with towers, boxes and arches beside it. Two looks: Lo-fi (coarse pixels, few dithered colors) and Marker (dark line and grey shade on ochre, after 1980s drawing lessons).",
   "moments": {
     "cover": {
-      "at": 400
+      "at": 500
     }
   },
   "preview": "cover",
@@ -11,23 +11,33 @@
   "accepts": {
     "time": "always",
     "params": {
+      "look": {
+        "type": "select",
+        "options": [
+          "Lo-fi",
+          "Marker"
+        ],
+        "default": "Lo-fi",
+        "label": "Look"
+      },
       "speed": {
         "type": "number",
         "min": 0.5,
-        "max": 4,
-        "default": 1.5,
-        "step": 0.5,
+        "max": 2,
+        "default": 1,
+        "step": 0.25,
         "label": "Speed"
       },
       "grain": {
         "type": "number",
         "min": 1,
-        "max": 10,
+        "max": 8,
         "default": 3,
         "step": 1,
         "label": "Pixel size"
       }
-    }
+    },
+    "seed": true
   },
   "size": {
     "width": 720,
@@ -36,5 +46,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "5fed1385dfd7604aaf23532620498f5449768728f70078149886e7eb6001032f"
+  "digest": "91b24e7594c80ada5af70b976e4f3950a5b6c27826e1a020f3c349e7f2ba2666"
 }

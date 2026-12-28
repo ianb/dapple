@@ -1,1 +1,1 @@
-[{"type":"advance","ticks":400,"label":"down"},{"type":"param","name":"grain","value":6},{"type":"advance","ticks":200,"label":"coarser"}]
+[{"type":"advance","ticks":500,"label":"helix"},{"type":"param","name":"look","value":"Marker"},{"type":"advance","ticks":750,"label":"marker"}]
