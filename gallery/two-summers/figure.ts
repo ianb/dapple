@@ -155,7 +155,7 @@ const STORY: readonly (readonly [number, string])[] = [
   [45, "Earth is nearest the sun now. The distance idea says this is everyone's warmest day. In the north it is deep winter."],
   [140, "The north is turning its face toward the sun and its days are lengthening. The distance idea has both cities cooling together."],
   [230, "Earth is as far from the sun as it gets, and the north is at its hottest. The tilt has the north pole leaning sunward: long days, high sun."],
-  [320, "The north tips away again. The south, at the same distance from the sun as the north on every single day, warms."],
+  [345, "The north tips away again. The south, at the same distance from the sun as the north on every single day, warms."],
   [366, "Earth is nearest the sun now. The distance idea says this is everyone's warmest day. In the north it is deep winter."],
 ];
 
