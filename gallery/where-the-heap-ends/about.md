@@ -11,6 +11,7 @@ This one was made after the first round of checks by other agents; what a later 
 - The pile grows in a fixed order of places, so any count is a believable mound.
 
 ### What took correction, and what is weaker
+- A reader-testing agent noted that the gap might be partly reaction time: the reader calls it a moment after they decide. The figure does not rule that out. The same agent asked for the shaded band to be labelled, which it now is.
 - The lines can come out the other way round, or agree; the figure says so plainly when they do.
 - It shows one run at full strength and earlier runs faintly. It does not yet say anything about how a reader's lines wander between runs.
 - A first render set the main sentence off the right edge, because a text box's x is its left side. The agent's mistake; fixed.

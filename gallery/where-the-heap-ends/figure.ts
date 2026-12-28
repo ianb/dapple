@@ -113,7 +113,10 @@ function record(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     ]),
     d.text("grains", { x: AXIS.x + AXIS.w + 12, y: AXIS.y }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
     // The piles this reader has called both a heap and not one.
-    last !== undefined && last.down < last.up && d.rect(ax(last.down), AXIS.y - 16, ax(last.up) - ax(last.down), 16, { fill: RULE }),
+    last !== undefined && last.down < last.up && [
+      d.rect(ax(last.down), AXIS.y - 16, ax(last.up) - ax(last.down), 16, { fill: RULE }),
+      d.text("you have called these both", { x: ax(last.up) + 12, y: AXIS.y - 9 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    ],
     m.trials.map((t, i) => {
       const now = i === m.trials.length - 1;
       return [
@@ -146,13 +149,13 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         pile(d, last.up, [-110, 40], 0.62),
         pile(d, last.down, [290, 40], 0.62),
         d.text(`Going up, it became a heap at ${last.up} grains.`, { x: 187, y: 286 }, { fontSize: 15, fontFamily: SERIF, fill: UP, align: "center" }),
-        d.text(`Coming down, it was still a heap until ${last.down}.`, { x: 587, y: 286 }, { fontSize: 15, fontFamily: SERIF, fill: DOWN, align: "center" }),
+        d.text(`Coming down, it stopped being a heap at ${last.down}.`, { x: 587, y: 286 }, { fontSize: 15, fontFamily: SERIF, fill: DOWN, align: "center" }),
         d.text(
           last.down < last.up ? `So is a pile of ${Math.round((last.up + last.down) / 2)} grains a heap? You have said yes and you have said no.`
             : last.down > last.up ? `Your two lines crossed: between ${last.up} and ${last.down} grains you have called a pile a heap on the way up, and not a heap on the way down.`
             : "Your two lines agree, this time. Try again and see whether they hold.",
           { x: 100, y: 322, w: 760, h: 50 }, { fontSize: 19, fontFamily: SERIF, fill: INK, align: "center" }),
-        d.text("Eubulides put the puzzle about 2,400 years ago: one grain is no heap, and one more grain never makes the difference, so there are no heaps. Every answer has to give something up. Where, exactly, did one grain make the difference for you?",
+        d.text("The puzzle is credited to Eubulides, about 2,400 years ago: one grain is no heap, and one more grain never makes the difference, so there are no heaps. Every answer has to give something up. Where, exactly, did one grain make the difference for you?",
           { x: 130, y: 372, w: 700, h: 70 }, { fontSize: 14, fontFamily: SERIF, fill: SOFT, align: "center", lineHeight: 1.45 }),
       ]
       : [

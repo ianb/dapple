@@ -107,7 +107,7 @@ function moved(near: Vec2, far: Vec2, corner: Vec2, quarter: number, at: number)
 const STEPS: readonly (readonly [string, string])[] = [
   ["Slide", "One edge of each square slides along its own line. The base stays, the height stays, so the area stays."],
   ["Turn", "Each piece turns a quarter turn about its corner. Turning changes no area."],
-  ["Slide", "The top edge slides straight down. Same base, same height, same area: and now it is a rectangle."],
+  ["Slide again", "The edge through the right angle slides straight down the dotted line. Same base, same height, same area: and now it is a rectangle."],
   ["Done", "The two rectangles fill the big square, with nothing added and nothing cut. So the two small squares together equal the large one."],
 ];
 
@@ -116,7 +116,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const left = moved(A, B, c, 90, m.at);
   const right = moved(B, A, c, -90, m.at);
   const step = STEPS[Math.min(3, Math.floor(m.at))] ?? STEPS[0] ?? ["", ""];
-  const area = (near: Vec2): string => ((Math.hypot(c[0] - near[0], c[1] - near[1]) / UNIT) ** 2).toFixed(1);
+  const area = (near: Vec2): string => ((Math.hypot(c[0] - near[0], c[1] - near[1]) / UNIT) ** 2).toFixed(2);
   const knob = TRACK.x + (m.at / 3) * TRACK.w;
   d.cursor(m.held === "none" ? "grab" : "grabbing");
   return [
@@ -141,9 +141,9 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.rect(668, 312, 14, 14, { fill: BLUE }),
     d.text(`${area(B)}`, { x: 690, y: 310 }, { fontSize: 16, fontFamily: SERIF, fill: INK }),
     d.rect(668, 338, 14, 14, { stroke: INK, strokeWidth: 1.5 }),
-    d.text(`${((LONG / UNIT) ** 2).toFixed(1)}`, { x: 690, y: 336 }, { fontSize: 16, fontFamily: SERIF, fill: INK }),
-    d.text("The areas, whatever shape the pieces are in. Drag the white corner: the two colors always add up to the square.", { x: 668, y: 372, w: 262, h: 90 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, lineHeight: 1.45 }),
-    d.text("Euclid, Elements, book 1, proposition 47, about 300 BC. Colors after Oliver Byrne, 1847.", { x: 668, y: 520, w: 262, h: 50 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, lineHeight: 1.4 }),
+    d.text(`${((LONG / UNIT) ** 2).toFixed(2)}`, { x: 690, y: 336 }, { fontSize: 16, fontFamily: SERIF, fill: INK }),
+    d.text("The areas of red, of blue and of the big square, whatever shape the pieces are in. Drag the white corner along its half circle, where every triangle is right-angled: red and blue always add up to the square.", { x: 668, y: 372, w: 262, h: 110 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, lineHeight: 1.45 }),
+    d.text("After Euclid, Elements, book 1, proposition 47, about 300 BC, where the same steps are argued with triangles. Colors after Oliver Byrne, 1847.", { x: 668, y: 520, w: 262, h: 50 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, lineHeight: 1.4 }),
     // The proof as a strip to drag through.
     d.group({ name: "proof", hitPad: 16 }, [
       d.rect(TRACK.x - 12, TRACK.y - 18, TRACK.w + 24, 36, { fill: "transparent" }),

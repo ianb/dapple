@@ -1,5 +1,6 @@
-// The same gray. Two exercises from Josef Albers's Interaction of Color (1963). First: two small squares of one
-// paint look like two colors because of the grounds they sit on; drag either onto the other's ground and they are
+// The same gray. Two exercises after Josef Albers's Interaction of Color (1963), which he set with colored paper;
+// the slider here is this figure's device. First: two small squares of one
+// color look like two colors because of the grounds they sit on; drag either onto the other's ground and they are
 // plainly the same. Second, the harder one Albers set his students: make two different colors look alike. The
 // reader adjusts one square until the pair match where they sit, then lays them side by side and sees how far
 // apart they really are. The eye's mistake is measured.
@@ -104,7 +105,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
         square(d, "square-0", m.at[0], gray(FIXED)),
         square(d, "square-1", m.at[1], gray(FIXED)),
         d.text(
-          together ? "On one ground they are plainly the same paint. Nothing about the squares changed: only what was around them."
+          together ? "On one ground they are plainly the same color. Nothing about the squares changed: only what was around them."
             : "Are the two small squares the same color? Drag one across onto the other's ground and see.",
           { x: 130, y: 424, w: 700, h: 60 }, { fontSize: 18, fontFamily: SERIF, fill: INK, align: "center", lineHeight: 1.4 }),
         together && pill(d, "home", "Put them back", 400, 160),
@@ -116,15 +117,15 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
           d.rect(480 - SIDE, 235 - SIDE / 2, SIDE, SIDE, { fill: gray(FIXED) }),
           d.rect(480, 235 - SIDE / 2, SIDE, SIDE, { fill: gray(m.light) }),
           d.text(
-            apart < 3 ? "Side by side they are nearly the same paint. Then on their grounds they cannot have looked alike: go back and look."
-              : `Side by side they are ${apart} steps of lightness apart, out of 100. That is how far the two grounds pushed your eye.`,
+            apart < 3 ? "Side by side they are nearly the same color. Then on their grounds they cannot have looked alike: go back and look."
+              : `Side by side they are ${apart} steps of lightness apart, on a scale of 100 from black to white. That is how far the two grounds pushed your eye.`,
             { x: 130, y: 424, w: 700, h: 60 }, { fontSize: 18, fontFamily: SERIF, fill: INK, align: "center", lineHeight: 1.4 }),
           pill(d, "compare", "Put them back on their grounds", 350, 260),
         ]
         : [
           square(d, "fixed", HOME[0], gray(FIXED)),
           square(d, "moving", HOME[1], gray(m.light)),
-          d.text("These are two different paints. Change the right-hand one until the pair look the same where they sit.", { x: 60, y: 420, w: 420, h: 70 }, { fontSize: 17, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
+          d.text("These are two different colors. Change the right-hand one until the pair look the same where they sit.", { x: 60, y: 420, w: 420, h: 70 }, { fontSize: 17, fontFamily: SERIF, fill: INK, lineHeight: 1.4 }),
           d.group({ name: "light", hitPad: 16 }, [
             d.rect(TRACK.x - 10, TRACK.y - 16, TRACK.w + 20, 32, { fill: "transparent" }),
             d.rect(TRACK.x, TRACK.y - 5, TRACK.w, 10, { fill: d.linearGradient(TRACK.x, 0, TRACK.x + TRACK.w, 0, [[0, gray(0.3)], [1, gray(0.92)]]) }),
@@ -132,7 +133,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
           ]),
           d.text("darker", { x: TRACK.x, y: TRACK.y - 34 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
           d.text("lighter", { x: TRACK.x + TRACK.w, y: TRACK.y - 34 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
-          pill(d, "compare", "They match. Lay them side by side", 560, 300),
+          pill(d, "compare", "I think they match: lay them side by side", 545, 330),
         ],
     d.text("After Josef Albers, Interaction of Color, 1963.", { x: 30, y: 548 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
   ];

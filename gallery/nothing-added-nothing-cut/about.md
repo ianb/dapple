@@ -11,7 +11,7 @@ Two checks were run by other agents, at the making agent's request. A first-time
 - Colors after Oliver Byrne's Euclid of 1847, with the starting squares left as dotted outlines.
 
 ### What took correction, and what is weaker
-- This figure was made after the reader and fact checks, and has had neither.
+- A later check by another agent found the areas, shown to one decimal, did not visibly add up (8.0 + 22.2 beside 30.3); they are now shown to two. It also found the third step named the wrong edge, and that Euclid argues with triangles and moves nothing, so the credit now reads "after Euclid".
 - The proof shown is the shearing version of Euclid I.47. It does not show why the altitude is where the two rectangles meet; it shows that they do.
 
 ## What it uses
