@@ -132,7 +132,7 @@ function tuner(d: DrawTools, m: DeepReadonly<Model>): Drawing {
 function nearMisses(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const bar = PLOT.w / MOST;
   return [
-    d.text("How far from home each further fifth lands (dark: the fifths added so far)", { x: PLOT.x, y: PLOT.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
+    d.text("How far from home each fifth lands (dark: added so far)", { x: PLOT.x, y: PLOT.y - 30 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     Array.from({ length: MOST }, (_, i) => {
       const n = i + 1;
       const far = Math.abs(miss(m.fifth, n));

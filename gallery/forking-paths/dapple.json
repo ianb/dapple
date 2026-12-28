@@ -1,4 +1,14 @@
 {
+  "title": "The garden of forking paths",
+  "description": "A made-up study of 160 students: did studying with music matter? Five reasonable choices about the analysis give 108 ways to ask. Walk the choices looking for a result with p below 0.05 and watch students drop out of the picture. Then see every analysis at once, and learn what was really in the data.",
+  "moments": {
+    "cover": {
+      "at": 3,
+      "seed": 7,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "none",
@@ -14,5 +24,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "f702f5c0e92c05b168c71418966cec856863a54e1593cd82c7accadfe8b161d9"
+  "digest": "b809d7a39f58f219d8d536be3e8b611b852d829462c9a2968f427f4d5e79fb5b"
 }

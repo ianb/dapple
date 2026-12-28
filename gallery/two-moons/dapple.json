@@ -1,4 +1,12 @@
 {
+  "title": "Two moons",
+  "description": "Many people say the moon's phases are Earth's shadow. This draws what that idea would show in the sky, beside what really happens: we see the moon's sunlit half from a changing side. Drag the moon round its orbit and compare the two predictions with the sky you remember.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "always",
@@ -13,5 +21,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "87269a1fd0f5f0984912aad7833497c0d1218e4384910f57a15b0abc27306028"
+  "digest": "adc26cd4c2e72f85b72eddf65387c6ce026b2b52d66676caacb392527ad508ae"
 }

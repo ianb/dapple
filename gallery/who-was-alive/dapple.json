@@ -1,4 +1,12 @@
 {
+  "title": "Who was alive",
+  "description": "A chart of lives after Joseph Priestley's of 1765: one line for each life. Drag the year across and each life it cuts shows that person's age, so a date becomes a room of people. Press a name to see whose years overlapped that life. Dotted starts are birth years the person could never be sure of.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "none",
@@ -13,5 +21,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "b0cb096697fc3ce93a7571fd5149be7dee462f56bd12d46e5524ed6c494c753d"
+  "digest": "6e4f835008ea3489676feb175087e2577bbad077db25bcf5066154a4830c02f2"
 }

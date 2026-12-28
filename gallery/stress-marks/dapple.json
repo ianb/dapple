@@ -1,4 +1,13 @@
 {
+  "title": "Stress marks",
+  "description": "A line of verse and your own ear. Press the syllables you would stress: your marks draw a contour over the line, with the metre's regular beat ghosted behind, so each place your voice leaves the pattern shows. Compare with another reading and hear either one tapped out. Six lines, from Keats to Pope.",
+  "moments": {
+    "cover": {
+      "at": 9,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "request",

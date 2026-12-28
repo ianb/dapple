@@ -1,4 +1,13 @@
 {
+  "title": "First seen, first eaten",
+  "description": "You are a bird. Eat eight moths, the first eight you see; the survivors breed. No rule in the program prefers a shade of moth: the only selection is your eye. The chart is drawn by your hunting, generation by generation, and a clock shows the hunt getting slower. Then soot the trees. Or watch a bird do it.",
+  "moments": {
+    "cover": {
+      "at": 900,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "always",

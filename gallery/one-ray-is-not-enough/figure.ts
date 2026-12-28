@@ -24,7 +24,7 @@ const R = 150;
 const WATER = 1.333;
 const WATER_RED = 1.331;
 const WATER_VIOLET = 1.344;
-const PLOT = { x: 610, y: 330, w: 300, h: 170 };
+const PLOT = { x: 610, y: 350, w: 300, h: 150 };
 
 const dot = (a: Vec2, b: Vec2): number => a[0] * b[0] + a[1] * b[1];
 const along = (p: Vec2, v: Vec2, t: number): Vec2 => [p[0] + v[0] * t, p[1] + v[1] * t];
@@ -127,6 +127,6 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.text(
       near ? "Here the curve is flat: the neighbors of this ray all leave the same way." : m.height > 0.9 ? "Past the top of the curve the rays swing back again, and thin out." : "Move the bright ray up. Watch how little its angle changes near the top of the curve.",
       { x: 610, y: 536, w: 320, h: 50 }, { fontSize: 14, fontFamily: SERIF, fill: HELD, lineHeight: 1.4 }),
-    d.text("Only light that reflects once inside the drop is drawn, and only the half entering above the middle.", { x: 610, y: 248, w: 310, h: 40 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM }),
+    d.text("Only light that reflects once inside the drop is drawn, and only the half entering above the middle.", { x: 610, y: 266, w: 310, h: 40 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: DIM }),
   ];
 }

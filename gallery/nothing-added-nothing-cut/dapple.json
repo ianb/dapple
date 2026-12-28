@@ -1,4 +1,13 @@
 {
+  "title": "Nothing added, nothing cut",
+  "description": "Euclid's proof that the squares on the short sides of a right triangle make the square on the long side, as three moves that change no area: slide, turn, slide. Drag through the proof at your own pace, forward or back. Drag the triangle's corner and the proof goes on working.",
+  "moments": {
+    "cover": {
+      "at": 3,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "request",
@@ -13,5 +22,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "343c425b16129b6badbb37517c670cf15ad2609dcc34f14b4f8c5e54dd387b4f"
+  "digest": "4c59ea7a5540da9195b872b2d00dc5c02abf55922eacee1911f4c5fc4b19cf01"
 }

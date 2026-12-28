@@ -3,7 +3,7 @@
 // slide. The proof is a strip of time the reader drags through, at their own pace, forward or back. The corner of
 // the triangle can be dragged too, and the proof goes on working for every right triangle. Colors after Oliver
 // Byrne's Euclid of 1847, which put colored shapes where the letters used to be.
-import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Wake } from "@ianb/dapple";
+import type { AcceptsDecl, DeepReadonly, DrawTools, Msg, UpdateTools, Vec2, Wake } from "@ianb/dapple";
 
 export const size = { width: 960, height: 600 };
 export const accepts = {

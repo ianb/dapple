@@ -1,4 +1,12 @@
 {
+  "title": "The positive test",
+  "description": "A paragraph whose numbers can be dragged. A disease is rare, a test is good, and yours comes back positive: how likely is it that you have the disease? Set your guess first. Then a thousand people are drawn, the flagged ones gathered into a row, and the answer is how much of that row is colored.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "none",

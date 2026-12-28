@@ -1,4 +1,13 @@
 {
+  "title": "Garden path",
+  "description": "“The horse raced past the barn fell.” Some grammatical sentences trip nearly every reader. The words arrive one at a time and the tree your reading builds is drawn as it grows. At the fork, say what the words mean so far. If you take the bait, the next word has nowhere to go, and the tree is torn down and built again.",
+  "moments": {
+    "cover": {
+      "at": 312,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "request",
@@ -18,5 +27,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "4786fca019f6070185177c6bbbc4ee8f2057eaae0d923d354f11c75a408cef81"
+  "digest": "1ef74301aeaacf8989d86b9d7c77ab94e282cbf19be99eb02c0352125cb34067"
 }

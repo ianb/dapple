@@ -1,4 +1,12 @@
 {
+  "title": "Twelve fifths",
+  "description": "Why twelve notes? Climb by pure fifths, folding each note into one octave drawn as a circle: twelve steps bring you almost home, and the star does not close. Hear the gap as a slow beating. Drag the fifth a hair narrower and it closes, which is the piano's bargain. Keep adding fifths to find the near misses at 41 and 53.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "none",
@@ -13,5 +21,5 @@
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "d86e703167889ca37ecdc64627c2fe3383f0b6d7fe44927aee525a4f385c681c"
+  "digest": "423b200ea53928caab3582d51536a07c1defa2a780cb4a24529c3e38f67bc36f"
 }

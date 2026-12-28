@@ -1,4 +1,13 @@
 {
+  "title": "Draw your guess",
+  "description": "A room fills with people. How does the chance that two of them share a birthday grow? Draw the curve before you see it. Then the true curve is laid over yours, the gap is shaded, and a triangle of pairs shows why it rises so fast. Point along the plot to change the size of the room.",
+  "moments": {
+    "cover": {
+      "at": 28,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
   "inputVersion": 1,
   "accepts": {
     "time": "request",
