@@ -97,9 +97,9 @@ wrapper for other GPU work.
   writes the picture again.
 - **Exports.** The package paths a figure may import are one list,
   `src/core/helper-modules.ts`; its header names the readers. A module's
-  fields are picked in `toTeaModule` (`src/headless/tea-load.ts`),
-  `coerceModule` (`src/browser/coerce-module.ts`) and
-  `src/react/SketchFigure/figure/view.tsx`; the static check is
+  fields are picked in `toTeaModule` (`src/headless/tea-load.ts`) and
+  `src/react/SketchFigure/figure/view.tsx`; `coerceModule`
+  (`src/browser/coerce-module.ts`) passes on whatever the loader read; the static check is
   `src/headless/sketch-types.ts`. A new runtime export from a helper subpath
   goes in that subpath's list in `test/exports/motion.test.ts` once it keeps
   no state and needs no capability.

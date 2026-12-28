@@ -15,21 +15,9 @@ export function coerceModule(raw: unknown): PlaygroundModule & Required<Pick<Pla
   if (!isRecord(raw)) {
     throw new SketchMountError({ detail: "module must be a TEA figure module object with a draw export" });
   }
-  const loaded = toTeaModule(raw);
-  return {
-    inputVersion: 1,
-    ...(loaded.accepts && { accepts: loaded.accepts }),
-    params: loaded.params,
-    // Omit an undeclared size — PlaygroundModule is exactOptionalPropertyTypes.
-    ...(loaded.size !== undefined ? { size: loaded.size } : {}),
-    init: loaded.init,
-    update: loaded.update,
-    ...(loaded.wake && { wake: loaded.wake }),
-    draw: loaded.draw,
-    ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
-    ...(loaded.gestures === undefined ? {} : { gestures: loaded.gestures }),
-    ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
-    ...(loaded.summary === undefined ? {} : { summary: loaded.summary }),
-    ...(loaded.images === undefined ? {} : { images: loaded.images }),
-  };
+  // Every export the loader read, as it read them: a new export added to the loader arrives here by itself,
+  // and the return type fails to compile if a host cannot take it. An undeclared size is left out
+  // (PlaygroundModule is exactOptionalPropertyTypes).
+  const { size, ...loaded } = toTeaModule(raw);
+  return { ...loaded, inputVersion: 1, ...(size === undefined ? {} : { size }) };
 }
