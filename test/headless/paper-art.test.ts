@@ -16,7 +16,13 @@ test("paper tools run from a work directory, preserve white eyes and export regi
   for (const path of ["package.json", "for-agents/art.mjs", "for-agents/art"]) {
     cpSync(join(root, path), join(pkg, path), { recursive: true });
   }
-  symlinkSync(join(root, "node_modules"), join(pkg, "node_modules"), "dir");
+  // The two packages the tools import, from wherever this install keeps them: beside this repository, or hoisted above it.
+  mkdirSync(join(pkg, "node_modules"));
+  for (const name of ["tsx", "sharp"]) {
+    // Not every package lets its package.json be resolved: find the package's directory from its entry file.
+    const entry = fileURLToPath(import.meta.resolve(name)), inside = `/node_modules/${name}/`;
+    symlinkSync(entry.slice(0, entry.lastIndexOf(inside) + inside.length - 1), join(pkg, "node_modules", name), "dir");
+  }
   const tool = join(pkg, "for-agents/art.mjs");
   const run = (...args: string[]) => execFileSync(process.execPath, [tool, ...args], { cwd });
   for (const [name, left] of [

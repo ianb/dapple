@@ -2,6 +2,7 @@
 // date when the runtime starts; fixed across restarts; written as the
 // recording's first line, so a headless replay reads the same date.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { LiveClock } from "../../../src/browser/runtime/live-clock.js";
 import { Runtime } from "../../../src/browser/runtime/engine.js";
@@ -130,8 +131,11 @@ test("the declared motion preference is fixed at mount, recorded and replayable"
   runtime.stop();
 });
 
-test("Fence Weaving admits its editing keys and leaves Escape to the page", async () => {
-  const file = new URL("../../../gallery/fence-weaving/figure.ts", import.meta.url);
+// gallery/ is not in every copy of this repository (Bee Box's pinned copy leaves it out).
+const fenceWeaving = new URL("../../../gallery/fence-weaving/figure.ts", import.meta.url);
+
+test("Fence Weaving admits its editing keys and leaves Escape to the page", { skip: existsSync(fenceWeaving) ? false : "this copy has no gallery/" }, async () => {
+  const file = fenceWeaving;
   const figure: object = await import(file.href);
   const models: unknown[] = [];
   const runtime = new Runtime({ module: asPlaygroundModule(figure), surface: surface(models), seed: 1, onCompletedTicks: () => {}, onLog: () => {} });

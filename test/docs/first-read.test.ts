@@ -28,7 +28,8 @@ test("the HTML recipe type-checks and bundles against the package exports", asyn
     mkdirSync(join(cwd, dir), { recursive: true });
   }
   symlinkSync(dappleRoot, join(cwd, "node_modules/@ianb/dapple"));
-  symlinkSync(new URL("node_modules/@webgpu/types", dappleRoot), join(cwd, "node_modules/@webgpu/types"));
+  // Wherever this install keeps the package: beside this repository, or hoisted above it.
+  symlinkSync(fileURLToPath(new URL(".", import.meta.resolve("@webgpu/types/package.json"))), join(cwd, "node_modules/@webgpu/types"));
   writeFileSync(join(cwd, "figure/figure.ts"), pinwheel);
   writeFileSync(join(cwd, "src/main.ts"), firstBlock(doc, "ts"));
   writeFileSync(join(cwd, "tsconfig.json"), firstBlock(doc, "json"));

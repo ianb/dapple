@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { writePiecePage } from "../../site/piece-build.js";
 import { tmpDir } from "../helpers.js";
 
-test("gallery soundtracks stay with their figure and cannot link out of assets", async () => {
+// The site builder is not in every copy of this repository (Bee Box's pinned copy leaves site/ and gallery/ out), so it is
+// loaded by path, which a type check of that copy does not follow, and the test is skipped where it is missing.
+const builder = new URL("../../site/piece-build.ts", import.meta.url);
+interface PieceBuild {
+  writePiecePage: (...args: [piece: object, gallery: string]) => Promise<void>;
+}
+
+test("gallery soundtracks stay with their figure and cannot link out of assets", { skip: existsSync(builder) ? false : "this copy has no site/" }, async () => {
+  // eslint-disable-next-line no-restricted-syntax -- parse boundary: a module loaded by path has no static type
+  const { writePiecePage } = (await import(builder.href)) as PieceBuild;
   const dir = tmpDir();
   const gallery = tmpDir();
   const sketch = join(dir, "figure.ts");
