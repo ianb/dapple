@@ -1,0 +1,31 @@
+{
+  "title": "Ledge city",
+  "description": "A rock with no top or bottom, crowded with round shelves, each with a dark underside, drips from its rim and sometimes thin spires. Press the top or bottom of the page, or the up and down arrows, to climb or go down. After Mark Kistler's Secret City drawings.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down"
+    ],
+    "seed": true,
+    "keys": [
+      "ArrowUp",
+      "ArrowDown"
+    ],
+    "hint": "Up and down arrows, or press top or bottom"
+  },
+  "size": {
+    "width": 640,
+    "height": 640
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "749b33d4dc233b50acc9c078b4676a2b2ffe90d4777e0b72d583c7d852f71e29"
+}

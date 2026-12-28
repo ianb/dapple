@@ -1,0 +1,40 @@
+{
+  "title": "Marble run",
+  "description": "A marble bouncing down a stair that never ends, through blocks falling away on every side. Ray traced one coarse block of pixels at a time, each kind of surface cut to five dithered colors of its own hue, the hues turning as it goes deeper. Set the speed and the pixel size.",
+  "moments": {
+    "cover": {
+      "at": 400
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "params": {
+      "speed": {
+        "type": "number",
+        "min": 0.5,
+        "max": 4,
+        "default": 1.5,
+        "step": 0.5,
+        "label": "Speed"
+      },
+      "grain": {
+        "type": "number",
+        "min": 1,
+        "max": 10,
+        "default": 3,
+        "step": 1,
+        "label": "Pixel size"
+      }
+    }
+  },
+  "size": {
+    "width": 720,
+    "height": 480
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "5fed1385dfd7604aaf23532620498f5449768728f70078149886e7eb6001032f"
+}

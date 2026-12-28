@@ -17,6 +17,7 @@ The owner, on 27 December 2026, about a maze figure made the same day: "I do lik
 - The agent has not seen the lessons; it worked from what it knows of them. Someone who watched them may find it only loosely like.
 - There is nothing living in the worlds yet, and nothing to do but travel.
 - A tube to the north starts behind the island and reads less clearly than the others.
+- The owner saw it the same day: "Some of Worlds Next Door is kind of cute. But it's definitely not that Secret City aesthetic... it's not the whimsy of your drawings, which is much more modern." A second figure, Ledge city, was made from a frame of the program the owner sent.
 
 ## What it uses
 - `brush: "ink"` with a seeded `gesture` for every outline, over flat fills; translucent fills for the shading and shadows.

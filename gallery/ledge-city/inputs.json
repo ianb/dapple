@@ -1,0 +1,1 @@
+[{"type":"rest","label":"home"},{"type":"keydown","key":"ArrowDown"},{"type":"advance","ticks":20,"label":"turning"},{"type":"rest","label":"down"},{"type":"mousedown","x":320,"y":40},{"type":"rest","label":"back"},{"type":"keydown","key":"ArrowUp"},{"type":"rest","label":"up"}]
