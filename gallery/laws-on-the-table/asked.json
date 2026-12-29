@@ -1,0 +1,14 @@
+[
+  {"tick": 9, "type": "param", "name": "agentName", "value": "haiku"},
+  {"tick": 231, "type": "param", "name": "ask", "value": "a whirlpool"},
+  {"tick": 246, "type": "html", "event": "press", "key": "send"},
+  {"tick": 904, "type": "param", "name": "agentLaw", "value": "{\"for\":\"ask-1\",\"record\":{\"name\":\"Whirlpool\",\"statement\":\"Planets are swirled clockwise around the middle and drawn gently inward.\",\"kind\":\"force\",\"terms\":[{\"on\":\"each\",\"direction\":\"around\",\"k\":0.4,\"rPower\":0,\"point\":\"middle\",\"bodies\":[1,2,3]},{\"on\":\"each\",\"direction\":\"toward\",\"k\":0.15,\"rPower\":0,\"point\":\"middle\",\"bodies\":[1,2,3]}],\"slider\":{\"label\":\"swirl strength\",\"min\":0,\"max\":2,\"start\":0.5},\"conserves\":{\"energy\":false,\"momentum\":false,\"angularMomentum\":false},\"realWorld\":\"Like water swirling down a drain, though no law of our universe does this.\"},\"by\":\"haiku\"}"},
+  {"tick": 1305, "type": "html", "event": "press", "key": "reset"},
+  {"tick": 1329, "type": "param", "name": "ask", "value": "planets stick together when they touch"},
+  {"tick": 1332, "type": "html", "event": "press", "key": "send"},
+  {"tick": 1599, "type": "param", "name": "agentLaw", "value": "{\"for\":\"ask-2\",\"record\":{\"name\":\"Sticky planets\",\"statement\":\"Planets that touch join together and become one heavier planet.\",\"kind\":\"contact\",\"result\":\"merge\",\"bodies\":[1,2,3],\"distance\":14,\"sliderSets\":\"distance\",\"slider\":{\"label\":\"touch distance\",\"unit\":\"pixels\",\"min\":6,\"max\":40,\"start\":14},\"conserves\":{\"energy\":false,\"momentum\":true,\"angularMomentum\":false},\"realWorld\":\"Like wet clay balls pressed together, which stick and lose some motion energy.\"},\"by\":\"haiku\"}"},
+  {"tick": 1996, "type": "html", "event": "press", "key": "reset"},
+  {"tick": 2020, "type": "param", "name": "ask", "value": "make time go backwards"},
+  {"tick": 2022, "type": "html", "event": "press", "key": "send"},
+  {"tick": 2132, "type": "param", "name": "agentLaw", "value": "{\"for\":\"ask-3\",\"refuse\":\"This table cannot run time backwards. The nearest thing is a force that slows planets down along their motion.\"}"}
+]

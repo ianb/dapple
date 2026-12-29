@@ -1,5 +1,7 @@
 // The little world's mechanics, kept apart from the picture so that a script can check them. Every law is a field of
 // `Laws`: switch one off and the stepper goes on without it. Lengths are canvas pixels, times are seconds.
+// Laws that were not built in (see law-tea.ts) arrive as `forces` and `touches`; with neither, nothing here changes.
+import { accelerate, type Active, anySteer, SPEED_CAP, steer, touch, type Touch } from "./law-tea.js";
 
 export interface Body {
   readonly id: number;
@@ -8,6 +10,8 @@ export interface Body {
   readonly m: number;
   /** It fell into a far heavier body and is part of it now. */
   readonly gone: boolean;
+  /** The body it joined, when a contact law (not the sun's own reach) took it. */
+  readonly into?: number;
 }
 
 export interface Laws {
@@ -23,6 +27,10 @@ export interface Laws {
   readonly walls: boolean;
   /** Share of its speed a body keeps when it bounces off the edge. */
   readonly bounce: number;
+  /** Made-up force laws on the table, each with its slider's setting. */
+  readonly forces?: readonly Active[];
+  /** Made-up contact laws on the table. */
+  readonly touches?: readonly Touch[];
 }
 
 export interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
@@ -102,6 +110,13 @@ function swallowed(b: readonly Body[], held: number): Body[] {
   return out;
 }
 
+/** A body after the velocity-following terms have had h seconds, and no faster than the cap. */
+function steered(p: Body, forces: readonly Active[], steering: boolean, h: number, sun: Body | undefined): Body {
+  const q = steering ? steer(p, forces, h, sun) : p;
+  const v = Math.hypot(q.vx, q.vy);
+  return v > SPEED_CAP ? { ...q, vx: (q.vx * SPEED_CAP) / v, vy: (q.vy * SPEED_CAP) / v } : q;
+}
+
 /**
  * One step of h seconds. With Motion on it is the leapfrog scheme (half a kick, a drift, half a kick), with the air's
  * loss applied exactly on each half. With Motion off there is no momentum: a body's velocity is its pull, scaled.
@@ -111,6 +126,14 @@ function step(b: readonly Body[], laws: Laws, held: number, h: number, box: Box)
   const ax = b.map(() => 0);
   const ay = b.map(() => 0);
   pulls(b, laws, ax, ay);
+  const forces = laws.forces ?? [];
+  const touches = laws.touches ?? [];
+  if (forces.length > 0) accelerate(b, forces, ax, ay, "steady");
+  const steering = forces.length > 0 && anySteer(forces);
+  const ended = (out: Body[]): Body[] => {
+    const eaten = swallowed(out, held);
+    return touches.length > 0 ? [...touch(eaten, touches, held)] : eaten;
+  };
   const free = (p: Body): boolean => !p.gone && p.id !== held;
   if (!laws.motion) {
     const slid = b.map((p, i) => {
@@ -119,21 +142,25 @@ function step(b: readonly Body[], laws: Laws, held: number, h: number, box: Box)
       const vy = SLUGGISH * (ay[i] ?? 0);
       return walled({ ...p, x: p.x + vx * h, y: p.y + vy * h, vx, vy }, laws, box);
     });
-    return swallowed(slid, held);
+    return ended(slid);
   }
   const fade = laws.drag ? Math.exp((-laws.loss * h) / 2) : 1;
   const drifted = b.map((p, i) => {
     if (!free(p)) return p.id === held ? { ...p, vx: 0, vy: 0 } : p;
     const vx = p.vx * fade + ((ax[i] ?? 0) * h) / 2;
     const vy = p.vy * fade + ((ay[i] ?? 0) * h) / 2;
-    return { ...p, x: p.x + vx * h, y: p.y + vy * h, vx, vy };
+    if (forces.length === 0) return { ...p, x: p.x + vx * h, y: p.y + vy * h, vx, vy };
+    const q = steered({ ...p, vx, vy }, forces, steering, h / 2, b[0]);
+    return { ...q, x: p.x + q.vx * h, y: p.y + q.vy * h };
   });
   pulls(drifted, laws, ax, ay);
+  if (forces.length > 0) accelerate(drifted, forces, ax, ay, "steady");
   const kicked = drifted.map((p, i) => {
     if (!free(p)) return p;
-    return walled({ ...p, vx: (p.vx + ((ax[i] ?? 0) * h) / 2) * fade, vy: (p.vy + ((ay[i] ?? 0) * h) / 2) * fade }, laws, box);
+    const q = { ...p, vx: (p.vx + ((ax[i] ?? 0) * h) / 2) * fade, vy: (p.vy + ((ay[i] ?? 0) * h) / 2) * fade };
+    return walled(forces.length > 0 ? steered(q, forces, steering, h / 2, drifted[0]) : q, laws, box);
   });
-  return swallowed(kicked, held);
+  return ended(kicked);
 }
 
 /** The world one tick (a sixtieth of a second) later. */

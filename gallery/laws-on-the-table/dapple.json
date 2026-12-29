@@ -1,10 +1,14 @@
 {
   "title": "Laws on the table",
-  "description": "A sun and three planets on a dark table, and beside them four cards: Gravity, Motion, Air, Walls. Each card is a law of this little world, with a switch that lifts it off the table. Lift Gravity and every planet leaves along a straight line. Throw a planet, change what distance does to the pull, and throw again the same way: only two of the four settings make the path close up. After Randall Smith's Alternate Reality Kit (Xerox PARC, 1986).",
+  "description": "A sun and three planets on a dark table, and beside them four cards: Gravity, Motion, Air, Walls. Each card is a law of this little world, with a switch that lifts it off the table. Lift Gravity and every planet leaves along a straight line. Throw a planet, change what distance does to the pull, and throw again the same way: only two of the four settings make the path close up. After Randall Smith's Alternate Reality Kit (Xerox PARC, 1986). Under the table is room for three laws that were not built in: each is a small record the program measures before it gets a card, and a page with a language model behind it can ask for new ones in words.",
   "moments": {
     "cover": {
       "at": 78,
       "inputs": "cover.json"
+    },
+    "asked": {
+      "at": 2180,
+      "inputs": "asked.json"
     }
   },
   "preview": "cover",
@@ -17,14 +21,38 @@
     ],
     "html": [
       "press"
-    ]
+    ],
+    "params": {
+      "ask": {
+        "type": "text",
+        "default": "",
+        "placeholder": "for example: a whirlpool",
+        "maxLength": 160,
+        "label": "Ask for a new law",
+        "panel": false
+      },
+      "agentLaw": {
+        "type": "text",
+        "default": "",
+        "maxLength": 6000,
+        "notify": true,
+        "panel": false
+      },
+      "agentName": {
+        "type": "text",
+        "default": "",
+        "maxLength": 40,
+        "notify": true,
+        "panel": false
+      }
+    }
   },
   "size": {
     "width": 960,
-    "height": 580
+    "height": 876
   },
   "images": [],
   "sound": true,
   "summary": true,
-  "digest": "f5eac9606a0692a15417f5fb7ebb7d609329dcc709328f8dc3b709b40b8ee558"
+  "digest": "a58ca53276dd4571c46fe2023808aa6b3748210c0fbccc4fed46ab13534d4365"
 }

@@ -132,3 +132,84 @@ screenshots, said what it took to be pressable; the report to the owner lists wh
 Sources also read: Andrea diSessa, "Unlearning Aristotelian Physics: A Study of Knowledge-Based Learning",
 *Cognitive Science* 6 (1982); Seymour Papert, *Mindstorms* (1980), chapter 5, for the idea of a ladder of worlds
 each one law away from the next.
+
+## Asking for a law (added 29 December 2026, later the same night)
+
+Written by an agent (Claude). Nothing in this section was asked for by the owner in these words; the request was
+to try, on a second microworld, a pattern that had worked that night in a chemistry bench: "the agent writes
+records, the program executes them". The four cards above, their checks and their script are unchanged.
+
+**What was added.** Under the table is a row called "More laws" with room for three cards whose laws were not
+built in. A card there has the same switch and the same kind of slider as the others, and three more lines: what
+the law keeps, whether it is like anything real, and who wrote it. Each of the three places starts with a law
+written ahead of time (A wind, Elbow room, The sun tires) and a button that puts its card on the table. "Remove"
+takes a card away.
+
+**The law language.** A law is a JSON record (JSON is a plain-text way of writing down named values) in one of
+three kinds: a *force* built from one to three terms, a *contact* rule for bodies that touch (merge or bounce), or
+a *drift* that slowly strengthens or weakens Gravity or Air. A force term acts either between every pair of bodies
+or on each body alone, has one of seven directions (along or across the line between a pair; in a fixed
+direction, toward a point, round a point, along the body's velocity, or sideways to it), and a size that is a
+coefficient times powers of mass, distance and speed. Every number has a range. `LAWS.md` in this directory is
+the whole format; `law-tea.ts` reads a record and carries it out.
+
+**The program does not take a record's word.** Every record says whether its law keeps energy, momentum, and
+angular momentum (how much the bodies together are turning about the middle of the table; the cards call it
+"turning"). Before a card is allowed on the table, `check-tea.ts` runs the law by itself with no picture and
+measures all three: momentum and angular momentum from three seconds of four bodies under the law alone, energy
+from the work the law does on bodies carried round closed paths (a law keeps energy exactly when that work adds
+up to nothing). A record whose claim differs from the measurement, either way, is refused with the number. The
+card then prints the measured answer. So the cards are a small table of which made-up laws keep what: a steady
+wind keeps energy and not momentum; two bodies pushing each other sideways keep momentum and nothing else; a
+pull toward the middle keeps turning. `LAWS.md` says why.
+
+**Asking in words.** The figure never reaches outside the page. A page that has a language model behind it sets
+the text input `agentName`; the figure then shows a text box and a Send button. A sent request appears in the
+figure's `summary` as `request: { id, text }` together with `table`, the cards described in words. The page
+answers by setting the text input `agentLaw` to `{ "for": id, "record": {…}, "by": "…" }` or
+`{ "for": id, "refuse": "…" }`. The figure checks the record again itself and lays the card, or says why not.
+Because the answer arrives as an ordinary recorded input, a whole session replays later with no model: the
+moment `asked` in `dapple.json` is one, recorded with the model `haiku` writing ("a whirlpool", "planets stick
+together when they touch", and "make time go backwards", which it declined). With no page behind it the figure
+says that no agent is attached and offers the three laws written ahead of time.
+
+The page and the small local server that asked the model were an experiment and are not in this repository.
+The server spoke to Anthropic's Claude models through the `claude` command on the same machine, sent the format
+section of `LAWS.md` as instructions, ran `checkLaw` on each answer, and sent the refusal messages back for up to
+three more tries.
+
+**What the experiment found** (29 December 2026; 25 requests, plus 12 chosen because what the law keeps is not
+obvious; each put to `haiku` and to `sonnet`). Of the 25, each model wrote an accepted card for 21 and declined
+the 4 that the language cannot say (time running backwards, a fourth planet, gravity on Tuesdays only, an
+explosion after ten seconds). The first record a model sent had a wrong claim about what the law keeps in 11 of
+106 cases: 8 of 53 for `haiku`, 3 of 53 for `sonnet`. All 11 were put right on the next try, once the model was
+told the measurement. The commonest mistakes: saying a steady wind does not keep energy; saying a merge keeps
+angular momentum (it would with real lumps, which can spin; these bodies are points); and saying a push away from
+a moving sun, with nothing pushing back on the sun, keeps energy and angular momentum. A learner waited a median
+of about 3.4 seconds for a card.
+
+**What is knowingly left out or simplified.**
+
+- Bodies are points with no spin, so a merge loses the angular momentum a real merged lump would keep as spin.
+- A force reads every distance as at least 12 pixels and at most 600, and fades over the last fifth of a range, so
+  that no power of distance runs away. With a made-up law on the table no body goes faster than 3000 pixels a
+  second.
+- "Keeps" means: changed by less than one part in 100,000 in the trials described in `LAWS.md`. It is a
+  measurement on a few chosen motions, not a proof.
+- The measurement is of the law alone. On the table it is added to whichever built-in laws are on.
+- A model's sentence on the card ("statement") and its "is this like anything real" line are not checked by the
+  program. In the experiment a second model judged them; it found one statement untrue of its record among the 42 cards of the runs where each request had a fresh model session.
+- The language cannot say anything with a clock or a memory, a field with a shape, a new body, or a change to a
+  built-in law other than a drift of Gravity or Air. `LAWS.md` lists these.
+
+**What it uses in dapple, beyond the list above.** Three text inputs declared in `accepts.params`: `ask`, placed
+over the canvas with `d.control`, and `agentName` and `agentLaw`, hidden with `panel: false` and delivered to
+`update` with `notify: true`. A second `d.buttons` group for Send. `summary` as the figure's only way of speaking
+to its page. Symbols for each added card's face and controls, as for the built-in cards.
+
+**How this part was made.** The law language, the checks and the three laws written ahead of time are an agent's.
+The trial that measures a drift first reported that thickening air keeps momentum, because the trial table's
+total momentum was zero to begin with; the trial now slides the whole table. The first set of closed paths let
+one sideways law pass as keeping energy, because the windings of the bodies about each other happened to add to
+zero; the laps are now 1, 2, 4 and 5. A second agent of the same model, shown only screenshots, said what it took
+to be pressable in this row.
