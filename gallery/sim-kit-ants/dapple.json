@@ -1,0 +1,64 @@
+{
+  "title": "Ants with no map (kit version 2)",
+  "description": "The trial's kit-built ant figure, ported to version 2 of the simulation kit. Ants leave a nest, wander, and carry food home, marking the ground with a chemical; ants without food turn toward it. Trails form and the nearest pile goes first. The NetLogo Ants model (Wilensky 1997, after Resnick 1994).",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json",
+      "at": 52
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close"
+    ],
+    "params": {
+      "population": {
+        "type": "number",
+        "min": 0,
+        "max": 200,
+        "default": 125,
+        "step": 5,
+        "notify": true,
+        "label": "Ants",
+        "panel": false
+      },
+      "diffusion": {
+        "type": "number",
+        "min": 0,
+        "max": 99,
+        "default": 50,
+        "step": 1,
+        "notify": true,
+        "label": "Chemical spreads",
+        "panel": false
+      },
+      "evaporation": {
+        "type": "number",
+        "min": 0,
+        "max": 99,
+        "default": 10,
+        "step": 1,
+        "notify": true,
+        "label": "Chemical fades",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 1000,
+    "height": 690
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "cd2054709f2ffaf2861d6c495a698f4d4dda7bc5eda1d41a27bbb6bbd6e689c2"
+}

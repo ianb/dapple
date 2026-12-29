@@ -1,0 +1,84 @@
+{
+  "title": "Same demand, two city halls",
+  "description": "Two cities get the same jobs boom, the same jump in loan rates, the same recession and the same flood. They differ only in how city hall handles a proposal to build. Watch 25 years of proposals move through review, hearings and appeals at speeds measured in Texas and California, with rent on one chart and the bill left to other taxpayers on the next. Then say what matters to you, and see how each hall does by your own weights.",
+  "moments": {
+    "cover": {
+      "at": 250,
+      "inputs": "cover.json",
+      "seed": 42
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "params": {
+      "wRent": {
+        "type": "number",
+        "min": 0,
+        "max": 4,
+        "default": 0,
+        "step": 1,
+        "notify": true,
+        "label": "Weight: cheap rent",
+        "panel": false
+      },
+      "wPaid": {
+        "type": "number",
+        "min": 0,
+        "max": 4,
+        "default": 0,
+        "step": 1,
+        "notify": true,
+        "label": "Weight: growth pays its own way",
+        "panel": false
+      },
+      "wSay": {
+        "type": "number",
+        "min": 0,
+        "max": 4,
+        "default": 0,
+        "step": 1,
+        "notify": true,
+        "label": "Weight: neighbors have a say",
+        "panel": false
+      },
+      "wHarm": {
+        "type": "number",
+        "min": 0,
+        "max": 4,
+        "default": 0,
+        "step": 1,
+        "notify": true,
+        "label": "Weight: harms avoided",
+        "panel": false
+      },
+      "catches": {
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "default": 50,
+        "step": 5,
+        "notify": true,
+        "label": "How often a hearing catches a flood-plain proposal (%)",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 670
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "46f52e542918f393bf2428f7a3e6ae9e0b272c44a5ff551c9dbf7ccb34b7aa46"
+}

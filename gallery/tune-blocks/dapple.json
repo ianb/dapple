@@ -1,0 +1,29 @@
+{
+  "title": "A tune in pieces",
+  "description": "A tune is handed to you as a few tiles, each a short run of notes you can only hear. Press a tile to hear it, put it in a slot, and rebuild the tune by ear, comparing yours with the real one as often as you like. Four old tunes, from Hot Cross Buns to the Ode to Joy, whose puzzle turns on two pieces that differ only in how they end. Open a piece to see its shape, its rhythm and its note names, or make your own tune from the same pieces. After Jeanne Bamberger's Tuneblocks.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ]
+  },
+  "size": {
+    "width": 960,
+    "height": 620
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "fb1a4fa7f6cd555842239e53719defabd8b965444d1a8a6f63afb3407f93a918"
+}

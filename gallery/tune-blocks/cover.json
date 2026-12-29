@@ -1,0 +1,47 @@
+[
+ {
+  "type": "html",
+  "event": "press",
+  "key": "tune-3"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "view-shape"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-1"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-1"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-2"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-2"
+ },
+ {
+  "type": "mouseleave"
+ },
+ {
+  "type": "rest",
+  "label": "cover"
+ }
+]

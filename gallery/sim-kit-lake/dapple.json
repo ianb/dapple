@@ -1,0 +1,64 @@
+{
+  "title": "A lake that tips",
+  "description": "Phosphorus washes into a lake. Past a certain loading the mud starts feeding the water and the lake turns green; bring the loading back and it stays green. The figure opens with the loading rising and falling by itself, so the loop draws itself; drag the slider to take over. A real model (Carpenter, Ludwig and Brock, 1999), built on a small kit for writing simulations.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json",
+      "at": 420
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close"
+    ],
+    "params": {
+      "loading": {
+        "type": "number",
+        "min": 0,
+        "max": 0.2,
+        "default": 0.04,
+        "step": 0.002,
+        "notify": true,
+        "label": "Phosphorus washed in from the land",
+        "panel": false
+      },
+      "loss": {
+        "type": "number",
+        "min": 0.3,
+        "max": 0.9,
+        "default": 0.55,
+        "step": 0.01,
+        "notify": true,
+        "label": "Losses from the water",
+        "panel": false
+      },
+      "steep": {
+        "type": "number",
+        "min": 2,
+        "max": 8,
+        "default": 2,
+        "step": 1,
+        "notify": true,
+        "label": "How sudden the mud is",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 650
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "eb01a9de66a38942be2113eb81adb739f4dec3f8c16f5343eb094761968a89cd"
+}

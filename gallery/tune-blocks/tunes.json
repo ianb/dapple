@@ -1,0 +1,131 @@
+[
+ {
+  "type": "html",
+  "event": "press",
+  "key": "tune-0"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "play-tune"
+ },
+ {
+  "type": "rest",
+  "label": "tune 1 played"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "tune-1"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "play-tune"
+ },
+ {
+  "type": "rest",
+  "label": "tune 2 played"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "tune-2"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "play-tune"
+ },
+ {
+  "type": "rest",
+  "label": "tune 3 played"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "tune-3"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "play-tune"
+ },
+ {
+  "type": "rest",
+  "label": "tune 4 played"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-1"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-1"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-2"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-2"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-3"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-3"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-4"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-4"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-5"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-0"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-6"
+ },
+ {
+  "type": "mousedown",
+  "target": "piece-2"
+ },
+ {
+  "type": "mousedown",
+  "target": "slot-7"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "play-mine"
+ },
+ {
+  "type": "rest",
+  "label": "mine played"
+ }
+]

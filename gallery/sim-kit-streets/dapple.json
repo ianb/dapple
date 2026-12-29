@@ -1,0 +1,66 @@
+{
+  "title": "Schelling's checkerboard, by his own rule",
+  "description": "Two kinds of household each ask only that some share of their neighbours be like them, and move if not. The board divides further than anyone asked. Change the share, the empty room and how a mover chooses, and press any household to see what it sees. Thomas Schelling's 1971 model, built on a small kit for writing simulations.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json",
+      "at": 110
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close"
+    ],
+    "params": {
+      "want": {
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "default": 50,
+        "step": 5,
+        "notify": true,
+        "label": "Each household asks that like neighbours be at least",
+        "panel": false
+      },
+      "empty": {
+        "type": "number",
+        "min": 5,
+        "max": 50,
+        "default": 30,
+        "step": 5,
+        "notify": true,
+        "label": "Squares left empty",
+        "panel": false
+      },
+      "move": {
+        "type": "select",
+        "options": [
+          "the nearest it likes",
+          "any it likes",
+          "anywhere empty"
+        ],
+        "default": "the nearest it likes",
+        "notify": true,
+        "label": "A discontented household moves to",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 686
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "d6a4b1a7dd9a8e97c14b87ecb1e1eb43ba23879910fa23ac6d07a89aa9667704"
+}

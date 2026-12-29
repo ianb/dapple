@@ -1,0 +1,4 @@
+[
+  {"tick": 2, "type": "html", "event": "press", "key": "sim-speed-2"},
+  {"tick": 52, "type": "snapshot", "label": "cover"}
+]
