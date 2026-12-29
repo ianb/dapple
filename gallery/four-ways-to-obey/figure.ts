@@ -28,6 +28,8 @@ const CHALK = "#eef2f6";
 const CHALK_SOFT = "#a9b6c4";
 const PATCH = "#bfe3d4";
 const PATCH_INK = "#3f8f76";
+const PATCH_DEEP = "#2a6a56";
+const MORTAR = "#313e4d";
 const BAR = "#28435f";
 const GHOST = "#7d5fd0";
 const CRIMSON = "#b3243b";
@@ -391,8 +393,8 @@ function floor(d: DrawTools, world: World): Drawing {
     }),
     d.group({ translate: [-ARENA.x, -ARENA.y] }, [
       d.circle(TARGET[0], TARGET[1], TARGET_R, { fill: PATCH }),
-      d.text("come to", { x: TARGET[0] + TARGET_R + 6, y: TARGET[1] - 15 }, { fontSize: 11.5, fontFamily: SERIF, fontStyle: "italic", fill: PATCH_INK }),
-      d.text("rest here", { x: TARGET[0] + TARGET_R + 6, y: TARGET[1] }, { fontSize: 11.5, fontFamily: SERIF, fontStyle: "italic", fill: PATCH_INK }),
+      d.text("come to", { x: TARGET[0], y: TARGET[1] - 17 }, { fontSize: 13.5, fontFamily: SERIF, fontStyle: "italic", fill: PATCH_DEEP, align: "center" }),
+      d.text("rest here", { x: TARGET[0], y: TARGET[1] }, { fontSize: 13.5, fontFamily: SERIF, fontStyle: "italic", fill: PATCH_DEEP, align: "center" }),
       d.line(START[0] - 5, START[1], START[0] + 5, START[1], { stroke: "#a9a9a0", strokeWidth: 1.5 }),
       d.line(START[0], START[1] - 5, START[0], START[1] + 5, { stroke: "#a9a9a0", strokeWidth: 1.5 }),
     ]),
@@ -473,6 +475,25 @@ function sign(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   ];
 }
 
+const COURSE = 20;
+const BRICK = 48;
+
+/** The wall, in faint brick so that it reads as a thing in the dot's way and not as a panel laid over the floor. */
+function wall(d: DrawTools): Drawing {
+  const rows = Math.floor(BLOCK.h / COURSE);
+  const bricks = d.symbol({ key: "wall", width: BLOCK.w, height: BLOCK.h }, () => [
+    d.rect(0, 0, BLOCK.w, BLOCK.h, { fill: SLATE }),
+    Array.from({ length: rows }, (_, r) => [
+      r > 0 && d.line(0, r * COURSE, BLOCK.w, r * COURSE, { stroke: MORTAR, strokeWidth: 1 }),
+      Array.from({ length: Math.ceil(BLOCK.w / BRICK) }, (__, c) => {
+        const x = c * BRICK + (r % 2 === 0 ? BRICK : BRICK / 2);
+        return x < BLOCK.w && d.line(x, r * COURSE, x, (r + 1) * COURSE, { stroke: MORTAR, strokeWidth: 1 });
+      }),
+    ]),
+  ]);
+  return d.use(bricks, BLOCK.x, BLOCK.y);
+}
+
 function arena(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const waiting = m.stage === "ask" || (m.stage === "demo" && m.run.kicks.length < 2);
   return [
@@ -487,7 +508,7 @@ function arena(d: DrawTools, m: DeepReadonly<Model>): Drawing {
       d.polygon([[DEMO_START[0] + 58, DEMO_START[1]], [DEMO_START[0] + 49, DEMO_START[1] - 5], [DEMO_START[0] + 49, DEMO_START[1] + 5]], { fill: SOFT }),
     ],
     trail(d, m),
-    d.rect(BLOCK.x, BLOCK.y, BLOCK.w, BLOCK.h, { fill: SLATE }),
+    wall(d),
     d.rect(ARENA.x - 3, ARENA.y - 3, ARENA.w + 6, ARENA.h + 6, { stroke: SLATE, strokeWidth: 6 }),
     sign(d, m),
   ];
@@ -563,7 +584,7 @@ function card(d: DrawTools, m: DeepReadonly<Model>, i: number): Drawing {
 
 function claims(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   if (!m.dealt) {
-    return d.text("Later: once you have kicked the dot around in the third world, Kicks add up, five claims about that world will appear here for you to test.", { x: CARDS.x, y: CARDS.y - 26 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT });
+    return d.text("Claims to test will appear here, after some play in the third world.", { x: CARDS.x, y: CARDS.y - 26 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: SOFT });
   }
   const left = m.cards.filter((c) => c.state === "open").length;
   const torn = m.cards.filter((c) => c.state === "torn").length;

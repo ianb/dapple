@@ -53,6 +53,8 @@ const PLANET = { x: 222, y: 200, r: 96 };
 const PLOT = { x: 430, y: 52, w: 500, h: 216 };
 const TRACK = 304;
 const COVERS = { x: 430, y: 392, w: 500, h: 96 };
+/** The key sits in the top left of the top chart: dimmer than 1.0 and hotter than 50 °C, where no curve goes. */
+const KEY = { x: PLOT.x + 12, y: PLOT.y + 5 };
 
 interface Sample { readonly t: number; readonly black: number; readonly white: number }
 interface Mark { readonly sun: number; readonly planet: number }
@@ -259,7 +261,7 @@ function readouts(d: DrawTools, m: DeepReadonly<Model>, p: ParamValues<typeof ac
 
 function settings(d: DrawTools<typeof accepts>, p: ParamValues<typeof accepts.params>): Drawing {
   const rows = [
-    { name: "death", text: `Death rate ${p.death.toFixed(2)} per unit time` },
+    { name: "death", text: `Death rate ${p.death.toFixed(2)}` },
     { name: "share", text: `Patch warmth q′ = ${p.share.toFixed(0)}` },
     { name: "contrast", text: `Albedo: black ${(GROUND - p.contrast).toFixed(2)}, white ${(GROUND + p.contrast).toFixed(2)}` },
   ] as const;
@@ -272,8 +274,8 @@ function settings(d: DrawTools<typeof accepts>, p: ParamValues<typeof accepts.pa
 function plotFrame(d: DrawTools): Drawing {
   const bare: Vec2[] = Array.from({ length: 66 }, (_, i): Vec2 => [px(SUN_MIN + i * 0.02), py(planetTemp(SUN_MIN + i * 0.02, GROUND))]);
   const key = (row: number, label: string, style: { stroke: string; strokeWidth: number; strokeDasharray?: readonly number[] }): Drawing => [
-    d.line(PLOT.x + 12, PLOT.y + 12 + row * 16, PLOT.x + 38, PLOT.y + 12 + row * 16, style),
-    d.text(label, { x: PLOT.x + 44, y: PLOT.y + 5 + row * 16 }, say(11.5, SOFT, true)),
+    d.line(KEY.x, KEY.y + 7 + row * 16, KEY.x + 26, KEY.y + 7 + row * 16, style),
+    d.text(label, { x: KEY.x + 32, y: KEY.y + row * 16 }, say(11.5, SOFT, true)),
   ];
   return [
     d.text("Planet temperature against the sun's brightness", { x: PLOT.x, y: 18 }, say(15)),
@@ -295,7 +297,7 @@ function plotFrame(d: DrawTools): Drawing {
     d.text("22.5 °C: daisies grow best", { x: PLOT.x + PLOT.w - 4, y: py(22.5) + 3 }, { ...say(11, "#5d8a4a", true), align: "right" }),
     d.polyline(bare, { stroke: SOFT, strokeWidth: 1.5, strokeDasharray: [2, 4] }),
     key(0, "with daisies, the sun stepped slowly brighter", { stroke: INK, strokeWidth: 2 }),
-    key(1, "the same, stepped slowly dimmer (where it differs)", { stroke: INK, strokeWidth: 1.2, strokeDasharray: [5, 3] }),
+    key(1, "stepped slowly dimmer (where it differs)", { stroke: INK, strokeWidth: 1.2, strokeDasharray: [5, 3] }),
     key(2, "with no daisies", { stroke: SOFT, strokeWidth: 1.5, strokeDasharray: [2, 4] }),
     key(3, "where this planet has been", { stroke: PATH, strokeWidth: 2 }),
     d.text("the sun's brightness (1.0 is where it starts)", { x: PLOT.x, y: TRACK + 16 }, say(11.5, SOFT, true)),
@@ -330,10 +332,8 @@ function plot(d: DrawTools, m: DeepReadonly<Model>, p: ParamValues<typeof accept
     m.trail.length > 1 && d.polyline(m.trail.map((q): Vec2 => [px(q.sun), py(q.planet)]), { stroke: PATH, strokeWidth: 2, strokeLinejoin: "round", opacity: 0.85 }),
     // The slider: a track under the chart, a knob with a grip, and a hairline up through the chart.
     d.line(x, PLOT.y, x, TRACK, { stroke: TOUCH, strokeWidth: hot ? 1.6 : 1, opacity: 0.7 }),
-    now !== undefined && [
-      d.line(x - 7, py(now.planet), x + 7, py(now.planet), { stroke: PATH, strokeWidth: 3 }),
-      d.line(x, py(now.planet) - 7, x, py(now.planet) + 7, { stroke: PATH, strokeWidth: 3 }),
-    ],
+    // Where the planet is now: a tick, with no cross or ring that would pass for a handle.
+    now !== undefined && d.line(x - 7, py(now.planet), x + 7, py(now.planet), { stroke: PATH, strokeWidth: 3 }),
     d.roundRect(PLOT.x - 4, TRACK - 4, PLOT.w + 8, 8, 4, { fill: "#d5e2ee", stroke: TOUCH, strokeWidth: 1 }),
     d.rect(PLOT.x - 14, TRACK - 16, PLOT.w + 28, 32, { fill: "transparent", name: "track" }),
     d.circle(x, TRACK, hot ? 12 : 10.5, { fill: TOUCH, stroke: PAPER, strokeWidth: 2 }),
@@ -375,7 +375,7 @@ function words(d: DrawTools): Drawing {
     d.text("Albedo is the share of sunlight a surface reflects. q′ is how much warmer a patch runs for being darker.", { x: 24, y: 416, w: 316, h: 28 }, { ...say(10.5, SOFT, true), lineHeight: 1.2 }),
     d.text("The planet's surface, over time", { x: COVERS.x, y: COVERS.y - 28 }, say(15)),
     d.text("dark: black daisies · pale: white · gray: bare", { x: COVERS.x + COVERS.w, y: COVERS.y - 22 }, { ...say(11.5, SOFT, true), align: "right" }),
-    d.text("time, in the model's units (a daisy lives about 3 of them at the paper's death rate)", { x: COVERS.x + COVERS.w, y: COVERS.y + COVERS.h + 22 }, { ...say(11.5, SOFT, true), align: "right" }),
+    d.text("time (a daisy lives about 3 of these units)", { x: COVERS.x + COVERS.w, y: COVERS.y + COVERS.h + 22 }, { ...say(11.5, SOFT, true), align: "right" }),
     [0, 50, 100].map((v) => [
       d.line(COVERS.x - 4, cy(v / 100), COVERS.x, cy(v / 100), { stroke: SOFT, strokeWidth: 1 }),
       d.text(`${v}%`, { x: COVERS.x - 8, y: cy(v / 100) }, { ...say(11, SOFT), align: "right", valign: "middle" }),
@@ -407,15 +407,15 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, p: Pa
     plot(d, m, p),
     coverChart(d, m),
     d.buttons("run", { x: 24, y: 540 }, [
-      { key: "play", label: "Play", pressed: m.playing },
+      { key: "play", label: m.playing ? "Pause" : "Play" },
       { key: "step", label: "Step" },
       { key: "reset", label: "Reset" },
       { key: "speed", label: `Speed ${(SPEEDS[m.speed] ?? 2) / 2}×` },
     ]),
     d.buttons("sun", { x: PLOT.x + PLOT.w, y: TRACK + 16, corner: "top-right" }, [{ key: "ramp", label: "Let the sun brighten slowly", pressed: m.ramp }]),
     d.buttons("kinds", { x: COVERS.x, y: 540 }, [
-      { key: "black", label: "Black daisies", pressed: m.hasBlack },
-      { key: "white", label: "White daisies", pressed: m.hasWhite },
+      { key: "black", label: "Grow black daisies", pressed: m.hasBlack },
+      { key: "white", label: "Grow white daisies", pressed: m.hasWhite },
     ]),
     d.buttons("about", { x: PLOT.x + PLOT.w, y: 12, corner: "top-right" }, [{ key: "assume", label: "What the model assumes", pressed: m.card }]),
     m.card && d.popup("card", { x: PLOT.x + PLOT.w - 90, y: 42 }, ASSUMES, { side: "bottom", maxWidth: 460, close: true }),

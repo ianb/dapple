@@ -165,18 +165,17 @@ function numberPanel(d: DrawTools, days: readonly Day[]): Drawing {
   const live = days.filter((day) => !day.over);
   const line = live.map((day, i): [number, number] => [cx(i), y(day.health)]);
   return [
-    d.text("the hidden number", { x: X0 - 8, y: P1.top + 2 }, label),
-    d.text("0 is ideal health", { x: X0 - 8, y: P1.top + 22 }, { ...note, align: "right" }),
-    d.text("140 is death", { x: X0 - 8, y: P1.top + 38 }, { ...note, align: "right" }),
+    d.text("the hidden number", { x: X0 - 8, y: P1.top - 21 }, label),
+    d.text("140 is death", { x: X0 - 8, y: y(DEATH) + 1 }, { ...note, fontSize: 11, fill: INK, align: "right", valign: "middle" }),
+    d.text("0 is ideal health", { x: X0 - 8, y: y(0) }, { ...note, fontSize: 11, fill: INK, align: "right", valign: "middle" }),
     [35, 70, 105].map((at) => d.line(X0, y(at), X1, y(at), { stroke: RULE, strokeWidth: 1 })),
     d.line(X0, y(DEATH), X1, y(DEATH), { stroke: INK, strokeWidth: 1 }),
     d.line(X0, y(0), X1, y(0), { stroke: SOFT, strokeWidth: 1 }),
-    (["good, 0 to 34", "fair, 35 to 69", "poor, 70 to 104", "very poor, 105 to 139"] as const).map((name, i) => d.text(name, { x: X1 - 4, y: y(i * 35 + 17.5) }, { ...note, fontSize: 11, align: "right", valign: "middle", halo: PAPER })),
+    // The bands of health, named in the gutter so that no name lies over a line.
+    (["good, 0–34", "fair, 35–69", "poor, 70–104", "very poor, 105–139"] as const).map((name, i) => d.text(name, { x: X0 - 8, y: y(i * 35 + 17.5) }, { ...note, fontSize: 11, align: "right", valign: "middle" })),
     // Where the number is heading: held for ever, a day's costs settle at ten times themselves.
     d.polyline(live.flatMap((day, i): [number, number][] => { const at = y(10 * (day.pace + day.rations + day.weather + day.sick)); return [[X0 + i * DW, at], [X0 + (i + 1) * DW, at]]; }), { stroke: SOFT, strokeWidth: 1, opacity: 0.7 }),
-    d.text("thin line: where it is", { x: X0 - 8, y: P1.top + 62 }, { ...note, fontSize: 11, align: "right" }),
-    d.text("heading, 10 × today's", { x: X0 - 8, y: P1.top + 76 }, { ...note, fontSize: 11, align: "right" }),
-    d.text("costs", { x: X0 - 8, y: P1.top + 90 }, { ...note, fontSize: 11, align: "right" }),
+    d.text("thin line: where it is heading, 10 × today's costs", { x: X0 + 6, y: P1.top + 5 }, { ...note, fontSize: 11, halo: PAPER }),
     line.length > 1 && d.polyline(line, { stroke: INK, strokeWidth: 2, strokeLinejoin: "round" }),
   ];
 }
@@ -227,7 +226,7 @@ function grid(d: DrawTools, m: DeepReadonly<Model>, o: { name: "pace" | "rations
   const laneY = (level: number): number => o.y + (n - 1 - level) * LANE;
   return [
     d.text(o.name, { x: 12, y: o.y + (n * LANE) / 2 }, { fontSize: 13, fontFamily: SERIF, fill: INK, valign: "middle" }),
-    o.levels.map((name, level) => d.text(name, { x: X0 - 8, y: laneY(level) + LANE / 2 }, { fontSize: 11, fontFamily: SERIF, fill: SOFT, align: "right", valign: "middle" })),
+    o.levels.map((name, level) => d.text(name, { x: X0 - 8, y: laneY(level) + LANE / 2 }, { fontSize: 11, fontFamily: SERIF, fill: "#5f5a50", align: "right", valign: "middle" })),
     d.rect(X0, o.y, X1 - X0, n * LANE, { fill: "#ffffff", name: o.name, hitPad: 3 }),
     Array.from({ length: n - 1 }, (_, i) => d.line(X0, o.y + (i + 1) * LANE, X1, o.y + (i + 1) * LANE, { stroke: TOUCH, strokeWidth: 0.5, opacity: 0.35 })),
     Array.from({ length: 5 }, (_, i) => d.line(X0 + (i + 1) * 10 * DW, o.y, X0 + (i + 1) * 10 * DW, o.y + n * LANE, { stroke: TOUCH, strokeWidth: 0.5, opacity: 0.35 })),
@@ -267,6 +266,8 @@ function riverSays(depths: readonly number[], day: number): string {
 
 function riverPanel(d: DrawTools, w: World, day: number): Drawing {
   return [
+    // A rule across the page: what is below is another reading of the same rain, not part of the number.
+    d.line(12, RIVER.top - 7, COL + 146, RIVER.top - 7, { stroke: SOFT, strokeWidth: 1 }),
     d.text("a river", { x: 12, y: RIVER.top }, { fontSize: 13, fontFamily: SERIF, fill: INK }),
     d.text("fed by the same rain", { x: X0 - 8, y: RIVER.top + 19 }, { ...note, fontSize: 11, align: "right" }),
     d.rect(X0, depthY(4.5), X1 - X0, depthY(SWAMP) - depthY(4.5), { fill: "#e9d9d2" }),

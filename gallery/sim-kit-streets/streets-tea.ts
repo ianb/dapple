@@ -13,7 +13,7 @@ const NEAR: readonly (readonly number[])[] = Array.from({ length: CELLS }, (_, i
 export const PARAMS = {
   want: { label: "Each household asks that like neighbours be at least", unit: "%", min: 0, max: 100, default: 50, step: 5, meaning: "The smallest share of like households among its neighbours that a household accepts. At 50 it is content to be exactly half; it never asks to be in a majority unless this is above 50." },
   empty: { label: "Squares left empty", unit: "%", min: 5, max: 50, default: 30, step: 5, restart: true, meaning: "The share of the board with nobody on it. Schelling left about a third empty and advised 25 to 30." },
-  move: { label: "A discontented household moves to", options: ["the nearest it likes", "any it likes", "anywhere empty"], default: "the nearest it likes", meaning: "'The nearest it likes' is Schelling's rule: the closest empty square where it would be content, counting steps along rows and columns. 'Any it likes' picks such a square at random. 'Anywhere empty' picks any empty square without looking, as some later computer versions do." },
+  move: { label: "A discontented household moves to a square:", options: ["the nearest it likes", "any it likes", "anywhere empty"], default: "the nearest it likes", meaning: "'The nearest it likes' is Schelling's rule: the closest empty square where it would be content, counting steps along rows and columns. 'Any it likes' picks such a square at random. 'Anywhere empty' picks any empty square without looking, as some later computer versions do." },
 } as const satisfies ParamSpecs;
 export type P = ParamsOf<typeof PARAMS>;
 
@@ -84,7 +84,8 @@ export const STREETS: SimDef<World, typeof PARAMS> = {
   about: "Two kinds of household share a board. Each is content when enough of its neighbours are its own kind, and moves when they are not. The question is how divided the board ends up compared with what any household asked for.",
   unit: "round",
   dt: 1,
-  speeds: [1, 4, 16],
+  // The slowest is a round every two seconds, so the opening is still sorting itself out when a reader arrives.
+  speeds: [0.5, 4, 16],
   speedNames: ["slow", "quick", "fast"],
   random: true,
   params: PARAMS,

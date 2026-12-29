@@ -7,7 +7,7 @@ export const SOFT = "#857d6c";
 export const RULE = "#d4cbb6";
 export const PAPER = "#f6f1e6";
 /** Kept for what takes a press: the ground's frame and the line that says so. */
-export const TOUCH = "#c2452d";
+export const TOUCH = "#c5621c";
 export const SERIF = "Georgia, serif";
 const GROUND = "#ece2cb";
 const NEST = "#8b6fa8";
@@ -90,7 +90,7 @@ export function drawLabels(d: DrawTools, w: DeepReadonly<World>): Drawing {
         fontSize: 13, halo: GROUND, fontFamily: SERIF, fontStyle: "italic", fill: p.left > 0 ? pileColor(p.id) : SOFT, align: "center", valign: above ? "bottom" : "top",
       });
     }),
-    d.text("nest", { x: sx(0), y: sy(-BLOB - 0.3) }, { fontSize: 13, halo: GROUND, fontFamily: SERIF, fontStyle: "italic", fill: "#6d5289", align: "center" }),
+    d.text("nest", { x: sx(0), y: sy(-BLOB - 0.3) }, { fontSize: 15, fontWeight: "bold", halo: GROUND, fontFamily: SERIF, fontStyle: "italic", fill: "#5a3f78", align: "center", overlay: true }),
   ];
 }
 
@@ -138,8 +138,8 @@ function lineLabels(w: DeepReadonly<World>, px: (t: number) => number, py: (v: n
   const out: { id: number; x: number; y: number }[] = [];
   let lastY = -Infinity;
   for (const p of w.piles.filter((q) => q.emptyAt < 0).toSorted((a, b) => b.left - a.left)) {
-    lastY = Math.max(py(p.left), lastY + 13);
-    out.push({ id: p.id, x: px(w.step) + 9, y: lastY });
+    lastY = Math.max(py(p.left), lastY + 16);
+    out.push({ id: p.id, x: px(w.step) + 11, y: lastY });
   }
   let lastX = -Infinity;
   for (const p of w.piles.filter((q) => q.emptyAt >= 0).toSorted((a, b) => a.emptyAt - b.emptyAt)) {
@@ -182,7 +182,7 @@ export function drawPlot(d: DrawTools, samples: DeepReadonly<Sample[]>, w: DeepR
       ];
     }),
     lineLabels(w, px, py).map((l) => d.text(`${l.id}`, { x: l.x, y: l.y }, {
-      fontSize: 12, fontFamily: SERIF, fontWeight: "bold", fill: pileColor(l.id), align: "center", valign: "middle",
+      fontSize: 13, fontFamily: SERIF, fontWeight: "bold", fill: pileColor(l.id), align: "center", valign: "middle",
     })),
   ];
 }

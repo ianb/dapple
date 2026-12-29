@@ -79,7 +79,7 @@ function board(d: DrawTools, m: Model, want: number): Drawing {
     d.rect(VIEW.x, VIEW.y, SPACE.cols * VIEW.cell, SPACE.rows * VIEW.cell, { fill: "#fbf9f3" }),
     paintPatches(d, VIEW, SPACE, (i) => KINDS[w.kind[i] ?? 0] || undefined, 2),
     // A hollow square is a household that wants to move.
-    paintPatches(d, VIEW, SPACE, (i) => ((w.kind[i] ?? 0) !== 0 && !content(w.kind, i, w.kind[i] ?? 0, want) ? "#fbf9f3" : undefined), 9),
+    paintPatches(d, VIEW, SPACE, (i) => ((w.kind[i] ?? 0) !== 0 && !content(w.kind, i, w.kind[i] ?? 0, want) ? "#fbf9f3" : undefined), 7),
     m.over >= 0 && (w.kind[m.over] ?? 0) !== 0 && m.over !== picked && outline(d, m.over, 1.5, 0),
     picked >= 0 && [outline(d, picked, 1, 1), outline(d, picked, 2.5, 0)],
     touchFrame(d, viewBox(VIEW, SPACE), hot),
@@ -112,20 +112,20 @@ export function draw(d: DrawTools<typeof accepts>, m: Model, p: ParamValues<type
     d.use(d.symbol({ key: "words" }, () => [
       hint(d, { x: 24, y: 12 }, "Press any household to see what it sees."),
       legend(d, { x: 24, y: 40 }, [[KINDS[1], "an amber household"], [KINDS[2], "a slate household"]]),
-      d.rect(274, 43, 8, 8, { fill: KINDS[1] }),
-      d.rect(276.5, 45.5, 3, 3, { fill: PAPER }),
-      d.text("hollow: it wants to move", { x: 287, y: 40 }, { fontSize: 11, fontFamily: LOOK.font, fontStyle: "italic", fill: LOOK.soft }),
+      d.rect(272, 40, 13, 13, { fill: KINDS[1] }),
+      d.rect(275.5, 43.5, 6, 6, { fill: "#fbf9f3" }),
+      d.text("hollow: it wants to move", { x: 291, y: 40 }, { fontSize: 11, fontFamily: LOOK.font, fontStyle: "italic", fill: LOOK.soft }),
     ]), 0, 0),
     simControls(d, STREETS, m.sim, p, { x: 24, y: below + 16, w: 512, card: { x: 280, y: 8, maxWidth: 520 } }),
     inspector(d, { x: 24, y: below + 104, w: 512, h: 84 }, { title: "One household", ...seen(m, p.want), empty: "Press any household on the board: this corner then lists who it is, what it sees around it and whether it wants to move." }),
     headline(d, STREETS, { ...SIDE, y: 12 }),
     readouts(d, { ...SIDE, y: 118 }, [
-      { label: "each asks for", value: `${fmt(p.want, 1)}%` },
-      { label: "on average each has", value: `${fmt(latest(s, "alike"), 1)}%` },
+      { label: "like neighbours asked", value: `${fmt(p.want, 1)}%` },
+      { label: "like neighbours got", value: `${fmt(latest(s, "alike"), 1)}%` },
       { label: "want to move", value: `${fmt(latest(s, "unhappy"), 1)}%`, color: "#a8552f" },
     ]),
     paramStrip(d, PARAMS, p, RULES),
     timePlot(d, { ...SIDE, y: 360, h: 150 }, STREETS, s, LINES, { title: "Like neighbours: asked for, and got (%)", y: [0, 100], window: 10, labelRoom: 112 }),
-    histogram(d, { ...SIDE, y: 520, h: 140 }, shares(m.sim.world), { title: "What each household sees", range: [0, 100], bins: 10, xName: "% of its neighbours like it", color: LOOK.soft }),
+    histogram(d, { ...SIDE, y: 520, h: 140 }, shares(m.sim.world), { title: "Number of households, by what each sees", range: [0, 100], bins: 10, xName: "% of its neighbours like it", color: LOOK.soft }),
   ];
 }

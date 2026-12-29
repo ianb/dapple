@@ -49,7 +49,7 @@
         ],
         "default": "the nearest it likes",
         "notify": true,
-        "label": "A discontented household moves to",
+        "label": "A discontented household moves to a square:",
         "panel": false
       }
     },
@@ -62,5 +62,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "d6a4b1a7dd9a8e97c14b87ecb1e1eb43ba23879910fa23ac6d07a89aa9667704"
+  "digest": "be7467800cd731d3d4c6263a19decb6ff888254f757bc3fb40f645e248dc3f0a"
 }

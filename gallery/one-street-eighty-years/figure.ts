@@ -382,7 +382,7 @@ function panel(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     return [
       d.text("↑ Press a numbered lot to see its history and the sum its owner does each year.", { x: 24, y: 500 }, { fontSize: 15, fontFamily: SERIF, fill: TOUCH }),
       d.text(
-        "Until 1960 the two streets are the same. Every year every owner does one sum: would the next size of building sell for more than it costs to buy this lot, build, and pay interest while waiting for the permit? When it pays, the rules allow it and the lot happens to change hands, work starts. Nothing else moves the street. The prices, building costs and interest rates are the real national ones.",
+        "Every year every owner does one sum: would the next size of building sell for more than it costs to buy this lot, build, and pay interest while waiting for the permit? When it pays, the rules allow it and the lot happens to change hands, work starts. Nothing else moves the street. The prices, building costs and interest rates are the real national ones.",
         { x: 24, y: 530, w: 560, h: 130 }, { fontSize: 13, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
       ladder(d),
     ];
@@ -412,6 +412,9 @@ function panel(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   ];
 }
 
+/** A rule's box, ticked when the rule is in force. The two marks are as wide as each other, so the buttons hold still. */
+const tick = (on: boolean): string => (on ? "☑" : "☐");
+
 const rulesText = (r: Rules): string => [
   r.stepUp ? "The next size of building is allowed" : "Detached houses only",
   r.lotMin ? "5,000 sq ft of lot for every home" : "",
@@ -428,8 +431,8 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     series(d),
     d.text(`Above: frozen in ${RULES_YEAR}. ${rulesText(FROZEN)}.`, { x: X0, y: ga - 76 }, { fontSize: 13, fontFamily: SERIF, fill: INK }),
     d.line(24, 268, 976, 268, { stroke: RULE, strokeWidth: 1 }),
-    d.text(`Below: the same street under rules you set, from ${RULES_YEAR} on. A pressed button is a rule in force.`, { x: X0, y: 278 }, { fontSize: 13, fontFamily: SERIF, fill: INK }),
-    d.text("A permit takes", { x: 700, y: 314 }, { ...small, fill: INK, align: "right", valign: "middle" }),
+    d.text(`Below: the same street, under the rules ticked here from ${RULES_YEAR} on. Until then the two are alike.`, { x: X0, y: 278 }, { fontSize: 13, fontFamily: SERIF, fill: INK }),
+    d.text("A permit takes", { x: 748, y: 314 }, { ...small, fill: INK, align: "right", valign: "middle" }),
     d.line(24, 484, 976, 484, { stroke: RULE, strokeWidth: 1 }),
     [ga, gb].map((ground) => [
       Array.from({ length: LOTS }, (_, i) => tab(d, i, ground, "rest")),
@@ -438,7 +441,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     ]),
     d.text(
       "Left out: who is displaced when a lot is rebuilt; race and covenants, which decided who could live on real streets like this from 1945 to 1968; and a street is not a market: these prices come from the nation, not from what is built here. The frozen rules protect things their residents value: quiet, light, a tree, a place to park.",
-      { x: 24, y: 690, w: 952, h: 30 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, lineHeight: 1.3 }),
+      { x: 24, y: 690, w: 952, h: 30 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: "#5f5a50", lineHeight: 1.3 }),
   ]);
   return [
     d.use(still, 0, 0),
@@ -447,9 +450,9 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     timeline(d, m),
     streetDrawing(d, m, 0),
     d.buttons("rules", { x: X0, y: 300 }, [
-      { key: "stepUp", label: "Next size of building allowed", pressed: m.rules.stepUp },
-      { key: "lotMin", label: "5,000 sq ft of lot a home", pressed: m.rules.lotMin },
-      { key: "parking", label: "2 parking spaces a home", pressed: m.rules.parking },
+      { key: "stepUp", label: `${tick(m.rules.stepUp)} Next size of building allowed`, pressed: m.rules.stepUp },
+      { key: "lotMin", label: `${tick(m.rules.lotMin)} 5,000 sq ft of lot a home`, pressed: m.rules.lotMin },
+      { key: "parking", label: `${tick(m.rules.parking)} 2 parking spaces a home`, pressed: m.rules.parking },
     ]),
     d.buttons("wait", { x: 956, y: 300, corner: "top-right" }, [
       { key: "wait3", label: "3 months", pressed: m.rules.wait === 3 },

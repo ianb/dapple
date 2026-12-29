@@ -2,7 +2,8 @@
 // (Turtles, Termites, and Traffic Jams, 1994) as published in Wilensky's NetLogo "Ants" (1997): same rules, same
 // default numbers, new code (ants-tea.ts). The reader changes the number of ants and how fast the chemical spreads
 // and fades, puts down new food by pressing the ground, and can follow one ant's reasoning step by step.
-// What takes a press: the real buttons and sliders, and the ground, which has a red frame and a red line saying so.
+// What takes a press: the real buttons and sliders, and the ground, which has an orange frame and an orange line saying so.
+// The words on the page call the trail chemical "scent".
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, ParamValues, UpdateTools, Vec2 } from "@ianb/dapple";
 import {
   BLOB, DEFAULTS, DROP, HALF, MAX_PILES, SMELL_MAX, SMELL_MIN,
@@ -21,8 +22,8 @@ export const accepts = {
   html: ["press", "close"],
   params: {
     ants: { type: "number", min: 0, max: 200, step: 1, default: DEFAULTS.ants, notify: true, panel: false, label: "Ants" },
-    diffusion: { type: "number", min: 0, max: 99, step: 1, default: DEFAULTS.diffusion, panel: false, label: "Chemical spreads" },
-    evaporation: { type: "number", min: 0, max: 99, step: 1, default: DEFAULTS.evaporation, panel: false, label: "Chemical fades" },
+    diffusion: { type: "number", min: 0, max: 99, step: 1, default: DEFAULTS.diffusion, panel: false, label: "Scent spreads" },
+    evaporation: { type: "number", min: 0, max: 99, step: 1, default: DEFAULTS.evaporation, panel: false, label: "Scent fades" },
   },
 } as const satisfies AcceptsDecl;
 
@@ -154,13 +155,13 @@ The rules and numbers are those of the published model (Resnick 1994; Wilensky's
 
 **Each step, every ant**
 
-1. *Carrying food, outside the nest:* adds ${DROP} units of chemical to its patch and turns toward the nest. It can smell the nest from anywhere.
+1. *Carrying food, outside the nest:* adds ${DROP} units of scent to its patch and turns toward the nest. It can smell the nest from anywhere.
 2. *Carrying food, in the nest:* drops it and turns around.
 3. *Not carrying, on food:* takes one piece and turns around.
-4. *Not carrying, chemical here between ${SMELL_MIN} and ${SMELL_MAX}:* smells the patch ahead and those 45° left and right, and turns 45° toward a side that is stronger than ahead.
+4. *Not carrying, scent here between ${SMELL_MIN} and ${SMELL_MAX}:* smells the patch ahead and those 45° left and right, and turns 45° toward a side that is stronger than ahead.
 5. Then turns at random, up to 40° each way, and walks one patch.
 
-**Each step, the chemical** on a patch gives a share (default ${DEFAULTS.diffusion}%) to its eight neighbours, then all of it fades by a percentage (default ${DEFAULTS.evaporation}%).
+**Each step, the scent** on a patch gives a share (default ${DEFAULTS.diffusion}%) to its eight neighbours, then all of it fades by a percentage (default ${DEFAULTS.evaporation}%).
 
 **Not in the model:** ants do not see, remember, tire, die or bump into each other. Real ants use several chemicals and a sense of direction; here the pull of the nest stands in for that. Ant number *n* leaves the nest at step *n*.`;
 
@@ -177,11 +178,11 @@ function reasoning(w: DeepReadonly<World>, index: number): string {
   switch (what) {
     case "waiting": return "Waiting in the nest. One ant leaves at each step.";
     case "deliver": return "In the nest with food. It drops the food and turns around.";
-    case "carry": return `Carrying food. It leaves ${DROP} units of chemical on this patch and turns toward the nest, which it can smell from anywhere.`;
+    case "carry": return `Carrying food. It leaves ${DROP} units of scent on this patch and turns toward the nest, which it can smell from anywhere.`;
     case "pickup": return "Standing on food. It takes one piece and turns around.";
-    case "wander": return `No food. Chemical here is ${fmt(here)}, under ${SMELL_MIN}: too faint for it. It turns at random and takes a step.`;
-    case "too-strong": return `No food. Chemical here is ${fmt(here)}, over ${SMELL_MAX}: the rule only follows weaker smells, so it turns at random and takes a step.`;
-    case "follow": return `No food. Chemical here is ${fmt(here)}, so it smells the three boxed patches: left ${fmt(s.left)}, ahead ${fmt(s.ahead)}, right ${fmt(s.right)}. ${side === 0 ? "Ahead is strongest: it keeps its heading." : `It turns 45° ${side > 0 ? "right" : "left"}.`}`;
+    case "wander": return `No food. Scent here is ${fmt(here)}, under ${SMELL_MIN}: too faint for it. It turns at random and takes a step.`;
+    case "too-strong": return `No food. Scent here is ${fmt(here)}, over ${SMELL_MAX}: the rule only follows weaker smells, so it turns at random and takes a step.`;
+    case "follow": return `No food. Scent here is ${fmt(here)}, so it smells the three boxed patches: left ${fmt(s.left)}, ahead ${fmt(s.ahead)}, right ${fmt(s.right)}. ${side === 0 ? "Ahead is strongest: it keeps its heading." : `It turns 45° ${side > 0 ? "right" : "left"}.`}`;
   }
 }
 
@@ -189,8 +190,8 @@ const X = 612;
 const RIGHT = 940;
 const SLIDERS = [
   { name: "ants", label: "Ants", unit: "" },
-  { name: "diffusion", label: "Chemical spreads", unit: "% a step" },
-  { name: "evaporation", label: "Chemical fades", unit: "% a step" },
+  { name: "diffusion", label: "Scent spreads", unit: "% a step" },
+  { name: "evaporation", label: "Scent fades", unit: "% a step" },
 ] as const;
 
 /** Everything that holds still, recorded once: the ground, the words, the key to the chemical's colours. */
@@ -199,13 +200,13 @@ function still(d: DrawTools, hint: string): Drawing {
   const small = { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" } as const;
   const sheet = d.symbol({ key: "still", width: size.width, height: size.height, deps: [hint] }, () => [
     d.text(hint, { x: WORLD.x, y: 8 }, { fontSize: 15, fontFamily: SERIF, fill: TOUCH }),
-    d.text("chemical:", { x: WORLD.x, y: 40 }, small),
-    LEVELS.map((l, i) => d.rect(WORLD.x + 56 + (i < 2 ? i * 12 : 132 + (i - 2) * 12), 35, 10, 10, { fill: l.fill, opacity: l.opacity })),
-    d.text("ants follow this", { x: WORLD.x + 84, y: 40 }, small),
-    d.text("too strong to follow", { x: WORLD.x + 216, y: 40 }, small),
+    d.text("scent trail:", { x: WORLD.x, y: 40 }, small),
+    LEVELS.map((l, i) => d.rect(WORLD.x + 68 + (i < 2 ? i * 12 : 132 + (i - 2) * 12), 35, 10, 10, { fill: l.fill, opacity: l.opacity })),
+    d.text("ants follow this", { x: WORLD.x + 96, y: 40 }, small),
+    d.text("too strong to follow", { x: WORLD.x + 228, y: 40 }, small),
     drawGround(d),
     d.text("The nearest food goes first", { x: X, y: 12 }, { fontSize: 22, fontFamily: SERIF, fill: INK }),
-    d.text("No ant knows where the food is. Ants carrying food home leave a chemical; ants without food turn toward it. The closest pile is emptied first.",
+    d.text("No ant knows where the food is. Ants carrying food home leave a scent trail; ants without food turn toward it. The closest pile is emptied first.",
       { x: X, y: 44, w: RIGHT - X, h: 56 }, { fontSize: 13, fontFamily: SERIF, fill: SOFT, lineHeight: 1.35 }),
     d.text("Speed", { x: X, y: 156 }, label),
     d.text("A press on the ground", { x: X, y: 190 }, label),

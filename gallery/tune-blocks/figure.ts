@@ -248,7 +248,7 @@ function slots(d: DrawTools, m: DeepReadonly<Model>, tune: Tune): Drawing {
         piece < 0
           ? d.roundRect(x, ROW.y, ROW.w, ROW.h, 11, { fill: lit ? "#c9ddd6" : TOUCH_PALE, stroke: TOUCH, strokeWidth: lit ? 2.5 : 1.5, strokeDasharray: [7, 5], name: `slot-${i}` })
           : tile(d, [x + (ROW.w - TILE.w) / 2, ROW.y + 2], { name: `slot-${i}`, which: tune.tray.indexOf(piece), lit, held: false }),
-        d.text(`${i + 1}`, { x: x + ROW.w / 2, y: ROW.y + ROW.h + 8 }, { fontSize: 12, fontFamily: SERIF, fill: SOFT, align: "center" }),
+        d.text(`${i + 1}`, { x: x + ROW.w / 2, y: ROW.y + ROW.h + 6 }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "center" }),
         m.differs === i && d.rect(x + 8, ROW.y + ROW.h + 26, ROW.w - 16, 5, { fill: MARK }),
       ];
     }),
@@ -313,7 +313,7 @@ function telling(m: DeepReadonly<Model>, tune: Tune): readonly [string, string] 
   }
   if (m.differs === -1) return ["Yours is the tune, piece for piece.", tune.after];
   if (m.differs >= 0) return [`Slot ${m.differs + 1} is the first that differs.`, "Play the tune and listen for what happens there, then try another piece. Nothing after that slot has been checked."];
-  if (m.hand < 0 && !filled) return ["Somebody cut this tune into pieces.", "Each tile plays a few notes of it. Put the tune back together by ear. Press “Play the tune” whenever you want to hear the whole thing: this is ear work, not a memory test."];
+  if (m.hand < 0 && !filled) return ["Press a tile to begin.", "Each tile plays a few notes of the tune, and the same piece can go in more than one slot. Press “Play the tune” whenever you want to hear the whole thing: this is ear work, not a memory test."];
   if (!filled) return ["That piece is in your hand.", "Where in the tune does it belong? Press a slot to put it there. The same piece can go in more than one slot."];
   return ["Keep going by ear.", "Compare “Play mine” with “Play the tune”. When you are stuck, ask where yours differs: only the first such slot is marked."];
 }
@@ -326,6 +326,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   return [
     d.background(PAPER),
     d.text("A tune in pieces", { x: 24, y: 18 }, { fontSize: 26, fontFamily: SERIF, fill: INK }),
+    d.text("Somebody cut a tune into pieces. Put it back together by ear.", { x: 236, y: 28 }, { fontSize: 15, fontFamily: SERIF, fontStyle: "italic", fill: SOFT }),
     d.buttons("tunes", { x: 24, y: 66 }, TUNES.map((each, i) => ({ key: `tune-${i}`, label: `${i + 1}  ${each.title}`, pressed: i === m.tune }))),
     d.buttons("modes", { x: 936, y: 66, corner: "top-right" }, [
       { key: "mode-rebuild", label: "Rebuild the tune", pressed: m.mode === "rebuild" },
@@ -333,7 +334,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     ]),
     d.line(24, 112, 936, 112, { stroke: RULE, strokeWidth: 1 }),
     tray(d, m, tune),
-    d.text("Inside the piece in your hand", { x: PANEL.x, y: 128 }, { fontSize: 17, fontFamily: SERIF, fill: INK }),
+    d.text("Look inside a piece", { x: PANEL.x, y: 128 }, { fontSize: 17, fontFamily: SERIF, fill: INK }),
     d.buttons("views", { x: PANEL.x, y: 158 }, [
       { key: "view-closed", label: "Closed", pressed: m.view === "closed" },
       { key: "view-shape", label: "Shape", pressed: m.view === "shape" },

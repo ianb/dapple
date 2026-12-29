@@ -497,7 +497,8 @@ export function simControls(d: DrawTools, info: SimInfo, sim: SimState, p: Reado
     d.buttons("sim-run", { x: at.x, y: at.y }, [{ key: "sim-play", label: sim.playing && !sim.finished ? "Pause" : "Play", disabled: sim.finished }]),
     d.buttons("sim-transport", { x: at.x + PLAY_SLOT, y: at.y }, [
       { key: "sim-step", label: "One step", disabled: sim.finished },
-      { key: "sim-reset", label: "Start again" },
+      // With chance in the model the two buttons differ only in the seed, so the first says so.
+      { key: "sim-reset", label: info.random === true ? "Same run again" : "Start again" },
       ...(info.random === true ? [{ key: "sim-seed", label: "New run" }] : []),
     ]),
     d.text(`${timeLabel(info, sim)}${state}`, { x: at.x + at.w, y: at.y + 15 }, { fontSize: 12, fontFamily: look.font, fontStyle: "italic", fill: look.soft, align: "right", valign: "middle" }),
@@ -524,7 +525,7 @@ export function cardText(info: SimInfo, p: Readonly<Record<string, number | stri
     `### ${info.name}`, info.about, "",
     "**What it assumes**", ...info.assumptions.map((a) => `- ${a}`), "",
     "**What you can change**", ...params, "",
-    `**Time.** One step is ${fmt(info.dt)} ${plural(info.unit, info.dt)}.${info.random === true ? " Chance comes from one seeded stream: Start again replays the same run, New run draws another." : " Nothing here is random."}`, "",
+    `**Time.** One step is ${fmt(info.dt)} ${plural(info.unit, info.dt)}.${info.random === true ? " Chance comes from one seeded stream: Same run again replays it, New run draws another." : " Nothing here is random."}`, "",
     "**Measured**", ...Object.values(info.measures).map((m) => `- ${m.label}${m.unit === "" ? "" : ` (${unitFor(m.unit, 2)})`}`), "",
     "**Sources**", ...info.sources.map((s) => `- ${s}`),
   ].join("\n");
@@ -991,7 +992,7 @@ export function timePlot(d: DrawTools, box: Box, info: SimInfo, series: Series, 
   const endedX = spread(ended.map((l) => l.endX ?? 0), 16, a.x + 8, a.x + a.w);
   return [
     f.marks,
-    d.text(`time in ${plural(info.unit, 2)} (now ${fmt(tNow, info.dt >= 1 ? 1 : info.dt)})`, { x: a.x + a.w, y: a.y + a.h + 21 }, { fontSize: 11, fontFamily: look.font, fontStyle: "italic", fill: look.soft, align: "right" }),
+    d.text(`${info.unit.startsWith("time") ? "" : "time in "}${plural(info.unit, 2)} (now ${fmt(tNow, info.dt >= 1 ? 1 : info.dt)})`, { x: a.x + a.w, y: a.y + a.h + 21 }, { fontSize: 11, fontFamily: look.font, fontStyle: "italic", fill: look.soft, align: "right" }),
     drawn.map((l) => [
       l.parts.map((pts) => d.polyline(pts, { stroke: l.line.color, strokeLinejoin: "round", ...STROKES[l.line.style ?? "solid"] })),
       // Where a line ran out: a tick on the axis, not a dot on the line.

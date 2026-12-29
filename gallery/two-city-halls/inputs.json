@@ -1,7 +1,7 @@
 [
  {"tick": 1, "type": "snapshot", "label": "open"},
- {"tick": 2, "type": "mousemove", "target": "h-boom"},
- {"tick": 3, "type": "snapshot", "label": "over the boom grip"},
+ {"tick": 2, "type": "mousemove", "target": "rule-0-fee-1"},
+ {"tick": 3, "type": "snapshot", "label": "over a rule, before the first run"},
  {"tick": 4, "type": "mouseleave"},
  {"tick": 5, "type": "html", "event": "press", "key": "s16"},
  {"tick": 6, "type": "html", "event": "press", "key": "run"},

@@ -416,7 +416,7 @@ function pressed(m: Model, name: string, at: Vec2, u: UpdateTools<typeof accepts
 }
 
 function pointed(m: Model, msg: Extract<Msg<typeof accepts>, { type: "pointer" }>, u: UpdateTools<typeof accepts>): Model {
-  if (msg.phase === "leave") return m.over === "" || m.grip.kind !== "none" ? m : { ...m, over: "" };
+  if (msg.phase === "leave") { u.handled("leave"); return m.over === "" || m.grip.kind !== "none" ? m : { ...m, over: "" }; }
   if (msg.phase === "down") return pressed(m, touched(msg.targets), [msg.x, msg.y], u);
   if (msg.phase === "up") {
     if (m.grip.kind === "body") { u.handled("throw"); return thrown(m, { ...m.grip, x: msg.x, y: msg.y }); }
@@ -584,8 +584,8 @@ function cardControls(d: DrawTools, c: CardSpec, o: { st: DeepReadonly<LawState>
   return [
     d.text(hint ? "start here: lift this off →" : st.on ? "on the table" : "lifted off", { x: CARD.w - 66, y: 21 },
       { fontSize: hint ? 13 : 11.5, fontFamily: SERIF, fontStyle: "italic", fill: hint ? TOUCH : SOFT, align: "right", valign: "middle" }),
-    d.roundRect(CARD.w - 58, 11, 42, 20, 10, { fill: st.on ? "#f6c4b3" : "#00000014", stroke: sw ? HOT : TOUCH, strokeWidth: sw ? 2.6 : 1.6 }),
-    d.circle(CARD.w - (st.on ? 26 : 48), 21, sw ? 7.5 : 6.5, { fill: TOUCH }),
+    d.roundRect(CARD.w - 58, 11, 42, 20, 10, { fill: st.on ? TOUCH : "#00000014", stroke: sw ? HOT : TOUCH, strokeWidth: sw ? 2.6 : 1.6 }),
+    d.circle(CARD.w - (st.on ? 26 : 48), 21, sw ? 7 : 6, st.on ? { fill: "#fff6ee" } : { fill: LIFTED, stroke: TOUCH, strokeWidth: 1.6 }),
     d.rect(CARD.w - 64, 5, 54, 32, { fill: "transparent", name: `sw-${c.id}`, hitPad: 6 }),
     c.slider > 0 && [
       d.line(SLIDER.x, c.slider, SLIDER.x + SLIDER.w, c.slider, { stroke: SOFT, strokeWidth: 3, strokeLinecap: "round" }),
@@ -614,7 +614,7 @@ function card(d: DrawTools, c: CardSpec, m: DeepReadonly<Model>): Drawing {
   const controls = d.symbol({ key: `controls-${c.id}`, deps: [o], width: CARD.w, height: c.h }, () => cardControls(d, c, o));
   return [
     // The shadow stays on the table; it spreads as the card rises.
-    d.roundRect(CARD.x + 2 - 6 * st.lift, c.y + 3 + 9 * st.lift, CARD.w, c.h, 5, { fill: "#000000", opacity: 0.55 - 0.15 * st.lift }),
+    d.roundRect(CARD.x + 2 - 2 * st.lift, c.y + 3 + 2 * st.lift, CARD.w, c.h, 5, { fill: "#000000", opacity: 0.55 - 0.2 * st.lift }),
     d.use(face, x, y),
     d.use(controls, x, y),
   ];
@@ -653,8 +653,8 @@ function extraControls(d: DrawTools, k: number, o: { law: DeepReadonly<Law>; on:
   const knob = XSLIDER.x + ((o.value - min) / (max - min)) * XSLIDER.w;
   const y = XSLIDER.y;
   return [
-    d.roundRect(SLOT.w - 58, 11, 42, 20, 10, { fill: o.on ? "#f6c4b3" : "#00000014", stroke: sw ? HOT : TOUCH, strokeWidth: sw ? 2.6 : 1.6 }),
-    d.circle(SLOT.w - (o.on ? 26 : 48), 21, sw ? 7.5 : 6.5, { fill: TOUCH }),
+    d.roundRect(SLOT.w - 58, 11, 42, 20, 10, { fill: o.on ? TOUCH : "#00000014", stroke: sw ? HOT : TOUCH, strokeWidth: sw ? 2.6 : 1.6 }),
+    d.circle(SLOT.w - (o.on ? 26 : 48), 21, sw ? 7 : 6, o.on ? { fill: "#fff6ee" } : { fill: LIFTED, stroke: TOUCH, strokeWidth: 1.6 }),
     d.rect(SLOT.w - 64, 5, 54, 32, { fill: "transparent", name: `sw-x${k}`, hitPad: 6 }),
     d.line(XSLIDER.x, y, XSLIDER.x + XSLIDER.w, y, { stroke: SOFT, strokeWidth: 3, strokeLinecap: "round" }),
     d.line(XSLIDER.x, y, knob, y, { stroke: TOUCH, strokeWidth: 3, strokeLinecap: "round" }),
@@ -671,7 +671,7 @@ function offer(d: DrawTools, k: number, hot: boolean): Drawing {
   const law = BAKED[k];
   if (law === undefined) return null;
   return [
-    d.roundRect(0.5, 0.5, SLOT.w - 1, SLOT.h - 1, 5, { stroke: DIM, strokeWidth: 1, strokeDasharray: [2, 5], fill: "#ffffff06" }),
+    d.roundRect(0, 0, SLOT.w, SLOT.h, 5, { fill: "#ffffff0b" }),
     d.text("a law written ahead of time", { x: 16, y: 13 }, { fontSize: 11, fontFamily: SERIF, fontStyle: "italic", fill: DIM }),
     d.text(law.name, { x: 16, y: 32 }, { fontSize: 16.5, fontFamily: SERIF, fontWeight: "bold", fill: PALE }),
     d.text(law.statement, { x: 16, y: 58, w: 272, h: 52 }, { ...BODY_TEXT, fill: "#aab2cc" }),
@@ -692,14 +692,13 @@ function slot(d: DrawTools, k: number, m: DeepReadonly<Model>): Drawing {
   const controls = d.symbol({ key: `xcontrols-${k}`, deps: [o], width: SLOT.w, height: SLOT.h }, () => extraControls(d, k, o));
   const [cx, cy] = [slotX(k) + 7 * x.lift, SLOT.y - 8 * x.lift];
   return [
-    d.roundRect(slotX(k) + 2 - 6 * x.lift, SLOT.y + 3 + 9 * x.lift, SLOT.w, SLOT.h, 5, { fill: "#000000", opacity: 0.55 - 0.15 * x.lift }),
+    d.roundRect(slotX(k) + 2 - 2 * x.lift, SLOT.y + 3 + 2 * x.lift, SLOT.w, SLOT.h, 5, { fill: "#000000", opacity: 0.55 - 0.2 * x.lift }),
     d.use(face, cx, cy),
     d.use(controls, cx, cy),
   ];
 }
 
-const NO_AGENT = "With a language model behind this page you could ask here, in words, for a law of your own. None is attached now, " +
-  "so three laws written ahead of time wait below.";
+const NO_AGENT = "Three laws written ahead of time wait below.";
 
 /** The strip between the table and the added cards: where a law is asked for, and one line on what came of it. */
 function askStrip(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): Drawing {
@@ -707,7 +706,7 @@ function askStrip(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): Drawing
   const words = d.symbol({ key: "ask-words", deps: [said], width: size.width, height: 80 }, () => [
     d.text("More laws", { x: 14, y: 17 }, { fontSize: 15, fontFamily: SERIF, fontWeight: "bold", fill: PALE, valign: "middle" }),
     said.agent === ""
-      ? d.text(NO_AGENT, { x: 104, y: 2, w: 842, h: 32 }, { fontSize: 12.5, fontFamily: SERIF, fontStyle: "italic", fill: "#aab2cc", lineHeight: 1.3 })
+      ? d.text(NO_AGENT, { x: 104, y: 17 }, { fontSize: 12.5, fontFamily: SERIF, fontStyle: "italic", fill: "#aab2cc", valign: "middle" })
       : [
         d.text("Ask for one in words:", { x: 104, y: 17 }, { fontSize: 12.5, fontFamily: SERIF, fontStyle: "italic", fill: TOUCH, valign: "middle" }),
         d.text(`${said.agent}, a language model, writes each card; the program checks it.`, { x: 946, y: 17 },
@@ -766,7 +765,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
       d.text(lap, { x: 42, y: 50 + k * 18 }, { fontSize: 12, fontFamily: SERIF, fill: PALE, valign: "middle" }),
     ]),
     d.text("Drag a planet or the sun to throw it. The arrow is one second of travel.", { x: 596, y: 22 },
-      { fontSize: 12.5, fontFamily: SERIF, fontStyle: "italic", fill: said.thrown ? DIM : TOUCH, align: "right" }),
+      { fontSize: 12.5, fontFamily: SERIF, fontStyle: "italic", fill: said.thrown ? DIM : PALE, align: "right" }),
     d.text(said.world, { x: 236, y: 44, w: 360, h: 36 }, { fontSize: 12.5, fontFamily: SERIF, fill: PALE, align: "right", lineHeight: 1.35 }),
     d.text(ghostly ? "dashes: the paths before" : "", { x: 596, y: 482 }, { fontSize: 11.5, fontFamily: SERIF, fontStyle: "italic", fill: DIM, align: "right" }),
   ]);

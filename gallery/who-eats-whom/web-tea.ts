@@ -196,11 +196,11 @@ export function web(d: DrawTools, w: WebView, t: Trace | null): Drawing {
     d.text("The web, as far as you know it", { x: 540, y: 14 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
     // The key: three sample strokes, drawn as short plain lines.
     d.line(540, 52, 566, 52, { stroke: "#7c807b", strokeWidth: 2.4, brush: "pencil", gesture: { wobble: 1, seed: 3 } }),
-    d.text("seen once", { x: 572, y: 52 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    d.text("seen once", { x: 572, y: 52 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: INK, valign: "middle" }),
     d.line(646, 52, 672, 52, { stroke: INK, strokeWidth: 2.2 }),
-    d.text("seen twice", { x: 678, y: 52 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    d.text("seen twice", { x: 678, y: 52 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: INK, valign: "middle" }),
     d.line(756, 52, 782, 52, { stroke: INK, strokeWidth: 1.6, strokeDasharray: [5, 4] }),
-    d.text("given, not counted", { x: 788, y: 52 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, valign: "middle" }),
+    d.text("known from the start", { x: 788, y: 52 }, { fontSize: 13, fontFamily: SERIF, fontStyle: "italic", fill: INK, valign: "middle" }),
     d.text("Arrows run from food to eater.", { x: 1024, y: 21 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "right" }),
     // The surface: the top row hunts from above it.
     d.curve([[540, 156], [620, 153], [700, 157], [790, 153], [880, 157], [960, 153], [1024, 156]], false, { stroke: "#a9c4c0", strokeWidth: 1.5 }),

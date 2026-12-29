@@ -47,7 +47,7 @@
         "default": 2,
         "step": 1,
         "notify": true,
-        "label": "How sudden the mud is",
+        "label": "How sharply the mud kicks in",
         "panel": false
       }
     },
@@ -60,5 +60,5 @@
   "images": [],
   "sound": false,
   "summary": true,
-  "digest": "eb01a9de66a38942be2113eb81adb739f4dec3f8c16f5343eb094761968a89cd"
+  "digest": "5c2447262d5109910b556940e8e501b58e96d9c32a13bb462b87ae35707f6eff"
 }

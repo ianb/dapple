@@ -43,6 +43,8 @@ const FAINT = "#e9e3d5";
 /** Kept for what takes a press or a drag. */
 const TOUCH = "#2a6db5";
 const TOUCH_PALE = "#dbe7f5";
+/** For the title of something that is not there yet. */
+const QUIET = "#b3ad9f";
 const CITY = ["#b5562f", "#3f7a5e"] as const;
 const NAMES = ["Alder", "Birch"] as const;
 const BAD = "#a3392b";
@@ -435,18 +437,21 @@ function worldLayer(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.line(now, STRIP.jobsTop - 9, now, STRIP.axis, { stroke: TOUCH, strokeWidth: 1.2 }),
     grip(d, now, STRIP.axis, "h-time", hot("h-time", "time"), false),
     !m.used.time && d.text("drag: change the date", { x: STRIP.x + 28, y: STRIP.axis + 7 }, { ...note, fill: TOUCH }),
+    // The three grips that change the world wait for the first run, so the opening has less to take in.
+    m.started && [
     grip(d, boomAt[0], boomAt[1], "h-boom", hot("h-boom", "boom"), true),
     m.used.boom
       ? d.text(`boom +${Math.round(m.boom * 100)}%`, { x: boomAt[0] + 12, y: boomAt[1] - 14 }, { ...small, fill: INK, halo: PAPER })
-      : d.text("drag up or down: size of the jobs boom", { x: boomAt[0] + 12, y: boomAt[1] - 16 }, { ...note, fill: TOUCH, halo: PAPER }),
+      : d.text("drag: size of the jobs boom", { x: boomAt[0] + 12, y: boomAt[1] - 16 }, { ...note, fill: TOUCH, halo: PAPER }),
     grip(d, spikeAt[0], spikeAt[1], "h-spike", hot("h-spike", "spike"), false),
-    !m.used.spike && d.text("drag sideways: when loan rates jump", { x: spikeAt[0] - 13, y: spikeAt[1] - 8 }, { ...note, fill: TOUCH, halo: PAPER, align: "right" }),
-    // The flood: a dashed line through both charts, with its grip between them.
-    d.line(stormX, STRIP.jobsTop - 9, stormX, STRIP.rateBottom + 4, { stroke: TOUCH, strokeWidth: 1.2, strokeDasharray: [3, 3] }),
+    !m.used.spike && d.text("drag: when loan rates jump", { x: spikeAt[0] - 13, y: spikeAt[1] - 8 }, { ...note, fill: TOUCH, halo: PAPER, align: "right" }),
+    // The flood: a dashed line through both charts, with its grip between them. It starts under the word "recession".
+    d.line(stormX, STRIP.jobsTop + 6, stormX, STRIP.rateBottom + 4, { stroke: TOUCH, strokeWidth: 1.2, strokeDasharray: [3, 3] }),
     grip(d, stormX, STORM_Y, "h-storm", hot("h-storm", "storm"), false),
     m.used.storm
       ? d.text(`flood, year ${m.stormYear}`, { x: stormX + 12, y: STORM_Y - 6 }, { ...small, fill: INK, halo: PAPER })
-      : d.text("drag sideways: the year of the flood", { x: stormX - 13, y: STORM_Y - 6 }, { ...note, fill: TOUCH, halo: PAPER, align: "right" }),
+      : d.text("drag: the year of the flood", { x: stormX - 13, y: STORM_Y - 6 }, { ...note, fill: TOUCH, halo: PAPER, align: "right" }),
+    ],
   ];
 }
 
@@ -527,7 +532,7 @@ function lanes(d: DrawTools, r: DeepReadonly<RuleSet>): Drawing {
     return [
       s > 0 && d.line(s * LANES.w, LANES.top - 4, s * LANES.w, LANES.bottom + 2, { stroke: RULE, strokeWidth: 1 }),
       d.text(name, { x: s * LANES.w + LANES.w / 2, y: LANES.names }, { fontSize: 11, fontFamily: SERIF, fill: off ? RULE : INK, align: "center" }),
-      d.text(times[s] ?? "", { x: s * LANES.w + LANES.w / 2, y: LANES.names + 13 }, { fontSize: 9, fontFamily: SERIF, fill: off ? RULE : SOFT, align: "center" }),
+      d.text(times[s] ?? "", { x: s * LANES.w + LANES.w / 2, y: LANES.names + 13 }, { fontSize: 9.5, fontFamily: SERIF, fill: off ? RULE : STREET_INK, align: "center" }),
       off && d.line(s * LANES.w + 6, (LANES.top + LANES.bottom) / 2, (s + 1) * LANES.w - 6, (LANES.top + LANES.bottom) / 2, { stroke: RULE, strokeWidth: 1, strokeDasharray: [3, 3] }),
     ];
   });
@@ -663,7 +668,7 @@ function panel(d: DrawTools, m: DeepReadonly<Model>, city: number): Drawing {
     pipeline(d, m, city),
     charts(d, m, city),
     // The one line that depends on the reader's weights.
-    d.text(mine === null ? `Set a weight above to see how ${NAMES[city] ?? ""} does by it.` : `By your weights, ${NAMES[city] ?? ""} so far: ${mine.toFixed(1)} out of 10`, { x: x0, y: SCORE_Y }, { fontSize: 12.5, fontFamily: SERIF, fill: CITY[city] ?? INK }),
+    m.started && d.text(mine === null ? `Set a weight above to see how ${NAMES[city] ?? ""} does by it.` : `By your weights, ${NAMES[city] ?? ""} so far: ${mine.toFixed(1)} out of 10`, { x: x0, y: SCORE_Y }, { fontSize: 12.5, fontFamily: SERIF, fill: CITY[city] ?? INK }),
   ];
 }
 
@@ -728,13 +733,21 @@ function sumColumn(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     : sumTable(d, ["applying", "at permit"], [INK, INK], picked.atApply, decided ? picked.atPermit : null));
   const fate = picked === undefined ? "" : !decided ? "not yet at its permit" : picked.fate === "dropped" ? "dropped at its permit" : picked.doneAt <= m.month ? "built" : "being built";
   const hotBack = m.over === "back";
+  // Before the first run the column keeps its place and holds only its title.
+  if (!m.started) {
+    return [
+      d.text("Would a new building pay today?", { x: SUM.x, y: 157 }, { fontSize: 15, fontFamily: SERIF, fill: QUIET }),
+      d.text("A developer's sum, once the years run.", { x: SUM.x, y: 175 }, { ...small, fill: QUIET }),
+    ];
+  }
+  const anyBox = m.runs.some((run) => run.projects.some((p) => p.applied <= m.month));
   return [
     d.text(picked === undefined ? "Would a new building pay today?" : "Did this one still pay?", { x: SUM.x, y: 157 }, { fontSize: 15, fontFamily: SERIF, fill: INK }),
-    d.text(picked === undefined ? "A developer's sum for one home. If it" : `${NAMES[city] ?? ""}'s proposal ${picked.serial + 1}: ${picked.homes} homes ${whereOf(picked)},`, { x: SUM.x, y: 175 }, small),
-    d.text(picked === undefined ? "pays, the trade says it \"pencils\"." : `applied ${when(picked.applied)}; ${fate}.`, { x: SUM.x, y: 187 }, small),
+    d.text(picked === undefined ? "A developer's sum for one home." : `${NAMES[city] ?? ""}'s proposal ${picked.serial + 1}: ${picked.homes} homes ${whereOf(picked)},`, { x: SUM.x, y: 175 }, small),
+    d.text(picked === undefined ? "" : `applied ${when(picked.applied)}; ${fate}.`, { x: SUM.x, y: 187 }, small),
     d.use(table, 0, 0),
     picked === undefined
-      ? d.text("Press any small blue box to see its own sum.", { x: SUM.x, y: 429 }, { ...note, fill: TOUCH })
+      ? anyBox && d.text("Press any small blue box to see its own sum.", { x: SUM.x, y: 429 }, { ...note, fill: TOUCH })
       : d.group({ name: "back", hitPad: 3 }, [
         d.roundRect(SUM.x, 425, 132, 19, 5, { fill: hotBack ? TOUCH : PAPER, stroke: TOUCH, strokeWidth: 1.5 }),
         d.text("Back to today's sum", { x: SUM.x + 66, y: 434.5 }, { fontSize: 12, fontFamily: SERIF, fill: hotBack ? PAPER : TOUCH, align: "center", valign: "middle" }),
@@ -774,7 +787,7 @@ const NOTES: Readonly<Record<string, readonly [string, string]>> = {
   "h-storm": ["The flood", "5.4% of new US homes from 2001 to 2019 went up in flood plains (Agopian and others, 2024), so 5.4 proposals in 100 here are drawn in one, and the written code does not notice. The average flood claim paid was $66,000 (FEMA, 2016 to 2022). A flood plain floods about 1 year in 100, so about 1 run in 5 would see it. Here it always comes, and you choose the year."],
 };
 
-/** A hall's rulebook: six two-way switches. The chosen side is filled. */
+/** A hall's rulebook: six two-way switches. The chosen side is filled, bold and ticked. */
 function rulebook(d: DrawTools, m: DeepReadonly<Model>, city: number): Drawing {
   const rules = m.rules[city] ?? m.rules[0];
   const x0 = PANEL_X[city] ?? 0;
@@ -782,7 +795,7 @@ function rulebook(d: DrawTools, m: DeepReadonly<Model>, city: number): Drawing {
   const segX = (careful: boolean): number => BOOK.label + (careful ? BOOK.seg : 0);
   const art = d.symbol({ key: `book-${city}`, deps: [rules, hotName] }, () => [
     d.text(`${NAMES[city] ?? ""}'s rules`, { x: 0, y: BOOK.top - 20 }, { fontSize: 13, fontFamily: SERIF, fill: CITY[city] ?? INK }),
-    d.text("press either side of a rule to switch it", { x: PANEL_W, y: BOOK.top - 18 }, { ...note, fill: TOUCH, align: "right" }),
+    d.text("the ticked side is in force; press the other", { x: PANEL_W, y: BOOK.top - 18 }, { ...note, fill: TOUCH, align: "right" }),
     RULES.map((key, i) => {
       const y = BOOK.top + i * BOOK.pitch;
       const text = RULE_TEXT[key];
@@ -793,7 +806,8 @@ function rulebook(d: DrawTools, m: DeepReadonly<Model>, city: number): Drawing {
           const hot = hotName === `rule-${city}-${key}-${careful ? 1 : 0}`;
           return [
             d.roundRect(segX(careful), y, BOOK.seg, BOOK.h, careful ? [0, 4, 4, 0] : [4, 0, 0, 4], { fill: on ? TOUCH : hot ? TOUCH_PALE : PAPER, stroke: TOUCH, strokeWidth: hot ? 2.2 : 1.2 }),
-            d.text(careful ? text.careful : text.quick, { x: segX(careful) + BOOK.seg / 2, y: y + BOOK.h / 2 + 0.5 }, { fontSize: 11, fontFamily: SERIF, fill: on ? PAPER : TOUCH, align: "center", valign: "middle" }),
+            d.text(careful ? text.careful : text.quick, { x: segX(careful) + BOOK.seg / 2 + (on ? 5 : 0), y: y + BOOK.h / 2 + 0.5 }, { fontSize: 11, fontFamily: SERIF, fontWeight: on ? "bold" : "normal", fill: on ? PAPER : TOUCH, align: "center", valign: "middle" }),
+            on && d.polyline([[segX(careful) + 7, y + 8.5], [segX(careful) + 10, y + 11.5], [segX(careful) + 15, y + 4.5]], { stroke: PAPER, strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" }),
           ];
         }),
       ];
@@ -820,6 +834,14 @@ const VALUE_ROWS: readonly ValueRow[] = [
 function valuesStrip(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): Drawing {
   const tallies = [tally(m.runs[0], m.month), tally(m.runs[1], m.month)] as const;
   const dialY = VALUES.top + VALUE_ROWS.length * VALUES.pitch;
+  // Before the first run the strip keeps its place and holds only its title.
+  if (!m.started) {
+    return [
+      d.line(SUM.x, VALUES.title - 5, SUM.x + SUM.w, VALUES.title - 5, { stroke: FAINT, strokeWidth: 1 }),
+      d.text("What matters to you?", { x: SUM.x, y: VALUES.title }, { fontSize: 13, fontFamily: SERIF, fill: QUIET }),
+      d.text("Four weights to set, once the years run.", { x: SUM.x, y: VALUES.title + 18 }, { ...small, fill: QUIET }),
+    ];
+  }
   for (const [i, row] of VALUE_ROWS.entries()) d.control(row.name, { x: VALUES.slider, y: VALUES.top + i * VALUES.pitch - 3, w: VALUES.sliderW, h: 18 });
   d.control("catches", { x: 544, y: dialY - 3, w: 60, h: 18 });
   return [
@@ -842,7 +864,7 @@ function valuesStrip(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): Draw
 }
 
 function status(m: DeepReadonly<Model>): string {
-  if (!m.started) return "Press Run to watch 25 years go by ↑";
+  if (!m.started) return "← press to watch 25 years go by";
   if (m.month >= MONTHS) return "Year 25. Switch one rule below and the same years run again.";
   if (m.playing) return `Running: a month every ${m.speed === 1 ? "half second" : m.speed === 4 ? "eighth of a second" : "thirtieth of a second"}.`;
   return "Paused.";
@@ -851,8 +873,9 @@ function status(m: DeepReadonly<Model>): string {
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const overRule = m.over.startsWith("rule-") ? m.over.split("-")[2] : undefined;
   const noted = overRule !== undefined && isRule(overRule) ? overRule : m.over === "h-storm" || m.drag === "storm" ? "h-storm" : (m.noted ?? "");
-  const [heading, body] = isRule(noted) ? [RULE_TEXT[noted].label, RULE_TEXT[noted].note] : (NOTES[noted] ?? ["", ""]);
-  const frame = d.symbol({ key: "frame", deps: [noted] }, () => [
+  // "How to read it" is about what the years draw, so it waits for the first run; a rule's note shows at once.
+  const [heading, body] = isRule(noted) ? [RULE_TEXT[noted].label, RULE_TEXT[noted].note] : noted === "" && !m.started ? ["", ""] : (NOTES[noted] ?? ["", ""]);
+  const frame = d.symbol({ key: "frame", deps: [noted, m.started] }, () => [
     d.text("Same demand, two city halls", { x: 18, y: 8 }, { fontSize: 20, fontFamily: SERIF, fill: INK }),
     d.text("the outside world, the same for both cities", { x: 18, y: 36 }, note),
     d.line(16, NOTE_Y - 4, 944, NOTE_Y - 4, { stroke: FAINT, strokeWidth: 1 }),
@@ -863,7 +886,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   return [
     d.background(PAPER),
     d.use(frame, 0, 0),
-    d.text(status(m), { x: 942, y: 38 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: m.started ? SOFT : TOUCH, align: "right" }),
+    d.text(status(m), { x: 350, y: 4, w: 200, h: 30 }, { fontSize: m.started ? 11.5 : 13, fontFamily: SERIF, fontStyle: "italic", fill: m.started ? SOFT : TOUCH, valign: "middle", lineHeight: 1.15 }),
     worldLayer(d, m),
     [351, 609].map((x) => d.line(x, 158, x, 606, { stroke: FAINT, strokeWidth: 1 })),
     panel(d, m, 0),
@@ -872,16 +895,17 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     valuesStrip(d, m),
     rulebook(d, m, 0),
     rulebook(d, m, 1),
+    // Run stands alone beside the title, with the opening's one instruction next to it.
+    d.buttons("go", { x: 294, y: 6 }, [{ key: "run", label: "Run", pressed: m.playing }]),
     d.buttons("transport", { x: 944, y: 6, corner: "top-right" }, [
-      { key: "run", label: "Run", pressed: m.playing },
       { key: "step", label: "Step a month" },
-      { key: "over", label: "Back to year 0" },
+      { key: "over", label: "Back to year 0", disabled: m.month === 0 },
       { key: "s1", label: "1×", pressed: m.speed === 1 },
       { key: "s4", label: "4×", pressed: m.speed === 4 },
       { key: "s16", label: "16×", pressed: m.speed === 16 },
       { key: "sound", label: "Sound", pressed: m.sound },
     ]),
     d.buttons("world-seed", { x: 16, y: 120 }, [{ key: "world", label: "New random world" }]),
-    d.buttons("reset", { x: 944, y: 636, corner: "top-right" }, [{ key: "rules", label: "Reset rules" }]),
+    d.buttons("reset", { x: 944, y: 636, corner: "top-right" }, [{ key: "rules", label: "Reset rules", disabled: RULES.every((key) => m.rules[0][key] === QUICK[key] && m.rules[1][key] === CAREFUL[key]) }]),
   ];
 }

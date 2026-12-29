@@ -184,7 +184,7 @@ paramStrip(d, PARAMS, p, RULES) // in draw; `only: ["rate"]` places a subset; pa
 units per second (`speedNames` to call them "slow", "fast").
 ```ts
 simControls(d, DEF, sim, p, { x: 24, y: 500, w: 480, actions: { label: "Or", items: [{ key: "storm", label: "send a storm" }] } })
-// row 1: Pause/Play · One step · Start again · (New run)   …time      row 2: Speed 1× 4× 16×   …What this assumes
+// row 1: Pause/Play · One step · Start again · (New run; Start again then reads "Same run again")   …time      row 2: Speed 1× 4× 16×   …What this assumes
 // row 3 (with actions): your label and your buttons. Each row is CONTROL_ROW (38) px; the block needs w ≥ 450.
 // finished(w, p) makes the run stop, say "settled" and grey out Play until a parameter or the world changes.
 simEdit(DEF, sim, u.params, (w, rng) => { w.stocks.water += 0.4; }) // change the world by hand, from update;

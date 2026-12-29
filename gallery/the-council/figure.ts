@@ -5,7 +5,8 @@
 // only where it pays. Jobs and loan rates come from outside and cannot be touched. Every fourth year the people who
 // already live here vote; the households who could not move in are counted outside the map and have no vote.
 // One color, a blue, is kept for what takes a press or a drag: the brushes, the tax knob, the ring round a block.
-// The run buttons and the two-way and four-way choices are real buttons.
+// "Next year" is the one big button, drawn in that blue; the other run buttons and the two-way and four-way choices
+// are real buttons.
 import type { AcceptsDecl, DeepReadonly, Drawing, DrawTools, Msg, UpdateTools, Vec2, Voice, Wake } from "@ianb/dapple";
 import { cardText } from "./card-tea.js";
 import {
@@ -51,10 +52,12 @@ const READ = { y: 66, pitch: 99, w: 90 };
 const NEWS_Y = 156;
 const BRUSH = { y: 210, w: 94, h: 36, gap: 6 };
 const LEVER = { zoning: 192, process: 254, tax: 304, spend: 342 };
-const TAX = { x: 534, w: 220, y: 326 };
+const TAX = { x: 756, w: 160, y: 312 };
+/** The one big button: play a year. */
+const NEXT = { x: 672, y: 29, w: 118, h: 30 };
 const DETAIL_Y = 400;
 const VOTE_Y = 596;
-const STRIP = { y: 632, h: 32 };
+const STRIP = { y: 664, h: 56 };
 const TICKS_A_YEAR = 72;
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -81,7 +84,7 @@ interface Model {
   readonly sound: boolean;
   /** The last run's yearly figures, to compare against. */
   readonly ghost: readonly Stats[] | null;
-  readonly used: { readonly tax: boolean; readonly next: boolean };
+  readonly used: { readonly next: boolean };
   readonly chime: Chime | null;
 }
 
@@ -94,8 +97,8 @@ function fresh(seed: number): Pick<Model, "seed" | "world" | "city" | "shown" | 
 
 export function init(u: UpdateTools<typeof accepts>): Model {
   return {
-    ...fresh(Math.floor(u.random() * 1e6)), rev: 0, runs: 0, tool: -1, over: "", picked: 5 * SIDE + 5, drag: "none",
-    card: false, sound: true, ghost: null, used: { tax: false, next: false },
+    ...fresh(Math.floor(u.random() * 1e6)), rev: 0, runs: 0, tool: -1, over: "", picked: -1, drag: "none",
+    card: false, sound: true, ghost: null, used: { next: false },
   };
 }
 
@@ -118,7 +121,7 @@ function setTax(m: Model, x: number): Model {
   return taxRate === m.city.taxRate ? m : { ...m, city: { ...m.city, taxRate }, rev: m.rev + 1 };
 }
 
-const TOUCHABLE = ["b-", "tool-", "tax"];
+const TOUCHABLE = ["b-", "tool-", "tax", "next"];
 const touchable = (targets: readonly string[]): string => targets.find((t) => TOUCHABLE.some((s) => t.startsWith(s))) ?? "";
 
 function press(m: Model, name: string, x: number, u: UpdateTools<typeof accepts>): Model {
@@ -126,14 +129,14 @@ function press(m: Model, name: string, x: number, u: UpdateTools<typeof accepts>
   if (i >= 0 && m.tool < 0) { u.handled("look-at-block"); return { ...m, picked: i }; }
   if (i >= 0) { u.handled("paint-zone"); return { ...paint(m, i), picked: i, drag: "paint" }; }
   if (name.startsWith("tool-")) { u.handled("pick-brush"); return { ...m, tool: Number(name.slice(5)) }; }
-  if (name === "tax") { u.handled("set-tax"); return { ...setTax(m, x), drag: "tax", used: { ...m.used, tax: true } }; }
+  if (name === "tax") { u.handled("set-tax"); return { ...setTax(m, x), drag: "tax" }; }
+  if (name === "next") { u.handled("next"); return advance({ ...m, running: false, shown: m.city.year }); }
   return m;
 }
 
 function pressButton(m: Model, key: string, u: UpdateTools<typeof accepts>): Model {
   u.handled(key);
   switch (key) {
-    case "next": return advance({ ...m, running: false, shown: m.city.year });
     case "run": return { ...m, running: !m.running && m.city.year < YEARS };
     case "sound": return { ...m, sound: !m.sound };
     case "again": return { ...m, ...fresh(m.seed), ghost: m.city.year > 0 ? m.city.stats : m.ghost, rev: m.rev + 1, runs: m.runs + 1 };
@@ -300,16 +303,19 @@ function terrain(d: DrawTools, seed: number): Drawing {
 }
 
 function legend(d: DrawTools): Drawing {
-  const y = MAP.y + MAP_W + 12;
-  const items: readonly (readonly [number, string, (x: number) => Drawing])[] = [
-    [0, "proposed", (x) => lotMark(d, 11, x, y, 0)],
-    [66, "being built", (x) => lotMark(d, 21, x, y, 0)],
-    [144, "opened this year", (x) => lotMark(d, 32, x, y, 0)],
-    [250, "streets worn out", (x) => d.rect(x - 4, y - 2, 9, 4, { fill: WORN })],
-    [354, "park", (x) => d.rect(x - 3, y - 3, 7, 7, { stroke: GREEN, strokeWidth: 2 })],
-    [396, "rezoned this term", (x) => d.polygon([[x + 4, y - 4], [x + 4, y + 4], [x - 4, y - 4]], { fill: INK })],
+  const top = MAP.y + MAP_W + 14;
+  const items: readonly (readonly [string, (x: number, y: number) => Drawing])[] = [
+    ["proposed", (x, y) => lotMark(d, 11, x, y, 0)],
+    ["being built", (x, y) => lotMark(d, 21, x, y, 0)],
+    ["opened this year", (x, y) => lotMark(d, 32, x, y, 0)],
+    ["streets worn out", (x, y) => d.rect(x - 4, y - 2, 9, 4, { fill: WORN })],
+    ["park", (x, y) => d.rect(x - 3, y - 3, 7, 7, { stroke: GREEN, strokeWidth: 2 })],
+    ["rezoned this term", (x, y) => d.polygon([[x + 4, y - 4], [x + 4, y + 4], [x - 4, y - 4]], { fill: INK })],
   ];
-  return items.map(([dx, label, mark]) => [mark(MAP.x + 5 + dx), d.text(label, { x: MAP.x + 13 + dx, y }, { fontSize: 9.5, fontFamily: SERIF, fill: SOFT, valign: "middle" })]);
+  return items.map(([label, mark], k) => {
+    const [x, y] = [MAP.x + 6 + (k % 3) * 160, top + Math.floor(k / 3) * 17];
+    return [mark(x, y), d.text(label, { x: x + 10, y }, { fontSize: 11.5, fontFamily: SERIF, fill: INK, valign: "middle" })];
+  });
 }
 
 function cityMap(d: DrawTools, m: DeepReadonly<Model>): Drawing {
@@ -330,7 +336,7 @@ function cityMap(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   return [
     blocks,
     d.use(land, 0, 0),
-    ring(m.picked, 3),
+    m.picked >= 0 && ring(m.picked, 3),
     hot >= 0 && hot !== m.picked && ring(hot, 2),
     m.city.blocks.map((b, i) => { const [x, y] = cellXY(i); return b.water ? null : d.rect(x, y, MAP.cell, MAP.cell, { fill: "transparent", name: `b-${i}` }); }),
   ];
@@ -341,7 +347,7 @@ function outside(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   const s = statsAt(m);
   const out = s?.shutOut ?? 0;
   const marks = Math.min(78, Math.ceil(out / 40));
-  const y = MAP.y + MAP_W + 25;
+  const y = MAP.y + MAP_W + 42;
   const row = d.symbol({ key: "outside", deps: [marks] }, () => [
     d.rect(0, 0, 1, 1, { fill: PAPER }),
     Array.from({ length: marks }, (_, k) => [d.circle(3 + k * 6, 2, 1.5, { fill: SOFT }), d.rect(1.6 + k * 6, 4, 2.8, 5, { fill: SOFT })]),
@@ -350,7 +356,7 @@ function outside(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     d.use(row, MAP.x, y),
     d.text(out > 0
       ? `Outside the map: ${count(out)} households the jobs call for and the city has no home for. They do not vote here.`
-      : "Outside the map: nobody. Every household the jobs call for has a home here.", { x: MAP.x, y: y + 12 }, { ...small, fontSize: 10, fill: INK }),
+      : "Outside the map: nobody. Every household the jobs call for has a home here.", { x: MAP.x, y: y + 12 }, { ...small, fontSize: 11, fill: INK }),
   ];
 }
 
@@ -367,23 +373,23 @@ function region(d: DrawTools, m: DeepReadonly<Model>): Drawing {
     return [
       w.label.slice(0, year).map((label, t) => label === "" ? null : d.rect(px(t), STRIP.y - 2, px(t + 1) - px(t), STRIP.h + 4, { fill: label === "recession" ? "#ddd5c3" : FAINT })),
       spans.map(({ label, t }) => d.text(label, { x: px(t) + 2, y: STRIP.y - 13 }, { fontSize: 9, fontFamily: SERIF, fontStyle: "italic", fill: GREY })),
-      d.line(MAP.x, STRIP.y + STRIP.h + 2, MAP.x + MAP_W, STRIP.y + STRIP.h + 2, { stroke: RULE, strokeWidth: 1 }),
+      d.rect(MAP.x, STRIP.y - 2, MAP_W, STRIP.h + 4, { stroke: RULE, strokeWidth: 1 }),
       [0, 10, 20, 30, 40, 50].map((t) => [
         d.line(px(t), STRIP.y + STRIP.h + 2, px(t), STRIP.y + STRIP.h + 6, { stroke: GREY, strokeWidth: 1 }),
-        d.text(t === 0 ? "year 0" : `${t}`, { x: px(t), y: STRIP.y + STRIP.h + 8 }, { fontSize: 9, fontFamily: SERIF, fill: GREY, align: t === 0 ? "left" : t === 50 ? "right" : "center" }),
+        d.text(t === 0 ? "year 0" : `${t}`, { x: px(t), y: STRIP.y + STRIP.h + 8 }, { fontSize: 10.5, fontFamily: SERIF, fill: SOFT, align: t === 0 ? "left" : t === 50 ? "right" : "center" }),
       ]),
       year > 0 && d.polyline(w.jobs.slice(0, year + 1).map((j, t): Vec2 => [px(t), jobsY(j)]), { stroke: SOFT, strokeWidth: 1.6 }),
       year > 0 && d.polyline(w.rate.slice(0, year).flatMap((r, t): Vec2[] => [[px(t), rateY(r)], [px(t + 1), rateY(r)]]), { stroke: LOAN, strokeWidth: 1.3 }),
-      year < YEARS - 8 && d.text("the years ahead: not known", { x: (px(year) + px(YEARS)) / 2, y: STRIP.y + STRIP.h / 2 - 6 }, { fontSize: 10, fontFamily: SERIF, fontStyle: "italic", fill: GREY, align: "center" }),
+      year < YEARS - 8 && d.text("the years ahead: not known", { x: (px(year) + px(YEARS)) / 2, y: STRIP.y + STRIP.h / 2 - 7 }, { fontSize: 11.5, fontFamily: SERIF, fontStyle: "italic", fill: SOFT, align: "center" }),
     ];
   });
   const rate = w.rate[Math.min(year, YEARS - 1)] ?? 5;
   const jobs = w.jobs[year] ?? jobs0;
   return [
     d.use(art, 0, 0),
-    d.text("The region. Not yours to set.", { x: MAP.x, y: STRIP.y - 27 }, { ...small, fill: GREY, fontWeight: "bold" }),
-    d.text(`jobs ${count(jobs)}`, { x: MAP.x + MAP_W - 96, y: STRIP.y - 27 }, { ...small, fill: SOFT, align: "right" }),
-    d.text(`loan rate ${rate.toFixed(1)}%`, { x: MAP.x + MAP_W, y: STRIP.y - 27 }, { ...small, fill: LOAN, align: "right" }),
+    d.text("The region. Not yours to set.", { x: MAP.x, y: STRIP.y - 29 }, { ...small, fontSize: 12, fill: INK, fontWeight: "bold" }),
+    d.text(`jobs ${count(jobs)}`, { x: MAP.x + MAP_W - 104, y: STRIP.y - 28 }, { ...small, fontSize: 11, fill: SOFT, align: "right" }),
+    d.text(`loan rate ${rate.toFixed(1)}%`, { x: MAP.x + MAP_W, y: STRIP.y - 28 }, { ...small, fontSize: 11, fill: LOAN, align: "right" }),
   ];
 }
 
@@ -462,11 +468,10 @@ function taxSlider(d: DrawTools, m: DeepReadonly<Model>): Drawing {
       d.circle(x, TAX.y, hot ? 9 : 8, { fill: hot ? TOUCH : PAPER, stroke: TOUCH, strokeWidth: 2 }),
       [-2.5, 0, 2.5].map((o) => d.line(x + o, TAX.y - 3, x + o, TAX.y + 3, { stroke: hot ? PAPER : TOUCH, strokeWidth: 1 })),
     ]),
-    d.text(`${(K.taxLow * 100).toFixed(1)}%`, { x: TAX.x, y: TAX.y + 9 }, { fontSize: 9, fontFamily: SERIF, fill: SOFT, align: "center" }),
-    d.text(`${(K.taxHigh * 100).toFixed(1)}%`, { x: TAX.x + TAX.w, y: TAX.y + 9 }, { fontSize: 9, fontFamily: SERIF, fill: SOFT, align: "center" }),
-    !m.used.tax && d.text("drag", { x: x + 13, y: TAX.y + 5 }, { ...note, fill: TOUCH }),
-    d.text(`${(rate * 100).toFixed(2)}%`, { x: TAX.x + TAX.w + 20, y: TAX.y - 10 }, { fontSize: 15, fontFamily: SERIF, fill: INK }),
-    d.text(`of a home's value a year: ${money(house)} on a middling house. The county and the schools add their own.`, { x: COL.x + 300, y: TAX.y - 21, w: COL.w - 300, h: 38 }, { ...small, lineHeight: 1.2 }),
+    d.text(`${(K.taxLow * 100).toFixed(1)}%`, { x: TAX.x - 13, y: TAX.y }, { fontSize: 10.5, fontFamily: SERIF, fill: SOFT, align: "right", valign: "middle" }),
+    d.text(`${(K.taxHigh * 100).toFixed(1)}%`, { x: TAX.x + TAX.w + 13, y: TAX.y }, { fontSize: 10.5, fontFamily: SERIF, fill: SOFT, valign: "middle" }),
+    d.text(`${(rate * 100).toFixed(2)}%`, { x: COL.x + COL.w, y: TAX.y }, { fontSize: 15, fontFamily: SERIF, fill: INK, align: "right", valign: "middle" }),
+    d.text(`Of a home's value, a year: ${money(house)} on a middling house. The county and the schools add their own.`, { x: COL.x, y: LEVER.tax + 20 }, small),
   ];
 }
 
@@ -528,9 +533,15 @@ function sumRows(d: DrawTools, s: DeepReadonly<Sum>, y: number): Drawing {
 
 /** The pressed block: what stands on it, the sum a developer would do there this year, and what has happened. */
 function detail(d: DrawTools, m: DeepReadonly<Model>): Drawing {
-  const b = m.city.blocks[m.picked];
-  if (b === undefined) return null;
   const y = DETAIL_Y;
+  const b = m.city.blocks[m.picked];
+  if (b === undefined) {
+    return [
+      d.line(COL.x, y - 8, COL.x + COL.w, y - 8, { stroke: RULE, strokeWidth: 1 }),
+      d.text("A block, up close", { x: COL.x, y }, { ...head, fontSize: 14, fill: GREY }),
+      d.text("Press any block on the map.", { x: COL.x, y: y + 24 }, { ...note, fontSize: 12.5, fill: TOUCH }),
+    ];
+  }
   const mk = marketOf(m.city, m.world);
   const tried = tryBlock(m.city.blocks, m.picked, mk);
   const s = tried.allowed;
@@ -561,7 +572,7 @@ function detail(d: DrawTools, m: DeepReadonly<Model>): Drawing {
   return lines;
 }
 
-const VOTE_RULES = `Every ${TERM} years the people who live here vote. About ${Math.round((K.turnout[0] ?? 0) * 100)}% of owners do, on their home's value and their own block staying as it is. About ${Math.round((K.turnout[1] ?? 0) * 100)}% of renters do, on rent. Households that could not move in have no vote here. Lose, and the new council puts back every block you upzoned in the term, and the tax rate if you raised it. Then the game goes on.`;
+const VOTE_RULES = `Every ${TERM} years the people who live here vote: owners on their home's value and their own block staying as it is, renters on rent. Lose, and the new council puts back every block you upzoned in the term, and the tax rate if you raised it.`;
 
 function voteBars(d: DrawTools, e: DeepReadonly<Election>, y: number): Drawing {
   const most = Math.max(e.ownersFor + e.rentersFor, e.ownersAgainst + e.rentersAgainst, 1);
@@ -597,7 +608,7 @@ function vote(d: DrawTools, m: DeepReadonly<Model>): Drawing {
       return [
         d.line(COL.x, y - 8, COL.x + COL.w, y - 8, { stroke: RULE, strokeWidth: 1 }),
         d.text(`The vote: first in year ${TERM}`, { x: COL.x, y }, { ...head, fontSize: 14 }),
-        d.text(VOTE_RULES, { x: COL.x, y: y + 22, w: COL.w, h: 76 }, body),
+        d.text(VOTE_RULES, { x: COL.x, y: y + 22, w: COL.w, h: 76 }, { ...body, fontSize: 12 }),
       ];
     }
     const [forYou, against] = [Math.round(e.ownersFor + e.rentersFor), Math.round(e.ownersAgainst + e.rentersAgainst)];
@@ -614,16 +625,24 @@ function vote(d: DrawTools, m: DeepReadonly<Model>): Drawing {
 
 function status(m: DeepReadonly<Model>): string {
   const year = m.city.year;
-  if (!m.used.next) return "Press the Next year button above to begin";
+  if (!m.used.next) return "← press to begin";
   if (m.shown < year) return m.running ? "Running: press Run again to pause." : "";
   if (year >= YEARS) return "Fifty years. Try Same city again and choose differently.";
   if (year % TERM === 0) return `The year ${year} vote is in, below. Press Run or Next year to go on.`;
   return m.running ? "Running." : `Next vote: year ${(Math.floor(year / TERM) + 1) * TERM}.`;
 }
 
-const NOT_YOURS = "Also not yours: state law (budgets must balance; no borrowing here) · the county · the school district's tax · state and federal money · loan rates · where jobs come from.";
-const LEFT_OUT = "Left out: race and its history in zoning; schools; who is displaced when a lot is rebuilt; regional politics; commuting; shops and offices.";
-const OLD_GAME = "In SimCity (1989), read from its released source: the map is swept 48 times a game year, so a zone fills in months; the tax rate looks up one table of 21 numbers added to all demand; the mayor owns everything. Here a step is a year, and most years nothing you did shows yet.";
+/** The one big button. It is drawn, not a native one, so that it can be the largest thing to press. */
+function nextButton(d: DrawTools, m: DeepReadonly<Model>): Drawing {
+  const off = m.city.year >= YEARS;
+  const hot = m.over === "next" && !off;
+  const cx = NEXT.w / 2;
+  return d.group({ name: "next", translate: [NEXT.x, NEXT.y] }, [
+    d.roundRect(0, 0, NEXT.w, NEXT.h, 7, { fill: off ? GREY : hot ? "#17447f" : TOUCH, stroke: off ? GREY : "#17447f", strokeWidth: hot ? 2.4 : 1.2 }),
+    d.text("Next year", { x: cx - 8, y: NEXT.h / 2 }, { fontSize: 15.5, fontFamily: SERIF, fontWeight: "bold", fill: PAPER, align: "center", valign: "middle" }),
+    d.polygon([[cx + 36, NEXT.h / 2 - 6], [cx + 46, NEXT.h / 2], [cx + 36, NEXT.h / 2 + 6]], { fill: PAPER }),
+  ]);
+}
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const year = Math.floor(m.shown + 1e-9);
@@ -631,21 +650,19 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
   const frame = d.symbol({ key: "frame" }, () => [
     d.text("The council", { x: 20, y: 6 }, { fontSize: 22, fontFamily: SERIF, fill: INK }),
     d.text("You are a small city's council. Ground color: the zoning (see the brushes). Squares: buildings.", { x: 20, y: 36 }, { ...note, fontSize: 11 }),
-    d.text(NOT_YOURS, { x: MAP.x, y: 690, w: MAP_W, h: 30 }, { ...small, fontSize: 10, fill: GREY, lineHeight: 1.25 }),
-    d.text(LEFT_OUT, { x: MAP.x, y: 723 }, { ...small, fontSize: 10, fill: INK }),
-    d.text(OLD_GAME, { x: MAP.x, y: 738, w: 790, h: 28 }, { ...note, fontSize: 10, lineHeight: 1.25 }),
   ]);
   const words = d.symbol({ key: "levers", deps: [m.city.process, m.city.split] }, () => leverWords(d, m));
   const block = d.symbol({ key: "detail", deps: [m.rev, m.picked] }, () => detail(d, m));
   const over = m.over;
-  d.cursor(m.drag === "tax" ? "grabbing" : over === "tax" ? "grab" : over.startsWith("tool-") ? "pointer" : over.startsWith("b-") ? (m.tool < 0 ? "pointer" : "crosshair") : "default");
+  d.cursor(m.drag === "tax" ? "grabbing" : over === "tax" ? "grab" : over.startsWith("tool-") || (over === "next" && m.city.year < YEARS) ? "pointer" : over.startsWith("b-") ? (m.tool < 0 ? "pointer" : "crosshair") : "default");
   const month = MONTHS[Math.min(11, Math.floor((m.shown - year) * 12))] ?? "";
   return [
     d.background(PAPER),
     d.use(frame, 0, 0),
     d.text(`Year ${year}`, { x: COL.x, y: 33 }, { fontSize: 19, fontFamily: SERIF, fill: INK }),
     d.text(m.shown < m.city.year ? month : `of ${YEARS}`, { x: COL.x + 78, y: 40 }, { fontSize: 11.5, fontFamily: SERIF, fill: SOFT }),
-    d.text(status(m), { x: COL.x + COL.w, y: 39 }, { fontSize: 12, fontFamily: SERIF, fontStyle: "italic", fill: m.used.next ? SOFT : TOUCH, align: "right" }),
+    nextButton(d, m),
+    d.text(status(m), { x: NEXT.x + NEXT.w + 10, y: NEXT.y, w: COL.x + COL.w - NEXT.x - NEXT.w - 10, h: NEXT.h }, { fontSize: m.used.next ? 12 : 14, fontFamily: SERIF, fontStyle: "italic", fill: m.used.next ? SOFT : TOUCH, valign: "middle", lineHeight: 1.15 }),
     cityMap(d, m),
     outside(d, m),
     region(d, m),
@@ -657,7 +674,6 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {
     d.use(block, 0, 0),
     vote(d, m),
     d.buttons("transport", { x: COL.x + COL.w, y: 4, corner: "top-right" }, [
-      { key: "next", label: "Next year", disabled: m.city.year >= YEARS },
       { key: "run", label: "Run", pressed: m.running, disabled: m.city.year >= YEARS },
       { key: "sound", label: "Sound", pressed: m.sound },
       { key: "again", label: "Same city again" },

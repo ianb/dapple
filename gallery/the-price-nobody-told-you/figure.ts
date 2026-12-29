@@ -251,12 +251,12 @@ function frame(d: DrawTools, plot: Plot, title: string, marks: readonly number[]
     d.text(title, { x: plot.x, y: plot === SOLD ? 14 : plot.y - 27 }, { fontSize: 15, fontFamily: SERIF, fill: INK }),
     marks.map((v) => [
       d.line(plot.x, py(plot, v), plot.x + plot.w, py(plot, v), { stroke: v === 0 ? SOFT : RULE, strokeWidth: 1 }),
-      d.text(`${unit}${v}`, { x: plot.x - 8, y: py(plot, v) }, { fontSize: 11.5, fontFamily: SERIF, fill: SOFT, align: "right", valign: "middle" }),
+      d.text(`${unit}${v}`, { x: plot.x - 8, y: py(plot, v) }, { fontSize: 12.5, fontFamily: SERIF, fill: SOFT, align: "right", valign: "middle" }),
     ]),
     d.line(plot.x, plot.y, plot.x, plot.y + plot.h, { stroke: SOFT, strokeWidth: 1 }),
     [0, 50, 100, 150, 200, 250, 300].map((cents) => [
       d.line(px(cents), plot.y + plot.h, px(cents), plot.y + plot.h + 4, { stroke: SOFT, strokeWidth: 1 }),
-      d.text(money(cents), { x: px(cents), y: plot.y + plot.h + 7 }, { fontSize: 11, fontFamily: SERIF, fill: SOFT, align: "center" }),
+      d.text(money(cents), { x: px(cents), y: plot.y + plot.h + 7 }, { fontSize: 12, fontFamily: SERIF, fill: SOFT, align: "center" }),
     ]),
   ];
 }
@@ -343,8 +343,8 @@ function guessTrack(d: DrawTools, m: DeepReadonly<Model>, v: Shown): Drawing {
   const set = v.s.guess >= 0;
   const y = set ? py(SOLD, v.s.guess) : PARK;
   const hot = m.over || m.held;
-  const flip = x > SOLD.x + SOLD.w - 150;
-  const words = set ? `guess: ${v.s.guess} sold` : m.everGuessed ? "" : "drag down to guess today's sales";
+  const flip = x > SOLD.x + SOLD.w - 210;
+  const words = set ? `guess: ${v.s.guess} sold` : m.everGuessed ? "" : "optional: drag down to guess the sales";
   return [
     d.line(x, PARK, x, SOLD.y + SOLD.h, { stroke: TOUCH, strokeWidth: hot ? 2.5 : 1.5, opacity: hot ? 1 : 0.75 }),
     // Where the same price falls on the profit chart, and the profit the guess would mean.
@@ -469,7 +469,8 @@ function charts(d: DrawTools, v: Shown): Drawing {
 /** The slot under the price: this stall's own extra, or nothing. */
 function extra(d: DrawTools, v: Shown): Drawing {
   const words = { fontSize: 14, fontFamily: SERIF, fill: INK, valign: "middle" } as const;
-  if (v.stall === 0) return d.text("Each bag costs you nothing", { x: LEFT, y: 398 }, words);
+  // The first stall has no extra: its caption already says the plums are free. The slot stays.
+  if (v.stall === 0) return null;
   if (v.stall === 1) return d.text("Each bag costs you $0.80", { x: LEFT, y: 398 }, words);
   if (v.stall === 2) return d.text("Signs out today", { x: LEFT, y: 398 }, words);
   return d.text(`Each bag costs you $0.80. The rival's price today: ${money(rivalPrice(v.s.days.at(-1)?.price ?? -1))}`, { x: LEFT, y: 398 }, words);
@@ -542,7 +543,7 @@ export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>, p: Pa
     d.buttons("day", { x: LEFT, y: 422 }, [
       { key: "open", label: "Open for the day", disabled: busy },
       { key: "week", label: "Run this price for a week", disabled: busy },
-      { key: "skip", label: "Skip the walk", disabled: !busy },
+      { key: "skip", label: "Skip to the result", disabled: !busy },
     ]),
     d.text(report(m, v), { x: LEFT, y: 462, w: COLUMN, h: 84 }, { fontSize: 13.5, fontFamily: SERIF, fill: INK, lineHeight: 1.45 }),
     d.buttons("again", { x: LEFT, y: 632 }, [{ key: "over", label: "Start this stall over", disabled: s.days.length === 0 && !busy }]),

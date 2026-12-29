@@ -11,9 +11,9 @@ instead by the README's example and the numeric checks.
 
 ## What you can do
 
-- Watch: it opens already running, one round a second. At 50% wanted the board settles in a handful of rounds with about 79% like neighbours.
+- Watch: it opens already running, one round every two seconds. At 50% wanted the board settles in a handful of rounds with about 79% like neighbours.
 - Press any household: the corner lists what it sees and whether it wants to move.
-- Set the share wanted to 30% and press **Start again**: the division is slight. Then switch the mover's rule to
+- Set the share wanted to 30% and press **Same run again**: the division is slight. Then switch the mover's rule to
   **anywhere empty** and press **New run**: the same mild preference now divides the board far more.
 - Set the share to 90%: almost nobody can be satisfied, and the board stays mixed.
 - Press **What this assumes** for every assumption and parameter in words.

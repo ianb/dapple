@@ -446,10 +446,10 @@ function specimen(d: DrawTools, kind: Kind): Drawing {
 }
 
 const TOOL_NOTE: Readonly<Record<Tool, string>> = {
-  cell: "Press a square to fill or empty it. Drag to draw.",
+  cell: "Press the ground to fill or empty a square. Drag to draw.",
   walker: "Five cells. Seen by Richard Guy in 1969, moving one square diagonally every four turns. Press the button again to turn it.",
   rpent: "Five cells in the shape of an r. They take 1,103 turns to settle and send six walkers away. Give it room.",
-  gun: "Bill Gosper’s team, 1970. The mess in the middle makes a walker every 30 turns, for ever, and flattens each sleeper on the way; they re-form.",
+  gun: "Bill Gosper’s team, 1970. It makes a walker every 30 turns, for ever, flattening its sleepers on the way; they re-form.",
 };
 
 /** Everything in the margin that never changes, recorded once for each view. */
@@ -466,7 +466,7 @@ function margin(d: DrawTools, bare: boolean): Drawing {
         d.rect(PX + 118.5, 167.5, 8, 8, { stroke: INK, strokeWidth: 1.2 }), d.text("fills next turn", { x: PX + 131, y: 165 }, text(11.5, INK)),
         d.text("Numbers: neighbours. Outlines: residents.", { x: PX, y: 181 }, text(11, SOFT, { fontStyle: "italic" })),
       ]
-      : d.text("“Show the cells”, below the ground, shows the rule at work.", { x: PX, y: 165, w: PW, h: 32 }, text(11.5, SOFT, { fontStyle: "italic", lineHeight: 1.3 })),
+      : d.text("The “Show the cells” button shows the rule at work.", { x: PX, y: 165, w: PW, h: 32 }, text(11.5, SOFT, { fontStyle: "italic", lineHeight: 1.3 })),
     d.text("Living here", { x: PX, y: TOP - 20 }, text(14, INK)),
     d.text("now", { x: colNow, y: TOP - 17 }, text(11, SOFT, { fontStyle: "italic", align: "right" })),
     d.text("usual %", { x: colUsual, y: TOP - 17 }, text(11, SOFT, { fontStyle: "italic", align: "right" })),
@@ -499,7 +499,7 @@ function panel(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): Drawing {
         d.text(n > 0 ? `${n}` : "·", { x: PX + PW - 50, y }, text(12.5, n > 0 ? INK : SOFT, { align: "right", valign: "middle" })),
       ]), 0, 0);
     }),
-    d.text(`Loose cells, nobody yet: ${m.live.length - taken}`, { x: PX, y: TOP + 186 }, text(11.5, INK)),
+    d.text(`Cells that belong to no one: ${m.live.length - taken}`, { x: PX, y: TOP + 186 }, text(11.5, INK)),
     d.use(d.symbol({ key: "away", deps: [m.away], width: size.width, height: size.height }, () =>
       d.text(`Walkers let go, far off the page: ${m.away}`, { x: PX, y: TOP + 200 }, text(11.5, INK))), 0, 0),
     d.buttons("tools", { x: PX, y: 499 }, [
@@ -527,9 +527,9 @@ function notebook(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>): Drawing
         d.text(e.n > 1 ? `${e.text} (×${e.n})` : e.text, { x: FX + 62, y }, text(i === 0 ? 13.5 : 12.5, i === 0 ? INK : SOFT)),
       ];
     }),
-    !m.touched && d.text("Press Play, below. Or press and drag on the ground to add and remove cells.", { x: FX + 62, y: FY + FH + 8 + 19 }, text(13, TOUCH)),
+    !m.touched && d.text("↙ Press Play. Or press and drag on the ground to add and remove cells.", { x: FX + 62, y: FY + FH + 8 + 19 }, text(13, TOUCH)),
   ]);
-  return [d.use(page, 0, 0), d.text(`now: generation ${m.gen}`, { x: FX + FW, y: FY + FH + 8 }, text(12, SOFT, { align: "right" }))];
+  return [d.use(page, 0, 0), d.text(m.gen === 0 ? "" : `now: generation ${m.gen}`, { x: FX + FW, y: FY + FH + 8 }, text(12, SOFT, { align: "right" }))];
 }
 
 export function draw(d: DrawTools<typeof accepts>, m: DeepReadonly<Model>) {

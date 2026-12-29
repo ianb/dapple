@@ -47,6 +47,8 @@ export function cardText(): string {
     "| --- | --- |",
     ...ROWS.map((r) => `| ${r.rule} | **${r.kind}.** ${r.source} |`),
     "",
+    "**Not the council's to set.** State law (budgets must balance; no borrowing here); the county; the school district's tax; state and federal money; loan rates; where jobs come from.",
+    "",
     "**Left out.** Race and its history in zoning; schools; who is displaced when a lot is rebuilt; regional politics and the towns next door; commuting and traffic; shops, offices and industry (jobs simply arrive); land that gets dearer when it is upzoned; borrowing; inflation.",
     "",
     `**Beside the 1989 game.** In SimCity, by ${MICROPOLIS}: the map is swept 48 times a game year, so a painted zone can fill in a few months; the tax rate looks up one table of 21 numbers that is added to the demand for homes, shops and industry alike; and the mayor places every road and owns every decision. Here one step is a year, nothing is placed, and in most years nothing you did shows yet.`,

@@ -9,7 +9,7 @@ import { integrate, type Flow, type ParamsOf, type ParamSpecs, type SimDef } fro
 export const PARAMS = {
   loading: { label: "Phosphorus washed in from the land", unit: "", min: 0, max: 0.2, default: 0.04, step: 0.002, driven: true, meaning: "Phosphorus entering the water per unit time, from fertilizer, manure and sewage: the one thing people control." },
   loss: { label: "Losses from the water", unit: "", min: 0.3, max: 0.9, default: 0.55, step: 0.01, meaning: "The share of the water's phosphorus that sinks to the mud or leaves by the outflow, per unit time. Deep, cold, fast-flushed lakes have a high one." },
-  steep: { label: "How sudden the mud is", unit: "", min: 2, max: 8, default: 2, step: 1, meaning: "How suddenly the mud starts giving phosphorus back as the water gets richer. Shallow, warm lakes are steeper." },
+  steep: { label: "How sharply the mud kicks in", unit: "", min: 2, max: 8, default: 2, step: 1, meaning: "How suddenly the mud starts giving phosphorus back as the water gets richer. Shallow, warm lakes are steeper." },
 } as const satisfies ParamSpecs;
 export type P = ParamsOf<typeof PARAMS>;
 

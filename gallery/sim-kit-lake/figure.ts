@@ -122,7 +122,9 @@ function restCurves(p: Pick<P, "loss" | "steep">): PhaseCurve[] {
     const green = (mid?.[1] ?? 0) >= TURBID;
     const name = !rising(start) ? "no rest here" : green ? "rests green" : "rests clear";
     // Each name sits on a stretch of its curve that the run's path leaves alone.
-    const where = points[Math.floor(points.length * (!rising(start) ? 0.5 : green ? 0.75 : 0.2))];
+    // "rests clear" is lifted off its curve, clear of the cross and its "now", which travel along that stretch.
+    const on = points[Math.floor(points.length * (!rising(start) ? 0.5 : green ? 0.75 : 0.2))];
+    const where: Vec2 | undefined = on === undefined ? undefined : rising(start) && !green ? [0.002, on[1] + 0.5] : on;
     out.push({ points, color: LOOK.soft, width: rising(start) ? 2.5 : 1.5, dash: !rising(start), label: name, ...(where === undefined ? {} : { labelAt: where }) });
     start = i;
   }
@@ -151,7 +153,7 @@ export function draw(d: DrawTools<typeof accepts>, m: Model, raw: ParamValues<ty
     paramStrip(d, PARAMS, p, LOADING, m),
     paramStrip(d, PARAMS, p, LOSS),
     paramStrip(d, PARAMS, p, STEEP),
-    simControls(d, LAKE, m, p, { ...LEFT, y: CONTROLS_Y, card: { x: 725, y: 12, maxWidth: 440 }, actions: { label: "Or", items: [
+    simControls(d, LAKE, m, p, { ...LEFT, y: CONTROLS_Y, card: { x: 725, y: 12, maxWidth: 440 }, actions: { label: "Try", items: [
       { key: "sweep", label: "let the loading rise and fall by itself", pressed: sweeping },
       { key: "storm", label: "send a storm" },
     ] } }),

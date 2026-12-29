@@ -6,7 +6,7 @@ directly on dapple with its own code, without the simulation helper library the 
 ## What it is
 
 An ant colony finds food. Each ant follows a few local rules and knows nothing about where the food is or how
-far. Ants carrying food home leave a chemical on the ground; ants without food turn toward the chemical. Trails
+far. Ants carrying food home leave a chemical on the ground (the page calls it a scent trail); ants without food turn toward the chemical. Trails
 appear, and the pile closest to the nest is emptied first. The chart beside the ground shows the food left in each
 pile against time.
 
@@ -82,7 +82,7 @@ A script outside the repository ran the model module on its own (no drawing):
   module runs under a script.
 - `d.buttons` for play, step, start again, speed, the press mode and the rules; `d.control` puts the three
   sliders on the canvas; `d.popup` shows the rules as a Markdown card.
-- `pointer: ["down", "hover"]`: the ground takes the press. It has a red frame that thickens under the pointer,
+- `pointer: ["down", "hover"]`: the ground takes the press. It has an orange frame (red at first; a first-time reader took the red frame for an error) that thickens under the pointer,
   and a dashed circle shows where a pile would land.
 - The chemical is four `d.path`s, one per strength, with runs of patches joined; each pile's food is one path;
   ants are two `d.symbol`s (with and without food) placed in rotated groups. Everything that holds still is one
