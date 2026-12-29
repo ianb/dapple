@@ -1,0 +1,18 @@
+[
+ {"tick": 1, "type": "mousedown", "target": "tool-2"},
+ {"tick": 2, "type": "mouseup", "target": "tool-2"},
+ {"tick": 3, "type": "mousedown", "target": "b-52"},
+ {"tick": 4, "type": "mousemove", "target": "b-53"},
+ {"tick": 5, "type": "mousemove", "target": "b-54"},
+ {"tick": 6, "type": "mouseup", "target": "b-54"},
+ {"tick": 7, "type": "mousedown", "target": "b-64"},
+ {"tick": 8, "type": "mousemove", "target": "b-65"},
+ {"tick": 9, "type": "mousemove", "target": "b-66"},
+ {"tick": 10, "type": "mouseup", "target": "b-66"},
+ {"tick": 11, "type": "mouseleave"},
+ {"tick": 12, "type": "html", "event": "press", "key": "run"},
+ {"tick": 320, "type": "html", "event": "press", "key": "run"},
+ {"tick": 630, "type": "html", "event": "press", "key": "run"},
+ {"tick": 940, "type": "html", "event": "press", "key": "run"},
+ {"tick": 1250, "type": "html", "event": "press", "key": "run"}
+]

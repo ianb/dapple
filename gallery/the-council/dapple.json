@@ -1,0 +1,33 @@
+{
+  "title": "The council",
+  "description": "A small city, 50 years, one year at a time. You are not a mayor who builds: you are the council, with four real levers. Paint the zoning map (it allows; it builds nothing), choose how proposals are approved, set the tax rate, say where spare money goes. Developers do one sum per block and build only where it pays. Every fourth year the people who already live here vote; those who could not move in are counted outside the map.",
+  "moments": {
+    "cover": {
+      "at": 1500,
+      "inputs": "cover.json",
+      "seed": 42
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 1040,
+    "height": 772
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "f6d6c4c3e0e983491750e113f342da8e0278490a9d0f6fa7618ffb31fb17fe64"
+}
