@@ -1,0 +1,30 @@
+{
+  "title": "One street, eighty years",
+  "description": "Twenty lots from 1945 to 2025, drawn twice from the same start: above under rules frozen in 1960, below under rules you set. Each year each owner does one sum with real house prices, building costs and interest rates, and a lot is rebuilt only when the sum pays, the rules allow it and the lot changes hands. Drag the year, press a lot to read its sum, flip a rule and see which one mattered. Under both streets a water main and a pavement come due whoever lives there.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 1000,
+    "height": 724
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "591427330131104ca410fd722db130bc194d15d91a73e280b60e234a63225a1b"
+}

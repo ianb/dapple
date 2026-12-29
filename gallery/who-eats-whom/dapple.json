@@ -1,0 +1,30 @@
+{
+  "title": "Who eats whom",
+  "description": "Be a fish in a Minnesota lake. Things come at you one at a time: eat it, let it pass, dive, hide or chase. Nobody shows you the food web. It draws itself beside the water from what happens to you, in pencil when you have seen a link once and in ink when twice. Then take one creature out and follow your own arrows. After MECC's Odell Lake (1986), with a new lake and sourced feeding links.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 1040,
+    "height": 640
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "57a01f620151d9ca1139cb89b79b2abbe1ce5caa77264bd33d6386deda678f40"
+}

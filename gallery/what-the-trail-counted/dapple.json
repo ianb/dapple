@@ -1,0 +1,30 @@
+{
+  "title": "What the trail counted",
+  "description": "A 1985 school game about a wagon journey kept one hidden number for the whole party's health, and its manual printed the rule: each day the number loses a tenth of itself, then takes on that day's costs. Here the number is drawn. Drag across sixty days to set pace and rations, watch a hard week drain away slowly, see the chance of illness follow it, run the same plan 200 times, and wait for a river to fall.",
+  "moments": {
+    "cover": {
+      "at": 0
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "none",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 716
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "3154cd921e865a2938f1d6328149e0f1e6a7a4cd55d259dcdc0bd44874ca58f2"
+}

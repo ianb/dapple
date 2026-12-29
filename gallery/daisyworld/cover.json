@@ -1,0 +1,8 @@
+[
+  { "tick": 1, "type": "mousedown", "x": 468, "y": 304 },
+  { "tick": 2, "type": "mouseup", "x": 468, "y": 304 },
+  { "tick": 3, "type": "html", "event": "press", "key": "speed" },
+  { "tick": 4, "type": "html", "event": "press", "key": "speed" },
+  { "tick": 5, "type": "html", "event": "press", "key": "ramp" },
+  { "tick": 6, "type": "mouseleave" }
+]

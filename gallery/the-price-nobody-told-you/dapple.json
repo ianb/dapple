@@ -1,0 +1,68 @@
+{
+  "title": "The price nobody told you",
+  "description": "A plum stall has a best price and nobody says what it is. Set a price, open for the day, and watch a crowd walk past: each day lands as one dot on two empty charts. Guess before you look, run a week to see how much one day can mislead, draw a line through your own dots, then ask for the hidden curve. Three more stalls add a cost, signs and a rival who undercuts you.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json",
+      "at": 233
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "params": {
+      "rung": {
+        "type": "select",
+        "options": [
+          "1 · a price",
+          "2 · + a cost",
+          "3 · + signs",
+          "4 · + a rival"
+        ],
+        "default": "1 · a price",
+        "notify": true,
+        "label": "Stall",
+        "panel": false
+      },
+      "price": {
+        "type": "number",
+        "min": 10,
+        "max": 300,
+        "default": 100,
+        "step": 5,
+        "label": "Price per bag, in cents",
+        "panel": false
+      },
+      "signs": {
+        "type": "select",
+        "options": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "default": "0",
+        "label": "Signs out today",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 660
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "3116e2edcd9c90a7bd280703e6aaa61e25aa56e1f3fac2c07eb8f563b8d90b07"
+}

@@ -1,0 +1,387 @@
+[
+{
+"tick": 0,
+"type": "snapshot",
+"label": "opening"
+},
+{
+"tick": 2,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 5,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 10,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 15,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 20,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 25,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 30,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 36,
+"type": "mousemove",
+"target": "kick-right"
+},
+{
+"tick": 38,
+"type": "mousedown",
+"target": "kick-right"
+},
+{
+"tick": 42,
+"type": "mousedown",
+"target": "kick-right"
+},
+{
+"tick": 43,
+"type": "snapshot",
+"label": "point: pad pressed, hover"
+},
+{
+"tick": 45,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 50,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 55,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 60,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 65,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 70,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 76,
+"type": "snapshot",
+"label": "point: at rest on the patch"
+},
+{
+"tick": 80,
+"type": "html",
+"event": "press",
+"key": "world-velocity"
+},
+{
+"tick": 85,
+"type": "mousedown",
+"target": "kick-right"
+},
+{
+"tick": 200,
+"type": "snapshot",
+"label": "velocity: crossing"
+},
+{
+"tick": 352,
+"type": "keydown",
+"key": " "
+},
+{
+"tick": 353,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 553,
+"type": "mousedown",
+"target": "kick-stop"
+},
+{
+"tick": 556,
+"type": "snapshot",
+"label": "velocity: stopped on the patch"
+},
+{
+"tick": 560,
+"type": "html",
+"event": "press",
+"key": "world-newton"
+},
+{
+"tick": 562,
+"type": "snapshot",
+"label": "newton: the guess"
+},
+{
+"tick": 563,
+"type": "mousemove",
+"target": "guess-up"
+},
+{
+"tick": 564,
+"type": "snapshot",
+"label": "guess hover"
+},
+{
+"tick": 565,
+"type": "mousedown",
+"target": "guess-up"
+},
+{
+"tick": 640,
+"type": "snapshot",
+"label": "demo: drifting"
+},
+{
+"tick": 720,
+"type": "snapshot",
+"label": "demo: after the kick"
+},
+{
+"tick": 800,
+"type": "snapshot",
+"label": "demo: guess beside what happened"
+},
+{
+"tick": 810,
+"type": "html",
+"event": "press",
+"key": "reset"
+},
+{
+"tick": 815,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1000,
+"type": "snapshot",
+"label": "own run: coasting"
+},
+{
+"tick": 1150,
+"type": "snapshot",
+"label": "hit the wall, claims dealt"
+},
+{
+"tick": 1151,
+"type": "mousemove",
+"target": "card-1"
+},
+{
+"tick": 1152,
+"type": "snapshot",
+"label": "card hover"
+},
+{
+"tick": 1153,
+"type": "mousedown",
+"target": "card-1"
+},
+{
+"tick": 1154,
+"type": "snapshot",
+"label": "true claim not torn"
+},
+{
+"tick": 1155,
+"type": "mousedown",
+"target": "card-3"
+},
+{
+"tick": 1157,
+"type": "mousedown",
+"target": "card-2"
+},
+{
+"tick": 1158,
+"type": "snapshot",
+"label": "alone torn"
+},
+{
+"tick": 1160,
+"type": "keydown",
+"key": "r"
+},
+{
+"tick": 1165,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1166,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1200,
+"type": "keydown",
+"key": "ArrowLeft"
+},
+{
+"tick": 1203,
+"type": "mousedown",
+"target": "card-1"
+},
+{
+"tick": 1205,
+"type": "mousedown",
+"target": "card-0"
+},
+{
+"tick": 1206,
+"type": "snapshot",
+"label": "left torn"
+},
+{
+"tick": 1208,
+"type": "mousedown",
+"target": "card-4"
+},
+{
+"tick": 1209,
+"type": "snapshot",
+"label": "run already used"
+},
+{
+"tick": 1212,
+"type": "keydown",
+"key": "r"
+},
+{
+"tick": 1215,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1265,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 1268,
+"type": "mousedown",
+"target": "card-1"
+},
+{
+"tick": 1269,
+"type": "snapshot",
+"label": "step stands after three runs"
+},
+{
+"tick": 1272,
+"type": "mousedown",
+"target": "card-4"
+},
+{
+"tick": 1273,
+"type": "snapshot",
+"label": "end state"
+},
+{
+"tick": 1280,
+"type": "html",
+"event": "press",
+"key": "world-friction"
+},
+{
+"tick": 1285,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1286,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1287,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1288,
+"type": "keydown",
+"key": "ArrowRight"
+},
+{
+"tick": 1400,
+"type": "snapshot",
+"label": "friction: slowing"
+},
+{
+"tick": 1600,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 1601,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 1602,
+"type": "keydown",
+"key": "ArrowUp"
+},
+{
+"tick": 1960,
+"type": "snapshot",
+"label": "friction: at rest on the patch"
+},
+{
+"tick": 1965,
+"type": "html",
+"event": "press",
+"key": "mute"
+},
+{
+"tick": 1968,
+"type": "mousemove",
+"target": "kick-up"
+},
+{
+"tick": 1970,
+"type": "mouseleave"
+},
+{
+"tick": 1972,
+"type": "html",
+"event": "press",
+"key": "world-point"
+},
+{
+"tick": 1975,
+"type": "snapshot",
+"label": "back to the first world"
+}
+]

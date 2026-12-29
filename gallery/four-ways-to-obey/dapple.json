@@ -1,0 +1,39 @@
+{
+  "title": "Four ways to obey",
+  "description": "One dot, one course round a corner, and four worlds that differ only in what kind of order the dot will take: a place, a motion, a kick, or a kick on a floor that drags. Guess with one press what a sideways kick does and see your guess as a ghost beside what happens. Then five claims about the kicking world are dealt as cards, and a card tears only when a run of your own contradicts it.",
+  "moments": {
+    "cover": {
+      "inputs": "cover.json",
+      "at": 250
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "keys": [
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      " ",
+      "r"
+    ],
+    "hint": "Arrow keys kick, R resets"
+  },
+  "size": {
+    "width": 960,
+    "height": 712
+  },
+  "images": [],
+  "sound": true,
+  "summary": true,
+  "digest": "55edf15c2e318b1a459b776561e29d6be605aef68e805cb28beb0e4a2318b03a"
+}

@@ -1,0 +1,179 @@
+[
+ {
+  "tick": 1,
+  "type": "param",
+  "name": "rung",
+  "value": "2 \u00b7 + a cost"
+ },
+ {
+  "tick": 6,
+  "type": "param",
+  "name": "price",
+  "value": 50
+ },
+ {
+  "tick": 11,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 16,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 21,
+  "type": "param",
+  "name": "price",
+  "value": 230
+ },
+ {
+  "tick": 26,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 31,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 36,
+  "type": "param",
+  "name": "price",
+  "value": 110
+ },
+ {
+  "tick": 41,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 46,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 51,
+  "type": "param",
+  "name": "price",
+  "value": 190
+ },
+ {
+  "tick": 56,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 61,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 66,
+  "type": "param",
+  "name": "price",
+  "value": 150
+ },
+ {
+  "tick": 71,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 76,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 81,
+  "type": "param",
+  "name": "price",
+  "value": 80
+ },
+ {
+  "tick": 86,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 91,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 96,
+  "type": "param",
+  "name": "price",
+  "value": 130
+ },
+ {
+  "tick": 101,
+  "type": "html",
+  "event": "press",
+  "key": "week"
+ },
+ {
+  "tick": 106,
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "tick": 111,
+  "type": "html",
+  "event": "press",
+  "key": "fit"
+ },
+ {
+  "tick": 116,
+  "type": "param",
+  "name": "price",
+  "value": 170
+ },
+ {
+  "tick": 121,
+  "type": "mousedown",
+  "x": 766,
+  "y": 140
+ },
+ {
+  "tick": 126,
+  "type": "mousemove",
+  "x": 766,
+  "y": 176
+ },
+ {
+  "tick": 131,
+  "type": "mouseup",
+  "x": 766,
+  "y": 176
+ },
+ {
+  "tick": 136,
+  "type": "mouseleave"
+ },
+ {
+  "tick": 141,
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "tick": 233,
+  "type": "snapshot",
+  "label": "cover"
+ }
+]

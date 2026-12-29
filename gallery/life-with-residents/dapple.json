@@ -1,0 +1,61 @@
+{
+  "title": "Nobody is walking",
+  "description": "Conway's Game of Life, exact, with its well-known objects drawn as residents: the glider is a walker with a foot on each of its five cells, the block a sleeper, the blinker a spinner. A notebook records who forms, who meets whom and who is gone. Press Play and a walker meets a sleeper; press Show the cells and every drawing becomes an outline over the bare grid and its neighbour counts. Draw cells, drop a walker, the R-pentomino or a glider gun, or scatter cells and see who condenses out.",
+  "moments": {
+    "cover": {
+      "at": 330,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press"
+    ],
+    "params": {
+      "speed": {
+        "type": "select",
+        "options": [
+          "slow",
+          "medium",
+          "fast",
+          "fastest"
+        ],
+        "default": "medium",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 1040,
+    "height": 648
+  },
+  "images": [
+    "beacon0",
+    "beacon1",
+    "beehive",
+    "blinker",
+    "block",
+    "boat",
+    "glider0",
+    "glider1",
+    "loaf",
+    "lwss0",
+    "lwss1",
+    "pond",
+    "ship",
+    "toad0",
+    "toad1",
+    "tub"
+  ],
+  "sound": true,
+  "summary": true,
+  "digest": "eb897f377122e864f36c01c9e9c558c68e34b5823182d617b3aaaf13bc94a08a"
+}

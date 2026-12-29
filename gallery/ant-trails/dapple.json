@@ -1,0 +1,62 @@
+{
+  "title": "The nearest food goes first",
+  "description": "Ants leave a nest, wander, and carry food home, leaving a chemical that spreads and fades. Ants without food turn toward it. No ant knows any distance, yet trails form and the closest pile is emptied first. Change the number of ants and how the chemical spreads and fades, press the ground to put down more food, and follow one ant's reasoning step by step. Resnick's 1994 model with the numbers of Wilensky's NetLogo Ants.",
+  "moments": {
+    "cover": {
+      "at": 13,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close"
+    ],
+    "params": {
+      "ants": {
+        "type": "number",
+        "min": 0,
+        "max": 200,
+        "default": 125,
+        "step": 1,
+        "notify": true,
+        "label": "Ants",
+        "panel": false
+      },
+      "diffusion": {
+        "type": "number",
+        "min": 0,
+        "max": 99,
+        "default": 50,
+        "step": 1,
+        "label": "Chemical spreads",
+        "panel": false
+      },
+      "evaporation": {
+        "type": "number",
+        "min": 0,
+        "max": 99,
+        "default": 10,
+        "step": 1,
+        "label": "Chemical fades",
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 960,
+    "height": 640
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "aae1200de777686fc178959139f29013ba77772199605acc6de8952ebc3addb7"
+}

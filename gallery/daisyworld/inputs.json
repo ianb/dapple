@@ -1,0 +1,228 @@
+[
+ {
+  "tick": 2,
+  "type": "snapshot",
+  "label": "open"
+ },
+ {
+  "tick": 4,
+  "type": "mousemove",
+  "x": 622,
+  "y": 304
+ },
+ {
+  "tick": 5,
+  "type": "snapshot",
+  "label": "over the knob"
+ },
+ {
+  "tick": 6,
+  "type": "mousedown",
+  "x": 622,
+  "y": 304
+ },
+ {
+  "tick": 8,
+  "type": "mousemove",
+  "x": 500,
+  "y": 300
+ },
+ {
+  "tick": 10,
+  "type": "mouseup",
+  "x": 500,
+  "y": 300
+ },
+ {
+  "tick": 200,
+  "type": "snapshot",
+  "label": "dim sun, too cold"
+ },
+ {
+  "tick": 210,
+  "type": "html",
+  "event": "press",
+  "key": "ramp"
+ },
+ {
+  "tick": 215,
+  "type": "html",
+  "event": "press",
+  "key": "speed"
+ },
+ {
+  "tick": 216,
+  "type": "html",
+  "event": "press",
+  "key": "speed"
+ },
+ {
+  "tick": 380,
+  "type": "snapshot",
+  "label": "brightening, regulated"
+ },
+ {
+  "tick": 600,
+  "type": "snapshot",
+  "label": "too hot, daisies failed"
+ },
+ {
+  "tick": 610,
+  "type": "mousedown",
+  "x": 930,
+  "y": 304
+ },
+ {
+  "tick": 620,
+  "type": "mousemove",
+  "x": 738,
+  "y": 310
+ },
+ {
+  "tick": 622,
+  "type": "mouseup",
+  "x": 738,
+  "y": 310
+ },
+ {
+  "tick": 680,
+  "type": "snapshot",
+  "label": "dimmed again: still dead"
+ },
+ {
+  "tick": 682,
+  "type": "mousedown",
+  "x": 738,
+  "y": 304
+ },
+ {
+  "tick": 686,
+  "type": "mousemove",
+  "x": 640,
+  "y": 304
+ },
+ {
+  "tick": 688,
+  "type": "mouseup",
+  "x": 640,
+  "y": 304
+ },
+ {
+  "tick": 760,
+  "type": "snapshot",
+  "label": "daisies return"
+ },
+ {
+  "tick": 770,
+  "type": "html",
+  "event": "press",
+  "key": "white"
+ },
+ {
+  "tick": 840,
+  "type": "snapshot",
+  "label": "black only"
+ },
+ {
+  "tick": 845,
+  "type": "html",
+  "event": "press",
+  "key": "white"
+ },
+ {
+  "tick": 846,
+  "type": "html",
+  "event": "press",
+  "key": "black"
+ },
+ {
+  "tick": 920,
+  "type": "snapshot",
+  "label": "white only"
+ },
+ {
+  "tick": 925,
+  "type": "html",
+  "event": "press",
+  "key": "black"
+ },
+ {
+  "tick": 930,
+  "type": "param",
+  "name": "death",
+  "value": 0.4
+ },
+ {
+  "tick": 935,
+  "type": "param",
+  "name": "share",
+  "value": 10
+ },
+ {
+  "tick": 940,
+  "type": "param",
+  "name": "contrast",
+  "value": 0.3
+ },
+ {
+  "tick": 1020,
+  "type": "snapshot",
+  "label": "changed numbers"
+ },
+ {
+  "tick": 1025,
+  "type": "html",
+  "event": "press",
+  "key": "play"
+ },
+ {
+  "tick": 1026,
+  "type": "html",
+  "event": "press",
+  "key": "step"
+ },
+ {
+  "tick": 1027,
+  "type": "html",
+  "event": "press",
+  "key": "assume"
+ },
+ {
+  "tick": 1028,
+  "type": "snapshot",
+  "label": "assumptions"
+ },
+ {
+  "tick": 1029,
+  "type": "html",
+  "event": "close",
+  "key": "card"
+ },
+ {
+  "tick": 1030,
+  "type": "html",
+  "event": "press",
+  "key": "assume"
+ },
+ {
+  "tick": 1031,
+  "type": "html",
+  "event": "press",
+  "key": "assume"
+ },
+ {
+  "tick": 1032,
+  "type": "html",
+  "event": "press",
+  "key": "reset"
+ },
+ {
+  "tick": 1033,
+  "type": "mouseleave"
+ },
+ {
+  "tick": 1035,
+  "type": "snapshot",
+  "label": "reset"
+ }
+]

@@ -1,0 +1,5 @@
+[
+  { "tick": 5, "type": "mousedown", "target": "sw-gravity" },
+  { "tick": 6, "type": "mouseup", "target": "sw-gravity" },
+  { "tick": 7, "type": "mouseleave" }
+]

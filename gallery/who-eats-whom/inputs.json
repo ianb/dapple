@@ -1,0 +1,304 @@
+[
+{
+"type": "snapshot",
+"label": "opening"
+},
+{
+"type": "mousemove",
+"target": "pick-perch"
+},
+{
+"type": "snapshot",
+"label": "a card under the pointer"
+},
+{
+"type": "mouseleave"
+},
+{
+"type": "mousedown",
+"target": "pick-minnow"
+},
+{
+"type": "snapshot",
+"label": "first meeting as a minnow"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "snapshot",
+"label": "after eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "ignore"
+},
+{
+"type": "snapshot",
+"label": "after ignore"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "deep"
+},
+{
+"type": "snapshot",
+"label": "after deep"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "weeds"
+},
+{
+"type": "snapshot",
+"label": "after weeds"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "chase"
+},
+{
+"type": "snapshot",
+"label": "after chase"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "other"
+},
+{
+"type": "snapshot",
+"label": "choosing again"
+},
+{
+"type": "mousedown",
+"target": "pick-pike"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "html",
+"event": "press",
+"key": "eat"
+},
+{
+"type": "html",
+"event": "press",
+"key": "next"
+},
+{
+"type": "snapshot",
+"label": "a pike that bites everything"
+},
+{
+"type": "html",
+"event": "press",
+"key": "whatif"
+},
+{
+"type": "snapshot",
+"label": "what-if: rings on the web"
+},
+{
+"type": "mousemove",
+"target": "node-pike"
+},
+{
+"type": "mousedown",
+"target": "node-pike"
+},
+{
+"type": "snapshot",
+"label": "without pike"
+},
+{
+"type": "mousedown",
+"target": "node-perch"
+},
+{
+"type": "snapshot",
+"label": "without perch"
+},
+{
+"type": "mousedown",
+"target": "node-perch"
+},
+{
+"type": "html",
+"event": "press",
+"key": "mute"
+},
+{
+"type": "html",
+"event": "press",
+"key": "mute"
+},
+{
+"type": "html",
+"event": "press",
+"key": "whatif"
+},
+{
+"type": "snapshot",
+"label": "back to the lake"
+}
+]

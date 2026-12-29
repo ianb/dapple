@@ -1,0 +1,495 @@
+[
+ {
+  "type": "snapshot",
+  "label": "opening"
+ },
+ {
+  "type": "mousemove",
+  "x": 700,
+  "y": 140
+ },
+ {
+  "type": "snapshot",
+  "label": "pointer over the guess chart"
+ },
+ {
+  "type": "mousedown",
+  "x": 700,
+  "y": 120
+ },
+ {
+  "type": "mousemove",
+  "x": 704,
+  "y": 150
+ },
+ {
+  "type": "mouseup",
+  "x": 704,
+  "y": 150
+ },
+ {
+  "type": "snapshot",
+  "label": "a guess set"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "advance",
+  "ticks": 75,
+  "label": "day 1, the crowd passing"
+ },
+ {
+  "type": "rest",
+  "label": "day 1 landed, with the gap to the guess"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 180
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 40
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest",
+  "label": "three days"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 120
+ },
+ {
+  "type": "mousedown",
+  "x": 700,
+  "y": 130
+ },
+ {
+  "type": "mousemove",
+  "x": 704,
+  "y": 160
+ },
+ {
+  "type": "mouseup",
+  "x": 704,
+  "y": 160
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "week"
+ },
+ {
+  "type": "advance",
+  "ticks": 120,
+  "label": "a week under way"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "skip"
+ },
+ {
+  "type": "rest",
+  "label": "a week at $1.20"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 230
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 90
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "fit"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 1: a line through my dots"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 110
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "reveal"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 1: the hidden curve"
+ },
+ {
+  "type": "param",
+  "name": "rung",
+  "value": "2 \u00b7 + a cost"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 2 opens empty"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 60
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 120
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 200
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 150
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 160
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "week"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "fit"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 150
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "reveal"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 2: cost moves the top"
+ },
+ {
+  "type": "param",
+  "name": "rung",
+  "value": "3 \u00b7 + signs"
+ },
+ {
+  "type": "param",
+  "name": "signs",
+  "value": "2"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 100
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 160
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 220
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 160
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "week"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "signs",
+  "value": "4"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "advance",
+  "ticks": 60,
+  "label": "stall 3: four signs out"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "signs",
+  "value": "2"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "fit"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "reveal"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 3: signs lift the hill"
+ },
+ {
+  "type": "param",
+  "name": "rung",
+  "value": "4 \u00b7 + a rival"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 4: the rival appears"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 160
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "advance",
+  "ticks": 75,
+  "label": "stall 4: two stalls, one crowd"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 140
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 120
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 100
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 90
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 85
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "open"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 4: a price war"
+ },
+ {
+  "type": "param",
+  "name": "price",
+  "value": 160
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "week"
+ },
+ {
+  "type": "rest"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "fit"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "reveal"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 4: revealed"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "fit"
+ },
+ {
+  "type": "html",
+  "event": "press",
+  "key": "over"
+ },
+ {
+  "type": "mouseleave"
+ },
+ {
+  "type": "snapshot",
+  "label": "stall 4 started over"
+ }
+]

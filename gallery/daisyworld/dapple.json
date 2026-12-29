@@ -1,0 +1,63 @@
+{
+  "title": "Daisyworld",
+  "description": "Watson and Lovelock's 1983 parable, running. Black daisies warm their planet and white ones cool it; neither knows the planet's temperature. Drag the sun brighter or let it brighten slowly: the planet holds in the twenties while a bare one would go from 3 °C to 62 °C, until the daisies fail. Then dim the sun again and see that they do not come back where they died.",
+  "moments": {
+    "cover": {
+      "at": 200,
+      "inputs": "cover.json"
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "always",
+    "pointer": [
+      "drag",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close"
+    ],
+    "params": {
+      "death": {
+        "type": "number",
+        "min": 0.05,
+        "max": 0.6,
+        "default": 0.3,
+        "step": 0.01,
+        "notify": true,
+        "label": "Death rate",
+        "panel": false
+      },
+      "share": {
+        "type": "number",
+        "min": 0,
+        "max": 40,
+        "default": 20,
+        "step": 1,
+        "notify": true,
+        "label": "Patch warmth q′",
+        "panel": false
+      },
+      "contrast": {
+        "type": "number",
+        "min": 0,
+        "max": 0.4,
+        "default": 0.25,
+        "step": 0.05,
+        "notify": true,
+        "label": "Daisy albedo contrast",
+        "panel": false
+      }
+    }
+  },
+  "size": {
+    "width": 960,
+    "height": 580
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "3541d27dc349b0778368383d3645bac984ee802a7b5dcdbffc5a3be456fdf0ca"
+}
