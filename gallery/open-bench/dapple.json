@@ -1,0 +1,76 @@
+{
+  "title": "The open bench",
+  "description": "A chemistry bench with nothing scripted: pick up a bottle, pour, and a book of checked records decides what happens; the program draws it from a fixed vocabulary of animations and writes the notebook line from what it computed. Thermometer, balance, pH paper and a lens show what is true only when you use them. Five investigations set out a kit and one question. A host page can attach an agent that writes new records when you mix something the book has never seen; the moment \"agent-session\" replays one such session, recorded with a real agent, with no agent present.",
+  "moments": {
+    "cover": {
+      "inputs": "inputs.json",
+      "at": 712
+    },
+    "agent-session": {
+      "inputs": "agent-session.json",
+      "seed": 42,
+      "at": 4388
+    }
+  },
+  "preview": "cover",
+  "inputVersion": 1,
+  "accepts": {
+    "time": "request",
+    "pointer": [
+      "down",
+      "hover"
+    ],
+    "html": [
+      "press",
+      "close",
+      "link"
+    ],
+    "params": {
+      "request": {
+        "type": "text",
+        "default": "",
+        "placeholder": "for example: potassium chromate solution, 0.1 M",
+        "maxLength": 200,
+        "label": "Ask the stockroom for",
+        "panel": false
+      },
+      "agentRecords": {
+        "type": "text",
+        "default": "",
+        "maxLength": 20000,
+        "notify": true,
+        "panel": false
+      },
+      "agentSay": {
+        "type": "text",
+        "default": "",
+        "maxLength": 2000,
+        "notify": true,
+        "panel": false
+      },
+      "agentBusy": {
+        "type": "text",
+        "default": "",
+        "maxLength": 40,
+        "notify": true,
+        "panel": false
+      },
+      "agentHello": {
+        "type": "text",
+        "default": "",
+        "maxLength": 400,
+        "notify": true,
+        "panel": false
+      }
+    },
+    "seed": true
+  },
+  "size": {
+    "width": 1280,
+    "height": 800
+  },
+  "images": [],
+  "sound": false,
+  "summary": true,
+  "digest": "77b57572f6c501783eb6492e06c338e37bed50359085fe75f784b28e2ab4c77f"
+}

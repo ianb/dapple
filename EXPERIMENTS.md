@@ -2484,3 +2484,132 @@ Everything below is the agent's method and reading.
 **Also found.** `d.control` inputs had no `z-index` and sat under the SVG renderer's layer, working but invisible; fixed in `src/browser/figure.css`.
 
 **Next decision (the owner's).** Whether "what can you press here?" on the opening picture should be a standing check for gallery figures, and whether dapple should carry a handle helper (ring, hover, cursor, grab offset, key nudge, first-use label), which the agents wrote by hand about a dozen times.
+
+## 2026-12-29 · Can a language model stand behind a microworld if the program checks what it writes?
+
+The owner's request, 29 December 2026 (spoken; extracts): "microworlds.
+I feel like Logo explored that, you know, turtle microworld, but there's
+a lot more than that. […] what it would mean with an agent backing it.
+Right, like maybe if we do a chemistry lab, maybe we don't even, you know,
+maybe we just trigger agent calls really quickly. The whole chemistry lab
+could be a session, right, where it does tool calls and we feed in user
+input as the stuff that happens […] and do the research when necessary to
+expand them if it's something new." And from the owner's earlier private
+notes (November 2026): "how many consequences are one that the model has
+to figure out the agent and one which the program has to figure out."
+Everything below was designed and run by agents overnight; the owner had
+seen none of it when this was written.
+
+**The design tried.** The agent writes records; the program executes
+them. In `gallery/open-bench` a record is a species, a stock bottle, a
+reaction or a "these do not react". The program refuses a record whose
+atoms or charge do not balance, whose molar mass disagrees with its
+formula, or that names an unknown species, and sends its reasons back for
+repair. Every consequence (amounts, limiting reagent, heat, pH, colour,
+which animation plays) is then computed by the program. The figure never
+touches the network: a host page reads its `summary`, asks a local bridge,
+and returns answers as text params, so a session with an agent replays
+later with none. The bridge is not in this repository.
+
+**Measured** (one run each, by the agents that built it; the judge of
+correctness was an agent or a stronger model, not a chemist):
+
+| | small model | middle model |
+|---|---|---|
+| 60 pairs hidden from a hand-checked book: valid first try | 59 | 60 |
+| …correct after adjudication | 59 | 59 |
+| Median answer time | 1.7 s | 2.9 s |
+| Answers about 10 unfamiliar substances that a stronger model faulted | 16 of 106 | 4 of 109 |
+| …of which wrong products or wrong react/no-react | 0 | 0 |
+| First replies the validator refused | 2 of 169 | 1 of 171 |
+
+No reply in about 340 had unbalanced atoms or charge, so on school
+chemistry the balance check caught almost nothing; the faults were all in
+free text (hazard lines, colours, explanations) and in omitted optional
+fields. The test also found two wrong "no reaction" records in the
+hand-checked book. A second pass therefore made the program write the
+observation sentence, made acid/base, solubility and heat required
+decisions, asked once per vessel instead of once per pair (20 calls for
+five mixes became 5; time to the visible result did not improve, about
+4.5 s cold), and had a second model review each new record in the
+background. A coach whose restraint is code (after the 1978 WEST coach's
+rules) spoke 5 times in 63 opportunities, each time a question.
+
+**The same pattern in a second world.** In `gallery/laws-on-the-table` a
+learner asks in words for a new law of motion; the model writes it in a
+small closed law language with a claim about what it conserves; the
+program measures momentum, angular momentum and work round closed paths
+before the card is allowed on the table. Here the check did real work:
+11 of 106 first records claimed a conservation the law does not have
+(small model 8 of 53, middle 3 of 53); all were repaired in one round by
+correcting the claim. Seven of 42 accepted cards emptied the table within
+eight seconds, which the validator does not test for.
+
+**Limits.** One run per condition. Readers, judges and makers are the
+same model family. No person has used either figure. The law language
+cannot express clocks, thresholds or a moving medium, and the agent
+cannot grow it. A cached wrong "nothing happens" is the most durable
+error the chemistry design can hold, since nothing shows it.
+
+**Next decision (the owner's).** Whether the bridge belongs in a
+repository at all, and which; whether the record-and-validator pattern
+should become a documented way to attach an agent to a figure.
+
+## 2026-12-29 · Does a simulation kit help an agent build a new simulation?
+
+The owner's request, 29 December 2026: "something that has enough to set
+up novel simulations, maybe with the agent assisting […] all the pieces
+are there so that the agent puts them together in a very, like, reasonable
+way. It doesn't have to reinvent a lot of stuff along the way." What
+follows was chosen and run by agents.
+
+An agent wrote a one-file kit (`simkit-tea.ts`, kept identical in
+`gallery/sim-kit-lake`, `gallery/sim-kit-streets` and
+`gallery/sim-kit-ants`): stocks and flows, agents and patches, a timed
+event queue, a control strip, plots, declared parameters, and runs with no
+screen. Four fresh agents then built ant foraging (Wilensky's NetLogo
+model) and Daisyworld (Watson and Lovelock 1983) from one brief, each
+model once with the kit and once without.
+
+| | Ants, kit | Ants, none | Daisyworld, kit | Daisyworld, none |
+|---|---|---|---|---|
+| Wall time (min) | 22 | 26 | 27 | 25 |
+| Plumbing lines | about 60 | about 233 | about 68 | about 276 |
+| Own numeric checks | pass | pass | pass | pass |
+| Blind reader, "a stranger can use this" /10 | 6 | 8 | 6 | 7 |
+
+Every builder said most of its time went to waiting on this machine's GPU
+lock, so the times say little. The kit cut plumbing about four-fold and
+the blind reader preferred the figure built without it both times: the
+kit's ready-made parts gave words in the touch colour, an unsorted row of
+buttons, sparse plots and a figure that opened dead. The kit-built
+Daisyworld passed a check against closed forms its builder derived
+(daisies fail at luminosity 1.54); the builder without the kit measured
+the paper's own figure and found the published runs use a different
+reseeding rule that puts the failure near 1.56 to 1.58. Passing one's own
+check was not matching the paper. A second version of the kit, revised
+against the builders' eighteen friction notes and the reader's remarks,
+scored 7 against the hand-built 7.5 on a new blind reader. The two
+hand-built figures are `gallery/ant-trails` and `gallery/daisyworld`.
+
+**Limits.** Two tasks, one run each, one reader per round; the same
+hand-built figure scored 8 in one round and 7.5 in the next.
+
+**Next decision (the owner's).** Whether a kit should exist in dapple at
+all, or whether the useful part is its conventions (a headline, a figure
+that opens alive, direct labels on plot lines) written into the docs.
+
+## 2026-12-29 · A machine-painted plate against a drawn one
+
+`gallery/life-with-residents` draws the Game of Life's known objects as
+residents in vector ink. The owner had said (29 December 2026): "You can
+use codex to make images and use that." An agent made a second,
+watercolour plate with three image-generation calls through
+`for-agents/art.mjs` (two kept), cut into sixteen PNGs of 110 KB in all,
+selectable in the figure. A fresh agent shown both, not told which was
+new, chose ink, "moderately strongly": the painted residents "are
+prettier individually but do not belong to the page". Ink stays the
+default. The walk in the painted plate is a dissolve between two poses,
+weaker than the ink plate's swinging feet. Friction noted for the tool:
+`pose` assumes the same style and character, so a repaint has to argue
+with the wrapper; `trace --pieces` broke thin pale legs.
