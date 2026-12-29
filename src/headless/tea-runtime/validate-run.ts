@@ -21,12 +21,15 @@ export interface RunCheck {
   clock?: ClockStart | { instant: string; zone: string } | undefined;
   tickRate: number;
   inputs: readonly ScriptEntry[];
+  finalOnly?: boolean | undefined;
+  timing?: boolean | undefined;
 }
 
 /** Check the whole script before the first attempt to acquire a device. */
 export function validateRun(options: RunCheck): void {
   const { module } = options;
   if (!(Number.isFinite(options.tickRate) && options.tickRate > 0)) throw new CliError({ detail: `tickRate must be a positive number (got ${options.tickRate}): divide the tick number by the tick rate to get seconds` });
+  if (options.finalOnly === true && options.timing === true) throw new CliError({ detail: "--timing measures every tick's drawing, and --final-only (or a moment) draws only the ticks it captures: use --timing with --inputs and --ticks" });
   const todayWrong = options.today === undefined ? undefined : todayProblem(options.today);
   if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
   const clock = runClock(options);

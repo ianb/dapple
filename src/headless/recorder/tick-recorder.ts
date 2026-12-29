@@ -57,6 +57,8 @@ export interface RecorderDeps {
   ratio?: number;
   /** Capture only ticks with a snapshot and every `every`-th tick, plus the last tick when the run had no snapshot (`bbx figure run`). */
   snapshotsOnly?: boolean;
+  /** Capture snapshot ticks and the last tick, whatever `every` is (`TeaRunOptions.finalOnly`). */
+  finalOnly?: boolean;
 }
 
 interface ZoomImage {
@@ -202,6 +204,7 @@ export class TickRecorder implements SketchHost {
   /**
    * Whether tick N is captured: the first, the last, every Nth, and ticks with a log, an input or a snapshot.
    * With `snapshotsOnly`: snapshot ticks, every Nth, and the last tick only when no snapshot came before it.
+   * With `finalOnly`: snapshot ticks and the last tick.
    */
   shouldCapture(tick: number, range?: { final: boolean; through: number; drew: boolean }): boolean {
     const { ticks, every } = this.#deps;
@@ -209,6 +212,7 @@ export class TickRecorder implements SketchHost {
     const through = range?.through ?? tick;
     const nth = !this.#deps.untimed && every > 0 && Math.ceil(tick / every) * every <= through;
     if (through > tick) this.#holds.set(tick, through);
+    if (this.#deps.finalOnly === true) return this.#tickHadSnapshot || last;
     if (this.#deps.snapshotsOnly === true) return this.#tickHadSnapshot || nth || (last && !this.#sawSnapshot);
     return (
       tick === 0 ||

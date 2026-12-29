@@ -15,6 +15,16 @@ us more. Every change lands here — hand-written and terse.
   under it, and the last caster on each ray then cast no shadow: stacked
   sheets with holes showed shadows over only part of the canvas.
 
+- A moment's headless run (`dapple run --moment`, `momentRun`) and a run with
+  the new `--final-only` (`teaRun`'s `finalOnly: true`) write only their
+  snapshots' pictures and the last one, and fold the ticks between without
+  calling `draw`: 7,200 ticks of a dense figure take under a second where
+  they took over five minutes. A tick is still drawn when the next pointer,
+  wheel, pinch or `html` input reads its drawing. `dapple run --moment` used
+  to capture every 30th tick and every input's tick as well; `d.log`,
+  `d.snapshot`, `d.warn` and cost warnings from skipped ticks are no longer
+  in such a run. See "Manifest and moments" in `docs/contract.md`.
+
 - `handle.snapshot({ scale?, controls? })` on `mountFigure`'s handle (and on
   `attachFigure`'s attachment) resolves with the frame the figure shows now as
   a PNG `Blob`, on WebGPU and on SVG, playing or paused, without advancing

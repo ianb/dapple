@@ -302,6 +302,9 @@
     outline points stayed exactly the same for 30 redraws while the rest changed
     (400 for 60 on a development page), and names the largest: keep them
     in a symbol. A placed symbol weighs nothing. Each is said once a run.
+    A run that folds ticks without drawing them (`dapple run --moment` or
+    `--final-only`) makes neither comparison, and judges the cost only of the
+    ticks it captures: it is silent about the rest.
 
 - id: cost-warnings-effect-whose-blur
   kind: cost

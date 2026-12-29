@@ -61,7 +61,7 @@ until-rest recordings include the tail.
 dapple run <figure-dir> [--moment name] \
   [--ticks 120] [--inputs inputs.json] [--out out/] [--seed 42] [--param name=value]... [--tick-rate 60] \
   [--date 2026-01-01 | --clock 2026-01-01T00:00:00Z --zone UTC] [--rest-limit 36000] [--input-ms 1000] \
-  [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
+  [--every 30] [--final-only] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] [--no-scene-lines] [--detail] \
   [--outline] [--hits] [--timing] [--tiles] [--svg] [--note text] [--no-typecheck]
 ```
 
@@ -70,7 +70,10 @@ assets and input files. Run `dapple manifest <figure-dir>` after changes.
 Add named moments and a preview as in [the contract](docs/contract.md).
 Use `--moment name` in place of input, time and seed flags. For example,
 `dapple run src/examples/lamps --moment warming --out out` replays
-through tick 60. Run `dapple manifest <figure-dir> --check` to verify the
+through tick 60. A moment's run, and any run with `--final-only`, writes
+only its snapshots' pictures and the last one and folds the ticks between
+without calling `draw`, so it takes about a second however long the run
+([what that leaves out](docs/contract.md#manifest-and-moments)). Run `dapple manifest <figure-dir> --check` to verify the
 mirror and render every moment with each renderer in `renderers.checked`.
 
 A Node host can jump to a named moment with the same recipe the gallery

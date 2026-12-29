@@ -58,6 +58,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [Oil lift-off](#oil-lift-off) | Dry streaks with a smoother taper | Owner chose 5 | uncommitted |
 | [Brush review](#brush-review) | One paper mask made five different marks look mottled | Seven new preset looks and smoother corners | uncommitted |
 | [A picture of the live figure against a replay](#a-picture-of-the-live-figure-against-a-replay) | 5–7 ms (orbit) and 50–63 ms (busy-square) whatever the tick; a headless replay 0.7–334 s, growing with the tick | `snapshot` added to the mount handle | this change, 29 December 2026 |
+| [A headless run that draws only what it captures](#a-headless-run-that-draws-only-what-it-captures) | 7,200 ticks of busy-square: 334 s → 0.85 s; same drawing and model in 86 of 86 scripts | Moments always; `--final-only` for other runs | this change, 29 December 2026 |
 
 ## SVG coverage against the frozen painter
 
@@ -2670,6 +2671,82 @@ text (the browser and the headless run draw fonts differently), and the
 picture is nearer its own tick's than the tick before or after.
 
 **Decision** (the agent's): `snapshot` is on the mount handle and on
-`attachFigure`'s attachment. Not done here: a headless run that folds to a
-moment without drawing, and a saved model in a recording; both are written up
-for the owner outside the repository.
+`attachFigure`'s attachment. The headless run that folds without drawing is
+the next entry. Not done: a saved model in a recording, written up for the
+owner outside the repository.
+
+## A headless run that draws only what it captures
+
+Asked for by the coordinating agent on 29 December 2026, after the entry
+above, on the owner's words quoted there. The design, the measurement and
+the reading are an agent's.
+
+**Question.** If a headless run folds the ticks between its captures without
+calling `draw` (`TeaRunOptions.finalOnly`, `dapple run --final-only`, every
+moment's run), how long does a picture of tick N take, and is it the picture
+and the model of a run that draws every tick?
+
+**What still draws, and what was done about each reason a run drew every
+tick** (`src/headless/tea-runtime/fold.ts`):
+
+| Reason | In a final-only run |
+|---|---|
+| A capture (a snapshot input, the last tick) | Drawn, then rendered |
+| A pointer, wheel or pinch input, with `"target"` or a point | The drawing before it is drawn first: the input is hit-tested in it |
+| An `html` input | The same: it acts on the HTML nodes of the drawing before it |
+| Every Nth tick (`every`) | Not read |
+| `d.snapshot()`, `d.log` and `d.warn` inside `draw`, and an error `draw` throws | Not seen on a skipped tick |
+| "Same drawing rebuilt" and per-tick cost warnings | Not made (the first compares consecutive ticks); a captured tick's cost is still judged |
+| Shader compilation (`prepare`) | Only before a capture |
+| `wake`, sound, the wall clock, keys, buttons, params | Never needed `draw`; unchanged |
+| Symbol and text caches | Filled by the first tick drawn |
+
+**How.** The same machine and method as the entry above: `teaRun` in a warm
+process, one snapshot on the last tick, three runs of the new arm (all
+given), one of the old (`snapshotsOnly`, which draws every tick and renders
+one). Old times marked * are the entry above's, not run again.
+
+| Figure | Ticks | Every tick drawn | Final-only (three runs) |
+|---|---|---|---|
+| orbit | 600 | 414 | 64 / 56 / 53 |
+| orbit | 3,600 | 2,028 | 91 / 76 / 77 |
+| orbit | 7,200 | 3,979 | 121 / 112 / 110 |
+| orbit | 36,000 | 19,482 | 383 / 378 / 370 |
+| busy-square | 600 | 28,807 | 1,015 / 1,447 / 974 |
+| busy-square | 3,600 | 165,206 * | 920 / 857 / 827 |
+| busy-square | 7,200 | 333,734 * | 837 / 907 / 854 |
+| busy-square | 36,000 | not run | 987 / 1,007 / 982 |
+
+What a short run costs, the whole command from the shell
+(`pnpm cli run <figure> --final-only --ticks N`, one run each, the GPU lock
+free): orbit at 1 tick 982 ms, with `--no-typecheck` 813 ms, at 7,200 ticks
+984 ms; busy-square at 1 tick 2,178 ms, at 7,200 ticks 2,163 ms, its `cover`
+moment 2,063 ms; `pnpm cli help`, which opens no GPU and loads no figure,
+596 ms. So about 0.6 s is starting Node and the CLI, about 0.2 s the type
+check, and the rest opening the device and drawing one picture; busy-square's
+one picture is about a second. A command that waits for another process's
+GPU lock waits as long as that takes (one such wait here was 101 s).
+
+**Equivalence.** `test/headless/final-only.test.ts` runs 86 scripts both
+ways without a GPU: every manifest moment of the examples and the gallery
+and every example's inputs file. The last drawing (the recorded scene), the
+model and the params are deep-equal in all 86; `draw` was called 496 times
+against 69,215. `test/headless/final-only.gpu.test.ts` renders 17 of them
+both ways (targeted inputs, a mid-run param, time always and on request, no
+time with `html` inputs, sound, a wall clock, images, a shader): every
+picture is byte-identical.
+
+**A thing found on the way.** A picture depends slightly on which earlier
+ticks the renderer rendered, apart from this change: with the same drawing,
+a run that had also rendered tick 0 differed from one that rendered only the
+last tick in 15,207 of 2,073,600 channels, by at most 15 of 255
+(`gallery/cavern-saucer`, moment `cover`), and in 1 channel by 1
+(`gallery/day-and-night`). Runs that render the same ticks agree byte for
+byte, so the GPU test's every-tick arm captures the same ticks. Because a
+moment's run no longer renders tick 0, a moment's picture can differ in
+those few channels from the one it gave before. Not investigated further.
+
+**Decision** (the agent's): moments are final-only always; an ordinary
+`dapple run` is unchanged, since its transcript and captures are how a
+figure is inspected. `dapple manifest --check` runs moments the same way, so
+it no longer finds an error that `draw` throws on a tick before the moment.

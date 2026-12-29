@@ -275,7 +275,7 @@ async function runSketch({ sketchArg, outDir, values, svgFile }: { svgFile?: str
   const every = intOption({ value: values.every, fallback: 30, name: "every" });
   const inputsPath = values.inputs;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, ...horizon, ...audio, restLimit, seed, tickRate, every, inputsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
+  const common = { sketchPath: sketchArg, outDir, ...horizon, ...audio, restLimit, seed, tickRate, every, inputsPath, zooms, ...(values["final-only"] === true && { finalOnly: true }), timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, svg: values.svg === true, detail: values.detail === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
   const sketchPath = resolve(sketchArg, "figure.ts");
   const manifest = readManifest(sketchArg);

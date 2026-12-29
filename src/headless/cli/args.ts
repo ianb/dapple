@@ -81,6 +81,7 @@ const options = {
   fit: { type: "string" },
   compare: { type: "string" },
   zoom: { type: "string", multiple: true },
+  "final-only": { type: "boolean" },
   timing: { type: "boolean" },
   tiles: { type: "boolean" },
   outline: { type: "boolean" },

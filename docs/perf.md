@@ -209,6 +209,9 @@ from `tick` instead. The other says when parts of 100 or more nodes, glyphs and
 outline points stayed exactly the same for 30 redraws while the rest changed
 (400 for 60 on a development page), and names the largest: keep them
 in a symbol. A placed symbol weighs nothing. Each is said once a run.
+A run that folds ticks without drawing them (`dapple run --moment` or
+`--final-only`) makes neither comparison, and judges the cost only of the
+ticks it captures: it is silent about the rest.
 
 An effect whose blur passes 256 device pixels, or a shadow whose offset and
 blur together pass 1,024, is drawn cut to that and warns once (a scale-up can

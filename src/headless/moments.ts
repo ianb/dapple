@@ -103,7 +103,8 @@ export function momentRun(dir: string, a: { module: LoadedTeaModule; manifest: M
   const m = manifest.moments?.[name];
   if (!m || !Object.hasOwn(manifest.moments ?? {}, name)) fail("unknown moment " + name);
   const inputsPath = sibling(dir, m.inputs);
-  const run = { inputsPath, ...momentPlan({ module, moment: m, name, inputs: inputsPath ? JSON.parse(readFileSync(inputsPath, "utf8")) : [] }) };
+  // A moment is its last picture: the ticks before it are folded without drawing (`TeaRunOptions.finalOnly`).
+  const run = { inputsPath, finalOnly: true, ...momentPlan({ module, moment: m, name, inputs: inputsPath ? JSON.parse(readFileSync(inputsPath, "utf8")) : [] }) };
   validateRun({ ...run, module, tickRate: 60 });
   return run;
 }

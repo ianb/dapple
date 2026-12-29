@@ -29,6 +29,14 @@ export interface TeaRunOptions {
   every: number;
   /** Capture only snapshot ticks (and every `every`-th), or the last tick when there is no snapshot: `RecorderDeps.snapshotsOnly`. */
   snapshotsOnly?: boolean;
+  /**
+   * Only the pictures asked for: the ticks of the script's snapshots, and the last tick. `every` is not read. The
+   * ticks between are folded without calling `draw`; a tick is drawn only when it is captured, or when the next
+   * input reads its drawing (a pointer, wheel, pinch or `html` line is hit-tested against it). What `draw` alone
+   * would have said on a skipped tick (`d.log`, `d.snapshot`, `d.warn`, an error it throws, the warnings about what
+   * a tick's drawing costs) is not in the run. A moment's run (`momentRun`) is one. Not with `timing`.
+   */
+  finalOnly?: boolean;
   /** Regions to write as enlarged crops beside every snapshot (`--zoom`). */
   zooms?: readonly Zoom[];
   /** Add a timing summary line to the transcript (`--timing`); the scene renderer adds its counts per snapshot. */

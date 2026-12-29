@@ -84,7 +84,8 @@ test("a tick 30 moment keeps short call sites even with a large inline asset", a
   for (let run = 0; run < 2; run++) {
     await figureManifest(entry, { check: true });
     assert.equal(policy.mock.callCount(), 31);
-    assert.deepEqual(policy.mock.calls.filter(c => c.result).map(c => c.arguments[0]), [0, 30]);
+    // A moment's run captures its last tick only, and draws no other (TeaRunOptions.finalOnly).
+    assert.deepEqual(policy.mock.calls.filter(c => c.result).map(c => c.arguments[0]), [30]);
     policy.mock.resetCalls();
   }
 });

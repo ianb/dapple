@@ -14,7 +14,8 @@ import type { TickSurface } from "../tick-surface.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { validateRun, type TeaRunOptions } from "./run-options.js";
-import { TeaRunner, runMeta } from "./fold.js";
+import { TeaRunner } from "./fold.js";
+import { runMeta } from "./run-meta.js";
 
 export type { TeaRunOptions };
 
@@ -69,7 +70,7 @@ export async function runPrepared(options: TeaRunOptions): Promise<RunResult> {
     validateRun(options);
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
-    const recorder = new TickRecorder({ outDir: options.outDir, ticks: options.ticks ?? 0, untimed: module.accepts.time === "none", every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
+    const recorder = new TickRecorder({ outDir: options.outDir, ticks: options.ticks ?? 0, untimed: module.accepts.time === "none", every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.finalOnly === true ? { finalOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);

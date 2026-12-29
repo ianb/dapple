@@ -159,6 +159,21 @@ All recipe fields are optional. The inputs file is a sibling. Initial params
 apply before `init`. A timed `at` includes that tick. Without ticks it counts
 actions, with zero for the initial drawing. Omit it for the full run.
 Try `dapple run src/examples/lamps --moment warming --out out`.
+A moment's run writes one picture, of `at`, and a picture for each
+snapshot in its script before that. It folds the ticks between without
+calling `draw`, so a moment thousands of ticks into a run takes about a
+second. A tick is still drawn when it is captured, and when the next
+pointer, wheel, pinch or `html` input reads its drawing: such an input is
+hit-tested against the drawing before it, and a `"target"` is found in it.
+The picture and the model are those of a run that draws every tick.
+`dapple run --final-only` does the same for a run given with `--inputs`
+and `--ticks`, and `teaRun` takes `finalOnly: true`; `momentRun` sets it.
+`--every` is not read, and `--timing` is refused. What only `draw` reports
+is missing for the skipped ticks: `d.log`, `d.snapshot`, `d.warn`, an
+error `draw` throws there, and the warnings about what a tick's drawing
+costs or that it was rebuilt unchanged ([cost warnings](perf.md#cost-warnings)).
+To inspect a figure tick by tick, run it without `--moment` or
+`--final-only`. The transcript's header says when ticks were not drawn.
 A timeline's inputs after `at` are left out; a sequence that needs more ticks
 than `at` is an error. A snapshot or a rest does not count toward an untimed `at`.
 `--param name=value` gives a run a starting param, repeatable and checked as

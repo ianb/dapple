@@ -1,4 +1,3 @@
-import { runSize } from "./start-params.js";
 import { CliError, UnhandledMsgError } from "../errors.js";
 import { frozen } from "../../browser/runtime/freeze.js";
 import { assertSync, guardParams, withGuards } from "./guards.js";
@@ -16,7 +15,6 @@ import { positions, type Position } from "./positions.js";
 import { InputGate, restrictDrawing, restrictTools } from "../input-gate.js";
 import type { TeaScriptInput } from "../tea-inputs.js";
 import { TeaUtil } from "../tea-util.js";
-import type { RunMeta } from "../transcript.js";
 import type { ClickMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { formatArgs } from "../../core/format.js";
 import type { TickSurface } from "../tick-surface.js";
@@ -26,8 +24,8 @@ import { preloadImages } from "../../scene/images/preload.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { decodeHeadless } from "./image-decode.js";
 import { htmlLineNote } from "./html-line.js";
-import { DEFAULT_TODAY } from "../../core/today.js";
 import { runClock, type TeaRunOptions } from "./run-options.js";
+import { readsDrawing, runMeta } from "./run-meta.js";
 
 /** A run reports progress once it has taken this long, and again each time this much longer has passed. */
 const PROGRESS_EVERY_MS = 3000;
@@ -62,6 +60,8 @@ export class TeaRunner {
   /** Where `u.warn` goes: the same once-per-line bookkeeping as `d.warn`. */
   readonly #notes: RecorderNotes;
   #step: Step = { tick: undefined, name: "images" };
+  /** `finalOnly`: the position folded last whose `draw` has not been called, drawn only if something comes to need it. */
+  #undrawn: { tick: number; sounded: boolean } | undefined;
   /** The decoded images the surface's DrawTools draws: empty until `#execute` fills it, before `init`. */
   #images: Map<string, PixelsVersion>;
 
@@ -184,10 +184,17 @@ export class TeaRunner {
     }
   }
 
+  /** `finalOnly`: call the `draw` that was put off, for the state it was put off at (nothing has been folded since). */
+  #drawPutOff(): void {
+    if (this.#undrawn !== undefined) this.#draw(this.#undrawn.tick, this.#undrawn.sounded);
+  }
+
   async #runPosition({ at: tick, actions }: Position): Promise<boolean> {
+    const inputs = actions.filter(e => e.type !== "snapshot");
+    // These inputs are hit-tested against the drawing before them: it is drawn now, before anything of this position folds.
+    if (inputs.some(readsDrawing)) this.#drawPutOff();
     this.#recorder.beginTick(tick);
     this.#step = { tick, name: "update" };
-    const inputs = actions.filter(e => e.type !== "snapshot");
     if (!tick && this.#schedule.mode !== "none" && inputs.some(e => e.type.startsWith("mouse") || ["wheel", "pinch", "html"].includes(e.type))) {
       this.#draw(tick, false);
     }
@@ -210,6 +217,10 @@ export class TeaRunner {
     if (!due && inputs.length === 0 && tick > 0) return false;
     this.#step.name = "sound";
     const sounded = (due || inputs.length > 0) && this.#collectSound(tick);
+    if (this.#options.finalOnly === true) {
+      this.#undrawn = { tick, sounded };
+      return true;
+    }
     this.#draw(tick, sounded);
     this.#step.name = "render";
     await this.#surface.prepare();
@@ -218,19 +229,26 @@ export class TeaRunner {
 
   #draw(tick: number, sounded: boolean): void {
     this.#step = { tick, name: "draw" };
+    // Any draw is of the state now: nothing is left put off.
+    this.#undrawn = undefined;
     const { module } = this.#options;
     const model = this.#model;
     const params = this.#state.params;
     const draw = (): void => this.#surface.draw((d) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [restrictDrawing(d, module.accepts), model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(tick, draw);
-    // Judge sustained redraws outside the draw timing.
-    if (this.#schedule.budgeted) this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ tick, model, params, sounded }));
+    // Judge sustained redraws outside the draw timing. Not where ticks between drawings are skipped: the judgement is of every tick's drawing.
+    if (this.#schedule.budgeted && this.#options.finalOnly !== true) this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ tick, model, params, sounded }));
   }
 
   async #capture(tick: number, range: { final: boolean; through: number; drew: boolean }): Promise<void> {
     this.#step = { tick, name: "render" };
     if (this.#recorder.shouldCapture(tick, range)) {
+      if (this.#undrawn !== undefined) {
+        this.#drawPutOff();
+        this.#step = { tick, name: "render" };
+        await this.#surface.prepare();
+      }
       const capture = await this.#surface.capture(tick, range.drew && this.#schedule.budgeted);
       if (capture) this.#recorder.capture(tick, capture);
     } else if (this.#options.timing && range.drew) {
@@ -329,13 +347,4 @@ export class TeaRunner {
     this.#model = next;
     return changed;
   }
-}
-
-export function runMeta(options: TeaRunOptions, { adapter, completed }: { adapter: string | undefined; completed?: number }): RunMeta {
-  const size = runSize(options);
-  const { sketchPath, seed, tickRate, inputsPath } = options;
-  const ticks = options.ticks ?? completed ?? 0;
-  const untimed = options.module.accepts?.time === "none";
-  const clock = runClock(options)?.initial;
-  return { sketchPath, untimed, seed, ...(clock && { clock }), today: clock?.reading.date ?? options.today ?? DEFAULT_TODAY, tickRate, ticks, inputsPath, width: size.width, height: size.height, sizeFrom: size.from, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }

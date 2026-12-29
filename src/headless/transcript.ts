@@ -38,6 +38,8 @@ export interface RunMeta {
   ratio?: number;
   /** The GPU adapter the scene renderer drew with. */
   adapter?: string;
+  /** The run drew only the ticks it captured (`TeaRunOptions.finalOnly`). */
+  finalOnly?: boolean;
 }
 
 const SIZE_NOTE = {
@@ -59,6 +61,7 @@ function renderHeader(meta: RunMeta): string {
     `- logical size: ${meta.width}x${meta.height}${SIZE_NOTE[meta.sizeFrom ?? "export"]}`,
     ...(meta.ratio === undefined ? [] : [`- ratio: ${meta.ratio}`]),
     ...(meta.adapter === undefined ? [] : [`- adapter: ${meta.adapter}`]),
+    ...(meta.finalOnly === true ? ["- pictures: snapshots and the last position only; the ticks between were folded without calling draw"] : []),
   ].join("\n");
 }
 
