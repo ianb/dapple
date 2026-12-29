@@ -17,6 +17,18 @@ export interface Pixels {
   readonly data: Uint8Array;
 }
 
+/** Premultiplied RGBA, as the renderer reads back, to the unpremultiplied bytes `ImageData` (and a PNG) hold. */
+export function unpremultiply(src: Uint8Array): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(src.length);
+  for (let i = 0; i + 3 < src.length; i += 4) {
+    const a = src[i + 3] ?? 0;
+    out[i + 3] = a;
+    if (a === 0) continue;
+    for (let k = 0; k < 3; k++) out[i + k] = Math.round(((src[i + k] ?? 0) * 255) / a);
+  }
+  return out;
+}
+
 /** A submitted frame: its readback buffer (none when drawn into a target), size, and counts. */
 export interface Encoded {
   readonly read: GPUBuffer | undefined;

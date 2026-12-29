@@ -174,6 +174,7 @@ export class PerfProbe {
         begun = undefined;
         return out;
       },
+      render: (...args) => r.render(...args),
       release: (options) => r.release(options),
       destroy: () => r.destroy(),
       get held() {

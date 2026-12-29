@@ -50,6 +50,7 @@ function fakeLease(): FakeLease {
 const renderer = (): SurfaceRenderer => ({
   prepare: async () => [],
   present: async () => {},
+  render: async () => ({ width: 0, height: 0, data: new Uint8Array(0) }),
   release: () => {},
   destroy: () => {},
   held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0, arenaBytes: 0, arenaCpu: 0, meshBuffers: 0, meshTargets: 0, meshCpu: 0, meshChunks: 0 },

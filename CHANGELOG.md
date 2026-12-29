@@ -15,6 +15,13 @@ us more. Every change lands here — hand-written and terse.
   under it, and the last caster on each ray then cast no shadow: stacked
   sheets with holes showed shadows over only part of the canvas.
 
+- `handle.snapshot({ scale?, controls? })` on `mountFigure`'s handle (and on
+  `attachFigure`'s attachment) resolves with the frame the figure shows now as
+  a PNG `Blob`, on WebGPU and on SVG, playing or paused, without advancing
+  time or recording anything. HTML controls over the canvas appear as the
+  labelled boxes a headless run draws. See "A picture of the figure" in
+  `docs/embed-html.md`.
+
 - `d.points(drawing, { step? })` returns the outlines of anything made in
   `draw` as points, with its groups' transforms applied; `curvePoints(points,
   { closed?, step? })` and `pathPoints(path, { step? })` in

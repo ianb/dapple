@@ -13,6 +13,7 @@ import type { SketchHost } from "../../core/types.js";
 import { openGpu, openTextMeasurer } from "../../device/open.js";
 import type { GpuHandle } from "../../device/open.js";
 import { CostWatch, GpuRenderer, ITERATION_LIMIT } from "../../gpu/renderer.js";
+import { unpremultiply } from "../../gpu/readback.js";
 import type { Scene, SceneNode } from "../../scene/nodes.js";
 import { sceneOutline } from "../../scene/outline/describe.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
@@ -112,18 +113,6 @@ export async function openSceneSurface(o: SceneSurfaceOptions): Promise<SceneSur
 }
 
 const OUTLINE_COLORS = { symbol: "#ff00aa", clip: "#00c8ff", box: "#ffd000" } as const;
-
-/** Premultiplied RGBA, as the renderer reads back, to the unpremultiplied bytes `ImageData` (and the PNG) hold. */
-function unpremultiply(src: Uint8Array): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(src.length);
-  for (let i = 0; i + 3 < src.length; i += 4) {
-    const a = src[i + 3] ?? 0;
-    out[i + 3] = a;
-    if (a === 0) continue;
-    for (let k = 0; k < 3; k++) out[i + k] = Math.round(((src[i + k] ?? 0) * 255) / a);
-  }
-  return out;
-}
 
 function round(ms: number): string {
   return ms.toFixed(2);

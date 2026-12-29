@@ -9,6 +9,7 @@ import type { GpuHandle } from "../src/device/open.js";
 import type { GpuLease } from "../src/browser/scene/shared-gpu.js";
 import { emptyWork } from "../src/gpu/renderer.js";
 import type { SurfaceRenderer } from "../src/browser/scene/surface.js";
+import type { Scene } from "../src/scene/nodes.js";
 
 // ── fake DOM ─────────────────────────────────────────────────────────
 
@@ -263,6 +264,10 @@ export class FakeElement {
       get: (t, prop) => (prop in t ? t[prop] : () => null),
     });
   }
+  /** A canvas's PNG: a blob that names its size, for tests of `snapshot`. */
+  toBlob(done: (blob: Blob | null) => void): void {
+    done(new Blob([`png ${String(this.width)}x${String(this.height)}`], { type: "image/png" }));
+  }
   click(): void {
     for (const fn of this.listeners.get("click") ?? []) fn({});
   }
@@ -302,7 +307,20 @@ export const rafState: {
 /** Holds the fake document's listeners (figures watch `visibilitychange`). */
 export const documentEvents = new FakeElement("#document");
 
+/** `ImageData` as a canvas takes it: the bytes and their size. */
+class FakeImageData {
+  readonly data: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
+  constructor(...[data, width, height]: [Uint8ClampedArray, number, number]) {
+    this.data = data;
+    this.width = width;
+    this.height = height;
+  }
+}
+
 Object.assign(globalThis, {
+  ImageData: FakeImageData,
   HTMLElement: FakeElement,
   Element: FakeElement,
   document: fakeDocument,
@@ -346,10 +364,18 @@ export function fakeLease(): FakeLease {
   return lease;
 }
 
+/** Every frame a stand-in renderer was asked to render and read back (a `snapshot`), in order. */
+export const renders: { scene: Scene; ratio: number }[] = [];
+
 const stubRenderer = (present?: () => Promise<void>) => (): SurfaceRenderer => ({
   prepare: async () => [],
   present: async () => {
     await present?.();
+  },
+  render: async (scene, ratio) => {
+    renders.push({ scene, ratio });
+    const [width, height] = [Math.ceil(scene.width * ratio), Math.ceil(scene.height * ratio)];
+    return { width, height, data: new Uint8Array(width * height * 4) };
   },
   release: () => {},
   destroy: () => {},

@@ -15,6 +15,10 @@ import type { LiveHeld } from "./live-svg.js";
 import type { FigureSurface, SurfaceState } from "./figure-surface.js";
 import { RecordingSurface, type RecordingDeps } from "./recording-surface.js";
 import { probe } from "../perf-probe.js";
+import { SketchMountError } from "../../scene/errors.js";
+import { lowerScene } from "../../svg/lower.js";
+import { serializeSvg } from "../../svg/serialize.js";
+import { svgPng, type PictureOptions } from "./picture.js";
 
 export type SvgSurfaceDeps = RecordingDeps;
 
@@ -117,6 +121,18 @@ export class SvgSurface extends RecordingSurface implements FigureSurface {
     this.#reported = unsupported.length;
     this.presents++;
     this.#markDrawn();
+  }
+
+  /**
+   * The frame kept now, lowered again as one SVG document (the page's is split into layers that share definitions)
+   * and drawn by the browser as an image. The figure's image files are in it as data, so they show.
+   */
+  async snapshot(a: PictureOptions): Promise<Blob> {
+    const rec = this.kept;
+    if (rec === undefined || this.#state === "failed" || this.#state === "destroyed") throw new SketchMountError({ detail: `snapshot: the figure cannot draw (its surface is ${this.#state})` });
+    const scene = this.pictured(rec, a.controls);
+    const { root } = lowerScene(scene, { colors: (css) => this.#d.colors(css), png: pngOf, ratio: a.ratio });
+    return svgPng(serializeSvg(root), { width: Math.ceil(scene.width * a.ratio), height: Math.ceil(scene.height * a.ratio) });
   }
 
   get unsupported(): readonly string[] { return this.#live.unsupported; }

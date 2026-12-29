@@ -57,6 +57,7 @@ milliseconds. Agent-run experiments say who designed and who ran them.
 | [SVG renderer choices](#svg-renderer-choices) | 27 of 43 moments without omissions, 19 new checked manifests | Town Map automatic, two visual reviews pending | uncommitted |
 | [Oil lift-off](#oil-lift-off) | Dry streaks with a smoother taper | Owner chose 5 | uncommitted |
 | [Brush review](#brush-review) | One paper mask made five different marks look mottled | Seven new preset looks and smoother corners | uncommitted |
+| [A picture of the live figure against a replay](#a-picture-of-the-live-figure-against-a-replay) | 5–7 ms (orbit) and 50–63 ms (busy-square) whatever the tick; a headless replay 0.7–334 s, growing with the tick | `snapshot` added to the mount handle | this change, 29 December 2026 |
 
 ## SVG coverage against the frozen painter
 
@@ -2613,3 +2614,62 @@ default. The walk in the painted plate is a dissolve between two poses,
 weaker than the ink plate's swinging feet. Friction noted for the tool:
 `pose` assumes the same style and character, so a repaint has to argue
 with the wrapper; `trace --pieces` broke thin pale legs.
+
+## A picture of the live figure against a replay
+
+The owner, 29 December 2026, on a host page (codapple) that sends a person's
+comment on a live figure to an agent with a picture made by replaying the
+figure headlessly from its seed, where a figure that had played 7,178 ticks
+took over 45 seconds:
+
+> oh, replay has to go through all ticks? That's no good
+
+> I don't really like ticks, I wish we could do better
+
+Everything below is an agent's work: the question as framed, the design of
+`snapshot`, the measurement and the reading of it.
+
+**Question.** How long does the page take to hand over a picture of the frame
+it shows (`MountHandle.snapshot`, [docs/embed-html.md](docs/embed-html.md)),
+against a headless replay of the same state, as the run gets longer?
+
+**How.** Apple M2 Pro. One headless Chrome for Testing 150 with WebGPU, a
+900 × 700 viewport at device pixel ratio 1, the figure mounted paused 600 CSS
+px wide, `seek(tick)`, then seven `snapshot({ scale: 1 })` calls a frame
+apart; the median and the slowest are given. The replay is `teaRun` in the
+test process, already loaded, with `ticks` set to the tick and one snapshot
+on the last tick (`snapshotsOnly`), so it excludes starting the CLI and
+type-checking the figure. One run per cell. Figures: `src/examples/orbit`
+(500 × 400, a small model) and `gallery/busy-square` (a dense scene; its PNG
+is 2.1 MB).
+
+| Figure | Tick | Snapshot, WebGPU | Snapshot, SVG | `seek(tick)` from 0 in the page | Headless replay |
+|---|---|---|---|---|---|
+| orbit | 600 | 7.5 (14.3) | 5.0 (171.1) | 4 | 672 |
+| orbit | 3,600 | 6.7 (7.8) | 6.0 (8.2) | 12 | 2,044 |
+| orbit | 7,200 | 5.6 (9.7) | 5.1 (5.9) | 21 | 3,871 |
+| orbit | 36,000 | 6.0 (13.5) | 4.7 (5.4) | 97 | 19,381 |
+| busy-square | 600 | 49.8 (162.1) | 289.7 (1,129.0) | 10 | 28,071 |
+| busy-square | 3,600 | 63.2 (193.6) | 278.9 (353.6) | 11 | 165,206 |
+| busy-square | 7,200 | 50.9 (205.8) | 290.9 (343.0) | 18 | 333,734 |
+
+**Reading.** A snapshot costs about one frame of the figure and does not grow
+with the run. The slowest call is the first: it compiles or fills what a
+picture at that scale needs (on SVG, the first decode of the document). The
+replay grows in step with the tick, and most of it is not the model: the page
+folds 7,200 ticks of busy-square in 18 ms on its way to a seek, where the
+headless run takes 334 s for the same ticks, because a headless run calls
+`draw` and prepares the frame on every tick it delivers
+(`src/headless/tea-runtime/fold.ts`, `#runPosition`) and the page's seek
+folds without drawing (`src/browser/runtime/timeline.ts`, `#run`).
+
+**Checked.** `test/browser/snapshot.gpu.test.ts` compares the page's PNG with
+the headless picture of the same recording, on both renderers, paused and
+playing: the mean channel difference is 0.4 to 1.6 of 255, nearly all of it
+text (the browser and the headless run draw fonts differently), and the
+picture is nearer its own tick's than the tick before or after.
+
+**Decision** (the agent's): `snapshot` is on the mount handle and on
+`attachFigure`'s attachment. Not done here: a headless run that folds to a
+moment without drawing, and a saved model in a recording; both are written up
+for the owner outside the repository.

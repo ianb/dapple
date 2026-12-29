@@ -15,6 +15,8 @@ import { PAGE_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js
 import type { Drawn, SurfaceLog } from "../runtime/engine.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import { timed } from "../perf-probe.js";
+import { HtmlBoxes } from "../../headless/scene/html-boxes.js";
+import type { PictureOptions } from "./picture.js";
 
 export interface RecordingDeps {
   readonly canvas: HTMLCanvasElement;
@@ -43,6 +45,8 @@ export abstract class RecordingSurface {
   #tickNow: () => number = () => 0;
   #params: ParamValues<ParamsDecl> = {};
   #kept: FrameRecord | undefined;
+  /** What draws the HTML nodes' stand-ins into a picture, made at the first one. */
+  #standIns: { readonly recorder: SceneRecorder; readonly boxes: HtmlBoxes } | undefined;
   records = 0;
 
   protected constructor(d: RecordingDeps) {
@@ -98,6 +102,25 @@ export abstract class RecordingSurface {
   #record(model: unknown, params: ParamValues<ParamsDecl>): FrameRecord {
     this.#params = params;
     return this.recorder.record((d): unknown => timed("draw.view", () => Reflect.apply(this.#d.draw, undefined, [d, model, params])));
+  }
+
+  /**
+   * The last frame drawn as a PNG, `ratio` device pixels per logical pixel. Nothing on screen changes and `draw` is
+   * not called: the frame is the one kept when this is called, whatever is drawn while the picture is made.
+   */
+  abstract snapshot(a: PictureOptions): Promise<Blob>;
+
+  /**
+   * A kept frame as a picture shows it. The param inputs (`d.control`), buttons and popups are DOM in a page, not
+   * drawing: with `controls` they are the labelled boxes a headless run draws in their place, at estimated sizes.
+   */
+  protected pictured(rec: FrameRecord, controls: boolean): Scene {
+    if (!controls || (rec.standIns.length === 0 && rec.html.length === 0)) return rec.scene;
+    const d = this.#d;
+    this.#standIns ??= { recorder: new SceneRecorder(d.size, { text: d.text, colors: d.colors }), boxes: new HtmlBoxes({ images: new Set(d.images?.keys()), ...d.size }) };
+    const { recorder, boxes } = this.#standIns;
+    const html = rec.html.length === 0 ? [] : recorder.record((tools) => boxes.draw(tools, rec.html).drawing).scene.children;
+    return { ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...html] };
   }
 
   /** The last recorded frame (kept for waking). */

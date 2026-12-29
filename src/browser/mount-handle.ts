@@ -12,6 +12,14 @@ export interface FigurePlace {
   readonly targets: readonly string[];
 }
 
+/** What `snapshot` takes. */
+export interface SnapshotOptions {
+  /** Device pixels per logical pixel: the PNG is the figure's size times this. Default: the density the figure is drawn at on screen. Kept within 6 megapixels and 4096 px a side, and at least 0.1. */
+  readonly scale?: number;
+  /** Draw the param inputs, buttons and popups the figure places over itself (DOM in the page) as the labelled boxes a headless run draws. Default true. */
+  readonly controls?: boolean;
+}
+
 export interface MountHandle {
   readonly soundtrack?: Runtime["soundtrack"];
   readonly accepts: Runtime["accepts"];
@@ -60,6 +68,12 @@ export interface MountHandle {
    * figure hears and records nothing. Undefined off the canvas and before the figure runs.
    */
   pointAt: (event: { readonly clientX: number; readonly clientY: number }) => FigurePlace | undefined;
+  /**
+   * The frame the figure shows now, as a PNG. Reads only: time does not advance, nothing is recorded and nothing on
+   * screen changes, playing or paused. Waits until the figure runs; rejects when it is disposed or fails first, or
+   * cannot draw (a lost device).
+   */
+  snapshot: (opts?: SnapshotOptions) => Promise<Blob>;
   /** Stop the loop, free the GPU resources, detach listeners and remove everything the figure added. Idempotent; later calls do nothing. */
   dispose: () => void;
 }
@@ -80,7 +94,7 @@ export interface HandleSource {
 }
 
 /** Define getters on the callable itself. Object.assign would read them just once. */
-export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "dispose">, source: HandleSource): MountHandle {
+export function mountHandle(actions: Pick<MountHandle, "setParam" | "press" | "snapshot" | "dispose">, source: HandleSource): MountHandle {
   const { whenRunning, refreshed } = source;
   // The transport's acts, for a host that builds its own controls: each waits until the figure runs.
   const transport: Pick<MountHandle, "setPaused" | "restart" | "seek" | "recording" | "pointAt"> = {

@@ -17,6 +17,7 @@ import { setDensity } from "../density.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import { probe, probedRenderer } from "../perf-probe.js";
 import { RecordingSurface, type RecordingDeps } from "./recording-surface.js";
+import { pixelsPng, type PictureOptions } from "./picture.js";
 
 export interface SceneSurfaceDeps extends RecordingDeps {
   readonly lease: GpuLease;
@@ -28,7 +29,7 @@ export interface SceneSurfaceDeps extends RecordingDeps {
 }
 
 /** What the surface uses of a renderer. */
-export type SurfaceRenderer = Pick<GpuRenderer, "prepare" | "present" | "release" | "destroy" | "held" | "stats">;
+export type SurfaceRenderer = Pick<GpuRenderer, "prepare" | "present" | "render" | "release" | "destroy" | "held" | "stats">;
 
 /**
  * The surface that configured each canvas last. A torn-down surface's queued
@@ -136,10 +137,10 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     return this.#lease.gpu.device;
   }
 
-  #enqueue(op: () => Promise<void> | void): Promise<void> {
+  #enqueue<T>(op: () => Promise<T> | T): Promise<T> {
     const run = this.#tail.then(op);
     // The caller gets `run` and sees its rejection; the tail only orders the next op after it settles.
-    this.#tail = run.catch(() => {});
+    this.#tail = run.then(() => {}, () => {});
     return run;
   }
 
@@ -179,6 +180,27 @@ export class SceneSurface extends RecordingSurface implements DrawSurface {
     this.presents++;
     this.#d.onHtml?.(this.#htmlFor.get(scene) ?? []);
     this.#markDrawn();
+  }
+
+  /**
+   * The frame kept now, rendered into a texture of its own and read back: a WebGPU canvas can be read only in the
+   * task that drew it, and its backing store is the size shown, so the canvas itself is left alone. On the GPU
+   * queue, after any frame being drawn. Asleep, the textures the render filled are freed again.
+   */
+  snapshot(a: PictureOptions): Promise<Blob> {
+    const rec = this.kept;
+    return this.#enqueue(async () => {
+      const renderer = this.#renderer;
+      if (rec === undefined || renderer === undefined || this.#ended() || this.#state === "lost") throw new SketchMountError({ detail: `snapshot: the figure cannot draw (its surface is ${this.#state})` });
+      try {
+        return await pixelsPng(await renderer.render(this.pictured(rec, a.controls), a.ratio));
+      } finally {
+        if (this.#state === "asleep" && this.#renderer === renderer) {
+          renderer.release();
+          this.#cold = true;
+        }
+      }
+    });
   }
 
   /**

@@ -274,6 +274,60 @@ play.addEventListener("click", () => handle.setPaused(!handle.paused));
 scrub.addEventListener("input", () => handle.seek(scrub.valueAsNumber));
 ```
 
+## A picture of the figure
+
+`snapshot(opts?)` resolves with the frame the figure shows now as a PNG
+`Blob` (`image/png`): the last frame `draw` returned, with the model and
+params it was drawn from. What the figure itself draws for a hover or a
+selection is in it; the browser's pointer is not. It only reads. Time does
+not advance, nothing is recorded, `draw` is not called and nothing on
+screen changes, so it is safe while the figure plays: the picture is of
+the frame shown when `snapshot` was called. It takes about the time of one
+frame however long the figure has run, where a replay of `recording()`
+folds every tick. A change made while paused is in the picture at once,
+where a replay of a recording whose `exact` is false is one tick late.
+
+```ts
+const png = await handle.snapshot({ scale: 1 });
+await fetch("/comments", { method: "POST", body: png });
+```
+
+- `scale` is device pixels per logical pixel: the PNG is the figure's
+  `size` times `scale` (rounded up), whatever size the page shows it at.
+  The default is the density the figure is drawn at on screen: the device
+  pixel ratio, at most 2, times how far the page shrinks or enlarges the
+  figure. `scale` is kept within 6 megapixels and 4096 px a side, and at
+  least 0.1. A `scale` that is not a positive number rejects.
+- `controls` (default `true`) decides what stands for the HTML a figure
+  places over itself. `d.control` inputs, `d.buttons` and `d.popup` are DOM
+  elements in a page, not drawing, and the picture does not show them as
+  the browser styled them. They appear as the labelled boxes a headless
+  run draws in their place, at estimated sizes, so the picture is the one
+  `dapple run` draws for the same state. `controls: false` leaves them out.
+- Outside the picture: the param panel, the transport, the keys overlay,
+  the lost-device notice, and anything else the page puts around or over
+  the figure.
+- The picture is transparent where the figure draws nothing, as a run's
+  PNG is.
+
+With WebGPU the frame is rendered again into a texture of its own and
+read back. A WebGPU canvas can be read only in the task that drew it, and
+its backing store is the size shown, so the canvas is left alone. With SVG
+the frame is written as one SVG document and the browser draws it as an
+image. The figure's `images` show in both. In an SVG picture, text in a
+font the page loaded from a file is drawn in the fallback font, since an
+SVG drawn as an image cannot use the page's fonts; what SVG omits on
+screen ([renderer coverage](svg.md#renderer-coverage)) it omits here. Text
+in a browser's picture and in a headless run's can differ slightly in
+weight and place: they measure and draw fonts differently.
+
+Before the figure runs, the call waits. It rejects with a
+`SketchMountError` when the figure is disposed or fails first, and when it
+cannot draw (a lost device, until the figure draws again). `attachFigure`'s
+`FigureAttachment` has the same `snapshot(opts?)`; it rejects before the
+figure has started. `<DappleFigure>` gives no handle, so it has no
+snapshot: a page that needs one mounts with `mountFigure`.
+
 ## Controls from a live page's script
 
 The controls and diagnostics on a `dapple page` preview can make the document

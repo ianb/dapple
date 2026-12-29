@@ -31,8 +31,12 @@ const LEAST_RATIO = 0.1;
  */
 export function fitRatio(a: { size: { width: number; height: number }; shown: number; density?: number }): number {
   const density = a.density ?? screenDensity();
-  const { width, height } = a.size;
-  const wanted = a.shown > 0 ? (a.shown / width) * density : density;
+  return cappedRatio(a.size, a.shown > 0 ? (a.shown / a.size.width) * density : density);
+}
+
+/** `wanted` device pixels per logical pixel for a canvas of logical `size`, within the caps: 6 megapixels, 4096 px a side, at least 0.1. */
+export function cappedRatio(...[size, wanted]: [size: { width: number; height: number }, wanted: number]): number {
+  const { width, height } = size;
   const most = Math.min(Math.sqrt(MOST_PIXELS / (width * height)), MOST_SIDE / Math.max(width, height));
   return Math.min(most, Math.max(LEAST_RATIO, wanted));
 }

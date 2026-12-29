@@ -1,6 +1,6 @@
 import { clockSettings, type ClockOptions } from "./runtime/live-clock.js";
 import { present, presentationOptions } from "./presentation.js";
-import { mountHandle, type MountHandle } from "./mount-handle.js";
+import { mountHandle, type MountHandle, type SnapshotOptions } from "./mount-handle.js";
 // The imperative browser figure API — the `@ianb/dapple/browser`
 // subpath. `mountFigure(mount, opts)` builds a complete figure (canvas +
 // optional transport toolbar + optional declaration-generated param panel)
@@ -31,6 +31,7 @@ import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start
 import type { FigurePresentation, PlaygroundModule } from "./sketch-types.js";
 import { startsPaused, setupTransport } from "./soundtrack-controls.js";
 import { buildNotice, buildShell, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { takeSnapshot, WaitingSnapshots } from "./snapshot.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
 import { runtimeModule } from "../headless/tea-load.js";
 import { declaresGesture } from "../headless/gestures-decl.js";
@@ -117,6 +118,8 @@ export interface FigureAttachment {
   readonly runtime: Runtime | undefined;
   /** Resolves with the runtime once the device opened and the starting image is on screen. Never settles if the figure fails first (see `onError`) or is torn down first. */
   readonly ready: Promise<Runtime>;
+  /** The frame the figure shows now, as a PNG (`MountHandle.snapshot`). Rejects before the figure has started, after teardown, and when it cannot draw. */
+  snapshot: (opts?: SnapshotOptions) => Promise<Blob>;
   /** Stops the loop, detaches input listeners and frees the GPU resources; before `ready`, releases the device lease. Idempotent. */
   teardown: () => void;
 }
@@ -229,6 +232,7 @@ export function attachFigure(canvas: HTMLCanvasElement, given: AttachFigureOptio
       return state.runtime;
     },
     ready,
+    snapshot: (o) => takeSnapshot({ surface: state.torn ? undefined : state.started?.figure.surface, canvas, why: state.torn ? "was torn down" : "has not started" }, o),
     teardown: () => {
       if (state.torn) return;
       state.torn = true;
@@ -282,7 +286,7 @@ export interface MountFigureOptions extends ClockOptions, MomentOptions, Pick<At
  * host's controls on it. The page pushes values in with `setParam`/`press`
  * and hears them out through `onParamsChange`.
  */
-export type { FigurePlace, MountHandle } from "./mount-handle.js";
+export type { FigurePlace, MountHandle, SnapshotOptions } from "./mount-handle.js";
 
 /**
  * Mount a complete figure into a host element; returns a {@link MountHandle}:
@@ -304,6 +308,8 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
   // Accepted host `setParam` names not applied yet; once one applies, a panel showing it is rebuilt.
   const hostPending = new Set<string>();
   let panelStale = false;
+  // A failure also ends the snapshots still waiting for the figure to run.
+  const [snapshots, failed] = WaitingSnapshots.for(opts);
   // A control's change is a user gesture: it may unlock sound (iOS needs one).
   const onParam = (name: string, value: number | boolean | string): void => {
     attached.runtime?.enableSound();
@@ -335,7 +341,7 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     ...presentationOptions(opts),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
     ...clockSettings(opts),
-    ...(opts.onError === undefined ? {} : { onError: opts.onError }),
+    onError: failed,
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     collectSymbolCosts: opts.collectSymbolCosts === true,
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
@@ -391,13 +397,13 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     .catch((error: unknown) => {
       // Building the panel failed: the figure stops, and the host hears it once.
       attached.teardown();
-      if (opts.onError === undefined) console.error("dapple: figure failed", error);
-      else opts.onError(error);
+      failed(error);
     });
   const dispose = (): void => {
     if (torn) return;
     torn = true;
     waiting = undefined;
+    snapshots.end("was disposed");
     attached.teardown();
     inputs.remove();
     shell.container.remove();
@@ -430,5 +436,6 @@ export function mountFigure(mount: HTMLElement, opts: MountFigureOptions): Mount
     }
     whenRunning(() => attached.runtime?.press(name));
   };
-  return mountHandle({ setParam, press, dispose }, { accepts: module.accepts, canvas: shell.canvas, runtime: () => attached.runtime, startsPaused: paused, unlock, refreshed, whenRunning: (call) => whenRunning(() => attached.runtime && !torn && call(attached.runtime)) });
+  // A picture asked for before the figure runs waits for it, and rejects when the figure ends first.
+  return mountHandle({ setParam, press, dispose, snapshot: (o) => snapshots.ask({ ended: torn ? "was disposed" : undefined, whenRunning, take: () => attached.snapshot(o) }) }, { accepts: module.accepts, canvas: shell.canvas, runtime: () => attached.runtime, startsPaused: paused, unlock, refreshed, whenRunning: (call) => whenRunning(() => attached.runtime && !torn && call(attached.runtime)) });
 }

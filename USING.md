@@ -461,7 +461,11 @@ not change.
 A figure without time has no playback controls. The imperative
 [`MountHandle`](docs/embed-html.md) exposes `accepts`, `nextWake`, `atRest`,
 `asleepUntil` and `suspended`. An alarm is pending work even when the figure
-is asleep. Repainting and playing sound can continue at rest.
+is asleep. Repainting and playing sound can continue at rest. Its
+`snapshot()` gives the frame on screen as a PNG
+([A picture of the figure](docs/embed-html.md#a-picture-of-the-figure));
+`<DappleFigure>` has no handle, so a page that needs one mounts with
+`mountFigure`.
 
 Controls are plain HTML inputs generated from the figure's `accepts.params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
