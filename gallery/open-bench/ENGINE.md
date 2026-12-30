@@ -10,7 +10,7 @@ Written by an agent (Claude) on 29 December 2026, for the two agents who build o
 
 The files end in `-tea.ts` because the repository's lint relaxes its library rules (two parameters, no default parameters) only for `figure.ts` and `*-tea.ts` in a gallery directory. Import them as `./chem-tea.js` and so on.
 
-The checks live outside the repository: `pnpm -s exec tsx /private/tmp/claude-501/s/561868137167/scratchpad/lab/check/check.ts` (109 checks, run from the repository root).
+The checks (109 of them) are a script kept with the bridge, outside this repository.
 
 ## The idea in four lines
 
